@@ -25,7 +25,13 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TEXT = readFileSync(join(REPO, '.github', 'workflows', 'claude.yml'), 'utf8').replace(/\r\n/g, '\n');
 const WORKFLOW = parseYaml(TEXT);
 const JOB_IF = WORKFLOW.jobs.claude.if;
-const OWNER_GATE = `contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)`;
+const gate = (subject) =>
+  `contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.${subject}.author_association)`;
+// The job's `if:` is one branch per event, joined by `||` at the end of a line.
+// (The `||` inside the issues branch, body or title, sits mid-line.)
+const BRANCHES = JOB_IF.split(/\|\|\s*\n/).map((branch) => branch.trim()).filter(Boolean);
+// Which payload object holds the author for each event.
+const AUTHOR_OF = { issue_comment: 'comment', issues: 'issue' };
 
 describe('claude.yml: what starts it (#1946)', () => {
   it('starts only on a new comment and on an issue opened or assigned', () => {
@@ -45,9 +51,21 @@ describe('claude.yml: what starts it (#1946)', () => {
   it('still answers @claude in a comment, from the owner, a member or a collaborator only', () => {
     // issue_comment covers comments on issues and on a pull request's conversation tab.
     expect(JOB_IF).toContain("github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')");
-    expect(JOB_IF).toContain(OWNER_GATE);
-    expect(JOB_IF).toContain(
-      `contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.issue.author_association)`,
+    expect(JOB_IF).toContain(gate('comment'));
+    expect(JOB_IF).toContain(gate('issue'));
+  });
+
+  it('checks who wrote it on every way in, not just on one of them', () => {
+    // A branch without the author check would let any commenter start the job,
+    // and the job holds CLAUDE_CODE_OAUTH_TOKEN.
+    expect(BRANCHES.length).toBeGreaterThan(0);
+    for (const branch of BRANCHES) {
+      const event = branch.match(/github\.event_name == '([a-z_]+)'/)?.[1];
+      expect(Object.keys(AUTHOR_OF), `unknown event in: ${branch}`).toContain(event);
+      expect(branch, `no author check in the ${event} branch`).toContain(gate(AUTHOR_OF[event]));
+    }
+    expect(BRANCHES.map((branch) => branch.match(/github\.event_name == '([a-z_]+)'/)?.[1]).sort()).toEqual(
+      Object.keys(AUTHOR_OF).sort(),
     );
   });
 
