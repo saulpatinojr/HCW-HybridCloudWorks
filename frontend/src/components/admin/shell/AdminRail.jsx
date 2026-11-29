@@ -27,6 +27,7 @@ import React, { useEffect, useRef } from 'react';
 import { NavLink } from 'react-router';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, ChevronLeft, LogOut } from 'lucide-react';
+import { isPlainClick } from './clicks';
 
 // One control: the icon in its own rounded box, the label under it. The box
 // is what fills when the control is the current one, as on the reference.
@@ -108,7 +109,11 @@ function PageLink({ item, counts, small = true, focusKey, onChosen }) {
       title={item.description}
       aria-label={nameWithCount(item.label, count)}
       data-rail-focus={focusKey}
-      onClick={() => onChosen?.(item)}
+      // A plain click only: Ctrl-click opens the Page in a new browser tab and
+      // must leave this one as it is.
+      onClick={(event) => {
+        if (isPlainClick(event)) onChosen?.(item);
+      }}
       className={({ isActive }) => `${CONTROL} ${isActive ? ACTIVE : IDLE}`}
     >
       {({ isActive }) => (

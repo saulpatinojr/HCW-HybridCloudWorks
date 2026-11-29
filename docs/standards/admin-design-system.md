@@ -181,7 +181,10 @@ never the only signal: it comes with words or an icon.
 [`KpiCard`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/KpiCard.jsx)
 shows one number with a ring that draws it as a share of a whole. The
 Dashboard's top strip is four of them. The ring is decoration: the card's
-accessible name says the same thing in words ("To Review: 6 of 30 pieces").
+accessible name says the same thing in words ("To Review: 6 of 28 pieces").
+The whole is every piece counted once. A piece that is approved and ready to
+publish is still in editing, so "To Publish" is not added to the whole a
+second time.
 
 ## Wording
 

@@ -21,6 +21,7 @@ import React from 'react';
 import { Link, useLocation } from 'react-router';
 import { ChevronLeft } from 'lucide-react';
 import { activeTabForPage, tabsForPage } from '@/config/adminTabs';
+import { isPlainClick } from './clicks';
 
 /**
  * What the shell tells HubTabs: the tab list its sidebar is showing, and
@@ -31,10 +32,6 @@ import { activeTabForPage, tabsForPage } from '@/config/adminTabs';
  * @type {React.Context<{ tabs: ReadonlyArray<{ id: string }>, registerSelect: (onSelect: (id: string) => void) => () => void } | null>}
  */
 export const SidebarTabsContext = React.createContext(null);
-
-/** A click the browser should handle itself: a new tab, a new window, a download. */
-const isModifiedClick = (event) =>
-  event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 
 /**
  * @param {object} props
@@ -77,7 +74,7 @@ export default function TabSidebar({ page, selectRef, onBack }) {
                   to={{ pathname: page.to, search: `?tab=${encodeURIComponent(tab.id)}` }}
                   onClick={(event) => {
                     const select = selectRef?.current;
-                    if (!select || isModifiedClick(event)) return;
+                    if (!select || !isPlainClick(event)) return;
                     event.preventDefault();
                     select(tab.id);
                   }}

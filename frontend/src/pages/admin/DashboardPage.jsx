@@ -145,12 +145,26 @@ const KPI_STAGES = Object.freeze([
 ]);
 
 /**
+ * Every piece the dashboard counts, once each. The stats document sorts each
+ * piece into exactly one of three buckets (waiting for review, in progress,
+ * published), so their sum is the whole.
+ *
+ * "To Publish" is NOT added: a piece approved and ready to publish is still
+ * in the in-progress bucket (it is on the Editor page too), so adding it
+ * would count that piece twice and shrink every ring. Its card shows it as a
+ * share of the same whole, like the others.
+ */
+export function kpiTotal(counts) {
+  return counts.queue + counts.editor + counts.live;
+}
+
+/**
  * The strip at the top: four cards, each a stage's count with a ring that
- * shows it as a share of every piece in the four stages. A card opens its
- * stage's Page, unless the signed-in role cannot open that Page (AP-F4).
+ * shows it as a share of every piece. A card opens its stage's Page, unless
+ * the signed-in role cannot open that Page (AP-F4).
  */
 function DashboardKpis({ counts, role }) {
-  const total = KPI_STAGES.reduce((sum, stage) => sum + counts[stage.count], 0);
+  const total = kpiTotal(counts);
   return (
     <section aria-label="Pipeline totals">
       <div className="grid auto-rows-fr grid-cols-2 gap-4 lg:grid-cols-4">

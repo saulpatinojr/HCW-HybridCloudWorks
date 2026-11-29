@@ -1,4 +1,5 @@
 import { test, expect, STATUS_ANSWERS, STUB_USER } from './fixtures/entra.js';
+import { openTab } from './fixtures/tabs.js';
 
 /**
  * The admin portal, signed in (estate review 2026-10-06: QA-1, AP-F1, AP-F2).
@@ -292,10 +293,7 @@ test.describe('the Health Hub status slot (#1010)', () => {
     await identity.signIn('/admin/health');
     // At 1280 the tabs are in the shell's Tabs sidebar; the Page's own tab bar
     // is hidden beside it.
-    await page
-      .getByRole('navigation', { name: 'Tabs' })
-      .getByRole('link', { name: 'Checks' })
-      .click();
+    await openTab(page, 'Checks');
     await expect(
       page.locator('[data-probe="batch-inspect"] [data-status="degraded"]')
     ).toBeVisible();

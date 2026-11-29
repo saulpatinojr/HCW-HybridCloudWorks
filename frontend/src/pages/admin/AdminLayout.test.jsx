@@ -326,6 +326,13 @@ describe('the admin rail', () => {
       expect(screen.getByRole('tablist').className).not.toContain('md:hidden');
     });
 
+    it('stays closed when that link is Ctrl-clicked, which opens a new browser tab instead', () => {
+      renderAdmin('/admin/labs');
+      fireEvent.click(inRail().getByRole('button', { name: 'Back' }));
+      fireEvent.click(inRail().getByRole('link', { name: 'Labs' }), { ctrlKey: true });
+      expect(screen.queryByRole('navigation', { name: 'Tabs' })).not.toBeInTheDocument();
+    });
+
     it('comes back when the link of the Page on screen is chosen again', () => {
       renderAdmin('/admin/labs');
       fireEvent.click(inRail().getByRole('button', { name: 'Back' }));

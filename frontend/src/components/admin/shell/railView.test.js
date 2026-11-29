@@ -149,7 +149,9 @@ describe('a change of address', () => {
   });
 });
 
-it('ignores an action it does not know', () => {
+it('ignores an action it does not know, and one named after an Object.prototype key', () => {
   const start = initialRailView({ bladeId: 'platform', hasTabs: true });
-  expect(railViewReducer(start, { type: 'nope' })).toBe(start);
+  for (const type of ['nope', 'constructor', 'toString', '__proto__', undefined]) {
+    expect(railViewReducer(start, { type })).toBe(start);
+  }
 });

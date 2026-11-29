@@ -28,50 +28,57 @@ export function initialRailView({ bladeId = null, hasTabs = false, drillable = t
   );
 }
 
+/** A Blade was chosen on the rail: pin it and show its Pages. */
+function selectBlade(state, action) {
+  return { ...state, view: 'pages', bladeId: action.bladeId };
+}
+
+/**
+ * One level out. The Tabs close first, but only when the rail is showing the
+ * Blade of the Page on screen: while another Blade is being browsed, the Tabs
+ * belong to a Page in a different column, and Back means "back to every
+ * Blade". At every Blade there is nowhere further to go.
+ */
+function back(state) {
+  if (state.view !== 'pages') return state;
+  const closesTabs = state.tabsOpen && state.bladeId === state.routeBladeId;
+  return closesTabs ? { ...state, tabsOpen: false } : { ...state, view: 'blades' };
+}
+
+/**
+ * The link of the Page already on screen was chosen again: the address does
+ * not change, so this is what brings back Tabs that Back had closed.
+ */
+function openTabs(state) {
+  return state.tabsOpen ? state : { ...state, tabsOpen: true };
+}
+
+/**
+ * The address changed. A Blade with one Page the role can open (Home's
+ * Dashboard; Platform for a viewer) has nothing to drill into, so the rail
+ * shows every Blade; any other Page pins its Blade. A route off the registry,
+ * or a Page the role cannot open, leaves the rail as it is.
+ */
+function routeChanged(state, action) {
+  const tabsOpen = Boolean(action.hasTabs);
+  const routeBladeId = action.bladeId ?? null;
+  if (!routeBladeId) return { ...state, routeBladeId, tabsOpen };
+  const view = action.drillable === false ? 'blades' : 'pages';
+  return { view, bladeId: routeBladeId, routeBladeId, tabsOpen };
+}
+
+const HANDLERS = Object.freeze({ selectBlade, back, openTabs, routeChanged });
+
 /**
  * @param {{ view: 'blades' | 'pages', bladeId: string | null, routeBladeId: string | null, tabsOpen: boolean }} state
  * @param {{ type: 'selectBlade', bladeId: string }
  *   | { type: 'back' }
  *   | { type: 'openTabs' }
  *   | { type: 'routeChanged', bladeId: string | null, hasTabs: boolean, drillable?: boolean }} action
+ * @returns the next state, or the same object for an action it does not know
  */
 export function railViewReducer(state, action) {
-  switch (action.type) {
-    // A Blade was chosen on the rail: pin it and show its Pages.
-    case 'selectBlade':
-      return { ...state, view: 'pages', bladeId: action.bladeId };
-
-    // One level out. The Tabs close first, but only when the rail is showing
-    // the Blade of the Page on screen: while another Blade is being browsed,
-    // the Tabs belong to a Page in a different column, and Back means "back
-    // to every Blade". At every Blade there is nowhere further to go.
-    case 'back':
-      if (state.view !== 'pages') return state;
-      if (state.tabsOpen && state.bladeId === state.routeBladeId) {
-        return { ...state, tabsOpen: false };
-      }
-      return { ...state, view: 'blades' };
-
-    // The link of the Page already on screen was chosen again: the address
-    // does not change, so this is what brings back Tabs that Back had closed.
-    case 'openTabs':
-      return state.tabsOpen ? state : { ...state, tabsOpen: true };
-
-    // The address changed. A Blade with one Page the role can open (Home's
-    // Dashboard; Platform for a viewer) has nothing to drill into, so the
-    // rail shows every Blade; any other Page pins its Blade. A route off the
-    // registry, or a Page the role cannot open, leaves the rail as it is.
-    case 'routeChanged': {
-      const tabsOpen = Boolean(action.hasTabs);
-      const routeBladeId = action.bladeId ?? null;
-      if (!routeBladeId) return { ...state, routeBladeId, tabsOpen };
-      if (action.drillable === false) {
-        return { view: 'blades', bladeId: routeBladeId, routeBladeId, tabsOpen };
-      }
-      return { view: 'pages', bladeId: routeBladeId, routeBladeId, tabsOpen };
-    }
-
-    default:
-      return state;
-  }
+  // Own entries only: an action named `constructor` must not reach Object.prototype.
+  const handle = Object.hasOwn(HANDLERS, action.type) ? HANDLERS[action.type] : null;
+  return handle ? handle(state, action) : state;
 }
