@@ -7,19 +7,18 @@
  * stages the sidebar already had — Drafts before the queue, Live Pages after
  * publish — so the picture and the menu agree.
  *
- * Below it: what needs a decision, the count by content type, and an
- * "Explore" strip that introduces each group of the menu in one sentence,
- * for a user who has never seen the product.
+ * Below it: what needs a decision and the count by content type. "Explore",
+ * which introduces each group of the menu in one sentence for a user who has
+ * never seen the product, opens from a button in the header
+ * (dashboard/DashboardExplore.jsx).
  */
 import React from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { useAuthReady } from '@/hooks/useAuthReady';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Loader2, FileText, Globe, BookOpen, Code2, AlertCircle, Layers } from 'lucide-react';
 import useDashboardCounts from '@/hooks/useDashboardCounts';
 import { useAdminRole } from '@/hooks/useAdminRole';
-import { useBrainAccess } from '@/hooks/useBrainAccess';
-import { navItemById, satisfiesRole, visibleNavFor } from '@/config/adminNav';
+import { navItemById, satisfiesRole } from '@/config/adminNav';
 import DecisionCenter from '@/components/admin/dashboard/DecisionCenter';
 import StatTile from '@/components/admin/shared/StatTile';
 import KpiCard from '@/components/admin/shared/KpiCard';
@@ -29,6 +28,7 @@ import DashboardPipeline, {
   Section,
 } from '@/components/admin/dashboard/DashboardPipeline';
 import DashboardHeader from '@/components/admin/dashboard/DashboardHeader';
+import DashboardExplore from '@/components/admin/dashboard/DashboardExplore';
 
 export { PIPELINE_STAGES };
 
@@ -185,79 +185,9 @@ function DashboardKpis({ counts, role }) {
   );
 }
 
-/**
- * One card per menu group after Home, each carrying the registry's sentence
- * and its items — the whole product explained on the first screen. Cut to
- * the signed-in role as the sidebar is (AP-F4), so the strip never
- * introduces a page the menu does not offer.
- */
-function DashboardExplore({ role }) {
-  const { enabled: brainEnabled } = useBrainAccess();
-  const groups = visibleNavFor(role, { brain: brainEnabled }).filter(
-    (group) => group.id !== 'home'
-  );
-  return (
-    <section aria-labelledby="explore-heading" className="space-y-3">
-      <div>
-        <h2 id="explore-heading" className="text-base font-semibold">
-          Explore ContentForge
-        </h2>
-        <p className="mt-1 mb-0 text-xs text-muted-foreground">
-          What each part of the menu is for. Hover any menu item for the same sentence.
-        </p>
-      </div>
-      {/* `grid-cols-1`, not the implicit column (AP-F1). An implicit track is
-          sized to its content, and each item's one-line, truncated description
-          made that the full sentence: on a Pixel 5 the cards were 675 px wide
-          in a 393 px column and the dashboard scrolled sideways. An explicit
-          column is `minmax(0, 1fr)`, so the description truncates as meant.
-          e2e/admin-authenticated.spec.js holds the line on a phone. */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {groups.map((group) => (
-          <Card key={group.id} className="h-full">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm uppercase tracking-wider text-muted-foreground">
-                {group.label}
-              </CardTitle>
-              <p className="mb-0 text-xs text-muted-foreground">{group.description}</p>
-            </CardHeader>
-            <CardContent>
-              <ul className="space-y-1">
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <li key={item.to}>
-                      <Link
-                        to={item.to}
-                        className="flex items-start gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted/60 transition-colors"
-                        title={item.description}
-                      >
-                        <Icon
-                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground"
-                          aria-hidden="true"
-                        />
-                        <span className="min-w-0">
-                          <span className="font-medium">{item.label}</span>
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {item.description}
-                          </span>
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 // ── Main Component ────────────────────────────────────────────────────────────
 
-/** The admin home: pipeline, decisions, counts by type, and the Explore strip. */
+/** The admin home: the figure strip, the pipeline, counts by type and decisions. */
 export default function DashboardPage() {
   const { authReady } = useAuthReady();
   const role = useAdminRole();
@@ -332,12 +262,12 @@ export default function DashboardPage() {
         recalculating={recalculating}
         onRecalculate={handleRecalculate}
         onNewContent={() => navigate('/admin/new-content')}
+        extra={<DashboardExplore role={role} />}
       />
       <DashboardKpis counts={counts} role={role} />
       <DashboardPipeline counts={counts} role={role} />
       <DashboardStats counts={counts} />
       <DecisionCenter enabled={authReady} />
-      <DashboardExplore role={role} />
     </div>
   );
 }

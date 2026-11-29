@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { TrendingUp, ChevronRight, ArrowRight } from 'lucide-react';
 import { visibleNavFor } from '@/config/adminNav';
+import InfoCard from '@/components/admin/shared/InfoCard';
 
 // ── The pipeline ──────────────────────────────────────────────────────────────
 
@@ -70,12 +71,13 @@ export function Section({ title, icon: Icon, iconColor, to, children, hint, test
   return (
     <Card data-testid={testId}>
       <CardHeader className="pb-3 flex flex-row items-start justify-between gap-3">
-        <div>
+        <div className="flex items-center gap-2">
           <CardTitle className="text-base flex items-center gap-2">
             <Icon className={`h-4 w-4 ${iconColor}`} aria-hidden="true" />
             {title}
           </CardTitle>
-          {hint && <p className="mt-1 mb-0 text-xs text-muted-foreground">{hint}</p>}
+          {/* The hint is one press away, not a line under every heading (#1951). */}
+          {hint && <InfoCard label={`About ${title}`}>{hint}</InfoCard>}
         </div>
         {to && (
           <Link

@@ -193,9 +193,27 @@ second time.
   `adminTabs.test.js` holds every Blade, Page and Tab label to this.
 - **A card shows its label, its figure or state, and at most one action.** No
   paragraph of explanation inside a card.
-- **The explanation still exists, one step away.** Each Blade and Page keeps
-  its one-sentence description in the registry. It is the tooltip on the
-  rail, and the Page's header shows it under the title.
+- **The explanation is one press away, not on the page.** A Page's surface
+  is for labels, figures and actions. The sentence that explains them goes
+  in an info card: a small question-mark button beside the thing it explains,
+  which opens a short card
+  ([`InfoCard`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/InfoCard.jsx)).
+  It opens on a press, so it works on a touch screen and by keyboard, and
+  closes on Escape, on a press outside it, or when Tab moves focus away.
+  On a phone it is pinned to the sides of the screen under its button.
+
+### Where the explanations are
+
+| What | Where it is now |
+|---|---|
+| What a Page is for (the registry's one sentence) | The question mark beside the Page's title, and the tooltip on the rail |
+| "How this works" steps for a first-time user | The same card, under the sentence |
+| A Dashboard section's hint | The question mark beside the section's heading |
+| What each Blade and Page is for, all at once | **Explore**, a button in the Dashboard's header that opens a card |
+| A form field's hint | Still under the field: someone filling in a form needs it while typing |
+
+When you add a section, give it a heading and, if it needs explaining, an
+info card. Do not add a line of grey text under the heading.
 
 ## Motion
 

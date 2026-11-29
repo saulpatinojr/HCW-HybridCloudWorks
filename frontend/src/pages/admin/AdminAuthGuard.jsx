@@ -263,7 +263,7 @@ export default function AdminAuthGuard({ children }) {
   }
 
   // Authorized admin. The role the registry answered with goes down with the
-  // portal (AP-F4, #928): the menu, the Explore strip and every RoleGate read
+  // portal (AP-F4, #928): the menu, the Explore card and every RoleGate read
   // this one verified value rather than mounting their own status check.
   // `adminStatus` is set here by construction: `isAdmin` is its own field.
   return (

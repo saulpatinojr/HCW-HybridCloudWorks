@@ -1,9 +1,8 @@
 /**
  * PageHeader — every admin page opens the same way (ADR 0033 UX requirements):
  *
- *   [icon] Title                                         [actions]
- *   One sentence saying what this page is for and when to use it.
- *   [optional status line]   [optional "What happens here" help]
+ *   [icon] Title (?)                                     [actions]
+ *   [optional status line]
  *
  * THE TITLE IS THE REGISTRY'S LABEL (AP-F13, #937). The route resolves to its
  * entry in config/adminNav.js and the h1 is that entry's label, so the menu
@@ -11,36 +10,22 @@
  * ("Content Queue" under the menu's "Review Queue", "Health Hub" under
  * "Health"). `title` is for a page the registry does not name: a record's own
  * title on /admin/editor/:id, an AddOn pane. PageHeader.test.jsx holds every
- * registry page to passing none. The icon defaults the same way, and the
- * purpose sentence has always been the registry's description, so the sidebar
- * tooltip and the page agree. `help` is a list of short lines shown in a
- * collapsible "How this works" panel for a first-time user; it is closed by
- * default and remembered per page.
+ * registry page to passing none. The icon defaults the same way.
+ *
+ * THE EXPLANATION IS ONE PRESS AWAY, NOT ON THE PAGE (#1951, owner decision
+ * 2026-11-29). The sentence saying what the page is for (the registry's
+ * description, the same one the menu shows on hover) and the `help` lines for
+ * a first-time user used to sit under the title on every page, which cost
+ * each page two or three rows before its content. They are now in the info
+ * card the question mark beside the title opens (shared/InfoCard.jsx).
+ *
+ * The Blade's name above the title is drawn only on a phone: from `md` up the
+ * shell's top bar already says "Blade / Page".
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { useLocation } from 'react-router';
-import { ChevronDown, ChevronRight, HelpCircle } from 'lucide-react';
 import { navItemFor, navGroupFor } from '@/config/adminNav';
-
-function useRemembered(key, initial) {
-  const [value, setValue] = useState(() => {
-    try {
-      const saved = window.localStorage?.getItem(key);
-      return saved === null ? initial : saved === 'true';
-    } catch {
-      return initial;
-    }
-  });
-  const set = (next) => {
-    setValue(next);
-    try {
-      window.localStorage?.setItem(key, String(next));
-    } catch {
-      // remembering is a convenience, never a requirement
-    }
-  };
-  return [value, set];
-}
+import InfoCard from './InfoCard';
 
 /**
  * What the header shows: the page's own value where it gives one, the
@@ -88,8 +73,11 @@ export default function PageHeader({
     description,
     eyebrow,
   });
-  const [helpOpen, setHelpOpen] = useRemembered(`contentforge-help:${pathname}`, false);
-  const helpId = `page-help-${pathname.replace(/[^a-z0-9]+/gi, '-')}`;
+  const helpLines = Array.isArray(help) ? help : [];
+  const hasInfo = Boolean(purpose) || helpLines.length > 0;
+  // With help lines the button is named for them ("How this works: Health"),
+  // without, for the page ("About Health").
+  const infoLabel = helpLines.length > 0 ? `${helpTitle}: ${title}` : `About ${title}`;
 
   // The page's title is the document's title (WCAG 2.4.2; estate review
   // 2026-10-06, AP-F3). No admin page used Helmet, so the tab, the history
@@ -105,50 +93,45 @@ export default function PageHeader({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           {groupLabel && (
-            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            <p className="mb-0 text-xs font-semibold uppercase tracking-widest text-muted-foreground md:hidden">
               {groupLabel}
             </p>
           )}
-          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-            {Icon && <Icon className="h-6 w-6 text-primary" aria-hidden="true" />}
-            {title}
-          </h1>
-          {purpose && <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{purpose}</p>}
+          {/* The title wraps and is never cut: on /admin/editor/:id it is the
+              article's own title, and this is the one place that shows all of
+              it. The question mark stays level with the first line. */}
+          <div className="flex items-start gap-2">
+            <h1 className="flex min-w-0 items-start gap-2 text-2xl font-bold tracking-tight">
+              {Icon && <Icon className="mt-1 h-6 w-6 shrink-0 text-primary" aria-hidden="true" />}
+              <span className="min-w-0 break-words">{title}</span>
+            </h1>
+            {hasInfo && (
+              <InfoCard label={infoLabel} className="mt-1">
+                {purpose && <p className="mb-0">{purpose}</p>}
+                {helpLines.length > 0 && (
+                  <>
+                    <p className="mb-1 mt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground first:mt-0">
+                      {helpTitle}
+                    </p>
+                    <ol className="m-0 list-none space-y-1 p-0">
+                      {helpLines.map((line, index) => (
+                        <li key={index} className="flex gap-2">
+                          <span className="shrink-0 font-mono text-xs leading-relaxed text-muted-foreground">
+                            {index + 1}.
+                          </span>
+                          <span>{line}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </>
+                )}
+              </InfoCard>
+            )}
+          </div>
           {status && <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">{status}</div>}
         </div>
         {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {Array.isArray(help) && help.length > 0 && (
-        <div className="rounded-lg border border-border/60 bg-muted/30">
-          <button
-            type="button"
-            onClick={() => setHelpOpen(!helpOpen)}
-            aria-expanded={helpOpen}
-            aria-controls={helpId}
-            className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-muted-foreground hover:text-foreground"
-          >
-            {helpOpen ? (
-              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
-            {helpTitle}
-          </button>
-          {helpOpen && (
-            <ol id={helpId} className="space-y-1 border-t border-border/60 px-4 py-3 text-sm">
-              {help.map((line, index) => (
-                <li key={index} className="flex gap-2">
-                  <span className="shrink-0 font-mono text-xs text-muted-foreground">
-                    {index + 1}.
-                  </span>
-                  <span className="text-muted-foreground">{line}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
-      )}
       {children}
     </header>
   );

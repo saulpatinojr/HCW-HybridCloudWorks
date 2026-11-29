@@ -159,7 +159,7 @@ describe('DashboardPage', () => {
       'Live Pages',
     ]);
     // The quick-action row that duplicated the pipeline is gone: the Review
-    // Queue is linked once in the pipeline and once in the Explore strip, and
+    // Queue is linked once in the pipeline and once in the Explore card, and
     // nowhere describes itself as "Triage incoming".
     expect(screen.queryByText('Triage incoming')).not.toBeInTheDocument();
     expect(screen.queryByText('Polish drafts')).not.toBeInTheDocument();
@@ -231,10 +231,13 @@ describe('DashboardPage', () => {
     for (const tile of tiles) expect(within(tile).getAllByTestId('stat-tile-note')).toHaveLength(1);
   });
 
-  it('explains every menu group on the first screen', async () => {
+  it('explains every menu group in a card the Explore button opens, and not on the page', async () => {
     renderDashboard();
     await screen.findByText('6 items waiting for you');
-    const explore = screen.getByRole('region', { name: 'Explore ContentForge' });
+    // Off the page until asked for: it is a first-visit aid.
+    expect(screen.queryByText('Explore ContentForge')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Explore' }));
+    const explore = await screen.findByRole('dialog', { name: 'Explore ContentForge' });
     for (const label of ['Pipeline', 'Enhanced', 'Creative', 'Amplify', 'Spotlight', 'Platform']) {
       expect(within(explore).getByText(label)).toBeInTheDocument();
     }
@@ -244,18 +247,46 @@ describe('DashboardPage', () => {
     );
   });
 
-  it('cuts the Explore strip to the signed-in role and gates Recount for a viewer (AP-F4)', async () => {
+  it('closes the Explore card when a Page is chosen from it, and goes there', async () => {
+    renderDashboard();
+    await screen.findByText('6 items waiting for you');
+    fireEvent.click(screen.getByRole('button', { name: 'Explore' }));
+    const explore = await screen.findByRole('dialog', { name: 'Explore ContentForge' });
+    fireEvent.click(within(explore).getByRole('link', { name: /Ambassador/ }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Explore ContentForge' })).not.toBeInTheDocument()
+    );
+    expect(screen.getByTestId('location')).toHaveTextContent('/admin/ambassador');
+  });
+
+  it('keeps the Explore card open on a Ctrl-click, which opens the Page in a new browser tab', async () => {
+    renderDashboard();
+    await screen.findByText('6 items waiting for you');
+    fireEvent.click(screen.getByRole('button', { name: 'Explore' }));
+    const explore = await screen.findByRole('dialog', { name: 'Explore ContentForge' });
+    fireEvent.click(within(explore).getByRole('link', { name: /Ambassador/ }), { ctrlKey: true });
+    expect(screen.getByRole('dialog', { name: 'Explore ContentForge' })).toBeInTheDocument();
+  });
+
+  it('keeps each section’s hint off the page, in the info card beside its heading', async () => {
+    renderDashboard();
+    await screen.findByText('6 items waiting for you');
+    for (const [section, hint] of [
+      ['The pipeline', /Every piece of content moves left to right/],
+      ['Content by type', /Each type's total across every stage/],
+    ]) {
+      expect(screen.queryByText(hint)).not.toBeInTheDocument();
+      const button = screen.getByRole('button', { name: `About ${section}` });
+      fireEvent.click(button);
+      expect(screen.getByText(hint)).toBeInTheDocument();
+      fireEvent.click(button);
+      expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    }
+  });
+
+  it('cuts the Explore card to the signed-in role and gates Recount for a viewer (AP-F4)', async () => {
     renderDashboard('viewer');
     await screen.findByText('6 items waiting for you');
-    const explore = within(screen.getByRole('region', { name: 'Explore ContentForge' }));
-    // Health is the one page after Home a viewer can open, so Platform is
-    // the one card; a group with nothing in it is not drawn.
-    expect(explore.getByText('Platform')).toBeInTheDocument();
-    expect(explore.getByRole('link', { name: /Health/ })).toHaveAttribute('href', '/admin/health');
-    for (const label of ['Pipeline', 'Enhanced', 'Creative', 'Amplify', 'Spotlight']) {
-      expect(explore.queryByText(label)).not.toBeInTheDocument();
-    }
-    expect(explore.queryByRole('link', { name: /Publish/ })).not.toBeInTheDocument();
     // recalculateDashboardStats is an editor write: the button says so and
     // does nothing, rather than answering with a 403.
     const recount = screen.getByRole('button', { name: /Recount/ });
@@ -264,6 +295,17 @@ describe('DashboardPage', () => {
     postJSON.mockClear();
     fireEvent.click(recount);
     expect(postJSON).not.toHaveBeenCalledWith('recalculateDashboardStats', {});
+
+    fireEvent.click(screen.getByRole('button', { name: 'Explore' }));
+    const explore = within(await screen.findByRole('dialog', { name: 'Explore ContentForge' }));
+    // Health is the one page after Home a viewer can open, so Platform is
+    // the one card; a group with nothing in it is not drawn.
+    expect(explore.getByText('Platform')).toBeInTheDocument();
+    expect(explore.getByRole('link', { name: /Health/ })).toHaveAttribute('href', '/admin/health');
+    for (const label of ['Pipeline', 'Enhanced', 'Creative', 'Amplify', 'Spotlight']) {
+      expect(explore.queryByText(label)).not.toBeInTheDocument();
+    }
+    expect(explore.queryByRole('link', { name: /Publish/ })).not.toBeInTheDocument();
   });
 
   it('gates New Content for a viewer, whose click stays on the dashboard (AP-F4)', async () => {

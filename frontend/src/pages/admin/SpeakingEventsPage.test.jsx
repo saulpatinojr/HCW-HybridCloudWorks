@@ -112,9 +112,11 @@ const selectedTab = () => hubTabs().getByRole('tab', { selected: true }).textCon
 const panel = () => within(screen.getByRole('tabpanel'));
 
 describe('the header and tabs', () => {
-  it('names the hub and Sessionize in the header, and offers six tabs with Settings last', () => {
+  it('names the hub in the header and Sessionize in its info card, and offers six tabs with Settings last', () => {
     render(<SpeakingEventsPage />);
     expect(screen.getByRole('heading', { level: 1, name: 'Speaking' })).toBeTruthy();
+    // The page's sentence is one press away, in the card beside the title (#1951).
+    fireEvent.click(screen.getByRole('button', { name: /Speaking$/ }));
     expect(screen.getByText('Sessionize', { selector: 'strong' })).toBeTruthy();
     expect(
       hubTabs()
