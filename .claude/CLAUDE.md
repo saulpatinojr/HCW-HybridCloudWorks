@@ -410,6 +410,19 @@ is one row of the nav registry,
 which holds its label, route, icon, description and lowest role. The nav
 stays in code; the owner does not want it editable from the portal.
 
+**How the menu draws them** (#1951). On a desktop the shell
+(`AdminLayout.jsx` and `components/admin/shell/`) shows a narrow rail: every
+Blade first, then the chosen Blade pinned with its Pages beneath, and a
+second sidebar with the open Page's Tabs. Back steps out one level at a
+time. The rail's content is the nav registry; a Page's Tabs come from its
+own `tabs.js` (exports `TABS` and `resolveTab`), joined to the Page's nav id
+by one line in
+[`frontend/src/config/adminTabs.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/config/adminTabs.js).
+A Page with Tabs that is not in that file keeps its in-page tab bar and gets
+no Tabs sidebar. Colours, spacing and the three-word limit on Blade, Page
+and Tab labels are in the
+[admin design system](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/docs/standards/admin-design-system.md).
+
 **The four ways Pages connect.** The owner asked for all four:
 
 1. **Hand-offs that remember where they came from.** A Page sends work to
@@ -541,7 +554,8 @@ correct*, or *does not apply* (with the reason), as the credential checklist
 above does.
 
 1. **The Page exists in the nav registry** (`adminNav.js`), so its name,
-   icon and route are known everywhere.
+   icon and route are known everywhere. Its label is three words at most,
+   and if it has Tabs its `tabs.js` is joined in `adminTabs.js`.
 2. **It can be opened at one record** through a named `LINK_PARAMS`
    parameter, read with `linkedId` or `useLinkedItem`, or with the router's
    search parameters when the link opens an editor, which then drops the

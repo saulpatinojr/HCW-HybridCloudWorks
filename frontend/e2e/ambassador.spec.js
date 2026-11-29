@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures/entra.js';
 import { DEFAULT_PROGRAMS } from '../../functions/src/lib/ambassador/programs.js';
+import { openTab } from './fixtures/tabs.js';
 
 test('public footer keeps site links without an ambassador credit', async ({ page }) => {
   await page.goto('/about');
@@ -42,7 +43,7 @@ test('ambassador programme cards and a quarterly program’s details fit desktop
     },
   });
   await identity.signIn('/admin/ambassador');
-  await page.getByRole('tab', { name: 'Programs', exact: true }).click();
+  await openTab(page, 'Programs');
   const cards = page.getByTestId('program-card');
   await expect(cards.first()).toBeVisible();
   expect(await cards.count()).toBeGreaterThan(10);

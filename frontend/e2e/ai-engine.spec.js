@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures/entra.js';
+import { openTab } from './fixtures/tabs.js';
 
 const speechModel = 'gemini-3.8-flash-lite-tts';
 const selection = {
@@ -70,7 +71,7 @@ test('routing explains unavailable and planned tasks and fits the viewport', asy
     availability: { media: [], capabilities: { gemini: ['tts'] } },
   });
   await identity.signIn('/admin/ai-engine');
-  await page.getByRole('tab', { name: 'Tasks', exact: true }).click();
+  await openTab(page, 'Tasks');
   const active = page.locator('[data-task="listenAndLearnSpeech"]');
   await expect(active.getByTestId('effective-listenAndLearnSpeech')).toHaveText(
     'No eligible model'
@@ -108,7 +109,7 @@ test('usage separates missing costs from free calls and keeps tiny prices visibl
     ],
   });
   await identity.signIn('/admin/ai-engine');
-  await page.getByRole('tab', { name: 'Usage & Cost', exact: true }).click();
+  await openTab(page, 'Usage & Cost');
   await expect(
     page.getByText('1 call with unknown cost excluded; subtotal is incomplete')
   ).toBeVisible();

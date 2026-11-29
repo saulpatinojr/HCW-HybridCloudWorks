@@ -1,4 +1,5 @@
 import { test, expect, STATUS_ANSWERS, STUB_USER } from './fixtures/entra.js';
+import { openTab } from './fixtures/tabs.js';
 
 /**
  * The admin portal, signed in (estate review 2026-10-06: QA-1, AP-F1, AP-F2).
@@ -158,44 +159,87 @@ test.describe('signing in', () => {
   });
 });
 
-test.describe('the collapsed rail on a desktop (AP-F2)', () => {
+test.describe('the drill-down rail on a desktop', () => {
   test.skip(({ isMobile }) => isMobile, 'the rail is the desktop shell; a phone gets the drawer');
 
-  test('shows each item its label on hover and on focus, unclipped, under its name', async ({
+  test('drills from every Blade to one Blade’s Pages and back, with every label on screen', async ({
     page,
     identity,
   }) => {
-    // Fails if: the label goes back to a title attribute (nothing is
-    // rendered), it is positioned inside the nav's scroll container (the
-    // point beside the rail is not the label), or it stops matching the name.
+    // Fails if: a label goes back to hover only (nothing to read on touch or
+    // by keyboard), choosing a Blade navigates instead of drilling down, or
+    // Back stops returning to every Blade.
     await identity.signIn('/admin');
-    await page.getByRole('button', { name: 'Collapse sidebar' }).click();
     const rail = page.getByRole('navigation', { name: 'ContentForge' });
+    await expect(rail).toHaveAttribute('data-rail-view', 'blades');
+
+    const pipeline = rail.getByRole('button', { name: /^Pipeline/ });
+    await expect(pipeline.getByText('Pipeline', { exact: true })).toBeVisible();
+    await pipeline.click();
+
+    await expect(rail).toHaveAttribute('data-rail-view', 'pages');
+    await expect(page).toHaveURL(/\/admin$/);
     const queue = rail.getByRole('link', { name: /^Review Queue/ });
-    const label = queue.getByText('Review Queue', { exact: true });
-    await expect(label).toHaveCount(0);
-
-    await queue.hover();
-    await expect(label).toBeVisible();
+    await expect(queue.getByText('Review Queue', { exact: true })).toBeVisible();
     await expect(queue).toHaveAccessibleName(/^Review Queue/);
-    // The label is outside the 64 px rail, and it is what the browser paints
-    // there: a label clipped by the scroll container would not be hit.
-    const box = await label.boundingBox();
-    const railBox = await rail.boundingBox();
-    expect(box.x + box.width / 2).toBeGreaterThan(railBox.x + railBox.width);
-    const painted = await page.evaluate(
-      ({ x, y }) => document.elementFromPoint(x, y)?.textContent ?? '',
-      { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    await expect(rail.getByRole('button', { name: /^Enhanced/ })).toHaveCount(0);
+
+    // Keyboard: choosing a Blade moved focus to Back, and Back returns it to the Blade.
+    await expect(rail.getByRole('button', { name: 'Back' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(rail).toHaveAttribute('data-rail-view', 'blades');
+    await expect(rail.getByRole('button', { name: /^Pipeline/ })).toBeFocused();
+    await expect(rail.getByRole('button', { name: /^Enhanced/ })).toBeVisible();
+  });
+
+  test('lists a Page’s tabs in the second sidebar and hides the in-page tab bar beside it', async ({
+    page,
+    identity,
+  }) => {
+    // Fails if: the tabs are on screen twice, the sidebar's button stops
+    // changing the tab, or Back leaves a desktop with no way to change tab.
+    await identity.signIn('/admin/health');
+    const tabs = page.getByRole('navigation', { name: 'Tabs' });
+    await expect(tabs).toBeVisible();
+    await expect(page.getByRole('tablist')).toBeHidden();
+
+    const second = tabs.getByRole('button').nth(1);
+    await second.click();
+    await expect(page).toHaveURL(/[?&]tab=/);
+    await expect(tabs.locator('button[aria-current="page"]')).toHaveText(await second.innerText());
+
+    // Back closes the sidebar, and the in-page tab bar takes over again.
+    await page
+      .getByRole('navigation', { name: 'ContentForge' })
+      .getByRole('button', { name: 'Back' })
+      .click();
+    await expect(tabs).toHaveCount(0);
+    await expect(page.getByRole('tablist')).toBeVisible();
+  });
+
+  test('fits the top bar and the four-card strip in a 1440 by 900 window', async ({
+    page,
+    identity,
+  }) => {
+    // Fails if: the strip wraps to two rows, a card is taller than its
+    // neighbours, or the strip is pushed below the fold.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await identity.signIn('/admin');
+    const cards = page.getByTestId('kpi-card');
+    await expect(cards).toHaveCount(4);
+    const boxes = await cards.evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { top, bottom, height } = node.getBoundingClientRect();
+        return { top: Math.round(top), bottom: Math.round(bottom), height: Math.round(height) };
+      })
     );
-    expect(painted).toBe('Review Queue');
-
-    await page.mouse.move(600, 600);
-    await expect(label).toHaveCount(0);
-
-    await queue.focus();
-    await expect(label).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(label).toHaveCount(0);
+    expect(new Set(boxes.map((box) => box.top)).size).toBe(1);
+    expect(new Set(boxes.map((box) => box.height)).size).toBe(1);
+    expect(boxes[0].bottom).toBeLessThan(900);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+    );
+    expect(overflow).toBe(0);
   });
 });
 
@@ -247,7 +291,9 @@ test.describe('the Health Hub status slot (#1010)', () => {
     identity.answerApi('cms/health/probe-results', STORED);
     await page.setViewportSize({ width: 1280, height: 900 });
     await identity.signIn('/admin/health');
-    await page.getByRole('tab', { name: 'Checks' }).click();
+    // At 1280 the tabs are in the shell's Tabs sidebar; the Page's own tab bar
+    // is hidden beside it.
+    await openTab(page, 'Checks');
     await expect(
       page.locator('[data-probe="batch-inspect"] [data-status="degraded"]')
     ).toBeVisible();

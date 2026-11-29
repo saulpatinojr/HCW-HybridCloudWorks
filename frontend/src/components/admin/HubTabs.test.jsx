@@ -5,7 +5,8 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 
-import HubTabs, { nextTabIndex } from './HubTabs';
+import HubTabs, { listedInSidebar, nextTabIndex } from './HubTabs';
+import { SidebarTabsContext } from '@/components/admin/shell/TabSidebar';
 
 const TABS = [
   { id: 'one', label: 'One' },
@@ -103,5 +104,75 @@ describe('HubTabs', () => {
     fireEvent.keyDown(three, { key: 'Home' });
     expect(onSelect).toHaveBeenLastCalledWith('one');
     expect(document.activeElement).toBe(one);
+  });
+});
+
+/**
+ * Inside the admin shell the Tabs sidebar lists a Page's tabs from `md` up,
+ * so the in-page tray is hidden at that width, and only then.
+ */
+describe('beside the shell’s Tabs sidebar', () => {
+  /** The shell's side: it keeps the handler the tab bar registers, and drops it when withdrawn. */
+  function shellSide() {
+    const held = { current: null };
+    const registerSelect = (onSelect) => {
+      held.current = onSelect;
+      return () => {
+        if (held.current === onSelect) held.current = null;
+      };
+    };
+    return { held, registerSelect };
+  }
+
+  const inShell = (tabs, onSelect) => {
+    const shell = shellSide();
+    const value = tabs === null ? null : { tabs, registerSelect: shell.registerSelect };
+    const wrap = (handler) => (
+      <SidebarTabsContext.Provider value={value}>
+        <Harness onSelect={handler} />
+      </SidebarTabsContext.Provider>
+    );
+    const view = render(wrap(onSelect));
+    return { ...shell, view, rerender: (handler) => view.rerender(wrap(handler)) };
+  };
+
+  it('hides the tray from md up when the sidebar lists exactly these tabs', () => {
+    inShell(TABS.map(({ id, label }) => ({ id, label })));
+    expect(screen.getByRole('tablist').className).toMatch(/(^|\s)md:hidden(\s|$)/);
+    // Still in the document: the panel is labelled by its tab, and a phone uses the tray.
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'demo-tab-one');
+  });
+
+  it('stays on screen for any other list: none, another Page’s, a subset, another order', () => {
+    for (const tabs of [null, [], [{ id: 'other' }], TABS.slice(0, 2), [...TABS].reverse()]) {
+      const { view, held } = inShell(tabs);
+      expect(screen.getByRole('tablist').className).not.toContain('md:hidden');
+      // And a bar the sidebar is not showing never takes over the sidebar's clicks.
+      expect(held.current).toBeNull();
+      view.unmount();
+    }
+  });
+
+  it('registers its own onSelect with the sidebar, the latest one, and withdraws it when it goes', () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const { held, view, rerender } = inShell(TABS, first);
+    held.current('two');
+    expect(first).toHaveBeenCalledWith('two');
+
+    rerender(second);
+    held.current('three');
+    expect(second).toHaveBeenCalledWith('three');
+    expect(first).toHaveBeenCalledTimes(1);
+
+    view.unmount();
+    expect(held.current).toBeNull();
+  });
+
+  it('compares by id, in order', () => {
+    expect(listedInSidebar(TABS, TABS)).toBe(true);
+    expect(listedInSidebar([{ id: 'one' }, { id: 'two' }, { id: 'three' }], TABS)).toBe(true);
+    expect(listedInSidebar(undefined, TABS)).toBe(false);
+    expect(listedInSidebar('one,two,three', TABS)).toBe(false);
   });
 });

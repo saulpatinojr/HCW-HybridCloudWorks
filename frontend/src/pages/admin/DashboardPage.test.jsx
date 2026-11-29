@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, useLocation } from 'react-router';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { AdminRoleProvider } from '@/hooks/useAdminRole';
-import DashboardPage, { PIPELINE_STAGES } from './DashboardPage';
+import DashboardPage, { PIPELINE_STAGES, kpiTotal } from './DashboardPage';
 
 const postJSON = vi.fn();
 
@@ -397,5 +397,70 @@ describe('DashboardPage when the snapshot read fails (AP-F5, #929)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('timed out');
     expect(screen.getByText('6 items waiting for you')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^retry$/i })).toBeInTheDocument();
+  });
+});
+
+/**
+ * The strip at the top: four cards, each a Pipeline stage's count with a ring
+ * showing it as a share of every piece in the four stages.
+ */
+describe('the dashboard’s four-card strip', () => {
+  beforeEach(() => {
+    postJSON.mockReset();
+    postJSON.mockImplementation(answer);
+  });
+
+  it('shows each stage’s count out of every piece counted once, and opens the stage’s page', async () => {
+    renderDashboard();
+    const strip = within(await screen.findByRole('region', { name: 'Pipeline totals' }));
+    // SNAPSHOT: 6 to review, 8 in progress, 14 published: 28 pieces. The 2
+    // ready to publish are among the 8 in progress, so they are not added again.
+    const expected = [
+      ['To Review: 6 of 28 pieces', '/admin/review-queue'],
+      ['In Editing: 8 of 28 pieces', '/admin/editor'],
+      ['To Publish: 2 of 28 pieces', '/admin/publish'],
+      ['Now Live: 14 of 28 pieces', '/admin/live-pages'],
+    ];
+    for (const [name, href] of expected) {
+      expect(strip.getByRole('link', { name })).toHaveAttribute('href', href);
+    }
+    expect(strip.getAllByTestId('kpi-card')).toHaveLength(4);
+    expect(
+      strip.getAllByTestId('kpi-ring').map((ring) => ring.getAttribute('data-fraction'))
+    ).toEqual(['0.21', '0.29', '0.07', '0.50']);
+  });
+
+  it('does not count a piece that is ready to publish twice', () => {
+    // One approved piece: it is in progress AND ready to publish. One piece, not two.
+    expect(kpiTotal({ queue: 0, editor: 1, publish: 1, live: 0 })).toBe(1);
+    expect(kpiTotal({ queue: 6, editor: 8, publish: 2, live: 14 })).toBe(28);
+  });
+
+  it('lays the cards out as one equal-height row of four', async () => {
+    renderDashboard();
+    const strip = await screen.findByRole('region', { name: 'Pipeline totals' });
+    const grid = strip.firstElementChild;
+    expect(grid.className).toContain('auto-rows-fr');
+    expect(grid.className).toContain('lg:grid-cols-4');
+    for (const card of within(strip).getAllByTestId('kpi-card')) {
+      expect(card.className).toMatch(/(^|\s)h-full(\s|$)/);
+    }
+  });
+
+  it('does not offer an editor a link to Publish, which the menu does not offer either (AP-F4)', async () => {
+    renderDashboard('editor');
+    const strip = within(await screen.findByRole('region', { name: 'Pipeline totals' }));
+    expect(strip.queryByRole('link', { name: /^To Publish/ })).not.toBeInTheDocument();
+    expect(strip.getByRole('group', { name: 'To Publish: 2 of 28 pieces' })).toBeInTheDocument();
+    expect(strip.getByRole('link', { name: /^To Review/ })).toBeInTheDocument();
+  });
+
+  it('keeps every label to three words at most', async () => {
+    renderDashboard();
+    const strip = within(await screen.findByRole('region', { name: 'Pipeline totals' }));
+    for (const card of strip.getAllByTestId('kpi-card')) {
+      const [label] = card.getAttribute('aria-label').split(':');
+      expect(label.split(/\s+/).length, label).toBeLessThanOrEqual(3);
+    }
   });
 });
