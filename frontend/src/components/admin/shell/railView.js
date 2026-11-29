@@ -10,7 +10,8 @@
  *   (tabs)  the second sidebar, open beside the rail, listing a Page's Tabs
  *
  * Back steps out one level at a time: first it closes the Tabs sidebar, then
- * it returns the rail to every Blade. Back never changes the address; the
+ * it returns the rail to every Blade. The Tabs sidebar has a Back of its own,
+ * which closes that sidebar only. Back never changes the address; the
  * Page on screen stays where it is.
  *
  * State:
@@ -46,6 +47,15 @@ function back(state) {
 }
 
 /**
+ * The Tabs sidebar's own Back: it closes that sidebar and nothing else,
+ * whatever the rail is showing. On a Blade with one Page the rail shows every
+ * Blade and has no Back of its own, so this is the only way to close it.
+ */
+function closeTabs(state) {
+  return state.tabsOpen ? { ...state, tabsOpen: false } : state;
+}
+
+/**
  * The link of the Page already on screen was chosen again: the address does
  * not change, so this is what brings back Tabs that Back had closed.
  */
@@ -67,12 +77,13 @@ function routeChanged(state, action) {
   return { view, bladeId: routeBladeId, routeBladeId, tabsOpen };
 }
 
-const HANDLERS = Object.freeze({ selectBlade, back, openTabs, routeChanged });
+const HANDLERS = Object.freeze({ selectBlade, back, closeTabs, openTabs, routeChanged });
 
 /**
  * @param {{ view: 'blades' | 'pages', bladeId: string | null, routeBladeId: string | null, tabsOpen: boolean }} state
  * @param {{ type: 'selectBlade', bladeId: string }
  *   | { type: 'back' }
+ *   | { type: 'closeTabs' }
  *   | { type: 'openTabs' }
  *   | { type: 'routeChanged', bladeId: string | null, hasTabs: boolean, drillable?: boolean }} action
  * @returns the next state, or the same object for an action it does not know

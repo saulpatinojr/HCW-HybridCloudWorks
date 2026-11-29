@@ -231,7 +231,7 @@ export default function AdminLayout() {
     if (!closesTabs) focusRail(`blade:${rail.bladeId}`);
   };
   const closeTabs = () => {
-    dispatch({ type: 'back' });
+    dispatch({ type: 'closeTabs' });
     focusRail('back');
   };
   // The link of the Page already on screen: the address will not change, so

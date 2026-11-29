@@ -376,7 +376,12 @@ describe('the admin rail', () => {
       renderAdmin('/admin/health', 'viewer');
       const sidebar = screen.getByRole('complementary', { name: 'Health tabs' });
       fireEvent.click(within(sidebar).getByRole('button', { name: 'Back' }));
+      // It closes, even though the rail is showing every Blade and has no Back.
+      expect(screen.queryByRole('complementary', { name: 'Health tabs' })).not.toBeInTheDocument();
       expect(inRail().getByRole('link', { name: 'Platform' })).toHaveFocus();
+      // And the Blade's link, which is that Page's link, brings the Tabs back.
+      fireEvent.click(inRail().getByRole('link', { name: 'Platform' }));
+      expect(screen.getByRole('complementary', { name: 'Health tabs' })).toBeInTheDocument();
     });
   });
 

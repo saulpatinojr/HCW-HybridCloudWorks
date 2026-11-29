@@ -95,6 +95,32 @@ describe('Back', () => {
   });
 });
 
+describe('the Tabs sidebar’s own Back', () => {
+  it('closes the Tabs and leaves the rail as it is', () => {
+    const start = initialRailView({ bladeId: 'platform', hasTabs: true });
+    expect(railViewReducer(start, { type: 'closeTabs' })).toEqual({ ...start, tabsOpen: false });
+  });
+
+  it('closes them on a Blade with one Page, where the rail shows every Blade and has no Back', () => {
+    // A viewer's Platform is Health alone. The rail's Back has nowhere to go
+    // from every Blade, so this action is the only thing that can close them.
+    const single = initialRailView({ bladeId: 'platform', hasTabs: true, drillable: false });
+    expect(single).toMatchObject({ view: 'blades', tabsOpen: true });
+    expect(railViewReducer(single, { type: 'back' })).toBe(single);
+    expect(railViewReducer(single, { type: 'closeTabs' })).toEqual({
+      view: 'blades',
+      bladeId: 'platform',
+      routeBladeId: 'platform',
+      tabsOpen: false,
+    });
+  });
+
+  it('changes nothing when they are already closed', () => {
+    const closed = initialRailView({ bladeId: 'pipeline', hasTabs: false });
+    expect(railViewReducer(closed, { type: 'closeTabs' })).toBe(closed);
+  });
+});
+
 describe('choosing the Page already on screen', () => {
   it('reopens Tabs that Back had closed, since the address does not change', () => {
     const closed = step(initialRailView({ bladeId: 'platform', hasTabs: true }), { type: 'back' });
