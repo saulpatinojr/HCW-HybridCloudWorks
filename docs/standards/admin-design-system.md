@@ -33,13 +33,18 @@ and
    on screen stays until a Page is chosen.
 3. Choosing a Page opens it. If the Page has Tabs, **the Tabs sidebar** opens
    beside the rail and lists them. The Page's own tab bar is hidden while the
-   sidebar is open, so the tabs are on screen once.
+   sidebar is open, so the tabs are on screen once. Choosing a tab in the
+   sidebar runs the Page's own tab handler, so it changes the address exactly
+   as the Page's tab bar would.
 4. **Back** steps out one level at a time. The first press closes the Tabs
    sidebar (the Page's own tab bar comes back). The second press returns the
-   rail to every Blade. Back never changes the address.
+   rail to every Blade. Back never changes the address. Choosing the open
+   Page's link again reopens its Tabs sidebar. After each step the keyboard
+   focus moves to the control that took the place of the one pressed.
 
-A Blade with only one Page (Home, which holds the Dashboard) has nothing to
-drill into, so on the rail it is simply a link to that Page.
+A Blade with only one Page the signed-in role may open (Home, which holds
+the Dashboard) has nothing to drill into, so on the rail it is simply a link
+to that Page.
 
 On a phone the rail is not drawn. A menu button opens a drawer that lists
 every Blade and Page with its name, and each Page keeps its own tab bar.
@@ -113,10 +118,38 @@ to 1 on white, which passes, but about 4.4 to 1 on the `#F4F4F5` fill used
 for hover and selected rows, which fails. Secondary text sits on that fill
 all over the portal, so the token is `#52525B`, which passes on both.
 
-The automated check is `npm run a11y:contrast`, run from `frontend/`. It
-opens the built site in a browser in both themes and fails on any contrast
-problem. It reads three admin Pages (the Dashboard, the Review Queue and
-Health), so a clean run does not prove every Page.
+The rail has its own three values: its background, its text, and a solid
+grey for the labels that are not the current one (`rail-muted`, `#D4D4D8`
+in light at about 12.0 to 1 and `#A1A1AA` in dark at about 7.4 to 1). The
+current control's icon sits in a box filled with the rail's text colour.
+
+The automated check is a script that opens the built site in a browser in
+both themes and fails on any contrast problem. It needs the site built and
+served first. From the `frontend` folder, in PowerShell, build and serve it:
+
+```powershell
+npm run build; npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
+```
+
+That window now stays busy serving the site. When it prints a line with
+`http://127.0.0.1:4173/`, open a second PowerShell window in `frontend` and
+run the scan:
+
+```powershell
+npm run a11y:contrast
+```
+
+A clean run ends with `Contrast violation nodes: 0` and no line starting
+`FAIL`. If the scan cannot reach the site it lists every page under
+`Route errors`; check that the first window is still serving.
+
+Two limits to know about. The scan lists three admin Pages (the Dashboard,
+the Review Queue and Health), so a clean run does not prove every Page. And
+on 2026-11-29 it could not open those three either: each ended in
+`Cannot navigate to invalid URL`, which is a fault in the script
+([#1953](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1953)).
+Until that is fixed, the admin Pages are checked by the browser tests and by
+hand.
 
 ### Not yet grey
 

@@ -1,33 +1,48 @@
 /**
  * The second sidebar: the open Page's Tabs, beside the rail.
  *
- * It lists what the Page's own `tabs.js` declares (config/adminTabs.js), as
- * links to `?tab=<id>` that keep the Page's other parameters. While it is on
- * screen the in-page tab bar (HubTabs) is hidden at the same width, so the
- * tabs are listed once. On a phone this sidebar is not drawn and the in-page
- * bar stays.
+ * It lists what the Page's own `tabs.js` declares (config/adminTabs.js).
+ * While it is on screen the in-page tab bar (HubTabs) is hidden at the same
+ * width, so the tabs are on screen once. On a phone this sidebar is not drawn
+ * and the in-page bar stays.
  *
- * Links with `aria-current`, not `role="tab"`: choosing one changes the
- * address, and the panel it fills is the Page's own. The Page still labels
- * its panel from its tab bar, which stays in the document for that.
+ * CHOOSING A TAB HERE IS CHOOSING IT ON THE PAGE. Each Page decides what
+ * happens to the rest of its address when the tab changes (most drop an open
+ * record; a few keep a profile or a zone). So the sidebar does not build the
+ * address itself: the Page's tab bar registers its own `onSelect` with the
+ * shell (through SidebarTabsContext), and a click here calls it. The `href` is only
+ * for what a click handler cannot serve: opening in a new tab, or copying the
+ * link. It is the plain `?tab=<id>`.
+ *
+ * Links with `aria-current`, not `role="tab"`: the panel is the Page's own,
+ * and the Page still labels it from its tab bar, which stays in the document.
  */
 import React from 'react';
 import { Link, useLocation } from 'react-router';
 import { ChevronLeft } from 'lucide-react';
-import { activeTabForPage, tabSearch, tabsForPage } from '@/config/adminTabs';
+import { activeTabForPage, tabsForPage } from '@/config/adminTabs';
 
 /**
- * Tells HubTabs which tab list the shell is showing in the sidebar, or null
- * when it is showing none (a phone, a Page without tabs, the sidebar closed).
+ * What the shell tells HubTabs: the tab list its sidebar is showing, and
+ * `registerSelect`, which HubTabs calls with its own `onSelect` (it returns
+ * the function that withdraws it). Null when the sidebar is showing none (a
+ * phone, a Page without tabs, the sidebar closed).
+ *
+ * @type {React.Context<{ tabs: ReadonlyArray<{ id: string }>, registerSelect: (onSelect: (id: string) => void) => () => void } | null>}
  */
 export const SidebarTabsContext = React.createContext(null);
+
+/** A click the browser should handle itself: a new tab, a new window, a download. */
+const isModifiedClick = (event) =>
+  event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 
 /**
  * @param {object} props
  * @param {{ id: string, label: string, to: string, icon: React.ComponentType }} props.page the open Page's registry entry
+ * @param {{ current: ((id: string) => void) | null }} props.selectRef the Page's own tab handler
  * @param {() => void} props.onBack closes this sidebar
  */
-export default function TabSidebar({ page, onBack }) {
+export default function TabSidebar({ page, selectRef, onBack }) {
   const { search } = useLocation();
   const tabs = tabsForPage(page.id);
   const active = activeTabForPage(page.id, new URLSearchParams(search).get('tab'));
@@ -59,7 +74,13 @@ export default function TabSidebar({ page, onBack }) {
             return (
               <li key={tab.id}>
                 <Link
-                  to={{ pathname: page.to, search: tabSearch(search, tab.id) }}
+                  to={{ pathname: page.to, search: `?tab=${encodeURIComponent(tab.id)}` }}
+                  onClick={(event) => {
+                    const select = selectRef?.current;
+                    if (!select || isModifiedClick(event)) return;
+                    event.preventDefault();
+                    select(tab.id);
+                  }}
                   aria-current={selected ? 'page' : undefined}
                   className={`block truncate rounded-md px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none ${
                     selected

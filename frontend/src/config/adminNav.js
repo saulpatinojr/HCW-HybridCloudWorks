@@ -83,8 +83,8 @@ import {
 
 /**
  * `[id, label, description, icon]`, in menu order. A group is a Blade in the
- * owner's words; the icon is what the rail shows for it (the rail is icons
- * only, with the label beside the icon on hover and on focus).
+ * owner's words; the icon is what the rail shows for it, with the label
+ * beneath.
  */
 const GROUPS = [
   ['home', 'Home', 'Where you are, what is waiting, and what to do next.', House],
@@ -602,12 +602,6 @@ export function navItemById(id) {
 /** The group an item belongs to. */
 export function navGroupFor(item) {
   return NAV_GROUPS.find((group) => group.items.includes(item)) || null;
-}
-
-/** The group (Blade) the page at this route belongs to, or null off the registry. */
-export function navGroupForPath(pathname) {
-  const item = navItemFor(pathname);
-  return item ? navGroupFor(item) : null;
 }
 
 /**

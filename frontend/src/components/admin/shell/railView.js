@@ -5,28 +5,35 @@
  * The owner's words: a Blade is a group of Pages, a Page is one screen, a Tab
  * is a section inside a Page. The rail drills down through them:
  *
- *   blades  every Blade, as icons
+ *   blades  every Blade
  *   pages   one Blade pinned at the top, its Pages beneath it
  *   (tabs)  the second sidebar, open beside the rail, listing a Page's Tabs
  *
  * Back steps out one level at a time: first it closes the Tabs sidebar, then
  * it returns the rail to every Blade. Back never changes the address; the
  * Page on screen stays where it is.
+ *
+ * State:
+ *   view          'blades' or 'pages'
+ *   bladeId       the Blade the rail is showing the Pages of
+ *   routeBladeId  the Blade of the Page on screen (null off the registry)
+ *   tabsOpen      whether the Tabs sidebar is open
  */
 
 /** The rail's first state for the Page a visit lands on. */
-export function initialRailView({ bladeId = null, hasTabs = false } = {}) {
+export function initialRailView({ bladeId = null, hasTabs = false, drillable = true } = {}) {
   return railViewReducer(
-    { view: 'blades', bladeId: null, tabsOpen: false },
-    { type: 'routeChanged', bladeId, hasTabs }
+    { view: 'blades', bladeId: null, routeBladeId: null, tabsOpen: false },
+    { type: 'routeChanged', bladeId, hasTabs, drillable }
   );
 }
 
 /**
- * @param {{ view: 'blades' | 'pages', bladeId: string | null, tabsOpen: boolean }} state
+ * @param {{ view: 'blades' | 'pages', bladeId: string | null, routeBladeId: string | null, tabsOpen: boolean }} state
  * @param {{ type: 'selectBlade', bladeId: string }
  *   | { type: 'back' }
- *   | { type: 'routeChanged', bladeId: string | null, hasTabs: boolean }} action
+ *   | { type: 'openTabs' }
+ *   | { type: 'routeChanged', bladeId: string | null, hasTabs: boolean, drillable?: boolean }} action
  */
 export function railViewReducer(state, action) {
   switch (action.type) {
@@ -34,20 +41,34 @@ export function railViewReducer(state, action) {
     case 'selectBlade':
       return { ...state, view: 'pages', bladeId: action.bladeId };
 
-    // One level out. Tabs first, then Pages; at every Blade there is nowhere to go.
+    // One level out. The Tabs close first, but only when the rail is showing
+    // the Blade of the Page on screen: while another Blade is being browsed,
+    // the Tabs belong to a Page in a different column, and Back means "back
+    // to every Blade". At every Blade there is nowhere further to go.
     case 'back':
-      if (state.tabsOpen) return { ...state, tabsOpen: false };
-      if (state.view === 'pages') return { ...state, view: 'blades' };
-      return state;
+      if (state.view !== 'pages') return state;
+      if (state.tabsOpen && state.bladeId === state.routeBladeId) {
+        return { ...state, tabsOpen: false };
+      }
+      return { ...state, view: 'blades' };
 
-    // The address changed. The Home Blade holds one Page (the Dashboard), so
-    // it has nothing to drill into and the rail shows every Blade; any other
-    // Page pins its Blade. A route off the registry leaves the rail as it is.
+    // The link of the Page already on screen was chosen again: the address
+    // does not change, so this is what brings back Tabs that Back had closed.
+    case 'openTabs':
+      return state.tabsOpen ? state : { ...state, tabsOpen: true };
+
+    // The address changed. A Blade with one Page the role can open (Home's
+    // Dashboard; Platform for a viewer) has nothing to drill into, so the
+    // rail shows every Blade; any other Page pins its Blade. A route off the
+    // registry, or a Page the role cannot open, leaves the rail as it is.
     case 'routeChanged': {
       const tabsOpen = Boolean(action.hasTabs);
-      if (!action.bladeId) return { ...state, tabsOpen };
-      if (action.bladeId === 'home') return { view: 'blades', bladeId: 'home', tabsOpen };
-      return { view: 'pages', bladeId: action.bladeId, tabsOpen };
+      const routeBladeId = action.bladeId ?? null;
+      if (!routeBladeId) return { ...state, routeBladeId, tabsOpen };
+      if (action.drillable === false) {
+        return { view: 'blades', bladeId: routeBladeId, routeBladeId, tabsOpen };
+      }
+      return { view: 'pages', bladeId: routeBladeId, routeBladeId, tabsOpen };
     }
 
     default:

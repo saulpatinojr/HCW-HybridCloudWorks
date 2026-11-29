@@ -6,7 +6,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation, useSearchParams } from 'react-router';
 
 vi.mock('@/lib/api', () => ({
   postJSON: vi.fn(),
@@ -16,6 +16,7 @@ import { postJSON } from '@/lib/api';
 import { AdminRoleProvider } from '@/hooks/useAdminRole';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { tabsForPage } from '@/config/adminTabs';
+import HubTabs from '@/components/admin/HubTabs';
 import AdminLayout, { NAV_GROUPS } from './AdminLayout';
 
 const group = (label) => NAV_GROUPS.find((g) => g.label === label);
@@ -97,6 +98,13 @@ describe('the navigation registry', () => {
     }
   });
 
+  it('labels the newsletter page Newsletter Hub', () => {
+    const items = NAV_GROUPS.flatMap((g) => g.items);
+    const hub = items.find((item) => item.label === 'Newsletter Hub');
+    expect(hub.to).toBe('/admin/newsletter-hub');
+    expect(items.map((item) => item.label)).not.toContain('Mailing List');
+  });
+
   it('no longer offers the routes that were merged away', () => {
     const everyRoute = NAV_GROUPS.flatMap((g) => g.items.map((i) => i.to));
     for (const retired of [
@@ -131,6 +139,36 @@ describe('the admin rail', () => {
     document.documentElement.classList.remove('dark');
   });
 
+  /** The address, printed, so a test can read where a click led. */
+  function Address() {
+    const { pathname, search } = useLocation();
+    return <p data-testid="address">{`${pathname}${search}`}</p>;
+  }
+
+  /**
+   * A Labs page with the real Labs tabs and the tab handler most Pages have:
+   * choosing a tab replaces the whole query string with `?tab=<id>`.
+   */
+  function LabsWithTabs() {
+    const [params, setParams] = useSearchParams();
+    const tabs = tabsForPage('labs');
+    const active = tabs.find((tab) => tab.id === params.get('tab'))?.id ?? tabs[0].id;
+    return (
+      <>
+        <h1>Labs page</h1>
+        <HubTabs
+          tabs={tabs}
+          active={active}
+          onSelect={(id) => setParams({ tab: id })}
+          idPrefix="labs"
+          label="Labs"
+        >
+          <p>panel of {active}</p>
+        </HubTabs>
+      </>
+    );
+  }
+
   /**
    * The role is what AdminAuthGuard provides in the app (AP-F4); the whole
    * menu is the owner's view, so these tests see it as a super_admin.
@@ -144,11 +182,13 @@ describe('the admin rail', () => {
               <Routes>
                 <Route path="/admin" element={<AdminLayout />}>
                   <Route index element={<h1>Dashboard page</h1>} />
-                  <Route path="labs" element={<h1>Labs page</h1>} />
+                  <Route path="labs" element={<LabsWithTabs />} />
+                  <Route path="health" element={<h1>Health page</h1>} />
                   <Route path="drafts" element={<h1>Drafts page</h1>} />
                   <Route path="review-queue" element={<h1>Queue page</h1>} />
                 </Route>
               </Routes>
+              <Address />
             </MemoryRouter>
           </main>
         </ThemeProvider>
@@ -237,32 +277,99 @@ describe('the admin rail', () => {
   });
 
   describe('the Tabs sidebar', () => {
-    it('lists the open Page’s tabs as links that keep the Page’s other parameters', () => {
-      renderAdmin('/admin/labs?agent=one');
-      const tabs = within(screen.getByRole('navigation', { name: 'Tabs' }));
-      const links = tabs.getAllByRole('link');
+    const tabsNav = () => within(screen.getByRole('navigation', { name: 'Tabs' }));
+    const address = () => screen.getByTestId('address').textContent;
+
+    it('lists the open Page’s tabs, each with a plain link for a new browser tab', () => {
+      renderAdmin('/admin/labs?job=one');
+      const links = tabsNav().getAllByRole('link');
       expect(links.map((link) => link.textContent)).toEqual(
         tabsForPage('labs').map((tab) => tab.label)
       );
       for (const [index, tab] of tabsForPage('labs').entries()) {
-        expect(links[index]).toHaveAttribute('href', `/admin/labs?agent=one&tab=${tab.id}`);
+        expect(links[index]).toHaveAttribute('href', `/admin/labs?tab=${tab.id}`);
       }
       // No `?tab=` yet, so the Page's default tab is the current one.
-      expect(tabs.getAllByRole('link', { current: 'page' })).toHaveLength(1);
+      expect(links.filter((link) => link.getAttribute('aria-current') === 'page')).toHaveLength(1);
+      expect(links[0]).toHaveAttribute('aria-current', 'page');
     });
 
-    it('marks the tab in the address as the current one', () => {
-      const last = tabsForPage('labs').at(-1);
-      renderAdmin(`/admin/labs?tab=${last.id}`);
-      const tabs = within(screen.getByRole('navigation', { name: 'Tabs' }));
-      expect(tabs.getByRole('link', { current: 'page' })).toHaveTextContent(last.label);
+    it('changes the tab through the Page’s own handler, so the address is the one the tab bar gives', () => {
+      // The Page's handler drops `?job=`; a link built by the shell would not
+      // know to. Both must land on the same address.
+      renderAdmin('/admin/labs?job=one');
+      const [, second] = tabsForPage('labs');
+      fireEvent.click(tabsNav().getByRole('link', { name: second.label }));
+      expect(address()).toBe(`/admin/labs?tab=${second.id}`);
+      expect(screen.getByText(`panel of ${second.id}`)).toBeInTheDocument();
+      expect(tabsNav().getByRole('link', { name: second.label })).toHaveAttribute(
+        'aria-current',
+        'page'
+      );
     });
 
-    it('closes from its own Back button', () => {
+    it('leaves a click with Ctrl held to the browser, which opens the link in a new tab', () => {
+      renderAdmin('/admin/labs?job=one');
+      const [, second] = tabsForPage('labs');
+      const link = tabsNav().getByRole('link', { name: second.label });
+      // Not prevented: the browser follows the href. Nothing changes here.
+      expect(fireEvent.click(link, { ctrlKey: true })).toBe(true);
+      expect(address()).toBe('/admin/labs?job=one');
+    });
+
+    it('hides the Page’s own tab bar beside it, and gives it back when the sidebar closes', () => {
       renderAdmin('/admin/labs');
+      expect(screen.getByRole('tablist').className).toMatch(/(^|\s)md:hidden(\s|$)/);
       const sidebar = screen.getByRole('complementary', { name: 'Labs tabs' });
       fireEvent.click(within(sidebar).getByRole('button', { name: 'Back' }));
       expect(screen.queryByRole('complementary', { name: 'Labs tabs' })).not.toBeInTheDocument();
+      expect(screen.getByRole('tablist').className).not.toContain('md:hidden');
+    });
+
+    it('comes back when the link of the Page on screen is chosen again', () => {
+      renderAdmin('/admin/labs');
+      fireEvent.click(inRail().getByRole('button', { name: 'Back' }));
+      expect(screen.queryByRole('navigation', { name: 'Tabs' })).not.toBeInTheDocument();
+      fireEvent.click(inRail().getByRole('link', { name: 'Labs' }));
+      expect(screen.getByRole('navigation', { name: 'Tabs' })).toBeInTheDocument();
+    });
+  });
+
+  describe('keyboard focus across a drill step (WCAG 2.4.3)', () => {
+    it('moves to Back when a Blade is chosen, since the Blade’s button is gone', () => {
+      renderAdmin('/admin');
+      fireEvent.click(inRail().getByRole('button', { name: /^Pipeline/ }));
+      expect(inRail().getByRole('button', { name: 'Back' })).toHaveFocus();
+    });
+
+    it('returns to the Blade just left when Back goes to every Blade', () => {
+      renderAdmin('/admin/drafts');
+      fireEvent.click(inRail().getByRole('button', { name: 'Back' }));
+      expect(inRail().getByRole('button', { name: /^Pipeline/ })).toHaveFocus();
+    });
+
+    it('stays on Back while Back only closes the Tabs', () => {
+      renderAdmin('/admin/labs');
+      const back = inRail().getByRole('button', { name: 'Back' });
+      back.focus();
+      fireEvent.click(back);
+      expect(screen.queryByRole('navigation', { name: 'Tabs' })).not.toBeInTheDocument();
+      expect(inRail().getByRole('button', { name: 'Back' })).toHaveFocus();
+    });
+
+    it('moves to the rail’s Back when the Tabs sidebar’s own Back closes it', () => {
+      renderAdmin('/admin/labs');
+      const sidebar = screen.getByRole('complementary', { name: 'Labs tabs' });
+      fireEvent.click(within(sidebar).getByRole('button', { name: 'Back' }));
+      expect(inRail().getByRole('button', { name: 'Back' })).toHaveFocus();
+    });
+
+    it('moves to the Blade’s link where the rail has no Back to give', () => {
+      // A viewer's Platform is Health alone: no drill-down, so no Back.
+      renderAdmin('/admin/health', 'viewer');
+      const sidebar = screen.getByRole('complementary', { name: 'Health tabs' });
+      fireEvent.click(within(sidebar).getByRole('button', { name: 'Back' }));
+      expect(inRail().getByRole('link', { name: 'Platform' })).toHaveFocus();
     });
   });
 
@@ -454,10 +561,27 @@ describe('the admin rail', () => {
       ).toBeNull();
     });
 
-    it('falls back to every Blade when the address is a Page the role cannot see', () => {
-      renderAdmin('/admin/labs', 'viewer');
+    it('offers nothing of a Page the role cannot open: no rail link, no Tabs, no name in the top bar', () => {
+      const { container } = renderAdmin('/admin/labs', 'viewer');
       expect(rail()).toHaveAttribute('data-rail-view', 'blades');
       expect(railHrefs()).toEqual(['/admin', '/admin/health']);
+      expect(screen.queryByRole('navigation', { name: 'Tabs' })).not.toBeInTheDocument();
+      const bar = within(container.querySelector('[data-admin-topbar]'));
+      expect(bar.queryByText('Labs')).not.toBeInTheDocument();
+      expect(bar.queryByText('Enhanced')).not.toBeInTheDocument();
+      // The Page's own tab bar is not hidden for a sidebar that is not there.
+      expect(screen.getByRole('tablist').className).not.toContain('md:hidden');
+    });
+
+    it('treats a Blade with one Page the same on that Page: every Blade, no Back, its Tabs open', () => {
+      renderAdmin('/admin/health', 'viewer');
+      expect(rail()).toHaveAttribute('data-rail-view', 'blades');
+      expect(inRail().queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
+      expect(inRail().getByRole('link', { name: 'Platform' })).toHaveAttribute(
+        'aria-current',
+        'page'
+      );
+      expect(screen.getByRole('navigation', { name: 'Tabs' })).toBeInTheDocument();
     });
   });
 });

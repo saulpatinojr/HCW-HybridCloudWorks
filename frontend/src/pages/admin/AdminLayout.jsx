@@ -1,4 +1,12 @@
-import React, { useEffect, useMemo, useReducer, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router';
 import { ArrowLeft, LogOut, Menu } from 'lucide-react';
 import { signOutUser } from '@/lib/entraAuth';
@@ -140,7 +148,8 @@ function DrawerFooter({ onSignOut, onNavigate }) {
  * moment the admin leaves for the public site.
  */
 function useAdminPalette() {
-  useEffect(() => {
+  // Before paint, so the portal is never drawn for a frame in the public colours.
+  useLayoutEffect(() => {
     const root = document.documentElement;
     root.setAttribute('data-admin', '');
     return () => root.removeAttribute('data-admin');
@@ -161,25 +170,75 @@ export default function AdminLayout() {
   const { counts } = useDashboardCounts({ refetchOnNavigate: true });
   // The menu is the registry cut to the role the guard verified (AP-F4,
   // #928): a viewer sees what a viewer can open, and the role itself is
-  // printed under the brand so the cut is explained rather than mysterious.
+  // printed in the top bar so the cut is explained rather than mysterious.
   const role = useAdminRole();
   const { enabled: brainEnabled } = useBrainAccess();
   const groups = useMemo(() => visibleNavFor(role, { brain: brainEnabled }), [role, brainEnabled]);
 
   // Where the address is in the registry: the Page, its Blade, and whether
   // the Page has Tabs for the second sidebar.
-  const page = navItemFor(pathname);
+  // Read from `groups`, the menu already cut to the role: a Page the role
+  // cannot open gets no Tabs sidebar and no name in the top bar, the same as
+  // it gets no link on the rail (AP-F4).
+  const routeItem = navItemFor(pathname);
+  const visibleBlade = routeItem
+    ? (groups.find((group) => group.items.includes(routeItem)) ?? null)
+    : null;
+  const page = visibleBlade ? routeItem : null;
   const blade = page ? navGroupFor(page) : null;
   const bladeId = blade?.id ?? null;
   const hasTabs = pageHasTabs(page?.id);
-  const [rail, dispatch] = useReducer(railViewReducer, { bladeId, hasTabs }, initialRailView);
+  // A Blade with one Page the role can open has nothing to drill into.
+  const drillable = (visibleBlade?.items.length ?? 0) > 1;
+  const [rail, dispatch] = useReducer(
+    railViewReducer,
+    { bladeId, hasTabs, drillable },
+    initialRailView
+  );
   // A new Page pins its Blade and opens its Tabs. Keyed on the path, so
   // changing a tab (the query string) does not reopen a sidebar Back closed.
   useEffect(() => {
-    dispatch({ type: 'routeChanged', bladeId, hasTabs });
-  }, [pathname, bladeId, hasTabs]);
+    dispatch({ type: 'routeChanged', bladeId, hasTabs, drillable });
+  }, [pathname, bladeId, hasTabs, drillable]);
   const showTabs = Boolean(page && hasTabs && rail.tabsOpen);
-  const sidebarTabs = showTabs ? tabsForPage(page.id) : null;
+  // The open Page's tab bar registers its own `onSelect` here (HubTabs), and
+  // the Tabs sidebar calls it, so both change the tab the same way.
+  const selectRef = useRef(null);
+  const registerSelect = useCallback((onSelect) => {
+    selectRef.current = onSelect;
+    return () => {
+      if (selectRef.current === onSelect) selectRef.current = null;
+    };
+  }, []);
+  const sidebarTabs = useMemo(
+    () => (showTabs ? { tabs: tabsForPage(page.id), registerSelect } : null),
+    [showTabs, page, registerSelect]
+  );
+
+  // Where keyboard focus goes after a drill step. Each step removes the
+  // control that was pressed, so the rail is told what to focus next.
+  const [focus, setFocus] = useState({ target: null, tick: 0 });
+  const focusRail = (target) => setFocus((f) => ({ target, tick: f.tick + 1 }));
+  const selectBlade = (id) => {
+    dispatch({ type: 'selectBlade', bladeId: id });
+    focusRail('back');
+  };
+  const railBack = () => {
+    // Mirrors the reducer: closing the Tabs leaves Back where it is (it keeps
+    // focus by itself); returning to every Blade focuses the Blade just left.
+    const closesTabs = rail.tabsOpen && rail.bladeId === rail.routeBladeId;
+    dispatch({ type: 'back' });
+    if (!closesTabs) focusRail(`blade:${rail.bladeId}`);
+  };
+  const closeTabs = () => {
+    dispatch({ type: 'back' });
+    focusRail('back');
+  };
+  // The link of the Page already on screen: the address will not change, so
+  // this is what reopens Tabs that Back had closed.
+  const pageChosen = (item) => {
+    if (item === page) dispatch({ type: 'openTabs' });
+  };
 
   useAdminPalette();
 
@@ -220,7 +279,7 @@ export default function AdminLayout() {
   // left a 375 px phone about 263 px for the page, and expanding it to read
   // the labels left 71 px. The phone gets a slim top bar and an off-canvas
   // drawer (a Radix dialog, so focus is trapped and Escape closes it) with
-  // every label visible. From `md` up the rail is as it was.
+  // every label visible. From `md` up it is the rail and the Tabs sidebar.
   //
   // `#admin-main` is a div, not a `<main>`: App.jsx already wraps every route
   // in `<main id="main-content">`, and two nested main landmarks is one too
@@ -276,11 +335,13 @@ export default function AdminLayout() {
         groups={groups}
         counts={counts}
         state={rail}
-        onSelectBlade={(id) => dispatch({ type: 'selectBlade', bladeId: id })}
-        onBack={() => dispatch({ type: 'back' })}
+        onSelectBlade={selectBlade}
+        onBack={railBack}
+        onPageChosen={pageChosen}
+        focus={focus}
         onSignOut={handleSignOut}
       />
-      {showTabs && <TabSidebar page={page} onBack={() => dispatch({ type: 'back' })} />}
+      {showTabs && <TabSidebar page={page} selectRef={selectRef} onBack={closeTabs} />}
 
       {/* ── Top bar and main content ─────────────────────────────────────── */}
       {/* `max-w-6xl`: on a 1440 px screen the rail and the Tabs sidebar leave

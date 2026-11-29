@@ -8,13 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { NAV_GROUPS, NAV_ITEMS, navItemById } from './adminNav';
-import {
-  PAGES_WITH_TABS,
-  activeTabForPage,
-  pageHasTabs,
-  tabSearch,
-  tabsForPage,
-} from './adminTabs';
+import { PAGES_WITH_TABS, activeTabForPage, pageHasTabs, tabsForPage } from './adminTabs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const words = (label) =>
@@ -71,17 +65,6 @@ describe('the tab registry', () => {
       expect(navItemById(id), id).not.toBeNull();
       expect(pageHasTabs(id), id).toBe(false);
     }
-  });
-});
-
-describe('tabSearch', () => {
-  it('sets the tab and keeps the Page’s other parameters', () => {
-    expect(tabSearch('', 'dns')).toBe('?tab=dns');
-    expect(tabSearch('?zone=lab&tab=overview', 'dns')).toBe('?zone=lab&tab=dns');
-  });
-
-  it('encodes the value rather than pasting it into the query string', () => {
-    expect(tabSearch('', 'a b&c')).toBe('?tab=a+b%26c');
   });
 });
 

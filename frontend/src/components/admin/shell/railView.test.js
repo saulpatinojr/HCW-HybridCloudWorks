@@ -9,11 +9,22 @@ import { initialRailView, railViewReducer } from './railView';
 const step = (state, ...actions) => actions.reduce(railViewReducer, state);
 
 describe('the rail on arrival', () => {
-  it('shows every Blade on the Dashboard, which has nothing to drill into', () => {
-    expect(initialRailView({ bladeId: 'home', hasTabs: false })).toEqual({
+  it('shows every Blade for a Blade with one Page, which has nothing to drill into', () => {
+    expect(initialRailView({ bladeId: 'home', hasTabs: false, drillable: false })).toEqual({
       view: 'blades',
       bladeId: 'home',
+      routeBladeId: 'home',
       tabsOpen: false,
+    });
+  });
+
+  it('still opens the Tabs of that one Page', () => {
+    // A viewer's Platform is Health alone: no drill-down, but Health has Tabs.
+    expect(initialRailView({ bladeId: 'platform', hasTabs: true, drillable: false })).toEqual({
+      view: 'blades',
+      bladeId: 'platform',
+      routeBladeId: 'platform',
+      tabsOpen: true,
     });
   });
 
@@ -21,17 +32,15 @@ describe('the rail on arrival', () => {
     expect(initialRailView({ bladeId: 'platform', hasTabs: true })).toEqual({
       view: 'pages',
       bladeId: 'platform',
+      routeBladeId: 'platform',
       tabsOpen: true,
     });
   });
 
   it('shows every Blade for a route the registry does not name', () => {
-    expect(initialRailView({ bladeId: null, hasTabs: false })).toEqual({
-      view: 'blades',
-      bladeId: null,
-      tabsOpen: false,
-    });
-    expect(initialRailView()).toEqual({ view: 'blades', bladeId: null, tabsOpen: false });
+    const none = { view: 'blades', bladeId: null, routeBladeId: null, tabsOpen: false };
+    expect(initialRailView({ bladeId: null, hasTabs: false })).toEqual(none);
+    expect(initialRailView()).toEqual(none);
   });
 });
 
@@ -41,6 +50,7 @@ describe('choosing a Blade', () => {
     expect(railViewReducer(start, { type: 'selectBlade', bladeId: 'pipeline' })).toEqual({
       view: 'pages',
       bladeId: 'pipeline',
+      routeBladeId: 'platform',
       tabsOpen: true,
     });
   });
@@ -51,10 +61,10 @@ describe('Back', () => {
     const start = initialRailView({ bladeId: 'platform', hasTabs: true });
 
     const once = railViewReducer(start, { type: 'back' });
-    expect(once).toEqual({ view: 'pages', bladeId: 'platform', tabsOpen: false });
+    expect(once).toMatchObject({ view: 'pages', bladeId: 'platform', tabsOpen: false });
 
     const twice = railViewReducer(once, { type: 'back' });
-    expect(twice).toEqual({ view: 'blades', bladeId: 'platform', tabsOpen: false });
+    expect(twice).toMatchObject({ view: 'blades', bladeId: 'platform', tabsOpen: false });
 
     // Nowhere further out: the same object, so nothing re-renders.
     expect(railViewReducer(twice, { type: 'back' })).toBe(twice);
@@ -62,11 +72,42 @@ describe('Back', () => {
 
   it('goes straight to every Blade from a Page without Tabs', () => {
     const start = initialRailView({ bladeId: 'pipeline', hasTabs: false });
-    expect(railViewReducer(start, { type: 'back' })).toEqual({
+    expect(railViewReducer(start, { type: 'back' })).toMatchObject({
       view: 'blades',
       bladeId: 'pipeline',
       tabsOpen: false,
     });
+  });
+
+  it('leaves the Tabs of the Page on screen open while another Blade is being browsed', () => {
+    // The Tabs sidebar belongs to a Page of Platform; the rail is showing
+    // Pipeline. Back means "back to every Blade", not "close those Tabs".
+    const browsing = step(initialRailView({ bladeId: 'platform', hasTabs: true }), {
+      type: 'selectBlade',
+      bladeId: 'pipeline',
+    });
+    expect(railViewReducer(browsing, { type: 'back' })).toEqual({
+      view: 'blades',
+      bladeId: 'pipeline',
+      routeBladeId: 'platform',
+      tabsOpen: true,
+    });
+  });
+});
+
+describe('choosing the Page already on screen', () => {
+  it('reopens Tabs that Back had closed, since the address does not change', () => {
+    const closed = step(initialRailView({ bladeId: 'platform', hasTabs: true }), { type: 'back' });
+    expect(closed.tabsOpen).toBe(false);
+    expect(railViewReducer(closed, { type: 'openTabs' })).toMatchObject({
+      view: 'pages',
+      tabsOpen: true,
+    });
+  });
+
+  it('changes nothing when the Tabs are already open', () => {
+    const open = initialRailView({ bladeId: 'platform', hasTabs: true });
+    expect(railViewReducer(open, { type: 'openTabs' })).toBe(open);
   });
 });
 
@@ -75,7 +116,7 @@ describe('a change of address', () => {
     const closed = step(initialRailView({ bladeId: 'platform', hasTabs: true }), { type: 'back' });
     expect(
       railViewReducer(closed, { type: 'routeChanged', bladeId: 'spotlight', hasTabs: true })
-    ).toEqual({ view: 'pages', bladeId: 'spotlight', tabsOpen: true });
+    ).toEqual({ view: 'pages', bladeId: 'spotlight', routeBladeId: 'spotlight', tabsOpen: true });
   });
 
   it('follows the address even when another Blade was being browsed', () => {
@@ -85,20 +126,25 @@ describe('a change of address', () => {
     });
     expect(
       railViewReducer(browsing, { type: 'routeChanged', bladeId: 'pipeline', hasTabs: false })
-    ).toEqual({ view: 'pages', bladeId: 'pipeline', tabsOpen: false });
+    ).toEqual({ view: 'pages', bladeId: 'pipeline', routeBladeId: 'pipeline', tabsOpen: false });
   });
 
-  it('returns to every Blade on the Dashboard', () => {
+  it('returns to every Blade on a Blade with one Page', () => {
     const start = initialRailView({ bladeId: 'pipeline', hasTabs: false });
     expect(
-      railViewReducer(start, { type: 'routeChanged', bladeId: 'home', hasTabs: false })
-    ).toEqual({ view: 'blades', bladeId: 'home', tabsOpen: false });
+      railViewReducer(start, {
+        type: 'routeChanged',
+        bladeId: 'home',
+        hasTabs: false,
+        drillable: false,
+      })
+    ).toEqual({ view: 'blades', bladeId: 'home', routeBladeId: 'home', tabsOpen: false });
   });
 
   it('leaves the rail where it is for a route off the registry, and shows no Tabs', () => {
     const start = initialRailView({ bladeId: 'platform', hasTabs: true });
     expect(railViewReducer(start, { type: 'routeChanged', bladeId: null, hasTabs: false })).toEqual(
-      { view: 'pages', bladeId: 'platform', tabsOpen: false }
+      { view: 'pages', bladeId: 'platform', routeBladeId: null, tabsOpen: false }
     );
   });
 });

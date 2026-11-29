@@ -65,14 +65,3 @@ export function tabsForPage(pageId) {
 export function activeTabForPage(pageId, requested) {
   return pageHasTabs(pageId) ? TAB_MODULES[pageId].resolveTab(requested) : null;
 }
-
-/**
- * The query string that opens `tabId` on the Page already open, keeping its
- * other parameters (a chosen profile, a zone), so a tab link in the sidebar
- * lands exactly where the in-page tab bar would.
- */
-export function tabSearch(currentSearch, tabId) {
-  const next = new URLSearchParams(currentSearch);
-  next.set('tab', tabId);
-  return `?${next}`;
-}

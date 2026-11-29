@@ -112,12 +112,29 @@ describe('HubTabs', () => {
  * so the in-page tray is hidden at that width, and only then.
  */
 describe('beside the shell’s Tabs sidebar', () => {
-  const inShell = (sidebarTabs) =>
-    render(
-      <SidebarTabsContext.Provider value={sidebarTabs}>
-        <Harness />
+  /** The shell's side: it keeps the handler the tab bar registers, and drops it when withdrawn. */
+  function shellSide() {
+    const held = { current: null };
+    const registerSelect = (onSelect) => {
+      held.current = onSelect;
+      return () => {
+        if (held.current === onSelect) held.current = null;
+      };
+    };
+    return { held, registerSelect };
+  }
+
+  const inShell = (tabs, onSelect) => {
+    const shell = shellSide();
+    const value = tabs === null ? null : { tabs, registerSelect: shell.registerSelect };
+    const wrap = (handler) => (
+      <SidebarTabsContext.Provider value={value}>
+        <Harness onSelect={handler} />
       </SidebarTabsContext.Provider>
     );
+    const view = render(wrap(onSelect));
+    return { ...shell, view, rerender: (handler) => view.rerender(wrap(handler)) };
+  };
 
   it('hides the tray from md up when the sidebar lists exactly these tabs', () => {
     inShell(TABS.map(({ id, label }) => ({ id, label })));
@@ -127,17 +144,29 @@ describe('beside the shell’s Tabs sidebar', () => {
   });
 
   it('stays on screen for any other list: none, another Page’s, a subset, another order', () => {
-    for (const sidebarTabs of [
-      null,
-      [],
-      [{ id: 'other' }],
-      TABS.slice(0, 2),
-      [...TABS].reverse(),
-    ]) {
-      const view = inShell(sidebarTabs);
+    for (const tabs of [null, [], [{ id: 'other' }], TABS.slice(0, 2), [...TABS].reverse()]) {
+      const { view, held } = inShell(tabs);
       expect(screen.getByRole('tablist').className).not.toContain('md:hidden');
+      // And a bar the sidebar is not showing never takes over the sidebar's clicks.
+      expect(held.current).toBeNull();
       view.unmount();
     }
+  });
+
+  it('registers its own onSelect with the sidebar, the latest one, and withdraws it when it goes', () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const { held, view, rerender } = inShell(TABS, first);
+    held.current('two');
+    expect(first).toHaveBeenCalledWith('two');
+
+    rerender(second);
+    held.current('three');
+    expect(second).toHaveBeenCalledWith('three');
+    expect(first).toHaveBeenCalledTimes(1);
+
+    view.unmount();
+    expect(held.current).toBeNull();
   });
 
   it('compares by id, in order', () => {

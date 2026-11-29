@@ -29,7 +29,7 @@
  * brightness, not by colour alone. Only colours animate, and not at all for
  * someone who has asked their system for reduced motion.
  */
-import React, { useContext, useRef } from 'react';
+import React, { useContext, useEffect, useRef } from 'react';
 import { SidebarTabsContext } from '@/components/admin/shell/TabSidebar';
 
 /** The tab index a key moves to, or null for a key the pattern ignores. */
@@ -100,7 +100,14 @@ export default function HubTabs({ tabs, active, onSelect, idPrefix, label, child
   // From `md` up the shell's Tabs sidebar lists these tabs, so the tray is
   // hidden there and the tabs are on screen once. It stays in the document:
   // the panel below is still labelled by its tab, and a phone still uses it.
-  const inSidebar = listedInSidebar(useContext(SidebarTabsContext), tabs);
+  const sidebar = useContext(SidebarTabsContext);
+  const inSidebar = listedInSidebar(sidebar?.tabs, tabs);
+  // Hand the sidebar this Page's own `onSelect`, so a tab chosen there does
+  // exactly what a tab chosen here does (which parameters stay in the address
+  // is the Page's decision, not the shell's). Registered again on every render
+  // so the sidebar never calls a stale handler, and withdrawn when this bar goes.
+  const registerSelect = inSidebar ? sidebar.registerSelect : null;
+  useEffect(() => registerSelect?.(onSelect));
   const tabId = (id) => `${idPrefix}-tab-${id}`;
   const panelId = `${idPrefix}-tabpanel`;
 
