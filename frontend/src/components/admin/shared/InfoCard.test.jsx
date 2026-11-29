@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import InfoCard from './InfoCard';
+import InfoCard, { cardPlacement } from './InfoCard';
 
 const renderCard = (props = {}) =>
   render(
@@ -138,9 +138,139 @@ describe('InfoCard', () => {
       expect(card().className).toMatch(/(^|\s)max-sm:inset-x-4(\s|$)/);
       // Its top is the button's bottom edge, measured when it opens.
       expect(card().className).toContain('max-sm:top-[var(--info-card-top)]');
+      // Never taller than the room under its top, and it scrolls inside itself:
+      // a fixed card is not part of the page's own scrolling.
+      expect(card().className).toContain('max-sm:max-h-[var(--info-card-room)]');
+      expect(card().style.getPropertyValue('--info-card-room')).toMatch(/^\d+(\.\d+)?px$/);
+      expect(card().className).toMatch(/(^|\s)max-sm:overflow-y-auto(\s|$)/);
       expect(card().style.getPropertyValue('--info-card-top')).toMatch(/^\d+(\.\d+)?px$/);
       // No unprefixed offset or width that would apply on a phone too.
       expect(card().className).not.toMatch(/(^|\s)(left-0|right-0|absolute|w-80)(\s|$)/);
     });
+  });
+});
+
+/**
+ * On a phone the card is drawn at the end of <body>, so that nothing above it
+ * can shift where "pinned to the screen" is measured from. Everything a
+ * person does with it must work the same from there.
+ */
+describe('InfoCard on a phone-width screen', () => {
+  const asPhone = () =>
+    vi.stubGlobal('matchMedia', (query) => ({
+      matches: query.includes('max-width'),
+      media: query,
+    }));
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('draws the card at the end of <body>, outside the button’s wrapper', () => {
+    asPhone();
+    renderCard();
+    fireEvent.click(trigger());
+    expect(card().parentElement).toBe(document.body);
+    expect(trigger().parentElement.contains(card())).toBe(false);
+    expect(trigger()).toHaveAttribute('aria-controls', card().id);
+  });
+
+  it('draws it inside the wrapper where the screen is wide, or the browser cannot say', () => {
+    renderCard();
+    fireEvent.click(trigger());
+    expect(trigger().parentElement.contains(card())).toBe(true);
+  });
+
+  it('stays open on a press inside it and closes on a press outside, from <body> too', () => {
+    asPhone();
+    renderCard();
+    fireEvent.click(trigger());
+    fireEvent.pointerDown(screen.getByText(/platform reports/));
+    expect(card()).not.toBeNull();
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Elsewhere' }));
+    expect(card()).toBeNull();
+  });
+
+  it('stays open while focus moves into it, and closes when Tab leaves it', () => {
+    asPhone();
+    renderCard();
+    fireEvent.click(trigger());
+    const link = screen.getByRole('link', { name: 'Open the report' });
+    fireEvent.blur(trigger(), { relatedTarget: link });
+    expect(card()).not.toBeNull();
+    fireEvent.blur(trigger(), { relatedTarget: card() });
+    expect(card()).not.toBeNull();
+    fireEvent.blur(link, { relatedTarget: screen.getByRole('button', { name: 'Elsewhere' }) });
+    expect(card()).toBeNull();
+  });
+
+  it('closes on Escape and leaves nothing behind in <body>', () => {
+    asPhone();
+    renderCard();
+    fireEvent.click(trigger());
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(card()).toBeNull();
+    expect(trigger()).toHaveFocus();
+  });
+
+  it('takes its card out of <body> when the component goes', () => {
+    asPhone();
+    const view = renderCard();
+    fireEvent.click(trigger());
+    view.unmount();
+    expect(card()).toBeNull();
+  });
+});
+
+describe('cardPlacement', () => {
+  const phone = { width: 390, height: 800 };
+  const tablet = { width: 700, height: 900 };
+  const box = (left, bottom, width = 24) => ({ left, right: left + width, bottom });
+
+  it('puts a phone card under its button', () => {
+    expect(cardPlacement(box(134, 120), phone).top).toBe(120);
+  });
+
+  it('keeps room to read when the button is at the foot of the screen', () => {
+    // 800 high, button's bottom at 780: under it there would be 20 px.
+    const { top } = cardPlacement(box(134, 780), phone);
+    expect(top).toBe(800 - 192);
+    expect(phone.height - top).toBeGreaterThanOrEqual(192);
+  });
+
+  it('gives a phone card the height left under its top, less a gap at the foot', () => {
+    // Top at 120 on an 800 px screen: 800 - 120 - 16.
+    expect(cardPlacement(box(134, 120), phone).room).toBe(664);
+    // Button at the foot: the top is pulled up, so the room is never tiny.
+    expect(cardPlacement(box(134, 780), phone).room).toBe(192 - 16);
+    // And never negative on a screen too short for anything.
+    expect(cardPlacement(box(10, 50), { width: 390, height: 10 }).room).toBe(0);
+  });
+
+  it('never puts the top above the screen, however short the screen', () => {
+    expect(cardPlacement(box(10, 50), { width: 390, height: 120 }).top).toBe(0);
+  });
+
+  it('leaves a card that fits where it is', () => {
+    expect(cardPlacement(box(100, 100), tablet).shift).toBe(0);
+    expect(cardPlacement(box(600, 100), tablet, 'end').shift).toBe(0);
+  });
+
+  it('slides a card that would cross the right edge back inside, by the overhang', () => {
+    // Starts at 500, 320 wide: ends at 820 on a 700 px screen. 16 px gap kept.
+    const { shift } = cardPlacement(box(500, 100), tablet);
+    expect(shift).toBe(-(820 - (700 - 16)));
+    expect(500 + shift + 320).toBe(700 - 16);
+  });
+
+  it('slides an end-aligned card that would cross the left edge back inside', () => {
+    // Ends at the button's right edge, 200: starts at -120.
+    const { shift } = cardPlacement(box(176, 100), tablet, 'end');
+    expect(200 - 320 + shift).toBe(16);
+  });
+
+  it('keeps the left gap on a screen narrower than the card, rather than curing the right edge', () => {
+    const { shift } = cardPlacement(box(40, 100), { width: 300, height: 800 });
+    expect(40 + shift).toBe(16);
   });
 });

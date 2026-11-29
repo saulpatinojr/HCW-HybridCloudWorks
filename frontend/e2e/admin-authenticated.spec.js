@@ -537,7 +537,16 @@ test.describe('an open info card on a Pixel 5', () => {
       expect(box.left).toBeGreaterThanOrEqual(0);
       expect(box.right).toBeLessThanOrEqual(width);
       expect(box.top).toBeGreaterThanOrEqual(buttonBox.bottom);
+      // Directly under it, not somewhere further down: pinned from the
+      // screen, with only the card's own small gap between them.
+      expect(box.top - buttonBox.bottom).toBeLessThanOrEqual(16);
       expect(overflow).toEqual({ page: 0, column: 0 });
+
+      // The whole card is on screen (it scrolls inside itself when its text
+      // is long): a fixed card does not scroll with the page, so anything
+      // below the screen's foot could not be read.
+      const height = await page.evaluate(() => window.innerHeight);
+      expect(box.bottom).toBeLessThanOrEqual(height);
 
       // A tap on the card's own text leaves it open; a tap elsewhere closes it.
       await card.click({ position: { x: 20, y: 20 } });
