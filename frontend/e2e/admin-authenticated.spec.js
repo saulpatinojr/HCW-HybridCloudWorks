@@ -196,17 +196,17 @@ test.describe('the drill-down rail on a desktop', () => {
     page,
     identity,
   }) => {
-    // Fails if: the tabs are on screen twice, the sidebar's link stops
+    // Fails if: the tabs are on screen twice, the sidebar's button stops
     // changing the tab, or Back leaves a desktop with no way to change tab.
     await identity.signIn('/admin/health');
     const tabs = page.getByRole('navigation', { name: 'Tabs' });
     await expect(tabs).toBeVisible();
     await expect(page.getByRole('tablist')).toBeHidden();
 
-    const second = tabs.getByRole('link').nth(1);
+    const second = tabs.getByRole('button').nth(1);
     await second.click();
     await expect(page).toHaveURL(/[?&]tab=/);
-    await expect(tabs.locator('a[aria-current="page"]')).toHaveText(await second.innerText());
+    await expect(tabs.locator('button[aria-current="page"]')).toHaveText(await second.innerText());
 
     // Back closes the sidebar, and the in-page tab bar takes over again.
     await page

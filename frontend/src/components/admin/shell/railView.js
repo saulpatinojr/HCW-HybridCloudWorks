@@ -15,16 +15,15 @@
  * Page on screen stays where it is.
  *
  * State:
- *   view          'blades' or 'pages'
- *   bladeId       the Blade the rail is showing the Pages of
- *   routeBladeId  the Blade of the Page on screen (null off the registry)
- *   tabsOpen      whether the Tabs sidebar is open
+ *   view      'blades' or 'pages'
+ *   bladeId   the Blade the rail is showing the Pages of
+ *   tabsOpen  whether the Tabs sidebar is open
  */
 
 /** The rail's first state for the Page a visit lands on. */
 export function initialRailView({ bladeId = null, hasTabs = false, drillable = true } = {}) {
   return railViewReducer(
-    { view: 'blades', bladeId: null, routeBladeId: null, tabsOpen: false },
+    { view: 'blades', bladeId: null, tabsOpen: false },
     { type: 'routeChanged', bladeId, hasTabs, drillable }
   );
 }
@@ -35,15 +34,14 @@ function selectBlade(state, action) {
 }
 
 /**
- * One level out. The Tabs close first, but only when the rail is showing the
- * Blade of the Page on screen: while another Blade is being browsed, the Tabs
- * belong to a Page in a different column, and Back means "back to every
- * Blade". At every Blade there is nowhere further to go.
+ * One level out, always in the same order: an open Tabs sidebar closes
+ * first, whichever Blade the rail is showing, and the next press returns the
+ * rail to every Blade. At every Blade with the Tabs closed there is nowhere
+ * further to go.
  */
 function back(state) {
-  if (state.view !== 'pages') return state;
-  const closesTabs = state.tabsOpen && state.bladeId === state.routeBladeId;
-  return closesTabs ? { ...state, tabsOpen: false } : { ...state, view: 'blades' };
+  if (state.tabsOpen) return { ...state, tabsOpen: false };
+  return state.view === 'pages' ? { ...state, view: 'blades' } : state;
 }
 
 /**
@@ -71,16 +69,15 @@ function openTabs(state) {
  */
 function routeChanged(state, action) {
   const tabsOpen = Boolean(action.hasTabs);
-  const routeBladeId = action.bladeId ?? null;
-  if (!routeBladeId) return { ...state, routeBladeId, tabsOpen };
+  if (!action.bladeId) return { ...state, tabsOpen };
   const view = action.drillable === false ? 'blades' : 'pages';
-  return { view, bladeId: routeBladeId, routeBladeId, tabsOpen };
+  return { view, bladeId: action.bladeId, tabsOpen };
 }
 
 const HANDLERS = Object.freeze({ selectBlade, back, closeTabs, openTabs, routeChanged });
 
 /**
- * @param {{ view: 'blades' | 'pages', bladeId: string | null, routeBladeId: string | null, tabsOpen: boolean }} state
+ * @param {{ view: 'blades' | 'pages', bladeId: string | null, tabsOpen: boolean }} state
  * @param {{ type: 'selectBlade', bladeId: string }
  *   | { type: 'back' }
  *   | { type: 'closeTabs' }

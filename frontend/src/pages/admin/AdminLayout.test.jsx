@@ -280,41 +280,42 @@ describe('the admin rail', () => {
     const tabsNav = () => within(screen.getByRole('navigation', { name: 'Tabs' }));
     const address = () => screen.getByTestId('address').textContent;
 
-    it('lists the open Page’s tabs, each with a plain link for a new browser tab', () => {
+    it('lists the open Page’s tabs as buttons, with the current one marked', () => {
       renderAdmin('/admin/labs?job=one');
-      const links = tabsNav().getAllByRole('link');
-      expect(links.map((link) => link.textContent)).toEqual(
+      const buttons = tabsNav().getAllByRole('button');
+      expect(buttons.map((button) => button.textContent)).toEqual(
         tabsForPage('labs').map((tab) => tab.label)
       );
-      for (const [index, tab] of tabsForPage('labs').entries()) {
-        expect(links[index]).toHaveAttribute('href', `/admin/labs?tab=${tab.id}`);
-      }
+      // Buttons, like the Page's own tab bar: the shell writes no address of
+      // its own, so it cannot get a Page's rule for its address wrong.
+      expect(tabsNav().queryAllByRole('link')).toHaveLength(0);
       // No `?tab=` yet, so the Page's default tab is the current one.
-      expect(links.filter((link) => link.getAttribute('aria-current') === 'page')).toHaveLength(1);
-      expect(links[0]).toHaveAttribute('aria-current', 'page');
+      expect(
+        buttons.filter((button) => button.getAttribute('aria-current') === 'page')
+      ).toHaveLength(1);
+      expect(buttons[0]).toHaveAttribute('aria-current', 'page');
     });
 
     it('changes the tab through the Page’s own handler, so the address is the one the tab bar gives', () => {
-      // The Page's handler drops `?job=`; a link built by the shell would not
-      // know to. Both must land on the same address.
+      // The Page's handler drops `?job=`; an address built by the shell would
+      // not know to. Both must land on the same address.
       renderAdmin('/admin/labs?job=one');
       const [, second] = tabsForPage('labs');
-      fireEvent.click(tabsNav().getByRole('link', { name: second.label }));
+      fireEvent.click(tabsNav().getByRole('button', { name: second.label }));
       expect(address()).toBe(`/admin/labs?tab=${second.id}`);
       expect(screen.getByText(`panel of ${second.id}`)).toBeInTheDocument();
-      expect(tabsNav().getByRole('link', { name: second.label })).toHaveAttribute(
+      expect(tabsNav().getByRole('button', { name: second.label })).toHaveAttribute(
         'aria-current',
         'page'
       );
     });
 
-    it('leaves a click with Ctrl held to the browser, which opens the link in a new tab', () => {
-      renderAdmin('/admin/labs?job=one');
-      const [, second] = tabsForPage('labs');
-      const link = tabsNav().getByRole('link', { name: second.label });
-      // Not prevented: the browser follows the href. Nothing changes here.
-      expect(fireEvent.click(link, { ctrlKey: true })).toBe(true);
-      expect(address()).toBe('/admin/labs?job=one');
+    it('falls back to the plain `?tab=` address for a Page whose tab bar has registered nothing', () => {
+      // Health here is a bare heading with no tab bar, so nothing registers.
+      renderAdmin('/admin/health');
+      const [, second] = tabsForPage('health');
+      fireEvent.click(tabsNav().getByRole('button', { name: second.label }));
+      expect(address()).toBe(`/admin/health?tab=${second.id}`);
     });
 
     it('hides the Page’s own tab bar beside it, and gives it back when the sidebar closes', () => {

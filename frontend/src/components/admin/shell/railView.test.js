@@ -13,7 +13,6 @@ describe('the rail on arrival', () => {
     expect(initialRailView({ bladeId: 'home', hasTabs: false, drillable: false })).toEqual({
       view: 'blades',
       bladeId: 'home',
-      routeBladeId: 'home',
       tabsOpen: false,
     });
   });
@@ -23,7 +22,6 @@ describe('the rail on arrival', () => {
     expect(initialRailView({ bladeId: 'platform', hasTabs: true, drillable: false })).toEqual({
       view: 'blades',
       bladeId: 'platform',
-      routeBladeId: 'platform',
       tabsOpen: true,
     });
   });
@@ -32,13 +30,12 @@ describe('the rail on arrival', () => {
     expect(initialRailView({ bladeId: 'platform', hasTabs: true })).toEqual({
       view: 'pages',
       bladeId: 'platform',
-      routeBladeId: 'platform',
       tabsOpen: true,
     });
   });
 
   it('shows every Blade for a route the registry does not name', () => {
-    const none = { view: 'blades', bladeId: null, routeBladeId: null, tabsOpen: false };
+    const none = { view: 'blades', bladeId: null, tabsOpen: false };
     expect(initialRailView({ bladeId: null, hasTabs: false })).toEqual(none);
     expect(initialRailView()).toEqual(none);
   });
@@ -50,7 +47,6 @@ describe('choosing a Blade', () => {
     expect(railViewReducer(start, { type: 'selectBlade', bladeId: 'pipeline' })).toEqual({
       view: 'pages',
       bladeId: 'pipeline',
-      routeBladeId: 'platform',
       tabsOpen: true,
     });
   });
@@ -79,18 +75,30 @@ describe('Back', () => {
     });
   });
 
-  it('leaves the Tabs of the Page on screen open while another Blade is being browsed', () => {
-    // The Tabs sidebar belongs to a Page of Platform; the rail is showing
-    // Pipeline. Back means "back to every Blade", not "close those Tabs".
+  it('closes the Tabs first even while another Blade is being browsed, so they are never stranded', () => {
+    // The Tabs belong to a Page of Platform; the rail is showing Pipeline.
+    // Same order as always: this press closes the Tabs, the next returns to
+    // every Blade. Going straight to every Blade would leave the Tabs open
+    // with no Back on the rail to close them.
     const browsing = step(initialRailView({ bladeId: 'platform', hasTabs: true }), {
       type: 'selectBlade',
       bladeId: 'pipeline',
     });
-    expect(railViewReducer(browsing, { type: 'back' })).toEqual({
+    const once = railViewReducer(browsing, { type: 'back' });
+    expect(once).toEqual({ view: 'pages', bladeId: 'pipeline', tabsOpen: false });
+    expect(railViewReducer(once, { type: 'back' })).toEqual({
       view: 'blades',
       bladeId: 'pipeline',
-      routeBladeId: 'platform',
-      tabsOpen: true,
+      tabsOpen: false,
+    });
+  });
+
+  it('closes the Tabs from every Blade too, on a Blade with one Page', () => {
+    const single = initialRailView({ bladeId: 'platform', hasTabs: true, drillable: false });
+    expect(railViewReducer(single, { type: 'back' })).toEqual({
+      view: 'blades',
+      bladeId: 'platform',
+      tabsOpen: false,
     });
   });
 });
@@ -102,15 +110,13 @@ describe('the Tabs sidebar’s own Back', () => {
   });
 
   it('closes them on a Blade with one Page, where the rail shows every Blade and has no Back', () => {
-    // A viewer's Platform is Health alone. The rail's Back has nowhere to go
-    // from every Blade, so this action is the only thing that can close them.
+    // A viewer's Platform is Health alone. The rail shows every Blade there
+    // and draws no Back, so this is the control that closes them.
     const single = initialRailView({ bladeId: 'platform', hasTabs: true, drillable: false });
     expect(single).toMatchObject({ view: 'blades', tabsOpen: true });
-    expect(railViewReducer(single, { type: 'back' })).toBe(single);
     expect(railViewReducer(single, { type: 'closeTabs' })).toEqual({
       view: 'blades',
       bladeId: 'platform',
-      routeBladeId: 'platform',
       tabsOpen: false,
     });
   });
@@ -142,7 +148,7 @@ describe('a change of address', () => {
     const closed = step(initialRailView({ bladeId: 'platform', hasTabs: true }), { type: 'back' });
     expect(
       railViewReducer(closed, { type: 'routeChanged', bladeId: 'spotlight', hasTabs: true })
-    ).toEqual({ view: 'pages', bladeId: 'spotlight', routeBladeId: 'spotlight', tabsOpen: true });
+    ).toEqual({ view: 'pages', bladeId: 'spotlight', tabsOpen: true });
   });
 
   it('follows the address even when another Blade was being browsed', () => {
@@ -152,7 +158,7 @@ describe('a change of address', () => {
     });
     expect(
       railViewReducer(browsing, { type: 'routeChanged', bladeId: 'pipeline', hasTabs: false })
-    ).toEqual({ view: 'pages', bladeId: 'pipeline', routeBladeId: 'pipeline', tabsOpen: false });
+    ).toEqual({ view: 'pages', bladeId: 'pipeline', tabsOpen: false });
   });
 
   it('returns to every Blade on a Blade with one Page', () => {
@@ -164,13 +170,13 @@ describe('a change of address', () => {
         hasTabs: false,
         drillable: false,
       })
-    ).toEqual({ view: 'blades', bladeId: 'home', routeBladeId: 'home', tabsOpen: false });
+    ).toEqual({ view: 'blades', bladeId: 'home', tabsOpen: false });
   });
 
   it('leaves the rail where it is for a route off the registry, and shows no Tabs', () => {
     const start = initialRailView({ bladeId: 'platform', hasTabs: true });
     expect(railViewReducer(start, { type: 'routeChanged', bladeId: null, hasTabs: false })).toEqual(
-      { view: 'pages', bladeId: 'platform', routeBladeId: null, tabsOpen: false }
+      { view: 'pages', bladeId: 'platform', tabsOpen: false }
     );
   });
 });

@@ -8,20 +8,22 @@
  *
  * CHOOSING A TAB HERE IS CHOOSING IT ON THE PAGE. Each Page decides what
  * happens to the rest of its address when the tab changes (most drop an open
- * record; a few keep a profile or a zone). So the sidebar does not build the
- * address itself: the Page's tab bar registers its own `onSelect` with the
- * shell (through SidebarTabsContext), and a click here calls it. The `href` is only
- * for what a click handler cannot serve: opening in a new tab, or copying the
- * link. It is the plain `?tab=<id>`.
+ * record; a few keep a profile, a zone or a group). So the sidebar does not
+ * build an address itself: the Page's tab bar registers its own `onSelect`
+ * with the shell (through SidebarTabsContext), and a press here calls it.
  *
- * Links with `aria-current`, not `role="tab"`: the panel is the Page's own,
- * and the Page still labels it from its tab bar, which stays in the document.
+ * BUTTONS, NOT LINKS, for the same reason. A link would need an `href`, and
+ * any address written here would be the shell's guess at the Page's rule: it
+ * was `?tab=<id>` alone, which silently dropped the zone or the group when a
+ * tab was opened in a new browser tab. The Page's own tab bar is buttons too,
+ * so nothing that worked before is lost. The current tab carries
+ * `aria-current`; the panel is the Page's own, and the Page still labels it
+ * from its tab bar, which stays in the document.
  */
 import React from 'react';
-import { Link, useLocation } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { ChevronLeft } from 'lucide-react';
 import { activeTabForPage, tabsForPage } from '@/config/adminTabs';
-import { isPlainClick } from './clicks';
 
 /**
  * What the shell tells HubTabs: the tab list its sidebar is showing, and
@@ -41,7 +43,15 @@ export const SidebarTabsContext = React.createContext(null);
  */
 export default function TabSidebar({ page, selectRef, onBack }) {
   const { search } = useLocation();
+  const navigate = useNavigate();
   const tabs = tabsForPage(page.id);
+  // The Page's own handler, or, in the moment before its tab bar has
+  // registered one, the plain address every Page understands.
+  const choose = (id) => {
+    const select = selectRef?.current;
+    if (select) select(id);
+    else navigate({ pathname: page.to, search: `?tab=${encodeURIComponent(id)}` });
+  };
   const active = activeTabForPage(page.id, new URLSearchParams(search).get('tab'));
   const Icon = page.icon;
 
@@ -70,23 +80,18 @@ export default function TabSidebar({ page, selectRef, onBack }) {
             const selected = tab.id === active;
             return (
               <li key={tab.id}>
-                <Link
-                  to={{ pathname: page.to, search: `?tab=${encodeURIComponent(tab.id)}` }}
-                  onClick={(event) => {
-                    const select = selectRef?.current;
-                    if (!select || !isPlainClick(event)) return;
-                    event.preventDefault();
-                    select(tab.id);
-                  }}
+                <button
+                  type="button"
+                  onClick={() => choose(tab.id)}
                   aria-current={selected ? 'page' : undefined}
-                  className={`block truncate rounded-md px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none ${
+                  className={`block w-full truncate rounded-md px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none ${
                     selected
                       ? 'bg-muted font-medium text-foreground'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                   }`}
                 >
                   {tab.label}
-                </Link>
+                </button>
               </li>
             );
           })}

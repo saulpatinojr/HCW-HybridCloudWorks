@@ -226,7 +226,7 @@ export default function AdminLayout() {
   const railBack = () => {
     // Mirrors the reducer: closing the Tabs leaves Back where it is (it keeps
     // focus by itself); returning to every Blade focuses the Blade just left.
-    const closesTabs = rail.tabsOpen && rail.bladeId === rail.routeBladeId;
+    const closesTabs = rail.tabsOpen;
     dispatch({ type: 'back' });
     if (!closesTabs) focusRail(`blade:${rail.bladeId}`);
   };
