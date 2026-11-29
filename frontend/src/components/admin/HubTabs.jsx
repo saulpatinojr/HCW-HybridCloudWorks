@@ -29,7 +29,8 @@
  * brightness, not by colour alone. Only colours animate, and not at all for
  * someone who has asked their system for reduced motion.
  */
-import React, { useRef } from 'react';
+import React, { useContext, useRef } from 'react';
+import { SidebarTabsContext } from '@/components/admin/shell/TabSidebar';
 
 /** The tab index a key moves to, or null for a key the pattern ignores. */
 export function nextTabIndex(key, current, count) {
@@ -51,6 +52,19 @@ const TAB_BASE =
   'flex min-h-9 items-center justify-center rounded-lg px-3 py-2 text-center text-sm leading-tight font-medium transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 const TAB_SELECTED = 'bg-primary text-primary-foreground shadow-sm';
 const TAB_IDLE = 'text-muted-foreground hover:bg-background hover:text-foreground';
+
+/**
+ * Whether the admin shell is already listing exactly these tabs in its Tabs
+ * sidebar. Compared by id, in order, so a second tab bar inside a tab (or a
+ * page whose list the shell does not know) is never mistaken for it.
+ */
+export function listedInSidebar(sidebarTabs, tabs) {
+  return (
+    Array.isArray(sidebarTabs) &&
+    sidebarTabs.length === tabs.length &&
+    sidebarTabs.every((tab, index) => tab.id === tabs[index].id)
+  );
+}
 
 /** One tab, one cell of the grid. */
 function HubTab({ tab, selected, tabRef, onKeyDown, onSelect, tabId, panelId }) {
@@ -83,6 +97,10 @@ function HubTab({ tab, selected, tabRef, onKeyDown, onSelect, tabId, panelId }) 
  */
 export default function HubTabs({ tabs, active, onSelect, idPrefix, label, children }) {
   const tabRefs = useRef([]);
+  // From `md` up the shell's Tabs sidebar lists these tabs, so the tray is
+  // hidden there and the tabs are on screen once. It stays in the document:
+  // the panel below is still labelled by its tab, and a phone still uses it.
+  const inSidebar = listedInSidebar(useContext(SidebarTabsContext), tabs);
   const tabId = (id) => `${idPrefix}-tab-${id}`;
   const panelId = `${idPrefix}-tabpanel`;
 
@@ -99,7 +117,7 @@ export default function HubTabs({ tabs, active, onSelect, idPrefix, label, child
 
   return (
     <>
-      <div role="tablist" aria-label={label} className={LIST}>
+      <div role="tablist" aria-label={label} className={inSidebar ? `${LIST} md:hidden` : LIST}>
         {tabs.map((tab, index) => (
           <HubTab
             key={tab.id}

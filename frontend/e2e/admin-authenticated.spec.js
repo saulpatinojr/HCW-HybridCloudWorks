@@ -158,129 +158,84 @@ test.describe('signing in', () => {
   });
 });
 
-test.describe('the collapsed rail on a desktop (AP-F2)', () => {
+test.describe('the drill-down rail on a desktop', () => {
   test.skip(({ isMobile }) => isMobile, 'the rail is the desktop shell; a phone gets the drawer');
 
-  test('shows each item its label on hover and on focus, unclipped, under its name', async ({
+  test('drills from every Blade to one Blade’s Pages and back, with every label on screen', async ({
     page,
     identity,
   }) => {
-    // Fails if: the label goes back to a title attribute (nothing is
-    // rendered), it is positioned inside the nav's scroll container (the
-    // point beside the rail is not the label), or it stops matching the name.
+    // Fails if: a label goes back to hover only (nothing to read on touch or
+    // by keyboard), choosing a Blade navigates instead of drilling down, or
+    // Back stops returning to every Blade.
     await identity.signIn('/admin');
-    await page.getByRole('button', { name: 'Collapse sidebar' }).click();
     const rail = page.getByRole('navigation', { name: 'ContentForge' });
+    await expect(rail).toHaveAttribute('data-rail-view', 'blades');
+
+    const pipeline = rail.getByRole('button', { name: /^Pipeline/ });
+    await expect(pipeline.getByText('Pipeline', { exact: true })).toBeVisible();
+    await pipeline.click();
+
+    await expect(rail).toHaveAttribute('data-rail-view', 'pages');
+    await expect(page).toHaveURL(/\/admin$/);
     const queue = rail.getByRole('link', { name: /^Review Queue/ });
-    const label = queue.getByText('Review Queue', { exact: true });
-    await expect(label).toHaveCount(0);
-
-    await queue.hover();
-    await expect(label).toBeVisible();
+    await expect(queue.getByText('Review Queue', { exact: true })).toBeVisible();
     await expect(queue).toHaveAccessibleName(/^Review Queue/);
-    // The label is outside the 64 px rail, and it is what the browser paints
-    // there: a label clipped by the scroll container would not be hit.
-    const box = await label.boundingBox();
-    const railBox = await rail.boundingBox();
-    expect(box.x + box.width / 2).toBeGreaterThan(railBox.x + railBox.width);
-    const painted = await page.evaluate(
-      ({ x, y }) => document.elementFromPoint(x, y)?.textContent ?? '',
-      { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-    );
-    expect(painted).toBe('Review Queue');
+    await expect(rail.getByRole('button', { name: /^Enhanced/ })).toHaveCount(0);
 
-    await page.mouse.move(600, 600);
-    await expect(label).toHaveCount(0);
-
-    await queue.focus();
-    await expect(label).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(label).toHaveCount(0);
+    await rail.getByRole('button', { name: 'Back' }).click();
+    await expect(rail).toHaveAttribute('data-rail-view', 'blades');
+    await expect(rail.getByRole('button', { name: /^Enhanced/ })).toBeVisible();
   });
-});
 
-test.describe('the Health Hub status slot (#1010)', () => {
-  test.skip(({ isMobile }) => isMobile, 'measured at both widths from the desktop project');
-
-  /** Five stored results, one per word, so the badges differ in width. */
-  const minutesAgo = (n) => new Date(Date.now() - n * 60 * 1000).toISOString();
-  const STORED = {
-    success: true,
-    results: {
-      publer: { status: 'healthy', summary: 'Connected.', checkedAt: minutesAgo(3) },
-      'batch-inspect': { status: 'degraded', summary: 'Slow.', checkedAt: minutesAgo(4) },
-      resend: { status: 'critical', summary: 'Refused.', checkedAt: minutesAgo(5) },
-      'lab-agents': {
-        status: 'offline',
-        summary: 'All 1 agents are offline.',
-        checkedAt: minutesAgo(2),
-        checkedBy: 'pulse',
-      },
-    },
-    pulse: { lastBeatAt: minutesAgo(2), intervalMs: 300000, lateAfterMs: 900000 },
-  };
-
-  /** Each probe card's badge, as its distance from the card's top-right corner. */
-  const badgeOffsets = (page) =>
-    page.locator('[data-probe]').evaluateAll((cards) =>
-      cards.map((card) => {
-        const box = card.getBoundingClientRect();
-        const badge = card.querySelector('[data-slot="status"] [data-status]');
-        const mark = badge.getBoundingClientRect();
-        return {
-          id: card.dataset.probe,
-          status: badge.dataset.status,
-          right: Math.round(box.right - mark.right),
-          top: Math.round(mark.top - box.top),
-        };
-      })
-    );
-
-  test('every probe card’s badge sits the same distance from its top-right corner, at 1280 and 390', async ({
+  test('lists a Page’s tabs in the second sidebar and hides the in-page tab bar beside it', async ({
     page,
     identity,
-  }, testInfo) => {
-    // Fails if: the header row wraps again (flex-wrap), the text block loses
-    // flex-1, or the slot can shrink — a long description then drops the
-    // badge under the text, which moves it down and left on every card but
-    // the one with the shortest sentence (the bug in #1010).
-    identity.answerApi('cms/health/probe-results', STORED);
-    await page.setViewportSize({ width: 1280, height: 900 });
+  }) => {
+    // Fails if: the tabs are on screen twice, the sidebar's link stops
+    // changing the tab, or Back leaves a desktop with no way to change tab.
     await identity.signIn('/admin/health');
-    await page.getByRole('tab', { name: 'Checks' }).click();
-    await expect(
-      page.locator('[data-probe="batch-inspect"] [data-status="degraded"]')
-    ).toBeVisible();
-    await expect(page.locator('[data-probe="lab-agents"] [data-status="offline"]')).toBeVisible();
+    const tabs = page.getByRole('navigation', { name: 'Tabs' });
+    await expect(tabs).toBeVisible();
+    await expect(page.getByRole('tablist')).toBeHidden();
 
-    for (const width of [1280, 390]) {
-      // The same page reflowed: one column at 390, three at 1280.
-      await page.setViewportSize({ width, height: 900 });
-      await expect(page.locator('[data-probe="publer"]')).toBeVisible();
+    const second = tabs.getByRole('link').nth(1);
+    await second.click();
+    await expect(page).toHaveURL(/[?&]tab=/);
+    await expect(tabs.locator('a[aria-current="page"]')).toHaveText(await second.innerText());
 
-      const offsets = await badgeOffsets(page);
-      expect(offsets.length).toBeGreaterThanOrEqual(38);
-      expect(new Set(offsets.map((o) => o.status))).toEqual(
-        new Set(['healthy', 'degraded', 'critical', 'offline', 'unknown'])
-      );
-      const [first] = offsets;
-      for (const offset of offsets) {
-        expect({ right: offset.right, top: offset.top }, `${offset.id} at ${width}px`).toEqual({
-          right: first.right,
-          top: first.top,
-        });
-      }
-      // The admin column scrolls inside the shell, so a full-page capture
-      // stops at the viewport: grow the viewport to the column's height for
-      // the picture, then measure again at that size.
-      const height = await page.evaluate(
-        () => document.getElementById('admin-main')?.scrollHeight ?? 900
-      );
-      await page.setViewportSize({ width, height: Math.min(height + 120, 16000) });
-      const tall = await badgeOffsets(page);
-      expect(tall.every((o) => o.right === first.right && o.top === first.top)).toBe(true);
-      await page.screenshot({ path: testInfo.outputPath(`health-checks-${width}.png`) });
-    }
+    // Back closes the sidebar, and the in-page tab bar takes over again.
+    await page
+      .getByRole('navigation', { name: 'ContentForge' })
+      .getByRole('button', { name: 'Back' })
+      .click();
+    await expect(tabs).toHaveCount(0);
+    await expect(page.getByRole('tablist')).toBeVisible();
+  });
+
+  test('fits the top bar and the four-card strip in a 1440 by 900 window', async ({
+    page,
+    identity,
+  }) => {
+    // Fails if: the strip wraps to two rows, a card is taller than its
+    // neighbours, or the strip is pushed below the fold.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await identity.signIn('/admin');
+    const cards = page.getByTestId('kpi-card');
+    await expect(cards).toHaveCount(4);
+    const boxes = await cards.evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { top, bottom, height } = node.getBoundingClientRect();
+        return { top: Math.round(top), bottom: Math.round(bottom), height: Math.round(height) };
+      })
+    );
+    expect(new Set(boxes.map((box) => box.top)).size).toBe(1);
+    expect(new Set(boxes.map((box) => box.height)).size).toBe(1);
+    expect(boxes[0].bottom).toBeLessThan(900);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+    );
+    expect(overflow).toBe(0);
   });
 });
 

@@ -649,7 +649,9 @@ function DeferredChrome({ immediate }) {
         <ThemeToggleButton
           variant="outline"
           size="icon"
-          className="fixed bottom-5 right-5 z-70 h-11 w-11 rounded-full border-border bg-background/90 text-foreground shadow-lg backdrop-blur supports-backdrop-filter:bg-background/75"
+          // Hidden while the admin shell is on screen: its top bar has the switch
+          // (the shell marks <html> with `data-admin`, pages/admin/AdminLayout.jsx).
+          className="fixed bottom-5 right-5 z-70 h-11 w-11 rounded-full [:root[data-admin]_&]:hidden border-border bg-background/90 text-foreground shadow-lg backdrop-blur supports-backdrop-filter:bg-background/75"
         />
       </Suspense>
     </>

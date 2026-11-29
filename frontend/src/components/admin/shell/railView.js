@@ -1,0 +1,56 @@
+/**
+ * What the admin rail is showing: a small state machine, kept apart from the
+ * components so it can be tested without drawing anything.
+ *
+ * The owner's words: a Blade is a group of Pages, a Page is one screen, a Tab
+ * is a section inside a Page. The rail drills down through them:
+ *
+ *   blades  every Blade, as icons
+ *   pages   one Blade pinned at the top, its Pages beneath it
+ *   (tabs)  the second sidebar, open beside the rail, listing a Page's Tabs
+ *
+ * Back steps out one level at a time: first it closes the Tabs sidebar, then
+ * it returns the rail to every Blade. Back never changes the address; the
+ * Page on screen stays where it is.
+ */
+
+/** The rail's first state for the Page a visit lands on. */
+export function initialRailView({ bladeId = null, hasTabs = false } = {}) {
+  return railViewReducer(
+    { view: 'blades', bladeId: null, tabsOpen: false },
+    { type: 'routeChanged', bladeId, hasTabs }
+  );
+}
+
+/**
+ * @param {{ view: 'blades' | 'pages', bladeId: string | null, tabsOpen: boolean }} state
+ * @param {{ type: 'selectBlade', bladeId: string }
+ *   | { type: 'back' }
+ *   | { type: 'routeChanged', bladeId: string | null, hasTabs: boolean }} action
+ */
+export function railViewReducer(state, action) {
+  switch (action.type) {
+    // A Blade was chosen on the rail: pin it and show its Pages.
+    case 'selectBlade':
+      return { ...state, view: 'pages', bladeId: action.bladeId };
+
+    // One level out. Tabs first, then Pages; at every Blade there is nowhere to go.
+    case 'back':
+      if (state.tabsOpen) return { ...state, tabsOpen: false };
+      if (state.view === 'pages') return { ...state, view: 'blades' };
+      return state;
+
+    // The address changed. The Home Blade holds one Page (the Dashboard), so
+    // it has nothing to drill into and the rail shows every Blade; any other
+    // Page pins its Blade. A route off the registry leaves the rail as it is.
+    case 'routeChanged': {
+      const tabsOpen = Boolean(action.hasTabs);
+      if (!action.bladeId) return { ...state, tabsOpen };
+      if (action.bladeId === 'home') return { view: 'blades', bladeId: 'home', tabsOpen };
+      return { view: 'pages', bladeId: action.bladeId, tabsOpen };
+    }
+
+    default:
+      return state;
+  }
+}

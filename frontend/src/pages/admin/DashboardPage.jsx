@@ -19,9 +19,10 @@ import { Loader2, FileText, Globe, BookOpen, Code2, AlertCircle, Layers } from '
 import useDashboardCounts from '@/hooks/useDashboardCounts';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { useBrainAccess } from '@/hooks/useBrainAccess';
-import { visibleNavFor } from '@/config/adminNav';
+import { navItemById, satisfiesRole, visibleNavFor } from '@/config/adminNav';
 import DecisionCenter from '@/components/admin/dashboard/DecisionCenter';
 import StatTile from '@/components/admin/shared/StatTile';
+import KpiCard from '@/components/admin/shared/KpiCard';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import DashboardPipeline, {
   PIPELINE_STAGES,
@@ -129,6 +130,44 @@ function DashboardStats({ counts }) {
         </div>
       </div>
     </Section>
+  );
+}
+
+/**
+ * The four figures the strip shows: where the work is, by Pipeline stage.
+ * Each is a Page of the nav registry and one of the shell's badge counts.
+ */
+const KPI_STAGES = Object.freeze([
+  { label: 'To Review', page: 'review-queue', count: 'queue' },
+  { label: 'In Editing', page: 'editor', count: 'editor' },
+  { label: 'To Publish', page: 'publish', count: 'publish' },
+  { label: 'Now Live', page: 'live-pages', count: 'live' },
+]);
+
+/**
+ * The strip at the top: four cards, each a stage's count with a ring that
+ * shows it as a share of every piece in the four stages. A card opens its
+ * stage's Page, unless the signed-in role cannot open that Page (AP-F4).
+ */
+function DashboardKpis({ counts, role }) {
+  const total = KPI_STAGES.reduce((sum, stage) => sum + counts[stage.count], 0);
+  return (
+    <section aria-label="Pipeline totals">
+      <div className="grid auto-rows-fr grid-cols-2 gap-4 lg:grid-cols-4">
+        {KPI_STAGES.map((stage) => {
+          const item = navItemById(stage.page);
+          return (
+            <KpiCard
+              key={stage.page}
+              label={stage.label}
+              value={counts[stage.count]}
+              total={total}
+              to={satisfiesRole(role, item.minRole) ? item.to : null}
+            />
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -280,6 +319,7 @@ export default function DashboardPage() {
         onRecalculate={handleRecalculate}
         onNewContent={() => navigate('/admin/new-content')}
       />
+      <DashboardKpis counts={counts} role={role} />
       <DashboardPipeline counts={counts} role={role} />
       <DashboardStats counts={counts} />
       <DecisionCenter enabled={authReady} />

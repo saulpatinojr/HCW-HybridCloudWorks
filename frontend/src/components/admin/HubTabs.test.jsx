@@ -5,7 +5,8 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 
-import HubTabs, { nextTabIndex } from './HubTabs';
+import HubTabs, { listedInSidebar, nextTabIndex } from './HubTabs';
+import { SidebarTabsContext } from '@/components/admin/shell/TabSidebar';
 
 const TABS = [
   { id: 'one', label: 'One' },
@@ -103,5 +104,46 @@ describe('HubTabs', () => {
     fireEvent.keyDown(three, { key: 'Home' });
     expect(onSelect).toHaveBeenLastCalledWith('one');
     expect(document.activeElement).toBe(one);
+  });
+});
+
+/**
+ * Inside the admin shell the Tabs sidebar lists a Page's tabs from `md` up,
+ * so the in-page tray is hidden at that width, and only then.
+ */
+describe('beside the shell’s Tabs sidebar', () => {
+  const inShell = (sidebarTabs) =>
+    render(
+      <SidebarTabsContext.Provider value={sidebarTabs}>
+        <Harness />
+      </SidebarTabsContext.Provider>
+    );
+
+  it('hides the tray from md up when the sidebar lists exactly these tabs', () => {
+    inShell(TABS.map(({ id, label }) => ({ id, label })));
+    expect(screen.getByRole('tablist').className).toMatch(/(^|\s)md:hidden(\s|$)/);
+    // Still in the document: the panel is labelled by its tab, and a phone uses the tray.
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'demo-tab-one');
+  });
+
+  it('stays on screen for any other list: none, another Page’s, a subset, another order', () => {
+    for (const sidebarTabs of [
+      null,
+      [],
+      [{ id: 'other' }],
+      TABS.slice(0, 2),
+      [...TABS].reverse(),
+    ]) {
+      const view = inShell(sidebarTabs);
+      expect(screen.getByRole('tablist').className).not.toContain('md:hidden');
+      view.unmount();
+    }
+  });
+
+  it('compares by id, in order', () => {
+    expect(listedInSidebar(TABS, TABS)).toBe(true);
+    expect(listedInSidebar([{ id: 'one' }, { id: 'two' }, { id: 'three' }], TABS)).toBe(true);
+    expect(listedInSidebar(undefined, TABS)).toBe(false);
+    expect(listedInSidebar('one,two,three', TABS)).toBe(false);
   });
 });

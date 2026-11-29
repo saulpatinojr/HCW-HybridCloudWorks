@@ -201,6 +201,10 @@
   --color-card: hsl(var(--card));
   --color-card-foreground: hsl(var(--card-foreground));
 
+  /* The admin portal's icon rail (docs/standards/admin-design-system.md). */
+  --color-rail: var(--admin-rail);
+  --color-rail-foreground: var(--admin-rail-foreground);
+
   /* Font families (Tailwind 4 reads --font-* as utility families) */
   --font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', 'Turret Road', ui-monospace, monospace;
@@ -337,6 +341,82 @@
     --input: 240 6% 15%;
     --ring: 240 6% 18%;
   }
+}
+
+/*
+ * The admin portal's neutral palette (docs/standards/admin-design-system.md).
+ *
+ * The admin shell sets `data-admin` on <html> while it is on screen
+ * (pages/admin/AdminLayout.jsx) and takes it off when it leaves, so these
+ * values apply to every admin Page and to the dialogs and toasts Radix draws
+ * at the end of <body>, and never to the public site. They are the same
+ * token names the rest of the stylesheet uses, so no admin component changes
+ * to pick them up.
+ *
+ * Grey only (the Zinc scale), no brand colour. Each pair below was checked
+ * for WCAG AA (4.5:1 for text). One value differs from the brief on purpose:
+ * the brief's light "muted" text, #71717A, is 4.8:1 on white but 4.4:1 on the
+ * #F4F4F5 fill that hover and selected states use, which fails. So
+ * `--muted-foreground`, which is used on those fills, is #52525B (7.7:1 on
+ * white, 7.0:1 on #F4F4F5).
+ */
+:root {
+  --admin-rail: #18181b;
+  --admin-rail-foreground: #fafafa;
+}
+
+:root[data-admin] {
+  --background: 0 0% 98%; /* #FAFAFA, the canvas */
+  --foreground: 240 10% 4%; /* #09090B */
+
+  --card: 0 0% 100%; /* #FFFFFF */
+  --card-foreground: 240 10% 4%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 10% 4%;
+
+  --primary: 240 6% 10%; /* #18181B, the main button */
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 240 5% 96%; /* #F4F4F5 */
+  --secondary-foreground: 240 10% 4%;
+  --muted: 240 5% 96%;
+  --muted-foreground: 240 5% 34%; /* #52525B */
+  --accent: 240 5% 96%;
+  --accent-foreground: 240 10% 4%;
+
+  --border: 240 6% 90%; /* #E4E4E7 */
+  --input: 240 6% 90%;
+  --ring: 240 6% 10%;
+
+  --admin-rail: #18181b;
+  --admin-rail-foreground: #fafafa;
+}
+
+:root.dark[data-admin] {
+  --background: 240 10% 4%; /* #09090B, the canvas */
+  --foreground: 0 0% 98%; /* #FAFAFA */
+
+  --card: 240 6% 10%; /* #18181B */
+  --card-foreground: 0 0% 98%;
+  --popover: 240 6% 10%;
+  --popover-foreground: 0 0% 98%;
+
+  --primary: 0 0% 98%;
+  --primary-foreground: 240 10% 4%;
+
+  --secondary: 240 4% 16%; /* #27272A */
+  --secondary-foreground: 0 0% 98%;
+  --muted: 240 4% 16%;
+  --muted-foreground: 240 5% 65%; /* #A1A1AA */
+  --accent: 240 4% 16%;
+  --accent-foreground: 0 0% 98%;
+
+  --border: 240 4% 16%; /* #27272A */
+  --input: 240 4% 16%;
+  --ring: 0 0% 98%;
+
+  --admin-rail: #111113;
+  --admin-rail-foreground: #e4e4e7;
 }
 
 .icon-solid {

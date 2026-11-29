@@ -399,3 +399,61 @@ describe('DashboardPage when the snapshot read fails (AP-F5, #929)', () => {
     expect(screen.getByRole('button', { name: /^retry$/i })).toBeInTheDocument();
   });
 });
+
+/**
+ * The strip at the top: four cards, each a Pipeline stage's count with a ring
+ * showing it as a share of every piece in the four stages.
+ */
+describe('the dashboard’s four-card strip', () => {
+  beforeEach(() => {
+    postJSON.mockReset();
+    postJSON.mockImplementation(answer);
+  });
+
+  it('shows each stage’s count out of the four stages’ total, and opens the stage’s page', async () => {
+    renderDashboard();
+    const strip = within(await screen.findByRole('region', { name: 'Pipeline totals' }));
+    // SNAPSHOT: 6 to review, 8 in progress, 2 ready to publish, 14 published.
+    const expected = [
+      ['To Review: 6 of 30 pieces', '/admin/review-queue'],
+      ['In Editing: 8 of 30 pieces', '/admin/editor'],
+      ['To Publish: 2 of 30 pieces', '/admin/publish'],
+      ['Now Live: 14 of 30 pieces', '/admin/live-pages'],
+    ];
+    for (const [name, href] of expected) {
+      expect(strip.getByRole('link', { name })).toHaveAttribute('href', href);
+    }
+    expect(strip.getAllByTestId('kpi-card')).toHaveLength(4);
+    expect(
+      strip.getAllByTestId('kpi-ring').map((ring) => ring.getAttribute('data-fraction'))
+    ).toEqual(['0.20', '0.27', '0.07', '0.47']);
+  });
+
+  it('lays the cards out as one equal-height row of four', async () => {
+    renderDashboard();
+    const strip = await screen.findByRole('region', { name: 'Pipeline totals' });
+    const grid = strip.firstElementChild;
+    expect(grid.className).toContain('auto-rows-fr');
+    expect(grid.className).toContain('lg:grid-cols-4');
+    for (const card of within(strip).getAllByTestId('kpi-card')) {
+      expect(card.className).toMatch(/(^|\s)h-full(\s|$)/);
+    }
+  });
+
+  it('does not offer an editor a link to Publish, which the menu does not offer either (AP-F4)', async () => {
+    renderDashboard('editor');
+    const strip = within(await screen.findByRole('region', { name: 'Pipeline totals' }));
+    expect(strip.queryByRole('link', { name: /^To Publish/ })).not.toBeInTheDocument();
+    expect(strip.getByRole('group', { name: 'To Publish: 2 of 30 pieces' })).toBeInTheDocument();
+    expect(strip.getByRole('link', { name: /^To Review/ })).toBeInTheDocument();
+  });
+
+  it('keeps every label to three words at most', async () => {
+    renderDashboard();
+    const strip = within(await screen.findByRole('region', { name: 'Pipeline totals' }));
+    for (const card of strip.getAllByTestId('kpi-card')) {
+      const [label] = card.getAttribute('aria-label').split(':');
+      expect(label.split(/\s+/).length, label).toBeLessThanOrEqual(3);
+    }
+  });
+});

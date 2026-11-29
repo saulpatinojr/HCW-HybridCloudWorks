@@ -1,11 +1,11 @@
 /**
- * The sidebar is the navigation registry (config/adminNav.js, ADR 0033 §3):
- * the groups a first-time user can read, the order the work happens in, and
- * one sentence per item shown on hover. These tests pin the decisions the
+ * The menu is the navigation registry (config/adminNav.js, ADR 0033 §3):
+ * the groups (Blades) a first-time user can read, the order the work happens
+ * in, and one sentence per item shown on hover. These tests pin the decisions the
  * owner made on 2026-10-03, so the next edit to the array is a visible one.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
 vi.mock('@/lib/api', () => ({
@@ -14,6 +14,8 @@ vi.mock('@/lib/api', () => ({
 
 import { postJSON } from '@/lib/api';
 import { AdminRoleProvider } from '@/hooks/useAdminRole';
+import { ThemeProvider } from '@/context/ThemeContext';
+import { tabsForPage } from '@/config/adminTabs';
 import AdminLayout, { NAV_GROUPS } from './AdminLayout';
 
 const group = (label) => NAV_GROUPS.find((g) => g.label === label);
@@ -110,20 +112,12 @@ describe('the navigation registry', () => {
 });
 
 /**
- * The rendered sidebar (#566): the live badges, the brand readable, the
- * sidebar pinned, one main landmark, and the descriptions on hover.
+ * The rendered shell: a rail that drills down from Blades to Pages, a second
+ * sidebar with the open Page's Tabs, and a top bar. The live badges, the one
+ * main landmark and the descriptions on hover are as before (#566).
  */
-describe('the admin sidebar', () => {
-  let stored;
-
+describe('the admin rail', () => {
   beforeEach(() => {
-    stored = { 'contentforge-sidebar-collapsed': 'false' };
-    vi.stubGlobal('localStorage', {
-      getItem: (key) => (key in stored ? stored[key] : null),
-      setItem: (key, value) => {
-        stored[key] = String(value);
-      },
-    });
     postJSON.mockResolvedValue({
       stats: {
         blog: { needsReview: 2, inProgress: 1, published: 5 },
@@ -134,7 +128,7 @@ describe('the admin sidebar', () => {
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    document.documentElement.classList.remove('dark');
   });
 
   /**
@@ -144,86 +138,205 @@ describe('the admin sidebar', () => {
   function renderAdmin(path = '/admin/labs', role = 'super_admin') {
     return render(
       <AdminRoleProvider value={role}>
-        <main id="main-content" tabIndex={-1}>
-          <MemoryRouter initialEntries={[path]}>
-            <Routes>
-              <Route path="/admin" element={<AdminLayout />}>
-                <Route path="labs" element={<h1>Labs page</h1>} />
-              </Route>
-            </Routes>
-          </MemoryRouter>
-        </main>
+        <ThemeProvider>
+          <main id="main-content" tabIndex={-1}>
+            <MemoryRouter initialEntries={[path]}>
+              <Routes>
+                <Route path="/admin" element={<AdminLayout />}>
+                  <Route index element={<h1>Dashboard page</h1>} />
+                  <Route path="labs" element={<h1>Labs page</h1>} />
+                  <Route path="drafts" element={<h1>Drafts page</h1>} />
+                  <Route path="review-queue" element={<h1>Queue page</h1>} />
+                </Route>
+              </Routes>
+            </MemoryRouter>
+          </main>
+        </ThemeProvider>
       </AdminRoleProvider>
     );
   }
 
+  const rail = () => screen.getByRole('navigation', { name: 'ContentForge' });
+  const inRail = () => within(rail());
+  const railHrefs = () =>
+    inRail()
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'));
+
+  describe('drill-down', () => {
+    it('shows every Blade on the Dashboard, and no Page of any Blade', () => {
+      renderAdmin('/admin');
+      expect(rail()).toHaveAttribute('data-rail-view', 'blades');
+      for (const blade of ['Pipeline', 'Enhanced', 'Creative', 'Amplify', 'Spotlight']) {
+        expect(inRail().getByRole('button', { name: new RegExp(`^${blade}`) })).toBeInTheDocument();
+      }
+      expect(inRail().getByRole('button', { name: 'Platform' })).toBeInTheDocument();
+      // Home has one Page, so it is that Page's link rather than a drill-down.
+      expect(inRail().getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/admin');
+      expect(railHrefs()).toEqual(['/admin']);
+      expect(inRail().queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
+    });
+
+    it('pins a chosen Blade at the top and lists its Pages beneath it, in registry order', () => {
+      const { container } = renderAdmin('/admin');
+      fireEvent.click(inRail().getByRole('button', { name: /^Pipeline/ }));
+
+      expect(rail()).toHaveAttribute('data-rail-view', 'pages');
+      expect(container.querySelector('[data-pinned-blade]')).toHaveAttribute(
+        'data-pinned-blade',
+        'pipeline'
+      );
+      expect(railHrefs()).toEqual(group('Pipeline').items.map((item) => item.to));
+      // The other Blades are gone from the rail until Back.
+      expect(inRail().queryByRole('button', { name: /^Enhanced/ })).not.toBeInTheDocument();
+      // Choosing a Blade is not a navigation: the Page on screen stays.
+      expect(screen.getByText('Dashboard page')).toBeInTheDocument();
+    });
+
+    it('opens on the Blade of the Page in the address', () => {
+      const { container } = renderAdmin('/admin/labs');
+      expect(container.querySelector('[data-pinned-blade]')).toHaveAttribute(
+        'data-pinned-blade',
+        'enhanced'
+      );
+      expect(inRail().getByRole('link', { name: 'Labs' })).toHaveAttribute('aria-current', 'page');
+    });
+
+    it('goes back from a Page with Tabs in two steps: the Tabs close, then every Blade returns', () => {
+      renderAdmin('/admin/labs');
+      expect(screen.getByRole('complementary', { name: 'Labs tabs' })).toBeInTheDocument();
+
+      fireEvent.click(inRail().getByRole('button', { name: 'Back' }));
+      expect(screen.queryByRole('complementary', { name: 'Labs tabs' })).not.toBeInTheDocument();
+      expect(rail()).toHaveAttribute('data-rail-view', 'pages');
+
+      fireEvent.click(inRail().getByRole('button', { name: 'Back' }));
+      expect(rail()).toHaveAttribute('data-rail-view', 'blades');
+      expect(inRail().getByRole('button', { name: /^Pipeline/ })).toBeInTheDocument();
+      // Back is not a navigation either.
+      expect(screen.getByText('Labs page')).toBeInTheDocument();
+    });
+
+    it('goes back from a Page without Tabs in one step', () => {
+      renderAdmin('/admin/drafts');
+      expect(screen.queryByRole('navigation', { name: 'Tabs' })).not.toBeInTheDocument();
+      fireEvent.click(inRail().getByRole('button', { name: 'Back' }));
+      expect(rail()).toHaveAttribute('data-rail-view', 'blades');
+    });
+
+    it('follows a Page link: the Page opens and its Blade stays pinned', async () => {
+      const { container } = renderAdmin('/admin');
+      fireEvent.click(inRail().getByRole('button', { name: /^Pipeline/ }));
+      fireEvent.click(inRail().getByRole('link', { name: 'Drafts' }));
+      expect(await screen.findByText('Drafts page')).toBeInTheDocument();
+      expect(container.querySelector('[data-pinned-blade]')).toHaveAttribute(
+        'data-pinned-blade',
+        'pipeline'
+      );
+    });
+  });
+
+  describe('the Tabs sidebar', () => {
+    it('lists the open Page’s tabs as links that keep the Page’s other parameters', () => {
+      renderAdmin('/admin/labs?agent=one');
+      const tabs = within(screen.getByRole('navigation', { name: 'Tabs' }));
+      const links = tabs.getAllByRole('link');
+      expect(links.map((link) => link.textContent)).toEqual(
+        tabsForPage('labs').map((tab) => tab.label)
+      );
+      for (const [index, tab] of tabsForPage('labs').entries()) {
+        expect(links[index]).toHaveAttribute('href', `/admin/labs?agent=one&tab=${tab.id}`);
+      }
+      // No `?tab=` yet, so the Page's default tab is the current one.
+      expect(tabs.getAllByRole('link', { current: 'page' })).toHaveLength(1);
+    });
+
+    it('marks the tab in the address as the current one', () => {
+      const last = tabsForPage('labs').at(-1);
+      renderAdmin(`/admin/labs?tab=${last.id}`);
+      const tabs = within(screen.getByRole('navigation', { name: 'Tabs' }));
+      expect(tabs.getByRole('link', { current: 'page' })).toHaveTextContent(last.label);
+    });
+
+    it('closes from its own Back button', () => {
+      renderAdmin('/admin/labs');
+      const sidebar = screen.getByRole('complementary', { name: 'Labs tabs' });
+      fireEvent.click(within(sidebar).getByRole('button', { name: 'Back' }));
+      expect(screen.queryByRole('complementary', { name: 'Labs tabs' })).not.toBeInTheDocument();
+    });
+  });
+
   it('renders none of the retired tags', async () => {
-    renderAdmin();
-    const nav = screen.getByRole('navigation', { name: 'ContentForge' });
-    await screen.findByText('3');
+    renderAdmin('/admin/review-queue');
+    await inRail().findByText('3');
     for (const tag of ['New', 'Podcast', 'Publer', 'Linkie', 'Resend', 'VPS']) {
-      expect(within(nav).queryByText(tag)).not.toBeInTheDocument();
+      expect(inRail().queryByText(tag)).not.toBeInTheDocument();
     }
   });
 
   it('keeps the live count badges for the review queue, the editor and live pages', async () => {
-    renderAdmin();
+    renderAdmin('/admin/review-queue');
     // queue = 2 + 1 needing review; editor = 1 + 3 in progress; live = 5 + 2.
-    const queue = screen.getByRole('link', { name: /^Review Queue/ });
-    const editor = screen.getByRole('link', { name: 'Editor' });
-    const live = screen.getByRole('link', { name: 'Live Pages' });
+    const queue = await inRail().findByRole('link', { name: /^Review Queue/ });
+    const editor = inRail().getByRole('link', { name: /^Editor/ });
+    const live = inRail().getByRole('link', { name: /^Live Pages/ });
     expect(await within(queue).findByText('3')).toBeInTheDocument();
     expect(within(editor).getByText('4')).toBeInTheDocument();
     expect(within(live).getByText('7')).toBeInTheDocument();
   });
 
-  it('keeps the badge on the collapsed icon rail', async () => {
-    stored['contentforge-sidebar-collapsed'] = 'true';
-    renderAdmin();
-    const queue = screen.getByRole('link', { name: /^Review Queue/ });
-    expect(await within(queue).findByText('3')).toBeInTheDocument();
+  it('folds the live count into the link name, so a screen reader hears it and the badge is decoration (AP-F2)', async () => {
+    renderAdmin('/admin/review-queue');
+    const queue = await inRail().findByRole('link', { name: 'Review Queue, 3 waiting' });
+    expect(within(queue).getByText('3')).toHaveAttribute('aria-hidden', 'true');
+    expect(inRail().getByRole('link', { name: 'Drafts' })).toBeInTheDocument();
   });
 
-  it('explains every item on hover with the registry sentence', () => {
-    renderAdmin();
-    const queue = screen.getByRole('link', { name: /^Review Queue/ });
+  it('carries the total of a Blade’s Pages on the Blade, in its name', async () => {
+    renderAdmin('/admin');
+    // queue 3 + editor 4 + live 7; Publish has no ready count in this snapshot.
+    const pipeline = await inRail().findByRole('button', { name: 'Pipeline, 14 waiting' });
+    expect(within(pipeline).getByText('14')).toHaveAttribute('aria-hidden', 'true');
+    expect(inRail().getByRole('button', { name: 'Platform' })).toBeInTheDocument();
+  });
+
+  it('labels every control in text, so nothing depends on hover', () => {
+    renderAdmin('/admin/labs');
+    for (const link of inRail().getAllByRole('link')) {
+      expect(link.textContent.trim().length, link.getAttribute('href')).toBeGreaterThan(0);
+      // The visible label is where the accessible name starts (WCAG 2.5.3).
+      expect(link).toHaveAccessibleName(new RegExp(`^${link.textContent.trim()}`));
+    }
+    expect(within(inRail().getByRole('button', { name: 'Back' })).getByText('Back')).toBeVisible();
+  });
+
+  it('explains every Blade and Page on hover with the registry sentence', () => {
+    renderAdmin('/admin/review-queue');
+    const queue = inRail().getByRole('link', { name: /^Review Queue/ });
     expect(queue).toHaveAttribute('title', group('Pipeline').items[3].description);
-    const labs = screen.getByRole('link', { name: 'Labs' });
-    expect(labs.getAttribute('title')).toMatch(/learning environments/i);
+    fireEvent.click(inRail().getByRole('button', { name: 'Back' }));
+    expect(inRail().getByRole('button', { name: /^Enhanced/ })).toHaveAttribute(
+      'title',
+      group('Enhanced').description
+    );
   });
 
-  it('shows both lines of the brand, with room for them', () => {
-    const { container } = renderAdmin();
-    // Scoped to the rail: the phone top bar carries the brand too (AP-F1).
-    const aside = within(container.querySelector('aside'));
-    const title = aside.getByText('ContentForge');
-    expect(aside.getByText('Influencer CMS')).toBeInTheDocument();
-    expect(title.className).not.toContain('leading-none');
-    expect(title.parentElement.parentElement.className).not.toMatch(/(^|\s)h-14(\s|$)/);
-  });
-
-  it('labels the newsletter page Newsletter Hub', () => {
-    renderAdmin();
-    const link = screen.getByRole('link', { name: 'Newsletter Hub' });
-    expect(link).toHaveAttribute('href', '/admin/newsletter-hub');
-    expect(screen.queryByText('Mailing List')).not.toBeInTheDocument();
-  });
-
-  it('pins the sidebar and scrolls the content column instead of the window', () => {
+  it('pins the rail and scrolls the content column instead of the window', () => {
     const { container } = renderAdmin();
     const aside = container.querySelector('aside');
     expect(aside.className).toMatch(/(^|\s)sticky(\s|$)/);
     expect(aside.className).toMatch(/(^|\s)top-0(\s|$)/);
     expect(aside.className).toMatch(/(^|\s)h-dvh(\s|$)/);
-    expect(screen.getByRole('navigation', { name: 'ContentForge' }).className).toContain(
-      'overflow-y-auto'
-    );
+    expect(rail().className).toContain('overflow-y-auto');
     const shell = aside.parentElement;
     expect(shell.className).toMatch(/(^|\s)h-dvh(\s|$)/);
     expect(shell.className).toContain('overflow-hidden');
     const content = container.querySelector('#admin-main');
     expect(content.className).toContain('overflow-y-auto');
     expect(within(content).getByText('Labs page')).toBeInTheDocument();
+    // The top bar is outside the scrolling column, so it never scrolls away.
+    const topBar = container.querySelector('[data-admin-topbar]');
+    expect(content.contains(topBar)).toBe(false);
   });
 
   it('leaves exactly one main landmark on an admin route', () => {
@@ -233,136 +346,118 @@ describe('the admin sidebar', () => {
     expect(mains[0]).toHaveAttribute('id', 'main-content');
   });
 
-  it('folds the live count into the link name, so a screen reader hears it and the badge is decoration (AP-F2)', async () => {
-    renderAdmin();
-    const queue = await screen.findByRole('link', { name: 'Review Queue, 3 waiting' });
-    expect(within(queue).getByText('3')).toHaveAttribute('aria-hidden', 'true');
-    expect(screen.getByRole('link', { name: 'Labs' })).toBeInTheDocument();
-  });
-
-  it('shows a collapsed item its label on hover and on focus, under the name it announces (AP-F2)', async () => {
-    stored['contentforge-sidebar-collapsed'] = 'true';
-    const { container } = renderAdmin();
-    const rail = within(container.querySelector('aside'));
-    const queue = await rail.findByRole('link', { name: 'Review Queue, 3 waiting' });
-
-    // Icon only until asked, and the label is no longer hidden in a title,
-    // which a touch or keyboard user never sees.
-    expect(within(queue).queryByText('Review Queue')).not.toBeInTheDocument();
-    expect(queue.getAttribute('title')).not.toContain('Review Queue');
-
-    // Hover: a visible label, whose text is where the link's name starts.
-    fireEvent.mouseEnter(queue);
-    const label = within(queue).getByText('Review Queue');
-    expect(label).toBeVisible();
-    expect(queue).toHaveAccessibleName(new RegExp(`^${label.textContent}`));
-    // Fixed, so the nav's scroll container cannot clip it at the rail's edge.
-    expect(label.closest('[data-rail-label]').className).toMatch(/(^|\s)fixed(\s|$)/);
-    fireEvent.mouseLeave(queue);
-    expect(within(queue).queryByText('Review Queue')).not.toBeInTheDocument();
-
-    // Focus: the same label, for a keyboard; Escape dismisses it in place.
-    act(() => queue.focus());
-    expect(within(queue).getByText('Review Queue')).toBeVisible();
-    fireEvent.keyDown(queue, { key: 'Escape' });
-    expect(within(queue).queryByText('Review Queue')).not.toBeInTheDocument();
-    expect(queue).toHaveFocus();
-    act(() => queue.blur());
-
-    // The footer's icon-only controls get the same treatment.
-    const signOut = rail.getByRole('button', { name: 'Sign Out' });
-    fireEvent.mouseEnter(signOut);
-    expect(within(signOut).getByText('Sign Out')).toBeVisible();
-  });
-
-  it('adds no hover label to the expanded rail, where the label is already text', async () => {
-    const { container } = renderAdmin();
-    const queue = await within(container.querySelector('aside')).findByRole('link', {
-      name: 'Review Queue, 3 waiting',
-    });
-    fireEvent.mouseEnter(queue);
-    act(() => queue.focus());
-    expect(container.querySelector('[data-rail-label]')).toBeNull();
-    expect(within(queue).getAllByText('Review Queue')).toHaveLength(1);
-  });
-
   it('sets a document title for every admin route from the registry (AP-F3)', () => {
     document.title = 'HybridCloudWorks';
     renderAdmin('/admin/labs');
     expect(document.title).toBe('Labs · ContentForge');
   });
 
+  describe('the top bar', () => {
+    const topBar = (container) => within(container.querySelector('[data-admin-topbar]'));
+
+    it('says where you are: the brand, the Blade and the Page', () => {
+      const { container } = renderAdmin('/admin/labs');
+      const bar = topBar(container);
+      expect(bar.getByText('ContentForge')).toBeInTheDocument();
+      expect(bar.getByText('Enhanced')).toBeInTheDocument();
+      expect(bar.getByText('Labs')).toBeInTheDocument();
+    });
+
+    it('switches between the light and the dark theme, and names what the button will do', () => {
+      const { container } = renderAdmin('/admin/labs');
+      const html = document.documentElement;
+      const before = html.classList.contains('dark');
+      const bar = topBar(container);
+      fireEvent.click(
+        bar.getByRole('button', { name: before ? 'Use light theme' : 'Use dark theme' })
+      );
+      expect(html.classList.contains('dark')).toBe(!before);
+      expect(
+        bar.getByRole('button', { name: before ? 'Use dark theme' : 'Use light theme' })
+      ).toBeInTheDocument();
+    });
+  });
+
+  it('marks the page for the neutral admin palette while the shell is on screen, and not after', () => {
+    const { unmount } = renderAdmin();
+    expect(document.documentElement).toHaveAttribute('data-admin');
+    unmount();
+    expect(document.documentElement).not.toHaveAttribute('data-admin');
+  });
+
   /**
-   * Role gating (AP-F4, #928): the menu is the registry cut to the role the
-   * guard verified, and the role is printed under the brand. The server still
+   * Role gating (AP-F4, #928): the rail is the registry cut to the role the
+   * guard verified, and the role is printed in the top bar. The server still
    * refuses on its own; this is the viewer not learning that from a 403.
    */
   describe('cut to the signed-in role (AP-F4)', () => {
-    /** Queries scoped to the menu itself, so a match elsewhere in the shell cannot pass a case. */
-    const rail = () => within(screen.getByRole('navigation', { name: 'ContentForge' }));
+    /** Every Page link the rail offers this role, Blade by Blade. */
+    function everyRailHref() {
+      const hrefs = new Set(railHrefs());
+      // A role with one Page per Blade has no Blade to drill into, so no buttons.
+      const blades = inRail()
+        .queryAllByRole('button')
+        .map((button) => button.getAttribute('aria-label'));
+      for (const name of blades) {
+        fireEvent.click(inRail().getByRole('button', { name }));
+        for (const href of railHrefs()) hrefs.add(href);
+        fireEvent.click(inRail().getByRole('button', { name: 'Back' }));
+      }
+      return [...hrefs];
+    }
 
-    it('shows a viewer the Dashboard and Health, and none of Publish, Integrations or Platform Settings', () => {
-      const { container } = renderAdmin('/admin/labs', 'viewer');
-      const nav = rail();
-      expect(nav.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/admin');
-      expect(nav.getByRole('link', { name: 'Health' })).toHaveAttribute('href', '/admin/health');
-      for (const hidden of [
-        /^Publish/,
-        /^Integrations/,
-        /^Platform Settings/,
-        /^Review Queue/,
-        /^Editor/,
-        /^Labs/,
-      ]) {
-        expect(nav.queryByRole('link', { name: hidden })).not.toBeInTheDocument();
+    it('shows a viewer the Dashboard and Health, and no Blade it has nothing in', () => {
+      const { container } = renderAdmin('/admin', 'viewer');
+      expect(inRail().getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/admin');
+      // Platform is down to one Page for a viewer, so it is that Page's link.
+      expect(inRail().getByRole('link', { name: 'Platform' })).toHaveAttribute(
+        'href',
+        '/admin/health'
+      );
+      for (const blade of ['Pipeline', 'Enhanced', 'Creative', 'Amplify', 'Spotlight']) {
+        expect(inRail().queryByText(blade)).not.toBeInTheDocument();
       }
-      // A group with nothing left in it is not drawn as a bare heading.
-      for (const heading of ['Pipeline', 'Enhanced', 'Creative', 'Amplify', 'Spotlight']) {
-        expect(nav.queryByText(heading)).not.toBeInTheDocument();
-      }
-      expect(nav.getByText('Platform')).toBeInTheDocument();
+      expect(everyRailHref()).toEqual(['/admin', '/admin/health']);
       expect(
-        within(container.querySelector('aside')).getByText('Your role: Viewer')
+        within(container.querySelector('[data-admin-topbar]')).getByText('Your role: Viewer')
       ).toBeInTheDocument();
     });
 
-    it('shows a publisher the Publish, Integrations and Platform Settings items', async () => {
-      const { container } = renderAdmin('/admin/labs', 'publisher');
-      const nav = rail();
-      expect(await nav.findByRole('link', { name: /^Publish/ })).toHaveAttribute(
-        'href',
-        '/admin/publish'
-      );
-      expect(nav.getByRole('link', { name: 'Integrations' })).toBeInTheDocument();
-      expect(nav.getByRole('link', { name: 'Platform Settings' })).toBeInTheDocument();
-      expect(nav.getAllByRole('link')).toHaveLength(
-        NAV_GROUPS.flatMap((g) => g.items).filter((i) => !i.requiresBrain).length
-      );
+    it('shows a publisher every Page', () => {
+      const { container } = renderAdmin('/admin', 'publisher');
+      const expected = NAV_GROUPS.flatMap((g) => g.items)
+        .filter((i) => !i.requiresBrain)
+        .map((i) => i.to);
+      expect(everyRailHref().sort()).toEqual(expected.sort());
       expect(
-        within(container.querySelector('aside')).getByText('Your role: Publisher')
+        within(container.querySelector('[data-admin-topbar]')).getByText('Your role: Publisher')
       ).toBeInTheDocument();
     });
 
     it('shows an editor everything but Publish and the Doc Vault', () => {
-      renderAdmin('/admin/labs', 'editor');
-      const nav = rail();
-      expect(nav.queryByRole('link', { name: /^Publish/ })).not.toBeInTheDocument();
-      expect(nav.queryByRole('link', { name: /^Doc Vault/ })).not.toBeInTheDocument();
-      expect(nav.getByRole('link', { name: 'Integrations' })).toBeInTheDocument();
-      expect(nav.getByRole('link', { name: /^Review Queue/ })).toBeInTheDocument();
-      expect(nav.getAllByRole('link')).toHaveLength(
+      renderAdmin('/admin', 'editor');
+      const hrefs = everyRailHref();
+      expect(hrefs).not.toContain('/admin/publish');
+      expect(hrefs).not.toContain('/admin/doc-vault');
+      expect(hrefs).toContain('/admin/integrations');
+      expect(hrefs).toContain('/admin/review-queue');
+      expect(hrefs).toHaveLength(
         NAV_GROUPS.flatMap((g) => g.items).filter((i) => !i.requiresBrain).length - 2
       );
     });
 
     it('shows the viewer menu, and no role line, when no role has been provided', () => {
-      const { container } = renderAdmin('/admin/labs', null);
-      const nav = rail();
-      expect(nav.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
-        '/admin',
-        '/admin/health',
-      ]);
-      expect(within(container.querySelector('aside')).queryByText(/Your role/)).toBeNull();
+      const { container } = renderAdmin('/admin', null);
+      expect(everyRailHref()).toEqual(['/admin', '/admin/health']);
+      expect(
+        within(container.querySelector('[data-admin-topbar]')).queryByText(/Your role/)
+      ).toBeNull();
+    });
+
+    it('falls back to every Blade when the address is a Page the role cannot see', () => {
+      renderAdmin('/admin/labs', 'viewer');
+      expect(rail()).toHaveAttribute('data-rail-view', 'blades');
+      expect(railHrefs()).toEqual(['/admin', '/admin/health']);
     });
   });
 });
@@ -438,10 +533,10 @@ describe('the phone drawer', () => {
     expect(menu.queryByText('Review Queue')).not.toBeInTheDocument();
   });
 
-  it('gives the content column phone padding and a wider desktop column than before', () => {
+  it('gives the content column phone padding and a desktop column that fills a 1440 px screen', () => {
     const { container } = renderShell();
     const column = container.querySelector('#admin-main > div');
-    expect(column.className).toContain('max-w-5xl');
+    expect(column.className).toContain('max-w-6xl');
     expect(column.className).toMatch(/(^|\s)p-4(\s|$)/);
     expect(column.className).toMatch(/(^|\s)md:p-6(\s|$)/);
   });

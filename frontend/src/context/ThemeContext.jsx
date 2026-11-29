@@ -91,3 +91,12 @@ export function useTheme() {
   }
   return context;
 }
+
+/**
+ * The theme where a provider is above, or null where none is. For chrome that
+ * also renders in tests and stories without the provider (the admin shell):
+ * it draws no theme switch then, instead of throwing.
+ */
+export function useOptionalTheme() {
+  return useContext(ThemeContext);
+}

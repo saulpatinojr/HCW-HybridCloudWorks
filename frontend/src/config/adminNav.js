@@ -54,55 +54,71 @@ import {
   Flame,
   Globe,
   Headphones,
+  House,
   Image,
   Images,
   LayoutDashboard,
   Link2,
   ListChecks,
   Mail,
+  Megaphone,
   MessageSquareQuote,
   Mic,
   Newspaper,
+  Palette,
   PenLine,
   Plug,
   Radio,
   SearchCheck,
+  Server,
   Share2,
   SlidersHorizontal,
+  Sparkles,
+  Star,
   Vault,
   Wallet,
+  Workflow,
   Zap,
 } from 'lucide-react';
 
-/** `[id, label, description]`, in menu order. */
+/**
+ * `[id, label, description, icon]`, in menu order. A group is a Blade in the
+ * owner's words; the icon is what the rail shows for it (the rail is icons
+ * only, with the label beside the icon on hover and on focus).
+ */
 const GROUPS = [
-  ['home', 'Home', 'Where you are, what is waiting, and what to do next.'],
+  ['home', 'Home', 'Where you are, what is waiting, and what to do next.', House],
   [
     'pipeline',
     'Pipeline',
     'Every piece of content moves through these stages, in this order, to a live page.',
+    Workflow,
   ],
   [
     'enhanced',
     'Enhanced',
     'Tools that turn published content into something more: audio, labs, structured guides.',
+    Sparkles,
   ],
   [
     'creative',
     'Creative',
     'Where new content and images are made, and how the AI behind them is set up.',
+    Palette,
   ],
   [
     'amplify',
     'Amplify',
     'Where finished content reaches an audience: the calendar, the newsletter, social.',
+    Megaphone,
   ],
   [
     'spotlight',
     'Spotlight',
     'Your own visibility: the talks you give, the credentials you hold, the programs you pursue.',
+    Star,
   ],
-  ['platform', 'Platform', 'How the system itself is configured, connected and watched.'],
+  ['platform', 'Platform', 'How the system itself is configured, connected and watched.', Server],
 ];
 
 /**
@@ -549,10 +565,11 @@ const navItem = ([, to, icon, label, description, extra = {}]) => {
 };
 
 export const NAV_GROUPS = Object.freeze(
-  GROUPS.map(([id, label, description]) => ({
+  GROUPS.map(([id, label, description, icon]) => ({
     id,
     label,
     description,
+    icon,
     items: ITEMS.filter(([group]) => group === id).map(navItem),
   }))
 );
@@ -585,6 +602,12 @@ export function navItemById(id) {
 /** The group an item belongs to. */
 export function navGroupFor(item) {
   return NAV_GROUPS.find((group) => group.items.includes(item)) || null;
+}
+
+/** The group (Blade) the page at this route belongs to, or null off the registry. */
+export function navGroupForPath(pathname) {
+  const item = navItemFor(pathname);
+  return item ? navGroupFor(item) : null;
 }
 
 /**
