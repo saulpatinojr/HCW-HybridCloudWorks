@@ -75,8 +75,9 @@
  * browser lands on the control after the button; back from the card's first
  * stop returns to the button and leaves the card open.
  *
- * WHERE IT SITS is measured from the button when it opens, and again when
- * the page scrolls or the window changes size (`cardPlacement`):
+ * WHERE IT SITS is measured from the button when it opens, before the
+ * browser draws it, and again when the page scrolls or the window changes
+ * size (`cardPlacement`):
  *
  *   - its top is just under the button, kept high enough that there is
  *     always room to read (`MIN_ROOM`) even with the button at the foot of
