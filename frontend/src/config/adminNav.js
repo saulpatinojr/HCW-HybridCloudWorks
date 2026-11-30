@@ -231,10 +231,12 @@ export function roleLabel(role) {
  *                                 (integrations/integration-status.js); the Keys tab's cms/secrets is super_admin (admin-secrets.js)
  *   Agents             editor     cms/agent-content/key (agent-content/admin-handlers.js), one tab per agent key; its
  *                                 writes (generate, switch, revoke) are super_admin, gated (ADR 0037, #1905)
- *   Cloudflare         editor     cms/cloudflare/status, settings, dns, rulesets (cloudflare-http.js, #1905); every
- *                                 write (a setting, a purge, a DNS record, a rule phase) is super_admin, gated
+ *   Networking         editor     cms/cloudflare/status, settings, dns, rulesets (cloudflare-http.js, #1905); every
+ *                                 write (a setting, a purge, a DNS record, a rule phase) is super_admin, gated.
+ *                                 Named Cloudflare until #1951: no Page is named for a vendor
  *   Cost               editor     cms/cost/summary, cms/cost/services, cms/cost/settings (cost/handlers.js, ADR 0039)
- *   Search Console     editor     cms/search-console and cms/search-console/run (search-console/handlers.js, #1612)
+ *   Search Insights    editor     cms/search-console and cms/search-console/run (search-console/handlers.js, #1612).
+ *                                 Named Search Console until #1951, for the same reason
  *   Doc Vault          publisher  cms/doc-vault (doc-vault/handlers.js), every route, reads included: the vault holds
  *                                 private letters and applications, so it is above the editor role (doc-vault/model.js)
  */
@@ -494,10 +496,10 @@ const ITEMS = [
   ],
   [
     'platform',
-    '/admin/cloudflare',
+    '/admin/networking',
     CloudCog,
-    'Cloudflare',
-    'The site’s Cloudflare zone: its settings, DNS records, rules and cache, with the parts that keep the site running locked.',
+    'Networking',
+    'The site’s network edge, run on Cloudflare: its settings, DNS records, rules and cache, with the parts that keep the site running locked.',
     { minRole: 'editor' },
   ],
   [
@@ -510,9 +512,9 @@ const ITEMS = [
   ],
   [
     'platform',
-    '/admin/search-console',
+    '/admin/search-insights',
     SearchCheck,
-    'Search Console',
+    'Search Insights',
     'What Google Search knows about the public site: which pages are indexed, how people find the site, and the sitemaps Google has read. Refreshed twice a day.',
     { minRole: 'editor' },
   ],

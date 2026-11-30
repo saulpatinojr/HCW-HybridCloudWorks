@@ -42,6 +42,11 @@ export const ADMIN_LEGACY_ROUTES = Object.freeze([
   { path: 'linkie', to: '/admin/linkie-hub' },
   { path: 'speaking-events', to: '/admin/speaking' },
   { path: 'platform', to: '/admin/platform-settings' },
+  // #1951 (owner decision 2026-11-29): no Page is named for a vendor. The
+  // Telegram rate limit alert and the runbooks linked these two with a tab
+  // and a zone (`?tab=dns&zone=…`), which travel with the redirect.
+  { path: 'cloudflare', to: '/admin/networking' },
+  { path: 'search-console', to: '/admin/search-insights' },
 ]);
 
 /**

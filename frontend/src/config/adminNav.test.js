@@ -64,6 +64,57 @@ describe('the route is the label', () => {
   });
 });
 
+/**
+ * Owner decision 2026-11-29 (#1951): no Blade or Page is named for a vendor.
+ * Two Pages were, and are now Networking and Search Insights. A vendor's
+ * name still belongs inside a Page (its cards, its tabs' content, its
+ * description), never in the menu.
+ */
+describe('no Blade or Page is named for a vendor (#1951)', () => {
+  /**
+   * The vendors and vendor products whose services the admin portal shows.
+   * A product name the owner has not ruled on yet (the Page "Linkie Hub") is
+   * not on this list; add it here if the owner decides it goes too.
+   */
+  const VENDOR_NAMES = [
+    'Cloudflare',
+    'Google',
+    'Search Console',
+    'Microsoft',
+    'Azure',
+    'GitHub',
+    'Anthropic',
+    'Claude',
+    'OpenAI',
+    'ElevenLabs',
+    'Telegram',
+  ];
+
+  it('keeps every vendor name out of the Blade and Page labels', () => {
+    const labels = [...NAV_GROUPS.map((group) => group.label), ...NAV_ITEMS.map((i) => i.label)];
+    for (const label of labels) {
+      for (const vendor of VENDOR_NAMES) {
+        expect(label.toLowerCase(), label).not.toContain(vendor.toLowerCase());
+      }
+    }
+  });
+
+  it('names the two renamed Pages by what the owner does there, at the new ids', () => {
+    expect(navItemById('networking')).toMatchObject({
+      label: 'Networking',
+      to: '/admin/networking',
+    });
+    expect(navItemById('search-insights')).toMatchObject({
+      label: 'Search Insights',
+      to: '/admin/search-insights',
+    });
+    // The old ids name nothing, so code still reading one fails loudly.
+    for (const oldId of ['cloudflare', 'search-console']) {
+      expect(navItemById(oldId), oldId).toBeNull();
+    }
+  });
+});
+
 describe('navGroupFor', () => {
   it('finds the group an item belongs to', () => {
     const labs = NAV_ITEMS.find((i) => i.label === 'Labs');

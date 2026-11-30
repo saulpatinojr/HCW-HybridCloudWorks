@@ -550,9 +550,9 @@ function App() {
                 <Route path="health" element={<AdminHealthPage />} />
                 <Route path="integrations" element={<AdminIntegrationsPage />} />
                 <Route path="agents" element={<AdminAgentsPage />} />
-                <Route path="cloudflare" element={<AdminCloudflarePage />} />
+                <Route path="networking" element={<AdminCloudflarePage />} />
                 <Route path="cost" element={<AdminCostPage />} />
-                <Route path="search-console" element={<AdminSearchConsolePage />} />
+                <Route path="search-insights" element={<AdminSearchConsolePage />} />
                 <Route path="social-hub" element={<AdminSocialHubPage />} />
                 <Route path="recording-hub" element={<AdminRecordingHubPage />} />
                 <Route path="forge-studio" element={<AdminForgeStudioPage />} />

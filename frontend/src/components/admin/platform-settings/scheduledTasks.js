@@ -322,7 +322,7 @@ export const SCHEDULED_TASKS = Object.freeze([
   timer(
     ['syncSearchConsole', 'Sync Search Console', '0 10 0,12 * * *', 'schedulers.js'],
     'Refreshes what Google knows about each public page, the search traffic and the sitemaps.',
-    'Fresh figures on the Search Console page.'
+    'Fresh figures on the Search Insights page.'
   ),
   timer(
     ['cleanupTempStorage', 'Clean temporary storage', '0 0 0 * * *', 'schedulers.js'],

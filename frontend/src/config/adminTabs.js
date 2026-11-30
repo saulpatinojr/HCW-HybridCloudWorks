@@ -9,7 +9,7 @@
  *
  * A Page is listed here only when its `tabs.js` imports nothing heavy. Three
  * Pages still keep their tab list inside the lazily loaded page module
- * (Platform Settings, Newsletter Hub, Search Console); importing those here
+ * (Platform Settings, Newsletter Hub, Search Insights); importing those here
  * would pull the whole page into the main bundle, so they keep their in-page
  * tab bar until their lists move out. adminTabs.test.js names them.
  */
@@ -35,7 +35,6 @@ const TAB_MODULES = Object.freeze({
   'ai-engine': aiEngine,
   ambassador,
   certifications,
-  cloudflare,
   cost,
   'forge-studio': forgeStudio,
   health,
@@ -43,6 +42,9 @@ const TAB_MODULES = Object.freeze({
   labs,
   'linkie-hub': linkie,
   'listen-and-learn': listenAndLearn,
+  // The Networking Page (named Cloudflare until #1951) keeps its files under
+  // the vendor's name.
+  networking: cloudflare,
   'recording-hub': recordingHub,
   'social-hub': social,
   speaking: speakingEvents,

@@ -66,7 +66,7 @@ open.
   loads it on every admin Page.
 
 Three Pages still keep their tab list inside the page file (Platform
-Settings, Newsletter Hub, Search Console). They keep their in-page tab bar
+Settings, Newsletter Hub, Search Insights). They keep their in-page tab bar
 and have no Tabs sidebar until their lists move into a `tabs.js`. A test,
 `adminTabs.test.js`, names them.
 
@@ -230,9 +230,25 @@ for reduced motion gets neither.
 ## Vendors
 
 A vendor's product is shown inside a Page, as a card or a Tab, with its
-icon. New Pages are named for what the owner does there, not for the vendor
-behind it.
+icon. No Blade or Page is named for a vendor or a vendor's product: each is
+named for what the owner does there. A test, `adminNav.test.js`, holds the
+menu to that.
 
-Two existing Pages are named for a vendor's product (Cloudflare and Search
-Console). They were added that way on purpose and have their own addresses,
-so they stay as they are until the owner decides whether to move them.
+Two Pages used to be named for a vendor's product. The owner decided on
+2026-11-29
+([the decision on #1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951#issuecomment-7261259230))
+that they would be renamed:
+
+| Was | Is now | Address |
+|---|---|---|
+| Cloudflare | **Networking** | [`/admin/networking`](https://hybridcloudworks.com/admin/networking) |
+| Search Console | **Search Insights** | [`/admin/search-insights`](https://hybridcloudworks.com/admin/search-insights) |
+
+Only the Page's name, its address and its id in the menu list changed. The
+old addresses (`/admin/cloudflare` and `/admin/search-console`) still work:
+each one redirects to the new address and keeps the tab, the zone and
+anything else that followed it, so a bookmark or a link in an older Telegram
+message still opens the right place (`adminRedirects.jsx`). The vendor's
+name and icon stay inside each Page, and in the names of the files and of
+the server's routes behind it (`cms/cloudflare/...`, `cms/search-console/...`),
+because those are about the vendor's service.

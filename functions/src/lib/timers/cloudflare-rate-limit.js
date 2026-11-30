@@ -64,7 +64,9 @@ export const WATCH_DOC_TYPE = 'cloudflare_rate_limit_watch';
 const CONTAINER = 'admin_config';
 const PK = { partitionKey: ADMIN_CONFIG_PARTITION };
 
-export const RULES_PAGE = 'https://hybridcloudworks.com/admin/cloudflare?tab=rules';
+// The Rules tab of the Networking page (named Cloudflare until #1951; the old
+// address still redirects here, so a link in an older message keeps working).
+export const RULES_PAGE = 'https://hybridcloudworks.com/admin/networking?tab=rules';
 export const HEALTH_PAGE = 'https://hybridcloudworks.com/admin/health';
 export const RUNBOOK_PART_4 =
   'https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/docs/runbooks/cloudflare-admin.md#part-4-making-the-api-rate-limit-rule';
