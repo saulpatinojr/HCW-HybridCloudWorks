@@ -6,15 +6,20 @@
  * itself; an unknown source is a 404 only for someone signed in; a
  * failure answers a fixed sentence, never the error's own text; and an
  * extra field (#1984) is answered only when asked for, and never to a key
- * whose switch for the Page that owns the record is off.
+ * whose switch for the Page that owns the record is off; and the stored
+ * recordings are listed without their transcripts, and to no agent key.
  */
 import { describe, it, expect, vi } from 'vitest';
 import { InvocationContext } from '@azure/functions';
 import { withAgentAccess } from '../agent-content/admin-access.js';
+import { PICKABLE_RECORDINGS_QUERY } from '../admin-integrations/recording-picks.js';
 import { LIVE_CONTENT_QUERY, LIVE_CONTENT_QUERY_WITH_SUMMARY } from '../ambassador/import-readers.js';
-import { AGENT_USER, defaultCapabilities, generateKey } from '../agent-content/keys.js';
+import { AGENT_USER, CAPABILITY_IDS, defaultCapabilities, generateKey } from '../agent-content/keys.js';
 import { createRecordSourceHandlers } from './handlers.js';
-import { RECORD_SOURCES } from './sources.js';
+import { RECORD_SOURCES, agentSectionOf } from './sources.js';
+
+/** The sources an agent key's switch can open: every source but the ones that name no switch. */
+const KEYED_SOURCES = RECORD_SOURCES.filter((source) => agentSectionOf(source.id));
 
 const LEVEL = { viewer: 1, editor: 2, publisher: 3, super_admin: 4 };
 
@@ -290,9 +295,17 @@ describe('the answer to a caller that asks for no extra field (#1984)', () => {
   };
   const handlers = () =>
     createRecordSourceHandlers({ guard: guardAs('editor'), store: fakeStore({ rows: FULL_ROWS }) });
+  // The sources that existed then, which are the ones with a text to hold
+  // to. A source added since (the stored recordings) has no "before".
+  const THEN = RECORD_SOURCES.filter((source) => Object.hasOwn(BEFORE, source.id));
+
+  it('covers the three sources that existed before extra fields did', () => {
+    expect(THEN.map((source) => source.id)).toEqual(['speaking', 'certifications', 'content']);
+    expect(Object.keys(BEFORE_SEARCHED)).toEqual(Object.keys(BEFORE));
+  });
 
   it('is, character for character, what it was before extra fields existed', async () => {
-    for (const source of RECORD_SOURCES) {
+    for (const source of THEN) {
       const response = await handlers().listRecords(request({ source: source.id }), context());
       expect(response.status, source.id).toBe(200);
       expect(response.body, source.id).toBe(BEFORE[source.id]);
@@ -300,7 +313,7 @@ describe('the answer to a caller that asks for no extra field (#1984)', () => {
   });
 
   it('is the same for a search and a limit, which still look at titles only', async () => {
-    for (const source of RECORD_SOURCES) {
+    for (const source of THEN) {
       const response = await handlers().listRecords(
         request({ source: source.id, query: { q: 'example', limit: '1' } }),
         context()
@@ -322,9 +335,10 @@ describe('the answer to a caller that asks for no extra field (#1984)', () => {
   });
 
   it('is the same when `fields` is empty, or names nothing the source has', async () => {
-    for (const source of RECORD_SOURCES) {
+    for (const source of THEN) {
       const others = RECORD_SOURCES.filter((other) => other.id !== source.id).flatMap((other) => other.fields);
-      for (const fields of ['', ' , ', 'studyGuideUrl,constructor', others.join(',')]) {
+      // `learnUrl` and `transcript` are stored fields that no source offers.
+      for (const fields of ['', ' , ', 'learnUrl,transcript,constructor', others.join(',')]) {
         const response = await handlers().listRecords(request({ source: source.id, query: { fields } }), context());
         expect(response.body, `${source.id} ${fields}`).toBe(BEFORE[source.id]);
       }
@@ -376,6 +390,61 @@ describe('GET cms/records/{source}?fields=, the extra fields a form asks for (#1
     expect(found.rows.map((row) => row.id)).toEqual(['live-2']);
     const notAsked = parse(await handlers().listRecords(request({ source: 'content', query: { q: 'newer' } }), context()));
     expect(notAsked.rows).toEqual([]);
+  });
+
+  it('answers a certification’s study guide link beside its exam code, when both are asked for', async () => {
+    const rows = {
+      ...FULL_ROWS,
+      certifications: [
+        { ...FULL_ROWS.certifications[0], studyGuideUrl: ' https://example.com/study-guide ' },
+        // Saved before the field existed, and one holding a link the study guide run would refuse.
+        FULL_ROWS.certifications[1],
+        { id: 'cert-3', name: 'Example Certification Three', studyGuideUrl: 'http://example.com/plain' },
+      ],
+    };
+    const handlers = createRecordSourceHandlers({ guard: guardAs('editor'), store: fakeStore({ rows }) });
+    const response = await handlers.listRecords(
+      request({ source: 'certifications', query: { fields: 'examCode,studyGuideUrl' } }),
+      context()
+    );
+    expect(parse(response).rows).toEqual([
+      {
+        id: 'cert-1',
+        title: 'Example Certification',
+        date: '2026-01-10',
+        // The row's own link is still the verify link.
+        url: 'https://example.com/verify',
+        technology: 'Example Issuer',
+        examCode: 'EX-100',
+        studyGuideUrl: 'https://example.com/study-guide',
+      },
+      {
+        id: 'cert-2',
+        title: 'Example Certification Two',
+        date: null,
+        url: null,
+        technology: 'Example Vendor',
+        examCode: '',
+        studyGuideUrl: '',
+      },
+      {
+        id: 'cert-3',
+        title: 'Example Certification Three',
+        date: null,
+        url: null,
+        technology: '',
+        examCode: '',
+        studyGuideUrl: '',
+      },
+    ]);
+    // The provider's page is never sent, and neither is the refused link.
+    expect(response.body).not.toContain('https://example.com/learn');
+    expect(response.body).not.toContain('http://example.com/plain');
+    // Asked for by itself, the link follows the row's own fields.
+    const alone = parse(
+      await handlers.listRecords(request({ source: 'certifications', query: { fields: 'studyGuideUrl' } }), context())
+    );
+    expect(Object.keys(alone.rows[0])).toEqual(['id', 'title', 'date', 'url', 'technology', 'studyGuideUrl']);
   });
 
   it('answers a certification’s exam code, and still no link but the verify link', async () => {
@@ -542,7 +611,7 @@ describe('an agent key on GET cms/records/{source}', () => {
   });
 
   it('is refused each source by that source’s own switch, read from the list of sources', async () => {
-    for (const source of RECORD_SOURCES) {
+    for (const source of KEYED_SOURCES) {
       const { guard, store } = keyed({ [source.agentSection]: false });
       const handlers = createRecordSourceHandlers({ guard, store });
       const response = await handlers.listRecords(request({ source: source.id, key: SECRET }), context());
@@ -633,7 +702,7 @@ describe('an agent key on GET cms/records/{source}', () => {
       const { guard, store } = keyed({ 'admin.spotlight': true, 'admin.pipeline': true }, FULL_ROWS);
       const asKey = createRecordSourceHandlers({ guard, store });
       const asPerson = createRecordSourceHandlers({ guard: guardAs('editor'), store: fakeStore({ rows: FULL_ROWS }) });
-      for (const source of RECORD_SOURCES) {
+      for (const source of KEYED_SOURCES) {
         const fields = source.fields.join(',');
         const key = await ask(asKey, source.id, fields);
         const person = await asPerson.listRecords(request({ source: source.id, query: { fields } }), context());
@@ -681,5 +750,161 @@ describe('an agent key on GET cms/records/{source}', () => {
     // A key whose record cannot be found has no switches on at all.
     const noRecord = createRecordSourceHandlers({ guard: lax, store: fakeStore() });
     expect((await noRecord.listRecords(request({ source: 'speaking' }), context())).status).toBe(403);
+  });
+});
+
+describe('GET cms/records/recordings, the stored recordings a form can pick from (#1984)', () => {
+  const TRANSCRIPT = 'Speaker 1: example words that only the one who picked this recording may read.';
+  /**
+   * Stored recordings as the database holds them, whole. The real query
+   * selects three small fields; the store here answers whole records on
+   * purpose, to show that nothing but a row's own fields leaves the route
+   * even then.
+   */
+  const RECORDINGS = [
+    {
+      id: 'rec-1',
+      title: 'Example Recording',
+      createdAt: '2026-11-12T09:30:00.000Z',
+      status: 'new',
+      transcript: TRANSCRIPT,
+      segments: [{ speaker: 'Speaker 1', text: 'example words' }],
+      summary: 'Example words, summed up.',
+    },
+    { id: 'rec-2', title: 'Another Example Recording', createdAt: '2026-10-01T08:00:00.000Z', transcript: 'Other words.' },
+  ];
+  const stored = () => fakeStore({ rows: { recordings: RECORDINGS } });
+  const asEditor = (store = stored()) => createRecordSourceHandlers({ guard: guardAs('editor'), store });
+
+  it('answers each recording as its title and the day it was stored, with no link and no technology', async () => {
+    const store = stored();
+    const response = await asEditor(store).listRecords(request({ source: 'recordings' }), context());
+    expect(response.status).toBe(200);
+    expect(parse(response)).toEqual({
+      success: true,
+      rows: [
+        { id: 'rec-1', title: 'Example Recording', date: '2026-11-12', url: null, technology: '' },
+        { id: 'rec-2', title: 'Another Example Recording', date: '2026-10-01', url: null, technology: '' },
+      ],
+      total: 2,
+      // A source whose rows name no technology offers none to filter by.
+      technologies: [],
+    });
+    // Read with the query that tests "has a transcript" in the database and selects no transcript.
+    expect(store.queryDocs.mock.calls).toEqual([['recordings', PICKABLE_RECORDINGS_QUERY, []]]);
+  });
+
+  it('never answers a transcript, or a part of one, whatever is asked for', async () => {
+    const asks = [
+      {},
+      { fields: 'transcript' },
+      { fields: 'transcript,segments,summary,text' },
+      { q: 'example', fields: 'transcript' },
+      { limit: '200' },
+    ];
+    for (const query of asks) {
+      const response = await asEditor().listRecords(request({ source: 'recordings', query }), context());
+      expect(response.status, JSON.stringify(query)).toBe(200);
+      for (const kept of ['example words', 'Other words', 'summed up', 'Speaker 1', 'transcript', 'segments']) {
+        expect(response.body, `${JSON.stringify(query)} ${kept}`).not.toContain(kept);
+      }
+      for (const row of parse(response).rows) {
+        expect(Object.keys(row), JSON.stringify(query)).toEqual(['id', 'title', 'date', 'url', 'technology']);
+      }
+    }
+  });
+
+  it('searches titles only: a word that is only in a transcript finds nothing', async () => {
+    const byTitle = parse(await asEditor().listRecords(request({ source: 'recordings', query: { q: 'another' } }), context()));
+    expect(byTitle.rows.map((row) => row.id)).toEqual(['rec-2']);
+    for (const query of [{ q: 'words' }, { q: 'words', fields: 'transcript' }, { q: 'summed' }]) {
+      const found = parse(await asEditor().listRecords(request({ source: 'recordings', query }), context()));
+      expect(found.rows, JSON.stringify(query)).toEqual([]);
+      expect(found.total, JSON.stringify(query)).toBe(0);
+    }
+  });
+
+  it('asks for the editor role, the role the Recording Hub asks for', async () => {
+    const store = stored();
+    const guard = guardAs('viewer');
+    const response = await createRecordSourceHandlers({ guard, store }).listRecords(
+      request({ source: 'recordings' }),
+      context()
+    );
+    expect(guard.requireRole).toHaveBeenCalledWith(expect.anything(), 'editor');
+    expect(response.status).toBe(403);
+    expect(store.queryDocs).not.toHaveBeenCalled();
+  });
+
+  describe('and an agent key', () => {
+    /** The real key guard, with a key whose record has these switches. */
+    function keyed(switches) {
+      const record = { id: 'agent_content_key:koda', capabilities: { ...defaultCapabilities(), ...switches } };
+      const audits = [];
+      const guard = withAgentAccess(
+        { requireRole: vi.fn(), requireUser: vi.fn() },
+        {
+          agentGuard: { authenticate: vi.fn(async () => ({ record, user: AGENT_USER, error: null })) },
+          auditDenial: (entry) => audits.push(entry),
+          env: {},
+        }
+      );
+      return { guard, store: fakeStore({ keyRecord: record, rows: { recordings: RECORDINGS } }), audits, record };
+    }
+    const EVERY_SWITCH_ON = Object.fromEntries(CAPABILITY_IDS.map((id) => [id, true]));
+    const EVERY_SWITCH_OFF = Object.fromEntries(CAPABILITY_IDS.map((id) => [id, false]));
+
+    it('is refused the list whatever its switches, with nothing read and a denial row that names no switch', async () => {
+      for (const switches of [EVERY_SWITCH_ON, {}, EVERY_SWITCH_OFF]) {
+        const { guard, store, audits } = keyed(switches);
+        const handlers = createRecordSourceHandlers({ guard, store });
+        for (const query of [{}, { fields: 'transcript' }, { q: 'example' }]) {
+          const response = await handlers.listRecords(request({ source: 'recordings', key: SECRET, query }), context());
+          expect(response.status).toBe(403);
+          expect(response.body).not.toContain('Example Recording');
+          expect(response.body).not.toContain('example words');
+        }
+        expect(store.queryDocs).not.toHaveBeenCalled();
+        expect(audits).toHaveLength(3);
+        for (const row of audits) {
+          expect(row).toMatchObject({ reason: 'route-not-allowed', method: 'GET', route: 'cms/records/{source}' });
+          expect(row).not.toHaveProperty('section');
+        }
+      }
+    });
+
+    it('still lists the sources its switches do open, exactly as before', async () => {
+      const { guard, store } = keyed({ 'admin.spotlight': true, 'admin.pipeline': true });
+      const handlers = createRecordSourceHandlers({ guard, store });
+      for (const source of KEYED_SOURCES) {
+        const response = await handlers.listRecords(request({ source: source.id, key: SECRET }), context());
+        expect(response.status, source.id).toBe(200);
+      }
+    });
+
+    it('is refused by the handler’s own check too, if the route table ever let the key through', async () => {
+      // A guard that lets the key through whatever the table says, as a mistake in the table would.
+      const lax = { requireRole: vi.fn(async () => ({ user: AGENT_USER, role: 'editor', error: null })) };
+      const record = { id: 'agent_content_key:koda', capabilities: EVERY_SWITCH_ON };
+      const store = fakeStore({ keyRecord: record, rows: { recordings: RECORDINGS } });
+      const auditDenial = vi.fn();
+      const handlers = createRecordSourceHandlers({ guard: lax, store, auditDenial });
+      const response = await handlers.listRecords(request({ source: 'recordings' }), context());
+      expect(response.status).toBe(403);
+      expect(parse(response)).toEqual({ success: false, error: 'This key may not read that source.' });
+      expect(store.queryDocs).not.toHaveBeenCalled();
+      // No switch could have opened it, so no record is read and none is named.
+      expect(store.readDoc).not.toHaveBeenCalled();
+      expect(auditDenial).toHaveBeenCalledTimes(1);
+      expect(auditDenial).toHaveBeenCalledWith({
+        kind: 'agent-content-denial',
+        agent: 'koda',
+        outcome: 'denied',
+        reason: 'route-not-allowed',
+        surface: 'admin',
+        method: 'GET',
+        route: 'cms/records/{source}',
+      });
+    });
   });
 });

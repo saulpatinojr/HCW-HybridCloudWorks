@@ -1,16 +1,23 @@
 /**
  * May this agent key read that record source (agent-access.js)? What must
  * hold: a person is never asked; a key reads a source only when the switch
- * for the Page that owns it is on, by the key's own record; anything unsure
- * is refused; and each refusal is written down without the key or the
- * address.
+ * for the Page that owns it is on, by the key's own record; a source that
+ * names no switch is read by no key; anything unsure is refused; and each
+ * refusal is written down without the key or the address.
  */
 import { describe, it, expect, vi } from 'vitest';
-import { AGENT_USER, defaultCapabilities } from '../agent-content/keys.js';
+import { AGENT_USER, CAPABILITY_IDS, defaultCapabilities } from '../agent-content/keys.js';
 import { SOURCE_REFUSED, agentKeyIsRefused } from './agent-access.js';
-import { RECORD_SOURCES } from './sources.js';
+import { RECORD_SOURCES, agentSectionOf } from './sources.js';
 
 const WHERE = Object.freeze({ method: 'GET', route: 'cms/records/{source}' });
+
+/** The sources a switch can open, and the ones that name no switch. */
+const WITH_SWITCH = RECORD_SOURCES.filter((source) => agentSectionOf(source.id));
+const WITHOUT_SWITCH = RECORD_SOURCES.filter((source) => !agentSectionOf(source.id));
+
+/** Every switch an agent key has, all on. */
+const EVERY_SWITCH_ON = Object.fromEntries(CAPABILITY_IDS.map((id) => [id, true]));
 
 /** A store holding one agent key's record with these switches, or no record at all. */
 function storeWith(switches) {
@@ -48,7 +55,8 @@ describe('agentKeyIsRefused', () => {
 
   it('lets a key read each source whose own switch is on', async () => {
     const auditDenial = vi.fn();
-    for (const source of RECORD_SOURCES) {
+    expect(WITH_SWITCH.map((source) => source.id)).toEqual(['speaking', 'certifications', 'content']);
+    for (const source of WITH_SWITCH) {
       const store = storeWith({ [source.agentSection]: true });
       const refused = await agentKeyIsRefused({ store, auditDenial }, AGENT_USER, source.id, WHERE);
       expect(refused, source.id).toBe(false);
@@ -56,8 +64,40 @@ describe('agentKeyIsRefused', () => {
     expect(auditDenial).not.toHaveBeenCalled();
   });
 
+  it('refuses a key the stored recordings whatever its switches, because no switch covers them', async () => {
+    expect(WITHOUT_SWITCH.map((source) => source.id)).toEqual(['recordings']);
+    for (const source of WITHOUT_SWITCH) {
+      // Every switch on, the defaults, every switch off, and no record at all: the answer is the same.
+      for (const switches of [EVERY_SWITCH_ON, {}, { 'admin.spotlight': false, 'admin.pipeline': false }, null]) {
+        const store = storeWith(switches);
+        const auditDenial = vi.fn();
+        const refused = await agentKeyIsRefused({ store, auditDenial }, AGENT_USER, source.id, WHERE);
+        expect(refused, source.id).toBe(true);
+        // Written down as a route the key may not call: there is no switch to name.
+        expect(auditDenial, source.id).toHaveBeenCalledTimes(1);
+        expect(auditDenial).toHaveBeenCalledWith({
+          kind: 'agent-content-denial',
+          agent: 'koda',
+          outcome: 'denied',
+          reason: 'route-not-allowed',
+          surface: 'admin',
+          method: 'GET',
+          route: 'cms/records/{source}',
+        });
+        // Nothing is read to refuse it: no switch on the key's record could change the answer.
+        expect(store.readDoc, source.id).not.toHaveBeenCalled();
+      }
+    }
+  });
+
+  it('still lets a person read the stored recordings: only a key is asked', async () => {
+    const store = storeWith(EVERY_SWITCH_ON);
+    expect(await agentKeyIsRefused({ store, auditDenial: vi.fn() }, { oid: 'person-1' }, 'recordings', WHERE)).toBe(false);
+    expect(store.readDoc).not.toHaveBeenCalled();
+  });
+
   it('refuses a key each source whose own switch is off, and writes the refusal down', async () => {
-    for (const source of RECORD_SOURCES) {
+    for (const source of WITH_SWITCH) {
       const store = storeWith({ [source.agentSection]: false });
       const auditDenial = vi.fn();
       const refused = await agentKeyIsRefused({ store, auditDenial }, AGENT_USER, source.id, WHERE);

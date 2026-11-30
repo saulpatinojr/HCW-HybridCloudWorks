@@ -15,7 +15,8 @@
  *   - handlers.js answers `GET cms/records/{source}` and asks for `minRole`;
  *   - agent-content/admin-access.js opens that route to an agent key (an API
  *     key an outside agent uses) only for the sources whose `agentSection`
- *     switch is on for that key;
+ *     switch is on for that key, and for no key at all where a source names
+ *     no switch (`agentSectionOf` below);
  *   - the browser's copy, frontend/src/lib/recordSources.js, is held to this
  *     file by frontend/src/lib/recordSources.test.js.
  *
@@ -38,7 +39,9 @@
  *   minRole       the lowest role that may list them, the same role the
  *                 owning Page asks for
  *   agentSection  the switch on an agent key that lets it read the owning
- *                 Page (agent-content/keys.js CAPABILITIES)
+ *                 Page (agent-content/keys.js CAPABILITIES), or null when
+ *                 no agent key may list the source ("A SOURCE NO AGENT KEY
+ *                 MAY LIST", below)
  *   fields        the extra fields a row of this source can carry, by name;
  *                 empty for a source that has none
  *
@@ -56,9 +59,36 @@
  *                   reads it
  *   certifications  `examCode`: the exam's code ("EX-100"), 40 characters
  *                   at most
+ *                   `studyGuideUrl`: the link to the exam's study guide (the
+ *                   page that lists its weighted skill areas), a whole
+ *                   `https://` address, or '' when the certification stores
+ *                   none or stores something the study guide run would
+ *                   refuse. The row's own `url` is still the verify link
  *
  * readers.js says how each is read, and readers.test.js fails when the
  * names here and the readers there differ.
+ *
+ * A SOURCE NO AGENT KEY MAY LIST (#1984). Each switch on an agent key covers
+ * a group of admin Pages. A Page that no switch covers has nothing that
+ * could open its records to a key, so its source names none
+ * (`agentSection: null`) and every key is refused it, whatever its switches
+ * say. `agentSectionOf` below is the one place that answers "which switch,
+ * if any": the route table (agent-content/admin-access.js) and the
+ * handlers' own check (agent-access.js) both ask it, so a source without a
+ * switch is opened by neither. Opening such a source to a key later is a
+ * decision of its own: a switch that covers the Page, named here.
+ *
+ *   recordings      the Recording Hub's stored recordings that have a
+ *                   transcript. A row is the title and the day the
+ *                   recording was stored; it has no link (the audio is not
+ *                   kept) and no technology. The transcript is never part
+ *                   of a row, of the search or of an extra field: a form
+ *                   that needs it reads the one recording picked, by id,
+ *                   from the Recording Hub's own route
+ *                   (`GET cms/recordings/{id}`,
+ *                   admin-integrations/recordings.js). The browser's copy
+ *                   of this list does not have this source yet, and says
+ *                   why (frontend/src/lib/recordSources.js)
  */
 export const RECORD_SOURCES = Object.freeze([
   Object.freeze({
@@ -75,7 +105,7 @@ export const RECORD_SOURCES = Object.freeze([
     label: 'Certifications',
     minRole: 'editor',
     agentSection: 'admin.spotlight',
-    fields: Object.freeze(['examCode']),
+    fields: Object.freeze(['examCode', 'studyGuideUrl']),
   }),
   // Only what visitors can open: readers.js holds every row to the public
   // site's own rule.
@@ -87,6 +117,16 @@ export const RECORD_SOURCES = Object.freeze([
     agentSection: 'admin.pipeline',
     fields: Object.freeze(['summary']),
   }),
+  // Only recordings that have a transcript, and never the transcript itself
+  // (readers.js). No agent key may list them: no switch covers their Page.
+  Object.freeze({
+    id: 'recordings',
+    page: 'recording-hub',
+    label: 'Recordings',
+    minRole: 'editor',
+    agentSection: null,
+    fields: Object.freeze([]),
+  }),
 ]);
 
 /** The source ids, in list order. */
@@ -95,6 +135,17 @@ export const RECORD_SOURCE_IDS = Object.freeze(RECORD_SOURCES.map((source) => so
 /** The entry for an id, or null. Only an id on the list matches, never an inherited name. */
 export function recordSourceById(id) {
   return RECORD_SOURCES.find((source) => source.id === id) || null;
+}
+
+/**
+ * The switch on an agent key that lets it list a source, or null: for a name
+ * that is not a source, and for a source that names no switch, which no
+ * agent key may list. Everything that decides whether a key may read a
+ * source asks here.
+ */
+export function agentSectionOf(id) {
+  const section = recordSourceById(id)?.agentSection;
+  return typeof section === 'string' && section ? section : null;
 }
 
 /**

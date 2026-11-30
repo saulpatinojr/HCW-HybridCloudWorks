@@ -997,6 +997,22 @@ describe('evidence', () => {
     expect(store.createDoc).not.toHaveBeenCalled();
   });
 
+  it('does not file from the stored recordings, a real record source that can only be picked (#1984)', async () => {
+    // The shared picker lists stored recordings for a form to pick from.
+    // That gives the import no reader for them, so neither route here reads one.
+    expect(Object.hasOwn(IMPORT_READERS, 'recordings')).toBe(false);
+    const store = memStore({ recordings: [{ id: 'rec-1', title: 'Example Recording', transcript: 'Example words.' }] });
+    const h = createAmbassadorHandlers({ guard: guardAs('editor'), store, ...fixed });
+    const filed = await h.importEvidence(makeRequest({ body: { sourceModule: 'recordings', ids: ['rec-1'] } }), context);
+    expect(filed.status).toBe(400);
+    const listed = await h.listImportSources(makeRequest({ params: { sourceModule: 'recordings' } }), context);
+    expect(listed.status).toBe(400);
+    expect(listed.body).not.toContain('Example');
+    expect(store.queryDocs).not.toHaveBeenCalled();
+    expect(store.readDoc).not.toHaveBeenCalled();
+    expect(store.createDoc).not.toHaveBeenCalled();
+  });
+
   it('refuses the two routes that take a source name when the guard hands back no caller', async () => {
     // A guard that passes and names nobody is a mistake somewhere. It must
     // not read as "a person, let through".
