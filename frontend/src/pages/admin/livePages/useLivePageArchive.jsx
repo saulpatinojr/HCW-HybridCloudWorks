@@ -11,9 +11,12 @@
  * Restore to live and Delete permanently are explicit.
  *
  * No confirm dialog: the undo is the safety, and a dialog in front of a
- * reversible action trains the hand to click through it. The URL of an
- * archived row is remembered so it leaves the list without a refetch, and
- * comes back the same way when Undo succeeds.
+ * reversible action trains the hand to click through it. An archived row's
+ * key is remembered so it leaves the list without a refetch, and comes back
+ * the same way when Undo succeeds. The key is the row's live URL, or where it
+ * came from and its id for a row with no web address (liveItems.js
+ * liveRowKey), so such a row leaves the list too. Archive itself never needs
+ * the address: the transition is sent for the record's id (archiveTargetId).
  *
  * Undo is sent once per target. While its request is in flight the toast's
  * action is disabled and further clicks return early: a second
@@ -42,7 +45,7 @@ import { toast } from '@/components/ui/use-toast';
 import { useContentTransitions } from '@/pages/admin/queue/useContentTransitions';
 import { ARCHIVED_STATUS } from '@/pages/admin/editor-list/editorItems';
 import { contentStatusInfo } from '@/lib/status';
-import { getTitle, liveUrlKey } from './liveItems';
+import { getTitle, liveRowKey } from './liveItems';
 
 /** How long the Undo stays offered. use-toast.js caps a duration at 30 s. */
 export const UNDO_WINDOW_MS = 10_000;
@@ -150,7 +153,7 @@ export function useLivePageArchive() {
       }
       if (result) {
         handle.dismiss();
-        remember(liveUrlKey(item), false);
+        remember(liveRowKey(item), false);
         toast({ title: 'Back on the site', description: `${getTitle(item)} is live again.` });
       } else {
         // Refused: the failure is shown under the list, and Undo is offered
@@ -164,7 +167,7 @@ export function useLivePageArchive() {
   /** Marks the row archived and shows the "Archived" toast with its Undo. */
   const offerUndo = useCallback(
     (item, targetId) => {
-      remember(liveUrlKey(item), true);
+      remember(liveRowKey(item), true);
       /** This archive's Undo, which passes itself along so a refused Undo can be offered again. */
       const onUndo = () => undo(item, targetId, handle, onUndo);
       const handle = toast({

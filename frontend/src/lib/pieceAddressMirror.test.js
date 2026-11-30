@@ -14,7 +14,8 @@
  *   2. the two halves answer alike over every combination of the fields;
  *   3. the browser's answer did not change for a piece whose fields hold
  *      whole web addresses (the rule it had before #1976 is kept below, as
- *      it was, to compare against);
+ *      it was, to compare against), and Live Pages lists exactly the pieces
+ *      it listed before;
  *   4. the Link Hub's two ways of making a post now name a piece by one
  *      address, and what happens while the server is still the older one.
  *
@@ -36,12 +37,19 @@ import {
 // The server's reader for live pieces: what a picker's row is made by.
 import { IMPORT_READERS } from '../../../functions/src/lib/ambassador/import-readers.js';
 import {
+  CONTENT_TYPES,
   getContentPublicPath,
   getPublicSectionForTarget,
   getPublishTargetForItem,
 } from '@/lib/contentModel';
 import { buildPostPayload, contentItemPostPayload } from '@/lib/linkie';
-import { LIVE_URL_FIELDS, SITE_ORIGIN, getLiveUrl, wholeAddress } from '@/lib/livePages';
+import {
+  LIVE_URL_FIELDS,
+  SITE_ORIGIN,
+  getLiveUrl,
+  hasAnyAddressValue,
+  wholeAddress,
+} from '@/lib/livePages';
 import { PROVIDER_ALIASES, canonicalizeProvider } from '@/lib/providers';
 import { recordLink } from '@/lib/recordSources';
 import { isPosted, pickBlocker, pushBlocker } from '@/components/admin/linkie/linkieView';
@@ -124,6 +132,16 @@ const TABLE = combinations([
 
 const show = (piece) => JSON.stringify(piece);
 
+/**
+ * Every kind of piece either half knows, each once: the browser's own list
+ * (CONTENT_TYPES) and the kinds the server gives a section of their own,
+ * then three neither lists. Both lists are read, so a kind added to one half
+ * only is tried against the other and the two then disagree here.
+ */
+const KINDS = [
+  ...new Set([...CONTENT_TYPES, ...Object.keys(SECTION_BY_KIND), 'rss', 'example-kind', '']),
+];
+
 // ── 1. The lists ────────────────────────────────────────────────────────────
 
 describe('the lists the two halves are built from', () => {
@@ -138,8 +156,10 @@ describe('the lists the two halves are built from', () => {
   });
 
   it('put each kind of piece under the same section of the site', () => {
-    const kinds = [...Object.keys(SECTION_BY_KIND), 'blog', 'news', 'rss', 'example-kind', ''];
-    for (const kind of kinds) {
+    for (const known of [...CONTENT_TYPES, ...Object.keys(SECTION_BY_KIND)]) {
+      expect(KINDS, known).toContain(known);
+    }
+    for (const kind of KINDS) {
       expect(publicSection({ publishTarget: kind }), kind).toBe(getPublicSectionForTarget(kind));
     }
   });
@@ -183,8 +203,7 @@ describe('the server and the browser give a live piece the same address', () => 
   });
 
   it('build the same path from a provider, a kind and a slug, however each is spelled', () => {
-    const kinds = ['blog', 'framework', 'architecture', 'coder_corner', 'interview', 'news', 'rss'];
-    const kindChoices = [undefined, '', ' Framework ', 'example-kind', 7, ...kinds];
+    const kindChoices = [undefined, ' Framework ', 7, ...KINDS];
     const pieces = combinations([
       [
         { 'Cloud Provider': 'Microsoft Azure' },
@@ -284,6 +303,22 @@ describe('the address Live Pages and the Link Hub show, before and after', () =>
         ({ piece }) => !isWhole(liveUrlBefore1976(piece)) && liveUrlBefore1976(piece) !== ''
       )
     ).toBe(true);
+  });
+
+  it('leaves Live Pages listing exactly the pieces it listed: the ones the earlier rule gave any answer', () => {
+    // Live Pages lists a live piece when hasAnyAddressValue says so (liveItems.js).
+    const differing = TABLE.filter(
+      ({ piece }) => hasAnyAddressValue(piece) !== Boolean(liveUrlBefore1976(piece))
+    );
+    expect(differing.slice(0, 5).map(({ piece }) => show(piece))).toEqual([]);
+    // Some of those pieces have no address now; they are listed all the same.
+    const listedWithoutAddress = TABLE.filter(
+      ({ piece }) => hasAnyAddressValue(piece) && !getLiveUrl(piece)
+    );
+    expect(listedWithoutAddress.length).toBeGreaterThan(0);
+    // And a piece with an address is always one that is listed.
+    expect(TABLE.some(({ piece }) => getLiveUrl(piece) && !hasAnyAddressValue(piece))).toBe(false);
+    for (const nothing of [null, undefined, {}]) expect(hasAnyAddressValue(nothing)).toBe(false);
   });
 });
 

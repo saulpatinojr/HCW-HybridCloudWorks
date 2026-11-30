@@ -5,7 +5,7 @@
  */
 import { getCanonicalContentType } from '@/lib/contentModel';
 import { toMillis } from '@/lib/dateUtils';
-import { getLiveUrl, isLiveRecord } from '@/lib/livePages';
+import { getLiveUrl, hasAnyAddressValue, isLiveRecord } from '@/lib/livePages';
 
 export function getProvider(item) {
   return item['Cloud Provider'] || item.cloudProvider || item.provider || 'Unknown';
@@ -51,9 +51,29 @@ export function liveUrlKey(item) {
     .toLowerCase();
 }
 
-/** Whether a record belongs on the page at all: live, with a URL, and not deleted here since load. */
+/**
+ * What tells one row from another: its live URL (liveUrlKey), so a content
+ * record and the legacy blog at the same address are one row. A row with no
+ * web address is told apart by where it came from and its id instead, so two
+ * such rows never count as the same one. The page's "archived here" list is
+ * kept by this key too (useLivePageArchive.jsx).
+ */
+export function liveRowKey(item) {
+  return liveUrlKey(item) || `${item.__source}:${item.id}`;
+}
+
+/**
+ * Whether a record belongs on the page at all: live, with something on it an
+ * address could come from, and not archived here since load.
+ *
+ * "Something an address could come from" and not "an address" (#1976): a
+ * live page whose stored address is not a web address is still open to
+ * visitors, so it stays listed, and its row says it has no web address
+ * (LivePageRow.jsx). A live record with nothing to make an address from was
+ * never listed and is not now.
+ */
 function isShowable(item, locallyDeletedKeys) {
-  return isLiveRecord(item) && Boolean(getLiveUrl(item)) && !locallyDeletedKeys[liveUrlKey(item)];
+  return isLiveRecord(item) && hasAnyAddressValue(item) && !locallyDeletedKeys[liveRowKey(item)];
 }
 
 function matchesQuery(item, normalizedQuery) {
@@ -65,8 +85,9 @@ function matchesQuery(item, normalizedQuery) {
 
 /**
  * The rows the page lists: content records plus, when asked, the legacy
- * blogs; only live records with a URL; one row per URL; those matching the
- * search; newest first.
+ * blogs; only live records that hold something an address could come from
+ * (isShowable); one row per URL, and one per record for those with no web
+ * address; those matching the search; newest first.
  */
 export function selectLiveItems({
   contentItems,
@@ -86,7 +107,7 @@ export function selectLiveItems({
   const seen = new Set();
   const deduped = mergedItems.filter((item) => {
     if (!isShowable(item, locallyDeletedKeys)) return false;
-    const key = liveUrlKey(item);
+    const key = liveRowKey(item);
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

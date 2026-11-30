@@ -10,7 +10,57 @@
  * pieceAddressMirror.test.js holds the two together.
  */
 import { describe, expect, it } from 'vitest';
-import { LIVE_URL_FIELDS, curatedUrl, getLiveUrl, isLiveRecord, wholeAddress } from './livePages';
+import {
+  LIVE_URL_FIELDS,
+  curatedUrl,
+  getLiveUrl,
+  hasAnyAddressValue,
+  isLiveRecord,
+  wholeAddress,
+} from './livePages';
+
+describe('hasAnyAddressValue, what Live Pages lists by (#1976)', () => {
+  it('is true for anything an address could come from, web address or not', () => {
+    for (const item of [
+      { slugPageUrl: 'https://example.com/a' },
+      { publishedUrl: 'see the notes' },
+      { blogUrl: 42 },
+      { publicUrl: '   ' },
+      { curatedSubpagePath: '/azure/blog/example-piece' },
+      { curatedSubpagePath: '/azure/blog/two words' },
+      { cloudProvider: 'Azure', slug: 'example-slug' },
+      { 'Cloud Provider': 'Azure', Slug: 'two words' },
+    ]) {
+      expect(hasAnyAddressValue(item), JSON.stringify(item)).toBe(true);
+    }
+  });
+
+  it('is false for a record with nothing in any of those places', () => {
+    for (const item of [
+      null,
+      undefined,
+      {},
+      { title: 'Example Piece' },
+      { slugPageUrl: '', publishedUrl: null, blogUrl: undefined, publicUrl: 0 },
+      { curatedSubpagePath: '' },
+      { cloudProvider: 'Azure' },
+      { slug: 'example-slug' },
+    ]) {
+      expect(hasAnyAddressValue(item), JSON.stringify(item)).toBe(false);
+    }
+  });
+
+  it('is true whenever the record has an address', () => {
+    for (const item of [
+      { publicUrl: 'https://example.com/d' },
+      { curatedSubpagePath: 'azure/blog/example-piece' },
+      { provider: 'Azure', slug: 'example-slug', type: 'framework' },
+    ]) {
+      expect(getLiveUrl(item)).not.toBe('');
+      expect(hasAnyAddressValue(item)).toBe(true);
+    }
+  });
+});
 
 describe('isLiveRecord', () => {
   it('accepts each of the three ways a record says it is live', () => {

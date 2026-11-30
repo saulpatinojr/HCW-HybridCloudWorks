@@ -201,4 +201,35 @@ describe('the fields the rule reads', () => {
     expect(new Set(ADDRESS_READS).size).toBe(ADDRESS_READS.length);
     expect(Object.isFrozen(ADDRESS_READS)).toBe(true);
   });
+
+  it('are the only fields the rule reads, and it reads every one of them', () => {
+    // Each piece is wrapped so that every field the rule asks it for is noted.
+    const asked = new Set();
+    const watched = (piece) =>
+      new Proxy(piece, {
+        get(target, name, receiver) {
+          if (typeof name === 'string') asked.add(name);
+          return Reflect.get(target, name, receiver);
+        },
+      });
+    // Enough shapes to reach every step, and every spelling a step falls back to.
+    const shapes = [
+      {},
+      { slugPageUrl: A, publishedUrl: B, blogUrl: C, publicUrl: D },
+      { slugPageUrl: '/azure/blog/example-piece' },
+      { publicUrl: 'see the notes', curatedSubpagePath: '/azure/blog/example-curated' },
+      { 'Cloud Provider': 'Azure', slug: 'example-slug', publishTarget: 'framework' },
+      { cloudProvider: 'Azure', Slug: 'example-slug', contentType: 'interview' },
+      { provider: 'Azure', Slug: 'example-slug', type: 'blog' },
+      { provider: 'Azure', slug: 'example-slug' },
+      { id: 'piece-1', title: 'Example Piece', body: 'Example words.', Live: true, contentStatus: 'published' },
+    ];
+    for (const shape of shapes) pieceAddress(watched(shape));
+    // A field read here and missing from the list would be missing from the
+    // live content query too, and a listed row would then get another answer
+    // than the whole record.
+    expect([...asked].filter((name) => !ADDRESS_READS.includes(name))).toEqual([]);
+    // And the list holds nothing the rule does not read.
+    expect(ADDRESS_READS.filter((name) => !asked.has(name))).toEqual([]);
+  });
 });

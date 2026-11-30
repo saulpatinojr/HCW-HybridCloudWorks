@@ -1,9 +1,11 @@
 /**
  * One row of Live Pages: a live page's title, badges and URL, with Open
- * Editor, Archive and Open Live Page. Its own module so the page's
- * truncation tests can stand a trivial element in for it (#1194): the banner
- * reads only how many records came back, and five hundred full rows in jsdom
- * cost seconds a loaded machine does not have.
+ * Editor, Archive and Open Live Page. A page whose record holds no web
+ * address says so in place of the URL and has no Open Live Page (#1976).
+ * Its own module so the page's truncation tests can stand a trivial element
+ * in for it (#1194): the banner reads only how many records came back, and
+ * five hundred full rows in jsdom cost seconds a loaded machine does not
+ * have.
  */
 import React from 'react';
 import { Link } from 'react-router';
@@ -13,11 +15,74 @@ import { Button } from '@/components/ui/button';
 import RoleGate from '@/components/admin/RoleGate';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
+import { navItemById, satisfiesRole } from '@/config/adminNav';
+import { useAdminRole } from '@/hooks/useAdminRole';
 import { safeUrl } from '@/lib/safeUrl';
 import { getLiveUrl } from '@/lib/livePages';
 import { editorTargetId, getProvider, getTitle, getTypeLabel } from './liveItems';
 
-/** One live page: its title, badges and URL, with Open Editor, Archive and Open Live Page. */
+/** What a row says in place of its address when the record has no web address. */
+const NO_WEB_ADDRESS = 'This record has no web address.';
+
+/**
+ * The Publish page's name, from the nav registry: a link for a role that may
+ * open that page, plain words for one that may not.
+ */
+function PublishPageName({ page }) {
+  const role = useAdminRole();
+  if (!satisfiesRole(role, page.minRole)) return page.label;
+  return (
+    <Link to={page.to} className="text-foreground underline underline-offset-2">
+      {page.label}
+    </Link>
+  );
+}
+
+/**
+ * The one line a row shows in place of its address when the record holds no
+ * web address (#1976). Such a page is still open to visitors, so it is
+ * listed, but there is nothing here to link to.
+ *
+ * For a content record the line also says how to store an address: the Slug
+ * control on that page's row of the Publish page writes the page's address
+ * fields again (pages/admin/SetSlugPanel.jsx). A legacy blog has no row
+ * there, so its line stops at the first sentence.
+ */
+function NoAddressNote({ item }) {
+  const publish = item.__source === 'content' ? navItemById('publish') : null;
+  return (
+    <p className="mt-2 text-sm text-muted-foreground">
+      {NO_WEB_ADDRESS}
+      {publish && (
+        <>
+          {' Use Slug on the '}
+          <PublishPageName page={publish} />
+          {' page to store one.'}
+        </>
+      )}
+    </p>
+  );
+}
+
+/** A row's address as a link, or the line that says the record has none. */
+function LiveAddress({ item, liveUrl }) {
+  if (!liveUrl) return <NoAddressNote item={item} />;
+  return (
+    <a
+      href={safeUrl(liveUrl, '#')}
+      target="_blank"
+      rel="noreferrer"
+      className="mt-2 block truncate text-sm text-foreground underline underline-offset-2"
+    >
+      {liveUrl}
+    </a>
+  );
+}
+
+/**
+ * One live page: its title, badges and URL, with Open Editor, Archive and
+ * Open Live Page. A page with no web address has no Open Live Page.
+ */
 export default function LivePageRow({ item, archiving, archiveBlockedReason, onArchive }) {
   const liveUrl = getLiveUrl(item);
   return (
@@ -30,14 +95,7 @@ export default function LivePageRow({ item, archiving, archiveBlockedReason, onA
           <Badge variant="secondary">{getTypeLabel(item)}</Badge>
           <TaxonomyChips item={item} />
         </div>
-        <a
-          href={safeUrl(liveUrl, '#')}
-          target={liveUrl ? '_blank' : undefined}
-          rel={liveUrl ? 'noreferrer' : undefined}
-          className={`mt-2 block truncate text-sm ${liveUrl ? 'text-foreground underline underline-offset-2' : 'text-muted-foreground'}`}
-        >
-          {liveUrl || 'Live URL unavailable on record'}
-        </a>
+        <LiveAddress item={item} liveUrl={liveUrl} />
       </div>
 
       <div className="flex items-center gap-2">

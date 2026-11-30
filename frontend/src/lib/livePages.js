@@ -129,3 +129,22 @@ export function getLiveUrl(item) {
   ];
   return candidates.find(Boolean) || '';
 }
+
+/**
+ * Whether a record holds anything an address could come from: one of the
+ * four address fields filled in, a curated path, or a provider and a slug.
+ * `getLiveUrl` can still answer '' for such a record, when what it holds is
+ * not a web address.
+ *
+ * Live Pages decides what to list with this, not with `getLiveUrl` (#1976).
+ * Before #1976 a record with anything in those places had an answer and was
+ * listed. A live page whose stored address is not a web address is still a
+ * page a visitor can open, so it must stay on the list, where it can be seen
+ * and archived; its row says it has no web address. A record with nothing in
+ * any of those places was never listed and still is not.
+ */
+export function hasAnyAddressValue(item) {
+  if (!item) return false;
+  const stored = [...LIVE_URL_FIELDS, 'curatedSubpagePath'].some((field) => Boolean(item[field]));
+  return stored || Boolean(getContentPublicPath(item));
+}
