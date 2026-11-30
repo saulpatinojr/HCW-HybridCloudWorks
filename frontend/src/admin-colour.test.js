@@ -11,14 +11,21 @@
  * `toneClasses('ok' | 'warn' | 'bad' | 'neutral')` in lib/status.js, so the
  * state is named where it is used and the colour is written once.
  *
- * What this test reads: the source files (not tests) under the four folders
- * in ADMIN_ROOTS. It does not read the stylesheet for classes, and it does
- * not read a colour that arrives as data at run time.
+ * What this test reads: every source file (not tests) under the four
+ * folders in ADMIN_ROOTS, with no folder left out. It does not read the
+ * stylesheet for classes, and it does not read three things that can still
+ * bring a colour onto an admin Page: a colour that arrives as data at run
+ * time, a class name built in a shared file outside those folders (the
+ * issuer chip took one from lib/certIssuers.js until it was found in a
+ * browser), and a picture character (an emoji), which is drawn in its own
+ * colours. So a new screen is also opened in a browser, in both themes.
  *
- * The portal is being converted a few folders at a time, so the folders not
- * done yet are listed in NOT_YET_CONVERTED. That list only gets shorter: one
- * test fails when a listed folder has no palette colour left (take it off),
- * and another fails when the list grows.
+ * The portal was converted a few folders at a time between 2026-11-28 and
+ * 2026-11-30, and until the last pass this file kept a list of the folders
+ * still to do, which every check skipped. That list is gone, not kept empty:
+ * there is nothing left to skip, and a way to skip a folder should not be
+ * one line away. The only way to keep a colour now is a line in ALLOWED or
+ * ALLOWED_VALUES, for one file, with its reason.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -36,35 +43,14 @@ const SRC = join(FRONTEND, 'src');
 const ADMIN_ROOTS = ['components/admin', 'pages/admin', 'components/ui', 'features/editor'];
 
 /**
- * Folders still to convert, relative to `src`. Every file under one of
- * these is skipped by the checks below. Everything else under ADMIN_ROOTS,
- * including the files directly in those folders, must be clean.
- */
-const NOT_YET_CONVERTED = [
-  'components/admin/ai-engine',
-  'components/admin/ambassador',
-  'components/admin/interviews',
-  'components/admin/labs',
-  'components/admin/listen-and-learn',
-  'components/admin/newsletter',
-  'components/admin/recording-hub',
-];
-
-/**
- * The most folders the list may hold: how many it held when it was last
- * shortened. Lower this number each time a folder comes off the list.
- */
-const MOST_FOLDERS_LEFT = 7;
-
-/**
- * Converted files that still need a palette colour class, each with its
- * reason (a file path relative to `src`, then one sentence). Empty today.
- * Adding a line here is a decision to record, not a way past the test.
+ * Admin files that still need a palette colour class, each with its reason
+ * (a file path relative to `src`, then one sentence). Empty today. Adding a
+ * line here is a decision to record, not a way past the test.
  */
 const ALLOWED = {};
 
 /**
- * Converted files that write a colour as a value on purpose, each with its
+ * Admin files that write a colour as a value on purpose, each with its
  * reason. The same rule applies: a line here is a decision.
  */
 const ALLOWED_VALUES = {
@@ -78,6 +64,10 @@ const ALLOWED_VALUES = {
     'The four colour schemes the owner picks from for the Second Brain map (Appearance), with a colour per kind of note that the owner can also change; the map is a drawing with a setting of its own, not portal chrome.',
   'components/ui/dialog.jsx':
     'The dimmed backdrop behind a dialog is black in both themes; a theme token would turn it white in the dark theme.',
+  'components/admin/newsletter/IssueDetail.jsx':
+    'The preview of an issue is drawn on white in both themes: the email carries its own colours and is written for the white page a mail program gives it.',
+  'components/admin/newsletter/NewsletterPublished.jsx':
+    'The sent issue is drawn on white in both themes, for the same reason as its preview: the email is written for a white page.',
 };
 
 const HUES =
@@ -127,16 +117,30 @@ function sourceFiles(dir) {
 }
 
 const adminFiles = ADMIN_ROOTS.flatMap((root) => sourceFiles(join(SRC, root)));
+
+/**
+ * A floor under the number of files read, so a wrong path cannot make every
+ * check pass on nothing. It sits well under the real count, so adding or
+ * removing a few files changes nothing here.
+ */
+const ADMIN_FILES_AT_LEAST = 500;
+
+/** The last folders to be converted (2026-11-30): until then the checks skipped them. */
+const LAST_CONVERTED = [
+  'components/admin/ai-engine',
+  'components/admin/ambassador',
+  'components/admin/interviews',
+  'components/admin/labs',
+  'components/admin/listen-and-learn',
+  'components/admin/newsletter',
+  'components/admin/recording-hub',
+];
 const inFolder = (file, folder) => file.startsWith(`${folder}/`);
 const read = (file) => readFileSync(join(SRC, file), 'utf8');
-const coloursIn = (file) => paletteClasses(read(file));
-const convertedFiles = adminFiles.filter(
-  (file) => !NOT_YET_CONVERTED.some((folder) => inFolder(file, folder))
-);
 
-/** "file: what was found" for each converted file where `find` finds something. */
+/** "file: what was found" for each admin file where `find` finds something. */
 function offenders(find, allowed) {
-  return convertedFiles
+  return adminFiles
     .filter((file) => !Object.hasOwn(allowed, file))
     .map((file) => ({ file, found: [...new Set(find(read(file)))] }))
     .filter(({ found }) => found.length > 0)
@@ -218,7 +222,7 @@ describe('valueColours', () => {
 describe('admin files name no colour of their own', () => {
   it('reads the admin source files', () => {
     // A wrong path would make every check below pass on nothing.
-    expect(adminFiles.length).toBeGreaterThan(330);
+    expect(adminFiles.length).toBeGreaterThan(ADMIN_FILES_AT_LEAST);
     for (const root of ADMIN_ROOTS) {
       expect(
         adminFiles.some((file) => inFolder(file, root)),
@@ -227,14 +231,14 @@ describe('admin files name no colour of their own', () => {
     }
   });
 
-  it('has no palette colour in a converted file', () => {
+  it('has no palette colour in any admin file', () => {
     expect(
       offenders(paletteClasses, ALLOWED),
       'These admin files name a colour from the palette. Use a grey token for decoration, or toneClasses() from @/lib/status for a state (docs/standards/admin-design-system.md, "Status colours").'
     ).toEqual([]);
   });
 
-  it('has no colour written as a value in a converted file', () => {
+  it('has no colour written as a value in any admin file', () => {
     expect(
       offenders(valueColours, ALLOWED_VALUES),
       'These admin files write a colour as a value (white, black, a hex code, or rgb() and the like). Use a theme token: a class such as text-foreground, or hsl(var(--muted-foreground)) where a class cannot reach.'
@@ -247,7 +251,7 @@ describe('admin files name no colour of their own', () => {
     // dark theme, light) fills they are too faint, so the pair is refused.
     const fill = /(?<![\w-])bg-(?:primary|rail|foreground)(?![\w/-])/;
     const statusText = /(?<![\w-])text-(?:ok|warn|bad)(?![\w-])/;
-    const lines = convertedFiles.flatMap((file) =>
+    const lines = adminFiles.flatMap((file) =>
       read(file)
         .split('\n')
         .filter((line) => fill.test(line) && statusText.test(line))
@@ -256,31 +260,15 @@ describe('admin files name no colour of their own', () => {
     expect(lines).toEqual([]);
   });
 
-  it('lists only folders that exist', () => {
-    const missing = NOT_YET_CONVERTED.filter(
-      (folder) => !adminFiles.some((file) => inFolder(file, folder))
-    );
-    expect(missing, 'These folders hold no source file; take them off the list.').toEqual([]);
-  });
-
-  it('lists a folder only while it still has a palette colour', () => {
-    const finished = NOT_YET_CONVERTED.filter(
-      (folder) => !adminFiles.some((file) => inFolder(file, folder) && coloursIn(file).length > 0)
-    );
-    expect(
-      finished,
-      'These folders have no palette colour left. Take them off NOT_YET_CONVERTED so they stay that way.'
-    ).toEqual([]);
-  });
-
-  it('never lets the list of folders still to convert grow', () => {
-    expect(
-      NOT_YET_CONVERTED.length,
-      'NOT_YET_CONVERTED got longer. It is the list of folders written before the grey rule, and it only shrinks: write a new folder with the grey tokens and toneClasses() instead of adding it here.'
-    ).toBeLessThanOrEqual(MOST_FOLDERS_LEFT);
-    expect(new Set(NOT_YET_CONVERTED).size, 'a folder is listed twice').toBe(
-      NOT_YET_CONVERTED.length
-    );
+  it('reads the seven folders that were converted last, like every other', () => {
+    // These were the last folders the checks skipped. Each must still be
+    // found, so a rename or a new skip does not quietly take one out.
+    for (const folder of LAST_CONVERTED) {
+      expect(
+        adminFiles.filter((file) => inFolder(file, folder)).length,
+        `${folder} holds no source file the checks read`
+      ).toBeGreaterThan(0);
+    }
   });
 
   it('allows a colour only in a file that still has one, with a reason', () => {
@@ -291,7 +279,7 @@ describe('admin files name no colour of their own', () => {
     for (const [allowed, find] of lists) {
       for (const [file, reason] of Object.entries(allowed)) {
         expect(reason, `${file} needs a reason`).toMatch(/\S.{10,}/);
-        expect(convertedFiles, `${file} is not a converted admin source file`).toContain(file);
+        expect(adminFiles, `${file} is not an admin source file`).toContain(file);
         expect(find(read(file)).length, `${file} has no such colour left`).toBeGreaterThan(0);
       }
     }

@@ -522,6 +522,16 @@
   --admin-rail-muted: #a1a1aa; /* idle labels: 7.4:1 on the rail */
 }
 
+/*
+ * A tick box, a radio button and a slider are drawn by the browser, in the
+ * browser's own blue unless told otherwise. In the portal they take the main
+ * button's colour, in both themes, so a form brings no colour of its own
+ * (#1951). The public site is not touched: this is under `[data-admin]`.
+ */
+:root[data-admin] {
+  accent-color: hsl(var(--primary));
+}
+
 .icon-solid {
   font-variation-settings:
     'FILL' 1,

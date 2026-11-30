@@ -49,13 +49,17 @@ export const FALLBACK_JOB_TYPES = [
 // One style per JOB_STATUSES entry (functions/src/lib/labs.js). There is no
 // `running`: the agent writes `claimed`, then a terminal status, and the
 // style this map carried for it coloured a state that was never stored.
+// A job's status chip. Waiting for an agent and cancelled are grey; being
+// run is the "in progress" tone; done is ok; failed and timed out are both
+// failures. Each chip carries its word, so two chips of one tone still read
+// apart.
 export const STATUS_STYLES = {
-  queued: 'border-sky-300 text-sky-600 dark:border-sky-700 dark:text-sky-400',
-  claimed: 'border-violet-300 text-violet-600 dark:border-violet-700 dark:text-violet-400',
-  succeeded: 'border-emerald-300 text-emerald-600 dark:border-emerald-700 dark:text-emerald-400',
-  failed: 'border-rose-300 text-rose-600 dark:border-rose-700 dark:text-rose-400',
-  timeout: 'border-orange-300 text-orange-600 dark:border-orange-700 dark:text-orange-400',
-  cancelled: 'border-slate-300 text-slate-500 dark:border-slate-700 dark:text-slate-400',
+  queued: 'border-border text-muted-foreground',
+  claimed: 'border-warn-border text-warn',
+  succeeded: 'border-ok-border text-ok',
+  failed: 'border-bad-border text-bad',
+  timeout: 'border-bad-border text-bad',
+  cancelled: 'border-border text-muted-foreground',
 };
 
 export function formatDuration(job) {

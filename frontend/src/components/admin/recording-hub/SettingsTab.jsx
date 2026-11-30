@@ -45,7 +45,7 @@ import { tabHref } from './tabs';
 function RotationRecord({ refreshState, hasRefreshToken }) {
   if (!refreshState) return null;
   return (
-    <div className="text-xs text-slate-500 dark:text-slate-400 space-y-1">
+    <div className="text-xs text-muted-foreground space-y-1">
       {/* Only where auto-refresh can actually run. With no refresh token the
           banner above already says the access token expires on its own, and
           "last ran: not since this token was stored" beside that implies a
@@ -67,9 +67,7 @@ function RotationRecord({ refreshState, hasRefreshToken }) {
         </p>
       ) : null}
       {refreshState.error ? (
-        <p className="text-amber-700 dark:text-amber-400">
-          Last refresh failed: {refreshState.error}
-        </p>
+        <p className="text-warn">Last refresh failed: {refreshState.error}</p>
       ) : null}
     </div>
   );
@@ -135,8 +133,8 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
       <div
         className={`flex items-center gap-3 p-3 rounded-lg border text-sm ${
           isConnected
-            ? 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-900/20 dark:border-emerald-800 dark:text-emerald-300'
-            : 'bg-slate-50 border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700'
+            ? 'bg-ok-soft border-ok-border text-ok'
+            : 'bg-muted border-border text-muted-foreground'
         }`}
       >
         {isConnected ? (
@@ -186,7 +184,7 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
               n: 1,
               title: 'Install the Plaud MCP CLI',
               body: (
-                <div className="mt-1 font-mono text-xs bg-slate-900 text-slate-100 rounded p-2 select-all">
+                <div className="mt-1 font-mono text-xs bg-rail text-rail-foreground rounded p-2 select-all">
                   npx -y @plaud-ai/mcp@latest install
                 </div>
               ),
@@ -196,7 +194,7 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
               n: 2,
               title: 'Authorize in your browser',
               body: (
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-muted-foreground mt-1">
                   The installer opens a browser tab. Click <strong>Authorize</strong> to grant
                   access to your Plaud library.
                 </p>
@@ -207,27 +205,24 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
               title: 'Copy your access token and refresh token',
               body: (
                 <>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-xs text-muted-foreground mt-1">
                     Your tokens are saved to{' '}
-                    <code className="bg-slate-100 dark:bg-slate-800 px-1 rounded">
-                      ~/.plaud/tokens-mcp.json
-                    </code>
-                    . Copy the <code>access_token</code> and the <code>refresh_token</code>. Paste
-                    both the first time — the access token connects the Library and lasts about a
-                    day; the refresh token is what lets the site rotate the pair every 12 hours. An
-                    access token stored on its own works until it expires and then stops, with
-                    nothing able to renew it. Reconnecting later, you may leave the refresh field
-                    blank to keep the one already stored; fill it whenever you have just
-                    re-authorized, because that issues a new refresh token and the stored one stops
-                    working.
+                    <code className="bg-muted px-1 rounded">~/.plaud/tokens-mcp.json</code>. Copy
+                    the <code>access_token</code> and the <code>refresh_token</code>. Paste both the
+                    first time — the access token connects the Library and lasts about a day; the
+                    refresh token is what lets the site rotate the pair every 12 hours. An access
+                    token stored on its own works until it expires and then stops, with nothing able
+                    to renew it. Reconnecting later, you may leave the refresh field blank to keep
+                    the one already stored; fill it whenever you have just re-authorized, because
+                    that issues a new refresh token and the stored one stops working.
                     <br />
                     <br />
                     To print them, in PowerShell:
                   </p>
-                  <div className="mt-1 font-mono text-xs bg-slate-900 text-slate-100 rounded p-2 select-all break-all">
+                  <div className="mt-1 font-mono text-xs bg-rail text-rail-foreground rounded p-2 select-all break-all">
                     Get-Content &quot;$env:USERPROFILE\.plaud\tokens-mcp.json&quot;
                   </div>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-xs text-muted-foreground mt-1">
                     <code>expires_at</code> in that file is in <strong>milliseconds</strong>. A
                     converter that assumes seconds returns a date tens of thousands of years out,
                     which is easily misread as the token being unusable when it has a day left.
@@ -266,7 +261,7 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
                       Save & Test
                     </Button>
                   </div>
-                  <p className="text-xs text-slate-400 flex items-center gap-1">
+                  <p className="text-xs text-muted-foreground flex items-center gap-1">
                     <ShieldCheck className="h-3 w-3" />
                     Both values are stored server-side in Cosmos DB and never sent back to the
                     browser after saving. Leaving the refresh field blank keeps the token already
@@ -279,13 +274,13 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
             },
           ].map(({ n, title, body, note }) => (
             <div key={n} className="flex gap-3">
-              <div className="w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
+              <div className="w-6 h-6 rounded-full bg-muted text-foreground flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
                 {n}
               </div>
               <div className="flex-1">
                 <p className="font-medium text-sm">{title}</p>
                 {body}
-                {note && <p className="text-xs text-slate-400 mt-1">{note}</p>}
+                {note && <p className="text-xs text-muted-foreground mt-1">{note}</p>}
               </div>
             </div>
           ))}
@@ -293,7 +288,7 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
       </div>
 
       {/* MCP server info */}
-      <div className="p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded text-xs text-blue-700 dark:text-blue-300 space-y-1">
+      <div className="p-3 bg-muted border border-border rounded text-xs text-foreground space-y-1">
         <p>
           <strong>MCP server:</strong> <code>https://mcp.plaud.ai/mcp</code> (Streamable HTTP)
         </p>
@@ -325,8 +320,10 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
         client-user record rather than creating one. The MCP's own `login` tool
         cleared it in a single call. Nothing in Plaud's documentation connects
         that error to that remedy, which is why it is written down here.
+        The box is plain: it is standing advice, shown whatever the connection
+        is doing, so it takes no state colour (#1951).
       */}
-      <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded text-xs text-amber-800 dark:text-amber-300 space-y-1">
+      <div className="p-3 bg-muted border border-border rounded text-xs text-foreground space-y-1">
         <p className="font-semibold">If the Library stops working</p>
         <p>
           A 401, or <code>CLIENT_USER_AUTH_REVOKED</code> from Plaud, means the authorization was
@@ -363,30 +360,36 @@ export default function SettingsTab({ hub }) {
         onConnected={hub.markConnected}
       />
 
-      <hr className="border-slate-200 dark:border-slate-700" />
+      <hr className="border-border" />
 
       <div className="space-y-2 max-w-2xl">
         <h3 className="font-semibold text-sm">Where the rest is set</h3>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted-foreground">
           Nothing below is stored by this hub. It reads these settings; another page owns them.
         </p>
-        <p className="text-sm text-slate-600 dark:text-slate-300">
-          <strong className="text-slate-900 dark:text-slate-100">Podcast feeds and voice</strong> —{' '}
+        <p className="text-sm text-muted-foreground">
+          <strong className="text-foreground">Podcast feeds and voice</strong> —{' '}
           <RouterLink
             to="/admin/platform-settings?tab=audio"
-            className="text-violet-600 hover:underline"
+            className="text-foreground underline underline-offset-2"
           >
             Platform settings
           </RouterLink>
           . The Podbean credentials are on{' '}
-          <RouterLink to="/admin/integrations?tab=keys" className="text-violet-600 hover:underline">
+          <RouterLink
+            to="/admin/integrations?tab=keys"
+            className="text-foreground underline underline-offset-2"
+          >
             Integrations → Keys
           </RouterLink>
           .
         </p>
-        <p className="text-sm text-slate-600 dark:text-slate-300">
-          <strong className="text-slate-900 dark:text-slate-100">What has been published</strong> —{' '}
-          <RouterLink to={tabHref('distribution')} className="text-violet-600 hover:underline">
+        <p className="text-sm text-muted-foreground">
+          <strong className="text-foreground">What has been published</strong> —{' '}
+          <RouterLink
+            to={tabHref('distribution')}
+            className="text-foreground underline underline-offset-2"
+          >
             the Distribution tab
           </RouterLink>
           , which reads the host record on each transcript.

@@ -73,7 +73,7 @@ export function AudioUploadForm({ onQueued }) {
         <h3 className="font-semibold text-sm flex items-center gap-1.5">
           <FileAudio className="h-4 w-4" /> Upload audio for transcription
         </h3>
-        <p className="text-xs text-slate-500 mt-1">
+        <p className="text-xs text-muted-foreground mt-1">
           Plaud Embedded transcribes the file with speaker labels and the transcript is stored here;
           the audio is kept only so Plaud can fetch it. MP3, M4A or WAV, up to 40 MB.
         </p>
@@ -113,7 +113,7 @@ export function AudioUploadForm({ onQueued }) {
           Upload & transcribe
         </Button>
         {queued && (
-          <span className="text-xs text-emerald-700 dark:text-emerald-300" role="status">
+          <span className="text-xs text-ok" role="status">
             Queued: {queued.title} ({queued.fileName}) — job {queued.jobId}
           </span>
         )}
@@ -169,7 +169,8 @@ export function ManualPaste({ onSaved }) {
     <div className="space-y-4 max-w-2xl">
       <div>
         <h3 className="font-semibold text-sm">Paste a transcript</h3>
-        <div className="mt-2 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg text-xs text-amber-700 dark:text-amber-300 flex gap-2">
+        {/* Standing advice, shown whatever the connection is doing: plain, not a state colour (#1951). */}
+        <div className="mt-2 p-3 bg-muted border border-border rounded-lg text-xs text-foreground flex gap-2">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />A manual fallback. If you&apos;ve
           connected Plaud on the Settings tab, the live library above has all your recordings
           instead.

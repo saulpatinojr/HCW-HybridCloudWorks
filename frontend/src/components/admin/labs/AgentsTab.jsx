@@ -68,7 +68,7 @@ function Reconnect() {
       {RECONNECT.map((step, i) => (
         <Card key={step.title} className="p-4">
           <div className="flex gap-3">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-500/10 text-amber-600 text-xs font-bold">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-foreground text-xs font-bold">
               {i + 1}
             </span>
             <div className="min-w-0">
@@ -89,9 +89,9 @@ function FleetBanner({ fleet }) {
     <Card className="p-4">
       <div className="flex items-center gap-3">
         {online ? (
-          <CheckCircle className="h-4 w-4 shrink-0 text-emerald-500" />
+          <CheckCircle className="h-4 w-4 shrink-0 text-ok" />
         ) : (
-          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
+          <AlertTriangle className="h-4 w-4 shrink-0 text-warn" />
         )}
         <div>
           <p className="text-sm font-semibold">{fleet.label}</p>

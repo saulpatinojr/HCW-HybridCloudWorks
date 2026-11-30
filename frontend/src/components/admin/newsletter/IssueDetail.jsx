@@ -385,7 +385,7 @@ export function TemplateProblem({ problem }) {
   if (!problem) return null;
   const reason = typeof problem.message === 'string' ? problem.message.trim() : '';
   return (
-    <p role="status" className="text-sm text-amber-700 dark:text-amber-400">
+    <p role="status" className="text-sm text-warn">
       Your Resend template is not used in this preview, so it shows the built-in design
       {reason ? `: ${reason}` : '.'} Approval is refused until the template can be used, or the
       built-in design is chosen in Newsletter settings.

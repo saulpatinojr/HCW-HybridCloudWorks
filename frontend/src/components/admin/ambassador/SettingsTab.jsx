@@ -15,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { ArrowDown, ArrowUp, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import {
@@ -509,8 +509,27 @@ function gateNote(gate) {
   return ` · additional to ${gate.parent.name || gate.parent.id}${opens}`;
 }
 
+/**
+ * "Enabled" in a program's row: a plain grey chip with a tick. "Disabled"
+ * beside it is the shared grey chip with a crossed circle, so the two are
+ * told apart by the word and the icon, not by a colour.
+ */
+function EnabledChip() {
+  const { id, label, help } = PROGRAM_STATE.enabled;
+  return (
+    <span
+      className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-border bg-background px-1.5 py-0 text-xs font-medium text-foreground"
+      title={help}
+      data-status={id}
+    >
+      <Check className="h-2.5 w-2.5" aria-hidden="true" />
+      {label}
+    </span>
+  );
+}
+
 /** One program's row in the Settings table. */
-function ProgramSettingsRow({
+export function ProgramSettingsRow({
   program,
   index,
   count,
@@ -525,7 +544,7 @@ function ProgramSettingsRow({
 }) {
   const disabled = program.enabled === false;
   return (
-    <tr className={disabled ? 'opacity-60' : ''}>
+    <tr className={disabled ? 'bg-muted/50' : ''}>
       <td className="px-4 py-3">
         <div className="flex items-center gap-1">
           <Button
@@ -565,7 +584,7 @@ function ProgramSettingsRow({
         {program.reminders?.daysBeforeRenewal ?? 30}d before a renewal
       </td>
       <td className="px-4 py-3">
-        <StatusBadge size="xs" status={PROGRAM_STATE[disabled ? 'disabled' : 'enabled']} />
+        {disabled ? <StatusBadge size="xs" status={PROGRAM_STATE.disabled} /> : <EnabledChip />}
       </td>
       <td className="px-4 py-3">
         <MembershipSelect

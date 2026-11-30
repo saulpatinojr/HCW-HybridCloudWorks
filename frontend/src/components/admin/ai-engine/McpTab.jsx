@@ -71,31 +71,31 @@ export function McpServerCard({ server, onToggle, onSync, onRemove }) {
   ].includes(server.id);
 
   return (
-    <Card className={server.enabled ? 'ring-1 ring-emerald-400/40' : 'opacity-80'}>
+    <Card className={server.enabled ? '' : 'border-dashed bg-muted/50'}>
       <CardContent className="p-4">
         <div className="flex items-start gap-3">
           <div className="mt-0.5">
-            <Server className="h-5 w-5 text-slate-400" />
+            <Server className="h-5 w-5 text-muted-foreground" />
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-semibold text-sm">{server.name}</span>
               {badge}
               {Array.isArray(server.allowedTools) ? (
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-muted-foreground">
                   {server.tools?.length > 0
                     ? `${server.allowedTools.length} of ${server.tools.length} tools allowed`
                     : `${server.allowedTools.length} tools allowed`}
                 </span>
               ) : (
                 server.tools?.length > 0 && (
-                  <span className="text-xs text-slate-500">{server.tools.length} tools</span>
+                  <span className="text-xs text-muted-foreground">{server.tools.length} tools</span>
                 )
               )}
             </div>
-            <p className="text-xs text-slate-500 mt-0.5 truncate">{server.url}</p>
+            <p className="text-xs text-muted-foreground mt-0.5 truncate">{server.url}</p>
             {server.description && (
-              <p className="text-xs text-slate-400 mt-0.5">{server.description}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{server.description}</p>
             )}
           </div>
           <div className="flex flex-col items-end gap-2 shrink-0">
@@ -122,7 +122,7 @@ export function McpServerCard({ server, onToggle, onSync, onRemove }) {
               <Button
                 size="sm"
                 variant="ghost"
-                className="h-7 w-7 p-0 text-slate-400 hover:text-indigo-600"
+                className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
                 onClick={() => navigate(`/admin/ai-engine/docs/${server.id}`)}
                 title="View setup instructions"
                 aria-label={`View docs for ${server.name}`}
@@ -133,7 +133,7 @@ export function McpServerCard({ server, onToggle, onSync, onRemove }) {
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="h-7 w-7 p-0 text-red-400 hover:text-red-600"
+                  className="h-7 w-7 p-0 text-bad hover:text-bad"
                   onClick={() => onRemove(server.id)}
                   title="Remove server"
                 >
@@ -146,7 +146,7 @@ export function McpServerCard({ server, onToggle, onSync, onRemove }) {
 
         {server.tools?.length > 0 && (
           <button
-            className="flex items-center gap-1 text-xs text-slate-400 mt-2 hover:text-slate-600 transition-colors"
+            className="flex items-center gap-1 text-xs text-muted-foreground mt-2 hover:text-foreground transition-colors"
             onClick={() => setExpanded((p) => !p)}
           >
             {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
@@ -156,20 +156,22 @@ export function McpServerCard({ server, onToggle, onSync, onRemove }) {
         {expanded && server.tools?.length > 0 && (
           <div className="mt-2 space-y-1 max-h-40 overflow-y-auto">
             {server.tools.map((t) => (
-              <div key={t.name} className="px-2 py-1 bg-slate-50 dark:bg-slate-800 rounded text-xs">
-                <span className="font-mono font-medium text-indigo-600 dark:text-indigo-400">
-                  {t.name}
-                </span>
-                {t.description && <span className="text-slate-500 ml-2">{t.description}</span>}
+              <div key={t.name} className="px-2 py-1 bg-muted rounded text-xs">
+                <span className="font-mono font-medium text-foreground">{t.name}</span>
+                {t.description && (
+                  <span className="text-muted-foreground ml-2">{t.description}</span>
+                )}
               </div>
             ))}
           </div>
         )}
 
         {oauth && <McpOAuthPanel server={server} />}
-        {server.notes && <p className="text-xs text-slate-400 mt-2 italic">{server.notes}</p>}
+        {server.notes && (
+          <p className="text-xs text-muted-foreground mt-2 italic">{server.notes}</p>
+        )}
         {showError && (
-          <div className="mt-2 p-2 bg-red-50 rounded text-xs text-red-600">{server.lastError}</div>
+          <div className="mt-2 p-2 bg-bad-soft rounded text-xs text-bad">{server.lastError}</div>
         )}
       </CardContent>
     </Card>
@@ -325,7 +327,7 @@ export default function McpTab({ servers }) {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="font-semibold text-lg">MCP Servers</h2>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <p className="text-sm text-muted-foreground mt-0.5">
             {enabledCount} enabled — all tool calls proxy through the Azure Functions API so
             credentials never reach the browser
           </p>
@@ -334,7 +336,7 @@ export default function McpTab({ servers }) {
 
       <McpOAuthResultBanner />
 
-      <div className="p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg text-xs text-blue-700 dark:text-blue-300 flex gap-2">
+      <div className="p-3 bg-muted border border-border rounded-lg text-xs text-foreground flex gap-2">
         <Info className="h-4 w-4 shrink-0 mt-0.5" />
         <div>
           <strong>Transport:</strong> MCP requests go through the{' '}

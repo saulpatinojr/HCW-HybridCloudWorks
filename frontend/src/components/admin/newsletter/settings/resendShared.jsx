@@ -46,11 +46,15 @@ const BAD_STATUSES = new Set([
   'canceled',
 ]);
 
-/** The badge variant for a Resend status word: verified-like, failed-like, or neutral. */
+/**
+ * The badge variant for a Resend status word: verified-like (ok), failed-like
+ * (bad), or anything else (plain grey). The word is always on the badge, so
+ * the tone is never the only thing that says which it is (#1951).
+ */
 export function statusVariant(status) {
   const value = String(status || '').toLowerCase();
-  if (GOOD_STATUSES.has(value)) return 'default';
-  if (BAD_STATUSES.has(value)) return 'destructive';
+  if (GOOD_STATUSES.has(value)) return 'ok';
+  if (BAD_STATUSES.has(value)) return 'bad';
   return 'secondary';
 }
 

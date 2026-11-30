@@ -193,7 +193,12 @@ Four habits follow from "a colour means a state":
   not mean the talk is on the public page, which shows the last published
   copy. So Visible and Hidden are grey, with an open eye and a crossed eye,
   as "Hidden" is on a certification. "Enriched" (the talk has a stored
-  record of its own) is grey with a tick for the same reason.
+  record of its own) is grey with a tick for the same reason. On
+  Ambassador's Settings tab, "Enabled" and "Disabled" say whether a program
+  is offered, which is a switch the owner sets: both are grey, with a tick
+  and a crossed circle. A provider or a tool server that is switched off on
+  the AI Engine has a dashed edge, and the switch itself says which way it
+  is set.
 - **A chosen, pressed or edited thing has an edge and a mark, not a shade.**
   A grey fill is about 1.1 to 1 against the page, which nobody can see. The
   chosen day on the Speaking calendar has a dark ring, the version being
@@ -353,24 +358,57 @@ fill then has a name nobody can read: "Not indexed" came out at about 1.1 to
 small sample drawn the way the bar is, and sets the hover box's text colour
 itself.
 
-#### What is converted, and the test that holds it
+The colours a chart needs are in one file,
+`frontend/src/components/admin/shared/chartTheme.js`: ink, grey, the axis
+labels and the hover box. A new chart imports them from there, so it is grey,
+follows the theme, and its hover box is readable in both themes (the chart
+library's own box is white in the dark theme too).
+
+**Tick boxes, radio buttons and sliders take the main button colour.** The
+browser draws these itself, in its own blue unless told otherwise. One rule in
+`index.css`, `accent-color` under `:root[data-admin]`, gives them the portal's
+main button colour in both themes. It applies to every admin Page and to
+nothing on the public site. A form needs no class for it.
+
+**A picture character (an emoji) is a colour too.** It brings its own colours
+and cannot be made grey. The AI Engine drew one beside each provider's name;
+each provider now has the same grey icon, and the Playground's two mode
+buttons are words only. Use an icon from the icon set, which takes the text
+colour, and not a picture character.
+
+**Standing advice is plain.** A box that is on the page whatever is happening
+(how to recover a connection, what a setting does) is not a state, so it is
+grey with ink text. The Recording Hub's "If the Library stops working" box is
+an example. A box takes `warn` or `bad` only while the thing it describes is
+true now.
+
+#### Every admin folder is converted, and the test that holds it
 
 A test,
 [`admin-colour.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/admin-colour.test.js),
-reads the source files (not the tests) in four folders:
-`components/admin`, `pages/admin`, `components/ui` (the shared building
-blocks) and `features/editor` (the article editor, which only the portal
-opens). It skips the folders still to convert, listed below. In every other
-file it fails on:
+reads every source file (not the tests) in four folders: `components/admin`,
+`pages/admin`, `components/ui` (the shared building blocks) and
+`features/editor` (the article editor, which only the portal opens). On
+2026-11-30 that was 638 files. No folder is left out. In every file it fails
+on:
 
 - a palette colour on any class, such as `text-amber-700` or
   `border-l-blue-500`;
 - a colour written as a value: white or black as a class, a hex code, or
   `rgb()` and the like given numbers.
 
-It does not read anywhere else. Admin text kept outside those four folders
-(the service guides in `src/data`, for example) and a colour that arrives as
-data while the page runs are not checked.
+**The count is zero.** By the test's own count the admin folders hold no
+palette colour class. The portal was converted in four passes on 2026-11-30;
+the last seven folders (AI Engine, Recording Hub, Labs, Interviews, Newsletter
+Hub, Ambassador and Listen & Learn) held 558 palette colour classes in 40
+files before the fourth pass.
+
+While the work was under way the test carried a list of the folders still to
+do, and skipped them. That list was taken out when it became empty, not kept
+as an empty list: a way to skip a folder that is one line away is a way
+someone will use. Two small checks stand in its place, so the test cannot
+pass by reading nothing: it must find at least 500 files, and the seven
+folders converted last must be among them.
 
 The same test holds three more things:
 
@@ -391,78 +429,37 @@ npx vitest run src/admin-colour.test.js
 A clean run ends with a line starting `Tests` that has a number passed and no
 number failed. A failure names the file and the colour it found.
 
-The portal is being converted a few folders at a time. Converted so far, in
-the first pass (2026-11-30):
+**What the test cannot see.** It reads the text of the admin files and
+nothing else. A colour can still reach an admin Page three ways:
 
-- the shared building blocks in `components/ui` (the badge, the switch, the
-  tab strip and the toast message);
-- `components/admin/shared`, `components/admin/dashboard`,
-  `components/admin/shell` and `components/admin/architecture`;
-- the files directly in `components/admin` (the review boards, the page
-  header for a connected service, the pipeline stepper and others);
-- the Page files directly in `pages/admin`, and four of its folders that
-  never had a palette colour (`aiEngine`, `imagePrompts`, `published` and
-  `review`);
-- the article editor, `features/editor`.
-
-And in the second pass (2026-11-30), the Pages used every day:
-
-- Drafts, the Review Queue, the Editor list, Live Pages and Health
-  (`pages/admin/drafts`, `queue`, `editor-list`, `livePages` and `health`);
-- the blog review board and the publish steps
-  (`components/admin/blog-review` and `published`);
-- the Calendar and its alerts (`components/admin/calendar` and
-  `calendar-alerts`);
-- Integrations, Platform Settings and Cost (`components/admin/integrations`,
-  `platform-settings` and `cost`).
-
-And in the third pass (2026-11-30):
-
-- Speaking, Certifications and Link Hub (`components/admin/speaking-events`,
-  `certifications` and `linkie`);
-- Doc Vault, the Image Gallery and Second Brain (`pages/admin/docVault`,
-  `imageGallery` and `brain`);
-- Social Hub, Forge Studio, Agents, Submit URLs, Search Insights, the image
-  sets and Networking (`components/admin/social`, `forge-studio`, `agents`,
-  `submit-urls`, `search-console`, `images` and `cloudflare`).
-
-That leaves 7 folders, down from 32. By the test's own count they held 558
-palette colour classes in 40 files on 2026-11-30.
-
-The test reads the admin folders only. A colour can still reach an admin
-Page from a shared file outside them, and two did:
-
-- The issuer chip on Certifications took a colour for each issuer from
+- **From a shared file outside the admin folders.** The issuer chip on
+  Certifications took a colour for each issuer from
   `frontend/src/lib/certIssuers.js`. That was an oversight, found by opening
-  the Page in a browser, not by the test. The third pass made the chip grey
-  and took the colours out of that file; `admin-tones-slice3.test.jsx` holds
-  the chip grey for every issuer, and `admin-tones-slice3-review.test.jsx`
-  holds the list free of class names.
-- The article preview in the editor and on Drafts
-  (`features/editor/components/PreviewPanel.jsx` and
-  `pages/admin/drafts/DraftEditor.jsx`) reads `frontend/src/lib/articleStyles.js`,
-  which holds 29 palette colour classes on 12 lines. That one is on purpose: the
-  preview shows the article the way the public page will draw it, so it
-  uses the public page's own styles and is not part of the portal's frame.
+  the Page in a browser, not by the test. The chip is grey now and the
+  colours are out of that file; `admin-tones-slice3.test.jsx` holds the chip
+  grey for every issuer, and `admin-tones-slice3-review.test.jsx` holds the
+  list free of class names.
+- **As data while the page runs.** A colour stored in a record or sent by the
+  server is not in any source file.
+- **As a picture character**, as above.
 
-So a converted Page is also looked at in a browser, in both themes, and a
-class name that comes from a shared file gets a test of its own.
+So a new or changed Page is also looked at in a browser, in both themes, and
+a class name that comes from a shared file gets a test of its own.
 
-Not converted yet: the folders listed as `NOT_YET_CONVERTED` in that test.
-That list is the one place they are named, so it cannot fall out of step
-with this page. It only gets shorter. The test fails when a folder on the
-list has no palette colour left, which is the reminder to take it off, and
-it fails when the list grows, so a new folder is written grey from the
-start.
+The decisions each pass took are held by four more test files beside the
+first, each drawing the real component and looking at what it draws:
+`admin-tones.test.jsx`, `admin-tones-slice3.test.jsx`,
+`admin-tones-slice3-review.test.jsx` and `admin-tones-slice4.test.jsx`.
 
-**Five colours are kept on purpose inside the admin folders**, each named in
-the test with its reason (the article preview above is a sixth, from outside
-them):
+**Seven colours are kept on purpose inside the admin folders.** Each is a
+line in the test's `ALLOWED_VALUES` list with its reason, and a line there is
+a decision, not a way round the rule:
 
 - A vendor's mark keeps the vendor's own brand colour, with white or black
   lettering on it
   ([`IntegrationBadge`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/IntegrationBadge.jsx)).
-  It is the vendor's colour to choose, not ours.
+  It is the vendor's colour to choose, not ours. The "Powered by" chip
+  beside a vendor's name also takes a pale tint and an edge of that colour.
 - The dimmed backdrop behind a dialog is black in both themes. A theme token
   would turn it white in the dark theme.
 - The frame round the Telegram QR picture on Platform Settings is white in
@@ -480,11 +477,42 @@ them):
   its scheme when the portal's theme changes, so a light scheme stays light
   in the dark theme. The buttons and panels around the map are grey like
   every other Page.
+- The preview of a newsletter issue (`newsletter/IssueDetail.jsx`) is drawn
+  on white in both themes. The email carries its own colours and is written
+  for the white page a mail program gives it.
+- A sent issue on the Published tab (`newsletter/NewsletterPublished.jsx`) is
+  drawn on white for the same reason.
+
+**Two more arrive from outside the admin folders, also on purpose.** Both are
+a preview of something the public site draws, so they use the public site's
+own styles and are not part of the portal's frame:
+
+- The article preview in the editor and on Drafts
+  (`features/editor/components/PreviewPanel.jsx` and
+  `pages/admin/drafts/DraftEditor.jsx`) reads
+  `frontend/src/lib/articleStyles.js`, which holds 29 palette colour classes
+  on 12 lines.
+- The signup form preview on Newsletter Hub's Settings tab
+  (`newsletter/NewsletterSignupFields.jsx`) draws the public site's own
+  signup box, `components/shared/NewsletterSignup.jsx`.
 
 A picture enlarged over the page (on the blog review board), the backdrop
 behind the "Delete this certification?" box and the strip of buttons over an
 image tile are dimmed with the rail's colour (`bg-rail/80` and the like),
 which is dark in both themes, so they needed no entry of their own.
+
+**Adding a screen without breaking the test.** Write it grey from the start:
+`text-foreground` and `text-muted-foreground` for words and icons, `bg-card`,
+`bg-muted` and `border-border` for surfaces. When something has a state, name
+the state and let `toneClasses`, `StatusBadge` or `Badge` pick the colour,
+and put the state's word beside it. Show a chosen thing with an edge or a
+filled button and `aria-pressed`, show "off" with a dashed edge, and never
+fade something that carries a state. Take a chart's colours from
+`chartTheme.js`. Then run the test above, and open the screen in a browser in
+both themes. If the screen truly needs a colour of its own (a vendor's mark,
+a preview of something drawn elsewhere), add its file to `ALLOWED_VALUES`
+with the reason in one sentence, and say so in the pull request; do not add a
+folder to skip.
 
 #### The shared tab strip
 

@@ -130,8 +130,8 @@ export function PlaudRecordingCard({ recording, onCreateContent, onScriptThis, s
     <Card className="transition-all hover:shadow-sm">
       <CardContent className="p-4">
         <div className="flex items-start gap-3">
-          <div className="rounded-full bg-indigo-100 dark:bg-indigo-900/40 p-2 mt-0.5 shrink-0">
-            <Mic className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+          <div className="rounded-full bg-muted p-2 mt-0.5 shrink-0">
+            <Mic className="h-4 w-4 text-muted-foreground" />
           </div>
           <div className="flex-1 min-w-0">
             <p className="font-semibold text-sm truncate">
@@ -139,13 +139,13 @@ export function PlaudRecordingCard({ recording, onCreateContent, onScriptThis, s
             </p>
             <div className="flex flex-wrap items-center gap-2 mt-0.5">
               {recording.start_at && (
-                <span className="flex items-center gap-1 text-xs text-slate-500">
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
                   <CalendarDays className="h-3 w-3" />
                   {fmtDate(recording.start_at || recording.created_at)}
                 </span>
               )}
               {recording.duration > 0 && (
-                <span className="flex items-center gap-1 text-xs text-slate-500">
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
                   <Clock className="h-3 w-3" />
                   {fmtDuration(recording.duration)}
                 </span>
@@ -172,7 +172,7 @@ export function PlaudRecordingCard({ recording, onCreateContent, onScriptThis, s
             />
             <Button
               size="sm"
-              className="h-7 text-xs px-2 bg-indigo-600 hover:bg-indigo-700 text-white"
+              className="h-7 text-xs px-2"
               onClick={handleCreateContent}
               disabled={routing}
             >
@@ -188,14 +188,17 @@ export function PlaudRecordingCard({ recording, onCreateContent, onScriptThis, s
 
         {/* AI Note preview (loads in background) */}
         {showTranscript && (
-          <button className="text-xs text-indigo-500 mt-2 hover:underline" onClick={fetchNote}>
+          <button
+            className="text-xs mt-2 text-foreground underline underline-offset-2"
+            onClick={fetchNote}
+          >
             Load AI summary & action items →
           </button>
         )}
-        {loadingNote && <p className="text-xs text-slate-400 mt-2">Loading AI notes…</p>}
+        {loadingNote && <p className="text-xs text-muted-foreground mt-2">Loading AI notes…</p>}
         {note && (
-          <div className="mt-3 p-2 bg-indigo-50 dark:bg-indigo-900/20 rounded text-xs leading-relaxed text-slate-700 dark:text-slate-300 max-h-36 overflow-y-auto">
-            <strong className="block text-indigo-700 dark:text-indigo-400 mb-1">AI Notes</strong>
+          <div className="mt-3 p-2 bg-muted rounded text-xs leading-relaxed text-foreground max-h-36 overflow-y-auto">
+            <strong className="block mb-1">AI Notes</strong>
             <pre className="whitespace-pre-wrap font-sans">{note}</pre>
           </div>
         )}
@@ -204,12 +207,12 @@ export function PlaudRecordingCard({ recording, onCreateContent, onScriptThis, s
         {expanded && (
           <div className="mt-3">
             {loadingTx && (
-              <div className="flex items-center gap-2 text-xs text-slate-400">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Loader2 className="h-3 w-3 animate-spin" /> Loading transcript…
               </div>
             )}
             {transcript && (
-              <div className="p-2 bg-slate-50 dark:bg-slate-900 rounded text-xs leading-relaxed max-h-48 overflow-y-auto whitespace-pre-wrap font-mono border">
+              <div className="p-2 bg-muted rounded text-xs leading-relaxed max-h-48 overflow-y-auto whitespace-pre-wrap font-mono border">
                 {transcript}
               </div>
             )}
@@ -265,7 +268,7 @@ export function RouteModal({ recording, onClose, onRouted }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-rail/60 p-4"
       role="button"
       tabIndex={0}
       onClick={onClose}
@@ -296,7 +299,7 @@ export function RouteModal({ recording, onClose, onRouted }) {
               ))}
             </select>
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted-foreground">
             The AI Engine&apos;s default provider summarizes and structures the transcript into a
             new draft. You&apos;ll review it in the Editor.
           </p>

@@ -42,31 +42,25 @@ function TranscriptRow({ item, onOpen, onReview, onRetry, busy }) {
     <Card ref={ref} {...linkedProps} className={linkedClassName}>
       <CardContent className="p-4 space-y-2">
         <div className="flex items-start gap-3">
-          <div className="rounded-full bg-violet-100 dark:bg-violet-900/40 p-2 mt-0.5 shrink-0">
-            <Mic className="h-4 w-4 text-violet-600 dark:text-violet-400" />
+          <div className="rounded-full bg-muted p-2 mt-0.5 shrink-0">
+            <Mic className="h-4 w-4 text-muted-foreground" />
           </div>
           <div className="flex-1 min-w-0 space-y-1">
             <p className="font-semibold text-sm truncate">{item.title || item.id}</p>
             <div className="flex flex-wrap items-center gap-2">
               <SourceChip item={item} />
               <StatusBadge status={item.status} />
-              {item.truncated && (
-                <Badge variant="outline" className="border-amber-400 text-amber-700">
-                  truncated
-                </Badge>
-              )}
+              {item.truncated && <Badge variant="warn">truncated</Badge>}
               {item.audioError && (
-                <Badge variant="destructive" title={item.audioError}>
+                <Badge variant="bad" title={item.audioError}>
                   audio failed
                 </Badge>
               )}
-              <span className="text-xs text-slate-500">{fmtDate(item.generatedAt)}</span>
+              <span className="text-xs text-muted-foreground">{fmtDate(item.generatedAt)}</span>
             </div>
-            {item.audioError && (
-              <p className="text-xs text-red-700 dark:text-red-300">{item.audioError}</p>
-            )}
+            {item.audioError && <p className="text-xs text-bad">{item.audioError}</p>}
             {item.error && item.status === 'failed' && (
-              <p className="text-xs text-red-700 dark:text-red-300">{item.error}</p>
+              <p className="text-xs text-bad">{item.error}</p>
             )}
             <HostLine item={item} onRetry={onRetry} retrying={busy === `retry:${item.id}`} />
           </div>
@@ -154,18 +148,16 @@ export function TranscriptDetail({ item, onBack }) {
           <CardContent className="p-4 space-y-3">
             <div>
               <h3 className="font-semibold text-base">{item.title}</h3>
-              {item.summary && (
-                <p className="text-sm text-slate-600 dark:text-slate-300">{item.summary}</p>
-              )}
+              {item.summary && <p className="text-sm text-muted-foreground">{item.summary}</p>}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={item.status} />
               {item.truncated && (
-                <Badge variant="outline" className="border-amber-400 text-amber-700">
+                <Badge variant="outline" className="border-warn-border text-warn">
                   truncated
                 </Badge>
               )}
-              <span className="text-xs text-slate-500">{fmtDate(item.generatedAt)}</span>
+              <span className="text-xs text-muted-foreground">{fmtDate(item.generatedAt)}</span>
             </div>
             {safeUrl(item.audioUrl) && (
               // eslint-disable-next-line jsx-a11y/media-has-caption
@@ -176,15 +168,11 @@ export function TranscriptDetail({ item, onBack }) {
                 className="w-full h-8"
               />
             )}
-            {item.audioError && (
-              <p className="text-xs text-red-700 dark:text-red-300">Audio: {item.audioError}</p>
-            )}
+            {item.audioError && <p className="text-xs text-bad">Audio: {item.audioError}</p>}
             <ol className="space-y-2 text-sm" aria-label="Transcript">
               {(item.transcript || []).map((turn, i) => (
                 <li key={i} className="grid grid-cols-[6rem_1fr] gap-2">
-                  <span className="font-semibold text-violet-700 dark:text-violet-300">
-                    {turn.speaker}
-                  </span>
+                  <span className="font-semibold text-foreground">{turn.speaker}</span>
                   <span>{turn.text}</span>
                 </li>
               ))}
@@ -198,15 +186,15 @@ export function TranscriptDetail({ item, onBack }) {
             {isArticle ? (
               <>
                 <p>
-                  <span className="text-slate-500">Title:</span> {item.sourceTitle || '—'}
+                  <span className="text-muted-foreground">Title:</span> {item.sourceTitle || '—'}
                 </p>
                 <p>
-                  <span className="text-slate-500">Slug:</span>{' '}
+                  <span className="text-muted-foreground">Slug:</span>{' '}
                   <code className="text-xs">{item.sourceSlug || '—'}</code>
                 </p>
                 {Array.isArray(item.keyTakeaways) && item.keyTakeaways.length > 0 && (
                   <div>
-                    <p className="text-slate-500">Key takeaways</p>
+                    <p className="text-muted-foreground">Key takeaways</p>
                     <ul className="list-disc pl-5 space-y-1">
                       {item.keyTakeaways.map((t, i) => (
                         <li key={i}>{t}</li>
@@ -218,15 +206,15 @@ export function TranscriptDetail({ item, onBack }) {
             ) : (
               <>
                 <p>
-                  <span className="text-slate-500">Recording id:</span>{' '}
+                  <span className="text-muted-foreground">Recording id:</span>{' '}
                   <code className="text-xs">{item.sourceId || '—'}</code>
                 </p>
                 <p>
-                  <span className="text-slate-500">Title:</span> {item.sourceTitle || '—'}
+                  <span className="text-muted-foreground">Title:</span> {item.sourceTitle || '—'}
                 </p>
                 {item.source?.durationMs > 0 && (
                   <p>
-                    <span className="text-slate-500">Duration:</span>{' '}
+                    <span className="text-muted-foreground">Duration:</span>{' '}
                     {Math.round(item.source.durationMs / 60000)} min
                     {Number.isFinite(item.source.segmentsIncluded) &&
                     Number.isFinite(item.source.segmentCount)
@@ -237,7 +225,7 @@ export function TranscriptDetail({ item, onBack }) {
                 {leaks.length > 0 ? (
                   <div
                     role="alert"
-                    className="p-2 rounded border border-amber-300 bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-200 text-xs space-y-1"
+                    className="p-2 rounded border border-warn-border bg-warn-soft text-warn text-xs space-y-1"
                   >
                     <p className="font-semibold flex items-center gap-1">
                       <AlertTriangle className="h-3 w-3" /> Attribution check
@@ -257,7 +245,7 @@ export function TranscriptDetail({ item, onBack }) {
                     </ul>
                   </div>
                 ) : (
-                  <p className="text-xs text-emerald-700 dark:text-emerald-300">
+                  <p className="text-xs text-ok">
                     Attribution check: no transcript speaker label appears in the dialogue.
                   </p>
                 )}

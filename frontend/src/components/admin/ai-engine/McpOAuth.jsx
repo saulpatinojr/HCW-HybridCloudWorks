@@ -28,7 +28,16 @@
  */
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { AlertTriangle, CheckCircle2, Loader2, LogIn, RefreshCw, Unplug, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Loader2,
+  LogIn,
+  RefreshCw,
+  Unplug,
+  X,
+  XCircle,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import ConfirmModal from '@/components/admin/ConfirmModal';
@@ -102,9 +111,9 @@ export function disconnectToast(name, result) {
 }
 
 const BADGES = {
-  connected: { label: 'Connected', cls: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
-  not_connected: { label: 'Not connected', cls: 'bg-amber-100 text-amber-700 border-amber-200' },
-  expired: { label: 'Sign-in expired', cls: 'bg-amber-100 text-amber-700 border-amber-200' },
+  connected: { label: 'Connected', cls: 'bg-ok-soft text-ok border-ok-border' },
+  not_connected: { label: 'Not connected', cls: 'bg-warn-soft text-warn border-warn-border' },
+  expired: { label: 'Sign-in expired', cls: 'bg-warn-soft text-warn border-warn-border' },
 };
 
 export function OAuthStateBadge({ state }) {
@@ -187,7 +196,7 @@ export default function McpOAuthPanel({ server }) {
     const expires = formatUtc(server.oauth?.expiresAt);
     const scope = server.oauth?.scope;
     return (
-      <div className="mt-2 p-2 rounded border border-emerald-200 bg-emerald-50 dark:bg-emerald-900/20 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300">
+      <div className="mt-2 p-2 rounded border border-ok-border bg-ok-soft text-xs text-ok">
         <p>
           Signed in{scope ? ' with scope ' : '.'}
           {scope && <code className="font-mono">{scope}</code>}
@@ -202,7 +211,7 @@ export default function McpOAuthPanel({ server }) {
           <Button
             size="sm"
             variant="ghost"
-            className={`${smallButton} text-slate-500 hover:text-red-600`}
+            className={`${smallButton} text-muted-foreground hover:text-bad`}
             onClick={() => setConfirmingDisconnect(true)}
             disabled={Boolean(busy)}
             aria-label={`Disconnect ${name}`}
@@ -231,7 +240,7 @@ export default function McpOAuthPanel({ server }) {
 
   const expired = state === 'expired';
   return (
-    <div className="mt-2 p-2 rounded border border-amber-200 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300">
+    <div className="mt-2 p-2 rounded border border-warn-border bg-warn-soft text-xs text-warn">
       <p>
         {expired
           ? 'Sign-in expired: the provider refused to renew the token. Press Connect to sign in again.'
@@ -244,16 +253,16 @@ export default function McpOAuthPanel({ server }) {
 
 const TONES = {
   success: {
-    cls: 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-900/20 dark:border-emerald-800 dark:text-emerald-300',
+    cls: 'bg-ok-soft border-ok-border text-ok',
     Icon: CheckCircle2,
   },
   warning: {
-    cls: 'bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-300',
+    cls: 'bg-warn-soft border-warn-border text-warn',
     Icon: AlertTriangle,
   },
   error: {
-    cls: 'bg-red-50 border-red-200 text-red-700 dark:bg-red-900/20 dark:border-red-800 dark:text-red-300',
-    Icon: AlertTriangle,
+    cls: 'bg-bad-soft border-bad-border text-bad',
+    Icon: XCircle,
   },
 };
 

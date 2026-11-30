@@ -106,7 +106,7 @@ function TrackingControls({ domain, busy, onToggle }) {
           onChange={(value) => onToggle('click_tracking', value)}
         />
       </div>
-      <p className="flex items-start gap-2 text-xs text-amber-700 dark:text-amber-300">
+      <p className="flex items-start gap-2 text-xs text-warn">
         <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
         <span>
           Open tracking needs the tracking subdomain CNAME
