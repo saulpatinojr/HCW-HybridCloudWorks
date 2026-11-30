@@ -41,24 +41,85 @@ const firstUrl = (doc, keys) => {
 
 const NO_METRICS = () => ({ reach: null, attendees: null, views: null, credits: null });
 
-/** The live-content predicate public-reads.js uses, so an import offers only what visitors can see. */
-const LIVE_CONTENT_QUERY =
+/**
+ * The fields of a stored piece the live content query asks the database
+ * for, in the order the query names them. This is the one list both
+ * queries below are built from.
+ */
+const LIVE_CONTENT_FIELDS = Object.freeze([
+  'id',
+  'title',
+  'Title',
+  'publishedAt',
+  'publishedDate',
+  'cp_sortDate',
+  'publishedUrl',
+  'publicUrl',
+  'slugPageUrl',
+  'curatedSubpagePath',
   // `Cloud Provider` is the older spelling of cloudProvider; the shared record
   // picker reads either as the piece's technology (record-sources/readers.js).
-  'SELECT TOP 500 c.id, c.title, c.Title, c.publishedAt, c.publishedDate, c.cp_sortDate, c.publishedUrl, c.publicUrl, c.slugPageUrl, c.curatedSubpagePath, c.cloudProvider, c["Cloud Provider"], c.type, ' +
+  'cloudProvider',
+  'Cloud Provider',
+  'type',
   // The rest of what the address rule reads (cms/piece-address.js
-  // ADDRESS_READS; the line above already has the others), so a row's
+  // ADDRESS_READS; the lines above already have the others), so a row's
   // address is the one the whole record gives (#1976).
-  'c.blogUrl, c.provider, c.slug, c.Slug, c.publishTarget, c.contentType, ' +
-  // The piece's summary, in both spellings of the field. The import does not
-  // read it; the shared record picker adds it to a row for a form that asks
-  // (record-sources/readers.js, #1984).
-  'c.Summary, c.summary, ' +
+  'blogUrl',
+  'provider',
+  'slug',
+  'Slug',
+  'publishTarget',
+  'contentType',
   // What isPublicDocument reads, so the picker can hold each row to it (evidence.js listImportSources).
-  'c.Live, c.Status, c.contentStatus, c.softDeletedAt, c.softDeleteExpiresAt FROM c ' +
-  // What visitors can open is what can be recorded (#1897): the public
-  // site's own clauses, not a copy of them.
+  'Live',
+  'Status',
+  'contentStatus',
+  'softDeletedAt',
+  'softDeleteExpiresAt',
+]);
+
+/**
+ * The two spellings of a piece's summary. They are not in the list above,
+ * on purpose: a piece may store 10,000 characters in each
+ * (cms/content-update-validation.js), and neither the import nor an
+ * ordinary picker reads them, so they are fetched only by the second query
+ * below.
+ */
+const LIVE_CONTENT_SUMMARY_FIELDS = Object.freeze(['Summary', 'summary']);
+
+/** A field as a query names it: `c.title`, or `c["Cloud Provider"]` for a name that is not one word. */
+const selectedAs = (field) => (/^\w+$/.test(field) ? `c.${field}` : `c["${field}"]`);
+
+/**
+ * The live-content predicate public-reads.js uses, so an import offers only
+ * what visitors can see, over the fields given. What visitors can open is
+ * what can be recorded (#1897): the WHERE is the public site's own clauses,
+ * not a copy of them.
+ */
+const liveContentQuery = (fields) =>
+  `SELECT TOP 500 ${fields.map(selectedAs).join(', ')} FROM c ` +
   `WHERE ${SQL_PUBLIC_CLAUSE} AND ${SQL_NOT_SOFT_DELETED} AND ${SQL_NOT_NEVER_PUBLIC}`;
+
+/**
+ * The query that lists live pieces: what the evidence import's list reads,
+ * and what the shared record picker reads for a caller that asks for no
+ * extra field. It selects no summary.
+ */
+export const LIVE_CONTENT_QUERY = liveContentQuery(LIVE_CONTENT_FIELDS);
+
+/**
+ * The same query with the piece's summary as well, in both spellings of the
+ * field. Only the shared record picker uses it, and only for a form that
+ * asked for the summary (record-sources/readers.js, #1984). The cut to a
+ * short plain text happens after the read, by the newsletter's own
+ * function, not in the query: the markup is taken out before the text is
+ * cut, which a query cannot do.
+ */
+export const LIVE_CONTENT_QUERY_WITH_SUMMARY = liveContentQuery([
+  ...LIVE_CONTENT_FIELDS,
+  ...LIVE_CONTENT_SUMMARY_FIELDS,
+]);
 
 /**
  * LIVE_CONTENT_QUERY's test, for one document read by id: the import may
@@ -117,11 +178,25 @@ function topicList(topic) {
   return topic ? [String(topic)] : [];
 }
 
+/**
+ * A certification's exam code ("EX-100"), without the spaces around it, or
+ * '' when it has none. A certification may store it as `code` or, in the
+ * older spelling, as `Code` (admin-crud/certification-rules.js allows
+ * both); `code` is read first.
+ *
+ * This is the one place that reads the field. The import below records it,
+ * and the shared record picker (record-sources/readers.js) offers it as a
+ * row's exam code, so the two cannot disagree about a certification.
+ */
+export function certificationCode(doc) {
+  return firstString(doc, ['code', 'Code']);
+}
+
 function certificationToEvidence(doc) {
   const title = firstString(doc, ['name', 'Name']) || `Certification ${doc.id}`;
   const date = toCalendarDate(doc.issueDate || doc.issue_date);
   const url = firstUrl(doc, ['verifyUrl', 'verify_url']);
-  const code = firstString(doc, ['code']);
+  const code = certificationCode(doc);
   return {
     title,
     date,

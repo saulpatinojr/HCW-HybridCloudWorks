@@ -11,6 +11,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { InvocationContext } from '@azure/functions';
 import { withAgentAccess } from '../agent-content/admin-access.js';
+import { LIVE_CONTENT_QUERY, LIVE_CONTENT_QUERY_WITH_SUMMARY } from '../ambassador/import-readers.js';
 import { AGENT_USER, defaultCapabilities, generateKey } from '../agent-content/keys.js';
 import { createRecordSourceHandlers } from './handlers.js';
 import { RECORD_SOURCES } from './sources.js';
@@ -308,6 +309,18 @@ describe('the answer to a caller that asks for no extra field (#1984)', () => {
     }
   });
 
+  it('reads from the database with the query from before extra fields, which selects no summary', async () => {
+    const store = fakeStore({ rows: FULL_ROWS });
+    const asked = createRecordSourceHandlers({ guard: guardAs('editor'), store });
+    await asked.listRecords(request({ source: 'content' }), context());
+    await asked.listRecords(request({ source: 'content', query: { q: 'example', fields: 'examCode' } }), context());
+    expect(store.queryDocs.mock.calls).toEqual([
+      ['content', LIVE_CONTENT_QUERY, []],
+      ['content', LIVE_CONTENT_QUERY, []],
+    ]);
+    expect(LIVE_CONTENT_QUERY).not.toMatch(/summary/i);
+  });
+
   it('is the same when `fields` is empty, or names nothing the source has', async () => {
     for (const source of RECORD_SOURCES) {
       const others = RECORD_SOURCES.filter((other) => other.id !== source.id).flatMap((other) => other.fields);
@@ -389,6 +402,24 @@ describe('GET cms/records/{source}?fields=, the extra fields a form asks for (#1
       },
     ]);
     expect(response.body).not.toContain('https://example.com/learn');
+  });
+
+  it('reads the summary from the database only for this request, with the query that selects it', async () => {
+    const store = fakeStore({ rows: FULL_ROWS });
+    const asked = createRecordSourceHandlers({ guard: guardAs('editor'), store });
+    await asked.listRecords(request({ source: 'content', query: { fields: 'summary' } }), context());
+    expect(store.queryDocs.mock.calls).toEqual([['content', LIVE_CONTENT_QUERY_WITH_SUMMARY, []]]);
+  });
+
+  it('reads only the first `fields`, and the first `q`, when the address carries one twice', async () => {
+    // The address is read with the host's `query.get`, which answers the first value of a repeated name.
+    const twice = (pairs) => handlers().listRecords(request({ source: 'content', query: pairs }), context());
+    const summaryFirst = parse(await twice([['fields', 'summary'], ['fields', 'examCode']]));
+    expect(summaryFirst.rows[0]).toHaveProperty('summary');
+    const summarySecond = parse(await twice([['fields', 'examCode'], ['fields', 'summary']]));
+    expect(summarySecond.rows[0]).not.toHaveProperty('summary');
+    const searched = parse(await twice([['q', 'another'], ['q', 'example']]));
+    expect(searched.rows.map((row) => row.id)).toEqual(['live-2']);
   });
 
   it('answers 400 with its own sentence for a list of names that is too long', async () => {

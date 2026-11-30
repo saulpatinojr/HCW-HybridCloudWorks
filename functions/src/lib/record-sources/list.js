@@ -23,7 +23,12 @@
  * has). Three rules:
  *
  *   - A caller that names none gets the rows exactly as before: the same
- *     fields in the same order, and a search of the title only.
+ *     fields in the same order, a search of the title only, and the same
+ *     query sent to the database. A reader may name a second query for its
+ *     extra fields (`fieldsQuery`, readers.js), because a field can be too
+ *     large to read for every caller; that query is used only when a field
+ *     the reader has was asked for. A reader that names none lists with
+ *     its ordinary query either way.
  *   - A name the source does not have is passed over, not refused. The
  *     website is deployed before the server (.claude/CLAUDE.md, "A website
  *     change must work against the server that is live today"), and a
@@ -47,7 +52,7 @@ import {
 /** Why `listRecords` answered no rows: the id is not on the list of sources. */
 export const UNKNOWN_SOURCE = 'unknown-source';
 
-/** Why `listRecords` answered no rows: the search text, the technology or the limit is not usable. */
+/** Why `listRecords` answered no rows: the search text, the technology, the limit or the list of extra field names is not usable. */
 export const INVALID_INPUT = 'invalid-input';
 
 /** Newest first; a row with no date sorts last. */
@@ -67,12 +72,19 @@ function rowWith(reader, doc, asked) {
 }
 
 /**
+ * The query to list a source with: the reader's query for its extra fields
+ * when one of them was asked for and the reader names such a query,
+ * otherwise its ordinary query.
+ */
+const queryFor = (reader, asked) => (asked.length > 0 && reader.fieldsQuery) || reader.listQuery;
+
+/**
  * The rows a reader's query answers that pass its rule, as rows, newest
  * first. `asked` is the extra fields each row is to carry, already held to
  * the ones the reader has.
  */
 async function rowsOf(store, reader, asked = NO_FIELDS) {
-  const docs = await store.queryDocs(reader.container, reader.listQuery, []);
+  const docs = await store.queryDocs(reader.container, queryFor(reader, asked), []);
   return docs
     .filter((doc) => !reader.accepts || reader.accepts(doc))
     .map((doc) => rowWith(reader, doc, asked))

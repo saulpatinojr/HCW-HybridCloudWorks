@@ -135,13 +135,16 @@ export function recordField(row, name) {
  *   search text may then be in one of those instead of the title. Read an
  *   extra field with `recordField`, because a row may lack it. Empty values
  *   are left off.
- * @returns {Promise<{ rows: Array<{ id: string, title: string, date: string|null, url: string|null, technology: string, technologies?: string[] }>, total: number, technologies: string[] }>}
+ * @returns {Promise<{ rows: Array<{ id: string, title: string, date: string|null, url: string|null, technology: string, technologies?: string[], summary?: string, examCode?: string }>, total: number, technologies: string[] }>}
  *   `total` is how many rows matched before the limit; `technologies` is
  *   every technology the source's rows name, whatever the search. A row's
  *   own `technology` is the one technology it names, or ''. A talk may name
  *   several, so a talk's row also has `technologies`, the whole list (its
  *   `technology` is then the first of them), and the filter finds the talk
- *   under each. Certification and live-piece rows have no such list.
+ *   under each. Certification and live-piece rows have no such list. A row
+ *   may also carry the extra fields asked for with `fields` (a live piece's
+ *   `summary`, a certification's `examCode`), as text, after its own; it
+ *   lacks them when the server is older than the field.
  */
 export async function loadRecords(source, { q = '', technology = '', limit, fields } = {}) {
   const query = new URLSearchParams();

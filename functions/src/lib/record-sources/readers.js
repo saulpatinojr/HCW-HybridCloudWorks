@@ -1,18 +1,25 @@
 /**
  * readers.js — how each record source (sources.js) is read from the database.
  *
- * A reader says five things:
+ * A reader says six things:
  *
- *   container  the database container the records live in
- *   listQuery  the query that lists them: 500 records at most, in no
- *              promised order (list.js sorts what comes back)
- *   accepts    a rule each row must pass, or null when every row may be listed
- *   toRow      a stored record as the one row shape every source answers,
- *              `{ id, title, date, url, technology }`, with `technologies`
- *              as well for a kind of record that may name several
- *   fields     the extra fields a row can carry when a caller asks for them
- *              (sources.js, "EXTRA FIELDS"): for each name, how the field
- *              is read from a stored record. Empty for a source with none
+ *   container    the database container the records live in
+ *   listQuery    the query that lists them: 500 records at most, in no
+ *                promised order (list.js sorts what comes back)
+ *   accepts      a rule each row must pass, or null when every row may be
+ *                listed
+ *   toRow        a stored record as the one row shape every source answers,
+ *                `{ id, title, date, url, technology }`, with `technologies`
+ *                as well for a kind of record that may name several
+ *   fields       the extra fields a row can carry when a caller asks for
+ *                them (sources.js, "EXTRA FIELDS"): for each name, how the
+ *                field is read from a stored record. Empty for a source
+ *                with none
+ *   fieldsQuery  the query to list with when a caller asked for an extra
+ *                field, or null when `listQuery` already answers everything
+ *                the extra fields are read from. A reader names one when an
+ *                extra field is too large to read for every caller: list.js
+ *                then reads it only for a caller that asked
  *
  * `technology` is the product or vendor a record is about, as one string, or
  * '' when the record does not say. It is what the picker's filter offers.
@@ -54,8 +61,8 @@
  *                      here: it is a sentence, not a name from the list
  *
  * EXTRA FIELDS are written here for all three (IMPORTED_FIELDS below), the
- * same way their technology is: the import files none of them, so its
- * readers do not carry them.
+ * same way their technology is: the import's readers answer evidence, which
+ * has no such fields.
  *
  *      content         `summary`, from `Summary` or else `summary`, as plain
  *                      text of 280 characters at most. Those are the two
@@ -64,14 +71,20 @@
  *                      articlesSection), through the newsletter's own
  *                      function, so a block filled from a row says what the
  *                      weekly issue would have said. A piece may store up
- *                      to 10,000 characters there
- *                      (cms/content-update-validation.js), which is why a
- *                      row never carries the field whole
- *      certifications  `examCode`, the stored `code`: the field the
- *                      Certifications Page edits and the import reads
- *                      (import-readers.js certificationToEvidence). Nothing
+ *                      to 10,000 characters in each spelling
+ *                      (cms/content-update-validation.js). That is why a
+ *                      row never carries the field whole, and why the two
+ *                      are read from the database only for a caller that
+ *                      asked: the reader's `fieldsQuery` is the import's
+ *                      second query (LIVE_CONTENT_QUERY_WITH_SUMMARY), and
+ *                      its `listQuery` selects no summary
+ *      certifications  `examCode`, the stored `code` or, in the older
+ *                      spelling, `Code`, read by the import's own function
+ *                      (import-readers.js certificationCode), so a row's
+ *                      exam code is the one the import records. Nothing
  *                      limits its length where it is saved, so it is cut to
- *                      40 characters here
+ *                      40 characters here. It needs no second query: the
+ *                      certifications query answers whole records
  *
  * A certification stores no link to its study guide. Its `learnUrl` is the
  * provider's page about the certification, which is another page: the study
@@ -85,7 +98,12 @@
  * that should only be picked from must not gain that as a side effect, so it
  * is written in OWN_READERS and never added there.
  */
-import { IMPORT_READERS, talkTechnologies } from '../ambassador/import-readers.js';
+import {
+  IMPORT_READERS,
+  LIVE_CONTENT_QUERY_WITH_SUMMARY,
+  certificationCode,
+  talkTechnologies,
+} from '../ambassador/import-readers.js';
 import { plainText } from '../newsletter/section-text.js';
 import { RECORD_SOURCE_IDS } from './sources.js';
 
@@ -140,8 +158,17 @@ function pieceSummary(doc) {
 const IMPORTED_FIELDS = Object.freeze({
   content: Object.freeze({ summary: pieceSummary }),
   certifications: Object.freeze({
-    examCode: (doc) => plainText(text(doc.code), EXAM_CODE_MAX_CHARS),
+    examCode: (doc) => plainText(certificationCode(doc), EXAM_CODE_MAX_CHARS),
   }),
+});
+
+/**
+ * The query a source read through the import's reader lists with when a
+ * caller asked for an extra field, by source id. Only a source whose
+ * ordinary query does not select what its extra fields read has one.
+ */
+const IMPORTED_FIELDS_QUERY = Object.freeze({
+  content: LIVE_CONTENT_QUERY_WITH_SUMMARY,
 });
 
 const NO_FIELDS = Object.freeze({});
@@ -165,6 +192,7 @@ function ownReader(reader) {
     accepts: typeof reader.accepts === 'function' ? reader.accepts : null,
     toRow: reader.toRow,
     fields: readableFields(reader.fields),
+    fieldsQuery: typeof reader.fieldsQuery === 'string' && reader.fieldsQuery ? reader.fieldsQuery : null,
   });
 }
 
@@ -182,6 +210,7 @@ function importedReader(id) {
       return { id: doc.id, title, date, url, ...technologyOfRow(technologyOf(doc)) };
     },
     fields: Object.hasOwn(IMPORTED_FIELDS, id) ? IMPORTED_FIELDS[id] : NO_FIELDS,
+    fieldsQuery: Object.hasOwn(IMPORTED_FIELDS_QUERY, id) ? IMPORTED_FIELDS_QUERY[id] : null,
   });
 }
 
@@ -194,7 +223,7 @@ function importedReader(id) {
  * nothing and gets OWN_READERS.
  *
  * @param {readonly string[]} sourceIds
- * @param {Record<string, { container: string, listQuery: string, accepts?: Function, toRow: Function, fields?: Record<string, Function> }>} [own]
+ * @param {Record<string, { container: string, listQuery: string, accepts?: Function, toRow: Function, fields?: Record<string, Function>, fieldsQuery?: string }>} [own]
  */
 export function buildRecordReaders(sourceIds, own = OWN_READERS) {
   return Object.freeze(

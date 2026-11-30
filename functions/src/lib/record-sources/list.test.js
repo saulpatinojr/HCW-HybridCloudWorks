@@ -8,7 +8,11 @@
  * one its source has.
  */
 import { describe, it, expect, vi } from 'vitest';
-import { IMPORT_READERS } from '../ambassador/import-readers.js';
+import {
+  IMPORT_READERS,
+  LIVE_CONTENT_QUERY,
+  LIVE_CONTENT_QUERY_WITH_SUMMARY,
+} from '../ambassador/import-readers.js';
 import {
   INVALID_INPUT,
   UNKNOWN_SOURCE,
@@ -406,6 +410,131 @@ describe('extra fields, for a caller that asks (#1984)', () => {
         expect(Object.keys(row), row.id).toEqual(['id', 'title', 'date', 'url', 'technology']);
       }
     }
+    // And the import's list reads no summary from the database.
+    expect(store.queryDocs).toHaveBeenCalledWith('content', LIVE_CONTENT_QUERY, []);
+    expect(store.queryDocs).not.toHaveBeenCalledWith('content', LIVE_CONTENT_QUERY_WITH_SUMMARY, []);
+  });
+
+  describe('what is read from the database', () => {
+    /** The query the store was last asked with. */
+    const lastQuery = (store) => store.queryDocs.mock.calls.at(-1)[1];
+
+    /**
+     * A store that answers as the database does: only the fields the query
+     * selects (every field for `SELECT ... *`).
+     */
+    function selectingStore(rowsByContainer) {
+      const selectedBy = (query) =>
+        [...query.split(' FROM c')[0].matchAll(/c\.(\w+)|c\["([^"]+)"\]/g)].map(([, plain, quoted]) => plain || quoted);
+      const answer = (query, doc) =>
+        query.includes(' * FROM c')
+          ? doc
+          : Object.fromEntries(Object.entries(doc).filter(([field]) => selectedBy(query).includes(field)));
+      return {
+        queryDocs: vi.fn(async (container, query) => (rowsByContainer[container] || []).map((doc) => answer(query, doc))),
+      };
+    }
+
+    it('is the query from before extra fields for a caller that asks for none, with no summary in it', async () => {
+      const store = fakeStore({ content: LIVE_PIECES });
+      for (const options of [undefined, {}, { q: 'tagging' }, { fields: '' }, { fields: 'examCode' }, { fields: 'Summary' }]) {
+        await listRecords(store, 'content', options);
+        expect(lastQuery(store), JSON.stringify(options)).toBe(LIVE_CONTENT_QUERY);
+      }
+      expect(LIVE_CONTENT_QUERY).not.toMatch(/summary/i);
+    });
+
+    it('is the query that also selects the summary, only for a caller that asked for the summary', async () => {
+      const store = fakeStore({ content: LIVE_PIECES });
+      await listRecords(store, 'content', { fields: 'summary' });
+      expect(store.queryDocs).toHaveBeenCalledTimes(1);
+      expect(store.queryDocs).toHaveBeenCalledWith('content', LIVE_CONTENT_QUERY_WITH_SUMMARY, []);
+      await listRecords(store, 'content', { fields: 'examCode, summary' });
+      expect(lastQuery(store)).toBe(LIVE_CONTENT_QUERY_WITH_SUMMARY);
+    });
+
+    it('is the one query a certification has, asked for the exam code or not: the code is already in it', async () => {
+      const store = fakeStore({ certifications: CERTS });
+      await listRecords(store, 'certifications');
+      await listRecords(store, 'certifications', { fields: 'examCode' });
+      expect(store.queryDocs.mock.calls.map(([, query]) => query)).toEqual([
+        'SELECT TOP 500 * FROM c',
+        'SELECT TOP 500 * FROM c',
+      ]);
+    });
+
+    it('answers the summary from a store that returns only what the query selects', async () => {
+      const store = selectingStore({ content: LIVE_PIECES });
+      const asked = await listRecords(store, 'content', { fields: 'summary' });
+      expect(asked.rows.map((row) => row.summary)).toEqual([
+        'How tagging keeps a bill readable.',
+        'Notes on naming resources.',
+        '',
+      ]);
+      // The rows' own fields are the same from either query.
+      const plain = await listRecords(store, 'content');
+      expect(asked.rows.map(({ summary, ...row }) => row)).toEqual(plain.rows);
+      // A certification's code, in either spelling, comes from its one query.
+      const certs = selectingStore({
+        certifications: [
+          { id: 'cert-1', name: 'Example One', issueDate: '2026-02-01', code: 'EX-100' },
+          { id: 'cert-2', name: 'Example Two', issueDate: '2026-01-01', Code: 'EX-200' },
+        ],
+      });
+      const coded = await listRecords(certs, 'certifications', { fields: 'examCode' });
+      expect(coded.rows.map((row) => row.examCode)).toEqual(['EX-100', 'EX-200']);
+    });
+
+    it('is a reader’s second query only when a field it has was asked for, and its ordinary query otherwise', async () => {
+      const LABS = { id: 'labs', page: 'example-page', label: 'Example labs', minRole: 'editor', agentSection: 'admin.enhanced' };
+      const ORDINARY = 'SELECT TOP 500 c.id, c.name FROM c';
+      const WITH_NOTES = 'SELECT TOP 500 c.id, c.name, c.notes FROM c';
+      const reader = {
+        container: 'example-labs',
+        listQuery: ORDINARY,
+        toRow: (doc) => ({ id: doc.id, title: doc.name, date: null, url: null, technology: '' }),
+        fields: { notes: (doc) => String(doc.notes || '') },
+      };
+      const listerWith = (labs) =>
+        createRecordLister({ sourceById: () => LABS, readers: buildRecordReaders(['labs'], { labs }) });
+      const store = selectingStore({ 'example-labs': [{ id: 'lab-1', name: 'Example Lab', notes: 'Example notes' }] });
+
+      const two = listerWith({ ...reader, fieldsQuery: WITH_NOTES });
+      expect((await two.listRecords(store, 'labs', { fields: 'notes' })).rows[0].notes).toBe('Example notes');
+      expect(lastQuery(store)).toBe(WITH_NOTES);
+      for (const options of [{}, { fields: 'summary' }, { q: 'example' }]) {
+        await two.listRecords(store, 'labs', options);
+        expect(lastQuery(store), JSON.stringify(options)).toBe(ORDINARY);
+      }
+      await two.readRecordRows(store, 'labs');
+      expect(lastQuery(store)).toBe(ORDINARY);
+
+      // A reader that names no second query lists with its ordinary one, asked or not.
+      const one = listerWith(reader);
+      await one.listRecords(store, 'labs', { fields: 'notes' });
+      expect(lastQuery(store)).toBe(ORDINARY);
+    });
+  });
+
+  it('matches a name letter for letter: another spelling of a field is passed over', async () => {
+    const store = fakeStore({ content: LIVE_PIECES, certifications: CERTS });
+    const plain = await listRecords(store, 'content');
+    for (const fields of ['Summary', 'SUMMARY', 'summary s', 'sum mary']) {
+      expect(await listRecords(store, 'content', { fields }), fields).toEqual(plain);
+    }
+    expect(await listRecords(store, 'certifications', { fields: 'examcode,ExamCode' })).toEqual(
+      await listRecords(store, 'certifications')
+    );
+  });
+
+  it('counts the 100 characters of the list of names after the spaces around it are taken off', async () => {
+    const store = fakeStore({ content: LIVE_PIECES });
+    const atLimit = `summary,${'x'.repeat(RECORD_QUERY_MAX_CHARS - 'summary,'.length)}`;
+    expect(atLimit).toHaveLength(RECORD_QUERY_MAX_CHARS);
+    const padded = await listRecords(store, 'content', { fields: `   ${atLimit}   ` });
+    expect(padded.ok).toBe(true);
+    expect(padded.rows[0]).toHaveProperty('summary');
+    expect((await listRecords(store, 'content', { fields: `${atLimit}x` })).ok).toBe(false);
   });
 
   it('works for a source with a reader of its own, and for one whose reader names no fields', async () => {
