@@ -642,8 +642,11 @@ second time.
   ([`InfoCard`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/InfoCard.jsx)).
   It opens on a press, so it works on a touch screen and by keyboard, and
   closes on Escape, on a press outside it, or when Tab moves focus away.
-  The card is drawn on top of the Page, under its button, and is never
-  taller than the room beneath it (it scrolls inside itself). A dialog
+  The card is drawn on top of the Page, under its button. When the whole
+  card does not fit under the button it opens over it instead, so the
+  button and the label it explains stay in view; when neither side has room
+  it takes the larger one. It is never taller than the room on its side (it
+  scrolls inside itself). A dialog
   opened afterwards (the command palette, for example) and a toast message
   appear above it, and the card closes as soon as focus moves to anything
   else, which is what an opening window does. It closes if its button
