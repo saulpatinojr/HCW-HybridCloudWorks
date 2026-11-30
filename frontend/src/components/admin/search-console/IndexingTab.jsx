@@ -147,16 +147,19 @@ export function IndexingTiles({ summary }) {
   );
 }
 
-/** How each part of a bar is drawn: one an outline, one solid. */
+/**
+ * How each part of a bar is drawn: one an outline, one solid. The outline has
+ * no fill at all (a pale fill with an edge would still be two filled bars).
+ */
 export const BAR_LOOKS = Object.freeze({
-  notIndexed: { name: 'Not indexed (outline)', fill: 'hsl(var(--muted))', stroke: CHART_GREY },
+  notIndexed: { name: 'Not indexed (outline)', fill: 'transparent', stroke: CHART_GREY },
   indexed: { name: 'Indexed (solid)', fill: CHART_INK },
 });
 
 /** The same two looks as classes, for the small sample beside each name in the key. */
 const BAR_SAMPLES = Object.freeze({
   indexed: 'bg-foreground',
-  notIndexed: 'border border-muted-foreground bg-muted',
+  notIndexed: 'border border-muted-foreground bg-transparent',
 });
 
 /**

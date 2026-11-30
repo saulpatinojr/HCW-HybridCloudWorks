@@ -248,6 +248,8 @@ describe('Search Insights: a chart tells its series apart without colour', () =>
     expect(BAR_LOOKS.indexed.name).toMatch(/solid/);
     expect(BAR_LOOKS.notIndexed.name).toMatch(/outline/);
     expect(BAR_LOOKS.indexed.fill).not.toBe(BAR_LOOKS.notIndexed.fill);
+    // An outline has no fill: a pale fill with an edge is still a filled bar.
+    expect(BAR_LOOKS.notIndexed.fill).toBe('transparent');
   });
 
   it('writes both names of the bar chart’s key in ink, each beside a sample of its bar', () => {
@@ -268,6 +270,8 @@ describe('Search Insights: a chart tells its series apart without colour', () =>
     const [solid, outline] = rows.map((row) => row.querySelector('span').className);
     expect(solid).toMatch(/bg-foreground/);
     expect(outline).toMatch(/border border-muted-foreground/);
+    expect(outline).toMatch(/bg-transparent/);
+    expect(outline).not.toMatch(/bg-muted(?!-)/);
   });
 
   it('takes every chart colour from a theme token', () => {
@@ -275,7 +279,8 @@ describe('Search Insights: a chart tells its series apart without colour', () =>
       LINE_LOOKS.clicks.stroke,
       LINE_LOOKS.impressions.stroke,
       BAR_LOOKS.indexed.fill,
-      BAR_LOOKS.notIndexed.fill,
+      // "Not indexed" has no fill to take from a token: it is an outline
+      // (held above). Its edge is the colour that counts.
       BAR_LOOKS.notIndexed.stroke,
     ];
     for (const colour of colours) {
