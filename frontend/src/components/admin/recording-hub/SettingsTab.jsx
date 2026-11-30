@@ -93,6 +93,60 @@ function RotationRecord({ refreshState, hasRefreshToken, isConnected }) {
   );
 }
 
+/**
+ * The colours of the connection banner. Never set up is "off" (grey). Was
+ * connected and is not now is a warning. Connected is ok.
+ */
+function bannerLook({ isConnected, lapsed }) {
+  if (isConnected) return { tone: 'bg-ok-soft border-ok-border text-ok', Icon: CheckCircle };
+  if (lapsed) return { tone: 'bg-warn-soft border-warn-border text-warn', Icon: AlertTriangle };
+  return { tone: 'bg-muted border-border text-muted-foreground', Icon: AlertCircle };
+}
+
+/** The button that tests a working connection again. */
+function RetestButton({ testing, onRetest }) {
+  const Icon = testing ? Loader2 : RefreshCw;
+  return (
+    <Button
+      size="sm"
+      variant="ghost"
+      className="ml-auto h-7 text-xs"
+      onClick={onRetest}
+      disabled={testing}
+    >
+      <Icon className={testing ? 'h-3 w-3 animate-spin' : 'h-3 w-3'} />
+    </Button>
+  );
+}
+
+/** The line at the top of the tab: connected or not, in a word and an icon. */
+function ConnectionBanner({ isConnected, hasRefreshToken, refreshState, testing, onRetest }) {
+  const lapsed = !isConnected && wasConnected({ hasRefreshToken, refreshState });
+  const { tone, Icon } = bannerLook({ isConnected, lapsed });
+  const refreshNote = hasRefreshToken
+    ? 'Auto-refresh is armed: a refresh token is stored.'
+    : 'No refresh token stored, so the access token expires on its own (about a day); paste both to keep it alive.';
+  return (
+    <div
+      className={`flex items-center gap-3 p-3 rounded-lg border text-sm ${tone}`}
+      data-testid="plaud-connection"
+    >
+      <Icon className="h-5 w-5 shrink-0" />{' '}
+      {isConnected ? (
+        <span>
+          <strong>Connected</strong> — your Plaud recordings are live in the Library tab.{' '}
+          {refreshNote}
+        </span>
+      ) : (
+        <span>
+          <strong>Not connected</strong> — follow the steps below to authorize.
+        </span>
+      )}
+      {isConnected ? <RetestButton testing={testing} onRetest={onRetest} /> : null}
+    </div>
+  );
+}
+
 function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected }) {
   const [token, setToken] = useState('');
   const [refreshToken, setRefreshToken] = useState('');
@@ -147,54 +201,15 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
     setTesting(false);
   };
 
-  // Never set up is "off" (grey). Was connected and is not now is a warning.
-  const lapsed = !isConnected && wasConnected({ hasRefreshToken, refreshState });
-  let bannerTone = 'bg-muted border-border text-muted-foreground';
-  if (isConnected) bannerTone = 'bg-ok-soft border-ok-border text-ok';
-  else if (lapsed) bannerTone = 'bg-warn-soft border-warn-border text-warn';
-  const NotConnectedIcon = lapsed ? AlertTriangle : AlertCircle;
-
   return (
     <div className="space-y-6 max-w-2xl">
-      {/* Status banner */}
-      <div
-        className={`flex items-center gap-3 p-3 rounded-lg border text-sm ${bannerTone}`}
-        data-testid="plaud-connection"
-      >
-        {isConnected ? (
-          <>
-            <CheckCircle className="h-5 w-5 shrink-0" />{' '}
-            <span>
-              <strong>Connected</strong> — your Plaud recordings are live in the Library tab.{' '}
-              {hasRefreshToken
-                ? 'Auto-refresh is armed: a refresh token is stored.'
-                : 'No refresh token stored, so the access token expires on its own (about a day); paste both to keep it alive.'}
-            </span>
-          </>
-        ) : (
-          <>
-            <NotConnectedIcon className="h-5 w-5 shrink-0" />{' '}
-            <span>
-              <strong>Not connected</strong> — follow the steps below to authorize.
-            </span>
-          </>
-        )}
-        {isConnected && (
-          <Button
-            size="sm"
-            variant="ghost"
-            className="ml-auto h-7 text-xs"
-            onClick={handleRetest}
-            disabled={testing}
-          >
-            {testing ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
-            ) : (
-              <RefreshCw className="h-3 w-3" />
-            )}
-          </Button>
-        )}
-      </div>
+      <ConnectionBanner
+        isConnected={isConnected}
+        hasRefreshToken={hasRefreshToken}
+        refreshState={refreshState}
+        testing={testing}
+        onRetest={handleRetest}
+      />
 
       <RotationRecord
         refreshState={refreshState}
