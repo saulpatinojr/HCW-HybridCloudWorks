@@ -59,6 +59,13 @@
  * are unchanged; the outside-press check looks at the card as well as the
  * button, since the card is no longer inside the button's wrapper.
  *
+ * TURNING THE SCREEN ACROSS THAT WIDTH CLOSES THE CARD. Where it is drawn
+ * (inside the page, or at the end of <body>) is decided when it opens. If a
+ * phone is turned and the width crosses the `sm` line while the card is
+ * open, the two layouts would no longer agree and the card would jump away
+ * from its button. Closing it is the plain answer: one press reopens it in
+ * the right place. A resize that stays on the same side only re-measures.
+ *
  * From `sm` up the card is 320 px wide. If that would cross the screen's
  * edge (a button far to the right on a tablet), the card is slid back by the
  * overhang (`--info-card-shift`), measured the same way.
@@ -122,7 +129,7 @@ export function cardPlacement(box, viewport, align = 'start') {
  * on scroll and resize. Nothing is listened for while it is closed, so a
  * page with many cards carries no listeners for them.
  */
-function useOpenCard({ open, close, align, rootRef, cardRef, buttonRef }) {
+function useOpenCard({ open, phone, close, align, rootRef, cardRef, buttonRef }) {
   const [placement, setPlacement] = useState(NO_PLACEMENT);
 
   useEffect(() => {
@@ -146,6 +153,12 @@ function useOpenCard({ open, close, align, rootRef, cardRef, buttonRef }) {
         setPlacement(cardPlacement(box, viewport, align));
       }
     };
+    // The width crossed the phone line since the card opened (a phone turned
+    // sideways): it is drawn for the other layout, so it closes (see the header).
+    const onResize = () => {
+      if (isPhoneWidth() === phone) place();
+      else close();
+    };
     place();
     // Into the card, so it can be read and left by keyboard (see the header).
     // Without scrolling: the card is already where the eye is.
@@ -154,16 +167,16 @@ function useOpenCard({ open, close, align, rootRef, cardRef, buttonRef }) {
     document.addEventListener('keydown', onKeyDown);
     // Capture: the admin column scrolls inside the shell, and scroll does not bubble.
     document.addEventListener('scroll', place, true);
-    window.addEventListener('resize', place);
+    window.addEventListener('resize', onResize);
     return () => {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('scroll', place, true);
-      window.removeEventListener('resize', place);
+      window.removeEventListener('resize', onResize);
     };
     // The refs and `close` are stable for the life of the component.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, align]);
+  }, [open, phone, align]);
 
   return placement;
 }
@@ -225,7 +238,7 @@ export default function InfoCard({ label, children, align = 'start', className }
   const cardId = useId();
   const { open, phone } = state;
   const close = () => setState((current) => ({ ...current, open: false }));
-  const placement = useOpenCard({ open, close, align, rootRef, cardRef, buttonRef });
+  const placement = useOpenCard({ open, phone, close, align, rootRef, cardRef, buttonRef });
 
   // Tabbing out of the button and the card closes it. Moving between the two
   // does not, and neither does a blur to nowhere (see the header).

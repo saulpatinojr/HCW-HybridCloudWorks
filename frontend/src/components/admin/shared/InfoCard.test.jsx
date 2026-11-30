@@ -248,6 +248,56 @@ describe('InfoCard on a phone-width screen', () => {
     expect(trigger()).toHaveFocus();
   });
 
+  describe('when the screen is turned while a card is open', () => {
+    /** A screen whose width the test can change, then announce with a resize. */
+    function screenOf(initiallyPhone) {
+      const state = { phone: initiallyPhone };
+      vi.stubGlobal('matchMedia', (query) => ({
+        matches: query.includes('max-width') && state.phone,
+        media: query,
+      }));
+      return {
+        turnTo(phone) {
+          state.phone = phone;
+          fireEvent(window, new Event('resize'));
+        },
+      };
+    }
+
+    it('closes a card opened on a phone when the width crosses to tablet, rather than leave it adrift in <body>', () => {
+      const display = screenOf(true);
+      renderCard();
+      fireEvent.click(trigger());
+      expect(card().parentElement).toBe(document.body);
+      display.turnTo(false);
+      expect(card()).toBeNull();
+      expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+      // One press reopens it, drawn for the width it now has.
+      fireEvent.click(trigger());
+      expect(trigger().parentElement.contains(card())).toBe(true);
+    });
+
+    it('closes a card opened on a tablet when the width crosses to phone', () => {
+      const display = screenOf(false);
+      renderCard();
+      fireEvent.click(trigger());
+      expect(trigger().parentElement.contains(card())).toBe(true);
+      display.turnTo(true);
+      expect(card()).toBeNull();
+      fireEvent.click(trigger());
+      expect(card().parentElement).toBe(document.body);
+    });
+
+    it('stays open through a resize that stays on the same side of the line', () => {
+      const display = screenOf(true);
+      renderCard();
+      fireEvent.click(trigger());
+      display.turnTo(true);
+      expect(card()).not.toBeNull();
+      expect(card().parentElement).toBe(document.body);
+    });
+  });
+
   it('takes its card out of <body> when the component goes', () => {
     asPhone();
     const view = renderCard();
