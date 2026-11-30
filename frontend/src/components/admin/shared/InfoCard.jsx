@@ -38,12 +38,12 @@
  * would make the text impossible to select and the card vanish under the
  * pointer. A press outside is already handled by the press itself.
  *
- * THE CARD IS DRAWN AT THE END OF <body>, ON TOP OF EVERYTHING, at every
+ * THE CARD IS DRAWN AT THE END OF <body>, ON TOP OF THE PAGE, at every
  * screen size (a React portal). Drawn inside the page, beside its button, it
  * was only as high in the stack as the header it sat in: the search box and
  * the cards further down the page are layered above the header, so they
  * showed through the card and its text could not be read (seen on the live
- * Live Pages page, 2026-11-30). A phone had a second fault from the same
+ * Live Pages page, 2026-11-29). A phone had a second fault from the same
  * cause: `position: fixed` is measured from the screen only while nothing
  * above the element has a transform, and something did, so the card sat
  * 117 px below its button. At the end of <body> nothing is above it and
@@ -74,9 +74,15 @@
  *     says which), moved back inside the screen if it would cross an edge;
  *   - on a phone it spans the screen, less a gap each side.
  *
- * Inside a dialog, Escape closes the dialog as well: the dialog library
- * listens for the key before React does, and this card does not try to stop
- * it. No card sits inside a dialog today.
+ * IT CLOSES WHEN ITS BUTTON IS SCROLLED OFF THE SCREEN. Scrolling with the
+ * wheel or the keyboard is not a press, so nothing else would close it, and
+ * a card with no button in view would be left over the top bar.
+ *
+ * NOT FOR USE INSIDE A DIALOG AS IT STANDS, and no card sits in one today.
+ * The dialog library switches off presses on everything outside the dialog,
+ * which includes a card drawn at the end of <body>; it keeps focus inside the
+ * dialog, so the card could not hold it; and Escape would close both. A card
+ * inside a dialog would have to be drawn inside the dialog's own content.
  */
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -91,36 +97,68 @@ const MIN_ROOM = 192;
 /** The gap between the button and the card. */
 const GAP = 8;
 const NO_PLACEMENT = Object.freeze({ top: 0, left: EDGE, room: MIN_ROOM });
-/** What Tab stops on inside a card. */
-const TAB_STOPS = 'a[href], button:not([disabled]), input, select, textarea, [tabindex="0"]';
+/**
+ * What Tab stops on inside a card. Left out on purpose: anything disabled, a
+ * hidden input, and `tabindex="-1"` (which is the card itself).
+ */
+const TAB_STOPS = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled]):not([type="hidden"])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  'summary',
+  '[contenteditable="true"]',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
+
+/**
+ * Focus `target`; if it would not take focus (hidden by CSS, say), focus
+ * `fallback` instead, so a Tab that was stopped always lands somewhere.
+ */
+function focusOr(target, fallback) {
+  target.focus({ preventScroll: true });
+  if (document.activeElement !== target) fallback.focus({ preventScroll: true });
+}
 
 /**
  * Keeps Tab in the order button, card, next control while a card is open
  * (see the header). Returns true when the card should close.
+ *
+ * Every step inside the card is made here, none is left to the browser.
+ * Safari on a Mac skips links on Tab unless a setting is switched on, and the
+ * card is the last thing in the document, so the browser's own Tab from it
+ * would find nothing and leave the page with the card still open.
  */
 function steerTab(event, { button, card }) {
   const stops = [...card.querySelectorAll(TAB_STOPS)];
   const at = document.activeElement;
-  const first = stops[0] ?? card;
-  const last = stops.at(-1) ?? card;
-  if (!event.shiftKey && at === button) {
+  const forward = !event.shiftKey;
+  if (at === button) {
+    if (!forward) return false; // Shift+Tab from the button is the page's own business.
     // Into the card: its first stop, or the card itself when it is only text.
     event.preventDefault();
-    first.focus({ preventScroll: true });
+    focusOr(stops[0] ?? card, card);
     return false;
   }
   if (!card.contains(at)) return false;
-  if (event.shiftKey && (at === card || at === first)) {
+  // -1 when focus is on the card itself, which comes before its first stop.
+  const index = stops.indexOf(at);
+  const next = stops[forward ? index + 1 : index - 1];
+  if (next) {
     event.preventDefault();
-    button.focus();
+    focusOr(next, card);
     return false;
   }
-  if (!event.shiftKey && (at === last || (at === card && stops.length === 0))) {
-    // Not prevented: with focus back on the button, the browser's own Tab
-    // now moves to whatever follows the button on the page.
+  if (forward) {
+    // Off the end. Not prevented: with focus back on the button, the
+    // browser's own Tab now moves to whatever follows the button on the page.
     button.focus();
     return true;
   }
+  // Back from the card's first stop, or from the card itself.
+  event.preventDefault();
+  button.focus();
   return false;
 }
 
@@ -186,10 +224,12 @@ function useOpenCard({ open, close, align, rootRef, cardRef, buttonRef }) {
     };
     const place = () => {
       const box = rootRef.current?.getBoundingClientRect();
-      if (box) {
-        const viewport = { width: window.innerWidth, height: window.innerHeight };
-        setPlacement(cardPlacement(box, viewport, align));
-      }
+      if (!box) return;
+      const viewport = { width: window.innerWidth, height: window.innerHeight };
+      // The button has been scrolled off the screen: a card left behind would
+      // sit over the top bar, explaining something no longer in view.
+      if (box.bottom < 0 || box.top > viewport.height) close();
+      else setPlacement(cardPlacement(box, viewport, align));
     };
     place();
     // Into the card, so it can be read and left by keyboard (see the header).
@@ -206,7 +246,8 @@ function useOpenCard({ open, close, align, rootRef, cardRef, buttonRef }) {
       document.removeEventListener('scroll', place, true);
       window.removeEventListener('resize', place);
     };
-    // The refs and `close` are stable for the life of the component.
+    // The refs never change. `close` is made again on every render, but it
+    // only calls a state setter, so an older copy does the same thing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, align]);
 
@@ -234,7 +275,8 @@ function Card({ cardRef, id, label, placement, onBlur, children }) {
         '--info-card-room': `${placement.room}px`,
       }}
       className={cn(
-        // Pinned to the screen and above everything on it, the shell's bars included.
+        // Pinned to the screen and above the page and the shell (the highest
+        // of those is z-70). Toasts and the command palette (z-100) stay above it.
         'fixed top-[var(--info-card-top)] z-[80] max-h-[var(--info-card-room)] overflow-y-auto',
         'rounded-xl border border-border bg-popover p-4 text-left text-sm font-normal leading-relaxed tracking-normal text-popover-foreground normal-case shadow-lg outline-none',
         // A phone: the screen's width, less a gap each side.

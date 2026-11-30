@@ -555,7 +555,7 @@ test.describe('an open info card is on top of the page', () => {
       // Fails if: the card is drawn inside the page again. It was, beside its
       // button, and the search box and the cards further down the page were
       // layered above it, so their text showed through the card's (seen on
-      // the live Live Pages page, 2026-11-30).
+      // the live Live Pages page, 2026-11-29).
       await page.setViewportSize({ width: 1280, height: 900 });
       await identity.signIn(route);
       const button = page

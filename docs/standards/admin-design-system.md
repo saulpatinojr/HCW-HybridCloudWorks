@@ -200,9 +200,11 @@ second time.
   ([`InfoCard`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/InfoCard.jsx)).
   It opens on a press, so it works on a touch screen and by keyboard, and
   closes on Escape, on a press outside it, or when Tab moves focus away.
-  The card is drawn on top of everything else on the screen, under its
-  button, and is never taller than the room beneath it (it scrolls inside
-  itself). On a phone it spans the screen's width.
+  The card is drawn on top of the Page, under its button, and is never
+  taller than the room beneath it (it scrolls inside itself). Only a toast
+  message or the command palette appears above it. It closes if its button
+  is scrolled off the screen. On a phone it spans the screen's width. It is
+  not built to be used inside a dialog.
 
 ### Where the explanations are
 
