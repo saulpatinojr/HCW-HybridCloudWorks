@@ -507,6 +507,29 @@ Describe 'Arc mode: the helper''s pure functions' {
         Test-Path -LiteralPath $relay | Should -BeTrue
         (Get-Acl -LiteralPath $target).Sddl | Should -Be $before
     }
+
+    It 'refuses a hard-linked relay file without changing its external name' -Skip:(-not $IsWindows) {
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        New-Item -ItemType Directory -Path $root | Out-Null
+        $target = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        [System.IO.File]::WriteAllText($target, 'stand-in')
+        $before = (Get-Acl -LiteralPath $target).Sddl
+        New-Item -ItemType HardLink -Path (Join-Path $root 'relay_info') -Target $target | Out-Null
+        { Initialize-LabArcStateRoot -Path $root } | Should -Throw '*must not contain a hard-linked file*'
+        (Get-Acl -LiteralPath $target).Sddl | Should -Be $before
+    }
+
+    It 'reports unsafe cleanup but permits direct setup in best-effort mode' {
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        New-Item -ItemType Directory -Path $root | Out-Null
+        Mock Initialize-LabArcStateRoot { throw 'unsafe state root' }
+        Mock Write-LabArcMessage {}
+        Mock Remove-Item {}
+        Remove-LabArcStaleState -Root $root -Now (Get-Date) -BestEffort | Should -Be 0
+        Should -Invoke Write-LabArcMessage -Times 1 -Exactly -ParameterFilter { $Message -like '*skipping Arc cleanup*direct SSH setup can continue*unsafe state root*' }
+        Should -Invoke Remove-Item -Times 0 -Exactly
+        { Remove-LabArcStaleState -Root $root -Now (Get-Date) } | Should -Throw '*unsafe state root*'
+    }
 }
 
 Describe 'Arc mode: Invoke-LabArcProxy, the ProxyCommand, against mocked seams' {

@@ -320,8 +320,13 @@ credentials if it cannot do so. It refuses links or junctions rather than
 changing permissions on their targets. Windows permission changes use
 handles that do not follow junctions and prevent write/delete sharing until
 the tree is secured; a credential file open for writing causes setup to
-stop instead. The startup cleanup validates the folder before removing
-expired runs. If it reports that it
+stop instead. Hard-linked files are refused before changing their permissions,
+and permissions are not propagated to unchecked children
+([Windows API behavior](https://learn.microsoft.com/en-us/windows/win32/api/aclapi/nf-aclapi-setsecurityinfo)).
+The startup cleanup validates the folder before removing
+expired runs. Direct SSH setup reports and skips an unsafe Arc cleanup rather
+than blocking restoration of the direct host block; Arc connections still stop.
+If it reports that it
 could not make the folder private, check the named folder's ownership and
 permissions before retrying; if another connection is still setting up,
 wait for it to finish first. To install an updated helper, run

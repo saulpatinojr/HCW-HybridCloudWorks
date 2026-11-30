@@ -637,6 +637,16 @@ public static class HcwLabArcTreeAccess
         public uint ReparseTag;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct StandardInfo
+    {
+        public long AllocationSize;
+        public long EndOfFile;
+        public uint NumberOfLinks;
+        public byte DeletePending;
+        public byte Directory;
+    }
+
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern SafeFileHandle CreateFileW(string path, uint access,
         uint share, IntPtr security, uint creation, uint flags, IntPtr template);
@@ -644,6 +654,10 @@ public static class HcwLabArcTreeAccess
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool GetFileInformationByHandleEx(SafeFileHandle handle,
         int infoClass, out AttributeTagInfo info, uint size);
+
+    [DllImport("kernel32.dll", EntryPoint = "GetFileInformationByHandleEx", SetLastError = true)]
+    private static extern bool GetStandardInfo(SafeFileHandle handle,
+        int infoClass, out StandardInfo info, uint size);
 
     [DllImport("advapi32.dll")]
     private static extern uint SetSecurityInfo(SafeFileHandle handle, int type,
@@ -658,7 +672,7 @@ public static class HcwLabArcTreeAccess
     {
         // Open the object itself, not a junction target. Denying write/delete
         // sharing keeps it and its ancestors stable until traversal finishes.
-        using (SafeFileHandle handle = CreateFileW(path, 0x60081, 1,
+        using (SafeFileHandle handle = CreateFileW(path, 0x02060081, 1,
             IntPtr.Zero, 3, 0x02200000, IntPtr.Zero))
         {
             if (handle.IsInvalid)
@@ -670,6 +684,15 @@ public static class HcwLabArcTreeAccess
                 throw new IOException("the state folder must not contain a link or junction");
 
             bool directory = (info.Attributes & 0x10) != 0;
+            if (!directory)
+            {
+                StandardInfo standard;
+                if (!GetStandardInfo(handle, 1, out standard,
+                    (uint)Marshal.SizeOf(typeof(StandardInfo))))
+                    throw new Win32Exception(Marshal.GetLastWin32Error());
+                if (standard.NumberOfLinks != 1)
+                    throw new IOException("the state folder must not contain a hard-linked file");
+            }
             FileSystemSecurity security;
             if (directory)
             {
@@ -686,6 +709,8 @@ public static class HcwLabArcTreeAccess
                     FileSystemRights.FullControl, AccessControlType.Allow));
             }
             security.SetAccessRuleProtection(true, false);
+            // MAXIMUM_ALLOWED on the handle suppresses automatic propagation
+            // to unchecked children; each child is secured through its handle.
             RawAcl acl = new RawSecurityDescriptor(
                 security.GetSecurityDescriptorBinaryForm(), 0).DiscretionaryAcl;
             byte[] bytes = new byte[acl.BinaryLength];
@@ -758,14 +783,24 @@ function Remove-LabArcStaleState {
     param(
         [Parameter(Mandatory)] [string] $Root,
         [Parameter(Mandatory)] [datetime] $Now,
-        [int] $MaxAgeMinutes = 60
+        [int] $MaxAgeMinutes = 60,
+        [switch] $BestEffort
     )
 
     $removed = 0
     if (-not (Test-Path -LiteralPath $Root -PathType Container)) {
         return $removed
     }
-    Initialize-LabArcStateRoot -Path $Root
+    try {
+        Initialize-LabArcStateRoot -Path $Root
+    }
+    catch {
+        if (-not $BestEffort) {
+            throw
+        }
+        Write-LabArcMessage -Message ('skipping Arc cleanup; direct SSH setup can continue: ' + $_.Exception.Message)
+        return $removed
+    }
     $cutoff = $Now.ToUniversalTime().AddMinutes(-$MaxAgeMinutes)
     foreach ($folder in @(Get-ChildItem -LiteralPath $Root -Directory -Filter 'run-*' -ErrorAction SilentlyContinue)) {
         if ($folder.LastWriteTimeUtc -lt $cutoff) {
@@ -1196,7 +1231,7 @@ if (-not (Test-LabHostName -Name $HostName)) {
 # they are an hour old and so expired, in either mode. Nothing else is there.
 if (-not $WhatIfPreference) {
     $arcStateRoot = Get-LabArcStateRoot
-    $swept = Remove-LabArcStaleState -Root $arcStateRoot -Now (Get-Date)
+    $swept = Remove-LabArcStaleState -Root $arcStateRoot -Now (Get-Date) -BestEffort:(-not $Arc)
     if ($swept -gt 0) {
         Write-Host "Arc: deleted $swept relay-credential folder(s) older than an hour under $arcStateRoot."
         $changes.Add("deleted $swept expired Arc relay-credential folder(s)")
