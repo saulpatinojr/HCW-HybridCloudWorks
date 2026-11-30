@@ -41,9 +41,36 @@ const APP_EXPECTATIONS = [
   { label: 'Provider code route', pattern: /path="code"/ },
   { label: 'Provider code detail route', pattern: /path="code\/:slug"/ },
   { label: 'Provider RSS route', pattern: /path="rss"/ },
-  { label: 'GitHub code dispatcher', pattern: /provider="github"\s+section="code"/ },
-  { label: 'Terraform code dispatcher', pattern: /provider="terraform"\s+section="code"/ },
+  // The code pages are reached through one dispatcher, `ProviderCodeDispatcher`,
+  // which picks the list page from the `CODE_PAGES` map and shows a single
+  // piece with `section="code"`. These rules used to look for
+  // `provider="github" section="code"`, written out once per provider; that
+  // spelling went when the dispatcher was made generic, and the rules failed
+  // on correct code (#1952). So they now check the map and the dispatcher.
+  {
+    label: 'GitHub code page in CODE_PAGES',
+    within: 'CODE_PAGES',
+    pattern: /\bgithub:\s*<GitHubCodePage\b/,
+  },
+  {
+    label: 'Terraform code page in CODE_PAGES',
+    within: 'CODE_PAGES',
+    pattern: /\bterraform:\s*<TerraformCodePage\b/,
+  },
+  {
+    label: 'Code detail dispatcher',
+    within: 'ProviderCodeDispatcher',
+    pattern: /<BlogDetailTemplate\s+provider=\{provider\}\s+section="code"/,
+  },
 ];
+
+// The part of App.jsx a rule with `within` is held to: the `CODE_PAGES` map
+// or the `ProviderCodeDispatcher` function, up to the first line that is a
+// lone closing brace. Without it, a `github:` key in some other map would pass.
+const BLOCKS = {
+  CODE_PAGES: /const CODE_PAGES = \{[\s\S]*?\n\};/,
+  ProviderCodeDispatcher: /function ProviderCodeDispatcher\(\)[\s\S]*?\n\}/,
+};
 
 function asRel(filePath) {
   return path.relative(ROOT, filePath).replace(/\\/g, '/');
@@ -71,16 +98,24 @@ function checkProviderFiles() {
   return errors;
 }
 
-function checkAppRoutes() {
+function readApp() {
+  return fs.existsSync(APP_FILE) ? fs.readFileSync(APP_FILE, 'utf8') : null;
+}
+
+function checkAppRoutes(appContent = readApp()) {
   const errors = [];
 
-  if (!fs.existsSync(APP_FILE)) {
+  if (appContent === null) {
     return ['Missing src/App.jsx'];
   }
 
-  const appContent = fs.readFileSync(APP_FILE, 'utf8');
   for (const rule of APP_EXPECTATIONS) {
-    if (!rule.pattern.test(appContent)) {
+    const block = rule.within ? appContent.match(BLOCKS[rule.within]) : [appContent];
+    if (!block) {
+      errors.push(`Missing App route/dispatch contract: ${rule.label} (${rule.within} not found)`);
+      continue;
+    }
+    if (!rule.pattern.test(block[0])) {
       errors.push(`Missing App route/dispatch contract: ${rule.label}`);
     }
   }
@@ -102,4 +137,10 @@ function main() {
   console.log('OK: Provider/content matrix validation passed.');
 }
 
-main();
+// Run as a script (`npm run validate:content-matrix`); when a test loads the
+// file it gets the checks instead, so CI runs them with the unit suite.
+if (require.main === module) {
+  main();
+}
+
+module.exports = { checkProviderFiles, checkAppRoutes };
