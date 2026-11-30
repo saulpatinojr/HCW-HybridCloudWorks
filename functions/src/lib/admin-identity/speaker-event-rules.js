@@ -229,9 +229,17 @@ function checkTechnologies(sent) {
  * field adds nothing here, so a merge (the default) leaves the stored list
  * alone; a whole replace (`merge: false`) replaces the record, this field
  * included. null clears it.
+ *
+ * A key that is there with the value `undefined` is taken out, and so counts
+ * as not sent. A request cannot carry one (JSON has no `undefined`), but
+ * this function is exported, and a save must never hand the store an
+ * `undefined` value: the store reads one as "delete this field".
  */
 function cleanSpeakerEventTechnologies(out) {
-  if (!Object.hasOwn(out, 'technologies')) return null;
+  if (out.technologies === undefined) {
+    delete out.technologies;
+    return null;
+  }
   const checked = checkTechnologies(out.technologies ?? []);
   if (checked.error) return checked.error;
   out.technologies = checked.value;

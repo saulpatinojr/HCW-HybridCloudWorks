@@ -66,6 +66,40 @@ export function toggleTechnology(values, value, on) {
   return cleanTechnologies(on ? [...others, value] : others);
 }
 
+/**
+ * Whether two lists name the same technologies, whatever their order. A
+ * value that is not a list (a talk saved before the field existed has none)
+ * counts as an empty list.
+ */
+export function sameTechnologies(one, other) {
+  const a = cleanTechnologies(one);
+  const b = cleanTechnologies(other);
+  return a.length === b.length && a.every((value, index) => value === b[index]);
+}
+
+/**
+ * The `technologies` part of a save: the list chosen on the form, and only
+ * when it differs from the list the talk was opened with. Unchanged, the key
+ * is left out altogether, so the save (a merge) leaves the stored list as it
+ * is. A new talk was opened with none, so it sends the list only once a box
+ * is ticked; unticking the last box of a talk that had some sends `[]`.
+ *
+ * WHY NOT SEND IT EVERY TIME. The browser's code and the server's are put
+ * live separately, the server by hand, so for a while this form talks to a
+ * server that does not know the field yet, and that server refuses a save
+ * that names a field it does not know. Leaving the key out keeps every other
+ * save working in that window. It also means opening and saving an older
+ * talk does not store an empty list on it.
+ *
+ * @param {object} form the form as it is now
+ * @param {object} [opened] the form as the talk was opened; none for a new talk
+ * @returns {{ technologies?: string[] }}
+ */
+function technologiesChange(form, opened) {
+  const chosen = cleanTechnologies(form.technologies);
+  return sameTechnologies(chosen, opened?.technologies) ? {} : { technologies: chosen };
+}
+
 // Only the fields the user provides — Sessionize ID/name/date come from the API.
 export const EMPTY_FORM = Object.freeze({
   description: '',
@@ -322,7 +356,7 @@ function cleanEvidence(evidence) {
     .map((e) => ({ label: e.label || e.url, url: e.url }));
 }
 
-function buildBaseSpeakingPayload(form) {
+function buildBaseSpeakingPayload(form, opened) {
   const attendance = Number(form.attendance);
   return {
     description: trimmedOrNull(form.description),
@@ -335,8 +369,8 @@ function buildBaseSpeakingPayload(form) {
     cfpDeadline: form.cfpDeadline || null,
     audience: trimmedOrNull(form.audience),
     topic: trimmedOrNull(form.topic),
-    // Always sent, so unticking the last one clears what is stored.
-    technologies: cleanTechnologies(form.technologies),
+    // Only when the owner changed it (technologiesChange says why).
+    ...technologiesChange(form, opened),
     attendance:
       form.attendance === '' || form.attendance === null || !Number.isFinite(attendance)
         ? null
@@ -366,8 +400,17 @@ function buildSessionizeSpeakingPayload(editingEvent) {
   return payload;
 }
 
-export function buildSpeakingEventPayload(editingEvent, form) {
-  const payload = buildBaseSpeakingPayload(form);
+/**
+ * What a save of the talk form sends.
+ *
+ * @param {object|null} editingEvent the Sessionize event being enriched, or null for a manual entry
+ * @param {object} form the form as it is now
+ * @param {object} [openedForm] the form as the talk was opened. It decides
+ *   whether `technologies` is sent (technologiesChange); every other field is
+ *   sent as before. Left out, the talk counts as opened with no technologies.
+ */
+export function buildSpeakingEventPayload(editingEvent, form, openedForm) {
+  const payload = buildBaseSpeakingPayload(form, openedForm);
   const identity = editingEvent
     ? buildSessionizeSpeakingPayload(editingEvent)
     : buildManualSpeakingPayload(form);

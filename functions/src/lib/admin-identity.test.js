@@ -700,6 +700,25 @@ describe('speaker events', () => {
       expect(Object.hasOwn(checked.value, 'technologies')).toBe(false);
     });
 
+    it('takes out a key whose value is undefined, so it counts as not sent and never reaches the store', async () => {
+      // A request cannot carry `undefined`, but the check is exported. The
+      // store reads an undefined value as "delete this field".
+      const checked = validateSpeakerEventData({ name: 'Example Talk', technologies: undefined });
+      expect(checked.error).toBeUndefined();
+      expect(Object.hasOwn(checked.value, 'technologies')).toBe(false);
+      expect(checked.value).toEqual({ name: 'Example Talk' });
+
+      // The same through the route, for a body that was not parsed from JSON.
+      const store = makeStore({ readDoc: vi.fn(async () => ({ id: 'ev1', technologies: ['Azure'] })) });
+      const h = createAdminIdentityHandlers({ guard: guardWith(), store, ...fixed });
+      const saved = await h.upsertSpeakerEvent(
+        makeRequest({ docId: 'ev1', data: { name: 'Example Talk', technologies: undefined } }),
+        context
+      );
+      expect(saved.status).toBe(200);
+      expect(Object.hasOwn(store.patchDoc.mock.calls[0][2], 'technologies')).toBe(false);
+    });
+
     it('accepts an empty list, and reads null as an empty list', () => {
       expect(technologiesOf([]).value).toEqual({ technologies: [] });
       expect(technologiesOf(null).value).toEqual({ technologies: [] });

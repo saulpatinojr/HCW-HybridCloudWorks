@@ -24,6 +24,7 @@ import {
   mapSessionizeEvents,
   mergeEvents,
   safeString,
+  sameTechnologies,
   sessionizeUrl,
   splitByDate,
   syncDifferences,
@@ -198,8 +199,7 @@ describe('save payloads and forms', () => {
       cfpDeadline: '2026-05-01',
       audience: 'Platform engineers',
       topic: null,
-      // The form above names none, so an empty list is sent.
-      technologies: [],
+      // No `technologies` key: the form above names none and was opened with none.
       attendance: 80,
       feedback: null,
       sessions: [{ title: 'Keynote', abstract: 'A', slidesUrl: 'https://s', videoUrl: null }],
@@ -287,18 +287,81 @@ describe('a talk’s technologies', () => {
     expect(formFromSessionize({ name: 'Example Talk', _storedDoc: null }).technologies).toEqual([]);
   });
 
-  it('loads the stored technologies into the form and sends them back unchanged', () => {
+  it('loads the stored technologies into the form, for a manual entry and an override alike', () => {
     const stored = { _docId: 'm', name: 'Example Talk', technologies: ['Azure', 'Terraform'] };
-    const form = formFromManual(stored);
-    expect(form.technologies).toEqual(['Azure', 'Terraform']);
-    expect(buildSpeakingEventPayload(null, form).technologies).toEqual(['Azure', 'Terraform']);
+    expect(formFromManual(stored).technologies).toEqual(['Azure', 'Terraform']);
     const override = formFromSessionize({ id: 7, name: 'Example Talk', _storedDoc: stored });
     expect(override.technologies).toEqual(['Azure', 'Terraform']);
   });
 
-  it('sends an empty list when none is chosen, so the last one can be unticked', () => {
-    const form = { ...formFromManual({ _docId: 'm', name: 'Example Talk' }), technologies: [] };
-    expect(buildSpeakingEventPayload(null, form).technologies).toEqual([]);
+  describe('in what a save sends', () => {
+    // The key is sent only when the list was changed: a server that does not
+    // know the field yet refuses a save that names it.
+    const stored = { _docId: 'm', name: 'Example Talk', technologies: ['Azure', 'Terraform'] };
+    const opened = formFromManual(stored);
+    const older = formFromManual({ _docId: 'o', name: 'Example Older Talk' });
+    const fresh = { ...EMPTY_FORM, _manualName: 'Example New Talk', _manualDate: '' };
+    const sent = (form, openedForm) => buildSpeakingEventPayload(null, form, openedForm);
+    const hasKey = (payload) => Object.hasOwn(payload, 'technologies');
+
+    it('leaves the key out when a talk that names some is saved untouched', () => {
+      expect(hasKey(sent(opened, opened))).toBe(false);
+      // Another field changed, the technologies did not.
+      expect(hasKey(sent({ ...opened, topic: 'Example Topic' }, opened))).toBe(false);
+      // Not `undefined` either: the key is not there at all.
+      expect(JSON.stringify(sent(opened, opened))).not.toContain('technologies');
+    });
+
+    it('leaves the key out when an older talk, which has none, is saved untouched', () => {
+      expect(hasKey(sent(older, older))).toBe(false);
+      // An absent field, null and an empty list on the stored talk all count as none.
+      for (const technologies of [undefined, null, []]) {
+        const form = formFromManual({ _docId: 'o', name: 'Example Older Talk', technologies });
+        expect(hasKey(sent(form, form)), JSON.stringify(technologies)).toBe(false);
+      }
+    });
+
+    it('sends the list when one is added, and when one is taken out', () => {
+      const added = {
+        ...opened,
+        technologies: toggleTechnology(opened.technologies, 'Docker', true),
+      };
+      expect(sent(added, opened).technologies).toEqual(
+        cleanTechnologies(['Azure', 'Terraform', 'Docker'])
+      );
+      const fewer = { ...opened, technologies: ['Azure'] };
+      expect(sent(fewer, opened).technologies).toEqual(['Azure']);
+      expect(sent({ ...older, technologies: ['Azure'] }, older).technologies).toEqual(['Azure']);
+    });
+
+    it('sends an empty list when the last one is unticked, so the stored list is cleared', () => {
+      expect(sent({ ...opened, technologies: [] }, opened).technologies).toEqual([]);
+    });
+
+    it('does not count a different order as a change', () => {
+      const reordered = { ...opened, technologies: ['Terraform', 'Azure'] };
+      expect(hasKey(sent(reordered, opened))).toBe(false);
+      expect(sameTechnologies(['Terraform', 'Azure'], ['Azure', 'Terraform'])).toBe(true);
+      expect(sameTechnologies(['Azure'], ['Azure', 'Terraform'])).toBe(false);
+      expect(sameTechnologies(undefined, [])).toBe(true);
+      expect(sameTechnologies(null, undefined)).toBe(true);
+    });
+
+    it('leaves the key out for a new talk with none, and sends the list once one is ticked', () => {
+      expect(hasKey(sent(fresh, fresh))).toBe(false);
+      expect(sent({ ...fresh, technologies: ['Github'] }, fresh).technologies).toEqual(['Github']);
+      // A caller that does not say how the talk was opened is read as "opened with none".
+      expect(hasKey(sent(fresh))).toBe(false);
+      expect(sent({ ...fresh, technologies: ['Github'] }).technologies).toEqual(['Github']);
+    });
+
+    it('follows the same rule for an override of a Sessionize event', () => {
+      const event = { id: 7, name: 'Example Talk', date: '2026-09-30', _storedDoc: stored };
+      const form = formFromSessionize(event);
+      expect(hasKey(buildSpeakingEventPayload(event, form, form))).toBe(false);
+      const changed = { ...form, technologies: ['Azure'] };
+      expect(buildSpeakingEventPayload(event, changed, form).technologies).toEqual(['Azure']);
+    });
   });
 
   it('keeps only names on the list, each once, in the list’s order', () => {
