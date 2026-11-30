@@ -387,6 +387,19 @@ Describe 'Arc mode: the helper''s pure functions' {
         $split.Arguments | Should -BeExactly $Rest
     }
 
+    It 'deletes expired Windows run trees containing read-only relay files' -Skip:(-not $IsWindows) {
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        $run = Join-Path $root 'run-expired'
+        $nested = Join-Path $run 'nested'
+        New-Item -ItemType Directory -Path $nested -Force | Out-Null
+        $relay = Join-Path $nested 'relay_info'
+        [System.IO.File]::WriteAllText($relay, 'expired stand-in')
+        [System.IO.File]::SetAttributes($relay, [System.IO.FileAttributes]::ReadOnly)
+        [System.IO.Directory]::SetLastWriteTimeUtc($run, [datetime]::UtcNow.AddHours(-2))
+        Remove-LabArcStaleState -Root $root -Now (Get-Date) | Should -Be 1
+        Test-Path -LiteralPath $run | Should -BeFalse
+    }
+
     It 'leaves arguments with no relay file as they are' {
         $split = Split-LabArcRelayArgument -Arguments '-p 22 --other "x y"'
         $split.RelayPath | Should -BeNullOrEmpty

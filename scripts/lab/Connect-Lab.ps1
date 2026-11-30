@@ -647,6 +647,16 @@ public static class HcwLabArcTreeAccess
         public byte Directory;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BasicInfo
+    {
+        public long CreationTime;
+        public long LastAccessTime;
+        public long LastWriteTime;
+        public long ChangeTime;
+        public uint Attributes;
+    }
+
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern SafeFileHandle CreateFileW(string path, uint access,
         uint share, IntPtr security, uint creation, uint flags, IntPtr template);
@@ -666,6 +676,14 @@ public static class HcwLabArcTreeAccess
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool SetFileInformationByHandle(SafeFileHandle handle,
         int infoClass, ref byte info, uint size);
+
+    [DllImport("kernel32.dll", EntryPoint = "GetFileInformationByHandleEx", SetLastError = true)]
+    private static extern bool GetBasicInfo(SafeFileHandle handle,
+        int infoClass, out BasicInfo info, uint size);
+
+    [DllImport("kernel32.dll", EntryPoint = "SetFileInformationByHandle", SetLastError = true)]
+    private static extern bool SetBasicInfo(SafeFileHandle handle,
+        int infoClass, ref BasicInfo info, uint size);
 
     private static SafeFileHandle OpenChecked(string path, bool deleting, out bool directory)
     {
@@ -719,11 +737,23 @@ public static class HcwLabArcTreeAccess
         bool directory;
         using (SafeFileHandle handle = OpenChecked(path, true, out directory))
         {
-            if (cutoff.HasValue && (!directory || Directory.GetLastWriteTimeUtc(path) >= cutoff.Value))
+            BasicInfo info;
+            uint size = (uint)Marshal.SizeOf(typeof(BasicInfo));
+            if (!GetBasicInfo(handle, 0, out info, size))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            if (cutoff.HasValue && (!directory || DateTime.FromFileTimeUtc(info.LastWriteTime) >= cutoff.Value))
                 return false;
             if (directory)
                 foreach (string child in Directory.EnumerateFileSystemEntries(path))
                     RemoveChecked(child, null);
+            if ((info.Attributes & 1) != 0)
+            {
+                info.Attributes &= ~1u;
+                if (info.Attributes == 0)
+                    info.Attributes = 0x80;
+                if (!SetBasicInfo(handle, 0, ref info, size))
+                    throw new Win32Exception(Marshal.GetLastWin32Error());
+            }
             // Delete the validated object through its handle, with every
             // ancestor still held against write/delete replacement.
             byte delete = 1;
