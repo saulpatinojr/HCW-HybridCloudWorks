@@ -39,6 +39,26 @@
  *                 owning Page asks for
  *   agentSection  the switch on an agent key that lets it read the owning
  *                 Page (agent-content/keys.js CAPABILITIES)
+ *   fields        the extra fields a row of this source can carry, by name;
+ *                 empty for a source that has none
+ *
+ * EXTRA FIELDS (#1984). Every row has the same few fields (readers.js). A
+ * form that needs one more thing about a record asks for it by name:
+ * `GET cms/records/content?fields=summary`. A row then also carries that
+ * field, always as text ('' when the record has none). A caller that does
+ * not ask gets exactly the rows it always got. A name the source does not
+ * list is passed over, not refused (list.js says why). An extra field
+ * belongs to the same record on the same Page, so the same role and the
+ * same agent key switch guard it: nothing here opens another Page.
+ *
+ *   content         `summary`: the piece's summary as plain text, 280
+ *                   characters at most, read the way a newsletter block
+ *                   reads it
+ *   certifications  `examCode`: the exam's code ("EX-100"), 40 characters
+ *                   at most
+ *
+ * readers.js says how each is read, and readers.test.js fails when the
+ * names here and the readers there differ.
  */
 export const RECORD_SOURCES = Object.freeze([
   Object.freeze({
@@ -47,6 +67,7 @@ export const RECORD_SOURCES = Object.freeze([
     label: 'Talks',
     minRole: 'editor',
     agentSection: 'admin.spotlight',
+    fields: Object.freeze([]),
   }),
   Object.freeze({
     id: 'certifications',
@@ -54,6 +75,7 @@ export const RECORD_SOURCES = Object.freeze([
     label: 'Certifications',
     minRole: 'editor',
     agentSection: 'admin.spotlight',
+    fields: Object.freeze(['examCode']),
   }),
   // Only what visitors can open: readers.js holds every row to the public
   // site's own rule.
@@ -63,6 +85,7 @@ export const RECORD_SOURCES = Object.freeze([
     label: 'Live pieces',
     minRole: 'editor',
     agentSection: 'admin.pipeline',
+    fields: Object.freeze(['summary']),
   }),
 ]);
 
@@ -74,7 +97,10 @@ export function recordSourceById(id) {
   return RECORD_SOURCES.find((source) => source.id === id) || null;
 }
 
-/** The longest search text, and the longest technology name, a list request may carry. */
+/**
+ * The longest search text, the longest technology name and the longest list
+ * of extra field names (`fields`, as one text) a list request may carry.
+ */
 export const RECORD_QUERY_MAX_CHARS = 100;
 
 /** How many rows a list request gets when it names no limit. */
