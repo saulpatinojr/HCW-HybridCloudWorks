@@ -38,14 +38,14 @@ function parseCrop(rawCrop) {
 }
 
 function optionError({ rotate, maxWidth, maxHeight, format, quality }) {
-  if (!ALLOWED_ROTATIONS.has(rotate)) return 'rotate must be 0, 90, 180, or 270';
-  if (Number.isNaN(maxWidth)) return `maxWidth must be an integer between 1 and ${MAX_DIMENSION}`;
-  if (Number.isNaN(maxHeight)) return `maxHeight must be an integer between 1 and ${MAX_DIMENSION}`;
-  if (!Object.hasOwn(TRANSFORM_FORMATS, format)) return 'format must be webp, png, or jpeg';
-  if (!Number.isFinite(quality) || quality < 1 || quality > 100) {
-    return 'quality must be a number between 1 and 100';
-  }
-  return null;
+  const checks = [
+    [!ALLOWED_ROTATIONS.has(rotate), 'rotate must be 0, 90, 180, or 270'],
+    [Number.isNaN(maxWidth), `maxWidth must be an integer between 1 and ${MAX_DIMENSION}`],
+    [Number.isNaN(maxHeight), `maxHeight must be an integer between 1 and ${MAX_DIMENSION}`],
+    [!Object.hasOwn(TRANSFORM_FORMATS, format), 'format must be webp, png, or jpeg'],
+    [!Number.isFinite(quality) || quality < 1 || quality > 100, 'quality must be a number between 1 and 100'],
+  ];
+  return checks.find(([failed]) => failed)?.[1] ?? null;
 }
 
 /**

@@ -36,6 +36,7 @@ import { GALLERY_MAX_LIMIT, parseGalleryListParams } from './gallery/filters.js'
 import { GALLERY_COLLECTIONS, refuse } from './gallery/shared.js';
 import { parseStorageRef } from './gallery/storage-ref.js';
 import { buildContentUsageIndex } from './gallery/listing.js';
+import { buildContentImageRemovalUpdates } from './gallery/propagate.js';
 import { errorResponse, errorFacts } from './http/error-response.js';
 import {
   USAGE_QUERY,
@@ -83,43 +84,7 @@ export {
  * list. Before, deleting a gallery row left `heroImageUrl` pointing at a blob
  * that no longer existed.
  */
-function scrubSlotEntry(updates, { key, slot, historyMap, urlMap, imageUrl }) {
-  const currentHistory = Array.isArray(historyMap[key]) ? historyMap[key] : [];
-  const hasInHistory = currentHistory.includes(imageUrl);
-  const hasInUrl = urlMap[key] === imageUrl;
-  if (!hasInHistory && !hasInUrl && key !== slot) return '';
-
-  const nextHistory = currentHistory.filter((url) => url !== imageUrl);
-  const fallbackUrl = nextHistory[nextHistory.length - 1] || '';
-  if (hasInHistory || key === slot) {
-    updates[`aiImageHistory.${key}`] = nextHistory.length > 0 ? nextHistory : undefined;
-  }
-  if (hasInUrl) updates[`aiImageUrls.${key}`] = fallbackUrl || undefined;
-  return key === 'hero' || key === slot ? fallbackUrl : '';
-}
-
-export function buildContentImageRemovalUpdates(contentData, { slot, imageUrl }) {
-  const updates = {};
-  const historyMap = contentData.aiImageHistory || {};
-  const urlMap = contentData.aiImageUrls || {};
-  const slots = new Set([slot, ...Object.keys(historyMap), ...Object.keys(urlMap)].filter(Boolean));
-
-  let heroFallback = '';
-  for (const key of slots) {
-    const candidate = scrubSlotEntry(updates, { key, slot, historyMap, urlMap, imageUrl });
-    if (!heroFallback && candidate) heroFallback = candidate;
-  }
-
-  for (const field of ['heroImageUrl', 'altCoverImage', 'contentImageUrl', 'coverImage']) {
-    if (contentData[field] === imageUrl) updates[field] = heroFallback || undefined;
-  }
-  const secondary = contentData.secondaryImageUrls;
-  if (Array.isArray(secondary) && secondary.includes(imageUrl)) {
-    const remaining = secondary.filter((url) => url !== imageUrl);
-    updates.secondaryImageUrls = remaining.length > 0 ? remaining : undefined;
-  }
-  return updates;
-}
+export { buildContentImageRemovalUpdates };
 
 // ── store and blob operations the routes share ────────────────────────────
 
