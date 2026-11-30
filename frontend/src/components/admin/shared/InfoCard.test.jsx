@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
-import InfoCard, { cardPlacement } from './InfoCard';
+import { describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import InfoCard, { cardPlacement, isOffScreen } from './InfoCard';
 
 const renderCard = (props = {}) =>
   render(
@@ -35,6 +35,45 @@ describe('InfoCard', () => {
 
     fireEvent.click(trigger());
     expect(card()).toBeNull();
+  });
+
+  /**
+   * Drawn inside the page, the card was only as high in the stack as the
+   * header it sat in, and the search box and cards below showed through it
+   * (seen on the live site, 2026-11-29). At the end of <body>, with a high
+   * layer, nothing on the page can be drawn over it.
+   */
+  describe('on top of the page', () => {
+    it('is drawn at the end of <body>, outside the button’s wrapper and whatever the wrapper is inside', () => {
+      const { container } = renderCard();
+      fireEvent.click(trigger());
+      expect(card().parentElement).toBe(document.body);
+      expect(container.contains(card())).toBe(false);
+      expect(trigger()).toHaveAttribute('aria-controls', card().id);
+    });
+
+    it('is pinned to the screen on the layer dialogs use, so a dialog opened later is drawn over it', () => {
+      // Not a higher layer: on one, the command palette (a z-50 dialog)
+      // opened under the card. Being last in <body> is what puts the card
+      // above the page; a dialog added after it is then above the card.
+      renderCard();
+      fireEvent.click(trigger());
+      expect(card().className).toMatch(/(^|\s)fixed(\s|$)/);
+      expect(card().className).toMatch(/(^|\s)z-50(\s|$)/);
+      expect(card().className).not.toMatch(/(^|\s)z-(\[\d+\]|[6-9]\d|\d{3,})(\s|$)/);
+      // And it paints its own solid background, so nothing shows through.
+      expect(card().className).toMatch(/(^|\s)bg-popover(\s|$)/);
+    });
+
+    it('takes its card out of <body> when it closes and when the component goes', () => {
+      const view = renderCard();
+      fireEvent.click(trigger());
+      fireEvent.click(trigger());
+      expect(document.querySelectorAll('[data-info-card]')).toHaveLength(0);
+      fireEvent.click(trigger());
+      view.unmount();
+      expect(document.querySelectorAll('[data-info-card]')).toHaveLength(0);
+    });
   });
 
   describe('opened by keyboard', () => {
@@ -73,6 +112,170 @@ describe('InfoCard', () => {
       trigger().focus();
       fireEvent.click(trigger());
       expect(card()).toBeNull();
+      expect(trigger()).toHaveFocus();
+    });
+  });
+
+  /**
+   * The card is drawn at the end of <body>, so left to the browser Tab would
+   * skip it from the button and find nothing after it. These hold the order
+   * to button, card, next control, as if the card sat beside its button.
+   */
+  describe('Tab', () => {
+    const textOnly = () =>
+      render(
+        <div>
+          <InfoCard label="About Health">Only words in here.</InfoCard>
+          <button type="button">Elsewhere</button>
+        </div>
+      );
+    /** Press Tab on whatever has focus; says whether the browser's own Tab was left to run. */
+    const tab = (options = {}) =>
+      fireEvent.keyDown(document.activeElement, { key: 'Tab', ...options });
+
+    it('goes from the button into a text-only card', () => {
+      textOnly();
+      fireEvent.click(trigger());
+      trigger().focus();
+      expect(tab()).toBe(false);
+      expect(card()).toHaveFocus();
+    });
+
+    it('goes from the button to the first link in a card that has one', () => {
+      renderCard();
+      fireEvent.click(trigger());
+      trigger().focus();
+      expect(tab()).toBe(false);
+      expect(screen.getByRole('link', { name: 'Open the report' })).toHaveFocus();
+    });
+
+    it('closes a text-only card and carries on from the button, so the browser lands on what follows it', () => {
+      textOnly();
+      fireEvent.click(trigger());
+      expect(card()).toHaveFocus();
+      // Not prevented: the browser's Tab runs next, starting from the button.
+      expect(tab()).toBe(true);
+      expect(card()).toBeNull();
+      expect(trigger()).toHaveFocus();
+    });
+
+    /** A card with two links and things Tab must skip between them. */
+    const withLinks = () =>
+      render(
+        <div>
+          <InfoCard label="About Health">
+            <a href="/one">First</a>
+            <button type="button" disabled>
+              Disabled
+            </button>
+            <input type="hidden" defaultValue="x" />
+            <span tabIndex={-1}>Not a stop</span>
+            <a href="/two">Second</a>
+          </InfoCard>
+          <button type="button">Elsewhere</button>
+        </div>
+      );
+    const link = (name) => screen.getByRole('link', { name });
+
+    it('steps through a card’s links itself, in order, skipping what cannot take focus', () => {
+      // Every step is made here and the browser's own Tab is stopped: Safari
+      // skips links on Tab by default, and the card is last in the document.
+      withLinks();
+      fireEvent.click(trigger());
+      expect(card()).toHaveFocus();
+      expect(tab()).toBe(false);
+      expect(link('First')).toHaveFocus();
+      expect(tab()).toBe(false);
+      expect(link('Second')).toHaveFocus();
+      expect(card()).not.toBeNull();
+    });
+
+    it('closes the card from its last link and carries on from the button', () => {
+      withLinks();
+      fireEvent.click(trigger());
+      link('Second').focus();
+      // Not prevented: the browser's Tab runs next, starting from the button.
+      expect(tab()).toBe(true);
+      expect(card()).toBeNull();
+      expect(trigger()).toHaveFocus();
+    });
+
+    it('steps back through the links with Shift+Tab, then to the button, with the card still open', () => {
+      withLinks();
+      fireEvent.click(trigger());
+      link('Second').focus();
+      expect(tab({ shiftKey: true })).toBe(false);
+      expect(link('First')).toHaveFocus();
+      expect(tab({ shiftKey: true })).toBe(false);
+      expect(trigger()).toHaveFocus();
+      expect(card()).not.toBeNull();
+    });
+
+    /** As when CSS hides it: the link is in the document but refuses focus. */
+    const refusesFocus = (element) => {
+      element.focus = () => {};
+    };
+
+    it('passes over a stop that will not take focus and reaches the one after it', () => {
+      // Retrying the same refused stop on every Tab would leave the links
+      // after it unreachable.
+      withLinks();
+      fireEvent.click(trigger());
+      refusesFocus(link('First'));
+      trigger().focus();
+      expect(tab()).toBe(false);
+      expect(link('Second')).toHaveFocus();
+    });
+
+    it('passes over it from the card itself too, and going backward', () => {
+      withLinks();
+      fireEvent.click(trigger());
+      refusesFocus(link('First'));
+      expect(card()).toHaveFocus();
+      expect(tab()).toBe(false);
+      expect(link('Second')).toHaveFocus();
+      // Back from Second: First refuses, so the next thing back is the button.
+      expect(tab({ shiftKey: true })).toBe(false);
+      expect(trigger()).toHaveFocus();
+      expect(card()).not.toBeNull();
+    });
+
+    it('lands on the card when no stop will take focus, rather than nowhere', () => {
+      withLinks();
+      fireEvent.click(trigger());
+      refusesFocus(link('First'));
+      refusesFocus(link('Second'));
+      trigger().focus();
+      expect(tab()).toBe(false);
+      expect(card()).toHaveFocus();
+      // And forward from there leaves the card, since nothing in it can be reached.
+      expect(tab()).toBe(true);
+      expect(card()).toBeNull();
+      expect(trigger()).toHaveFocus();
+    });
+
+    it('goes back from the card to the button with Shift+Tab, and leaves the card open', () => {
+      textOnly();
+      fireEvent.click(trigger());
+      expect(tab({ shiftKey: true })).toBe(false);
+      expect(trigger()).toHaveFocus();
+      expect(card()).not.toBeNull();
+    });
+
+    it('leaves Shift+Tab from the button, and Tab elsewhere on the page, to the browser', () => {
+      textOnly();
+      fireEvent.click(trigger());
+      trigger().focus();
+      expect(tab({ shiftKey: true })).toBe(true);
+      screen.getByRole('button', { name: 'Elsewhere' }).focus();
+      expect(tab()).toBe(true);
+      expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus();
+    });
+
+    it('is not steered while the card is closed', () => {
+      textOnly();
+      trigger().focus();
+      expect(tab()).toBe(true);
       expect(trigger()).toHaveFocus();
     });
   });
@@ -116,194 +319,145 @@ describe('InfoCard', () => {
     expect(card()).toBeNull();
   });
 
+  /**
+   * A few older pop-up windows in the portal are drawn inside the page on
+   * the layer the card uses, and the card is last in <body>, so it would be
+   * painted over one of those. An opening window takes focus, and focus
+   * landing anywhere outside the card closes the card.
+   */
+  describe('when focus lands somewhere else', () => {
+    it('closes when a window opens and takes focus, with no press and no Tab', () => {
+      const view = render(
+        <div>
+          <InfoCard label="About Health">Only words in here.</InfoCard>
+          <div role="dialog" aria-label="An older pop-up" tabIndex={-1} className="fixed z-50">
+            <button type="button">Inside the pop-up</button>
+          </div>
+        </div>
+      );
+      fireEvent.click(trigger());
+      expect(card()).not.toBeNull();
+      // What a window does when it opens: it focuses something inside itself.
+      act(() => view.getByRole('button', { name: 'Inside the pop-up' }).focus());
+      expect(card()).toBeNull();
+      expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+      // And focus stays where the window put it: closing the card does not take it back.
+      expect(view.getByRole('button', { name: 'Inside the pop-up' })).toHaveFocus();
+    });
+
+    it('stays open while focus moves between its button, itself and its own links', () => {
+      renderCard();
+      fireEvent.click(trigger());
+      act(() => trigger().focus());
+      expect(card()).not.toBeNull();
+      act(() => card().focus());
+      expect(card()).not.toBeNull();
+      act(() => screen.getByRole('link', { name: 'Open the report' }).focus());
+      expect(card()).not.toBeNull();
+    });
+
+    it('does not listen while closed', () => {
+      renderCard();
+      act(() => screen.getByRole('button', { name: 'Elsewhere' }).focus());
+      fireEvent.click(trigger());
+      // Opening after focus was elsewhere still opens: nothing stale closes it.
+      expect(card()).not.toBeNull();
+    });
+  });
+
   it('stays open when focus leaves to nowhere: a mouse press on its own text, or another window', () => {
-    // In Chrome a press on text that cannot take focus blurs the button with
-    // no relatedTarget. Closing then would make the text impossible to select.
+    // In Chrome a press on text that cannot take focus blurs with no
+    // relatedTarget. Closing then would make the text impossible to select.
     renderCard();
     fireEvent.click(trigger());
     fireEvent.pointerDown(screen.getByText(/platform reports/));
-    fireEvent.blur(trigger(), { relatedTarget: null });
+    fireEvent.blur(card(), { relatedTarget: null });
     expect(card()).not.toBeNull();
   });
 
-  it('takes focus itself on a press, so a press on its text does not hand focus to the page behind', () => {
-    // The page's <main> is focusable (tabindex -1); a press on plain text
-    // focuses the nearest focusable ancestor. That must be the card.
-    renderCard();
-    fireEvent.click(trigger());
-    expect(card()).toHaveAttribute('tabindex', '-1');
-    fireEvent.blur(trigger(), { relatedTarget: card() });
-    expect(card()).not.toBeNull();
-  });
-
-  it('stays open while focus moves from the button into the card, and closes when Tab leaves both', () => {
+  it('stays open while focus moves to a link inside it, and closes when Tab leaves it', () => {
     renderCard();
     fireEvent.click(trigger());
     const link = screen.getByRole('link', { name: 'Open the report' });
-    fireEvent.blur(trigger(), { relatedTarget: link });
+    fireEvent.blur(card(), { relatedTarget: link });
     expect(card()).not.toBeNull();
     fireEvent.blur(link, { relatedTarget: screen.getByRole('button', { name: 'Elsewhere' }) });
     expect(card()).toBeNull();
   });
 
   describe('where the card sits', () => {
-    it('hangs under the button from sm up, on the start edge unless asked for the end', () => {
+    it('takes its top, its left and its height from measurements, as px', () => {
       renderCard();
       fireEvent.click(trigger());
-      expect(card().className).toMatch(/(^|\s)sm:absolute(\s|$)/);
-      expect(card().className).toMatch(/(^|\s)sm:left-0(\s|$)/);
-      expect(card().className).not.toMatch(/(^|\s)sm:right-0(\s|$)/);
+      for (const name of ['--info-card-top', '--info-card-left', '--info-card-room']) {
+        expect(card().style.getPropertyValue(name), name).toMatch(/^\d+(\.\d+)?px$/);
+      }
+      expect(card().className).toContain('top-[var(--info-card-top)]');
     });
 
-    it('lines up with the end of the button when asked', () => {
-      renderCard({ align: 'end' });
+    it('is never taller than the room under its top, and scrolls inside itself', () => {
+      // A pinned card does not scroll with the page, so anything below the
+      // screen's foot could not be read otherwise.
+      renderCard();
       fireEvent.click(trigger());
-      expect(card().className).toMatch(/(^|\s)sm:right-0(\s|$)/);
-      expect(card().className).not.toMatch(/(^|\s)sm:left-0(\s|$)/);
+      expect(card().className).toContain('max-h-[var(--info-card-room)]');
+      expect(card().className).toMatch(/(^|\s)overflow-y-auto(\s|$)/);
     });
 
-    it('is pinned to the screen’s sides on a phone, never positioned from the button', () => {
-      // A real browser checks the result (e2e/admin-authenticated.spec.js);
-      // this holds the classes that produce it.
-      renderCard({ align: 'end' });
+    it('is 320 px wide from the measured left edge from sm up, and spans the screen on a phone', () => {
+      renderCard();
       fireEvent.click(trigger());
-      expect(card().className).toMatch(/(^|\s)max-sm:fixed(\s|$)/);
+      expect(card().className).toContain('sm:left-[var(--info-card-left)]');
+      expect(card().className).toMatch(/(^|\s)sm:w-80(\s|$)/);
       expect(card().className).toMatch(/(^|\s)max-sm:inset-x-4(\s|$)/);
-      // Its top is the button's bottom edge, measured when it opens.
-      expect(card().className).toContain('max-sm:top-[var(--info-card-top)]');
-      // Never taller than the room under its top, and it scrolls inside itself:
-      // a fixed card is not part of the page's own scrolling.
-      expect(card().className).toContain('max-sm:max-h-[var(--info-card-room)]');
-      expect(card().style.getPropertyValue('--info-card-room')).toMatch(/^\d+(\.\d+)?px$/);
-      expect(card().className).toMatch(/(^|\s)max-sm:overflow-y-auto(\s|$)/);
-      expect(card().style.getPropertyValue('--info-card-top')).toMatch(/^\d+(\.\d+)?px$/);
-      // No unprefixed offset or width that would apply on a phone too.
-      expect(card().className).not.toMatch(/(^|\s)(left-0|right-0|absolute|w-80)(\s|$)/);
-    });
-  });
-});
-
-/**
- * On a phone the card is drawn at the end of <body>, so that nothing above it
- * can shift where "pinned to the screen" is measured from. Everything a
- * person does with it must work the same from there.
- */
-describe('InfoCard on a phone-width screen', () => {
-  const asPhone = () =>
-    vi.stubGlobal('matchMedia', (query) => ({
-      matches: query.includes('max-width'),
-      media: query,
-    }));
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it('draws the card at the end of <body>, outside the button’s wrapper', () => {
-    asPhone();
-    renderCard();
-    fireEvent.click(trigger());
-    expect(card().parentElement).toBe(document.body);
-    // Drawn there from the first moment, so the focus it is given on opening stays.
-    expect(card()).toHaveFocus();
-    expect(trigger().parentElement.contains(card())).toBe(false);
-    expect(trigger()).toHaveAttribute('aria-controls', card().id);
-  });
-
-  it('draws it inside the wrapper where the screen is wide, or the browser cannot say', () => {
-    renderCard();
-    fireEvent.click(trigger());
-    expect(trigger().parentElement.contains(card())).toBe(true);
-  });
-
-  it('stays open on a press inside it and closes on a press outside, from <body> too', () => {
-    asPhone();
-    renderCard();
-    fireEvent.click(trigger());
-    fireEvent.pointerDown(screen.getByText(/platform reports/));
-    expect(card()).not.toBeNull();
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Elsewhere' }));
-    expect(card()).toBeNull();
-  });
-
-  it('stays open while focus moves into it, and closes when Tab leaves it', () => {
-    asPhone();
-    renderCard();
-    fireEvent.click(trigger());
-    const link = screen.getByRole('link', { name: 'Open the report' });
-    fireEvent.blur(trigger(), { relatedTarget: link });
-    expect(card()).not.toBeNull();
-    fireEvent.blur(trigger(), { relatedTarget: card() });
-    expect(card()).not.toBeNull();
-    fireEvent.blur(link, { relatedTarget: screen.getByRole('button', { name: 'Elsewhere' }) });
-    expect(card()).toBeNull();
-  });
-
-  it('closes on Escape and leaves nothing behind in <body>', () => {
-    asPhone();
-    renderCard();
-    fireEvent.click(trigger());
-    fireEvent.keyDown(document.body, { key: 'Escape' });
-    expect(card()).toBeNull();
-    expect(trigger()).toHaveFocus();
-  });
-
-  describe('when the screen is turned while a card is open', () => {
-    /** A screen whose width the test can change, then announce with a resize. */
-    function screenOf(initiallyPhone) {
-      const state = { phone: initiallyPhone };
-      vi.stubGlobal('matchMedia', (query) => ({
-        matches: query.includes('max-width') && state.phone,
-        media: query,
-      }));
-      return {
-        turnTo(phone) {
-          state.phone = phone;
-          fireEvent(window, new Event('resize'));
-        },
-      };
-    }
-
-    it('closes a card opened on a phone when the width crosses to tablet, rather than leave it adrift in <body>', () => {
-      const display = screenOf(true);
-      renderCard();
-      fireEvent.click(trigger());
-      expect(card().parentElement).toBe(document.body);
-      display.turnTo(false);
-      expect(card()).toBeNull();
-      expect(trigger()).toHaveAttribute('aria-expanded', 'false');
-      // One press reopens it, drawn for the width it now has.
-      fireEvent.click(trigger());
-      expect(trigger().parentElement.contains(card())).toBe(true);
+      // No width or left offset that would apply on a phone too.
+      expect(card().className).not.toMatch(/(^|\s)(w-80|left-\[var\(--info-card-left\)\])(\s|$)/);
     });
 
-    it('closes a card opened on a tablet when the width crosses to phone', () => {
-      const display = screenOf(false);
-      renderCard();
-      fireEvent.click(trigger());
-      expect(trigger().parentElement.contains(card())).toBe(true);
-      display.turnTo(true);
-      expect(card()).toBeNull();
-      fireEvent.click(trigger());
-      expect(card().parentElement).toBe(document.body);
+    it('closes when its button is scrolled off the screen, above or below, rather than sit over the top bar', () => {
+      for (const offScreen of [
+        { left: 40, right: 64, top: -80, bottom: -56 },
+        { left: 40, right: 64, top: window.innerHeight + 10, bottom: window.innerHeight + 34 },
+        // Exactly at an edge: touching it, with no pixel showing.
+        { left: 40, right: 64, top: -24, bottom: 0 },
+        { left: 40, right: 64, top: window.innerHeight, bottom: window.innerHeight + 24 },
+      ]) {
+        const view = renderCard();
+        fireEvent.click(trigger());
+        expect(card()).not.toBeNull();
+        trigger().parentElement.getBoundingClientRect = () => offScreen;
+        fireEvent.scroll(document);
+        expect(card()).toBeNull();
+        expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+        view.unmount();
+      }
     });
 
-    it('stays open through a resize that stays on the same side of the line', () => {
-      const display = screenOf(true);
+    it('stays open while any part of its button is still on screen', () => {
       renderCard();
       fireEvent.click(trigger());
-      display.turnTo(true);
+      trigger().parentElement.getBoundingClientRect = () => ({
+        left: 40,
+        right: 64,
+        top: -20,
+        bottom: 4,
+      });
+      fireEvent.scroll(document);
       expect(card()).not.toBeNull();
-      expect(card().parentElement).toBe(document.body);
     });
-  });
 
-  it('takes its card out of <body> when the component goes', () => {
-    asPhone();
-    const view = renderCard();
-    fireEvent.click(trigger());
-    view.unmount();
-    expect(card()).toBeNull();
+    it('measures again when the page scrolls or the window changes size, and stays open', () => {
+      renderCard();
+      fireEvent.click(trigger());
+      const wrapper = trigger().parentElement;
+      wrapper.getBoundingClientRect = () => ({ left: 40, right: 64, top: 276, bottom: 300 });
+      fireEvent.scroll(document);
+      expect(card().style.getPropertyValue('--info-card-top')).toBe('308px');
+      wrapper.getBoundingClientRect = () => ({ left: 40, right: 64, top: 96, bottom: 120 });
+      fireEvent(window, new Event('resize'));
+      expect(card().style.getPropertyValue('--info-card-top')).toBe('128px');
+      expect(card()).not.toBeNull();
+    });
   });
 });
 
@@ -312,8 +466,8 @@ describe('cardPlacement', () => {
   const tablet = { width: 700, height: 900 };
   const box = (left, bottom, width = 24) => ({ left, right: left + width, bottom });
 
-  it('puts a phone card under its button', () => {
-    expect(cardPlacement(box(134, 120), phone).top).toBe(120);
+  it('puts the card just under its button', () => {
+    expect(cardPlacement(box(134, 120), phone).top).toBe(128);
   });
 
   it('keeps room to read when the button is at the foot of the screen', () => {
@@ -323,39 +477,64 @@ describe('cardPlacement', () => {
     expect(phone.height - top).toBeGreaterThanOrEqual(192);
   });
 
-  it('gives a phone card the height left under its top, less a gap at the foot', () => {
-    // Top at 120 on an 800 px screen: 800 - 120 - 16.
-    expect(cardPlacement(box(134, 120), phone).room).toBe(664);
+  it('never puts the top above the screen, however short the screen', () => {
+    expect(cardPlacement(box(10, 50), { width: 390, height: 120 }).top).toBe(0);
+  });
+
+  it('gives the card the height left under its top, less a gap at the foot', () => {
+    // Top at 128 on an 800 px screen: 800 - 128 - 16.
+    expect(cardPlacement(box(134, 120), phone).room).toBe(656);
     // Button at the foot: the top is pulled up, so the room is never tiny.
     expect(cardPlacement(box(134, 780), phone).room).toBe(192 - 16);
     // And never negative on a screen too short for anything.
     expect(cardPlacement(box(10, 50), { width: 390, height: 10 }).room).toBe(0);
   });
 
-  it('never puts the top above the screen, however short the screen', () => {
-    expect(cardPlacement(box(10, 50), { width: 390, height: 120 }).top).toBe(0);
+  it('starts a card that fits at its button’s left edge', () => {
+    expect(cardPlacement(box(100, 100), tablet).left).toBe(100);
   });
 
-  it('leaves a card that fits where it is', () => {
-    expect(cardPlacement(box(100, 100), tablet).shift).toBe(0);
-    expect(cardPlacement(box(600, 100), tablet, 'end').shift).toBe(0);
+  it('ends an end-aligned card that fits at its button’s right edge', () => {
+    // The button ends at 624; a 320 px card ending there starts at 304.
+    const { left } = cardPlacement(box(600, 100), tablet, 'end');
+    expect(left + 320).toBe(624);
   });
 
-  it('slides a card that would cross the right edge back inside, by the overhang', () => {
-    // Starts at 500, 320 wide: ends at 820 on a 700 px screen. 16 px gap kept.
-    const { shift } = cardPlacement(box(500, 100), tablet);
-    expect(shift).toBe(-(820 - (700 - 16)));
-    expect(500 + shift + 320).toBe(700 - 16);
+  it('moves a card that would cross the right edge back inside, keeping the gap', () => {
+    // Starts at 500, 320 wide: would end at 820 on a 700 px screen.
+    const { left } = cardPlacement(box(500, 100), tablet);
+    expect(left + 320).toBe(700 - 16);
   });
 
-  it('slides an end-aligned card that would cross the left edge back inside', () => {
-    // Ends at the button's right edge, 200: starts at -120.
-    const { shift } = cardPlacement(box(176, 100), tablet, 'end');
-    expect(200 - 320 + shift).toBe(16);
+  it('moves an end-aligned card that would cross the left edge back inside', () => {
+    // Ends at the button's right edge, 200: would start at -120.
+    expect(cardPlacement(box(176, 100), tablet, 'end').left).toBe(16);
   });
 
   it('keeps the left gap on a screen narrower than the card, rather than curing the right edge', () => {
-    const { shift } = cardPlacement(box(40, 100), { width: 300, height: 800 });
-    expect(40 + shift).toBe(16);
+    expect(cardPlacement(box(40, 100), { width: 300, height: 800 }).left).toBe(16);
+  });
+});
+
+describe('isOffScreen', () => {
+  const viewport = { width: 1280, height: 900 };
+  const box = (top, bottom) => ({ left: 40, right: 64, top, bottom });
+
+  it('is false while any pixel of the box is on screen', () => {
+    expect(isOffScreen(box(100, 124), viewport)).toBe(false);
+    expect(isOffScreen(box(-23, 1), viewport)).toBe(false);
+    expect(isOffScreen(box(899, 923), viewport)).toBe(false);
+  });
+
+  it('is true above and below the screen, the exact edges included', () => {
+    expect(isOffScreen(box(-80, -56), viewport)).toBe(true);
+    expect(isOffScreen(box(-24, 0), viewport)).toBe(true);
+    expect(isOffScreen(box(900, 924), viewport)).toBe(true);
+    expect(isOffScreen(box(950, 974), viewport)).toBe(true);
+  });
+
+  it('is false for a box with no height, which has not been laid out, not scrolled away', () => {
+    expect(isOffScreen(box(0, 0), viewport)).toBe(false);
+    expect(isOffScreen(box(-50, -50), viewport)).toBe(false);
   });
 });
