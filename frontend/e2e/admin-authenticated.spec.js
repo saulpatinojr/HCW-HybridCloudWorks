@@ -524,9 +524,87 @@ test.describe('an info card opened by keyboard on a desktop', () => {
 
     await page.keyboard.press('Enter');
     await expect(card).toBeFocused();
+    // Back to the button and forward into the card again: the card is drawn
+    // at the end of the page, but Tab treats it as sitting beside its button.
+    await page.keyboard.press('Shift+Tab');
+    await expect(button).toBeFocused();
+    await expect(card).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(card).toBeFocused();
+    // Forward off the card: it closes, and focus is on a control of the
+    // page, after the button, not stranded at the end of the document.
     await page.keyboard.press('Tab');
     await expect(card).toHaveCount(0);
+    await expect(button).not.toBeFocused();
+    expect(
+      await page.evaluate(() =>
+        document.getElementById('admin-main').contains(document.activeElement)
+      )
+    ).toBe(true);
   });
+});
+
+test.describe('an open info card is on top of the page', () => {
+  test.skip(
+    ({ isMobile }) => isMobile,
+    'measured at desktop width; the phone test below covers a phone'
+  );
+
+  for (const route of ['/admin/live-pages', '/admin/health', '/admin']) {
+    test(`${route}: nothing on the page is drawn over the card`, async ({ page, identity }) => {
+      // Fails if: the card is drawn inside the page again. It was, beside its
+      // button, and the search box and the cards further down the page were
+      // layered above it, so their text showed through the card's (seen on
+      // the live Live Pages page, 2026-11-30).
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await identity.signIn(route);
+      const button = page
+        .locator('#admin-main')
+        .getByRole('button', { name: /^(About|How this works)/ })
+        .first();
+      await button.click();
+      const card = page.locator('[data-info-card]');
+      await expect(card).toBeVisible();
+
+      // Ask the browser what it paints at a grid of points across the card:
+      // every one must be the card or something inside it.
+      const covered = await card.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        const misses = [];
+        for (let row = 1; row < 8; row += 1) {
+          for (let column = 1; column < 6; column += 1) {
+            const x = box.left + (box.width * column) / 6;
+            const y = box.top + (box.height * row) / 8;
+            const top = document.elementFromPoint(x, y);
+            if (!node.contains(top)) {
+              misses.push(`${Math.round(x)},${Math.round(y)}: ${top?.tagName} ${top?.className}`);
+            }
+          }
+        }
+        return misses;
+      });
+      expect(covered).toEqual([]);
+
+      // And it is under its button, inside the window.
+      const { box, buttonBox, width, height } = await page.evaluate(() => {
+        const rect = (el) => {
+          const r = el.getBoundingClientRect();
+          return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+        };
+        return {
+          box: rect(document.querySelector('[data-info-card]')),
+          buttonBox: rect(document.querySelector('[aria-expanded="true"]')),
+          width: window.innerWidth,
+          height: window.innerHeight,
+        };
+      });
+      expect(box.top).toBeGreaterThanOrEqual(buttonBox.bottom);
+      expect(box.top - buttonBox.bottom).toBeLessThanOrEqual(16);
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(width);
+      expect(box.bottom).toBeLessThanOrEqual(height);
+    });
+  }
 });
 
 test.describe('an open info card on a Pixel 5', () => {

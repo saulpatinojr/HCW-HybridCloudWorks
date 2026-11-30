@@ -200,7 +200,9 @@ second time.
   ([`InfoCard`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/InfoCard.jsx)).
   It opens on a press, so it works on a touch screen and by keyboard, and
   closes on Escape, on a press outside it, or when Tab moves focus away.
-  On a phone it is pinned to the sides of the screen under its button.
+  The card is drawn on top of everything else on the screen, under its
+  button, and is never taller than the room beneath it (it scrolls inside
+  itself). On a phone it spans the screen's width.
 
 ### Where the explanations are
 

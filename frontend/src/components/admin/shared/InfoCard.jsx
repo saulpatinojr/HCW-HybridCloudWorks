@@ -38,37 +38,41 @@
  * would make the text impossible to select and the card vanish under the
  * pointer. A press outside is already handled by the press itself.
  *
- * WHERE THE CARD SITS. From `sm` up it hangs under the button, lined up with
- * the edge `align` names. On a phone it is pinned to the screen's sides
- * instead: a 320 px card that started at a button halfway across a 390 px
- * screen would run off the right edge and make the page scroll sideways.
- * Pinned means `position: fixed`, which takes it out of the page's flow, so
- * its top is measured from the button (`--info-card-top`) and measured again
- * when the page scrolls or the screen turns, so it stays under its button.
- * A fixed card is not part of the page's scrolling either, so on a phone it
- * is never taller than the room under its top and scrolls inside itself; and
- * its top is kept far enough up that there is always room to read
- * (`MIN_ROOM`), even when the button is at the foot of the screen.
+ * THE CARD IS DRAWN AT THE END OF <body>, ON TOP OF EVERYTHING, at every
+ * screen size (a React portal). Drawn inside the page, beside its button, it
+ * was only as high in the stack as the header it sat in: the search box and
+ * the cards further down the page are layered above the header, so they
+ * showed through the card and its text could not be read (seen on the live
+ * Live Pages page, 2026-11-30). A phone had a second fault from the same
+ * cause: `position: fixed` is measured from the screen only while nothing
+ * above the element has a transform, and something did, so the card sat
+ * 117 px below its button. At the end of <body> nothing is above it and
+ * nothing is layered over it.
  *
- * ON A PHONE THE CARD IS DRAWN AT THE END OF <body> (a portal), not inside
- * the page. `position: fixed` is measured from the screen only while no
- * element above it has a transform or a filter; one does here, and the card
- * sat 117 px lower than its button in a real browser, running off the foot
- * of the screen. At the end of <body> nothing is above it. It is still this
- * component's child as far as React is concerned, so focus and key handling
- * are unchanged; the outside-press check looks at the card as well as the
- * button, since the card is no longer inside the button's wrapper.
+ * It is still this component's child as far as React is concerned, so focus
+ * and key handling are unchanged; the outside-press check looks at the card
+ * as well as the button, since the card is not inside the button's wrapper.
  *
- * TURNING THE SCREEN ACROSS THAT WIDTH CLOSES THE CARD. Where it is drawn
- * (inside the page, or at the end of <body>) is decided when it opens. If a
- * phone is turned and the width crosses the `sm` line while the card is
- * open, the two layouts would no longer agree and the card would jump away
- * from its button. Closing it is the plain answer: one press reopens it in
- * the right place. A resize that stays on the same side only re-measures.
+ * TAB STILL RUNS BUTTON, CARD, NEXT CONTROL, as if the card sat beside its
+ * button. At the end of <body> it does not: left to the browser, Tab from
+ * the button would skip the card, and Tab from the card would find nothing
+ * after it and leave it open. So while a card is open the Tab key is
+ * steered (`steerTab`): forward from the button goes into the card; forward
+ * off the card's last stop closes it and carries on from the button, so the
+ * browser lands on the control after the button; back from the card's first
+ * stop returns to the button and leaves the card open.
  *
- * From `sm` up the card is 320 px wide. If that would cross the screen's
- * edge (a button far to the right on a tablet), the card is slid back by the
- * overhang (`--info-card-shift`), measured the same way.
+ * WHERE IT SITS is measured from the button when it opens, and again when
+ * the page scrolls or the window changes size (`cardPlacement`):
+ *
+ *   - its top is just under the button, kept high enough that there is
+ *     always room to read (`MIN_ROOM`) even with the button at the foot of
+ *     the screen;
+ *   - it is never taller than the room under that top, and scrolls inside
+ *     itself: a pinned card does not scroll with the page;
+ *   - from `sm` up it is 320 px wide and starts at the button's edge (`align`
+ *     says which), moved back inside the screen if it would cross an edge;
+ *   - on a phone it spans the screen, less a gap each side.
  *
  * Inside a dialog, Escape closes the dialog as well: the dialog library
  * listens for the key before React does, and this card does not try to stop
@@ -82,42 +86,71 @@ import { cn } from '@/lib/utils';
 /** The card's width from `sm` up (Tailwind's w-80), and the gap kept from the screen's edge. */
 const CARD_WIDTH = 320;
 const EDGE = 16;
-/** The least height a phone's card is given, so its text can always be read. */
+/** The least height the card is given, so its text can always be read. */
 const MIN_ROOM = 192;
-/** Below Tailwind's `sm` (40rem): the same line the `max-sm:` classes are drawn at. */
-const PHONE_QUERY = '(max-width: 39.99rem)';
-const NO_PLACEMENT = Object.freeze({ top: 0, shift: 0, room: 0 });
+/** The gap between the button and the card. */
+const GAP = 8;
+const NO_PLACEMENT = Object.freeze({ top: 0, left: EDGE, room: MIN_ROOM });
+/** What Tab stops on inside a card. */
+const TAB_STOPS = 'a[href], button:not([disabled]), input, select, textarea, [tabindex="0"]';
 
-/** Whether the screen is phone-width right now. False where the browser cannot say. */
-function isPhoneWidth() {
-  return typeof window.matchMedia === 'function' && window.matchMedia(PHONE_QUERY).matches;
+/**
+ * Keeps Tab in the order button, card, next control while a card is open
+ * (see the header). Returns true when the card should close.
+ */
+function steerTab(event, { button, card }) {
+  const stops = [...card.querySelectorAll(TAB_STOPS)];
+  const at = document.activeElement;
+  const first = stops[0] ?? card;
+  const last = stops.at(-1) ?? card;
+  if (!event.shiftKey && at === button) {
+    // Into the card: its first stop, or the card itself when it is only text.
+    event.preventDefault();
+    first.focus({ preventScroll: true });
+    return false;
+  }
+  if (!card.contains(at)) return false;
+  if (event.shiftKey && (at === card || at === first)) {
+    event.preventDefault();
+    button.focus();
+    return false;
+  }
+  if (!event.shiftKey && (at === last || (at === card && stops.length === 0))) {
+    // Not prevented: with focus back on the button, the browser's own Tab
+    // now moves to whatever follows the button on the page.
+    button.focus();
+    return true;
+  }
+  return false;
 }
 
-/** How far to slide a card whose left edge is at `left` so it stays EDGE inside a screen `width` wide. */
-function sideShift(left, width) {
-  if (left < EDGE) return EDGE - left;
-  const overRight = left + CARD_WIDTH - (width - EDGE);
-  return overRight > 0 ? -Math.min(overRight, left - EDGE) : 0;
+/** Where a card that wants to start at `wanted` can start, to stay EDGE inside a screen `width` wide. */
+function insideScreen(wanted, width) {
+  const furthestRight = width - EDGE - CARD_WIDTH;
+  // The left gap wins on a screen narrower than the card.
+  return Math.max(EDGE, Math.min(wanted, furthestRight));
 }
 
 /**
  * Where an open card goes, from where its button's wrapper is on screen.
+ * All three are distances from the screen's top-left corner, in px.
  *
- * `top`: the phone layout's top edge: the wrapper's bottom, but never so low
- * that less than MIN_ROOM is left under it.
- * `shift`: how far to slide the `sm`-and-up card sideways so that it stays
- * EDGE inside the screen: negative moves it left, positive right, 0 leaves it.
- * `room`: the height left for the phone's card under that top, less the gap
- * kept from the screen's foot. Measured from the window's own height, not a
- * CSS viewport unit: the two can differ (a phone's toolbar, an emulator), and
- * the measured one is what is actually on screen.
+ * `top`: just under the wrapper, but never so low that less than MIN_ROOM
+ * is left beneath it.
+ * `left`: for the `sm`-and-up card: the wrapper's left edge (or, for
+ * `align="end"`, wherever makes the card end at the wrapper's right edge),
+ * moved to stay EDGE inside the screen.
+ * `room`: the height left under `top`, less the gap kept from the screen's
+ * foot. Measured from the window's own height, not a CSS viewport unit: the
+ * two can differ (a phone's toolbar, an emulator), and the measured one is
+ * what is actually on screen.
  */
 export function cardPlacement(box, viewport, align = 'start') {
-  const top = Math.max(0, Math.min(box.bottom, viewport.height - MIN_ROOM));
-  const left = align === 'end' ? box.right - CARD_WIDTH : box.left;
+  const top = Math.max(0, Math.min(box.bottom + GAP, viewport.height - MIN_ROOM));
+  const wanted = align === 'end' ? box.right - CARD_WIDTH : box.left;
   return {
     top,
-    shift: sideShift(left, viewport.width),
+    left: insideScreen(wanted, viewport.width),
     room: Math.max(0, viewport.height - top - EDGE),
   };
 }
@@ -129,22 +162,27 @@ export function cardPlacement(box, viewport, align = 'start') {
  * on scroll and resize. Nothing is listened for while it is closed, so a
  * page with many cards carries no listeners for them.
  */
-function useOpenCard({ open, phone, close, align, rootRef, cardRef, buttonRef }) {
+function useOpenCard({ open, close, align, rootRef, cardRef, buttonRef }) {
   const [placement, setPlacement] = useState(NO_PLACEMENT);
 
   useEffect(() => {
     if (!open) return undefined;
-    // Inside means the button's wrapper or the card: on a phone the card is
-    // drawn at the end of <body>, outside the wrapper.
+    // Inside means the button's wrapper or the card, which is drawn at the
+    // end of <body>, outside the wrapper.
     const inside = (node) =>
       Boolean(rootRef.current?.contains(node) || cardRef.current?.contains(node));
     const onPointerDown = (event) => {
       if (!inside(event.target)) close();
     };
     const onKeyDown = (event) => {
-      if (event.key !== 'Escape') return;
-      close();
-      buttonRef.current?.focus();
+      const button = buttonRef.current;
+      const card = cardRef.current;
+      if (event.key === 'Escape') {
+        close();
+        button?.focus();
+      } else if (event.key === 'Tab' && button && card && steerTab(event, { button, card })) {
+        close();
+      }
     };
     const place = () => {
       const box = rootRef.current?.getBoundingClientRect();
@@ -152,12 +190,6 @@ function useOpenCard({ open, phone, close, align, rootRef, cardRef, buttonRef })
         const viewport = { width: window.innerWidth, height: window.innerHeight };
         setPlacement(cardPlacement(box, viewport, align));
       }
-    };
-    // The width crossed the phone line since the card opened (a phone turned
-    // sideways): it is drawn for the other layout, so it closes (see the header).
-    const onResize = () => {
-      if (isPhoneWidth() === phone) place();
-      else close();
     };
     place();
     // Into the card, so it can be read and left by keyboard (see the header).
@@ -167,22 +199,22 @@ function useOpenCard({ open, phone, close, align, rootRef, cardRef, buttonRef })
     document.addEventListener('keydown', onKeyDown);
     // Capture: the admin column scrolls inside the shell, and scroll does not bubble.
     document.addEventListener('scroll', place, true);
-    window.addEventListener('resize', onResize);
+    window.addEventListener('resize', place);
     return () => {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('scroll', place, true);
-      window.removeEventListener('resize', onResize);
+      window.removeEventListener('resize', place);
     };
     // The refs and `close` are stable for the life of the component.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, phone, align]);
+  }, [open, align]);
 
   return placement;
 }
 
 /** The card itself: named after its button, focusable by script and by a press, never by Tab. */
-function Card({ cardRef, id, label, placement, align, onBlur, children }) {
+function Card({ cardRef, id, label, placement, onBlur, children }) {
   return (
     <div
       ref={cardRef}
@@ -190,29 +222,25 @@ function Card({ cardRef, id, label, placement, align, onBlur, children }) {
       role="group"
       aria-label={label}
       data-info-card=""
-      // Focusable, but not a Tab stop. Opening focuses it (see the header).
-      // And a press on text that cannot take focus gives focus to the nearest
-      // ancestor that can; the page's <main> can (tabindex -1), so without
-      // this the press would move focus out of the card and close it. Seen
-      // in a real browser on a phone.
+      // Focusable, but not a Tab stop. Opening focuses it (see the header),
+      // and a press on its text gives focus to it, not to the page behind.
       tabIndex={-1}
       // React sends a blur inside the portal up to the wrapper, but not when
       // the card itself loses focus from the end of <body>, so it listens too.
       onBlur={onBlur}
       style={{
         '--info-card-top': `${placement.top}px`,
-        '--info-card-shift': `${placement.shift}px`,
+        '--info-card-left': `${placement.left}px`,
         '--info-card-room': `${placement.room}px`,
       }}
       className={cn(
-        'z-50 mt-2 rounded-xl border border-border bg-popover p-4 text-left text-sm font-normal leading-relaxed tracking-normal text-popover-foreground normal-case shadow-lg outline-none',
-        // A phone: pinned to the screen's sides, under the button, no
-        // taller than the room beneath its top, scrolling inside itself.
-        'max-sm:fixed max-sm:inset-x-4 max-sm:top-[var(--info-card-top)]',
-        'max-sm:max-h-[var(--info-card-room)] max-sm:overflow-y-auto',
-        // From `sm` up: under the button, 320 px wide, slid back inside the screen.
-        'sm:absolute sm:top-full sm:w-80 sm:translate-x-[var(--info-card-shift)]',
-        align === 'end' ? 'sm:right-0' : 'sm:left-0'
+        // Pinned to the screen and above everything on it, the shell's bars included.
+        'fixed top-[var(--info-card-top)] z-[80] max-h-[var(--info-card-room)] overflow-y-auto',
+        'rounded-xl border border-border bg-popover p-4 text-left text-sm font-normal leading-relaxed tracking-normal text-popover-foreground normal-case shadow-lg outline-none',
+        // A phone: the screen's width, less a gap each side.
+        'max-sm:inset-x-4',
+        // From `sm` up: 320 px wide, from the measured left edge.
+        'sm:left-[var(--info-card-left)] sm:w-80'
       )}
     >
       {children}
@@ -228,17 +256,13 @@ function Card({ cardRef, id, label, placement, align, onBlur, children }) {
  * @param {string} [props.className] extra classes for the button
  */
 export default function InfoCard({ label, children, align = 'start', className }) {
-  // `phone` is decided at the press that opens the card, not after: the card
-  // must be drawn in its final place the first time, or moving it to the end
-  // of <body> a moment later would drop the focus it was just given.
-  const [state, setState] = useState({ open: false, phone: false });
+  const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
   const buttonRef = useRef(null);
   const cardRef = useRef(null);
   const cardId = useId();
-  const { open, phone } = state;
-  const close = () => setState((current) => ({ ...current, open: false }));
-  const placement = useOpenCard({ open, phone, close, align, rootRef, cardRef, buttonRef });
+  const close = () => setOpen(false);
+  const placement = useOpenCard({ open, close, align, rootRef, cardRef, buttonRef });
 
   // Tabbing out of the button and the card closes it. Moving between the two
   // does not, and neither does a blur to nowhere (see the header).
@@ -248,22 +272,6 @@ export default function InfoCard({ label, children, align = 'start', className }
     if (!stays) close();
   };
 
-  const toggle = () =>
-    setState((current) => ({ open: !current.open, phone: !current.open && isPhoneWidth() }));
-
-  const card = open && (
-    <Card
-      cardRef={cardRef}
-      id={cardId}
-      label={label}
-      placement={placement}
-      align={align}
-      onBlur={onBlur}
-    >
-      {children}
-    </Card>
-  );
-
   return (
     <div ref={rootRef} className="relative inline-flex" onBlur={onBlur}>
       <button
@@ -272,7 +280,7 @@ export default function InfoCard({ label, children, align = 'start', className }
         aria-label={label}
         aria-expanded={open}
         aria-controls={open ? cardId : undefined}
-        onClick={toggle}
+        onClick={() => setOpen((value) => !value)}
         className={cn(
           'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none',
           open && 'bg-muted text-foreground',
@@ -281,7 +289,13 @@ export default function InfoCard({ label, children, align = 'start', className }
       >
         <HelpCircle className="h-4 w-4" aria-hidden="true" />
       </button>
-      {card && phone ? createPortal(card, document.body) : card}
+      {open &&
+        createPortal(
+          <Card cardRef={cardRef} id={cardId} label={label} placement={placement} onBlur={onBlur}>
+            {children}
+          </Card>,
+          document.body
+        )}
     </div>
   );
 }
