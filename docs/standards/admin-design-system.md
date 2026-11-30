@@ -231,16 +231,21 @@ for reduced motion gets neither.
 
 A vendor's product is shown inside a Page, as a card or a Tab's content, with
 its icon. No Blade, Page or Tab is named for a vendor or a vendor's product:
-each is named for what the owner does there. A test, `adminNav.test.js`,
+each is named for what the owner does there. A test,
+[`adminNav.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/config/adminNav.test.js),
 holds the menu and the Tabs sidebar to that, from a list of vendor names kept
 by hand in the test.
 
 Three Pages and two Tabs used to carry a vendor's or product's name. The
 owner decided on 2026-11-29
 ([the decision on #1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951#issuecomment-7261259230))
-that no Page or Blade is named for a vendor, and approved the last three
-renames on 2026-11-30
-([the record on #1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951#issuecomment-7270803637)).
+that no Page or Blade is named for a vendor. On 2026-11-30 the owner
+approved the last three renames, two of which are Tabs
+([the record on #1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951#issuecomment-7270803637)),
+which is where the rule for Tabs comes from.
+
+In the table, a Page's "menu id" is its key in the nav registry: the last
+part of its address, which code uses to look the Page up.
 
 | What | Was | Is now | What changed |
 |---|---|---|---|
@@ -254,7 +259,8 @@ For the three Pages, the old addresses (`/admin/cloudflare`,
 `/admin/search-console` and `/admin/linkie-hub`) still work: each one
 redirects to the new address and keeps the tab, the zone, the profile and
 anything else that followed it, so a bookmark or a link in an older Telegram
-message still opens the right place (`adminRedirects.jsx`). The two Tabs kept
+message still opens the right place
+([`adminRedirects.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/config/adminRedirects.jsx)). The two Tabs kept
 their ids, so links to them needed no redirect.
 
 The vendor's name and icon stay inside each Page and Tab, and in the names of

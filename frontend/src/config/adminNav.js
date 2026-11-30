@@ -516,7 +516,7 @@ const ITEMS = [
     '/admin/search-insights',
     SearchCheck,
     'Search Insights',
-    'What Google Search knows about the public site: which pages are indexed, how people find the site, and the sitemaps Google has read. Refreshed twice a day.',
+    'What Google Search knows about the public site, read from Google Search Console: which pages are indexed, how people find the site, and the sitemaps Google has read. Refreshed twice a day.',
     { minRole: 'editor' },
   ],
 

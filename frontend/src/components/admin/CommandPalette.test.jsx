@@ -74,6 +74,14 @@ describe('filterPages', () => {
     expect(filterPages('pipeline').length).toBeGreaterThan(3);
     expect(filterPages('zzzz')).toEqual([]);
   });
+
+  it('still finds a renamed Page by the product name it used to carry (#1951)', () => {
+    // Three Pages lost a vendor's name from their label. Each keeps the name
+    // in its description, so typing the old name still finds the Page.
+    expect(filterPages('cloudflare').map((i) => i.label)).toContain('Networking');
+    expect(filterPages('search console').map((i) => i.label)).toContain('Search Insights');
+    expect(filterPages('linkie').map((i) => i.label)).toContain('Link Hub');
+  });
 });
 
 describe('CommandPalette', () => {

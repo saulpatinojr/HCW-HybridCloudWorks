@@ -78,29 +78,44 @@ describe('no Blade, Page or Tab is named for a vendor (#1951)', () => {
    * The vendors and vendor products whose services the admin portal shows.
    * This list is kept by hand: when the portal gains a new vendor (a new
    * card on Integrations → Services), add the vendor's name here as well.
+   * Checked against the card names in serviceRegistry.jsx on 2026-11-30.
+   *
+   * One card's name is left out on purpose: "Microsoft Learn". "Microsoft"
+   * is on the list; "Learn" alone is an ordinary word, and the Page "Listen
+   * & Learn" is named for what the owner does there.
    */
   const VENDOR_NAMES = [
     'Cloudflare',
     'Google',
+    'Gemini',
     'Search Console',
     'Microsoft',
     'Azure',
+    'Entra',
+    'Foundry',
     'GitHub',
+    'Copilot',
     'Anthropic',
     'Claude',
     'OpenAI',
+    'NVIDIA',
+    'AWS',
     'ElevenLabs',
     'Telegram',
+    'Resend',
     'Linkie',
     'Coder',
     'Publer',
     'Plaud',
+    'Podbean',
+    'StreamYard',
     'Sessionize',
     'Credly',
     'YouTube',
     'Firecrawl',
     'Replicate',
     'Hostinger',
+    'Qlty',
   ];
 
   /**
@@ -112,17 +127,41 @@ describe('no Blade, Page or Tab is named for a vendor (#1951)', () => {
    */
   const KEPT_BY_OWNER = ['Coder Corner', 'Claude Publisher', 'Claude Network Guy'];
 
+  /**
+   * A vendor's name as a whole word, any capitals: "AWS" is not found in
+   * "Draws". The names on the list are letters, digits and spaces only, so
+   * they go into the pattern as they are.
+   */
+  const asWholeWord = (vendor) => new RegExp(`(^|[^a-z0-9])${vendor.toLowerCase()}($|[^a-z0-9])`);
+
   /** The vendor names a label holds, unless the owner chose to keep the label. */
   const vendorsIn = (label) =>
     KEPT_BY_OWNER.includes(label)
       ? []
-      : VENDOR_NAMES.filter((vendor) => label.toLowerCase().includes(vendor.toLowerCase()));
+      : VENDOR_NAMES.filter((vendor) => asWholeWord(vendor).test(label.toLowerCase()));
+
+  it('holds only names that are safe to put in a pattern as they are', () => {
+    for (const vendor of VENDOR_NAMES) expect(vendor, vendor).toMatch(/^[A-Za-z0-9 ]+$/);
+  });
+
+  it('finds a vendor as a whole word, in any capitals, and not inside another word', () => {
+    expect(vendorsIn('Cloudflare')).toEqual(['Cloudflare']);
+    expect(vendorsIn('azure costs')).toEqual(['Azure']);
+    expect(vendorsIn('Google Search Console')).toEqual(['Google', 'Search Console']);
+    expect(vendorsIn('Draws')).toEqual([]);
+    expect(vendorsIn('Resending')).toEqual([]);
+    expect(vendorsIn('Coder Corner')).toEqual([]);
+    expect(vendorsIn('Decoder')).toEqual([]);
+  });
 
   it('keeps every vendor name out of the Blade and Page labels', () => {
     const labels = [...NAV_GROUPS.map((group) => group.label), ...NAV_ITEMS.map((i) => i.label)];
     for (const label of labels) expect(vendorsIn(label), label).toEqual([]);
   });
 
+  // Three Pages keep their tab list inside the page file (Platform Settings,
+  // Newsletter Hub and Search Insights; adminTabs.test.js names them), so
+  // their Tab labels are not read here. None named a vendor on 2026-11-30.
   it('keeps every vendor name out of the Tab labels the shell lists', () => {
     for (const pageId of PAGES_WITH_TABS) {
       for (const tab of tabsForPage(pageId)) {
