@@ -80,6 +80,35 @@ describe('RecordPicker', () => {
     ]);
   });
 
+  it('shows every technology of a row that names several, and none for an empty list', async () => {
+    // A talk's row carries the whole list as well as its first name.
+    loadRecords.mockResolvedValue(
+      answer([
+        {
+          id: 'event-103',
+          title: 'A Third Example Talk',
+          date: '2026-09-20',
+          url: null,
+          technology: 'Example Cloud',
+          technologies: ['Example Cloud', 'Another Vendor'],
+        },
+        {
+          id: 'event-104',
+          title: 'A Fourth Example Talk',
+          date: '2026-09-21',
+          url: null,
+          technology: '',
+          technologies: [],
+        },
+      ])
+    );
+    await renderPicker();
+    expect(group().getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+      'A Third Example Talk2026-09-20 · Example Cloud, Another Vendor',
+      'A Fourth Example Talk2026-09-21',
+    ]);
+  });
+
   it('names its group, its search box and its technology pull-down for a screen reader', async () => {
     await renderPicker();
     expect(screen.getByRole('group', { name: 'Talks to pick' })).toBeInTheDocument();

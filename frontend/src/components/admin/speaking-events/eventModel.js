@@ -7,6 +7,7 @@
  * the id-then-name match, the status vocabulary — live in lib/speakingEvents
  * and are re-exported here so the hub's imports read as before.
  */
+import { PROVIDER_OPTIONS } from '@/config/admin';
 import {
   SPEAKING_STATUSES,
   SPEAKING_STATUS_INFO,
@@ -39,6 +40,32 @@ export const EMPTY_SESSION = Object.freeze({
 });
 export const EMPTY_EVIDENCE = Object.freeze({ label: '', url: '' });
 
+/**
+ * The technologies a talk can name: the portal's provider list, the one a
+ * live piece's provider is chosen from (config/admin.js PROVIDER_OPTIONS).
+ * `value` is what is stored ('Aws'), `label` what the form shows ('AWS').
+ * The server checks a save against its own copy of the list
+ * (functions/src/lib/admin-identity/speaker-event-rules.js), and
+ * functions/src/lib/docker-cms.test.js holds the two copies together.
+ */
+export const TECHNOLOGY_OPTIONS = PROVIDER_OPTIONS;
+
+/**
+ * A list of technologies kept to the ones on the list, each once, in the
+ * list's own order. The order is fixed so that ticking a box and unticking
+ * it again leaves the form exactly as it was opened.
+ */
+export function cleanTechnologies(values) {
+  const chosen = new Set(Array.isArray(values) ? values : []);
+  return TECHNOLOGY_OPTIONS.map((option) => option.value).filter((value) => chosen.has(value));
+}
+
+/** The list with one technology added or taken out, as a tick box changes it. */
+export function toggleTechnology(values, value, on) {
+  const others = (Array.isArray(values) ? values : []).filter((entry) => entry !== value);
+  return cleanTechnologies(on ? [...others, value] : others);
+}
+
 // Only the fields the user provides — Sessionize ID/name/date come from the API.
 export const EMPTY_FORM = Object.freeze({
   description: '',
@@ -51,6 +78,7 @@ export const EMPTY_FORM = Object.freeze({
   cfpDeadline: '',
   audience: '',
   topic: '',
+  technologies: [],
   attendance: '',
   feedback: '',
   sessions: [],
@@ -282,6 +310,8 @@ function buildBaseSpeakingPayload(form) {
     cfpDeadline: form.cfpDeadline || null,
     audience: trimmedOrNull(form.audience),
     topic: trimmedOrNull(form.topic),
+    // Always sent, so unticking the last one clears what is stored.
+    technologies: cleanTechnologies(form.technologies),
     attendance:
       form.attendance === '' || form.attendance === null || !Number.isFinite(attendance)
         ? null
@@ -326,6 +356,8 @@ function formDetails(fd, fallbackStatus) {
     cfpDeadline: toInputDate(fd?.cfpDeadline),
     audience: fd?.audience || '',
     topic: fd?.topic || '',
+    // None for a talk saved before the field existed; nothing is guessed from its topic.
+    technologies: cleanTechnologies(fd?.technologies),
     attendance:
       fd?.attendance === null || fd?.attendance === undefined ? '' : String(fd.attendance),
     feedback: fd?.feedback || '',

@@ -1,10 +1,11 @@
 /**
  * What can be recorded as evidence from published content (#1897): exactly
  * what a visitor can open, by the public site's own rule and clauses, not a
- * copy of them.
+ * copy of them. And what a talk records as its technology: the ones chosen
+ * for it, then its topic.
  */
 import { describe, it, expect } from 'vitest';
-import { IMPORT_READERS, isLiveContent } from './import-readers.js';
+import { IMPORT_READERS, isLiveContent, talkTechnologies } from './import-readers.js';
 // Loaded here, not inside a test: evidence.js now loads the shared access
 // check (record-sources/agent-access.js), which loads the database client,
 // and that load must not count against one test's time limit.
@@ -52,6 +53,34 @@ describe('the content reader', () => {
     expect(isLiveContent({ contentStatus: 'published_news' })).toBe(true);
     expect(isLiveContent({ contentStatus: 'drafting', Live: true })).toBe(false);
     expect(isLiveContent(null)).toBe(false);
+  });
+});
+
+describe('the talk reader', () => {
+  const talk = { id: 'event-101', eventName: 'Example Talk', date: '2026-08-14' };
+  const recorded = (fields) => IMPORT_READERS.speaking.toEvidence({ ...talk, ...fields }).technology;
+
+  it('records the technologies chosen for the talk, before its free-text topic', () => {
+    expect(recorded({ technologies: ['Azure', 'Terraform'], topic: 'Example Topic' })).toEqual([
+      'Azure',
+      'Terraform',
+    ]);
+  });
+
+  it('records the topic, as it always has, for a talk that has chosen no technology', () => {
+    expect(recorded({ topic: 'Example Topic' })).toEqual(['Example Topic']);
+    expect(recorded({ technologies: [], topic: 'Example Topic' })).toEqual(['Example Topic']);
+    expect(recorded({})).toEqual([]);
+  });
+
+  it('reads the chosen technologies in one place: text only, trimmed, each once, in the stored order', () => {
+    expect(talkTechnologies({ technologies: [' Terraform ', 'Azure', 'Terraform', '', 7] })).toEqual([
+      'Terraform',
+      'Azure',
+    ]);
+    for (const doc of [{}, null, undefined, { technologies: 'Azure' }, { technologies: null }]) {
+      expect(talkTechnologies(doc), JSON.stringify(doc)).toEqual([]);
+    }
   });
 });
 

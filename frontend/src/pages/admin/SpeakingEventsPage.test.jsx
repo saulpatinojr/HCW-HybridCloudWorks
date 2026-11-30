@@ -289,6 +289,68 @@ describe('a talk in the Pipeline (#1886)', () => {
   });
 });
 
+describe('a talk’s technologies', () => {
+  /** A store that keeps what the form saves, so the next read answers it. */
+  function rememberSaves() {
+    let stored = STORED.items;
+    getJSON.mockImplementation(async (route) => {
+      if (route === 'cms/speakerevents') return { items: stored };
+      if (route.startsWith('cms/content?')) return { success: true, items: [] };
+      throw new Error(`unexpected route ${route}`);
+    });
+    postJSON.mockImplementation(async (route, body) => {
+      if (route === 'upsertSpeakerEvent') {
+        stored = stored.map((item) => (item.id === body.docId ? { ...item, ...body.data } : item));
+      }
+      return { ok: true };
+    });
+  }
+
+  const field = () => within(panel().getByRole('group', { name: 'Technologies' }));
+  const ticked = () =>
+    field()
+      .getAllByRole('checkbox')
+      .filter((box) => box.checked)
+      .map((box) => box.closest('label').textContent);
+  const savedData = () =>
+    postJSON.mock.calls.filter(([route]) => route === 'upsertSpeakerEvent').at(-1)?.[1];
+
+  it('saves the ones ticked on the form, and shows them ticked when the talk is opened again', async () => {
+    rememberSaves();
+    render(<SpeakingEventsPage />);
+    fireEvent.click(await panel().findByRole('button', { name: 'Edit' }));
+    // A talk saved before the field existed opens with none.
+    expect(ticked()).toEqual([]);
+    fireEvent.click(field().getByRole('checkbox', { name: 'Terraform' }));
+    fireEvent.click(field().getByRole('checkbox', { name: 'Azure' }));
+    expect(panel().getByText('Unsaved changes')).toBeTruthy();
+    fireEvent.click(panel().getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(savedData()).toBeTruthy());
+    expect(savedData()).toMatchObject({
+      docId: 'manual-1',
+      merge: true,
+      data: { technologies: ['Azure', 'Terraform'] },
+    });
+    // The form closes once the save lands and the list has been read again.
+    await waitFor(() => expect(panel().queryByRole('group', { name: 'Technologies' })).toBeNull());
+
+    fireEvent.click(await panel().findByRole('button', { name: 'Edit' }));
+    expect(ticked()).toEqual(['Azure', 'Terraform']);
+  });
+
+  it('saves an older talk with nothing ticked as a talk that names none', async () => {
+    rememberSaves();
+    render(<SpeakingEventsPage />);
+    fireEvent.click(await panel().findByRole('button', { name: 'Edit' }));
+    fireEvent.click(panel().getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(savedData()).toBeTruthy());
+    expect(savedData().data.technologies).toEqual([]);
+    // Its other fields are sent as they were: nothing is filled in for it.
+    expect(savedData().data).toMatchObject({ eventName: 'Local Meetup', topic: null });
+  });
+});
+
 describe('Sources', () => {
   it('says what a sync would create before it runs', async () => {
     searchParams = 'tab=sources';

@@ -18,6 +18,8 @@ import {
   normalizeSpeakerEventDate,
   validateSpeakerEventData,
 } from './admin-identity.js';
+import { SPEAKER_EVENT_TECHNOLOGIES_MAX } from './admin-identity/speaker-event-rules.js';
+import { STORED_PROVIDER_VALUES } from './cms/content-update-validation.js';
 
 const context = { log: vi.fn(), error: vi.fn() };
 
@@ -683,6 +685,79 @@ describe('speaker events', () => {
       sessions: [{ title: 'Keynote', abstract: 'x', slidesUrl: 'https://s', videoUrl: null }],
       evidence: [{ label: 'Photos', url: 'https://p' }],
       attendance: 120,
+    });
+  });
+
+  describe('a talk’s technologies', () => {
+    const technologiesOf = (technologies) => validateSpeakerEventData({ technologies });
+
+    it('keeps a talk saved without the field valid, and adds nothing to it', () => {
+      const checked = validateSpeakerEventData({ name: 'Example Talk', topic: 'Example Topic' });
+      expect(checked.error).toBeUndefined();
+      expect(Object.hasOwn(checked.value, 'technologies')).toBe(false);
+    });
+
+    it('accepts an empty list, and reads null as an empty list', () => {
+      expect(technologiesOf([]).value).toEqual({ technologies: [] });
+      expect(technologiesOf(null).value).toEqual({ technologies: [] });
+    });
+
+    it('stores each technology once, spelled as the provider list stores it, in the order sent', () => {
+      expect(technologiesOf(['Terraform', 'azure', 'Azure', 'AWS', 'Terraform']).value).toEqual({
+        technologies: ['Terraform', 'Azure', 'Aws'],
+      });
+    });
+
+    it('accepts every provider a live piece can be filed under', () => {
+      const all = Object.values(STORED_PROVIDER_VALUES);
+      expect(all.length).toBeGreaterThan(0);
+      expect(technologiesOf(all).value).toEqual({ technologies: all });
+    });
+
+    it('refuses a name that is not on the list, with a sentence that says what is', () => {
+      for (const technologies of [['Example Cloud'], ['Azure', ''], ['Azure', 7], [null], [['Azure']]]) {
+        const checked = technologiesOf(technologies);
+        expect(checked.value, JSON.stringify(technologies)).toBeUndefined();
+        expect(checked.error).toMatch(/^technologies must each be one of: /);
+        expect(checked.error).toContain('Azure');
+      }
+    });
+
+    it('refuses anything that is not a list, and a list that is too long', () => {
+      for (const technologies of ['Azure', 42, true, { 0: 'Azure' }]) {
+        expect(technologiesOf(technologies).error, JSON.stringify(technologies)).toBe(
+          'technologies must be a list'
+        );
+      }
+      const atMost = Array.from({ length: SPEAKER_EVENT_TECHNOLOGIES_MAX }, () => 'Azure');
+      expect(technologiesOf(atMost).value).toEqual({ technologies: ['Azure'] });
+      expect(technologiesOf([...atMost, 'Azure']).error).toBe(
+        `technologies takes at most ${SPEAKER_EVENT_TECHNOLOGIES_MAX} entries`
+      );
+    });
+
+    it('answers 400 with the sentence and writes nothing when the route is sent a name off the list', async () => {
+      const store = makeStore();
+      const h = createAdminIdentityHandlers({ guard: guardWith(), store, ...fixed });
+      const refused = await h.upsertSpeakerEvent(
+        makeRequest({ docId: 'ev1', data: { name: 'Example Talk', technologies: ['Example Cloud'] } }),
+        context
+      );
+      expect(refused.status).toBe(400);
+      expect(JSON.parse(refused.body).error).toMatch(/^technologies must each be one of: /);
+      expect(store.upsertDoc).not.toHaveBeenCalled();
+      expect(store.patchDoc).not.toHaveBeenCalled();
+    });
+
+    it('saves the cleaned list through the route', async () => {
+      const store = makeStore({ readDoc: vi.fn(async () => ({ id: 'ev1', name: 'Example Talk' })) });
+      const h = createAdminIdentityHandlers({ guard: guardWith(), store, ...fixed });
+      const saved = await h.upsertSpeakerEvent(
+        makeRequest({ docId: 'ev1', data: { technologies: ['docker', 'Docker', 'GitHub'] } }),
+        context
+      );
+      expect(saved.status).toBe(200);
+      expect(store.patchDoc.mock.calls[0][2].technologies).toEqual(['Docker', 'Github']);
     });
   });
 

@@ -6,10 +6,14 @@
  */
 import { describe, it, expect } from 'vitest';
 
+import { PROVIDER_OPTIONS } from '@/config/admin';
 import {
+  EMPTY_FORM,
+  TECHNOLOGY_OPTIONS,
   buildSessionizeCreatePayload,
   buildSpeakingEventPayload,
   buildSyncPatch,
+  cleanTechnologies,
   countPublishable,
   filterRows,
   formFromManual,
@@ -24,6 +28,7 @@ import {
   splitByDate,
   syncDifferences,
   toInputDate,
+  toggleTechnology,
 } from './eventModel';
 
 const NOW = new Date(2026, 8, 14, 9); // 14 Sep 2026, 09:00 local
@@ -193,6 +198,8 @@ describe('save payloads and forms', () => {
       cfpDeadline: '2026-05-01',
       audience: 'Platform engineers',
       topic: null,
+      // The form above names none, so an empty list is sent.
+      technologies: [],
       attendance: 80,
       feedback: null,
       sessions: [{ title: 'Keynote', abstract: 'A', slidesUrl: 'https://s', videoUrl: null }],
@@ -255,6 +262,69 @@ describe('save payloads and forms', () => {
   it('renders structured locations and drops unknown objects', () => {
     expect(safeString({ _lat: 1, _long: 2 })).toBe('1, 2');
     expect(safeString({ nope: true })).toBeNull();
+  });
+});
+
+describe('a talk’s technologies', () => {
+  const values = TECHNOLOGY_OPTIONS.map((option) => option.value);
+
+  it('offers the portal’s provider list, the one a live piece is filed under', () => {
+    expect(TECHNOLOGY_OPTIONS).toBe(PROVIDER_OPTIONS);
+    expect(values).toContain('Azure');
+    expect(values).toContain('Terraform');
+    // The label is what the form shows; the value is what is stored.
+    expect(TECHNOLOGY_OPTIONS).toContainEqual({ value: 'Aws', label: 'AWS' });
+  });
+
+  it('starts empty: a new form, and a talk saved before the field existed', () => {
+    expect(EMPTY_FORM.technologies).toEqual([]);
+    const older = { _docId: 'm', name: 'Example Talk', topic: 'Azure landing zones' };
+    // Nothing is guessed from the topic.
+    expect(formFromManual(older).technologies).toEqual([]);
+    expect(formFromSessionize({ name: 'Example Talk', _storedDoc: older }).technologies).toEqual([]);
+    expect(formFromSessionize({ name: 'Example Talk', _storedDoc: null }).technologies).toEqual([]);
+  });
+
+  it('loads the stored technologies into the form and sends them back unchanged', () => {
+    const stored = { _docId: 'm', name: 'Example Talk', technologies: ['Azure', 'Terraform'] };
+    const form = formFromManual(stored);
+    expect(form.technologies).toEqual(['Azure', 'Terraform']);
+    expect(buildSpeakingEventPayload(null, form).technologies).toEqual(['Azure', 'Terraform']);
+    const override = formFromSessionize({ id: 7, name: 'Example Talk', _storedDoc: stored });
+    expect(override.technologies).toEqual(['Azure', 'Terraform']);
+  });
+
+  it('sends an empty list when none is chosen, so the last one can be unticked', () => {
+    const form = { ...formFromManual({ _docId: 'm', name: 'Example Talk' }), technologies: [] };
+    expect(buildSpeakingEventPayload(null, form).technologies).toEqual([]);
+  });
+
+  it('keeps only names on the list, each once, in the list’s order', () => {
+    const [first, second] = values;
+    expect(cleanTechnologies([second, 'Example Cloud', first, second, 7, null])).toEqual([
+      first,
+      second,
+    ]);
+    for (const notAList of [undefined, null, 'Azure', { 0: 'Azure' }]) {
+      expect(cleanTechnologies(notAList), JSON.stringify(notAList)).toEqual([]);
+    }
+  });
+
+  it('adds and takes out one technology, and unticking returns the list as it was', () => {
+    const start = ['Azure'];
+    const added = toggleTechnology(start, 'Terraform', true);
+    expect(added).toEqual(cleanTechnologies(['Azure', 'Terraform']));
+    expect(toggleTechnology(added, 'Terraform', false)).toEqual(start);
+    // Ticking one that is already there adds nothing.
+    expect(toggleTechnology(start, 'Azure', true)).toEqual(start);
+    // A name that is not on the list is never added.
+    expect(toggleTechnology(start, 'Example Cloud', true)).toEqual(start);
+  });
+
+  it('leaves a Sessionize sync alone: it neither sets nor clears the technologies', () => {
+    const event = { id: 7, name: 'Example Talk', date: '2026-09-30' };
+    expect(buildSessionizeCreatePayload(event, 7)).not.toHaveProperty('technologies');
+    expect(buildSyncPatch({ technologies: ['Azure'] }, event, 7)).not.toHaveProperty('technologies');
   });
 });
 

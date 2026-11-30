@@ -158,6 +158,14 @@ describe('sanitizeSpeakerEvent', () => {
     expect(JSON.stringify(out)).not.toContain('do not publish');
   });
 
+  it('keeps a talk’s technologies out of the public snapshot', () => {
+    // They are chosen on the admin form so other admin Pages can filter
+    // talks. No public page shows them, so publishing does not carry them.
+    const out = sanitizeSpeakerEvent(full({ technologies: ['Azure', 'Terraform'] }));
+    expect(out).not.toHaveProperty('technologies');
+    expect(JSON.stringify(out)).not.toContain('Terraform');
+  });
+
   it('emits exactly the fields the widget renders', () => {
     // Derived from mergeWithFirestore and the manual-entry path in
     // CustomSessionizeWidget.jsx. Growing this list publishes a new field to

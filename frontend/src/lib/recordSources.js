@@ -51,9 +51,13 @@ const NO_ROWS = Object.freeze([]);
  * @param {{ q?: string, technology?: string, limit?: number }} [options]
  *   `q` is text the title must contain, `technology` one technology the row
  *   must name, `limit` how many rows to answer. Empty values are left off.
- * @returns {Promise<{ rows: Array<{ id: string, title: string, date: string|null, url: string|null, technology: string }>, total: number, technologies: string[] }>}
+ * @returns {Promise<{ rows: Array<{ id: string, title: string, date: string|null, url: string|null, technology: string, technologies?: string[] }>, total: number, technologies: string[] }>}
  *   `total` is how many rows matched before the limit; `technologies` is
- *   every technology the source's rows name, whatever the search.
+ *   every technology the source's rows name, whatever the search. A row's
+ *   own `technology` is the one technology it names, or ''. A talk may name
+ *   several, so a talk's row also has `technologies`, the whole list (its
+ *   `technology` is then the first of them), and the filter finds the talk
+ *   under each. Certification and live-piece rows have no such list.
  */
 export async function loadRecords(source, { q = '', technology = '', limit } = {}) {
   const query = new URLSearchParams();

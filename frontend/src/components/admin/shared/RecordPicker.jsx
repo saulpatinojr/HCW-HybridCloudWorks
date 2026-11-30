@@ -6,11 +6,13 @@
  *   2 available · 1 already used
  *   [x] Example Talk · 2026-08-14
  *   [ ] Another Example Talk · 2026-09-01 · Example Cloud
+ *   [ ] A Third Example Talk · 2026-09-20 · Example Cloud, Another Vendor
  *
  * `source` names a record source (lib/recordSources.js): talks,
  * certifications, the pieces visitors can open. The picker lists that
  * source's records, searches their titles and filters them by technology.
- * Both the search and the filter run on the server.
+ * Both the search and the filter run on the server. A talk may name several
+ * technologies: its row shows them all, and the filter finds it under each.
  *
  * ONE LIMIT TO KNOW ABOUT. The server reads at most 500 records of a source,
  * in no promised order, and searches those. A source with more than 500
@@ -24,8 +26,9 @@
  * TWO WAYS TO CHOOSE, by the `multiple` prop:
  *
  *   one   (default) each row is a button; pressing it calls `onSelect(row)`
- *         with the whole row `{ id, title, date, url, technology }`. Give
- *         `selectedId` to mark the row chosen so far.
+ *         with the whole row `{ id, title, date, url, technology }` (a
+ *         talk's row has `technologies` as well). Give `selectedId` to mark
+ *         the row chosen so far.
  *   many  each row is a checkbox; `selected` is the ids chosen so far and
  *         `onChange(ids)` gets the new list. A choice is kept when a later
  *         search hides its row. `maxSelected` stops the choosing at a count.
@@ -156,9 +159,18 @@ function useRecordRead(load) {
   };
 }
 
+/**
+ * A row's technology in words. A row of a kind that may name several (a
+ * talk) carries them all as `technologies`; any other row has the one in
+ * `technology`, or none.
+ */
+function technologyWords(row) {
+  return Array.isArray(row.technologies) ? row.technologies.join(', ') : row.technology;
+}
+
 /** The words after a row's title: its date, its technology, and anything else to say about it. */
 function rowFacts(row, ...more) {
-  return [row.date || 'undated', row.technology, ...more].filter(Boolean).join(' · ');
+  return [row.date || 'undated', technologyWords(row), ...more].filter(Boolean).join(' · ');
 }
 
 /** "2 available · 1 already used · 40 more not shown": the figures above the list. */
