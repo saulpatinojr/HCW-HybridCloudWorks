@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import { getJSON } from '@/lib/api';
-import { selectLiveItems } from './livePages/liveItems';
+import { liveRecordKey, selectLiveItems } from './livePages/liveItems';
 import LivePageRow from './livePages/LivePageRow';
 import { useLivePageArchive } from './livePages/useLivePageArchive';
 
@@ -143,9 +143,9 @@ export default function LivePagesPage() {
       <CardContent className="space-y-3">
         {liveItems.map((item) => (
           <LivePageRow
-            key={item.id}
+            key={liveRecordKey(item)}
             item={item}
-            archiving={archivingId === item.id}
+            archiving={archivingId === liveRecordKey(item)}
             archiveBlockedReason={archiveBlockedReason(item)}
             onArchive={archiveLivePage}
           />

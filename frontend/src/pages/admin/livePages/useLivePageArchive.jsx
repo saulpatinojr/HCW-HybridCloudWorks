@@ -45,7 +45,7 @@ import { toast } from '@/components/ui/use-toast';
 import { useContentTransitions } from '@/pages/admin/queue/useContentTransitions';
 import { ARCHIVED_STATUS } from '@/pages/admin/editor-list/editorItems';
 import { contentStatusInfo } from '@/lib/status';
-import { getTitle, liveRowKey } from './liveItems';
+import { getTitle, liveRecordKey, liveRowKey } from './liveItems';
 
 /** How long the Undo stays offered. use-toast.js caps a duration at 30 s. */
 export const UNDO_WINDOW_MS = 10_000;
@@ -185,7 +185,8 @@ export function useLivePageArchive() {
       const targetId = archiveTargetId(item);
       if (archiveBlockedReason(item) || archiving.current.has(targetId)) return null;
       archiving.current.add(targetId);
-      setArchivingId(item.id);
+      // By source and id: two rows can share an id (liveItems.js liveRecordKey).
+      setArchivingId(liveRecordKey(item));
       let result;
       try {
         result = await transitions.transition({ ...item, id: targetId }, ARCHIVED_STATUS, {

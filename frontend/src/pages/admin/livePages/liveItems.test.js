@@ -9,7 +9,14 @@
  */
 import { describe, it, expect } from 'vitest';
 import { getLiveUrl } from '@/lib/livePages';
-import { editorTargetId, getTypeLabel, liveRowKey, liveUrlKey, selectLiveItems } from './liveItems';
+import {
+  editorTargetId,
+  getTypeLabel,
+  liveRecordKey,
+  liveRowKey,
+  liveUrlKey,
+  selectLiveItems,
+} from './liveItems';
 
 const live = (id, url, extra = {}) => ({ id, Live: true, publishedUrl: url, ...extra });
 
@@ -187,5 +194,16 @@ describe('record helpers', () => {
     expect(editorTargetId({ id: 'live', sourceContentId: 'src' })).toBe('src');
     expect(editorTargetId({ id: 'live', publishedContentId: 'pub' })).toBe('pub');
     expect(editorTargetId({ id: 'live' })).toBe('live');
+  });
+});
+
+describe('liveRecordKey', () => {
+  it('tells two records with the same id apart by the store each came from', () => {
+    const fromContent = { id: 'shared-1', __source: 'content' };
+    const fromBlogs = { id: 'shared-1', __source: 'blogs' };
+    expect(liveRecordKey(fromContent)).toBe('content:shared-1');
+    expect(liveRecordKey(fromBlogs)).toBe('blogs:shared-1');
+    // A row with no web address is told apart the same way.
+    expect(liveRowKey(fromContent)).toBe(liveRecordKey(fromContent));
   });
 });

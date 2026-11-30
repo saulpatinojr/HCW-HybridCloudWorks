@@ -27,6 +27,13 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   fetchPublicContentList: (...args) => fetchPublicContentList(...args),
 }));
 
+// The legacy list is read through the public API module. (The stand-in on
+// '@/lib/api' above never reached it: the page imports this module.)
+vi.mock('@/lib/publicApi', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchPublicContentList: (...args) => fetchPublicContentList(...args),
+}));
+
 vi.mock('@/hooks/useAuthReady', () => ({
   useAuthReady: () => ({ authReady: true }),
 }));
@@ -250,6 +257,29 @@ describe('LivePagesPage', () => {
       expect(await screen.findByText('1 live pages found')).toBeInTheDocument();
       expect(screen.queryByText('Bare Page')).toBeNull();
     });
+  });
+
+  it('draws two records that share an id, one from each store, as two rows with their own keys', async () => {
+    // Two rows with no web address are never merged, so both stores' record
+    // with the same id can be on the page at once. Keyed by id alone, React
+    // would treat them as one row.
+    const shared = {
+      id: 'shared-1',
+      Live: true,
+      contentStatus: 'published',
+      publishedAt: '2026-10-01T00:00:00.000Z',
+      publicUrl: 'see the notes',
+    };
+    getJSON.mockResolvedValue({ items: [{ ...shared, Title: 'From Content' }] });
+    fetchPublicContentList.mockResolvedValue([{ ...shared, Title: 'From Legacy' }]);
+    renderPage();
+    expect(await screen.findByText('From Content')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /legacy/i }));
+    expect(await screen.findByText('From Legacy')).toBeInTheDocument();
+    expect(screen.getByText('From Content')).toBeInTheDocument();
+    const complaints = console.error.mock.calls.map((call) => call.join(' '));
+    expect(complaints.filter((text) => /same key/i.test(text))).toEqual([]);
   });
 
   it('tells an editor Archive needs the publisher role, and a click archives nothing', async () => {

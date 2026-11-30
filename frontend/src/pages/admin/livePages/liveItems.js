@@ -59,7 +59,18 @@ export function liveUrlKey(item) {
  * kept by this key too (useLivePageArchive.jsx).
  */
 export function liveRowKey(item) {
-  return liveUrlKey(item) || `${item.__source}:${item.id}`;
+  return liveUrlKey(item) || liveRecordKey(item);
+}
+
+/**
+ * One record's own name on the page: where it came from and its id. The two
+ * stores can each hold a record with the same id, and both can be on the
+ * page at once (two rows with no web address are never merged), so the id
+ * alone does not tell two rows apart. The page keys each drawn row by this,
+ * and so does "this row is being archived".
+ */
+export function liveRecordKey(item) {
+  return `${item.__source}:${item.id}`;
 }
 
 /**
