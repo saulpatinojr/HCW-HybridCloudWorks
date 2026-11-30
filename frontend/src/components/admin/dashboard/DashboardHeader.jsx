@@ -48,6 +48,7 @@ export default function DashboardHeader({
   recalculating,
   onRecalculate,
   onNewContent,
+  extra = null,
 }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
@@ -100,7 +101,9 @@ export default function DashboardHeader({
           </div>
         )}
       </div>
-      <div className="flex items-center gap-2 shrink-0">
+      {/* Wraps: three buttons do not fit one row on the narrowest phones. */}
+      <div className="flex flex-wrap items-center gap-2 shrink-0">
+        {extra}
         <RoleGate minRole="editor" reason="Recounting needs the editor role.">
           <Button
             variant="outline"

@@ -4,8 +4,8 @@
  * ONE list, read by the sidebar (AdminLayout), the dashboard's "Explore"
  * strip and each page's header, so a group's name, an item's description
  * and its route are written once. A new user reads the description on
- * hover in the sidebar, under the title on the page, and on the dashboard
- * card — the same sentence in all three places.
+ * hover on the rail, in the info card beside the page's title, and in the
+ * dashboard's Explore card — the same sentence in all three places.
  *
  * Groups answer the question a first-time user has at the menu:
  *
@@ -33,7 +33,7 @@
  * line and no group is a copy of another's shape.
  *
  * Every item also carries the lowest role it is shown to (`minRole`, AP-F4,
- * #928), so the sidebar, the drawer and the dashboard's Explore strip filter
+ * #928), so the sidebar, the drawer and the dashboard's Explore card filter
  * from the same answer: `visibleNavFor(role)`. The role is read from what the
  * server enforces, never chosen here; the table above ITEMS records where.
  */

@@ -498,6 +498,96 @@ test.describe('the dashboard pipeline fits its card on a desktop', () => {
   }
 });
 
+test.describe('an info card opened by keyboard on a desktop', () => {
+  test.skip(({ isMobile }) => isMobile, 'a keyboard journey; the desktop project runs it');
+
+  test('takes focus so its text can be read, returns it on Escape, and closes when Tab moves on', async ({
+    page,
+    identity,
+  }) => {
+    // Fails if: focus stays on the button (the next Tab then closes a card
+    // nobody reached), Escape strands focus, or the card survives Tab.
+    await identity.signIn('/admin/health');
+    const button = page
+      .locator('#admin-main')
+      .getByRole('button', { name: /Health$/ })
+      .first();
+    await button.focus();
+    await page.keyboard.press('Enter');
+    const card = page.locator('[data-info-card]');
+    await expect(card).toBeVisible();
+    await expect(card).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(card).toHaveCount(0);
+    await expect(button).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(card).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(card).toHaveCount(0);
+  });
+});
+
+test.describe('an open info card on a Pixel 5', () => {
+  test.skip(({ isMobile }) => !isMobile, 'the phone placement; mobile-chrome runs it');
+
+  for (const [route, name] of [
+    ['/admin/health', /Health$/],
+    ['/admin', 'About The pipeline'],
+  ]) {
+    test(`${route}: the card stays inside the screen, under its button, and the page does not scroll sideways`, async ({
+      page,
+      identity,
+    }) => {
+      // Fails if: the card is positioned from its button again (a 320 px card
+      // starting mid-screen runs off the right edge), or it covers its button.
+      await identity.signIn(route);
+      const button = page.locator('#admin-main').getByRole('button', { name }).first();
+      await button.scrollIntoViewIfNeeded();
+      await button.click();
+      const card = page.locator('[data-info-card]');
+      await expect(card).toBeVisible();
+
+      const { box, buttonBox, width, overflow } = await page.evaluate(() => {
+        const main = document.getElementById('admin-main');
+        const rect = (el) => {
+          const r = el.getBoundingClientRect();
+          return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+        };
+        return {
+          box: rect(document.querySelector('[data-info-card]')),
+          buttonBox: rect(document.querySelector('[aria-expanded="true"]')),
+          width: window.innerWidth,
+          overflow: {
+            page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            column: main.scrollWidth - main.clientWidth,
+          },
+        };
+      });
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(width);
+      expect(box.top).toBeGreaterThanOrEqual(buttonBox.bottom);
+      // Directly under it, not somewhere further down: pinned from the
+      // screen, with only the card's own small gap between them.
+      expect(box.top - buttonBox.bottom).toBeLessThanOrEqual(16);
+      expect(overflow).toEqual({ page: 0, column: 0 });
+
+      // The whole card is on screen (it scrolls inside itself when its text
+      // is long): a fixed card does not scroll with the page, so anything
+      // below the screen's foot could not be read.
+      const height = await page.evaluate(() => window.innerHeight);
+      expect(box.bottom).toBeLessThanOrEqual(height);
+
+      // A tap on the card's own text leaves it open; a tap elsewhere closes it.
+      await card.click({ position: { x: 20, y: 20 } });
+      await expect(card).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(card).toHaveCount(0);
+    });
+  }
+});
+
 test.describe('the dashboard pipeline fits its card on a Pixel 5', () => {
   test.skip(({ isMobile }) => !isMobile, 'mobile-chrome runs the phone layout');
 

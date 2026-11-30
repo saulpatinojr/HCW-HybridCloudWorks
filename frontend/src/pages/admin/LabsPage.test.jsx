@@ -141,7 +141,9 @@ describe('which panel the page shows', () => {
   it('opens the same way every admin page does: a PageHeader with help', async () => {
     render(<LabsPage />);
     expect(await screen.findByRole('heading', { level: 1, name: /Labs/ })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'How this works' }));
+    // The help is in the info card beside the title, not on the page (#1951).
+    expect(screen.queryByText(/A Lab is a catalogue row/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'How this works: Labs' }));
     expect(screen.getByText(/A Lab is a catalogue row/)).toBeInTheDocument();
     expect(screen.getByText(/The Desktop is the Coder workspace/)).toBeInTheDocument();
     expect(screen.getByText(/The Agent is the job runner/)).toBeInTheDocument();

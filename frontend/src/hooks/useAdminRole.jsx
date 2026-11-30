@@ -3,7 +3,7 @@
  *
  * AdminAuthGuard already holds the registry's answer (`adminStatus.role`) by
  * the time it renders anything under /admin; this context hands that answer
- * down so the layout's menu, the dashboard's Explore strip and every RoleGate
+ * down so the layout's menu, the dashboard's Explore card and every RoleGate
  * read the one value the guard checked, instead of each mounting its own
  * useAdminAuth. A second instance of that hook starts at `null`, subscribes
  * to MSAL and re-reads the status cache before it can say anything, which is

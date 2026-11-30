@@ -5,13 +5,13 @@
  * on /admin/editor/:id) still shows the title it passes.
  */
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import PageHeader from './PageHeader';
-import { NAV_ITEMS } from '@/config/adminNav';
+import { NAV_ITEMS, navItemById } from '@/config/adminNav';
 
 /** The header at `pathname`, so the registry entry it reads is the one that route resolves to. */
 function renderAt(pathname, props = {}) {
@@ -45,6 +45,60 @@ describe('PageHeader', () => {
   it('draws the registry icon when the page passes none', () => {
     const { container } = renderAt('/admin/live-pages');
     expect(container.querySelector('h1 svg')).not.toBeNull();
+  });
+
+  /**
+   * The explanation is one press away, not on the page (#1951): the sentence
+   * saying what the page is for and the help lines are in the info card the
+   * question mark beside the title opens.
+   */
+  describe('the info card beside the title', () => {
+    const health = navItemById('health');
+    const infoCard = () => document.querySelector('[data-info-card]');
+
+    it('shows the whole of a long record title, wrapped, never cut', () => {
+      const long = 'Ten things nobody tells you about moving a busy site between regions';
+      renderAt('/admin/editor/abc123', { title: long });
+      const heading = screen.getByRole('heading', { level: 1 });
+      expect(heading).toHaveTextContent(long);
+      expect(heading.innerHTML).not.toContain('truncate');
+      expect(heading.querySelector('span').className).toContain('break-words');
+    });
+
+    it('keeps the page’s sentence off the page until the question mark is pressed', () => {
+      renderAt(health.to);
+      expect(screen.queryByText(health.description)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'About Health' }));
+      expect(infoCard()).toHaveTextContent(health.description);
+    });
+
+    it('holds the help lines too, numbered, under the name the page gives them', () => {
+      renderAt(health.to, { help: ['First do this.', 'Then that.'], helpTitle: 'How this works' });
+      expect(screen.queryByText('First do this.')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'How this works: Health' }));
+      const card = infoCard();
+      expect(card).toHaveTextContent(health.description);
+      expect(card).toHaveTextContent('How this works');
+      expect(card).toHaveTextContent('1.First do this.');
+      expect(card).toHaveTextContent('2.Then that.');
+    });
+
+    it('draws no question mark where there is nothing to explain', () => {
+      // A route off the registry that passes only a title has no sentence and no help.
+      renderAt('/admin/somewhere-else', { title: 'A record' });
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('A record');
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    it('is a sibling of the heading, so the heading’s name is the title alone', () => {
+      renderAt(health.to);
+      expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleName('Health');
+    });
+
+    it('shows the Blade’s name above the title only on a phone, since the top bar has it from md up', () => {
+      renderAt(health.to);
+      expect(screen.getByText('Platform').className).toMatch(/(^|\s)md:hidden(\s|$)/);
+    });
   });
 
   /**
