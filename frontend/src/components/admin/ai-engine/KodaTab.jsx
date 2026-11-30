@@ -65,9 +65,9 @@ const writeReason = (words) =>
   `Making, changing or revoking ${words.name}’s key needs the super_admin role.`;
 
 const TONE = {
-  ok: 'bg-emerald-100 text-emerald-700 border-emerald-200',
-  danger: 'bg-red-100 text-red-700 border-red-200',
-  muted: 'bg-slate-100 text-slate-500 border-slate-200',
+  ok: 'bg-ok-soft text-ok border-ok-border',
+  danger: 'bg-bad-soft text-bad border-bad-border',
+  muted: 'bg-muted text-muted-foreground border-border',
 };
 
 function StateBadge({ state }) {
@@ -105,15 +105,15 @@ export function SecretReveal({ secret, onDismiss, words = KODA_WORDS }) {
     <div
       role="region"
       aria-label={`${words.name}'s new key`}
-      className="rounded-lg border border-amber-300 bg-amber-50 p-4 space-y-3 dark:bg-amber-900/20 dark:border-amber-700"
+      className="rounded-lg border border-warn-border bg-warn-soft p-4 space-y-3"
     >
-      <p className="flex items-start gap-2 text-sm font-medium text-amber-900 dark:text-amber-200">
+      <p className="flex items-start gap-2 text-sm font-medium text-warn">
         <ShieldAlert className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
         This is the only time the key is shown. {words.revealText}
       </p>
       <code
         data-testid="koda-secret"
-        className="block break-all rounded bg-white px-3 py-2 text-sm font-mono dark:bg-slate-900"
+        className="block break-all rounded bg-card px-3 py-2 text-sm font-mono text-foreground"
       >
         {secret}
       </code>
@@ -491,7 +491,7 @@ export default function KodaTab({ agent = KODA_KEY_TAB }) {
         role="status"
         aria-label={`Reading ${words.name}'s key`}
       >
-        <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       </div>
     );
   }

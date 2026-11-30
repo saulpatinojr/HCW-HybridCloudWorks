@@ -13,6 +13,12 @@
 import React, { useState } from 'react';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { AlertTriangle, CloudOff, Info } from 'lucide-react';
+import {
+  CHART_GREY,
+  CHART_TICK,
+  CHART_TOOLTIP,
+  CHART_TOOLTIP_ITEM,
+} from '@/components/admin/shared/chartTheme';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import { Button } from '@/components/ui/button';
 import { fmtUsd } from '@/lib/cost';
@@ -40,17 +46,6 @@ export function forecastNote(method) {
   return 'no forecast';
 }
 
-// The chart is drawn as SVG, which takes a colour as a value, not a class.
-// These read the theme tokens, so the chart is grey and follows the theme.
-const CHART_INK = 'hsl(var(--muted-foreground))';
-const CHART_TICK = { fontSize: 10, fill: CHART_INK };
-const CHART_TOOLTIP = {
-  fontSize: 11,
-  backgroundColor: 'hsl(var(--popover))',
-  borderColor: 'hsl(var(--border))',
-  color: 'hsl(var(--popover-foreground))',
-};
-
 /** The Azure portal's words for a day-of-month axis. */
 const dayOf = (date) => String(date).slice(8, 10).replace(/^0/, '');
 
@@ -61,10 +56,10 @@ function DailyChart({ daily }) {
     <div className="h-28" aria-label="Cost per day this month" role="img">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
-          <XAxis dataKey="day" tick={CHART_TICK} stroke={CHART_INK} interval="preserveStartEnd" />
+          <XAxis dataKey="day" tick={CHART_TICK} stroke={CHART_GREY} interval="preserveStartEnd" />
           <YAxis
             tick={CHART_TICK}
-            stroke={CHART_INK}
+            stroke={CHART_GREY}
             tickFormatter={(value) => fmtUsd(value)}
             width={70}
           />
@@ -72,9 +67,10 @@ function DailyChart({ daily }) {
             formatter={(value) => [fmtUsd(value), 'Cost']}
             labelFormatter={(day) => `Day ${day}`}
             contentStyle={CHART_TOOLTIP}
+            itemStyle={CHART_TOOLTIP_ITEM}
             cursor={{ fill: 'hsl(var(--muted))' }}
           />
-          <Bar dataKey="cost" fill={CHART_INK} radius={[2, 2, 0, 0]} />
+          <Bar dataKey="cost" fill={CHART_GREY} radius={[2, 2, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>

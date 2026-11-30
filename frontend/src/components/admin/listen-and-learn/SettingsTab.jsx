@@ -28,14 +28,14 @@ function providerState(provider) {
   return { system: 'critical', note: `not configured — needs ${provider.requirement}` };
 }
 
-function ProviderRow({ provider, wouldRun }) {
+export function ProviderRow({ provider, wouldRun }) {
   const { system, note } = providerState(provider);
   return (
     <li className="flex flex-wrap items-center gap-2 text-sm">
       <code className="text-foreground">{provider.id}</code>
       <StatusBadge system={system} size="xs" />
       {provider.id === wouldRun && (
-        <Badge variant="default" className="text-xs">
+        <Badge variant="outline" className="text-xs">
           runs today
         </Badge>
       )}

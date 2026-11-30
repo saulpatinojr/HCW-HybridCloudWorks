@@ -125,7 +125,7 @@ export function AiPromptInputs({
   return (
     <>
       {enabledProviders.length === 0 ? (
-        <p className="text-xs text-amber-600 bg-amber-50 p-2 rounded">
+        <p className="text-xs text-warn bg-warn-soft p-2 rounded">
           Enable and test at least one AI provider first.
         </p>
       ) : (
@@ -142,7 +142,7 @@ export function AiPromptInputs({
           >
             {enabledProviders.map((p) => (
               <SelectItem key={p.id} value={p.id} className="text-xs">
-                {p.icon} {p.name}
+                {p.name}
               </SelectItem>
             ))}
           </PickerSelect>
@@ -190,7 +190,7 @@ export function McpToolInputs({
   return (
     <>
       {enabledServers.length === 0 ? (
-        <p className="text-xs text-amber-600 bg-amber-50 p-2 rounded">
+        <p className="text-xs text-warn bg-warn-soft p-2 rounded">
           Enable a server and sync its tools first.
         </p>
       ) : (
@@ -235,7 +235,7 @@ export function McpToolInputs({
 /** Time, cost and tokens of the shown response, beside the card's title. */
 export function ResponseMeta({ response }) {
   return (
-    <span className="flex gap-2 text-xs font-normal text-slate-500">
+    <span className="flex gap-2 text-xs font-normal text-muted-foreground">
       <span className="flex items-center gap-1">
         <Clock className="h-3 w-3" />
         {response.latencyMs}ms
@@ -256,16 +256,16 @@ export function ResponseMeta({ response }) {
 export function ResponseBody({ sending, response }) {
   if (sending) {
     return (
-      <div className="flex items-center gap-2 text-sm text-slate-400">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" /> Waiting for response…
       </div>
     );
   }
   if (!response) {
-    return <p className="text-xs text-slate-400 italic">Response will appear here.</p>;
+    return <p className="text-xs text-muted-foreground italic">Response will appear here.</p>;
   }
   return (
-    <div className="text-xs whitespace-pre-wrap leading-relaxed max-h-80 overflow-y-auto font-mono bg-slate-50 dark:bg-slate-900 p-3 rounded border">
+    <div className="text-xs whitespace-pre-wrap leading-relaxed max-h-80 overflow-y-auto font-mono bg-muted p-3 rounded border">
       {response.text}
     </div>
   );
@@ -279,16 +279,16 @@ export function HistoryList({ history, onPick }) {
         {history.map((h) => (
           <button
             key={h.id}
-            className="w-full text-left px-3 py-2 bg-slate-50 dark:bg-slate-800 rounded text-xs hover:bg-slate-100 transition-colors"
+            className="w-full text-left px-3 py-2 bg-muted rounded border border-transparent text-xs hover:border-muted-foreground transition-colors"
             onClick={() => onPick(h)}
           >
             <span className="font-medium">
               {h.provider || h.server}/{h.model || h.tool}
             </span>
-            <span className="text-slate-400 ml-2 truncate inline-block max-w-xs">
+            <span className="text-muted-foreground ml-2 truncate inline-block max-w-xs">
               {(h.prompt || h.tool || '').slice(0, 60)}
             </span>
-            <span className="text-slate-400 ml-auto float-right">{h.latencyMs}ms</span>
+            <span className="text-muted-foreground ml-auto float-right">{h.latencyMs}ms</span>
           </button>
         ))}
       </div>

@@ -21,9 +21,9 @@ import { describeResendError, formatDateTime } from '../resendFormat';
 import { Loading, LoadMore, Notice, RESEND_ROUTE, usePagedList } from './resendShared';
 
 const STATUS_CLASSES = {
-  '2xx': 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
-  '4xx': 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-300',
-  '5xx': 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
+  '2xx': 'bg-ok-soft text-ok',
+  '4xx': 'bg-warn-soft text-warn',
+  '5xx': 'bg-bad-soft text-bad',
   other: 'bg-muted text-muted-foreground',
 };
 
