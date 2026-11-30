@@ -233,7 +233,7 @@ export default function SearchConsolePage() {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
           >
-            Open the Search Console runbook
+            Open the Search Insights runbook
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         }

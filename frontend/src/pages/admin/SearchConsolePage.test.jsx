@@ -291,7 +291,7 @@ describe('SearchConsolePage states', () => {
     renderAt();
     expect(await screen.findByText('Google sign-in is not set up yet')).toBeTruthy();
     expect(
-      screen.getByRole('link', { name: /Open the Search Console runbook/ }).getAttribute('href')
+      screen.getByRole('link', { name: /Open the Search Insights runbook/ }).getAttribute('href')
     ).toBe(SEARCH_CONSOLE_RUNBOOK_URL);
     expect(screen.queryByRole('button', { name: /Run now/ })).toBeNull();
     expect(screen.queryByRole('tablist')).toBeNull();

@@ -1,5 +1,5 @@
 /**
- * cloudflare/dns-routes.js — the Cloudflare page's DNS routes (#1905): list
+ * cloudflare/dns-routes.js — the Networking page's DNS routes (#1905): list
  * the records a page at a time, add one, edit one. There is no delete.
  *
  * The list answers one Cloudflare page (100 records) per request (#1907),

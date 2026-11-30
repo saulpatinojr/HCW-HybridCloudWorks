@@ -1,5 +1,5 @@
 /**
- * handlers.js — the admin Search Console page's two routes (#1612).
+ * handlers.js — the admin Search Insights page's two routes (#1612).
  *
  *   GET  cms/search-console        the last run's snapshot, as the page reads it     editor
  *   POST cms/search-console/run    queue one run now as the sync-search-console job  editor

@@ -468,7 +468,7 @@ describe('the Cloudflare switches (#1905)', () => {
   const NETWORK = agentKeyById('claude-network');
   const networkRecord = (capabilities) => ({ id: NETWORK.recordId, ...(capabilities ? { capabilities } : {}) });
 
-  it('lets a fresh Claude Network Guy key read the Cloudflare page and change nothing', async () => {
+  it('lets a fresh Claude Network Guy key read the Networking page and change nothing', async () => {
     const { guard, audits } = setup({ record: networkRecord(), user: agentUserOf(NETWORK) });
     for (const path of ['cms/cloudflare/status', 'cms/cloudflare/settings', 'cms/cloudflare/dns', 'cms/cloudflare/rulesets', 'cms/cloudflare/rulesets/phases/http_request_dynamic_redirect']) {
       const read = await guard.requireRole(request({ path }), 'editor');

@@ -4,7 +4,7 @@
  * The rule that stops one address flooding the API lives only in Cloudflare
  * (the `http_ratelimit` rule phase), not in Terraform, so nothing else would
  * notice if it were deleted or switched off. The Health page's
- * `cloudflare-rate-limit` probe and the Cloudflare page's Overview both ask
+ * `cloudflare-rate-limit` probe and the Networking page's Overview both ask
  * this module, so the two always give the same answer.
  *
  * The browser does not judge the rules. The server does, with the one rule

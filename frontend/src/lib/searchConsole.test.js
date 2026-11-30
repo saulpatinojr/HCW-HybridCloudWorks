@@ -1,5 +1,5 @@
 /**
- * The Search Console page's helpers (#1612): Google's codes in words, the
+ * The Search Insights page's helpers (#1612): Google's codes in words, the
  * number formats, the order of the pages table, `?tab=` and a report with
  * parts missing.
  */

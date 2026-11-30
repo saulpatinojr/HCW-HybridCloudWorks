@@ -75,6 +75,8 @@ describe('no Blade or Page is named for a vendor (#1951)', () => {
    * The vendors and vendor products whose services the admin portal shows.
    * A product name the owner has not ruled on yet (the Page "Linkie Hub") is
    * not on this list; add it here if the owner decides it goes too.
+   * This list is kept by hand: when the portal gains a new vendor (a new
+   * card on Integrations → Services), add the vendor's name here as well.
    */
   const VENDOR_NAMES = [
     'Cloudflare',

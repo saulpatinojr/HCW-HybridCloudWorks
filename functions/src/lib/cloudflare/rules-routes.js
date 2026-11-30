@@ -1,5 +1,5 @@
 /**
- * cloudflare/rules-routes.js — the Cloudflare page's rule routes (#1905):
+ * cloudflare/rules-routes.js — the Networking page's rule routes (#1905):
  * list the zone's rulesets, read one phase's rules, replace one phase's
  * rules, in the zone the request names (#1911; the allow-list and every
  * guard below are the same in each zone). A phase is the point in handling a request where a group of rules

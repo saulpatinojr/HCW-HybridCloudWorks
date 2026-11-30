@@ -271,8 +271,8 @@ export const POLICY = Object.freeze(
     // Platform: every page under the Platform menu and the alerting around it
     // (owner request 2026-11-10, widening ADR 0038's "health and
     // integrations, read"). Reads of Health, Integrations, Cost, Search
-    // Console and Platform Settings; one connection test and one Search
-    // Console run; the alert log (what was sent to the owner's phone); the
+    // Insights and Platform Settings; one connection test and one Search
+    // Insights run; the alert log (what was sent to the owner's phone); the
     // calendar alerts; and acknowledging, resolving or reopening a workflow
     // alert, as the Telegram bot's /ack and /resolve do. getJob and
     // getQueueSnapshot (above) cross section lines on purpose: with only
@@ -305,7 +305,7 @@ export const POLICY = Object.freeze(
     ['POST', 'updateWorkflowAlert', H, { role: 'publisher', body: { field: 'action', allow: WORKFLOW_ALERT_ACTIONS_ALLOWED } }],
     ['PATCH', 'updateWorkflowAlert', H, { role: 'publisher', body: { field: 'action', allow: WORKFLOW_ALERT_ACTIONS_ALLOWED } }],
 
-    // Cloudflare (#1905): the Cloudflare page, for both managed zones (the
+    // Cloudflare (#1905): the Networking page, for both managed zones (the
     // site's and, since #1911, the lab zone, named by the route's `?zone=`,
     // which the path match ignores): the same four switches cover both. One
     // switch reads; each kind of change is its own switch. The changes act

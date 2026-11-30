@@ -1,5 +1,5 @@
 /**
- * The Cloudflare page's pure half (#1905): locks, setting controls, the DNS
+ * The Networking page's pure half (#1905): locks, setting controls, the DNS
  * form, the rules editor and the purge list, and the browser's mirror of the
  * server's protected rule phases.
  */

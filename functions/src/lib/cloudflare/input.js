@@ -1,5 +1,5 @@
 /**
- * cloudflare/input.js — reading and refusing a request to the Cloudflare
+ * cloudflare/input.js — reading and refusing a request to the Networking
  * page's routes (#1905): the body (read with a byte limit), the path
  * values, the zone the request names (#1911), and the two kinds of
  * authored refusal the routes throw.
