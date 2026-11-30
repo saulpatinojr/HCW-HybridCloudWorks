@@ -317,9 +317,14 @@ is the one Arc must present.
 The helper secures the state folder even if it already exists, including
 existing Windows run folders and credential files, and stops before requesting
 credentials if it cannot do so. It refuses links or junctions rather than
-changing permissions on their targets. If it reports that it
+changing permissions on their targets. Windows permission changes use
+handles that do not follow junctions and prevent write/delete sharing until
+the tree is secured; a credential file open for writing causes setup to
+stop instead. The startup cleanup validates the folder before removing
+expired runs. If it reports that it
 could not make the folder private, check the named folder's ownership and
-permissions before retrying. To install an updated helper, run
+permissions before retrying; if another connection is still setting up,
+wait for it to finish first. To install an updated helper, run
 `Connect-Lab.ps1 -Arc` again as shown below.
 
 After an OS reinstall, the old key is removed under that name, PowerShell:

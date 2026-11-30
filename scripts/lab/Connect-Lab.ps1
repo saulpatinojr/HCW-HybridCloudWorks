@@ -615,6 +615,96 @@ function Get-LabArcStateRoot {
     return (Join-Path (Join-Path $HOME '.ssh') 'hcw-lab-arc')
 }
 
+function Set-LabArcWindowsTreeAccess {
+    param([Parameter(Mandatory)] [string] $Path)
+
+    if (-not ('HcwLabArcTreeAccess' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System;
+using System.ComponentModel;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using Microsoft.Win32.SafeHandles;
+
+public static class HcwLabArcTreeAccess
+{
+    [StructLayout(LayoutKind.Sequential)]
+    private struct AttributeTagInfo
+    {
+        public uint Attributes;
+        public uint ReparseTag;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern SafeFileHandle CreateFileW(string path, uint access,
+        uint share, IntPtr security, uint creation, uint flags, IntPtr template);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetFileInformationByHandleEx(SafeFileHandle handle,
+        int infoClass, out AttributeTagInfo info, uint size);
+
+    [DllImport("advapi32.dll")]
+    private static extern uint SetSecurityInfo(SafeFileHandle handle, int type,
+        uint information, IntPtr owner, IntPtr group, byte[] dacl, IntPtr sacl);
+
+    public static void Secure(string path)
+    {
+        Secure(path, WindowsIdentity.GetCurrent().User);
+    }
+
+    private static void Secure(string path, SecurityIdentifier user)
+    {
+        // Open the object itself, not a junction target. Denying write/delete
+        // sharing keeps it and its ancestors stable until traversal finishes.
+        using (SafeFileHandle handle = CreateFileW(path, 0x60081, 1,
+            IntPtr.Zero, 3, 0x02200000, IntPtr.Zero))
+        {
+            if (handle.IsInvalid)
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            AttributeTagInfo info;
+            if (!GetFileInformationByHandleEx(handle, 9, out info, 8))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            if ((info.Attributes & 0x400) != 0)
+                throw new IOException("the state folder must not contain a link or junction");
+
+            bool directory = (info.Attributes & 0x10) != 0;
+            FileSystemSecurity security;
+            if (directory)
+            {
+                security = new DirectorySecurity();
+                security.AddAccessRule(new FileSystemAccessRule(user,
+                    FileSystemRights.FullControl,
+                    InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
+                    PropagationFlags.None, AccessControlType.Allow));
+            }
+            else
+            {
+                security = new FileSecurity();
+                security.AddAccessRule(new FileSystemAccessRule(user,
+                    FileSystemRights.FullControl, AccessControlType.Allow));
+            }
+            security.SetAccessRuleProtection(true, false);
+            RawAcl acl = new RawSecurityDescriptor(
+                security.GetSecurityDescriptorBinaryForm(), 0).DiscretionaryAcl;
+            byte[] bytes = new byte[acl.BinaryLength];
+            acl.GetBinaryForm(bytes, 0);
+            uint error = SetSecurityInfo(handle, 1, 0x80000004,
+                IntPtr.Zero, IntPtr.Zero, bytes, IntPtr.Zero);
+            if (error != 0)
+                throw new Win32Exception((int)error);
+            if (directory)
+                foreach (string child in Directory.EnumerateFileSystemEntries(path))
+                    Secure(child, user);
+        }
+    }
+}
+'@
+    }
+    [HcwLabArcTreeAccess]::Secure($Path)
+}
+
 function Initialize-LabArcStateRoot {
     <#
     .SYNOPSIS
@@ -634,36 +724,7 @@ function Initialize-LabArcStateRoot {
             throw 'the state folder must not be a link or junction'
         }
         if ($env:OS -eq 'Windows_NT') {
-            $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
-            $pending = New-Object 'System.Collections.Generic.Queue[System.IO.FileSystemInfo]'
-            $pending.Enqueue($directory)
-            while ($pending.Count -gt 0) {
-                $item = $pending.Dequeue()
-                if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
-                    throw 'the state folder must not contain a link or junction'
-                }
-                if ($item -is [System.IO.DirectoryInfo]) {
-                    $security = New-Object System.Security.AccessControl.DirectorySecurity
-                    $rule = New-Object System.Security.AccessControl.FileSystemAccessRule($user, 'FullControl', 'ContainerInherit, ObjectInherit', 'None', 'Allow')
-                }
-                else {
-                    $security = New-Object System.Security.AccessControl.FileSecurity
-                    $rule = New-Object System.Security.AccessControl.FileSystemAccessRule($user, 'FullControl', 'Allow')
-                }
-                $security.SetAccessRuleProtection($true, $false)
-                $security.AddAccessRule($rule)
-                if ($PSVersionTable.PSEdition -eq 'Desktop') {
-                    $item.SetAccessControl($security)
-                }
-                else {
-                    [System.IO.FileSystemAclExtensions]::SetAccessControl($item, $security)
-                }
-                if ($item -is [System.IO.DirectoryInfo]) {
-                    foreach ($child in @(Get-ChildItem -LiteralPath $item.FullName -Force -ErrorAction Stop)) {
-                        $pending.Enqueue($child)
-                    }
-                }
-            }
+            Set-LabArcWindowsTreeAccess -Path $Path
         }
         else {
             $mode = 'System.IO.UnixFileMode' -as [type]
@@ -704,6 +765,7 @@ function Remove-LabArcStaleState {
     if (-not (Test-Path -LiteralPath $Root -PathType Container)) {
         return $removed
     }
+    Initialize-LabArcStateRoot -Path $Root
     $cutoff = $Now.ToUniversalTime().AddMinutes(-$MaxAgeMinutes)
     foreach ($folder in @(Get-ChildItem -LiteralPath $Root -Directory -Filter 'run-*' -ErrorAction SilentlyContinue)) {
         if ($folder.LastWriteTimeUtc -lt $cutoff) {
@@ -925,6 +987,7 @@ function Get-LabArcProxyScript {
         'Get-LabArcProxyLine',
         'Split-LabArcRelayArgument',
         'Get-LabArcStateRoot',
+        'Set-LabArcWindowsTreeAccess',
         'Initialize-LabArcStateRoot',
         'Remove-LabArcStaleState',
         'Write-LabArcMessage',

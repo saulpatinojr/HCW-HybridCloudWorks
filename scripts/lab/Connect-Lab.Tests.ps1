@@ -478,6 +478,35 @@ Describe 'Arc mode: the helper''s pure functions' {
         { Initialize-LabArcStateRoot -Path $root } | Should -Throw '*must not contain a link or junction*'
         (Get-Acl -LiteralPath $target).Sddl | Should -Be $before
     }
+
+    It 'stops if an existing credential file is open for writing' -Skip:(-not $IsWindows) {
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        New-Item -ItemType Directory -Path $root | Out-Null
+        $relay = Join-Path $root 'relay_info'
+        [System.IO.File]::WriteAllText($relay, 'stand-in')
+        $stream = [System.IO.File]::Open($relay, 'Open', 'ReadWrite', 'ReadWrite')
+        try {
+            { Initialize-LabArcStateRoot -Path $root } | Should -Throw '*could not make*private to this user*'
+        }
+        finally {
+            $stream.Dispose()
+        }
+    }
+
+    It 'refuses stale-state cleanup through a junction root' -Skip:(-not $IsWindows) {
+        $target = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        $stale = Join-Path $target 'run-0123456789abcdef0123456789abcdef'
+        New-Item -ItemType Directory -Path $stale -Force | Out-Null
+        $relay = Join-Path $stale 'relay_info'
+        [System.IO.File]::WriteAllText($relay, 'stand-in')
+        [System.IO.Directory]::SetLastWriteTimeUtc($stale, [datetime]::UtcNow.AddHours(-2))
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        New-Item -ItemType Junction -Path $root -Target $target | Out-Null
+        $before = (Get-Acl -LiteralPath $target).Sddl
+        { Remove-LabArcStaleState -Root $root -Now (Get-Date) } | Should -Throw '*must not be a link or junction*'
+        Test-Path -LiteralPath $relay | Should -BeTrue
+        (Get-Acl -LiteralPath $target).Sddl | Should -Be $before
+    }
 }
 
 Describe 'Arc mode: Invoke-LabArcProxy, the ProxyCommand, against mocked seams' {
@@ -681,7 +710,7 @@ Describe 'Arc mode: the helper file' {
 
     It 'defines every function Invoke-LabArcProxy reaches, and runs it with the ProxyCommand''s parameters' {
         $defined = @($helperAst.FindAll({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true) | ForEach-Object Name | Sort-Object)
-        $defined | Should -Be @('ConvertTo-LabArcArgument', 'Get-LabArcAzArguments', 'Get-LabArcAzHint', 'Get-LabArcProxyLine', 'Get-LabArcStateRoot', 'Initialize-LabArcStateRoot', 'Invoke-LabArcAz', 'Invoke-LabArcProxy', 'Remove-LabArcStaleState', 'Resolve-LabArcAz', 'Split-LabArcRelayArgument', 'Start-LabArcProxyProcess', 'Write-LabArcMessage')
+        $defined | Should -Be @('ConvertTo-LabArcArgument', 'Get-LabArcAzArguments', 'Get-LabArcAzHint', 'Get-LabArcProxyLine', 'Get-LabArcStateRoot', 'Initialize-LabArcStateRoot', 'Invoke-LabArcAz', 'Invoke-LabArcProxy', 'Remove-LabArcStaleState', 'Resolve-LabArcAz', 'Set-LabArcWindowsTreeAccess', 'Split-LabArcRelayArgument', 'Start-LabArcProxyProcess', 'Write-LabArcMessage')
         @($helperAst.ParamBlock.Parameters | ForEach-Object { $_.Name.VariablePath.UserPath }) | Should -Be @('ResourceGroup', 'MachineName', 'Subscription', 'LocalUser', 'Port')
         $helperText | Should -Match '(?m)^exit \$code$'
     }
