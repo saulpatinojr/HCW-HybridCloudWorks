@@ -5,9 +5,9 @@
  */
 import { describe, it, expect } from 'vitest';
 import { IMPORT_READERS, isLiveContent } from './import-readers.js';
-// Loaded here, not inside a test: evidence.js now reads an agent key's
-// switches (record-sources/agent-access.js), which loads the database
-// client, and that load must not count against one test's time limit.
+// Loaded here, not inside a test: evidence.js now loads the shared access
+// check (record-sources/agent-access.js), which loads the database client,
+// and that load must not count against one test's time limit.
 import { listImportSources } from './evidence.js';
 import { SQL_NOT_SOFT_DELETED, SQL_PUBLIC_CLAUSE, isPublicDocument } from '../public-read-rules.js';
 
