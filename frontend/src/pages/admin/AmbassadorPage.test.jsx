@@ -139,6 +139,8 @@ const EVIDENCE = [
     title: 'KCDC talk',
     date: '2026-08-14',
     sourceModule: 'speaking',
+    // The talk this row was imported from: the import picker marks it as already in.
+    sourceId: 'event-1',
     programIds: [],
     verificationStatus: 'unverified',
   },
@@ -174,11 +176,15 @@ const routes =
       'cms/ambassador/readiness/program-first': { readiness: READINESS },
       // The Pipeline pieces a program started (#1886): none unless a test says so.
       'cms/content': { success: true, items: [] },
-      'cms/ambassador/evidence/sources/speaking': {
-        items: [
-          { id: 'event-1', title: 'KCDC talk', date: '2026-08-14', imported: true },
-          { id: 'event-2', title: 'Meetup talk', date: '2026-09-01', imported: false },
+      // The shared record picker's route (#1951): the talks the import dialog lists.
+      'cms/records/speaking': {
+        success: true,
+        rows: [
+          { id: 'event-2', title: 'Meetup talk', date: '2026-09-01', url: null, technology: '' },
+          { id: 'event-1', title: 'KCDC talk', date: '2026-08-14', url: null, technology: '' },
         ],
+        total: 2,
+        technologies: [],
       },
       ...over,
     };
@@ -699,6 +705,10 @@ describe('Evidence', () => {
     fireEvent.click(panel().getByRole('button', { name: /Import from Speaking/ }));
     const dialog = within(await screen.findByRole('dialog'));
     expect(await dialog.findByText('1 available · 1 already imported')).toBeInTheDocument();
+    // The list comes from the shared record picker's route; what is already
+    // in comes from the evidence on the page, so no second request asks for it.
+    expect(getJSON).toHaveBeenCalledWith('cms/records/speaking?limit=200');
+    expect(getJSON).not.toHaveBeenCalledWith(expect.stringContaining('evidence/sources'));
     expect(dialog.getByLabelText(/KCDC talk/)).toBeDisabled();
     fireEvent.click(dialog.getByLabelText(/Meetup talk/));
     await act(async () => {
@@ -708,6 +718,32 @@ describe('Evidence', () => {
       sourceModule: 'speaking',
       ids: ['event-2'],
       programIds: [],
+    });
+    // The page says what the import did, as the file import does.
+    expect(toast).toHaveBeenCalledWith({ title: 'Import finished', description: '1 recorded' });
+  });
+
+  it('says how many chosen records were skipped because they were already recorded', async () => {
+    searchParams = 'tab=evidence';
+    // Recorded somewhere else since this page was opened: the page still
+    // shows the talk as available, and the API skips it.
+    postJSON.mockResolvedValue({
+      success: true,
+      created: [],
+      existing: ['evidence-9'],
+      missing: [],
+    });
+    render(<AmbassadorPage />);
+    await panel().findAllByTestId('evidence-card');
+    fireEvent.click(panel().getByRole('button', { name: /Import from Speaking/ }));
+    const dialog = within(await screen.findByRole('dialog'));
+    fireEvent.click(await dialog.findByLabelText(/Meetup talk/));
+    await act(async () => {
+      fireEvent.click(dialog.getByRole('button', { name: /Import 1 item/ }));
+    });
+    expect(toast).toHaveBeenCalledWith({
+      title: 'Import finished',
+      description: '0 recorded · 1 skipped, already recorded',
     });
   });
 });

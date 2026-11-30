@@ -72,12 +72,14 @@ async function writeAudit(ctx, action, auth, request, details) {
   }
 }
 
-export function createContext({ store, now, uuid, log }) {
+export function createContext({ store, now, uuid, log, auditDenial = null }) {
   const nowIso = () => now().toISOString();
   const ctx = {
     store,
     uuid,
     log,
+    // Where a refused agent key is written down (record-sources/agent-access.js); null in tests that need none.
+    auditDenial,
     nowIso,
     today: () => nowIso().slice(0, 10),
     listKind: (docType) =>
@@ -227,7 +229,12 @@ export function guardedHandler({ guard, ctx }, role, name, fn) {
       return await fn(ctx, request, auth);
     } catch (error) {
       if (isNotProvisioned(error)) return json(503, NOT_PROVISIONED);
-      (context?.error || ctx.log.error)?.(`${name} failed:`, errorFacts(error));
+      // The log method is called ON its object, never taken off it first.
+      // The host's invocation context keeps private state, and its `error`
+      // throws when called apart from the context; that throw would replace
+      // the answer below.
+      const logger = typeof context?.error === 'function' ? context : ctx.log;
+      logger?.error?.(`${name} failed:`, errorFacts(error));
       return json(500, { error: `Failed to ${name}` });
     }
   };

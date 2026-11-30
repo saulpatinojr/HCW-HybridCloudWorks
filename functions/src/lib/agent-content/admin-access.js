@@ -62,6 +62,7 @@
  */
 import { CAPABILITIES, capabilitySwitches, defaultCapabilities } from './keys.js';
 import { createKeyAwareGuard } from './admin-key-guard.js';
+import { RECORD_SOURCES } from '../record-sources/sources.js';
 
 export { agentUserFor, checkBodyRule } from './admin-key-guard.js';
 
@@ -126,11 +127,39 @@ const CF_DNS = 'admin.cloudflare.dns';
 const CF_RULES = 'admin.cloudflare.rules';
 
 /**
+ * The switch that opens each record source (record-sources/sources.js), by
+ * source id, and those switches once each. Read from the list of sources, so
+ * a source added there is opened here by the switch it names and no other.
+ */
+const RECORD_SOURCE_SECTIONS = Object.freeze(
+  Object.fromEntries(RECORD_SOURCES.map((source) => [source.id, source.agentSection]))
+);
+const RECORD_SECTIONS = Object.freeze([...new Set(Object.values(RECORD_SOURCE_SECTIONS))]);
+
+/**
+ * The same source names, each opened by Spotlight: the map for a Spotlight
+ * route that takes a source name in its address. A name that is not a
+ * record source opens nothing.
+ *
+ * It names Spotlight for every source on purpose. A `segments` map REPLACES
+ * the row's switch with the one it names; it cannot ask for two switches at
+ * once. Naming each source's own switch here would let a key with Spotlight
+ * off into a Spotlight route. So the table keeps Spotlight, and the route's
+ * handler asks for the source's own switch as well
+ * (record-sources/agent-access.js).
+ */
+const SPOTLIGHT_SOURCE_SECTIONS = Object.freeze(
+  Object.fromEntries(RECORD_SOURCES.map((source) => [source.id, S]))
+);
+
+/**
  * One row per method and route template. `sections` is the switch (or
  * switches, any of which) that opens the route; `role` the role the key acts
  * with there (editor when unsaid); `asOwner` makes the key act as the Second
  * Brain's owner; `body` names a JSON field and the values it may (or may not)
- * carry.
+ * carry. `source` names the address segment or body field that carries a
+ * record source's name on a route whose handler also asks for that source's
+ * own switch; the table does not enforce it, it only describes it.
  *
  * Templates use the registrations' own spelling (`{id}`, `{*blobPath}`), so
  * admin-access-registry.test.js can hold every row to a registered route.
@@ -254,8 +283,16 @@ export const POLICY = Object.freeze(
     ['GET', 'cms/ambassador/evidence', S],
     ['POST', 'cms/ambassador/evidence', S],
     ['PATCH', 'cms/ambassador/evidence/{id}', S],
-    ['POST', 'cms/ambassador/evidence/import', S],
-    ['GET', 'cms/ambassador/evidence/sources/{sourceModule}', S],
+    // These two take a source name: the list in its address, the import in
+    // its body. The table asks for Spotlight and, for the list, a name that
+    // is a record source. Each handler then asks for the switch of the Page
+    // that owns the source as well, read from the key's own record
+    // (record-sources/agent-access.js): the table cannot ask for two
+    // switches at once, and it does not read a name out of a body.
+    // `source` names where the source name travels, so the list each key's
+    // tab shows (describePolicy) says that second switch too.
+    ['POST', 'cms/ambassador/evidence/import', S, { source: 'sourceModule' }],
+    ['GET', 'cms/ambassador/evidence/sources/{sourceModule}', S, { source: 'sourceModule', segments: { sourceModule: SPOTLIGHT_SOURCE_SECTIONS } }],
     ['GET', 'cms/ambassador/files/{container}/{*blobPath}', S],
     ['GET', 'cms/ambassador/programs', S],
     ['GET', 'cms/ambassador/readiness/{programId}', S],
@@ -267,6 +304,13 @@ export const POLICY = Object.freeze(
     ['POST', 'cms/doc-vault/{id}/untrash', S, { role: 'publisher' }],
     ['GET', 'cms/doc-vault/{id}/versions/{version}', S, { role: 'publisher' }],
     ['POST', 'cms/doc-vault/{id}/restore-version', S, { role: 'publisher' }],
+
+    // Record sources (#1951): the one route a Page uses to list another
+    // Page's records for a pull-down or a search. One registered route, one
+    // switch per source: a key lists a source only when the switch for the
+    // Page that owns those records is on, and a source that is not on the
+    // list opens nothing.
+    ['GET', 'cms/records/{source}', RECORD_SECTIONS, { segments: { source: RECORD_SOURCE_SECTIONS } }],
 
     // Platform: every page under the Platform menu and the alerting around it
     // (owner request 2026-11-10, widening ADR 0038's "health and
@@ -330,6 +374,7 @@ export const POLICY = Object.freeze(
       sections: Object.freeze(Array.isArray(sections) ? sections : [sections]),
       role: options.role || 'editor',
       asOwner: Boolean(options.asOwner),
+      source: options.source || null,
       body: options.body ? Object.freeze((Array.isArray(options.body) ? options.body : [options.body]).map((rule) => Object.freeze({ ...rule }))) : null,
       segments: options.segments
         ? Object.freeze(Object.fromEntries(Object.entries(options.segments).map(([name, map]) => [name, Object.freeze({ ...map })])))
@@ -424,6 +469,7 @@ export function describePolicy(record = null, agentId = undefined) {
         const limits = [
           ...(row.body ? row.body.map(bodyLimitText) : []),
           ...(row.segments ? Object.entries(row.segments).map(([name, map]) => segmentLimitText(name, map, section)) : []),
+          ...(row.source ? sourceLimitTexts(row.source, section) : []),
         ];
         return {
           method: row.method,
@@ -438,6 +484,19 @@ export function describePolicy(record = null, agentId = undefined) {
 function segmentLimitText(name, map, section) {
   const values = Object.entries(map).filter(([, opens]) => opens === section).map(([value]) => value);
   return `${name} must be one of ${values.join(', ')}`;
+}
+
+/**
+ * What a route that takes a record source's name asks beyond its own
+ * switch: one sentence per source that belongs to another Page, naming the
+ * switch its handler asks for as well. Said whatever the key's switches are,
+ * so the list never shows a source as open when the handler would refuse it.
+ */
+function sourceLimitTexts(field, section) {
+  return RECORD_SOURCES.filter((source) => source.agentSection !== section).map((source) => {
+    const also = CAPABILITIES.find((entry) => entry.id === source.agentSection)?.label || source.agentSection;
+    return `${field} ${source.id} also needs the switch ${also}`;
+  });
 }
 
 function bodyLimitText(body) {
