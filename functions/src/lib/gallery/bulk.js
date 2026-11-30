@@ -38,7 +38,8 @@ const BULK_PATCHES = Object.freeze({
   set: (existing, body, stamps) => {
     const validated = validateGalleryImageMetadataRequest({
       imageId: existing.id,
-      galleryCollection: 'generated_content_images',
+      galleryCollection:
+        stamps.galleryCollection || existing.galleryCollection || 'generated_content_images',
       ...(body.fields || {}),
     });
     return validated.ok ? buildMetadataPatch(validated, stamps) : {};
@@ -51,10 +52,14 @@ const BULK_PATCHES = Object.freeze({
  * the page used to send the toggle set as the new tag list, erasing every
  * tag not on screen.
  */
-export function buildBulkPatch(action, existing, body, { nowIso, actor }) {
+export function buildBulkPatch(action, existing, body, { nowIso, actor, galleryCollection }) {
   const build = Object.hasOwn(BULK_PATCHES, action) ? BULK_PATCHES[action] : null;
   if (!build) return null;
-  return { updatedAt: nowIso, updatedBy: actor, ...build(existing, body, { nowIso, actor }) };
+  return {
+    updatedAt: nowIso,
+    updatedBy: actor,
+    ...build(existing, body, { nowIso, actor, galleryCollection }),
+  };
 }
 
 /** `{ action, items }` of a bulk body, bounded, or the 400 to answer. */
@@ -81,14 +86,25 @@ export async function applyBulkAction(
 ) {
   try {
     if (action === 'delete') {
-      const result = await deleteOne(item, context);
+      const result = await deleteOne({ ...item, force: body.force === true }, context);
       return result.ok
         ? { id: item.id, ok: true, storageDeleted: result.storageDeleted }
-        : { id: item.id, ok: false, error: result.error };
+        : {
+            id: item.id,
+            ok: false,
+            error: result.error,
+            ...(result.status ? { status: result.status } : {}),
+            ...(result.inUse
+              ? { inUse: true, usageCount: result.usageCount, usedBy: result.usedBy }
+              : {}),
+          };
     }
     const existing = await store.readDoc(item.galleryCollection, item.id, item.id);
     if (!existing) return { id: item.id, ok: false, error: 'not found' };
-    const patch = buildBulkPatch(action, existing, body, stamps);
+    const patch = buildBulkPatch(action, existing, body, {
+      ...stamps,
+      galleryCollection: item.galleryCollection,
+    });
     await store.patchDoc(item.galleryCollection, item.id, patch);
     return { id: item.id, ok: true, customTags: patch.customTags };
   } catch (error) {

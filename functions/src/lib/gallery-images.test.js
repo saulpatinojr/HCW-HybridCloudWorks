@@ -750,4 +750,102 @@ describe('getImageUsage', () => {
     expect(body.usedBy).toEqual([{ id: 'p1', title: 'Post', status: '', type: '', field: 'heroImageUrl' }]);
     expect(body.variants.map((v) => v.id)).toEqual(['g0']);
   });
+
+  it('reports storageHealth from headBlobForDelivery when available', async () => {
+    const store = makeStore({
+      readDoc: vi.fn(async () => ({
+        id: 'g1',
+        imageUrl: '/api/public/media/covers/hero.webp',
+        storagePath: 'covers/hero.webp',
+      })),
+      queryDocs: vi.fn(async () => []),
+    });
+    const storage = {
+      ...okStorage(),
+      headBlobForDelivery: vi.fn(async () => ({ contentLength: 4200, contentType: 'image/webp' })),
+    };
+    const h = createGalleryImageHandlers({ guard: guardAs('editor'), store, storage, ...fixed });
+    const req = { ...makeRequest(), params: { id: 'g1' }, query: { get: () => null } };
+    const body = JSON.parse((await h.getImageUsage(req, context)).body);
+    expect(body.storageHealth).toEqual({
+      status: 'healthy',
+      bytes: 4200,
+      contentType: 'image/webp',
+    });
+  });
+});
+
+describe('Phase 2 CRUD & storage integrity guards', () => {
+  it('refuses permanent delete with 409 when referenced by content unless force: true, then scrubs all referencing docs', async () => {
+    const url = '/api/public/media/covers/shared-hero.webp';
+    const contentDocs = {
+      p1: { id: 'p1', Title: 'Live One', heroImageUrl: url },
+      p2: { id: 'p2', Title: 'Live Two', altCoverImage: url },
+    };
+    const store = makeStore({
+      readDoc: vi.fn(async (c, id) => {
+        if (c === 'generated_content_images' && id === 'g1') {
+          return { id: 'g1', contentId: '', imageUrl: url, storagePath: 'covers/shared-hero.webp' };
+        }
+        if (c === 'content') return contentDocs[id] || null;
+        return null;
+      }),
+      queryDocs: vi.fn(async (c) => (c === 'content' ? Object.values(contentDocs) : [])),
+    });
+    const storage = okStorage();
+    const h = createGalleryImageHandlers({ guard: guardAs('editor'), store, storage, ...fixed });
+
+    const refused = await h.deleteContentGeneratedImage(makeRequest({ imageId: 'g1' }), context);
+    expect(refused.status).toBe(409);
+    expect(JSON.parse(refused.body)).toMatchObject({ inUse: true, usageCount: 2 });
+    expect(storage.deleteBlob).not.toHaveBeenCalled();
+    expect(store.deleteDoc).not.toHaveBeenCalled();
+
+    const forced = await h.deleteContentGeneratedImage(
+      makeRequest({ imageId: 'g1', force: true }),
+      context
+    );
+    expect(forced.status).toBe(200);
+    expect(store.patchDoc).toHaveBeenCalledWith('content', 'p1', { heroImageUrl: undefined });
+    expect(store.patchDoc).toHaveBeenCalledWith('content', 'p2', { altCoverImage: undefined });
+    expect(storage.deleteBlob).toHaveBeenCalledWith('covers', 'shared-hero.webp');
+    expect(store.deleteDoc).toHaveBeenCalledWith('generated_content_images', 'g1');
+  });
+
+  it('refuses removing a folder that still contains gallery images', async () => {
+    const store = makeStore({
+      readDoc: vi.fn(async () => ({ folders: ['default', 'campaigns'] })),
+      queryDocs: vi.fn(async (_c, _q, params) =>
+        params?.[0]?.value === 'campaigns' ? [{ id: 'img-1' }] : []
+      ),
+    });
+    const h = createGalleryImageHandlers({ guard: guardAs('editor'), store, storage: okStorage(), ...fixed });
+    const res = await h.putGalleryFolders(makeRequest({ folders: ['default'] }), context);
+    expect(res.status).toBe(409);
+    expect(JSON.parse(res.body).folder).toBe('campaigns');
+  });
+
+  it('rolls back uploaded blob if importGalleryImage fails to write Cosmos doc', async () => {
+    const store = makeStore({
+      queryDocs: vi.fn(async () => []),
+      upsertDoc: vi.fn(async () => {
+        throw new Error('cosmos unavailable');
+      }),
+    });
+    const storage = { ...okStorage(), uploadBlob: vi.fn(async () => ({})) };
+    const fetchImage = vi.fn(async () => ({
+      buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      contentType: 'image/png',
+    }));
+    const h = createGalleryImageHandlers({
+      guard: guardAs('editor'),
+      store,
+      storage,
+      fetchImage,
+      ...fixed,
+    });
+    const res = await h.importGalleryImage(makeRequest({ url: 'https://example.com/a.png' }), context);
+    expect(res.status).toBe(500);
+    expect(storage.deleteBlob).toHaveBeenCalledWith('covers', expect.stringMatching(/^image-gallery\/imports\//));
+  });
 });

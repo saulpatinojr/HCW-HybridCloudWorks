@@ -35,8 +35,10 @@ import { measureImage, sha256Hex } from './gallery/measure.js';
 import { GALLERY_MAX_LIMIT, parseGalleryListParams } from './gallery/filters.js';
 import { GALLERY_COLLECTIONS, refuse } from './gallery/shared.js';
 import { parseStorageRef } from './gallery/storage-ref.js';
+import { buildContentUsageIndex } from './gallery/listing.js';
 import { errorResponse, errorFacts } from './http/error-response.js';
 import {
+  USAGE_QUERY,
   saveContentImageOrderRoute,
   updateGalleryImageMetadataRoute,
   createManualGalleryImageRecordRoute,
@@ -47,6 +49,8 @@ import {
   putGalleryFoldersRoute,
   importGalleryImageRoute,
   getImageUsageRoute,
+  transformGalleryImageRoute,
+  replaceGalleryImageRoute,
   deleteRejectedContentRoute,
 } from './gallery-image-routes.js';
 
@@ -80,22 +84,34 @@ export {
  * that no longer existed.
  */
 export function buildContentImageRemovalUpdates(contentData, { slot, imageUrl }) {
-  const currentHistory = Array.isArray(contentData.aiImageHistory?.[slot])
-    ? contentData.aiImageHistory[slot]
-    : [];
-  const nextHistory = currentHistory.filter((url) => url !== imageUrl);
-  const fallbackUrl = nextHistory[nextHistory.length - 1] || '';
-  const updates = {
-    [`aiImageHistory.${slot}`]: nextHistory.length > 0 ? nextHistory : undefined,
-  };
-  if ((contentData.aiImageUrls || {})[slot] === imageUrl) {
-    updates[`aiImageUrls.${slot}`] = fallbackUrl || undefined;
+  const updates = {};
+  const historyMap = contentData.aiImageHistory || {};
+  const urlMap = contentData.aiImageUrls || {};
+  const slotsToCheck = new Set(
+    [slot, ...Object.keys(historyMap), ...Object.keys(urlMap)].filter(Boolean)
+  );
+
+  let heroFallback = '';
+  for (const key of slotsToCheck) {
+    const currentHistory = Array.isArray(historyMap[key]) ? historyMap[key] : [];
+    const hasInHistory = currentHistory.includes(imageUrl);
+    const hasInUrl = urlMap[key] === imageUrl;
+    if (!hasInHistory && !hasInUrl && key !== slot) continue;
+
+    const nextHistory = currentHistory.filter((url) => url !== imageUrl);
+    const fallbackUrl = nextHistory[nextHistory.length - 1] || '';
+    if (key === 'hero' || key === slot) heroFallback = heroFallback || fallbackUrl;
+
+    if (hasInHistory || key === slot) {
+      updates[`aiImageHistory.${key}`] = nextHistory.length > 0 ? nextHistory : undefined;
+    }
+    if (hasInUrl) {
+      updates[`aiImageUrls.${key}`] = fallbackUrl || undefined;
+    }
   }
-  if (slot === 'hero' && contentData.altCoverImage === imageUrl) {
-    updates.altCoverImage = fallbackUrl || undefined;
-  }
-  for (const field of ['heroImageUrl', 'contentImageUrl', 'coverImage']) {
-    if (contentData[field] === imageUrl) updates[field] = fallbackUrl || undefined;
+
+  for (const field of ['heroImageUrl', 'altCoverImage', 'contentImageUrl', 'coverImage']) {
+    if (contentData[field] === imageUrl) updates[field] = heroFallback || undefined;
   }
   const secondary = Array.isArray(contentData.secondaryImageUrls)
     ? contentData.secondaryImageUrls
@@ -162,20 +178,56 @@ async function deleteBlobFor(storage, { imageUrl, storagePath }, context) {
   }
 }
 
-/** Scrub every reference to `imageUrl` on the content doc that owns a row. */
-async function scrubContentReferences(store, { contentId, slot, imageUrl }) {
+/** Scrub every reference to `imageUrl` on a single content doc. */
+async function scrubOneContentDoc(store, { contentId, slot, imageUrl }) {
   if (!contentId || contentId === 'manual-upload') return;
   const contentData = await store.readDoc('content', contentId, contentId).catch(() => null);
   if (!contentData) return;
   const updates = buildContentImageRemovalUpdates(contentData, { slot, imageUrl });
-  await store.patchDoc('content', contentId, updates);
+  if (Object.keys(updates).length > 0) {
+    await store.patchDoc('content', contentId, updates);
+  }
 }
 
-/** Permanent delete of one row: blob (if unshared), content references, the row. */
-async function deleteOneRow({ store, storage }, { galleryCollection, id }, context) {
+/** Find all non-deleted `content` documents referencing `imageUrl`. */
+async function findContentReferencing(store, imageUrl) {
+  if (!imageUrl || typeof store.queryDocs !== 'function') return [];
+  try {
+    const rows = await store.queryDocs('content', USAGE_QUERY, [{ name: '@u', value: imageUrl }]);
+    return Array.isArray(rows) ? rows : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Permanent delete of one row:
+ * - Refuses with 409 Conflict if any non-deleted `content` document still
+ *   references `imageUrl`, unless `force === true`.
+ * - When `force === true` (or unreferenced), scrubs every referencing content
+ *   document (plus the row's own `contentId`), deletes the blob if unshared,
+ *   and deletes the gallery record.
+ */
+async function deleteOneRow({ store, storage }, { galleryCollection, id, force = false }, context) {
   const row = await store.readDoc(galleryCollection, id, id);
   if (!row) return refuse(404, `${galleryCollection}/${id} not found`);
   const imageUrl = String(row.imageUrl || '').trim();
+
+  const referencingDocs = await findContentReferencing(store, imageUrl);
+  const usedBy = buildContentUsageIndex(referencingDocs).get(imageUrl) || [];
+  const usageCount = new Set(usedBy.map((u) => u.id)).size;
+
+  if (usageCount > 0 && force !== true) {
+    return {
+      ok: false,
+      status: 409,
+      error: `Image is still used by ${usageCount} ${usageCount === 1 ? 'document' : 'documents'}. Pass force: true to scrub references and delete.`,
+      inUse: true,
+      usageCount,
+      usedBy,
+    };
+  }
+
   const sharedWith = await otherRowsSharing(store, imageUrl, id);
   const storageDeleted =
     sharedWith > 0
@@ -185,9 +237,28 @@ async function deleteOneRow({ store, storage }, { galleryCollection, id }, conte
   const owned = galleryCollection === 'generated_content_images';
   const contentId = owned ? String(row.contentId || row.articleId || '').trim() : '';
   const slot = owned ? String(row.slot || 'hero').trim() : '';
-  if (owned) await scrubContentReferences(store, { contentId, slot, imageUrl });
+
+  const contentIdsToScrub = new Set(usedBy.map((u) => u.id));
+  if (owned && contentId && contentId !== 'manual-upload') contentIdsToScrub.add(contentId);
+  for (const cid of contentIdsToScrub) {
+    await scrubOneContentDoc(store, {
+      contentId: cid,
+      slot: cid === contentId ? slot : '',
+      imageUrl,
+    });
+  }
+
   await store.deleteDoc(galleryCollection, id);
-  return { ok: true, id, galleryCollection, contentId, slot, storageDeleted, sharedWith };
+  return {
+    ok: true,
+    id,
+    galleryCollection,
+    contentId,
+    slot,
+    storageDeleted,
+    sharedWith,
+    scrubbedCount: contentIdsToScrub.size,
+  };
 }
 
 /**
@@ -215,6 +286,11 @@ export function createGalleryImageHandlers({
     now,
     uuid,
     deleteOne: (target, context) => deleteOneRow({ store, storage }, target, context),
+    deleteBlobIfUnshared: async ({ imageUrl, storagePath, excludeId }, context) => {
+      const shared = await otherRowsSharing(store, imageUrl, excludeId);
+      if (shared > 0) return false;
+      return deleteBlobFor(storage, { imageUrl, storagePath }, context);
+    },
   };
   /** A route body over the shared deps, as the guarded scaffold calls it. */
   const route = (body) => (args) => body(deps, args);
@@ -282,6 +358,18 @@ export function createGalleryImageHandlers({
       'Failed to read image usage',
       route(getImageUsageRoute),
       { withMessage: false }
+    ),
+    transformGalleryImage: guarded(
+      'editor',
+      'transformGalleryImage',
+      'Failed to transform image',
+      route(transformGalleryImageRoute)
+    ),
+    replaceGalleryImage: guarded(
+      'editor',
+      'replaceGalleryImage',
+      'Failed to replace image',
+      route(replaceGalleryImageRoute)
     ),
     deleteRejectedContent: guarded(
       'publisher',

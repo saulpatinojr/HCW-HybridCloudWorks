@@ -22,6 +22,8 @@ import {
   refuse,
 } from './gallery/shared.js';
 import { buildMetadataPatch, validateGalleryImageMetadataRequest } from './gallery/metadata.js';
+import { parseStorageRef } from './gallery/storage-ref.js';
+import { MAX_TRANSFORM_BYTES, transformImageBuffer } from './gallery/transform.js';
 import {
   CONTENT_USAGE_PROJECTION,
   buildContentUsageIndex,
@@ -82,7 +84,7 @@ function usageRefusal(id, collection) {
 }
 
 /** Live content documents pointing at `@u` through any image field. */
-const USAGE_QUERY =
+export const USAGE_QUERY =
   `SELECT TOP 100 ${CONTENT_USAGE_PROJECTION} FROM c WHERE NOT IS_DEFINED(c.softDeletedAt) AND (` +
   'c.heroImageUrl = @u OR c.altCoverImage = @u OR c.contentImageUrl = @u OR c.coverImage = @u OR c["Cover Image"] = @u ' +
   'OR c.aiImageUrls.hero = @u OR c.aiImageUrls.secondary1 = @u OR c.aiImageUrls.secondary2 = @u OR c.aiImageUrls.secondary3 = @u OR c.aiImageUrls.content = @u ' +
@@ -212,15 +214,23 @@ export async function createManualGalleryImageRecordRoute(deps, { request, user 
 /** POST /api/deleteCuratedGeneratedImage — source :7095; editor. */
 export async function deleteCuratedGeneratedImageRoute(deps, { request, context }) {
   const { deleteOne } = deps;
-  const { articleId } = await readBody(request);
+  const body = await readBody(request);
+  const { articleId } = body;
   if (!articleId || typeof articleId !== 'string') {
     return json(400, { error: 'articleId is required' });
   }
   const result = await deleteOne(
-    { galleryCollection: 'curated_article_images', id: articleId },
+    { galleryCollection: 'curated_article_images', id: articleId, force: body.force === true },
     context
   );
-  if (!result.ok) return json(result.status, { error: result.error });
+  if (!result.ok) {
+    return json(result.status, {
+      error: result.error,
+      ...(result.inUse
+        ? { inUse: true, usageCount: result.usageCount, usedBy: result.usedBy }
+        : {}),
+    });
+  }
   return json(200, {
     success: true,
     articleId,
@@ -232,15 +242,23 @@ export async function deleteCuratedGeneratedImageRoute(deps, { request, context 
 /** POST /api/deleteContentGeneratedImage — source :7193; editor. */
 export async function deleteContentGeneratedImageRoute(deps, { request, context }) {
   const { deleteOne } = deps;
-  const { imageId } = await readBody(request);
+  const body = await readBody(request);
+  const { imageId } = body;
   if (!imageId || typeof imageId !== 'string') {
     return json(400, { error: 'imageId is required' });
   }
   const result = await deleteOne(
-    { galleryCollection: 'generated_content_images', id: imageId },
+    { galleryCollection: 'generated_content_images', id: imageId, force: body.force === true },
     context
   );
-  if (!result.ok) return json(result.status, { error: result.error });
+  if (!result.ok) {
+    return json(result.status, {
+      error: result.error,
+      ...(result.inUse
+        ? { inUse: true, usageCount: result.usageCount, usedBy: result.usedBy }
+        : {}),
+    });
+  }
   return json(200, {
     success: true,
     imageId,
@@ -286,12 +304,36 @@ export async function getGalleryFoldersRoute(deps, {}) {
   return json(200, { success: true, folders: await readFolders(store) });
 }
 
+/** True when any row in either gallery collection belongs to `folder`. */
+async function folderHasImages(store, folder) {
+  if (typeof store.queryDocs !== 'function') return false;
+  for (const collection of GALLERY_COLLECTIONS) {
+    const rows = await store
+      .queryDocs(collection, 'SELECT TOP 1 c.id FROM c WHERE LOWER(c.folder) = @folder', [
+        { name: '@folder', value: folder },
+      ])
+      .catch(() => []);
+    if (Array.isArray(rows) && rows.length > 0) return true;
+  }
+  return false;
+}
+
 /** PUT /api/cms/images/folders — { folders: [] } replaces the list. */
 export async function putGalleryFoldersRoute(deps, { request, user }) {
   const { store, now } = deps;
   const body = await readBody(request);
   if (!Array.isArray(body.folders)) return json(400, { error: 'folders array required' });
   const folders = cleanFolderList(body.folders);
+  const nextSet = new Set(cleanFolderList([...SEED_FOLDERS, ...folders]));
+  const previousFolders = await readFolders(store);
+  for (const removed of previousFolders) {
+    if (!nextSet.has(removed) && (await folderHasImages(store, removed))) {
+      return json(409, {
+        error: `Folder "${removed}" still contains images. Move or delete them first.`,
+        folder: removed,
+      });
+    }
+  }
   const nowIso = now().toISOString();
   const existing = await store
     .readDoc('admin_config', GALLERY_FOLDERS_CONFIG_ID, ADMIN_CONFIG_PARTITION)
@@ -355,7 +397,10 @@ export async function importGalleryImageRoute(deps, { request, user }) {
   const nowIso = now().toISOString();
   const title = String(body.title || '').trim() || importFileName(url) || 'Imported image';
   const blobPath = importBlobPath(title, ext, nowIso);
-  await storage.uploadBlob('covers', blobPath, buffer, contentType, { metadata: { sourceUrl: source } });
+  await storage.uploadBlob('covers', blobPath, buffer, contentType, {
+    overwrite: false,
+    metadata: { sourceUrl: source },
+  });
   const doc = importedImageDoc({
     id: uuid(),
     body,
@@ -370,7 +415,12 @@ export async function importGalleryImageRoute(deps, { request, user }) {
     nowIso,
     who: actor(user),
   });
-  await store.upsertDoc('generated_content_images', doc);
+  try {
+    await store.upsertDoc('generated_content_images', doc);
+  } catch (error) {
+    await storage.deleteBlob?.('covers', blobPath).catch(() => {});
+    throw error;
+  }
   return json(200, {
     success: true,
     imageId: doc.id,
@@ -388,7 +438,7 @@ export async function importGalleryImageRoute(deps, { request, user }) {
  * (other rows for the same content and slot).
  */
 export async function getImageUsageRoute(deps, { request }) {
-  const { store } = deps;
+  const { store, storage } = deps;
   const id = String(request.params.id || '').trim();
   const collection = String(request.query.get('collection') || 'generated_content_images');
   const refused = usageRefusal(id, collection);
@@ -408,15 +458,239 @@ export async function getImageUsageRoute(deps, { request }) {
           { name: '@id', value: id },
         ])
       : [];
+
+  let storageHealth = null;
+  if (typeof storage?.headBlobForDelivery === 'function') {
+    const ref = parseStorageRef(item.storagePath) || parseStorageRef(item.imageUrl);
+    if (!ref) {
+      storageHealth = { status: 'external', bytes: null, contentType: null };
+    } else {
+      const head = await storage.headBlobForDelivery(ref.container, ref.blobName).catch(() => null);
+      storageHealth = head
+        ? {
+            status: 'healthy',
+            bytes: head.contentLength ?? null,
+            contentType: head.contentType ?? null,
+          }
+        : { status: 'missing', bytes: null, contentType: null };
+    }
+  }
+
   return json(200, {
     success: true,
     id,
     imageUrl: item.imageUrl,
     usedBy: usage,
     usageCount: new Set(usage.map((u) => u.id)).size,
+    ...(storageHealth ? { storageHealth } : {}),
     variants: (variants || []).sort(
       (a, b) => dateValue(b.createdAt) - dateValue(a.createdAt)
     ),
+  });
+}
+
+// ── transform & replace-in-place (Phase 3) ────────────────────────────────
+
+function slugForBlob(value = '') {
+  return (
+    String(value || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 48) || 'image'
+  );
+}
+
+/** Build a Cosmos patch replacing every reference to `oldUrl` with `newUrl`. */
+export function buildContentImageReplaceUpdates(contentData, oldUrl, newUrl) {
+  const updates = {};
+  if (!oldUrl || !newUrl || oldUrl === newUrl) return updates;
+  for (const field of ['heroImageUrl', 'altCoverImage', 'contentImageUrl', 'coverImage']) {
+    if (contentData[field] === oldUrl) updates[field] = newUrl;
+  }
+  if (Array.isArray(contentData.secondaryImageUrls) && contentData.secondaryImageUrls.includes(oldUrl)) {
+    updates.secondaryImageUrls = contentData.secondaryImageUrls.map((u) => (u === oldUrl ? newUrl : u));
+  }
+  for (const [slot, url] of Object.entries(contentData.aiImageUrls || {})) {
+    if (url === oldUrl) updates[`aiImageUrls.${slot}`] = newUrl;
+  }
+  for (const [slot, list] of Object.entries(contentData.aiImageHistory || {})) {
+    if (Array.isArray(list) && list.includes(oldUrl)) {
+      updates[`aiImageHistory.${slot}`] = list.map((u) => (u === oldUrl ? newUrl : u));
+    }
+  }
+  return updates;
+}
+
+/** Propagate a replacement URL to every non-deleted content doc referencing `oldUrl`. */
+async function propagateImageUrl(store, oldUrl, newUrl, { nowIso, who }) {
+  if (!oldUrl || !newUrl || oldUrl === newUrl || typeof store.queryDocs !== 'function') return 0;
+  const referencing = await store
+    .queryDocs('content', USAGE_QUERY, [{ name: '@u', value: oldUrl }])
+    .catch(() => []);
+  let count = 0;
+  for (const stub of referencing || []) {
+    const doc = await store.readDoc('content', stub.id, stub.id).catch(() => null);
+    if (!doc) continue;
+    const updates = buildContentImageReplaceUpdates(doc, oldUrl, newUrl);
+    if (Object.keys(updates).length > 0) {
+      await store.patchDoc('content', stub.id, { ...updates, updatedAt: nowIso, updatedBy: who });
+      count += 1;
+    }
+  }
+  return count;
+}
+
+/** Persist transformed/replaced bytes as a new immutable blob and update the row + references. */
+async function commitReplacedImage(
+  deps,
+  { collection, id, row, transformed, prefix, propagateToContent, user, context }
+) {
+  const { store, storage, now, uuid, deleteBlobIfUnshared } = deps;
+  const nowIso = now().toISOString();
+  const who = actor(user);
+  const stamp = nowIso.replace(/[-:.TZ]/g, '').slice(0, 14);
+  const slug = slugForBlob(row.title || id);
+  const blobPath = `image-gallery/${prefix}/${stamp}-${String(uuid()).slice(0, 8)}-${slug}.${transformed.ext}`;
+  const newUrl = `/api/public/media/covers/${blobPath}`;
+  const newStoragePath = `covers/${blobPath}`;
+  const oldUrl = String(row.imageUrl || '').trim();
+
+  await storage.uploadBlob('covers', blobPath, transformed.buffer, transformed.contentType, {
+    overwrite: false,
+  });
+
+  const patch = {
+    imageUrl: newUrl,
+    storagePath: newStoragePath,
+    width: transformed.width,
+    height: transformed.height,
+    bytes: transformed.bytes,
+    format: transformed.format,
+    sha256: transformed.sha256,
+    updatedAt: nowIso,
+    updatedBy: who,
+  };
+  try {
+    await store.patchDoc(collection, id, patch);
+  } catch (error) {
+    await storage.deleteBlob?.('covers', blobPath).catch(() => {});
+    throw error;
+  }
+
+  const propagatedCount =
+    propagateToContent !== false && oldUrl
+      ? await propagateImageUrl(store, oldUrl, newUrl, { nowIso, who })
+      : 0;
+
+  if (typeof deleteBlobIfUnshared === 'function' && oldUrl && oldUrl !== newUrl) {
+    await deleteBlobIfUnshared({ imageUrl: oldUrl, storagePath: row.storagePath, excludeId: id }, context);
+  }
+
+  return json(200, {
+    success: true,
+    id,
+    galleryCollection: collection,
+    imageUrl: newUrl,
+    storagePath: newStoragePath,
+    width: transformed.width,
+    height: transformed.height,
+    bytes: transformed.bytes,
+    format: transformed.format,
+    sha256: transformed.sha256,
+    propagatedCount,
+  });
+}
+
+/**
+ * POST /api/cms/images/{id}/transform — crop, rotate, flip, resize, and
+ * re-encode an existing gallery blob via `sharp`, writing a new immutable blob.
+ */
+export async function transformGalleryImageRoute(deps, { request, user, context }) {
+  const { store, storage } = deps;
+  const id = String(request.params.id || '').trim();
+  const body = await readBody(request);
+  const collection = String(body.collection || 'generated_content_images').trim();
+  const refused = usageRefusal(id, collection);
+  if (refused) return json(refused.status, { error: refused.error });
+  if (typeof storage?.readBlobForDelivery !== 'function' || typeof storage?.uploadBlob !== 'function') {
+    return json(503, { error: 'Image storage transform is not configured' });
+  }
+
+  const row = await store.readDoc(collection, id, id);
+  if (!row) return json(404, { error: `${collection}/${id} not found` });
+
+  const ref = parseStorageRef(row.storagePath) || parseStorageRef(row.imageUrl);
+  if (!ref) return json(400, { error: 'Only Azure-hosted gallery images can be transformed' });
+
+  const existingBlob = await storage.readBlobForDelivery(ref.container, ref.blobName);
+  if (!existingBlob?.buffer) return json(404, { error: 'Source image blob is missing from storage' });
+
+  const transformed = await transformImageBuffer(existingBlob.buffer, body);
+  if (!transformed.ok) return json(transformed.status, { error: transformed.error });
+
+  return commitReplacedImage(deps, {
+    collection,
+    id,
+    row,
+    transformed,
+    prefix: 'edited',
+    propagateToContent: body.propagateToContent,
+    user,
+    context,
+  });
+}
+
+function defaultFormatForContentType(contentType = '') {
+  const ct = String(contentType || '').toLowerCase();
+  if (ct === 'image/png') return 'png';
+  if (ct === 'image/jpeg' || ct === 'image/jpg') return 'jpeg';
+  return 'webp';
+}
+
+/**
+ * POST /api/cms/images/{id}/replace — replace an existing gallery image's
+ * binary with a newly uploaded file while preserving its ID, metadata, and
+ * optionally updating every referencing content document.
+ */
+export async function replaceGalleryImageRoute(deps, { request, user, context }) {
+  const { store, storage } = deps;
+  const id = String(request.params.id || '').trim();
+  const body = await readBody(request);
+  const collection = String(body.collection || 'generated_content_images').trim();
+  const refused = usageRefusal(id, collection);
+  if (refused) return json(refused.status, { error: refused.error });
+  if (typeof storage?.uploadBlob !== 'function') {
+    return json(503, { error: 'Image storage upload is not configured' });
+  }
+
+  const rawBase64 = String(body.dataBase64 || '').trim();
+  if (!rawBase64) return json(400, { error: 'dataBase64 is required' });
+  const inputBuffer = Buffer.from(rawBase64, 'base64');
+  if (inputBuffer.length === 0) return json(400, { error: 'Empty image payload' });
+  if (inputBuffer.length > MAX_TRANSFORM_BYTES) {
+    return json(413, { error: `Image exceeds the ${MAX_TRANSFORM_BYTES} byte limit` });
+  }
+
+  const row = await store.readDoc(collection, id, id);
+  if (!row) return json(404, { error: `${collection}/${id} not found` });
+
+  const transformed = await transformImageBuffer(inputBuffer, {
+    ...body,
+    format: body.format || defaultFormatForContentType(body.contentType),
+  });
+  if (!transformed.ok) return json(transformed.status, { error: transformed.error });
+
+  return commitReplacedImage(deps, {
+    collection,
+    id,
+    row,
+    transformed,
+    prefix: 'replaced',
+    propagateToContent: body.propagateToContent,
+    user,
+    context,
   });
 }
 

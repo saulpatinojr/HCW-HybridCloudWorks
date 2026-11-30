@@ -526,6 +526,12 @@ describe('getCuratedImage', () => {
     expect(JSON.parse(res.body).imageUrl).toBeNull();
   });
 
+  it('withholds a soft-deleted (trashed) curated image', async () => {
+    const h = handlersFor(cached({ softDeletedAt: '2026-11-29T00:00:00.000Z' }));
+    const res = await h.getCuratedImage(makeRequest({ params: { id: 'a1' } }), context);
+    expect(JSON.parse(res.body).imageUrl).toBeNull();
+  });
+
   it('treats a document with no usable url as uncached', async () => {
     // Whitespace-only included: untrimmed, it is truthy, and would reach the
     // browser as an `<img src=" ">` that resolves back to the page itself.
