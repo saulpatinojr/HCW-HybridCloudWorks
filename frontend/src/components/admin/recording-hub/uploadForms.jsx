@@ -178,8 +178,11 @@ export function ManualPaste({ onSaved }) {
       </div>
 
       <div>
-        <Label className="text-xs">Recording Title</Label>
+        <Label htmlFor="paste-recording-title" className="text-xs">
+          Recording Title
+        </Label>
         <Input
+          id="paste-recording-title"
           className="mt-1 h-9"
           placeholder="Weekly Team Standup — May 25"
           value={title}

@@ -401,8 +401,11 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
 
         {/* Step 4 — Schedule time */}
         <div>
-          <Label className="text-sm font-semibold block mb-2">4. Schedule (optional)</Label>
+          <Label htmlFor="compose-schedule" className="text-sm font-semibold block mb-2">
+            4. Schedule (optional)
+          </Label>
           <Input
+            id="compose-schedule"
             type="datetime-local"
             value={scheduledAt}
             onChange={(e) => setScheduledAt(e.target.value)}

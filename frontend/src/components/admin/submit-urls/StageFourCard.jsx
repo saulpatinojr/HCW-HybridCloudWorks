@@ -238,8 +238,11 @@ export default function StageFourCard({
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
-          <Label className="text-xs">Generated Title</Label>
+          <Label htmlFor="stage-four-title" className="text-xs">
+            Generated Title
+          </Label>
           <Input
+            id="stage-four-title"
             value={draftTitle}
             onChange={(e) => setDraftTitle(e.target.value)}
             placeholder="Title will be generated after Stage 2 Submit"

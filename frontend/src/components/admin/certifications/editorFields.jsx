@@ -92,7 +92,7 @@ export function IssuerField({ form, set, allCerts }) {
 
   return (
     <div>
-      <Label className="text-xs flex items-center gap-2">
+      <Label htmlFor="cert-issuer" className="text-xs flex items-center gap-2">
         Issuer
         {issuerMatch && (
           <span
@@ -104,6 +104,7 @@ export function IssuerField({ form, set, allCerts }) {
       </Label>
       <div className="relative">
         <Input
+          id="cert-issuer"
           value={form.issuer}
           onChange={(e) => set('issuer', e.target.value)}
           onFocus={() => setOpen(true)}

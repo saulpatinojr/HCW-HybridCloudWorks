@@ -218,8 +218,11 @@ export function AddServerForm({ onAdd }) {
             <form onSubmit={handleSubmit} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <Label className="text-xs">Name *</Label>
+                  <Label htmlFor="mcp-add-name" className="text-xs">
+                    Name *
+                  </Label>
                   <Input
+                    id="mcp-add-name"
                     className="h-8 text-xs mt-1"
                     placeholder="My Search Server"
                     value={form.name}
@@ -228,8 +231,11 @@ export function AddServerForm({ onAdd }) {
                   />
                 </div>
                 <div>
-                  <Label className="text-xs">Server URL *</Label>
+                  <Label htmlFor="mcp-add-url" className="text-xs">
+                    Server URL *
+                  </Label>
                   <Input
+                    id="mcp-add-url"
                     className="h-8 text-xs mt-1"
                     placeholder="https://my-mcp.example.com/mcp"
                     value={form.url}
@@ -238,8 +244,11 @@ export function AddServerForm({ onAdd }) {
                   />
                 </div>
                 <div>
-                  <Label className="text-xs">API Key Env Var</Label>
+                  <Label htmlFor="mcp-add-env" className="text-xs">
+                    API Key Env Var
+                  </Label>
                   <Input
+                    id="mcp-add-env"
                     className="h-8 text-xs mt-1"
                     placeholder="MY_SERVER_API_KEY"
                     value={form.apiKeyEnvVar}
@@ -247,8 +256,11 @@ export function AddServerForm({ onAdd }) {
                   />
                 </div>
                 <div>
-                  <Label className="text-xs">Description</Label>
+                  <Label htmlFor="mcp-add-description" className="text-xs">
+                    Description
+                  </Label>
                   <Input
+                    id="mcp-add-description"
                     className="h-8 text-xs mt-1"
                     placeholder="Optional description"
                     value={form.description}

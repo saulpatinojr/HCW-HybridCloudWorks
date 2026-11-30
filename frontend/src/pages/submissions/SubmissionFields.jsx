@@ -5,7 +5,7 @@
  * title-and-provider row, the plain text fields, the "submitted" card and the
  * submit button. Each page used to write these out in full.
  */
-import React from 'react';
+import React, { useId } from 'react';
 import { CheckCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -168,11 +168,15 @@ export function OverviewTab({ value, onChange, placeholder }) {
 
 /** The title field and the provider list, side by side (blog and Coder Corner). */
 export function TitleProviderRow({ form, onChange, titlePlaceholder, providerLabel, providers }) {
+  const titleId = useId();
   return (
     <div className="grid md:grid-cols-2 gap-4">
       <div>
-        <p className="text-sm font-medium">Title</p>
+        <label htmlFor={titleId} className="block text-sm font-medium">
+          Title
+        </label>
         <Input
+          id={titleId}
           value={form.title}
           onChange={(event) => onChange('title', event.target.value)}
           placeholder={titlePlaceholder}
@@ -199,10 +203,14 @@ export function TitleProviderRow({ form, onChange, titlePlaceholder, providerLab
 
 /** A labelled one-line text field for `form[name]` (blog and Coder Corner). */
 export function TextField({ form, onChange, name, label, placeholder }) {
+  const inputId = useId();
   return (
     <div>
-      <p className="text-sm font-medium">{label}</p>
+      <label htmlFor={inputId} className="block text-sm font-medium">
+        {label}
+      </label>
       <Input
+        id={inputId}
         value={form[name]}
         onChange={(event) => onChange(name, event.target.value)}
         placeholder={placeholder}
