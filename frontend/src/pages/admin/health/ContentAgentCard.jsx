@@ -128,7 +128,7 @@ export function ContentAgentCard({ agent }) {
   return (
     <Card className="flex h-full flex-col" data-testid="content-agent-card">
       <SignalCardHeader
-        icon={<Bot className="h-4 w-4 text-violet-500" aria-hidden="true" />}
+        icon={<Bot className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
         title={`Content agent (${agent?.label || 'Koda'})`}
         status={verdict.status}
       />

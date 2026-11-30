@@ -21,7 +21,7 @@ import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
-import { worstStatus } from '@/lib/status';
+import { toneClasses, worstStatus } from '@/lib/status';
 import { AlertTriangle, Workflow } from 'lucide-react';
 import {
   nightlyExportVerdict,
@@ -61,6 +61,12 @@ export function readinessStatus(readiness) {
 }
 
 /** A count that is fine at zero and worth a look above it. */
+/**
+ * A figure's colour: the tone when the count is above zero, and plain ink
+ * when it is zero. A zero is not a state, so it has no colour.
+ */
+const countTone = (count, tone) => ((Number(count) || 0) > 0 ? toneClasses(tone).text : '');
+
 const countStatus = (count, above = 'degraded') => ((Number(count) || 0) > 0 ? above : 'healthy');
 
 /**
@@ -275,7 +281,7 @@ export function PublishingOpsCard({ publishingOps, publishingWatchdog, digestFor
   return (
     <Card className="flex h-full flex-col">
       <SignalCardHeader
-        icon={<Workflow className="h-4 w-4 text-sky-500" aria-hidden="true" />}
+        icon={<Workflow className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
         title="Publishing Operations"
         status={verdict.status}
       />
@@ -292,15 +298,21 @@ export function PublishingOpsCard({ publishingOps, publishingWatchdog, digestFor
           </div>
           <div className="p-3 border rounded-lg">
             <p className="text-muted-foreground text-xs">Published</p>
-            <p className="text-xl font-bold text-emerald-600">{metrics.published}</p>
+            <p className={`text-xl font-bold ${countTone(metrics.published, 'ok')}`}>
+              {metrics.published}
+            </p>
           </div>
           <div className="p-3 border rounded-lg">
             <p className="text-muted-foreground text-xs">Skipped</p>
-            <p className="text-xl font-bold text-amber-600">{metrics.skipped}</p>
+            <p className={`text-xl font-bold ${countTone(metrics.skipped, 'warn')}`}>
+              {metrics.skipped}
+            </p>
           </div>
           <div className="p-3 border rounded-lg">
             <p className="text-muted-foreground text-xs">Failed</p>
-            <p className="text-xl font-bold text-red-600">{metrics.failed}</p>
+            <p className={`text-xl font-bold ${countTone(metrics.failed, 'bad')}`}>
+              {metrics.failed}
+            </p>
           </div>
         </div>
         <div className="flex items-center justify-between">
@@ -339,7 +351,7 @@ export function PublishingOpsCard({ publishingOps, publishingWatchdog, digestFor
 function JobsStrip({ jobs }) {
   if (jobs.unavailable) {
     return (
-      <p className="text-xs text-amber-700 dark:text-amber-400" data-testid="jobs-unavailable">
+      <p className="text-xs text-warn" data-testid="jobs-unavailable">
         The jobs container did not answer, so the jobs of the last day could not be counted.
       </p>
     );
@@ -460,7 +472,7 @@ export function OperationalSignalsCard({ signals, backups = null }) {
   return (
     <Card className="flex h-full flex-col">
       <SignalCardHeader
-        icon={<AlertTriangle className="h-4 w-4 text-amber-500" aria-hidden="true" />}
+        icon={<AlertTriangle className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
         title="Operational Signals"
         status={worstStatus([signalsStatus(signals), exportHeaderStatus(backups)])}
       />
@@ -512,10 +524,7 @@ export function OperationalSignalsCard({ signals, backups = null }) {
         {signals?.jobs24h ? <JobsStrip jobs={signals.jobs24h} /> : null}
         <NightlyExportSection backups={backups} />
         {signals?.failedJobsUnavailable ? (
-          <p
-            className="text-xs text-amber-700 dark:text-amber-400"
-            data-testid="failed-jobs-unavailable"
-          >
+          <p className="text-xs text-warn" data-testid="failed-jobs-unavailable">
             The failed-jobs read did not answer, so no failed job can be listed here. That is not
             the same as none; check again, and the Cosmos DB probe on Checks.
           </p>

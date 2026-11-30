@@ -189,6 +189,7 @@ export function AgendaView({ cursor, days, conflicts, onSelect }) {
               <CalendarItemChip
                 key={item.id}
                 item={item}
+                showKind
                 conflict={conflicts.has(item.id)}
                 onSelect={onSelect}
               />

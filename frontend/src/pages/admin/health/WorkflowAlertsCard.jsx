@@ -108,7 +108,7 @@ export function WorkflowAlertsCard({
   return (
     <Card>
       <SignalCardHeader
-        icon={<AlertTriangle className="h-4 w-4 text-amber-500" aria-hidden="true" />}
+        icon={<AlertTriangle className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
         title="Workflow Alerts"
         status={status}
       />
@@ -126,7 +126,7 @@ export function WorkflowAlertsCard({
           ))}
         </div>
         {filteredAlerts.length === 0 ? (
-          <div className="flex items-center gap-2 text-sm text-emerald-600">
+          <div className="flex items-center gap-2 text-sm text-ok">
             <CheckCircle2 className="h-4 w-4" /> No alerts in this filter.
           </div>
         ) : (

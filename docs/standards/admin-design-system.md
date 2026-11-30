@@ -167,7 +167,22 @@ states, called tones, and each has one definition for the whole portal.
 | `neutral` | No state to show | Everything else. It is the grey secondary text, not a colour. |
 
 There is no fourth "information" colour. A note that is neither good nor bad
-is `neutral`, with an icon and words.
+is `neutral`, with an icon and words. The Cost page's "information" alerts
+and the half-used band of a budget bar are drawn this way.
+
+Three habits follow from "a colour means a state":
+
+- **A count takes a colour only when it is above zero.** "Failed 0" is plain
+  ink; "Failed 1" is `bad`. The Dashboard's Rejected tile and Health's
+  Published, Skipped and Failed figures work this way.
+- **A kind or a type is a label, not a state.** The calendar's nine kinds
+  (Content, Newsletter, Social and the rest), a content type (blog,
+  framework) and a difficulty are all the same grey. Each is told apart by
+  its icon and its word. On the calendar only a failed item is coloured, and
+  it also has a dashed edge and a warning mark.
+- **A stage takes its tone from what it is waiting for**, read from the
+  status tables in `lib/status.js`: In Review is waiting for a decision
+  (`warn`), Live is done (`ok`), and a draft is `neutral`.
 
 Each tone has three values: the text colour (also used for icons and dots),
 a soft background, and a border. They live in
@@ -337,6 +352,20 @@ the first pass (2026-11-30):
   `review`);
 - the article editor, `features/editor`.
 
+And in the second pass (2026-11-30), the Pages used every day:
+
+- Drafts, the Review Queue, the Editor list, Live Pages and Health
+  (`pages/admin/drafts`, `queue`, `editor-list`, `livePages` and `health`);
+- the blog review board and the publish steps
+  (`components/admin/blog-review` and `published`);
+- the Calendar and its alerts (`components/admin/calendar` and
+  `calendar-alerts`);
+- Integrations, Platform Settings and Cost (`components/admin/integrations`,
+  `platform-settings` and `cost`).
+
+That leaves 20 folders, down from 32. By the test's own count they held 817
+palette colour classes in 82 files on 2026-11-30.
+
 Not converted yet: the folders listed as `NOT_YET_CONVERTED` in that test.
 That list is the one place they are named, so it cannot fall out of step
 with this page. It only gets shorter. The test fails when a folder on the
@@ -344,7 +373,7 @@ list has no palette colour left, which is the reminder to take it off, and
 it fails when the list grows, so a new folder is written grey from the
 start.
 
-**Two colours are kept on purpose**, each named in the test with its reason:
+**Three colours are kept on purpose**, each named in the test with its reason:
 
 - A vendor's mark keeps the vendor's own brand colour, with white or black
   lettering on it
@@ -352,6 +381,12 @@ start.
   It is the vendor's colour to choose, not ours.
 - The dimmed backdrop behind a dialog is black in both themes. A theme token
   would turn it white in the dark theme.
+- The frame round the Telegram QR picture on Platform Settings is white in
+  both themes, because a code is scanned against white.
+
+A picture enlarged over the page (on the blog review board) is dimmed with
+the rail's colour, `bg-rail/80`, which is dark in both themes, so it needed
+no entry of its own.
 
 #### The shared tab strip
 

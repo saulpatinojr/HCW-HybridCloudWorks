@@ -116,7 +116,7 @@ export function TestTelegramButton({ send = () => postJSON(TELEGRAM_TEST_ROUTE, 
           className={`flex w-full items-start gap-2 text-sm ${state.ok ? '' : 'text-destructive'}`}
         >
           {state.ok ? (
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-ok" aria-hidden="true" />
           ) : (
             <XCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           )}

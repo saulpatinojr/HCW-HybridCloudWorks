@@ -475,11 +475,11 @@ export const SERVICE_GROUPS = Object.freeze([
 
 /** The sentence every key-based card shows about disconnecting (ADR 0033). */
 export const DISCONNECT_NOTE =
-  'This hub writes to Key Vault but cannot delete from it, so disconnecting a key-based service means pasting a replacement key, or revoking the key at the provider and leaving the light to go red.';
+  'This hub writes to Key Vault but cannot delete from it, so disconnecting a key-based service means pasting a replacement key, or revoking the key at the provider and leaving the light to show "Rejected".';
 
 /** What a LLM provider card says the key can reach. */
 const LLM_SECURITY_NOTE =
-  'The key never reaches a browser: every call is made server-side through the AI router, and a rejected key is reported as a red light on the Keys tab.';
+  'The key never reaches a browser: every call is made server-side through the AI router, and a rejected key is shown as "Rejected" on the Keys tab.';
 
 /** The panel name of one agent key's box on the Agent keys card (IntegrationsServices draws it). */
 export const agentKeyPanel = (id) => `agentKey:${id}`;

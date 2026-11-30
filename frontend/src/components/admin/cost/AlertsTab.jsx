@@ -16,27 +16,19 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { SEVERITIES, saveCostSettings } from '@/lib/cost';
+import { toneClasses } from '@/lib/status';
 import { SectionCard } from './costShared';
 
 export const REMINDERS_HREF = '/admin/platform-settings?tab=reminders';
 
-/** The icon and colours of each severity; the word is printed beside them. */
+/**
+ * The icon and tone of each severity; the word is printed beside them.
+ * Information is grey: it is something to know, not a state to act on.
+ */
 const SEVERITY_LOOK = Object.freeze({
-  critical: {
-    Icon: AlertOctagon,
-    className:
-      'border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200',
-  },
-  warning: {
-    Icon: AlertTriangle,
-    className:
-      'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200',
-  },
-  info: {
-    Icon: Info,
-    className:
-      'border-sky-300 bg-sky-50 text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200',
-  },
+  critical: { Icon: AlertOctagon, tone: 'bad', className: toneClasses('bad').box },
+  warning: { Icon: AlertTriangle, tone: 'warn', className: toneClasses('warn').box },
+  info: { Icon: Info, tone: 'neutral', className: toneClasses('neutral').box },
 });
 
 /** The server's rules, said once in plain words (the contract's signal rules). */
@@ -246,7 +238,7 @@ export function SettingsForm({ settings, onSaved, save = saveCostSettings }) {
           Save settings
         </Button>
         {state.phase === 'saved' ? (
-          <span role="status" className="text-xs text-emerald-700 dark:text-emerald-400">
+          <span role="status" className="text-xs text-ok">
             Saved. The next check uses these.
           </span>
         ) : null}

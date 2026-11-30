@@ -40,6 +40,17 @@ export function forecastNote(method) {
   return 'no forecast';
 }
 
+// The chart is drawn as SVG, which takes a colour as a value, not a class.
+// These read the theme tokens, so the chart is grey and follows the theme.
+const CHART_INK = 'hsl(var(--muted-foreground))';
+const CHART_TICK = { fontSize: 10, fill: CHART_INK };
+const CHART_TOOLTIP = {
+  fontSize: 11,
+  backgroundColor: 'hsl(var(--popover))',
+  borderColor: 'hsl(var(--border))',
+  color: 'hsl(var(--popover-foreground))',
+};
+
 /** The Azure portal's words for a day-of-month axis. */
 const dayOf = (date) => String(date).slice(8, 10).replace(/^0/, '');
 
@@ -50,14 +61,20 @@ function DailyChart({ daily }) {
     <div className="h-28" aria-label="Cost per day this month" role="img">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
-          <XAxis dataKey="day" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
-          <YAxis tick={{ fontSize: 10 }} tickFormatter={(value) => fmtUsd(value)} width={70} />
+          <XAxis dataKey="day" tick={CHART_TICK} stroke={CHART_INK} interval="preserveStartEnd" />
+          <YAxis
+            tick={CHART_TICK}
+            stroke={CHART_INK}
+            tickFormatter={(value) => fmtUsd(value)}
+            width={70}
+          />
           <Tooltip
             formatter={(value) => [fmtUsd(value), 'Cost']}
             labelFormatter={(day) => `Day ${day}`}
-            contentStyle={{ fontSize: 11 }}
+            contentStyle={CHART_TOOLTIP}
+            cursor={{ fill: 'hsl(var(--muted))' }}
           />
-          <Bar dataKey="cost" fill="currentColor" className="text-sky-500" radius={[2, 2, 0, 0]} />
+          <Bar dataKey="cost" fill={CHART_INK} radius={[2, 2, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -151,7 +168,7 @@ export function ScopeCard({ scope }) {
       {scope.error ? (
         <p
           role="alert"
-          className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+          className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft p-2 text-xs text-warn"
         >
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>This scope could not be read: {scope.error}</span>

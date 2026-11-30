@@ -34,7 +34,7 @@ export default function LivePageRow({ item, archiving, archiveBlockedReason, onA
           href={safeUrl(liveUrl, '#')}
           target={liveUrl ? '_blank' : undefined}
           rel={liveUrl ? 'noreferrer' : undefined}
-          className={`mt-2 block truncate text-sm ${liveUrl ? 'text-blue-600 hover:underline' : 'text-muted-foreground'}`}
+          className={`mt-2 block truncate text-sm ${liveUrl ? 'text-foreground underline underline-offset-2' : 'text-muted-foreground'}`}
         >
           {liveUrl || 'Live URL unavailable on record'}
         </a>

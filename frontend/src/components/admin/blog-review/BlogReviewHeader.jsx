@@ -16,7 +16,7 @@ import { describeScheduleState } from './blogReviewModel';
 function ProviderBadge({ hasProvider, selectedProvider, pickerOpen, onTogglePicker }) {
   if (!hasProvider) {
     return (
-      <Badge className="animate-pulse bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200 border border-red-300 dark:border-red-700">
+      <Badge variant="bad" className="animate-pulse">
         Unknown Provider - Select One
       </Badge>
     );
@@ -64,7 +64,7 @@ export function ProviderHeader({ blog, view, state, onTogglePicker, onSelectProv
                 type="button"
                 size="sm"
                 variant="outline"
-                className="border-red-300 hover:border-red-500"
+                className="border-bad-border hover:border-bad"
                 disabled={state.providerSaving}
                 onClick={() => onSelectProvider(provider.value)}
               >
@@ -126,9 +126,9 @@ export function ScheduleCard({ state, hasProvider, patch, onSave }) {
   const { instantPublish, scheduledDate, scheduledTime, savingSchedule, scheduleMessage } = state;
   const scheduleIncomplete = !instantPublish && (!scheduledDate || !scheduledTime);
   const saveDisabled = !hasProvider || savingSchedule || scheduleIncomplete;
-  const messageClass = scheduleMessage?.type === 'success' ? 'text-green-600' : 'text-destructive';
+  const messageClass = scheduleMessage?.type === 'success' ? 'text-ok' : 'text-destructive';
   return (
-    <Card className="border-blue-200 bg-blue-50/50 dark:bg-blue-950/20">
+    <Card className="bg-muted/50">
       <CardHeader className="pb-3">
         <CardTitle className="text-sm flex items-center gap-2">
           <Calendar className="h-4 w-4" />

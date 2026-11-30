@@ -1,15 +1,24 @@
 /**
- * One item on the grid: its kind's colour AND icon AND word, the time, and a
- * failure or conflict mark when it has one (ADR 0033: colour is never the
- * only signal). A button, so it opens from the keyboard; draggable when it is
+ * One item on the grid: its kind's icon and word, the time, and a failure or
+ * conflict mark when it has one. Every kind is the same grey; only a failed
+ * item has a colour, with a dashed edge and a warning mark as well (ADR 0033:
+ * colour is never the only signal). The word is in the chip's name and
+ * tooltip, and is printed on the chip where there is room (`showKind`). A button, so it opens from the keyboard; draggable when it is
  * content that can move, with the Reschedule action in the preview as the
  * keyboard route to the same change.
  */
 import React from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { DRAG_TYPE, formatTime, isReschedulable, kindMeta } from './calendarModel';
+import { toneClasses } from '@/lib/status';
+import { DRAG_TYPE, KIND_CHIP, formatTime, isReschedulable, kindMeta } from './calendarModel';
 
-export default function CalendarItemChip({ item, conflict = false, compact = false, onSelect }) {
+export default function CalendarItemChip({
+  item,
+  conflict = false,
+  compact = false,
+  showKind = false,
+  onSelect,
+}) {
   const meta = kindMeta(item.kind);
   const { Icon } = meta;
   const failed = item.status === 'failed';
@@ -45,11 +54,12 @@ export default function CalendarItemChip({ item, conflict = false, compact = fal
       title={label}
       data-kind={item.kind}
       data-status={item.status}
-      className={`flex w-full items-center gap-1 rounded border px-1.5 py-0.5 text-left text-xs leading-tight hover:ring-2 hover:ring-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${meta.chip} ${
-        failed ? 'border-dashed' : ''
+      className={`flex w-full items-center gap-1 rounded border px-1.5 py-0.5 text-left text-xs leading-tight hover:ring-2 hover:ring-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+        failed ? `border-dashed ${toneClasses('bad').box}` : KIND_CHIP
       } ${['published', 'sent', 'done'].includes(item.status) ? 'opacity-80' : ''} ${draggable ? 'cursor-grab' : ''}`}
     >
       <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+      {showKind && <span className="shrink-0 font-medium">{meta.label}</span>}
       {!compact && (
         <span className="shrink-0 tabular-nums text-xs opacity-80">
           {item.allDay ? '' : formatTime(item.start)}
@@ -58,7 +68,7 @@ export default function CalendarItemChip({ item, conflict = false, compact = fal
       <span className="min-w-0 flex-1 truncate">{item.title}</span>
       {(failed || conflict) && (
         <AlertTriangle
-          className={`h-3 w-3 shrink-0 ${failed ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400'}`}
+          className={`h-3 w-3 shrink-0 ${toneClasses(failed ? 'bad' : 'warn').text}`}
           aria-hidden="true"
         />
       )}

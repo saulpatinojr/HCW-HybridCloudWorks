@@ -38,7 +38,7 @@ export default function PrePublishModal({
         </DialogHeader>
 
         {failures.length === 0 ? (
-          <p className="text-sm text-emerald-600 dark:text-emerald-400">
+          <p className="text-sm text-ok">
             All pre-publish checks passed: hero image, title, summary, body length, and slug.
           </p>
         ) : (

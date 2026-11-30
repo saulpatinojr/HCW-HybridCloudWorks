@@ -18,8 +18,8 @@ import { SNOOZE_CHOICES, describeDue, describeWhen, safeAlertLink } from '@/lib/
 
 const TONE_CLASS = {
   overdue: 'text-destructive',
-  today: 'text-amber-700 dark:text-amber-400',
-  soon: 'text-amber-700 dark:text-amber-400',
+  today: 'text-warn',
+  soon: 'text-warn',
   later: 'text-muted-foreground',
   snoozed: 'text-muted-foreground',
   done: 'text-muted-foreground',

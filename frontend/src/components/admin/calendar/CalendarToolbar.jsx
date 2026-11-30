@@ -7,7 +7,12 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, Loader2, RefreshCw } from 'lucide-react';
-import { KINDS, VIEWS, kindMeta, rangeLabel } from './calendarModel';
+import { KINDS, KIND_CHIP, VIEWS, kindMeta, rangeLabel } from './calendarModel';
+
+// A kind that the filter is hiding: a dashed, unfilled chip with grey text.
+// It used to be the coloured chip at 40% strength, which was too faint to
+// read.
+const KIND_OFF = 'border-dashed border-border text-muted-foreground';
 
 const VIEW_LABELS = { month: 'Month', week: 'Week', agenda: 'Agenda' };
 const STATUSES = ['scheduled', 'published', 'sent', 'failed', 'deadline'];
@@ -122,7 +127,7 @@ export default function CalendarToolbar({
                       ? `Showing only ${meta.label}`
                       : `Show only ${meta.label}`
                   }
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 ${meta.chip} ${on ? '' : 'opacity-40'}`}
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 ${on ? KIND_CHIP : KIND_OFF}`}
                 >
                   <Icon className="h-3 w-3" aria-hidden="true" />
                   {meta.label}

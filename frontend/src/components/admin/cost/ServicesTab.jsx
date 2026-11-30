@@ -365,9 +365,7 @@ function ServiceRow({ item, saving, onEdit, onRemove }) {
           <Money value={item.monthlyEquivalent} /> a month
           {item.paymentMethod ? ` · ${item.paymentMethod}` : ''}
         </p>
-        <p
-          className={`text-xs ${overdue ? 'text-rose-700 dark:text-rose-400' : 'text-muted-foreground'}`}
-        >
+        <p className={`text-xs ${overdue ? 'text-bad' : 'text-muted-foreground'}`}>
           {item.nextRenewal ? (
             <>
               Renews <DateText value={item.nextRenewal} /> ({renewalLabel(item.daysUntilRenewal)})

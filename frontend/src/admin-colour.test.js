@@ -44,22 +44,15 @@ const NOT_YET_CONVERTED = [
   'components/admin/agents',
   'components/admin/ai-engine',
   'components/admin/ambassador',
-  'components/admin/blog-review',
-  'components/admin/calendar',
-  'components/admin/calendar-alerts',
   'components/admin/certifications',
   'components/admin/cloudflare',
-  'components/admin/cost',
   'components/admin/forge-studio',
   'components/admin/images',
-  'components/admin/integrations',
   'components/admin/interviews',
   'components/admin/labs',
   'components/admin/linkie',
   'components/admin/listen-and-learn',
   'components/admin/newsletter',
-  'components/admin/platform-settings',
-  'components/admin/published',
   'components/admin/recording-hub',
   'components/admin/search-console',
   'components/admin/social',
@@ -67,19 +60,14 @@ const NOT_YET_CONVERTED = [
   'components/admin/submit-urls',
   'pages/admin/brain',
   'pages/admin/docVault',
-  'pages/admin/drafts',
-  'pages/admin/editor-list',
-  'pages/admin/health',
   'pages/admin/imageGallery',
-  'pages/admin/livePages',
-  'pages/admin/queue',
 ];
 
 /**
  * The most folders the list may hold: how many it held when it was last
  * shortened. Lower this number each time a folder comes off the list.
  */
-const MOST_FOLDERS_LEFT = 32;
+const MOST_FOLDERS_LEFT = 20;
 
 /**
  * Converted files that still need a palette colour class, each with its
@@ -95,6 +83,8 @@ const ALLOWED = {};
 const ALLOWED_VALUES = {
   'components/admin/shared/IntegrationBadge.jsx':
     "A vendor's own brand colour on that vendor's mark, with white or black lettering on it; it is the vendor's colour to choose, not ours.",
+  'components/admin/platform-settings/TelegramReconnectPanel.jsx':
+    'The white frame round the Telegram QR picture: a code is scanned against white, whatever the theme.',
   'components/ui/dialog.jsx':
     'The dimmed backdrop behind a dialog is black in both themes; a theme token would turn it white in the dark theme.',
 };
