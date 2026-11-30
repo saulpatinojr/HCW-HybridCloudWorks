@@ -46,8 +46,18 @@ export function useRecordChoice(takenIds = NO_IDS) {
  * @param {string[]} props.takenIds rows shown ticked and switched off
  * @param {string} props.takenReason the words that mark them
  * @param {string} [props.preferredTechnology] a technology to start the filter on
+ * @param {number} [props.maxSelected] fewer ticks than one send takes, when the dialog has a tighter limit of its own
+ * @param {(row: object) => string} [props.blockedReason] the dialog's own rule for a row that cannot be chosen (RecordPicker's `blockedReason`)
  */
-export function RecordChoiceList({ source, choice, takenIds, takenReason, preferredTechnology }) {
+export function RecordChoiceList({
+  source,
+  choice,
+  takenIds,
+  takenReason,
+  preferredTechnology,
+  maxSelected = IMPORT_IDS_MAX,
+  blockedReason,
+}) {
   return (
     <RecordPicker
       source={source}
@@ -56,7 +66,8 @@ export function RecordChoiceList({ source, choice, takenIds, takenReason, prefer
       onChange={choice.setChosen}
       disabledIds={takenIds}
       disabledReason={takenReason}
-      maxSelected={IMPORT_IDS_MAX}
+      blockedReason={blockedReason}
+      maxSelected={maxSelected}
       limit={RECORD_LIMIT_MAX}
       preferredTechnology={preferredTechnology}
     />

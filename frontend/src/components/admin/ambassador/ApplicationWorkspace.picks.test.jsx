@@ -15,6 +15,11 @@
  * record already attached cannot be chosen; a record already recorded is
  * attached, not recorded again; what is typed in the form below and not yet
  * saved is left alone; and a list that cannot be read changes nothing.
+ *
+ * The most an application keeps attached (500). What must hold: the dialog
+ * stops the ticks at the room left and says so; nothing is recorded for a
+ * choice there is no room for; a save that would pass 500 is never sent;
+ * and a tick on the checklist is refused the same way.
  */
 import React, { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -181,13 +186,19 @@ function Harness({ program = PROGRAM, application: first = APPLICATION }) {
     },
   };
   return (
-    <ApplicationWorkspace
-      application={application}
-      program={program}
-      evidence={evidence}
-      hub={hub}
-      onClose={() => {}}
-    />
+    <>
+      <ApplicationWorkspace
+        application={application}
+        program={program}
+        evidence={evidence}
+        hub={hub}
+        onClose={() => {}}
+      />
+      {/* What a save from somewhere else on the page does to the application. */}
+      <button type="button" onClick={() => setApplication(calls.changed)}>
+        Change the application
+      </button>
+    </>
   );
 }
 
@@ -218,6 +229,7 @@ beforeEach(() => {
     record: vi.fn(() => ({ created: [], existing: [], missing: [] })),
     attach: vi.fn(),
     refuseAttach: false,
+    changed: APPLICATION,
   };
 });
 
@@ -638,5 +650,154 @@ describe('Attach from Pages', () => {
     render(<Harness program={null} />);
     expect(screen.queryByRole('button', { name: 'Attach from Pages' })).not.toBeInTheDocument();
     expect(screen.getByText(/names a program that no longer exists/)).toBeInTheDocument();
+  });
+});
+
+describe('the most an application keeps attached', () => {
+  const box = (dialog, title) => dialog.findByRole('checkbox', { name: new RegExp(`^${title}`) });
+  const attachButton = (dialog) => dialog.getByRole('button', { name: /^Attach/ });
+  // An application with this many rows attached: evidence-1 and made-up ids after it.
+  const attachedTo = (count) => ({
+    ...APPLICATION,
+    evidenceIds: [
+      'evidence-1',
+      ...Array.from({ length: count - 1 }, (_, index) => `evidence-more-${index + 1}`),
+    ],
+  });
+  const FULL =
+    'This application already has 500 items attached, the most it can have. Detach one first.';
+  // What the first step answers for the second and third talks: one recorded before, one now.
+  const TWO_ROWS = {
+    created: [
+      {
+        id: 'evidence-3',
+        title: 'Third Example Talk',
+        date: '2026-09-01',
+        sourceModule: 'speaking',
+        sourceId: 'event-3',
+        programIds: ['program-example'],
+      },
+    ],
+    existing: ['evidence-2'],
+    missing: [],
+  };
+
+  it('with 498 attached, lets 2 be chosen, says how much room there is, and attaches them', async () => {
+    calls.record.mockReturnValue(TWO_ROWS);
+    render(<Harness application={attachedTo(498)} />);
+    const { dialog } = await open('Attach from Pages');
+    expect(
+      dialog.getByText('This application has room for 2 more items: it can have 500 attached.')
+    ).toBeInTheDocument();
+    fireEvent.click(await box(dialog, 'Second Example Talk'));
+    fireEvent.click(await box(dialog, 'Third Example Talk'));
+    expect(attachButton(dialog)).toHaveTextContent('Attach 2 items');
+
+    fireEvent.click(attachButton(dialog));
+    await closed();
+    expect(calls.record).toHaveBeenCalledWith(
+      'speaking',
+      ['event-2', 'event-3'],
+      ['program-example']
+    );
+    expect(calls.attach).toHaveBeenCalledTimes(1);
+    expect(calls.attach.mock.calls[0][1]).toHaveLength(500);
+  });
+
+  it('with 499 attached, stops the ticks at the one there is room for', async () => {
+    render(<Harness application={attachedTo(499)} />);
+    const { dialog } = await open('Attach from Pages');
+    expect(
+      dialog.getByText('This application has room for 1 more item: it can have 500 attached.')
+    ).toBeInTheDocument();
+    await box(dialog, 'Second Example Talk');
+    // Two could be chosen; "Select all" takes the one there is room for.
+    fireEvent.click(dialog.getByRole('button', { name: 'Select all available' }));
+    expect(attachButton(dialog)).toHaveTextContent('Attach 1 item');
+    expect(dialog.getByRole('status')).toHaveTextContent('1 chosen, the most at one time');
+    expect(await box(dialog, 'Third Example Talk')).toBeDisabled();
+  });
+
+  it('with 499 attached and 2 chosen, refuses before anything is recorded', async () => {
+    // Two are chosen while there is room for two; then the application gains a row.
+    calls.changed = attachedTo(499);
+    render(<Harness application={attachedTo(498)} />);
+    const { dialog } = await open('Attach from Pages');
+    fireEvent.click(await box(dialog, 'Second Example Talk'));
+    fireEvent.click(await box(dialog, 'Third Example Talk'));
+    fireEvent.click(screen.getByRole('button', { name: 'Change the application', hidden: true }));
+    await dialog.findByText('This application has room for 1 more item: it can have 500 attached.');
+
+    fireEvent.click(attachButton(dialog));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith({
+        title: 'Could not attach',
+        description:
+          'This application has room for 1 more item, and 2 were chosen. It can have 500 attached: choose fewer, or detach some first.',
+        variant: 'destructive',
+      })
+    );
+    expect(calls.record).not.toHaveBeenCalled();
+    expect(calls.attach).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Attach from Pages' })).toBeInTheDocument();
+  });
+
+  it('with 500 attached, offers nothing to choose and says why', async () => {
+    render(<Harness application={attachedTo(500)} />);
+    const { dialog } = await open('Attach from Pages');
+    expect(dialog.getByText(FULL)).toBeInTheDocument();
+    const second = await box(dialog, 'Second Example Talk');
+    expect(second).toBeDisabled();
+    expect(second).toHaveAccessibleName(/cannot be attached \(list is full\)$/);
+    expect(dialog.getByRole('status')).toHaveTextContent(
+      '0 available · 1 already attached · 2 cannot be attached (list is full)'
+    );
+    fireEvent.click(dialog.getByRole('button', { name: 'Select all available' }));
+    expect(attachButton(dialog)).toBeDisabled();
+    expect(calls.record).not.toHaveBeenCalled();
+  });
+
+  it('does not send a save that would pass 500, and says the items are recorded and the list is full', async () => {
+    // One is chosen with room for one, and the answer names two rows.
+    calls.record.mockReturnValue(TWO_ROWS);
+    render(<Harness application={attachedTo(499)} />);
+    const { dialog } = await open('Attach from Pages');
+    fireEvent.click(await box(dialog, 'Second Example Talk'));
+    fireEvent.click(attachButton(dialog));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith({
+        title: 'Recorded, but not attached yet',
+        description:
+          "The items are on the Evidence tab, but this application's attached list is full (500). Detach one, then press Attach again.",
+        variant: 'destructive',
+      })
+    );
+    expect(calls.attach).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Attach from Pages' })).toBeInTheDocument();
+  });
+
+  it('lets a tick on the checklist attach the 500th row, and refuses a 501st with the reason', async () => {
+    const { unmount } = render(<Harness application={attachedTo(499)} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Second Example Talk / }));
+    await waitFor(() => expect(calls.patch).toHaveBeenCalledTimes(1));
+    expect(calls.patch.mock.calls[0][1].evidenceIds).toHaveLength(500);
+    expect(toast).not.toHaveBeenCalled();
+    unmount();
+
+    calls.patch.mockClear();
+    render(<Harness application={attachedTo(500)} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Second Example Talk / }));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith({
+        title: 'Could not attach',
+        description: FULL,
+        variant: 'destructive',
+      })
+    );
+    expect(calls.patch).not.toHaveBeenCalled();
+    // Unticking is always allowed: it makes room.
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Example Talk / }));
+    await waitFor(() => expect(calls.patch).toHaveBeenCalledTimes(1));
+    expect(calls.patch.mock.calls[0][1].evidenceIds).toHaveLength(499);
   });
 });

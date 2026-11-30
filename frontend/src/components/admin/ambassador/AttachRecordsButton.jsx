@@ -28,6 +28,11 @@
  * back to. If the attach did not finish, the dialog stays open with its
  * ticks and a message says what to do (useAttachRecords.js).
  *
+ * HOW MANY. An application keeps 500 rows attached at most (attachRecords.js
+ * ATTACHED_MAX). The ticks stop at the room that is left, and a line above
+ * the list says so when that, and not the most one import takes, is the
+ * limit. With no room left no record can be chosen, and the line says why.
+ *
  * A record already attached to this application says "already attached" and
  * cannot be chosen. If the list cannot be read, the dialog says so and
  * closes like any other; the checklist and the Evidence tab work as before.
@@ -40,7 +45,14 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Paperclip } from 'lucide-react';
 import { PickDialogButton } from '@/components/admin/shared/PickRecordButton';
 import RecordSourceSwitch from '@/components/admin/shared/RecordSourceSwitch';
-import { ALREADY_ATTACHED, ATTACH_SOURCES, attachedSourceIds } from './attachRecords';
+import {
+  ALREADY_ATTACHED,
+  ATTACH_SOURCES,
+  attachRoom,
+  attachedSourceIds,
+  roomNote,
+  roomRule,
+} from './attachRecords';
 import { RecordChoiceActions, RecordChoiceList, useRecordChoice } from './RecordChoice';
 
 /** The button's words, its name for a screen reader and the dialog's heading: three words. */
@@ -87,6 +99,9 @@ function AttachRecords({ application, evidence, technology, busy, onAttach, onDo
   // What is counted and sent: the ticked records that are not attached already.
   const choice = useRecordChoice(attached);
 
+  const room = attachRoom(application);
+  const note = roomNote(room);
+
   const changeSource = (next) => {
     setSource(next);
     choice.clear();
@@ -95,12 +110,14 @@ function AttachRecords({ application, evidence, technology, busy, onAttach, onDo
   return (
     <div className="space-y-4">
       <RecordSourceSwitch sources={ATTACH_SOURCES} value={source} onChange={changeSource} />
+      {note && <p className="text-xs text-muted-foreground">{note}</p>}
       <RecordChoiceList
         source={source}
         choice={choice}
         takenIds={attached}
         takenReason={ALREADY_ATTACHED}
         preferredTechnology={technology}
+        {...roomRule(room)}
       />
       <div className="flex flex-wrap justify-end gap-2">
         <RecordChoiceActions

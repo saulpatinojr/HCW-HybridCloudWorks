@@ -20,6 +20,7 @@
  * Nothing is written by this file or by the dialog except through those two.
  */
 import {
+  IMPORT_IDS_MAX,
   IMPORT_SOURCES,
   evidenceCountsToward,
   evidenceForApplication,
@@ -38,6 +39,23 @@ export const ATTACH_SOURCES = IMPORT_SOURCES;
 export const ALREADY_ATTACHED = 'already attached';
 
 /**
+ * The most rows one application keeps attached. The server keeps this many
+ * ids and drops any after them without saying so
+ * (functions/src/lib/ambassador/validate.js, the `evidenceIds` rule), so
+ * the page refuses before a save that would pass it: an item is never shown
+ * as attached and then lost.
+ */
+export const ATTACHED_MAX = 500;
+
+/**
+ * What every record says in the picker once the application has no room.
+ * Worded to read after a count as well ("3 cannot be attached (list is full)").
+ */
+export const ATTACHED_FULL = 'cannot be attached (list is full)';
+
+const listOf = (value) => (Array.isArray(value) ? value : []);
+
+/**
  * The words of the messages "Attach from Pages" shows, in one place so the
  * page's writes (useAmbassadorData.js) and the hook that runs the two steps
  * (useAttachRecords.js) say the same things.
@@ -47,6 +65,8 @@ export const ALREADY_ATTACHED = 'already attached';
  *   notAttached  step 1 is done and step 2 is not: the title
  *   attachAgain  what to do then: the detail
  *   saving       step 2 could not start, because the application is being saved
+ *   full         the application has ATTACHED_MAX rows attached: nothing more can be
+ *   fullAfter    the same, found only after the items were recorded (step 2 is not sent)
  */
 export const ATTACH_WORDS = Object.freeze({
   finished: 'Attach finished',
@@ -55,6 +75,8 @@ export const ATTACH_WORDS = Object.freeze({
   attachAgain: 'The items are on the Evidence tab. Press Attach again to attach them.',
   saving:
     'The application is being saved, so the items were not attached. They are on the Evidence tab. Press Attach again in a moment.',
+  full: `This application already has ${ATTACHED_MAX} items attached, the most it can have. Detach one first.`,
+  fullAfter: `The items are on the Evidence tab, but this application's attached list is full (${ATTACHED_MAX}). Detach one, then press Attach again.`,
 });
 
 /**
@@ -73,7 +95,44 @@ export function attachedSourceIds(application, evidence, source) {
   return importedSourceIds(evidenceForApplication(application, evidence), source);
 }
 
-const listOf = (value) => (Array.isArray(value) ? value : []);
+/** How many more rows this application can have attached. */
+export const attachRoom = (application) =>
+  Math.max(0, ATTACHED_MAX - listOf(application?.evidenceIds).length);
+
+const moreItems = (count) => `${count} more ${count === 1 ? 'item' : 'items'}`;
+
+/**
+ * Why this many records cannot be attached with this much room, in words,
+ * or '' when they can. Asked before the import, so nothing is recorded on
+ * the Evidence tab for a record that could not then be attached.
+ */
+export function roomRefusal(room, chosen) {
+  if (chosen <= room) return '';
+  if (room === 0) return ATTACH_WORDS.full;
+  return `This application has room for ${moreItems(room)}, and ${chosen} were chosen. It can have ${ATTACHED_MAX} attached: choose fewer, or detach some first.`;
+}
+
+/**
+ * The dialog's one line about room. It is shown only when the room left,
+ * and not the most one import takes, is what stops the choosing; '' otherwise.
+ */
+export function roomNote(room) {
+  if (room >= IMPORT_IDS_MAX) return '';
+  if (room === 0) return ATTACH_WORDS.full;
+  return `This application has room for ${moreItems(room)}: it can have ${ATTACHED_MAX} attached.`;
+}
+
+const fullReason = () => ATTACHED_FULL;
+const NO_ROOM = Object.freeze({ blockedReason: fullReason });
+
+/**
+ * What the dialog's list is told for an application with this much room:
+ * the most that may be ticked (the room, or the most one import takes,
+ * whichever is less), or, with no room, that no record can be chosen.
+ */
+export function roomRule(room) {
+  return room === 0 ? NO_ROOM : { maxSelected: Math.min(IMPORT_IDS_MAX, room) };
+}
 
 /**
  * What to attach after the import has answered.
@@ -123,6 +182,24 @@ export function evidenceToAttach(result, program) {
 /** The application's attached ids with these added, each once, the earlier ones first. */
 export function withAttached(application, ids) {
   return [...new Set([...(application?.evidenceIds || []), ...ids])];
+}
+
+/**
+ * Whether attaching these rows would pass ATTACHED_MAX. The last check
+ * before the save. The dialog and roomRefusal stop this earlier; it is here
+ * so that a list the server would cut is never sent, whatever came before.
+ */
+export const overRoom = (application, ids) => withAttached(application, ids).length > ATTACHED_MAX;
+
+/**
+ * The attached ids after a tick on the checklist: without the row when it
+ * was attached, with it when it was not. Null when adding it would pass
+ * ATTACHED_MAX; unticking is always allowed.
+ */
+export function withToggled(application, id) {
+  const current = listOf(application?.evidenceIds);
+  if (current.includes(id)) return current.filter((attached) => attached !== id);
+  return current.length < ATTACHED_MAX ? [...current, id] : null;
 }
 
 /** "1 is … it" or "2 are … them", for the part about rows filed under another program. */

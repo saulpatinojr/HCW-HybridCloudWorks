@@ -49,7 +49,7 @@ import {
 import { answerText, questionSections, responsesMap } from './applicationQuestions';
 import AlsoAttached from './AlsoAttached';
 import AttachRecordsButton from './AttachRecordsButton';
-import { notOnChecklist } from './attachRecords';
+import { ATTACH_WORDS, notOnChecklist, withToggled } from './attachRecords';
 import { INPUT, ReadinessPanel, SelectField, TextField } from './Parts';
 import useReadiness from './useReadiness';
 import useApplicationUpload from './useApplicationUpload';
@@ -457,12 +457,19 @@ export default function ApplicationWorkspace({ application, program, evidence, h
 
   const changeStatus = async (body) => Boolean(await patch(body));
 
+  // A tick attaches a row and an untick detaches it. A tick that would pass
+  // the most an application keeps attached is refused here, with the reason:
+  // the server would drop the row without saying so.
   const toggleEvidence = async (evidenceId) => {
-    const current = application.evidenceIds || [];
-    const next = current.includes(evidenceId)
-      ? current.filter((id) => id !== evidenceId)
-      : [...current, evidenceId];
-    await patch({ evidenceIds: next }, { quiet: true });
+    const next = withToggled(application, evidenceId);
+    if (next) await patch({ evidenceIds: next }, { quiet: true });
+    else {
+      toast({
+        title: ATTACH_WORDS.notRecorded,
+        description: ATTACH_WORDS.full,
+        variant: 'destructive',
+      });
+    }
   };
 
   const attach = useAttachRecords({ application, program, hub, toast });

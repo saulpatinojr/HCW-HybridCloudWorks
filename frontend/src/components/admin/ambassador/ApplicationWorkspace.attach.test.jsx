@@ -7,7 +7,8 @@
  *
  *   - the readiness above the checklist is read again after an attach;
  *   - "recorded before" is judged against the evidence list read after the
- *     import, not the one the page was drawn with;
+ *     import, not the one the page was drawn with, and against that read's
+ *     own rows even when an older read of the list answers after it;
  *   - an attached row the checklist does not list is shown under "Also
  *     attached", ticked, and can be unticked;
  *   - while the attach is out the dialog cannot be closed or pressed twice;
@@ -108,6 +109,7 @@ const RECORDS = {
 const IMPORT_PATH = 'cms/ambassador/evidence/import';
 const APPLICATION_PATH = 'cms/ambassador/applications/application-1';
 const READINESS_PATH = 'cms/ambassador/readiness/program-example';
+const EVIDENCE_PATH = 'cms/ambassador/evidence';
 
 /** The stand-in server: what it holds, what each request does, and the order they came in. */
 let server;
@@ -133,7 +135,9 @@ async function read(path) {
     server.log.push('readiness');
     return { readiness: readiness() };
   }
-  return { items: LISTS[path]() };
+  // A read the test is holding answers when the test says, with what it says.
+  const waiting = server.heldReads[path]?.shift();
+  return waiting ? waiting.promise : { items: LISTS[path]() };
 }
 
 /** A save of the application: the server keeps what it was sent. */
@@ -168,6 +172,7 @@ beforeEach(() => {
     applications: [APPLICATION],
     evidence: EVIDENCE,
     log: [],
+    heldReads: {},
     record: vi.fn(importing({})),
     save: vi.fn(save),
   };
@@ -188,13 +193,19 @@ function Page() {
   const ready = hub.programs.loaded && hub.evidence.loaded && Boolean(application);
   if (!ready) return <p>Reading…</p>;
   return (
-    <ApplicationWorkspace
-      application={application}
-      program={hub.programs.data[0]}
-      evidence={hub.evidence.data}
-      hub={hub}
-      onClose={() => {}}
-    />
+    <>
+      <ApplicationWorkspace
+        application={application}
+        program={hub.programs.data[0]}
+        evidence={hub.evidence.data}
+        hub={hub}
+        onClose={() => {}}
+      />
+      {/* What another part of the page does when it reads the evidence list again. */}
+      <button type="button" onClick={() => hub.evidence.refresh()}>
+        Read evidence again
+      </button>
+    </>
   );
 }
 
@@ -205,6 +216,8 @@ const attachButton = (dialog) => dialog.getByRole('button', { name: /^Attach/ })
 const box = (dialog, title) => dialog.findByRole('checkbox', { name: new RegExp(`^${title}`) });
 const alsoAttached = () => screen.queryByRole('group', { name: 'Also attached' });
 const saves = () => api.sendJSON.mock.calls.map(([path, method, body]) => [path, method, body]);
+const evidenceReads = () =>
+  api.getJSON.mock.calls.filter(([path]) => path === EVIDENCE_PATH).length;
 
 /** Draw the page, open the dialog and tick these records. Answers the dialog's queries. */
 async function choose(titles, source = 'speaking') {
@@ -249,6 +262,39 @@ describe('a row that was recorded before', () => {
       [APPLICATION_PATH, 'PATCH', { evidenceIds: ['evidence-1', 'evidence-new'] }],
     ]);
     expect(toast).toHaveBeenCalledWith({ title: 'Attach finished', description: '1 attached' });
+    expect(await screen.findByRole('checkbox', { name: /^Third Example Talk / })).toBeChecked();
+  });
+
+  it('is judged against the rows of the attach’s own re-read, though an older read of the list answers after it', async () => {
+    const recorded = row('evidence-new', 'Third Example Talk', 'speaking', 'event-3');
+    const importRequest = held();
+    server.record.mockImplementation(() => importRequest.promise);
+    const dialog = await choose(['Third Example Talk']);
+    fireEvent.click(attachButton(dialog));
+    await waitFor(() => expect(server.record).toHaveBeenCalledTimes(1));
+
+    // Read A: another read of the evidence list starts, and stays out.
+    const older = held();
+    const own = held();
+    server.heldReads[EVIDENCE_PATH] = [older, own];
+    fireEvent.click(screen.getByRole('button', { name: 'Read evidence again', hidden: true }));
+    await waitFor(() => expect(evidenceReads()).toBe(2));
+    // Read B: the attach's own, started when its import answers.
+    importRequest.answer({ created: [], existing: ['evidence-new'], missing: [] });
+    await waitFor(() => expect(evidenceReads()).toBe(3));
+
+    // B answers with the row, then A answers without it, with nothing in between.
+    await act(async () => {
+      own.answer({ items: [...EVIDENCE, recorded] });
+      older.answer({ items: EVIDENCE });
+    });
+    await closed();
+
+    expect(saves()).toEqual([
+      [APPLICATION_PATH, 'PATCH', { evidenceIds: ['evidence-1', 'evidence-new'] }],
+    ]);
+    expect(toast).toHaveBeenCalledWith({ title: 'Attach finished', description: '1 attached' });
+    // The page shows the newer read's rows as well: the older answer was dropped.
     expect(await screen.findByRole('checkbox', { name: /^Third Example Talk / })).toBeChecked();
   });
 

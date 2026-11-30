@@ -11,15 +11,23 @@ import { describe, expect, it } from 'vitest';
 import { RECORD_SOURCES } from '@/lib/recordSources';
 import { IMPORT_SOURCES } from './ambassadorModel';
 import {
+  ATTACHED_FULL,
+  ATTACHED_MAX,
   ATTACH_SOURCES,
   ATTACH_WORDS,
   NOT_LISTED,
   attachAgainWords,
+  attachRoom,
   attachSummary,
   attachedSourceIds,
   evidenceToAttach,
   notOnChecklist,
+  overRoom,
+  roomNote,
+  roomRefusal,
+  roomRule,
   withAttached,
+  withToggled,
 } from './attachRecords';
 
 const PROGRAM = {
@@ -68,6 +76,9 @@ describe('ATTACH_WORDS', () => {
       attachAgain: 'The items are on the Evidence tab. Press Attach again to attach them.',
       saving:
         'The application is being saved, so the items were not attached. They are on the Evidence tab. Press Attach again in a moment.',
+      full: 'This application already has 500 items attached, the most it can have. Detach one first.',
+      fullAfter:
+        "The items are on the Evidence tab, but this application's attached list is full (500). Detach one, then press Attach again.",
     });
   });
 
@@ -259,5 +270,97 @@ describe('notOnChecklist', () => {
   it('lists a row with a requirement that takes any kind', () => {
     const any = { id: 'program-example', requirements: [{ id: 'req-any', evidenceTypes: [] }] };
     expect(notOnChecklist(APPLICATION, any, EVIDENCE)).toEqual([]);
+  });
+});
+
+describe('the most an application keeps attached', () => {
+  const attachedTo = (count) => ({
+    evidenceIds: Array.from({ length: count }, (_, index) => `evidence-${index + 1}`),
+  });
+
+  it('is the 500 ids the server keeps', () => {
+    expect(ATTACHED_MAX).toBe(500);
+  });
+
+  it('leaves room for the difference, and none past it', () => {
+    expect(attachRoom(attachedTo(498))).toBe(2);
+    expect(attachRoom(attachedTo(500))).toBe(0);
+    expect(attachRoom(attachedTo(503))).toBe(0);
+    expect(attachRoom({ id: 'application-2' })).toBe(500);
+    expect(attachRoom(null)).toBe(500);
+  });
+
+  it('allows 2 chosen with 498 attached, and refuses 2 with 499 and 1 with 500, saying why', () => {
+    expect(roomRefusal(attachRoom(attachedTo(498)), 2)).toBe('');
+    expect(roomRefusal(attachRoom(attachedTo(499)), 2)).toBe(
+      'This application has room for 1 more item, and 2 were chosen. It can have 500 attached: choose fewer, or detach some first.'
+    );
+    expect(roomRefusal(attachRoom(attachedTo(497)), 4)).toBe(
+      'This application has room for 3 more items, and 4 were chosen. It can have 500 attached: choose fewer, or detach some first.'
+    );
+    expect(roomRefusal(attachRoom(attachedTo(500)), 1)).toBe(ATTACH_WORDS.full);
+    expect(roomRefusal(attachRoom(attachedTo(499)), 1)).toBe('');
+  });
+
+  it('says how much room there is only when that is what stops the choosing', () => {
+    // One import takes 200: with that much room or more, the room is not the limit.
+    expect(roomNote(200)).toBe('');
+    expect(roomNote(500)).toBe('');
+    expect(roomNote(199)).toBe(
+      'This application has room for 199 more items: it can have 500 attached.'
+    );
+    expect(roomNote(1)).toBe(
+      'This application has room for 1 more item: it can have 500 attached.'
+    );
+    expect(roomNote(0)).toBe(ATTACH_WORDS.full);
+  });
+
+  it('tells the list to stop the ticks at the room left, or at the most one import takes', () => {
+    expect(roomRule(2)).toEqual({ maxSelected: 2 });
+    expect(roomRule(199)).toEqual({ maxSelected: 199 });
+    expect(roomRule(350)).toEqual({ maxSelected: 200 });
+  });
+
+  it('tells the list that no record can be chosen when there is no room', () => {
+    const rule = roomRule(0);
+    expect(rule).not.toHaveProperty('maxSelected');
+    expect(rule.blockedReason({ id: 'event-1' })).toBe(ATTACHED_FULL);
+    expect(ATTACHED_FULL).toBe('cannot be attached (list is full)');
+  });
+
+  it('finds, as the last check, a save that would pass 500', () => {
+    expect(overRoom(attachedTo(498), ['evidence-new-1', 'evidence-new-2'])).toBe(false);
+    expect(overRoom(attachedTo(499), ['evidence-new-1', 'evidence-new-2'])).toBe(true);
+    expect(overRoom(attachedTo(500), ['evidence-new-1'])).toBe(true);
+    // A row that is attached already takes no room.
+    expect(overRoom(attachedTo(500), ['evidence-7'])).toBe(false);
+  });
+});
+
+describe('withToggled', () => {
+  const full = {
+    evidenceIds: Array.from({ length: ATTACHED_MAX }, (_, index) => `evidence-${index + 1}`),
+  };
+
+  it('adds a row that was not attached and takes off one that was', () => {
+    expect(withToggled(APPLICATION, 'evidence-2')).toEqual([
+      'evidence-1',
+      'evidence-3',
+      'evidence-4',
+      'evidence-2',
+    ]);
+    expect(withToggled(APPLICATION, 'evidence-3')).toEqual(['evidence-1', 'evidence-4']);
+    expect(withToggled({ id: 'application-2' }, 'evidence-2')).toEqual(['evidence-2']);
+  });
+
+  it('answers an empty list, not a refusal, when the last row is taken off', () => {
+    expect(withToggled({ evidenceIds: ['evidence-1'] }, 'evidence-1')).toEqual([]);
+  });
+
+  it('refuses a 501st row, and still takes one off a full list', () => {
+    expect(withToggled(full, 'evidence-new')).toBeNull();
+    expect(withToggled(full, 'evidence-7')).toHaveLength(ATTACHED_MAX - 1);
+    const oneShort = { evidenceIds: full.evidenceIds.slice(1) };
+    expect(withToggled(oneShort, 'evidence-new')).toHaveLength(ATTACHED_MAX);
   });
 });
