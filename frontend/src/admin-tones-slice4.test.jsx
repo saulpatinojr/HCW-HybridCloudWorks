@@ -811,6 +811,31 @@ describe('Charts and form controls take the theme, not a colour of their own', (
     expect(CHART_TOOLTIP.color).toBe('hsl(var(--popover-foreground))');
   });
 
+  it('gives every chart that uses the shared hover box the shared text colour for its rows too', () => {
+    // Without `itemStyle` the chart library writes each row of the hover box
+    // in its series' colour: grey on the box in the dark theme.
+    const files = [];
+    const walk = (dir) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (/\.jsx$/.test(entry.name) && !/\.test\./.test(entry.name)) files.push(full);
+      }
+    };
+    walk(path.resolve(__dirname, 'components/admin'));
+    walk(path.resolve(__dirname, 'pages/admin'));
+    const users = files.filter((file) =>
+      fs.readFileSync(file, 'utf8').includes('contentStyle={CHART_TOOLTIP}')
+    );
+    expect(users.length).toBeGreaterThanOrEqual(4);
+    for (const file of users) {
+      const source = fs.readFileSync(file, 'utf8');
+      const boxes = source.split('contentStyle={CHART_TOOLTIP}').length - 1;
+      const rows = source.split('itemStyle={CHART_TOOLTIP_ITEM}').length - 1;
+      expect(rows, path.basename(file)).toBe(boxes);
+    }
+  });
+
   it('colours tick boxes, radio buttons and sliders with the main button colour, in the portal only', () => {
     const css = fs.readFileSync(path.resolve(__dirname, 'index.css'), 'utf8');
     // The property itself, not a custom property that ends in the same words

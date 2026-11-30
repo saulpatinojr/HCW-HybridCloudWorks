@@ -114,13 +114,34 @@ const QUOTED = /(["'`])(?:(?!\1)[^\\\n]|\\.)*\1/g;
 
 /**
  * A hex code after a space, a colon, a comma or a bracket: `#e5e7eb` in
- * `'1px solid #e5e7eb'`. Three or four characters count only when one is a
- * letter, so an issue number in a sentence (`#1951`) is not a colour. Only
- * looked for inside a quoted string, so a note in a comment that gives a
- * colour's hex code beside its token is left alone.
+ * `'1px solid #e5e7eb'`. Three or four characters with a letter among them
+ * always count. Only looked for inside a quoted string, so a note in a
+ * comment that gives a colour's hex code beside its token is left alone.
  */
 const HEX_INSIDE =
   /(?<=[\s:,(])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|(?=[0-9a-fA-F]{3,4}\b)(?=\d*[a-fA-F])[0-9a-fA-F]{3,4})\b/g;
+
+/**
+ * Three or four digits after a `#` and no letter: `#123` is a colour in
+ * `'1px solid #123'` and an issue number in `'see #1951'`. The characters
+ * cannot tell the two apart, so the text around them does (CSS_VALUE).
+ */
+const DIGIT_HEX_INSIDE = /(?<=[\s:,(])#\d{3,4}\b/g;
+
+/**
+ * What marks a string as a CSS value and not a sentence: a length (`1px`,
+ * `0.5rem`, `50%`), a border or shadow word, a gradient, or a property
+ * with its colon (`color: #123`).
+ */
+const CSS_VALUE =
+  /\d(?:px|rem|em|%)(?![\w-])|\b(?:solid|dashed|dotted|double|inset|gradient)\b|(?<![\w-])[a-z-]*(?:color|background|border|outline|shadow|fill|stroke)[a-z-]*\s*:/i;
+
+/** Every hex code further inside one quoted string. */
+function hexInside(text) {
+  const withLetters = text.match(HEX_INSIDE) ?? [];
+  const digitsOnly = CSS_VALUE.test(text) ? (text.match(DIGIT_HEX_INSIDE) ?? []) : [];
+  return [...withLetters, ...digitsOnly];
+}
 
 /** The colours CSS knows by name. `currentColor`, `none`, `transparent` and `inherit` are not colours of our own and are not here. */
 const NAMED_COLOURS =
@@ -156,7 +177,7 @@ function paletteClasses(source) {
  * a colour given by name.
  */
 function valueColours(source) {
-  const inside = (source.match(QUOTED) ?? []).flatMap((text) => text.match(HEX_INSIDE) ?? []);
+  const inside = (source.match(QUOTED) ?? []).flatMap(hexInside);
   return [...(source.match(VALUE_COLOUR) ?? []), ...inside, ...(source.match(NAMED_COLOUR) ?? [])];
 }
 
@@ -277,9 +298,24 @@ describe('valueColours, further inside a string and by name', () => {
   it('finds a hex code that is not at the start of its string', () => {
     const cases = {
       "border: '1px solid #e5e7eb'": ['#e5e7eb'],
-      '"0 0 0 1px #fff, 0 1px 2px #0003"': ['#fff'],
+      '"0 0 0 1px #fff, 0 1px 2px #0003"': ['#fff', '#0003'],
       'boxShadow: `inset 0 0 0 2px #1F6FEBcc`': ['#1F6FEBcc'],
       "background: 'linear-gradient(#abc, #DEF012)'": ['#abc', '#DEF012'],
+    };
+    for (const [source, found] of Object.entries(cases)) {
+      expect(valueColours(source), source).toEqual(found);
+    }
+  });
+
+  it('finds a short hex code made of digits only, where the string around it is a CSS value', () => {
+    // `#123` is a colour here and an issue number in a sentence. Only the
+    // text around it can tell, so each of these has something CSS about it.
+    const cases = {
+      "border: '1px solid #123'": ['#123'],
+      "boxShadow: '0 1px 2px #1234'": ['#1234'],
+      "background: 'linear-gradient(#123, #4567)'": ['#123', '#4567'],
+      "style: 'color: #123'": ['#123'],
+      "outline: '2px dashed #999'": ['#999'],
     };
     for (const [source, found] of Object.entries(cases)) {
       expect(valueColours(source), source).toEqual(found);
@@ -302,6 +338,8 @@ describe('valueColours, further inside a string and by name', () => {
     const clean = [
       "'see the info card (#1951) and #1234'",
       "'heading #2 of 3'",
+      "'fixed in #123, see also (#1984)'",
+      "'Step 3: open issue #2003'",
       '// light  #FFFFFF on #18181B 17.7',
       'fill="currentColor" stroke="none"',
       "color: 'inherit', background: 'transparent'",

@@ -13,7 +13,12 @@
 import React, { useState } from 'react';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { AlertTriangle, CloudOff, Info } from 'lucide-react';
-import { CHART_GREY, CHART_TICK, CHART_TOOLTIP } from '@/components/admin/shared/chartTheme';
+import {
+  CHART_GREY,
+  CHART_TICK,
+  CHART_TOOLTIP,
+  CHART_TOOLTIP_ITEM,
+} from '@/components/admin/shared/chartTheme';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import { Button } from '@/components/ui/button';
 import { fmtUsd } from '@/lib/cost';
@@ -62,6 +67,7 @@ function DailyChart({ daily }) {
             formatter={(value) => [fmtUsd(value), 'Cost']}
             labelFormatter={(day) => `Day ${day}`}
             contentStyle={CHART_TOOLTIP}
+            itemStyle={CHART_TOOLTIP_ITEM}
             cursor={{ fill: 'hsl(var(--muted))' }}
           />
           <Bar dataKey="cost" fill={CHART_GREY} radius={[2, 2, 0, 0]} />

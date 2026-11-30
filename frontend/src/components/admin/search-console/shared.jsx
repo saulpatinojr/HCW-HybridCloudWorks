@@ -23,6 +23,7 @@ export {
   CHART_INK,
   CHART_TICK,
   CHART_TOOLTIP,
+  CHART_TOOLTIP_ITEM,
 } from '@/components/admin/shared/chartTheme';
 
 export const TABLE_CLASS = 'w-full text-xs';

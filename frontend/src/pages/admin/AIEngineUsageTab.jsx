@@ -6,7 +6,12 @@ import { Loader2, Activity, Zap, DollarSign } from 'lucide-react';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import { aiEngine } from '@/lib/aiEngine';
 import { hasKnownCost } from '@/lib/aiEngine/usage';
-import { CHART_GREY, CHART_TICK, CHART_TOOLTIP } from '@/components/admin/shared/chartTheme';
+import {
+  CHART_GREY,
+  CHART_TICK,
+  CHART_TOOLTIP,
+  CHART_TOOLTIP_ITEM,
+} from '@/components/admin/shared/chartTheme';
 
 const WARN = toneClasses('warn');
 
@@ -219,6 +224,7 @@ export default function AIEngineUsageTab() {
                     name === 'tokens' ? 'Tokens' : 'Est. Cost',
                   ]}
                   contentStyle={CHART_TOOLTIP}
+                  itemStyle={CHART_TOOLTIP_ITEM}
                   cursor={{ fill: 'hsl(var(--muted))' }}
                 />
                 <Bar dataKey="tokens" fill={CHART_GREY} radius={[3, 3, 0, 0]} />
