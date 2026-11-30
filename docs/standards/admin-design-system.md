@@ -203,7 +203,8 @@ second time.
   The card is drawn on top of the Page, under its button, and is never
   taller than the room beneath it (it scrolls inside itself). A dialog
   opened afterwards (the command palette, for example) and a toast message
-  appear above it. It closes if its button
+  appear above it, and the card closes as soon as focus moves to anything
+  else, which is what an opening window does. It closes if its button
   is scrolled off the screen. On a phone it spans the screen's width. It is
   not built to be used inside a dialog.
 

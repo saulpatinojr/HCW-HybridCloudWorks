@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import InfoCard, { cardPlacement, isOffScreen } from './InfoCard';
 
 const renderCard = (props = {}) =>
@@ -317,6 +317,52 @@ describe('InfoCard', () => {
     expect(card()).not.toBeNull();
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Elsewhere' }));
     expect(card()).toBeNull();
+  });
+
+  /**
+   * A few older pop-up windows in the portal are drawn inside the page on
+   * the layer the card uses, and the card is last in <body>, so it would be
+   * painted over one of those. An opening window takes focus, and focus
+   * landing anywhere outside the card closes the card.
+   */
+  describe('when focus lands somewhere else', () => {
+    it('closes when a window opens and takes focus, with no press and no Tab', () => {
+      const view = render(
+        <div>
+          <InfoCard label="About Health">Only words in here.</InfoCard>
+          <div role="dialog" aria-label="An older pop-up" tabIndex={-1} className="fixed z-50">
+            <button type="button">Inside the pop-up</button>
+          </div>
+        </div>
+      );
+      fireEvent.click(trigger());
+      expect(card()).not.toBeNull();
+      // What a window does when it opens: it focuses something inside itself.
+      act(() => view.getByRole('button', { name: 'Inside the pop-up' }).focus());
+      expect(card()).toBeNull();
+      expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+      // And focus stays where the window put it: closing the card does not take it back.
+      expect(view.getByRole('button', { name: 'Inside the pop-up' })).toHaveFocus();
+    });
+
+    it('stays open while focus moves between its button, itself and its own links', () => {
+      renderCard();
+      fireEvent.click(trigger());
+      act(() => trigger().focus());
+      expect(card()).not.toBeNull();
+      act(() => card().focus());
+      expect(card()).not.toBeNull();
+      act(() => screen.getByRole('link', { name: 'Open the report' }).focus());
+      expect(card()).not.toBeNull();
+    });
+
+    it('does not listen while closed', () => {
+      renderCard();
+      act(() => screen.getByRole('button', { name: 'Elsewhere' }).focus());
+      fireEvent.click(trigger());
+      // Opening after focus was elsewhere still opens: nothing stale closes it.
+      expect(card()).not.toBeNull();
+    });
   });
 
   it('stays open when focus leaves to nowhere: a mouse press on its own text, or another window', () => {

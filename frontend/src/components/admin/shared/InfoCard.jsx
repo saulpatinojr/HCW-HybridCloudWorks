@@ -30,7 +30,13 @@
  *     the document, because Safari and Firefox on a Mac do not focus a button
  *     that is clicked, so the key press would never reach the button;
  *   - a press outside the button and the card;
- *   - focus moving, by Tab, to something outside them.
+ *   - focus moving to anything outside them, however it got there: by Tab,
+ *     or because a window opened and took focus (`focusin` on the document).
+ *     That second case is what keeps the card from sitting on top of a
+ *     pop-up window opened while it is open. The portal's standard dialogs
+ *     are added to <body> after the card and so cover it anyway, but a few
+ *     older pop-up windows are drawn inside the page on the same layer, and
+ *     the card, being last in <body>, would be painted over those.
  *
  * It does NOT close when focus merely leaves with nowhere to go (a blur with
  * no `relatedTarget`). That is what a mouse press on the card's own text
@@ -243,6 +249,11 @@ function useOpenCard({ open, close, align, rootRef, cardRef, buttonRef }) {
     const onPointerDown = (event) => {
       if (!inside(event.target)) close();
     };
+    // Focus has landed somewhere else: a control Tab reached, or a window
+    // that opened and took focus (see the header).
+    const onFocusIn = (event) => {
+      if (!inside(event.target)) close();
+    };
     const onKeyDown = (event) => {
       const button = buttonRef.current;
       const card = cardRef.current;
@@ -267,12 +278,14 @@ function useOpenCard({ open, close, align, rootRef, cardRef, buttonRef }) {
     // Without scrolling: the card is already where the eye is.
     cardRef.current?.focus({ preventScroll: true });
     document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('focusin', onFocusIn);
     document.addEventListener('keydown', onKeyDown);
     // Capture: the admin column scrolls inside the shell, and scroll does not bubble.
     document.addEventListener('scroll', place, true);
     window.addEventListener('resize', place);
     return () => {
       document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('focusin', onFocusIn);
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('scroll', place, true);
       window.removeEventListener('resize', place);
