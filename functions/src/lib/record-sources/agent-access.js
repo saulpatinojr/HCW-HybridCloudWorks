@@ -33,21 +33,27 @@ import { recordSourceById } from './sources.js';
 export const SOURCE_REFUSED = 'This key may not read that source.';
 
 /**
- * Whether the caller is an agent key that may not read this source. False
- * for a person: the route's own role check covers them. True for a key
- * whose switch for the source's Page is off, whose record cannot be found,
- * or that names something that is not a record source (nothing says which
- * switch would open it, so nothing does).
+ * Whether the caller may not read this source. False for a person: the
+ * route's own role check covers them. True for an agent key whose switch
+ * for the source's Page is off, whose record cannot be found, or that names
+ * something that is not a record source (nothing says which switch would
+ * open it, so nothing does).
  *
- * When it answers true it has already written the denial row.
+ * True also when no caller is given at all. A route always has one once its
+ * guard has passed, so a missing caller is a mistake in the route, and a
+ * mistake must not read as "a person, let through". Nothing is written down
+ * for that case: there is no key to name.
+ *
+ * For a refused key it has already written the denial row when it answers.
  *
  * @param {{ store: { readDoc: Function }, auditDenial?: ((entry: object) => unknown)|null }} deps
- * @param {object|null|undefined} user the signed-in caller, from the guard
+ * @param {object} user the signed-in caller, from the guard
  * @param {string} sourceId
  * @param {{ method: string, route: string }} where the route as its template, never the address
  * @returns {Promise<boolean>}
  */
 export async function agentKeyIsRefused({ store, auditDenial = null }, user, sourceId, where) {
+  if (!user || typeof user !== 'object') return true;
   if (!isAgentUser(user)) return false;
   const source = recordSourceById(sourceId);
   const on = source ? await agentSwitchesOn(store, user.agent) : [];

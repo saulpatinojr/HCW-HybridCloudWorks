@@ -130,6 +130,14 @@ function curatedUrl(doc) {
  */
 export const CSV_IMPORT_MAX_CHARS = 1_000_000;
 
+/**
+ * The most records one import from a source takes, by id. The API answers
+ * 400 past it, so a longer list is never cut short without saying so; the
+ * import dialog stops choosing at the same number
+ * (frontend/src/components/admin/ambassador/ambassadorModel.js mirrors it).
+ */
+export const IMPORT_IDS_MAX = 200;
+
 /** Why a CSV row was not imported, as the import summary counts them. */
 export const SKIP_REASONS = Object.freeze({
   classId: 'missing-class-id',

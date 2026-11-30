@@ -28,9 +28,20 @@ describe('agentKeyIsRefused', () => {
   it('never asks about a person, and reads nothing for one', async () => {
     const store = storeWith({ 'admin.pipeline': false, 'admin.spotlight': false });
     const auditDenial = vi.fn();
-    for (const user of [{ oid: 'person-1' }, null, undefined]) {
+    for (const user of [{ oid: 'person-1' }, { oid: 'person-2', agent: '' }, {}]) {
       expect(await agentKeyIsRefused({ store, auditDenial }, user, 'content', WHERE)).toBe(false);
     }
+    expect(store.readDoc).not.toHaveBeenCalled();
+    expect(auditDenial).not.toHaveBeenCalled();
+  });
+
+  it('refuses when no caller is given at all, instead of taking that for a person', async () => {
+    const store = storeWith({ 'admin.pipeline': true, 'admin.spotlight': true });
+    const auditDenial = vi.fn();
+    for (const user of [undefined, null, '', 0, 'person-1']) {
+      expect(await agentKeyIsRefused({ store, auditDenial }, user, 'content', WHERE), String(user)).toBe(true);
+    }
+    // There is no key to name, so nothing is read and nothing is written down.
     expect(store.readDoc).not.toHaveBeenCalled();
     expect(auditDenial).not.toHaveBeenCalled();
   });

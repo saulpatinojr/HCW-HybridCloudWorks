@@ -77,7 +77,12 @@ export function createRecordSourceHandlers({ guard, store, auditDenial = null, l
           technologies: result.technologies,
         });
       } catch (error) {
-        (context?.error || log.error)?.('list records failed:', errorFacts(error));
+        // The log method is called ON its object, never taken off it first.
+        // The host's invocation context keeps private state, and its
+        // `error` throws when called apart from the context; that throw
+        // would replace the answer below.
+        const logger = typeof context?.error === 'function' ? context : log;
+        logger?.error?.('list records failed:', errorFacts(error));
         return json(500, { success: false, error: 'Failed to list records' });
       }
     },

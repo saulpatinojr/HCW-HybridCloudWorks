@@ -7,8 +7,21 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { IMPORT_READERS } from '../ambassador/import-readers.js';
-import { INVALID_INPUT, UNKNOWN_SOURCE, listRecords, readRecordRows } from './list.js';
-import { RECORD_LIMIT_DEFAULT, RECORD_LIMIT_MAX, RECORD_QUERY_MAX_CHARS } from './sources.js';
+import {
+  INVALID_INPUT,
+  UNKNOWN_SOURCE,
+  createRecordLister,
+  listRecords,
+  readRecordRows,
+} from './list.js';
+import { buildRecordReaders } from './readers.js';
+import {
+  RECORD_LIMIT_DEFAULT,
+  RECORD_LIMIT_MAX,
+  RECORD_QUERY_MAX_CHARS,
+  RECORD_SOURCE_IDS,
+  recordSourceById,
+} from './sources.js';
 
 /** A store that answers the rows given for each container, and records what it was asked. */
 function fakeStore(rowsByContainer = {}) {
@@ -184,6 +197,67 @@ describe('listRecords', () => {
     const store = fakeStore({ certifications: CERTIFICATIONS });
     const result = await listRecords(store, 'certifications', { q: '', technology: '  ', limit: '' });
     expect(result.rows).toHaveLength(4);
+  });
+});
+
+describe('a source that is pickable and not importable', () => {
+  // A made-up fourth source, defined only in this test. Its reader is its
+  // own; the evidence import has no reader for it.
+  const LABS = Object.freeze({
+    id: 'labs',
+    page: 'example-page',
+    label: 'Example labs',
+    minRole: 'editor',
+    agentSection: 'admin.enhanced',
+  });
+  const lister = createRecordLister({
+    sourceById: (id) => (id === LABS.id ? LABS : recordSourceById(id)),
+    readers: buildRecordReaders([...RECORD_SOURCE_IDS, LABS.id], {
+      labs: {
+        container: 'example-labs',
+        listQuery: 'SELECT TOP 500 * FROM c',
+        accepts: (doc) => doc.hidden !== true,
+        toRow: (doc) => ({
+          id: doc.id,
+          title: doc.name,
+          date: doc.day || null,
+          url: null,
+          technology: doc.tool || '',
+        }),
+      },
+    }),
+  });
+  const LAB_DOCS = [
+    { id: 'lab-1', name: 'Example Lab One', day: '2026-02-01', tool: 'Example Tool' },
+    { id: 'lab-2', name: 'Example Lab Two', day: '2026-05-01', tool: 'Another Tool' },
+    { id: 'lab-3', name: 'Example Hidden Lab', hidden: true },
+  ];
+
+  it('lists through listRecords with its own reader, search and filter included', async () => {
+    const store = fakeStore({ 'example-labs': LAB_DOCS });
+    const all = await lister.listRecords(store, 'labs');
+    expect(store.queryDocs).toHaveBeenCalledWith('example-labs', 'SELECT TOP 500 * FROM c', []);
+    expect(all.rows.map((row) => row.id)).toEqual(['lab-2', 'lab-1']);
+    expect(all.technologies).toEqual(['Another Tool', 'Example Tool']);
+    const searched = await lister.listRecords(store, 'labs', { q: 'one', technology: 'example tool' });
+    expect(searched.rows.map((row) => row.id)).toEqual(['lab-1']);
+    expect((await lister.readRecordRows(store, 'labs')).map((row) => row.id)).toEqual(['lab-2', 'lab-1']);
+  });
+
+  it('still lists the three real sources, and is not on the real list itself', async () => {
+    const store = fakeStore({ certifications: CERTIFICATIONS, 'example-labs': LAB_DOCS });
+    expect((await lister.listRecords(store, 'certifications')).rows).toHaveLength(4);
+    // The app's own reads know nothing of it.
+    expect(await listRecords(store, 'labs')).toEqual({ ok: false, reason: UNKNOWN_SOURCE });
+    expect(await readRecordRows(store, 'labs')).toBeNull();
+    // And the import has no reader for it: pickable did not make it importable.
+    expect(Object.hasOwn(IMPORT_READERS, 'labs')).toBe(false);
+  });
+
+  it('answers an unknown source for a source whose reader is missing', async () => {
+    const noReader = createRecordLister({ sourceById: () => LABS, readers: {} });
+    expect(await noReader.listRecords(fakeStore(), 'labs')).toEqual({ ok: false, reason: UNKNOWN_SOURCE });
+    expect(await noReader.readRecordRows(fakeStore(), 'labs')).toBeNull();
   });
 });
 

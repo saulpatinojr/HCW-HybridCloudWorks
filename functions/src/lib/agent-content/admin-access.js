@@ -157,7 +157,9 @@ const SPOTLIGHT_SOURCE_SECTIONS = Object.freeze(
  * switches, any of which) that opens the route; `role` the role the key acts
  * with there (editor when unsaid); `asOwner` makes the key act as the Second
  * Brain's owner; `body` names a JSON field and the values it may (or may not)
- * carry.
+ * carry. `source` names the address segment or body field that carries a
+ * record source's name on a route whose handler also asks for that source's
+ * own switch; the table does not enforce it, it only describes it.
  *
  * Templates use the registrations' own spelling (`{id}`, `{*blobPath}`), so
  * admin-access-registry.test.js can hold every row to a registered route.
@@ -287,8 +289,10 @@ export const POLICY = Object.freeze(
     // that owns the source as well, read from the key's own record
     // (record-sources/agent-access.js): the table cannot ask for two
     // switches at once, and it does not read a name out of a body.
-    ['POST', 'cms/ambassador/evidence/import', S],
-    ['GET', 'cms/ambassador/evidence/sources/{sourceModule}', S, { segments: { sourceModule: SPOTLIGHT_SOURCE_SECTIONS } }],
+    // `source` names where the source name travels, so the list each key's
+    // tab shows (describePolicy) says that second switch too.
+    ['POST', 'cms/ambassador/evidence/import', S, { source: 'sourceModule' }],
+    ['GET', 'cms/ambassador/evidence/sources/{sourceModule}', S, { source: 'sourceModule', segments: { sourceModule: SPOTLIGHT_SOURCE_SECTIONS } }],
     ['GET', 'cms/ambassador/files/{container}/{*blobPath}', S],
     ['GET', 'cms/ambassador/programs', S],
     ['GET', 'cms/ambassador/readiness/{programId}', S],
@@ -370,6 +374,7 @@ export const POLICY = Object.freeze(
       sections: Object.freeze(Array.isArray(sections) ? sections : [sections]),
       role: options.role || 'editor',
       asOwner: Boolean(options.asOwner),
+      source: options.source || null,
       body: options.body ? Object.freeze((Array.isArray(options.body) ? options.body : [options.body]).map((rule) => Object.freeze({ ...rule }))) : null,
       segments: options.segments
         ? Object.freeze(Object.fromEntries(Object.entries(options.segments).map(([name, map]) => [name, Object.freeze({ ...map })])))
@@ -464,6 +469,7 @@ export function describePolicy(record = null, agentId = undefined) {
         const limits = [
           ...(row.body ? row.body.map(bodyLimitText) : []),
           ...(row.segments ? Object.entries(row.segments).map(([name, map]) => segmentLimitText(name, map, section)) : []),
+          ...(row.source ? sourceLimitTexts(row.source, section) : []),
         ];
         return {
           method: row.method,
@@ -478,6 +484,19 @@ export function describePolicy(record = null, agentId = undefined) {
 function segmentLimitText(name, map, section) {
   const values = Object.entries(map).filter(([, opens]) => opens === section).map(([value]) => value);
   return `${name} must be one of ${values.join(', ')}`;
+}
+
+/**
+ * What a route that takes a record source's name asks beyond its own
+ * switch: one sentence per source that belongs to another Page, naming the
+ * switch its handler asks for as well. Said whatever the key's switches are,
+ * so the list never shows a source as open when the handler would refuse it.
+ */
+function sourceLimitTexts(field, section) {
+  return RECORD_SOURCES.filter((source) => source.agentSection !== section).map((source) => {
+    const also = CAPABILITIES.find((entry) => entry.id === source.agentSection)?.label || source.agentSection;
+    return `${field} ${source.id} also needs the switch ${also}`;
+  });
 }
 
 function bodyLimitText(body) {

@@ -8,7 +8,7 @@ import { describe, it, expect } from 'vitest';
 import { IMPORT_READERS, isLiveContent } from '../ambassador/import-readers.js';
 import { CAPABILITY_IDS } from '../agent-content/keys.js';
 import { ROLE_NAMES } from '../auth/roles.js';
-import { RECORD_READERS } from './readers.js';
+import { RECORD_READERS, buildRecordReaders } from './readers.js';
 import {
   RECORD_LIMIT_DEFAULT,
   RECORD_LIMIT_MAX,
@@ -65,6 +65,43 @@ describe('the readers', () => {
     // The import picker's own route reads its rows from these readers, so an
     // import source that is not a record source could no longer be listed.
     for (const id of Object.keys(IMPORT_READERS)) expect(RECORD_SOURCE_IDS, id).toContain(id);
+  });
+
+  describe('a source with a reader of its own', () => {
+    // A made-up fourth source, defined only here: it is on no real list.
+    const own = {
+      labs: {
+        container: 'example-labs',
+        listQuery: 'SELECT TOP 500 * FROM c',
+        accepts: (doc) => doc.hidden !== true,
+        toRow: (doc) => ({ id: doc.id, title: doc.name, date: null, url: null, technology: '' }),
+      },
+    };
+
+    it('needs no entry in the import’s readers', () => {
+      const readers = buildRecordReaders([...RECORD_SOURCE_IDS, 'labs'], own);
+      expect(Object.keys(readers).sort()).toEqual([...RECORD_SOURCE_IDS, 'labs'].sort());
+      expect(readers.labs.container).toBe('example-labs');
+      expect(readers.labs.accepts({ hidden: true })).toBe(false);
+      expect(readers.labs.toRow({ id: 'lab-1', name: 'Example Lab' }).title).toBe('Example Lab');
+      expect(Object.isFrozen(readers.labs)).toBe(true);
+      // The three real sources are still read through the import's readers.
+      expect(readers.content.listQuery).toBe(IMPORT_READERS.content.listQuery);
+      // And the made-up source did not become importable by being pickable.
+      expect(Object.hasOwn(IMPORT_READERS, 'labs')).toBe(false);
+    });
+
+    it('is left out when a part of its reader is missing, and when it has no reader at all', () => {
+      const broken = { labs: { container: 'example-labs', toRow: () => ({}) } };
+      expect(Object.hasOwn(buildRecordReaders(['labs'], broken), 'labs')).toBe(false);
+      expect(Object.hasOwn(buildRecordReaders(['labs']), 'labs')).toBe(false);
+      expect(Object.hasOwn(buildRecordReaders(['constructor', '__proto__']), 'constructor')).toBe(false);
+    });
+
+    it('takes the place of the import’s reader when a source has both', () => {
+      const override = { speaking: { ...own.labs, container: 'example-talks' } };
+      expect(buildRecordReaders(['speaking'], override).speaking.container).toBe('example-talks');
+    });
   });
 
   it('turns a talk into a row with no technology, because a talk does not record one yet', () => {

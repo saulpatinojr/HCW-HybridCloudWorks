@@ -20,9 +20,14 @@
  *     file by frontend/src/lib/recordSources.test.js.
  *
  * This file imports nothing, on purpose: the browser's test reads it, and
- * the frontend's own CI job does not install the database client. Add a
- * source here, then follow the checklist in .claude/CLAUDE.md, "How the
- * admin Pages connect".
+ * the frontend's own CI job does not install the database client.
+ *
+ * ADDING A SOURCE touches three places: an entry here; its reader in
+ * readers.js (OWN_READERS); and the same entry in the browser's copy,
+ * frontend/src/lib/recordSources.js. It does not need an entry in the
+ * evidence import's readers, and gets one there only if that kind of record
+ * should also be importable as evidence. The checklist is in
+ * .claude/CLAUDE.md, "How the admin Pages connect".
  *
  * Each entry:
  *

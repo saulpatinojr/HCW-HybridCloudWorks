@@ -7,6 +7,7 @@
  * failure answers a fixed sentence, never the error's own text.
  */
 import { describe, it, expect, vi } from 'vitest';
+import { InvocationContext } from '@azure/functions';
 import { withAgentAccess } from '../agent-content/admin-access.js';
 import { AGENT_USER, defaultCapabilities, generateKey } from '../agent-content/keys.js';
 import { createRecordSourceHandlers } from './handlers.js';
@@ -51,13 +52,17 @@ function fakeStore({ keyRecord = null, failWith = null } = {}) {
 
 const SECRET = generateKey();
 
-/** A request as the route and the key guard see it. */
-function request({ source, query = {}, key = null } = {}) {
+/**
+ * A request as the route and the key guard see it. `addressSource` is the
+ * name in the address, which the key guard reads; it is `source`, the name
+ * the host hands the handler, unless a test makes the two differ.
+ */
+function request({ source, query = {}, key = null, addressSource = source } = {}) {
   const headers = new Map(key ? [['authorization', `Bearer ${key}`]] : []);
   const search = new URLSearchParams(query);
   return {
     method: 'GET',
-    url: `https://api.example.test/api/cms/records/${source ?? ''}?${search}`,
+    url: `https://api.example.test/api/cms/records/${addressSource ?? ''}?${search}`,
     params: source === undefined ? {} : { source },
     query: search,
     headers: { get: (name) => headers.get(name.toLowerCase()) ?? null },
@@ -176,6 +181,64 @@ describe('GET cms/records/{source}', () => {
   });
 });
 
+describe('a failed read, with the host’s real invocation context', () => {
+  // The Functions host hands every handler an InvocationContext. Its log
+  // methods read private state, so one taken off the context and called on
+  // its own throws. A plain `{ error: vi.fn() }` cannot show that, which is
+  // why these tests build the real thing from the installed package.
+  const realContext = (lines) =>
+    new InvocationContext({
+      invocationId: 'inv-example',
+      functionName: 'cmsRecordSource',
+      logHandler: (level, ...args) => lines.push([level, ...args]),
+    });
+
+  it('proves the fault this guards against: the context’s `error`, taken off it, throws', () => {
+    const detached = realContext([]).error;
+    expect(() => detached('x')).toThrow();
+  });
+
+  it('still answers the fixed 500 and logs the error’s code, and nothing throws', async () => {
+    const lines = [];
+    const failure = Object.assign(new Error('secret-container-name refused event-101'), { code: 'ECONNRESET' });
+    const handlers = createRecordSourceHandlers({
+      guard: guardAs('editor'),
+      store: fakeStore({ failWith: failure }),
+    });
+    const response = await handlers.listRecords(request({ source: 'speaking' }), realContext(lines));
+    expect(response.status).toBe(500);
+    expect(parse(response)).toEqual({ success: false, error: 'Failed to list records' });
+    expect(lines).toHaveLength(1);
+    expect(lines[0][0]).toBe('error');
+    const logged = JSON.stringify(lines[0]);
+    expect(logged).toContain('list records failed:');
+    expect(logged).toContain('ECONNRESET');
+    expect(logged).not.toContain('secret-container-name');
+    expect(logged).not.toContain('event-101');
+  });
+
+  it('falls back to the handlers’ own logger when the context has no `error`, called on that logger', async () => {
+    const seen = [];
+    // A logger whose method needs its own object, as the host's context does.
+    const log = {
+      lines: seen,
+      error(...args) {
+        this.lines.push(args);
+      },
+    };
+    const handlers = createRecordSourceHandlers({
+      guard: guardAs('editor'),
+      store: fakeStore({ failWith: new Error('boom') }),
+      log,
+    });
+    for (const context of [undefined, null, {}, { error: 'not a function' }]) {
+      const response = await handlers.listRecords(request({ source: 'speaking' }), context);
+      expect(response.status).toBe(500);
+    }
+    expect(seen).toHaveLength(4);
+  });
+});
+
 describe('an agent key on GET cms/records/{source}', () => {
   /** The real key guard around a role guard, with a key whose record has these switches. */
   function keyed(switches) {
@@ -226,6 +289,38 @@ describe('an agent key on GET cms/records/{source}', () => {
       expect(response.status, source.id).toBe(403);
       expect(store.queryDocs, source.id).not.toHaveBeenCalled();
     }
+  });
+
+  it('is judged by the handler on the source name the handler read, when the address says another', async () => {
+    // Spotlight on, Pipeline off. The address names `speaking`, which the
+    // route table opens for this key. The host hands the handler `content`.
+    // The two never differ on the real host as far as is known; if they ever
+    // did, the handler's own check must decide, on the name it acts on.
+    const { guard, store, audits } = keyed({ 'admin.spotlight': true, 'admin.pipeline': false });
+    const auditDenial = vi.fn();
+    const handlers = createRecordSourceHandlers({ guard, store, auditDenial });
+    const response = await handlers.listRecords(
+      request({ source: 'content', addressSource: 'speaking', key: SECRET }),
+      context()
+    );
+    // The table let the request through (it saw `speaking`) ...
+    expect(audits).toEqual([]);
+    // ... and the handler refused it for `content`, reading nothing.
+    expect(response.status).toBe(403);
+    expect(parse(response)).toEqual({ success: false, error: 'This key may not read that source.' });
+    expect(auditDenial).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: 'section-off', section: 'admin.pipeline', route: 'cms/records/{source}' })
+    );
+    expect(store.queryDocs).not.toHaveBeenCalled();
+
+    // The other way round: the address names `content` and the table itself refuses.
+    const tableRefused = await handlers.listRecords(
+      request({ source: 'speaking', addressSource: 'content', key: SECRET }),
+      context()
+    );
+    expect(tableRefused.status).toBe(403);
+    expect(audits.at(-1)).toMatchObject({ reason: 'section-off', section: 'admin.pipeline' });
+    expect(store.queryDocs).not.toHaveBeenCalled();
   });
 
   it('is refused a name that is not a source, as a route it may not call', async () => {

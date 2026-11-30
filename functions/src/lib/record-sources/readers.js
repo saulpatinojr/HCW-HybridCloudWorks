@@ -1,41 +1,79 @@
 /**
  * readers.js — how each record source (sources.js) is read from the database.
  *
- * Where a source lives, the query that lists it and the rule a row must pass
- * are NOT written here. They are the ones the evidence import already uses
- * (ambassador/import-readers.js), so there is one copy of each: the picker
- * can never offer a row the import would refuse, and the rule "what visitors
- * can open is what can be recorded" keeps applying to content.
+ * A reader says four things:
  *
- * What this file adds is `toRow`: every source answers rows of one shape,
+ *   container  the database container the records live in
+ *   listQuery  the query that lists them: 500 records at most, in no
+ *              promised order (list.js sorts what comes back)
+ *   accepts    a rule each row must pass, or null when every row may be listed
+ *   toRow      a stored record as the one row shape every source answers,
+ *              `{ id, title, date, url, technology }`
  *
- *   { id, title, date, url, technology }
+ * `technology` is the product or vendor a record is about, as one string, or
+ * '' when the record does not say. It is what the picker's filter offers.
  *
- * `title`, `date` and `url` are the ones the import records. `technology` is
- * the product or vendor a record is about, as one string, or '' when the
- * record does not say. It is what the picker's filter offers:
+ * A SOURCE GETS ITS READER IN ONE OF TWO WAYS.
  *
- *   content         the piece's provider (`cloudProvider`, or the older
- *                   `Cloud Provider` spelling)
- *   certifications  the issuer
- *   speaking        '' today: a talk has no technology field yet
+ * 1. Written here, in OWN_READERS. This is the way for a new source. It
+ *    makes the records pickable and nothing else.
+ *
+ * 2. Taken from the evidence import (ambassador/import-readers.js
+ *    IMPORT_READERS), for a source the import already files from. Talks,
+ *    certifications and live pieces are read this way: where they live, the
+ *    query and the rule are the import's own, by reference, so there is one
+ *    copy of each. The picker can then never offer a row the import would
+ *    refuse, and the rule "what visitors can open is what can be recorded"
+ *    keeps applying to content. This file adds only each one's technology:
+ *
+ *      content         the piece's provider (`cloudProvider`, or the older
+ *                      `Cloud Provider` spelling)
+ *      certifications  the issuer
+ *      speaking        '' today: a talk has no technology field yet
+ *
+ * The two lists are separate on purpose. An entry in IMPORT_READERS makes a
+ * kind of record importable as evidence through the import route. A source
+ * that should only be picked from must not gain that as a side effect, so it
+ * is written in OWN_READERS and never added there.
  */
 import { IMPORT_READERS } from '../ambassador/import-readers.js';
 import { RECORD_SOURCE_IDS } from './sources.js';
 
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
 
-/** A record's technology, per source. A source with no entry here has no reader. */
-const TECHNOLOGY_OF = Object.freeze({
+/**
+ * Readers written here, by source id, for sources the evidence import does
+ * not file from. None yet: the three sources of today are all read through
+ * the import's readers.
+ */
+const OWN_READERS = Object.freeze({});
+
+/** The technology of a record read through the import's reader, by source id. */
+const IMPORTED_TECHNOLOGY = Object.freeze({
   speaking: () => '',
   certifications: (doc) => text(doc.issuer),
   content: (doc) => text(doc.cloudProvider) || text(doc['Cloud Provider']),
 });
 
-/** One source's reader, built on the import's reader for the same id; null when either half is missing. */
-function readerFor(id) {
+/** A reader written for a source, checked and frozen; null when a part is missing. */
+function ownReader(reader) {
+  const complete =
+    typeof reader?.container === 'string' &&
+    typeof reader?.listQuery === 'string' &&
+    typeof reader?.toRow === 'function';
+  if (!complete) return null;
+  return Object.freeze({
+    container: reader.container,
+    listQuery: reader.listQuery,
+    accepts: typeof reader.accepts === 'function' ? reader.accepts : null,
+    toRow: reader.toRow,
+  });
+}
+
+/** A reader built on the import's reader for the same id; null when the import has none. */
+function importedReader(id) {
   const source = Object.hasOwn(IMPORT_READERS, id) ? IMPORT_READERS[id] : null;
-  const technologyOf = Object.hasOwn(TECHNOLOGY_OF, id) ? TECHNOLOGY_OF[id] : null;
+  const technologyOf = Object.hasOwn(IMPORTED_TECHNOLOGY, id) ? IMPORTED_TECHNOLOGY[id] : null;
   if (!source || !technologyOf) return null;
   return Object.freeze({
     container: source.container,
@@ -49,17 +87,25 @@ function readerFor(id) {
 }
 
 /**
- * The reader of each source on the list, by id:
- *
- *   container  the database container the records live in
- *   listQuery  the query that lists them (the newest 500 at most)
- *   accepts    a rule each row must pass, or null when every row may be listed
- *   toRow      a stored record as the row above
- *
+ * The reader of each source id given: its own when one is written for it,
+ * otherwise the import's. An id with neither is left out, and
  * readers.test.js fails when a source on the list has no reader.
+ *
+ * `own` is a parameter so a test can add a made-up source; the app passes
+ * nothing and gets OWN_READERS.
+ *
+ * @param {readonly string[]} sourceIds
+ * @param {Record<string, { container: string, listQuery: string, accepts?: Function, toRow: Function }>} [own]
  */
-export const RECORD_READERS = Object.freeze(
-  Object.fromEntries(
-    RECORD_SOURCE_IDS.map((id) => [id, readerFor(id)]).filter(([, reader]) => reader)
-  )
-);
+export function buildRecordReaders(sourceIds, own = OWN_READERS) {
+  return Object.freeze(
+    Object.fromEntries(
+      sourceIds
+        .map((id) => [id, Object.hasOwn(own, id) ? ownReader(own[id]) : importedReader(id)])
+        .filter(([, reader]) => reader)
+    )
+  );
+}
+
+/** The reader of each source on the list, by id. */
+export const RECORD_READERS = buildRecordReaders(RECORD_SOURCE_IDS);

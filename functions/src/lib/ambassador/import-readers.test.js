@@ -55,7 +55,7 @@ describe('the import picker', () => {
       store: { queryDocs: async () => rows },
       listKind: async () => [],
     };
-    const res = await listImportSources(ctx, { params: { sourceModule: 'content' } });
+    const res = await listImportSources(ctx, { params: { sourceModule: 'content' } }, { user: { oid: 'person-1' } });
     const body = typeof res.body === 'string' ? JSON.parse(res.body) : res.jsonBody || res.body;
     expect(body.items.map((item) => item.id)).toEqual(['live-1']);
   });

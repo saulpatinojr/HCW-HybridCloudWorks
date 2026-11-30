@@ -520,6 +520,32 @@ describe('withAgentAccess', () => {
 });
 
 describe('describePolicy', () => {
+  it('says that a source on the two import rows also needs the switch of the Page that owns it', () => {
+    // Spotlight on, Pipeline off: the handlers refuse `content` on both rows,
+    // so the list this key's tab shows must not present it as simply open.
+    const sections = describePolicy({ capabilities: { 'admin.spotlight': true, 'admin.pipeline': false } });
+    const spotlight = sections.find((s) => s.id === 'admin.spotlight');
+    const pipelineLabel = sections.find((s) => s.id === 'admin.pipeline').label;
+    const also = `sourceModule content also needs the switch ${pipelineLabel}`;
+    expect(spotlight.routes).toContainEqual({
+      method: 'GET',
+      path: '/api/cms/ambassador/evidence/sources/{sourceModule}',
+      limit: `sourceModule must be one of speaking, certifications, content; ${also}`,
+    });
+    expect(spotlight.routes).toContainEqual({ method: 'POST', path: '/api/cms/ambassador/evidence/import', limit: also });
+    // Talks and certifications belong to Spotlight itself, so nothing more is said about them.
+    for (const route of spotlight.routes) {
+      expect(route.limit || '', route.path).not.toMatch(/(speaking|certifications) also needs/);
+    }
+    // The new route is listed under each switch with only that switch's sources.
+    expect(spotlight.routes).toContainEqual({ method: 'GET', path: '/api/cms/records/{source}', limit: 'source must be one of speaking, certifications' });
+    const pipeline = sections.find((s) => s.id === 'admin.pipeline');
+    expect(pipeline.routes).toContainEqual({ method: 'GET', path: '/api/cms/records/{source}', limit: 'source must be one of content' });
+    // The table itself is unchanged by the description: `source` only describes.
+    expect(matchPolicy('POST', 'cms/ambassador/evidence/import').source).toBe('sourceModule');
+    expect(matchPolicy('GET', 'cms/content').source).toBeNull();
+  });
+
   it('lists each section with its switch state and its routes, body limits included', () => {
     const sections = describePolicy({ capabilities: { 'admin.brain': false } });
     expect(sections.map((s) => s.id)).toEqual(ADMIN_SECTION_IDS);

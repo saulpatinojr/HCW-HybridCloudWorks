@@ -4,7 +4,12 @@
  * Import is idempotent on (sourceModule, sourceId).
  */
 import { createHash } from 'node:crypto';
-import { CSV_IMPORT_MAX_CHARS, CSV_READERS, IMPORT_READERS } from './import-readers.js';
+import {
+  CSV_IMPORT_MAX_CHARS,
+  CSV_READERS,
+  IMPORT_IDS_MAX,
+  IMPORT_READERS,
+} from './import-readers.js';
 import { CONTAINER } from './model.js';
 import { evidenceRelevant, inPeriod, parsePeriod } from './readiness.js';
 import { KINDS, byDateDesc, json, loadCreate, stamped } from './steps.js';
@@ -287,8 +292,13 @@ async function importSourceBody(ctx, request, body, auth) {
   const sourceModule = str(body.sourceModule, 40);
   const reader = importReader(sourceModule);
   if (!reader) return unknownSource();
-  if (await agentKeyIsRefused(ctx, auth?.user, sourceModule, IMPORT_ROUTE)) return sourceRefused();
-  const ids = stringList(body.ids, 200);
+  if (await agentKeyIsRefused(ctx, auth.user, sourceModule, IMPORT_ROUTE)) return sourceRefused();
+  // Too many is refused, not cut to the limit: an import that quietly left
+  // out the rest would look complete.
+  if (Array.isArray(body.ids) && body.ids.length > IMPORT_IDS_MAX) {
+    return json(400, { error: `ids must hold ${IMPORT_IDS_MAX} or fewer` });
+  }
+  const ids = stringList(body.ids, IMPORT_IDS_MAX);
   if (ids.length === 0) return json(400, { error: 'ids must be a non-empty array' });
   const programIds = stringList(body.programIds);
   const result = await importFromSource(ctx, { reader, sourceModule, ids, programIds }, auth);
@@ -316,7 +326,7 @@ export async function listImportSources(ctx, request, auth) {
   // A source the import cannot file is not listed here, even when another
   // Page can pick from it.
   if (!importReader(sourceModule)) return unknownSource();
-  if (await agentKeyIsRefused(ctx, auth?.user, sourceModule, SOURCES_ROUTE)) return sourceRefused();
+  if (await agentKeyIsRefused(ctx, auth.user, sourceModule, SOURCES_ROUTE)) return sourceRefused();
   const rows = await readRecordRows(ctx.store, sourceModule);
   if (!rows) return unknownSource();
   const imported = new Set(
