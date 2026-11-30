@@ -17,8 +17,10 @@
  *      switches open: agent-content/admin-access.js lists this route once,
  *      with one switch per source, read from this same list. The handler
  *      checks the key's switch again from the key's own record
- *      (agentSwitchesOn, the check the Pipeline's references use), so a
- *      later mistake in that table cannot show a key a Page it may not read.
+ *      (agentSwitchesOn, the check the Pipeline's references use), on the
+ *      source name the handler itself read. So neither a later mistake in
+ *      that table, nor the guard and the host reading the address
+ *      differently, can show a key a Page it may not read.
  *
  * A failure answers a fixed sentence, never the error's own text, and the
  * log line carries the error's code only.
