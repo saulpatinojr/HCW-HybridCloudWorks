@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { brainApi } from '@/lib/brainApi';
+import ErrorNote from './ErrorNote';
 
 function AskContext({ context, unsaved }) {
   return (
@@ -107,11 +108,7 @@ export default function AskPanel({ enabled, onSaveNote, context }) {
           {busy ? 'Reading your sources…' : 'Ask my brain'}
         </Button>
       </form>
-      {error && (
-        <p role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote>{error}</ErrorNote>}
       {answer && (
         <div aria-live="polite" className="space-y-5 rounded-xl border p-5">
           {answer.insufficientEvidence && (

@@ -5,6 +5,7 @@
  * source said at link time.
  */
 import { isHttpUrl, toCalendarDate } from './model.js';
+import { pieceAddress } from '../cms/piece-address.js';
 import {
   NEVER_PUBLIC_STATUSES,
   SQL_NOT_SOFT_DELETED,
@@ -45,6 +46,10 @@ const LIVE_CONTENT_QUERY =
   // `Cloud Provider` is the older spelling of cloudProvider; the shared record
   // picker reads either as the piece's technology (record-sources/readers.js).
   'SELECT TOP 500 c.id, c.title, c.Title, c.publishedAt, c.publishedDate, c.cp_sortDate, c.publishedUrl, c.publicUrl, c.slugPageUrl, c.curatedSubpagePath, c.cloudProvider, c["Cloud Provider"], c.type, ' +
+  // The rest of what the address rule reads (cms/piece-address.js
+  // ADDRESS_READS; the line above already has the others), so a row's
+  // address is the one the whole record gives (#1976).
+  'c.blogUrl, c.provider, c.slug, c.Slug, c.publishTarget, c.contentType, ' +
   // What isPublicDocument reads, so the picker can hold each row to it (evidence.js listImportSources).
   'c.Live, c.Status, c.contentStatus, c.softDeletedAt, c.softDeleteExpiresAt FROM c ' +
   // What visitors can open is what can be recorded (#1897): the public
@@ -62,19 +67,43 @@ export function isLiveContent(doc) {
   return isPublicDocument(doc || null);
 }
 
+/**
+ * The technologies a talk names: the ones chosen on its edit form and stored
+ * in `technologies` (checked against the provider list when the talk is
+ * saved, admin-identity/speaker-event-rules.js). Each once, in the stored
+ * order; empty for a talk that names none, which is every talk saved before
+ * the field existed.
+ *
+ * This is the one place that reads the field. The shared record picker
+ * (record-sources/readers.js) lists and filters talks by what this answers,
+ * and the import below records the same list, so the two cannot disagree
+ * about a talk that names its technologies.
+ */
+export function talkTechnologies(doc) {
+  const stored = Array.isArray(doc?.technologies) ? doc.technologies : [];
+  const named = stored
+    .filter((entry) => typeof entry === 'string')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  return [...new Set(named)];
+}
+
 function speakingToEvidence(doc) {
   const title =
     firstString(doc, ['eventName', 'name', 'title', 'Title']) || `Speaking event ${doc.id}`;
   const date = toCalendarDate(doc.date);
   const url = firstUrl(doc, ['eventUrl', 'website', 'presentationUrl']);
   const attendance = Number(doc.attendance);
+  // The technologies chosen for the talk come first. A talk that names none
+  // keeps what the import has always recorded for it: its free-text topic.
+  const chosen = talkTechnologies(doc);
   return {
     title,
     date,
     url,
     snapshot: { title, date, url },
     metrics: { ...NO_METRICS(), attendees: Number.isFinite(attendance) ? attendance : null },
-    technology: topicList(doc.topic),
+    technology: chosen.length > 0 ? chosen : topicList(doc.topic),
     description: typeof doc.description === 'string' ? doc.description.slice(0, 8000) : '',
   };
 }
@@ -103,7 +132,10 @@ function certificationToEvidence(doc) {
 function contentToEvidence(doc) {
   const title = firstString(doc, ['title', 'Title']) || `Article ${doc.id}`;
   const date = toCalendarDate(doc.publishedAt || doc.publishedDate || doc.cp_sortDate);
-  const url = firstUrl(doc, ['publishedUrl', 'publicUrl', 'slugPageUrl']) || curatedUrl(doc);
+  // The piece's address by the one rule (cms/piece-address.js), which the
+  // browser's Live Pages and Link Hub follow too, so a piece has the same
+  // link here as there (#1976).
+  const url = pieceAddress(doc) || null;
   const type = firstString(doc, ['type']);
   return {
     title,
@@ -117,11 +149,6 @@ function contentToEvidence(doc) {
     technology: [firstString(doc, ['cloudProvider', 'Cloud Provider'])].filter(Boolean),
     description: type ? `Published ${type}` : '',
   };
-}
-
-function curatedUrl(doc) {
-  if (!doc.curatedSubpagePath) return null;
-  return `https://hybridcloudworks.com/${String(doc.curatedSubpagePath).replace(/^\//, '')}`;
 }
 
 // ── CSV readers: a file the owner exports, pasted or uploaded ────────────────

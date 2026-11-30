@@ -153,6 +153,24 @@ describe('useLivePageArchive', () => {
     expect(shown.action.props.children).toBe('Undo');
   });
 
+  it('archives a row with no web address by its record, and hides and returns it by source and id (#1976)', async () => {
+    // Live, with words where the address should be: there is no URL to remember it by.
+    const odd = { ...PAGE, id: 'c7', publishedUrl: undefined, publicUrl: 'see the notes' };
+    postJSON.mockResolvedValue({ success: true });
+    const { result } = renderHook(() => useLivePageArchive());
+
+    expect(result.current.archiveBlockedReason(odd)).toBe('');
+    await act(() => result.current.archiveLivePage(odd));
+    expect(postJSON).toHaveBeenCalledWith(
+      'transitionContentStatus',
+      expect.objectContaining({ contentId: 'c7', newStatus: ARCHIVED_STATUS, markLive: false })
+    );
+    expect(result.current.locallyArchivedKeys).toEqual({ 'content:c7': true });
+
+    await act(() => toast.mock.calls[0][0].action.props.onClick());
+    expect(result.current.locallyArchivedKeys).toEqual({ 'content:c7': false });
+  });
+
   it('Undo is the transition back to published, live, and the row returns', async () => {
     postJSON.mockResolvedValue({ success: true });
     const { result } = renderHook(() => useLivePageArchive());

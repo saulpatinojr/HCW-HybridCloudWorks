@@ -157,6 +157,89 @@ describe('Push waits until it knows what is already linked', () => {
   });
 });
 
+describe('a read of the profile’s posts that failed is not "nothing is posted" (#1980)', () => {
+  // A failed read leaves `posts` as empty as a profile with no posts. Push and
+  // the Add a Post form's Pick button both stay off until a read succeeds, or
+  // a page that is already a post could be added a second time.
+  const ARTICLE = {
+    id: 'c1',
+    Title: 'Example Piece',
+    Live: true,
+    contentStatus: 'published_live',
+    slugPageUrl: 'https://example.com/example-piece',
+  };
+  const PIECE_ROW = {
+    id: 'c1',
+    title: 'Example Piece',
+    date: '2026-08-14',
+    url: 'https://example.com/example-piece',
+    technology: '',
+  };
+  let postsAnswer;
+
+  beforeEach(() => {
+    searchParams = 'tab=links';
+    postsAnswer = REFUSED;
+    getJSON.mockImplementation((route) =>
+      Promise.resolve(
+        String(route).startsWith('cms/records/content')
+          ? { rows: [PIECE_ROW], total: 1, technologies: [] }
+          : { items: [ARTICLE] }
+      )
+    );
+    postJSON.mockImplementation((_fn, body) =>
+      Promise.resolve(String(body?.path || '').includes('/posts') ? postsAnswer : ONE_PROFILE)
+    );
+  });
+
+  it('keeps Push off and says why, then lets it through once Refresh has read the posts', async () => {
+    render(<LinkiePage />);
+    const push = await screen.findByRole('button', { name: /^Push$/i });
+    await waitFor(() =>
+      expect(push).toHaveAttribute('title', expect.stringMatching(/posts could not be read/))
+    );
+    expect(push).toBeDisabled();
+    // The failure is on the page once, in the post list, which has Refresh.
+    expect(screen.getAllByText(/check the Settings tab/)).toHaveLength(1);
+
+    postsAnswer = envelope(true, 200, { data: [] });
+    fireEvent.click(screen.getByRole('button', { name: /Refresh/ }));
+    await waitFor(() => expect(push).toBeEnabled());
+    expect(push).not.toHaveAttribute('title');
+  });
+
+  it('keeps Pick from offering a piece, with that reason, and releases it after Refresh', async () => {
+    render(<LinkiePage />);
+    await screen.findByText(/check the Settings tab/);
+    const pick = screen.getByRole('button', { name: 'Pick a live piece' });
+    fireEvent.click(pick);
+    const row = await screen.findByRole('button', { name: /^Example Piece/ });
+    expect(row).toHaveAttribute('aria-disabled', 'true');
+    expect(row).toHaveAccessibleName(/not checked \(posts not read\)$/);
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    postsAnswer = envelope(true, 200, { data: [] });
+    fireEvent.click(screen.getByRole('button', { name: /Refresh/ }));
+    await screen.findByText('No posts yet.');
+    fireEvent.click(pick);
+    const freed = await screen.findByRole('button', { name: /^Example Piece/ });
+    expect(freed).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('marks the piece "already posted" when the posts that were read include its address', async () => {
+    postsAnswer = envelope(true, 200, {
+      data: [{ _id: 'post-1', url: 'https://example.com/example-piece' }],
+    });
+    render(<LinkiePage />);
+    const linked = await screen.findByRole('button', { name: /^Linked$/i });
+    expect(linked).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Pick a live piece' }));
+    const row = await screen.findByRole('button', { name: /^Example Piece/ });
+    expect(row).toHaveAccessibleName(/already posted$/);
+  });
+});
+
 describe('a post image, from the computer or the gallery (#501)', () => {
   const UPLOADED_PATH = '/api/public/media/covers/linkie/1-abc.png';
 

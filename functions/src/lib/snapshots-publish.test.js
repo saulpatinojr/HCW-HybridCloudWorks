@@ -101,7 +101,9 @@ describe('sanitizeSpeakerEvent', () => {
     // with the admin's email address.
     createdBy: 'admin@hybridcloudworks.com',
     updatedBy: 'other-admin@hybridcloudworks.com',
-    // No write-side field allowlist, so an editor can add anything.
+    // A field that is on neither list. The save route's own list
+    // (SPEAKER_EVENT_FIELDS) would refuse it today; the snapshot's list is
+    // separate, and drops whatever it does not name, however it got stored.
     internalNotes: 'client paid 5k, do not publish',
     ...over,
   });
@@ -156,6 +158,14 @@ describe('sanitizeSpeakerEvent', () => {
     const out = sanitizeSpeakerEvent(full());
     expect(out).not.toHaveProperty('internalNotes');
     expect(JSON.stringify(out)).not.toContain('do not publish');
+  });
+
+  it('keeps a talk’s technologies out of the public snapshot', () => {
+    // They are chosen on the admin form so other admin Pages can filter
+    // talks. No public page shows them, so publishing does not carry them.
+    const out = sanitizeSpeakerEvent(full({ technologies: ['Azure', 'Terraform'] }));
+    expect(out).not.toHaveProperty('technologies');
+    expect(JSON.stringify(out)).not.toContain('Terraform');
   });
 
   it('emits exactly the fields the widget renders', () => {

@@ -14,6 +14,14 @@ const badgeVariants = cva(
         destructive:
           'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80',
         outline: 'text-foreground',
+        // A state, named: ok (healthy, done, live), warn (needs attention)
+        // and bad (failed). These are the same classes toneClasses() in
+        // lib/status.js gives as `box`; they are written out here so the
+        // public pages that use a badge do not load the admin's status
+        // module. badge.test.jsx fails if the two ever differ.
+        ok: 'border-ok-border bg-ok-soft text-ok',
+        warn: 'border-warn-border bg-warn-soft text-warn',
+        bad: 'border-bad-border bg-bad-soft text-bad',
       },
     },
     defaultVariants: {

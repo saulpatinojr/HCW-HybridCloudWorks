@@ -12,7 +12,10 @@ import StatusBadge from '@/components/admin/shared/StatusBadge';
 import {
   Check,
   ExternalLink,
+  Eye,
+  EyeOff,
   Image as ImageIcon,
+  ImageOff,
   Link as LinkIcon,
   Loader2,
   Pencil,
@@ -84,7 +87,12 @@ export function LinksCell({ fd }) {
   );
 }
 
-function OverrideCell({ fd }) {
+/**
+ * Whether a talk has a stored record of its own ("Enriched") or is read from
+ * the speaker directory alone ("API only"). Both are kinds of row, not
+ * states, so both are grey: one has a tick, the other has none.
+ */
+export function OverrideCell({ fd }) {
   if (!fd) {
     return (
       <Badge variant="outline" className="text-xs text-muted-foreground w-fit">
@@ -94,20 +102,24 @@ function OverrideCell({ fd }) {
   }
   return (
     <div className="flex flex-col gap-1">
-      <Badge variant="outline" className="text-xs text-green-600 border-green-300 w-fit gap-1">
-        <Check className="h-3 w-3" /> Enriched
+      <Badge variant="outline" className="text-xs text-foreground w-fit gap-1">
+        <Check className="h-3 w-3" aria-hidden="true" /> Enriched
       </Badge>
       <div className="flex gap-1.5">
-        <ImageIcon
-          className={`h-3 w-3 ${fd.eventImageUrl ? 'text-blue-400' : 'text-muted-foreground/25'}`}
-          title={fd.eventImageUrl ? 'Has image' : 'No image'}
-        />
-        {fd.eventUrl && <LinkIcon className="h-3 w-3 text-blue-400" title="Has event URL" />}
+        {/* "No image" is a different icon, not the same one drawn faintly. */}
+        {fd.eventImageUrl ? (
+          <ImageIcon className="h-3 w-3 text-muted-foreground" title="Has image" />
+        ) : (
+          <ImageOff className="h-3 w-3 text-muted-foreground" title="No image" />
+        )}
+        {fd.eventUrl && (
+          <LinkIcon className="h-3 w-3 text-muted-foreground" title="Has event URL" />
+        )}
         {fd.presentationUrl && (
-          <ExternalLink className="h-3 w-3 text-purple-400" title="Has presentation" />
+          <ExternalLink className="h-3 w-3 text-muted-foreground" title="Has presentation" />
         )}
         {fd.display === false && (
-          <Badge variant="outline" className="text-xs text-amber-600 border-amber-300 ml-0.5">
+          <Badge variant="outline" className="text-xs text-muted-foreground ml-0.5">
             hidden publicly
           </Badge>
         )}
@@ -116,13 +128,34 @@ function OverrideCell({ fd }) {
   );
 }
 
+// The row being edited: a grey fill and a dark edge, so it is told apart by
+// an edge and not by a shade alone. The edge is on the row's cells, because
+// some browsers do not draw an outline or a border on a table row itself.
+export const EDITING_ROW =
+  'bg-muted [&>td]:border-y [&>td]:border-muted-foreground [&>td:first-child]:border-l [&>td:last-child]:border-r';
+
+/**
+ * "Show on site" as the row shows it. It is the stored setting, not proof the
+ * talk is on the public page (that page reads the last published snapshot),
+ * so it is a kind and is grey. The two differ by their icon and their word.
+ */
+export function DisplayBadge({ shown }) {
+  const Icon = shown ? Eye : EyeOff;
+  return (
+    <Badge
+      variant="outline"
+      className={`text-xs w-fit gap-1 ${shown ? 'text-foreground' : 'text-muted-foreground'}`}
+    >
+      <Icon className="h-3 w-3" aria-hidden="true" /> {shown ? 'Visible' : 'Hidden'}
+    </Badge>
+  );
+}
+
 function SessionizeRow({ ev, editor, showLinks }) {
   const fd = ev._storedDoc;
   const isEditing = editor.editingEvent?.id === ev.id;
   return (
-    <tr
-      className={`transition-colors ${isEditing ? 'bg-blue-50 dark:bg-blue-950/20' : 'hover:bg-muted/30'}`}
-    >
+    <tr className={`transition-colors ${isEditing ? EDITING_ROW : 'hover:bg-muted/30'}`}>
       <td className="px-4 py-3 text-muted-foreground font-mono text-xs">{ev.id}</td>
       <td className="px-4 py-3 text-muted-foreground whitespace-nowrap text-xs">
         {formatShortDate(fd?.date || ev.date)}
@@ -216,12 +249,7 @@ function ManualRow({ fd, editor, showLinks }) {
         <StatusBadge size="xs" status={speakingStatusInfo(manualRowStatus(fd))} />
       </td>
       <td className="px-4 py-3">
-        <Badge
-          variant="outline"
-          className={`text-xs w-fit ${fd.display ? 'text-green-600 border-green-300' : 'text-muted-foreground'}`}
-        >
-          {fd.display ? 'Visible' : 'Hidden'}
-        </Badge>
+        <DisplayBadge shown={Boolean(fd.display)} />
       </td>
       {showLinks && (
         <td className="px-4 py-3">

@@ -54,7 +54,7 @@ export function ConflictBanner({ onReload }) {
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-sm dark:bg-amber-950/30"
+      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-sm"
     >
       <span>
         This draft changed elsewhere since you opened it. Your text is kept here; reload to see the

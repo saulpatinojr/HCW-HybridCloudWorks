@@ -121,12 +121,14 @@ export function sanitizeCertification(doc) {
  *    `CustomSessionizeWidget.jsx:451`, which is not a filter at all for anyone
  *    reading the endpoint directly.
  *
- * The allowlist below is positive, not a denylist, and that is the point:
- * `upsertSpeakerEvent` has no field allowlist on the write side, so anything an
- * editor adds to a document would otherwise become public the next time
- * snapshots are published. Only the fields the widget actually renders are
- * listed — derived from `mergeWithFirestore` and the manual-entry path in
- * `CustomSessionizeWidget.jsx`.
+ * The allowlist below is positive, not a denylist, and that is the point. It
+ * is a second list, separate from the one the save route checks
+ * (`SPEAKER_EVENT_FIELDS` in admin-identity/speaker-event-rules.js, the fields
+ * an editor may store). A field added to that write list is stored and is
+ * still not published, because publishing reads this list and no other; the
+ * talk's `technologies` is one such field. Only the fields the widget
+ * actually renders are listed — derived from `mergeWithFirestore` and the
+ * manual-entry path in `CustomSessionizeWidget.jsx`.
  *
  * Adding a field here publishes it to anonymous callers. That should be a
  * deliberate act, which is why the list is enumerated rather than computed.

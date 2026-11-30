@@ -76,7 +76,7 @@ export default function DiagramSourcePanel({
     : shapes;
 
   return (
-    <Card className="bg-card/50 border-l-4 border-l-emerald-500">
+    <Card className="bg-card/50">
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-semibold flex items-center gap-2">
           <FileCode2 className="h-4 w-4" /> Diagram source (.drawio)

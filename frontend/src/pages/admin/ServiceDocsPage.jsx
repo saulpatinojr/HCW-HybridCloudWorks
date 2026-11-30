@@ -16,6 +16,7 @@
  */
 
 import React, { useState } from 'react';
+import { toneClasses } from '@/lib/status';
 import { useParams, useNavigate, Link } from 'react-router';
 import {
   ArrowLeft,
@@ -53,35 +54,40 @@ function CodeBlock({ lang = 'bash', label, content }) {
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
 
-  // Simple token-based syntax highlighting (regexes match the escaped entities)
+  // Simple token-based syntax highlighting (regexes match the escaped
+  // entities). Grey only: names, keywords and values are bold, and strings
+  // and comments are the secondary grey (comments are italic as well).
   const highlight = (rawCode, language) => {
     const code = escapeHtml(rawCode);
     if (language === 'json') {
       return code
         .replace(/(&quot;(?:\\.|(?!&quot;).)*?&quot;(\s*:)?)/g, (match) => {
-          if (/:$/.test(match)) return `<span class="text-sky-300">${match}</span>`;
-          return `<span class="text-amber-300">${match}</span>`;
+          if (/:$/.test(match)) return `<span class="font-semibold">${match}</span>`;
+          return `<span class="text-muted-foreground">${match}</span>`;
         })
-        .replace(/\b(true|false|null)\b/g, '<span class="text-violet-300">$1</span>')
-        .replace(/\b(-?\d+\.?\d*)\b/g, '<span class="text-emerald-300">$1</span>');
+        .replace(/\b(true|false|null)\b/g, '<span class="font-semibold">$1</span>')
+        .replace(/\b(-?\d+\.?\d*)\b/g, '<span class="font-semibold">$1</span>');
     }
     if (language === 'bash') {
       return code
-        .replace(/(#.*)$/gm, '<span class="text-slate-500 italic">$1</span>')
+        .replace(/(#.*)$/gm, '<span class="text-muted-foreground italic">$1</span>')
         .replace(
           /\b(npm|npx|node|az|openssl|plaud|rm|cat|mkdir)\b/g,
-          '<span class="text-sky-300">$1</span>'
+          '<span class="font-semibold">$1</span>'
         );
     }
     if (language === 'js') {
       return code
-        .replace(/(\/\/.*)$/gm, '<span class="text-slate-500 italic">$1</span>')
-        .replace(/(&#39;.*?&#39;|&quot;.*?&quot;)/g, '<span class="text-amber-300">$1</span>')
+        .replace(/(\/\/.*)$/gm, '<span class="text-muted-foreground italic">$1</span>')
+        .replace(
+          /(&#39;.*?&#39;|&quot;.*?&quot;)/g,
+          '<span class="text-muted-foreground">$1</span>'
+        )
         .replace(
           /\b(const|let|var|async|await|return|function|import|require|from|export)\b/g,
-          '<span class="text-violet-300">$1</span>'
+          '<span class="font-semibold">$1</span>'
         )
-        .replace(/\b(true|false|null|undefined)\b/g, '<span class="text-sky-300">$1</span>');
+        .replace(/\b(true|false|null|undefined)\b/g, '<span class="font-semibold">$1</span>');
     }
     return code;
   };
@@ -89,22 +95,28 @@ function CodeBlock({ lang = 'bash', label, content }) {
   const highlighted = highlight(content, lang);
 
   return (
-    <div className="rounded-lg overflow-hidden border border-slate-700 my-3">
-      <div className="flex items-center justify-between px-3 py-1.5 bg-slate-800 border-b border-slate-700">
+    <div className="rounded-lg overflow-hidden border border-border my-3">
+      <div className="flex items-center justify-between px-3 py-1.5 bg-muted border-b border-border">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-mono text-slate-400 uppercase tracking-wide">{lang}</span>
-          {label && <span className="text-xs text-slate-500">— {label}</span>}
+          <span className="text-xs font-mono text-muted-foreground uppercase tracking-wide">
+            {lang}
+          </span>
+          {label && <span className="text-xs text-muted-foreground">— {label}</span>}
         </div>
         <button
           onClick={handleCopy}
-          className="flex items-center gap-1 text-xs text-slate-400 hover:text-slate-200 transition-colors px-1.5 py-0.5 rounded hover:bg-slate-700"
+          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors px-1.5 py-0.5 rounded hover:bg-background"
           aria-label="Copy code"
         >
-          {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+          {copied ? (
+            <Check className={`h-3 w-3 ${toneClasses('ok').text}`} aria-hidden="true" />
+          ) : (
+            <Copy className="h-3 w-3" aria-hidden="true" />
+          )}
           {copied ? 'Copied!' : 'Copy'}
         </button>
       </div>
-      <pre className="p-4 overflow-x-auto text-xs leading-relaxed bg-slate-900 text-slate-200">
+      <pre className="p-4 overflow-x-auto text-xs leading-relaxed bg-card text-foreground">
         <code dangerouslySetInnerHTML={{ __html: highlighted }} />
       </pre>
     </div>
@@ -117,26 +129,23 @@ function DocSection({ id, title, icon: Icon, children, defaultOpen = true }) {
   const [open, setOpen] = useState(defaultOpen);
 
   return (
-    <section
-      id={id}
-      className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden"
-    >
+    <section id={id} className="border border-border rounded-xl overflow-hidden">
       <button
-        className="w-full flex items-center justify-between px-5 py-4 bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+        className="w-full flex items-center justify-between px-5 py-4 bg-muted/50 hover:bg-muted transition-colors"
         onClick={() => setOpen((p) => !p)}
         aria-expanded={open}
       >
         <div className="flex items-center gap-2.5">
-          {Icon && <Icon className="h-4 w-4 text-indigo-500" />}
+          {Icon && <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
           <span className="font-semibold text-sm">{title}</span>
         </div>
         {open ? (
-          <ChevronDown className="h-4 w-4 text-slate-400" />
+          <ChevronDown className="h-4 w-4 text-muted-foreground" />
         ) : (
-          <ChevronRight className="h-4 w-4 text-slate-400" />
+          <ChevronRight className="h-4 w-4 text-muted-foreground" />
         )}
       </button>
-      {open && <div className="px-5 py-5 space-y-6 bg-white dark:bg-slate-900">{children}</div>}
+      {open && <div className="px-5 py-5 space-y-6 bg-card">{children}</div>}
     </section>
   );
 }
@@ -146,12 +155,8 @@ function DocSection({ id, title, icon: Icon, children, defaultOpen = true }) {
 function DocStep({ step }) {
   return (
     <div className="space-y-1">
-      {step.heading && (
-        <h4 className="font-semibold text-sm text-slate-800 dark:text-slate-100">{step.heading}</h4>
-      )}
-      {step.body && (
-        <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{step.body}</p>
-      )}
+      {step.heading && <h4 className="font-semibold text-sm text-foreground">{step.heading}</h4>}
+      {step.body && <p className="text-sm text-muted-foreground leading-relaxed">{step.body}</p>}
       {step.codes?.map((c, i) => (
         <CodeBlock key={i} lang={c.lang} label={c.label} content={c.content} />
       ))}
@@ -161,61 +166,48 @@ function DocStep({ step }) {
 
 // ─── HCW Uses matrix ─────────────────────────────────────────────────────────
 
+// Only "Active" is a state with a colour (it is in use now). "Available" and
+// "Planned" are grey: neither needs anyone's attention, and the word says
+// which is which.
 const STATUS_STYLE = {
-  active: {
-    label: 'Active',
-    cls: 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400',
-  },
-  available: {
-    label: 'Available',
-    cls: 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400',
-  },
-  planned: {
-    label: 'Planned',
-    cls: 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400',
-  },
+  active: { label: 'Active', cls: toneClasses('ok').box },
+  available: { label: 'Available', cls: toneClasses('neutral').box },
+  planned: { label: 'Planned', cls: toneClasses('neutral').box },
 };
 
 function UsesMatrix({ uses }) {
   if (!uses?.length)
-    return <p className="text-sm text-slate-400 italic">No HCW uses documented yet.</p>;
+    return <p className="text-sm text-muted-foreground italic">No HCW uses documented yet.</p>;
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+    <div className="overflow-x-auto rounded-lg border border-border">
       <table className="w-full text-xs">
         <thead>
-          <tr className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
-            <th className="text-left px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-300">
+          <tr className="bg-muted border-b border-border">
+            <th className="text-left px-4 py-2.5 font-semibold text-muted-foreground">
               HCW Feature
             </th>
-            <th className="text-left px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-300">
+            <th className="text-left px-4 py-2.5 font-semibold text-muted-foreground">
               How It&apos;s Used
             </th>
-            <th className="text-left px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-300 hidden sm:table-cell">
+            <th className="text-left px-4 py-2.5 font-semibold text-muted-foreground hidden sm:table-cell">
               Files
             </th>
-            <th className="text-left px-4 py-2.5 font-semibold text-slate-600 dark:text-slate-300">
-              Status
-            </th>
+            <th className="text-left px-4 py-2.5 font-semibold text-muted-foreground">Status</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+        <tbody className="divide-y divide-border">
           {uses.map((row, i) => {
             const s = STATUS_STYLE[row.status] || STATUS_STYLE.available;
             return (
-              <tr
-                key={i}
-                className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
-              >
-                <td className="px-4 py-3 font-medium text-slate-800 dark:text-slate-100 align-top">
-                  {row.feature}
-                </td>
-                <td className="px-4 py-3 text-slate-600 dark:text-slate-300 align-top leading-relaxed">
+              <tr key={i} className="hover:bg-muted transition-colors">
+                <td className="px-4 py-3 font-medium text-foreground align-top">{row.feature}</td>
+                <td className="px-4 py-3 text-muted-foreground align-top leading-relaxed">
                   {row.usage}
                 </td>
-                <td className="px-4 py-3 text-slate-400 align-top hidden sm:table-cell">
+                <td className="px-4 py-3 text-muted-foreground align-top hidden sm:table-cell">
                   {row.files?.map((f, fi) => (
-                    <div key={fi} className="font-mono text-slate-500 dark:text-slate-400">
+                    <div key={fi} className="font-mono text-muted-foreground">
                       {f}
                     </div>
                   ))}
@@ -247,25 +239,23 @@ function RequirementsList({ requirements }) {
         <div
           key={i}
           className={`flex items-start gap-2.5 p-3 rounded-lg border ${
-            req.required
-              ? 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900'
-              : 'border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/30'
+            req.required ? 'border-border bg-card' : 'border-dashed border-border bg-muted'
           }`}
         >
           {req.required ? (
-            <CheckCircle className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+            <CheckCircle className="h-4 w-4 text-foreground shrink-0 mt-0.5" aria-hidden="true" />
           ) : (
-            <span className="h-4 w-4 rounded-full border-2 border-slate-300 dark:border-slate-600 shrink-0 mt-0.5" />
+            <span className="h-4 w-4 rounded-full border-2 border-border shrink-0 mt-0.5" />
           )}
           <div>
-            <span className="font-semibold text-sm text-slate-800 dark:text-slate-100">
-              {req.label}
-            </span>
+            <span className="font-semibold text-sm text-foreground">{req.label}</span>
             {req.required && (
-              <span className="ml-1.5 text-xs text-red-500 font-medium">required</span>
+              <span className="ml-1.5 text-xs text-foreground font-semibold">required</span>
             )}
-            {!req.required && <span className="ml-1.5 text-xs text-slate-400">optional</span>}
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{req.detail}</p>
+            {!req.required && (
+              <span className="ml-1.5 text-xs text-muted-foreground">optional</span>
+            )}
+            <p className="text-xs text-muted-foreground mt-0.5">{req.detail}</p>
           </div>
         </div>
       ))}
@@ -327,12 +317,12 @@ function buildReferencesSection(doc) {
               href={ref.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-sm text-indigo-600 dark:text-indigo-400 hover:underline"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground underline underline-offset-2"
             >
               <ExternalLink className="h-3.5 w-3.5 shrink-0" />
               {ref.label}
             </a>
-            <span className="ml-2 text-xs text-slate-400 font-mono">{ref.url}</span>
+            <span className="ml-2 text-xs text-muted-foreground font-mono">{ref.url}</span>
           </li>
         ))}
       </ul>
@@ -348,14 +338,14 @@ function InPageNav() {
 
   return (
     <nav className="hidden xl:flex flex-col gap-1 sticky top-6 w-40 shrink-0">
-      <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
         On this page
       </p>
       {NAV_ITEMS.map(({ id, label }) => (
         <button
           key={id}
           onClick={() => scrollTo(id)}
-          className="text-left text-xs text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors py-0.5"
+          className="text-left text-xs text-muted-foreground hover:text-foreground hover:underline transition-colors py-0.5"
         >
           {label}
         </button>
@@ -367,14 +357,17 @@ function InPageNav() {
 function ServiceDocsNotFound({ serviceId, onBack }) {
   return (
     <div className="max-w-2xl mx-auto px-4 py-12 text-center space-y-4">
-      <AlertTriangle className="h-10 w-10 text-amber-400 mx-auto" />
+      <AlertTriangle
+        className={`h-10 w-10 ${toneClasses('warn').text} mx-auto`}
+        aria-hidden="true"
+      />
       <h1 className="text-xl font-bold">Documentation not found</h1>
-      <p className="text-slate-500">
-        No docs found for service ID: <code className="bg-slate-100 px-1 rounded">{serviceId}</code>
+      <p className="text-muted-foreground">
+        No docs found for service ID: <code className="bg-muted px-1 rounded">{serviceId}</code>
       </p>
       <button
         onClick={onBack}
-        className="inline-flex items-center gap-2 text-indigo-600 hover:underline text-sm"
+        className="inline-flex items-center gap-2 text-foreground underline underline-offset-2 text-sm"
       >
         <ArrowLeft className="h-4 w-4" /> Back to AI Engine
       </button>
@@ -399,29 +392,32 @@ function ServiceDocsContent({ doc, onBack }) {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-6">
-      <nav className="flex items-center gap-2 text-xs text-slate-400 mb-6">
-        <Link to="/admin/ai-engine" className="hover:text-indigo-600 transition-colors">
+      <nav className="flex items-center gap-2 text-xs text-muted-foreground mb-6">
+        <Link
+          to="/admin/ai-engine"
+          className="hover:text-foreground hover:underline transition-colors"
+        >
           AI Engine
         </Link>
         <span>/</span>
-        <span className="text-slate-600 dark:text-slate-200">{doc.name}</span>
+        <span className="text-muted-foreground">{doc.name}</span>
       </nav>
 
-      <div className="flex items-start gap-4 mb-8 pb-6 border-b border-slate-200 dark:border-slate-700">
-        <div className="p-3 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 shrink-0">
-          <TypeIcon className="h-7 w-7 text-indigo-600 dark:text-indigo-400" />
+      <div className="flex items-start gap-4 mb-8 pb-6 border-b border-border">
+        <div className="p-3 rounded-xl bg-muted shrink-0">
+          <TypeIcon className="h-7 w-7 text-foreground" aria-hidden="true" />
         </div>
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-2xl font-bold">{doc.name}</h1>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 border border-slate-200 dark:border-slate-700">
+            <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border">
               {typeLabel}
             </span>
           </div>
-          <p className="text-slate-500 mt-1">{doc.tagline}</p>
+          <p className="text-muted-foreground mt-1">{doc.tagline}</p>
           <button
             onClick={onBack}
-            className="mt-3 inline-flex items-center gap-1.5 text-sm text-indigo-600 dark:text-indigo-400 hover:underline"
+            className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-foreground underline underline-offset-2"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to AI Engine
           </button>

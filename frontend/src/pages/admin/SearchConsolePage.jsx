@@ -27,6 +27,7 @@
  * (lib/searchConsole.js resolveTab).
  */
 import React from 'react';
+import { toneClasses } from '@/lib/status';
 import { useSearchParams } from 'react-router';
 import {
   AlertTriangle,
@@ -131,7 +132,7 @@ function RunMessage({ report }) {
     return (
       <p
         role="alert"
-        className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+        className={`flex items-start gap-2 rounded-md border p-3 text-sm ${toneClasses('warn').box}`}
       >
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <span>
@@ -146,7 +147,7 @@ function RunMessage({ report }) {
     <p
       role="status"
       data-testid="run-note"
-      className="flex items-start gap-2 rounded-md border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200"
+      className={`flex items-start gap-2 rounded-md border p-3 text-sm ${toneClasses('neutral').box}`}
     >
       <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <span>Note from the last run: {report.run.message}</span>

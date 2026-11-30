@@ -46,7 +46,7 @@ export function FieldNames({ part }) {
   );
 }
 
-/** The names that would remain and are not explained, one line each. Red unless the owner decided. */
+/** The names that would remain and are not explained, one line each. Shown as a problem unless the owner decided. */
 function RemainingFlagged({ part, flagged, hidden: remainingHidden }) {
   if (!flagged.length && !remainingHidden) return null;
   return (
@@ -104,7 +104,7 @@ function TakenOutLine({ part, takenOut, hidden }) {
 /**
  * How many of a kept container's records were too large or too deep to
  * search whole. Any such record stops the archive (`report-cut-short`), so
- * the line is red. A container that is left out is not archived, so it says
+ * the line is shown as a problem. A container that is left out is not archived, so it says
  * nothing. A count only; never which record.
  */
 export function CutShortLine({ part }) {
@@ -121,7 +121,7 @@ export function CutShortLine({ part }) {
 
 /**
  * Everything the report says about names that look like a secret or contact
- * details, for one container: what would remain (in red when not explained),
+ * details, for one container: what would remain (as a problem when not explained),
  * what is only numbers or yes/no, what is kept on purpose, and what is taken
  * out. Names, paths, counts and kinds only.
  */

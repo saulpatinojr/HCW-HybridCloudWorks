@@ -117,7 +117,7 @@ function ArchiveRow({ item, busy, onRestore, onDelete }) {
           href={safeUrl(publicUrl)}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1 text-xs text-blue-500 hover:underline shrink-0"
+          className="flex items-center gap-1 text-xs text-foreground underline underline-offset-2 shrink-0"
         >
           <LinkIcon className="h-3.5 w-3.5" />
           View

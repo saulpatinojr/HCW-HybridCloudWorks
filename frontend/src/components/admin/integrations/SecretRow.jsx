@@ -51,7 +51,7 @@ function SecretStateLine({ item, busy }) {
         <span className="text-muted-foreground"> — {item.lastFailDetail}</span>
       ) : null}
       {!item.hasLivenessCheck && item.state === 'live' ? (
-        // Otherwise green would imply "verified", which for these means only
+        // Otherwise "Live" would imply "verified", which for these means only
         // "the reference resolved to something". Where a service card's beaker
         // exercises the key, say that instead — "no liveness check" beside a
         // key the Services tab tests contradicted the card (ADR 0033 Platform).

@@ -34,33 +34,33 @@ export function deleteCopy(pending) {
 
 export function LiveTester({ testInput, setTestInput, testResult }) {
   return (
-    <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/50">
+    <div className="p-4 rounded-lg bg-muted border border-border">
       <p className="text-sm font-semibold mb-2">Live test</p>
       <textarea
         value={testInput}
         onChange={(e) => setTestInput(e.target.value)}
         placeholder="Paste an article title, summary, or comma-separated tags here to see what the matrix would do."
-        className="w-full h-20 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+        className="w-full h-20 px-3 py-2 rounded-lg border border-border bg-card text-sm"
       />
       {testInput && (
         <div className="mt-3 space-y-2 text-xs">
           <div>
-            <span className="font-mono text-slate-500">canonical →</span>{' '}
+            <span className="font-mono text-muted-foreground">canonical →</span>{' '}
             {testResult.canonical.length > 0 ? (
               testResult.canonical.map((c) => (
                 <span
                   key={c}
-                  className="inline-block px-2 py-0.5 mr-1 rounded-full bg-slate-200 dark:bg-slate-700"
+                  className="inline-block px-2 py-0.5 mr-1 rounded-full border border-border bg-background"
                 >
                   {c}
                 </span>
               ))
             ) : (
-              <span className="text-slate-400">(none)</span>
+              <span className="text-muted-foreground">(none)</span>
             )}
           </div>
           <div>
-            <span className="font-mono text-slate-500">augmentations →</span>
+            <span className="font-mono text-muted-foreground">augmentations →</span>
             {testResult.augmentations.length > 0 ? (
               <ul className="mt-1 space-y-1 ml-4 list-disc">
                 {testResult.augmentations.map((a) => (
@@ -70,7 +70,7 @@ export function LiveTester({ testInput, setTestInput, testResult }) {
                 ))}
               </ul>
             ) : (
-              <span className="text-slate-400"> (none)</span>
+              <span className="text-muted-foreground"> (none)</span>
             )}
           </div>
         </div>
@@ -82,15 +82,15 @@ export function LiveTester({ testInput, setTestInput, testResult }) {
 /** A matrix table: its header cells, a note when it is empty, and its rows. */
 export function MatrixTable({ headers, colSpan, emptyText, isEmpty, children }) {
   return (
-    <div className="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
+    <div className="border border-border rounded-lg overflow-hidden">
       <table className="w-full text-sm">
-        <thead className="bg-slate-100 dark:bg-slate-800/60 text-xs uppercase">
+        <thead className="bg-muted text-xs uppercase">
           <tr>{headers}</tr>
         </thead>
         <tbody>
           {isEmpty && (
             <tr>
-              <td colSpan={colSpan} className="p-3 text-center text-slate-500">
+              <td colSpan={colSpan} className="p-3 text-center text-muted-foreground">
                 {emptyText}
               </td>
             </tr>
@@ -122,5 +122,4 @@ export function RowActions({ onEdit, onDelete, deleteLabel, className }) {
   );
 }
 
-export const ROW_CLASS =
-  'border-t border-slate-200 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-800/30';
+export const ROW_CLASS = 'border-t border-border hover:bg-muted';

@@ -70,11 +70,12 @@ describe('percent and budgetTone', () => {
     expect(percent(null, 10)).toBeNull();
   });
 
-  it('steps at 50, 75 and 90, the server’s own thresholds', () => {
+  it('steps at 75 and 90, and is grey only when there is no budget', () => {
     expect(budgetTone(0)).toBe('ok');
     expect(budgetTone(49.9)).toBe('ok');
-    expect(budgetTone(50)).toBe('info');
-    expect(budgetTone(74.9)).toBe('info');
+    // Half spent is still within budget: the bar does not change at 50.
+    expect(budgetTone(50)).toBe('ok');
+    expect(budgetTone(74.9)).toBe('ok');
     expect(budgetTone(75)).toBe('warn');
     expect(budgetTone(89.9)).toBe('warn');
     expect(budgetTone(90)).toBe('bad');

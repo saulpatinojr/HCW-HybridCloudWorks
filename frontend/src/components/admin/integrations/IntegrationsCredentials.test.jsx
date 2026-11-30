@@ -125,12 +125,13 @@ describe('the register', () => {
     await waitFor(() => expect(screen.getByText('ANTHROPIC-API-KEY')).toBeTruthy());
     const key = rowFor('ANTHROPIC-API-KEY');
     expect(key.getAttribute('data-state')).toBe('overdue');
-    expect(key.className).toContain('bg-rose-50');
+    expect(key.getAttribute('data-tone')).toBe('bad');
+    expect(key.className).toContain('bg-bad-soft');
     expect(within(key).getByText('Overdue').getAttribute('data-status')).toBe('overdue');
     expect(within(key).getByText('2026-09-04').className).toContain('text-destructive');
     expect(
       rowFor('/etc/hcw/labs-agent.pem (sp-labs-agent-lab-hybrid-prod-cus-01)').className
-    ).not.toContain('bg-rose-50');
+    ).not.toContain('bg-bad-soft');
   });
 
   it('filters to one store', async () => {

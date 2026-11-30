@@ -197,19 +197,12 @@ function SocialResult({ result, contentId }) {
 function ClaimsResult({ result }) {
   const claims = listOf(result?.claims);
   if (!claims.length) {
-    return (
-      <p className="text-sm text-emerald-700 dark:text-emerald-300">
-        The model found no claim stated without support.
-      </p>
-    );
+    return <p className="text-sm text-ok">The model found no claim stated without support.</p>;
   }
   return (
     <ul className="space-y-2">
       {claims.map((claim, index) => (
-        <li
-          key={index}
-          className="rounded border border-amber-300/60 bg-amber-50/40 p-3 text-sm dark:bg-amber-950/20"
-        >
+        <li key={index} className="rounded border border-warn-border bg-warn-soft p-3 text-sm">
           <p className="font-medium">“{claim.claim}”</p>
           {claim.why && <p className="text-xs text-muted-foreground">Why: {claim.why}</p>}
           {claim.suggestion && <p className="text-xs">Suggestion: {claim.suggestion}</p>}

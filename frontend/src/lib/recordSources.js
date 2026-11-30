@@ -43,6 +43,44 @@ export const RECORD_LIMIT_MAX = 200;
 const NO_ROWS = Object.freeze([]);
 
 /**
+ * A row's link, when it is one a link field can take: a whole web address
+ * that starts with http:// or https://. '' for a row with no link, or with
+ * anything else in its place.
+ *
+ * A form whose field is a link by nature (a talk's slides link, a post's
+ * address) fills the field with this and keeps nothing else of the record.
+ * `PickRecordButton` (components/admin/shared/PickRecordButton.jsx) is the
+ * control that does it.
+ */
+export function recordLink(row) {
+  const link = typeof row?.url === 'string' ? row.url.trim() : '';
+  return /^https?:\/\/\S+$/i.test(link) ? link : '';
+}
+
+/**
+ * What the server calls a record that has no name of its own: one of these
+ * words followed by the record's id ("Article 123"). The words are the
+ * server's (functions/src/lib/ambassador/import-readers.js, which the record
+ * readers are built on).
+ */
+const STAND_IN_TITLES = Object.freeze(['Speaking event', 'Certification', 'Article']);
+
+/**
+ * A row's title as words a form could show beside its link, or '' when the
+ * record has no name of its own and the title is only the server's stand-in
+ * for one. A stand-in says nothing to a reader, so a form that fills a label
+ * from a pick leaves the label empty instead.
+ *
+ * The stand-in must name this row's own id, so a real title that merely
+ * starts with one of the words ("Certification paths compared") is kept.
+ */
+export function recordTitle(row) {
+  const title = typeof row?.title === 'string' ? row.title.trim() : '';
+  const standIn = STAND_IN_TITLES.some((words) => title === `${words} ${row?.id}`);
+  return standIn ? '' : title;
+}
+
+/**
  * The rows of one source that match a search, from
  * `GET cms/records/{source}`. The search and the technology filter run on
  * the server.
@@ -51,9 +89,13 @@ const NO_ROWS = Object.freeze([]);
  * @param {{ q?: string, technology?: string, limit?: number }} [options]
  *   `q` is text the title must contain, `technology` one technology the row
  *   must name, `limit` how many rows to answer. Empty values are left off.
- * @returns {Promise<{ rows: Array<{ id: string, title: string, date: string|null, url: string|null, technology: string }>, total: number, technologies: string[] }>}
+ * @returns {Promise<{ rows: Array<{ id: string, title: string, date: string|null, url: string|null, technology: string, technologies?: string[] }>, total: number, technologies: string[] }>}
  *   `total` is how many rows matched before the limit; `technologies` is
- *   every technology the source's rows name, whatever the search.
+ *   every technology the source's rows name, whatever the search. A row's
+ *   own `technology` is the one technology it names, or ''. A talk may name
+ *   several, so a talk's row also has `technologies`, the whole list (its
+ *   `technology` is then the first of them), and the filter finds the talk
+ *   under each. Certification and live-piece rows have no such list.
  */
 export async function loadRecords(source, { q = '', technology = '', limit } = {}) {
   const query = new URLSearchParams();

@@ -2,24 +2,39 @@
  * The override form (#573, ADR 0033 Spotlight slice). A Sessionize event
  * takes only what Sessionize does not provide; a manual entry also takes its
  * name and date. Both take the hub's own fields: status, CFP deadline,
- * audience, topic, attendance, feedback, the sessions given and the evidence
- * kept. Rendered by whichever tab is open while an edit is.
+ * audience, topic, technologies, attendance, feedback, the sessions given
+ * and the evidence kept. Rendered by whichever tab is open while an edit is.
  *
  * It is a real <form>: the URL inputs validate on submit, Enter saves, and
  * Cancel goes through the editor's unsaved-changes guard. Below it, outside
  * the form, a stored talk lists its pieces in the Pipeline (TalkPipeline).
+ *
+ * Two of its links can be picked instead of pasted (#1951): the slides link
+ * from the live pieces (the published pages visitors can open), and the image
+ * link from the Image Gallery. Each has a Pick button beside its field. A
+ * pick fills the field through the same `set` typing uses, so it marks the
+ * form unsaved and is checked on save like typed text. The buttons are
+ * shared (PickRecordButton, PickImageButton), and they say why sitting inside
+ * this form does not let their dialogs send it. Recordings have no list to
+ * pick from yet, so the Recording URL of a session is still typed.
  */
 
-import React from 'react';
+import React, { useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Check, Loader2, Plus, Trash2, X } from 'lucide-react';
+import InfoCard from '@/components/admin/shared/InfoCard';
+import PickImageButton from '@/components/admin/shared/PickImageButton';
+import PickRecordButton, { PickRow } from '@/components/admin/shared/PickRecordButton';
+import { recordLink } from '@/lib/recordSources';
 import {
   EMPTY_EVIDENCE,
   EMPTY_SESSION,
   SPEAKING_STATUSES,
+  TECHNOLOGY_OPTIONS,
   formatShortDate,
   speakingStatusInfo,
+  toggleTechnology,
 } from './eventModel';
 import TalkPipeline from './TalkPipeline';
 
@@ -37,18 +52,21 @@ function Field({ id, label, hint, className = 'space-y-1', children }) {
   );
 }
 
-function TextField({ id, label, type = 'text', placeholder, value, onChange, hint, min }) {
+/** `action` is a button drawn beside the input, such as a Pick button (PickRow). */
+function TextField({ id, label, type = 'text', placeholder, value, onChange, hint, min, action }) {
   return (
     <Field id={id} label={label} hint={hint}>
-      <input
-        type={type}
-        className={INPUT}
-        placeholder={placeholder}
-        id={id}
-        value={value}
-        min={min}
-        onChange={(e) => onChange(e.target.value)}
-      />
+      <PickRow action={action}>
+        <input
+          type={type}
+          className={INPUT}
+          placeholder={placeholder}
+          id={id}
+          value={value}
+          min={min}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </PickRow>
     </Field>
   );
 }
@@ -129,6 +147,55 @@ function StatusField({ form, set }) {
   );
 }
 
+/**
+ * The technologies the talk is about: one tick box for each entry of the
+ * portal's provider list (eventModel.js TECHNOLOGY_OPTIONS), any number of
+ * them or none. Its explanation is longer than one line, so it is in the
+ * question-mark card beside the label and not under the field. That is the
+ * rule for a form field in docs/standards/admin-design-system.md ("Where
+ * the explanations are"): a one-line hint stays under the field, a longer
+ * explanation goes in the card.
+ *
+ * The group is named by its label alone (`aria-labelledby`), so a screen
+ * reader says "Technologies" and not the card button's name as well.
+ */
+export function TechnologiesField({ value, onChange }) {
+  const id = useId();
+  const chosen = Array.isArray(value) ? value : [];
+  return (
+    <div role="group" aria-labelledby={`${id}-label`} className="space-y-1 md:col-span-2">
+      <div className="flex items-center gap-1">
+        <span id={`${id}-label`} className="text-xs font-medium text-muted-foreground">
+          Technologies
+        </span>
+        <InfoCard label="About technologies">
+          <p className="mb-0">
+            What this talk is about, picked from the same list a live piece is filed under. Pick any
+            number, or none.
+          </p>
+          <p className="mb-0 mt-2">
+            Other admin Pages that list talks can filter by these, and they are recorded with the
+            talk when it is filed as evidence. They are not shown on the public site.
+          </p>
+        </InfoCard>
+      </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-2">
+        {TECHNOLOGY_OPTIONS.map((option) => (
+          <label key={option.value} className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="h-4 w-4"
+              checked={chosen.includes(option.value)}
+              onChange={(e) => onChange(toggleTechnology(chosen, option.value, e.target.checked))}
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function OverrideFields({ form, set }) {
   return (
     <>
@@ -169,6 +236,7 @@ function OverrideFields({ form, set }) {
         value={form.topic}
         onChange={set('topic')}
       />
+      <TechnologiesField value={form.technologies} onChange={set('technologies')} />
       <TextField
         id="speaking-event-audience"
         label="Audience"
@@ -200,6 +268,14 @@ function OverrideFields({ form, set }) {
         placeholder="https://..."
         value={form.presentationUrl}
         onChange={set('presentationUrl')}
+        action={
+          <PickRecordButton
+            source="content"
+            label="Pick a live piece"
+            needsLink
+            onPick={(row) => set('presentationUrl')(recordLink(row))}
+          />
+        }
       />
       <TextField
         id="speaking-event-image-url"
@@ -208,6 +284,8 @@ function OverrideFields({ form, set }) {
         placeholder="https://example.com/event-image.jpg"
         value={form.eventImageUrl}
         onChange={set('eventImageUrl')}
+        // A whole web address: this field's checks, here and on the server, take nothing else.
+        action={<PickImageButton absolute onPick={set('eventImageUrl')} />}
       />
       <Field id="speaking-event-feedback" label="Feedback" className="space-y-1 md:col-span-2">
         <textarea
@@ -312,7 +390,7 @@ export default function EventForm({ editor }) {
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
 
   return (
-    <Card className="border-2 border-slate-blue/30">
+    <Card className="border-2 border-border">
       <CardContent className="pt-5">
         <form
           className="space-y-4"

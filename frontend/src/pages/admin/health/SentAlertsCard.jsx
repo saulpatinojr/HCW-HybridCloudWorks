@@ -30,8 +30,8 @@ export const ALERTS_RECENT_ROUTE = 'cms/alerts/recent';
 export const ALERTS_RESEND_ROUTE = 'cms/alerts/resend';
 
 const SEVERITY = Object.freeze({
-  critical: { label: 'Critical', className: 'text-rose-700 dark:text-rose-400' },
-  warning: { label: 'Warning', className: 'text-amber-700 dark:text-amber-400' },
+  critical: { label: 'Critical', className: 'text-bad' },
+  warning: { label: 'Warning', className: 'text-warn' },
   info: { label: 'Info', className: 'text-muted-foreground' },
 });
 
@@ -153,7 +153,7 @@ function SentAlertsList() {
       </p>
     );
   } else if (guarded.error) {
-    body = <p className="text-sm text-red-600">The alert log could not be read: {guarded.error}</p>;
+    body = <p className="text-sm text-bad">The alert log could not be read: {guarded.error}</p>;
   } else if (alerts.length === 0) {
     body = (
       <p className="text-sm text-muted-foreground">

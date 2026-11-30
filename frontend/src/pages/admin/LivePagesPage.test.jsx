@@ -27,6 +27,13 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   fetchPublicContentList: (...args) => fetchPublicContentList(...args),
 }));
 
+// The legacy list is read through the public API module. (The stand-in on
+// '@/lib/api' above never reached it: the page imports this module.)
+vi.mock('@/lib/publicApi', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchPublicContentList: (...args) => fetchPublicContentList(...args),
+}));
+
 vi.mock('@/hooks/useAuthReady', () => ({
   useAuthReady: () => ({ authReady: true }),
 }));
@@ -178,6 +185,101 @@ describe('LivePagesPage', () => {
     const offered = within(publishedRow).getByRole('button', { name: 'Archive' });
     expect(offered).toBeEnabled();
     expect(offered).not.toHaveAttribute('title');
+  });
+
+  describe('a live page whose record holds no web address (#1976)', () => {
+    /** Live and published, with words where the address should be. */
+    const oddItem = (n) => ({
+      id: `odd-${n}`,
+      Title: `Odd Page ${n}`,
+      Live: true,
+      contentStatus: 'published',
+      publishedAt: '2026-10-01T00:00:00.000Z',
+      publicUrl: 'see the notes',
+    });
+    // The row's first sentence (LivePageRow.jsx NO_WEB_ADDRESS), then the whole line.
+    const NO_WEB_ADDRESS = 'This record has no web address.';
+    const LINE = 'This record has no web address. Use Slug on the Publish page to store one.';
+
+    it('is listed, each as its own row, with the line in place of its address and no Open Live Page', async () => {
+      getJSON.mockResolvedValue({ items: [liveItem(1), oddItem(1), oddItem(2)] });
+      renderPage();
+
+      expect(await screen.findByText('3 live pages found')).toBeInTheDocument();
+      for (const title of ['Odd Page 1', 'Odd Page 2']) {
+        const row = screen.getByText(title).closest('div.rounded-lg');
+        expect(within(row).getByText(NO_WEB_ADDRESS, { exact: false })).toHaveTextContent(LINE);
+        expect(within(row).queryByRole('link', { name: /open live page/i })).toBeNull();
+        // The only links are Open Editor and the Publish page: nothing leads to "#".
+        const links = within(row).getAllByRole('link');
+        expect(links.map((link) => link.getAttribute('href'))).toEqual([
+          '/admin/publish',
+          `/admin/editor/${title === 'Odd Page 1' ? 'odd-1' : 'odd-2'}`,
+        ]);
+      }
+      // A row with an address is as it was.
+      const usual = screen.getByText('Live Page 1').closest('div.rounded-lg');
+      expect(within(usual).getByRole('link', { name: /open live page/i })).toHaveAttribute(
+        'href',
+        'https://hybridcloudworks.com/frameworks/live-page-1'
+      );
+      expect(within(usual).queryByText(NO_WEB_ADDRESS, { exact: false })).toBeNull();
+    });
+
+    it('can still be archived from its row: Archive is sent the record, not an address', async () => {
+      archiveLivePage.mockReset();
+      getJSON.mockResolvedValue({ items: [oddItem(1), oddItem(2)] });
+      renderPage();
+
+      const row = (await screen.findByText('Odd Page 2')).closest('div.rounded-lg');
+      const archive = within(row).getByRole('button', { name: 'Archive' });
+      expect(archive).toBeEnabled();
+      fireEvent.click(archive);
+      expect(archiveLivePage).toHaveBeenCalledTimes(1);
+      expect(archiveLivePage.mock.calls[0][0]).toMatchObject({ id: 'odd-2', __source: 'content' });
+    });
+
+    it('names the Publish page without a link for a role that cannot open it', async () => {
+      getJSON.mockResolvedValue({ items: [oddItem(1)] });
+      renderPage('editor');
+
+      const row = (await screen.findByText('Odd Page 1')).closest('div.rounded-lg');
+      expect(within(row).getByText(NO_WEB_ADDRESS, { exact: false })).toHaveTextContent(LINE);
+      expect(within(row).queryByRole('link', { name: 'Publish' })).toBeNull();
+    });
+
+    it('is not a live record with nothing an address could come from: that one is still not listed', async () => {
+      getJSON.mockResolvedValue({
+        items: [liveItem(1), { id: 'bare-1', Title: 'Bare Page', Live: true }],
+      });
+      renderPage();
+
+      expect(await screen.findByText('1 live pages found')).toBeInTheDocument();
+      expect(screen.queryByText('Bare Page')).toBeNull();
+    });
+  });
+
+  it('draws two records that share an id, one from each store, as two rows with their own keys', async () => {
+    // Two rows with no web address are never merged, so both stores' record
+    // with the same id can be on the page at once. Keyed by id alone, React
+    // would treat them as one row.
+    const shared = {
+      id: 'shared-1',
+      Live: true,
+      contentStatus: 'published',
+      publishedAt: '2026-10-01T00:00:00.000Z',
+      publicUrl: 'see the notes',
+    };
+    getJSON.mockResolvedValue({ items: [{ ...shared, Title: 'From Content' }] });
+    fetchPublicContentList.mockResolvedValue([{ ...shared, Title: 'From Legacy' }]);
+    renderPage();
+    expect(await screen.findByText('From Content')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /legacy/i }));
+    expect(await screen.findByText('From Legacy')).toBeInTheDocument();
+    expect(screen.getByText('From Content')).toBeInTheDocument();
+    const complaints = console.error.mock.calls.map((call) => call.join(' '));
+    expect(complaints.filter((text) => /same key/i.test(text))).toEqual([]);
   });
 
   it('tells an editor Archive needs the publisher role, and a click archives nothing', async () => {

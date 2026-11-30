@@ -8,10 +8,17 @@
  *              promised order (list.js sorts what comes back)
  *   accepts    a rule each row must pass, or null when every row may be listed
  *   toRow      a stored record as the one row shape every source answers,
- *              `{ id, title, date, url, technology }`
+ *              `{ id, title, date, url, technology }`, with `technologies`
+ *              as well for a kind of record that may name several
  *
  * `technology` is the product or vendor a record is about, as one string, or
  * '' when the record does not say. It is what the picker's filter offers.
+ *
+ * A talk may name several. Its row then also carries `technologies`, the
+ * whole list, and `technology` is the first of them, so anything that reads
+ * only `technology` still gets one name. list.js filters on the list when a
+ * row has one. A certification or a live piece names one at most, so its row
+ * is unchanged and carries no list.
  *
  * A SOURCE GETS ITS READER IN ONE OF TWO WAYS.
  *
@@ -27,23 +34,41 @@
  *    keeps applying to content. This file adds only each one's technology:
  *
  *      content         the piece's provider (`cloudProvider`, or the older
- *                      `Cloud Provider` spelling)
+ *                      `Cloud Provider` spelling). Its link (`url`) is the
+ *                      import's too, and the import takes it from the one
+ *                      rule for a live piece's address
+ *                      (cms/piece-address.js), which the browser's Live
+ *                      Pages and Link Hub follow as well
  *      certifications  the vendor, or the issuer when no vendor is on file:
  *                      the same order the import reads them in
  *                      (import-readers.js certificationToEvidence), so a
  *                      certification filters here under the technology it
  *                      is recorded with there
- *      speaking        '' today: a talk has no technology field yet
+ *      speaking        the technologies chosen on the talk's edit form, read
+ *                      by the import's own function (import-readers.js
+ *                      talkTechnologies); none for a talk that has not
+ *                      chosen any. The talk's free-text topic is not read
+ *                      here: it is a sentence, not a name from the list
  *
  * The two lists are separate on purpose. An entry in IMPORT_READERS makes a
  * kind of record importable as evidence through the import route. A source
  * that should only be picked from must not gain that as a side effect, so it
  * is written in OWN_READERS and never added there.
  */
-import { IMPORT_READERS } from '../ambassador/import-readers.js';
+import { IMPORT_READERS, talkTechnologies } from '../ambassador/import-readers.js';
 import { RECORD_SOURCE_IDS } from './sources.js';
 
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
+
+/**
+ * What a row says about technology, from what its source named: one name
+ * (a string), or a list for a kind of record that may name several. A list
+ * is kept whole as `technologies`, with its first name as `technology`.
+ */
+function technologyOfRow(named) {
+  if (!Array.isArray(named)) return { technology: named };
+  return { technology: named[0] || '', technologies: named };
+}
 
 /**
  * Readers written here, by source id, for sources the evidence import does
@@ -52,9 +77,12 @@ const text = (value) => (typeof value === 'string' ? value.trim() : '');
  */
 const OWN_READERS = Object.freeze({});
 
-/** The technology of a record read through the import's reader, by source id. */
+/**
+ * The technology of a record read through the import's reader, by source id:
+ * one name, or a list where a record may name several (technologyOfRow).
+ */
 const IMPORTED_TECHNOLOGY = Object.freeze({
-  speaking: () => '',
+  speaking: talkTechnologies,
   certifications: (doc) => text(doc.vendor) || text(doc.issuer),
   content: (doc) => text(doc.cloudProvider) || text(doc['Cloud Provider']),
 });
@@ -85,7 +113,7 @@ function importedReader(id) {
     accepts: source.accepts || null,
     toRow(doc) {
       const { title, date, url } = source.toEvidence(doc);
-      return { id: doc.id, title, date, url, technology: technologyOf(doc) };
+      return { id: doc.id, title, date, url, ...technologyOfRow(technologyOf(doc)) };
     },
   });
 }

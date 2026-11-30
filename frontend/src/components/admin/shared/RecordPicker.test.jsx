@@ -80,6 +80,133 @@ describe('RecordPicker', () => {
     ]);
   });
 
+  it('shows every technology of a row that names several, and none for an empty list', async () => {
+    // A talk's row carries the whole list as well as its first name.
+    loadRecords.mockResolvedValue(
+      answer([
+        {
+          id: 'event-103',
+          title: 'A Third Example Talk',
+          date: '2026-09-20',
+          url: null,
+          technology: 'Example Cloud',
+          technologies: ['Example Cloud', 'Another Vendor'],
+        },
+        {
+          id: 'event-104',
+          title: 'A Fourth Example Talk',
+          date: '2026-09-21',
+          url: null,
+          technology: '',
+          technologies: [],
+        },
+      ])
+    );
+    await renderPicker();
+    expect(
+      group()
+        .getAllByRole('listitem')
+        .map((row) => row.textContent)
+    ).toEqual([
+      'A Third Example Talk2026-09-20 · Example Cloud, Another Vendor',
+      'A Fourth Example Talk2026-09-21',
+    ]);
+  });
+
+  it('falls back to the row’s one technology when its list is not a list', async () => {
+    const row = (id, extra) => ({
+      id,
+      title: `Example Talk ${id}`,
+      date: '2026-09-20',
+      url: null,
+      technology: 'Example Cloud',
+      ...extra,
+    });
+    loadRecords.mockResolvedValue(
+      answer([
+        row('a', { technologies: 'Another Vendor' }),
+        row('b', { technologies: null }),
+        row('c', { technologies: { 0: 'Another Vendor' } }),
+        row('d', { technologies: 'Another Vendor', technology: '' }),
+      ])
+    );
+    await renderPicker();
+    expect(
+      group()
+        .getAllByRole('listitem')
+        .map((item) => item.textContent)
+    ).toEqual([
+      'Example Talk a2026-09-20 · Example Cloud',
+      'Example Talk b2026-09-20 · Example Cloud',
+      'Example Talk c2026-09-20 · Example Cloud',
+      'Example Talk d2026-09-20',
+    ]);
+  });
+
+  it('shows a name from the provider list by its label, and any other name as it is stored', async () => {
+    // 'Aws' and 'Github' are how the provider list stores those two; the
+    // admin shows them as 'AWS' and 'GitHub'. A vendor's name is free text.
+    loadRecords.mockResolvedValue(
+      answer(
+        [
+          {
+            id: 'event-105',
+            title: 'A Fifth Example Talk',
+            date: '2026-09-22',
+            url: null,
+            technology: 'Aws',
+            technologies: ['Aws', 'Github'],
+          },
+          {
+            id: 'cert-1',
+            title: 'Example Certification',
+            date: '2026-09-21',
+            url: null,
+            technology: 'Aws',
+          },
+          {
+            id: 'cert-2',
+            title: 'Another Example Certification',
+            date: '2026-09-20',
+            url: null,
+            technology: 'Another Vendor',
+          },
+        ],
+        { technologies: ['Another Vendor', 'Aws', 'Github'] }
+      )
+    );
+    await renderPicker();
+    expect(
+      group()
+        .getAllByRole('listitem')
+        .map((item) => item.textContent)
+    ).toEqual([
+      'A Fifth Example Talk2026-09-22 · AWS, GitHub',
+      'Example Certification2026-09-21 · AWS',
+      'Another Example Certification2026-09-20 · Another Vendor',
+    ]);
+
+    // The pull-down shows the labels too, and still sends the stored name.
+    const select = screen.getByRole('combobox', { name: 'Technology' });
+    const options = within(select).getAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual([
+      'All technologies',
+      'Another Vendor',
+      'AWS',
+      'GitHub',
+    ]);
+    expect(options.map((option) => option.value)).toEqual(['', 'Another Vendor', 'Aws', 'Github']);
+    loadRecords.mockClear();
+    fireEvent.change(select, { target: { value: 'Github' } });
+    await settle();
+    expect(loadRecords).toHaveBeenCalledWith('speaking', {
+      q: '',
+      technology: 'Github',
+      limit: 50,
+    });
+    expect(select).toHaveValue('Github');
+  });
+
   it('names its group, its search box and its technology pull-down for a screen reader', async () => {
     await renderPicker();
     expect(screen.getByRole('group', { name: 'Talks to pick' })).toBeInTheDocument();
@@ -202,6 +329,52 @@ describe('RecordPicker', () => {
       );
     });
 
+    it('does not let a row the form’s own rule refuses be chosen, and says that rule’s reason', async () => {
+      const onSelect = vi.fn();
+      // The rule of a link field: a row can be chosen only when it has a link.
+      const blockedReason = (row) => (row.url ? '' : 'without a link');
+      await renderPicker({ onSelect, blockedReason });
+      const without = group().getByRole('button', { name: /^Another Example Talk/ });
+      expect(without).toHaveAttribute('aria-disabled', 'true');
+      expect(without).not.toBeDisabled();
+      expect(without).toHaveAccessibleName(/without a link/);
+      fireEvent.click(without);
+      expect(onSelect).not.toHaveBeenCalled();
+      // The one row with a link is untouched by the rule.
+      const withLink = group().getByRole('button', { name: /^Example Talk/ });
+      expect(withLink).not.toHaveAttribute('aria-disabled');
+      expect(withLink).not.toHaveAccessibleName(/without a link/);
+      fireEvent.click(withLink);
+      expect(onSelect).toHaveBeenCalledWith(TALKS[1]);
+      expect(screen.getByRole('status')).toHaveTextContent('1 available · 2 without a link');
+    });
+
+    it('counts each reason on its own when some rows are already used and others are refused by the rule', async () => {
+      await renderPicker({
+        onSelect: vi.fn(),
+        disabledIds: ['event-101'],
+        disabledReason: 'already linked',
+        blockedReason: (row) => (row.date ? '' : 'has no date'),
+      });
+      expect(screen.getByRole('status')).toHaveTextContent(
+        '1 available · 1 already linked · 1 has no date'
+      );
+      // An id that is already used keeps that reason, whatever the rule says.
+      expect(group().getByRole('button', { name: /^Example Talk/ })).toHaveAccessibleName(
+        /already linked$/
+      );
+    });
+
+    it('still marks an already used row when the words for it are given as empty', async () => {
+      const onSelect = vi.fn();
+      await renderPicker({ onSelect, disabledIds: ['event-101'], disabledReason: '' });
+      const used = group().getByRole('button', { name: /^Example Talk/ });
+      expect(used).toHaveAttribute('aria-disabled', 'true');
+      expect(used).toHaveAccessibleName(/already used/);
+      fireEvent.click(used);
+      expect(onSelect).not.toHaveBeenCalled();
+    });
+
     it('marks the row chosen so far, in words and for a screen reader, when the form names one', async () => {
       await renderPicker({ onSelect: vi.fn(), selectedId: 'event-101' });
       const chosen = group().getByRole('button', { name: /^Example Talk/ });
@@ -258,6 +431,24 @@ describe('RecordPicker', () => {
       expect(used).toBeChecked();
       expect(group().getByText(/· 2026-09-01 · already imported/)).toBeInTheDocument();
       expect(screen.getByRole('status')).toHaveTextContent('2 available · 1 already imported');
+    });
+
+    it('switches off a row the form’s own rule refuses, unticked, with the reason, and "Select all" skips it', async () => {
+      const onChange = vi.fn();
+      await renderPicker({
+        multiple: true,
+        selected: [],
+        onChange,
+        blockedReason: (row) => (row.url ? '' : 'without a link'),
+      });
+      const refused = group().getByRole('checkbox', { name: /^Another Example Talk/ });
+      expect(refused).toBeDisabled();
+      // Not ticked: it is refused, not already used.
+      expect(refused).not.toBeChecked();
+      expect(group().getByText(/· 2026-09-01 · without a link/)).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('1 available · 2 without a link');
+      fireEvent.click(group().getByRole('button', { name: 'Select all available' }));
+      expect(onChange).toHaveBeenCalledWith(['event-101']);
     });
 
     it('selects every available row on screen, keeping earlier choices and skipping used rows', async () => {
@@ -609,6 +800,224 @@ describe('RecordPicker', () => {
       await settle();
       expect(screen.getByRole('alert')).toBeInTheDocument();
       expect(screen.getByRole('combobox', { name: 'Technology' })).toHaveValue('Example Cloud');
+    });
+  });
+
+  describe('a rule of the form’s own that misbehaves', () => {
+    it('shows an answer that is not text as text, and reads an empty or false answer as "can be chosen"', async () => {
+      const onSelect = vi.fn();
+      // Three odd answers: true, a number, and a zero, which says nothing.
+      const answers = { 'event-102': true, 'event-101': 404, 'event-100': 0 };
+      await renderPicker({ onSelect, blockedReason: (row) => answers[row.id] });
+      expect(group().getByRole('button', { name: /^Another Example Talk/ })).toHaveAccessibleName(
+        /· true$/
+      );
+      expect(group().getByRole('button', { name: /^Example Talk/ })).toHaveAccessibleName(/· 404$/);
+      // 0 is nothing to say: the row can be chosen.
+      const free = group().getByRole('button', { name: /^Undated Example Talk/ });
+      expect(free).not.toHaveAttribute('aria-disabled');
+      fireEvent.click(free);
+      expect(onSelect).toHaveBeenCalledWith(TALKS[2]);
+      expect(screen.getByRole('status')).toHaveTextContent('1 available · 1 true · 1 404');
+    });
+
+    it('stays on screen when the rule throws, and does not let that row be chosen', async () => {
+      const onSelect = vi.fn();
+      const complaints = vi.spyOn(console, 'error').mockImplementation(() => {});
+      await renderPicker({
+        onSelect,
+        blockedReason: (row) => {
+          if (row.id === 'event-101') throw new Error('the rule broke');
+          return '';
+        },
+      });
+      // The picker is still there, with every row.
+      expect(group().getAllByRole('listitem')).toHaveLength(3);
+      const unjudged = group().getByRole('button', { name: /^Example Talk/ });
+      // The safe side: a row the rule could not judge is not let through.
+      expect(unjudged).toHaveAttribute('aria-disabled', 'true');
+      expect(unjudged).toHaveAccessibleName(/could not be checked$/);
+      fireEvent.click(unjudged);
+      expect(onSelect).not.toHaveBeenCalled();
+      // The other rows are unharmed.
+      fireEvent.click(group().getByRole('button', { name: /^Another Example Talk/ }));
+      expect(onSelect).toHaveBeenCalledWith(TALKS[0]);
+      expect(screen.getByRole('status')).toHaveTextContent('2 available · 1 could not be checked');
+      expect(complaints).not.toHaveBeenCalled();
+      complaints.mockRestore();
+    });
+
+    it('asks the rule once for each row each time it is drawn', async () => {
+      const blockedReason = vi.fn(() => '');
+      await renderPicker({ multiple: true, selected: [], onChange: vi.fn(), blockedReason });
+      const calls = blockedReason.mock.calls.map(([row]) => row.id);
+      // The same number for every row: no row is asked about more often than another.
+      const perRow = TALKS.map((talk) => calls.filter((id) => id === talk.id).length);
+      expect(new Set(perRow).size).toBe(1);
+      blockedReason.mockClear();
+      fireEvent.click(group().getByRole('button', { name: 'Select all available' }));
+      // Pressing a button asks nothing more.
+      expect(blockedReason).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('many choices, with an id already chosen that the form’s own rule now refuses', () => {
+    const refuseNoLink = (row) => (row.url ? '' : 'without a link');
+
+    it('shows it unticked and switched off, and leaves it out of every list it hands back', async () => {
+      const onChange = vi.fn();
+      // event-102 was chosen earlier; it has no link, so the rule refuses it.
+      await renderPicker({
+        multiple: true,
+        selected: ['event-102', 'event-101'],
+        onChange,
+        blockedReason: refuseNoLink,
+      });
+      const refused = group().getByRole('checkbox', { name: /^Another Example Talk/ });
+      expect(refused).toBeDisabled();
+      expect(refused).not.toBeChecked();
+      expect(group().getByRole('checkbox', { name: /^Example Talk/ })).toBeChecked();
+      fireEvent.click(group().getByRole('button', { name: 'Select all available' }));
+      expect(onChange).toHaveBeenLastCalledWith(['event-101']);
+      fireEvent.click(group().getByRole('checkbox', { name: /^Example Talk/ }));
+      expect(onChange).toHaveBeenLastCalledWith([]);
+    });
+
+    it('does not count it toward the most that may be chosen', async () => {
+      loadRecords.mockResolvedValue(
+        answer([
+          ...TALKS,
+          {
+            id: 'event-103',
+            title: 'A Third Example Talk',
+            date: '2026-09-20',
+            url: 'https://example.com/third',
+            technology: '',
+          },
+        ])
+      );
+      const onChange = vi.fn();
+      await renderPicker({
+        multiple: true,
+        selected: ['event-102', 'event-101'],
+        onChange,
+        maxSelected: 2,
+        blockedReason: refuseNoLink,
+      });
+      // One place is taken, not two: the refused id does not count.
+      expect(screen.getByRole('status')).not.toHaveTextContent('the most at one time');
+      const third = group().getByRole('checkbox', { name: /^A Third Example Talk/ });
+      expect(third).not.toBeDisabled();
+      fireEvent.click(third);
+      expect(onChange).toHaveBeenLastCalledWith(['event-101', 'event-103']);
+    });
+
+    it('keeps a chosen id whose row is not on screen, because the rule reads a row', async () => {
+      const onChange = vi.fn();
+      await renderPicker({
+        multiple: true,
+        selected: ['event-900', 'event-101'],
+        onChange,
+        blockedReason: refuseNoLink,
+      });
+      fireEvent.click(group().getByRole('checkbox', { name: /^Example Talk/ }));
+      expect(onChange).toHaveBeenLastCalledWith(['event-900']);
+    });
+  });
+
+  it('puts each filter’s label above its control, the pull-down as well as the search box', async () => {
+    await renderPicker();
+    const select = screen.getByRole('combobox', { name: 'Technology' });
+    // A block starts its own line, so the label before it is above it at every width.
+    expect(select).toHaveClass('block');
+    expect(searchBox()).toHaveClass('flex', 'w-full');
+    expect(select.previousElementSibling).toHaveTextContent('Technology');
+    expect(searchBox().previousElementSibling).toHaveTextContent('Search titles');
+  });
+
+  describe('a preferred technology', () => {
+    const select = () => screen.getByRole('combobox', { name: 'Technology' });
+
+    it('starts the filter on it when the source names exactly that technology, and reads again filtered', async () => {
+      loadRecords.mockImplementation((_source, { technology }) =>
+        Promise.resolve(technology ? answer([TALKS[1]]) : answer())
+      );
+      await renderPicker({ preferredTechnology: 'Example Cloud' });
+      // First unfiltered, to learn what the source names; then filtered.
+      expect(loadRecords.mock.calls.map(([, options]) => options.technology)).toEqual([
+        '',
+        'Example Cloud',
+      ]);
+      expect(select()).toHaveValue('Example Cloud');
+      expect(group().getAllByRole('listitem')).toHaveLength(1);
+      expect(screen.getByRole('status')).toHaveTextContent('1 available');
+    });
+
+    it('is not applied when the source does not name it: the list stays whole and unfiltered', async () => {
+      await renderPicker({ preferredTechnology: 'A Vendor Nobody Names' });
+      expect(loadRecords).toHaveBeenCalledTimes(1);
+      expect(loadRecords).toHaveBeenCalledWith('speaking', { q: '', technology: '', limit: 50 });
+      expect(select()).toHaveValue('');
+      expect(group().getAllByRole('listitem')).toHaveLength(3);
+      // It is not added to the choices either.
+      expect(
+        within(select())
+          .getAllByRole('option')
+          .map((option) => option.value)
+      ).toEqual(['', 'Another Vendor', 'Example Cloud']);
+    });
+
+    it('matches letter for letter: the same name in other capitals is another name', async () => {
+      await renderPicker({ preferredTechnology: 'example cloud' });
+      expect(loadRecords).toHaveBeenCalledTimes(1);
+      expect(select()).toHaveValue('');
+    });
+
+    it('is looked at once: after the owner chooses "All technologies" it does not come back', async () => {
+      await renderPicker({ preferredTechnology: 'Example Cloud' });
+      expect(select()).toHaveValue('Example Cloud');
+      fireEvent.change(select(), { target: { value: '' } });
+      await settle();
+      expect(select()).toHaveValue('');
+      fireEvent.change(searchBox(), { target: { value: 'example' } });
+      await settle(SEARCH_DELAY_MS);
+      expect(select()).toHaveValue('');
+      expect(loadRecords).toHaveBeenLastCalledWith('speaking', {
+        q: 'example',
+        technology: '',
+        limit: 50,
+      });
+    });
+
+    it('is looked at again for another source', async () => {
+      const { rerender } = await renderPicker({ preferredTechnology: 'Example Cloud' });
+      expect(select()).toHaveValue('Example Cloud');
+      loadRecords.mockResolvedValue(answer(TALKS, { technologies: ['Another Vendor'] }));
+      rerender(
+        <RecordPicker
+          source="certifications"
+          title="Talks to pick"
+          preferredTechnology="Example Cloud"
+        />
+      );
+      await settle();
+      // Certifications do not name it here, so nothing is chosen.
+      expect(select()).toHaveValue('');
+    });
+
+    it('waits for a read that works: after a failed first read it is applied on Try again', async () => {
+      loadRecords.mockRejectedValueOnce(new Error('the service is busy'));
+      await renderPicker({ preferredTechnology: 'Example Cloud' });
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: /Try again/ }));
+      await settle();
+      expect(select()).toHaveValue('Example Cloud');
+    });
+
+    it('asks nothing more when no preference is given', async () => {
+      await renderPicker();
+      expect(loadRecords).toHaveBeenCalledTimes(1);
+      expect(select()).toHaveValue('');
     });
   });
 

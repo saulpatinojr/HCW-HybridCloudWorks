@@ -35,7 +35,11 @@ describe('StatTile', () => {
   });
 
   it('keeps label and note to one line each, with the whole text in title', () => {
-    renderTile({ note: 'Auto-deletes in 24h', icon: FileText, iconClassName: 'text-blue-500' });
+    renderTile({
+      note: 'Auto-deletes in 24h',
+      icon: FileText,
+      iconClassName: 'text-muted-foreground',
+    });
     const label = screen.getByText('Rejected');
     const note = screen.getByText('Auto-deletes in 24h');
     for (const line of [label, note]) {

@@ -11,6 +11,9 @@ import InfoCard from '@/components/admin/shared/InfoCard';
  * The stages, in order, each pointing at the page where that stage is worked.
  * `countKey` names the badge from useDashboardCounts; a stage without one
  * shows no number rather than an invented one.
+ *
+ * Every stage card is the same grey. The step number and the name tell the
+ * stages apart, so a colour per stage would only be decoration.
  */
 export const PIPELINE_STAGES = Object.freeze([
   {
@@ -18,16 +21,12 @@ export const PIPELINE_STAGES = Object.freeze([
     label: 'New Content',
     description: 'Import or start',
     to: '/admin/new-content',
-    color:
-      'border-sky-200 bg-sky-50/40 text-sky-700 dark:border-sky-900 dark:bg-sky-950/20 dark:text-sky-300',
   },
   {
     id: 'drafts',
     label: 'Drafts',
     description: 'Still being written',
     to: '/admin/drafts',
-    color:
-      'border-slate-200 bg-slate-50/40 text-slate-700 dark:border-slate-800 dark:bg-slate-950/20 dark:text-slate-300',
   },
   {
     id: 'review',
@@ -35,8 +34,6 @@ export const PIPELINE_STAGES = Object.freeze([
     description: 'Decide: approve or reject',
     to: '/admin/review-queue',
     countKey: 'queue',
-    color:
-      'border-amber-200 bg-amber-50/40 text-amber-700 dark:border-amber-900 dark:bg-amber-950/20 dark:text-amber-300',
   },
   {
     id: 'editor',
@@ -44,8 +41,6 @@ export const PIPELINE_STAGES = Object.freeze([
     description: 'Polish approved drafts',
     to: '/admin/editor',
     countKey: 'editor',
-    color:
-      'border-violet-200 bg-violet-50/40 text-violet-700 dark:border-violet-900 dark:bg-violet-950/20 dark:text-violet-300',
   },
   {
     id: 'publish',
@@ -53,8 +48,6 @@ export const PIPELINE_STAGES = Object.freeze([
     description: 'Go live, now or scheduled',
     to: '/admin/publish',
     countKey: 'publish',
-    color:
-      'border-emerald-200 bg-emerald-50/40 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/20 dark:text-emerald-300',
   },
   {
     id: 'live',
@@ -62,10 +55,10 @@ export const PIPELINE_STAGES = Object.freeze([
     description: 'What visitors see',
     to: '/admin/live-pages',
     countKey: 'live',
-    color:
-      'border-teal-200 bg-teal-50/40 text-teal-700 dark:border-teal-900 dark:bg-teal-950/20 dark:text-teal-300',
   },
 ]);
+
+const STAGE_CARD = 'border-border bg-card text-foreground hover:bg-muted';
 
 export function Section({ title, icon: Icon, iconColor, to, children, hint, testId }) {
   return (
@@ -103,7 +96,7 @@ export function PipelineStage({ step, stage, count, isLast }) {
       <Link
         to={stage.to}
         data-testid="pipeline-stage"
-        className={`flex h-full flex-col gap-2 rounded-xl border px-3 py-3 transition-all hover:shadow-sm hover:-translate-y-0.5 ${stage.color}`}
+        className={`flex h-full flex-col gap-2 rounded-xl border px-3 py-3 transition-all hover:shadow-sm hover:-translate-y-0.5 ${STAGE_CARD}`}
         aria-label={`${stage.label}: ${stage.description}${count ? `, ${count} items` : ''}`}
       >
         <span className="flex items-center justify-between gap-2">
@@ -114,7 +107,7 @@ export function PipelineStage({ step, stage, count, isLast }) {
             {step}
           </span>
           {count > 0 && (
-            <span className="flex h-5 min-w-5.5 shrink-0 items-center justify-center rounded-full bg-amber-500 px-1.5 text-xs font-bold text-white">
+            <span className="flex h-5 min-w-5.5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-primary-foreground">
               {count > 999 ? '999+' : count}
             </span>
           )}

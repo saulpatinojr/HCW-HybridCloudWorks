@@ -3,6 +3,7 @@ import { UploadCloud, Check, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { postJSON } from '@/lib/api';
+import { toneClasses } from '@/lib/status';
 
 /**
  * Triggers the publishSnapshot Azure Function, which snapshots both the
@@ -72,11 +73,7 @@ export default function PublishSnapshotButton({ onPublished, label = 'Publish sn
       size="sm"
       onClick={handlePublish}
       disabled={state !== 'idle'}
-      className={
-        state === 'done'
-          ? 'border-emerald-400 text-emerald-600 dark:border-emerald-600 dark:text-emerald-400'
-          : ''
-      }
+      className={state === 'done' ? `${toneClasses('ok').border} ${toneClasses('ok').text}` : ''}
     >
       {state === 'publishing' && <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />}
       {state === 'done' && <Check className="h-4 w-4 mr-1.5" />}

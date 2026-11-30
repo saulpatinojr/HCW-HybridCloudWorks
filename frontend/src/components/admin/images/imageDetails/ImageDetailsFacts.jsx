@@ -22,7 +22,7 @@ function SetFact({ item, onOpenSet }) {
     <>
       <button
         type="button"
-        className="text-blue-600 hover:underline dark:text-blue-400"
+        className="text-foreground underline underline-offset-2"
         onClick={() => onOpenSet(item.promptSet)}
       >
         {item.promptSet}
@@ -41,7 +41,7 @@ function FactValue({ row, item, onOpenSet }) {
         href={safeUrl(row.text)}
         target="_blank"
         rel="noreferrer"
-        className="text-blue-600 hover:underline dark:text-blue-400"
+        className="text-foreground underline underline-offset-2"
       >
         {row.text}
       </a>

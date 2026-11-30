@@ -32,6 +32,10 @@ import {
   verdictOf,
 } from '@/lib/searchConsole';
 import {
+  CHART_GREY,
+  CHART_INK,
+  CHART_TICK,
+  CHART_TOOLTIP,
   ChipRow,
   Section,
   Breakable,
@@ -108,14 +112,15 @@ export function filterPages(pages, { verdict, coverage, host = 'all', query }) {
   });
 }
 
-function IndexingTiles({ summary }) {
+/** The four totals. A figure takes its tone only when it is above zero. */
+export function IndexingTiles({ summary }) {
   return (
     <div className="grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-4">
       <Tile
         testId="tile-indexed"
         label="Indexed"
         value={fmtCount(summary.pass)}
-        tone="ok"
+        tone={summary.pass ? 'ok' : null}
         note="Google can show these in results"
       />
       <Tile
@@ -139,6 +144,39 @@ function IndexingTiles({ summary }) {
         note="Google gave no verdict"
       />
     </div>
+  );
+}
+
+/**
+ * How each part of a bar is drawn: one an outline, one solid. The outline has
+ * no fill at all (a pale fill with an edge would still be two filled bars).
+ */
+export const BAR_LOOKS = Object.freeze({
+  notIndexed: { name: 'Not indexed (outline)', fill: 'transparent', stroke: CHART_GREY },
+  indexed: { name: 'Indexed (solid)', fill: CHART_INK },
+});
+
+/** The same two looks as classes, for the small sample beside each name in the key. */
+const BAR_SAMPLES = Object.freeze({
+  indexed: 'bg-foreground',
+  notIndexed: 'border border-muted-foreground bg-transparent',
+});
+
+/**
+ * The key under the chart. The chart library writes each name in its bar's
+ * own fill, which made "Not indexed" pale grey on a white card. Here every
+ * name is in ink and its sample is drawn the way its bar is.
+ */
+export function BarKey() {
+  return (
+    <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-foreground">
+      {['indexed', 'notIndexed'].map((part) => (
+        <li key={part} className="flex items-center gap-1.5">
+          <span aria-hidden="true" className={`h-2.5 w-3.5 ${BAR_SAMPLES[part]}`} />
+          {BAR_LOOKS[part].name}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -175,15 +213,20 @@ function HistoryChart({ history }) {
     <div className="h-40" role="img" aria-label="Indexed and not indexed pages over past runs">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 4, right: 4, left: -16, bottom: 0 }}>
-          <XAxis dataKey="day" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
-          <YAxis tick={{ fontSize: 10 }} allowDecimals={false} width={44} />
+          <XAxis dataKey="day" tick={CHART_TICK} stroke={CHART_GREY} interval="preserveStartEnd" />
+          <YAxis tick={CHART_TICK} stroke={CHART_GREY} allowDecimals={false} width={44} />
           <Tooltip
             labelFormatter={(_, payload) => utcText(payload?.[0]?.payload?.at) ?? ''}
-            contentStyle={{ fontSize: 11 }}
+            contentStyle={CHART_TOOLTIP}
+            // A row of the tooltip would take its bar's fill too: keep it readable.
+            itemStyle={{ color: CHART_TOOLTIP.color }}
+            cursor={{ fill: 'hsl(var(--muted))' }}
           />
-          <Legend wrapperStyle={{ fontSize: 11 }} />
-          <Bar dataKey="notIndexed" name="Not indexed" stackId="pages" fill="#94a3b8" />
-          <Bar dataKey="indexed" name="Indexed" stackId="pages" fill="#10b981" />
+          <Legend content={<BarKey />} />
+          {/* Two parts of one bar, told apart by fill: "not indexed" is an
+              outline, "indexed" is solid. */}
+          <Bar dataKey="notIndexed" stackId="pages" {...BAR_LOOKS.notIndexed} />
+          <Bar dataKey="indexed" stackId="pages" {...BAR_LOOKS.indexed} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -217,7 +260,7 @@ function StaleMarker({ page }) {
   return (
     <span
       data-testid="stale-marker"
-      className="ml-1.5 inline-block rounded border border-amber-300 px-1 text-[10px] font-medium uppercase tracking-wide text-amber-800 dark:border-amber-800 dark:text-amber-300"
+      className="ml-1.5 inline-block rounded border border-warn-border px-1 text-[10px] font-medium uppercase tracking-wide text-warn"
       title={
         when
           ? `This answer is from an earlier run (${when}); the last run could not ask Google again.`

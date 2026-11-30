@@ -61,7 +61,7 @@ function PublishedPost({ post, fromHub, index }) {
               {fmtDate(postWhen(post))}
             </span>
             {fromHub && (
-              <Badge variant="outline" className="text-xs border-pink-300 text-pink-600">
+              <Badge variant="outline" className="text-xs text-muted-foreground">
                 via Social Hub
               </Badge>
             )}

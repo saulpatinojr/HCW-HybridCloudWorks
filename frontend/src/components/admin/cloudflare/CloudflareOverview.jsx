@@ -109,10 +109,10 @@ function NoZone({ zoneError }) {
   );
 }
 
-const FAMILY_ICONS = {
-  yes: <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />,
-  refused: <XCircle className="h-4 w-4 text-rose-600" aria-hidden="true" />,
-  unknown: <HelpCircle className="h-4 w-4 text-amber-600" aria-hidden="true" />,
+export const FAMILY_ICONS = {
+  yes: <CheckCircle2 className="h-4 w-4 text-ok" aria-hidden="true" />,
+  refused: <XCircle className="h-4 w-4 text-bad" aria-hidden="true" />,
+  unknown: <HelpCircle className="h-4 w-4 text-warn" aria-hidden="true" />,
 };
 
 const FamilyIcon = ({ state }) => FAMILY_ICONS[state] ?? FAMILY_ICONS.unknown;

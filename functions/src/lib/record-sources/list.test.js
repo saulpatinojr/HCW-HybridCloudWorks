@@ -119,13 +119,57 @@ describe('listRecords', () => {
     expect(narrowed.technologies).toEqual(all.technologies);
   });
 
-  it('answers no technologies for talks, which do not record one yet', async () => {
+  it('answers no technologies for talks that have chosen none, whatever their topic says', async () => {
     const store = fakeStore({
       speakerevents: [{ id: 'event-101', eventName: 'Example Talk', date: '2026-08-14', topic: 'x' }],
     });
     const result = await listRecords(store, 'speaking');
     expect(result.rows).toHaveLength(1);
     expect(result.technologies).toEqual([]);
+    // And a filter finds no such talk: nothing is guessed from the topic.
+    expect((await listRecords(store, 'speaking', { technology: 'x' })).rows).toEqual([]);
+  });
+
+  describe('talks, which may name several technologies', () => {
+    const TALKS = [
+      {
+        id: 'event-201',
+        eventName: 'Example Talk',
+        date: '2026-08-14',
+        technologies: ['Azure', 'Terraform'],
+      },
+      { id: 'event-202', eventName: 'Another Example Talk', date: '2026-09-01', technologies: ['Azure'] },
+      { id: 'event-203', eventName: 'Example Talk With None', date: '2026-07-01', technologies: [] },
+      { id: 'event-204', eventName: 'Example Older Talk', date: '2025-05-05', topic: 'Example Topic' },
+    ];
+
+    it('finds a talk under each technology it names', async () => {
+      const store = fakeStore({ speakerevents: TALKS });
+      const azure = await listRecords(store, 'speaking', { technology: 'Azure' });
+      expect(azure.rows.map((row) => row.id)).toEqual(['event-202', 'event-201']);
+      expect(azure.total).toBe(2);
+      const terraform = await listRecords(store, 'speaking', { technology: 'Terraform' });
+      expect(terraform.rows.map((row) => row.id)).toEqual(['event-201']);
+      // The row says all it names, whichever one it was found under.
+      expect(terraform.rows[0]).toMatchObject({ technology: 'Azure', technologies: ['Azure', 'Terraform'] });
+    });
+
+    it('filters exactly and ignores capitals, as it does for the other sources', async () => {
+      const store = fakeStore({ speakerevents: TALKS });
+      expect((await listRecords(store, 'speaking', { technology: 'azure' })).total).toBe(2);
+      expect((await listRecords(store, 'speaking', { technology: 'Terra' })).rows).toEqual([]);
+      expect((await listRecords(store, 'speaking', { technology: 'Docker' })).rows).toEqual([]);
+    });
+
+    it('offers every technology the talks name, once each, whatever the search', async () => {
+      const store = fakeStore({ speakerevents: TALKS });
+      const all = await listRecords(store, 'speaking');
+      expect(all.rows).toHaveLength(4);
+      expect(all.technologies).toEqual(['Azure', 'Terraform']);
+      const narrowed = await listRecords(store, 'speaking', { q: 'another', technology: 'Azure' });
+      expect(narrowed.rows.map((row) => row.id)).toEqual(['event-202']);
+      expect(narrowed.technologies).toEqual(all.technologies);
+    });
   });
 
   it('answers the default number of rows, the number asked for, and never more than the most allowed', async () => {

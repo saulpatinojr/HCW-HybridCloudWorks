@@ -79,15 +79,30 @@ function checkOptions({ q, technology, limit }) {
 }
 
 /**
+ * Every technology a row names. A row of a kind that may name several (a
+ * talk) carries them as `technologies`; any other row names the one in
+ * `technology`, or none.
+ */
+const namesOf = (row) => (Array.isArray(row.technologies) ? row.technologies : [row.technology]);
+
+/** Whether a row names the technology asked for; capitals are ignored, and no technology asked for keeps every row. */
+const namesTechnology = (row, wanted) =>
+  !wanted || namesOf(row).some((name) => lower(name) === lower(wanted));
+
+/** Whether a row's title contains the text asked for; capitals are ignored, and no text keeps every row. */
+const titleHas = (row, wanted) => !wanted || lower(row.title).includes(lower(wanted));
+
+/**
  * Each technology the rows name, once, sorted by name. Two spellings that
  * differ only in capitals count as one, spelled as the newest of the rows
- * read has it, because the filter itself ignores capitals.
+ * read has it, because the filter itself ignores capitals. A row that names
+ * several adds each of them, so it is found under every one.
  */
 function technologiesOf(rows) {
   const spelled = new Map();
-  for (const row of rows) {
-    const key = lower(row.technology);
-    if (key && !spelled.has(key)) spelled.set(key, row.technology);
+  for (const name of rows.flatMap(namesOf)) {
+    const key = lower(name);
+    if (key && !spelled.has(key)) spelled.set(key, name);
   }
   return [...spelled.values()].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
 }
@@ -118,7 +133,7 @@ export function createRecordLister({ sourceById = recordSourceById, readers = RE
      *
      * @param {{ queryDocs: Function }} store
      * @param {string} sourceId
-     * @returns {Promise<Array<{id: string, title: string, date: string|null, url: string|null, technology: string}>|null>}
+     * @returns {Promise<Array<{id: string, title: string, date: string|null, url: string|null, technology: string, technologies?: string[]}>|null>}
      */
     async readRecordRows(store, sourceId) {
       const reader = readerOf(sourceId);
@@ -129,7 +144,9 @@ export function createRecordLister({ sourceById = recordSourceById, readers = RE
      * The rows of one source that match a search.
      *
      *   q           text the title must contain; capitals are ignored
-     *   technology  a technology the row must name exactly; capitals are ignored
+     *   technology  a technology the row must name exactly; capitals are
+     *               ignored. A row that names several (a talk) matches when
+     *               any one of them is the technology asked for
      *   limit       how many rows to answer (50 when not given, 200 at most)
      *
      * Answers `{ ok: true, rows, total, technologies }`: `rows` is the
@@ -153,9 +170,7 @@ export function createRecordLister({ sourceById = recordSourceById, readers = RE
 
       const all = await rowsOf(store, reader);
       const matching = all.filter(
-        (row) =>
-          (!checked.q || lower(row.title).includes(lower(checked.q))) &&
-          (!checked.technology || lower(row.technology) === lower(checked.technology))
+        (row) => titleHas(row, checked.q) && namesTechnology(row, checked.technology)
       );
       return {
         ok: true,

@@ -21,7 +21,7 @@ export function GalleryMessage({ text }) {
   return (
     <p
       role="status"
-      className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+      className="rounded-md border border-ok-border bg-ok-soft px-3 py-2 text-sm text-ok"
     >
       {text}
     </p>

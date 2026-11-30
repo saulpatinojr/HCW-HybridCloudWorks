@@ -117,7 +117,7 @@ function ListState({ loading, loadError, empty, nouns, reload, search }) {
   if (loading)
     return (
       <div className="flex items-center justify-center py-12" role="status" aria-live="polite">
-        <Loader2 className="h-8 w-8 animate-spin text-slate-blue" />
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         <span className="sr-only">Loading {nouns.plural}…</span>
       </div>
     );

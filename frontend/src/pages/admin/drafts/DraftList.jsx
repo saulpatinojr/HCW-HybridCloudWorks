@@ -8,23 +8,34 @@ import React from 'react';
 import { Link } from 'react-router';
 import { Loader2, Undo2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { toneClasses } from '@/lib/status';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import OriginChip from '@/components/admin/shared/OriginChip';
 import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
 import { ORIGIN_LABELS, STAGE_LABELS, reviewPath } from './draftForm';
 
-const STAGE_CLASS = {
-  draft: 'border-border',
-  new: 'border-border',
-  in_review: 'border-blue-300 text-blue-700 dark:border-blue-700 dark:text-blue-300',
-  live: 'border-green-400 text-green-700 dark:border-green-700 dark:text-green-300',
-  past_review: 'border-amber-400 text-amber-700 dark:border-amber-600 dark:text-amber-300',
+/**
+ * A stage as a tone, the same way lib/status.js reads the stored statuses:
+ * In Review is waiting for a decision (warn), Live is done (ok). A draft, a
+ * new one and one that has gone past review need nothing here, so they are
+ * grey; the word on the chip says which it is.
+ */
+export const STAGE_TONE = {
+  draft: 'neutral',
+  new: 'neutral',
+  in_review: 'warn',
+  live: 'ok',
+  past_review: 'neutral',
 };
 
+/** The chip's classes: a tone's border, soft background and text, or a plain outline. */
+const stageClass = (tone) => (tone === 'neutral' ? 'border-border' : toneClasses(tone).box);
+
 export function StageBadge({ stage }) {
+  const tone = STAGE_TONE[stage] ?? 'neutral';
   return (
-    <Badge variant="outline" className={`shrink-0 text-xs ${STAGE_CLASS[stage] || ''}`}>
+    <Badge variant="outline" data-tone={tone} className={`shrink-0 text-xs ${stageClass(tone)}`}>
       {STAGE_LABELS[stage] || stage}
     </Badge>
   );

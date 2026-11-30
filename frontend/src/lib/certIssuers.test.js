@@ -6,7 +6,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   detectIssuer,
-  getIssuerColor,
   getIssuerOptions,
   getLearnUrl,
   getVendorForIssuer,
@@ -23,7 +22,6 @@ describe('the registry', () => {
       expect(['aws', 'azure', 'gcp', 'microsoft', 'google', 'other']).toContain(issuer.vendor);
       expect(issuer.learnBase).toMatch(/^https:\/\//);
       expect(issuer.learnSearch('')).toMatch(/^https:\/\//);
-      expect(issuer.color).toContain('bg-');
     }
   });
 
@@ -47,13 +45,12 @@ describe('detectIssuer', () => {
 });
 
 describe('what a cert gets from its issuer', () => {
-  it('Anthropic routes to no vendor page, carries a learn link, and has its own colour', () => {
+  it('Anthropic routes to no vendor page and carries a learn link', () => {
     expect(getVendorForIssuer('Anthropic')).toBe('other');
     expect(getLearnUrl('Anthropic', '')).toBe('https://www.anthropic.com/learn');
     expect(getLearnUrl('Anthropic', 'Claude Certified Architect')).toContain(
       encodeURIComponent('Claude Certified Architect')
     );
-    expect(getIssuerColor('Anthropic')).not.toBe(getIssuerColor('Some Unknown Issuer'));
   });
 
   it('a typed label that contains a known name still routes to its vendor page', () => {

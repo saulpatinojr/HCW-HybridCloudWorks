@@ -124,7 +124,7 @@ export function ReadGate({ read, label, status = null, children }) {
   if (!read.loaded) {
     return (
       <div className="flex justify-center py-12" role="status" aria-label={`Reading ${label}`}>
-        <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -179,7 +179,7 @@ export function useCloudflareWrite(refresh) {
 export function LockNote({ reason, className = '' }) {
   return (
     <span className={`inline-flex items-start gap-1.5 text-xs text-muted-foreground ${className}`}>
-      <Lock className="h-3.5 w-3.5 mt-0.5 shrink-0 text-amber-600" aria-hidden="true" />
+      <Lock className="h-3.5 w-3.5 mt-0.5 shrink-0 text-warn" aria-hidden="true" />
       <span>
         <span className="font-medium text-foreground">Locked.</span> {reason}
       </span>

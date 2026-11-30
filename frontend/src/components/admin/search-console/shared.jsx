@@ -10,10 +10,23 @@ import { utcText } from '@/lib/searchConsole';
 
 /** Text colour for a tone. */
 export const TONE_TEXT = Object.freeze({
-  ok: 'text-emerald-700 dark:text-emerald-400',
-  warn: 'text-amber-700 dark:text-amber-400',
-  bad: 'text-rose-700 dark:text-rose-400',
+  ok: 'text-ok',
+  warn: 'text-warn',
+  bad: 'text-bad',
   muted: 'text-muted-foreground',
+});
+
+// The charts are drawn as SVG, which takes a colour as a value, not a class.
+// These read the theme tokens, so a chart is grey and follows the theme.
+export const CHART_INK = 'hsl(var(--foreground))';
+export const CHART_GREY = 'hsl(var(--muted-foreground))';
+export const CHART_TICK = Object.freeze({ fontSize: 10, fill: CHART_GREY });
+/** The box that appears when the pointer is over a chart. */
+export const CHART_TOOLTIP = Object.freeze({
+  fontSize: 11,
+  backgroundColor: 'hsl(var(--popover))',
+  borderColor: 'hsl(var(--border))',
+  color: 'hsl(var(--popover-foreground))',
 });
 
 export const TABLE_CLASS = 'w-full text-xs';
