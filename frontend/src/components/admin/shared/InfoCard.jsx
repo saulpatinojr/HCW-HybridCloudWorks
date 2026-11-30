@@ -97,7 +97,7 @@
  * dialog, so the card could not hold it; and Escape would close both. A card
  * inside a dialog would have to be drawn inside the dialog's own content.
  */
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { HelpCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -240,6 +240,27 @@ export function isOffScreen(box, viewport) {
 function useOpenCard({ open, close, align, rootRef, cardRef, buttonRef }) {
   const [placement, setPlacement] = useState(NO_PLACEMENT);
 
+  // Measure where the button is and put the card under it.
+  const place = () => {
+    const box = rootRef.current?.getBoundingClientRect();
+    if (!box) return;
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    // The button has been scrolled off the screen: a card left behind would
+    // sit over the top bar, explaining something no longer in view.
+    if (isOffScreen(box, viewport)) close();
+    else setPlacement(cardPlacement(box, viewport, align));
+  };
+
+  // The first measure is a layout effect, which runs before the browser
+  // draws. As an ordinary effect it ran after: the card was drawn for a
+  // moment at the top of the screen (or where it last was) and then jumped
+  // under its button.
+  useLayoutEffect(() => {
+    if (open) place();
+    // `place` reads refs and `align`; see the note on the effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, align]);
+
   useEffect(() => {
     if (!open) return undefined;
     // Inside means the button's wrapper or the card, which is drawn at the
@@ -264,16 +285,6 @@ function useOpenCard({ open, close, align, rootRef, cardRef, buttonRef }) {
         close();
       }
     };
-    const place = () => {
-      const box = rootRef.current?.getBoundingClientRect();
-      if (!box) return;
-      const viewport = { width: window.innerWidth, height: window.innerHeight };
-      // The button has been scrolled off the screen: a card left behind would
-      // sit over the top bar, explaining something no longer in view.
-      if (isOffScreen(box, viewport)) close();
-      else setPlacement(cardPlacement(box, viewport, align));
-    };
-    place();
     // Into the card, so it can be read and left by keyboard (see the header).
     // Without scrolling: the card is already where the eye is.
     cardRef.current?.focus({ preventScroll: true });

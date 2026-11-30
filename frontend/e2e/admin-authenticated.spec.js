@@ -669,11 +669,23 @@ test.describe('an open info card on a Pixel 5', () => {
       await identity.signIn(route);
       const button = page.locator('#admin-main').getByRole('button', { name }).first();
       await button.scrollIntoViewIfNeeded();
+      // Note where the card is at the moment it is added to the page, before
+      // the browser has drawn it. Fails if: the card is measured only after
+      // it is first drawn, so it shows for a moment at the top of the screen.
+      await page.evaluate(() => {
+        window.__cardTopWhenAdded = null;
+        new MutationObserver((_, observer) => {
+          const card = document.querySelector('[data-info-card]');
+          if (!card) return;
+          window.__cardTopWhenAdded = card.getBoundingClientRect().top;
+          observer.disconnect();
+        }).observe(document.body, { childList: true });
+      });
       await button.click();
       const card = page.locator('[data-info-card]');
       await expect(card).toBeVisible();
 
-      const { box, buttonBox, width, overflow } = await page.evaluate(() => {
+      const { box, buttonBox, width, overflow, topWhenAdded } = await page.evaluate(() => {
         const main = document.getElementById('admin-main');
         const rect = (el) => {
           const r = el.getBoundingClientRect();
@@ -683,6 +695,7 @@ test.describe('an open info card on a Pixel 5', () => {
           box: rect(document.querySelector('[data-info-card]')),
           buttonBox: rect(document.querySelector('[aria-expanded="true"]')),
           width: window.innerWidth,
+          topWhenAdded: window.__cardTopWhenAdded,
           overflow: {
             page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
             column: main.scrollWidth - main.clientWidth,
@@ -696,6 +709,8 @@ test.describe('an open info card on a Pixel 5', () => {
       // screen, with only the card's own small gap between them.
       expect(box.top - buttonBox.bottom).toBeLessThanOrEqual(16);
       expect(overflow).toEqual({ page: 0, column: 0 });
+      // It was already there when it was added, not moved there afterwards.
+      expect(topWhenAdded).toBe(box.top);
 
       // The whole card is on screen (it scrolls inside itself when its text
       // is long): a fixed card does not scroll with the page, so anything
