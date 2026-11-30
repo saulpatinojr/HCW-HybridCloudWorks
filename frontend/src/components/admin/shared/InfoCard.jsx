@@ -47,7 +47,14 @@
  * cause: `position: fixed` is measured from the screen only while nothing
  * above the element has a transform, and something did, so the card sat
  * 117 px below its button. At the end of <body> nothing is above it and
- * nothing is layered over it.
+ * nothing on the page is layered over it.
+ *
+ * ITS LAYER IS THE ONE DIALOGS USE (z-50), not a higher one. What puts it
+ * above the page is where it is drawn, not a big number. A dialog opened
+ * while a card is open (the command palette on Ctrl+K, say) is added to
+ * <body> after the card, and of two things on the same layer the later one
+ * is on top, so the dialog covers the card as it should. On a higher layer
+ * the card stayed above the palette. Toasts are on a higher layer still.
  *
  * It is still this component's child as far as React is concerned, so focus
  * and key handling are unchanged; the outside-press check looks at the card
@@ -113,38 +120,38 @@ const TAB_STOPS = [
 ].join(', ');
 
 /**
- * Focus `target`; if it would not take focus (hidden by CSS, say), focus
- * `fallback` instead, so a Tab that was stopped always lands somewhere.
+ * Focus the first of `elements` that will take it, and return it (or null).
+ * A stop can be in the document and still refuse focus (hidden by CSS, say);
+ * trying the next one is what keeps the stops after it reachable.
  */
-function focusOr(target, fallback) {
-  target.focus({ preventScroll: true });
-  if (document.activeElement !== target) fallback.focus({ preventScroll: true });
+function firstToTakeFocus(elements) {
+  const took = (element) => {
+    element.focus({ preventScroll: true });
+    return document.activeElement === element;
+  };
+  return elements.find(took) ?? null;
 }
 
 /**
- * A Tab pressed inside the card: on to the neighbouring stop, or out.
- * `index` is -1 when focus is on the card itself, which comes before its
- * first stop.
+ * Where one press of Tab may go while a card is open, or null to leave the
+ * key to the browser.
+ *
+ *   tryThese   the stops in the direction of travel, nearest first
+ *   otherwise  where focus goes when none of them takes it
+ *   closes     whether that "otherwise" means the card has been left
  */
-function stepInsideCard({ stops, at, button, forward }) {
-  const index = stops.indexOf(at);
-  const next = stops[forward ? index + 1 : index - 1];
-  if (next) return { focus: next, prevent: true };
-  // Off the end, forward: the card closes, and the key is NOT stopped, so
-  // with focus back on the button the browser's own Tab moves to whatever
-  // follows the button on the page. Off the start, backward: to the button,
-  // with the card still open.
-  return { focus: button, prevent: !forward, close: forward };
-}
-
-/** What one press of Tab should do while a card is open, or null to leave it to the browser. */
-function tabStep({ stops, at, button, card, forward }) {
+function tabRoute({ stops, at, button, card, forward }) {
   if (at === button) {
-    // Forward goes into the card: its first stop, or the card itself when it
-    // is only text. Shift+Tab from the button is the page's own business.
-    return forward ? { focus: stops[0] ?? card, prevent: true } : null;
+    // Forward goes into the card: its first stop that takes focus, or the
+    // card itself. Shift+Tab from the button is the page's own business.
+    return forward ? { tryThese: stops, otherwise: card, closes: false } : null;
   }
-  return card.contains(at) ? stepInsideCard({ stops, at, button, forward }) : null;
+  if (!card.contains(at)) return null;
+  // -1 when focus is on the card itself, which comes before its first stop.
+  const index = stops.indexOf(at);
+  const tryThese = forward ? stops.slice(index + 1) : stops.slice(0, Math.max(index, 0)).reverse();
+  // Off the end, forward: out of the card. Off the start, backward: the button.
+  return { tryThese, otherwise: button, closes: forward };
 }
 
 /**
@@ -157,17 +164,21 @@ function tabStep({ stops, at, button, card, forward }) {
  * would find nothing and leave the page with the card still open.
  */
 function steerTab(event, { button, card }) {
-  const step = tabStep({
+  const route = tabRoute({
     stops: [...card.querySelectorAll(TAB_STOPS)],
     at: document.activeElement,
     button,
     card,
     forward: !event.shiftKey,
   });
-  if (!step) return false;
-  if (step.prevent) event.preventDefault();
-  focusOr(step.focus, step.focus === button ? button : card);
-  return Boolean(step.close);
+  if (!route) return false;
+  const landed = firstToTakeFocus(route.tryThese);
+  if (!landed) route.otherwise.focus({ preventScroll: true });
+  // Leaving the card forward is the one step NOT stopped: with focus back on
+  // the button, the browser's own Tab moves to whatever follows the button.
+  const leaving = !landed && route.closes;
+  if (!leaving) event.preventDefault();
+  return leaving;
 }
 
 /** Where a card that wants to start at `wanted` can start, to stay EDGE inside a screen `width` wide. */
@@ -199,6 +210,18 @@ export function cardPlacement(box, viewport, align = 'start') {
     left: insideScreen(wanted, viewport.width),
     room: Math.max(0, viewport.height - top - EDGE),
   };
+}
+
+/**
+ * Whether none of the button's wrapper is on screen, top to bottom. "None"
+ * includes the exact edges: a box whose bottom is at 0, or whose top is at
+ * the screen's height, has no pixel showing. A box with no height has not
+ * been laid out (or cannot be measured), which is not the same as scrolled
+ * away, so it does not count.
+ */
+export function isOffScreen(box, viewport) {
+  const height = box.bottom - box.top;
+  return height > 0 && (box.bottom <= 0 || box.top >= viewport.height);
 }
 
 /**
@@ -236,7 +259,7 @@ function useOpenCard({ open, close, align, rootRef, cardRef, buttonRef }) {
       const viewport = { width: window.innerWidth, height: window.innerHeight };
       // The button has been scrolled off the screen: a card left behind would
       // sit over the top bar, explaining something no longer in view.
-      if (box.bottom < 0 || box.top > viewport.height) close();
+      if (isOffScreen(box, viewport)) close();
       else setPlacement(cardPlacement(box, viewport, align));
     };
     place();
@@ -283,9 +306,8 @@ function Card({ cardRef, id, label, placement, onBlur, children }) {
         '--info-card-room': `${placement.room}px`,
       }}
       className={cn(
-        // Pinned to the screen and above the page and the shell (the highest
-        // of those is z-70). Toasts and the command palette (z-100) stay above it.
-        'fixed top-[var(--info-card-top)] z-[80] max-h-[var(--info-card-room)] overflow-y-auto',
+        // Pinned to the screen, on the layer dialogs use (see the header).
+        'fixed top-[var(--info-card-top)] z-50 max-h-[var(--info-card-room)] overflow-y-auto',
         'rounded-xl border border-border bg-popover p-4 text-left text-sm font-normal leading-relaxed tracking-normal text-popover-foreground normal-case shadow-lg outline-none',
         // A phone: the screen's width, less a gap each side.
         'max-sm:inset-x-4',

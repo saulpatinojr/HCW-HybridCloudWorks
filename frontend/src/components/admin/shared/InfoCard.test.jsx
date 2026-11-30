@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import InfoCard, { cardPlacement } from './InfoCard';
+import InfoCard, { cardPlacement, isOffScreen } from './InfoCard';
 
 const renderCard = (props = {}) =>
   render(
@@ -52,11 +52,15 @@ describe('InfoCard', () => {
       expect(trigger()).toHaveAttribute('aria-controls', card().id);
     });
 
-    it('is pinned to the screen on a layer above the page and its floating controls (z-70), below toasts (z-100)', () => {
+    it('is pinned to the screen on the layer dialogs use, so a dialog opened later is drawn over it', () => {
+      // Not a higher layer: on one, the command palette (a z-50 dialog)
+      // opened under the card. Being last in <body> is what puts the card
+      // above the page; a dialog added after it is then above the card.
       renderCard();
       fireEvent.click(trigger());
       expect(card().className).toMatch(/(^|\s)fixed(\s|$)/);
-      expect(card().className).toMatch(/(^|\s)z-\[80\](\s|$)/);
+      expect(card().className).toMatch(/(^|\s)z-50(\s|$)/);
+      expect(card().className).not.toMatch(/(^|\s)z-(\[\d+\]|[6-9]\d|\d{3,})(\s|$)/);
       // And it paints its own solid background, so nothing shows through.
       expect(card().className).toMatch(/(^|\s)bg-popover(\s|$)/);
     });
@@ -207,14 +211,47 @@ describe('InfoCard', () => {
       expect(card()).not.toBeNull();
     });
 
-    it('lands on the card when a stop will not take focus, rather than nowhere', () => {
+    /** As when CSS hides it: the link is in the document but refuses focus. */
+    const refusesFocus = (element) => {
+      element.focus = () => {};
+    };
+
+    it('passes over a stop that will not take focus and reaches the one after it', () => {
+      // Retrying the same refused stop on every Tab would leave the links
+      // after it unreachable.
       withLinks();
       fireEvent.click(trigger());
-      // As when CSS hides it: the link is in the document but refuses focus.
-      link('First').focus = () => {};
+      refusesFocus(link('First'));
+      trigger().focus();
+      expect(tab()).toBe(false);
+      expect(link('Second')).toHaveFocus();
+    });
+
+    it('passes over it from the card itself too, and going backward', () => {
+      withLinks();
+      fireEvent.click(trigger());
+      refusesFocus(link('First'));
+      expect(card()).toHaveFocus();
+      expect(tab()).toBe(false);
+      expect(link('Second')).toHaveFocus();
+      // Back from Second: First refuses, so the next thing back is the button.
+      expect(tab({ shiftKey: true })).toBe(false);
+      expect(trigger()).toHaveFocus();
+      expect(card()).not.toBeNull();
+    });
+
+    it('lands on the card when no stop will take focus, rather than nowhere', () => {
+      withLinks();
+      fireEvent.click(trigger());
+      refusesFocus(link('First'));
+      refusesFocus(link('Second'));
       trigger().focus();
       expect(tab()).toBe(false);
       expect(card()).toHaveFocus();
+      // And forward from there leaves the card, since nothing in it can be reached.
+      expect(tab()).toBe(true);
+      expect(card()).toBeNull();
+      expect(trigger()).toHaveFocus();
     });
 
     it('goes back from the card to the button with Shift+Tab, and leaves the card open', () => {
@@ -335,6 +372,9 @@ describe('InfoCard', () => {
       for (const offScreen of [
         { left: 40, right: 64, top: -80, bottom: -56 },
         { left: 40, right: 64, top: window.innerHeight + 10, bottom: window.innerHeight + 34 },
+        // Exactly at an edge: touching it, with no pixel showing.
+        { left: 40, right: 64, top: -24, bottom: 0 },
+        { left: 40, right: 64, top: window.innerHeight, bottom: window.innerHeight + 24 },
       ]) {
         const view = renderCard();
         fireEvent.click(trigger());
@@ -427,5 +467,28 @@ describe('cardPlacement', () => {
 
   it('keeps the left gap on a screen narrower than the card, rather than curing the right edge', () => {
     expect(cardPlacement(box(40, 100), { width: 300, height: 800 }).left).toBe(16);
+  });
+});
+
+describe('isOffScreen', () => {
+  const viewport = { width: 1280, height: 900 };
+  const box = (top, bottom) => ({ left: 40, right: 64, top, bottom });
+
+  it('is false while any pixel of the box is on screen', () => {
+    expect(isOffScreen(box(100, 124), viewport)).toBe(false);
+    expect(isOffScreen(box(-23, 1), viewport)).toBe(false);
+    expect(isOffScreen(box(899, 923), viewport)).toBe(false);
+  });
+
+  it('is true above and below the screen, the exact edges included', () => {
+    expect(isOffScreen(box(-80, -56), viewport)).toBe(true);
+    expect(isOffScreen(box(-24, 0), viewport)).toBe(true);
+    expect(isOffScreen(box(900, 924), viewport)).toBe(true);
+    expect(isOffScreen(box(950, 974), viewport)).toBe(true);
+  });
+
+  it('is false for a box with no height, which has not been laid out, not scrolled away', () => {
+    expect(isOffScreen(box(0, 0), viewport)).toBe(false);
+    expect(isOffScreen(box(-50, -50), viewport)).toBe(false);
   });
 });

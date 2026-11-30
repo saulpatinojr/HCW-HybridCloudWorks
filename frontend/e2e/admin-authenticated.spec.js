@@ -607,6 +607,52 @@ test.describe('an open info card is on top of the page', () => {
   }
 });
 
+test.describe('a dialog opened while an info card is open', () => {
+  test.skip(({ isMobile }) => isMobile, 'a keyboard shortcut; the desktop project runs it');
+
+  test('the command palette on Ctrl+K is drawn over the card, never under it', async ({
+    page,
+    identity,
+  }) => {
+    // Fails if: the card goes back to a layer above the one dialogs use. It
+    // then stayed on top of the palette and took the presses meant for it.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await identity.signIn('/admin/health');
+    await page
+      .locator('#admin-main')
+      .getByRole('button', { name: /Health$/ })
+      .first()
+      .click();
+    await expect(page.locator('[data-info-card]')).toBeVisible();
+
+    await page.keyboard.press('Control+k');
+    const palette = page.getByRole('dialog');
+    await expect(palette).toBeVisible();
+
+    // Ask the browser what it paints across the palette: every point is the
+    // palette's, whether or not the card is still open underneath.
+    const misses = await palette.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      const out = [];
+      for (let row = 1; row < 6; row += 1) {
+        for (let column = 1; column < 6; column += 1) {
+          const x = box.left + (box.width * column) / 6;
+          const y = box.top + (box.height * row) / 6;
+          const top = document.elementFromPoint(x, y);
+          if (!node.contains(top)) out.push(`${Math.round(x)},${Math.round(y)}: ${top?.tagName}`);
+        }
+      }
+      return out;
+    });
+    expect(misses).toEqual([]);
+    // And typing goes to the palette.
+    await page.keyboard.type('health');
+    await expect(
+      palette.getByRole('combobox').or(palette.getByRole('textbox')).first()
+    ).toHaveValue('health');
+  });
+});
+
 test.describe('an open info card on a Pixel 5', () => {
   test.skip(({ isMobile }) => !isMobile, 'the phone placement; mobile-chrome runs it');
 
