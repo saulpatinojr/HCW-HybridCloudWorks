@@ -196,9 +196,13 @@ Four habits follow from "a colour means a state":
   record of its own) is grey with a tick for the same reason. On
   Ambassador's Settings tab, "Enabled" and "Disabled" say whether a program
   is offered, which is a switch the owner sets: both are grey, with a tick
-  and a crossed circle. A provider or a tool server that is switched off on
-  the AI Engine has a dashed edge, and the switch itself says which way it
-  is set.
+  and a crossed circle. On the Labs catalogue, "Available" and "Not yet listed" come from a field
+  set by hand in the catalogue file: both are grey, with an open eye and a
+  crossed eye. A provider or a tool server that is switched off on the AI
+  Engine has a dashed edge, and the switch itself says which way it is set.
+  A grey chip of this kind is drawn with
+  `components/admin/shared/SettingChip.jsx`, which takes the word and the
+  icon and never a state colour.
 - **A chosen, pressed or edited thing has an edge and a mark, not a shade.**
   A grey fill is about 1.1 to 1 against the page, which nobody can see. The
   chosen day on the Speaking calendar has a dark ring, the version being
@@ -210,7 +214,26 @@ Four habits follow from "a colour means a state":
 - **Something busy says so in a word.** A tile with a request under way
   shows a "Working…" chip with a spinner. Fading the tile also fades any
   state badge on it, and a dashed edge or a busy cursor is too faint, or
-  missing without a mouse, to carry it alone.
+  missing without a mouse, to carry it alone. Busy is not a warning: a lab
+  job an agent is running is a grey chip that says "claimed", the same grey
+  as one that is waiting, because neither needs anyone's attention.
+- **Never set up is grey; needs reconnecting is a warning.** A connection
+  nobody has made yet is "off", which is grey: "Not connected" on a tool
+  server that was never signed in to, and on the Recording Hub before any
+  token is stored. One that was there and has lapsed needs someone, so it is
+  `warn`: "Sign-in expired", a server whose token was refused, and the
+  Recording Hub's "Not connected" once a token or a renewal is on record.
+- **A failed renewal of something that still works is a warning; it is a
+  failure once the thing has stopped.** A model list that could not be
+  refreshed still offers its models, and a token that could not be renewed
+  still works until it expires: each is `warn`, with a triangle and the
+  words "refresh failed". The same line is `bad`, with a crossed circle,
+  once the connection it belongs to is no longer connected.
+- **The filled ink chip is kept for "Offline".** A solid chip in the page's
+  ink colour with an unplugged icon means "it did not answer"; a lab agent
+  that has gone silent is drawn with it, as a service is on Health. Nothing
+  else is a filled ink chip, so a kind such as "Subscribed" or "runs today"
+  is an outline.
 - **A stage takes its tone from what it is waiting for**, read from the
   status tables in `lib/status.js`: In Review is waiting for a decision
   (`warn`), Live is done (`ok`), and a draft is `neutral`.
@@ -368,13 +391,25 @@ library's own box is white in the dark theme too).
 browser draws these itself, in its own blue unless told otherwise. One rule in
 `index.css`, `accent-color` under `:root[data-admin]`, gives them the portal's
 main button colour in both themes. It applies to every admin Page and to
-nothing on the public site. A form needs no class for it.
+nothing on the public site. A form needs no class for it, and no admin file
+writes one.
+
+**One scrim for a box drawn over the page by hand.** The shared `Dialog`
+dims the page behind it. Three older boxes are drawn without it (the
+Recording Hub's Route box, "Delete this certification?" and a picture
+enlarged on the blog review board). They use one token, the class
+`bg-scrim`: black at 60% in both themes. They used the rail's colour before,
+which in the dark theme is almost the page's own colour (1.03 to 1), so the
+page behind was not dimmed at all. A new box uses the shared `Dialog`; if it
+cannot, it uses `bg-scrim`, never the rail colour.
 
 **A picture character (an emoji) is a colour too.** It brings its own colours
 and cannot be made grey. The AI Engine drew one beside each provider's name;
 each provider now has the same grey icon, and the Playground's two mode
 buttons are words only. Use an icon from the icon set, which takes the text
-colour, and not a picture character.
+colour, and not a picture character. The test below refuses one in an admin
+file. A plain tick (✓), a plain arrow (→) and the marks ©, ® and ™ are
+ordinary text and are not refused.
 
 **Standing advice is plain.** A box that is on the page whatever is happening
 (how to recover a connection, what a setting does) is not a state, so it is
@@ -389,13 +424,16 @@ A test,
 reads every source file (not the tests) in four folders: `components/admin`,
 `pages/admin`, `components/ui` (the shared building blocks) and
 `features/editor` (the article editor, which only the portal opens). On
-2026-11-30 that was 638 files. No folder is left out. In every file it fails
+2026-11-30 that was 640 files. No folder is left out. In every file it fails
 on:
 
 - a palette colour on any class, such as `text-amber-700` or
   `border-l-blue-500`;
-- a colour written as a value: white or black as a class, a hex code, or
-  `rgb()` and the like given numbers.
+- a colour written as a value: white or black as a class, a hex code (at the
+  start of a string or further inside one, as in `'1px solid #e5e7eb'`),
+  `rgb()` and the like given numbers, or a colour given by its name to
+  something that takes a colour (`fill="red"`, `color: 'white'`);
+- a picture character (an emoji).
 
 **The count is zero.** By the test's own count the admin folders hold no
 palette colour class. The portal was converted in four passes on 2026-11-30;
@@ -406,9 +444,11 @@ files before the fourth pass.
 While the work was under way the test carried a list of the folders still to
 do, and skipped them. That list was taken out when it became empty, not kept
 as an empty list: a way to skip a folder that is one line away is a way
-someone will use. Two small checks stand in its place, so the test cannot
-pass by reading nothing: it must find at least 500 files, and the seven
-folders converted last must be among them.
+someone will use. Three small checks stand in its place, so the test cannot
+pass by reading nothing or by leaving a folder out: it must find at least 500
+files; it must read at least one file in every folder directly inside each of
+the four; and every folder under `src/features` must be one of the four or
+be listed in the test with the reason it is not read.
 
 The same test holds three more things:
 
@@ -430,7 +470,7 @@ A clean run ends with a line starting `Tests` that has a number passed and no
 number failed. A failure names the file and the colour it found.
 
 **What the test cannot see.** It reads the text of the admin files and
-nothing else. A colour can still reach an admin Page three ways:
+nothing else. A colour can still reach an admin Page two ways:
 
 - **From a shared file outside the admin folders.** The issuer chip on
   Certifications took a colour for each issuer from
@@ -441,7 +481,6 @@ nothing else. A colour can still reach an admin Page three ways:
   list free of class names.
 - **As data while the page runs.** A colour stored in a record or sent by the
   server is not in any source file.
-- **As a picture character**, as above.
 
 So a new or changed Page is also looked at in a browser, in both themes, and
 a class name that comes from a shared file gets a test of its own.
@@ -451,15 +490,17 @@ first, each drawing the real component and looking at what it draws:
 `admin-tones.test.jsx`, `admin-tones-slice3.test.jsx`,
 `admin-tones-slice3-review.test.jsx` and `admin-tones-slice4.test.jsx`.
 
-**Seven colours are kept on purpose inside the admin folders.** Each is a
+**Six colours are kept on purpose inside the admin folders.** Each is a
 line in the test's `ALLOWED_VALUES` list with its reason, and a line there is
 a decision, not a way round the rule:
 
-- A vendor's mark keeps the vendor's own brand colour, with white or black
-  lettering on it
+- A vendor's mark keeps the vendor's own brand colour
   ([`IntegrationBadge`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/IntegrationBadge.jsx)).
   It is the vendor's colour to choose, not ours. The "Powered by" chip
   beside a vendor's name also takes a pale tint and an edge of that colour.
+  The letter on the mark is black or white, whichever is further from the
+  mark's colour, so it reaches 4.5 to 1 on every mark in both themes (a
+  white letter on every mark left three under that line).
 - The dimmed backdrop behind a dialog is black in both themes. A theme token
   would turn it white in the dark theme.
 - The frame round the Telegram QR picture on Platform Settings is white in
@@ -477,29 +518,42 @@ a decision, not a way round the rule:
   its scheme when the portal's theme changes, so a light scheme stays light
   in the dark theme. The buttons and panels around the map are grey like
   every other Page.
-- The preview of a newsletter issue (`newsletter/IssueDetail.jsx`) is drawn
-  on white in both themes. The email carries its own colours and is written
-  for the white page a mail program gives it.
-- A sent issue on the Published tab (`newsletter/NewsletterPublished.jsx`) is
-  drawn on white for the same reason.
+- The frame a newsletter's email is shown in (`newsletter/EmailFrame.jsx`,
+  used for an issue's preview and for a sent issue on the Published tab) is
+  white in both themes. The email carries its own colours and is written for
+  the white page a mail program gives it.
 
-**Two more arrive from outside the admin folders, also on purpose.** Both are
-a preview of something the public site draws, so they use the public site's
-own styles and are not part of the portal's frame:
+**Four more arrive from outside the admin folders, also on purpose.** Each is
+a preview of something the public site draws, so it uses the public site's
+own component and styles and is not part of the portal's frame:
 
 - The article preview in the editor and on Drafts
   (`features/editor/components/PreviewPanel.jsx` and
   `pages/admin/drafts/DraftEditor.jsx`) reads
   `frontend/src/lib/articleStyles.js`, which holds 29 palette colour classes
-  on 12 lines.
+  on 12 lines, and draws the article's own blocks with
+  `components/modules/InlineModules.jsx` and
+  `components/shared/CodeBlock.jsx`.
 - The signup form preview on Newsletter Hub's Settings tab
   (`newsletter/NewsletterSignupFields.jsx`) draws the public site's own
   signup box, `components/shared/NewsletterSignup.jsx`.
+- The blueprint diagram on the architecture review board
+  (`components/admin/ArchitectureReviewBoard.jsx`) draws the public
+  `components/widgets/InteractiveDiagram.jsx`, whose hotspot dots are blue
+  with a white edge.
+- The maturity radar on the framework review board
+  (`components/admin/FrameworkReviewBoard.jsx`) draws the public
+  `components/widgets/FrameworkRadar.jsx`. The board hands it the theme's
+  ink for the shape; the chart's grid lines, labels and hover box keep the
+  greys the public chart writes.
 
-A picture enlarged over the page (on the blog review board), the backdrop
-behind the "Delete this certification?" box and the strip of buttons over an
-image tile are dimmed with the rail's colour (`bg-rail/80` and the like),
-which is dark in both themes, so they needed no entry of their own.
+This list was made by reading what every admin file imports from outside the
+four folders (and what those files import in turn) and keeping the ones that
+both hold a colour and are drawn on an admin screen. A file that is imported
+only for a word or a constant is not on it.
+
+The three boxes drawn over the page by hand are dimmed with the scrim token
+(see "One scrim" above), so they needed no entry of their own.
 
 **Adding a screen without breaking the test.** Write it grey from the start:
 `text-foreground` and `text-muted-foreground` for words and icons, `bg-card`,
@@ -507,8 +561,10 @@ which is dark in both themes, so they needed no entry of their own.
 the state and let `toneClasses`, `StatusBadge` or `Badge` pick the colour,
 and put the state's word beside it. Show a chosen thing with an edge or a
 filled button and `aria-pressed`, show "off" with a dashed edge, and never
-fade something that carries a state. Take a chart's colours from
-`chartTheme.js`. Then run the test above, and open the screen in a browser in
+fade something that carries a state. Draw a setting with `SettingChip`, an
+icon and its word. Take a chart's colours from `chartTheme.js`, use the
+shared `Dialog` for a box over the page, and use an icon where a picture
+character would have gone. Then run the test above, and open the screen in a browser in
 both themes. If the screen truly needs a colour of its own (a vendor's mark,
 a preview of something drawn elsewhere), add its file to `ALLOWED_VALUES`
 with the reason in one sentence, and say so in the pull request; do not add a

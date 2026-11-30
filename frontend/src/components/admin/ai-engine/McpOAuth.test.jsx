@@ -1,6 +1,7 @@
 /**
  * The OAuth Connect states on an MCP server card (2026-10-08): "Not
- * connected" and "Sign-in expired" as warnings, each with Connect, and
+ * connected" in grey (never signed in) and "Sign-in expired" as a warning
+ * (it was signed in, and lapsed), each with Connect, and
  * Connected (ok) with the scope, the token's expiry, Reconnect and Disconnect —
  * and the banner the callback page's result lands in.
  */
@@ -73,11 +74,13 @@ describe('which cards use Connect, and in what state', () => {
     expect(formatUtc(null)).toBeNull();
   });
 
-  it('labels the badge a warning or ok, never “Error”', () => {
+  it('labels the badge grey, a warning or ok, never “Error”', () => {
     const warn = toneClasses('warn').box.split(' ');
     const ok = toneClasses('ok').box.split(' ');
     const { rerender } = render(<OAuthStateBadge state="not_connected" />);
-    expect(screen.getByText('Not connected')).toHaveClass(...warn);
+    // Never signed in is "off": grey. Only a sign-in that lapsed is a warning.
+    expect(screen.getByText('Not connected').className).not.toMatch(/-(?:ok|warn|bad)(?![\w])/);
+    expect(screen.getByText('Not connected')).toHaveClass('text-muted-foreground');
     rerender(<OAuthStateBadge state="expired" />);
     expect(screen.getByText('Sign-in expired')).toHaveClass(...warn);
     rerender(<OAuthStateBadge state="connected" />);
@@ -87,9 +90,12 @@ describe('which cards use Connect, and in what state', () => {
 });
 
 describe('McpOAuthPanel', () => {
-  it('not connected: says so as a warning and offers Connect only', () => {
+  it('not connected: says so in a plain box and offers Connect only', () => {
     render(<McpOAuthPanel server={hostinger()} />);
     expect(screen.getByText(/^Not connected\. Press Connect/)).toBeTruthy();
+    expect(screen.getByTestId('oauth-connect-box').className).not.toMatch(
+      /-(?:ok|warn|bad)(?![\w])/
+    );
     expect(screen.getByRole('button', { name: 'Connect Hostinger MCP' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Disconnect/ })).toBeNull();
   });

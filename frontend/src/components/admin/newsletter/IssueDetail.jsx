@@ -37,6 +37,7 @@ import RoleGate from '@/components/admin/RoleGate';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { itemStatus } from '@/components/admin/calendar/calendarModel';
 import ApprovalBox from './ApprovalBox';
+import EmailFrame from './EmailFrame';
 import ManualBlockDialog from './ManualBlockDialog';
 import SectionEditor, {
   addItemToSections,
@@ -397,13 +398,7 @@ function Preview({ detail }) {
   return (
     <div className="space-y-2">
       <TemplateProblem problem={detail.templateProblem} />
-      <iframe
-        title="Email preview"
-        sandbox=""
-        srcDoc={detail.preview.html}
-        className="w-full rounded-lg border bg-white"
-        style={{ height: 720 }}
-      />
+      <EmailFrame title="Email preview" html={detail.preview.html} />
     </div>
   );
 }

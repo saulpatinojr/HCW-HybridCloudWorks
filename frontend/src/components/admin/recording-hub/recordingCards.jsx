@@ -268,7 +268,7 @@ export function RouteModal({ recording, onClose, onRouted }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-rail/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4"
       role="button"
       tabIndex={0}
       onClick={onClose}

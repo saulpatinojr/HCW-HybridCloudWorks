@@ -17,7 +17,9 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
 import {
   AlertCircle,
+  AlertTriangle,
   CheckCircle,
+  XCircle,
   ExternalLink,
   Loader2,
   RefreshCw,
@@ -42,8 +44,20 @@ import { tabHref } from './tabs';
  * Rendered only when the read has answered. `null` means not yet known, and
  * printing "never" for that would be a claim rather than a measurement.
  */
-function RotationRecord({ refreshState, hasRefreshToken }) {
+/**
+ * True when Plaud was connected here before: a refresh token is stored, or
+ * the record shows a renewal or an expiry. "Not connected" is then a
+ * connection to bring back (a warning), not one that was never set up (grey).
+ */
+export function wasConnected({ hasRefreshToken, refreshState }) {
+  return Boolean(hasRefreshToken || refreshState?.lastTokenRefresh || refreshState?.expiresAt);
+}
+
+function RotationRecord({ refreshState, hasRefreshToken, isConnected }) {
   if (!refreshState) return null;
+  // A renewal that failed while the connection still works needs a look (a
+  // warning). Once the connection has stopped, the same line is a failure.
+  const FailedIcon = isConnected ? AlertTriangle : XCircle;
   return (
     <div className="text-xs text-muted-foreground space-y-1">
       {/* Only where auto-refresh can actually run. With no refresh token the
@@ -67,7 +81,13 @@ function RotationRecord({ refreshState, hasRefreshToken }) {
         </p>
       ) : null}
       {refreshState.error ? (
-        <p className="text-warn">Last refresh failed: {refreshState.error}</p>
+        <p
+          className={`flex items-start gap-1.5 ${isConnected ? 'text-warn' : 'text-bad'}`}
+          data-testid="plaud-refresh-failed"
+        >
+          <FailedIcon className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+          <span>Last refresh failed: {refreshState.error}</span>
+        </p>
       ) : null}
     </div>
   );
@@ -127,15 +147,19 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
     setTesting(false);
   };
 
+  // Never set up is "off" (grey). Was connected and is not now is a warning.
+  const lapsed = !isConnected && wasConnected({ hasRefreshToken, refreshState });
+  let bannerTone = 'bg-muted border-border text-muted-foreground';
+  if (isConnected) bannerTone = 'bg-ok-soft border-ok-border text-ok';
+  else if (lapsed) bannerTone = 'bg-warn-soft border-warn-border text-warn';
+  const NotConnectedIcon = lapsed ? AlertTriangle : AlertCircle;
+
   return (
     <div className="space-y-6 max-w-2xl">
       {/* Status banner */}
       <div
-        className={`flex items-center gap-3 p-3 rounded-lg border text-sm ${
-          isConnected
-            ? 'bg-ok-soft border-ok-border text-ok'
-            : 'bg-muted border-border text-muted-foreground'
-        }`}
+        className={`flex items-center gap-3 p-3 rounded-lg border text-sm ${bannerTone}`}
+        data-testid="plaud-connection"
       >
         {isConnected ? (
           <>
@@ -149,7 +173,7 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
           </>
         ) : (
           <>
-            <AlertCircle className="h-5 w-5 shrink-0" />{' '}
+            <NotConnectedIcon className="h-5 w-5 shrink-0" />{' '}
             <span>
               <strong>Not connected</strong> — follow the steps below to authorize.
             </span>
@@ -172,7 +196,11 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
         )}
       </div>
 
-      <RotationRecord refreshState={refreshState} hasRefreshToken={hasRefreshToken} />
+      <RotationRecord
+        refreshState={refreshState}
+        hasRefreshToken={hasRefreshToken}
+        isConnected={isConnected}
+      />
 
       {/* Step-by-step setup */}
       <div className="space-y-4">

@@ -49,13 +49,14 @@ export const FALLBACK_JOB_TYPES = [
 // One style per JOB_STATUSES entry (functions/src/lib/labs.js). There is no
 // `running`: the agent writes `claimed`, then a terminal status, and the
 // style this map carried for it coloured a state that was never stored.
-// A job's status chip. Waiting for an agent and cancelled are grey; being
-// run is the "in progress" tone; done is ok; failed and timed out are both
-// failures. Each chip carries its word, so two chips of one tone still read
-// apart.
+// A job's status chip. Waiting for an agent, being run and cancelled are
+// grey: none of them needs anyone's attention, and the word on the chip says
+// which it is ("claimed" is a job an agent is running). Done is ok; failed
+// and timed out are both failures. Each chip carries its word, so two chips
+// of one tone still read apart.
 export const STATUS_STYLES = {
   queued: 'border-border text-muted-foreground',
-  claimed: 'border-warn-border text-warn',
+  claimed: 'border-border text-muted-foreground',
   succeeded: 'border-ok-border text-ok',
   failed: 'border-bad-border text-bad',
   timeout: 'border-bad-border text-bad',
@@ -101,13 +102,21 @@ export function fleetStatusWord(fleet) {
  * healthy, `coming` is held back and says since when.
  */
 export function labStatusInfo(lab) {
+  // `status` is a field set by hand in the catalogue file: a setting, not a
+  // state the site measured. So both answers are grey ("muted"), told apart
+  // by their word and their icon (CatalogueTab draws them).
   if (lab.status === 'available') {
-    return { id: 'available', label: 'Available', tone: 'ok', help: 'Listed on the public pages.' };
+    return {
+      id: 'available',
+      label: 'Available',
+      tone: 'muted',
+      help: 'Listed on the public pages.',
+    };
   }
   return {
     id: 'coming',
     label: 'Not yet listed',
-    tone: 'warn',
+    tone: 'muted',
     help: `Held back since ${lab.comingSince}: ${lab.comingReason}`,
   };
 }

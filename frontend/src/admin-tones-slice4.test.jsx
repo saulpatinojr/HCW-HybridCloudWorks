@@ -17,8 +17,10 @@ import React from 'react';
 import { MemoryRouter } from 'react-router';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { toneClasses } from '@/lib/status';
+import { toneClasses, toneOf } from '@/lib/status';
+import CatalogDrawer from '@/components/admin/ai-engine/CatalogDrawer';
 import { DeveloperSecretReveal } from '@/components/admin/ai-engine/DeveloperApiTab';
+import { McpOAuthResultBanner } from '@/components/admin/ai-engine/McpOAuth';
 import { McpServerCard } from '@/components/admin/ai-engine/McpTab';
 import PlaygroundTab from '@/components/admin/ai-engine/PlaygroundTab';
 import {
@@ -27,27 +29,36 @@ import {
   StatusBadge as KeyStatusBadge,
 } from '@/components/admin/ai-engine/ServicesTab';
 import { TaskRowHeader } from '@/components/admin/ai-engine/TasksTab';
+import { PROGRAM_STATE } from '@/components/admin/ambassador/ambassadorModel';
 import { UpkeepLine } from '@/components/admin/ambassador/ProgramParts';
 import { ProgramCard } from '@/components/admin/ambassador/ProgramsTab';
 import { ProgramSettingsRow } from '@/components/admin/ambassador/SettingsTab';
 import StagePanel from '@/components/admin/interviews/StagePanel';
-import { STATUS_STYLES } from '@/components/admin/labs/labsView';
+import { LabRow } from '@/components/admin/labs/CatalogueTab';
+import { STATUS_STYLES, labStatusInfo } from '@/components/admin/labs/labsView';
 import { AgentCard, StatusBadge as JobStatusBadge } from '@/components/admin/labs/shared';
 import ChapterRow from '@/components/admin/listen-and-learn/ChapterRow';
 import RegenerationNotice from '@/components/admin/listen-and-learn/RegenerationNotice';
+import { ProviderRow } from '@/components/admin/listen-and-learn/SettingsTab';
+import AudienceRow from '@/components/admin/newsletter/AudienceRow';
+import EmailFrame from '@/components/admin/newsletter/EmailFrame';
 import { IssueCard } from '@/components/admin/newsletter/IssueList';
+import { TrackingControls } from '@/components/admin/newsletter/settings/DomainDetail';
 import {
   StatusBadge as ResendStatusBadge,
   statusVariant,
 } from '@/components/admin/newsletter/settings/resendShared';
 import { LiveLine, Sparkline } from '@/components/admin/recording-hub/DistributionTab';
-import RecordingSettingsTab from '@/components/admin/recording-hub/SettingsTab';
+import RecordingSettingsTab, { wasConnected } from '@/components/admin/recording-hub/SettingsTab';
 import {
   ScriptThisButton,
   StatusBadge as TranscriptStatusBadge,
 } from '@/components/admin/recording-hub/shared';
 import { RankedList } from '@/components/admin/recording-hub/StatsTab';
+import { TranscriptDetail, TranscriptRow } from '@/components/admin/recording-hub/TranscriptsTab';
 import { ManualPaste } from '@/components/admin/recording-hub/uploadForms';
+import IntegrationBadge, { BRANDS, markInk } from '@/components/admin/shared/IntegrationBadge';
+import { Row as InterviewRow } from '@/pages/admin/InterviewsPage';
 import {
   CHART_GREY,
   CHART_INK,
@@ -57,6 +68,16 @@ import {
 } from '@/components/admin/shared/chartTheme';
 
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock('@/lib/aiEngine', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    aiEngine: {
+      ...actual.aiEngine,
+      getEffectiveRouting: vi.fn().mockRejectedValue(new Error('not read in this test')),
+    },
+  };
+});
 
 /** A class that carries one of the three state colours. */
 const STATUS_CLASS = /(?:text|bg|border|ring)-(?:ok|warn|bad)(?![\w])/;
@@ -69,7 +90,10 @@ const PALETTE =
   /-(?:red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone)-\d{2,3}\b/;
 
 /** A picture character (an emoji), which brings its own colours with it. */
-const PICTURE_CHARACTER = /[\u{1F300}-\u{1FAFF}\u{1F000}-\u{1F2FF}\u{2B50}]/u;
+const PICTURE_CHARACTER = /\p{Extended_Pictographic}/u;
+
+/** A class that draws what it is on at part strength, such as `opacity-60`. */
+const OPACITY = /(?<![\w:-])opacity-\d/;
 
 /** Every class written on `element` or inside it, as one string. */
 const classesIn = (element) =>
@@ -321,7 +345,7 @@ describe('Recording Hub: a state has its word and its tone; a measurement is gre
   it('draws the connection as a state and the standing advice as a plain box', () => {
     const hub = (connection) => ({
       connection,
-      hasRefreshToken: true,
+      hasRefreshToken: false,
       refreshState: {},
       markConnected: () => {},
     });
@@ -339,19 +363,93 @@ describe('Recording Hub: a state has its word and its tone; a measurement is gre
     }
     unmount();
 
-    inRouter(<RecordingSettingsTab hub={hub('disconnected')} />);
-    const off = screen.getByText('Not connected').closest('div');
+    // Never set up: "off", which is grey.
+    const never = inRouter(<RecordingSettingsTab hub={hub('disconnected')} />);
+    const off = screen.getByTestId('plaud-connection');
+    expect(off.textContent.trim()).toMatch(/^Not connected/);
     expect(off.className).not.toMatch(STATUS_CLASS);
-    // The two states do not share an icon.
-    expect(off.querySelector('svg').getAttribute('class')).not.toBe(connectedIcon);
+    const offIcon = off.querySelector('svg').getAttribute('class');
+    // The states do not share an icon.
+    expect(offIcon).not.toBe(connectedIcon);
+    never.unmount();
+
+    // Was connected and is not now: a warning, with a third icon.
+    inRouter(
+      <RecordingSettingsTab
+        hub={{ ...hub('disconnected'), hasRefreshToken: true, refreshState: {} }}
+      />
+    );
+    const lapsed = screen.getByTestId('plaud-connection');
+    expect(lapsed.textContent.trim()).toMatch(/^Not connected/);
+    expect(lapsed).toHaveClass(...box('warn'));
+    const lapsedIcon = lapsed.querySelector('svg').getAttribute('class');
+    expect(lapsedIcon).not.toBe(offIcon);
+    expect(lapsedIcon).not.toBe(connectedIcon);
+  });
+
+  it('tells "never set up" from "was connected" by what the record holds', () => {
+    expect(wasConnected({ hasRefreshToken: false, refreshState: {} })).toBe(false);
+    expect(wasConnected({ hasRefreshToken: false, refreshState: null })).toBe(false);
+    expect(wasConnected({ hasRefreshToken: true, refreshState: {} })).toBe(true);
+    expect(
+      wasConnected({ hasRefreshToken: false, refreshState: { expiresAt: '2099-01-01' } })
+    ).toBe(true);
+    expect(
+      wasConnected({ hasRefreshToken: false, refreshState: { lastTokenRefresh: '2099-01-01' } })
+    ).toBe(true);
+  });
+
+  it('draws a failed renewal as a warning while connected, and as a failure once it has stopped', () => {
+    const hub = (connection) => ({
+      connection,
+      hasRefreshToken: true,
+      refreshState: { error: 'A made-up refusal.', expiresAt: '2099-01-01T00:00:00Z' },
+      markConnected: () => {},
+    });
+    const { unmount } = inRouter(<RecordingSettingsTab hub={hub('connected')} />);
+    const working = screen.getByTestId('plaud-refresh-failed');
+    expect(working.textContent).toMatch(/Last refresh failed: A made-up refusal\./);
+    expect(working).toHaveClass(toneClasses('warn').text);
+    const warningIcon = working.querySelector('svg').getAttribute('class');
+    expect(warningIcon).toBeTruthy();
+    unmount();
+
+    inRouter(<RecordingSettingsTab hub={hub('disconnected')} />);
+    const stopped = screen.getByTestId('plaud-refresh-failed');
+    expect(stopped).toHaveClass(toneClasses('bad').text);
+    expect(stopped.querySelector('svg').getAttribute('class')).not.toBe(warningIcon);
+  });
+
+  it('draws "truncated" and "audio failed" the same way on the list and on the review page', () => {
+    const item = {
+      id: 't-1',
+      title: 'Example episode',
+      status: 'draft',
+      truncated: true,
+      audioError: 'A made-up failure.',
+      generatedAt: '2099-01-01T00:00:00Z',
+    };
+    const noop = () => {};
+    const { unmount } = inRouter(
+      <TranscriptRow item={item} onOpen={noop} onReview={noop} onRetry={noop} busy="" />
+    );
+    expect(screen.getByText('truncated')).toHaveClass(...box('warn'));
+    expect(screen.getByText('audio failed')).toHaveClass(...box('bad'));
+    unmount();
+
+    inRouter(<TranscriptDetail item={item} onBack={noop} />);
+    expect(screen.getByText('truncated')).toHaveClass(...box('warn'));
   });
 });
 
 describe('Labs: a job and an agent say their state in a word, with one tone each', () => {
-  it('gives every job status its tone: waiting and cancelled grey, running a warning', () => {
+  it('gives every job status its tone: waiting, running and cancelled grey', () => {
     const edgeAndText = (tone) => `${toneClasses(tone).border} ${toneClasses(tone).text}`;
     expect(STATUS_STYLES.succeeded).toBe(edgeAndText('ok'));
-    expect(STATUS_STYLES.claimed).toBe(edgeAndText('warn'));
+    // A job an agent is running needs nobody's attention: its chip is grey
+    // and says "claimed", the same grey as one that is waiting.
+    expect(STATUS_STYLES.claimed).not.toMatch(STATUS_CLASS);
+    expect(STATUS_STYLES.claimed).toBe(STATUS_STYLES.queued);
     expect(STATUS_STYLES.failed).toBe(edgeAndText('bad'));
     // A job that ran out of time did not finish: it is a failure, not a
     // fourth colour.
@@ -375,7 +473,7 @@ describe('Labs: a job and an agent say their state in a word, with one tone each
     expect(screen.getByText('something-new').className).not.toMatch(STATUS_CLASS);
   });
 
-  it('draws an agent as Online (ok) or Offline (bad) in words, with the same grey icon', () => {
+  it('draws an agent as Online (ok) or the shared Offline chip, with the same grey server icon', () => {
     const now = Date.parse('2099-01-01T12:00:00Z');
     const agent = (lastSeenAt) => ({
       id: 'example-agent',
@@ -387,10 +485,10 @@ describe('Labs: a job and an agent say their state in a word, with one tone each
     const { container, unmount } = render(
       <AgentCard agent={agent(new Date(now - 5000).toISOString())} now={now} />
     );
-    expect(screen.getByText('Online')).toHaveClass(
-      toneClasses('ok').text,
-      toneClasses('ok').border
-    );
+    const onlineChip = screen.getByText('Online');
+    expect(onlineChip).toHaveClass(...box('ok'));
+    expect(onlineChip).toHaveAttribute('data-tone', 'ok');
+    const onlineIcon = onlineChip.querySelector('svg').getAttribute('class');
     const icon = container.querySelector('svg');
     expect(icon).toHaveClass('text-muted-foreground');
     expect(classesIn(container)).not.toMatch(FADING);
@@ -399,10 +497,14 @@ describe('Labs: a job and an agent say their state in a word, with one tone each
     const offline = render(
       <AgentCard agent={agent(new Date(now - 86400000).toISOString())} now={now} />
     );
-    expect(screen.getByText('Offline')).toHaveClass(
-      toneClasses('bad').text,
-      toneClasses('bad').border
-    );
+    // Offline is the ink chip with the unplugged icon that every other Page
+    // draws for "did not answer". It is not the bad colour, which would read
+    // as "answered and said no".
+    const offlineChip = screen.getByText('Offline');
+    expect(offlineChip.className).not.toMatch(STATUS_CLASS);
+    expect(offlineChip).toHaveClass('bg-foreground', 'text-background');
+    expect(offlineChip).toHaveAttribute('data-status', 'offline');
+    expect(offlineChip.querySelector('svg').getAttribute('class')).not.toBe(onlineIcon);
     // The picture of a server does not change colour with the state: the
     // chip beside the name says it.
     expect(offline.container.querySelector('svg')).toHaveClass('text-muted-foreground');
@@ -487,6 +589,8 @@ describe('Newsletter Hub: the open issue has an edge, and a Resend status has it
     expect(statusVariant('delivered')).toBe('ok');
     expect(statusVariant('bounced')).toBe('bad');
     expect(statusVariant('temporary_failure')).toBe('bad');
+    // A send someone cancelled is a choice, not a failure.
+    expect(statusVariant('canceled')).toBe('secondary');
     expect(statusVariant('pending')).toBe('secondary');
     expect(statusVariant('')).toBe('secondary');
 
@@ -617,7 +721,7 @@ describe('Ambassador: a program that is switched off is dashed, and its state st
     const { unmount } = inRouter(card(program({ enabled: false })));
     const off = screen.getByTestId('program-card');
     expect(off).toHaveClass('border-dashed');
-    expect(classesIn(off)).not.toMatch(/(?<![\w:-])opacity-\d/);
+    expect(classesIn(off)).not.toMatch(OPACITY);
     expect(within(off).getByText('Disabled')).toBeInTheDocument();
     expect(within(off).getByText('Disabled').closest('[class]').className).not.toMatch(
       STATUS_CLASS
@@ -656,6 +760,9 @@ describe('Ambassador: a program that is switched off is dashed, and its state st
     // "Enabled" is not drawn in the ok colour.
     const { unmount } = render(row(program()));
     const enabled = screen.getByText('Enabled');
+    expect(PROGRAM_STATE.enabled.tone).toBe('muted');
+    expect(enabled).toHaveAttribute('data-tone', toneOf(PROGRAM_STATE.enabled.tone));
+    expect(['ok', 'warn', 'bad']).not.toContain(enabled.getAttribute('data-tone'));
     expect(enabled.className).not.toMatch(STATUS_CLASS);
     expect(enabled.className).not.toMatch(FADING);
     const enabledIcon = enabled.querySelector('svg').getAttribute('class');
@@ -666,7 +773,7 @@ describe('Ambassador: a program that is switched off is dashed, and its state st
     expect(disabled.className).not.toMatch(STATUS_CLASS);
     expect(disabled.querySelector('svg').getAttribute('class')).not.toBe(enabledIcon);
     // The row itself is not faded either: its membership can still be a state.
-    expect(disabled.closest('tr').className).not.toMatch(/(?<![w:-])opacity-d/);
+    expect(disabled.closest('tr').className).not.toMatch(OPACITY);
     expect(screen.getByRole('button', { name: 'Re-enable' })).toBeInTheDocument();
   });
 
@@ -715,5 +822,282 @@ describe('Charts and form controls take the theme, not a colour of their own', (
     // site keeps the browser's own colour.
     expect(selector.replace(/\/\*[\s\S]*?\*\//g, '').trim()).toBe(':root[data-admin]');
     expect(body).toMatch(/accent-color:\s*hsl\(var\(--primary\)\)/);
+  });
+});
+
+describe('What the review of the last pass changed', () => {
+  it('draws the note under the tracking switches plain, because it is always there', () => {
+    render(
+      <TrackingControls
+        domain={{ id: 'd-1', open_tracking: false, click_tracking: false }}
+        busy={new Set()}
+        onToggle={() => {}}
+      />
+    );
+    const note = screen.getByText(/Open tracking needs the tracking subdomain CNAME/).closest('p');
+    expect(note.className).not.toMatch(STATUS_CLASS);
+    expect(note).toHaveClass('text-muted-foreground');
+    expect(note.querySelector('svg')).toBeInTheDocument();
+  });
+
+  it('draws a failed renewal of a model list as a warning with an icon: the models are still offered', () => {
+    const noop = () => {};
+    inRouter(
+      <ProviderCard
+        provider={{ ...PROVIDER, status: 'connected' }}
+        catalogEntry={{
+          models: { 'example-model': { id: 'example-model', status: 'live' } },
+          refresh: { lastOk: '2099-01-01T00:00:00Z', lastError: 'A made-up timeout.' },
+        }}
+        onToggle={noop}
+        onTest={noop}
+        onHideModel={noop}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Models for Example Provider' }));
+    const line = screen.getByText('Last refresh failed: A made-up timeout.').closest('p');
+    expect(line).toHaveClass(toneClasses('warn').text);
+    expect(line.className).not.toMatch(/-bad/);
+    expect(line.querySelector('svg')).toBeInTheDocument();
+  });
+
+  it('draws the same failure in the model catalogue as a warning with an icon', async () => {
+    const entry = (refresh) => ({
+      models: { 'example-model': { id: 'example-model', status: 'live' } },
+      stale: false,
+      refresh,
+    });
+    render(
+      <CatalogDrawer
+        open
+        onOpenChange={() => {}}
+        catalog={{
+          providers: {
+            'example-provider': entry({
+              lastOk: '2099-01-01T00:00:00Z',
+              lastError: 'A made-up timeout.',
+            }),
+            'second-provider': entry({ lastOk: '2099-01-01T00:00:00Z' }),
+          },
+        }}
+        providers={[
+          { id: 'example-provider', name: 'Example Provider' },
+          { id: 'second-provider', name: 'Second Provider' },
+        ]}
+        onHideModel={() => {}}
+        onRefresh={() => {}}
+      />
+    );
+    const failed = await screen.findByText(/last refresh failed: A made-up timeout\./);
+    const line = failed.closest('span.inline-flex');
+    expect(line).toHaveClass(toneClasses('warn').text);
+    expect(line.querySelector('svg')).toBeInTheDocument();
+    // A list that renewed without trouble says so in grey, with no icon.
+    const fine = within(screen.getByRole('region', { name: 'Models for Second Provider' }))
+      .getByText(/^List /)
+      .closest('span.inline-flex');
+    expect(fine.className).not.toMatch(STATUS_CLASS);
+    expect(fine.querySelector('svg')).toBeNull();
+  });
+
+  it('draws the X that dismisses a sign-in result in grey, not faded', () => {
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: '/admin/ai-engine',
+            state: { mcpOAuth: { tone: 'error', message: 'A made-up refusal.' } },
+          },
+        ]}
+      >
+        <McpOAuthResultBanner />
+      </MemoryRouter>
+    );
+    const dismiss = screen.getByRole('button', { name: 'Dismiss' });
+    expect(dismiss.className).not.toMatch(OPACITY);
+    expect(dismiss).toHaveClass('text-muted-foreground');
+  });
+
+  it('draws a lab that is listed and one that is held back as two grey chips with different icons', () => {
+    // A lab's status is a field set by hand in the catalogue file: a setting.
+    const lab = (over) => ({
+      id: 'example-lab',
+      title: 'Example lab',
+      providers: [],
+      difficulty: 'intermediate',
+      estimatedMinutes: 15,
+      steps: [],
+      status: 'available',
+      ...over,
+    });
+    expect(labStatusInfo(lab()).tone).toBe('muted');
+    expect(labStatusInfo(lab({ status: 'coming' })).tone).toBe('muted');
+    const row = (subject) => (
+      <table>
+        <tbody>
+          <LabRow lab={subject} jobTypes={[]} onWatchJob={() => {}} />
+        </tbody>
+      </table>
+    );
+    const { unmount } = inRouter(row(lab()));
+    const available = screen.getByText('Available');
+    expect(available.className).not.toMatch(STATUS_CLASS);
+    expect(['ok', 'warn', 'bad']).not.toContain(available.getAttribute('data-tone'));
+    const availableIcon = available.querySelector('svg').getAttribute('class');
+    unmount();
+
+    inRouter(
+      row(lab({ status: 'coming', comingSince: '2099-01-01', comingReason: 'a made-up reason' }))
+    );
+    const held = screen.getByText('Not yet listed');
+    expect(held.className).not.toMatch(STATUS_CLASS);
+    expect(held).toHaveAttribute('title', expect.stringContaining('a made-up reason'));
+    expect(held.querySelector('svg').getAttribute('class')).not.toBe(availableIcon);
+  });
+
+  it('draws a stopped interview on the list in the bad tone with an icon, and any other stage plain', () => {
+    const { unmount } = inRouter(
+      <ul>
+        <InterviewRow
+          item={{
+            id: 'i-1',
+            title: 'Example interview',
+            stage: 'failed',
+            stageError: 'A made-up failure.',
+          }}
+        />
+      </ul>
+    );
+    const stopped = screen.getByText(/A made-up failure\./).closest('p');
+    expect(stopped).toHaveClass(toneClasses('bad').text);
+    expect(stopped.querySelector('svg')).toBeInTheDocument();
+    unmount();
+
+    inRouter(
+      <ul>
+        <InterviewRow item={{ id: 'i-2', title: 'Example interview', stage: 'drafted' }} />
+      </ul>
+    );
+    const row = screen.getByRole('listitem');
+    expect(classesIn(row)).not.toMatch(STATUS_CLASS);
+    expect(row.querySelector('p svg')).toBeNull();
+  });
+
+  it('keeps the filled ink chip for Offline: Subscribed and "runs today" are outlines', () => {
+    const INK_FILL = /(?<![\w-])bg-(?:primary|foreground)(?![\w/-])/;
+    const contact = (unsubscribed) => ({
+      id: 'c-1',
+      email: 'reader@example.com',
+      unsubscribed,
+      created_at: '2099-01-01T00:00:00Z',
+    });
+    const row = (subject) => (
+      <table>
+        <tbody>
+          <AudienceRow contact={subject} busy={false} onToggle={() => {}} onRemove={() => {}} />
+        </tbody>
+      </table>
+    );
+    const { unmount } = render(row(contact(false)));
+    const subscribed = screen.getByText('Subscribed');
+    expect(subscribed.className).not.toMatch(INK_FILL);
+    expect(subscribed.className).not.toMatch(STATUS_CLASS);
+    const subscribedClasses = subscribed.className;
+    unmount();
+
+    const second = render(row(contact(true)));
+    // The two read apart by their word, and by more than a fill.
+    const unsubscribed = screen.getByText('Unsubscribed');
+    expect(unsubscribed.className).not.toMatch(INK_FILL);
+    expect(unsubscribed.className).not.toBe(subscribedClasses);
+    expect(screen.queryByText('Subscribed')).toBeNull();
+    second.unmount();
+
+    render(
+      <ul>
+        <ProviderRow provider={{ id: 'example', configured: true }} wouldRun="example" />
+      </ul>
+    );
+    const runs = screen.getByText('runs today');
+    expect(runs.className).not.toMatch(INK_FILL);
+    expect(runs.className).not.toMatch(STATUS_CLASS);
+  });
+
+  it('writes the letter on every vendor mark in black or white, whichever reaches 4.5 to 1', () => {
+    const luminance = (hex) => {
+      const [r, g, b] = [1, 3, 5]
+        .map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
+        .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (one, other) => {
+      const [light, dark] = [luminance(one), luminance(other)].sort((a, b) => b - a);
+      return (light + 0.05) / (dark + 0.05);
+    };
+    // The formula, checked against two pairs that are known.
+    expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21, 5);
+    expect(contrast('#767676', '#FFFFFF')).toBeCloseTo(4.54, 1);
+
+    for (const [id, brand] of Object.entries(BRANDS)) {
+      for (const fill of [brand.color, brand.onDark ?? brand.color]) {
+        const ink = markInk(fill);
+        expect(['#000000', '#FFFFFF'], `${id} on ${fill}`).toContain(ink);
+        expect(contrast(ink, fill), `${id}: ${ink} on ${fill}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    // The three letters that were under the line when every letter was white.
+    expect(contrast('#FFFFFF', BRANDS.nvidia.color)).toBeLessThan(4.5);
+    expect(markInk(BRANDS.nvidia.color)).toBe('#000000');
+    expect(markInk(BRANDS.gemini.color)).toBe('#000000');
+    expect(markInk(BRANDS.anthropic.color)).toBe('#000000');
+
+    // The badge hands both letter colours to its mark, one for each theme.
+    const { container } = render(<IntegrationBadge id="openai" />);
+    const pill = container.querySelector('[data-brand="openai"]');
+    expect(pill.style.getPropertyValue('--brand-ink')).toBe('#FFFFFF');
+    expect(pill.style.getPropertyValue('--brand-ink-dark')).toBe('#000000');
+    const mark = pill.querySelector('[aria-hidden="true"]');
+    expect(mark.className).toMatch(/text-\(color:--brand-ink\)/);
+    expect(mark.className).toMatch(/dark:text-\(color:--brand-ink-dark\)/);
+    expect(mark.className).not.toMatch(/text-(?:white|black)/);
+  });
+
+  it('shows an email in one frame: white, and with an empty sandbox', () => {
+    render(<EmailFrame title="Email preview" html="<p>A made-up email.</p>" />);
+    const frame = screen.getByTitle('Email preview');
+    expect(frame.getAttribute('sandbox')).toBe('');
+    expect(frame.getAttribute('srcdoc')).toBe('<p>A made-up email.</p>');
+    for (const file of ['IssueDetail.jsx', 'NewsletterPublished.jsx']) {
+      const source = fs.readFileSync(
+        path.resolve(__dirname, 'components/admin/newsletter', file),
+        'utf8'
+      );
+      expect(source, file).toMatch(/<EmailFrame /);
+      expect(source, file).not.toMatch(/<iframe/);
+    }
+  });
+
+  it('takes the colours of the two older charts from the shared chart file, and writes none there', () => {
+    for (const file of ['pages/admin/AIEngineUsageTab.jsx', 'components/admin/cost/AzureTab.jsx']) {
+      const source = fs.readFileSync(path.resolve(__dirname, file), 'utf8');
+      expect(source, file).toMatch(/from '@\/components\/admin\/shared\/chartTheme'/);
+      expect(source, file).not.toMatch(/const CHART_\w+\s*=/);
+      // Their bars and axes were the grey, under a name that said ink.
+      expect(source, file).not.toMatch(/CHART_INK/);
+    }
+    expect(CHART_GREY).toBe('hsl(var(--muted-foreground))');
+    expect(CHART_INK).toBe('hsl(var(--foreground))');
+  });
+
+  it('leaves tick boxes and sliders to the one portal rule: no admin file names an accent class', () => {
+    const files = [
+      'components/admin/FrameworkReviewBoard.jsx',
+      'components/admin/published/PrePublishModal.jsx',
+      'pages/admin/RehostImagesPanel.jsx',
+    ];
+    for (const file of files) {
+      const source = fs.readFileSync(path.resolve(__dirname, file), 'utf8');
+      expect(source, file).not.toMatch(/(?<![\w-])accent-(?!foreground)[a-z]/);
+    }
   });
 });

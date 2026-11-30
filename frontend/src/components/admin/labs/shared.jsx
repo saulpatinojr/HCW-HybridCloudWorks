@@ -5,8 +5,22 @@ import React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Server } from 'lucide-react';
+import SystemStatusBadge from '@/components/admin/shared/StatusBadge';
 import { isAgentOnline, toMillis } from '@/lib/labsPolling';
 import { STATUS_STYLES, formatTime } from './labsView';
+
+/**
+ * An agent that is heard from: the ok chip, with the word this page uses for
+ * it. One that is not is the shared "Offline" chip (ink, with the unplugged
+ * icon), the same one every other Page draws, so a silent agent does not
+ * read as one that answered and said no.
+ */
+const AGENT_ONLINE = Object.freeze({
+  id: 'online',
+  label: 'Online',
+  tone: 'ok',
+  help: 'It sent a heartbeat within the last few minutes.',
+});
 
 export function StatusBadge({ status }) {
   return (
@@ -151,14 +165,11 @@ export function AgentCard({ agent, now, actions = null, registry = false }) {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <p className="text-sm font-semibold truncate">{agent.agentId || agent.id}</p>
-            <Badge
-              variant="outline"
-              className={`text-xs ${
-                online ? 'border-ok-border text-ok' : 'border-bad-border text-bad'
-              }`}
-            >
-              {online ? 'Online' : 'Offline'}
-            </Badge>
+            {online ? (
+              <SystemStatusBadge size="xs" status={AGENT_ONLINE} />
+            ) : (
+              <SystemStatusBadge size="xs" system="offline" />
+            )}
             <DeactivatedBadge active={agent.active} />
             {agent.version && (
               <Badge variant="outline" className="text-xs">

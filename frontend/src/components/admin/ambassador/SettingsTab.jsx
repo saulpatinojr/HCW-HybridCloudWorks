@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { ArrowDown, ArrowUp, Check, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import ConfirmModal from '@/components/admin/ConfirmModal';
+import SettingChip from '@/components/admin/shared/SettingChip';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import {
   AMBASSADOR_STATUS,
@@ -515,17 +516,7 @@ function gateNote(gate) {
  * told apart by the word and the icon, not by a colour.
  */
 function EnabledChip() {
-  const { id, label, help } = PROGRAM_STATE.enabled;
-  return (
-    <span
-      className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-border bg-background px-1.5 py-0 text-xs font-medium text-foreground"
-      title={help}
-      data-status={id}
-    >
-      <Check className="h-2.5 w-2.5" aria-hidden="true" />
-      {label}
-    </span>
-  );
+  return <SettingChip status={PROGRAM_STATE.enabled} icon={Check} />;
 }
 
 /** One program's row in the Settings table. */

@@ -37,14 +37,9 @@ export function Loading({ children }) {
 }
 
 const GOOD_STATUSES = new Set(['verified', 'delivered', 'opened', 'clicked', 'sent', 'success']);
-const BAD_STATUSES = new Set([
-  'failed',
-  'temporary_failure',
-  'failure',
-  'bounced',
-  'complained',
-  'canceled',
-]);
+// "canceled" is not here: a send someone cancelled is a choice, so it is
+// plain grey, as a cancelled lab job is.
+const BAD_STATUSES = new Set(['failed', 'temporary_failure', 'failure', 'bounced', 'complained']);
 
 /**
  * The badge variant for a Resend status word: verified-like (ok), failed-like

@@ -34,7 +34,7 @@ import { fmtDate } from './recordingView';
 import { HostLine, ReadState, SourceChip, StatusBadge } from './shared';
 
 /** One transcript as its own row, so the Decision Center's link can ring it and its review action can follow its status. */
-function TranscriptRow({ item, onOpen, onReview, onRetry, busy }) {
+export function TranscriptRow({ item, onOpen, onReview, onRetry, busy }) {
   const audio = safeUrl(item.audioUrl);
   // `?transcript=<id>` (the dashboard's Decision Center) scrolls to this row and rings it.
   const { ref, linkedProps, linkedClassName } = useLinkedItem(LINK_PARAMS.transcript, item.id);
@@ -152,11 +152,7 @@ export function TranscriptDetail({ item, onBack }) {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={item.status} />
-              {item.truncated && (
-                <Badge variant="outline" className="border-warn-border text-warn">
-                  truncated
-                </Badge>
-              )}
+              {item.truncated && <Badge variant="warn">truncated</Badge>}
               <span className="text-xs text-muted-foreground">{fmtDate(item.generatedAt)}</span>
             </div>
             {safeUrl(item.audioUrl) && (

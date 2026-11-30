@@ -17,7 +17,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { AlertTriangle, CheckCircle, RefreshCw, ShieldCheck } from 'lucide-react';
+import { CheckCircle, Info, RefreshCw, ShieldCheck } from 'lucide-react';
 import { getJSON, sendJSON } from '@/lib/api';
 import { describeResendError } from '../resendFormat';
 import { CopyButton, Loading, Notice, RESEND_ROUTE, StatusBadge } from './resendShared';
@@ -86,7 +86,7 @@ function TrackingSwitch({ id, label, checked, busy, onChange }) {
   );
 }
 
-function TrackingControls({ domain, busy, onToggle }) {
+export function TrackingControls({ domain, busy, onToggle }) {
   return (
     <div className="space-y-2 rounded-lg border border-border p-3">
       <p className="text-sm font-medium">Tracking</p>
@@ -106,8 +106,9 @@ function TrackingControls({ domain, busy, onToggle }) {
           onChange={(value) => onToggle('click_tracking', value)}
         />
       </div>
-      <p className="flex items-start gap-2 text-xs text-warn">
-        <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+      {/* Always shown, whatever the switches are set to: advice, not a state. */}
+      <p className="flex items-start gap-2 text-xs text-muted-foreground">
+        <Info className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
         <span>
           Open tracking needs the tracking subdomain CNAME
           {domain.tracking_subdomain ? ` (${domain.tracking_subdomain})` : ''} in DNS, and Resend

@@ -11,21 +11,23 @@
  * `toneClasses('ok' | 'warn' | 'bad' | 'neutral')` in lib/status.js, so the
  * state is named where it is used and the colour is written once.
  *
+ * A picture character (an emoji) is refused too: it is drawn in its own
+ * colours and cannot be made grey. Use an icon, which takes the text colour.
+ *
  * What this test reads: every source file (not tests) under the four
  * folders in ADMIN_ROOTS, with no folder left out. It does not read the
- * stylesheet for classes, and it does not read three things that can still
+ * stylesheet for classes, and it does not read two things that can still
  * bring a colour onto an admin Page: a colour that arrives as data at run
- * time, a class name built in a shared file outside those folders (the
+ * time, and a class name built in a shared file outside those folders (the
  * issuer chip took one from lib/certIssuers.js until it was found in a
- * browser), and a picture character (an emoji), which is drawn in its own
- * colours. So a new screen is also opened in a browser, in both themes.
+ * browser). So a new screen is also opened in a browser, in both themes.
  *
- * The portal was converted a few folders at a time between 2026-11-28 and
+ * The portal was converted a few folders at a time, in four passes on
  * 2026-11-30, and until the last pass this file kept a list of the folders
  * still to do, which every check skipped. That list is gone, not kept empty:
  * there is nothing left to skip, and a way to skip a folder should not be
- * one line away. The only way to keep a colour now is a line in ALLOWED or
- * ALLOWED_VALUES, for one file, with its reason.
+ * one line away. The only way to keep a colour now is a line in ALLOWED,
+ * ALLOWED_VALUES or ALLOWED_PICTURES, for one file, with its reason.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -41,6 +43,14 @@ const SRC = join(FRONTEND, 'src');
  * opens.
  */
 const ADMIN_ROOTS = ['components/admin', 'pages/admin', 'components/ui', 'features/editor'];
+
+/**
+ * Folders directly under `src/features` that are not part of the portal,
+ * each with its reason. `features/editor` is an admin root because only the
+ * portal opens it; a new folder there has to be put in ADMIN_ROOTS or on
+ * this list, so it cannot arrive unread by accident. Empty today.
+ */
+const FEATURES_NOT_ADMIN = {};
 
 /**
  * Admin files that still need a palette colour class, each with its reason
@@ -64,11 +74,15 @@ const ALLOWED_VALUES = {
     'The four colour schemes the owner picks from for the Second Brain map (Appearance), with a colour per kind of note that the owner can also change; the map is a drawing with a setting of its own, not portal chrome.',
   'components/ui/dialog.jsx':
     'The dimmed backdrop behind a dialog is black in both themes; a theme token would turn it white in the dark theme.',
-  'components/admin/newsletter/IssueDetail.jsx':
-    'The preview of an issue is drawn on white in both themes: the email carries its own colours and is written for the white page a mail program gives it.',
-  'components/admin/newsletter/NewsletterPublished.jsx':
-    'The sent issue is drawn on white in both themes, for the same reason as its preview: the email is written for a white page.',
+  'components/admin/newsletter/EmailFrame.jsx':
+    "The frame an issue's email is shown in (its preview, and the sent issue) is white in both themes: the email carries its own colours and is written for the white page a mail program gives it.",
 };
+
+/**
+ * Admin files that keep a picture character (an emoji) on purpose, each with
+ * its reason. Empty today.
+ */
+const ALLOWED_PICTURES = {};
 
 const HUES =
   'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose';
@@ -95,14 +109,60 @@ const PALETTE_CLASS = new RegExp(String.raw`(?<![\w-])[a-z][a-z-]*-(?:${HUES})-\
 const VALUE_COLOUR =
   /(?<![\w-])[a-z][a-z-]*-(?:white|black)\b(?!-)|["'`[]#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|\b(?:rgba?|hsla?|oklch|oklab)\(\s*[\d.]/g;
 
+/** A string written between two quotes of one kind, on one line. */
+const QUOTED = /(["'`])(?:(?!\1)[^\\\n]|\\.)*\1/g;
+
+/**
+ * A hex code after a space, a colon, a comma or a bracket: `#e5e7eb` in
+ * `'1px solid #e5e7eb'`. Three or four characters count only when one is a
+ * letter, so an issue number in a sentence (`#1951`) is not a colour. Only
+ * looked for inside a quoted string, so a note in a comment that gives a
+ * colour's hex code beside its token is left alone.
+ */
+const HEX_INSIDE =
+  /(?<=[\s:,(])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|(?=[0-9a-fA-F]{3,4}\b)(?=\d*[a-fA-F])[0-9a-fA-F]{3,4})\b/g;
+
+/** The colours CSS knows by name. `currentColor`, `none`, `transparent` and `inherit` are not colours of our own and are not here. */
+const NAMED_COLOURS =
+  'aliceblue|antiquewhite|aqua|aquamarine|azure|beige|bisque|black|blanchedalmond|blue|blueviolet|brown|burlywood|cadetblue|chartreuse|chocolate|coral|cornflowerblue|cornsilk|crimson|cyan|darkblue|darkcyan|darkgoldenrod|darkgray|darkgreen|darkgrey|darkkhaki|darkmagenta|darkolivegreen|darkorange|darkorchid|darkred|darksalmon|darkseagreen|darkslateblue|darkslategray|darkslategrey|darkturquoise|darkviolet|deeppink|deepskyblue|dimgray|dimgrey|dodgerblue|firebrick|floralwhite|forestgreen|fuchsia|gainsboro|ghostwhite|gold|goldenrod|gray|green|greenyellow|grey|honeydew|hotpink|indianred|indigo|ivory|khaki|lavender|lavenderblush|lawngreen|lemonchiffon|lightblue|lightcoral|lightcyan|lightgoldenrodyellow|lightgray|lightgreen|lightgrey|lightpink|lightsalmon|lightseagreen|lightskyblue|lightslategray|lightslategrey|lightsteelblue|lightyellow|lime|limegreen|linen|magenta|maroon|mediumaquamarine|mediumblue|mediumorchid|mediumpurple|mediumseagreen|mediumslateblue|mediumspringgreen|mediumturquoise|mediumvioletred|midnightblue|mintcream|mistyrose|moccasin|navajowhite|navy|oldlace|olive|olivedrab|orange|orangered|orchid|palegoldenrod|palegreen|paleturquoise|palevioletred|papayawhip|peachpuff|peru|pink|plum|powderblue|purple|rebeccapurple|red|rosybrown|royalblue|saddlebrown|salmon|sandybrown|seagreen|seashell|sienna|silver|skyblue|slateblue|slategray|slategrey|snow|springgreen|steelblue|tan|teal|thistle|tomato|turquoise|violet|wheat|white|whitesmoke|yellow|yellowgreen';
+
+/**
+ * A colour given by its name to something that takes a colour: an SVG
+ * attribute (`fill="red"`) or a style value (`color: 'red'`,
+ * `backgroundColor: "white"`).
+ */
+const NAMED_COLOUR = new RegExp(
+  String.raw`\b(?:fill|stroke|color|background|stopColor|floodColor|backgroundColor|borderColor|outlineColor|caretColor|accentColor|textDecorationColor)\s*[=:]\s*\{?\s*["'\x60](?:${NAMED_COLOURS})["'\x60]`,
+  'gi'
+);
+
+/**
+ * A picture character: anything Unicode calls pictographic (`🎉`, `🤖`,
+ * `▶`, `✔`), which a phone or a browser may draw in its own colours. The
+ * three marks every font draws as plain text are left out: ©, ® and ™.
+ * A plain tick (`✓`) and a plain arrow (`→`) are not pictographic, so they
+ * are not found.
+ */
+const PICTURE = /(?![©®™])\p{Extended_Pictographic}/gu;
+
 /** Every palette colour class in `source`, in the order written. */
 function paletteClasses(source) {
   return source.match(PALETTE_CLASS) ?? [];
 }
 
-/** Every colour written as a value in `source`, in the order written. */
+/**
+ * Every colour written as a value in `source`: first the ones VALUE_COLOUR
+ * finds, in the order written, then a hex code further inside a string, then
+ * a colour given by name.
+ */
 function valueColours(source) {
-  return source.match(VALUE_COLOUR) ?? [];
+  const inside = (source.match(QUOTED) ?? []).flatMap((text) => text.match(HEX_INSIDE) ?? []);
+  return [...(source.match(VALUE_COLOUR) ?? []), ...inside, ...(source.match(NAMED_COLOUR) ?? [])];
+}
+
+/** Every picture character in `source`, in the order written. */
+function pictureCharacters(source) {
+  return source.match(PICTURE) ?? [];
 }
 
 const isSource = (name) => /\.(jsx|js)$/.test(name) && !/\.test\./.test(name);
@@ -125,16 +185,10 @@ const adminFiles = ADMIN_ROOTS.flatMap((root) => sourceFiles(join(SRC, root)));
  */
 const ADMIN_FILES_AT_LEAST = 500;
 
-/** The last folders to be converted (2026-11-30): until then the checks skipped them. */
-const LAST_CONVERTED = [
-  'components/admin/ai-engine',
-  'components/admin/ambassador',
-  'components/admin/interviews',
-  'components/admin/labs',
-  'components/admin/listen-and-learn',
-  'components/admin/newsletter',
-  'components/admin/recording-hub',
-];
+/** The folders directly inside `dir`, by name. */
+const foldersIn = (dir) =>
+  readdirSync(dir).filter((name) => statSync(join(dir, name)).isDirectory());
+
 const inFolder = (file, folder) => file.startsWith(`${folder}/`);
 const read = (file) => readFileSync(join(SRC, file), 'utf8');
 
@@ -219,6 +273,58 @@ describe('valueColours', () => {
   });
 });
 
+describe('valueColours, further inside a string and by name', () => {
+  it('finds a hex code that is not at the start of its string', () => {
+    const cases = {
+      "border: '1px solid #e5e7eb'": ['#e5e7eb'],
+      '"0 0 0 1px #fff, 0 1px 2px #0003"': ['#fff'],
+      'boxShadow: `inset 0 0 0 2px #1F6FEBcc`': ['#1F6FEBcc'],
+      "background: 'linear-gradient(#abc, #DEF012)'": ['#abc', '#DEF012'],
+    };
+    for (const [source, found] of Object.entries(cases)) {
+      expect(valueColours(source), source).toEqual(found);
+    }
+  });
+
+  it('finds a colour given by its name to a colour prop or a style value', () => {
+    const cases = {
+      'fill="red"': ['fill="red"'],
+      "stroke={'RebeccaPurple'}": ["stroke={'RebeccaPurple'"],
+      "style={{ color: 'white' }}": ["color: 'white'"],
+      'backgroundColor: "lightgray"': ['backgroundColor: "lightgray"'],
+    };
+    for (const [source, found] of Object.entries(cases)) {
+      expect(valueColours(source), source).toEqual(found);
+    }
+  });
+
+  it('leaves issue numbers, notes in comments and the four words that are not a colour alone', () => {
+    const clean = [
+      "'see the info card (#1951) and #1234'",
+      "'heading #2 of 3'",
+      '// light  #FFFFFF on #18181B 17.7',
+      'fill="currentColor" stroke="none"',
+      "color: 'inherit', background: 'transparent'",
+      'fill={CHART_INK} stroke={CHART_GREY}',
+      'color="primary" variant="outline"',
+      "title: 'Red team notes', tan: 'x'",
+    ].join('\n');
+    expect(valueColours(clean)).toEqual([]);
+  });
+});
+
+describe('pictureCharacters', () => {
+  it('finds a picture character, alone or inside a sentence', () => {
+    expect(pictureCharacters("You're all caught up 🎉")).toEqual(['🎉']);
+    expect(pictureCharacters("icon: '🤖', label: '▶ Play', done: '✔'")).toEqual(['🤖', '▶', '✔']);
+  });
+
+  it('leaves the characters the portal writes as plain text alone', () => {
+    const plain = '© 2026 Example™ Corp® · a → b ← c ↑ ↓ ✓ saved ✕ × — … · • “quoted” 1/2 ≥ 20 №';
+    expect(pictureCharacters(plain)).toEqual([]);
+  });
+});
+
 describe('admin files name no colour of their own', () => {
   it('reads the admin source files', () => {
     // A wrong path would make every check below pass on nothing.
@@ -260,10 +366,15 @@ describe('admin files name no colour of their own', () => {
     expect(lines).toEqual([]);
   });
 
-  it('reads the seven folders that were converted last, like every other', () => {
-    // These were the last folders the checks skipped. Each must still be
-    // found, so a rename or a new skip does not quietly take one out.
-    for (const folder of LAST_CONVERTED) {
+  it('reads at least one file in every folder directly inside each admin root', () => {
+    // No folder is named here, so a renamed folder and a new one are both
+    // covered. A folder the checks read nothing from fails, which is how a
+    // new way of skipping one would show.
+    const folders = ADMIN_ROOTS.flatMap((root) =>
+      foldersIn(join(SRC, root)).map((name) => `${root}/${name}`)
+    );
+    expect(folders.length).toBeGreaterThan(30);
+    for (const folder of folders) {
       expect(
         adminFiles.filter((file) => inFolder(file, folder)).length,
         `${folder} holds no source file the checks read`
@@ -271,10 +382,38 @@ describe('admin files name no colour of their own', () => {
     }
   });
 
+  it('accounts for every folder under src/features: an admin root, or listed with a reason', () => {
+    for (const name of foldersIn(join(SRC, 'features'))) {
+      const folder = `features/${name}`;
+      const reason = FEATURES_NOT_ADMIN[folder];
+      if (ADMIN_ROOTS.includes(folder)) {
+        expect(reason, `${folder} is an admin root and also listed as not admin`).toBeUndefined();
+      } else {
+        expect(
+          reason,
+          `${folder} is new: add it to ADMIN_ROOTS if the portal draws it, or to FEATURES_NOT_ADMIN with the reason it is not read`
+        ).toMatch(/\S.{10,}/);
+      }
+    }
+    for (const folder of Object.keys(FEATURES_NOT_ADMIN)) {
+      expect(foldersIn(join(SRC, 'features')), `${folder} is listed and does not exist`).toContain(
+        folder.replace(/^features\//, '')
+      );
+    }
+  });
+
+  it('has no picture character in any admin file', () => {
+    expect(
+      offenders(pictureCharacters, ALLOWED_PICTURES),
+      'These admin files hold a picture character (an emoji), which is drawn in its own colours. Use an icon from lucide-react, which takes the text colour.'
+    ).toEqual([]);
+  });
+
   it('allows a colour only in a file that still has one, with a reason', () => {
     const lists = [
       [ALLOWED, paletteClasses],
       [ALLOWED_VALUES, valueColours],
+      [ALLOWED_PICTURES, pictureCharacters],
     ];
     for (const [allowed, find] of lists) {
       for (const [file, reason] of Object.entries(allowed)) {
@@ -334,6 +473,37 @@ describe('the theme keeps a class for every token the portal uses', () => {
       ring: 'var(--tabs-ring)',
       offset: 'var(--tabs-ring-offset)',
     });
+  });
+});
+
+describe('the scrim behind a hand-made overlay dims the page in both themes', () => {
+  // The three overlays the portal draws by hand used the rail colour, which
+  // in the dark theme is almost the page's own colour (1.03 to 1), so the
+  // page behind was not dimmed. They use one token now: black at part
+  // strength, the same in both themes.
+  it('maps the class and holds the token as black at part strength', () => {
+    expect(declarations('\n@theme inline {')['color-scrim']).toBe('var(--admin-scrim)');
+    const scrim = declarations('\n:root {\n  --admin-rail')['admin-scrim'];
+    const strength = Number(/^rgb\(0 0 0 \/ (0\.\d+)\)$/.exec(scrim)?.[1]);
+    expect(strength, scrim).toBeGreaterThanOrEqual(0.5);
+    expect(strength, scrim).toBeLessThanOrEqual(0.8);
+    for (const block of ['\n:root[data-admin] {', '\n:root.dark[data-admin] {']) {
+      expect(declarations(block)['admin-scrim'], block.trim()).toBeUndefined();
+    }
+  });
+
+  it('is what the three overlays use, and none uses the rail colour for it', () => {
+    const overlays = [
+      'components/admin/recording-hub/recordingCards.jsx',
+      'components/admin/certifications/shared.jsx',
+      'components/admin/blog-review/BlogReviewContent.jsx',
+    ];
+    for (const file of overlays)
+      expect(read(file), file).toMatch(/fixed inset-0[^"`]*\bbg-scrim\b/);
+    const railAsScrim = adminFiles.filter((file) =>
+      /fixed inset-0[^"`]*bg-rail\//.test(read(file))
+    );
+    expect(railAsScrim).toEqual([]);
   });
 });
 

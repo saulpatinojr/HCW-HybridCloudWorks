@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/use-toast';
 import {
+  AlertTriangle,
   Bot,
   ChevronDown,
   ChevronRight,
@@ -145,7 +146,14 @@ function ModelList({ provider, entry, onHideModel }) {
               </button>
             </div>
           ))}
-          {lastError && <p className="text-xs text-bad pt-1">Last refresh failed: {lastError}</p>}
+          {/* The list could not be renewed, and the models above are still
+              offered: a warning, not a failure. */}
+          {lastError && (
+            <p className="flex items-start gap-1 pt-1 text-xs text-warn">
+              <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>Last refresh failed: {lastError}</span>
+            </p>
+          )}
         </div>
       )}
     </div>

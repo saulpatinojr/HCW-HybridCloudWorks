@@ -7,7 +7,7 @@
  * names — read from the resolver's rejections, so it is what a call sees.
  */
 import React, { useEffect, useState } from 'react';
-import { Loader2, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -183,11 +183,24 @@ export default function CatalogDrawer({
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-sm font-semibold">{provider.name || id}</h3>
-                <span className={`text-xs ${entry?.stale ? 'text-warn' : 'text-muted-foreground'}`}>
-                  {describeRefresh(entry)}
-                  {entry?.refresh?.lastError
-                    ? ` · last refresh failed: ${entry.refresh.lastError}`
-                    : ''}
+                {/* A stale list, or one whose last renewal failed, still
+                    offers its models: a warning, with an icon for the failure. */}
+                <span
+                  className={`inline-flex items-start gap-1 text-xs ${
+                    entry?.stale || entry?.refresh?.lastError
+                      ? 'text-warn'
+                      : 'text-muted-foreground'
+                  }`}
+                >
+                  {entry?.refresh?.lastError && (
+                    <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>
+                    {describeRefresh(entry)}
+                    {entry?.refresh?.lastError
+                      ? ` · last refresh failed: ${entry.refresh.lastError}`
+                      : ''}
+                  </span>
                 </span>
               </div>
               {rows.length === 0 ? (

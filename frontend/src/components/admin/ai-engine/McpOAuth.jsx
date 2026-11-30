@@ -5,9 +5,9 @@
  * own sign-in issues, so their cards carry a sign-in state instead of the
  * red "Error" a 401 used to leave there:
  *
- *   Not connected    amber, with Connect
- *   Sign-in expired  amber, with Connect (a refresh the vendor refused)
- *   Connected        green, the scope and when the access token expires,
+ *   Not connected    grey ("off": never signed in here), with Connect
+ *   Sign-in expired  a warning, with Connect (a refresh the vendor refused)
+ *   Connected        ok, the scope and when the access token expires,
  *                    with Reconnect and Disconnect
  *
  * Connect asks the API to start the sign-in and sends the browser to the
@@ -112,7 +112,9 @@ export function disconnectToast(name, result) {
 
 const BADGES = {
   connected: { label: 'Connected', cls: 'bg-ok-soft text-ok border-ok-border' },
-  not_connected: { label: 'Not connected', cls: 'bg-warn-soft text-warn border-warn-border' },
+  // Never signed in is "off", which is grey. A sign-in that was there and
+  // lapsed is the one that needs attention.
+  not_connected: { label: 'Not connected', cls: 'bg-muted text-muted-foreground border-border' },
   expired: { label: 'Sign-in expired', cls: 'bg-warn-soft text-warn border-warn-border' },
 };
 
@@ -240,7 +242,14 @@ export default function McpOAuthPanel({ server }) {
 
   const expired = state === 'expired';
   return (
-    <div className="mt-2 p-2 rounded border border-warn-border bg-warn-soft text-xs text-warn">
+    <div
+      className={`mt-2 p-2 rounded border text-xs ${
+        expired
+          ? 'border-warn-border bg-warn-soft text-warn'
+          : 'border-border bg-muted text-foreground'
+      }`}
+      data-testid="oauth-connect-box"
+    >
       <p>
         {expired
           ? 'Sign-in expired: the provider refused to renew the token. Press Connect to sign in again.'
@@ -286,7 +295,7 @@ export function McpOAuthResultBanner() {
         type="button"
         onClick={dismiss}
         aria-label="Dismiss"
-        className="shrink-0 opacity-70 hover:opacity-100"
+        className="shrink-0 text-muted-foreground hover:text-foreground"
       >
         <X className="h-4 w-4" />
       </button>
