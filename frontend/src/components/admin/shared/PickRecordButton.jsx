@@ -24,12 +24,19 @@
  * record (which talk, which certification) keeps a reference instead, the
  * source and the row's id, as RecordPicker.jsx says.
  *
+ * ONE SOURCE OR SEVERAL. Most fields are filled from one kind of record
+ * (`source`). A field that fits more than one kind, such as a link in an
+ * application, gives `sources`; the dialog then has a "From" pull-down
+ * (RecordSourceSwitch) and `onPick` is told which source the row came from.
+ *
  * THE BUTTON SHOWS ONE WORD, "Pick", and is named in full for a screen
  * reader by `label` ("Pick a live piece"), which is also the dialog's
  * heading and the button's tooltip.
  *
  * `PickDialogButton` is the button and its dialog without a list in them.
- * `PickImageButton`, beside this file, puts the image gallery in it. It
+ * `PickImageButton`, beside this file, puts the image gallery in it, and a
+ * Page with a dialog of its own to open the same way gives it its own word
+ * for the button (`word`). It
  * looks after three things, so nothing built on it has to:
  *
  *   - It can sit inside a <form>. The button is a plain button, so pressing
@@ -61,6 +68,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import RecordPicker from '@/components/admin/shared/RecordPicker';
+import RecordSourceSwitch from '@/components/admin/shared/RecordSourceSwitch';
 import { recordLink } from '@/lib/recordSources';
 
 /** The one word the button shows; its full name is the `label` it is given. */
@@ -129,6 +137,7 @@ function pickRule(needsLink, blockedReason) {
  * @param {object} props
  * @param {string} props.label the button's full name and the dialog's heading, such as "Pick a live piece"
  * @param {string} [props.description] one line under the heading
+ * @param {string} [props.word] what the button shows, "Pick" when not given. Three words at most, and the `label` should start with it or be the same, so the name a screen reader says holds the words on screen
  * @param {React.ComponentType<{ className?: string }>} [props.icon] the icon beside the word
  * @param {boolean} [props.disabled]
  * @param {(close: () => void) => React.ReactNode} props.children
@@ -136,6 +145,7 @@ function pickRule(needsLink, blockedReason) {
 export function PickDialogButton({
   label,
   description = DESCRIPTION,
+  word = PICK_WORD,
   icon: Icon = ListPlus,
   disabled = false,
   children,
@@ -154,7 +164,7 @@ export function PickDialogButton({
           disabled={disabled}
         >
           <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-          {PICK_WORD}
+          {word}
         </Button>
       </DialogTrigger>
       <DialogContent className={DIALOG} onSubmit={keepSubmitInside}>
@@ -169,32 +179,58 @@ export function PickDialogButton({
 }
 
 /**
+ * What the dialog shows: the pull-down that chooses among the sources, when
+ * there is more than one, and the list of the source chosen. It starts on
+ * the first source each time the dialog opens.
+ */
+function SourcePicker({ sources, rule, preferredTechnology, onPick }) {
+  const [source, setSource] = useState(sources[0]);
+  return (
+    <>
+      <RecordSourceSwitch sources={sources} value={source} onChange={setSource} />
+      <RecordPicker
+        source={source}
+        blockedReason={rule}
+        preferredTechnology={preferredTechnology}
+        onSelect={(row) => onPick(row, source)}
+      />
+    </>
+  );
+}
+
+/**
  * @param {object} props
- * @param {string} props.source a record source id (lib/recordSources.js RECORD_SOURCES)
+ * @param {string} [props.source] a record source id (lib/recordSources.js RECORD_SOURCES), for a field filled from one kind of record
+ * @param {string[]} [props.sources] several source ids, for a field that can be filled from more than one kind: the dialog then has a "From" pull-down and starts on the first. Give this or `source`
  * @param {string} props.label the button's full name and the dialog's heading, such as "Pick a live piece"
- * @param {(row: object) => void} props.onPick called with the row that was pressed, `{ id, title, date, url, technology }`
+ * @param {(row: object, source: string) => void} props.onPick called with the row that was pressed, `{ id, title, date, url, technology }`, and the id of the source it came from
  * @param {boolean} [props.needsLink] the field is a link: only a row with a link can be picked
  * @param {(row: object) => string} [props.blockedReason] a further rule of the form's own (RecordPicker's `blockedReason`): why a row cannot be picked, in a few words, or '' when it can. With `needsLink` it is asked only about rows that have a link
+ * @param {string} [props.preferredTechnology] a technology to start the picker's filter on, when the source names exactly that one (RecordPicker's `preferredTechnology`)
  * @param {string} [props.description] one line under the dialog's heading
  * @param {boolean} [props.disabled]
  */
 export default function PickRecordButton({
   source,
+  sources,
   label,
   onPick,
   needsLink = false,
   blockedReason,
+  preferredTechnology,
   description,
   disabled = false,
 }) {
+  const offered = sources?.length ? sources : [source];
   return (
     <PickDialogButton label={label} description={description} disabled={disabled}>
       {(close) => (
-        <RecordPicker
-          source={source}
-          blockedReason={pickRule(needsLink, blockedReason)}
-          onSelect={(row) => {
-            onPick(row);
+        <SourcePicker
+          sources={offered}
+          rule={pickRule(needsLink, blockedReason)}
+          preferredTechnology={preferredTechnology}
+          onPick={(row, from) => {
+            onPick(row, from);
             close();
           }}
         />

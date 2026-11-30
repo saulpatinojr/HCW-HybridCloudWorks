@@ -120,7 +120,7 @@ describe('a pick', () => {
     const { button, onPick } = await openPicker();
     fireEvent.click(await row('Example Piece'));
     expect(onPick).toHaveBeenCalledTimes(1);
-    expect(onPick).toHaveBeenCalledWith(WITH_LINK);
+    expect(onPick).toHaveBeenCalledWith(WITH_LINK, 'content');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await waitFor(() => expect(button).toHaveFocus());
   });
@@ -192,7 +192,7 @@ describe('a field that is not a link', () => {
     const without = await row('Piece Without A Link');
     expect(without).not.toHaveAttribute('aria-disabled');
     fireEvent.click(without);
-    expect(onPick).toHaveBeenCalledWith(NO_LINK);
+    expect(onPick).toHaveBeenCalledWith(NO_LINK, 'content');
   });
 });
 
@@ -392,7 +392,7 @@ describe('a further rule of the form’s own (blockedReason)', () => {
       '1 available · 1 already posted · 1 without a link'
     );
     fireEvent.click(await row('Another Example Piece'));
-    expect(onPick).toHaveBeenCalledWith(OTHER);
+    expect(onPick).toHaveBeenCalledWith(OTHER, 'content');
   });
 
   it('asks the form’s rule only about rows that have a link', async () => {
@@ -409,7 +409,7 @@ describe('a further rule of the form’s own (blockedReason)', () => {
     const without = await row('Piece Without A Link');
     expect(without).not.toHaveAttribute('aria-disabled');
     fireEvent.click(without);
-    expect(onPick).toHaveBeenCalledWith(NO_LINK);
+    expect(onPick).toHaveBeenCalledWith(NO_LINK, 'content');
   });
 
   it('follows the rule when the form changes it while the dialog is open', async () => {
@@ -476,6 +476,114 @@ describe('PickDialogButton', () => {
     expect(opened).toHaveClass('sm:max-w-xl');
     // In this site's theme `max-w-2xl` is 1400px (index.css), a whole desktop screen.
     expect(opened).not.toHaveClass('sm:max-w-2xl');
+  });
+
+  it('shows the word it is given in place of "Pick", and is named by its label', () => {
+    render(
+      <PickDialogButton label="Attach from Pages" word="Attach from Pages">
+        {() => <p>Something</p>}
+      </PickDialogButton>
+    );
+    const button = screen.getByRole('button', { name: 'Attach from Pages' });
+    expect(button).toHaveTextContent('Attach from Pages');
+    expect(button.textContent.trim().split(/\s+/).length).toBeLessThanOrEqual(3);
+  });
+});
+
+describe('several sources', () => {
+  const TALK = {
+    id: 'event-1',
+    title: 'Example Talk',
+    date: '2026-07-01',
+    url: 'https://example.com/example-talk',
+    technology: 'Example Cloud',
+    technologies: ['Example Cloud'],
+  };
+
+  beforeEach(() => {
+    loadRecords.mockImplementation((source) =>
+      Promise.resolve(
+        source === 'speaking'
+          ? { rows: [TALK], total: 1, technologies: ['Example Cloud'] }
+          : answer([WITH_LINK, NO_LINK])
+      )
+    );
+  });
+
+  /** Open a picker that offers talks, then live pieces. */
+  const openSeveral = (props = {}) =>
+    openPicker({ source: undefined, sources: ['speaking', 'content'], ...props });
+  const from = () => dialog().getByRole('combobox', { name: 'From' });
+
+  it('offers them in a "From" pull-down by their own labels, and starts on the first', async () => {
+    await openSeveral();
+    expect(
+      within(from())
+        .getAllByRole('option')
+        .map((option) => option.textContent)
+    ).toEqual(['Talks', 'Live pieces']);
+    expect(from()).toHaveValue('speaking');
+    expect(await row('Example Talk')).toBeInTheDocument();
+    expect(loadRecords).toHaveBeenCalledWith('speaking', { q: '', technology: '', limit: 50 });
+    expect(dialog().getByRole('group', { name: 'Talks' })).toBeInTheDocument();
+  });
+
+  it('lists the other source when it is chosen, starting from an empty search', async () => {
+    await openSeveral();
+    await row('Example Talk');
+    fireEvent.change(dialog().getByRole('searchbox', { name: 'Search titles' }), {
+      target: { value: 'example' },
+    });
+    fireEvent.change(from(), { target: { value: 'content' } });
+    expect(await row('Example Piece')).toBeInTheDocument();
+    expect(dialog().queryByRole('button', { name: /^Example Talk/ })).not.toBeInTheDocument();
+    expect(dialog().getByRole('searchbox', { name: 'Search titles' })).toHaveValue('');
+    expect(loadRecords).toHaveBeenLastCalledWith('content', { q: '', technology: '', limit: 50 });
+    expect(dialog().getByRole('group', { name: 'Live pieces' })).toBeInTheDocument();
+  });
+
+  it('tells the form which source the picked row came from', async () => {
+    const { onPick } = await openSeveral();
+    fireEvent.change(from(), { target: { value: 'content' } });
+    fireEvent.click(await row('Example Piece'));
+    expect(onPick).toHaveBeenCalledWith(WITH_LINK, 'content');
+  });
+
+  it('applies the link rule and the rule of the form in every source', async () => {
+    await openSeveral({
+      blockedReason: (picked) => (picked.id === 'event-1' ? 'already added' : ''),
+    });
+    expect(await row('Example Talk')).toHaveAccessibleName(/already added$/);
+    fireEvent.change(from(), { target: { value: 'content' } });
+    expect(await row('Piece Without A Link')).toHaveAccessibleName(/without a link$/);
+  });
+
+  it('starts again on the first source each time the dialog is opened', async () => {
+    const { button } = await openSeveral();
+    fireEvent.change(from(), { target: { value: 'content' } });
+    fireEvent.click(await row('Example Piece'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    fireEvent.click(button);
+    expect(await row('Example Talk')).toBeInTheDocument();
+    expect(from()).toHaveValue('speaking');
+  });
+
+  it('shows no pull-down for a single source', async () => {
+    await openPicker();
+    await row('Example Piece');
+    expect(dialog().queryByRole('combobox', { name: 'From' })).not.toBeInTheDocument();
+  });
+
+  it('starts the technology filter on the preferred technology when the source names it', async () => {
+    await openSeveral({ preferredTechnology: 'Example Cloud' });
+    await waitFor(() =>
+      expect(loadRecords).toHaveBeenLastCalledWith('speaking', {
+        q: '',
+        technology: 'Example Cloud',
+        limit: 50,
+      })
+    );
+    expect(dialog().getByRole('combobox', { name: 'Technology' })).toHaveValue('Example Cloud');
   });
 });
 

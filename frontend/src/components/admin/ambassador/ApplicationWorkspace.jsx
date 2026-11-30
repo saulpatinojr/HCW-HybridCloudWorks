@@ -12,6 +12,14 @@
  *
  * The panels are WorkspaceSections.jsx; uploads are useApplicationUpload.js
  * (images only, stored privately under `ambassador/{id}/`).
+ *
+ * Two places offer what other Pages already hold instead of having it
+ * retyped (#1951). "Attach from Pages" on the checklist attaches talks,
+ * certifications and published pieces as evidence (AttachRecordsButton.jsx:
+ * a reference is kept, never a copy). The Links list has a Pick button that
+ * fills a link row from the same three Pages (linkRows.js: the address, and
+ * the title as its label). Both start their technology filter on the
+ * program's `provider` when a source names exactly that technology.
  */
 import React, { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -35,6 +43,8 @@ import {
   todayIso,
 } from './ambassadorModel';
 import { answerText, questionSections, responsesMap } from './applicationQuestions';
+import AttachRecordsButton from './AttachRecordsButton';
+import { ATTACH_SOURCES, attachSummary, evidenceToAttach, withAttached } from './attachRecords';
 import { INPUT, ReadinessPanel, SelectField, TextField } from './Parts';
 import useReadiness from './useReadiness';
 import useApplicationUpload from './useApplicationUpload';
@@ -220,13 +230,30 @@ function RequirementChecklist({ program, application, evidence, readiness, onTog
   );
 }
 
-/** The readiness summary and the requirement checklist, or the note that the program is gone. */
-function ChecklistSection({ program, application, evidence, readiness, onToggle, busy }) {
+/**
+ * The readiness summary and the requirement checklist, or the note that the
+ * program is gone. `attach` is what "Attach from Pages" needs: whether an
+ * attach is under way, the technology to start its filter on, and the
+ * function that attaches the records chosen.
+ */
+function ChecklistSection({ program, application, evidence, readiness, onToggle, busy, attach }) {
   return (
     <section aria-labelledby="workspace-checklist">
-      <h3 id="workspace-checklist" className="mb-2 text-sm font-semibold">
-        Requirement checklist
-      </h3>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h3 id="workspace-checklist" className="text-sm font-semibold">
+          Requirement checklist
+        </h3>
+        {program && (
+          <AttachRecordsButton
+            application={application}
+            evidence={evidence}
+            programName={program.name}
+            technology={attach.technology}
+            busy={attach.busy}
+            onAttach={attach.onAttach}
+          />
+        )}
+      </div>
       {readiness.loading && <TabLoading>Computing readiness…</TabLoading>}
       {readiness.loaded && <ReadinessPanel readiness={readiness.data} compact />}
       <div className="mt-3">
@@ -424,6 +451,30 @@ export default function ApplicationWorkspace({ application, program, evidence, h
     await patch({ evidenceIds: next }, { quiet: true });
   };
 
+  /**
+   * Attach records from another Page: the evidence import first (it records
+   * what is not on the Evidence tab yet, once, under this program, and
+   * answers the rows of what already is), then one save of the attached
+   * ids. True when both are done; a refused write has said why in a toast.
+   */
+  const attachRecords = async (source, ids) => {
+    const result = await hub.writes.importEvidence(source, ids, [program.id]);
+    if (!result) return false;
+    const found = evidenceToAttach(result, evidence);
+    const attached =
+      found.attach.length === 0 ||
+      Boolean(
+        await patch({ evidenceIds: withAttached(application, found.attach) }, { quiet: true })
+      );
+    if (attached) toast({ title: 'Attach finished', description: attachSummary(found) });
+    return attached;
+  };
+  const attach = {
+    busy: busy || ATTACH_SOURCES.some((source) => hub.busyIds.has(`import:${source}`)),
+    technology: program?.provider || '',
+    onAttach: attachRecords,
+  };
+
   const exportJson = () => {
     const ok = downloadJson(
       exportName(program, application),
@@ -462,6 +513,7 @@ export default function ApplicationWorkspace({ application, program, evidence, h
           readiness={readiness}
           onToggle={toggleEvidence}
           busy={busy}
+          attach={attach}
         />
 
         <form className="space-y-6" onSubmit={save} aria-label="Application details">
@@ -473,7 +525,14 @@ export default function ApplicationWorkspace({ application, program, evidence, h
             evidence={attached}
             title={program ? `${program.name} — ${form.title || application.title}` : form.title}
           />
-          <FilesSection application={application} files={files} form={form} set={set} busy={busy} />
+          <FilesSection
+            application={application}
+            files={files}
+            form={form}
+            set={set}
+            busy={busy}
+            technology={attach.technology}
+          />
           <NotesSection form={form} set={set} />
           <SaveRow busy={busy} dirty={dirty} />
         </form>
