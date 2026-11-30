@@ -17,6 +17,24 @@
  * records without saying so. The fix, when a source nears 500, is to move
  * the search text and the filter into the reader's query and to page through
  * the answer.
+ *
+ * EXTRA FIELDS (#1984). A caller may name extra fields it wants on each row
+ * (`fields`, names with commas between them; sources.js says which a source
+ * has). Three rules:
+ *
+ *   - A caller that names none gets the rows exactly as before: the same
+ *     fields in the same order, and a search of the title only.
+ *   - A name the source does not have is passed over, not refused. The
+ *     website is deployed before the server (.claude/CLAUDE.md, "A website
+ *     change must work against the server that is live today"), and a
+ *     server from before this parameter ignores all of it. So a form must
+ *     already cope with a row that lacks the field, and passing an unknown
+ *     name over gives it that same row. Refusing would let one new name
+ *     break a picker on a server that knows the rest.
+ *   - The search text is looked for in the title and in each extra field
+ *     asked for. A form that shows a piece's summary finds a piece by a
+ *     word in it, as the newsletter's own list did. Only the text a row
+ *     carries is searched, so what is found is always what is shown.
  */
 import { RECORD_READERS } from './readers.js';
 import {
@@ -37,12 +55,27 @@ const newestFirst = (a, b) => String(b.date || '').localeCompare(String(a.date |
 
 const lower = (value) => String(value || '').toLowerCase();
 
-/** The rows a reader's query answers that pass its rule, as rows, newest first. */
-async function rowsOf(store, reader) {
+const NO_FIELDS = Object.freeze([]);
+
+/**
+ * A stored record as a row, followed by each extra field asked for. With
+ * none asked for it is the reader's row and nothing else.
+ */
+function rowWith(reader, doc, asked) {
+  const extra = asked.map((name) => [name, reader.fields[name](doc)]);
+  return { ...reader.toRow(doc), ...Object.fromEntries(extra) };
+}
+
+/**
+ * The rows a reader's query answers that pass its rule, as rows, newest
+ * first. `asked` is the extra fields each row is to carry, already held to
+ * the ones the reader has.
+ */
+async function rowsOf(store, reader, asked = NO_FIELDS) {
   const docs = await store.queryDocs(reader.container, reader.listQuery, []);
   return docs
     .filter((doc) => !reader.accepts || reader.accepts(doc))
-    .map((doc) => reader.toRow(doc))
+    .map((doc) => rowWith(reader, doc, asked))
     .sort(newestFirst);
 }
 
@@ -67,15 +100,32 @@ function limitOption(value) {
   return { value: Math.min(count, RECORD_LIMIT_MAX) };
 }
 
-/** The three options, checked: `{ q, technology, limit }`, or `{ error }` naming the first that is wrong. */
-function checkOptions({ q, technology, limit }) {
-  const search = textOption('q', q);
-  if (search.error) return search;
-  const tech = textOption('technology', technology);
-  if (tech.error) return tech;
-  const count = limitOption(limit);
-  if (count.error) return count;
-  return { q: search.value, technology: tech.value, limit: count.value };
+/**
+ * The extra field names asked for: one text with commas between the names,
+ * as the address carries it. Each name once, in the order given; none when
+ * the option is absent or empty. An error when it is not text or is too long.
+ */
+function fieldsOption(value) {
+  const named = textOption('fields', value);
+  if (named.error) return named;
+  const names = named.value
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
+  return { value: [...new Set(names)] };
+}
+
+/** The four options, checked: `{ q, technology, limit, fields }`, or `{ error }` naming the first that is wrong. */
+function checkOptions({ q, technology, limit, fields }) {
+  const checked = {
+    q: textOption('q', q),
+    technology: textOption('technology', technology),
+    limit: limitOption(limit),
+    fields: fieldsOption(fields),
+  };
+  const wrong = Object.values(checked).find((option) => option.error);
+  if (wrong) return wrong;
+  return Object.fromEntries(Object.entries(checked).map(([name, option]) => [name, option.value]));
 }
 
 /**
@@ -89,8 +139,14 @@ const namesOf = (row) => (Array.isArray(row.technologies) ? row.technologies : [
 const namesTechnology = (row, wanted) =>
   !wanted || namesOf(row).some((name) => lower(name) === lower(wanted));
 
-/** Whether a row's title contains the text asked for; capitals are ignored, and no text keeps every row. */
-const titleHas = (row, wanted) => !wanted || lower(row.title).includes(lower(wanted));
+/**
+ * Whether the text asked for is in a row's title, or in one of the extra
+ * fields the row was asked to carry; capitals are ignored, and no text keeps
+ * every row. With no extra field asked for, only the title is searched.
+ */
+const textFound = (row, wanted, asked) =>
+  !wanted ||
+  [row.title, ...asked.map((name) => row[name])].some((value) => lower(value).includes(lower(wanted)));
 
 /**
  * Each technology the rows name, once, sorted by name. Two spellings that
@@ -124,12 +180,16 @@ export function createRecordLister({ sourceById = recordSourceById, readers = RE
     return source && Object.hasOwn(readers, source.id) ? readers[source.id] : null;
   };
 
+  /** Of the extra field names asked for, the ones this reader has. Any other name is passed over. */
+  const fieldsOf = (reader, names) => names.filter((name) => Object.hasOwn(reader.fields || {}, name));
+
   return {
     /**
      * Every row a source may offer, newest first, or null for an id that is
      * not a source. Not searched, not filtered and not cut to a limit: the
      * evidence import picker (ambassador/evidence.js) reads this and marks
-     * what is already imported.
+     * what is already imported. A row here never carries an extra field:
+     * those are answered only by `listRecords`, to a caller that asks.
      *
      * @param {{ queryDocs: Function }} store
      * @param {string} sourceId
@@ -143,11 +203,16 @@ export function createRecordLister({ sourceById = recordSourceById, readers = RE
     /**
      * The rows of one source that match a search.
      *
-     *   q           text the title must contain; capitals are ignored
+     *   q           text the title must contain; capitals are ignored.
+     *               When extra fields are asked for, the text may be in
+     *               one of them instead
      *   technology  a technology the row must name exactly; capitals are
      *               ignored. A row that names several (a talk) matches when
      *               any one of them is the technology asked for
      *   limit       how many rows to answer (50 when not given, 200 at most)
+     *   fields      extra fields each row is to carry, as names with commas
+     *               between them ("summary"). A name the source does not
+     *               have is passed over; the header of this file says why
      *
      * Answers `{ ok: true, rows, total, technologies }`: `rows` is the
      * matches cut to `limit`, `total` is how many matched before the cut,
@@ -160,7 +225,7 @@ export function createRecordLister({ sourceById = recordSourceById, readers = RE
      *
      * @param {{ queryDocs: Function }} store
      * @param {string} sourceId
-     * @param {{ q?: string, technology?: string, limit?: number|string }} [options]
+     * @param {{ q?: string, technology?: string, limit?: number|string, fields?: string }} [options]
      */
     async listRecords(store, sourceId, options = {}) {
       const reader = readerOf(sourceId);
@@ -168,9 +233,10 @@ export function createRecordLister({ sourceById = recordSourceById, readers = RE
       const checked = checkOptions(options || {});
       if (checked.error) return { ok: false, reason: INVALID_INPUT, error: checked.error };
 
-      const all = await rowsOf(store, reader);
+      const asked = fieldsOf(reader, checked.fields);
+      const all = await rowsOf(store, reader, asked);
       const matching = all.filter(
-        (row) => titleHas(row, checked.q) && namesTechnology(row, checked.technology)
+        (row) => textFound(row, checked.q, asked) && namesTechnology(row, checked.technology)
       );
       return {
         ok: true,

@@ -50,6 +50,10 @@ const LIVE_CONTENT_QUERY =
   // ADDRESS_READS; the line above already has the others), so a row's
   // address is the one the whole record gives (#1976).
   'c.blogUrl, c.provider, c.slug, c.Slug, c.publishTarget, c.contentType, ' +
+  // The piece's summary, in both spellings of the field. The import does not
+  // read it; the shared record picker adds it to a row for a form that asks
+  // (record-sources/readers.js, #1984).
+  'c.Summary, c.summary, ' +
   // What isPublicDocument reads, so the picker can hold each row to it (evidence.js listImportSources).
   'c.Live, c.Status, c.contentStatus, c.softDeletedAt, c.softDeleteExpiresAt FROM c ' +
   // What visitors can open is what can be recorded (#1897): the public

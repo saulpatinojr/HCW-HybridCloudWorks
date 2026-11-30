@@ -2,8 +2,10 @@
  * Searching a record source (list.js), over a store that answers fixed rows.
  * What must hold: the search text and the technology filter are applied on
  * the server; the limit is capped; the technologies offered do not shrink
- * with the search; a piece visitors cannot open is never answered; and a
- * source or an option that is not usable gets a named refusal, not a throw.
+ * with the search; a piece visitors cannot open is never answered; a
+ * source or an option that is not usable gets a named refusal, not a throw;
+ * and a row carries an extra field (#1984) only for a caller that asks for
+ * one its source has.
  */
 import { describe, it, expect, vi } from 'vitest';
 import { IMPORT_READERS } from '../ambassador/import-readers.js';
@@ -241,6 +243,199 @@ describe('listRecords', () => {
     const store = fakeStore({ certifications: CERTIFICATIONS });
     const result = await listRecords(store, 'certifications', { q: '', technology: '  ', limit: '' });
     expect(result.rows).toHaveLength(4);
+  });
+});
+
+describe('extra fields, for a caller that asks (#1984)', () => {
+  const CERTS = [
+    { id: 'cert-1', name: 'Example Cloud Basics', issueDate: '2026-01-10', issuer: 'Example Cloud', code: 'EX-100' },
+    { id: 'cert-2', name: 'Example Cloud Architect', issueDate: '2026-06-01', issuer: 'Example Cloud', code: 'EX-300' },
+    { id: 'cert-3', name: 'Example Tooling', issueDate: '2025-03-05', issuer: 'Another Vendor' },
+  ];
+  const LIVE = { Live: true, contentStatus: 'published' };
+  const LIVE_PIECES = [
+    {
+      ...LIVE,
+      id: 'live-1',
+      title: 'Example live piece',
+      publishedAt: '2026-11-01T00:00:00.000Z',
+      Summary: 'How tagging keeps a bill readable.',
+    },
+    {
+      ...LIVE,
+      id: 'live-2',
+      title: 'Another live piece',
+      publishedAt: '2026-10-01T00:00:00.000Z',
+      summary: 'Notes on naming resources.',
+    },
+    { ...LIVE, id: 'live-3', title: 'A piece about tagging', publishedAt: '2026-09-01T00:00:00.000Z' },
+    { id: 'draft-1', title: 'Example draft', Live: false, contentStatus: 'drafting', Summary: 'A draft about tagging.' },
+  ];
+
+  it('answers the same rows as ever to a caller that asks for none', async () => {
+    const store = fakeStore({ content: LIVE_PIECES, certifications: CERTS });
+    for (const source of ['content', 'certifications']) {
+      const plain = await listRecords(store, source);
+      for (const row of plain.rows) {
+        expect(Object.keys(row), row.id).toEqual(['id', 'title', 'date', 'url', 'technology']);
+      }
+      // An empty `fields` is the same as none.
+      for (const fields of ['', '   ', ',', ' , ,']) {
+        expect(await listRecords(store, source, { fields }), JSON.stringify(fields)).toEqual(plain);
+      }
+    }
+  });
+
+  it('adds a live piece’s summary after the row’s own fields, as text, empty when the piece has none', async () => {
+    const store = fakeStore({ content: LIVE_PIECES });
+    const result = await listRecords(store, 'content', { fields: 'summary' });
+    expect(result.rows).toEqual([
+      {
+        id: 'live-1',
+        title: 'Example live piece',
+        date: '2026-11-01',
+        url: null,
+        technology: '',
+        summary: 'How tagging keeps a bill readable.',
+      },
+      {
+        id: 'live-2',
+        title: 'Another live piece',
+        date: '2026-10-01',
+        url: null,
+        technology: '',
+        summary: 'Notes on naming resources.',
+      },
+      { id: 'live-3', title: 'A piece about tagging', date: '2026-09-01', url: null, technology: '', summary: '' },
+    ]);
+    expect(Object.keys(result.rows[0])).toEqual(['id', 'title', 'date', 'url', 'technology', 'summary']);
+    // One read of the store, the same one as without the field.
+    expect(store.queryDocs).toHaveBeenCalledTimes(1);
+  });
+
+  it('adds a certification’s exam code', async () => {
+    const store = fakeStore({ certifications: CERTS });
+    const result = await listRecords(store, 'certifications', { fields: 'examCode' });
+    expect(result.rows.map((row) => [row.id, row.examCode])).toEqual([
+      ['cert-2', 'EX-300'],
+      ['cert-1', 'EX-100'],
+      ['cert-3', ''],
+    ]);
+    // The row's own link is still the verify link, or null: the field changes nothing else.
+    expect(result.rows[0]).toEqual({
+      id: 'cert-2',
+      title: 'Example Cloud Architect',
+      date: '2026-06-01',
+      url: null,
+      technology: 'Example Cloud',
+      examCode: 'EX-300',
+    });
+  });
+
+  it('passes over a name the source does not have, and answers the rows as if it was not asked', async () => {
+    const store = fakeStore({ content: LIVE_PIECES, certifications: CERTS, speakerevents: [] });
+    const plainCerts = await listRecords(store, 'certifications');
+    // Another source's field, a name nothing has, and names every object has.
+    for (const fields of ['summary', 'studyGuideUrl', 'constructor,__proto__,toString,hasOwnProperty', 'id,title,url']) {
+      expect(await listRecords(store, 'certifications', { fields }), fields).toEqual(plainCerts);
+    }
+    expect(await listRecords(store, 'content', { fields: 'examCode' })).toEqual(await listRecords(store, 'content'));
+    expect((await listRecords(store, 'speaking', { fields: 'summary,examCode' })).rows).toEqual([]);
+    // A known name beside an unknown one is still answered.
+    const mixed = await listRecords(store, 'certifications', { fields: 'studyGuideUrl, examCode ,examCode' });
+    expect(Object.keys(mixed.rows[0])).toEqual(['id', 'title', 'date', 'url', 'technology', 'examCode']);
+  });
+
+  it('searches a field only for a caller that asked for it', async () => {
+    const store = fakeStore({ content: LIVE_PIECES, certifications: CERTS });
+    // "tagging" is in one title and in one live piece's summary.
+    const titleOnly = await listRecords(store, 'content', { q: 'tagging' });
+    expect(titleOnly.rows.map((row) => row.id)).toEqual(['live-3']);
+    const withSummary = await listRecords(store, 'content', { q: 'TAGGING', fields: 'summary' });
+    expect(withSummary.rows.map((row) => row.id)).toEqual(['live-1', 'live-3']);
+    expect(withSummary.total).toBe(2);
+    // The draft's summary says "tagging" too. It is never searched, because it is never a row.
+    expect(withSummary.rows.map((row) => row.id)).not.toContain('draft-1');
+
+    expect((await listRecords(store, 'certifications', { q: 'ex-300' })).rows).toEqual([]);
+    const byCode = await listRecords(store, 'certifications', { q: 'ex-300', fields: 'examCode' });
+    expect(byCode.rows.map((row) => row.id)).toEqual(['cert-2']);
+    // Asking for a field the source does not have widens nothing.
+    expect((await listRecords(store, 'certifications', { q: 'ex-300', fields: 'summary' })).rows).toEqual([]);
+  });
+
+  it('searches the text the row carries: a word past the cut of a long summary is not found', async () => {
+    const long = `${'word '.repeat(80)}needle`;
+    const store = fakeStore({ content: [{ ...LIVE, id: 'live-9', title: 'Example Piece', Summary: long }] });
+    const result = await listRecords(store, 'content', { q: 'needle', fields: 'summary' });
+    expect(result.rows).toEqual([]);
+    const shown = (await listRecords(store, 'content', { fields: 'summary' })).rows[0].summary;
+    expect(shown).not.toContain('needle');
+  });
+
+  it('keeps the technology filter, the limit and the technologies on offer as they are', async () => {
+    const store = fakeStore({ certifications: CERTS });
+    const result = await listRecords(store, 'certifications', {
+      fields: 'examCode',
+      technology: 'example cloud',
+      limit: 1,
+    });
+    expect(result.rows.map((row) => row.id)).toEqual(['cert-2']);
+    expect(result.total).toBe(2);
+    expect(result.technologies).toEqual(['Another Vendor', 'Example Cloud']);
+  });
+
+  it('refuses a list of names that is too long or not text, without reading the store', async () => {
+    const store = fakeStore({ content: LIVE_PIECES });
+    for (const fields of ['x'.repeat(RECORD_QUERY_MAX_CHARS + 1), 42, ['summary'], { summary: true }]) {
+      const result = await listRecords(store, 'content', { fields });
+      expect(result.ok, JSON.stringify(fields)).toBe(false);
+      expect(result.reason).toBe(INVALID_INPUT);
+      expect(result.error).toMatch(/^fields must be /);
+    }
+    expect(store.queryDocs).not.toHaveBeenCalled();
+    // The earlier options are still named first when they are wrong too.
+    const both = await listRecords(store, 'content', { limit: 'many', fields: 42 });
+    expect(both.error).toBe('limit must be a whole number, 1 or more');
+  });
+
+  it('never reaches the rows the evidence import lists, which ask for nothing', async () => {
+    const store = fakeStore({ content: LIVE_PIECES, certifications: CERTS });
+    for (const source of ['content', 'certifications']) {
+      for (const row of await readRecordRows(store, source)) {
+        expect(Object.keys(row), row.id).toEqual(['id', 'title', 'date', 'url', 'technology']);
+      }
+    }
+  });
+
+  it('works for a source with a reader of its own, and for one whose reader names no fields', async () => {
+    const LABS = { id: 'labs', page: 'example-page', label: 'Example labs', minRole: 'editor', agentSection: 'admin.enhanced' };
+    const toRow = (doc) => ({ id: doc.id, title: doc.name, date: null, url: null, technology: '' });
+    const lister = createRecordLister({
+      sourceById: (id) => (id === LABS.id ? LABS : null),
+      readers: buildRecordReaders(['labs'], {
+        labs: {
+          container: 'example-labs',
+          listQuery: 'SELECT TOP 500 * FROM c',
+          toRow,
+          fields: { level: (doc) => String(doc.level || '') },
+        },
+      }),
+    });
+    const store = fakeStore({ 'example-labs': [{ id: 'lab-1', name: 'Example Lab', level: 'Example level' }] });
+    expect((await lister.listRecords(store, 'labs', { fields: 'level' })).rows).toEqual([
+      { id: 'lab-1', title: 'Example Lab', date: null, url: null, technology: '', level: 'Example level' },
+    ]);
+    expect((await lister.listRecords(store, 'labs', { q: 'example level', fields: 'level' })).total).toBe(1);
+
+    // A reader handed in without the list of fields at all still answers its rows.
+    const bare = createRecordLister({
+      sourceById: () => LABS,
+      readers: { labs: { container: 'example-labs', listQuery: 'SELECT TOP 500 * FROM c', accepts: null, toRow } },
+    });
+    expect((await bare.listRecords(store, 'labs', { fields: 'level' })).rows).toEqual([
+      { id: 'lab-1', title: 'Example Lab', date: null, url: null, technology: '' },
+    ]);
   });
 });
 

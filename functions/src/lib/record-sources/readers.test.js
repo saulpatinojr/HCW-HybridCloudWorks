@@ -2,14 +2,18 @@
  * The list of record sources (sources.js) and how each is read (readers.js).
  * What must hold: every source can be read; nothing about where a source
  * lives is written twice; every source names a real role and a real agent
- * key switch; and each stored record becomes a row of the one shape.
+ * key switch; each stored record becomes a row of the one shape; and the
+ * extra fields a row can carry (#1984) are the ones the list names, read
+ * the way the Page that owns the record reads them.
  */
 import { describe, it, expect } from 'vitest';
 import { IMPORT_READERS, isLiveContent } from '../ambassador/import-readers.js';
 import { CAPABILITY_IDS } from '../agent-content/keys.js';
 import { ROLE_NAMES } from '../auth/roles.js';
 import { pieceAddress } from '../cms/piece-address.js';
-import { RECORD_READERS, buildRecordReaders } from './readers.js';
+import { normalizeManualItem } from '../newsletter/section-edit.js';
+import { articlesSection } from '../newsletter/sections.js';
+import { EXAM_CODE_MAX_CHARS, RECORD_READERS, buildRecordReaders } from './readers.js';
 import {
   RECORD_LIMIT_DEFAULT,
   RECORD_LIMIT_MAX,
@@ -245,5 +249,153 @@ describe('the readers', () => {
       'https://hybridcloudworks.com/azure/blog/example-slug'
     );
     expect(RECORD_READERS.content.toRow(piece).url).toBeNull();
+  });
+});
+
+describe('the extra fields a row can carry (#1984)', () => {
+  /** The fields every row has, whatever is asked for. */
+  const ROW_FIELDS = ['id', 'title', 'date', 'url', 'technology', 'technologies'];
+
+  it('are, for each source, exactly the names the list of sources gives it', () => {
+    for (const source of RECORD_SOURCES) {
+      expect(Object.isFrozen(source.fields), source.id).toBe(true);
+      expect(Object.keys(RECORD_READERS[source.id].fields).sort(), source.id).toEqual([...source.fields].sort());
+      for (const read of Object.values(RECORD_READERS[source.id].fields)) {
+        expect(typeof read, source.id).toBe('function');
+      }
+      expect(Object.isFrozen(RECORD_READERS[source.id].fields), source.id).toBe(true);
+    }
+    expect(recordSourceById('content').fields).toEqual(['summary']);
+    expect(recordSourceById('certifications').fields).toEqual(['examCode']);
+    expect(recordSourceById('speaking').fields).toEqual([]);
+  });
+
+  it('never have the name of a field every row has, so asking for one cannot replace it', () => {
+    for (const source of RECORD_SOURCES) {
+      for (const name of source.fields) expect(ROW_FIELDS, `${source.id}.${name}`).not.toContain(name);
+    }
+  });
+
+  it('are no part of a row unless asked for: a reader’s row is unchanged by them', () => {
+    const piece = RECORD_READERS.content.toRow({ id: 'p', title: 'T', Summary: 'An example summary.' });
+    const cert = RECORD_READERS.certifications.toRow({ id: 'c', name: 'N', code: 'EX-100' });
+    expect(Object.keys(piece)).toEqual(['id', 'title', 'date', 'url', 'technology']);
+    expect(Object.keys(cert)).toEqual(['id', 'title', 'date', 'url', 'technology']);
+  });
+
+  describe('a live piece’s summary', () => {
+    const summaryOf = RECORD_READERS.content.fields.summary;
+
+    it('is read from `Summary`, or else `summary`, in that order', () => {
+      expect(summaryOf({ Summary: 'From the first field.', summary: 'From the second field.' })).toBe(
+        'From the first field.'
+      );
+      expect(summaryOf({ summary: 'From the second field.' })).toBe('From the second field.');
+      expect(summaryOf({ Summary: '', summary: 'From the second field.' })).toBe('From the second field.');
+    });
+
+    it('is plain text on one line, with no markup', () => {
+      expect(summaryOf({ summary: '  An <b>example</b>\n summary.  ' })).toBe('An example summary.');
+    });
+
+    it('is cut to the 280 characters a newsletter block holds, and says so with an ellipsis', () => {
+      const long = 'word '.repeat(400);
+      const cut = summaryOf({ Summary: long });
+      expect(cut).toHaveLength(280);
+      expect(cut.endsWith('…')).toBe(true);
+      // Exactly 280 is sent whole.
+      expect(summaryOf({ Summary: 'x'.repeat(280) })).toBe('x'.repeat(280));
+    });
+
+    it('is empty for a piece with no summary, and for a stored value that is not text', () => {
+      for (const doc of [{}, { Summary: null }, { summary: '   ' }, { Summary: 42 }, { summary: ['x'] }, { Summary: {} }]) {
+        expect(summaryOf(doc), JSON.stringify(doc)).toBe('');
+      }
+    });
+
+    it('is what the newsletter prints for the same piece in its weekly list', async () => {
+      const piece = { title: 'Example Piece', publishedUrl: 'https://example.com/piece' };
+      for (const stored of [
+        { Summary: 'From the first field.', summary: 'From the second field.' },
+        { summary: 'From the second field.' },
+        { Summary: `An <i>example</i> ${'long summary '.repeat(60)}` },
+        {},
+      ]) {
+        const doc = { ...piece, ...stored };
+        const [item] = await articlesSection.collect({
+          store: { queryDocs: async () => [doc] },
+          since: new Date(0),
+          until: new Date(),
+        });
+        expect(summaryOf(doc), JSON.stringify(stored)).toBe(item.summary);
+      }
+    });
+
+    it('is kept as it is when a newsletter block is saved with it', () => {
+      const summary = summaryOf({ Summary: `An example ${'long summary '.repeat(60)}` });
+      const saved = normalizeManualItem({ title: 'Example Piece', url: 'https://example.com/piece', summary });
+      expect(saved.item.summary).toBe(summary);
+    });
+
+    it('reaches the row: the list query asks for both spellings of the field', () => {
+      expect(RECORD_READERS.content.listQuery).toContain('c.Summary, c.summary');
+    });
+  });
+
+  describe('a certification’s exam code', () => {
+    const examCodeOf = RECORD_READERS.certifications.fields.examCode;
+
+    it('is the stored code, without the spaces around it', () => {
+      expect(examCodeOf({ code: ' EX-100 ' })).toBe('EX-100');
+    });
+
+    it('is the code the evidence import reads for the same certification', () => {
+      const doc = { id: 'cert-example', name: 'Example Certification', code: ' EX-100 ' };
+      expect(IMPORT_READERS.certifications.toEvidence(doc).description).toBe(`Exam ${examCodeOf(doc)}`);
+    });
+
+    it('is empty for a certification with no code, and for a stored value that is not text', () => {
+      for (const doc of [{}, { code: null }, { code: '   ' }, { code: 104 }, { code: ['EX-100'] }]) {
+        expect(examCodeOf(doc), JSON.stringify(doc)).toBe('');
+      }
+    });
+
+    it('is cut when it is far longer than any code', () => {
+      const cut = examCodeOf({ code: 'X'.repeat(EXAM_CODE_MAX_CHARS + 60) });
+      expect(cut).toHaveLength(EXAM_CODE_MAX_CHARS);
+      expect(examCodeOf({ code: 'X'.repeat(EXAM_CODE_MAX_CHARS) })).toBe('X'.repeat(EXAM_CODE_MAX_CHARS));
+    });
+  });
+
+  it('offer no link for a certification: its row keeps the verify link, and the provider’s page is not sent', () => {
+    const doc = {
+      id: 'cert-example',
+      name: 'Example Certification',
+      verifyUrl: 'https://example.com/verify',
+      learnUrl: 'https://example.com/learn',
+    };
+    expect(RECORD_READERS.certifications.toRow(doc).url).toBe('https://example.com/verify');
+    const sent = Object.values(RECORD_READERS.certifications.fields).map((read) => read(doc));
+    expect(JSON.stringify(sent)).not.toContain('example.com');
+  });
+
+  it('are kept for a source with a reader of its own, without anything that cannot read a record', () => {
+    const own = {
+      labs: {
+        container: 'example-labs',
+        listQuery: 'SELECT TOP 500 * FROM c',
+        toRow: (doc) => ({ id: doc.id, title: doc.name, date: null, url: null, technology: '' }),
+        fields: { level: (doc) => String(doc.level || ''), broken: 'not a function', missing: null },
+      },
+    };
+    const { labs } = buildRecordReaders(['labs'], own);
+    expect(Object.keys(labs.fields)).toEqual(['level']);
+    expect(labs.fields.level({ level: 'Example level' })).toBe('Example level');
+    expect(Object.isFrozen(labs.fields)).toBe(true);
+    // A reader that names none has none, and one whose list is not a list of fields has none either.
+    const none = buildRecordReaders(['labs'], { labs: { ...own.labs, fields: undefined } });
+    expect(none.labs.fields).toEqual({});
+    const odd = buildRecordReaders(['labs'], { labs: { ...own.labs, fields: 'summary' } });
+    expect(odd.labs.fields).toEqual({});
   });
 });
