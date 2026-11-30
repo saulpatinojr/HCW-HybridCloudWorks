@@ -2,16 +2,20 @@
  * Filling a row of a links list from a pick (#1951). What must hold: the
  * record's link goes into the first row that has no address, or a new row;
  * the record's title becomes the label only when the label is empty; a
- * record already in the list cannot be picked again; and nothing else about
- * the record is ever written into a row.
+ * record already in the list cannot be picked again; nothing can be picked
+ * into a list that already has as many links as the server keeps; and
+ * nothing else about the record is ever written into a row.
  */
 import { describe, expect, it } from 'vitest';
 import { RECORD_SOURCES } from '@/lib/recordSources';
 import {
   ALREADY_ADDED,
   LINK_LABEL_MAX,
+  LINK_ROWS_MAX,
   LINK_SOURCES,
+  LIST_FULL,
   hasLink,
+  linksFull,
   pickedLinkBlocker,
   rowsWithPickedLink,
 } from './linkRows';
@@ -118,5 +122,38 @@ describe('a record already in the list', () => {
     expect(blocker(PIECE)).toBe(ALREADY_ADDED);
     expect(blocker({ ...PIECE, url: 'https://example.com/another-piece' })).toBe('');
     expect(blocker({ ...PIECE, url: null })).toBe('');
+  });
+});
+
+describe('a list that already has as many links as the server keeps', () => {
+  const link = (n) => ({ label: `Link ${n}`, url: `https://example.com/link-${n}` });
+  const full = Array.from({ length: LINK_ROWS_MAX }, (_, index) => link(index + 1));
+  const oneShort = full.slice(1);
+
+  it('is the server’s number of rows with an address; a row without one does not count', () => {
+    expect(LINK_ROWS_MAX).toBe(50);
+    expect(linksFull(full)).toBe(true);
+    expect(linksFull(oneShort)).toBe(false);
+    expect(linksFull([...oneShort, { label: 'Not filled in yet', url: ' ' }])).toBe(false);
+    expect(linksFull(undefined)).toBe(false);
+  });
+
+  it('refuses every record in the picker and says the list is full', () => {
+    const blocker = pickedLinkBlocker(full);
+    expect(blocker(PIECE)).toBe(LIST_FULL);
+    expect(LIST_FULL).toContain('list is full');
+    // A record that is already a row still says that, the nearer reason.
+    expect(blocker({ ...PIECE, url: 'https://example.com/link-1' })).toBe(ALREADY_ADDED);
+  });
+
+  it('offers a record again while there is still room for one more', () => {
+    expect(pickedLinkBlocker(oneShort)(PIECE)).toBe('');
+    expect(rowsWithPickedLink(oneShort, PIECE)).toHaveLength(LINK_ROWS_MAX);
+  });
+
+  it('is left as it is by a pick, even into an empty row after the last link', () => {
+    expect(rowsWithPickedLink(full, PIECE)).toBe(full);
+    const withBlank = [...full, { label: '', url: '' }];
+    expect(rowsWithPickedLink(withBlank, PIECE)).toBe(withBlank);
   });
 });

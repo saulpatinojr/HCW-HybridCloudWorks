@@ -28,8 +28,22 @@ export const LINK_SOURCES = Object.freeze(RECORD_SOURCES.map((source) => source.
  */
 export const LINK_LABEL_MAX = 200;
 
+/**
+ * The most links the server keeps for one list; it drops any after these
+ * (the same cleanLinks). A pick is refused once the list has this many rows
+ * with an address, so a link is never added on screen and then lost on save.
+ */
+export const LINK_ROWS_MAX = 50;
+
 /** What a record that is already a row says in the picker. */
 export const ALREADY_ADDED = 'already added';
+
+/**
+ * What every other record says once the list is full. Worded to read after
+ * a count as well, because the picker's status line counts each reason
+ * ("3 cannot be picked (list is full)").
+ */
+export const LIST_FULL = 'cannot be picked (list is full)';
 
 const text = (value) => String(value ?? '').trim();
 
@@ -38,12 +52,23 @@ export function hasLink(rows, url) {
   return Boolean(url) && (rows || []).some((row) => text(row?.url) === url);
 }
 
+/** Whether the list already has as many rows with an address as the server keeps. */
+export function linksFull(rows) {
+  return (rows || []).filter((row) => text(row?.url)).length >= LINK_ROWS_MAX;
+}
+
 /**
  * The picker's rule for a links list: a record whose link is already a row
- * cannot be picked again. It answers the words the picker shows, or ''.
+ * cannot be picked again, and nothing can be picked into a full list. It
+ * answers the words the picker shows, or ''.
  */
-export const pickedLinkBlocker = (rows) => (record) =>
-  hasLink(rows, recordLink(record)) ? ALREADY_ADDED : '';
+export const pickedLinkBlocker = (rows) => {
+  const full = linksFull(rows);
+  return (record) => {
+    if (hasLink(rows, recordLink(record))) return ALREADY_ADDED;
+    return full ? LIST_FULL : '';
+  };
+};
 
 /** A record's title as a link's label: its own words, cut to what the server keeps. */
 const labelFor = (record) => recordTitle(record).slice(0, LINK_LABEL_MAX).trimEnd();
@@ -57,12 +82,13 @@ const labelFor = (record) => recordTitle(record).slice(0, LINK_LABEL_MAX).trimEn
  * record's title. A record with no name of its own leaves the label empty
  * (the server then shows the address as the label).
  *
- * A record with no usable link changes nothing.
+ * A record with no usable link changes nothing, and neither does any record
+ * when the list is full.
  */
 export function rowsWithPickedLink(rows, record) {
   const list = rows || [];
   const url = recordLink(record);
-  if (!url) return list;
+  if (!url || linksFull(list)) return list;
   const at = list.findIndex((row) => !text(row?.url));
   if (at === -1) return [...list, { label: labelFor(record), url }];
   return list.map((row, index) =>

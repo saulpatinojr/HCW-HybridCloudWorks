@@ -51,6 +51,11 @@
  *     pick, Escape, the close button or a press outside.
  *   - The dialog is never wider than the screen, and scrolls inside itself.
  *
+ * A dialog that sends something when its own button is pressed (the
+ * application's "Attach from Pages") passes `locked` while that request is
+ * out. Escape, the close button and a press outside then do nothing, so the
+ * dialog cannot be closed on a request whose answer it still has to show.
+ *
  * WHERE TO PUT IT. In a `PickRow` with the field's input: the input first,
  * the button as the row's `action`. The row lets the input shrink, and the
  * button keeps its own width and grows to the input's height, so the pair
@@ -140,6 +145,7 @@ function pickRule(needsLink, blockedReason) {
  * @param {string} [props.word] what the button shows, "Pick" when not given. Three words at most, and the `label` should start with it or be the same, so the name a screen reader says holds the words on screen
  * @param {React.ComponentType<{ className?: string }>} [props.icon] the icon beside the word
  * @param {boolean} [props.disabled]
+ * @param {boolean} [props.locked] a request the dialog started is out: it cannot be closed until `close()` is called or this is false again
  * @param {(close: () => void) => React.ReactNode} props.children
  */
 export function PickDialogButton({
@@ -148,11 +154,16 @@ export function PickDialogButton({
   word = PICK_WORD,
   icon: Icon = ListPlus,
   disabled = false,
+  locked = false,
   children,
 }) {
   const [open, setOpen] = useState(false);
+  // Opening is always allowed; closing is not while the dialog is locked.
+  const change = (next) => {
+    if (next || !locked) setOpen(next);
+  };
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogTrigger asChild>
         <Button
           type="button"

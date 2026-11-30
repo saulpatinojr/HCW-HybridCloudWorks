@@ -488,6 +488,41 @@ describe('PickDialogButton', () => {
     expect(button).toHaveTextContent('Attach from Pages');
     expect(button.textContent.trim().split(/\s+/).length).toBeLessThanOrEqual(3);
   });
+
+  it('cannot be closed while it is locked, except by what it shows, and can again once unlocked', async () => {
+    const example = (locked) => (
+      <PickDialogButton label="Pick an example" locked={locked}>
+        {(close) => (
+          <button type="button" onClick={close}>
+            Done
+          </button>
+        )}
+      </PickDialogButton>
+    );
+    const { rerender } = render(example(false));
+    const button = screen.getByRole('button', { name: 'Pick an example' });
+    const opened = () => screen.queryByRole('dialog', { name: 'Pick an example' });
+    const pressEscape = () => fireEvent.keyDown(opened(), { key: 'Escape' });
+
+    // Locked while open: Escape and the close button do nothing.
+    fireEvent.click(button);
+    rerender(example(true));
+    pressEscape();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(opened()).toBeInTheDocument();
+
+    // What the dialog shows can still close it: that is how a finished request does.
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(opened()).not.toBeInTheDocument());
+
+    // A lock never stops the dialog opening, and once it is lifted Escape closes it.
+    fireEvent.click(button);
+    expect(opened()).toBeInTheDocument();
+    rerender(example(false));
+    pressEscape();
+    await waitFor(() => expect(opened()).not.toBeInTheDocument());
+    await waitFor(() => expect(button).toHaveFocus());
+  });
 });
 
 describe('several sources', () => {

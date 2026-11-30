@@ -144,14 +144,17 @@ let calls;
 
 /**
  * The workspace with the application and the Evidence tab's rows held the
- * way the page holds them: a save changes the application, an import adds
- * the rows it recorded.
+ * way the page holds them: a save changes the application, and the
+ * first step of an attach adds the rows it recorded and hands back the list
+ * as it then stands. The page's real writes, with their messages, are in
+ * ApplicationWorkspace.attach.test.jsx.
  */
 function Harness({ program = PROGRAM, application: first = APPLICATION }) {
   const [application, setApplication] = useState(first);
   const [evidence, setEvidence] = useState(EVIDENCE);
   const hub = {
     busyIds: new Set(),
+    isBusy: () => false,
     writes: {
       patchApplication: async (id, body, options) => {
         calls.patch(id, body, options);
@@ -160,10 +163,19 @@ function Harness({ program = PROGRAM, application: first = APPLICATION }) {
         setApplication(next);
         return next;
       },
-      importEvidence: async (source, ids, programIds) => {
-        const result = calls.importEvidence(source, ids, programIds);
-        if (result?.created) setEvidence((rows) => [...rows, ...result.created]);
-        return result;
+      recordForAttach: async (source, ids, programIds) => {
+        const result = calls.record(source, ids, programIds);
+        if (!result) return null;
+        const rows = [...evidence, ...result.created];
+        setEvidence(rows);
+        return { ...result, evidence: rows };
+      },
+      attachEvidence: async (id, evidenceIds) => {
+        calls.attach(id, evidenceIds);
+        if (calls.refuseAttach) return null;
+        const next = { ...application, evidenceIds };
+        setApplication(next);
+        return next;
       },
       deleteApplication: vi.fn(),
     },
@@ -203,7 +215,9 @@ beforeEach(() => {
   calls = {
     patch: vi.fn(),
     refusePatch: false,
-    importEvidence: vi.fn(() => ({ created: [], existing: [], missing: [] })),
+    record: vi.fn(() => ({ created: [], existing: [], missing: [] })),
+    attach: vi.fn(),
+    refuseAttach: false,
   };
 });
 
@@ -353,7 +367,27 @@ describe('a link picked from another Page', () => {
     fireEvent.click(dialog.getByRole('button', { name: /^Third Example Talk/ }));
     await closed();
     expect(calls.patch).not.toHaveBeenCalled();
-    expect(calls.importEvidence).not.toHaveBeenCalled();
+    expect(calls.record).not.toHaveBeenCalled();
+  });
+
+  it('offers nothing once the list has the 50 links the server keeps, and says the list is full', async () => {
+    const links = Array.from({ length: 50 }, (_, index) => ({
+      label: `Link ${index + 1}`,
+      url: `https://example.com/link-${index + 1}`,
+    }));
+    render(<Harness application={{ ...APPLICATION, links }} />);
+    const { dialog } = await open('Pick a link');
+    const talk = await dialog.findByRole('button', { name: /^Third Example Talk/ });
+    expect(talk).toHaveAttribute('aria-disabled', 'true');
+    expect(talk).toHaveAccessibleName(/cannot be picked \(list is full\)$/);
+    expect(dialog.getByRole('status')).toHaveTextContent(
+      '0 available · 3 cannot be picked (list is full)'
+    );
+    fireEvent.click(talk);
+    expect(screen.getByRole('dialog', { name: 'Pick a link' })).toBeInTheDocument();
+    // No 51st row, and nothing to save.
+    expect(linkRow(50).url).toBeNull();
+    expect(unsaved()).not.toBeInTheDocument();
   });
 
   it('sits beside "Add links", shows at most three words, and does not send the form', () => {
@@ -415,7 +449,7 @@ describe('Attach from Pages', () => {
 
   it('records what is not on the Evidence tab yet, once, under this program, and attaches every row chosen in one save', async () => {
     // event-2 is recorded already (evidence-2); event-3 is not.
-    calls.importEvidence.mockReturnValue({
+    calls.record.mockReturnValue({
       created: [
         {
           id: 'evidence-3',
@@ -437,18 +471,18 @@ describe('Attach from Pages', () => {
     fireEvent.click(attachButton(dialog));
     await closed();
 
-    expect(calls.importEvidence).toHaveBeenCalledTimes(1);
-    expect(calls.importEvidence).toHaveBeenCalledWith(
+    expect(calls.record).toHaveBeenCalledTimes(1);
+    expect(calls.record).toHaveBeenCalledWith(
       'speaking',
       ['event-2', 'event-3'],
       ['program-example']
     );
-    expect(calls.patch).toHaveBeenCalledTimes(1);
-    expect(calls.patch).toHaveBeenCalledWith(
-      'application-1',
-      { evidenceIds: ['evidence-1', 'evidence-3', 'evidence-2'] },
-      { quiet: true }
-    );
+    expect(calls.attach).toHaveBeenCalledTimes(1);
+    expect(calls.attach).toHaveBeenCalledWith('application-1', [
+      'evidence-1',
+      'evidence-3',
+      'evidence-2',
+    ]);
     expect(toast).toHaveBeenCalledWith({
       title: 'Attach finished',
       description: '2 attached · 1 recorded on the Evidence tab first',
@@ -471,12 +505,12 @@ describe('Attach from Pages', () => {
     expect(attachButton(dialog)).toBeDisabled();
     fireEvent.click(dialog.getByRole('button', { name: 'Select all available' }));
     fireEvent.click(attachButton(dialog));
-    await waitFor(() => expect(calls.importEvidence).toHaveBeenCalledTimes(1));
-    expect(calls.importEvidence.mock.calls[0][1]).toEqual(['event-2', 'event-3']);
+    await waitFor(() => expect(calls.record).toHaveBeenCalledTimes(1));
+    expect(calls.record.mock.calls[0][1]).toEqual(['event-2', 'event-3']);
   });
 
   it('is saved at once and leaves the form below alone: what is typed and not saved stays, still unsaved', async () => {
-    calls.importEvidence.mockReturnValue({ created: [], existing: ['evidence-2'], missing: [] });
+    calls.record.mockReturnValue({ created: [], existing: ['evidence-2'], missing: [] });
     render(<Harness />);
     fireEvent.change(field('application-notes'), { target: { value: 'Typed and not saved' } });
     expect(unsaved()).toBeInTheDocument();
@@ -486,13 +520,13 @@ describe('Attach from Pages', () => {
     await closed();
     expect(field('application-notes')).toHaveValue('Typed and not saved');
     expect(unsaved()).toBeInTheDocument();
-    // The one save was of the attached rows only.
-    expect(calls.patch).toHaveBeenCalledTimes(1);
-    expect(Object.keys(calls.patch.mock.calls[0][1])).toEqual(['evidenceIds']);
+    // The one save was of the attached rows only: the form was not sent.
+    expect(calls.attach).toHaveBeenCalledTimes(1);
+    expect(calls.patch).not.toHaveBeenCalled();
   });
 
   it('does not mark the form unsaved by itself', async () => {
-    calls.importEvidence.mockReturnValue({ created: [], existing: ['evidence-2'], missing: [] });
+    calls.record.mockReturnValue({ created: [], existing: ['evidence-2'], missing: [] });
     render(<Harness />);
     const { dialog } = await open('Attach from Pages');
     fireEvent.click(await box(dialog, 'Second Example Talk'));
@@ -502,7 +536,7 @@ describe('Attach from Pages', () => {
   });
 
   it('says so when a record could not be found or its row had been removed, and attaches only what is there', async () => {
-    calls.importEvidence.mockReturnValue({
+    calls.record.mockReturnValue({
       created: [],
       existing: ['evidence-removed'],
       missing: ['event-3'],
@@ -514,6 +548,7 @@ describe('Attach from Pages', () => {
     fireEvent.click(attachButton(dialog));
     await closed();
     // Nothing to attach, so the application is not saved at all.
+    expect(calls.attach).not.toHaveBeenCalled();
     expect(calls.patch).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith({
       title: 'Attach finished',
@@ -523,28 +558,29 @@ describe('Attach from Pages', () => {
   });
 
   it('keeps the dialog open, with the choice, when the import is refused', async () => {
-    calls.importEvidence.mockReturnValue(null);
+    calls.record.mockReturnValue(null);
     render(<Harness />);
     const { dialog } = await open('Attach from Pages');
     fireEvent.click(await box(dialog, 'Second Example Talk'));
     fireEvent.click(attachButton(dialog));
-    await waitFor(() => expect(calls.importEvidence).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(calls.record).toHaveBeenCalledTimes(1));
     expect(screen.getByRole('dialog', { name: 'Attach from Pages' })).toBeInTheDocument();
     expect(await box(dialog, 'Second Example Talk')).toBeChecked();
-    expect(calls.patch).not.toHaveBeenCalled();
-    expect(toast).not.toHaveBeenCalled();
+    expect(calls.attach).not.toHaveBeenCalled();
   });
 
   it('keeps the dialog open when the rows were recorded but the save of the application is refused', async () => {
-    calls.importEvidence.mockReturnValue({ created: [], existing: ['evidence-2'], missing: [] });
-    calls.refusePatch = true;
+    calls.record.mockReturnValue({ created: [], existing: ['evidence-2'], missing: [] });
+    calls.refuseAttach = true;
     render(<Harness />);
     const { dialog } = await open('Attach from Pages');
     fireEvent.click(await box(dialog, 'Second Example Talk'));
     fireEvent.click(attachButton(dialog));
-    await waitFor(() => expect(calls.patch).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(calls.attach).toHaveBeenCalledTimes(1));
     expect(screen.getByRole('dialog', { name: 'Attach from Pages' })).toBeInTheDocument();
-    expect(toast).not.toHaveBeenCalled();
+    expect(await box(dialog, 'Second Example Talk')).toBeChecked();
+    // Nothing says "finished" when it did not.
+    expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'Attach finished' }));
   });
 
   it('starts the choice again when another Page is chosen: a tick belongs to one source', async () => {
@@ -557,8 +593,8 @@ describe('Attach from Pages', () => {
     expect(attachButton(dialog)).toBeDisabled();
     fireEvent.click(await box(dialog, 'Example Piece'));
     fireEvent.click(attachButton(dialog));
-    await waitFor(() => expect(calls.importEvidence).toHaveBeenCalledTimes(1));
-    expect(calls.importEvidence).toHaveBeenCalledWith('content', ['piece-1'], ['program-example']);
+    await waitFor(() => expect(calls.record).toHaveBeenCalledTimes(1));
+    expect(calls.record).toHaveBeenCalledWith('content', ['piece-1'], ['program-example']);
   });
 
   it('changes nothing when the list cannot be read: the dialog says so and closes', async () => {
@@ -570,7 +606,8 @@ describe('Attach from Pages', () => {
     fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
     await closed();
     await waitFor(() => expect(button).toHaveFocus());
-    expect(calls.importEvidence).not.toHaveBeenCalled();
+    expect(calls.record).not.toHaveBeenCalled();
+    expect(calls.attach).not.toHaveBeenCalled();
     expect(calls.patch).not.toHaveBeenCalled();
     // The checklist's own tick still works.
     fireEvent.click(screen.getByRole('checkbox', { name: /^Second Example Talk / }));
@@ -592,7 +629,9 @@ describe('Attach from Pages', () => {
     expect(button.closest('form')).toBeNull();
     fireEvent.click(button);
     const dialog = await screen.findByRole('dialog', { name: 'Attach from Pages' });
-    expect(dialog).toHaveTextContent('recorded there first, once, under Example Program');
+    expect(within(dialog).getByText(/^Each one chosen is attached/)).toHaveTextContent(
+      'Each one chosen is attached to this application. One that is not on the Evidence tab yet is recorded there first, once, under Example Program.'
+    );
   });
 
   it('is not offered for an application whose program no longer exists', () => {

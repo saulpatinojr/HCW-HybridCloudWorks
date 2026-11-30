@@ -20,6 +20,10 @@
  * fills a link row from the same three Pages (linkRows.js: the address, and
  * the title as its label). Both start their technology filter on the
  * program's `provider` when a source names exactly that technology.
+ *
+ * The attach itself is useAttachRecords.js. An attached row that no
+ * requirement lists is shown under the checklist as "Also attached"
+ * (AlsoAttached.jsx), with a tick, so it can always be seen and detached.
  */
 import React, { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -43,11 +47,13 @@ import {
   todayIso,
 } from './ambassadorModel';
 import { answerText, questionSections, responsesMap } from './applicationQuestions';
+import AlsoAttached from './AlsoAttached';
 import AttachRecordsButton from './AttachRecordsButton';
-import { ATTACH_SOURCES, attachSummary, evidenceToAttach, withAttached } from './attachRecords';
+import { notOnChecklist } from './attachRecords';
 import { INPUT, ReadinessPanel, SelectField, TextField } from './Parts';
 import useReadiness from './useReadiness';
 import useApplicationUpload from './useApplicationUpload';
+import useAttachRecords from './useAttachRecords';
 import {
   DatesSection,
   FilesSection,
@@ -226,6 +232,11 @@ function RequirementChecklist({ program, application, evidence, readiness, onTog
           This program has no requirements yet; add them on Settings to get a checklist.
         </p>
       )}
+      <AlsoAttached
+        rows={notOnChecklist(application, program, evidence)}
+        onToggle={onToggle}
+        busy={busy}
+      />
     </div>
   );
 }
@@ -409,8 +420,11 @@ export default function ApplicationWorkspace({ application, program, evidence, h
   const [formFor, setFormFor] = useState(application.id);
   const [packet, setPacket] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // Read again whenever the evidence list has been: "Attach from Pages" can
+  // record a new row, and the summary above the checklist must not be from before it.
   const readiness = useReadiness(program?.id, readinessPeriodFor(program, application), {
     enabled: Boolean(program),
+    refreshKey: hub.evidence?.loadedAt,
   });
   const files = useApplicationUpload(application, hub);
   const busy = hub.busyIds.has(application.id);
@@ -451,29 +465,7 @@ export default function ApplicationWorkspace({ application, program, evidence, h
     await patch({ evidenceIds: next }, { quiet: true });
   };
 
-  /**
-   * Attach records from another Page: the evidence import first (it records
-   * what is not on the Evidence tab yet, once, under this program, and
-   * answers the rows of what already is), then one save of the attached
-   * ids. True when both are done; a refused write has said why in a toast.
-   */
-  const attachRecords = async (source, ids) => {
-    const result = await hub.writes.importEvidence(source, ids, [program.id]);
-    if (!result) return false;
-    const found = evidenceToAttach(result, evidence);
-    const attached =
-      found.attach.length === 0 ||
-      Boolean(
-        await patch({ evidenceIds: withAttached(application, found.attach) }, { quiet: true })
-      );
-    if (attached) toast({ title: 'Attach finished', description: attachSummary(found) });
-    return attached;
-  };
-  const attach = {
-    busy: busy || ATTACH_SOURCES.some((source) => hub.busyIds.has(`import:${source}`)),
-    technology: program?.provider || '',
-    onAttach: attachRecords,
-  };
+  const attach = useAttachRecords({ application, program, hub, toast });
 
   const exportJson = () => {
     const ok = downloadJson(

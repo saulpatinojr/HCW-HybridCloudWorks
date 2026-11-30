@@ -13,10 +13,11 @@
  * three failed tabs (ADR 0033 §6 item 4).
  */
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { getJSON, postJSON, sendJSON } from '@/lib/api';
 import useGuardedLoad from '@/components/admin/shared/useGuardedLoad';
 import useWriteGuard from '@/components/admin/shared/useWriteGuard';
+import { ATTACH_WORDS, attachAgainWords } from './attachRecords';
 
 export const NOT_PROVISIONED = 'NOT_PROVISIONED';
 const BASE = 'cms/ambassador';
@@ -48,12 +49,23 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
     empty: NO_ROWS,
     describeError: describeApplications,
   });
-  const evidence = useGuardedLoad(loadEvidence, {
+  // The rows the newest read of the evidence list fetched, kept where a write
+  // can reach them the moment its re-read lands. `evidence.data` is what the
+  // page was last drawn with, which is one read behind inside a write that
+  // has just awaited `evidence.refresh()` ("Attach from Pages" needs the rows
+  // the import's own re-read found, not the ones from before it).
+  const latestEvidence = useRef(NO_ROWS);
+  const loadEvidenceNow = useCallback(async () => {
+    const rows = await loadEvidence();
+    latestEvidence.current = rows;
+    return rows;
+  }, []);
+  const evidence = useGuardedLoad(loadEvidenceNow, {
     enabled: authReady,
     empty: NO_ROWS,
     describeError: describeEvidence,
   });
-  const { busyIds, claim, release } = useWriteGuard();
+  const { busyIds, claim, release, isBusy } = useWriteGuard();
 
   const notProvisioned = [programs, applications, evidence].some(
     (read) => read.errorCode === NOT_PROVISIONED
@@ -64,17 +76,29 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
    * the outcome, re-read the list, release. Resolves to the response's item
    * (or the whole body for an import), or null when the write was refused or
    * one to the same row is already out.
+   *
+   * `pick` is also told whether the re-read landed, for the one write that
+   * hands the re-read rows on. `explain` words a refusal when the error's own
+   * sentence is not enough to say what to do next.
    */
   const write = useCallback(
-    async (key, send, { refresh, success, failure, pick = (body) => body.item ?? body }) => {
+    async (
+      key,
+      send,
+      { refresh, success, failure, explain, pick = (body) => body.item ?? body }
+    ) => {
       if (!claim(key)) return null;
       try {
         const body = await send();
         if (success) toast?.({ title: success });
-        await refresh();
-        return pick(body);
+        const landed = await refresh();
+        return pick(body, landed);
       } catch (err) {
-        toast?.({ title: failure, description: err?.message, variant: 'destructive' });
+        toast?.({
+          title: failure,
+          description: explain ? explain(err) : err?.message,
+          variant: 'destructive',
+        });
         return null;
       } finally {
         release(key);
@@ -83,8 +107,21 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
     [claim, release, toast]
   );
 
-  const writes = useMemo(
-    () => ({
+  const writes = useMemo(() => {
+    // The evidence import and the save of one application, each sent by two
+    // writes below that differ only in their words and in what they hand back.
+    const importRecords = (sourceModule, ids, programIds, options) =>
+      write(
+        `import:${sourceModule}`,
+        () => postJSON(`${BASE}/evidence/import`, { sourceModule, ids, programIds }),
+        { refresh: evidence.refresh, ...options }
+      );
+    const saveApplication = (id, body, options) =>
+      write(id, () => sendJSON(`${BASE}/applications/${encodeURIComponent(id)}`, 'PATCH', body), {
+        refresh: applications.refresh,
+        ...options,
+      });
+    return {
       createProgram: (body) =>
         write('program:new', () => postJSON(`${BASE}/programs`, body), {
           refresh: programs.refresh,
@@ -110,8 +147,7 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
           failure: 'Could not start the application',
         }),
       patchApplication: (id, body, { quiet = false } = {}) =>
-        write(id, () => sendJSON(`${BASE}/applications/${encodeURIComponent(id)}`, 'PATCH', body), {
-          refresh: applications.refresh,
+        saveApplication(id, body, {
           success: quiet ? null : 'Application saved',
           failure: 'Could not save the application',
         }),
@@ -140,13 +176,29 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
           failure: 'Could not delete the evidence',
         }),
       importEvidence: (sourceModule, ids, programIds = []) =>
-        write(
-          `import:${sourceModule}`,
-          () => postJSON(`${BASE}/evidence/import`, { sourceModule, ids, programIds }),
+        importRecords(sourceModule, ids, programIds, {
+          failure: 'Import failed',
+          pick: (body) => body,
+        }),
+      /**
+       * The two steps of "Attach from Pages" (attachRecords.js). They are the
+       * import and the application save above, sent to the same routes, with
+       * two differences that belong to that dialog: the words of a refusal,
+       * and, for the first, the rows its own re-read of the evidence list
+       * found (`evidence`, or null when that re-read did not land).
+       */
+      recordForAttach: (sourceModule, ids, programIds = []) =>
+        importRecords(sourceModule, ids, programIds, {
+          failure: ATTACH_WORDS.notRecorded,
+          pick: (body, landed) => ({ ...body, evidence: landed ? latestEvidence.current : null }),
+        }),
+      attachEvidence: (id, evidenceIds) =>
+        saveApplication(
+          id,
+          { evidenceIds },
           {
-            refresh: evidence.refresh,
-            failure: 'Import failed',
-            pick: (body) => body,
+            failure: ATTACH_WORDS.notAttached,
+            explain: (err) => attachAgainWords(err?.message),
           }
         ),
       /** The rows of a pasted file through one of the API's CSV readers; resolves to `{ created, existing, skipped }`. */
@@ -160,9 +212,8 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
             pick: (body) => body,
           }
         ),
-    }),
-    [write, programs.refresh, applications.refresh, evidence.refresh]
-  );
+    };
+  }, [write, programs.refresh, applications.refresh, evidence.refresh]);
 
   const refreshPrograms = programs.refresh;
   const refreshApplications = applications.refresh;
@@ -172,7 +223,7 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
     [refreshPrograms, refreshApplications, refreshEvidence]
   );
 
-  return { programs, applications, evidence, notProvisioned, busyIds, writes, refreshAll };
+  return { programs, applications, evidence, notProvisioned, busyIds, isBusy, writes, refreshAll };
 }
 
 /** The server's readiness for one program, optionally bounded to a period. */
