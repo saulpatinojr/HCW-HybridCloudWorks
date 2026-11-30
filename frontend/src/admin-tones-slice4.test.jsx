@@ -13,6 +13,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
 import { fireEvent, render, screen, within } from '@testing-library/react';
@@ -66,6 +67,11 @@ import {
   CHART_TOOLTIP,
   CHART_TOOLTIP_ITEM,
 } from '@/components/admin/shared/chartTheme';
+
+// The folder this file is in (`src`). The test runner supplies `__dirname`
+// by itself, but an ES module has none of its own, so it is worked out here
+// and the file reads the same way under any runner.
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/lib/aiEngine', async (importOriginal) => {
