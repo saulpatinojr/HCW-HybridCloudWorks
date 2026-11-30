@@ -122,8 +122,10 @@ function cleanEvidence(value) {
 
 /**
  * The body of `upsertSpeakerEvent` with every key checked: unknown keys are a
- * refusal (`error`), dates become calendar days, URLs must be http(s), the
- * status must be one of SPEAKER_EVENT_STATUSES, each technology must be on
+ * refusal (`error`), a key whose value is `undefined` is left out, text
+ * fields must be text within their limit (SPEAKER_EVENT_TEXT_LIMITS), dates
+ * become calendar days, URLs must be http(s), the status must be one of
+ * SPEAKER_EVENT_STATUSES, each technology must be on
  * the provider list, and the structured lists are reduced to their declared
  * shape. Returns `{ value }` or `{ error }`.
  */
@@ -132,8 +134,13 @@ export function validateSpeakerEventData(data) {
     (key) => key !== 'id' && !SPEAKER_EVENT_FIELD_SET.has(key)
   );
   if (unknown.length) return { error: `Unknown speaker event field(s): ${unknown.join(', ')}` };
-  const out = { ...data };
-  delete out.id;
+  // A key whose value is `undefined` is left out, whatever the field: the
+  // store reads `undefined` in an update as "delete this field", and a save
+  // built from input never carries one. No request can send one (JSON has no
+  // `undefined`); this is for code that calls the function directly.
+  const out = Object.fromEntries(
+    Object.entries(data).filter(([key, value]) => key !== 'id' && value !== undefined)
+  );
   for (const step of SPEAKER_EVENT_STEPS) {
     const error = step(out);
     if (error) return { error };
@@ -143,6 +150,89 @@ export function validateSpeakerEventData(data) {
 
 const SPEAKER_EVENT_URL_FIELDS = ['eventUrl', 'presentationUrl', 'eventImageUrl'];
 const isBlank = (value) => value === undefined || value === null || value === '';
+
+/** The longest web address a URL field keeps. */
+export const SPEAKER_EVENT_URL_MAX_CHARS = 2048;
+
+/**
+ * The plain text fields and the most characters each keeps once trimmed. The
+ * limits are well above what the talk form is used for (a name, a place, a
+ * paragraph or two), so they stop a runaway value, not a real one.
+ */
+export const SPEAKER_EVENT_TEXT_LIMITS = Object.freeze({
+  eventName: 300,
+  name: 300,
+  location: 500,
+  description: 10000,
+  audience: 500,
+  topic: 500,
+  feedback: 10000,
+});
+
+/**
+ * Each text field is text or null: text is trimmed and held to its limit,
+ * null is kept (the form sends null for an empty box). Anything else, an
+ * object, a number or a list, is refused. The sentence names the field and
+ * never repeats what was sent.
+ */
+function cleanSpeakerEventText(out) {
+  for (const [key, max] of Object.entries(SPEAKER_EVENT_TEXT_LIMITS)) {
+    if (!Object.hasOwn(out, key) || out[key] === null) continue;
+    if (typeof out[key] !== 'string') return `${key} must be text`;
+    const trimmed = out[key].trim();
+    if (trimmed.length > max) return `${key} takes at most ${max} characters`;
+    out[key] = trimmed;
+  }
+  return null;
+}
+
+/** The longest Sessionize id kept when it arrives as text. */
+const SPEAKER_EVENT_ID_MAX_CHARS = 100;
+
+/**
+ * `eventId` and `sessionizeId`: the Sessionize event's id. The form sends a
+ * number; an older record may hold it as text. Either is kept, or null.
+ */
+function cleanSpeakerEventIds(out) {
+  for (const key of ['eventId', 'sessionizeId']) {
+    if (!Object.hasOwn(out, key) || out[key] === null) continue;
+    const value = out[key];
+    if (typeof value === 'number' && Number.isFinite(value)) continue;
+    const trimmed = typeof value === 'string' ? value.trim() : '';
+    if (!trimmed || trimmed.length > SPEAKER_EVENT_ID_MAX_CHARS) {
+      return `${key} must be a number or a short piece of text`;
+    }
+    out[key] = trimmed;
+  }
+  return null;
+}
+
+/** The longest "lat, lng" text `location_coords` keeps. */
+const SPEAKER_EVENT_COORDS_MAX_CHARS = 100;
+
+/** A small object of numbers, as `{ lat, lng }` or `{ latitude, longitude }`. */
+const isCoordsObject = (value) =>
+  Boolean(value) &&
+  typeof value === 'object' &&
+  !Array.isArray(value) &&
+  Object.keys(value).length > 0 &&
+  Object.keys(value).length <= 4 &&
+  Object.values(value).every((n) => typeof n === 'number' && Number.isFinite(n));
+
+/**
+ * `location_coords`: where the public widget puts a talk on its map. The form
+ * does not send it; when something does, it is "lat, lng" text, a small
+ * object of numbers, or null.
+ */
+function cleanSpeakerEventCoords(out) {
+  const value = out.location_coords;
+  if (!Object.hasOwn(out, 'location_coords') || value === null || isCoordsObject(value)) return null;
+  if (typeof value === 'string' && value.trim().length <= SPEAKER_EVENT_COORDS_MAX_CHARS) {
+    out.location_coords = value.trim();
+    return null;
+  }
+  return 'location_coords must be "lat, lng" text or an object of numbers';
+}
 
 /** Each step cleans `out` in place and answers an error sentence, or null. */
 function cleanSpeakerEventDates(out) {
@@ -157,6 +247,9 @@ function cleanSpeakerEventUrls(out) {
     if (isBlank(out[key])) continue;
     if (!isHttpUrl(out[key])) return `${key} must be an http(s) URL`;
     out[key] = out[key].trim();
+    if (out[key].length > SPEAKER_EVENT_URL_MAX_CHARS) {
+      return `${key} takes at most ${SPEAKER_EVENT_URL_MAX_CHARS} characters`;
+    }
   }
   return null;
 }
@@ -230,16 +323,11 @@ function checkTechnologies(sent) {
  * alone; a whole replace (`merge: false`) replaces the record, this field
  * included. null clears it.
  *
- * A key that is there with the value `undefined` is taken out, and so counts
- * as not sent. A request cannot carry one (JSON has no `undefined`), but
- * this function is exported, and a save must never hand the store an
- * `undefined` value: the store reads one as "delete this field".
+ * A key that is there with the value `undefined` was already taken out by
+ * validateSpeakerEventData, as for every field, and so counts as not sent.
  */
 function cleanSpeakerEventTechnologies(out) {
-  if (out.technologies === undefined) {
-    delete out.technologies;
-    return null;
-  }
+  if (!Object.hasOwn(out, 'technologies')) return null;
   const checked = checkTechnologies(out.technologies ?? []);
   if (checked.error) return checked.error;
   out.technologies = checked.value;
@@ -248,8 +336,11 @@ function cleanSpeakerEventTechnologies(out) {
 
 /** In the order their errors are reported. */
 const SPEAKER_EVENT_STEPS = [
+  cleanSpeakerEventIds,
+  cleanSpeakerEventText,
   cleanSpeakerEventDates,
   cleanSpeakerEventUrls,
+  cleanSpeakerEventCoords,
   checkSpeakerEventStatus,
   cleanSpeakerEventTechnologies,
   cleanSpeakerEventShapes,

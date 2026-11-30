@@ -19,8 +19,11 @@ import {
   validateSpeakerEventData,
 } from './admin-identity.js';
 import {
+  SPEAKER_EVENT_FIELDS,
   SPEAKER_EVENT_TECHNOLOGIES_MAX,
   SPEAKER_EVENT_TECHNOLOGY_MAX_CHARS,
+  SPEAKER_EVENT_TEXT_LIMITS,
+  SPEAKER_EVENT_URL_MAX_CHARS,
 } from './admin-identity/speaker-event-rules.js';
 import { STORED_PROVIDER_VALUES } from './cms/content-update-validation.js';
 
@@ -808,6 +811,105 @@ describe('speaker events', () => {
       );
       expect(saved.status).toBe(200);
       expect(store.patchDoc.mock.calls[0][2].technologies).toEqual(['Docker', 'Github']);
+    });
+  });
+
+  describe('the type of each field (#1972)', () => {
+    const TEXT_FIELDS = Object.keys(SPEAKER_EVENT_TEXT_LIMITS);
+
+    it('holds every plain text field to text, and the list covers the fields the form sends as text', () => {
+      expect(TEXT_FIELDS.sort()).toEqual(
+        ['audience', 'description', 'eventName', 'feedback', 'location', 'name', 'topic'].sort()
+      );
+      for (const key of TEXT_FIELDS) {
+        for (const wrong of [{ text: 'Example' }, 42, ['Example'], true]) {
+          const checked = validateSpeakerEventData({ [key]: wrong });
+          expect(checked.value, `${key} ${JSON.stringify(wrong)}`).toBeUndefined();
+          expect(checked.error).toBe(`${key} must be text`);
+        }
+      }
+    });
+
+    it('trims text, keeps null, and refuses text over the field’s limit without repeating it', () => {
+      const checked = validateSpeakerEventData({ topic: '  Example Topic  ', audience: null });
+      expect(checked.value).toEqual({ topic: 'Example Topic', audience: null });
+      for (const key of TEXT_FIELDS) {
+        const max = SPEAKER_EVENT_TEXT_LIMITS[key];
+        // Padding is trimmed before the length is measured.
+        expect(validateSpeakerEventData({ [key]: ` ${'x'.repeat(max)} ` }).value).toEqual({
+          [key]: 'x'.repeat(max),
+        });
+        const tooLong = validateSpeakerEventData({ [key]: 'x'.repeat(max + 1) });
+        expect(tooLong.value).toBeUndefined();
+        expect(tooLong.error).toBe(`${key} takes at most ${max} characters`);
+        expect(tooLong.error).not.toContain('xxxx');
+      }
+    });
+
+    it('holds a web address field to an http(s) address within its limit', () => {
+      const base = 'https://example.com/';
+      const atMost = base + 'a'.repeat(SPEAKER_EVENT_URL_MAX_CHARS - base.length);
+      expect(validateSpeakerEventData({ eventUrl: atMost }).value).toEqual({ eventUrl: atMost });
+      expect(validateSpeakerEventData({ eventUrl: `${atMost}a` }).error).toBe(
+        `eventUrl takes at most ${SPEAKER_EVENT_URL_MAX_CHARS} characters`
+      );
+      for (const wrong of [{ href: base }, 42, [base]]) {
+        expect(validateSpeakerEventData({ presentationUrl: wrong }).error).toBe(
+          'presentationUrl must be an http(s) URL'
+        );
+      }
+    });
+
+    it('keeps a Sessionize id as a number or short text, and refuses anything else', () => {
+      expect(validateSpeakerEventData({ eventId: 12345, sessionizeId: ' 12345 ' }).value).toEqual({
+        eventId: 12345,
+        sessionizeId: '12345',
+      });
+      expect(validateSpeakerEventData({ eventId: null }).value).toEqual({ eventId: null });
+      for (const wrong of [{ id: 1 }, '', 'x'.repeat(101), Number.NaN, [1]]) {
+        expect(validateSpeakerEventData({ sessionizeId: wrong }).error, String(wrong)).toBe(
+          'sessionizeId must be a number or a short piece of text'
+        );
+      }
+    });
+
+    it('keeps location_coords as "lat, lng" text or a small object of numbers', () => {
+      expect(validateSpeakerEventData({ location_coords: ' 41.88, -87.63 ' }).value).toEqual({
+        location_coords: '41.88, -87.63',
+      });
+      const coords = { lat: 41.88, lng: -87.63 };
+      expect(validateSpeakerEventData({ location_coords: coords }).value).toEqual({
+        location_coords: coords,
+      });
+      for (const wrong of [{ lat: '41' }, {}, [41, -87], 41, 'x'.repeat(101)]) {
+        expect(validateSpeakerEventData({ location_coords: wrong }).error).toBe(
+          'location_coords must be "lat, lng" text or an object of numbers'
+        );
+      }
+    });
+
+    it('leaves out a key whose value is undefined, the same way for every field', () => {
+      for (const key of SPEAKER_EVENT_FIELDS) {
+        const checked = validateSpeakerEventData({ [key]: undefined, topic: 'Example Topic' });
+        expect(checked.error, key).toBeUndefined();
+        expect(Object.hasOwn(checked.value, key), key).toBe(key === 'topic');
+        if (key !== 'topic') expect(checked.value, key).toEqual({ topic: 'Example Topic' });
+      }
+      const all = Object.fromEntries(SPEAKER_EVENT_FIELDS.map((key) => [key, undefined]));
+      expect(validateSpeakerEventData(all).value).toEqual({});
+    });
+
+    it('answers 400 with the sentence and writes nothing when the route is sent an object as text', async () => {
+      const store = makeStore();
+      const h = createAdminIdentityHandlers({ guard: guardWith(), store, ...fixed });
+      const refused = await h.upsertSpeakerEvent(
+        makeRequest({ docId: 'ev1', data: { topic: { nested: 'Example' } } }),
+        context
+      );
+      expect(refused.status).toBe(400);
+      expect(JSON.parse(refused.body).error).toBe('topic must be text');
+      expect(store.upsertDoc).not.toHaveBeenCalled();
+      expect(store.patchDoc).not.toHaveBeenCalled();
     });
   });
 
