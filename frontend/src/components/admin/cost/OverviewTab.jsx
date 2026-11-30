@@ -136,10 +136,17 @@ function WhereTheMoneyGoes({ summary }) {
       title="Where the money goes"
       description="This month so far, by what is paid for. Azure's forecast is Azure's own; the services line is the same every month until a subscription changes."
     >
-      <div className="flex h-3 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
+      <div
+        className="flex h-3 w-full gap-px overflow-hidden rounded-full bg-card"
+        aria-hidden="true"
+      >
         {rows.map((row, index) => {
           const share = total > 0 && Number.isFinite(row.value) ? (row.value / total) * 100 : 0;
-          const colour = ['bg-sky-500', 'bg-violet-500', 'bg-emerald-500'][index];
+          // Three greys, darkest first, in the order of the rows below. The
+          // bar is a picture of the shares the table prints, so it needs no
+          // colour of its own. Neighbouring greys are close, so a 1px gap
+          // (the card showing through) marks where one part ends.
+          const colour = ['bg-foreground', 'bg-muted-foreground', 'bg-foreground/25'][index];
           return <div key={row.id} className={colour} style={{ width: `${share}%` }} />;
         })}
       </div>
@@ -243,10 +250,7 @@ export function SourcesLine({ summary, pending, onRefresh }) {
           . Azure cost figures lag by up to a day.
         </p>
         {failed.map((source) => (
-          <p
-            key={source.id}
-            className="flex items-start gap-1.5 text-amber-700 dark:text-amber-400"
-          >
+          <p key={source.id} className="flex items-start gap-1.5 text-warn">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
               {sourceName(source.id).replace(/^the /, 'The ')} could not be read: {source.error}
@@ -280,7 +284,7 @@ export default function OverviewTab({ summary, pending, onRefresh }) {
       {summary.stale ? (
         <p
           role="status"
-          className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+          className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft p-3 text-sm text-warn"
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>

@@ -20,7 +20,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { MAX_MARKDOWN_FILE_BYTES } from './draftForm';
 
 const TONE_CLASS = {
-  ok: 'text-green-700 dark:text-green-300',
+  ok: 'text-ok',
   skip: 'text-muted-foreground',
   bad: 'text-destructive',
 };

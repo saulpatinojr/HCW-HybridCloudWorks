@@ -44,22 +44,15 @@ const NOT_YET_CONVERTED = [
   'components/admin/agents',
   'components/admin/ai-engine',
   'components/admin/ambassador',
-  'components/admin/blog-review',
-  'components/admin/calendar',
-  'components/admin/calendar-alerts',
   'components/admin/certifications',
   'components/admin/cloudflare',
-  'components/admin/cost',
   'components/admin/forge-studio',
   'components/admin/images',
-  'components/admin/integrations',
   'components/admin/interviews',
   'components/admin/labs',
   'components/admin/linkie',
   'components/admin/listen-and-learn',
   'components/admin/newsletter',
-  'components/admin/platform-settings',
-  'components/admin/published',
   'components/admin/recording-hub',
   'components/admin/search-console',
   'components/admin/social',
@@ -67,19 +60,14 @@ const NOT_YET_CONVERTED = [
   'components/admin/submit-urls',
   'pages/admin/brain',
   'pages/admin/docVault',
-  'pages/admin/drafts',
-  'pages/admin/editor-list',
-  'pages/admin/health',
   'pages/admin/imageGallery',
-  'pages/admin/livePages',
-  'pages/admin/queue',
 ];
 
 /**
  * The most folders the list may hold: how many it held when it was last
  * shortened. Lower this number each time a folder comes off the list.
  */
-const MOST_FOLDERS_LEFT = 32;
+const MOST_FOLDERS_LEFT = 20;
 
 /**
  * Converted files that still need a palette colour class, each with its
@@ -95,6 +83,8 @@ const ALLOWED = {};
 const ALLOWED_VALUES = {
   'components/admin/shared/IntegrationBadge.jsx':
     "A vendor's own brand colour on that vendor's mark, with white or black lettering on it; it is the vendor's colour to choose, not ours.",
+  'components/admin/platform-settings/TelegramReconnectPanel.jsx':
+    'The white frame round the Telegram QR picture: a code is scanned against white, whatever the theme.',
   'components/ui/dialog.jsx':
     'The dimmed backdrop behind a dialog is black in both themes; a theme token would turn it white in the dark theme.',
 };
@@ -429,9 +419,21 @@ function rgbOf(triple) {
   return [channel(0), channel(8), channel(4)];
 }
 
+/** A colour as red, green and blue: a "H S% L%" triple, or one already worked out. */
+const asRgb = (colour) => (Array.isArray(colour) ? colour : rgbOf(colour));
+
+/**
+ * `top` drawn at part strength over `under`, as the browser mixes them:
+ * `bg-muted/50` on the card is `blend(muted, card, 0.5)`.
+ */
+function blend(top, under, strength) {
+  const [above, below] = [asRgb(top), asRgb(under)];
+  return above.map((channel, index) => channel * strength + below[index] * (1 - strength));
+}
+
 /** Brightness as WCAG defines it (relative luminance). */
-function luminance(triple) {
-  const [r, g, b] = rgbOf(triple).map((c) =>
+function luminance(colour) {
+  const [r, g, b] = asRgb(colour).map((c) =>
     c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
   );
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -471,7 +473,43 @@ describe('the status colours pass WCAG AA in both themes', () => {
         // A border is defined for every tone, so `border-<tone>-border` draws.
         expect(tokens[`status-${tone}-border`]).toMatch(/^\d+ \d+(\.\d+)?% \d+(\.\d+)?%$/);
       });
+
+      it(`${theme}: ${tone} text also reads on another tone's soft background and on the half-strength grey fill`, () => {
+        // Two more surfaces a status colour sits on: a row tinted for one
+        // state with a note in another (an overdue credential's reminder),
+        // and `bg-muted/50`, the grey fill at half strength over the card
+        // or the canvas (a day outside the month, a card's header).
+        const text = tokens[`status-${tone}`];
+        const surfaces = {
+          'the ok soft background': tokens['status-ok-soft'],
+          'the warn soft background': tokens['status-warn-soft'],
+          'the bad soft background': tokens['status-bad-soft'],
+          'half-strength grey on the card': blend(tokens.muted, tokens.card, 0.5),
+          'half-strength grey on the canvas': blend(tokens.muted, tokens.background, 0.5),
+        };
+        for (const [name, surface] of Object.entries(surfaces)) {
+          expect(contrast(text, surface), `${tone} on ${name}`).toBeGreaterThanOrEqual(AA_TEXT);
+        }
+      });
     }
+
+    it(`${theme}: the bad text falls under 4.5 to 1 when its cell is faded, which is why nothing fades it`, () => {
+      // The number behind the rule in admin-tones.test.jsx: a failed
+      // calendar item (bad text on its soft background) inside a cell drawn
+      // at 70% strength over the canvas. It was about 3.6 to 1.
+      const text = blend(tokens['status-bad'], tokens.background, 0.7);
+      const soft = blend(tokens['status-bad-soft'], tokens.background, 0.7);
+      expect(contrast(text, soft)).toBeLessThan(AA_TEXT);
+      expect(contrast(tokens['status-bad'], tokens['status-bad-soft'])).toBeGreaterThanOrEqual(
+        AA_TEXT
+      );
+    });
+
+    it(`${theme}: mixing works the way the browser draws a part-strength colour`, () => {
+      expect(blend('0 0% 0%', '0 0% 100%', 0.5)).toEqual([0.5, 0.5, 0.5]);
+      expect(blend(tokens.muted, tokens.card, 1)).toEqual(rgbOf(tokens.muted));
+      expect(blend(tokens.muted, tokens.card, 0)).toEqual(rgbOf(tokens.card));
+    });
 
     it(`${theme}: the delete button and error text are the bad colour, and both can be read`, () => {
       expect(tokens.destructive).toBe('var(--status-bad)');

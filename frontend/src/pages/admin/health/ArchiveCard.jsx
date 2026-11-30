@@ -20,10 +20,10 @@
  * before archiving, and names that WOULD REMAIN in the archive. For each
  * remaining name it shows where the field sits, in how many records, and
  * what kind of value it holds (a number, true/false, a date, short or long
- * text). Only the remaining names that are not explained are shown in red.
+ * text). Only the remaining names that are not explained are shown as a problem.
  * A container nobody has classified yet is shown as waiting, so the owner
  * can say what it is; a flagged container the owner already decided to keep
- * is listed under that decision and its date, not in red. It never shows a
+ * is listed under that decision and its date, not as a problem. It never shows a
  * record or a value; the server does not send one.
  *
  * Both routes are super_admin, so below that role the card is not drawn.
@@ -165,7 +165,7 @@ function ArchiveCardBody() {
     );
   } else if (guarded.error || !status) {
     body = (
-      <p className="text-sm text-red-600">
+      <p className="text-sm text-bad">
         The archive’s state could not be read: {guarded.error || 'no answer'}
       </p>
     );

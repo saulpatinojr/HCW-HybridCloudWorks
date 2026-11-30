@@ -314,11 +314,11 @@ async function testElevenLabs() {
  * The status token's expiry, as a sentence to append, or an Error to throw
  * (#763): the token is made with a one-year lifetime and nothing renews it,
  * so the card is the reminder. `renewSoon` (inside the server's warning
- * window) turns the card red with the renewal steps named; an unknown
+ * window) turns the card critical with the renewal steps named; an unknown
  * expiry says why — the token lacks the `api_key:read` scope that lets it
  * read its own record (Coder answers that read 403, or 404 since v2.38), or
  * it is not set. A token without the scope still serves the card, so that
- * sentence stays green and names the fix: re-issue it with the scope.
+ * sentence stays healthy and names the fix: re-issue it with the scope.
  */
 export function describeTokenExpiry(read) {
   const token = read?.token;
@@ -387,7 +387,7 @@ async function testCloudPricing() {
   if (!pricing) throw new Error('The pricing route is missing (HTTP 404).');
   if (!pricing.refreshedAt) {
     // Not a credential failure, but the public page shows no prices until
-    // the first refresh — which is the red light this card exists to show.
+    // the first refresh — which is the rejected light this card exists to show.
     throw new Error('No prices cached yet. Press Refresh now to fill the cache.');
   }
   const age = describeAge(pricing.ageMinutes) ?? 'an unknown time ago';
@@ -475,11 +475,11 @@ export const SERVICE_GROUPS = Object.freeze([
 
 /** The sentence every key-based card shows about disconnecting (ADR 0033). */
 export const DISCONNECT_NOTE =
-  'This hub writes to Key Vault but cannot delete from it, so disconnecting a key-based service means pasting a replacement key, or revoking the key at the provider and leaving the light to go red.';
+  'This hub writes to Key Vault but cannot delete from it, so disconnecting a key-based service means pasting a replacement key, or revoking the key at the provider and leaving the light to show "Rejected".';
 
 /** What a LLM provider card says the key can reach. */
 const LLM_SECURITY_NOTE =
-  'The key never reaches a browser: every call is made server-side through the AI router, and a rejected key is reported as a red light on the Keys tab.';
+  'The key never reaches a browser: every call is made server-side through the AI router, and a rejected key is shown as "Rejected" on the Keys tab.';
 
 /** The panel name of one agent key's box on the Agent keys card (IntegrationsServices draws it). */
 export const agentKeyPanel = (id) => `agentKey:${id}`;
@@ -504,7 +504,7 @@ export const agentKeyPanel = (id) => `agentKey:${id}`;
  *
  *           NO BEAKER MEANS THE GLOBE HAS TO WORK HARDER. When a service holds
  *           credentials and offers no test, the only thing this page can do
- *           about a red light is send you where the credential is managed — so
+ *           about a rejected light is send you where the credential is managed — so
  *           `url` must be that page, not the vendor’s front door. A test below
  *           holds it: such a service must point at a specific page rather
  *           than a bare host.
@@ -605,7 +605,7 @@ export const SERVICES = Object.freeze([
     url: 'https://t.me/BotFather',
     // getMe runs on the SERVER (#483), which is how the token is tested
     // without ever reaching a browser. It judges the token alone — getMe does
-    // not read the chat id, so a green light here says nothing about it.
+    // not read the chat id, so a live light here says nothing about it.
     test: testTelegram,
     secrets: ['TELEGRAM-BOT-TOKEN', 'TELEGRAM-CHAT-ID'],
     capabilities: ['Send review notices', 'Answer approve / reject replies', 'Alert on failures'],

@@ -68,7 +68,7 @@ function VoicePanel({ config, configError, onRetry, onConfig }) {
         role="status"
         aria-label="Loading configuration"
       >
-        <Loader2 className="h-8 w-8 animate-spin text-slate-blue" />
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     );
   }

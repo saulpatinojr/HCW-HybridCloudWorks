@@ -95,10 +95,11 @@ beforeEach(() => {
 });
 
 describe('the alert kind', () => {
-  it('has its own word, bell icon and colour, beside the others', () => {
+  it('has its own word and bell icon, beside the others', () => {
     expect(KINDS).toContain('alert');
     expect(kindMeta('alert')).toMatchObject({ label: 'Alert' });
-    expect(kindMeta('alert').chip).not.toBe(kindMeta('content').chip);
+    // Every kind is the same grey, so the icon is what tells them apart.
+    expect(kindMeta('alert').Icon).not.toBe(kindMeta('content').Icon);
   });
 
   it('reads open, snoozed and done as statuses', () => {

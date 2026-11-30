@@ -50,7 +50,7 @@ export function TestResultLine({ result }) {
   return (
     <p
       className={`mt-3 flex items-start gap-1.5 text-xs ${
-        result.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'
+        result.ok ? 'text-ok' : 'text-destructive'
       }`}
     >
       {result.ok ? (

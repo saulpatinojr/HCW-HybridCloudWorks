@@ -34,7 +34,7 @@ function Note({ children }) {
 function CreditsCard({ provider }) {
   if (provider.error) {
     return (
-      <p className="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-400">
+      <p className="flex items-start gap-1.5 text-xs text-warn">
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>Credits could not be read: {provider.error}</span>
       </p>
@@ -161,7 +161,7 @@ function ProvidersTable({ rows }) {
               <Money value={row.costUsd} />
               {row.unpricedCalls > 0 ? (
                 <span
-                  className="ml-1 text-amber-700 dark:text-amber-400"
+                  className="ml-1 text-warn"
                   title={`${row.unpricedCalls} calls have no known price and are not in this figure`}
                 >
                   + {row.unpricedCalls} unpriced

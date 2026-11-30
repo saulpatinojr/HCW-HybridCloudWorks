@@ -119,7 +119,7 @@ function Row({ label, children }) {
 
 function Note({ children }) {
   return (
-    <p className="text-xs text-amber-700 dark:text-amber-400" role="status">
+    <p className="text-xs text-warn" role="status">
       {children}
     </p>
   );

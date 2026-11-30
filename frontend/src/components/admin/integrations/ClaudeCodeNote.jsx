@@ -89,8 +89,8 @@ export default function ClaudeCodeNote() {
         <Fact label="Test">
           This page cannot test it, because the site does not hold it. Write an <code>@claude</code>{' '}
           comment and look for a reply, or open{' '}
-          <External href={CLAUDE_CODE_RUNS_URL}>the run list</External>: a green run means the token
-          signed in.
+          <External href={CLAUDE_CODE_RUNS_URL}>the run list</External>: a passing run means the
+          token signed in.
         </Fact>
         <Fact label="Replace">
           On your own computer, run <code>claude setup-token</code> (

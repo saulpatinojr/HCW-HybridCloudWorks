@@ -21,13 +21,14 @@ import TaxonomyPicker from '@/components/admin/shared/TaxonomyPicker';
 import OriginChip from '@/components/admin/shared/OriginChip';
 import ArticleTopicSelect from '@/components/admin/shared/ArticleTopicSelect';
 import { ARTICLE_PROSE_CLASS } from '@/lib/articleStyles';
+import { toneClasses } from '@/lib/status';
 import { StageBadge } from './DraftList';
 import { TRACK_SUGGESTIONS, reviewPath } from './draftForm';
 
 const SAVE_STATE_CLASS = {
-  saved: 'text-green-700 dark:text-green-300',
+  saved: 'text-ok',
   new: 'text-muted-foreground',
-  unsaved: 'text-amber-700 dark:text-amber-300',
+  unsaved: 'text-warn',
   saving: 'text-muted-foreground',
   error: 'text-destructive',
 };
@@ -39,7 +40,7 @@ const SAVE_STATE_CLASS = {
 function StageNote({ draft }) {
   if (draft.stage === 'in_review') {
     return (
-      <p className="rounded-md border border-blue-300 bg-blue-50 px-3 py-2 text-sm text-blue-800 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-200">
+      <p className={`rounded-md border px-3 py-2 text-sm ${toneClasses('warn').box}`}>
         In Review on the Review Queue, where the provider is set and it goes on to the Publish
         Queue. It is read-only here; use <strong>Back to Drafts</strong> to edit it again.{' '}
         <Link to={reviewPath(draft.id)} className="underline">
@@ -51,14 +52,14 @@ function StageNote({ draft }) {
   }
   if (draft.stage === 'live') {
     return (
-      <p className="rounded-md border border-green-400 bg-green-50 px-3 py-2 text-sm text-green-800 dark:border-green-800 dark:bg-green-950/40 dark:text-green-200">
+      <p className={`rounded-md border px-3 py-2 text-sm ${toneClasses('ok').box}`}>
         Live on the site. A published article is never changed or deleted from Drafts.
       </p>
     );
   }
   if (draft.stage === 'past_review') {
     return (
-      <p className="rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+      <p className={`rounded-md border px-3 py-2 text-sm ${toneClasses('neutral').box}`}>
         Past review ({draft.contentStatus}). It is edited from the review board now, not here.
       </p>
     );

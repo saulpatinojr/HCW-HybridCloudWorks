@@ -191,8 +191,8 @@ export function AlertsTab({ ops, derived, alerts }) {
         again.
       </TabIntro>
       <div aria-live="polite">
-        {alerts.message && <p className="text-sm text-emerald-600">{alerts.message}</p>}
-        {alerts.error && <p className="text-sm text-red-600">{alerts.error}</p>}
+        {alerts.message && <p className="text-sm text-ok">{alerts.message}</p>}
+        {alerts.error && <p className="text-sm text-bad">{alerts.error}</p>}
       </div>
       {ops.loaded ? (
         <WorkflowAlertsCard

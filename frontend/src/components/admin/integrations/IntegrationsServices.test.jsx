@@ -481,10 +481,10 @@ describe('the Hybrid Lab card: everything Coder in one box (2026-10-08)', () => 
     );
     expect(box.querySelector('[data-status]')).toBeNull();
     expect(box.querySelector('li')).toBeNull();
-    expect(box.innerHTML).not.toMatch(/destructive|amber/);
+    expect(box.innerHTML).not.toMatch(/destructive|(?:text|bg|border|ring)-(?:warn|bad)/);
   });
 
-  it('shows lastError amber while the token is far from expiry', async () => {
+  it('shows lastError as a warning while the token is far from expiry', async () => {
     getJSON.mockImplementation(
       answering({ report: report({ lastError: 'template push failed' }), warningDays: 30 })
     );
@@ -494,7 +494,7 @@ describe('the Hybrid Lab card: everything Coder in one box (2026-10-08)', () => 
     const problem = within(box).getByTestId('coder-automation-problem');
     expect(problem.textContent).toBe('Last check failed: template push failed');
     expect(problem.getAttribute('data-status')).toBe('degraded');
-    expect(problem.className).toMatch(/amber/);
+    expect(problem.className).toMatch(/text-warn/);
     expect(box.querySelector('[data-status]').getAttribute('data-status')).toBe('degraded');
   });
 

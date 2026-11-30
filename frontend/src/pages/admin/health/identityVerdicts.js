@@ -147,7 +147,7 @@ export function summarizeToken(payload, expectations, nowMs = Date.now()) {
     // registration serving both makes them the same GUID, which is the
     // condition DECISION 3 in verify-token.js warns about and #522 exists to
     // end. After the split they differ, and if anyone ever points
-    // VITE_ENTRA_CLIENT_ID back at the API's client id this goes red on a page
+    // VITE_ENTRA_CLIENT_ID back at the API's client id this turns critical on a page
     // an admin already visits — instead of nothing happening at all.
     clientIsSeparateFromApi:
       azp && audiences.length ? !audiences.some((value) => sameApp(value, azp)) : null,

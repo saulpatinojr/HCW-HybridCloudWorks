@@ -95,7 +95,7 @@ function ActionTile({ config, runningAction, actionInfoOpen, onRun, onToggleInfo
         <p className="text-xs text-muted-foreground mt-1">{config.subtitle}</p>
       </div>
       {actionInfoOpen[config.id] && (
-        <div className="rounded-md border border-slate-300/60 bg-slate-50 px-3 py-2 text-xs text-slate-700 dark:bg-slate-900/40 dark:text-slate-200">
+        <div className="rounded-md border border-border bg-muted px-3 py-2 text-xs text-foreground">
           {config.details}
         </div>
       )}
@@ -138,7 +138,8 @@ export function SmokeActionsCard({
     <Card>
       <CardHeader>
         <CardTitle className="text-lg flex items-center gap-2">
-          <Workflow className="h-4 w-4 text-sky-500" /> Pipeline Smoke Tests
+          <Workflow className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Pipeline Smoke
+          Tests
         </CardTitle>
         <CardDescription>
           Each of these does real work — fetches feeds, inspects documents, writes a digest. They
@@ -158,8 +159,8 @@ export function SmokeActionsCard({
             />
           ))}
         </div>
-        {actionMessage && <p className="text-xs text-emerald-600">{actionMessage}</p>}
-        {actionError && <p className="text-xs text-red-600">{actionError}</p>}
+        {actionMessage && <p className="text-xs text-ok">{actionMessage}</p>}
+        {actionError && <p className="text-xs text-bad">{actionError}</p>}
       </CardContent>
     </Card>
   );
