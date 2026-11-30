@@ -62,19 +62,43 @@ export function isLiveContent(doc) {
   return isPublicDocument(doc || null);
 }
 
+/**
+ * The technologies a talk names: the ones chosen on its edit form and stored
+ * in `technologies` (checked against the provider list when the talk is
+ * saved, admin-identity/speaker-event-rules.js). Each once, in the stored
+ * order; empty for a talk that names none, which is every talk saved before
+ * the field existed.
+ *
+ * This is the one place that reads the field. The shared record picker
+ * (record-sources/readers.js) lists and filters talks by what this answers,
+ * and the import below records the same list, so the two cannot disagree
+ * about a talk that names its technologies.
+ */
+export function talkTechnologies(doc) {
+  const stored = Array.isArray(doc?.technologies) ? doc.technologies : [];
+  const named = stored
+    .filter((entry) => typeof entry === 'string')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  return [...new Set(named)];
+}
+
 function speakingToEvidence(doc) {
   const title =
     firstString(doc, ['eventName', 'name', 'title', 'Title']) || `Speaking event ${doc.id}`;
   const date = toCalendarDate(doc.date);
   const url = firstUrl(doc, ['eventUrl', 'website', 'presentationUrl']);
   const attendance = Number(doc.attendance);
+  // The technologies chosen for the talk come first. A talk that names none
+  // keeps what the import has always recorded for it: its free-text topic.
+  const chosen = talkTechnologies(doc);
   return {
     title,
     date,
     url,
     snapshot: { title, date, url },
     metrics: { ...NO_METRICS(), attendees: Number.isFinite(attendance) ? attendance : null },
-    technology: topicList(doc.topic),
+    technology: chosen.length > 0 ? chosen : topicList(doc.topic),
     description: typeof doc.description === 'string' ? doc.description.slice(0, 8000) : '',
   };
 }

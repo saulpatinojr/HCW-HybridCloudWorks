@@ -216,7 +216,7 @@ second time.
 | "How this works" steps for a first-time user | The same card, under the sentence |
 | A Dashboard section's hint | The question mark beside the section's heading |
 | What each Blade and Page is for, all at once | **Explore**, a button in the Dashboard's header that opens a card |
-| A form field's hint | Still under the field: someone filling in a form needs it while typing |
+| A form field's hint | A one-line hint stays under the field, because someone filling in a form needs it while typing. A longer explanation goes in the question mark beside the field's label |
 
 When you add a section, give it a heading and, if it needs explaining, an
 info card. Do not add a line of grey text under the heading.

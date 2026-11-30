@@ -4,7 +4,9 @@
  *
  * `{source}` is an id from the list of record sources (sources.js). The
  * answer is `{ success, rows, total, technologies }`, each row
- * `{ id, title, date, url, technology }` (list.js says what each means).
+ * `{ id, title, date, url, technology }` (list.js says what each means). A
+ * talk's row also carries `technologies`, every technology the talk names,
+ * because a talk may name several (readers.js).
  *
  * WHO MAY CALL IT, checked in this order:
  *

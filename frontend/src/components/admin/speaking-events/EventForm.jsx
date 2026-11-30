@@ -2,24 +2,27 @@
  * The override form (#573, ADR 0033 Spotlight slice). A Sessionize event
  * takes only what Sessionize does not provide; a manual entry also takes its
  * name and date. Both take the hub's own fields: status, CFP deadline,
- * audience, topic, attendance, feedback, the sessions given and the evidence
- * kept. Rendered by whichever tab is open while an edit is.
+ * audience, topic, technologies, attendance, feedback, the sessions given
+ * and the evidence kept. Rendered by whichever tab is open while an edit is.
  *
  * It is a real <form>: the URL inputs validate on submit, Enter saves, and
  * Cancel goes through the editor's unsaved-changes guard. Below it, outside
  * the form, a stored talk lists its pieces in the Pipeline (TalkPipeline).
  */
 
-import React from 'react';
+import React, { useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Check, Loader2, Plus, Trash2, X } from 'lucide-react';
+import InfoCard from '@/components/admin/shared/InfoCard';
 import {
   EMPTY_EVIDENCE,
   EMPTY_SESSION,
   SPEAKING_STATUSES,
+  TECHNOLOGY_OPTIONS,
   formatShortDate,
   speakingStatusInfo,
+  toggleTechnology,
 } from './eventModel';
 import TalkPipeline from './TalkPipeline';
 
@@ -129,6 +132,55 @@ function StatusField({ form, set }) {
   );
 }
 
+/**
+ * The technologies the talk is about: one tick box for each entry of the
+ * portal's provider list (eventModel.js TECHNOLOGY_OPTIONS), any number of
+ * them or none. Its explanation is longer than one line, so it is in the
+ * question-mark card beside the label and not under the field. That is the
+ * rule for a form field in docs/standards/admin-design-system.md ("Where
+ * the explanations are"): a one-line hint stays under the field, a longer
+ * explanation goes in the card.
+ *
+ * The group is named by its label alone (`aria-labelledby`), so a screen
+ * reader says "Technologies" and not the card button's name as well.
+ */
+export function TechnologiesField({ value, onChange }) {
+  const id = useId();
+  const chosen = Array.isArray(value) ? value : [];
+  return (
+    <div role="group" aria-labelledby={`${id}-label`} className="space-y-1 md:col-span-2">
+      <div className="flex items-center gap-1">
+        <span id={`${id}-label`} className="text-xs font-medium text-muted-foreground">
+          Technologies
+        </span>
+        <InfoCard label="About technologies">
+          <p className="mb-0">
+            What this talk is about, picked from the same list a live piece is filed under. Pick any
+            number, or none.
+          </p>
+          <p className="mb-0 mt-2">
+            Other admin Pages that list talks can filter by these, and they are recorded with the
+            talk when it is filed as evidence. They are not shown on the public site.
+          </p>
+        </InfoCard>
+      </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-2">
+        {TECHNOLOGY_OPTIONS.map((option) => (
+          <label key={option.value} className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="h-4 w-4"
+              checked={chosen.includes(option.value)}
+              onChange={(e) => onChange(toggleTechnology(chosen, option.value, e.target.checked))}
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function OverrideFields({ form, set }) {
   return (
     <>
@@ -169,6 +221,7 @@ function OverrideFields({ form, set }) {
         value={form.topic}
         onChange={set('topic')}
       />
+      <TechnologiesField value={form.technologies} onChange={set('technologies')} />
       <TextField
         id="speaking-event-audience"
         label="Audience"

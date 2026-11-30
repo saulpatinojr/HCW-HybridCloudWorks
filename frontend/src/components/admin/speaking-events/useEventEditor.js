@@ -54,7 +54,9 @@ async function saveEvent(ctx) {
   ctx.setSaving(docId);
   ctx.setError('');
   try {
-    const data = buildSpeakingEventPayload(ctx.editingEvent, ctx.form);
+    // The form as it was opened goes too: the technologies are sent only
+    // when they were changed (eventModel.js technologiesChange).
+    const data = buildSpeakingEventPayload(ctx.editingEvent, ctx.form, ctx.openedForm);
     await postJSON('upsertSpeakerEvent', { docId, data, merge: true });
     await ctx.stored.refresh();
     ctx.close();
@@ -172,6 +174,7 @@ export default function useEventEditor(stored) {
     editingId,
     editingEvent,
     form,
+    openedForm,
     close,
     savingRef,
     deletingRef,

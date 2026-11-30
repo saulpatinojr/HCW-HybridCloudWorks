@@ -25,7 +25,8 @@ const guardAs = (role) => ({
 });
 
 const TALKS = [
-  { id: 'event-101', eventName: 'Example Talk', date: '2026-08-14' },
+  // One talk that names two technologies, and one saved without the field.
+  { id: 'event-101', eventName: 'Example Talk', date: '2026-08-14', technologies: ['Azure', 'Terraform'] },
   { id: 'event-102', eventName: 'Another Example Talk', date: '2026-09-01' },
 ];
 const CERTIFICATIONS = [
@@ -81,12 +82,43 @@ describe('GET cms/records/{source}', () => {
     expect(parse(response)).toEqual({
       success: true,
       rows: [
-        { id: 'event-102', title: 'Another Example Talk', date: '2026-09-01', url: null, technology: '' },
-        { id: 'event-101', title: 'Example Talk', date: '2026-08-14', url: null, technology: '' },
+        {
+          id: 'event-102',
+          title: 'Another Example Talk',
+          date: '2026-09-01',
+          url: null,
+          technology: '',
+          technologies: [],
+        },
+        {
+          id: 'event-101',
+          title: 'Example Talk',
+          date: '2026-08-14',
+          url: null,
+          technology: 'Azure',
+          technologies: ['Azure', 'Terraform'],
+        },
       ],
       total: 2,
-      technologies: [],
+      technologies: ['Azure', 'Terraform'],
     });
+  });
+
+  it('answers a talk under each technology it names', async () => {
+    const handlers = createRecordSourceHandlers({ guard: guardAs('editor'), store: fakeStore() });
+    for (const technology of ['Azure', 'terraform']) {
+      const found = parse(
+        await handlers.listRecords(request({ source: 'speaking', query: { technology } }), context())
+      );
+      expect(found.rows.map((row) => row.id), technology).toEqual(['event-101']);
+      expect(found.total, technology).toBe(1);
+      // The pull-down keeps every technology the talks name, whatever the filter.
+      expect(found.technologies, technology).toEqual(['Azure', 'Terraform']);
+    }
+    const none = parse(
+      await handlers.listRecords(request({ source: 'speaking', query: { technology: 'Docker' } }), context())
+    );
+    expect(none.rows).toEqual([]);
   });
 
   it('passes the search text, the technology and the limit from the query', async () => {

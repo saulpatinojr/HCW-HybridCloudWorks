@@ -80,6 +80,133 @@ describe('RecordPicker', () => {
     ]);
   });
 
+  it('shows every technology of a row that names several, and none for an empty list', async () => {
+    // A talk's row carries the whole list as well as its first name.
+    loadRecords.mockResolvedValue(
+      answer([
+        {
+          id: 'event-103',
+          title: 'A Third Example Talk',
+          date: '2026-09-20',
+          url: null,
+          technology: 'Example Cloud',
+          technologies: ['Example Cloud', 'Another Vendor'],
+        },
+        {
+          id: 'event-104',
+          title: 'A Fourth Example Talk',
+          date: '2026-09-21',
+          url: null,
+          technology: '',
+          technologies: [],
+        },
+      ])
+    );
+    await renderPicker();
+    expect(
+      group()
+        .getAllByRole('listitem')
+        .map((row) => row.textContent)
+    ).toEqual([
+      'A Third Example Talk2026-09-20 · Example Cloud, Another Vendor',
+      'A Fourth Example Talk2026-09-21',
+    ]);
+  });
+
+  it('falls back to the row’s one technology when its list is not a list', async () => {
+    const row = (id, extra) => ({
+      id,
+      title: `Example Talk ${id}`,
+      date: '2026-09-20',
+      url: null,
+      technology: 'Example Cloud',
+      ...extra,
+    });
+    loadRecords.mockResolvedValue(
+      answer([
+        row('a', { technologies: 'Another Vendor' }),
+        row('b', { technologies: null }),
+        row('c', { technologies: { 0: 'Another Vendor' } }),
+        row('d', { technologies: 'Another Vendor', technology: '' }),
+      ])
+    );
+    await renderPicker();
+    expect(
+      group()
+        .getAllByRole('listitem')
+        .map((item) => item.textContent)
+    ).toEqual([
+      'Example Talk a2026-09-20 · Example Cloud',
+      'Example Talk b2026-09-20 · Example Cloud',
+      'Example Talk c2026-09-20 · Example Cloud',
+      'Example Talk d2026-09-20',
+    ]);
+  });
+
+  it('shows a name from the provider list by its label, and any other name as it is stored', async () => {
+    // 'Aws' and 'Github' are how the provider list stores those two; the
+    // admin shows them as 'AWS' and 'GitHub'. A vendor's name is free text.
+    loadRecords.mockResolvedValue(
+      answer(
+        [
+          {
+            id: 'event-105',
+            title: 'A Fifth Example Talk',
+            date: '2026-09-22',
+            url: null,
+            technology: 'Aws',
+            technologies: ['Aws', 'Github'],
+          },
+          {
+            id: 'cert-1',
+            title: 'Example Certification',
+            date: '2026-09-21',
+            url: null,
+            technology: 'Aws',
+          },
+          {
+            id: 'cert-2',
+            title: 'Another Example Certification',
+            date: '2026-09-20',
+            url: null,
+            technology: 'Another Vendor',
+          },
+        ],
+        { technologies: ['Another Vendor', 'Aws', 'Github'] }
+      )
+    );
+    await renderPicker();
+    expect(
+      group()
+        .getAllByRole('listitem')
+        .map((item) => item.textContent)
+    ).toEqual([
+      'A Fifth Example Talk2026-09-22 · AWS, GitHub',
+      'Example Certification2026-09-21 · AWS',
+      'Another Example Certification2026-09-20 · Another Vendor',
+    ]);
+
+    // The pull-down shows the labels too, and still sends the stored name.
+    const select = screen.getByRole('combobox', { name: 'Technology' });
+    const options = within(select).getAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual([
+      'All technologies',
+      'Another Vendor',
+      'AWS',
+      'GitHub',
+    ]);
+    expect(options.map((option) => option.value)).toEqual(['', 'Another Vendor', 'Aws', 'Github']);
+    loadRecords.mockClear();
+    fireEvent.change(select, { target: { value: 'Github' } });
+    await settle();
+    expect(loadRecords).toHaveBeenCalledWith('speaking', {
+      q: '',
+      technology: 'Github',
+      limit: 50,
+    });
+    expect(select).toHaveValue('Github');
+  });
+
   it('names its group, its search box and its technology pull-down for a screen reader', async () => {
     await renderPicker();
     expect(screen.getByRole('group', { name: 'Talks to pick' })).toBeInTheDocument();

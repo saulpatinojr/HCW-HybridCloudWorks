@@ -104,21 +104,56 @@ describe('the readers', () => {
     });
   });
 
-  it('turns a talk into a row with no technology, because a talk does not record one yet', () => {
-    const row = RECORD_READERS.speaking.toRow({
+  describe('a talk', () => {
+    const talk = {
       id: 'event-101',
       eventName: 'Example Talk',
       date: '2026-08-14T00:00:00.000Z',
       eventUrl: 'https://example.com/talk',
       topic: 'Example Topic',
+    };
+
+    it('becomes a row with no technology when it has chosen none, whatever its topic says', () => {
+      // Every talk saved before the field existed is like this one.
+      expect(RECORD_READERS.speaking.toRow(talk)).toEqual({
+        id: 'event-101',
+        title: 'Example Talk',
+        date: '2026-08-14',
+        url: 'https://example.com/talk',
+        technology: '',
+        technologies: [],
+      });
     });
-    expect(row).toEqual({
-      id: 'event-101',
-      title: 'Example Talk',
-      date: '2026-08-14',
-      url: 'https://example.com/talk',
-      technology: '',
+
+    it('becomes a row that lists every technology it names, with the first one as its technology', () => {
+      const row = RECORD_READERS.speaking.toRow({ ...talk, technologies: ['Azure', 'Terraform'] });
+      expect(row.technologies).toEqual(['Azure', 'Terraform']);
+      // The one name kept for anything that reads only `technology`.
+      expect(row.technology).toBe('Azure');
     });
+
+    it('reads a stored list that is not clean: text only, trimmed, each name once', () => {
+      const technologiesOf = (technologies) =>
+        RECORD_READERS.speaking.toRow({ ...talk, technologies }).technologies;
+      expect(technologiesOf([' Azure ', 'Azure', '', 7, null, 'Docker'])).toEqual(['Azure', 'Docker']);
+      for (const notAList of ['Azure', 42, null, { 0: 'Azure' }]) {
+        expect(technologiesOf(notAList), JSON.stringify(notAList)).toEqual([]);
+      }
+    });
+
+    it('lists the same technologies the evidence import records for it', () => {
+      const named = { ...talk, technologies: ['Azure', 'Terraform'] };
+      expect(RECORD_READERS.speaking.toRow(named).technologies).toEqual(
+        IMPORT_READERS.speaking.toEvidence(named).technology
+      );
+    });
+  });
+
+  it('gives only a talk a list of technologies: the other rows keep their one name', () => {
+    const cert = RECORD_READERS.certifications.toRow({ id: 'c', name: 'N', issuer: 'Example Issuer' });
+    const piece = RECORD_READERS.content.toRow({ id: 'p', title: 'T', cloudProvider: 'Example Cloud' });
+    expect(Object.hasOwn(cert, 'technologies')).toBe(false);
+    expect(Object.hasOwn(piece, 'technologies')).toBe(false);
   });
 
   it('turns a certification into a row whose technology is its issuer', () => {
