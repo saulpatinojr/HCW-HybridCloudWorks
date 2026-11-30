@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
 import {
   NAV_GROUPS,
@@ -13,6 +16,7 @@ import {
   visibleNavFor,
 } from './adminNav';
 import { PAGES_WITH_TABS, tabsForPage } from './adminTabs';
+import { TABS as SEARCH_INSIGHTS_TABS } from '@/lib/searchConsole';
 
 describe('navItemFor', () => {
   it('matches a route exactly, then by longest prefix, never the bare /admin for deeper paths', () => {
@@ -159,14 +163,77 @@ describe('no Blade, Page or Tab is named for a vendor (#1951)', () => {
     for (const label of labels) expect(vendorsIn(label), label).toEqual([]);
   });
 
-  // Three Pages keep their tab list inside the page file (Platform Settings,
-  // Newsletter Hub and Search Insights; adminTabs.test.js names them), so
-  // their Tab labels are not read here. None named a vendor on 2026-11-30.
   it('keeps every vendor name out of the Tab labels the shell lists', () => {
     for (const pageId of PAGES_WITH_TABS) {
       for (const tab of tabsForPage(pageId)) {
         expect(vendorsIn(tab.label), `${pageId}: ${tab.label}`).toEqual([]);
       }
+    }
+  });
+
+  /**
+   * Some Pages keep their tab list where the shell cannot read it: inside
+   * the page file (Platform Settings and the Newsletter Hub do), or in a
+   * library file (Search Insights does). Their Tabs are drawn by the Page's
+   * own tab bar, and the rule covers them all the same.
+   *
+   * The page files are read as text, because loading a whole Page here
+   * would pull its screens into a test about names. Every page file with a
+   * tab list of its own is found by looking, not from a list of file names,
+   * so a Page that gains one later is read too.
+   */
+  const pagesFolder = path.join(
+    path.dirname(fileURLToPath(import.meta.url)),
+    '..',
+    'pages',
+    'admin'
+  );
+
+  /** The labels of a `TABS = [ … ]` list written out in a page file, or [] when it has none. */
+  const inPageTabLabels = (source) => {
+    const list = /\bconst TABS = (?:Object\.freeze\()?\[([\s\S]*?)\n\]/.exec(source);
+    if (!list) return [];
+    return [...list[1].matchAll(/\blabel:\s*(['"`])(.*?)\1/g)].map((match) => match[2]);
+  };
+
+  const pagesWithOwnTabs = fs
+    .readdirSync(pagesFolder)
+    .filter((name) => name.endsWith('Page.jsx'))
+    .map((name) => ({
+      name,
+      labels: inPageTabLabels(fs.readFileSync(path.join(pagesFolder, name), 'utf8')),
+    }))
+    .filter((page) => page.labels.length > 0);
+
+  it('finds the Pages that write their tab list in the page file, and reads their labels', () => {
+    // If this stops finding them, the check below would pass by reading nothing.
+    const names = pagesWithOwnTabs.map((page) => page.name);
+    expect(names).toContain('PlatformSettingsPage.jsx');
+    expect(names).toContain('MailingListPage.jsx');
+    const settings = pagesWithOwnTabs.find((page) => page.name === 'PlatformSettingsPage.jsx');
+    expect(settings.labels).toContain('Scheduled tasks');
+    expect(settings.labels.length).toBeGreaterThanOrEqual(5);
+    expect(SEARCH_INSIGHTS_TABS.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('reads a tab list the way the page files write it', () => {
+    const sample = [
+      'const TABS = Object.freeze([',
+      "  { id: 'one', label: 'First tab' },",
+      '  { id: "two", label: "Second tab" },',
+      ']);',
+    ].join('\n');
+    expect(inPageTabLabels(sample)).toEqual(['First tab', 'Second tab']);
+    expect(inPageTabLabels('const OTHER = [];')).toEqual([]);
+  });
+
+  it('keeps every vendor name out of the Tab labels a Page lists for itself', () => {
+    for (const page of pagesWithOwnTabs) {
+      for (const label of page.labels)
+        expect(vendorsIn(label), `${page.name}: ${label}`).toEqual([]);
+    }
+    for (const tab of SEARCH_INSIGHTS_TABS) {
+      expect(vendorsIn(String(tab.label)), `Search Insights: ${tab.label}`).toEqual([]);
     }
   });
 

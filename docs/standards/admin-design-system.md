@@ -233,8 +233,9 @@ A vendor's product is shown inside a Page, as a card or a Tab's content, with
 its icon. No Blade, Page or Tab is named for a vendor or a vendor's product:
 each is named for what the owner does there. A test,
 [`adminNav.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/config/adminNav.test.js),
-holds the menu and the Tabs sidebar to that, from a list of vendor names kept
-by hand in the test.
+holds the menu and every Tab to that, from a list of vendor names kept by
+hand in the test. It reads the Tabs the shell lists and the Tabs a Page lists
+for itself.
 
 Three Pages and two Tabs used to carry a vendor's or product's name. The
 owner decided on 2026-11-29
