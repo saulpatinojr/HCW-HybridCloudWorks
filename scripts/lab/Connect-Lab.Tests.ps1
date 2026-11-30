@@ -417,6 +417,31 @@ Describe 'Arc mode: the helper''s pure functions' {
         }
         { Initialize-LabArcStateRoot -Path $root } | Should -Not -Throw
     }
+
+    It 'secures an existing state folder with inherited permissions' -Skip:(-not $IsWindows) {
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        New-Item -ItemType Directory -Path $root | Out-Null
+        (Get-Acl -LiteralPath $root).AreAccessRulesProtected | Should -BeFalse
+        Initialize-LabArcStateRoot -Path $root
+        $acl = Get-Acl -LiteralPath $root
+        $acl.AreAccessRulesProtected | Should -BeTrue
+        $me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+        @($acl.Access | ForEach-Object { $_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value } | Sort-Object -Unique) | Should -Be @($me.Value)
+    }
+
+    It 'reports a failure to secure the state folder' -Skip:(-not $IsWindows) {
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        New-Item -ItemType Directory -Path $root | Out-Null
+        Mock Get-Item { throw 'access denied' }
+        { Initialize-LabArcStateRoot -Path $root } | Should -Throw '*could not make*private to this user*access denied*'
+    }
+
+    It 'refuses a state folder that is a link or junction' -Skip:(-not $IsWindows) {
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        New-Item -ItemType Directory -Path $root | Out-Null
+        Mock Get-Item { [pscustomobject]@{ Attributes = [System.IO.FileAttributes]::ReparsePoint } }
+        { Initialize-LabArcStateRoot -Path $root } | Should -Throw '*must not be a link or junction*'
+    }
 }
 
 Describe 'Arc mode: Invoke-LabArcProxy, the ProxyCommand, against mocked seams' {
@@ -453,6 +478,14 @@ Describe 'Arc mode: Invoke-LabArcProxy, the ProxyCommand, against mocked seams' 
         $script:runFoldersAtStart | Should -Be 0 -Because 'the relay credentials leave the disk before the connection starts'
         @(Get-ChildItem -LiteralPath $state -Directory).Count | Should -Be 0
         $script:messages.Count | Should -Be 0
+    }
+
+    It 'does not request credentials when the state folder cannot be secured' {
+        Mock Initialize-LabArcStateRoot { throw 'cannot secure state folder' }
+        { Invoke-LabArcProxy @call } | Should -Throw '*cannot secure state folder*'
+        Should -Invoke Resolve-LabArcAz -Times 0 -Exactly
+        Should -Invoke Invoke-LabArcAz -Times 0 -Exactly
+        Should -Invoke Start-LabArcProxyProcess -Times 0 -Exactly
     }
 
     It 'passes the arguments as written, and keeps the folder until the proxy exits, if az ever names no relay file' {

@@ -618,25 +618,32 @@ function Get-LabArcStateRoot {
 function Initialize-LabArcStateRoot {
     <#
     .SYNOPSIS
-        Creates the state folder when it is missing, readable by this user
-        alone: on Windows an access list that inherits nothing and grants
-        only the current user, which the run folders and files below it
-        inherit; elsewhere mode 0700.
+        Creates or secures the state folder, readable by this user alone:
+        on Windows an access list that inherits nothing and grants only the
+        current user; elsewhere mode 0700. Stops if it cannot be secured.
     #>
     param([Parameter(Mandatory)] [string] $Path)
 
-    if (Test-Path -LiteralPath $Path -PathType Container) {
-        return
-    }
-    $null = New-Item -ItemType Directory -Path $Path -Force
     try {
+        if (-not (Test-Path -LiteralPath $Path -PathType Container)) {
+            $null = New-Item -ItemType Directory -Path $Path -Force -ErrorAction Stop
+        }
         if ($env:OS -eq 'Windows_NT') {
+            $directory = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
+            if ($directory.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+                throw 'the state folder must not be a link or junction'
+            }
             $security = New-Object System.Security.AccessControl.DirectorySecurity
             $security.SetAccessRuleProtection($true, $false)
             $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
             $rule = New-Object System.Security.AccessControl.FileSystemAccessRule($user, 'FullControl', 'ContainerInherit, ObjectInherit', 'None', 'Allow')
             $security.AddAccessRule($rule)
-            Set-Acl -LiteralPath $Path -AclObject $security
+            if ($PSVersionTable.PSEdition -eq 'Desktop') {
+                $directory.SetAccessControl($security)
+            }
+            else {
+                [System.IO.FileSystemAclExtensions]::SetAccessControl($directory, $security)
+            }
         }
         else {
             $mode = 'System.IO.UnixFileMode' -as [type]
@@ -644,12 +651,15 @@ function Initialize-LabArcStateRoot {
                 [System.IO.File]::SetUnixFileMode($Path, [System.Enum]::Parse($mode, 'UserRead, UserWrite, UserExecute'))
             }
             else {
-                $null = & chmod 700 $Path 2>&1
+                $chmodError = & chmod 700 $Path 2>&1
+                if ($LASTEXITCODE -ne 0) {
+                    throw "chmod failed: $chmodError"
+                }
             }
         }
     }
     catch {
-        Write-LabArcMessage -Message ('could not make ' + $Path + ' private to this user: ' + $_.Exception.Message)
+        throw ('could not make ' + $Path + ' private to this user: ' + $_.Exception.Message)
     }
 }
 

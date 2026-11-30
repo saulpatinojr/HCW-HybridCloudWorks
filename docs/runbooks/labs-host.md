@@ -312,8 +312,15 @@ any run of `Connect-Lab.ps1`, deletes it once it is an hour old and the
 credentials in it have expired. Each connection takes a few seconds
 longer while az fetches the credentials. The host key is checked under the
 name a direct connection used (`HostKeyAlias`), so the key already accepted
-is the one Arc must present. After an OS reinstall, the old key is removed
-under that name, PowerShell:
+is the one Arc must present.
+
+The helper secures the state folder even if it already exists and stops
+before requesting credentials if it cannot do so. If it reports that it
+could not make the folder private, check the named folder's ownership and
+permissions before retrying. To install an updated helper, run
+`Connect-Lab.ps1 -Arc` again as shown below.
+
+After an OS reinstall, the old key is removed under that name, PowerShell:
 
 ```powershell
 ssh-keygen -R (ssh -G hcw-lab | Select-String -Pattern '^hostkeyalias (.+)$').Matches[0].Groups[1].Value
