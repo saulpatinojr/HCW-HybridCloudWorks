@@ -10,9 +10,9 @@ import { utcText } from '@/lib/searchConsole';
 
 /** Text colour for a tone. */
 export const TONE_TEXT = Object.freeze({
-  ok: 'text-emerald-700 dark:text-emerald-400',
-  warn: 'text-amber-700 dark:text-amber-400',
-  bad: 'text-rose-700 dark:text-rose-400',
+  ok: 'text-ok',
+  warn: 'text-warn',
+  bad: 'text-bad',
   muted: 'text-muted-foreground',
 });
 

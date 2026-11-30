@@ -128,7 +128,7 @@ export default function useLinkie(ready) {
    *
    * The probe keyed on readiness alone, so it ran once and never again. An
    * operator who arrived with a broken key, fixed it, and pressed Test
-   * Connection got a green header and Links and Analytics still disabled —
+   * Connection got a "connected" header and Links and Analytics still disabled —
    * because `profiles` was still the empty array from the failed probe, and
    * nothing short of a page reload would refill it. Caught in review on #429.
    *

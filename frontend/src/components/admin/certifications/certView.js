@@ -75,6 +75,13 @@ function asDate(val) {
 /** What a save writes for a date input: the plain day, or null for none. */
 export const fromIso = (s) => (s && isIsoDate(s) ? s : null);
 
+/**
+ * The issuer's chip on a card and beside the editor's Issuer field. An issuer
+ * is a kind of certificate, not a state, so every issuer gets the same grey
+ * chip and is told apart by its name.
+ */
+export const ISSUER_CHIP = 'bg-muted text-foreground';
+
 export const issuerOf = (cert) => {
   const i = cert.issuer;
   if (Array.isArray(i)) return i[0] || 'Unknown';

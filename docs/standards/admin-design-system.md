@@ -181,8 +181,9 @@ Four habits follow from "a colour means a state":
   Published, Skipped and Failed figures work this way.
 - **A kind or a type is a label, not a state.** The calendar's nine kinds
   (Content, Newsletter, Social and the rest), a content type (blog,
-  framework) and a difficulty are all the same grey. Each is told apart by
-  its icon and its word. On the calendar two things are coloured, each with
+  framework), a difficulty and the issuer of a certification are all the
+  same grey. Each is told apart by its icon and its word. On the calendar
+  two things are coloured, each with
   a mark of its own: a failed item is `bad`, with a dashed edge and a
   crossed circle, and two items in the same slot each get a `warn` triangle.
 - **A stage takes its tone from what it is waiting for**, read from the
@@ -318,6 +319,20 @@ page runs, with
 [`useThemeColour`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/hooks/useThemeColour.js),
 which reads it again when the theme changes.
 
+**A chart with two series tells them apart by drawing, not by colour.** On
+Search Insights the clicks line is solid ink and the impressions line is
+dashed grey, and the stacked bars are solid for "indexed" and an outline for
+"not indexed". Each series says which it is in its name ("Impressions
+(right, dashed)"), and the legend draws it the same way.
+
+The chart library writes each name in the legend, and each row of the box
+that appears on hover, in that series' own colour. A series drawn in a pale
+fill then has a name nobody can read: "Not indexed" came out at about 1.1 to
+1 on a white card. So a chart whose series has a pale fill draws its own key
+(`BarKey` in `search-console/IndexingTab.jsx`), with every name in ink and a
+small sample drawn the way the bar is, and sets the hover box's text colour
+itself.
+
 #### What is converted, and the test that holds it
 
 A test,
@@ -381,8 +396,26 @@ And in the second pass (2026-11-30), the Pages used every day:
 - Integrations, Platform Settings and Cost (`components/admin/integrations`,
   `platform-settings` and `cost`).
 
-That leaves 20 folders, down from 32. By the test's own count they held 817
-palette colour classes in 82 files on 2026-11-30.
+And in the third pass (2026-11-30):
+
+- Speaking, Certifications and Link Hub (`components/admin/speaking-events`,
+  `certifications` and `linkie`);
+- Doc Vault, the Image Gallery and Second Brain (`pages/admin/docVault`,
+  `imageGallery` and `brain`);
+- Social Hub, Forge Studio, Agents, Submit URLs, Search Insights, the image
+  sets and Networking (`components/admin/social`, `forge-studio`, `agents`,
+  `submit-urls`, `search-console`, `images` and `cloudflare`).
+
+That leaves 7 folders, down from 32. By the test's own count they held 558
+palette colour classes in 40 files on 2026-11-30.
+
+The test reads the admin folders only. A colour can still reach an admin
+Page from a shared file outside them: the issuer chip on Certifications took
+a colour for each issuer from `frontend/src/lib/certIssuers.js` until the
+third pass, and it was found by opening the Page in a browser, not by the
+test. So a converted Page is also looked at in a browser, in both themes,
+and a class name that comes from a shared file gets a test of its own
+(`admin-tones-slice3.test.jsx` holds the issuer chip grey for every issuer).
 
 Not converted yet: the folders listed as `NOT_YET_CONVERTED` in that test.
 That list is the one place they are named, so it cannot fall out of step
@@ -391,7 +424,7 @@ list has no palette colour left, which is the reminder to take it off, and
 it fails when the list grows, so a new folder is written grey from the
 start.
 
-**Three colours are kept on purpose**, each named in the test with its reason:
+**Five colours are kept on purpose**, each named in the test with its reason:
 
 - A vendor's mark keeps the vendor's own brand colour, with white or black
   lettering on it
@@ -401,10 +434,19 @@ start.
   would turn it white in the dark theme.
 - The frame round the Telegram QR picture on Platform Settings is white in
   both themes, because a code is scanned against white.
+- A social network's mark on Social Hub keeps that network's brand colour.
+  The colour is on the mark only: the card, the chip and the words beside it
+  are grey, and a chosen account is shown by a dark edge and a tick.
+- The Second Brain map keeps its four colour schemes (Cloud, Paper, Warm and
+  Night) and a colour for each kind of note. They are a setting the owner
+  picks under Appearance, and can change note by note, so the map is a
+  drawing with its own look and not part of the portal's frame. The buttons
+  and panels around the map are grey like every other Page.
 
-A picture enlarged over the page (on the blog review board) is dimmed with
-the rail's colour, `bg-rail/80`, which is dark in both themes, so it needed
-no entry of its own.
+A picture enlarged over the page (on the blog review board), the backdrop
+behind the "Delete this certification?" box and the strip of buttons over an
+image tile are dimmed with the rail's colour (`bg-rail/80` and the like),
+which is dark in both themes, so they needed no entry of their own.
 
 #### The shared tab strip
 

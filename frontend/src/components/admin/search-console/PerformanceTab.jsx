@@ -19,6 +19,33 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+
+// The charts are drawn as SVG, which takes a colour as a value, not a class.
+// These read the theme tokens, so a chart is grey and follows the theme.
+const CHART_INK = 'hsl(var(--foreground))';
+const CHART_GREY = 'hsl(var(--muted-foreground))';
+const CHART_TICK = { fontSize: 10, fill: CHART_GREY };
+
+/**
+ * How each line is drawn. `plainline` makes the legend draw the line the
+ * same way, dashes included, so the legend matches the chart without colour.
+ */
+export const LINE_LOOKS = Object.freeze({
+  clicks: { name: 'Clicks (left, solid)', stroke: CHART_INK, legendType: 'plainline' },
+  impressions: {
+    name: 'Impressions (right, dashed)',
+    stroke: CHART_GREY,
+    strokeDasharray: '5 4',
+    legendType: 'plainline',
+  },
+});
+const CHART_TOOLTIP = {
+  fontSize: 11,
+  backgroundColor: 'hsl(var(--popover))',
+  borderColor: 'hsl(var(--border))',
+  color: 'hsl(var(--popover-foreground))',
+};
+
 import EmptyState from '@/components/admin/shared/EmptyState';
 import HubTabs from '@/components/admin/HubTabs';
 import { Button } from '@/components/ui/button';
@@ -115,35 +142,43 @@ function DailyChart({ daily }) {
     <div className="h-56" role="img" aria-label="Clicks and impressions per day">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 4, right: 4, left: -8, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.3} />
-          <XAxis dataKey="date" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
-          <YAxis yAxisId="clicks" tick={{ fontSize: 10 }} allowDecimals={false} width={44} />
+          <CartesianGrid strokeDasharray="3 3" stroke={CHART_GREY} strokeOpacity={0.3} />
+          <XAxis dataKey="date" tick={CHART_TICK} stroke={CHART_GREY} interval="preserveStartEnd" />
+          <YAxis
+            yAxisId="clicks"
+            tick={CHART_TICK}
+            stroke={CHART_GREY}
+            allowDecimals={false}
+            width={44}
+          />
           <YAxis
             yAxisId="impressions"
             orientation="right"
-            tick={{ fontSize: 10 }}
+            tick={CHART_TICK}
+            stroke={CHART_GREY}
             allowDecimals={false}
             width={52}
           />
-          <Tooltip contentStyle={{ fontSize: 11 }} />
-          <Legend wrapperStyle={{ fontSize: 11 }} />
+          <Tooltip contentStyle={CHART_TOOLTIP} />
+          <Legend wrapperStyle={{ fontSize: 11, color: CHART_INK }} />
+          {/* Two lines told apart by their stroke, not by a colour: clicks is
+              a solid ink line, impressions a dashed grey one. The legend
+              draws each the same way and says which axis it reads. */}
           <Line
             yAxisId="clicks"
             type="monotone"
             dataKey="clicks"
-            name="Clicks (left)"
-            stroke="#2563eb"
             dot={false}
             strokeWidth={2}
+            {...LINE_LOOKS.clicks}
           />
           <Line
             yAxisId="impressions"
             type="monotone"
             dataKey="impressions"
-            name="Impressions (right)"
-            stroke="#7c3aed"
             dot={false}
             strokeWidth={2}
+            {...LINE_LOOKS.impressions}
           />
         </LineChart>
       </ResponsiveContainer>

@@ -250,7 +250,7 @@ function useSave({ cert, form, setErrors, onSaved, onClose, toast, uploaded }) {
 function FieldError({ id, message }) {
   if (!message) return null;
   return (
-    <p id={id} className="mt-1 text-xs text-rose-600" role="alert">
+    <p id={id} className="mt-1 text-xs text-bad" role="alert">
       {message}
     </p>
   );
@@ -315,7 +315,7 @@ function LearnUrlField({ form, set, toast, error }) {
         <button
           type="button"
           onClick={autoSuggest}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-foreground underline underline-offset-2"
         >
           <Wand2 className="h-3 w-3" /> Auto-suggest
         </button>
@@ -329,7 +329,7 @@ function LearnUrlField({ form, set, toast, error }) {
         aria-describedby={error ? 'cert-learn-url-error' : undefined}
       />
       <FieldError id="cert-learn-url-error" message={error} />
-      <p className="text-xs text-slate-500 mt-1">
+      <p className="text-xs text-muted-foreground mt-1">
         Used to link this cert to the official learning path on the provider site.
       </p>
     </div>
@@ -343,8 +343,8 @@ function LinkListField({ idPrefix, title, hint, rows, onChange, errors }) {
   return (
     <fieldset className="col-span-2 space-y-2 rounded-md border border-border p-3">
       <legend className="px-1 text-xs font-medium">{title}</legend>
-      <p className="text-xs text-slate-500">{hint}</p>
-      {rows.length === 0 && <p className="text-xs text-slate-500">None yet.</p>}
+      <p className="text-xs text-muted-foreground">{hint}</p>
+      {rows.length === 0 && <p className="text-xs text-muted-foreground">None yet.</p>}
       {rows.map((row, index) => {
         const error = errors[`${idPrefix}.${index}`];
         return (
@@ -378,7 +378,7 @@ function LinkListField({ idPrefix, title, hint, rows, onChange, errors }) {
               type="button"
               size="sm"
               variant="ghost"
-              className="mt-5 h-8 px-2 text-rose-600"
+              className="mt-5 h-8 px-2 text-bad"
               aria-label={`Remove ${title.toLowerCase()} ${index + 1}`}
               onClick={() => onChange(rows.filter((_, i) => i !== index))}
             >
@@ -449,7 +449,7 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
         >
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Award className="h-5 w-5 text-amber-500" />
+              <Award className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
               {isNew ? 'Add Certification' : 'Edit Certification'}
             </DialogTitle>
             <DialogDescription>

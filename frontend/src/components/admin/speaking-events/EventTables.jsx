@@ -13,6 +13,7 @@ import {
   Check,
   ExternalLink,
   Image as ImageIcon,
+  ImageOff,
   Link as LinkIcon,
   Loader2,
   Pencil,
@@ -94,20 +95,24 @@ function OverrideCell({ fd }) {
   }
   return (
     <div className="flex flex-col gap-1">
-      <Badge variant="outline" className="text-xs text-green-600 border-green-300 w-fit gap-1">
+      <Badge variant="outline" className="text-xs text-ok border-ok-border w-fit gap-1">
         <Check className="h-3 w-3" /> Enriched
       </Badge>
       <div className="flex gap-1.5">
-        <ImageIcon
-          className={`h-3 w-3 ${fd.eventImageUrl ? 'text-blue-400' : 'text-muted-foreground/25'}`}
-          title={fd.eventImageUrl ? 'Has image' : 'No image'}
-        />
-        {fd.eventUrl && <LinkIcon className="h-3 w-3 text-blue-400" title="Has event URL" />}
+        {/* "No image" is a different icon, not the same one drawn faintly. */}
+        {fd.eventImageUrl ? (
+          <ImageIcon className="h-3 w-3 text-muted-foreground" title="Has image" />
+        ) : (
+          <ImageOff className="h-3 w-3 text-muted-foreground" title="No image" />
+        )}
+        {fd.eventUrl && (
+          <LinkIcon className="h-3 w-3 text-muted-foreground" title="Has event URL" />
+        )}
         {fd.presentationUrl && (
-          <ExternalLink className="h-3 w-3 text-purple-400" title="Has presentation" />
+          <ExternalLink className="h-3 w-3 text-muted-foreground" title="Has presentation" />
         )}
         {fd.display === false && (
-          <Badge variant="outline" className="text-xs text-amber-600 border-amber-300 ml-0.5">
+          <Badge variant="outline" className="text-xs text-muted-foreground ml-0.5">
             hidden publicly
           </Badge>
         )}
@@ -116,13 +121,15 @@ function OverrideCell({ fd }) {
   );
 }
 
+// The row being edited: a grey fill and a dark outline, so it is told apart
+// by an edge and not by a shade alone.
+export const EDITING_ROW = 'bg-muted outline outline-1 -outline-offset-1 outline-muted-foreground';
+
 function SessionizeRow({ ev, editor, showLinks }) {
   const fd = ev._storedDoc;
   const isEditing = editor.editingEvent?.id === ev.id;
   return (
-    <tr
-      className={`transition-colors ${isEditing ? 'bg-blue-50 dark:bg-blue-950/20' : 'hover:bg-muted/30'}`}
-    >
+    <tr className={`transition-colors ${isEditing ? EDITING_ROW : 'hover:bg-muted/30'}`}>
       <td className="px-4 py-3 text-muted-foreground font-mono text-xs">{ev.id}</td>
       <td className="px-4 py-3 text-muted-foreground whitespace-nowrap text-xs">
         {formatShortDate(fd?.date || ev.date)}
@@ -218,7 +225,7 @@ function ManualRow({ fd, editor, showLinks }) {
       <td className="px-4 py-3">
         <Badge
           variant="outline"
-          className={`text-xs w-fit ${fd.display ? 'text-green-600 border-green-300' : 'text-muted-foreground'}`}
+          className={`text-xs w-fit ${fd.display ? 'text-ok border-ok-border' : 'text-muted-foreground'}`}
         >
           {fd.display ? 'Visible' : 'Hidden'}
         </Badge>

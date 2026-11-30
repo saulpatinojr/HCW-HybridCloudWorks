@@ -1,14 +1,16 @@
+// The kinds and their words. Their colours on the map come from the palette
+// the owner picks (mapPreferences.js), so none is written here.
 export const EDGE_TYPES = {
-  explicit: { label: 'Explicit links', color: '#38bdf8' },
-  membership: { label: 'Topics & projects', color: '#c084fc' },
-  suggested: { label: 'Suggested links', color: '#64748b' },
+  explicit: { label: 'Explicit links' },
+  membership: { label: 'Topics & projects' },
+  suggested: { label: 'Suggested links' },
 };
 export const NODE_TYPES = {
-  note: { label: 'Note', color: '#38bdf8' },
-  conflict: { label: 'Recovery note', color: '#fb923c' },
-  topic: { label: 'Topic', color: '#c084fc' },
-  project: { label: 'Project', color: '#34d399' },
-  reference: { label: 'Content', color: '#94a3b8' },
+  note: { label: 'Note' },
+  conflict: { label: 'Recovery note' },
+  topic: { label: 'Topic' },
+  project: { label: 'Project' },
+  reference: { label: 'Content' },
 };
 const pairKey = (a, b) => [a, b].sort().join('\u0000');
 export function graphModel(nodes, edges, kinds) {

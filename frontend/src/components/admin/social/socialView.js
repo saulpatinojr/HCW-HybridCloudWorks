@@ -17,42 +17,40 @@ export { getLiveUrl, isLiveRecord };
 // the workspace after it was written. With three accounts of near-identical
 // names the owner could not tell which chip was which, which is the one job
 // an icon has here.
+//
+// `color` is the network's own brand colour and goes on its mark only, never
+// on a card, a chip or a word. A network whose mark is black or white takes
+// the page's ink instead.
 export const PLATFORM_META = {
   linkedin: {
     label: 'LinkedIn',
     Icon: brandIconFor('linkedin'),
     color: 'text-[#0A66C2]',
-    bg: 'bg-[#0A66C2]/10 border-[#0A66C2]/20',
   },
   twitter: {
     label: 'X / Twitter',
     Icon: brandIconFor('twitter'),
-    color: 'text-slate-900 dark:text-white',
-    bg: 'bg-slate-900/10 border-slate-900/20 dark:bg-white/10 dark:border-white/20',
+    color: 'text-foreground',
   },
   facebook: {
     label: 'Facebook',
     Icon: brandIconFor('facebook'),
     color: 'text-[#1877F2]',
-    bg: 'bg-[#1877F2]/10 border-[#1877F2]/20',
   },
   instagram: {
     label: 'Instagram',
     Icon: brandIconFor('instagram'),
     color: 'text-[#E1306C]',
-    bg: 'bg-[#E1306C]/10 border-[#E1306C]/20',
   },
   threads: {
     label: 'Threads',
     Icon: brandIconFor('threads'),
-    color: 'text-slate-900 dark:text-white',
-    bg: 'bg-slate-900/10 border-slate-900/20 dark:bg-white/10 dark:border-white/20',
+    color: 'text-foreground',
   },
   youtube: {
     label: 'YouTube',
     Icon: brandIconFor('youtube'),
     color: 'text-[#FF0000]',
-    bg: 'bg-[#FF0000]/10 border-[#FF0000]/20',
   },
 };
 

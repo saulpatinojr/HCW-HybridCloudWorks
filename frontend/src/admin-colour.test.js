@@ -41,33 +41,20 @@ const ADMIN_ROOTS = ['components/admin', 'pages/admin', 'components/ui', 'featur
  * including the files directly in those folders, must be clean.
  */
 const NOT_YET_CONVERTED = [
-  'components/admin/agents',
   'components/admin/ai-engine',
   'components/admin/ambassador',
-  'components/admin/certifications',
-  'components/admin/cloudflare',
-  'components/admin/forge-studio',
-  'components/admin/images',
   'components/admin/interviews',
   'components/admin/labs',
-  'components/admin/linkie',
   'components/admin/listen-and-learn',
   'components/admin/newsletter',
   'components/admin/recording-hub',
-  'components/admin/search-console',
-  'components/admin/social',
-  'components/admin/speaking-events',
-  'components/admin/submit-urls',
-  'pages/admin/brain',
-  'pages/admin/docVault',
-  'pages/admin/imageGallery',
 ];
 
 /**
  * The most folders the list may hold: how many it held when it was last
  * shortened. Lower this number each time a folder comes off the list.
  */
-const MOST_FOLDERS_LEFT = 20;
+const MOST_FOLDERS_LEFT = 7;
 
 /**
  * Converted files that still need a palette colour class, each with its
@@ -81,10 +68,14 @@ const ALLOWED = {};
  * reason. The same rule applies: a line here is a decision.
  */
 const ALLOWED_VALUES = {
+  'components/admin/social/socialView.js':
+    "Each social network's own brand colour, on that network's mark only; cards, chips and words beside it are grey.",
   'components/admin/shared/IntegrationBadge.jsx':
     "A vendor's own brand colour on that vendor's mark, with white or black lettering on it; it is the vendor's colour to choose, not ours.",
   'components/admin/platform-settings/TelegramReconnectPanel.jsx':
     'The white frame round the Telegram QR picture: a code is scanned against white, whatever the theme.',
+  'pages/admin/brain/mapPreferences.js':
+    'The four colour schemes the owner picks from for the Second Brain map (Appearance), with a colour per kind of note that the owner can also change; the map is a drawing with a setting of its own, not portal chrome.',
   'components/ui/dialog.jsx':
     'The dimmed backdrop behind a dialog is black in both themes; a theme token would turn it white in the dark theme.',
 };

@@ -162,7 +162,7 @@ export default function NoteEditor({
         </Button>
       </div>
       {error && (
-        <p role="alert" className="rounded-lg border border-amber-500/40 p-3 text-sm">
+        <p role="alert" className="rounded-lg border border-warn-border p-3 text-sm">
           {error}
         </p>
       )}

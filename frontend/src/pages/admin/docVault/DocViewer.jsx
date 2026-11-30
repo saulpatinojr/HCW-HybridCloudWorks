@@ -219,7 +219,7 @@ export default function DocViewer({
           {inTrash && (
             <div
               role="note"
-              className="rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
+              className="rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-sm text-warn"
             >
               This document is in Trash. It will be removed for good on{' '}
               <strong>{formatWhen(doc.purgeAt)}</strong>. Put it back to edit it.
@@ -228,7 +228,7 @@ export default function DocViewer({
           {isPreview && (
             <div
               role="note"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-blue-300 bg-blue-50 px-3 py-2 text-sm text-blue-900 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-200"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted px-3 py-2 text-sm text-foreground"
             >
               <span>
                 You are reading version {preview.version}, not the newest (version {doc.version}).

@@ -44,7 +44,7 @@ function TileActions({
   onRestore,
 }) {
   return (
-    <div className="absolute inset-x-0 bottom-0 flex flex-wrap justify-end gap-1 bg-linear-to-t from-black/70 to-transparent p-2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+    <div className="absolute inset-x-0 bottom-0 flex flex-wrap justify-end gap-1 bg-linear-to-t from-rail/70 to-transparent p-2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
       <Button
         type="button"
         size="sm"
@@ -154,7 +154,7 @@ function TileFooter({ item, url, resolved }) {
           href={safeUrl(resolved)}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline dark:text-blue-400"
+          className="inline-flex items-center gap-1 text-xs text-foreground underline underline-offset-2"
         >
           Open file <ExternalLink className="h-3 w-3" aria-hidden="true" />
         </a>
@@ -186,7 +186,7 @@ export default function GalleryTile({
     <article
       className={`group relative flex flex-col overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm transition-shadow focus-within:ring-2 focus-within:ring-ring ${
         selected ? 'border-primary ring-1 ring-primary' : 'border-border'
-      } ${busy ? 'opacity-60' : ''}`}
+      } ${busy ? 'cursor-progress border-dashed' : ''}`}
       aria-busy={busy || undefined}
     >
       <div className="relative aspect-video bg-muted/40">

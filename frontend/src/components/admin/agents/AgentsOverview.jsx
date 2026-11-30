@@ -28,9 +28,8 @@ import { AGENT_KEYS_RUNBOOK_URL } from '@/components/admin/integrations/ListedCr
 import { tabHref } from './tabs';
 
 const TONE = {
-  ok: 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800',
-  danger:
-    'bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-800',
+  ok: 'bg-ok-soft text-ok border-ok-border',
+  danger: 'bg-bad-soft text-bad border-bad-border',
   muted: 'bg-muted text-muted-foreground border-border',
 };
 
