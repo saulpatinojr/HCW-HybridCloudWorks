@@ -321,7 +321,8 @@ function checkTechnologies(sent) {
  * and a piece name a technology the same way. A save that does not send the
  * field adds nothing here, so a merge (the default) leaves the stored list
  * alone; a whole replace (`merge: false`) replaces the record, this field
- * included. null clears it.
+ * included. A sync (`fromSync`) never writes it on a stored talk. null
+ * clears it.
  *
  * A key that is there with the value `undefined` was already taken out by
  * validateSpeakerEventData, as for every field, and so counts as not sent.
@@ -358,5 +359,38 @@ export function checkSpeakerEventUpsert(body) {
     return { error: 'data object required' };
   }
   const checked = validateSpeakerEventData(data);
-  return checked.error ? checked : { docId, value: checked.value, merge };
+  if (checked.error) return checked;
+  return { docId, value: checked.value, merge, fromSync: body.fromSync === true };
+}
+
+/**
+ * The fields a sync from the speaker-profile service owns (#1966). On a talk
+ * that is already stored, a sync fills only these, and only where they are
+ * empty; every other field (audience, attendance, links, technologies,
+ * status, whether it is shown) is the owner's and a sync never writes it.
+ */
+export const SPEAKER_EVENT_SYNC_FIELDS = Object.freeze([
+  'eventId',
+  'sessionizeId',
+  'eventName',
+  'name',
+  'date',
+  'location',
+  'eventUrl',
+]);
+
+const isEmptyField = (value) =>
+  value === undefined || value === null || (typeof value === 'string' && value.trim() === '');
+
+/**
+ * What a sync may write on a talk that is already stored: each field the
+ * service owns that is empty on the stored talk and has a value in what the
+ * sync sent. An empty object means there is nothing to fill.
+ */
+export function syncFillFor(stored, sent) {
+  const fill = {};
+  for (const key of SPEAKER_EVENT_SYNC_FIELDS) {
+    if (isEmptyField(stored[key]) && !isEmptyField(sent[key])) fill[key] = sent[key];
+  }
+  return fill;
 }
