@@ -8,6 +8,7 @@ import { describe, it, expect } from 'vitest';
 import { IMPORT_READERS, isLiveContent } from '../ambassador/import-readers.js';
 import { CAPABILITY_IDS } from '../agent-content/keys.js';
 import { ROLE_NAMES } from '../auth/roles.js';
+import { pieceAddress } from '../cms/piece-address.js';
 import { RECORD_READERS, buildRecordReaders } from './readers.js';
 import {
   RECORD_LIMIT_DEFAULT,
@@ -226,5 +227,23 @@ describe('the readers', () => {
   it('answers an empty technology for a value that is not text', () => {
     expect(RECORD_READERS.certifications.toRow({ id: 'c', name: 'N', issuer: 42 }).technology).toBe('');
     expect(RECORD_READERS.content.toRow({ id: 'p', title: 'T', cloudProvider: ['x'] }).technology).toBe('');
+  });
+
+  it('gives a live piece’s row the link the one address rule answers, or null (#1976)', () => {
+    const piece = { id: 'piece-1', title: 'Example Piece' };
+    for (const doc of [
+      { ...piece, slugPageUrl: 'https://example.com/a', publishedUrl: 'https://example.com/b' },
+      { ...piece, blogUrl: 'https://example.com/c' },
+      { ...piece, cloudProvider: 'Azure', slug: 'example-slug' },
+      { ...piece, publicUrl: 'see the notes' },
+      piece,
+    ]) {
+      expect(RECORD_READERS.content.toRow(doc).url, JSON.stringify(doc)).toBe(pieceAddress(doc) || null);
+    }
+    // An older piece with only a provider and a slug had no link in a picker before.
+    expect(RECORD_READERS.content.toRow({ ...piece, cloudProvider: 'Azure', slug: 'example-slug' }).url).toBe(
+      'https://hybridcloudworks.com/azure/blog/example-slug'
+    );
+    expect(RECORD_READERS.content.toRow(piece).url).toBeNull();
   });
 });

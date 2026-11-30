@@ -479,7 +479,12 @@ and Tab labels are in the
   each have a list that a new Page joins with one entry. If a feature needs
   a third Page-specific branch in shared code, turn the branches into a list
   first. Each list on the server that the browser mirrors has a test that
-  fails when the two differ (`pageLinks.test.js`, `itemLinks.test.js`);
+  fails when the two differ (`pageLinks.test.js`, `itemLinks.test.js`;
+  and for a rule, not a list: a live piece's address is worked out by
+  `functions/src/lib/cms/piece-address.js`, the browser's copy is
+  `getLiveUrl` in `frontend/src/lib/livePages.js`, and
+  `pieceAddressMirror.test.js` runs both over every combination of the
+  fields, so change the server file first);
   keep that pattern.
 - **Join only where it helps the owner.** A link, chip or reminder is added
   because it saves the owner a step or a search, not to make Pages look

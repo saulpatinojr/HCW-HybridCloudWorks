@@ -34,7 +34,11 @@
  *    keeps applying to content. This file adds only each one's technology:
  *
  *      content         the piece's provider (`cloudProvider`, or the older
- *                      `Cloud Provider` spelling)
+ *                      `Cloud Provider` spelling). Its link (`url`) is the
+ *                      import's too, and the import takes it from the one
+ *                      rule for a live piece's address
+ *                      (cms/piece-address.js), which the browser's Live
+ *                      Pages and Link Hub follow as well
  *      certifications  the vendor, or the issuer when no vendor is on file:
  *                      the same order the import reads them in
  *                      (import-readers.js certificationToEvidence), so a
