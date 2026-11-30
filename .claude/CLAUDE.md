@@ -1240,7 +1240,7 @@ so it is recorded here, where every session reads it.
     checks are green, read the last thing Copilot did on the pull request,
     with this line (bash; `$PR` is the number the first line of the block
     above sets, so nothing is typed in by hand):
-    `gh api "repos/saulpatinojr/HCW-HybridCloudWorks/issues/$PR/timeline" --paginate --jq '.[] | select((.event=="review_requested" and .requested_reviewer.login=="Copilot") or (.event=="reviewed" and .user.login=="Copilot")) | "\(.created_at // .submitted_at) \(.event) \((.commit_id // "")[0:8])"' | tail -n 1`
+    `gh api "repos/saulpatinojr/HCW-HybridCloudWorks/issues/$PR/timeline" --paginate --jq '.[] | select((.event=="review_requested" and .requested_reviewer.login=="Copilot") or (.event=="reviewed" and .user.login=="Copilot")) | "\(.created_at // .submitted_at) \(.event) \((.commit_id // "")[0:8])"' | tail -n 1; [ "${PIPESTATUS[0]}" = 0 ] || echo "the call failed: run it again"`
     It prints one line, the newest of Copilot's requests and reviews:
     - ends in `review_requested`: Copilot has been asked and its review is
       on its way. Wait at most 15 minutes from when the checks went green.
@@ -1248,6 +1248,10 @@ so it is recorded here, where every session reads it.
       the head, that review is the one to read; if it is not, no review of
       the head is coming.
     - prints nothing: Copilot was never asked, and the PR proceeds at once.
+    - prints "the call failed: run it again", or an error from `gh`: that is
+      not "nothing". The request to GitHub did not go through (the network,
+      the sign-in, a wrong number), so nothing was learned. Run it again;
+      never merge on a failed call.
 
     Once the third round's fixes are pushed this check is not run: the cap
     in the next bullet decides, and every push makes a new request (the
