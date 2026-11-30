@@ -43,10 +43,10 @@ const apiOnAnotherAddress = (url) => {
 
 const LABEL = 'Pick an image';
 const dialog = () => within(screen.getByRole('dialog', { name: LABEL }));
-/** The "Add Image" button on the card of the picture with this title. */
+/** The "Use image" button on the card of the picture with this title. */
 async function addButton(title) {
   const name = await dialog().findByText(title);
-  return within(name.parentElement).getByRole('button', { name: /Add Image/ });
+  return within(name.parentElement).getByRole('button', { name: /Use image/ });
 }
 
 /** Render the button, press it and wait for the dialog. Answers the button and `onPick`. */
@@ -135,7 +135,9 @@ describe('a pick', () => {
     const { onPick } = await openPicker({ absolute: true });
     fireEvent.click(await addButton('Image Without A Link'));
     expect(onPick).not.toHaveBeenCalled();
-    expect(dialog().getByRole('alert')).toHaveTextContent('That image has no link');
+    expect(dialog().getByRole('alert')).toHaveTextContent(
+      '"Image Without A Link" has no link this field can take. Pick another one.'
+    );
     fireEvent.click(await addButton('Another Example Image'));
     expect(onPick).toHaveBeenCalledWith('https://example.com/another-image.png', OTHER);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -146,6 +148,54 @@ describe('a pick', () => {
     fireEvent.click(await addButton('Image Without A Link'));
     expect(onPick).not.toHaveBeenCalled();
     expect(dialog().getByRole('alert')).toBeInTheDocument();
+  });
+
+  it('says so again for a second picture that cannot be used, naming that one', async () => {
+    loadGalleryItems.mockResolvedValue([
+      NO_LINK,
+      { id: 'image-4', title: 'Another Image Without A Link', imageUrl: '   ' },
+    ]);
+    await openPicker();
+    fireEvent.click(await addButton('Image Without A Link'));
+    const first = dialog().getByRole('alert');
+    expect(first).toHaveTextContent('"Image Without A Link" has no link');
+    fireEvent.click(await addButton('Another Image Without A Link'));
+    const second = dialog().getByRole('alert');
+    expect(second).toHaveTextContent('"Another Image Without A Link" has no link');
+    // A new alert, not the old one with its words changed: a screen reader
+    // announces an alert when it appears.
+    expect(second).not.toBe(first);
+    expect(first).not.toBeInTheDocument();
+    expect(dialog().getAllByRole('alert')).toHaveLength(1);
+  });
+
+  it('says so again when the same unusable picture is pressed twice', async () => {
+    await openPicker();
+    fireEvent.click(await addButton('Image Without A Link'));
+    const first = dialog().getByRole('alert');
+    fireEvent.click(await addButton('Image Without A Link'));
+    const second = dialog().getByRole('alert');
+    // The words are the same, so only a new alert is announced.
+    expect(second).toHaveTextContent(first.textContent);
+    expect(second).not.toBe(first);
+    expect(first).not.toBeInTheDocument();
+  });
+
+  it('calls a picture with no name "That image"', async () => {
+    loadGalleryItems.mockResolvedValue([{ id: 'image-5', articleId: 'a-5', imageUrl: '' }]);
+    await openPicker();
+    fireEvent.click(await dialog().findByRole('button', { name: /Use image/ }));
+    expect(dialog().getByRole('alert')).toHaveTextContent('That image has no link');
+  });
+});
+
+describe('the words on each picture’s button', () => {
+  it('are "Use image" in this dialog, which tells the reader to press one to use it', async () => {
+    await openPicker();
+    const buttons = await dialog().findAllByRole('button', { name: /Use image/ });
+    expect(buttons).toHaveLength(3);
+    expect(dialog().queryByRole('button', { name: /Add Image/ })).not.toBeInTheDocument();
+    expect(dialog().getByText(/Press one to use it/)).toBeInTheDocument();
   });
 });
 

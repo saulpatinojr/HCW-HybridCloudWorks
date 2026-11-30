@@ -53,10 +53,10 @@ async function openPicker() {
   return { button, dialog: within(await screen.findByRole('dialog', { name: LABEL })) };
 }
 
-/** The "Add Image" button on the card of the picture with this title. */
+/** The "Use image" button on the card of the picture with this title. */
 async function addButton(dialog, title) {
   const name = await dialog.findByText(title);
-  return within(name.parentElement).getByRole('button', { name: /Add Image/ });
+  return within(name.parentElement).getByRole('button', { name: /Use image/ });
 }
 
 /** Only the editor is open again: the picker's dialog has gone. */

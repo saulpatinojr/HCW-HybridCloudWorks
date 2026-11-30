@@ -18,7 +18,9 @@
  * slides link, a post's address) is filled with the row's link: pass
  * `needsLink`, and read the link with `recordLink(row)` (lib/recordSources.js).
  * A row with no link is then shown, marked "without a link", and cannot be
- * picked. Nothing else about the record is copied. A field that names a
+ * picked. A form with a further rule of its own (the Link Hub refuses a
+ * piece that is already a post) passes it as `blockedReason`. Nothing else
+ * about the record is copied. A field that names a
  * record (which talk, which certification) keeps a reference instead, the
  * source and the row's id, as RecordPicker.jsx says.
  *
@@ -36,7 +38,8 @@
  *     of the dialog's own, if a later picker has one, keeps its submit to
  *     itself: React hands an event up through the components that drew it,
  *     not through where it is on the page, so without the stop below that
- *     submit would reach the form around the button and save it.
+ *     submit would reach the form around the button and save it. The stop
+ *     also cancels the submit, so it can never reload the page.
  *   - Focus goes back to the button when the dialog closes, whether by a
  *     pick, Escape, the close button or a press outside.
  *   - The dialog is never wider than the screen, and scrolls inside itself.
@@ -94,11 +97,30 @@ export function PickRow({ action, children }) {
   );
 }
 
-/** A submit inside the dialog stays inside it (see the header). */
-const keepSubmitInside = (event) => event.stopPropagation();
+/**
+ * A submit inside the dialog stays inside it (see the header), and does
+ * nothing else. A form of the dialog's own runs its handler first; by the
+ * time the submit gets here that is done. Cancelling it here as well means a
+ * form whose handler forgot to would not reload the page, which would throw
+ * away whatever is unsaved in the form around the button.
+ */
+const keepSubmitInside = (event) => {
+  event.stopPropagation();
+  event.preventDefault();
+};
 
 /** The form's rule for a link field: a row can be picked only when it has a link. */
 const noLinkReason = (row) => (recordLink(row) ? '' : 'without a link');
+
+/**
+ * The one rule the picker is given: the link rule first, when the field is a
+ * link, then the form's own rule for the rows that pass it.
+ */
+function pickRule(needsLink, blockedReason) {
+  if (!needsLink) return blockedReason;
+  if (!blockedReason) return noLinkReason;
+  return (row) => noLinkReason(row) || blockedReason(row);
+}
 
 /**
  * The button and its dialog. `children` is a function given `close`; it
@@ -152,6 +174,7 @@ export function PickDialogButton({
  * @param {string} props.label the button's full name and the dialog's heading, such as "Pick a live piece"
  * @param {(row: object) => void} props.onPick called with the row that was pressed, `{ id, title, date, url, technology }`
  * @param {boolean} [props.needsLink] the field is a link: only a row with a link can be picked
+ * @param {(row: object) => string} [props.blockedReason] a further rule of the form's own (RecordPicker's `blockedReason`): why a row cannot be picked, in a few words, or '' when it can. With `needsLink` it is asked only about rows that have a link
  * @param {string} [props.description] one line under the dialog's heading
  * @param {boolean} [props.disabled]
  */
@@ -160,6 +183,7 @@ export default function PickRecordButton({
   label,
   onPick,
   needsLink = false,
+  blockedReason,
   description,
   disabled = false,
 }) {
@@ -168,7 +192,7 @@ export default function PickRecordButton({
       {(close) => (
         <RecordPicker
           source={source}
-          blockedReason={needsLink ? noLinkReason : undefined}
+          blockedReason={pickRule(needsLink, blockedReason)}
           onSelect={(row) => {
             onPick(row);
             close();

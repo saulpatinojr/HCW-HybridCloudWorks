@@ -15,7 +15,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 const loadRecords = vi.fn();
 // The real module's list, limits and link rule, with only the request replaced.
@@ -323,6 +323,121 @@ describe('inside a form', () => {
       expect(inner).toHaveBeenCalledTimes(2);
       expect(onSubmit).not.toHaveBeenCalled();
     });
+
+    it('cancels the submit of an inner form that has no handler of its own, so the page is never reloaded', async () => {
+      // A form that forgets to cancel its submit makes the browser load the
+      // page again, which would throw away the unsaved form around the button.
+      const onSubmit = renderInForm(
+        <PickDialogButton label="Pick an example">{() => innerForm(undefined)}</PickDialogButton>
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Pick an example' }));
+      const opened = within(await screen.findByRole('dialog', { name: 'Pick an example' }));
+      const form = opened.getByRole('form', { name: 'Inside the dialog' });
+      const submit = createEvent.submit(form);
+      fireEvent(form, submit);
+      expect(submit.defaultPrevented).toBe(true);
+      expect(onSubmit).not.toHaveBeenCalled();
+      // The same by its own button.
+      const seen = [];
+      const watch = (event) => seen.push(event.defaultPrevented);
+      // Listened for on <body>, where the dialog is drawn and where React has
+      // already handled the event by the time this listener, added later, runs.
+      document.body.addEventListener('submit', watch);
+      fireEvent.click(opened.getByRole('button', { name: 'Go' }));
+      document.body.removeEventListener('submit', watch);
+      expect(seen).toEqual([true]);
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it('still runs the inner form’s own handler before the submit is stopped', async () => {
+      const inner = vi.fn();
+      renderInForm(
+        <PickDialogButton label="Pick an example">{() => innerForm(inner)}</PickDialogButton>
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Pick an example' }));
+      const opened = within(await screen.findByRole('dialog', { name: 'Pick an example' }));
+      const form = opened.getByRole('form', { name: 'Inside the dialog' });
+      const submit = createEvent.submit(form);
+      fireEvent(form, submit);
+      expect(inner).toHaveBeenCalledTimes(1);
+      expect(submit.defaultPrevented).toBe(true);
+    });
+  });
+});
+
+describe('a further rule of the form’s own (blockedReason)', () => {
+  const OTHER = {
+    id: 'piece-4',
+    title: 'Another Example Piece',
+    date: '2026-09-03',
+    url: 'https://example.com/another-piece',
+    technology: '',
+  };
+  // The form's rule here: one address is already in use.
+  const alreadyUsed = (picked) => (picked.url === WITH_LINK.url ? 'already posted' : '');
+
+  beforeEach(() => {
+    loadRecords.mockResolvedValue(answer([WITH_LINK, NO_LINK, OTHER]));
+  });
+
+  it('marks a row the form refuses with the form’s words, beside the rows with no link', async () => {
+    const { onPick } = await openPicker({ blockedReason: alreadyUsed });
+    const used = await row('Example Piece');
+    expect(used).toHaveAttribute('aria-disabled', 'true');
+    expect(used).toHaveAccessibleName(/already posted$/);
+    fireEvent.click(used);
+    expect(onPick).not.toHaveBeenCalled();
+    expect(await row('Piece Without A Link')).toHaveAccessibleName(/without a link$/);
+    expect(dialog().getByRole('status')).toHaveTextContent(
+      '1 available · 1 already posted · 1 without a link'
+    );
+    fireEvent.click(await row('Another Example Piece'));
+    expect(onPick).toHaveBeenCalledWith(OTHER);
+  });
+
+  it('asks the form’s rule only about rows that have a link', async () => {
+    const rule = vi.fn(() => '');
+    await openPicker({ blockedReason: rule });
+    await row('Example Piece');
+    const asked = new Set(rule.mock.calls.map(([picked]) => picked.id));
+    expect([...asked].sort()).toEqual(['piece-1', 'piece-4']);
+  });
+
+  it('applies the form’s rule on its own for a field that is not a link', async () => {
+    const { onPick } = await openPicker({ needsLink: false, blockedReason: alreadyUsed });
+    expect(await row('Example Piece')).toHaveAttribute('aria-disabled', 'true');
+    const without = await row('Piece Without A Link');
+    expect(without).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(without);
+    expect(onPick).toHaveBeenCalledWith(NO_LINK);
+  });
+
+  it('follows the rule when the form changes it while the dialog is open', async () => {
+    // As when the list the form checks against arrives after the dialog opened.
+    function Harness() {
+      const [checking, setChecking] = React.useState(true);
+      return (
+        <>
+          <PickRecordButton
+            source="content"
+            label={LABEL}
+            needsLink
+            blockedReason={() => (checking ? 'not checked yet' : '')}
+            onPick={vi.fn()}
+          />
+          <button type="button" data-testid="landed" onClick={() => setChecking(false)}>
+            landed
+          </button>
+        </>
+      );
+    }
+    render(<Harness />);
+    fireEvent.click(pickButton());
+    expect(await row('Example Piece')).toHaveAccessibleName(/not checked yet$/);
+    fireEvent.click(screen.getByTestId('landed'));
+    await waitFor(async () =>
+      expect(await row('Example Piece')).not.toHaveAttribute('aria-disabled')
+    );
   });
 });
 

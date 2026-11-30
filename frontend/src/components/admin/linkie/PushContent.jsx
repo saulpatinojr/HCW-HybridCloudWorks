@@ -9,7 +9,7 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { CheckCircle, ExternalLink, Loader2, Send } from 'lucide-react';
-import { getLiveUrl, pushBlocker } from './linkieView';
+import { getLiveUrl, isPosted, pushBlocker } from './linkieView';
 
 /** The Push button's icon: in flight, already linked, or ready to send. */
 function PushIcon({ pushing, alreadyLinked }) {
@@ -21,7 +21,7 @@ function PushIcon({ pushing, alreadyLinked }) {
 function PushRow({ item, canWrite, posts, loading, profileNotice, pushingId, onPush }) {
   const title = item.Title || item.title || 'Untitled';
   const url = getLiveUrl(item);
-  const alreadyLinked = posts.some((post) => post.url === url);
+  const alreadyLinked = isPosted(posts, url);
   const pushing = pushingId === item.id;
   // One named reason rather than a five-term disjunction, so the disabled
   // button can say why it is disabled (linkieView.pushBlocker).

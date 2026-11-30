@@ -1,10 +1,12 @@
 /**
  * Add a Post, with its address picked from the live pieces instead of pasted
  * (#1951). What must hold: a pick fills URL with the piece's link; the
- * piece's title becomes the caption only when no caption has been typed; a
- * piece with no link cannot be picked; a list that cannot be read leaves the
- * form usable; both fields can still be typed into; and nothing in the
- * picker's dialog adds the post.
+ * piece's title becomes the caption only when the caption is not the owner's
+ * own words (empty, or still what an earlier pick wrote), and the stand-in
+ * title of an untitled piece is never written; a piece with no link, or one
+ * that is already a post on the profile, cannot be picked; a list that cannot
+ * be read leaves the form usable; both fields can still be typed into; and
+ * nothing in the picker's dialog adds the post.
  */
 import React, { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -23,7 +25,7 @@ vi.mock('@/lib/imageGallery', () => ({
   getSourceLabel: () => 'Uploaded',
 }));
 
-const { default: PostForm, formWithPickedPiece } = await import('./PostForm');
+const { default: PostForm, captionFromPiece, formWithPickedPiece } = await import('./PostForm');
 
 const PIECE = {
   id: 'piece-1',
@@ -40,10 +42,30 @@ const PIECE_WITHOUT_LINK = {
   technology: '',
 };
 
+const SECOND_PIECE = {
+  id: 'piece-3',
+  title: 'Second Example Piece',
+  date: '2026-09-02',
+  url: 'https://example.com/second-piece',
+  technology: '',
+};
+// A piece with no title of its own: the server names it "Article <id>".
+const UNTITLED_PIECE = {
+  id: 'piece-4',
+  title: 'Article piece-4',
+  date: '2026-09-03',
+  url: 'https://example.com/untitled-piece',
+  technology: '',
+};
+
 const LABEL = 'Pick a live piece';
 
-/** The form with the state the Links tab holds for it; `onSubmit` gets the form as it is when Add Post is pressed. */
-function Harness({ initial = EMPTY_POST_FORM, onSubmit = () => {} }) {
+/**
+ * The form with the state the Links tab holds for it; `onSubmit` gets the
+ * form as it is when Add Post is pressed. `posts` and `postsLoading` are the
+ * profile's posts as the tab hands them over.
+ */
+function Harness({ initial = EMPTY_POST_FORM, onSubmit = () => {}, posts, postsLoading }) {
   const [form, setForm] = useState(initial);
   return (
     <PostForm
@@ -54,6 +76,8 @@ function Harness({ initial = EMPTY_POST_FORM, onSubmit = () => {} }) {
       uploadingImage={false}
       onUploadingChange={() => {}}
       onSubmit={() => onSubmit(form)}
+      posts={posts}
+      postsLoading={postsLoading}
     />
   );
 }
@@ -193,8 +217,232 @@ describe('the post’s address, picked from the live pieces', () => {
   });
 });
 
+describe('a second pick', () => {
+  beforeEach(() => {
+    loadRecords.mockResolvedValue({
+      rows: [PIECE, SECOND_PIECE, UNTITLED_PIECE],
+      total: 3,
+      technologies: [],
+    });
+  });
+
+  it('replaces the caption the first pick wrote, so the post never pairs one piece’s address with another’s title', async () => {
+    const onSubmit = vi.fn();
+    render(<Harness onSubmit={onSubmit} />);
+    await pick('Example Piece');
+    await closed();
+    expect(captionField()).toHaveValue('Example Piece');
+    await pick('Second Example Piece');
+    await closed();
+    expect(urlField()).toHaveValue('https://example.com/second-piece');
+    expect(captionField()).toHaveValue('Second Example Piece');
+    fireEvent.click(screen.getByRole('button', { name: 'Add Post' }));
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({
+      url: 'https://example.com/second-piece',
+      text: 'Second Example Piece',
+    });
+  });
+
+  it('and a third replaces the second’s', async () => {
+    render(<Harness />);
+    await pick('Example Piece');
+    await closed();
+    await pick('Second Example Piece');
+    await closed();
+    await pick('Example Piece');
+    await closed();
+    expect(urlField()).toHaveValue('https://example.com/example-piece');
+    expect(captionField()).toHaveValue('Example Piece');
+  });
+
+  it('keeps a caption the owner typed before the first pick, through both picks', async () => {
+    render(<Harness />);
+    fireEvent.change(captionField(), { target: { value: 'My own words' } });
+    await pick('Example Piece');
+    await closed();
+    await pick('Second Example Piece');
+    await closed();
+    expect(urlField()).toHaveValue('https://example.com/second-piece');
+    expect(captionField()).toHaveValue('My own words');
+  });
+
+  it('keeps a caption the owner edited after the first pick wrote it', async () => {
+    render(<Harness />);
+    await pick('Example Piece');
+    await closed();
+    fireEvent.change(captionField(), { target: { value: 'Example Piece, in my own words' } });
+    await pick('Second Example Piece');
+    await closed();
+    expect(urlField()).toHaveValue('https://example.com/second-piece');
+    expect(captionField()).toHaveValue('Example Piece, in my own words');
+  });
+
+  it('fills the caption again after the owner cleared it', async () => {
+    render(<Harness />);
+    await pick('Example Piece');
+    await closed();
+    fireEvent.change(captionField(), { target: { value: '' } });
+    await pick('Second Example Piece');
+    await closed();
+    expect(captionField()).toHaveValue('Second Example Piece');
+  });
+
+  it('still knows the owner’s words from a picked title after a pick that changed nothing', async () => {
+    render(<Harness />);
+    fireEvent.change(captionField(), { target: { value: 'My own words' } });
+    await pick('Example Piece');
+    await closed();
+    // The owner now clears their words; the next pick may fill the caption.
+    fireEvent.change(captionField(), { target: { value: '' } });
+    await pick('Second Example Piece');
+    await closed();
+    expect(captionField()).toHaveValue('Second Example Piece');
+  });
+});
+
+describe('a piece with no title of its own ("Article <id>")', () => {
+  beforeEach(() => {
+    loadRecords.mockResolvedValue({
+      rows: [PIECE, UNTITLED_PIECE],
+      total: 2,
+      technologies: [],
+    });
+  });
+
+  it('fills URL and leaves an empty caption empty', async () => {
+    render(<Harness />);
+    await pick('Article piece-4');
+    await closed();
+    expect(urlField()).toHaveValue('https://example.com/untitled-piece');
+    expect(captionField()).toHaveValue('');
+  });
+
+  it('leaves a caption the owner typed as it is', async () => {
+    render(<Harness />);
+    fireEvent.change(captionField(), { target: { value: 'My own words' } });
+    await pick('Article piece-4');
+    await closed();
+    expect(captionField()).toHaveValue('My own words');
+  });
+
+  it('empties a caption that still holds an earlier pick’s title, which belongs to another piece', async () => {
+    render(<Harness />);
+    await pick('Example Piece');
+    await closed();
+    expect(captionField()).toHaveValue('Example Piece');
+    await pick('Article piece-4');
+    await closed();
+    expect(urlField()).toHaveValue('https://example.com/untitled-piece');
+    expect(captionField()).toHaveValue('');
+    // And the pick after that fills it again.
+    await pick('Example Piece');
+    await closed();
+    expect(captionField()).toHaveValue('Example Piece');
+  });
+});
+
+describe('a piece that is already a post on the profile', () => {
+  const POSTS = [{ _id: 'post-1', url: 'https://example.com/example-piece' }];
+
+  beforeEach(() => {
+    loadRecords.mockResolvedValue({
+      rows: [PIECE, PIECE_WITHOUT_LINK, SECOND_PIECE],
+      total: 3,
+      technologies: [],
+    });
+  });
+
+  it('cannot be picked, and says "already posted"', async () => {
+    render(<Harness posts={POSTS} />);
+    const { dialog } = await openPicker();
+    const posted = await dialog.findByRole('button', { name: /^Example Piece/ });
+    expect(posted).toHaveAttribute('aria-disabled', 'true');
+    expect(posted).toHaveAccessibleName(/already posted$/);
+    fireEvent.click(posted);
+    expect(screen.getByRole('dialog', { name: LABEL })).toBeInTheDocument();
+    expect(urlField()).toHaveValue('');
+    expect(dialog.getByRole('status')).toHaveTextContent(
+      '1 available · 1 already posted · 1 without a link'
+    );
+    // A piece that is not a post yet is picked as before.
+    fireEvent.click(dialog.getByRole('button', { name: /^Second Example Piece/ }));
+    await closed();
+    expect(urlField()).toHaveValue('https://example.com/second-piece');
+  });
+
+  it('holds every piece back while the profile’s posts are still being read, and says so', async () => {
+    const { rerender } = render(<Harness posts={[]} postsLoading />);
+    const { dialog } = await openPicker();
+    const waiting = await dialog.findByRole('button', { name: /^Second Example Piece/ });
+    expect(waiting).toHaveAttribute('aria-disabled', 'true');
+    expect(waiting).toHaveAccessibleName(/not checked yet$/);
+    // A piece with no link says that instead: it could not be picked either way.
+    expect(dialog.getByRole('button', { name: /^Piece Without A Link/ })).toHaveAccessibleName(
+      /without a link$/
+    );
+    // The posts land while the dialog is open.
+    rerender(<Harness posts={POSTS} postsLoading={false} />);
+    await waitFor(() =>
+      expect(dialog.getByRole('button', { name: /^Second Example Piece/ })).not.toHaveAttribute(
+        'aria-disabled'
+      )
+    );
+    expect(dialog.getByRole('button', { name: /^Example Piece/ })).toHaveAccessibleName(
+      /already posted$/
+    );
+  });
+
+  it('lets every piece with a link be picked when the form is given no posts', async () => {
+    render(<Harness />);
+    const { dialog } = await openPicker();
+    expect(await dialog.findByRole('button', { name: /^Example Piece/ })).not.toHaveAttribute(
+      'aria-disabled'
+    );
+  });
+});
+
+describe('captionFromPiece', () => {
+  it('is the piece’s title, without the spaces around it', () => {
+    expect(captionFromPiece(PIECE)).toBe('Example Piece');
+    expect(captionFromPiece({ id: 'piece-9', title: '  Example Piece  ' })).toBe('Example Piece');
+  });
+
+  it('is empty for the stand-in title of a piece that has none, and for no title at all', () => {
+    expect(captionFromPiece(UNTITLED_PIECE)).toBe('');
+    expect(captionFromPiece({ id: 42, title: 'Article 42' })).toBe('');
+    expect(captionFromPiece({ id: 'piece-9' })).toBe('');
+    expect(captionFromPiece(null)).toBe('');
+  });
+
+  it('keeps a real title that only looks like the stand-in: it must name this piece’s own id', () => {
+    expect(captionFromPiece({ id: 'piece-9', title: 'Article 42' })).toBe('Article 42');
+    expect(captionFromPiece({ id: 'piece-9', title: 'Article piece-9, revisited' })).toBe(
+      'Article piece-9, revisited'
+    );
+  });
+});
+
 describe('formWithPickedPiece', () => {
   const form = { ...EMPTY_POST_FORM, accountName: 'Example Account' };
+
+  it('replaces a caption that is exactly what the pick before wrote, and no other', () => {
+    const afterFirst = formWithPickedPiece(form, PIECE);
+    expect(formWithPickedPiece(afterFirst, SECOND_PIECE, 'Example Piece').text).toBe(
+      'Second Example Piece'
+    );
+    // Not told what the earlier pick wrote, it takes the caption for the owner's words.
+    expect(formWithPickedPiece(afterFirst, SECOND_PIECE).text).toBe('Example Piece');
+    const edited = { ...afterFirst, text: 'Example Piece!' };
+    expect(formWithPickedPiece(edited, SECOND_PIECE, 'Example Piece').text).toBe('Example Piece!');
+  });
+
+  it('never writes the stand-in title of an untitled piece', () => {
+    expect(formWithPickedPiece(form, UNTITLED_PIECE).text).toBe('');
+    expect(formWithPickedPiece({ ...form, text: 'Mine' }, UNTITLED_PIECE).text).toBe('Mine');
+    expect(
+      formWithPickedPiece({ ...form, text: 'Example Piece' }, UNTITLED_PIECE, 'Example Piece').text
+    ).toBe('');
+  });
 
   it('takes the link and, for an empty caption, the title; every other field is kept', () => {
     expect(formWithPickedPiece(form, PIECE)).toEqual({

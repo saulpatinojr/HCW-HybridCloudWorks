@@ -64,6 +64,9 @@ export default function LinksTab({ recentContent, profileId, profileNotice }) {
           uploadingImage={uploadingImage}
           onUploadingChange={setUploadingImage}
           onSubmit={() => submitPost(state, uploadingImage)}
+          // The list the push panel reads, so Pick can mark a piece that is already a post.
+          posts={posts}
+          postsLoading={loading}
         />
 
         <PostList

@@ -50,7 +50,10 @@
  * a count ("without a link"), or '' when it can. Such a row is shown with
  * those words and cannot be chosen, and "Select all available" skips it. The
  * status line counts each reason on its own ("3 available · 1 already used ·
- * 2 without a link").
+ * 2 without a link"). With many choices, an id already chosen whose row the
+ * rule now refuses is treated as an id in `disabledIds` is: not counted, not
+ * handed back. The rule should not throw; if it does, that row cannot be
+ * chosen and says "could not be checked" (ruleWords, below, says why).
  *
  * `title` names the group for a screen reader; it is not drawn, because the
  * dialog or section around the picker already has a heading.
@@ -89,8 +92,10 @@ const NO_IDS = Object.freeze([]);
 const NOTHING = Object.freeze({ rows: NO_IDS, total: 0, technologies: NO_IDS });
 const describeError = (err) => `Could not read the list: ${err?.message}`;
 
+// `block`, so the pull-down starts a line of its own under its label at every
+// width, the way the search box sits under "Search titles".
 const SELECT =
-  'h-8 min-w-0 w-full rounded-md border border-border bg-background px-2 text-xs sm:w-48';
+  'block h-8 min-w-0 w-full rounded-md border border-border bg-background px-2 text-xs sm:w-48';
 const FOCUS =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 
@@ -328,14 +333,43 @@ function PickerFilters({ id, search, onSearch, technology, onTechnology, technol
   );
 }
 
+/** What a row says when the form's own rule could not be worked out for it. */
+export const RULE_FAILED = 'could not be checked';
+
+/**
+ * What the form's own rule says about one row, as words: '' when the row can
+ * be chosen. Whatever the rule answers is made into text, so a rule that
+ * answers `true` or a number never puts something odd on the row.
+ *
+ * A rule that throws does not take the picker down, and its row CANNOT be
+ * chosen (it says RULE_FAILED). That is the safe side: the rule is there to
+ * keep something out (a row with no link, one already posted), so a row it
+ * could not judge is not let through. The cost of being wrong that way is
+ * small: the owner types the value by hand.
+ */
+function ruleWords(blockedReason, row) {
+  if (!blockedReason) return '';
+  try {
+    const words = blockedReason(row);
+    return words ? String(words) : '';
+  } catch {
+    return RULE_FAILED;
+  }
+}
+
 /**
  * Which rows can be chosen and what is chosen: which ids count, whether the
- * limit is reached, and the two ways the list changes (many choices). An id
- * that is also disabled neither counts nor is handed back.
+ * limit is reached, and the two ways the list changes (many choices).
  *
  * `whyNot(row)` is the one answer to "can this row be chosen": the words
  * that say why not (`disabledReason` for an id in `disabledIds`, otherwise
- * whatever the form's own `blockedReason` answers), or '' when it can.
+ * whatever the form's own `blockedReason` answers), or '' when it can. The
+ * rule is asked once for each row on screen each time the picker is drawn.
+ *
+ * A chosen id that cannot be chosen any more neither counts toward the limit
+ * nor is handed back: one in `disabledIds`, or one whose row is on screen
+ * and refused by the rule. The rule reads a row, so a chosen id whose row a
+ * search has hidden cannot be judged and is kept.
  */
 function useChoices({
   rows,
@@ -347,18 +381,18 @@ function useChoices({
   onChange,
 }) {
   const disabled = useMemo(() => new Set(disabledIds.map(String)), [disabledIds]);
-  const live = useMemo(
-    () => selected.filter((x) => !disabled.has(String(x))),
-    [selected, disabled]
-  );
-  const chosen = useMemo(() => new Set(live.map(String)), [live]);
-  const room = Number.isInteger(maxSelected) ? Math.max(0, maxSelected - live.length) : Infinity;
   const isUsed = (row) => disabled.has(String(row.id));
+  const reasons = new Map(
+    rows.map((row) => [
+      String(row.id),
+      isUsed(row) ? disabledReason || 'already used' : ruleWords(blockedReason, row),
+    ])
+  );
+  const whyNot = (row) => reasons.get(String(row.id)) || '';
+  const live = selected.filter((x) => !disabled.has(String(x)) && !reasons.get(String(x)));
+  const chosen = new Set(live.map(String));
+  const room = Number.isInteger(maxSelected) ? Math.max(0, maxSelected - live.length) : Infinity;
   const isChosen = (row) => chosen.has(String(row.id));
-  const whyNot = (row) => {
-    if (isUsed(row)) return disabledReason || 'already used';
-    return blockedReason?.(row) || '';
-  };
   return {
     isUsed,
     isChosen,
@@ -419,7 +453,7 @@ function PickerBody({
   });
   const full = multiple && choices.full;
   // Why each row on screen cannot be chosen, in the rows' order; '' for one that can.
-  const whyNots = rows.map(choices.whyNot);
+  const whyNots = rows.map((row) => choices.whyNot(row));
 
   const status = statusLine({
     read,
@@ -504,7 +538,7 @@ function PickerBody({
  * @param {number} [props.maxSelected] the most ids that may be chosen at one time (many choices)
  * @param {string[]} [props.disabledIds] ids shown but not selectable
  * @param {string} [props.disabledReason] the words that mark such a row, "already used" when not given
- * @param {(row: object) => string} [props.blockedReason] the form's own rule: why a row cannot be chosen, in a few words, or '' when it can
+ * @param {(row: object) => string} [props.blockedReason] the form's own rule: why a row cannot be chosen, in a few words, or '' when it can. It is run for every row each time the picker is drawn, so it should be quick and should not throw; a row it throws on is shown as "could not be checked" and cannot be chosen
  * @param {number} [props.limit] how many rows to ask for (50 when not given, 200 at most)
  * @param {string} [props.className]
  */

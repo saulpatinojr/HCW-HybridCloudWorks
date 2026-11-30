@@ -803,6 +803,138 @@ describe('RecordPicker', () => {
     });
   });
 
+  describe('a rule of the form’s own that misbehaves', () => {
+    it('shows an answer that is not text as text, and reads an empty or false answer as "can be chosen"', async () => {
+      const onSelect = vi.fn();
+      // Three odd answers: true, a number, and a zero, which says nothing.
+      const answers = { 'event-102': true, 'event-101': 404, 'event-100': 0 };
+      await renderPicker({ onSelect, blockedReason: (row) => answers[row.id] });
+      expect(group().getByRole('button', { name: /^Another Example Talk/ })).toHaveAccessibleName(
+        /· true$/
+      );
+      expect(group().getByRole('button', { name: /^Example Talk/ })).toHaveAccessibleName(/· 404$/);
+      // 0 is nothing to say: the row can be chosen.
+      const free = group().getByRole('button', { name: /^Undated Example Talk/ });
+      expect(free).not.toHaveAttribute('aria-disabled');
+      fireEvent.click(free);
+      expect(onSelect).toHaveBeenCalledWith(TALKS[2]);
+      expect(screen.getByRole('status')).toHaveTextContent('1 available · 1 true · 1 404');
+    });
+
+    it('stays on screen when the rule throws, and does not let that row be chosen', async () => {
+      const onSelect = vi.fn();
+      const complaints = vi.spyOn(console, 'error').mockImplementation(() => {});
+      await renderPicker({
+        onSelect,
+        blockedReason: (row) => {
+          if (row.id === 'event-101') throw new Error('the rule broke');
+          return '';
+        },
+      });
+      // The picker is still there, with every row.
+      expect(group().getAllByRole('listitem')).toHaveLength(3);
+      const unjudged = group().getByRole('button', { name: /^Example Talk/ });
+      // The safe side: a row the rule could not judge is not let through.
+      expect(unjudged).toHaveAttribute('aria-disabled', 'true');
+      expect(unjudged).toHaveAccessibleName(/could not be checked$/);
+      fireEvent.click(unjudged);
+      expect(onSelect).not.toHaveBeenCalled();
+      // The other rows are unharmed.
+      fireEvent.click(group().getByRole('button', { name: /^Another Example Talk/ }));
+      expect(onSelect).toHaveBeenCalledWith(TALKS[0]);
+      expect(screen.getByRole('status')).toHaveTextContent('2 available · 1 could not be checked');
+      expect(complaints).not.toHaveBeenCalled();
+      complaints.mockRestore();
+    });
+
+    it('asks the rule once for each row each time it is drawn', async () => {
+      const blockedReason = vi.fn(() => '');
+      await renderPicker({ multiple: true, selected: [], onChange: vi.fn(), blockedReason });
+      const calls = blockedReason.mock.calls.map(([row]) => row.id);
+      // The same number for every row: no row is asked about more often than another.
+      const perRow = TALKS.map((talk) => calls.filter((id) => id === talk.id).length);
+      expect(new Set(perRow).size).toBe(1);
+      blockedReason.mockClear();
+      fireEvent.click(group().getByRole('button', { name: 'Select all available' }));
+      // Pressing a button asks nothing more.
+      expect(blockedReason).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('many choices, with an id already chosen that the form’s own rule now refuses', () => {
+    const refuseNoLink = (row) => (row.url ? '' : 'without a link');
+
+    it('shows it unticked and switched off, and leaves it out of every list it hands back', async () => {
+      const onChange = vi.fn();
+      // event-102 was chosen earlier; it has no link, so the rule refuses it.
+      await renderPicker({
+        multiple: true,
+        selected: ['event-102', 'event-101'],
+        onChange,
+        blockedReason: refuseNoLink,
+      });
+      const refused = group().getByRole('checkbox', { name: /^Another Example Talk/ });
+      expect(refused).toBeDisabled();
+      expect(refused).not.toBeChecked();
+      expect(group().getByRole('checkbox', { name: /^Example Talk/ })).toBeChecked();
+      fireEvent.click(group().getByRole('button', { name: 'Select all available' }));
+      expect(onChange).toHaveBeenLastCalledWith(['event-101']);
+      fireEvent.click(group().getByRole('checkbox', { name: /^Example Talk/ }));
+      expect(onChange).toHaveBeenLastCalledWith([]);
+    });
+
+    it('does not count it toward the most that may be chosen', async () => {
+      loadRecords.mockResolvedValue(
+        answer([
+          ...TALKS,
+          {
+            id: 'event-103',
+            title: 'A Third Example Talk',
+            date: '2026-09-20',
+            url: 'https://example.com/third',
+            technology: '',
+          },
+        ])
+      );
+      const onChange = vi.fn();
+      await renderPicker({
+        multiple: true,
+        selected: ['event-102', 'event-101'],
+        onChange,
+        maxSelected: 2,
+        blockedReason: refuseNoLink,
+      });
+      // One place is taken, not two: the refused id does not count.
+      expect(screen.getByRole('status')).not.toHaveTextContent('the most at one time');
+      const third = group().getByRole('checkbox', { name: /^A Third Example Talk/ });
+      expect(third).not.toBeDisabled();
+      fireEvent.click(third);
+      expect(onChange).toHaveBeenLastCalledWith(['event-101', 'event-103']);
+    });
+
+    it('keeps a chosen id whose row is not on screen, because the rule reads a row', async () => {
+      const onChange = vi.fn();
+      await renderPicker({
+        multiple: true,
+        selected: ['event-900', 'event-101'],
+        onChange,
+        blockedReason: refuseNoLink,
+      });
+      fireEvent.click(group().getByRole('checkbox', { name: /^Example Talk/ }));
+      expect(onChange).toHaveBeenLastCalledWith(['event-900']);
+    });
+  });
+
+  it('puts each filter’s label above its control, the pull-down as well as the search box', async () => {
+    await renderPicker();
+    const select = screen.getByRole('combobox', { name: 'Technology' });
+    // A block starts its own line, so the label before it is above it at every width.
+    expect(select).toHaveClass('block');
+    expect(searchBox()).toHaveClass('flex', 'w-full');
+    expect(select.previousElementSibling).toHaveTextContent('Technology');
+    expect(searchBox().previousElementSibling).toHaveTextContent('Search titles');
+  });
+
   it('starts again from an empty search when it is given another source', async () => {
     const { rerender } = await renderPicker();
     fireEvent.change(searchBox(), { target: { value: 'example' } });

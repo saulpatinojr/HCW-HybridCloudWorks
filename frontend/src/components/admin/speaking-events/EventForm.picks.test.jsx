@@ -215,10 +215,10 @@ describe('the slides link, picked from the live pieces', () => {
 });
 
 describe('the image link, picked from the Image Gallery', () => {
-  /** The "Add Image" button on the card of the picture with this title. */
+  /** The "Use image" button on the card of the picture with this title. */
   async function addButton(dialog, title) {
     const name = await dialog.findByText(title);
-    return within(name.parentElement).getByRole('button', { name: /Add Image/ });
+    return within(name.parentElement).getByRole('button', { name: /Use image/ });
   }
 
   it('fills the field with the whole address of the picture and marks the form unsaved', async () => {

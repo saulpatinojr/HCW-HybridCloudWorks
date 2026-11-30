@@ -5,7 +5,7 @@
  * exist; these assertions are what stops it coming back.
  */
 import { describe, expect, it } from 'vitest';
-import { listState, pushBlocker } from './linkieView';
+import { isPosted, listState, pickBlocker, pushBlocker } from './linkieView';
 
 const base = { canWrite: true, loading: false, error: '', posts: [] };
 
@@ -66,5 +66,41 @@ describe('pushBlocker', () => {
   it('names the duplicate and the in-flight push, rather than only disabling', () => {
     expect(pushBlocker({ ...ready, alreadyLinked: true })).toBe('Already on this Linkie profile');
     expect(pushBlocker({ ...ready, pushing: true })).toBe('Pushing…');
+  });
+});
+
+describe('isPosted, the one test for "is this address already a post"', () => {
+  const posts = [{ _id: 'a', url: 'https://example.com/a-piece' }, { _id: 'b' }];
+
+  it('is true only when a post has exactly this address', () => {
+    expect(isPosted(posts, 'https://example.com/a-piece')).toBe(true);
+    expect(isPosted(posts, 'https://example.com/another-piece')).toBe(false);
+    // Letter for letter: a slash more or a capital is another address.
+    expect(isPosted(posts, 'https://example.com/a-piece/')).toBe(false);
+    expect(isPosted(posts, 'https://example.com/A-Piece')).toBe(false);
+    expect(isPosted([], 'https://example.com/a-piece')).toBe(false);
+  });
+});
+
+describe('pickBlocker', () => {
+  const posts = [{ _id: 'a', url: 'https://example.com/a-piece' }];
+  const url = 'https://example.com/a-piece';
+
+  it('lets a piece be picked when no post has its address', () => {
+    expect(pickBlocker({ url: 'https://example.com/another-piece', loading: false, posts })).toBe(
+      ''
+    );
+    expect(pickBlocker({ url, loading: false, posts: [] })).toBe('');
+  });
+
+  it('names a piece that is already a post, in words that read after a count', () => {
+    expect(pickBlocker({ url, loading: false, posts })).toBe('already posted');
+  });
+
+  it('waits until the posts have been read: an empty list in flight is not "not posted"', () => {
+    expect(pickBlocker({ url, loading: true, posts: [] })).toBe('not checked yet');
+    expect(pickBlocker({ url: 'https://example.com/another-piece', loading: true, posts })).toBe(
+      'not checked yet'
+    );
   });
 });

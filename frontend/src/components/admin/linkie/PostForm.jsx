@@ -7,12 +7,28 @@
  *
  * The post's address can be picked instead of pasted (#1951): the Pick button
  * beside URL lists the live pieces (the published pages visitors can open),
- * and the one pressed fills the field with its link. The piece's title goes
- * into the caption as well, but only when the caption is empty: a caption
- * already typed is never replaced. Nothing else about the piece is kept. The
- * button is shared (components/admin/shared/PickRecordButton.jsx).
+ * and the one pressed fills the field with its link. Nothing else about the
+ * piece is kept, except that its title becomes the caption when the owner has
+ * not written one. The button is shared
+ * (components/admin/shared/PickRecordButton.jsx).
+ *
+ * THE CAPTION RULE, in full (formWithPickedPiece):
+ *
+ *   - A caption the owner typed, or changed after a pick, is never replaced.
+ *   - An empty caption takes the picked piece's title.
+ *   - A caption that is still exactly the title an earlier pick wrote is not
+ *     the owner's words, so a second pick replaces it. Otherwise the post
+ *     would carry the second piece's address under the first piece's title.
+ *   - A piece with no title of its own arrives named "Article <id>" (the
+ *     server's stand-in). That is never written as a caption: the caption is
+ *     left empty, or emptied if it still held an earlier pick's title.
+ *
+ * A PIECE ALREADY ON THE PROFILE CANNOT BE PICKED. The Links tab hands this
+ * form the profile's posts, the same list the push panel beside it reads, and
+ * a piece whose address is already a post's is shown as "already posted"
+ * (linkieView.js pickBlocker). No extra request is made for it.
  */
-import React from 'react';
+import React, { useRef } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,14 +38,47 @@ import PickRecordButton, { PickRow } from '@/components/admin/shared/PickRecordB
 import { LINKIE_POST_TYPES, LINKIE_PROVIDERS } from '@/lib/linkie';
 import { recordLink } from '@/lib/recordSources';
 import PostImageField from './PostImageField';
+import { pickBlocker } from './linkieView';
+
+const NO_POSTS = Object.freeze([]);
+
+/**
+ * A picked piece's title as a caption, or '' when the piece has no title of
+ * its own. The server names an untitled piece "Article <id>"
+ * (functions/src/lib/ambassador/import-readers.js contentToEvidence); that
+ * stand-in says nothing to a reader of the profile, so it is not a caption.
+ */
+export function captionFromPiece(row) {
+  const title = String(row?.title ?? '').trim();
+  return title === `Article ${row?.id}` ? '' : title;
+}
 
 /**
  * The form after a live piece is picked: its link as the post's address, and
- * its title as the caption when no caption has been typed yet.
+ * its title as the caption unless the caption holds the owner's own words
+ * (the header of this file has the rule in full).
+ *
+ * @param {object} form the form as it is now
+ * @param {object} row the picked row
+ * @param {string} [lastWritten] the caption the pick before this one wrote, '' when none did
  */
-export function formWithPickedPiece(form, row) {
-  const typed = String(form.text ?? '').trim();
-  return { ...form, url: recordLink(row), text: typed ? form.text : String(row?.title ?? '') };
+export function formWithPickedPiece(form, row, lastWritten = '') {
+  const caption = String(form.text ?? '');
+  const ownWords = caption.trim() !== '' && caption !== lastWritten;
+  return { ...form, url: recordLink(row), text: ownWords ? form.text : captionFromPiece(row) };
+}
+
+/**
+ * The handler for a pick. It remembers the caption each pick offers, so the
+ * next pick can tell a caption an earlier pick wrote from one the owner typed.
+ */
+function usePiecePick(setForm) {
+  const written = useRef('');
+  return (row) => {
+    const lastWritten = written.current;
+    written.current = captionFromPiece(row);
+    setForm((form) => formWithPickedPiece(form, row, lastWritten));
+  };
 }
 
 /**
@@ -68,8 +117,11 @@ export default function PostForm({
   uploadingImage,
   onUploadingChange,
   onSubmit,
+  posts = NO_POSTS,
+  postsLoading = false,
 }) {
   const setField = (field) => (value) => setForm((f) => ({ ...f, [field]: value }));
+  const pickPiece = usePiecePick(setForm);
 
   return (
     <Card>
@@ -91,7 +143,10 @@ export default function PostForm({
                 source="content"
                 label="Pick a live piece"
                 needsLink
-                onPick={(row) => setForm((f) => formWithPickedPiece(f, row))}
+                blockedReason={(row) =>
+                  pickBlocker({ url: recordLink(row), loading: postsLoading, posts })
+                }
+                onPick={pickPiece}
               />
             }
           >

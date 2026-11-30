@@ -64,3 +64,27 @@ export function pushBlocker(state) {
   const blocker = PUSH_BLOCKERS.find(([holds]) => holds(state));
   return blocker ? blocker[1](state) : '';
 }
+
+/**
+ * Whether a post on the profile already has exactly this address: the post's
+ * `url` field, compared as it is, letter for letter. One function, so the
+ * push list and the Add a Post form's Pick button answer alike.
+ */
+export const isPosted = (posts, url) => posts.some((post) => post.url === url);
+
+/**
+ * Why a live piece cannot be picked as a new post's address, in words that
+ * read after a count in the picker's status line ("2 already posted"), or ''
+ * when it can.
+ *
+ * The same two reasons that stop Push for a page, in the same order: the
+ * profile's posts are still being read (`posts` is [] until they land, so
+ * "not answered yet" must not read as "not posted"), and a post already has
+ * this address.
+ *
+ * @param {{ url: string, loading: boolean, posts: Array<{ url?: string }> }} state
+ */
+export function pickBlocker({ url, loading, posts }) {
+  if (loading) return 'not checked yet';
+  return isPosted(posts, url) ? 'already posted' : '';
+}

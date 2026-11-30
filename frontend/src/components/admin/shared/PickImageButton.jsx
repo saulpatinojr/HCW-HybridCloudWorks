@@ -7,7 +7,7 @@
  *
  * The same button and dialog as PickRecordButton (PickDialogButton, which
  * says how it behaves inside a form), with the gallery's own picker
- * (ImageGalleryPicker) in it. Pressing "Add Image" on a picture closes the
+ * (ImageGalleryPicker) in it. Pressing "Use image" on a picture closes the
  * dialog and hands that picture's link to `onPick`; the form fills its field
  * with it, through the same `onChange` typing uses.
  *
@@ -23,8 +23,8 @@
  *     is what a URL field wants when its checks accept nothing else, as the
  *     talk form's Event Image URL does.
  *
- * A picture with no link that fits is not handed over: the dialog says so
- * and stays open, so another one can be picked.
+ * A picture with no link that fits is not handed over: the dialog says so,
+ * naming the picture, and stays open, so another one can be picked.
  */
 import React, { useState } from 'react';
 import { Images } from 'lucide-react';
@@ -32,7 +32,14 @@ import { ImageGalleryPicker } from '@/components/admin/ImageGalleryPicker';
 import { PickDialogButton } from '@/components/admin/shared/PickRecordButton';
 import { resolveMediaUrl } from '@/lib/functionsBase';
 
-const NO_LINK = 'That image has no link this field can take. Pick another one.';
+/** What each picture's button says in this dialog, which tells the reader to "press one to use it". */
+const USE_LABEL = 'Use image';
+
+/** The sentence for a picture that cannot be used, naming it so two refusals in a row read differently. */
+function noLinkWords(item) {
+  const name = item?.title ? `"${item.title}"` : 'That image';
+  return `${name} has no link this field can take. Pick another one.`;
+}
 
 /**
  * A stored image link as a whole web address, or '' when it is not one.
@@ -50,12 +57,18 @@ export function absoluteImageLink(url, origin = window.location.origin) {
 /** The link as the gallery stores it, with the spaces around it removed. */
 const storedImageLink = (url) => (typeof url === 'string' ? url.trim() : '');
 
+/**
+ * The gallery, and above it the sentence for a picture that could not be
+ * used. A screen reader announces an alert when it appears, not when it is
+ * simply still there, so each refusal draws the alert afresh (`key` counts
+ * the refusals): pressing the same unusable picture twice is said twice.
+ */
 function GalleryChoice({ absolute, onPick, close }) {
-  const [problem, setProblem] = useState('');
+  const [refusal, setRefusal] = useState({ count: 0, words: '' });
   const select = (item) => {
     const link = absolute ? absoluteImageLink(item?.imageUrl) : storedImageLink(item?.imageUrl);
     if (!link) {
-      setProblem(NO_LINK);
+      setRefusal((was) => ({ count: was.count + 1, words: noLinkWords(item) }));
       return;
     }
     onPick(link, item);
@@ -63,12 +76,12 @@ function GalleryChoice({ absolute, onPick, close }) {
   };
   return (
     <>
-      {problem && (
-        <p role="alert" className="text-sm text-destructive">
-          {problem}
+      {refusal.words && (
+        <p key={refusal.count} role="alert" className="text-sm text-destructive">
+          {refusal.words}
         </p>
       )}
-      <ImageGalleryPicker title="Image Gallery" onSelect={select} />
+      <ImageGalleryPicker title="Image Gallery" selectLabel={USE_LABEL} onSelect={select} />
     </>
   );
 }
