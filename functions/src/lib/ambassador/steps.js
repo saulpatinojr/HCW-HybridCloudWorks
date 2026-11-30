@@ -72,12 +72,14 @@ async function writeAudit(ctx, action, auth, request, details) {
   }
 }
 
-export function createContext({ store, now, uuid, log }) {
+export function createContext({ store, now, uuid, log, auditDenial = null }) {
   const nowIso = () => now().toISOString();
   const ctx = {
     store,
     uuid,
     log,
+    // Where a refused agent key is written down (record-sources/agent-access.js); null in tests that need none.
+    auditDenial,
     nowIso,
     today: () => nowIso().slice(0, 10),
     listKind: (docType) =>

@@ -5,6 +5,10 @@
  */
 import { describe, it, expect } from 'vitest';
 import { IMPORT_READERS, isLiveContent } from './import-readers.js';
+// Loaded here, not inside a test: evidence.js now reads an agent key's
+// switches (record-sources/agent-access.js), which loads the database
+// client, and that load must not count against one test's time limit.
+import { listImportSources } from './evidence.js';
 import { SQL_NOT_SOFT_DELETED, SQL_PUBLIC_CLAUSE, isPublicDocument } from '../public-read-rules.js';
 
 describe('the content reader', () => {
@@ -42,7 +46,6 @@ describe('the content reader', () => {
 
 describe('the import picker', () => {
   it('lists only what the import would accept, whatever shape a row has', async () => {
-    const { listImportSources } = await import('./evidence.js');
     const rows = [
       { id: 'live-1', title: 'Example live piece', Live: true, contentStatus: 'published' },
       // Odd data: a status stored as a list reads as "drafting" to the public rule.

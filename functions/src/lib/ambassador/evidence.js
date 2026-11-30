@@ -9,6 +9,7 @@ import { CONTAINER } from './model.js';
 import { evidenceRelevant, inPeriod, parsePeriod } from './readiness.js';
 import { KINDS, byDateDesc, json, loadCreate, stamped } from './steps.js';
 import { str, stringList } from './fields.js';
+import { SOURCE_REFUSED, agentKeyIsRefused } from '../record-sources/agent-access.js';
 import { readRecordRows } from '../record-sources/list.js';
 
 /** `?key=` filters on the evidence list: the query key, its length cap, the predicate it makes. */
@@ -156,6 +157,33 @@ async function importFromSource(ctx, { reader, sourceModule, ids, programIds }, 
 const unknownSource = () =>
   json(400, { error: `sourceModule must be one of ${Object.keys(IMPORT_READERS).join(', ')}` });
 
+/**
+ * The import's reader for a source module, or null. Only a name on the list
+ * itself counts: `constructor`, `toString` and `__proto__` are names every
+ * object inherits, and a plain `IMPORT_READERS[name]` would find them and
+ * carry on with something that is not a reader, instead of answering the
+ * 400 an unknown source gets.
+ */
+const importReader = (sourceModule) =>
+  Object.hasOwn(IMPORT_READERS, sourceModule) ? IMPORT_READERS[sourceModule] : null;
+
+/**
+ * The two routes here that take a source name, as the key guard's table
+ * spells them, for a denial row. An agent key (an API key an outside agent
+ * uses) needs the switch for these routes' own Page, which the key guard
+ * asks for, and also the switch for the Page that owns the source it names:
+ * the pieces visitors can open belong to another Page than talks and
+ * certifications do. record-sources/agent-access.js is that second check,
+ * and says why the key guard's table cannot make it.
+ */
+const SOURCES_ROUTE = Object.freeze({
+  method: 'GET',
+  route: 'cms/ambassador/evidence/sources/{sourceModule}',
+});
+const IMPORT_ROUTE = Object.freeze({ method: 'POST', route: 'cms/ambassador/evidence/import' });
+
+const sourceRefused = () => json(403, { error: SOURCE_REFUSED });
+
 const count = (n) => n.toLocaleString('en-US');
 
 /** The JSON around a CSV at the limit (escaped line breaks and quotes) still fits; past this the body is refused as not an object. */
@@ -242,7 +270,9 @@ export async function importEvidence(ctx, request, auth) {
 
 /** The `{ reader, text }` shape of an import: the pasted CSV, checked, then imported. */
 async function importCsvBody(ctx, request, { body, readerId }, auth) {
-  const reader = CSV_READERS[readerId];
+  // Only a name on the list itself: `constructor` or `toString` would
+  // otherwise find something every object inherits, which is not a reader.
+  const reader = Object.hasOwn(CSV_READERS, readerId) ? CSV_READERS[readerId] : null;
   if (!reader)
     return json(400, { error: `reader must be one of ${Object.keys(CSV_READERS).join(', ')}` });
   const checked = csvText(body);
@@ -255,8 +285,9 @@ async function importCsvBody(ctx, request, { body, readerId }, auth) {
 /** The `{ sourceModule, ids[] }` shape of an import: the named documents, imported and audited. */
 async function importSourceBody(ctx, request, body, auth) {
   const sourceModule = str(body.sourceModule, 40);
-  const reader = IMPORT_READERS[sourceModule];
+  const reader = importReader(sourceModule);
   if (!reader) return unknownSource();
+  if (await agentKeyIsRefused(ctx, auth?.user, sourceModule, IMPORT_ROUTE)) return sourceRefused();
   const ids = stringList(body.ids, 200);
   if (ids.length === 0) return json(400, { error: 'ids must be a non-empty array' });
   const programIds = stringList(body.programIds);
@@ -280,13 +311,13 @@ async function importSourceBody(ctx, request, body, auth) {
  * (review of #1899), and they arrive newest first. This route adds only
  * `imported`.
  */
-export async function listImportSources(ctx, request) {
+export async function listImportSources(ctx, request, auth) {
   const sourceModule = str(request.params?.sourceModule, 40);
   // A source the import cannot file is not listed here, even when another
   // Page can pick from it.
-  const rows = Object.hasOwn(IMPORT_READERS, sourceModule)
-    ? await readRecordRows(ctx.store, sourceModule)
-    : null;
+  if (!importReader(sourceModule)) return unknownSource();
+  if (await agentKeyIsRefused(ctx, auth?.user, sourceModule, SOURCES_ROUTE)) return sourceRefused();
+  const rows = await readRecordRows(ctx.store, sourceModule);
   if (!rows) return unknownSource();
   const imported = new Set(
     (await ctx.listKind('evidence'))

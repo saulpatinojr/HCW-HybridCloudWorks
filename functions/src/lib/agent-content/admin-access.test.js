@@ -216,6 +216,29 @@ describe('matching', () => {
     // Listing only: no other method on the route is in the table.
     for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) expect(matchPolicy(method, 'cms/records/content'), method).toBeNull();
   });
+
+  it('keeps the import list row under Spotlight for every source, and opens it for no other name', () => {
+    const list = matchPolicy('GET', 'cms/ambassador/evidence/sources/content');
+    expect(list.route).toBe('cms/ambassador/evidence/sources/{sourceModule}');
+    expect(list.sections).toEqual(['admin.spotlight']);
+    const path = (name) => `cms/ambassador/evidence/sources/${name}`;
+    for (const source of RECORD_SOURCES) {
+      // The table asks for Spotlight whatever the source: it cannot ask for two switches at once.
+      expect(sectionsFor(list, path(source.id)), source.id).toEqual(['admin.spotlight']);
+      // A key that could list here before still can, with the same switch.
+      expect(openSection(list, { capabilities: { 'admin.spotlight': true, 'admin.pipeline': false } }, path(source.id)), source.id).toBe('admin.spotlight');
+      // And no key gains: the Pipeline switch alone opens nothing here, not even the Pipeline's own source.
+      expect(openSection(list, { capabilities: { 'admin.spotlight': false, 'admin.pipeline': true } }, path(source.id)), source.id).toBeNull();
+    }
+    for (const name of ['labs', 'Content', 'constructor', 'toString', '__proto__', 'hasOwnProperty']) expect(sectionsFor(list, path(name)), name).toEqual([]);
+  });
+
+  it('leaves the import row under Spotlight alone: its source name is in the body, which the handler checks', () => {
+    const row = matchPolicy('POST', 'cms/ambassador/evidence/import');
+    expect(row.sections).toEqual(['admin.spotlight']);
+    expect(row.segments).toBeNull();
+    expect(row.body).toBeNull();
+  });
 });
 
 describe('body rules', () => {
@@ -361,6 +384,39 @@ describe('withAgentAccess', () => {
     const other = await guard.requireRole(request({ method: 'POST', path: 'cms/uploads/other' }), 'editor');
     expect(other.error.status).toBe(403);
     expect(audits.at(-1)).toMatchObject({ reason: 'route-not-allowed', route: 'cms/uploads/{container}' });
+  });
+
+  it('lets a key with Spotlight on reach the import list for each source, and refuses a name that is not one', async () => {
+    const template = 'cms/ambassador/evidence/sources/{sourceModule}';
+    // Pipeline off on purpose: the table still lets the key reach the route
+    // for every source. The source's own switch is the handler's to ask for.
+    const record = { capabilities: { ...defaultCapabilities(), 'admin.spotlight': true, 'admin.pipeline': false } };
+    const { guard, audits } = setup({ record });
+    for (const source of ['speaking', 'certifications', 'content']) {
+      const result = await guard.requireRole(request({ method: 'GET', path: `cms/ambassador/evidence/sources/${source}` }), 'editor');
+      expect(result.error, source).toBeNull();
+    }
+    expect(audits).toEqual([]);
+    for (const name of ['labs', 'constructor', 'toString', '__proto__']) {
+      const result = await guard.requireRole(request({ method: 'GET', path: `cms/ambassador/evidence/sources/${name}` }), 'editor');
+      expect(result.error.status, name).toBe(403);
+      expect(audits.at(-1), name).toMatchObject({ reason: 'route-not-allowed', route: template });
+    }
+    // The address itself never reaches a denial row.
+    expect(JSON.stringify(audits)).not.toContain('labs');
+  });
+
+  it('refuses the import list for every source when Spotlight is off, whatever the Pipeline switch says', async () => {
+    const record = { capabilities: { ...defaultCapabilities(), 'admin.spotlight': false, 'admin.pipeline': true } };
+    const { guard, audits } = setup({ record });
+    for (const source of ['speaking', 'certifications', 'content']) {
+      const result = await guard.requireRole(request({ method: 'GET', path: `cms/ambassador/evidence/sources/${source}` }), 'editor');
+      expect(result.error.status, source).toBe(403);
+      expect(audits.at(-1), source).toMatchObject({ reason: 'section-off', section: 'admin.spotlight' });
+    }
+    const filed = await guard.requireRole(request({ method: 'POST', path: 'cms/ambassador/evidence/import', body: { sourceModule: 'content', ids: ['x'] } }), 'editor');
+    expect(filed.error.status).toBe(403);
+    expect(audits.at(-1)).toMatchObject({ reason: 'section-off', section: 'admin.spotlight', route: 'cms/ambassador/evidence/import' });
   });
 
   it('refuses when the handler asks for more than the row grants', async () => {

@@ -242,11 +242,24 @@ describe('an agent key on GET cms/records/{source}', () => {
     const lax = { requireRole: vi.fn(async () => ({ user: AGENT_USER, role: 'editor', error: null })) };
     const off = { id: 'agent_content_key:koda', capabilities: { ...defaultCapabilities(), 'admin.pipeline': false } };
     const store = fakeStore({ keyRecord: off });
-    const handlers = createRecordSourceHandlers({ guard: lax, store });
+    const auditDenial = vi.fn();
+    const handlers = createRecordSourceHandlers({ guard: lax, store, auditDenial });
     const refused = await handlers.listRecords(request({ source: 'content' }), context());
     expect(refused.status).toBe(403);
-    expect(parse(refused)).toEqual({ success: false, error: 'This key may not list that source.' });
+    expect(parse(refused)).toEqual({ success: false, error: 'This key may not read that source.' });
     expect(store.queryDocs).not.toHaveBeenCalled();
+    // Written down as the route table's own refusal would be: the route as a template, the switch that was off.
+    expect(auditDenial).toHaveBeenCalledTimes(1);
+    expect(auditDenial).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'agent-content-denial',
+        agent: 'koda',
+        reason: 'section-off',
+        section: 'admin.pipeline',
+        method: 'GET',
+        route: 'cms/records/{source}',
+      })
+    );
     // The same key still lists a source whose switch is on.
     expect((await handlers.listRecords(request({ source: 'speaking' }), context())).status).toBe(200);
 

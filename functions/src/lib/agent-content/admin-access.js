@@ -137,6 +137,22 @@ const RECORD_SOURCE_SECTIONS = Object.freeze(
 const RECORD_SECTIONS = Object.freeze([...new Set(Object.values(RECORD_SOURCE_SECTIONS))]);
 
 /**
+ * The same source names, each opened by Spotlight: the map for a Spotlight
+ * route that takes a source name in its address. A name that is not a
+ * record source opens nothing.
+ *
+ * It names Spotlight for every source on purpose. A `segments` map REPLACES
+ * the row's switch with the one it names; it cannot ask for two switches at
+ * once. Naming each source's own switch here would let a key with Spotlight
+ * off into a Spotlight route. So the table keeps Spotlight, and the route's
+ * handler asks for the source's own switch as well
+ * (record-sources/agent-access.js).
+ */
+const SPOTLIGHT_SOURCE_SECTIONS = Object.freeze(
+  Object.fromEntries(RECORD_SOURCES.map((source) => [source.id, S]))
+);
+
+/**
  * One row per method and route template. `sections` is the switch (or
  * switches, any of which) that opens the route; `role` the role the key acts
  * with there (editor when unsaid); `asOwner` makes the key act as the Second
@@ -265,8 +281,14 @@ export const POLICY = Object.freeze(
     ['GET', 'cms/ambassador/evidence', S],
     ['POST', 'cms/ambassador/evidence', S],
     ['PATCH', 'cms/ambassador/evidence/{id}', S],
+    // These two take a source name: the list in its address, the import in
+    // its body. The table asks for Spotlight and, for the list, a name that
+    // is a record source. Each handler then asks for the switch of the Page
+    // that owns the source as well, read from the key's own record
+    // (record-sources/agent-access.js): the table cannot ask for two
+    // switches at once, and it does not read a name out of a body.
     ['POST', 'cms/ambassador/evidence/import', S],
-    ['GET', 'cms/ambassador/evidence/sources/{sourceModule}', S],
+    ['GET', 'cms/ambassador/evidence/sources/{sourceModule}', S, { segments: { sourceModule: SPOTLIGHT_SOURCE_SECTIONS } }],
     ['GET', 'cms/ambassador/files/{container}/{*blobPath}', S],
     ['GET', 'cms/ambassador/programs', S],
     ['GET', 'cms/ambassador/readiness/{programId}', S],

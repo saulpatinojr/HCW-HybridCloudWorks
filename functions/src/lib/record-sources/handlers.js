@@ -17,19 +17,18 @@
  *      switches open: agent-content/admin-access.js lists this route once,
  *      with one switch per source, read from this same list. The handler
  *      checks the key's switch again from the key's own record
- *      (agentSwitchesOn, the check the Pipeline's references use), on the
- *      source name the handler itself read. So neither a later mistake in
- *      that table, nor the guard and the host reading the address
- *      differently, can show a key a Page it may not read.
+ *      (agent-access.js), on the source name the handler itself read. So
+ *      neither a later mistake in that table, nor the guard and the host
+ *      reading the address differently, can show a key a Page it may not
+ *      read. A refusal here leaves the same denial row the table's does.
  *
  * A failure answers a fixed sentence, never the error's own text, and the
  * log line carries the error's code only.
  */
-import { agentSwitchesOn } from '../agent-content/agent-switches.js';
-import { isAgentUser } from '../agent-content/keys.js';
 import { minimumRole } from '../auth/roles.js';
 import { json } from '../http/admin-handler.js';
 import { errorFacts } from '../http/error-response.js';
+import { SOURCE_REFUSED, agentKeyIsRefused } from './agent-access.js';
 import { INVALID_INPUT, UNKNOWN_SOURCE, listRecords } from './list.js';
 import { RECORD_SOURCES, recordSourceById } from './sources.js';
 
@@ -39,19 +38,17 @@ const LOWEST_ROLE = minimumRole(RECORD_SOURCES.map((source) => source.minRole));
 const unknownSource = () =>
   json(404, { success: false, code: 'UNKNOWN_SOURCE', error: 'No record source has that name.' });
 
-/** Whether this caller is an agent key whose switch for the source's Page is off. */
-async function agentSwitchIsOff(store, user, source) {
-  if (!isAgentUser(user)) return false;
-  return !(await agentSwitchesOn(store, user.agent)).includes(source.agentSection);
-}
+/** The route as the key guard's table spells it, for a denial row. */
+const ROUTE = Object.freeze({ method: 'GET', route: 'cms/records/{source}' });
 
 /**
  * @param {object} deps
  * @param {{ requireRole: Function }} deps.guard
  * @param {{ queryDocs: Function, readDoc: Function }} deps.store
+ * @param {((entry: object) => unknown)|null} [deps.auditDenial] where a refused agent key is written down
  * @param {{ error?: Function }} [deps.log]
  */
-export function createRecordSourceHandlers({ guard, store, log = console }) {
+export function createRecordSourceHandlers({ guard, store, auditDenial = null, log = console }) {
   return {
     /** GET cms/records/{source}?q=&technology=&limit= */
     async listRecords(request, context) {
@@ -61,8 +58,8 @@ export function createRecordSourceHandlers({ guard, store, log = console }) {
       if (auth.error) return auth.error;
       if (!source) return unknownSource();
       try {
-        if (await agentSwitchIsOff(store, auth.user, source)) {
-          return json(403, { success: false, error: 'This key may not list that source.' });
+        if (await agentKeyIsRefused({ store, auditDenial }, auth.user, source.id, ROUTE)) {
+          return json(403, { success: false, error: SOURCE_REFUSED });
         }
         const result = await listRecords(store, source.id, {
           q: request.query?.get?.('q') ?? undefined,

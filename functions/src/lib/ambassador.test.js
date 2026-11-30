@@ -32,6 +32,7 @@ import {
   validateEvidence,
   validateProgram,
 } from './ambassador.js';
+import { AGENT_USER, defaultCapabilities } from './agent-content/keys.js';
 
 const context = { log: vi.fn(), error: vi.fn() };
 const NOW = new Date('2026-10-03T12:00:00.000Z');
@@ -881,6 +882,143 @@ describe('evidence', () => {
       (await h.importEvidence(makeRequest({ body: { sourceModule: 'labs', ids: ['x'] } }), context))
         .status
     ).toBe(400);
+  });
+
+  it('answers 400 for a source or reader name that every object inherits, never a 500', async () => {
+    const store = memStore();
+    const h = createAmbassadorHandlers({ guard: guardAs('editor'), store, ...fixed });
+    const failures = { log: vi.fn(), error: vi.fn() };
+    for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+      const filed = await h.importEvidence(makeRequest({ body: { sourceModule: name, ids: ['x'] } }), failures);
+      expect(filed.status, name).toBe(400);
+      expect(parse(filed).error, name).toMatch(/^sourceModule must be one of /);
+      const listed = await h.listImportSources(makeRequest({ params: { sourceModule: name } }), failures);
+      expect(listed.status, name).toBe(400);
+      const pasted = await h.importEvidence(makeRequest({ body: { reader: name, text: 'a,b' } }), failures);
+      expect(pasted.status, name).toBe(400);
+      expect(parse(pasted).error, name).toMatch(/^reader must be one of /);
+    }
+    // Refused as unknown names: nothing was read, nothing was written, nothing failed.
+    expect(store.queryDocs).not.toHaveBeenCalled();
+    expect(store.createDoc).not.toHaveBeenCalled();
+    expect(failures.error).not.toHaveBeenCalled();
+  });
+
+  describe('an agent key and the source it names', () => {
+    // An agent key is an API key an outside agent uses. The key guard lets
+    // it reach these two routes when its Spotlight switch is on; this guard
+    // stands in for that. The handlers then ask for the switch of the Page
+    // that owns the source as well, from the key's own record.
+    const keyGuard = () => ({
+      requireRole: vi.fn(async () => ({ user: AGENT_USER, role: 'editor', error: null })),
+    });
+    const seeded = (switches) =>
+      memStore({
+        admin_config: [
+          { id: 'agent_content_key:koda', capabilities: { ...defaultCapabilities(), ...switches } },
+        ],
+        speakerevents: [{ id: 'event-101', eventName: 'Example Talk', date: '2026-08-14' }],
+        certifications: [{ id: 'cert-example', name: 'Example Certification', issueDate: '2026-03-02' }],
+        content: [
+          { id: 'piece-1', Title: 'Example live piece', Live: true, publishedAt: '2026-11-20T00:00:00.000Z' },
+        ],
+      });
+    const ONE_ID = { speaking: 'event-101', certifications: 'cert-example', content: 'piece-1' };
+    const list = (h, sourceModule) => h.listImportSources(makeRequest({ params: { sourceModule } }), context);
+    const file = (h, sourceModule) =>
+      h.importEvidence(makeRequest({ body: { sourceModule, ids: [ONE_ID[sourceModule]] } }), context);
+
+    it('lists and files talks and certifications with Spotlight alone, as it could before', async () => {
+      const store = seeded({ 'admin.spotlight': true, 'admin.pipeline': false });
+      const auditDenial = vi.fn();
+      const h = createAmbassadorHandlers({ guard: keyGuard(), store, auditDenial, ...fixed });
+      for (const sourceModule of ['speaking', 'certifications']) {
+        const listed = await list(h, sourceModule);
+        expect(listed.status, sourceModule).toBe(200);
+        expect(parse(listed).items.map((item) => item.id), sourceModule).toEqual([ONE_ID[sourceModule]]);
+        const filed = await file(h, sourceModule);
+        expect(filed.status, sourceModule).toBe(200);
+        expect(parse(filed).created.map((row) => row.sourceId), sourceModule).toEqual([ONE_ID[sourceModule]]);
+      }
+      expect(auditDenial).not.toHaveBeenCalled();
+    });
+
+    it('is refused live pieces, on the list and on the import, while the Pipeline switch is off', async () => {
+      const store = seeded({ 'admin.spotlight': true, 'admin.pipeline': false });
+      const auditDenial = vi.fn();
+      const h = createAmbassadorHandlers({ guard: keyGuard(), store, auditDenial, ...fixed });
+
+      const listed = await list(h, 'content');
+      expect(listed.status).toBe(403);
+      expect(parse(listed)).toEqual({ error: 'This key may not read that source.' });
+      expect(auditDenial).toHaveBeenLastCalledWith({
+        kind: 'agent-content-denial',
+        agent: 'koda',
+        outcome: 'denied',
+        reason: 'section-off',
+        surface: 'admin',
+        method: 'GET',
+        route: 'cms/ambassador/evidence/sources/{sourceModule}',
+        section: 'admin.pipeline',
+      });
+
+      const filed = await file(h, 'content');
+      expect(filed.status).toBe(403);
+      expect(parse(filed)).toEqual({ error: 'This key may not read that source.' });
+      expect(auditDenial).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          reason: 'section-off',
+          section: 'admin.pipeline',
+          method: 'POST',
+          route: 'cms/ambassador/evidence/import',
+        })
+      );
+      expect(auditDenial).toHaveBeenCalledTimes(2);
+
+      // Nothing of the source was read, and nothing was filed.
+      expect(store.queryDocs.mock.calls.map(([container]) => container)).not.toContain('content');
+      expect(store.readDoc.mock.calls.map(([container]) => container)).not.toContain('content');
+      expect(store.createDoc).not.toHaveBeenCalled();
+    });
+
+    it('lists and files live pieces once the Pipeline switch is on as well', async () => {
+      const store = seeded({ 'admin.spotlight': true, 'admin.pipeline': true });
+      const auditDenial = vi.fn();
+      const h = createAmbassadorHandlers({ guard: keyGuard(), store, auditDenial, ...fixed });
+      const listed = await list(h, 'content');
+      expect(listed.status).toBe(200);
+      expect(parse(listed).items.map((item) => item.id)).toEqual(['piece-1']);
+      const filed = await file(h, 'content');
+      expect(filed.status).toBe(200);
+      expect(parse(filed).created.map((row) => row.sourceId)).toEqual(['piece-1']);
+      expect(auditDenial).not.toHaveBeenCalled();
+    });
+
+    it('is refused every source when its own record cannot be found', async () => {
+      const store = memStore({ speakerevents: [{ id: 'event-101', eventName: 'Example Talk' }] });
+      const h = createAmbassadorHandlers({ guard: keyGuard(), store, ...fixed });
+      for (const sourceModule of ['speaking', 'certifications', 'content']) {
+        expect((await list(h, sourceModule)).status, sourceModule).toBe(403);
+        expect((await file(h, sourceModule)).status, sourceModule).toBe(403);
+      }
+      expect(store.createDoc).not.toHaveBeenCalled();
+    });
+
+    it('can still paste a file of rows with Spotlight alone: a pasted file names no source Page', async () => {
+      const store = seeded({ 'admin.spotlight': true, 'admin.pipeline': false });
+      const h = createAmbassadorHandlers({ guard: keyGuard(), store, ...fixed });
+      const pasted = await h.importEvidence(
+        makeRequest({
+          body: {
+            reader: CLASS_READER,
+            text: 'MTM Class ID,Course Name,Start Date\n9001,Example Course,2026-05-04',
+          },
+        }),
+        context
+      );
+      expect(pasted.status).toBe(200);
+      expect(parse(pasted).created).toHaveLength(1);
+    });
   });
 
   it('two imports racing for one source document leave one row, and a UUID-era row is still recognised', async () => {
