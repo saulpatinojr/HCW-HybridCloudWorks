@@ -240,8 +240,10 @@ never does on its own.
   a review that asks for changes still blocks", below); and two
   pull requests that touch the same lines, above all `CHANGELOG.md`, go one at a
   time ("Several PRs at once, but conflicts are resolved one at a time", at the
-  end). The merge signal itself is the first bullet of "Pull requests open
-  ready for review" below.
+  end); and a session starts the server deploy only on the owner's word for
+  that run and never approves it ("A website change must work against the
+  server that is live today", below). The merge signal itself is the first
+  bullet of "Pull requests open ready for review" below.
 
 ## A new credential arrives with its register row, its test and its reminder
 
@@ -746,6 +748,13 @@ much as they should be.
   - `frontend/src/pages/**` (test): public pages naming a vendor, tool, model
     or admin-side state fail `frontend/src/public-copy.test.js`; admin pages
     are exempt.
+  - `frontend/**` together with `functions/**`, or `frontend/**` calling a
+    route or sending a field that merged after the last server deploy
+    (reviewer): each changed screen works against the server that is live
+    today, or fails in a way that leaves it usable and says so; see "A
+    website change must work against the server that is live today" below.
+    No test can read which server commit is live, so the reviewer is told to
+    check it by name.
   - `docs/**` (reviewer): a command for the owner follows "Owner-facing
     instructions must be runnable" below (PowerShell unless the line above
     says bash, one line, no placeholder, exact URLs). The redaction gate
@@ -922,25 +931,33 @@ so it is recorded here, where every session reads it.
   ([#1971](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1971));
   proposed by a session, not an owner instruction, so the owner may change
   it. A merge deploys the website by itself (owner decision 2026-11-09,
-  #1613). It does **not** deploy the server code (the Azure Functions app):
+  [#1613](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1613)).
+  It does **not** deploy the server code (the Azure Functions app):
   that is a manual run of
   [`deploy-functions.yml`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml),
-  approved by the owner in the `production-backend` environment. So for
+  approved by the owner in the `production-backend` environment (a GitHub
+  setting that holds a run until a named person approves it). So for
   minutes or days after a merge, the new website talks to the older
   server. #1964 added a route and changed a dialog to call it in one pull
   request; the live dialog then asked for a route the live server did not
   have. Three things follow:
   - **Before opening a pull request that touches `frontend/`, ask what
-    each changed screen does against the server as deployed** (the last
-    successful run of `deploy-functions.yml` says which commit that is). It
+    each changed screen does against the server as deployed** (bash: `gh run list --workflow deploy-functions.yml --limit 10 --json headSha,createdAt,conclusion`,
+    and read the first row whose `conclusion` is `success`; the `--status`
+    filter is not used because it lagged a real run on 2026-11-05, #1564.
+    Then `git diff <that commit>..origin/main -- functions/` shows the
+    server code that is not live). It
     must either work, or fail in a way that leaves the screen usable and
     says so: a form sends a new field only when the owner changed it
     ([#1969](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1969)),
     a picker shows "could not read the list" and the field still takes
     typed text
     ([#1980](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1980)).
-    Server code that an existing screen needs goes in its own pull request
-    first.
+    When a screen cannot be made to tolerate the older server, the server
+    code goes in its own pull request and is merged **and deployed** (the
+    owner's run of `deploy-functions.yml`) before the website pull request
+    merges. Merged is not deployed: on 2026-11-30 the website from #1964 was
+    live about 3 hours 20 minutes before the server it needed.
   - **The description says it.** Under "Scope and impact", one line:
     "Works against the server that is live today?" with yes, or what is
     limited until the server deploy.
@@ -950,7 +967,11 @@ so it is recorded here, where every session reads it.
     **Approve and deploy**), and says what stays limited on the live site
     until then. A session may start the run only if the owner has said so
     for that run; the safety check refused a session's own start on
-    2026-11-30, and that refusal is not worked around.
+    2026-11-30, and that refusal is not worked around. The approval
+    (**Review deployments**, **Approve and deploy**) is the owner's own
+    click: a session never approves a deploy and never uses the
+    administrator's "start all waiting jobs". GitHub cannot tell the owner
+    from a session on the owner's computer, so this file is what holds it.
 - **Create the PR ready for review.** Copilot reviews either state, CI runs
   on either state, and nothing in this repository keys on draft.
 - **The PR title is one line, at most about 72 characters, in the shape
@@ -1021,9 +1042,10 @@ so it is recorded here, where every session reads it.
     printing a shrug. Only a comment with neither is genuinely unplaced.
   - **The bot login differs between the two APIs.** REST spells it
     `copilot-pull-request-reviewer[bot]`; `gh pr view --json reviews` spells
-    the same actor `copilot-pull-request-reviewer`, with no suffix. A filter
-    written for one and run against the other matches nothing and reads
-    exactly like "no reviews yet".
+    the same actor `copilot-pull-request-reviewer`, with no suffix; the REST
+    timeline (`issues/<n>/timeline`) spells it `Copilot`. A filter written
+    for one and run against another matches nothing and reads exactly like
+    "no reviews yet".
   - **Code scanning's alerts are read on the pull request before the merge,
     and on `main` after it.** Owner decision 2026-11-24
     ([#1545](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1545)):
@@ -1206,24 +1228,37 @@ so it is recorded here, where every session reads it.
     ([#1865](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1865)
     to [#1881](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1881))
     each waited the old full hour for a review that never came. So once the
-    checks are green, find out whether Copilot was asked to review the
-    current head, with this line (bash):
-    `gh api "repos/saulpatinojr/HCW-HybridCloudWorks/issues/<n>/timeline" --paginate --jq '[.[] | select(.event=="review_requested" and .requested_reviewer.login=="Copilot")] | last | .created_at'`
-    It prints when Copilot was last asked, and nothing when it never was.
-    Compare it with the newest Copilot review in the reviews line above: a
-    request newer than the newest review (or with no review at all) means a
-    review is on its way, so wait at most 15 minutes from when the checks
-    went green; no output, or a request older than the newest review, means
-    nothing is coming and the PR proceeds at once. **Do not use
-    `pulls/<n>/requested_reviewers` for this.** It lists people and teams
-    only: on 2026-11-30 it answered `{"users":[],"teams":[]}` on
+    checks are green, read the last thing Copilot did on the pull request,
+    with this line (bash):
+    `gh api "repos/saulpatinojr/HCW-HybridCloudWorks/issues/<n>/timeline" --paginate --jq '.[] | select((.event=="review_requested" and .requested_reviewer.login=="Copilot") or (.event=="reviewed" and .user.login=="Copilot")) | "\(.created_at // .submitted_at) \(.event) \((.commit_id // "")[0:8])"' | tail -n 1`
+    It prints one line, the newest of Copilot's requests and reviews:
+    - ends in `review_requested`: Copilot has been asked and its review is
+      on its way. Wait at most 15 minutes from when the checks went green.
+    - ends in `reviewed` and a commit: nothing is pending. If that commit is
+      the head, that review is the one to read; if it is not, no review of
+      the head is coming.
+    - prints nothing: Copilot was never asked, and the PR proceeds at once.
+
+    Once the third round's fixes are pushed this check is not run: the cap
+    in the next bullet decides, and every push makes a new request (the
+    ruleset has `review_on_push`), so the line would always say "asked".
+    **Do not use `pulls/<n>/requested_reviewers` for this.** It lists
+    people and teams only
+    ([GitHub's page for it](https://docs.github.com/en/rest/pulls/review-requests)
+    names no bots): on 2026-11-30 it answered `{"users":[],"teams":[]}` on
     [#1969](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1969)
-    three minutes after Copilot had been asked (11:38 UTC) and two minutes
-    before its review arrived (11:43), and that review recommended changes
-    a session would otherwise have merged past. The timeline call is REST,
-    so it should work from a cloud session too; that was not tested from
-    one. On the owner's computer the pull request's `reviewRequests` in
-    GraphQL shows the same request.
+    and again on
+    [#1988](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1988)
+    while Copilot had been asked minutes earlier and its review was minutes
+    away; #1969's review recommended changes a session would otherwise
+    have merged past. The new line was run that day on 16 pull requests: on
+    the seven where Copilot was asked, every request was followed by a
+    review 2.5 to 8 minutes later, and on the nine where it was not, the
+    line printed nothing. In the timeline the bot is spelled a third way,
+    `Copilot`. The line is one filter over the whole timeline with
+    `tail -n 1`, because `--jq` runs once per page and a "newest of" inside
+    it goes wrong past 100 events. It is REST, so it should work from a
+    cloud session too; that was not tested from one.
   - **At most three rounds.** A round is one review of a head by Copilot,
     and the fixes pushed in answer to it. Work the loop above for Copilot's
     first three reviews; after the third round's fixes are pushed,
