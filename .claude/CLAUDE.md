@@ -916,6 +916,41 @@ so it is recorded here, where every session reads it.
   mean bringing back its settings file from git history, the
   [last version](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/0951d574373fcfe0be973a7e51c0d71e0eb585b9/.coderabbit.yaml),
   and writing its rules back into this file.)
+- **A website change must work against the server that is live today.**
+  Added 2026-11-30 after
+  [#1964](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1964)
+  ([#1971](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1971));
+  proposed by a session, not an owner instruction, so the owner may change
+  it. A merge deploys the website by itself (owner decision 2026-11-09,
+  #1613). It does **not** deploy the server code (the Azure Functions app):
+  that is a manual run of
+  [`deploy-functions.yml`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml),
+  approved by the owner in the `production-backend` environment. So for
+  minutes or days after a merge, the new website talks to the older
+  server. #1964 added a route and changed a dialog to call it in one pull
+  request; the live dialog then asked for a route the live server did not
+  have. Three things follow:
+  - **Before opening a pull request that touches `frontend/`, ask what
+    each changed screen does against the server as deployed** (the last
+    successful run of `deploy-functions.yml` says which commit that is). It
+    must either work, or fail in a way that leaves the screen usable and
+    says so: a form sends a new field only when the owner changed it
+    ([#1969](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1969)),
+    a picker shows "could not read the list" and the field still takes
+    typed text
+    ([#1980](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1980)).
+    Server code that an existing screen needs goes in its own pull request
+    first.
+  - **The description says it.** Under "Scope and impact", one line:
+    "Works against the server that is live today?" with yes, or what is
+    limited until the server deploy.
+  - **After a merge that changes `functions/`, the closing summary gives
+    the owner the deploy as numbered steps** (the workflow's link, the
+    **Run workflow** button on `main`, then **Review deployments** and
+    **Approve and deploy**), and says what stays limited on the live site
+    until then. A session may start the run only if the owner has said so
+    for that run; the safety check refused a session's own start on
+    2026-11-30, and that refusal is not worked around.
 - **Create the PR ready for review.** Copilot reviews either state, CI runs
   on either state, and nothing in this repository keys on draft.
 - **The PR title is one line, at most about 72 characters, in the shape
@@ -1171,11 +1206,24 @@ so it is recorded here, where every session reads it.
     ([#1865](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1865)
     to [#1881](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1881))
     each waited the old full hour for a review that never came. So once the
-    checks are green, read
-    `gh api repos/saulpatinojr/HCW-HybridCloudWorks/pulls/<n>/requested_reviewers --jq '.users[].login'`
-    and the reviews line above: if Copilot is neither a requested reviewer
-    nor the author of a review, it was not asked and will not come, and the
-    PR proceeds at once; if it was asked, wait at most 15 minutes.
+    checks are green, find out whether Copilot was asked to review the
+    current head, with this line (bash):
+    `gh api "repos/saulpatinojr/HCW-HybridCloudWorks/issues/<n>/timeline" --paginate --jq '[.[] | select(.event=="review_requested" and .requested_reviewer.login=="Copilot")] | last | .created_at'`
+    It prints when Copilot was last asked, and nothing when it never was.
+    Compare it with the newest Copilot review in the reviews line above: a
+    request newer than the newest review (or with no review at all) means a
+    review is on its way, so wait at most 15 minutes from when the checks
+    went green; no output, or a request older than the newest review, means
+    nothing is coming and the PR proceeds at once. **Do not use
+    `pulls/<n>/requested_reviewers` for this.** It lists people and teams
+    only: on 2026-11-30 it answered `{"users":[],"teams":[]}` on
+    [#1969](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1969)
+    three minutes after Copilot had been asked (11:38 UTC) and two minutes
+    before its review arrived (11:43), and that review recommended changes
+    a session would otherwise have merged past. The timeline call is REST,
+    so it should work from a cloud session too; that was not tested from
+    one. On the owner's computer the pull request's `reviewRequests` in
+    GraphQL shows the same request.
   - **At most three rounds.** A round is one review of a head by Copilot,
     and the fixes pushed in answer to it. Work the loop above for Copilot's
     first three reviews; after the third round's fixes are pushed,
