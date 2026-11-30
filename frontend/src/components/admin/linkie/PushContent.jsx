@@ -18,14 +18,25 @@ function PushIcon({ pushing, alreadyLinked }) {
   return <Send className="h-3.5 w-3.5" />;
 }
 
-function PushRow({ item, canWrite, posts, loading, profileNotice, pushingId, onPush }) {
+function PushRow({ item, canWrite, posts, loading, error, profileNotice, pushingId, onPush }) {
   const title = item.Title || item.title || 'Untitled';
   const url = getLiveUrl(item);
   const alreadyLinked = isPosted(posts, url);
   const pushing = pushingId === item.id;
   // One named reason rather than a five-term disjunction, so the disabled
   // button can say why it is disabled (linkieView.pushBlocker).
-  const blocked = pushBlocker({ url, canWrite, loading, alreadyLinked, pushing, profileNotice });
+  // `error` is why the read of the profile's posts failed, if it did: `posts` is
+  // then empty without meaning "nothing is posted", so Push stays off until a
+  // read succeeds (Refresh on the post list).
+  const blocked = pushBlocker({
+    url,
+    canWrite,
+    loading,
+    error,
+    alreadyLinked,
+    pushing,
+    profileNotice,
+  });
 
   return (
     <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg border hover:bg-muted/50">
@@ -61,6 +72,7 @@ export default function PushContent({
   pushingId,
   posts,
   loading,
+  error = '',
   profileNotice,
   onPush,
 }) {
@@ -83,6 +95,7 @@ export default function PushContent({
             canWrite={canWrite}
             posts={posts}
             loading={loading}
+            error={error}
             profileNotice={profileNotice}
             pushingId={pushingId}
             onPush={onPush}

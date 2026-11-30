@@ -5,7 +5,14 @@
  * exist; these assertions are what stops it coming back.
  */
 import { describe, expect, it } from 'vitest';
-import { isPosted, listState, pickBlocker, pushBlocker } from './linkieView';
+import {
+  PUSH_POSTS_NOT_READ,
+  isPosted,
+  listState,
+  pickBlocker,
+  postsRead,
+  pushBlocker,
+} from './linkieView';
 
 const base = { canWrite: true, loading: false, error: '', posts: [] };
 
@@ -63,6 +70,21 @@ describe('pushBlocker', () => {
     expect(pushBlocker({ ...ready, loading: true })).toBe('Checking what is already linked…');
   });
 
+  it('stays off after a read of the posts that failed, and says so before it could say "already linked"', () => {
+    // A failed read is an empty list: not loading, nothing linked, and an error.
+    const failed = { ...ready, error: 'Linkie answered 401' };
+    expect(pushBlocker(failed)).toBe(PUSH_POSTS_NOT_READ);
+    expect(PUSH_POSTS_NOT_READ).toMatch(/could not be read/);
+    expect(PUSH_POSTS_NOT_READ).toMatch(/Refresh/);
+    // A page with no address, and no profile, are still said first.
+    expect(pushBlocker({ ...failed, url: '' })).toBe('This page has no public URL');
+    expect(pushBlocker({ ...failed, canWrite: false })).toBe('No Linkie profile selected');
+    // While the retry is in flight it is "checking" again.
+    expect(pushBlocker({ ...failed, loading: true })).toBe('Checking what is already linked…');
+    // With no error it is as before.
+    expect(pushBlocker({ ...ready, error: '' })).toBe('');
+  });
+
   it('names the duplicate and the in-flight push, rather than only disabling', () => {
     expect(pushBlocker({ ...ready, alreadyLinked: true })).toBe('Already on this Linkie profile');
     expect(pushBlocker({ ...ready, pushing: true })).toBe('Pushing…');
@@ -79,6 +101,19 @@ describe('isPosted, the one test for "is this address already a post"', () => {
     expect(isPosted(posts, 'https://example.com/a-piece/')).toBe(false);
     expect(isPosted(posts, 'https://example.com/A-Piece')).toBe(false);
     expect(isPosted([], 'https://example.com/a-piece')).toBe(false);
+  });
+});
+
+describe('postsRead, whether the posts of the profile are known', () => {
+  it('is "reading" while a read is under way, whatever the last one said', () => {
+    expect(postsRead({ loading: true, error: '' })).toBe('reading');
+    expect(postsRead({ loading: true, error: 'Linkie answered 401' })).toBe('reading');
+  });
+
+  it('is "failed" after a read that failed, and "read" after one that did not', () => {
+    expect(postsRead({ loading: false, error: 'Linkie answered 401' })).toBe('failed');
+    expect(postsRead({ loading: false, error: '' })).toBe('read');
+    expect(postsRead({})).toBe('read');
   });
 });
 
@@ -102,5 +137,19 @@ describe('pickBlocker', () => {
     expect(pickBlocker({ url: 'https://example.com/another-piece', loading: true, posts })).toBe(
       'not checked yet'
     );
+  });
+
+  it('holds every piece back after a read of the posts that failed, with a reason of its own', () => {
+    const failed = { loading: false, error: 'Linkie answered 401', posts: [] };
+    expect(pickBlocker({ ...failed, url })).toBe('not checked (posts not read)');
+    expect(pickBlocker({ ...failed, url: 'https://example.com/another-piece' })).toBe(
+      'not checked (posts not read)'
+    );
+    // Not "already posted": nothing is known about the piece.
+    expect(pickBlocker({ ...failed, url })).not.toMatch(/already posted/);
+    // The retry is in flight, then lands.
+    expect(pickBlocker({ ...failed, loading: true, url })).toBe('not checked yet');
+    expect(pickBlocker({ loading: false, error: '', posts, url })).toBe('already posted');
+    expect(pickBlocker({ loading: false, error: '', posts: [], url })).toBe('');
   });
 });

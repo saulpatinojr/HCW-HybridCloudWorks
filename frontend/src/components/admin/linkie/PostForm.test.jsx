@@ -11,7 +11,7 @@
 import React, { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { EMPTY_POST_FORM } from '@/lib/linkie';
+import { EMPTY_POST_FORM, buildPostPayload } from '@/lib/linkie';
 
 const loadRecords = vi.fn();
 vi.mock('@/lib/api', () => ({ getJSON: vi.fn(), postJSON: vi.fn() }));
@@ -25,7 +25,12 @@ vi.mock('@/lib/imageGallery', () => ({
   getSourceLabel: () => 'Uploaded',
 }));
 
-const { default: PostForm, captionFromPiece, formWithPickedPiece } = await import('./PostForm');
+const {
+  default: PostForm,
+  captionFromPiece,
+  formWithPickedPiece,
+  formWithTypedCaption,
+} = await import('./PostForm');
 
 const PIECE = {
   id: 'piece-1',
@@ -62,10 +67,21 @@ const LABEL = 'Pick a live piece';
 
 /**
  * The form with the state the Links tab holds for it; `onSubmit` gets the
- * form as it is when Add Post is pressed. `posts` and `postsLoading` are the
- * profile's posts as the tab hands them over.
+ * form as it is when Add Post is pressed. `posts`, `postsLoading` and
+ * `postsError` are the profile's posts as the tab hands them over.
+ *
+ * With `resetAfterAdd`, Add Post then puts the empty form back, which is
+ * what the tab does once a post has been added (linkWrites.js submitPost:
+ * `setForm(EMPTY_POST_FORM)`), while this form stays on the page.
  */
-function Harness({ initial = EMPTY_POST_FORM, onSubmit = () => {}, posts, postsLoading }) {
+function Harness({
+  initial = EMPTY_POST_FORM,
+  onSubmit = () => {},
+  resetAfterAdd = false,
+  posts,
+  postsLoading,
+  postsError,
+}) {
   const [form, setForm] = useState(initial);
   return (
     <PostForm
@@ -75,9 +91,13 @@ function Harness({ initial = EMPTY_POST_FORM, onSubmit = () => {}, posts, postsL
       canWrite
       uploadingImage={false}
       onUploadingChange={() => {}}
-      onSubmit={() => onSubmit(form)}
+      onSubmit={() => {
+        onSubmit(form);
+        if (resetAfterAdd) setForm(EMPTY_POST_FORM);
+      }}
       posts={posts}
       postsLoading={postsLoading}
+      postsError={postsError}
     />
   );
 }
@@ -399,6 +419,161 @@ describe('a piece that is already a post on the profile', () => {
       'aria-disabled'
     );
   });
+
+  describe('when the profile’s posts could not be read', () => {
+    // What the tab hands over then: no posts, not loading, and the reason.
+    const FAILED = { posts: [], postsLoading: false, postsError: 'Linkie answered 401' };
+
+    it('holds every piece with a link back, and says the posts were not read, not that the piece is posted', async () => {
+      render(<Harness {...FAILED} />);
+      const { dialog } = await openPicker();
+      for (const title of ['Example Piece', 'Second Example Piece']) {
+        const row = await dialog.findByRole('button', { name: new RegExp(`^${title}`) });
+        expect(row).toHaveAttribute('aria-disabled', 'true');
+        expect(row).toHaveAccessibleName(/not checked \(posts not read\)$/);
+        expect(row).not.toHaveAccessibleName(/already posted/);
+        fireEvent.click(row);
+      }
+      // Nothing was picked: the dialog is open and the form untouched.
+      expect(screen.getByRole('dialog', { name: LABEL })).toBeInTheDocument();
+      expect(urlField()).toHaveValue('');
+      expect(captionField()).toHaveValue('');
+      expect(dialog.getByRole('status')).toHaveTextContent(
+        '0 available · 2 not checked (posts not read) · 1 without a link'
+      );
+    });
+
+    it('releases them, with the dialog still open, once a retry has read the posts', async () => {
+      const { rerender } = render(<Harness {...FAILED} />);
+      const { dialog } = await openPicker();
+      const second = () => dialog.getByRole('button', { name: /^Second Example Piece/ });
+      await dialog.findByRole('button', { name: /^Second Example Piece/ });
+      expect(second()).toHaveAttribute('aria-disabled', 'true');
+
+      // Refresh is pressed on the post list: the read is under way again ...
+      rerender(<Harness posts={[]} postsLoading postsError="" />);
+      await waitFor(() => expect(second()).toHaveAccessibleName(/not checked yet$/));
+      // ... and lands.
+      rerender(<Harness posts={POSTS} postsLoading={false} postsError="" />);
+      await waitFor(() => expect(second()).not.toHaveAttribute('aria-disabled'));
+      expect(dialog.getByRole('button', { name: /^Example Piece/ })).toHaveAccessibleName(
+        /already posted$/
+      );
+      fireEvent.click(second());
+      await closed();
+      expect(urlField()).toHaveValue('https://example.com/second-piece');
+    });
+
+    it('holds them back again when the retry fails too', async () => {
+      const { rerender } = render(<Harness {...FAILED} />);
+      const { dialog } = await openPicker();
+      await dialog.findByRole('button', { name: /^Second Example Piece/ });
+      rerender(<Harness posts={[]} postsLoading postsError="" />);
+      rerender(<Harness posts={[]} postsLoading={false} postsError="Linkie answered 500" />);
+      await waitFor(() =>
+        expect(dialog.getByRole('button', { name: /^Second Example Piece/ })).toHaveAccessibleName(
+          /not checked \(posts not read\)$/
+        )
+      );
+    });
+
+    it('still lets the address be typed by hand, and adds no second message to the form', async () => {
+      render(<Harness {...FAILED} />);
+      // The failure is shown once, by the post list under this form, which has Refresh.
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.queryByText(/Linkie answered 401/)).not.toBeInTheDocument();
+      fireEvent.change(urlField(), { target: { value: 'https://example.com/typed-by-hand' } });
+      expect(urlField()).toHaveValue('https://example.com/typed-by-hand');
+    });
+  });
+});
+
+describe('after a post has been added and the form is empty again', () => {
+  beforeEach(() => {
+    loadRecords.mockResolvedValue({
+      rows: [PIECE, SECOND_PIECE],
+      total: 2,
+      technologies: [],
+    });
+  });
+
+  it('keeps a caption the owner types, even the very words the pick before the post wrote', async () => {
+    const onSubmit = vi.fn();
+    render(<Harness resetAfterAdd onSubmit={onSubmit} />);
+    await pick('Example Piece');
+    await closed();
+    expect(captionField()).toHaveValue('Example Piece');
+    fireEvent.click(screen.getByRole('button', { name: 'Add Post' }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(urlField()).toHaveValue('');
+    expect(captionField()).toHaveValue('');
+
+    // A new post: the owner types the same words by hand, then picks another piece.
+    fireEvent.change(captionField(), { target: { value: 'Example Piece' } });
+    await pick('Second Example Piece');
+    await closed();
+    expect(urlField()).toHaveValue('https://example.com/second-piece');
+    expect(captionField()).toHaveValue('Example Piece');
+  });
+
+  it('fills the empty caption of the new post from a pick, and replaces that on the next pick', async () => {
+    render(<Harness resetAfterAdd />);
+    await pick('Example Piece');
+    await closed();
+    fireEvent.click(screen.getByRole('button', { name: 'Add Post' }));
+    await pick('Second Example Piece');
+    await closed();
+    expect(captionField()).toHaveValue('Second Example Piece');
+    await pick('Example Piece');
+    await closed();
+    expect(captionField()).toHaveValue('Example Piece');
+  });
+
+  it('carries no note of an earlier pick in the form that is put back', async () => {
+    const onSubmit = vi.fn();
+    render(<Harness resetAfterAdd onSubmit={onSubmit} />);
+    await pick('Example Piece');
+    await closed();
+    fireEvent.click(screen.getByRole('button', { name: 'Add Post' }));
+    fireEvent.change(urlField(), { target: { value: 'https://example.com/typed' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add Post' }));
+    expect(onSubmit.mock.calls[1][0].pickedCaption).toBeUndefined();
+  });
+});
+
+describe('a caption the owner has typed in is theirs', () => {
+  beforeEach(() => {
+    loadRecords.mockResolvedValue({
+      rows: [PIECE, SECOND_PIECE],
+      total: 2,
+      technologies: [],
+    });
+  });
+
+  it('is kept when it was changed and then typed back to the picked title', async () => {
+    // Typed-back words cannot be told from words meant, and replacing words
+    // someone typed is the worse mistake: retyping a caption costs a moment.
+    render(<Harness />);
+    await pick('Example Piece');
+    await closed();
+    fireEvent.change(captionField(), { target: { value: 'Example Piece, reworded' } });
+    fireEvent.change(captionField(), { target: { value: 'Example Piece' } });
+    await pick('Second Example Piece');
+    await closed();
+    expect(urlField()).toHaveValue('https://example.com/second-piece');
+    expect(captionField()).toHaveValue('Example Piece');
+  });
+
+  it('is filled by the next pick once the owner has emptied it', async () => {
+    render(<Harness />);
+    await pick('Example Piece');
+    await closed();
+    fireEvent.change(captionField(), { target: { value: 'Something of mine' } });
+    fireEvent.change(captionField(), { target: { value: '' } });
+    await pick('Second Example Piece');
+    await closed();
+    expect(captionField()).toHaveValue('Second Example Piece');
+  });
 });
 
 describe('captionFromPiece', () => {
@@ -427,21 +602,34 @@ describe('formWithPickedPiece', () => {
 
   it('replaces a caption that is exactly what the pick before wrote, and no other', () => {
     const afterFirst = formWithPickedPiece(form, PIECE);
-    expect(formWithPickedPiece(afterFirst, SECOND_PIECE, 'Example Piece').text).toBe(
-      'Second Example Piece'
+    expect(afterFirst.pickedCaption).toBe('Example Piece');
+    expect(formWithPickedPiece(afterFirst, SECOND_PIECE)).toMatchObject({
+      text: 'Second Example Piece',
+      pickedCaption: 'Second Example Piece',
+    });
+    // The same caption with no note that a pick wrote it is the owner's words.
+    expect(formWithPickedPiece({ ...form, text: 'Example Piece' }, SECOND_PIECE).text).toBe(
+      'Example Piece'
     );
-    // Not told what the earlier pick wrote, it takes the caption for the owner's words.
-    expect(formWithPickedPiece(afterFirst, SECOND_PIECE).text).toBe('Example Piece');
     const edited = { ...afterFirst, text: 'Example Piece!' };
-    expect(formWithPickedPiece(edited, SECOND_PIECE, 'Example Piece').text).toBe('Example Piece!');
+    expect(formWithPickedPiece(edited, SECOND_PIECE).text).toBe('Example Piece!');
+  });
+
+  it('drops the note when the caption turns out to be the owner’s words', () => {
+    const edited = { ...formWithPickedPiece(form, PIECE), text: 'My own words' };
+    expect(formWithPickedPiece(edited, SECOND_PIECE)).toMatchObject({
+      text: 'My own words',
+      pickedCaption: '',
+    });
   });
 
   it('never writes the stand-in title of an untitled piece', () => {
-    expect(formWithPickedPiece(form, UNTITLED_PIECE).text).toBe('');
+    expect(formWithPickedPiece(form, UNTITLED_PIECE)).toMatchObject({
+      text: '',
+      pickedCaption: '',
+    });
     expect(formWithPickedPiece({ ...form, text: 'Mine' }, UNTITLED_PIECE).text).toBe('Mine');
-    expect(
-      formWithPickedPiece({ ...form, text: 'Example Piece' }, UNTITLED_PIECE, 'Example Piece').text
-    ).toBe('');
+    expect(formWithPickedPiece(formWithPickedPiece(form, PIECE), UNTITLED_PIECE).text).toBe('');
   });
 
   it('takes the link and, for an empty caption, the title; every other field is kept', () => {
@@ -449,7 +637,16 @@ describe('formWithPickedPiece', () => {
       ...form,
       url: 'https://example.com/example-piece',
       text: 'Example Piece',
+      pickedCaption: 'Example Piece',
     });
+  });
+
+  it('adds nothing to what is sent as the post: the note stays in the form', () => {
+    const picked = formWithPickedPiece(form, PIECE);
+    expect(Object.keys(buildPostPayload(picked)).sort()).toEqual(
+      Object.keys(buildPostPayload({ ...form, url: picked.url, text: picked.text })).sort()
+    );
+    expect(JSON.stringify(buildPostPayload(picked))).not.toContain('pickedCaption');
   });
 
   it('keeps a typed caption exactly as it was typed', () => {
@@ -466,5 +663,28 @@ describe('formWithPickedPiece', () => {
     const before = { ...form };
     formWithPickedPiece(form, PIECE);
     expect(form).toEqual(before);
+  });
+});
+
+describe('formWithTypedCaption', () => {
+  const form = { ...EMPTY_POST_FORM, accountName: 'Example Account' };
+
+  it('sets the caption and drops the note of what a pick wrote, whatever is typed', () => {
+    const picked = formWithPickedPiece(form, PIECE);
+    expect(formWithTypedCaption(picked, 'Mine')).toEqual({
+      ...picked,
+      text: 'Mine',
+      pickedCaption: '',
+    });
+    // Even the picked words themselves, typed again.
+    expect(formWithTypedCaption(picked, 'Example Piece').pickedCaption).toBe('');
+    expect(formWithTypedCaption(picked, '')).toMatchObject({ text: '', pickedCaption: '' });
+  });
+
+  it('does not change the form it was given', () => {
+    const picked = formWithPickedPiece(form, PIECE);
+    const before = { ...picked };
+    formWithTypedCaption(picked, 'Mine');
+    expect(picked).toEqual(before);
   });
 });

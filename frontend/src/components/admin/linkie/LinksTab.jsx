@@ -64,9 +64,11 @@ export default function LinksTab({ recentContent, profileId, profileNotice }) {
           uploadingImage={uploadingImage}
           onUploadingChange={setUploadingImage}
           onSubmit={() => submitPost(state, uploadingImage)}
-          // The list the push panel reads, so Pick can mark a piece that is already a post.
+          // The list the push panel reads, so Pick can mark a piece that is already a
+          // post, with whether it is still being read and whether the read failed.
           posts={posts}
           postsLoading={loading}
+          postsError={error}
         />
 
         <PostList
@@ -93,6 +95,7 @@ export default function LinksTab({ recentContent, profileId, profileNotice }) {
         pushingId={pushingId}
         posts={posts}
         loading={loading}
+        error={error}
         profileNotice={profileNotice}
         onPush={(item) => pushContent(state, item)}
       />
