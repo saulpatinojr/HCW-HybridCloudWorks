@@ -161,7 +161,7 @@ function ContentRow({ item, selected, onSelect }) {
       type="button"
       onClick={() => onSelect(item)}
       className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg border text-left transition-all ${
-        selected ? 'border-primary/40 bg-primary/5' : 'border-border hover:bg-muted/50'
+        selected ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/50'
       }`}
     >
       <div className="flex-1 min-w-0">
@@ -213,7 +213,7 @@ function ContentPicker({
       <Label className="text-sm font-semibold block">1. Pick published content</Label>
 
       {accountsStatus === 'not_configured' && (
-        <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-amber-700 dark:text-amber-300 text-xs">
+        <div className="flex items-start gap-2 p-3 rounded-lg bg-warn-soft border border-warn-border text-warn text-xs">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>
             <strong>Scheduling is paused until Publer connects.</strong> See the Accounts tab.
@@ -221,7 +221,7 @@ function ContentPicker({
         </div>
       )}
       {accountsStatus === 'error' && (
-        <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-amber-700 dark:text-amber-300 text-xs">
+        <div className="flex items-start gap-2 p-3 rounded-lg bg-warn-soft border border-warn-border text-warn text-xs">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>
             <strong>Publer could not be reached.</strong> Scheduling is off until the accounts call
@@ -417,7 +417,7 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
           </div>
         )}
         {jobStatus === 'done' && (
-          <div className="flex items-center gap-2 text-sm text-emerald-600">
+          <div className="flex items-center gap-2 text-sm text-ok">
             <CheckCircle className="h-4 w-4" /> Done! Post queued in Publer.
           </div>
         )}

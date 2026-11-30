@@ -111,9 +111,9 @@ function ReadinessRow({ check }) {
   return (
     <div className="flex items-start gap-2 text-sm">
       {check.done ? (
-        <CheckCircle className="h-4 w-4 text-green-600 mt-0.5" />
+        <CheckCircle className="h-4 w-4 text-ok mt-0.5" />
       ) : (
-        <AlertCircle className="h-4 w-4 text-amber-600 mt-0.5" />
+        <AlertCircle className="h-4 w-4 text-warn mt-0.5" />
       )}
       <div>
         <p className={check.done ? 'text-foreground' : 'text-muted-foreground'}>{check.label}</p>
@@ -148,7 +148,10 @@ function SaveStatusLines({ draftReady, canPreview, readinessComplete, savedConte
       {savedContentId && (
         <p>
           Saved content:{' '}
-          <a href={getQueueReviewPath(savedContentId)} className="text-blue-600 hover:underline">
+          <a
+            href={getQueueReviewPath(savedContentId)}
+            className="text-foreground underline underline-offset-2"
+          >
             {savedContentId.slice(0, 8)}
           </a>
         </p>

@@ -390,7 +390,7 @@ export default function EventForm({ editor }) {
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
 
   return (
-    <Card className="border-2 border-slate-blue/30">
+    <Card className="border-2 border-border">
       <CardContent className="pt-5">
         <form
           className="space-y-4"

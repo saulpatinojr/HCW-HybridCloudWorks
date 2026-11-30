@@ -65,11 +65,7 @@ export default function FinishTab({ session, onDraft, onStart }) {
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-sm font-medium">{doc.Title || doc.title || 'Untitled'}</span>
         <StatusBadge content={doc} />
-        {dirty && (
-          <span className="text-xs text-amber-700 dark:text-amber-300">
-            Unsaved edits on the Draft tab
-          </span>
-        )}
+        {dirty && <span className="text-xs text-warn">Unsaved edits on the Draft tab</span>}
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

@@ -113,7 +113,7 @@ function SlotUploads({
                   href={slotUrls[key]}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-blue-600 hover:underline truncate"
+                  className="text-foreground underline underline-offset-2 truncate"
                 >
                   {label} uploaded (select to include)
                 </a>
@@ -154,7 +154,7 @@ function GeneratedSlots({
               href={generatedImages[key]}
               target="_blank"
               rel="noreferrer"
-              className="text-xs text-blue-600 hover:underline truncate"
+              className="text-xs text-foreground underline underline-offset-2 truncate"
             >
               {label}: {generatedImages[key]}
             </a>

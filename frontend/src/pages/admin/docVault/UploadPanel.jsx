@@ -26,7 +26,7 @@ const SELECT_CLASS =
   'h-10 w-full rounded-md border border-input bg-background px-3 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 
 const TONE_CLASS = {
-  ok: 'text-green-700 dark:text-green-300',
+  ok: 'text-ok',
   skip: 'text-muted-foreground',
   bad: 'text-destructive',
 };

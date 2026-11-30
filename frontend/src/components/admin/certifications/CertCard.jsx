@@ -20,9 +20,9 @@ import {
   StarOff,
   GraduationCap,
 } from 'lucide-react';
-import { getLearnUrl, getIssuerColor } from '@/lib/certIssuers';
+import { getLearnUrl } from '@/lib/certIssuers';
 import { safeUrl } from '@/lib/safeUrl';
-import { expiryFlags, issuerOf, resolveImages, toIso } from './certView';
+import { ISSUER_CHIP, expiryFlags, issuerOf, resolveImages, toIso } from './certView';
 
 /** Img with fallback chain. Renders Award placeholder when all URLs fail. */
 export function CertImage({ urls, alt, className, placeholderClassName }) {
@@ -30,9 +30,9 @@ export function CertImage({ urls, alt, className, placeholderClassName }) {
   if (!urls.length || idx >= urls.length) {
     return (
       <div
-        className={`${className} flex items-center justify-center bg-slate-100 dark:bg-slate-800 ${placeholderClassName || ''}`}
+        className={`${className} flex items-center justify-center bg-muted ${placeholderClassName || ''}`}
       >
-        <Award className="h-6 w-6 text-slate-400" />
+        <Award className="h-6 w-6 text-muted-foreground" />
       </div>
     );
   }
@@ -51,8 +51,11 @@ export function CertImage({ urls, alt, className, placeholderClassName }) {
 function getCertCardClassName(cert) {
   return [
     'overflow-hidden transition-all',
-    cert.display ? '' : 'opacity-60',
-    cert.featured ? 'ring-2 ring-amber-400' : '',
+    // A hidden certification has a dashed edge and a grey fill. It is not
+    // faded: fading would also wash out the Expired and Expiring badges.
+    cert.display ? '' : 'border-dashed bg-muted/50',
+    // Featured is a kind, not a state: a grey ring, and the word on a badge.
+    cert.featured ? 'ring-2 ring-muted-foreground' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -66,7 +69,8 @@ function CertStatusBadges({ cert, isExpired, isExpiringSoon }) {
   return (
     <>
       {cert.featured && (
-        <Badge variant="outline" className="border-amber-400 text-amber-600 text-xs">
+        <Badge variant="outline" className="gap-1 border-muted-foreground text-xs">
+          <Star className="h-3 w-3" aria-hidden="true" />
           Featured
         </Badge>
       )}
@@ -81,7 +85,7 @@ function CertStatusBadges({ cert, isExpired, isExpiringSoon }) {
         </Badge>
       )}
       {isExpiringSoon && (
-        <Badge variant="outline" className="border-amber-400 text-amber-600 text-xs">
+        <Badge variant="warn" className="text-xs">
           Expiring
         </Badge>
       )}
@@ -100,7 +104,7 @@ function VerifyButton({ cert }) {
   if (!verifyUrl) {
     return (
       <span
-        className="inline-flex h-7 items-center justify-center rounded border border-slate-200 px-2 text-slate-400 dark:border-slate-700 dark:text-slate-400"
+        className="inline-flex h-7 items-center justify-center rounded border border-border px-2 text-muted-foreground"
         title="Verification unavailable"
         aria-label="Verification unavailable"
       >
@@ -170,7 +174,7 @@ export function CertActionButtons({ cert, issuer, busy, actions }) {
       <Button
         size="sm"
         variant="outline"
-        className="h-7 px-2 text-rose-600 hover:bg-rose-50"
+        className="h-7 px-2 text-bad hover:bg-bad-soft hover:text-bad"
         onClick={() => onDelete(cert)}
         disabled={busy}
         title="Delete"
@@ -192,15 +196,15 @@ export default function CertCard({ cert, nowMs, busy = false, actions, children 
           key={cert._docId || cert.id}
           urls={resolveImages(cert)}
           alt={cert.name}
-          className="h-16 w-16 rounded object-contain bg-slate-50 dark:bg-slate-800 shrink-0"
+          className="h-16 w-16 rounded object-contain bg-muted shrink-0"
         />
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="font-semibold text-sm truncate">{cert.name || '(untitled)'}</p>
-              <p className="text-xs text-slate-500 truncate flex items-center gap-1.5">
+              <p className="text-xs text-muted-foreground truncate flex items-center gap-1.5">
                 <span
-                  className={`inline-block px-1.5 py-0.5 rounded text-xs font-semibold ${getIssuerColor(issuer)}`}
+                  className={`inline-block px-1.5 py-0.5 rounded text-xs font-semibold ${ISSUER_CHIP}`}
                 >
                   {issuer}
                 </span>
@@ -210,7 +214,7 @@ export default function CertCard({ cert, nowMs, busy = false, actions, children 
               <CertStatusBadges cert={cert} isExpired={isExpired} isExpiringSoon={isExpiringSoon} />
             </div>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-muted-foreground mt-1">
             {certDateValue(cert)}
             {cert.display_order !== null && cert.display_order !== undefined && (
               <> · order {cert.display_order}</>
@@ -227,7 +231,7 @@ export default function CertCard({ cert, nowMs, busy = false, actions, children 
 /** A grid of cards, or the empty line when there are none. */
 export function CertGrid({ certs, nowMs, busyIds, actions, empty, renderExtra }) {
   if (certs.length === 0) {
-    return <div className="text-center py-12 text-sm text-slate-400">{empty}</div>;
+    return <div className="text-center py-12 text-sm text-muted-foreground">{empty}</div>;
   }
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

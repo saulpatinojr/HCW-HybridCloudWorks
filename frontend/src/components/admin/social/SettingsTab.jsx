@@ -19,18 +19,18 @@ import usePublerAccounts from './usePublerAccounts';
 import { tabHref } from './tabs';
 
 const PUBLER_CONNECTION = {
-  loading: { dot: 'bg-muted-foreground/40', detail: 'Checking…' },
+  loading: { dot: 'bg-muted-foreground', detail: 'Checking…' },
   ready: {
-    dot: 'bg-emerald-500',
+    dot: 'bg-ok',
     detail: 'Connected — the proxy resolved its credentials and Publer answered.',
   },
   not_configured: {
     // One code covers a missing key and a missing workspace id, so the tile
     // names neither; the notice below reports whichever the server named.
-    dot: 'bg-amber-500',
+    dot: 'bg-warn',
     detail: 'Not configured — a required app setting is missing.',
   },
-  error: { dot: 'bg-destructive', detail: 'The accounts call failed' },
+  error: { dot: 'bg-bad', detail: 'The accounts call failed' },
 };
 
 export default function SettingsTab() {

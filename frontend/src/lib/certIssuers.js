@@ -18,7 +18,6 @@ export const ISSUERS = [
     learnBase: 'https://aws.amazon.com/certification/',
     learnSearch: (code) =>
       `https://aws.amazon.com/certification/?nc2=sb_ce_co#${code ? `search=${encodeURIComponent(code)}` : ''}`,
-    color: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300',
   },
   {
     id: 'microsoft',
@@ -30,7 +29,6 @@ export const ISSUERS = [
       code
         ? `https://learn.microsoft.com/en-us/credentials/certifications/?terms=${encodeURIComponent(code)}`
         : 'https://learn.microsoft.com/en-us/credentials/certifications/',
-    color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
   },
   {
     id: 'google-cloud',
@@ -42,7 +40,6 @@ export const ISSUERS = [
       code
         ? `https://www.google.com/search?q=${encodeURIComponent(`google cloud certification ${code}`)}`
         : 'https://cloud.google.com/learn/certification',
-    color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
   },
   {
     id: 'hashicorp',
@@ -51,7 +48,6 @@ export const ISSUERS = [
     vendor: 'other',
     learnBase: 'https://www.hashicorp.com/certification',
     learnSearch: () => 'https://www.hashicorp.com/certification',
-    color: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300',
   },
   {
     id: 'cncf',
@@ -63,7 +59,6 @@ export const ISSUERS = [
       code
         ? `https://www.google.com/search?q=${encodeURIComponent(`CNCF certification ${code}`)}`
         : 'https://www.cncf.io/training/certification/',
-    color: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300',
   },
   {
     id: 'comptia',
@@ -75,7 +70,6 @@ export const ISSUERS = [
       code
         ? `https://www.comptia.org/search?q=${encodeURIComponent(code)}`
         : 'https://www.comptia.org/certifications',
-    color: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300',
   },
   {
     id: 'cisco',
@@ -87,7 +81,6 @@ export const ISSUERS = [
       code
         ? `https://www.google.com/search?q=${encodeURIComponent(`cisco certification ${code}`)}`
         : 'https://www.cisco.com/c/en/us/training-events/training-certifications.html',
-    color: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
   },
   {
     // Owner request 2026-10-05: the Claude certifications had no issuer to
@@ -101,7 +94,6 @@ export const ISSUERS = [
       code
         ? `https://www.google.com/search?q=${encodeURIComponent(`anthropic certification ${code}`)}`
         : 'https://www.anthropic.com/learn',
-    color: 'bg-stone-100 text-stone-800 dark:bg-stone-800/60 dark:text-stone-200',
   },
   {
     id: 'isc2',
@@ -113,7 +105,6 @@ export const ISSUERS = [
       code
         ? `https://www.isc2.org/Search?q=${encodeURIComponent(code)}`
         : 'https://www.isc2.org/Certifications',
-    color: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
   },
 ];
 
@@ -164,13 +155,6 @@ export function getLearnUrl(issuerName, code) {
   const match = detectIssuer(issuerName);
   if (!match) return '';
   return match.learnSearch(code || '');
-}
-
-export function getIssuerColor(issuerName) {
-  return (
-    detectIssuer(issuerName)?.color ||
-    'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-  );
 }
 
 export function getIssuerOptions() {

@@ -16,6 +16,7 @@ import React from 'react';
 import { Link } from 'react-router';
 import {
   ArrowLeft,
+  Check,
   ExternalLink,
   FileText,
   History,
@@ -78,7 +79,19 @@ function Facts({ shown, isPreview, newest }) {
   return <p className="text-xs text-muted-foreground">{parts.join(' · ')}</p>;
 }
 
-function HistoryList({ doc, versions, previewVersion, busy, onView, onRestore, canRestore }) {
+// The version being read: its View button gets a dark edge, a grey fill and
+// a tick. `aria-pressed` alone told a screen reader and nobody else.
+export const VIEWING_VERSION = 'border-muted-foreground bg-muted text-foreground';
+
+export function HistoryList({
+  doc,
+  versions,
+  previewVersion,
+  busy,
+  onView,
+  onRestore,
+  canRestore,
+}) {
   const earlier = versions ?? [];
   return (
     <Card aria-labelledby="doc-history-heading" role="region">
@@ -131,9 +144,13 @@ function HistoryList({ doc, versions, previewVersion, busy, onView, onRestore, c
                   size="sm"
                   variant="outline"
                   aria-pressed={previewVersion === entry.version}
+                  className={previewVersion === entry.version ? VIEWING_VERSION : ''}
                   onClick={() => onView(entry.version)}
                   aria-label={`View version ${entry.version}`}
                 >
+                  {previewVersion === entry.version && (
+                    <Check className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                  )}
                   View
                 </Button>
                 {canRestore && (
@@ -219,7 +236,7 @@ export default function DocViewer({
           {inTrash && (
             <div
               role="note"
-              className="rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
+              className="rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-sm text-warn"
             >
               This document is in Trash. It will be removed for good on{' '}
               <strong>{formatWhen(doc.purgeAt)}</strong>. Put it back to edit it.
@@ -228,7 +245,7 @@ export default function DocViewer({
           {isPreview && (
             <div
               role="note"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-blue-300 bg-blue-50 px-3 py-2 text-sm text-blue-900 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-200"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted px-3 py-2 text-sm text-foreground"
             >
               <span>
                 You are reading version {preview.version}, not the newest (version {doc.version}).

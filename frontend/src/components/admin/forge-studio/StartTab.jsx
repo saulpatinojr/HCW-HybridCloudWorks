@@ -330,7 +330,7 @@ function UrlIntake({ onStart, onQueueAdd, queueBusy }) {
                   size="sm"
                   onClick={addAll}
                   disabled={queueBusy}
-                  className="gap-1 bg-green-600 text-white hover:bg-green-700"
+                  className="gap-1"
                 >
                   {queueBusy ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

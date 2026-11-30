@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { Plus, Search } from 'lucide-react';
+import { toneClasses } from '@/lib/status';
 import { CertGrid } from './CertCard';
 import { CertListNotice, TabIntro } from './shared';
 import { computeStats, filterCatalog, issuerList } from './certView';
@@ -17,7 +18,7 @@ function Stat({ label, className = 'text-2xl font-bold', children }) {
   return (
     <Card>
       <CardContent className="p-3">
-        <p className="text-xs uppercase tracking-wide text-slate-500">{label}</p>
+        <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
         <p className={className}>{children}</p>
       </CardContent>
     </Card>
@@ -29,13 +30,14 @@ export function StatsStrip({ items, nowMs }) {
   return (
     <div className="grid grid-cols-2 md:grid-cols-5 gap-3" role="group" aria-label="Catalog stats">
       <Stat label="Total">{stats.total}</Stat>
-      <Stat label="Showing" className="text-2xl font-bold text-emerald-600">
-        {stats.shown}
-      </Stat>
-      <Stat label="Featured" className="text-2xl font-bold text-amber-500">
-        {stats.featured}
-      </Stat>
-      <Stat label="Expiring 90d" className="text-2xl font-bold text-rose-500">
+      {/* Showing and Featured are counts of a kind, not a state: plain ink.
+          Expiring is a state, and a count takes a colour only above zero. */}
+      <Stat label="Showing">{stats.shown}</Stat>
+      <Stat label="Featured">{stats.featured}</Stat>
+      <Stat
+        label="Expiring 90d"
+        className={`text-2xl font-bold ${stats.expiringSoon > 0 ? toneClasses('warn').text : ''}`}
+      >
         {stats.expiringSoon}
       </Stat>
       {/* Two lines, not an ellipsis: issuer labels run long ("Microsoft Global
@@ -55,7 +57,7 @@ function Filters({ search, setSearch, issuer, setIssuer, issuers, onNew }) {
           Search
         </Label>
         <div className="relative mt-1">
-          <Search className="absolute left-2.5 top-2 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-2.5 top-2 h-4 w-4 text-muted-foreground" />
           <Input
             id="cert-search"
             className="pl-8 h-8 text-xs"

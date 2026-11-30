@@ -114,7 +114,7 @@ function SettingNotes({ careful, ownerOnly }) {
   return (
     <>
       {careful && (
-        <p className="mt-1 flex items-start gap-1 text-xs text-amber-700 dark:text-amber-400">
+        <p className="mt-1 flex items-start gap-1 text-xs text-warn">
           <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" aria-hidden="true" />
           {careful}
         </p>
