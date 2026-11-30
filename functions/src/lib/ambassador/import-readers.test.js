@@ -37,6 +37,17 @@ describe('the content reader', () => {
     expect(reader.accepts).toBe(isLiveContent);
   });
 
+  it('records a piece’s provider as its technology, in either spelling of the field', () => {
+    const piece = { id: 'piece-1', title: 'Example Piece', publishedAt: '2026-11-20T09:00:00.000Z' };
+    expect(reader.toEvidence({ ...piece, cloudProvider: 'Example Cloud' }).technology).toEqual(['Example Cloud']);
+    expect(reader.toEvidence({ ...piece, 'Cloud Provider': 'Example Cloud' }).technology).toEqual(['Example Cloud']);
+    // The newer spelling wins when a piece holds both.
+    expect(
+      reader.toEvidence({ ...piece, cloudProvider: 'Example Cloud', 'Cloud Provider': 'Another Vendor' }).technology,
+    ).toEqual(['Example Cloud']);
+    expect(reader.toEvidence(piece).technology).toEqual([]);
+  });
+
   it('records an older published spelling, and never a draft', () => {
     expect(isLiveContent({ contentStatus: 'published_news' })).toBe(true);
     expect(isLiveContent({ contentStatus: 'drafting', Live: true })).toBe(false);

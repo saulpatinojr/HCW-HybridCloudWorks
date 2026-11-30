@@ -111,7 +111,10 @@ function contentToEvidence(doc) {
     url,
     snapshot: { title, date, url },
     metrics: NO_METRICS(),
-    technology: [firstString(doc, ['cloudProvider'])].filter(Boolean),
+    // Either spelling of the field, the newer first: the shared record
+    // picker filters a piece by the same two (record-sources/readers.js), so
+    // a piece is recorded under the technology it was picked by.
+    technology: [firstString(doc, ['cloudProvider', 'Cloud Provider'])].filter(Boolean),
     description: type ? `Published ${type}` : '',
   };
 }

@@ -174,6 +174,16 @@ describe('the readers', () => {
       RECORD_READERS.content.toRow({ ...piece, 'Cloud Provider': 'Example Cloud' }).technology
     ).toBe('Example Cloud');
     expect(RECORD_READERS.content.toRow(piece).technology).toBe('');
+    // The import records the same technology for the same piece, in either spelling.
+    for (const doc of [
+      { ...piece, cloudProvider: 'Example Cloud' },
+      { ...piece, 'Cloud Provider': 'Example Cloud' },
+      { ...piece, cloudProvider: 'Example Cloud', 'Cloud Provider': 'Another Vendor' },
+      piece,
+    ]) {
+      const recorded = IMPORT_READERS.content.toEvidence(doc).technology;
+      expect(RECORD_READERS.content.toRow(doc).technology).toBe(recorded[0] || '');
+    }
     // The query asks for both spellings, so the older one reaches the row.
     expect(RECORD_READERS.content.listQuery).toContain('c.cloudProvider, c["Cloud Provider"]');
   });
