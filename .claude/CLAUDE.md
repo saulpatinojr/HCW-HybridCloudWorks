@@ -578,8 +578,9 @@ above does.
    is added in two more places in
    `frontend/src/components/admin/ambassador/ambassadorModel.js`:
    `IMPORT_SOURCES`, the list the import buttons are drawn from, and
-   `EVIDENCE_SOURCES` with its label. Without the first there is no button,
-   and the import would be reachable only by calling the API.
+   `EVIDENCE_SOURCES` with its label in `SOURCE_LABELS`. Without the first
+   there is no button, and the import would be reachable only by calling
+   the API.
 6. **If the owner must act on something by a date:** a Decision Center
    source, a Calendar collector, and Telegram through the reminders sheet,
    each linking to the record.
