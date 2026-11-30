@@ -64,11 +64,11 @@ describe('AiTab', () => {
       '4% used'
     );
     expect(screen.getByText('Images').closest('div')).toHaveTextContent('20');
-    // azure-budget: links to the Azure tab.
+    // azure-budget: links to the Cloud Spend tab (its id is still `azure`).
     expect(
       screen.getByRole('progressbar', { name: 'Microsoft Foundry (Azure) budget' })
     ).toHaveAttribute('aria-valuetext', '7.1% used, 14.1% forecast');
-    expect(screen.getByRole('link', { name: 'Open the Azure tab' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Open the Cloud Spend tab' })).toHaveAttribute(
       'href',
       '/admin/cost?tab=azure'
     );

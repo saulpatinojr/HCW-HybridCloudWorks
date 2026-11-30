@@ -22,7 +22,7 @@ describe('the Cost tabs', () => {
   it('are the five the contract names, Overview first and Alerts last', () => {
     expect(tabs.TABS.map((tab) => [tab.id, tab.label])).toEqual([
       ['overview', 'Overview'],
-      ['azure', 'Azure'],
+      ['azure', 'Cloud Spend'],
       ['ai', 'AI'],
       ['services', 'Services'],
       ['alerts', 'Alerts'],

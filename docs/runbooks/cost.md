@@ -23,7 +23,7 @@ the **Platform** group, under Integrations). It has five tabs:
 | Tab | What it shows | Where the numbers come from |
 | --- | --- | --- |
 | Overview | The month at a glance: Azure against its budgets, AI spend, subscriptions per month, the alerts count, the last months, and when each source was last read | All of the below |
-| Azure | One card per subscription or resource group with a budget: spent so far, Azure's estimate for the whole month, the daily line and the most expensive services | Azure Cost Management and the three Azure budgets ([`infra/budget.tf`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/infra/budget.tf), [`infra/foundry.tf`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/infra/foundry.tf)) |
+| Cloud Spend (labelled Azure until 2026-11-30; its address still ends `?tab=azure`) | One card per subscription or resource group with a budget: spent so far, Azure's estimate for the whole month, the daily line and the most expensive services | Azure Cost Management and the three Azure budgets ([`infra/budget.tf`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/infra/budget.tf), [`infra/foundry.tf`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/infra/foundry.tf)) |
 | AI | The site's own estimate of what each AI provider and each task cost, ElevenLabs credits left, the monthly image budget, and the Microsoft Foundry budget | The AI usage ledger (every model call writes a row), the ElevenLabs account, the image budget settings |
 | Services | The subscriptions the site pays for outside Azure: price, cycle, renewal date, whether it renews on its own | A sheet you keep on this tab |
 | Alerts | Everything that needs a look, worst first, with the rule behind each one, and the settings | Worked out from the three tabs above |
@@ -110,7 +110,7 @@ else on the page works.
 
 5. Open the [Cost page](https://hybridcloudworks.com/admin/cost) and press
    **Refresh** on the Overview tab. A new role can take a few minutes to
-   reach the app; if the Azure tab still names the role after ten minutes,
+   reach the app; if the Cloud Spend tab still names the role after ten minutes,
    press Refresh again.
 
 ## Keeping the subscriptions ledger

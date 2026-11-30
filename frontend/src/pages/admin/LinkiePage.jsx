@@ -1,6 +1,12 @@
 /**
- * Linkie Hub (route `/admin/linkie-hub`) — the link-in-bio profile: its posts, the
+ * Link Hub (route `/admin/link-hub`) — the link-in-bio profile: its posts, the
  * published pages pushed onto it, and what the traffic looks like.
+ *
+ * The Page was named Linkie Hub until #1951 (no Page is named for a vendor;
+ * the owner approved this one on 2026-11-30). Its old address is a redirect
+ * to this one (config/adminRedirects.jsx). Linkie is the service the profile
+ * runs on, so this file, its components and the server's proxy route keep
+ * that name; only the Page's label, address and nav id changed.
  *
  * Three tabs by duty (#577, components/admin/linkie):
  *
@@ -133,7 +139,7 @@ export default function LinkiePage() {
         active={activeTab}
         onSelect={(id) => updateParams({ tab: id })}
         idPrefix="linkie"
-        label="Linkie Hub"
+        label="Link Hub"
       >
         <ActivePanel
           recentContent={hub.recentContent}

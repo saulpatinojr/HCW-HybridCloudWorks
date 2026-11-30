@@ -93,7 +93,7 @@ export const DIRECTORY = Object.freeze([
     id: 'linkie',
     category: 'productivity',
     summary: 'Link-in-bio profile pages.',
-    powers: 'The Linkie Hub, which keeps the public link pages current.',
+    powers: 'The Link Hub, which keeps the public link pages current.',
     docsUrl: null,
   },
   {

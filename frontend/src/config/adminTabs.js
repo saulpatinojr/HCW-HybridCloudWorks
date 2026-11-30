@@ -40,7 +40,9 @@ const TAB_MODULES = Object.freeze({
   health,
   integrations,
   labs,
-  'linkie-hub': linkie,
+  // The Link Hub Page (named Linkie Hub until #1951) keeps its files under
+  // the vendor's name too.
+  'link-hub': linkie,
   'listen-and-learn': listenAndLearn,
   // The Networking Page (named Cloudflare until #1951) keeps its files under
   // the vendor's name.

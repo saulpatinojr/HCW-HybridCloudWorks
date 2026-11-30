@@ -216,7 +216,8 @@ export function roleLabel(role) {
  *   Newsletter Hub     editor     cms/newsletters (newsletter/admin-handlers.js); approve, test, cancel, reschedule and
  *                                 retry are publisher (newsletter/admin-handlers.js, newsletter/issue-actions.js), gated
  *   Social Hub         editor     cms/social-posts (admin-crud/social-posts.js), publerProxy (integrations/rest-proxy.js)
- *   Linkie Hub         editor     linkieProxy (integrations/rest-proxy.js), cms/content (cms-content.js)
+ *   Link Hub           editor     linkieProxy (integrations/rest-proxy.js), cms/content (cms-content.js).
+ *                                 Named Linkie Hub until #1951: no Page is named for a vendor
  *   Recording Hub      editor     cms/recordings (admin-integrations.js), cms/podcast/transcripts (podcast/handlers.js);
  *                                 the transcript review and the host publish retry are publisher (podcast/handlers.js), gated
  *   Speaking           editor     cms/speakerevents (admin-integrations.js), upsertSpeakerEvent (admin-identity/speaker-events.js)
@@ -420,10 +421,10 @@ const ITEMS = [
   ],
   [
     'amplify',
-    '/admin/linkie-hub',
+    '/admin/link-hub',
     Link2,
-    'Linkie Hub',
-    'The link-in-bio profile: which pages it lists and how they perform.',
+    'Link Hub',
+    'The link-in-bio profile, run on Linkie: which pages it lists and how they perform.',
     { minRole: 'editor' },
   ],
   [

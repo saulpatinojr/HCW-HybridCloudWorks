@@ -116,7 +116,7 @@ describe('CommandPalette', () => {
     pressShortcut();
     await screen.findByRole('dialog');
 
-    // Four hubs, in registry order: Newsletter, Social, Linkie, Recording.
+    // Four hubs, in registry order: Newsletter, Social, Link, Recording.
     type('hub');
     expect(options().length).toBeGreaterThan(1);
     expect(options()[0]).toHaveTextContent('Newsletter Hub');

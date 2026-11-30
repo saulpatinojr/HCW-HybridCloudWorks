@@ -57,6 +57,8 @@ import { navItemById } from '@/config/adminNav';
  */
 const AGENTS_PAGE = navItemById('agents').label;
 const CLOUDFLARE_PAGE = navItemById('networking').label;
+/** The Page that works with the Linkie profile is Link Hub (#1951). */
+const LINK_HUB_PAGE = navItemById('link-hub').label;
 const NETWORK_AGENT = agentKeyTab('claude-network').displayName;
 
 // lucide-react v1.x dropped brand icons — inline YouTube glyph (same as SocialHubPage).
@@ -587,7 +589,7 @@ export const SERVICES = Object.freeze([
     test: testLinkie,
     secrets: ['LINKIE-API-KEY'],
     capabilities: ['List pages', 'Add, reorder and remove links'],
-    usedIn: ['Linkie Hub'],
+    usedIn: [LINK_HUB_PAGE],
     cost: 'A plan on the Linkie account.',
     costOnLedger: true,
     dataDirection: 'Outbound: live page titles and URLs go to Linkie.',

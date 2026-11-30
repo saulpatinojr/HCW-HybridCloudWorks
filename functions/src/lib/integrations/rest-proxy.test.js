@@ -199,7 +199,7 @@ describe('per-integration path allowlist', () => {
     }
   });
 
-  it('passes every request the Linkie Hub actually sends, so the allowlist needs no widening', async () => {
+  it('passes every request the Link Hub actually sends, so the allowlist needs no widening', async () => {
     // The claim above this test used to be aspirational: the admin page called
     // /links, /links/:id and /analytics — none of which exist upstream, and all
     // of which this allowlist correctly refused. The page now calls the real

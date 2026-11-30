@@ -97,7 +97,7 @@ const LINKIE = createIntegration({
   baseUrl: process.env.LINKIE_API_BASE_URL || 'https://app.linkie.bio/api/v1',
   keyEnv: 'LINKIE_API_KEY',
   headers: ({ apiKey }) => ({ Authorization: `Bearer ${apiKey}` }),
-  // In lib/integrations/linkie-allowlist.js, so the Linkie Hub's tests can run
+  // In lib/integrations/linkie-allowlist.js, so the Link Hub's tests can run
   // the paths the frontend builds through the real matcher.
   allowedPaths: LINKIE_ALLOWED_PATHS,
 });

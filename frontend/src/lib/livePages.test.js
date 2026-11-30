@@ -1,7 +1,7 @@
 /**
  * The one rule three surfaces share (#577).
  *
- * The Live Pages report, the Social Hub's composer and the Linkie Hub's push
+ * The Live Pages report, the Social Hub's composer and the Link Hub's push
  * list each carried their own copy of this, with a comment in two of them
  * claiming they matched LivePagesPage. `isLiveRecord` genuinely did, byte for
  * byte. `getLiveUrl` did not — see the module header.

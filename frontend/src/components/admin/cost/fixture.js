@@ -227,7 +227,7 @@ export const SUMMARY = {
         monthToDate: 5.36,
         budget: 75,
         forecast: 10.6,
-        note: 'Billed by Azure; its resource-group budget is on the Azure tab.',
+        note: 'Billed by Azure; its resource-group budget is on the Cloud Spend tab.',
       },
       {
         id: 'elevenlabs',

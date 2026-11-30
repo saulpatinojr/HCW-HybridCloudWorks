@@ -560,7 +560,7 @@ function App() {
                 <Route path="ai-engine/docs/:serviceId" element={<AdminServiceDocsPage />} />
                 {/* An MCP vendor's sign-in returns here (OAuth Connect, 2026-10-08). */}
                 <Route path="ai-engine/oauth/callback" element={<AdminMcpOAuthCallbackPage />} />
-                <Route path="linkie-hub" element={<AdminLinkiePage />} />
+                <Route path="link-hub" element={<AdminLinkiePage />} />
                 <Route path="newsletter-hub" element={<AdminMailingListPage />} />
                 {/* Every retired admin path, redirected with its query and
                     nested segment (config/adminRedirects.jsx). */}

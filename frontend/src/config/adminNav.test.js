@@ -12,6 +12,7 @@ import {
   satisfiesRole,
   visibleNavFor,
 } from './adminNav';
+import { PAGES_WITH_TABS, tabsForPage } from './adminTabs';
 
 describe('navItemFor', () => {
   it('matches a route exactly, then by longest prefix, never the bare /admin for deeper paths', () => {
@@ -65,16 +66,16 @@ describe('the route is the label', () => {
 });
 
 /**
- * Owner decision 2026-11-29 (#1951): no Blade or Page is named for a vendor.
- * Two Pages were, and are now Networking and Search Insights. A vendor's
- * name still belongs inside a Page (its cards, its tabs' content, its
- * description), never in the menu.
+ * Owner decisions of 2026-11-29 and 2026-11-30 (#1951): no Blade, Page or Tab
+ * is named for a vendor or a vendor's product. Three Pages were (now
+ * Networking, Search Insights and Link Hub) and two Tabs were (now Cloud
+ * Spend on Cost and Workspaces on Labs). A vendor's name still belongs
+ * inside a Page (its cards, its tabs' content, its description), never in
+ * the menu.
  */
-describe('no Blade or Page is named for a vendor (#1951)', () => {
+describe('no Blade, Page or Tab is named for a vendor (#1951)', () => {
   /**
    * The vendors and vendor products whose services the admin portal shows.
-   * A product name the owner has not ruled on yet (the Page "Linkie Hub") is
-   * not on this list; add it here if the owner decides it goes too.
    * This list is kept by hand: when the portal gains a new vendor (a new
    * card on Integrations → Services), add the vendor's name here as well.
    */
@@ -90,18 +91,55 @@ describe('no Blade or Page is named for a vendor (#1951)', () => {
     'OpenAI',
     'ElevenLabs',
     'Telegram',
+    'Linkie',
+    'Coder',
+    'Publer',
+    'Plaud',
+    'Sessionize',
+    'Credly',
+    'YouTube',
+    'Firecrawl',
+    'Replicate',
+    'Hostinger',
   ];
+
+  /**
+   * The labels the owner chose to keep on 2026-11-30, although each holds a
+   * name on the list above. "Coder Corner" is a section of the public site
+   * for people who write code, not the vendor's product. The two Tabs on the
+   * Agents Page are the agents' own display names. Adding a label here is
+   * the owner's decision, never a way to make this test pass.
+   */
+  const KEPT_BY_OWNER = ['Coder Corner', 'Claude Publisher', 'Claude Network Guy'];
+
+  /** The vendor names a label holds, unless the owner chose to keep the label. */
+  const vendorsIn = (label) =>
+    KEPT_BY_OWNER.includes(label)
+      ? []
+      : VENDOR_NAMES.filter((vendor) => label.toLowerCase().includes(vendor.toLowerCase()));
 
   it('keeps every vendor name out of the Blade and Page labels', () => {
     const labels = [...NAV_GROUPS.map((group) => group.label), ...NAV_ITEMS.map((i) => i.label)];
-    for (const label of labels) {
-      for (const vendor of VENDOR_NAMES) {
-        expect(label.toLowerCase(), label).not.toContain(vendor.toLowerCase());
+    for (const label of labels) expect(vendorsIn(label), label).toEqual([]);
+  });
+
+  it('keeps every vendor name out of the Tab labels the shell lists', () => {
+    for (const pageId of PAGES_WITH_TABS) {
+      for (const tab of tabsForPage(pageId)) {
+        expect(vendorsIn(tab.label), `${pageId}: ${tab.label}`).toEqual([]);
       }
     }
   });
 
-  it('names the two renamed Pages by what the owner does there, at the new ids', () => {
+  it('still lists every label the owner chose to keep, so the kept list holds nothing stale', () => {
+    const labels = new Set([
+      ...NAV_ITEMS.map((item) => item.label),
+      ...PAGES_WITH_TABS.flatMap((pageId) => tabsForPage(pageId).map((tab) => tab.label)),
+    ]);
+    for (const kept of KEPT_BY_OWNER) expect(labels.has(kept), kept).toBe(true);
+  });
+
+  it('names the three renamed Pages by what the owner does there, at the new ids', () => {
     expect(navItemById('networking')).toMatchObject({
       label: 'Networking',
       to: '/admin/networking',
@@ -110,10 +148,16 @@ describe('no Blade or Page is named for a vendor (#1951)', () => {
       label: 'Search Insights',
       to: '/admin/search-insights',
     });
+    expect(navItemById('link-hub')).toMatchObject({ label: 'Link Hub', to: '/admin/link-hub' });
     // The old ids name nothing, so code still reading one fails loudly.
-    for (const oldId of ['cloudflare', 'search-console']) {
+    for (const oldId of ['cloudflare', 'search-console', 'linkie-hub']) {
       expect(navItemById(oldId), oldId).toBeNull();
     }
+  });
+
+  it('renames the two Tabs by label only, so a `?tab=` link written before still opens them', () => {
+    expect(tabsForPage('cost').find((tab) => tab.id === 'azure').label).toBe('Cloud Spend');
+    expect(tabsForPage('labs').find((tab) => tab.id === 'coder').label).toBe('Workspaces');
   });
 });
 

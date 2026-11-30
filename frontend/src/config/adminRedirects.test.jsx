@@ -1,7 +1,7 @@
 /**
  * Every retired admin path still lands somewhere (AP-F13, #937): the eight
  * slugs renamed to their menu labels, the five that were redirects before
- * them, and the two Pages that were named for a vendor until #1951. What
+ * them, and the three Pages that were named for a vendor until #1951. What
  * must hold is that the whole location survives — the nested segment, the
  * query and the hash — because the deep links the API mails and the Decision
  * Center builds are exactly the ones that moved.
@@ -72,7 +72,7 @@ describe('the admin redirects', () => {
     ['/admin/platform?tab=audio', '/admin/platform-settings?tab=audio'],
     ['/admin/mailing-list?tab=drafts&issue=i1', '/admin/newsletter-hub?tab=drafts&issue=i1'],
     ['/admin/social?tab=compose&contentId=c1', '/admin/social-hub?tab=compose&contentId=c1'],
-    // #1951: the two Pages that were named for a vendor.
+    // #1951: the Pages that were named for a vendor.
     [
       '/admin/cloudflare?tab=dns&zone=hybridcloudinsights.com#records',
       '/admin/networking?tab=dns&zone=hybridcloudinsights.com#records',
@@ -82,6 +82,13 @@ describe('the admin redirects', () => {
       '/admin/search-console?tab=indexing#not-indexed',
       '/admin/search-insights?tab=indexing#not-indexed',
     ],
+    // The third, Link Hub: its links carry a tab and a profile.
+    [
+      '/admin/linkie-hub?tab=analytics&profile=p1#clicks',
+      '/admin/link-hub?tab=analytics&profile=p1#clicks',
+    ],
+    // The slug before that one lands on the new address in one step.
+    ['/admin/linkie?tab=connection&profile=p1', '/admin/link-hub?tab=connection&profile=p1'],
   ])('carries the tab deep link %s through a renamed slug', (from, to) => {
     expect(landingFor(from)).toBe(to);
   });

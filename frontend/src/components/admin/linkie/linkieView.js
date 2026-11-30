@@ -1,5 +1,5 @@
 /**
- * The Linkie Hub's pure view helpers (#577).
+ * The Link Hub's pure view helpers (#577).
  *
  * `isLiveRecord` and `getLiveUrl` are re-exported from lib/livePages.js rather
  * than defined here. Both hubs push the same published pages outward, so they
