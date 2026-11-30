@@ -12,9 +12,14 @@
  * — the article's hero, resolved from `contentImageUrl`, which the curated
  * feed had filled with a 5.3 MB `video/mp4`.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 
-import { isVideoUrl, normalizePublicImageUrl, pickPublicImageUrl } from '@/lib/blogUtils';
+import {
+  getCoverImageUrl,
+  isVideoUrl,
+  normalizePublicImageUrl,
+  pickPublicImageUrl,
+} from '@/lib/blogUtils';
 
 /** The exact URL the audit tripped over. */
 const RUBRIC_EVALUATOR_MP4 =
@@ -167,5 +172,38 @@ describe('pickPublicImageUrl', () => {
 
   it('returns null when given nothing', () => {
     expect(pickPublicImageUrl()).toBeNull();
+  });
+});
+
+describe('getCoverImageUrl & getResolvedCoverImageUrl', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('follows the canonical priority chain across hero, altCover, content, coverImage, and aiImageUrls.hero', () => {
+    expect(getCoverImageUrl({ heroImageUrl: '/api/public/media/covers/h.webp', altCoverImage: '/api/public/media/covers/a.webp' })).toBe(
+      '/api/public/media/covers/h.webp'
+    );
+    expect(getCoverImageUrl({ contentImageUrl: '/api/public/media/covers/c.webp' })).toBe(
+      '/api/public/media/covers/c.webp'
+    );
+    expect(getCoverImageUrl({ aiImageUrls: { hero: '/api/public/media/covers/ai.webp' } })).toBe(
+      '/api/public/media/covers/ai.webp'
+    );
+    expect(
+      getCoverImageUrl({
+        heroImageUrl: 'https://storage.googleapis.com/old/dead.png',
+        aiImageUrls: { hero: '/api/public/media/covers/ai.webp' },
+      })
+    ).toBe('/api/public/media/covers/ai.webp');
+  });
+
+  it('resolves site-relative media URLs against VITE_AZURE_FUNCTIONS_URL', async () => {
+    vi.resetModules();
+    vi.stubEnv('VITE_AZURE_FUNCTIONS_URL', 'https://api-azure.hybridcloudworks.com/api');
+    const { getResolvedCoverImageUrl: freshResolve } = await import('@/lib/blogUtils');
+    expect(
+      freshResolve({ heroImageUrl: '/api/public/media/covers/hero.webp' })
+    ).toBe('https://api-azure.hybridcloudworks.com/api/public/media/covers/hero.webp');
   });
 });

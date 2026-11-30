@@ -19,7 +19,7 @@ import RoleGate from '@/components/admin/RoleGate';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
-import { getCoverImageUrl } from '@/lib/blogUtils';
+import { getResolvedCoverImageUrl } from '@/lib/blogUtils';
 import {
   BookOpen,
   Calendar,
@@ -418,7 +418,7 @@ export function QueueItemCard({
   isSelected,
   toggleSelected,
 }) {
-  const baseCoverUrl = getCoverImageUrl(item);
+  const baseCoverUrl = getResolvedCoverImageUrl(item);
   const cacheBust = item.__regenAt || getHeroCacheBust(item);
   const coverUrl = getQueueItemCoverUrl(baseCoverUrl, cacheBust);
   const isLoading = actionLoading[item.id];

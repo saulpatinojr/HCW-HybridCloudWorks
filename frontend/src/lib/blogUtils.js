@@ -1,4 +1,5 @@
 import { toDate } from '@/lib/dateUtils';
+import { resolveMediaUrl } from '@/lib/functionsBase';
 
 /**
  * Normalize inconsistent Firestore field names into a canonical shape.
@@ -52,16 +53,20 @@ const coverImageFieldUrl = (coverImage) => {
 
 export const getCoverImageUrl = (article) => {
   if (!article) return null;
-
-  // Priority 0: AI-generated cover (altCoverImage field)
-  if (article.altCoverImage && typeof article.altCoverImage === 'string') {
-    return normalizePublicImageUrl(article.altCoverImage);
-  }
-
-  // Priority 1: Cover Image field (array or object)
   const coverImage = article.coverImage || article['Cover Image'];
-  if (!coverImage) return null;
-  return normalizePublicImageUrl(coverImageFieldUrl(coverImage));
+  return pickPublicImageUrl(
+    article.heroImageUrl,
+    article.altCoverImage,
+    article.contentImageUrl,
+    coverImage ? coverImageFieldUrl(coverImage) : null,
+    article.aiImageUrls?.hero
+  );
+};
+
+/** Same canonical cover lookup as `getCoverImageUrl`, resolved for `<img src>`. */
+export const getResolvedCoverImageUrl = (article) => {
+  const url = getCoverImageUrl(article);
+  return url ? resolveMediaUrl(url) : null;
 };
 
 /**

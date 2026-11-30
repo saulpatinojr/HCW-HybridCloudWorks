@@ -35,6 +35,8 @@
  * pipeline, so markdown headings carry no ids and never had anchors to keep.
  */
 import DOMPurify from 'dompurify';
+import { normalizePublicImageUrl } from '@/lib/blogUtils';
+import { resolveMediaUrl } from '@/lib/functionsBase';
 
 /** GitHub's prefix, for the same reason: it reads as "this came from a user". */
 export const USER_CONTENT_PREFIX = 'user-content-';
@@ -55,6 +57,20 @@ function installFragmentLinkHook() {
   hookInstalled = true;
 
   DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+    if (node.tagName === 'IMG') {
+      const src = node.getAttribute('src');
+      if (!src) return;
+      const normalized = normalizePublicImageUrl(src);
+      if (!normalized) {
+        node.removeAttribute('src');
+        node.setAttribute('data-media-removed', 'true');
+        return;
+      }
+      const resolved = resolveMediaUrl(normalized);
+      if (resolved !== src) node.setAttribute('src', resolved);
+      return;
+    }
+
     if (node.tagName !== 'A') return;
     const href = node.getAttribute('href');
 

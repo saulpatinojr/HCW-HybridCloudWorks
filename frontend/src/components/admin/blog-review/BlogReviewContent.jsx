@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { ImageOrderManager } from '@/components/admin/ImageOrderManager';
 import { ImageGalleryPicker } from '@/components/admin/ImageGalleryPicker';
+import MediaImage from '@/components/shared/MediaImage';
 import { resolveMediaUrl } from '@/lib/functionsBase';
 import { safeUrl } from '@/lib/safeUrl';
 import ArticleTopicSelect from '@/components/admin/shared/ArticleTopicSelect';
@@ -302,7 +303,20 @@ function MarkdownCard({ icon, title, body, expanded, onToggle, contentClassName 
         <CardContent
           className={`prose prose-sm dark:prose-invert max-w-none border-t pt-4 ${contentClassName}`.trim()}
         >
-          {body ? <ReactMarkdown remarkPlugins={[remarkGfm]}>{body}</ReactMarkdown> : empty}
+          {body ? (
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={{
+                img: ({ src, alt = '', ...rest }) => (
+                  <MediaImage src={src} alt={alt} loading="lazy" {...rest} />
+                ),
+              }}
+            >
+              {body}
+            </ReactMarkdown>
+          ) : (
+            empty
+          )}
         </CardContent>
       )}
     </Card>
@@ -328,7 +342,11 @@ export function ExpandedImageOverlay({ url, onClose }) {
       onClick={onClose}
       aria-hidden="true"
     >
-      <img src={safeUrl(url)} alt="" className="max-h-[90vh] max-w-[90vw] rounded-lg" />
+      <img
+        src={safeUrl(resolveMediaUrl(url))}
+        alt=""
+        className="max-h-[90vh] max-w-[90vw] rounded-lg"
+      />
     </div>
   );
 }
@@ -348,10 +366,11 @@ export function BlogReviewContent({
   return (
     <div className="lg:col-span-2 space-y-6">
       {view.coverUrl && (
-        <img
-          src={safeUrl(view.coverUrl)}
+        <MediaImage
+          src={view.coverUrl}
           alt=""
           className="w-full rounded-lg max-h-80 object-cover shadow-sm"
+          showMissingBadge
         />
       )}
 
