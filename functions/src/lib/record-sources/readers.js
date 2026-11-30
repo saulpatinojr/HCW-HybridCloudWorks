@@ -140,6 +140,17 @@ const IMPORTED_TECHNOLOGY = Object.freeze({
 export const EXAM_CODE_MAX_CHARS = 40;
 
 /**
+ * A certification's exam code for a row: the stored code as it is, without
+ * the spaces around it, cut to EXAM_CODE_MAX_CHARS. It is a code, not prose,
+ * so nothing inside it is tidied: a newsletter-style clean-up would drop
+ * anything between `<` and `>` and join up spaces, and a code such as
+ * `EX <100>` would come back as `EX`. Whoever shows it draws it as text.
+ */
+function examCodeOf(doc) {
+  return certificationCode(doc).slice(0, EXAM_CODE_MAX_CHARS).trimEnd();
+}
+
+/**
  * A live piece's summary for a row: `Summary` first, then `summary`, as the
  * newsletter reads them, made plain text and cut to the newsletter's own
  * length by the newsletter's own function. '' for a piece with no summary,
@@ -158,7 +169,7 @@ function pieceSummary(doc) {
 const IMPORTED_FIELDS = Object.freeze({
   content: Object.freeze({ summary: pieceSummary }),
   certifications: Object.freeze({
-    examCode: (doc) => plainText(certificationCode(doc), EXAM_CODE_MAX_CHARS),
+    examCode: examCodeOf,
   }),
 });
 

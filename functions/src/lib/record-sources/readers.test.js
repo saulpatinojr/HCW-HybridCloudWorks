@@ -442,6 +442,19 @@ describe('the extra fields a row can carry (#1984)', () => {
       }
     });
 
+    it('keeps every character inside the code: nothing is tidied the way a summary is', () => {
+      // A summary is cleaned up for a newsletter (tags dropped, spaces joined).
+      // A code is not prose: the same clean-up would turn `EX <100>` into `EX`.
+      expect(examCodeOf({ code: 'EX <100>' })).toBe('EX <100>');
+      expect(examCodeOf({ code: 'EX  100' })).toBe('EX  100');
+      expect(examCodeOf({ Code: ' A&B <i>x</i> ' })).toBe('A&B <i>x</i>');
+    });
+
+    it('is cut with no mark added, and never ends in a space left by the cut', () => {
+      const long = `${'X'.repeat(EXAM_CODE_MAX_CHARS - 1)} tail`;
+      expect(examCodeOf({ code: long })).toBe('X'.repeat(EXAM_CODE_MAX_CHARS - 1));
+    });
+
     it('is cut when it is far longer than any code', () => {
       const cut = examCodeOf({ code: 'X'.repeat(EXAM_CODE_MAX_CHARS + 60) });
       expect(cut).toHaveLength(EXAM_CODE_MAX_CHARS);
