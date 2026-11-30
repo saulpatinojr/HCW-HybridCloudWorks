@@ -396,8 +396,8 @@ describe('InfoCard', () => {
     });
 
     it('is measured from its button as it opens, with no scroll or resize, and again on a reopen', () => {
-      // This holds that the measure happens on opening. That it happens
-      // before the browser draws is the browser test's to hold
+      // This checks that the measure happens on opening. Checking that it
+      // happens before the browser draws is the browser test's job
       // (e2e/admin-authenticated.spec.js): here both kinds of effect have
       // run by the time anything is read.
       renderCard();
