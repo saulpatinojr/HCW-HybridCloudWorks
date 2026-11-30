@@ -118,7 +118,7 @@ export const SERVICE_DOCS = {
           },
           {
             heading: '5. Enable in AI Engine',
-            body: 'Go to /admin/ai-engine → AI Services → Claude (Anthropic) → toggle On → click Test. A green "Connected" badge confirms the key works.',
+            body: 'Go to /admin/ai-engine → AI Services → Claude (Anthropic) → toggle On → click Test. A "Connected" badge confirms the key works.',
             codes: [],
           },
         ],

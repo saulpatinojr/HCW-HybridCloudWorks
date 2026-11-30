@@ -37,6 +37,7 @@
  * rather than reworded here.
  */
 import React, { useState } from 'react';
+import { toneClasses } from '@/lib/status';
 import { Link2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import RoleGate from '@/components/admin/RoleGate';
@@ -266,7 +267,7 @@ export default function SetSlugPanel({ item, onApplied }) {
         <p
           className={
             outcome.tone === 'ok'
-              ? 'text-sm text-emerald-600 dark:text-emerald-400'
+              ? `text-sm ${toneClasses('ok').text}`
               : 'text-sm text-muted-foreground'
           }
         >

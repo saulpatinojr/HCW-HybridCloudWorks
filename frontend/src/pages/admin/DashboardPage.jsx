@@ -19,6 +19,7 @@ import { Loader2, FileText, Globe, BookOpen, Code2, AlertCircle, Layers } from '
 import useDashboardCounts from '@/hooks/useDashboardCounts';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { navItemById, satisfiesRole } from '@/config/adminNav';
+import { toneClasses } from '@/lib/status';
 import DecisionCenter from '@/components/admin/dashboard/DecisionCenter';
 import StatTile from '@/components/admin/shared/StatTile';
 import KpiCard from '@/components/admin/shared/KpiCard';
@@ -52,7 +53,7 @@ const TYPE_TILES = Object.freeze([
     types: ['blog', 'news'],
     to: '/admin/review-queue?contentType=blog&status=needs_review',
     icon: FileText,
-    iconClassName: 'text-blue-500',
+    iconClassName: 'text-muted-foreground',
   },
   {
     label: 'Architecture',
@@ -60,7 +61,7 @@ const TYPE_TILES = Object.freeze([
     types: ['architecture'],
     to: '/admin/review-queue?contentType=architecture&status=needs_review',
     icon: Globe,
-    iconClassName: 'text-purple-500',
+    iconClassName: 'text-muted-foreground',
   },
   {
     label: 'Frameworks',
@@ -68,7 +69,7 @@ const TYPE_TILES = Object.freeze([
     types: ['framework'],
     to: '/admin/frameworks?status=needs_review',
     icon: BookOpen,
-    iconClassName: 'text-sky-500',
+    iconClassName: 'text-muted-foreground',
   },
   {
     label: 'Coder Corner',
@@ -76,7 +77,7 @@ const TYPE_TILES = Object.freeze([
     types: ['coder_corner'],
     to: '/admin/coder-corner?status=needs_review',
     icon: Code2,
-    iconClassName: 'text-amber-500',
+    iconClassName: 'text-muted-foreground',
   },
 ]);
 
@@ -98,16 +99,19 @@ function typeTile({ types, noun, ...tile }, byType) {
  * each opening the list it counts.
  */
 function DashboardStats({ counts }) {
+  // Red means there is something to act on. With nothing rejected the tile
+  // is grey, like the others.
+  const rejectedTone = toneClasses(counts.rejected > 0 ? 'bad' : 'neutral');
   const tiles = [
     ...TYPE_TILES.map((tile) => typeTile(tile, counts.byType)),
     {
       label: 'Rejected',
       icon: AlertCircle,
-      iconClassName: 'text-destructive',
+      iconClassName: rejectedTone.text,
       value: counts.rejected,
       to: '/admin/review-queue?status=rejected',
       note: counts.rejected > 0 ? 'Auto-deletes in 24h' : null,
-      noteClassName: 'text-red-700 dark:text-red-300',
+      noteClassName: rejectedTone.text,
       ariaLabel: `Rejected: ${counts.rejected}.${counts.rejected > 0 ? ' Auto-deletes in 24h.' : ''} Opens the rejected list.`,
     },
   ];

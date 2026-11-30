@@ -149,7 +149,7 @@ export function FrameworkCard({ item, itemError, ...actions }) {
               href={item.sourceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-blue-500 hover:underline"
+              className="text-xs text-foreground underline underline-offset-2"
             >
               View source
             </a>

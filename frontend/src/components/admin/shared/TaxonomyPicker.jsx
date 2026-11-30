@@ -16,6 +16,7 @@
  */
 import React, { useId } from 'react';
 import { Label } from '@/components/ui/label';
+import { toneClasses } from '@/lib/status';
 import { enabledEntries } from '@/lib/taxonomy';
 import { useTaxonomy } from './useTaxonomy';
 
@@ -113,7 +114,7 @@ export default function TaxonomyPicker({
         <p className="mt-2 text-xs text-muted-foreground">{WHY_IT_MATTERS}</p>
       )}
       {error && (
-        <p role="status" className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+        <p role="status" className={`mt-1 text-xs ${toneClasses('warn').text}`}>
           {error}
         </p>
       )}

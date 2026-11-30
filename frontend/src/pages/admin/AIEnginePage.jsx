@@ -31,6 +31,7 @@
  */
 
 import React, { useMemo, useState, lazy, Suspense } from 'react';
+import { toneClasses } from '@/lib/status';
 import { Navigate, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
@@ -88,7 +89,7 @@ function CatalogNotice({ error, onRetry, onDismiss }) {
   return (
     <div
       role="alert"
-      className="p-3 border rounded-lg text-sm flex items-start gap-2 bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-300"
+      className={`p-3 border rounded-lg text-sm flex items-start gap-2 ${toneClasses('warn').box}`}
     >
       <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
       <div className="flex-1 min-w-0 space-y-1.5">
@@ -133,7 +134,7 @@ function SeedGate({ seed, onRetry, panel }) {
   if (seed.status === 'seeding') {
     return (
       <div className="flex justify-center py-12" role="status" aria-label="Reading configuration">
-        <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -216,7 +217,7 @@ function AIEngineHub() {
       <Suspense
         fallback={
           <div className="flex justify-center py-8">
-            <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
         }
       >

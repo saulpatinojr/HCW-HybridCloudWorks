@@ -105,7 +105,7 @@ export default function McpOAuthCallbackPage() {
   return (
     <div
       role="status"
-      className="flex min-h-[40vh] items-center justify-center gap-2 text-sm text-slate-500"
+      className="flex min-h-[40vh] items-center justify-center gap-2 text-sm text-muted-foreground"
     >
       <Loader2 className="h-4 w-4 animate-spin" />
       Finishing sign-in…

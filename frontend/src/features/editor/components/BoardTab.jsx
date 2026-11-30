@@ -45,22 +45,9 @@ const MODULE_ICONS = {
   callout: Megaphone,
 };
 
-const MODULE_COLORS = {
-  fact: 'border-blue-500/40 bg-blue-500/5',
-  recommendation: 'border-emerald-500/40 bg-emerald-500/5',
-  links: 'border-blue-400/40 bg-blue-400/5',
-  picture: 'border-purple-500/40 bg-purple-500/5',
-  video: 'border-rose-500/40 bg-rose-500/5',
-  text: 'border-sky-500/40 bg-sky-500/5',
-  code: 'border-amber-500/40 bg-amber-500/5',
-  spacer: 'border-slate-500/30 bg-slate-500/5',
-  design: 'border-teal-500/40 bg-teal-500/5',
-  pull_quote: 'border-violet-500/40 bg-violet-500/5',
-  stat_board: 'border-cyan-500/40 bg-cyan-500/5',
-  comparison: 'border-indigo-500/40 bg-indigo-500/5',
-  timeline: 'border-orange-500/40 bg-orange-500/5',
-  callout: 'border-yellow-500/40 bg-yellow-500/5',
-};
+// Every module card is the same grey: its icon and its type name say what
+// kind it is, so a colour per kind was decoration.
+const MODULE_CARD = 'border-border bg-background';
 
 // The board list builders live in boardModel.js, the previews in ModulePreview.jsx.
 
@@ -126,10 +113,8 @@ function ModuleBoardCard({
 }) {
   const dragProps = dragHandlers(boardIndex);
   const Icon = MODULE_ICONS[item.module.type] || Lightbulb;
-  const colorClass = MODULE_COLORS[item.module.type] || 'border-border bg-background';
-
-  let border = colorClass;
-  if (isDragging) border = `${colorClass} opacity-40 scale-95`;
+  let border = MODULE_CARD;
+  if (isDragging) border = `${MODULE_CARD} opacity-40 scale-95`;
   else if (isDraggingOver) border = 'border-primary bg-primary/5 shadow-md';
 
   const ALIGN_OPTIONS = ['left', 'right', 'all'];

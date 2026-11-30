@@ -5,6 +5,7 @@ import {
   LEGACY_SYSTEM_IDS,
   PULSE_LATE_AFTER_MS,
   SYSTEM_STATUS,
+  TONES,
   applyFreshness,
   classifyFailure,
   contentStatusInfo,
@@ -13,6 +14,8 @@ import {
   hubStatus,
   pulseStatus,
   toSystemStatus,
+  toneClasses,
+  toneOf,
   worstStatus,
 } from './status';
 
@@ -167,5 +170,55 @@ describe('contentStatusInfo', () => {
   it('shows an unknown status as words rather than throwing', () => {
     expect(contentStatusInfo('some_new_state').label).toBe('some new state');
     expect(contentStatusInfo({}).id).toBe('ingested');
+  });
+});
+
+describe('toneClasses', () => {
+  it('has four tones: three that mean a state, and neutral', () => {
+    expect(TONES).toEqual(['ok', 'warn', 'bad', 'neutral']);
+  });
+
+  it('gives each state its own status colour: text, soft background and border', () => {
+    for (const tone of ['ok', 'warn', 'bad']) {
+      const classes = toneClasses(tone);
+      expect(classes.text, tone).toBe(`text-${tone}`);
+      expect(classes.bg, tone).toBe(`bg-${tone}-soft`);
+      expect(classes.border, tone).toBe(`border-${tone}-border`);
+      expect(classes.box, tone).toBe(`border-${tone}-border bg-${tone}-soft text-${tone}`);
+      expect(classes.dot, tone).toBe(`bg-${tone}`);
+      expect(classes.solid, tone).toBe(`bg-${tone} text-background`);
+    }
+  });
+
+  it('gives neutral the grey theme tokens', () => {
+    expect(toneClasses('neutral')).toEqual({
+      text: 'text-muted-foreground',
+      bg: 'bg-muted',
+      border: 'border-border',
+      box: 'border-border bg-muted text-muted-foreground',
+      dot: 'bg-muted-foreground',
+      solid: 'bg-muted-foreground text-background',
+    });
+  });
+
+  it('falls back to neutral for a tone it does not know', () => {
+    // The status tables also use down, off and muted: none has a colour.
+    // `constructor` is here because it is a name every object already has.
+    for (const tone of ['down', 'off', 'muted', 'info', '', undefined, null, 'constructor']) {
+      expect(toneOf(tone), String(tone)).toBe('neutral');
+      expect(toneClasses(tone), String(tone)).toBe(toneClasses('neutral'));
+    }
+  });
+
+  it('names no colour from the palette, so each colour is defined once, in index.css', () => {
+    const all = TONES.flatMap((tone) => Object.values(toneClasses(tone))).join(' ');
+    expect(all).not.toMatch(/-(?:red|rose|amber|yellow|green|emerald|slate|gray|zinc)-[0-9]/);
+  });
+
+  it('gives every status in the two tables a tone the badge can draw', () => {
+    const drawn = new Set(['ok', 'warn', 'bad', 'down', 'off', 'muted']);
+    for (const status of [...Object.values(SYSTEM_STATUS), ...Object.values(CONTENT_STATUS)]) {
+      expect(drawn.has(status.tone), `${status.id}: ${status.tone}`).toBe(true);
+    }
   });
 });

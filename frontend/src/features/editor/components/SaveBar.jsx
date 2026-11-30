@@ -2,6 +2,7 @@ import { ArrowLeft, Save, Loader2, CheckCircle, AlertTriangle, RefreshCw } from 
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
+import { toneClasses } from '@/lib/status';
 import { useEditor } from '../context/EditorContext';
 
 function formatLastSaved(date) {
@@ -24,7 +25,7 @@ function renderSaveStatus({ saving, saveError, lastSaved }) {
   if (lastSaved) {
     return (
       <>
-        <CheckCircle className="h-3 w-3 text-emerald-400" />
+        <CheckCircle className={`h-3 w-3 ${toneClasses('ok').text}`} aria-hidden="true" />
         Saved {formatLastSaved(lastSaved)}
       </>
     );
@@ -54,8 +55,10 @@ export function SaveBar({ navigate }) {
     <div className="flex flex-col border-b border-border bg-background z-10">
       {/* Conflict banner */}
       {externallyModified && (
-        <div className="flex items-center gap-3 px-4 py-2 bg-amber-500/10 border-b border-amber-500/30 text-amber-200 text-xs">
-          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
+        <div
+          className={`flex items-center gap-3 px-4 py-2 border-b text-xs ${toneClasses('warn').box}`}
+        >
+          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="flex-1">
             This document was modified remotely. Reload to get the latest version, or force-save to
             overwrite.
@@ -63,7 +66,7 @@ export function SaveBar({ navigate }) {
           <Button
             variant="ghost"
             size="sm"
-            className="h-6 px-2 text-amber-300 hover:text-amber-100"
+            className={`h-6 px-2 ${toneClasses('warn').text} underline underline-offset-2`}
             onClick={handleReloadRemote}
           >
             <RefreshCw className="h-3 w-3 mr-1" />
@@ -72,7 +75,7 @@ export function SaveBar({ navigate }) {
           <Button
             variant="ghost"
             size="sm"
-            className="h-6 px-2 text-amber-300 hover:text-amber-100"
+            className={`h-6 px-2 ${toneClasses('warn').text} underline underline-offset-2`}
             onClick={() => {
               setExternallyModified(false);
               setSaveError(null);

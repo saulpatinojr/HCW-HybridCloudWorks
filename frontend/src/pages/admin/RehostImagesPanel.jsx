@@ -140,13 +140,7 @@ function CandidateRow({ row, checked, onToggle, running }) {
           </span>
         )}
       </label>
-      {row.live ? (
-        <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">
-          Live
-        </Badge>
-      ) : (
-        <Badge variant="outline">Staged</Badge>
-      )}
+      {row.live ? <Badge variant="ok">Live</Badge> : <Badge variant="outline">Staged</Badge>}
       {row.publicUrl && (
         <a
           href={row.publicUrl}
