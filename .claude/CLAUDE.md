@@ -942,11 +942,14 @@ so it is recorded here, where every session reads it.
   request; the live dialog then asked for a route the live server did not
   have. Three things follow:
   - **Before opening a pull request that touches `frontend/`, ask what
-    each changed screen does against the server as deployed** (bash: `gh run list --workflow deploy-functions.yml --limit 10 --json headSha,createdAt,conclusion`,
-    and read the first row whose `conclusion` is `success`; the `--status`
-    filter is not used because it lagged a real run on 2026-11-05, #1564.
-    Then `git diff <that commit>..origin/main -- functions/` shows the
-    server code that is not live). It
+    each changed screen does against the server as deployed.** This line
+    (bash) finds the commit the last successful server deploy ran on and
+    lists the server files changed since, which are the ones not live:
+    `SHA=$(gh run list --workflow deploy-functions.yml --limit 10 --json headSha,conclusion --jq '[.[] | select(.conclusion=="success")][0].headSha'); git fetch -q origin main; git diff --stat "$SHA"..origin/main -- functions/`
+    No output means the live server is level with `main`. It reads the
+    newest runs and picks the first that succeeded; the `--status` filter
+    is not used because it lagged a real run on 2026-11-05, #1564. Each
+    changed screen
     must either work, or fail in a way that leaves the screen usable and
     says so: a form sends a new field only when the owner changed it
     ([#1969](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1969)),
@@ -1229,8 +1232,9 @@ so it is recorded here, where every session reads it.
     to [#1881](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1881))
     each waited the old full hour for a review that never came. So once the
     checks are green, read the last thing Copilot did on the pull request,
-    with this line (bash):
-    `gh api "repos/saulpatinojr/HCW-HybridCloudWorks/issues/<n>/timeline" --paginate --jq '.[] | select((.event=="review_requested" and .requested_reviewer.login=="Copilot") or (.event=="reviewed" and .user.login=="Copilot")) | "\(.created_at // .submitted_at) \(.event) \((.commit_id // "")[0:8])"' | tail -n 1`
+    with this line (bash; `$PR` is the number the first line of the block
+    above sets, so nothing is typed in by hand):
+    `gh api "repos/saulpatinojr/HCW-HybridCloudWorks/issues/$PR/timeline" --paginate --jq '.[] | select((.event=="review_requested" and .requested_reviewer.login=="Copilot") or (.event=="reviewed" and .user.login=="Copilot")) | "\(.created_at // .submitted_at) \(.event) \((.commit_id // "")[0:8])"' | tail -n 1`
     It prints one line, the newest of Copilot's requests and reviews:
     - ends in `review_requested`: Copilot has been asked and its review is
       on its way. Wait at most 15 minutes from when the checks went green.
