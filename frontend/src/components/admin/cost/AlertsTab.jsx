@@ -60,7 +60,7 @@ function Signal({ signal }) {
         <look.Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="min-w-0">
           <span className="font-medium">{signal.title}</span>
-          <span className="block text-xs opacity-90">
+          <span className="block text-xs">
             {word}
             {signal.detail ? ` · ${signal.detail}` : ''}
           </span>

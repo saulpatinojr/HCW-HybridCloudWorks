@@ -6,6 +6,9 @@
  * The palette itself is held by admin-colour.test.js; this file is about
  * which state gets which tone, and what stands beside the colour.
  */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import React from 'react';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
@@ -439,5 +442,23 @@ describe('Cost: an information alert is grey, with its title in ink', () => {
     // Each severity has its own icon, so the three are told apart without colour.
     const icons = Object.values(SEVERITY_LOOK).map((look) => look.Icon);
     expect(new Set(icons).size).toBe(icons.length);
+  });
+});
+
+describe('cost alerts: the words in a warning or critical box are not faded', () => {
+  // The box takes its tone's text colour, so anything faded inside it is
+  // faded status text. The detail line was at 90% strength until the review
+  // of #1982. Read from the file, because the fade was on a child of the
+  // toned box, where a test of the box's own classes would not see it.
+  it('has no fade class in the alerts tab, apart from a disabled control', () => {
+    const file = path.join(
+      path.dirname(fileURLToPath(import.meta.url)),
+      'components',
+      'admin',
+      'cost',
+      'AlertsTab.jsx'
+    );
+    const fades = fs.readFileSync(file, 'utf8').match(/(?<![\w:-])opacity-\d+/g) ?? [];
+    expect(fades).toEqual([]);
   });
 });
