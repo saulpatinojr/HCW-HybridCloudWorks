@@ -175,13 +175,6 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
   return { programs, applications, evidence, notProvisioned, busyIds, writes, refreshAll };
 }
 
-/** What the import picker lists for one source: `{ id, title, date, url, imported }` rows. */
-export async function loadImportSources(sourceModule) {
-  return (
-    (await getJSON(`${BASE}/evidence/sources/${encodeURIComponent(sourceModule)}`)).items || []
-  );
-}
-
 /** The server's readiness for one program, optionally bounded to a period. */
 export async function loadReadiness(programId, period) {
   const query = period ? `?period=${encodeURIComponent(period)}` : '';

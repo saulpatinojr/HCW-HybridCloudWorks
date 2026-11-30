@@ -511,6 +511,7 @@ and Tab labels are in the
 |---|---|---|
 | Pipeline hand-off | An entry in `ORIGIN_PAGES` (server) and `ORIGIN_RECORD_PATHS` (browser); `SendToPipelineButton` and `PipelinePieces` on the Page, or `RecordPipeline` (the two in one box) when the Page adds nothing of its own to a piece; kept outside any `<form>`, because the button's dialog has a form whose submit React passes up through the component tree | `functions/src/lib/page-links/origin-pages.js` (the list; it imports nothing, so the browser's mirror test can read it), `functions/src/lib/page-links/origin-ref.js` (the check), `frontend/src/lib/pageLinks.js`, `frontend/src/components/admin/shared/pipeline/` |
 | The next step once a piece is live | An entry in `NEXT_STEPS` (its label and tooltip; the link is the Page's `ORIGIN_RECORD_PATHS` entry), or a reason in `NO_NEXT_STEP`. `NextStepLink` sits in `TaxonomyChips` beside the "sent from" chip, so every Pipeline list that shows a live piece offers it. "Live" is `isLivePiece`, the same rule as the server's evidence import (`isLiveContent`), which is the public site's `isPublicDocument`, held together by `liveRuleMirror.test.js`; `nextSteps.test.js` fails when a sending Page has neither an entry nor a reason | `frontend/src/lib/nextSteps.js`, `frontend/src/components/admin/shared/NextStepLink.jsx` |
+| Record picker (a pull-down or a search over another Page's records) | A new source touches three places: one entry in `RECORD_SOURCES` in `sources.js` (the Page that owns the records, a label, the lowest role that may list them and the `agentSection` switch that guards them for an agent key); its reader in `readers.js`, written there in `OWN_READERS` (where the records live, the query, the rule a row must pass, and how a record becomes a row); and the same entry in the browser's copy, `frontend/src/lib/recordSources.js` (`recordSources.test.js` fails when the two differ). It gets an entry in `IMPORT_READERS` only if that kind of record should also be importable as evidence, because that list is what the import route files from; such a source is then also added to the list the import buttons are drawn from (`IMPORT_SOURCES`, checklist line 5 below), or it has no button. A form field that names another Page's record renders `RecordPicker` and keeps a reference (the source and the record's id), never a copy of the record. The search and the technology filter run on the server, through `GET cms/records/{source}`, over at most 500 records of a source read in no promised order. Any route that takes a source name also asks `agentKeyIsRefused` (`agent-access.js`), so an agent key reads a source only when its switch for the Page that owns those records is on, as well as the switch the route itself needs. Today: talks, certifications and live pieces; `ImportDialog.jsx` is the first form to use it | `functions/src/lib/record-sources/` (`sources.js` is the list; it imports nothing, so the browser's mirror test can read it), `frontend/src/lib/recordSources.js`, `frontend/src/components/admin/shared/RecordPicker.jsx` |
 | Dashboard "waiting on you" list (the Decision Center) | A source in `OTHER_SOURCES`, and its labels in `decisionCenterModel.js` | `functions/src/lib/decision-center/sources.js` |
 | Calendar | A collector in `COLLECTORS` and a kind in `CALENDAR_KINDS` | `functions/src/lib/calendar/collectors.js`, `functions/src/lib/calendar.js` |
 | Telegram reminders | A row provider: an entry in `REMINDER_PROVIDERS`, its id prefix and reserved rows in `PROVIDED_ROWS`, the same prefix in the Reminders tab's `ROW_KEEPERS` (a test holds the two lists together), and a sync built on `syncProvidedRows`, which keeps the timer's stamps, writes under `ifMatch` and never lets an editor's save change a kept row. Each `PROVIDED_ROWS` entry also names its `agentSection` (an agent key with that switch off does not see the rows, or the alerts sent for them, `reminders/agent-visibility.js`) and `ownDashboardSource` (true when the Page lists the same items on the Dashboard itself, so the reminders source skips them). Today: the credential register and Ambassador | `functions/src/lib/reminders/providers.js`, `functions/src/lib/reminders/provided-rows.js`, `functions/src/lib/reminders/settings.js`, `frontend/src/components/admin/platform-settings/RemindersTab.jsx` |
@@ -568,19 +569,31 @@ above does.
 4. **If a piece from this Page has a natural follow-up once live:** an
    entry in the next-step list (`NEXT_STEPS` in `frontend/src/lib/nextSteps.js`),
    or a reason in `NO_NEXT_STEP` when it has none.
-5. **If the owner must act on something by a date:** a Decision Center
+5. **If a form field names a record another Page holds:** it uses
+   `RecordPicker` and stores a reference, not a copy. A kind of record that
+   is not on offer yet is added in three places: `RECORD_SOURCES` in
+   `sources.js`, its reader in `readers.js`, and the browser's copy in
+   `frontend/src/lib/recordSources.js`. It is added to `IMPORT_READERS` as
+   well only if it should also be importable as evidence. In that case it
+   is added in two more places in
+   `frontend/src/components/admin/ambassador/ambassadorModel.js`:
+   `IMPORT_SOURCES`, the list the import buttons are drawn from, and
+   `EVIDENCE_SOURCES` with its label in `SOURCE_LABELS`. Without the first
+   there is no button, and the import would be reachable only by calling
+   the API.
+6. **If the owner must act on something by a date:** a Decision Center
    source, a Calendar collector, and Telegram through the reminders sheet,
    each linking to the record.
-6. **If a step may be repeated:** it is safe to repeat (a fixed id, a
+7. **If a step may be repeated:** it is safe to repeat (a fixed id, a
    conditional write, a button disabled while busy), and a test shows the
    second try changes nothing.
-7. **Roles:** every new route asks for the same role the target Page would,
+8. **Roles:** every new route asks for the same role the target Page would,
    and the agent allow-list is checked for anything it should or should not
    reach.
-8. **Tests** cover the server check, the browser mirror, and the hand-off
+9. **Tests** cover the server check, the browser mirror, and the hand-off
    from the Page's own test file.
-9. **This section** is updated if the change adds a rule, a list or a
-   service.
+10. **This section** is updated if the change adds a rule, a list or a
+    service.
 
 ## Public text about Ambassador and community programs
 

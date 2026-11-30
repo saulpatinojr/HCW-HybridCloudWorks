@@ -42,7 +42,9 @@ const NO_METRICS = () => ({ reach: null, attendees: null, views: null, credits: 
 
 /** The live-content predicate public-reads.js uses, so an import offers only what visitors can see. */
 const LIVE_CONTENT_QUERY =
-  'SELECT TOP 500 c.id, c.title, c.Title, c.publishedAt, c.publishedDate, c.cp_sortDate, c.publishedUrl, c.publicUrl, c.slugPageUrl, c.curatedSubpagePath, c.cloudProvider, c.type, ' +
+  // `Cloud Provider` is the older spelling of cloudProvider; the shared record
+  // picker reads either as the piece's technology (record-sources/readers.js).
+  'SELECT TOP 500 c.id, c.title, c.Title, c.publishedAt, c.publishedDate, c.cp_sortDate, c.publishedUrl, c.publicUrl, c.slugPageUrl, c.curatedSubpagePath, c.cloudProvider, c["Cloud Provider"], c.type, ' +
   // What isPublicDocument reads, so the picker can hold each row to it (evidence.js listImportSources).
   'c.Live, c.Status, c.contentStatus, c.softDeletedAt, c.softDeleteExpiresAt FROM c ' +
   // What visitors can open is what can be recorded (#1897): the public
@@ -109,7 +111,10 @@ function contentToEvidence(doc) {
     url,
     snapshot: { title, date, url },
     metrics: NO_METRICS(),
-    technology: [firstString(doc, ['cloudProvider'])].filter(Boolean),
+    // Either spelling of the field, the newer first: the shared record
+    // picker filters a piece by the same two (record-sources/readers.js), so
+    // a piece is recorded under the technology it was picked by.
+    technology: [firstString(doc, ['cloudProvider', 'Cloud Provider'])].filter(Boolean),
     description: type ? `Published ${type}` : '',
   };
 }
@@ -127,6 +132,14 @@ function curatedUrl(doc) {
  * frontend/src/components/admin/ambassador/ambassadorModel.js mirrors it.
  */
 export const CSV_IMPORT_MAX_CHARS = 1_000_000;
+
+/**
+ * The most records one import from a source takes, by id. The API answers
+ * 400 past it, so a longer list is never cut short without saying so; the
+ * import dialog stops choosing at the same number
+ * (frontend/src/components/admin/ambassador/ambassadorModel.js mirrors it).
+ */
+export const IMPORT_IDS_MAX = 200;
 
 /** Why a CSV row was not imported, as the import summary counts them. */
 export const SKIP_REASONS = Object.freeze({
@@ -251,6 +264,12 @@ export const CSV_READERS = Object.freeze({
   },
 });
 
+/**
+ * One reader per source module the import can file from. Where each source
+ * lives (`container`), the query that lists it (`listQuery`) and the rule a
+ * row must pass (`accepts`) are written here and nowhere else: the shared
+ * record picker (record-sources/readers.js) reads them from this list.
+ */
 export const IMPORT_READERS = Object.freeze({
   speaking: {
     container: 'speakerevents',
