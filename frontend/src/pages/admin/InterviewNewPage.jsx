@@ -27,6 +27,7 @@
  * again never makes a second interview.
  */
 import React, { useState } from 'react';
+import { toneClasses } from '@/lib/status';
 import { Link, useNavigate } from 'react-router';
 import SharedPageHeader from '@/components/admin/shared/PageHeader';
 import { Button } from '@/components/ui/button';
@@ -195,14 +196,14 @@ export default function InterviewNewPage({ readDuration }) {
         )}
         {runner.running && <UploadProgress progress={runner.progress} />}
         {error && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          <p role="alert" className={`text-sm ${toneClasses('bad').text}`}>
             {error}
           </p>
         )}
         {runnerError && (
           <div
             role="alert"
-            className="space-y-2 rounded-md border border-red-300 p-3 text-sm text-red-900 dark:text-red-100"
+            className={`space-y-2 rounded-md border p-3 text-sm ${toneClasses('bad').border}`}
           >
             <p>{runnerError.message}</p>
             {!stopped && (

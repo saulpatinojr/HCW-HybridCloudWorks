@@ -315,7 +315,7 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
                 value={formData.terraformCode}
                 onChange={(e) => handleChange('terraformCode', e.target.value)}
                 aria-label="Terraform code"
-                className="w-full min-h-75 border-none resize-none p-4 font-mono text-sm bg-slate-950 text-slate-50"
+                className="w-full min-h-75 border-none resize-none p-4 font-mono text-sm bg-muted text-foreground"
                 placeholder="# Resource definitions..."
                 spellCheck={false}
               />

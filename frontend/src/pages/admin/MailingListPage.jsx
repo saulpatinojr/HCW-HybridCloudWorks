@@ -24,6 +24,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
+import { toneClasses } from '@/lib/status';
 import { useSearchParams } from 'react-router';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
@@ -190,7 +191,7 @@ function ConnectionCard({ onStatusChange }) {
           <div
             className={`flex items-start gap-2 p-3 rounded-lg border text-sm ${
               result.ok
-                ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400'
+                ? toneClasses('ok').box
                 : 'border-destructive/40 bg-destructive/10 text-destructive'
             }`}
           >

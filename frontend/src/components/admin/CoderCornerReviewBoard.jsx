@@ -27,11 +27,9 @@ function getReviewPath(id) {
   return `${ADMIN_ROUTES.REVIEW.replace(':id', id)}?source=content`;
 }
 
-const DIFFICULTY_COLORS = {
-  beginner: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
-  intermediate: 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-300',
-  advanced: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
-};
+// A difficulty is a label, not a state, so its chip is grey: the word says
+// which it is.
+const DIFFICULTIES = new Set(['beginner', 'intermediate', 'advanced']);
 
 function renderSummary(summary) {
   if (!summary) return null;
@@ -58,12 +56,12 @@ function renderTags(tags = []) {
 function renderCodePreview(codePreview, language) {
   if (!codePreview) return null;
   return (
-    <div className="rounded-md bg-slate-950 border border-slate-800 overflow-hidden">
-      <div className="flex items-center justify-between px-3 py-1.5 border-b border-slate-800">
-        <span className="text-xs text-slate-400 font-mono">{language || 'code'}</span>
-        <span className="text-xs text-slate-500">preview</span>
+    <div className="rounded-md bg-muted border border-border overflow-hidden">
+      <div className="flex items-center justify-between px-3 py-1.5 border-b border-border">
+        <span className="text-xs text-muted-foreground font-mono">{language || 'code'}</span>
+        <span className="text-xs text-muted-foreground">preview</span>
       </div>
-      <pre className="text-xs text-slate-300 font-mono p-3 overflow-x-auto leading-relaxed max-h-32 overflow-y-hidden">
+      <pre className="text-xs text-foreground font-mono p-3 overflow-x-auto leading-relaxed max-h-32 overflow-y-hidden">
         {codePreview}
       </pre>
     </div>
@@ -82,7 +80,7 @@ function renderBreakdown(sidebarContent) {
 
 function CoderCornerHeader({ item, title, language, difficulty }) {
   const provider = item['Cloud Provider'];
-  const difficultyColor = DIFFICULTY_COLORS[difficulty];
+  const knownDifficulty = DIFFICULTIES.has(difficulty);
 
   return (
     <div className="flex items-start justify-between gap-2">
@@ -92,13 +90,13 @@ function CoderCornerHeader({ item, title, language, difficulty }) {
           <StatusBadge content={item} />
           {provider && <Badge variant="outline">{provider}</Badge>}
           {language && (
-            <Badge className="bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200 gap-1">
+            <Badge variant="secondary" className="gap-1">
               <Code2 className="h-3 w-3" />
               {language}
             </Badge>
           )}
-          {difficultyColor && (
-            <Badge className={`gap-1 ${difficultyColor}`}>
+          {knownDifficulty && (
+            <Badge variant="secondary" className="gap-1">
               <BarChart2 className="h-3 w-3" />
               {difficulty.charAt(0).toUpperCase() + difficulty.slice(1)}
             </Badge>

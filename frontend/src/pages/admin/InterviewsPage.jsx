@@ -8,6 +8,7 @@
  * transcript or a consent record.
  */
 import React, { useCallback, useEffect, useState } from 'react';
+import { toneClasses } from '@/lib/status';
 import { Link } from 'react-router';
 import { Plus, RefreshCw } from 'lucide-react';
 import SharedPageHeader from '@/components/admin/shared/PageHeader';
@@ -105,7 +106,10 @@ export default function InterviewsPage() {
         }
       />
       {error && (
-        <p role="alert" className="rounded-md border border-red-300 p-3 text-sm text-red-800">
+        <p
+          role="alert"
+          className={`rounded-md border p-3 text-sm ${toneClasses('bad').border} ${toneClasses('bad').text}`}
+        >
           {error}
         </p>
       )}

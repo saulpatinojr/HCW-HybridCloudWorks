@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { toneClasses } from '@/lib/status';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useAuthReady } from '@/hooks/useAuthReady';
@@ -174,7 +175,7 @@ export default function QueuePage() {
 
       {/* Rejected decay-countdown explanation banner */}
       {statusFilter === 'rejected' && (
-        <div className="rounded-md border border-amber-500/50 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+        <div className={`rounded-md border px-4 py-3 text-sm ${toneClasses('warn').box}`}>
           <p className="font-medium">Rejected items decay automatically.</p>
           <p className="mt-1 text-xs">
             Rejected items get a 24-hour grace period, then move to soft-delete with a 7-day
@@ -199,7 +200,7 @@ export default function QueuePage() {
         </div>
       )}
       {bulkDeleteMessage && (
-        <div className="rounded-md border border-green-500/50 bg-green-50 px-4 py-3 text-sm text-green-700 dark:bg-green-950 dark:text-green-300">
+        <div className={`rounded-md border px-4 py-3 text-sm ${toneClasses('ok').box}`}>
           {bulkDeleteMessage}
         </div>
       )}

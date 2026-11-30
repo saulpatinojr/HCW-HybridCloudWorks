@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { toneClasses } from '@/lib/status';
 import { Globe, Search } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { usePublicData } from '@/hooks/usePublicData';
@@ -111,7 +112,7 @@ export default function LivePagesPage() {
           </p>
         )}
         {archiveError && (
-          <p role="alert" className="mt-2 text-xs text-red-500">
+          <p role="alert" className={`mt-2 text-xs ${toneClasses('bad').text}`}>
             {archiveError}
           </p>
         )}
@@ -172,7 +173,7 @@ export default function LivePagesPage() {
       {!loading && !contentError && (contentItems ?? []).length >= 500 && (
         <p
           role="status"
-          className="mb-0 rounded-md border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-200"
+          className={`mb-0 rounded-md border px-3 py-2 text-xs ${toneClasses('warn').box}`}
         >
           The first 500 items are shown. Anything older is not in this list or its search.
         </p>

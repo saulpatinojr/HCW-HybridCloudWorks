@@ -225,7 +225,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
               className="p-3 bg-background/50 rounded border border-border space-y-2"
             >
               <div className="flex justify-between items-center">
-                <span className="text-xs font-bold bg-blue-500/20 text-blue-500 px-1.5 rounded">
+                <span className="text-xs font-bold bg-muted text-muted-foreground px-1.5 rounded">
                   #{index + 1}
                 </span>
                 <Button
@@ -496,7 +496,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
               value={formData.terraformCode}
               onChange={(e) => handleChange('terraformCode', e.target.value)}
               aria-label="Terraform code"
-              className="w-full h-full min-h-100 border-none resize-none p-4 font-mono text-sm bg-slate-950 text-slate-50"
+              className="w-full h-full min-h-100 border-none resize-none p-4 font-mono text-sm bg-muted text-foreground"
               placeholder="# Resource definitions..."
               spellCheck={false}
             />

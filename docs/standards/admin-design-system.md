@@ -72,9 +72,11 @@ and have no Tabs sidebar until their lists move into a `tabs.js`. A test,
 
 ## Colour
 
-The portal is grey only: the Zinc scale, with no brand colour. There is a
-light theme and a dark theme, switched by the sun or moon button in the top
-bar. The choice is the same saved choice the public site uses.
+The portal is grey: the Zinc scale, with no brand colour. The one exception
+is three status colours, used only where a colour tells you the state of
+something (see [Status colours](#status-colours) below). There is a light
+theme and a dark theme, switched by the sun or moon button in the top bar.
+The choice is the same saved choice the public site uses.
 
 The values live in
 [`index.css`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/index.css)
@@ -151,13 +153,163 @@ on 2026-11-29 it could not open those three either: each ended in
 Until that is fixed, the admin Pages are checked by the browser tests and by
 hand.
 
-### Not yet grey
+### Status colours
 
-The palette changes every component that uses the shared tokens. Some admin
-Pages still set a colour of their own in the page file (a blue or amber
-icon, for example). Those are being moved to the tokens Page by Page. Colour
-that carries meaning (red for an error or a destructive action) stays, and is
-never the only signal: it comes with words or an icon.
+Grey is for everything that is only there to look nice. A colour is used in
+one case: when it tells you the state of something. There are three such
+states, called tones, and each has one definition for the whole portal.
+
+| Tone | What it means | Examples |
+|---|---|---|
+| `ok` | Healthy, done, live | A service that answered, a finished pipeline stage, "Published" |
+| `warn` | Needs attention, waiting, stale | A list that is cut short, a check that could not run, a cost that is unknown |
+| `bad` | Failed, an error, or an action that destroys something | A failed save, a rejected item, the delete button |
+| `neutral` | No state to show | Everything else. It is the grey secondary text, not a colour. |
+
+There is no fourth "information" colour. A note that is neither good nor bad
+is `neutral`, with an icon and words.
+
+Each tone has three values: the text colour (also used for icons and dots),
+a soft background, and a border. They live in
+[`index.css`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/index.css)
+under the comments `status: light` and `status: dark`. They are written as
+hue, saturation and lightness, the way the rest of that file writes a colour;
+the table shows the same values as hex codes.
+
+| Tone | Part | Class | Light | Dark |
+|---|---|---|---|---|
+| `ok` | Text | `text-ok` | `#166434` | `#4ADE80` |
+| `ok` | Soft background | `bg-ok-soft` | `#F2FDF5` | `#0F291A` |
+| `ok` | Border | `border-ok-border` | `#85EFAC` | `#166434` |
+| `warn` | Text | `text-warn` | `#91460D` | `#FBBD23` |
+| `warn` | Soft background | `bg-warn-soft` | `#FFFBEB` | `#2D220B` |
+| `warn` | Border | `border-warn-border` | `#FCD44F` | `#91460D` |
+| `bad` | Text | `text-bad` | `#BA1C1C` | `#F87272` |
+| `bad` | Soft background | `bg-bad-soft` | `#FEF1F1` | `#301212` |
+| `bad` | Border | `border-bad-border` | `#FCA6A6` | `#981B1B` |
+
+Every text colour reaches 4.5 to 1 on each surface it can sit on. These
+ratios come from the WCAG formula, worked out from the values in `index.css`:
+
+| Theme | Text | On the card | On the canvas | On the hover fill | On its own soft background |
+|---|---|---|---|---|---|
+| Light | `ok` `#166434` | 7.19 | 6.88 | 6.56 | 6.90 |
+| Light | `warn` `#91460D` | 6.80 | 6.51 | 6.20 | 6.55 |
+| Light | `bad` `#BA1C1C` | 6.41 | 6.13 | 5.84 | 5.81 |
+| Dark | `ok` `#4ADE80` | 10.15 | 11.39 | 8.51 | 8.92 |
+| Dark | `warn` `#FBBD23` | 10.49 | 11.76 | 8.79 | 9.27 |
+| Dark | `bad` `#F87272` | 6.45 | 7.23 | 5.41 | 6.25 |
+
+The surfaces are the ones in the first table on this page: the card is
+`#FFFFFF` in light and `#18181B` in dark, the canvas `#FAFAFA` and `#09090B`,
+and the hover fill `#F4F4F5` and `#27272A`.
+
+A solid fill (a small dot, or a count in a filled circle) uses the text
+colour as its background, with the canvas colour as the text on it. That
+pair is the "on the canvas" column read the other way round, so it has the
+same ratio.
+
+**The delete button and error text use the `bad` colour.** In the portal the
+`destructive` token points at `bad`, so there is one red. This also fixed two
+pairs that were too faint: the site's dark-theme red (`#7F1D1D`) was 1.77 to
+1 as text on the dark card, and the light-theme red was 4.49 to 1 on white.
+Because `bad` is a light red in the dark theme, the label on a delete button
+is dark there (`#09090B` on `#F87272`, 7.23 to 1); in the light theme it is
+white on `#BA1C1C`, 6.41 to 1.
+
+#### The two rules
+
+1. **Decoration is grey.** An icon, a chip or a card that was blue, purple or
+   teal only to look different is now `text-muted-foreground`,
+   `text-foreground`, `bg-muted` or `border-border`. The Dashboard's pipeline
+   cards are an example: each stage had its own colour, and now the step
+   number and the name tell them apart.
+2. **Colour is never the only signal.** A state shown in a colour also has
+   its word, or an icon, beside it. A line in the editor's comparison view is
+   marked `+`, `−` or `~` as well as tinted, and a finished pipeline stage
+   has a tick and says "done" to a screen reader.
+
+#### How to use a tone
+
+Name the state, not the colour. `toneClasses` in
+[`lib/status.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/lib/status.js)
+takes a tone and gives back the classes:
+
+```jsx
+import { toneClasses } from '@/lib/status';
+
+<p className={`rounded-md border p-3 text-sm ${toneClasses('warn').box}`}>
+  The first 50 items are shown.
+</p>
+```
+
+| Key | What it gives | Use it for |
+|---|---|---|
+| `text` | The text colour | A coloured word or an icon |
+| `bg` | The soft background | A tinted row |
+| `border` | The border colour (add `border` for the width) | An outlined box |
+| `box` | Border colour, soft background and text together | A chip or a notice |
+| `dot` | A solid fill | A small dot or a bar |
+| `solid` | A solid fill with text that reads on it | A count in a filled circle |
+
+A tone it does not know gets the `neutral` classes, so a typing mistake shows
+up grey and never as a missing style.
+
+Two components already do this for you:
+
+- [`StatusBadge`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/StatusBadge.jsx)
+  draws a status as a chip with its icon and its word. Use it for anything
+  from the status tables in `lib/status.js`.
+- [`Badge`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/ui/badge.jsx)
+  takes `variant="ok"`, `"warn"` or `"bad"` for a plain chip.
+
+Do not write a palette colour (`text-amber-700`, `bg-sky-50`) in an admin
+file.
+
+#### What is converted, and the test that holds it
+
+A test,
+[`admin-colour.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/admin-colour.test.js),
+reads every admin source file and fails when one names a palette colour. It
+also works out the contrast ratios above from `index.css` and fails if one
+drops below 4.5 to 1. To run it, from the `frontend` folder, in PowerShell:
+
+```powershell
+npx vitest run src/admin-colour.test.js
+```
+
+A clean run ends with a line starting `Tests` that has a number passed and no
+number failed. A failure names the file and the colour it found.
+
+The portal is being converted a few folders at a time. Converted so far, in
+the first pass (2026-11-30):
+
+- the shared building blocks in `components/ui` (the badge, the switch, the
+  tab strip and the toast message);
+- `components/admin/shared`, `components/admin/dashboard` and
+  `components/admin/shell`;
+- the files directly in `components/admin` (the review boards, the page
+  header for a connected service, the pipeline stepper and others);
+- the Page files directly in `pages/admin`.
+
+Not converted yet: the folders listed as `NOT_YET_CONVERTED` in that test.
+That list is the one place they are named, so it cannot fall out of step
+with this page. The test also fails when a folder on the list has no palette
+colour left, which is the reminder to take it off the list.
+
+One kind of colour is outside this rule: a vendor's own brand colour on that
+vendor's mark, drawn by
+[`IntegrationBadge`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/IntegrationBadge.jsx).
+It is the vendor's colour, not a palette class, and the test does not look
+for it.
+
+#### The shared tab strip
+
+The tab strip in `components/ui/tabs.jsx` is drawn by the public site and by
+the portal. Its colours are six `tabs` tokens in `index.css`. On the public
+site they hold the same grey values the strip always had, so nothing there
+changed. In the portal they point at the grey palette, and the selected tab
+is filled in the main ink colour, like the portal's own tab bar.
 
 ## Spacing and cards
 

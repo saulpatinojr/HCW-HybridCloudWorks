@@ -342,6 +342,17 @@ describe('DashboardPage', () => {
     expect(screen.getAllByTestId('pipeline-connector')).toHaveLength(PIPELINE_STAGES.length - 1);
   });
 
+  it('draws every stage card in the same grey: the number and name tell them apart', async () => {
+    renderDashboard('publisher');
+    await screen.findByText('6 items waiting for you');
+    const looks = new Set(screen.getAllByTestId('pipeline-stage').map((card) => card.className));
+    expect(looks.size).toBe(1);
+    const [look] = looks;
+    expect(look).toContain('border-border');
+    expect(look).toContain('bg-card');
+    for (const stage of PIPELINE_STAGES) expect(stage).not.toHaveProperty('color');
+  });
+
   it('numbers an editor’s stages from the ones drawn, with no connector after the last', async () => {
     renderDashboard('editor');
     await screen.findByText('6 items waiting for you');

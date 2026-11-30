@@ -6,7 +6,7 @@ import PipelineStepper, {
   getPipelineStageIndex,
   isPipelineRejected,
 } from './PipelineStepper';
-import { CONTENT_STATUS } from '@/lib/status';
+import { CONTENT_STATUS, toneClasses } from '@/lib/status';
 
 describe('PipelineStepper stages', () => {
   it('draws the six stages the dashboard draws, in its order', () => {
@@ -58,5 +58,18 @@ describe('PipelineStepper stages', () => {
     expect(screen.getByText('Drafts').closest('[role="listitem"]')).not.toHaveAttribute(
       'aria-current'
     );
+  });
+
+  it('shows a finished stage as done with a tick and the word, not colour alone', () => {
+    render(<PipelineStepper item={{ contentStatus: 'approved' }} />);
+    const done = screen.getByText('Drafts').closest('[role="listitem"]');
+    expect(done).toHaveAttribute('data-tone', 'ok');
+    expect(done).toHaveClass(...toneClasses('ok').box.split(' '));
+    expect(done.querySelector('svg')).toBeInTheDocument();
+    expect(done).toHaveTextContent('Drafts (done)');
+    // A stage still to come is grey and says nothing more than its name.
+    const later = screen.getByText('Publish').closest('[role="listitem"]');
+    expect(later).toHaveAttribute('data-tone', 'neutral');
+    expect(later).toHaveTextContent(/^Publish$/);
   });
 });
