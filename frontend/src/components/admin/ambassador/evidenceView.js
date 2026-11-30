@@ -40,6 +40,20 @@ export function yearsOf(evidence) {
   return [...new Set(years)].sort().reverse();
 }
 
+/**
+ * The ids, in their source, of the records already imported from one source
+ * module: what the import picker shows as "already imported". The same test
+ * the API applies to an import (one evidence row per source record), read
+ * from the evidence the page already holds.
+ */
+export function importedSourceIds(evidence, sourceModule) {
+  return (evidence || [])
+    .filter(
+      (item) => item.sourceModule === sourceModule && ![undefined, null, ''].includes(item.sourceId)
+    )
+    .map((item) => String(item.sourceId));
+}
+
 // ── Group by ──────────────────────────────────────────────────────────────────
 
 /** The Group by control's choices, None first. */

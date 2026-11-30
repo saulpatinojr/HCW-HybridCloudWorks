@@ -5,9 +5,9 @@
  * Filters by source module, program relevance, period and verification, and
  * Group by (None / Source / Program / Year / Verification) with collapsible
  * groups whose state the browser remembers (evidenceView.js); add by hand;
- * import from Speaking, Certifications and Published content with a picker
- * that marks what is already in, or from an exported CSV; edit, verify and
- * delete each item (EvidenceCard.jsx).
+ * import from Speaking, Certifications and Published content with the shared
+ * record picker, which marks what is already in, or from an exported CSV;
+ * edit, verify and delete each item (EvidenceCard.jsx).
  */
 import React, { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -37,6 +37,7 @@ import {
   groupEvidence,
   groupStateKey,
   guideRows,
+  importedSourceIds,
   readCollapsedGroups,
   writeCollapsedGroups,
   yearsOf,
@@ -287,6 +288,11 @@ export default function EvidenceTab({ hub }) {
   const years = useMemo(() => yearsOf(evidence.data), [evidence.data]);
   const rows = useMemo(() => filterEvidence(evidence.data, filters), [evidence.data, filters]);
   const groups = useMemo(() => groupEvidence(rows, groupBy, { byId }), [rows, groupBy, byId]);
+  // What the import picker marks as already imported, from the evidence on this page.
+  const importedIds = useMemo(
+    () => importedSourceIds(evidence.data, importing),
+    [evidence.data, importing]
+  );
   const setFilter = (key) => (value) => setFilters((f) => ({ ...f, [key]: value }));
 
   const toggleGroup = (key) =>
@@ -409,6 +415,7 @@ export default function EvidenceTab({ hub }) {
         <ImportDialog
           sourceModule={importing}
           programs={programs.data}
+          importedIds={importedIds}
           onClose={() => setImporting(null)}
           onImport={runImport}
           importing={importBusy}

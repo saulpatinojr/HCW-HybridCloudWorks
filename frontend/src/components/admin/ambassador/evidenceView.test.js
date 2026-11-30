@@ -13,16 +13,44 @@ import {
   groupEvidence,
   groupStateKey,
   guideRows,
+  importedSourceIds,
   readCollapsedGroups,
   writeCollapsedGroups,
   yearsOf,
 } from './evidenceView';
+import { IMPORT_SOURCES } from './ambassadorModel';
+
+// The record sources' list is all this file needs from that module, not its request.
+vi.mock('@/lib/api', () => ({ getJSON: vi.fn() }));
+const { recordSourceById } = await import('@/lib/recordSources');
 
 const evidence = [
   { id: 'talk', sourceModule: 'speaking', date: '2026-08-14', programIds: [] },
   { id: 'cert', sourceModule: 'certifications', date: '2025-01-02', programIds: ['beta'] },
   { id: 'post', sourceModule: 'content', verificationStatus: 'verified', programIds: ['alpha'] },
 ];
+
+describe('the import sources', () => {
+  it('are each a record source, so the shared picker in the import dialog can list them', () => {
+    for (const source of IMPORT_SOURCES) expect(recordSourceById(source), source).not.toBeNull();
+  });
+});
+
+describe('importedSourceIds', () => {
+  it('lists the source ids of the evidence imported from one source, and no hand-added row', () => {
+    const rows = [
+      { id: 'e1', sourceModule: 'speaking', sourceId: 'event-101' },
+      { id: 'e2', sourceModule: 'speaking', sourceId: 102 },
+      { id: 'e3', sourceModule: 'speaking', sourceId: null },
+      { id: 'e4', sourceModule: 'speaking' },
+      { id: 'e5', sourceModule: 'content', sourceId: 'piece-1' },
+    ];
+    expect(importedSourceIds(rows, 'speaking')).toEqual(['event-101', '102']);
+    expect(importedSourceIds(rows, 'content')).toEqual(['piece-1']);
+    expect(importedSourceIds(rows, 'certifications')).toEqual([]);
+    expect(importedSourceIds(null, 'speaking')).toEqual([]);
+  });
+});
 
 describe('filterEvidence', () => {
   it('keeps everything when no filter is set', () => {
