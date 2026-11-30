@@ -9,6 +9,17 @@ import { hasKnownCost } from '@/lib/aiEngine/usage';
 
 const WARN = toneClasses('warn');
 
+// The chart is drawn as SVG, which takes a colour as a value, not a class.
+// These read the theme tokens, so the chart is grey and follows the theme.
+const CHART_INK = 'hsl(var(--muted-foreground))';
+const CHART_TICK = { fontSize: 11, fill: CHART_INK };
+const CHART_TOOLTIP = {
+  fontSize: 11,
+  backgroundColor: 'hsl(var(--popover))',
+  borderColor: 'hsl(var(--border))',
+  color: 'hsl(var(--popover-foreground))',
+};
+
 function fmtCost(usd) {
   if (!usd) return '$0.00';
   if (usd < 0.000001) return usd < 0.00000001 ? '<$0.00000001' : `$${usd.toFixed(8)}`;
@@ -202,16 +213,21 @@ export default function AIEngineUsageTab() {
             <ResponsiveContainer width="100%" height={180}>
               <BarChart data={chartData} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="currentColor" opacity={0.1} />
-                <XAxis dataKey="provider" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} tickFormatter={(value) => fmtTokens(value)} />
+                <XAxis dataKey="provider" tick={CHART_TICK} stroke={CHART_INK} />
+                <YAxis
+                  tick={CHART_TICK}
+                  stroke={CHART_INK}
+                  tickFormatter={(value) => fmtTokens(value)}
+                />
                 <Tooltip
                   formatter={(value, name) => [
                     name === 'tokens' ? fmtTokens(value) : `$${value.toFixed(6)}`,
                     name === 'tokens' ? 'Tokens' : 'Est. Cost',
                   ]}
-                  contentStyle={{ fontSize: 11 }}
+                  contentStyle={CHART_TOOLTIP}
+                  cursor={{ fill: 'hsl(var(--muted))' }}
                 />
-                <Bar dataKey="tokens" fill="#6366f1" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="tokens" fill={CHART_INK} radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>

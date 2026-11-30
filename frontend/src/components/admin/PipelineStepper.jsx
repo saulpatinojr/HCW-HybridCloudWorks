@@ -59,7 +59,10 @@ export default function PipelineStepper({ item, status, className = '' }) {
       {PIPELINE_STAGES.map((stage, i) => {
         const isDone = !off && i < currentIndex;
         const isCurrent = !off && i === currentIndex;
-        let chipClass = 'border-border text-muted-foreground/70';
+        // Not reached yet: readable grey text and a dashed edge. The current
+        // stage has a solid ink edge and a tint, and a finished one is green
+        // with a tick, so the three never differ by faintness alone.
+        let chipClass = 'border-dashed border-muted-foreground text-muted-foreground';
         if (isCurrent) chipClass = 'border-primary bg-primary/10 text-primary';
         else if (isDone) chipClass = toneClasses('ok').box;
         return (

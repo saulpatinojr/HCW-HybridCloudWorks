@@ -204,7 +204,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
       />
 
       {/* Hotspots Editor */}
-      <Card className="bg-card/50 border-l-4 border-l-blue-500">
+      <Card className="bg-card/50">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-semibold flex justify-between items-center">
             <span className="flex items-center gap-2">

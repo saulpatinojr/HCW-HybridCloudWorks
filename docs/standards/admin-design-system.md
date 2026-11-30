@@ -188,8 +188,10 @@ the table shows the same values as hex codes.
 | `bad` | Soft background | `bg-bad-soft` | `#FEF1F1` | `#301212` |
 | `bad` | Border | `border-bad-border` | `#FCA6A6` | `#981B1B` |
 
-Every text colour reaches 4.5 to 1 on each surface it can sit on. These
-ratios come from the WCAG formula, worked out from the values in `index.css`:
+Every text colour reaches 4.5 to 1 on four surfaces: the card, the canvas,
+the hover fill and the tone's own soft background. Those are the only
+surfaces a status colour is used on. These ratios come from the WCAG formula,
+worked out from the values in `index.css`:
 
 | Theme | Text | On the card | On the canvas | On the hover fill | On its own soft background |
 |---|---|---|---|---|---|
@@ -208,6 +210,14 @@ A solid fill (a small dot, or a count in a filled circle) uses the text
 colour as its background, with the canvas colour as the text on it. That
 pair is the "on the canvas" column read the other way round, so it has the
 same ratio.
+
+**A status colour is not used as text on three fills:** the rail, a filled
+main button (`bg-primary`) and the ink chip (`bg-foreground`, the "Offline"
+badge). It is too faint there: between 2.45 and 3.10 to 1 in the light theme,
+and between 1.62 and 2.63 to 1 on the button and the chip in the dark theme.
+Show a state on one of those with its word and an icon in that fill's own
+text colour. The test below refuses a line that puts `text-ok`, `text-warn`
+or `text-bad` beside `bg-primary`, `bg-rail` or `bg-foreground`.
 
 **The delete button and error text use the `bad` colour.** In the portal the
 `destructive` token points at `bad`, so there is one red. This also fixed two
@@ -264,15 +274,47 @@ Two components already do this for you:
   takes `variant="ok"`, `"warn"` or `"bad"` for a plain chip.
 
 Do not write a palette colour (`text-amber-700`, `bg-sky-50`) in an admin
-file.
+file, and do not write a colour as a value (`#6366f1`, `rgba(…)`,
+`text-white`).
+
+**Charts take their colours from the tokens too.** A chart cannot use a
+class, so it is given the token itself. One drawn as SVG (the bar chart on
+the AI Engine's Usage tab) takes `hsl(var(--muted-foreground))`. One drawn on
+a canvas (the radar on the framework review board) reads the token while the
+page runs, with
+[`useThemeColour`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/hooks/useThemeColour.js),
+which reads it again when the theme changes.
 
 #### What is converted, and the test that holds it
 
 A test,
 [`admin-colour.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/admin-colour.test.js),
-reads every admin source file and fails when one names a palette colour. It
-also works out the contrast ratios above from `index.css` and fails if one
-drops below 4.5 to 1. To run it, from the `frontend` folder, in PowerShell:
+reads the source files (not the tests) in four folders:
+`components/admin`, `pages/admin`, `components/ui` (the shared building
+blocks) and `features/editor` (the article editor, which only the portal
+opens). It skips the folders still to convert, listed below. In every other
+file it fails on:
+
+- a palette colour on any class, such as `text-amber-700` or
+  `border-l-blue-500`;
+- a colour written as a value: white or black as a class, a hex code, or
+  `rgb()` and the like given numbers.
+
+It does not read anywhere else. Admin text kept outside those four folders
+(the service guides in `src/data`, for example) and a colour that arrives as
+data while the page runs are not checked.
+
+The same test holds three more things:
+
+- the contrast ratios above, worked out from `index.css`, each at 4.5 to 1 or
+  better;
+- every status and tab-strip token still has its line in the stylesheet's
+  theme block, because a missing line makes no error: the class just stops
+  colouring anything;
+- the public site's tab strip keeps the exact greys it always had (see "The
+  shared tab strip" below).
+
+To run it, from the `frontend` folder, in PowerShell:
 
 ```powershell
 npx vitest run src/admin-colour.test.js
@@ -286,22 +328,30 @@ the first pass (2026-11-30):
 
 - the shared building blocks in `components/ui` (the badge, the switch, the
   tab strip and the toast message);
-- `components/admin/shared`, `components/admin/dashboard` and
-  `components/admin/shell`;
+- `components/admin/shared`, `components/admin/dashboard`,
+  `components/admin/shell` and `components/admin/architecture`;
 - the files directly in `components/admin` (the review boards, the page
   header for a connected service, the pipeline stepper and others);
-- the Page files directly in `pages/admin`.
+- the Page files directly in `pages/admin`, and four of its folders that
+  never had a palette colour (`aiEngine`, `imagePrompts`, `published` and
+  `review`);
+- the article editor, `features/editor`.
 
 Not converted yet: the folders listed as `NOT_YET_CONVERTED` in that test.
 That list is the one place they are named, so it cannot fall out of step
-with this page. The test also fails when a folder on the list has no palette
-colour left, which is the reminder to take it off the list.
+with this page. It only gets shorter. The test fails when a folder on the
+list has no palette colour left, which is the reminder to take it off, and
+it fails when the list grows, so a new folder is written grey from the
+start.
 
-One kind of colour is outside this rule: a vendor's own brand colour on that
-vendor's mark, drawn by
-[`IntegrationBadge`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/IntegrationBadge.jsx).
-It is the vendor's colour, not a palette class, and the test does not look
-for it.
+**Two colours are kept on purpose**, each named in the test with its reason:
+
+- A vendor's mark keeps the vendor's own brand colour, with white or black
+  lettering on it
+  ([`IntegrationBadge`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/IntegrationBadge.jsx)).
+  It is the vendor's colour to choose, not ours.
+- The dimmed backdrop behind a dialog is black in both themes. A theme token
+  would turn it white in the dark theme.
 
 #### The shared tab strip
 
@@ -310,6 +360,21 @@ the portal. Its colours are six `tabs` tokens in `index.css`. On the public
 site they hold the same grey values the strip always had, so nothing there
 changed. In the portal they point at the grey palette, and the selected tab
 is filled in the main ink colour, like the portal's own tab bar.
+
+The public values are copies of Tailwind's own greys (gray-800, gray-400,
+gray-900 and white). The colour test compares them with Tailwind's file, so
+changing one to a different grey fails the test. That is on purpose: the
+public site depends on them.
+
+#### The switch
+
+The on/off switch
+([`switch.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/ui/switch.jsx))
+is only drawn in the portal. On is a track filled in the main ink colour.
+Off is a pale track with a grey edge. So the two differ in shape, filled or
+outlined, as well as in which side the knob is on. The knob has its own
+colour in each state, and stands out from its track by at least 5.8 to 1 in
+both themes.
 
 ## Spacing and cards
 

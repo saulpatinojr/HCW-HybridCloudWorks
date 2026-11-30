@@ -235,7 +235,7 @@ function DetailsBox({ doc, saving, onSave, onDirty }) {
 function ConsentSummary({ consent }) {
   if (!consent?.confirmed) {
     return (
-      <p className={`rounded-md border p-3 text-sm ${BAD.border}`}>
+      <p className={`rounded-md border p-3 text-sm ${BAD.box}`}>
         No consent record: this interview cannot be published.
       </p>
     );
@@ -289,7 +289,7 @@ export default function InterviewEditPage({ readDuration, pollMs }) {
             Loading the interview…
           </p>
         ) : (
-          <p role="alert" className={`rounded-md border p-3 text-sm ${BAD.border}`}>
+          <p role="alert" className={`rounded-md border p-3 text-sm ${BAD.box}`}>
             {view.loadError || 'No interview has that address.'}
           </p>
         )}
@@ -313,7 +313,7 @@ export default function InterviewEditPage({ readDuration, pollMs }) {
       {view.actionError && (
         <div
           role="alert"
-          className={`flex flex-wrap items-center gap-2 rounded-md border p-3 text-sm ${BAD.border}`}
+          className={`flex flex-wrap items-center gap-2 rounded-md border p-3 text-sm ${BAD.box}`}
         >
           <span>{view.actionError}</span>
           <Button size="sm" variant="ghost" onClick={view.clearActionError}>

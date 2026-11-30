@@ -99,16 +99,19 @@ function typeTile({ types, noun, ...tile }, byType) {
  * each opening the list it counts.
  */
 function DashboardStats({ counts }) {
+  // Red means there is something to act on. With nothing rejected the tile
+  // is grey, like the others.
+  const rejectedTone = toneClasses(counts.rejected > 0 ? 'bad' : 'neutral');
   const tiles = [
     ...TYPE_TILES.map((tile) => typeTile(tile, counts.byType)),
     {
       label: 'Rejected',
       icon: AlertCircle,
-      iconClassName: toneClasses('bad').text,
+      iconClassName: rejectedTone.text,
       value: counts.rejected,
       to: '/admin/review-queue?status=rejected',
       note: counts.rejected > 0 ? 'Auto-deletes in 24h' : null,
-      noteClassName: toneClasses('bad').text,
+      noteClassName: rejectedTone.text,
       ariaLabel: `Rejected: ${counts.rejected}.${counts.rejected > 0 ? ' Auto-deletes in 24h.' : ''} Opens the rejected list.`,
     },
   ];

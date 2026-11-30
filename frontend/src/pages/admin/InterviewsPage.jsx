@@ -106,10 +106,7 @@ export default function InterviewsPage() {
         }
       />
       {error && (
-        <p
-          role="alert"
-          className={`rounded-md border p-3 text-sm ${toneClasses('bad').border} ${toneClasses('bad').text}`}
-        >
+        <p role="alert" className={`rounded-md border p-3 text-sm ${toneClasses('bad').box}`}>
           {error}
         </p>
       )}

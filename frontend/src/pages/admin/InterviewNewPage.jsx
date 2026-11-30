@@ -203,7 +203,7 @@ export default function InterviewNewPage({ readDuration }) {
         {runnerError && (
           <div
             role="alert"
-            className={`space-y-2 rounded-md border p-3 text-sm ${toneClasses('bad').border}`}
+            className={`space-y-2 rounded-md border p-3 text-sm ${toneClasses('bad').box}`}
           >
             <p>{runnerError.message}</p>
             {!stopped && (

@@ -71,5 +71,9 @@ describe('PipelineStepper stages', () => {
     const later = screen.getByText('Publish').closest('[role="listitem"]');
     expect(later).toHaveAttribute('data-tone', 'neutral');
     expect(later).toHaveTextContent(/^Publish$/);
+    // It is told apart by a dashed edge, and its text is full-strength grey:
+    // a fainter grey did not reach 4.5 to 1.
+    expect(later).toHaveClass('border-dashed', 'text-muted-foreground');
+    expect(later.className).not.toContain('text-muted-foreground/');
   });
 });

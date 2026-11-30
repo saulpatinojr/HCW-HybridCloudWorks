@@ -81,7 +81,7 @@ function LinksPreview(module) {
   return (
     <div className="flex flex-col gap-0.5">
       {links.slice(0, 3).map((l, i) => (
-        <span key={i} className="text-xs text-blue-400 truncate">
+        <span key={i} className="text-xs text-foreground underline underline-offset-2 truncate">
           {l.title || l.url}
         </span>
       ))}

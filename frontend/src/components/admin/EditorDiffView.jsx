@@ -70,7 +70,7 @@ function DiffColumn({ title, rows, field }) {
           <div
             key={`${field}-${row.id}`}
             data-line-status={row.status}
-            className={`grid grid-cols-[48px_1fr] text-xs border-b last:border-b-0 ${lineClasses(row.status)}`}
+            className={`grid grid-cols-[64px_1fr] text-xs border-b last:border-b-0 ${lineClasses(row.status)}`}
           >
             <LineGutter row={row} />
             <pre className="px-2 py-1 whitespace-pre-wrap break-words font-mono">

@@ -233,7 +233,7 @@ export function CoderCornerReviewBoard({
   const canApprove = canApproveIn(statusFilter);
 
   return (
-    <Card className="overflow-hidden border-l-4 border-l-amber-500/60">
+    <Card className="overflow-hidden">
       <CardContent className="p-4 space-y-3">
         <CoderCornerHeader item={item} title={title} language={language} difficulty={difficulty} />
 

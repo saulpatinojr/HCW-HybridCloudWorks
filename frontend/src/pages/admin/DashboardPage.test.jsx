@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, useLocation } from 'react-router';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { AdminRoleProvider } from '@/hooks/useAdminRole';
+import { toneClasses } from '@/lib/status';
 import DashboardPage, { PIPELINE_STAGES, kpiTotal } from './DashboardPage';
 
 const postJSON = vi.fn();
@@ -229,6 +230,28 @@ describe('DashboardPage', () => {
     const tiles = screen.getAllByTestId('stat-tile');
     expect(tiles).toHaveLength(5);
     for (const tile of tiles) expect(within(tile).getAllByTestId('stat-tile-note')).toHaveLength(1);
+  });
+
+  it('draws the Rejected tile in red while something is rejected', async () => {
+    renderDashboard();
+    const rejected = await screen.findByRole('link', { name: /^Rejected: 9\./ });
+    expect(rejected.querySelector('svg')).toHaveClass(toneClasses('bad').text);
+    expect(within(rejected).getByText('Auto-deletes in 24h')).toHaveClass(toneClasses('bad').text);
+  });
+
+  it('draws the Rejected tile in grey when nothing is rejected', async () => {
+    const nothingRejected = { ...SNAPSHOT, stats: { ...SNAPSHOT.stats, rejected: 0 } };
+    postJSON.mockImplementation((route) =>
+      Promise.resolve(route === 'getDecisionCenter' ? DECISIONS : nothingRejected)
+    );
+    renderDashboard();
+    const rejected = await screen.findByRole('link', { name: /^Rejected: 0\./ });
+    const icon = rejected.querySelector('svg');
+    expect(icon).toHaveClass(toneClasses('neutral').text);
+    expect(icon).not.toHaveClass(toneClasses('bad').text);
+    // With nothing to delete there is no warning under the figure.
+    expect(within(rejected).queryByText('Auto-deletes in 24h')).not.toBeInTheDocument();
+    expect(rejected.innerHTML).not.toContain(toneClasses('bad').text);
   });
 
   it('explains every menu group in a card the Explore button opens, and not on the page', async () => {
