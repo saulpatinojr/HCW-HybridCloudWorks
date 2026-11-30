@@ -943,13 +943,19 @@ so it is recorded here, where every session reads it.
   have. Three things follow:
   - **Before opening a pull request that touches `frontend/`, ask what
     each changed screen does against the server as deployed.** This line
-    (bash) finds the commit the last successful server deploy ran on and
-    lists the server files changed since, which are the ones not live:
-    `SHA=$(gh run list --workflow deploy-functions.yml --limit 10 --json headSha,conclusion --jq '[.[] | select(.conclusion=="success")][0].headSha'); git fetch -q origin main; git diff --stat "$SHA"..origin/main -- functions/`
-    No output means the live server is level with `main`. It reads the
-    newest runs and picks the first that succeeded; the `--status` filter
-    is not used because it lagged a real run on 2026-11-05, #1564. Each
-    changed screen
+    (bash), run on the branch after it has been brought up to date with
+    `main`, finds the commit the last successful server deploy ran on and
+    lists the server files that differ between it and the branch. Those
+    are the ones that will not be live when the website is:
+    `SHA=$(gh run list --workflow deploy-functions.yml --limit 100 --json headSha,conclusion --jq '[.[] | select(.conclusion=="success")][0].headSha // empty'); if [ -n "$SHA" ]; then git fetch -q origin main; git diff --stat "$SHA"..HEAD -- functions/; else echo "no successful server deploy in the last 100 runs"; fi`
+    No output means the branch asks nothing of the server that is not
+    already live. It compares with the branch and not with `main`,
+    because the branch's own server changes are the ones that matter (in
+    the #1964 shape `main` was level with the deploy and the pull request
+    was not). It reads the newest 100 runs and picks the first that
+    succeeded, and says so when there is none, so an empty answer is never
+    mistaken for "level"; the `--status` filter is not used because it
+    lagged a real run on 2026-11-05, #1564. Each changed screen
     must either work, or fail in a way that leaves the screen usable and
     says so: a form sends a new field only when the owner changed it
     ([#1969](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1969)),
