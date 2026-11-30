@@ -436,11 +436,47 @@ Describe 'Arc mode: the helper''s pure functions' {
         { Initialize-LabArcStateRoot -Path $root } | Should -Throw '*could not make*private to this user*access denied*'
     }
 
-    It 'refuses a state folder that is a link or junction' -Skip:(-not $IsWindows) {
+    It 'refuses a state folder that is a link or junction' {
         $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
         New-Item -ItemType Directory -Path $root | Out-Null
         Mock Get-Item { [pscustomobject]@{ Attributes = [System.IO.FileAttributes]::ReparsePoint } }
         { Initialize-LabArcStateRoot -Path $root } | Should -Throw '*must not be a link or junction*'
+    }
+
+    It 'secures recent run folders and relay files with explicit permissions' -Skip:(-not $IsWindows) {
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        $run = Join-Path $root 'run-0123456789abcdef0123456789abcdef'
+        New-Item -ItemType Directory -Path $run -Force | Out-Null
+        $relay = Join-Path $run 'relay_info'
+        [System.IO.File]::WriteAllText($relay, 'stand-in')
+        $other = New-Object System.Security.Principal.SecurityIdentifier('S-1-1-0')
+        foreach ($path in @($run, $relay)) {
+            $acl = Get-Acl -LiteralPath $path
+            $acl.SetAccessRuleProtection($true, $true)
+            $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($other, 'Read', 'Allow')))
+            Set-Acl -LiteralPath $path -AclObject $acl
+        }
+        Initialize-LabArcStateRoot -Path $root
+        Test-Path -LiteralPath $relay | Should -BeTrue
+        $me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+        foreach ($path in @($root, $run, $relay)) {
+            $acl = Get-Acl -LiteralPath $path
+            $acl.AreAccessRulesProtected | Should -BeTrue
+            @($acl.Access).Count | Should -Be 1
+            $acl.Access[0].IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value | Should -Be $me
+            $acl.Access[0].FileSystemRights | Should -Be 'FullControl'
+        }
+    }
+
+    It 'refuses a link inside an existing state folder' -Skip:(-not $IsWindows) {
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        $target = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        New-Item -ItemType Directory -Path $root | Out-Null
+        New-Item -ItemType Directory -Path $target | Out-Null
+        $before = (Get-Acl -LiteralPath $target).Sddl
+        New-Item -ItemType Junction -Path (Join-Path $root 'run-link') -Target $target | Out-Null
+        { Initialize-LabArcStateRoot -Path $root } | Should -Throw '*must not contain a link or junction*'
+        (Get-Acl -LiteralPath $target).Sddl | Should -Be $before
     }
 }
 

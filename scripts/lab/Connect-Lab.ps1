@@ -620,7 +620,8 @@ function Initialize-LabArcStateRoot {
     .SYNOPSIS
         Creates or secures the state folder, readable by this user alone:
         on Windows an access list that inherits nothing and grants only the
-        current user; elsewhere mode 0700. Stops if it cannot be secured.
+        current user, including existing run trees; elsewhere mode 0700.
+        Stops if it cannot be secured.
     #>
     param([Parameter(Mandatory)] [string] $Path)
 
@@ -628,21 +629,40 @@ function Initialize-LabArcStateRoot {
         if (-not (Test-Path -LiteralPath $Path -PathType Container)) {
             $null = New-Item -ItemType Directory -Path $Path -Force -ErrorAction Stop
         }
+        $directory = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
+        if ($directory.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+            throw 'the state folder must not be a link or junction'
+        }
         if ($env:OS -eq 'Windows_NT') {
-            $directory = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
-            if ($directory.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
-                throw 'the state folder must not be a link or junction'
-            }
-            $security = New-Object System.Security.AccessControl.DirectorySecurity
-            $security.SetAccessRuleProtection($true, $false)
             $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
-            $rule = New-Object System.Security.AccessControl.FileSystemAccessRule($user, 'FullControl', 'ContainerInherit, ObjectInherit', 'None', 'Allow')
-            $security.AddAccessRule($rule)
-            if ($PSVersionTable.PSEdition -eq 'Desktop') {
-                $directory.SetAccessControl($security)
-            }
-            else {
-                [System.IO.FileSystemAclExtensions]::SetAccessControl($directory, $security)
+            $pending = New-Object 'System.Collections.Generic.Queue[System.IO.FileSystemInfo]'
+            $pending.Enqueue($directory)
+            while ($pending.Count -gt 0) {
+                $item = $pending.Dequeue()
+                if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+                    throw 'the state folder must not contain a link or junction'
+                }
+                if ($item -is [System.IO.DirectoryInfo]) {
+                    $security = New-Object System.Security.AccessControl.DirectorySecurity
+                    $rule = New-Object System.Security.AccessControl.FileSystemAccessRule($user, 'FullControl', 'ContainerInherit, ObjectInherit', 'None', 'Allow')
+                }
+                else {
+                    $security = New-Object System.Security.AccessControl.FileSecurity
+                    $rule = New-Object System.Security.AccessControl.FileSystemAccessRule($user, 'FullControl', 'Allow')
+                }
+                $security.SetAccessRuleProtection($true, $false)
+                $security.AddAccessRule($rule)
+                if ($PSVersionTable.PSEdition -eq 'Desktop') {
+                    $item.SetAccessControl($security)
+                }
+                else {
+                    [System.IO.FileSystemAclExtensions]::SetAccessControl($item, $security)
+                }
+                if ($item -is [System.IO.DirectoryInfo]) {
+                    foreach ($child in @(Get-ChildItem -LiteralPath $item.FullName -Force -ErrorAction Stop)) {
+                        $pending.Enqueue($child)
+                    }
+                }
             }
         }
         else {
