@@ -670,8 +670,13 @@ test.describe('an open info card on a Pixel 5', () => {
       const button = page.locator('#admin-main').getByRole('button', { name }).first();
       await button.scrollIntoViewIfNeeded();
       // Note where the card is at the moment it is added to the page, before
-      // the browser has drawn it. Fails if: the card is measured only after
-      // it is first drawn, so it shows for a moment at the top of the screen.
+      // the browser has drawn it. Fails if: the card's place is applied only
+      // after it is added, so the browser can draw it for a moment at the
+      // top of the screen. This asks for a little more than "before the
+      // draw": the place must be applied in the same pass that adds the
+      // card, which is what a layout effect does in the React installed
+      // today. If a later React applies it one step later and the screen is
+      // still right, it is this check that needs changing, not the card.
       await page.evaluate(() => {
         window.__cardTopWhenAdded = null;
         new MutationObserver((_, observer) => {

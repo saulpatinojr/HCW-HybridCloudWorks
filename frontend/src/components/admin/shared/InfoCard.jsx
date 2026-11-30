@@ -252,10 +252,11 @@ function useOpenCard({ open, close, align, rootRef, cardRef, buttonRef }) {
     else setPlacement(cardPlacement(box, viewport, align));
   };
 
-  // The first measure is a layout effect, which runs before the browser
-  // draws. As an ordinary effect it ran after: the card was drawn for a
-  // moment at the top of the screen (or where it last was) and then jumped
-  // under its button.
+  // The first measure is a layout effect: what it works out is applied
+  // before the browser draws. As an ordinary effect, the place it worked out
+  // was applied a moment later, and the browser could draw the card in
+  // between: at the top of the screen (or where it last was), then under its
+  // button.
   useLayoutEffect(() => {
     if (open) place();
     // `place` reads refs and `align`; see the note on the effect below.
