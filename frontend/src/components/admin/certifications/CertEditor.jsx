@@ -22,6 +22,15 @@
  * A saved certification also lists its pieces in the Pipeline below the form
  * (CertPipeline, #1886), outside the <form> so the hand-off dialog's own
  * submit never reaches this form's save.
+ *
+ * THE IMAGE LINK CAN BE PICKED FROM THE IMAGE GALLERY (#1951), with the Pick
+ * button beside Image URL (PickImageButton, which says why sitting inside
+ * this form does not let its dialog send it). The pick fills the field
+ * through the same `set` typing uses, so it is checked on save like typed
+ * text. It is a second way in beside the upload box above it, which is
+ * unchanged: the upload stores a new 512 × 512 badge, the pick reuses a
+ * picture the gallery already holds, as it is. A picked picture is not one
+ * of this editor's uploads, so Cancel never deletes it.
  */
 import React, { useRef, useState } from 'react';
 import { postJSON, sendJSON } from '@/lib/api';
@@ -39,6 +48,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 import { Award, Loader2, GraduationCap, Plus, Trash2, Wand2 } from 'lucide-react';
+import PickImageButton from '@/components/admin/shared/PickImageButton';
+import { PickRow } from '@/components/admin/shared/PickRecordButton';
 import { detectIssuer, getLearnUrl } from '@/lib/certIssuers';
 import {
   COLLECTION,
@@ -245,6 +256,7 @@ function FieldError({ id, message }) {
   );
 }
 
+/** `action` is a button drawn beside the input, such as a Pick button (PickRow). */
 function TextField({
   id,
   label,
@@ -255,22 +267,25 @@ function TextField({
   type,
   error,
   min,
+  action,
 }) {
   return (
     <div className={className}>
       <Label className="text-xs" htmlFor={id}>
         {label}
       </Label>
-      <Input
-        id={id}
-        type={type}
-        min={min}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        aria-invalid={Boolean(error) || undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-      />
+      <PickRow action={action}>
+        <Input
+          id={id}
+          type={type}
+          min={min}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+        />
+      </PickRow>
       <FieldError id={`${id}-error`} message={error} />
     </div>
   );
@@ -520,6 +535,7 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
               onChange={(v) => set('imageUrl', v)}
               placeholder="https://images.credly.com/size/340x340/…"
               error={errors.imageUrl}
+              action={<PickImageButton onPick={(link) => set('imageUrl', link)} />}
             />
             <div className="col-span-2">
               <Label className="text-xs" htmlFor="cert-description">

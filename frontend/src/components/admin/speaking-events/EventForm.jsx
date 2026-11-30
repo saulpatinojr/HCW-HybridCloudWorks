@@ -8,6 +8,15 @@
  * It is a real <form>: the URL inputs validate on submit, Enter saves, and
  * Cancel goes through the editor's unsaved-changes guard. Below it, outside
  * the form, a stored talk lists its pieces in the Pipeline (TalkPipeline).
+ *
+ * Two of its links can be picked instead of pasted (#1951): the slides link
+ * from the live pieces (the published pages visitors can open), and the image
+ * link from the Image Gallery. Each has a Pick button beside its field. A
+ * pick fills the field through the same `set` typing uses, so it marks the
+ * form unsaved and is checked on save like typed text. The buttons are
+ * shared (PickRecordButton, PickImageButton), and they say why sitting inside
+ * this form does not let their dialogs send it. Recordings have no list to
+ * pick from yet, so the Recording URL of a session is still typed.
  */
 
 import React, { useId } from 'react';
@@ -15,6 +24,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Check, Loader2, Plus, Trash2, X } from 'lucide-react';
 import InfoCard from '@/components/admin/shared/InfoCard';
+import PickImageButton from '@/components/admin/shared/PickImageButton';
+import PickRecordButton, { PickRow } from '@/components/admin/shared/PickRecordButton';
+import { recordLink } from '@/lib/recordSources';
 import {
   EMPTY_EVIDENCE,
   EMPTY_SESSION,
@@ -40,18 +52,21 @@ function Field({ id, label, hint, className = 'space-y-1', children }) {
   );
 }
 
-function TextField({ id, label, type = 'text', placeholder, value, onChange, hint, min }) {
+/** `action` is a button drawn beside the input, such as a Pick button (PickRow). */
+function TextField({ id, label, type = 'text', placeholder, value, onChange, hint, min, action }) {
   return (
     <Field id={id} label={label} hint={hint}>
-      <input
-        type={type}
-        className={INPUT}
-        placeholder={placeholder}
-        id={id}
-        value={value}
-        min={min}
-        onChange={(e) => onChange(e.target.value)}
-      />
+      <PickRow action={action}>
+        <input
+          type={type}
+          className={INPUT}
+          placeholder={placeholder}
+          id={id}
+          value={value}
+          min={min}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </PickRow>
     </Field>
   );
 }
@@ -253,6 +268,14 @@ function OverrideFields({ form, set }) {
         placeholder="https://..."
         value={form.presentationUrl}
         onChange={set('presentationUrl')}
+        action={
+          <PickRecordButton
+            source="content"
+            label="Pick a live piece"
+            needsLink
+            onPick={(row) => set('presentationUrl')(recordLink(row))}
+          />
+        }
       />
       <TextField
         id="speaking-event-image-url"
@@ -261,6 +284,8 @@ function OverrideFields({ form, set }) {
         placeholder="https://example.com/event-image.jpg"
         value={form.eventImageUrl}
         onChange={set('eventImageUrl')}
+        // A whole web address: this field's checks, here and on the server, take nothing else.
+        action={<PickImageButton absolute onPick={set('eventImageUrl')} />}
       />
       <Field id="speaking-event-feedback" label="Feedback" className="space-y-1 md:col-span-2">
         <textarea

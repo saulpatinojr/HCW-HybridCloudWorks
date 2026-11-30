@@ -4,6 +4,13 @@
  * Split out of LinksTab because a form's every field is a branch, and Qlty
  * counts them all into whichever function holds them: with this card inline the
  * tab measured 20.
+ *
+ * The post's address can be picked instead of pasted (#1951): the Pick button
+ * beside URL lists the live pieces (the published pages visitors can open),
+ * and the one pressed fills the field with its link. The piece's title goes
+ * into the caption as well, but only when the caption is empty: a caption
+ * already typed is never replaced. Nothing else about the piece is kept. The
+ * button is shared (components/admin/shared/PickRecordButton.jsx).
  */
 import React from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
@@ -11,8 +18,19 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2, Plus } from 'lucide-react';
+import PickRecordButton, { PickRow } from '@/components/admin/shared/PickRecordButton';
 import { LINKIE_POST_TYPES, LINKIE_PROVIDERS } from '@/lib/linkie';
+import { recordLink } from '@/lib/recordSources';
 import PostImageField from './PostImageField';
+
+/**
+ * The form after a live piece is picked: its link as the post's address, and
+ * its title as the caption when no caption has been typed yet.
+ */
+export function formWithPickedPiece(form, row) {
+  const typed = String(form.text ?? '').trim();
+  return { ...form, url: recordLink(row), text: typed ? form.text : String(row?.title ?? '') };
+}
 
 /**
  * One labelled `<select>` over a list of plain string values.
@@ -67,12 +85,23 @@ export default function PostForm({
           <Label className="text-xs" htmlFor="linkie-post-url">
             URL
           </Label>
-          <Input
-            id="linkie-post-url"
-            value={form.url}
-            onChange={(e) => setField('url')(e.target.value)}
-            placeholder="https://hybridcloudworks.com/…"
-          />
+          <PickRow
+            action={
+              <PickRecordButton
+                source="content"
+                label="Pick a live piece"
+                needsLink
+                onPick={(row) => setForm((f) => formWithPickedPiece(f, row))}
+              />
+            }
+          >
+            <Input
+              id="linkie-post-url"
+              value={form.url}
+              onChange={(e) => setField('url')(e.target.value)}
+              placeholder="https://hybridcloudworks.com/…"
+            />
+          </PickRow>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <FormSelect

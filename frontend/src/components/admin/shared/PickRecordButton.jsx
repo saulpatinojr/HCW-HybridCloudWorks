@@ -1,0 +1,180 @@
+/**
+ * PickRecordButton: "pick it instead of pasting it" (#1951).
+ *
+ *   Presentation URL
+ *   [ https://example.com/a-piece        ] [ Pick ]
+ *
+ * A small button beside a form field. Pressing it opens a dialog (a window
+ * drawn over the page) that lists what another admin Page already holds, in
+ * the shared `RecordPicker`. Pressing a row closes the dialog and hands the
+ * row to `onPick`, and the form fills its field from it.
+ *
+ * THE FIELD STAYS AN ORDINARY FIELD. The form's own `onChange` is what the
+ * pick goes through, so a pick marks the form changed and is checked on save
+ * exactly as typed text is. If the list cannot be read, the dialog says so
+ * and closes like any other, and the field is still there to type into.
+ *
+ * WHAT A FORM KEEPS FROM A PICK. A field that is a link by nature (a talk's
+ * slides link, a post's address) is filled with the row's link: pass
+ * `needsLink`, and read the link with `recordLink(row)` (lib/recordSources.js).
+ * A row with no link is then shown, marked "without a link", and cannot be
+ * picked. Nothing else about the record is copied. A field that names a
+ * record (which talk, which certification) keeps a reference instead, the
+ * source and the row's id, as RecordPicker.jsx says.
+ *
+ * THE BUTTON SHOWS ONE WORD, "Pick", and is named in full for a screen
+ * reader by `label` ("Pick a live piece"), which is also the dialog's
+ * heading and the button's tooltip.
+ *
+ * `PickDialogButton` is the button and its dialog without a list in them.
+ * `PickImageButton`, beside this file, puts the image gallery in it. It
+ * looks after three things, so nothing built on it has to:
+ *
+ *   - It can sit inside a <form>. The button is a plain button, so pressing
+ *     it does not send the form. The dialog is drawn at the end of the page,
+ *     outside the form, so Enter in its search box sends nothing. And a form
+ *     of the dialog's own, if a later picker has one, keeps its submit to
+ *     itself: React hands an event up through the components that drew it,
+ *     not through where it is on the page, so without the stop below that
+ *     submit would reach the form around the button and save it.
+ *   - Focus goes back to the button when the dialog closes, whether by a
+ *     pick, Escape, the close button or a press outside.
+ *   - The dialog is never wider than the screen, and scrolls inside itself.
+ *
+ * WHERE TO PUT IT. In a `PickRow` with the field's input: the input first,
+ * the button as the row's `action`. The row lets the input shrink, and the
+ * button keeps its own width and grows to the input's height, so the pair
+ * lines up whichever input the form uses and fits a phone's screen.
+ */
+import React, { useState } from 'react';
+import { ListPlus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import RecordPicker from '@/components/admin/shared/RecordPicker';
+import { recordLink } from '@/lib/recordSources';
+
+/** The one word the button shows; its full name is the `label` it is given. */
+export const PICK_WORD = 'Pick';
+
+const DESCRIPTION = 'Press one to use it. You can still type or paste into the field.';
+
+/**
+ * The dialog's box: the screen's width less a margin on a phone, 36rem
+ * (576px) at most on anything wider, and never taller than the screen (it
+ * scrolls inside itself). `max-w-xl` and not the `max-w-2xl` other dialogs
+ * use: this site's theme sets that one to 1400px (`--container-2xl` in
+ * index.css), which is the whole width of a desktop screen.
+ */
+const DIALOG = 'w-[calc(100%-2rem)] min-w-0 [&>*]:min-w-0 max-h-[90vh] overflow-y-auto sm:max-w-xl';
+
+/**
+ * A field's input with its Pick button beside it, or the input alone when
+ * the field has no button (so a form's one text-field component can use this
+ * for every field). The input may shrink to make room (`min-w-0` on what is
+ * in the row), so the pair is never wider than the form it is in.
+ *
+ * @param {object} props
+ * @param {React.ReactNode} [props.action] the button drawn after the input
+ * @param {React.ReactNode} props.children the field's input
+ */
+export function PickRow({ action, children }) {
+  if (!action) return children;
+  return (
+    <div className="flex gap-2 [&>*]:min-w-0">
+      {children}
+      {action}
+    </div>
+  );
+}
+
+/** A submit inside the dialog stays inside it (see the header). */
+const keepSubmitInside = (event) => event.stopPropagation();
+
+/** The form's rule for a link field: a row can be picked only when it has a link. */
+const noLinkReason = (row) => (recordLink(row) ? '' : 'without a link');
+
+/**
+ * The button and its dialog. `children` is a function given `close`; it
+ * returns what the dialog shows, and calls `close()` once something is picked.
+ *
+ * @param {object} props
+ * @param {string} props.label the button's full name and the dialog's heading, such as "Pick a live piece"
+ * @param {string} [props.description] one line under the heading
+ * @param {React.ComponentType<{ className?: string }>} [props.icon] the icon beside the word
+ * @param {boolean} [props.disabled]
+ * @param {(close: () => void) => React.ReactNode} props.children
+ */
+export function PickDialogButton({
+  label,
+  description = DESCRIPTION,
+  icon: Icon = ListPlus,
+  disabled = false,
+  children,
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-auto min-h-9 shrink-0 gap-1.5 self-stretch"
+          aria-label={label}
+          title={label}
+          disabled={disabled}
+        >
+          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+          {PICK_WORD}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className={DIALOG} onSubmit={keepSubmitInside}>
+        <DialogHeader>
+          <DialogTitle>{label}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+        {children(() => setOpen(false))}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * @param {object} props
+ * @param {string} props.source a record source id (lib/recordSources.js RECORD_SOURCES)
+ * @param {string} props.label the button's full name and the dialog's heading, such as "Pick a live piece"
+ * @param {(row: object) => void} props.onPick called with the row that was pressed, `{ id, title, date, url, technology }`
+ * @param {boolean} [props.needsLink] the field is a link: only a row with a link can be picked
+ * @param {string} [props.description] one line under the dialog's heading
+ * @param {boolean} [props.disabled]
+ */
+export default function PickRecordButton({
+  source,
+  label,
+  onPick,
+  needsLink = false,
+  description,
+  disabled = false,
+}) {
+  return (
+    <PickDialogButton label={label} description={description} disabled={disabled}>
+      {(close) => (
+        <RecordPicker
+          source={source}
+          blockedReason={needsLink ? noLinkReason : undefined}
+          onSelect={(row) => {
+            onPick(row);
+            close();
+          }}
+        />
+      )}
+    </PickDialogButton>
+  );
+}

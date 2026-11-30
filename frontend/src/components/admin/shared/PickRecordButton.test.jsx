@@ -1,0 +1,398 @@
+/**
+ * PickRecordButton, the "pick it instead of pasting it" button beside a form
+ * field (#1951). What must hold:
+ *
+ *   - the button shows one word, is named in full for a screen reader, and
+ *     is a plain button;
+ *   - pressing a row hands the row back, closes the dialog and returns focus
+ *     to the button;
+ *   - for a link field, a row with no usable link is shown, says why, and
+ *     cannot be picked;
+ *   - a list that cannot be read is an alert, and the dialog still closes;
+ *   - nothing in the dialog can send the form the button sits in, not Enter
+ *     in the search box, not a button, and not a form of the dialog's own.
+ */
+import React from 'react';
+import { createPortal } from 'react-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
+const loadRecords = vi.fn();
+// The real module's list, limits and link rule, with only the request replaced.
+vi.mock('@/lib/api', () => ({ getJSON: vi.fn() }));
+vi.mock('@/lib/recordSources', async (importOriginal) => ({
+  ...(await importOriginal()),
+  loadRecords: (...args) => loadRecords(...args),
+}));
+
+const {
+  default: PickRecordButton,
+  PickDialogButton,
+  PickRow,
+  PICK_WORD,
+} = await import('./PickRecordButton');
+
+const WITH_LINK = {
+  id: 'piece-1',
+  title: 'Example Piece',
+  date: '2026-08-14',
+  url: 'https://example.com/example-piece',
+  technology: '',
+};
+const NO_LINK = {
+  id: 'piece-2',
+  title: 'Piece Without A Link',
+  date: '2026-09-01',
+  url: null,
+  technology: '',
+};
+// A path on the site is not a whole address, so a link field cannot take it.
+const SITE_PATH = {
+  id: 'piece-3',
+  title: 'Piece With A Site Path',
+  date: '2026-09-02',
+  url: '/blog/a-site-path',
+  technology: '',
+};
+const PIECES = [WITH_LINK, NO_LINK, SITE_PATH];
+
+const answer = (rows = PIECES) => ({ rows, total: rows.length, technologies: [] });
+
+const LABEL = 'Pick a live piece';
+const pickButton = () => screen.getByRole('button', { name: LABEL });
+const dialog = () => within(screen.getByRole('dialog', { name: LABEL }));
+const row = (title) => dialog().findByRole('button', { name: new RegExp(`^${title}`) });
+
+/** Render the button, press it and wait for the dialog. Answers the button and `onPick`. */
+async function openPicker(props = {}) {
+  const onPick = vi.fn();
+  render(<PickRecordButton source="content" label={LABEL} needsLink onPick={onPick} {...props} />);
+  const button = pickButton();
+  fireEvent.click(button);
+  await screen.findByRole('dialog', { name: LABEL });
+  return { button, onPick };
+}
+
+beforeEach(() => {
+  loadRecords.mockReset().mockResolvedValue(answer());
+});
+
+describe('the button', () => {
+  it('shows one word, and is named in full for a screen reader and in its tooltip', () => {
+    render(<PickRecordButton source="content" label={LABEL} onPick={vi.fn()} />);
+    const button = pickButton();
+    expect(button).toHaveTextContent(PICK_WORD);
+    // A visible label is three words at most (admin design system).
+    expect(button.textContent.trim().split(/\s+/).length).toBeLessThanOrEqual(3);
+    // The full name starts with the word on screen, so someone who speaks
+    // the word they see to a voice-control tool reaches this button.
+    expect(LABEL.startsWith(button.textContent.trim())).toBe(true);
+    expect(button).toHaveAttribute('title', LABEL);
+  });
+
+  it('is a plain button that says it opens a dialog, and reads nothing until it is pressed', () => {
+    render(<PickRecordButton source="content" label={LABEL} onPick={vi.fn()} />);
+    const button = pickButton();
+    expect(button).toHaveAttribute('type', 'button');
+    expect(button).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(loadRecords).not.toHaveBeenCalled();
+  });
+
+  it('can be switched off', () => {
+    render(<PickRecordButton source="content" label={LABEL} onPick={vi.fn()} disabled />);
+    expect(pickButton()).toBeDisabled();
+  });
+});
+
+describe('a pick', () => {
+  it('opens a dialog headed by the button’s name, listing the source it was given', async () => {
+    await openPicker();
+    expect(loadRecords).toHaveBeenCalledWith('content', { q: '', technology: '', limit: 50 });
+    expect(dialog().getByRole('heading', { name: LABEL })).toBeInTheDocument();
+    expect(await row('Example Piece')).toBeInTheDocument();
+    // The list is named for a screen reader after what it holds.
+    expect(dialog().getByRole('group', { name: 'Live pieces' })).toBeInTheDocument();
+  });
+
+  it('hands back the row that was pressed, closes the dialog and returns focus to the button', async () => {
+    const { button, onPick } = await openPicker();
+    fireEvent.click(await row('Example Piece'));
+    expect(onPick).toHaveBeenCalledTimes(1);
+    expect(onPick).toHaveBeenCalledWith(WITH_LINK);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(button).toHaveFocus());
+  });
+
+  it('reads the list afresh each time the dialog is opened', async () => {
+    const { button } = await openPicker();
+    fireEvent.click(await row('Example Piece'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    fireEvent.click(button);
+    expect(await row('Example Piece')).toBeInTheDocument();
+    expect(loadRecords).toHaveBeenCalledTimes(2);
+  });
+
+  it('returns focus to the button when the dialog is closed by Escape or by its close button', async () => {
+    const { button, onPick } = await openPicker();
+    await row('Example Piece');
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(button).toHaveFocus());
+
+    fireEvent.click(button);
+    await row('Example Piece');
+    fireEvent.click(dialog().getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(button).toHaveFocus());
+    expect(onPick).not.toHaveBeenCalled();
+  });
+});
+
+describe('a link field (needsLink)', () => {
+  it('shows a row with no link as one that cannot be picked, and says why', async () => {
+    const { onPick } = await openPicker();
+    const without = await row('Piece Without A Link');
+    // Marked, not switched off: the keyboard still reaches it and the reason is read.
+    expect(without).toHaveAttribute('aria-disabled', 'true');
+    expect(without).not.toBeDisabled();
+    expect(without).toHaveAccessibleName(/without a link$/);
+    fireEvent.click(without);
+    expect(onPick).not.toHaveBeenCalled();
+    // The dialog stays open, so another row can be picked.
+    expect(screen.getByRole('dialog', { name: LABEL })).toBeInTheDocument();
+  });
+
+  it('treats a link that is not a whole web address as no link', async () => {
+    const { onPick } = await openPicker();
+    const sitePath = await row('Piece With A Site Path');
+    expect(sitePath).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(sitePath);
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it('says how many rows can be picked and how many have no link, where a screen reader is told', async () => {
+    await openPicker();
+    await row('Example Piece');
+    expect(dialog().getByRole('status')).toHaveTextContent('1 available · 2 without a link');
+  });
+
+  it('leaves a row with a link as it was', async () => {
+    await openPicker();
+    const withLink = await row('Example Piece');
+    expect(withLink).not.toHaveAttribute('aria-disabled');
+    expect(withLink).not.toHaveAccessibleName(/without a link/);
+  });
+});
+
+describe('a field that is not a link', () => {
+  it('lets any row be picked, with or without a link', async () => {
+    const { onPick } = await openPicker({ needsLink: false });
+    const without = await row('Piece Without A Link');
+    expect(without).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(without);
+    expect(onPick).toHaveBeenCalledWith(NO_LINK);
+  });
+});
+
+describe('a list that cannot be read', () => {
+  it('says so in the dialog, reads again on Try again, and still closes with focus on the button', async () => {
+    loadRecords.mockRejectedValue(new Error('the service is not there yet'));
+    const { button, onPick } = await openPicker();
+    const alert = await dialog().findByRole('alert');
+    expect(alert).toHaveTextContent('Could not read the list: the service is not there yet');
+    expect(dialog().queryByRole('listitem')).not.toBeInTheDocument();
+
+    fireEvent.click(within(alert).getByRole('button', { name: /Try again/ }));
+    await waitFor(() => expect(loadRecords).toHaveBeenCalledTimes(2));
+    expect(await dialog().findByRole('alert')).toBeInTheDocument();
+
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(button).toHaveFocus());
+    expect(onPick).not.toHaveBeenCalled();
+  });
+});
+
+describe('inside a form', () => {
+  /** A form with one field, the Pick button and a Save button, as a Page would have. */
+  function renderInForm(children) {
+    const onSubmit = vi.fn((event) => event.preventDefault());
+    render(
+      <form aria-label="A form" onSubmit={onSubmit}>
+        <input aria-label="A field" defaultValue="" />
+        {children}
+        <button type="submit">Save</button>
+      </form>
+    );
+    return onSubmit;
+  }
+
+  it('does not send the form when the button is pressed', async () => {
+    const onSubmit = renderInForm(
+      <PickRecordButton source="content" label={LABEL} needsLink onPick={vi.fn()} />
+    );
+    fireEvent.click(pickButton());
+    await screen.findByRole('dialog', { name: LABEL });
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('draws the dialog outside the form, so Enter in its search box has no form to send', async () => {
+    const onSubmit = renderInForm(
+      <PickRecordButton source="content" label={LABEL} needsLink onPick={vi.fn()} />
+    );
+    fireEvent.click(pickButton());
+    await row('Example Piece');
+    const search = dialog().getByRole('searchbox', { name: 'Search titles' });
+    // A browser sends a form on Enter only from a field that belongs to one.
+    expect(search.form).toBeNull();
+    expect(screen.getByRole('dialog').closest('form')).toBeNull();
+    fireEvent.keyDown(search, { key: 'Enter', code: 'Enter' });
+    fireEvent.keyPress(search, { key: 'Enter', code: 'Enter', charCode: 13 });
+    fireEvent.keyUp(search, { key: 'Enter', code: 'Enter' });
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('does not send the form when a row, a row that cannot be picked, or the close button is pressed', async () => {
+    const onPick = vi.fn();
+    const onSubmit = renderInForm(
+      <PickRecordButton source="content" label={LABEL} needsLink onPick={onPick} />
+    );
+    const button = pickButton();
+    fireEvent.click(button);
+    fireEvent.click(await row('Piece Without A Link'));
+    // Every button in the dialog belongs to no form.
+    for (const each of dialog().getAllByRole('button')) expect(each.form).toBeNull();
+    fireEvent.click(dialog().getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    fireEvent.click(button);
+    fireEvent.click(await row('Example Piece'));
+    expect(onPick).toHaveBeenCalledTimes(1);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('does not send the form when Try again is pressed after a failed read', async () => {
+    loadRecords.mockRejectedValue(new Error('the service is not there yet'));
+    const onSubmit = renderInForm(
+      <PickRecordButton source="content" label={LABEL} needsLink onPick={vi.fn()} />
+    );
+    fireEvent.click(pickButton());
+    const alert = await dialog().findByRole('alert');
+    fireEvent.click(within(alert).getByRole('button', { name: /Try again/ }));
+    await waitFor(() => expect(loadRecords).toHaveBeenCalledTimes(2));
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  describe('a form of the dialog’s own', () => {
+    const innerForm = (onSubmit) => (
+      <form aria-label="Inside the dialog" onSubmit={onSubmit}>
+        <input aria-label="A title" defaultValue="Example" />
+        <button type="submit">Go</button>
+      </form>
+    );
+
+    it('the reason this matters: React hands a submit up through a portal to the form around it', () => {
+      // No PickDialogButton here: a form drawn at the end of the page from
+      // inside another form, which is what a dialog is. This is the fault
+      // the next test shows the button does not have.
+      const outer = vi.fn((event) => event.preventDefault());
+      const inner = vi.fn((event) => event.preventDefault());
+      render(
+        <form aria-label="A form" onSubmit={outer}>
+          {createPortal(innerForm(inner), document.body)}
+        </form>
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Go' }));
+      expect(inner).toHaveBeenCalledTimes(1);
+      expect(outer).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps its submit to itself, by its button and by Enter, and never sends the form around the Pick button', async () => {
+      const inner = vi.fn((event) => event.preventDefault());
+      const onSubmit = renderInForm(
+        <PickDialogButton label="Pick an example">{() => innerForm(inner)}</PickDialogButton>
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Pick an example' }));
+      const opened = within(await screen.findByRole('dialog', { name: 'Pick an example' }));
+      fireEvent.click(opened.getByRole('button', { name: 'Go' }));
+      expect(inner).toHaveBeenCalledTimes(1);
+      // What a browser does for Enter in a field of that inner form.
+      fireEvent.submit(opened.getByRole('form', { name: 'Inside the dialog' }));
+      expect(inner).toHaveBeenCalledTimes(2);
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe('PickDialogButton', () => {
+  it('gives what it shows a way to close the dialog, and returns focus to the button', async () => {
+    render(
+      <PickDialogButton label="Pick an example" description="One line about it.">
+        {(close) => (
+          <button type="button" onClick={close}>
+            Use this one
+          </button>
+        )}
+      </PickDialogButton>
+    );
+    const button = screen.getByRole('button', { name: 'Pick an example' });
+    fireEvent.click(button);
+    const opened = within(await screen.findByRole('dialog', { name: 'Pick an example' }));
+    expect(opened.getByText('One line about it.')).toBeInTheDocument();
+    fireEvent.click(opened.getByRole('button', { name: 'Use this one' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(button).toHaveFocus());
+  });
+
+  it('keeps the dialog inside a phone’s screen: never wider than it, scrolling inside itself', async () => {
+    render(<PickDialogButton label="Pick an example">{() => <p>Something</p>}</PickDialogButton>);
+    fireEvent.click(screen.getByRole('button', { name: 'Pick an example' }));
+    const opened = await screen.findByRole('dialog', { name: 'Pick an example' });
+    // The classes that do it; a browser test would measure the result.
+    expect(opened).toHaveClass('w-[calc(100%-2rem)]', 'min-w-0', 'max-h-[90vh]', 'overflow-y-auto');
+  });
+
+  it('caps the dialog at 36rem on a wider screen, not at the width this site gives `max-w-2xl`', async () => {
+    render(<PickDialogButton label="Pick an example">{() => <p>Something</p>}</PickDialogButton>);
+    fireEvent.click(screen.getByRole('button', { name: 'Pick an example' }));
+    const opened = await screen.findByRole('dialog', { name: 'Pick an example' });
+    expect(opened).toHaveClass('sm:max-w-xl');
+    // In this site's theme `max-w-2xl` is 1400px (index.css), a whole desktop screen.
+    expect(opened).not.toHaveClass('sm:max-w-2xl');
+  });
+});
+
+describe('PickRow', () => {
+  it('draws the input and then the button in one row, and lets the input shrink to make room', () => {
+    render(
+      <PickRow action={<button type="button">Pick</button>}>
+        <input aria-label="A field" />
+      </PickRow>
+    );
+    const field = screen.getByRole('textbox', { name: 'A field' });
+    const row = field.parentElement;
+    expect(row).toHaveClass('flex', '[&>*]:min-w-0');
+    expect([...row.children]).toEqual([field, screen.getByRole('button', { name: 'Pick' })]);
+  });
+
+  it('is the input alone, with nothing around it, for a field that has no button', () => {
+    const { container } = render(
+      <PickRow>
+        <input aria-label="A field" />
+      </PickRow>
+    );
+    expect(container.firstElementChild).toBe(screen.getByRole('textbox', { name: 'A field' }));
+  });
+
+  it('gives the button its own width and the input’s height', () => {
+    render(
+      <PickRow action={<PickRecordButton source="content" label={LABEL} onPick={vi.fn()} />}>
+        <input aria-label="A field" />
+      </PickRow>
+    );
+    // It does not shrink, and it stretches to the row's height.
+    expect(pickButton()).toHaveClass('shrink-0', 'self-stretch', 'h-auto');
+  });
+});

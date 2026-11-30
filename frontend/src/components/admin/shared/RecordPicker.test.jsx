@@ -329,6 +329,52 @@ describe('RecordPicker', () => {
       );
     });
 
+    it('does not let a row the form’s own rule refuses be chosen, and says that rule’s reason', async () => {
+      const onSelect = vi.fn();
+      // The rule of a link field: a row can be chosen only when it has a link.
+      const blockedReason = (row) => (row.url ? '' : 'without a link');
+      await renderPicker({ onSelect, blockedReason });
+      const without = group().getByRole('button', { name: /^Another Example Talk/ });
+      expect(without).toHaveAttribute('aria-disabled', 'true');
+      expect(without).not.toBeDisabled();
+      expect(without).toHaveAccessibleName(/without a link/);
+      fireEvent.click(without);
+      expect(onSelect).not.toHaveBeenCalled();
+      // The one row with a link is untouched by the rule.
+      const withLink = group().getByRole('button', { name: /^Example Talk/ });
+      expect(withLink).not.toHaveAttribute('aria-disabled');
+      expect(withLink).not.toHaveAccessibleName(/without a link/);
+      fireEvent.click(withLink);
+      expect(onSelect).toHaveBeenCalledWith(TALKS[1]);
+      expect(screen.getByRole('status')).toHaveTextContent('1 available · 2 without a link');
+    });
+
+    it('counts each reason on its own when some rows are already used and others are refused by the rule', async () => {
+      await renderPicker({
+        onSelect: vi.fn(),
+        disabledIds: ['event-101'],
+        disabledReason: 'already linked',
+        blockedReason: (row) => (row.date ? '' : 'has no date'),
+      });
+      expect(screen.getByRole('status')).toHaveTextContent(
+        '1 available · 1 already linked · 1 has no date'
+      );
+      // An id that is already used keeps that reason, whatever the rule says.
+      expect(group().getByRole('button', { name: /^Example Talk/ })).toHaveAccessibleName(
+        /already linked$/
+      );
+    });
+
+    it('still marks an already used row when the words for it are given as empty', async () => {
+      const onSelect = vi.fn();
+      await renderPicker({ onSelect, disabledIds: ['event-101'], disabledReason: '' });
+      const used = group().getByRole('button', { name: /^Example Talk/ });
+      expect(used).toHaveAttribute('aria-disabled', 'true');
+      expect(used).toHaveAccessibleName(/already used/);
+      fireEvent.click(used);
+      expect(onSelect).not.toHaveBeenCalled();
+    });
+
     it('marks the row chosen so far, in words and for a screen reader, when the form names one', async () => {
       await renderPicker({ onSelect: vi.fn(), selectedId: 'event-101' });
       const chosen = group().getByRole('button', { name: /^Example Talk/ });
@@ -385,6 +431,24 @@ describe('RecordPicker', () => {
       expect(used).toBeChecked();
       expect(group().getByText(/· 2026-09-01 · already imported/)).toBeInTheDocument();
       expect(screen.getByRole('status')).toHaveTextContent('2 available · 1 already imported');
+    });
+
+    it('switches off a row the form’s own rule refuses, unticked, with the reason, and "Select all" skips it', async () => {
+      const onChange = vi.fn();
+      await renderPicker({
+        multiple: true,
+        selected: [],
+        onChange,
+        blockedReason: (row) => (row.url ? '' : 'without a link'),
+      });
+      const refused = group().getByRole('checkbox', { name: /^Another Example Talk/ });
+      expect(refused).toBeDisabled();
+      // Not ticked: it is refused, not already used.
+      expect(refused).not.toBeChecked();
+      expect(group().getByText(/· 2026-09-01 · without a link/)).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('1 available · 2 without a link');
+      fireEvent.click(group().getByRole('button', { name: 'Select all available' }));
+      expect(onChange).toHaveBeenCalledWith(['event-101']);
     });
 
     it('selects every available row on screen, keeping earlier choices and skipping used rows', async () => {
