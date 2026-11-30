@@ -122,6 +122,32 @@ function focusOr(target, fallback) {
 }
 
 /**
+ * A Tab pressed inside the card: on to the neighbouring stop, or out.
+ * `index` is -1 when focus is on the card itself, which comes before its
+ * first stop.
+ */
+function stepInsideCard({ stops, at, button, forward }) {
+  const index = stops.indexOf(at);
+  const next = stops[forward ? index + 1 : index - 1];
+  if (next) return { focus: next, prevent: true };
+  // Off the end, forward: the card closes, and the key is NOT stopped, so
+  // with focus back on the button the browser's own Tab moves to whatever
+  // follows the button on the page. Off the start, backward: to the button,
+  // with the card still open.
+  return { focus: button, prevent: !forward, close: forward };
+}
+
+/** What one press of Tab should do while a card is open, or null to leave it to the browser. */
+function tabStep({ stops, at, button, card, forward }) {
+  if (at === button) {
+    // Forward goes into the card: its first stop, or the card itself when it
+    // is only text. Shift+Tab from the button is the page's own business.
+    return forward ? { focus: stops[0] ?? card, prevent: true } : null;
+  }
+  return card.contains(at) ? stepInsideCard({ stops, at, button, forward }) : null;
+}
+
+/**
  * Keeps Tab in the order button, card, next control while a card is open
  * (see the header). Returns true when the card should close.
  *
@@ -131,35 +157,17 @@ function focusOr(target, fallback) {
  * would find nothing and leave the page with the card still open.
  */
 function steerTab(event, { button, card }) {
-  const stops = [...card.querySelectorAll(TAB_STOPS)];
-  const at = document.activeElement;
-  const forward = !event.shiftKey;
-  if (at === button) {
-    if (!forward) return false; // Shift+Tab from the button is the page's own business.
-    // Into the card: its first stop, or the card itself when it is only text.
-    event.preventDefault();
-    focusOr(stops[0] ?? card, card);
-    return false;
-  }
-  if (!card.contains(at)) return false;
-  // -1 when focus is on the card itself, which comes before its first stop.
-  const index = stops.indexOf(at);
-  const next = stops[forward ? index + 1 : index - 1];
-  if (next) {
-    event.preventDefault();
-    focusOr(next, card);
-    return false;
-  }
-  if (forward) {
-    // Off the end. Not prevented: with focus back on the button, the
-    // browser's own Tab now moves to whatever follows the button on the page.
-    button.focus();
-    return true;
-  }
-  // Back from the card's first stop, or from the card itself.
-  event.preventDefault();
-  button.focus();
-  return false;
+  const step = tabStep({
+    stops: [...card.querySelectorAll(TAB_STOPS)],
+    at: document.activeElement,
+    button,
+    card,
+    forward: !event.shiftKey,
+  });
+  if (!step) return false;
+  if (step.prevent) event.preventDefault();
+  focusOr(step.focus, step.focus === button ? button : card);
+  return Boolean(step.close);
 }
 
 /** Where a card that wants to start at `wanted` can start, to stay EDGE inside a screen `width` wide. */
