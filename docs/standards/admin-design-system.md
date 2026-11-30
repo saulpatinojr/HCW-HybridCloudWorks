@@ -177,8 +177,10 @@ is grey only when there is no budget to measure against.
 Four habits follow from "a colour means a state":
 
 - **A count takes a colour only when it is above zero.** "Failed 0" is plain
-  ink; "Failed 1" is `bad`. The Dashboard's Rejected tile and Health's
-  Published, Skipped and Failed figures work this way.
+  ink; "Failed 1" is `bad`. The Dashboard's Rejected tile, Health's
+  Published, Skipped and Failed figures and Search Insights' Indexed, Error
+  and Unknown totals work this way. A good count follows the rule too:
+  "Indexed 0" is plain ink, not green.
 - **A kind or a type is a label, not a state.** The calendar's nine kinds
   (Content, Newsletter, Social and the rest), a content type (blog,
   framework), a difficulty and the issuer of a certification are all the
@@ -186,6 +188,24 @@ Four habits follow from "a colour means a state":
   two things are coloured, each with
   a mark of its own: a failed item is `bad`, with a dashed edge and a
   crossed circle, and two items in the same slot each get a `warn` triangle.
+- **A stored setting is a kind, even when it sounds like a state.** On
+  Speaking, "Visible" means the talk's "Show on site" box is ticked. It does
+  not mean the talk is on the public page, which shows the last published
+  copy. So Visible and Hidden are grey, with an open eye and a crossed eye,
+  as "Hidden" is on a certification. "Enriched" (the talk has a stored
+  record of its own) is grey with a tick for the same reason.
+- **A chosen, pressed or edited thing has an edge and a mark, not a shade.**
+  A grey fill is about 1.1 to 1 against the page, which nobody can see. The
+  chosen day on the Speaking calendar has a dark ring, the version being
+  read in Doc Vault has a dark edge and a tick on its View button, a chosen
+  social account has a dark edge and a tick, and the table row being edited
+  has a dark edge on its cells (not on the row, which some browsers do not
+  draw). A button that stays pressed also carries `aria-pressed`, so a
+  screen reader says what the edge shows.
+- **Something busy says so in a word.** A tile with a request under way
+  shows a "Working…" chip with a spinner. Fading the tile also fades any
+  state badge on it, and a dashed edge or a busy cursor is too faint, or
+  missing without a mouse, to carry it alone.
 - **A stage takes its tone from what it is waiting for**, read from the
   status tables in `lib/status.js`: In Review is waiting for a decision
   (`warn`), Live is done (`ok`), and a draft is `neutral`.
@@ -410,12 +430,23 @@ That leaves 7 folders, down from 32. By the test's own count they held 558
 palette colour classes in 40 files on 2026-11-30.
 
 The test reads the admin folders only. A colour can still reach an admin
-Page from a shared file outside them: the issuer chip on Certifications took
-a colour for each issuer from `frontend/src/lib/certIssuers.js` until the
-third pass, and it was found by opening the Page in a browser, not by the
-test. So a converted Page is also looked at in a browser, in both themes,
-and a class name that comes from a shared file gets a test of its own
-(`admin-tones-slice3.test.jsx` holds the issuer chip grey for every issuer).
+Page from a shared file outside them, and two did:
+
+- The issuer chip on Certifications took a colour for each issuer from
+  `frontend/src/lib/certIssuers.js`. That was an oversight, found by opening
+  the Page in a browser, not by the test. The third pass made the chip grey
+  and took the colours out of that file; `admin-tones-slice3.test.jsx` holds
+  the chip grey for every issuer, and `admin-tones-slice3-review.test.jsx`
+  holds the list free of class names.
+- The article preview in the editor and on Drafts
+  (`features/editor/components/PreviewPanel.jsx` and
+  `pages/admin/drafts/DraftEditor.jsx`) reads `frontend/src/lib/articleStyles.js`,
+  which holds 29 palette colour classes on 12 lines. That one is on purpose: the
+  preview shows the article the way the public page will draw it, so it
+  uses the public page's own styles and is not part of the portal's frame.
+
+So a converted Page is also looked at in a browser, in both themes, and a
+class name that comes from a shared file gets a test of its own.
 
 Not converted yet: the folders listed as `NOT_YET_CONVERTED` in that test.
 That list is the one place they are named, so it cannot fall out of step
@@ -424,7 +455,9 @@ list has no palette colour left, which is the reminder to take it off, and
 it fails when the list grows, so a new folder is written grey from the
 start.
 
-**Five colours are kept on purpose**, each named in the test with its reason:
+**Five colours are kept on purpose inside the admin folders**, each named in
+the test with its reason (the article preview above is a sixth, from outside
+them):
 
 - A vendor's mark keeps the vendor's own brand colour, with white or black
   lettering on it
@@ -439,9 +472,14 @@ start.
   are grey, and a chosen account is shown by a dark edge and a tick.
 - The Second Brain map keeps its four colour schemes (Cloud, Paper, Warm and
   Night) and a colour for each kind of note. They are a setting the owner
-  picks under Appearance, and can change note by note, so the map is a
-  drawing with its own look and not part of the portal's frame. The buttons
-  and panels around the map are grey like every other Page.
+  picks under Appearance, and can change kind by kind, so the map is a
+  drawing with its own look and not part of the portal's frame. The map is
+  the one place in the portal where a kind is told apart by colour alone: a
+  dot on the map has no word beside it. The word is in the legend under the
+  map and in the panel that opens when a dot is chosen. The map also keeps
+  its scheme when the portal's theme changes, so a light scheme stays light
+  in the dark theme. The buttons and panels around the map are grey like
+  every other Page.
 
 A picture enlarged over the page (on the blog review board), the backdrop
 behind the "Delete this certification?" box and the strip of buttons over an

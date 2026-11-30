@@ -14,50 +14,6 @@
 import React, { useMemo, useState } from 'react';
 import { Bar, BarChart, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { AlertTriangle, ExternalLink, Search } from 'lucide-react';
-
-// The charts are drawn as SVG, which takes a colour as a value, not a class.
-// These read the theme tokens, so a chart is grey and follows the theme.
-const CHART_INK = 'hsl(var(--foreground))';
-const CHART_GREY = 'hsl(var(--muted-foreground))';
-const CHART_TICK = { fontSize: 10, fill: CHART_GREY };
-
-/** How each part of a bar is drawn: one an outline, one solid. */
-export const BAR_LOOKS = Object.freeze({
-  notIndexed: { name: 'Not indexed (outline)', fill: 'hsl(var(--muted))', stroke: CHART_GREY },
-  indexed: { name: 'Indexed (solid)', fill: CHART_INK },
-});
-
-/** The same two looks as classes, for the small sample beside each name in the key. */
-const BAR_SAMPLES = Object.freeze({
-  indexed: 'bg-foreground',
-  notIndexed: 'border border-muted-foreground bg-muted',
-});
-
-/**
- * The key under the chart. The chart library writes each name in its bar's
- * own fill, which made "Not indexed" pale grey on a white card. Here every
- * name is in ink and its sample is drawn the way its bar is.
- */
-export function BarKey() {
-  return (
-    <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-foreground">
-      {['indexed', 'notIndexed'].map((part) => (
-        <li key={part} className="flex items-center gap-1.5">
-          <span aria-hidden="true" className={`h-2.5 w-3.5 ${BAR_SAMPLES[part]}`} />
-          {BAR_LOOKS[part].name}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-const CHART_TOOLTIP = {
-  fontSize: 11,
-  backgroundColor: 'hsl(var(--popover))',
-  borderColor: 'hsl(var(--border))',
-  color: 'hsl(var(--popover-foreground))',
-};
-
 import EmptyState from '@/components/admin/shared/EmptyState';
 import { Input } from '@/components/ui/input';
 import {
@@ -76,6 +32,10 @@ import {
   verdictOf,
 } from '@/lib/searchConsole';
 import {
+  CHART_GREY,
+  CHART_INK,
+  CHART_TICK,
+  CHART_TOOLTIP,
   ChipRow,
   Section,
   Breakable,
@@ -152,14 +112,15 @@ export function filterPages(pages, { verdict, coverage, host = 'all', query }) {
   });
 }
 
-function IndexingTiles({ summary }) {
+/** The four totals. A figure takes its tone only when it is above zero. */
+export function IndexingTiles({ summary }) {
   return (
     <div className="grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-4">
       <Tile
         testId="tile-indexed"
         label="Indexed"
         value={fmtCount(summary.pass)}
-        tone="ok"
+        tone={summary.pass ? 'ok' : null}
         note="Google can show these in results"
       />
       <Tile
@@ -183,6 +144,36 @@ function IndexingTiles({ summary }) {
         note="Google gave no verdict"
       />
     </div>
+  );
+}
+
+/** How each part of a bar is drawn: one an outline, one solid. */
+export const BAR_LOOKS = Object.freeze({
+  notIndexed: { name: 'Not indexed (outline)', fill: 'hsl(var(--muted))', stroke: CHART_GREY },
+  indexed: { name: 'Indexed (solid)', fill: CHART_INK },
+});
+
+/** The same two looks as classes, for the small sample beside each name in the key. */
+const BAR_SAMPLES = Object.freeze({
+  indexed: 'bg-foreground',
+  notIndexed: 'border border-muted-foreground bg-muted',
+});
+
+/**
+ * The key under the chart. The chart library writes each name in its bar's
+ * own fill, which made "Not indexed" pale grey on a white card. Here every
+ * name is in ink and its sample is drawn the way its bar is.
+ */
+export function BarKey() {
+  return (
+    <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-foreground">
+      {['indexed', 'notIndexed'].map((part) => (
+        <li key={part} className="flex items-center gap-1.5">
+          <span aria-hidden="true" className={`h-2.5 w-3.5 ${BAR_SAMPLES[part]}`} />
+          {BAR_LOOKS[part].name}
+        </li>
+      ))}
+    </ul>
   );
 }
 

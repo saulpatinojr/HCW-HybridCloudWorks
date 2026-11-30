@@ -12,6 +12,8 @@ import StatusBadge from '@/components/admin/shared/StatusBadge';
 import {
   Check,
   ExternalLink,
+  Eye,
+  EyeOff,
   Image as ImageIcon,
   ImageOff,
   Link as LinkIcon,
@@ -85,7 +87,12 @@ export function LinksCell({ fd }) {
   );
 }
 
-function OverrideCell({ fd }) {
+/**
+ * Whether a talk has a stored record of its own ("Enriched") or is read from
+ * the speaker directory alone ("API only"). Both are kinds of row, not
+ * states, so both are grey: one has a tick, the other has none.
+ */
+export function OverrideCell({ fd }) {
   if (!fd) {
     return (
       <Badge variant="outline" className="text-xs text-muted-foreground w-fit">
@@ -95,8 +102,8 @@ function OverrideCell({ fd }) {
   }
   return (
     <div className="flex flex-col gap-1">
-      <Badge variant="outline" className="text-xs text-ok border-ok-border w-fit gap-1">
-        <Check className="h-3 w-3" /> Enriched
+      <Badge variant="outline" className="text-xs text-foreground w-fit gap-1">
+        <Check className="h-3 w-3" aria-hidden="true" /> Enriched
       </Badge>
       <div className="flex gap-1.5">
         {/* "No image" is a different icon, not the same one drawn faintly. */}
@@ -121,9 +128,28 @@ function OverrideCell({ fd }) {
   );
 }
 
-// The row being edited: a grey fill and a dark outline, so it is told apart
-// by an edge and not by a shade alone.
-export const EDITING_ROW = 'bg-muted outline outline-1 -outline-offset-1 outline-muted-foreground';
+// The row being edited: a grey fill and a dark edge, so it is told apart by
+// an edge and not by a shade alone. The edge is on the row's cells, because
+// some browsers do not draw an outline or a border on a table row itself.
+export const EDITING_ROW =
+  'bg-muted [&>td]:border-y [&>td]:border-muted-foreground [&>td:first-child]:border-l [&>td:last-child]:border-r';
+
+/**
+ * "Show on site" as the row shows it. It is the stored setting, not proof the
+ * talk is on the public page (that page reads the last published snapshot),
+ * so it is a kind and is grey. The two differ by their icon and their word.
+ */
+export function DisplayBadge({ shown }) {
+  const Icon = shown ? Eye : EyeOff;
+  return (
+    <Badge
+      variant="outline"
+      className={`text-xs w-fit gap-1 ${shown ? 'text-foreground' : 'text-muted-foreground'}`}
+    >
+      <Icon className="h-3 w-3" aria-hidden="true" /> {shown ? 'Visible' : 'Hidden'}
+    </Badge>
+  );
+}
 
 function SessionizeRow({ ev, editor, showLinks }) {
   const fd = ev._storedDoc;
@@ -223,12 +249,7 @@ function ManualRow({ fd, editor, showLinks }) {
         <StatusBadge size="xs" status={speakingStatusInfo(manualRowStatus(fd))} />
       </td>
       <td className="px-4 py-3">
-        <Badge
-          variant="outline"
-          className={`text-xs w-fit ${fd.display ? 'text-ok border-ok-border' : 'text-muted-foreground'}`}
-        >
-          {fd.display ? 'Visible' : 'Hidden'}
-        </Badge>
+        <DisplayBadge shown={Boolean(fd.display)} />
       </td>
       {showLinks && (
         <td className="px-4 py-3">

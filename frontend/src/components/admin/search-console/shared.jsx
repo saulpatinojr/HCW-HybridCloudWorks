@@ -16,6 +16,19 @@ export const TONE_TEXT = Object.freeze({
   muted: 'text-muted-foreground',
 });
 
+// The charts are drawn as SVG, which takes a colour as a value, not a class.
+// These read the theme tokens, so a chart is grey and follows the theme.
+export const CHART_INK = 'hsl(var(--foreground))';
+export const CHART_GREY = 'hsl(var(--muted-foreground))';
+export const CHART_TICK = Object.freeze({ fontSize: 10, fill: CHART_GREY });
+/** The box that appears when the pointer is over a chart. */
+export const CHART_TOOLTIP = Object.freeze({
+  fontSize: 11,
+  backgroundColor: 'hsl(var(--popover))',
+  borderColor: 'hsl(var(--border))',
+  color: 'hsl(var(--popover-foreground))',
+});
+
 export const TABLE_CLASS = 'w-full text-xs';
 export const TH_CLASS = 'pb-1 pr-3 text-left font-medium text-muted-foreground';
 export const TD_CLASS = 'py-1.5 pr-3 align-top border-b border-border/60';

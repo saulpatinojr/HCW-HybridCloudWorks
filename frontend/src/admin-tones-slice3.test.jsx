@@ -186,8 +186,9 @@ describe('Speaking: a kind of day is a shape; a clash and a closing date are sta
     });
   });
 
-  it('marks the row being edited with an outline, not a tint alone', () => {
-    expect(EDITING_ROW).toContain('outline-muted-foreground');
+  it('marks the row being edited with an edge on its cells, not a tint alone', () => {
+    // admin-tones-slice3-review.test.jsx draws the table and looks at the row.
+    expect(EDITING_ROW).toContain('[&>td]:border-muted-foreground');
     expect(EDITING_ROW).toContain('bg-muted');
     expect(EDITING_ROW).not.toMatch(STATUS_CLASS);
   });

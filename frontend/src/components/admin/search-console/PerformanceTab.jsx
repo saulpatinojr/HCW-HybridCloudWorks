@@ -19,12 +19,30 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-
-// The charts are drawn as SVG, which takes a colour as a value, not a class.
-// These read the theme tokens, so a chart is grey and follows the theme.
-const CHART_INK = 'hsl(var(--foreground))';
-const CHART_GREY = 'hsl(var(--muted-foreground))';
-const CHART_TICK = { fontSize: 10, fill: CHART_GREY };
+import EmptyState from '@/components/admin/shared/EmptyState';
+import HubTabs from '@/components/admin/HubTabs';
+import { Button } from '@/components/ui/button';
+import {
+  countryLabel,
+  deviceLabel,
+  fmtCount,
+  fmtCtr,
+  fmtPosition,
+  sortBreakdown,
+} from '@/lib/searchConsole';
+import {
+  Breakable,
+  CHART_GREY,
+  CHART_INK,
+  CHART_TICK,
+  CHART_TOOLTIP,
+  Section,
+  TABLE_CLASS,
+  TD_CLASS,
+  TH_CLASS,
+  Tile,
+  URL_CELL_CLASS,
+} from './shared';
 
 /**
  * How each line is drawn. `plainline` makes the legend draw the line the
@@ -39,33 +57,6 @@ export const LINE_LOOKS = Object.freeze({
     legendType: 'plainline',
   },
 });
-const CHART_TOOLTIP = {
-  fontSize: 11,
-  backgroundColor: 'hsl(var(--popover))',
-  borderColor: 'hsl(var(--border))',
-  color: 'hsl(var(--popover-foreground))',
-};
-
-import EmptyState from '@/components/admin/shared/EmptyState';
-import HubTabs from '@/components/admin/HubTabs';
-import { Button } from '@/components/ui/button';
-import {
-  countryLabel,
-  deviceLabel,
-  fmtCount,
-  fmtCtr,
-  fmtPosition,
-  sortBreakdown,
-} from '@/lib/searchConsole';
-import {
-  Breakable,
-  Section,
-  TABLE_CLASS,
-  TD_CLASS,
-  TH_CLASS,
-  Tile,
-  URL_CELL_CLASS,
-} from './shared';
 
 /** Rows of a breakdown table shown before "Show all". */
 export const BREAKDOWN_ROWS = 25;
@@ -160,7 +151,7 @@ function DailyChart({ daily }) {
             width={52}
           />
           <Tooltip contentStyle={CHART_TOOLTIP} />
-          <Legend wrapperStyle={{ fontSize: 11, color: CHART_INK }} />
+          <Legend wrapperStyle={{ fontSize: 11 }} />
           {/* Two lines told apart by their stroke, not by a colour: clicks is
               a solid ink line, impressions a dashed grey one. The legend
               draws each the same way and says which axis it reads. */}

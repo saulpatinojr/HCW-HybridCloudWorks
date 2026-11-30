@@ -4,7 +4,7 @@
  * real checkbox so bulk actions are reachable without a mouse.
  */
 import React from 'react';
-import { Archive, Copy, ExternalLink, Info, RotateCcw, Trash2, Wand2 } from 'lucide-react';
+import { Archive, Copy, ExternalLink, Info, Loader2, RotateCcw, Trash2, Wand2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
@@ -186,7 +186,7 @@ export default function GalleryTile({
     <article
       className={`group relative flex flex-col overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm transition-shadow focus-within:ring-2 focus-within:ring-ring ${
         selected ? 'border-primary ring-1 ring-primary' : 'border-border'
-      } ${busy ? 'cursor-progress border-dashed' : ''}`}
+      } ${busy ? 'cursor-progress' : ''}`}
       aria-busy={busy || undefined}
     >
       <div className="relative aspect-video bg-muted/40">
@@ -214,8 +214,19 @@ export default function GalleryTile({
             aria-label={`Select ${item.title}`}
           />
         </div>
-        {(state || item.duplicateOf) && (
+        {(busy || state || item.duplicateOf) && (
           <div className="absolute right-2 top-2 flex flex-col items-end gap-1">
+            {/* A request for this image is under way. The tile used to be
+                faded, which also faded its state badge; a word says it. */}
+            {busy && (
+              <Badge variant="secondary" role="status" className="gap-1 text-xs">
+                <Loader2
+                  className="h-3 w-3 animate-spin motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+                Working…
+              </Badge>
+            )}
             {state && <StatusBadge status={state} size="xs" />}
             {item.duplicateOf && (
               <Badge

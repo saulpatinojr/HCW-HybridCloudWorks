@@ -34,6 +34,7 @@ export function AccountToggle({ account, selected, onToggle }) {
   return (
     <button
       type="button"
+      aria-pressed={isOn}
       onClick={() => onToggle(account.id)}
       className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium transition-all ${
         isOn ? ACCOUNT_ON : 'border-border text-muted-foreground hover:bg-muted'

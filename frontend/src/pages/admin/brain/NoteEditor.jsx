@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { brainApi } from '@/lib/brainApi';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import DraftFromNote from './DraftFromNote';
+import ErrorNote from './ErrorNote';
 import { useUnsavedGuard } from '../drafts/useUnsavedGuard';
 import { nodeHeading } from './mapPreferences';
 import {
@@ -161,11 +162,7 @@ export default function NoteEditor({
           Close
         </Button>
       </div>
-      {error && (
-        <p role="alert" className="rounded-lg border border-warn-border p-3 text-sm">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote>{error}</ErrorNote>}
       <HeadingField
         heading={heading}
         invalid={invalidHeading}

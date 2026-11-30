@@ -16,6 +16,7 @@ import React from 'react';
 import { Link } from 'react-router';
 import {
   ArrowLeft,
+  Check,
   ExternalLink,
   FileText,
   History,
@@ -78,7 +79,19 @@ function Facts({ shown, isPreview, newest }) {
   return <p className="text-xs text-muted-foreground">{parts.join(' · ')}</p>;
 }
 
-function HistoryList({ doc, versions, previewVersion, busy, onView, onRestore, canRestore }) {
+// The version being read: its View button gets a dark edge, a grey fill and
+// a tick. `aria-pressed` alone told a screen reader and nobody else.
+export const VIEWING_VERSION = 'border-muted-foreground bg-muted text-foreground';
+
+export function HistoryList({
+  doc,
+  versions,
+  previewVersion,
+  busy,
+  onView,
+  onRestore,
+  canRestore,
+}) {
   const earlier = versions ?? [];
   return (
     <Card aria-labelledby="doc-history-heading" role="region">
@@ -131,9 +144,13 @@ function HistoryList({ doc, versions, previewVersion, busy, onView, onRestore, c
                   size="sm"
                   variant="outline"
                   aria-pressed={previewVersion === entry.version}
+                  className={previewVersion === entry.version ? VIEWING_VERSION : ''}
                   onClick={() => onView(entry.version)}
                   aria-label={`View version ${entry.version}`}
                 >
+                  {previewVersion === entry.version && (
+                    <Check className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                  )}
                   View
                 </Button>
                 {canRestore && (

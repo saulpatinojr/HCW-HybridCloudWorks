@@ -52,7 +52,7 @@ export const SHAPES = {
   deadline: 'h-1.5 w-1.5 rounded-full border border-foreground',
 };
 
-function Legend() {
+export function CalendarLegend() {
   const item = (shape, label) => (
     <li className="flex items-center gap-1.5">
       <span className={shape} aria-hidden="true" /> {label}
@@ -129,6 +129,11 @@ function frameClass(mark, isToday) {
   return isToday ? 'border-foreground/60' : 'border-transparent';
 }
 
+// The chosen day: a dark ring inside its box. A fill alone was a shade (and
+// on a clash day it fought the clash's own fill), so the ring is the signal
+// and the day keeps whatever fill it had.
+export const SELECTED_DAY = 'ring-2 ring-inset ring-foreground';
+
 /** One day: a button when something is on it, plain text when nothing is. */
 function DayCell({ cell, mark, isToday, selected, onSelect }) {
   const box = `flex h-10 w-full flex-col items-center justify-center gap-0.5 rounded-md border ${frameClass(mark, isToday)}`;
@@ -156,7 +161,7 @@ function DayCell({ cell, mark, isToday, selected, onSelect }) {
     <button
       type="button"
       className={`${box} hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring ${
-        selected ? 'bg-muted' : ''
+        selected ? SELECTED_DAY : ''
       }`}
       aria-label={label}
       aria-pressed={selected}
@@ -249,7 +254,7 @@ export default function ApplyCalendar({ month, onMonth, marks, today }) {
           ))}
         </tbody>
       </table>
-      <Legend />
+      <CalendarLegend />
       <DayDetails day={selected} mark={selected ? marks.get(selected) : null} />
       <p className="text-xs text-muted-foreground">
         Days are each event’s own local days, compared as written. A clash is two of your own things
