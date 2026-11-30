@@ -7,7 +7,7 @@
  * the id-then-name match, the status vocabulary — live in lib/speakingEvents
  * and are re-exported here so the hub's imports read as before.
  */
-import { PROVIDER_OPTIONS } from '@/config/admin';
+import { PROVIDER_OPTIONS, storedProviderLabel } from '@/config/admin';
 import {
   SPEAKING_STATUSES,
   SPEAKING_STATUS_INFO,
@@ -192,9 +192,20 @@ export function manualRowStatus(fd, now = new Date()) {
 }
 
 /**
+ * A stored talk's technologies as words to search: each one as it is stored
+ * ('Aws') and as the tick boxes label it ('AWS'), so either spelling typed
+ * in the search box finds the talk.
+ */
+function technologySearchWords(fd) {
+  const stored = Array.isArray(fd?.technologies) ? fd.technologies : [];
+  return stored.flatMap((name) => [name, storedProviderLabel(name)]).join(' ');
+}
+
+/**
  * The rows a search box and a status filter keep. Search is over name,
- * location, topic and audience; the status filter is over the shown status,
- * so a Sessionize row with no override is found under "accepted".
+ * location, topic, technologies and audience; the status filter is over the
+ * shown status, so a Sessionize row with no override is found under
+ * "accepted".
  */
 export function filterRows(rows, { search = '', status = '' } = {}, now = new Date()) {
   const q = search.trim().toLowerCase();
@@ -207,14 +218,28 @@ export function filterRows(rows, { search = '', status = '' } = {}, now = new Da
     const fd = ev._storedDoc;
     if (status && sessionizeRowStatus(ev, now) !== status) return false;
     return keep(
-      [ev.name, safeString(fd?.location), safeString(ev.location), fd?.topic, fd?.audience].join(
-        ' '
-      )
+      [
+        ev.name,
+        safeString(fd?.location),
+        safeString(ev.location),
+        fd?.topic,
+        technologySearchWords(fd),
+        fd?.audience,
+      ].join(' ')
     );
   });
   const manualEntries = rows.manualEntries.filter((fd) => {
     if (status && manualRowStatus(fd, now) !== status) return false;
-    return keep([fd.eventName, fd.name, safeString(fd.location), fd.topic, fd.audience].join(' '));
+    return keep(
+      [
+        fd.eventName,
+        fd.name,
+        safeString(fd.location),
+        fd.topic,
+        technologySearchWords(fd),
+        fd.audience,
+      ].join(' ')
+    );
   });
   return { mergedEvents, manualEntries };
 }

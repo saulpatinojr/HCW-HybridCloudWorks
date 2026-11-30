@@ -281,7 +281,9 @@ describe('a talk’s technologies', () => {
     const older = { _docId: 'm', name: 'Example Talk', topic: 'Azure landing zones' };
     // Nothing is guessed from the topic.
     expect(formFromManual(older).technologies).toEqual([]);
-    expect(formFromSessionize({ name: 'Example Talk', _storedDoc: older }).technologies).toEqual([]);
+    expect(formFromSessionize({ name: 'Example Talk', _storedDoc: older }).technologies).toEqual(
+      []
+    );
     expect(formFromSessionize({ name: 'Example Talk', _storedDoc: null }).technologies).toEqual([]);
   });
 
@@ -324,7 +326,51 @@ describe('a talk’s technologies', () => {
   it('leaves a Sessionize sync alone: it neither sets nor clears the technologies', () => {
     const event = { id: 7, name: 'Example Talk', date: '2026-09-30' };
     expect(buildSessionizeCreatePayload(event, 7)).not.toHaveProperty('technologies');
-    expect(buildSyncPatch({ technologies: ['Azure'] }, event, 7)).not.toHaveProperty('technologies');
+    expect(buildSyncPatch({ technologies: ['Azure'] }, event, 7)).not.toHaveProperty(
+      'technologies'
+    );
+  });
+
+  describe('in the Speaking Page’s search', () => {
+    const rows = mergeEvents(
+      mapSessionizeEvents({
+        events: [
+          { id: 1, name: 'Example Conference', eventStartDate: '2099-09-01' },
+          { id: 2, name: 'Another Example Conference', eventStartDate: '2099-10-01' },
+        ],
+      }),
+      [
+        { _docId: 'event-1', eventId: 1, technologies: ['Aws', 'Terraform'] },
+        { _docId: 'manual-a', eventName: 'Example Meetup', technologies: ['Github'] },
+        { _docId: 'manual-b', eventName: 'Another Example Meetup', topic: 'Example Topic' },
+        // Odd data: a value that is not a list is read as none, not as an error.
+        { _docId: 'manual-c', eventName: 'A Third Example Meetup', technologies: 'Aws' },
+      ]
+    );
+    const found = (search) => {
+      const kept = filterRows(rows, { search });
+      return [
+        ...kept.mergedEvents.map((ev) => ev.id),
+        ...kept.manualEntries.map((fd) => fd._docId),
+      ];
+    };
+
+    it('finds a talk by a technology it names, an override and a manual entry alike', () => {
+      expect(found('terraform')).toEqual([1]);
+      expect(found('github')).toEqual(['manual-a']);
+      expect(found('docker')).toEqual([]);
+    });
+
+    it('finds it by the stored spelling and by the label the tick boxes show, in any capitals', () => {
+      for (const typed of ['Aws', 'AWS', 'aws', ' aws ']) expect(found(typed), typed).toEqual([1]);
+      for (const typed of ['Github', 'GitHub']) expect(found(typed), typed).toEqual(['manual-a']);
+    });
+
+    it('still searches the name and the topic, and keeps every row for an empty search', () => {
+      expect(found('example topic')).toEqual(['manual-b']);
+      expect(found('another example conference')).toEqual([2]);
+      expect(found('')).toHaveLength(5);
+    });
   });
 });
 

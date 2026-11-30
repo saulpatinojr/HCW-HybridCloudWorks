@@ -189,8 +189,20 @@ function cleanAttendance(value) {
  */
 export const SPEAKER_EVENT_TECHNOLOGIES_MAX = 20;
 
-/** One entry as the provider list stores it ('aws' becomes 'Aws'), or '' when it is not on the list. */
-const storedTechnology = (entry) => (typeof entry === 'string' ? normalizeProviderName(entry) : '');
+/**
+ * The longest text one entry of `technologies` may be. Every name on the
+ * provider list is far shorter; a longer entry is refused before it is read.
+ */
+export const SPEAKER_EVENT_TECHNOLOGY_MAX_CHARS = 40;
+
+/**
+ * One entry as the provider list stores it ('aws' becomes 'Aws'), or '' when
+ * it is not on the list: not text, too long, or a name the list does not hold.
+ */
+const storedTechnology = (entry) =>
+  typeof entry === 'string' && entry.length <= SPEAKER_EVENT_TECHNOLOGY_MAX_CHARS
+    ? normalizeProviderName(entry)
+    : '';
 
 /** The list sent, checked: `{ value }` with each technology once, in the order sent, or `{ error }`. */
 function checkTechnologies(sent) {
@@ -198,7 +210,10 @@ function checkTechnologies(sent) {
   if (sent.length > SPEAKER_EVENT_TECHNOLOGIES_MAX) {
     return { error: `technologies takes at most ${SPEAKER_EVENT_TECHNOLOGIES_MAX} entries` };
   }
-  const stored = sent.map(storedTechnology);
+  // Array.from, not `map`: `map` skips a gap in a list (`[ , 'Azure']`) and
+  // would leave the gap in what is stored. Array.from reads a gap as an
+  // entry that is not text, so the list is refused.
+  const stored = Array.from(sent, storedTechnology);
   if (stored.includes('')) {
     const allowed = Object.values(STORED_PROVIDER_VALUES).join(', ');
     return { error: `technologies must each be one of: ${allowed}` };
@@ -210,8 +225,10 @@ function checkTechnologies(sent) {
  * `technologies`: the technologies a talk is about, each one from the site's
  * provider list. It is the same list a live piece's `cloudProvider` is chosen
  * from (normalizeProviderName, cms/content-update-validation.js), so a talk
- * and a piece name a technology the same way. A talk saved without the field
- * is left as it is, and null clears it.
+ * and a piece name a technology the same way. A save that does not send the
+ * field adds nothing here, so a merge (the default) leaves the stored list
+ * alone; a whole replace (`merge: false`) replaces the record, this field
+ * included. null clears it.
  */
 function cleanSpeakerEventTechnologies(out) {
   if (!Object.hasOwn(out, 'technologies')) return null;

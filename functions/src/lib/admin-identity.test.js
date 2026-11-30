@@ -18,7 +18,10 @@ import {
   normalizeSpeakerEventDate,
   validateSpeakerEventData,
 } from './admin-identity.js';
-import { SPEAKER_EVENT_TECHNOLOGIES_MAX } from './admin-identity/speaker-event-rules.js';
+import {
+  SPEAKER_EVENT_TECHNOLOGIES_MAX,
+  SPEAKER_EVENT_TECHNOLOGY_MAX_CHARS,
+} from './admin-identity/speaker-event-rules.js';
 import { STORED_PROVIDER_VALUES } from './cms/content-update-validation.js';
 
 const context = { log: vi.fn(), error: vi.fn() };
@@ -720,6 +723,34 @@ describe('speaker events', () => {
         expect(checked.value, JSON.stringify(technologies)).toBeUndefined();
         expect(checked.error).toMatch(/^technologies must each be one of: /);
         expect(checked.error).toContain('Azure');
+      }
+    });
+
+    it('refuses a list with a gap in it, and never stores the gap', () => {
+      // No request can send a gap (JSON has none), but the function is
+      // exported, so it must not let one through as an entry.
+      const gapFirst = [];
+      gapFirst[1] = 'Azure'; // the same list as `[ , 'Azure']`
+      const gapLast = ['Azure'];
+      gapLast.length = 2;
+      expect(0 in gapFirst).toBe(false); // a real gap, not a stored undefined
+      for (const technologies of [gapFirst, gapLast, new Array(2)]) {
+        const checked = technologiesOf(technologies);
+        expect(checked.value).toBeUndefined();
+        expect(checked.error).toMatch(/^technologies must each be one of: /);
+      }
+    });
+
+    it('refuses an entry that is too long before reading it as a name', () => {
+      // Padding is not a way in: within the limit it is still the name.
+      const padded = 'Azure'.padEnd(SPEAKER_EVENT_TECHNOLOGY_MAX_CHARS, ' ');
+      expect(technologiesOf([padded]).value).toEqual({ technologies: ['Azure'] });
+      for (const tooLong of [`${padded} `, 'x'.repeat(SPEAKER_EVENT_TECHNOLOGY_MAX_CHARS + 1)]) {
+        const checked = technologiesOf([tooLong]);
+        expect(checked.value).toBeUndefined();
+        expect(checked.error).toMatch(/^technologies must each be one of: /);
+        // The sentence lists what is allowed; it does not repeat what was sent.
+        expect(checked.error).not.toContain('xxxx');
       }
     });
 

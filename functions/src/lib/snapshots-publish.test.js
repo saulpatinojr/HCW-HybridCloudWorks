@@ -101,7 +101,9 @@ describe('sanitizeSpeakerEvent', () => {
     // with the admin's email address.
     createdBy: 'admin@hybridcloudworks.com',
     updatedBy: 'other-admin@hybridcloudworks.com',
-    // No write-side field allowlist, so an editor can add anything.
+    // A field that is on neither list. The save route's own list
+    // (SPEAKER_EVENT_FIELDS) would refuse it today; the snapshot's list is
+    // separate, and drops whatever it does not name, however it got stored.
     internalNotes: 'client paid 5k, do not publish',
     ...over,
   });

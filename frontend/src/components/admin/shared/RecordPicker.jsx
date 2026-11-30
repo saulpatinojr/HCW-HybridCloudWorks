@@ -59,6 +59,7 @@ import { Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { TabError } from '@/components/admin/integrations/TabNotice';
+import { storedProviderLabel } from '@/config/admin';
 import {
   RECORD_LIMIT_DEFAULT,
   RECORD_QUERY_MAX_CHARS,
@@ -163,9 +164,14 @@ function useRecordRead(load) {
  * A row's technology in words. A row of a kind that may name several (a
  * talk) carries them all as `technologies`; any other row has the one in
  * `technology`, or none.
+ *
+ * A name from the portal's provider list is shown by its label, the way the
+ * rest of the admin shows it ('Aws' as 'AWS'); any other text, such as a
+ * certification's vendor, is shown as it is stored.
  */
 function technologyWords(row) {
-  return Array.isArray(row.technologies) ? row.technologies.join(', ') : row.technology;
+  const names = Array.isArray(row.technologies) ? row.technologies : [row.technology];
+  return names.map(storedProviderLabel).filter(Boolean).join(', ');
 }
 
 /** The words after a row's title: its date, its technology, and anything else to say about it. */
@@ -287,9 +293,10 @@ function PickerFilters({ id, search, onSearch, technology, onTechnology, technol
             onChange={(e) => onTechnology(e.target.value)}
           >
             <option value="">All technologies</option>
+            {/* The label is what is shown; the value sent to the server stays the stored name. */}
             {options.map((name) => (
               <option key={name} value={name}>
-                {name}
+                {storedProviderLabel(name)}
               </option>
             ))}
           </select>

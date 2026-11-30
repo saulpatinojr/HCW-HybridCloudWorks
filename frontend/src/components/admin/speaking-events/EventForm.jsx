@@ -135,11 +135,11 @@ function StatusField({ form, set }) {
 /**
  * The technologies the talk is about: one tick box for each entry of the
  * portal's provider list (eventModel.js TECHNOLOGY_OPTIONS), any number of
- * them or none. The explanation is in the question-mark card beside the
- * label, not in a line under it. The owner asked for that on this field
- * (2026-11-30); the other fields of this form still keep their hint under
- * the field, which is what docs/standards/admin-design-system.md lists for
- * a form field today.
+ * them or none. Its explanation is longer than one line, so it is in the
+ * question-mark card beside the label and not under the field. That is the
+ * rule for a form field in docs/standards/admin-design-system.md ("Where
+ * the explanations are"): a one-line hint stays under the field, a longer
+ * explanation goes in the card.
  *
  * The group is named by its label alone (`aria-labelledby`), so a screen
  * reader says "Technologies" and not the card button's name as well.
@@ -155,8 +155,8 @@ export function TechnologiesField({ value, onChange }) {
         </span>
         <InfoCard label="About technologies">
           <p className="mb-0">
-            What this talk is about, picked from the same list a live piece is filed under. Pick
-            any number, or none.
+            What this talk is about, picked from the same list a live piece is filed under. Pick any
+            number, or none.
           </p>
           <p className="mb-0 mt-2">
             Other admin Pages that list talks can filter by these, and they are recorded with the
