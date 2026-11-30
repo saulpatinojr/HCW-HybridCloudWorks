@@ -28,7 +28,11 @@
  *
  *      content         the piece's provider (`cloudProvider`, or the older
  *                      `Cloud Provider` spelling)
- *      certifications  the issuer
+ *      certifications  the vendor, or the issuer when no vendor is on file:
+ *                      the same order the import reads them in
+ *                      (import-readers.js certificationToEvidence), so a
+ *                      certification filters here under the technology it
+ *                      is recorded with there
  *      speaking        '' today: a talk has no technology field yet
  *
  * The two lists are separate on purpose. An entry in IMPORT_READERS makes a
@@ -51,7 +55,7 @@ const OWN_READERS = Object.freeze({});
 /** The technology of a record read through the import's reader, by source id. */
 const IMPORTED_TECHNOLOGY = Object.freeze({
   speaking: () => '',
-  certifications: (doc) => text(doc.issuer),
+  certifications: (doc) => text(doc.vendor) || text(doc.issuer),
   content: (doc) => text(doc.cloudProvider) || text(doc['Cloud Provider']),
 });
 

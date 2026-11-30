@@ -23,7 +23,10 @@
  * A refusal here is written down the way the table's refusals are: one
  * `agent-content-denial` row with the reason `section-off`, the method, the
  * route as a template and the switch that was off. The row never carries
- * the key, the address or the request.
+ * the key, the address or the request. As there
+ * (agent-content/admin-key-guard.js `auditDenialRow`), the row is handed to
+ * the writer and the answer does not wait for the write: a slow or failing
+ * audit store must not hold up or change a refusal.
  */
 import { agentSwitchesOn } from '../agent-content/agent-switches.js';
 import { isAgentUser } from '../agent-content/keys.js';
@@ -44,7 +47,8 @@ export const SOURCE_REFUSED = 'This key may not read that source.';
  * mistake must not read as "a person, let through". Nothing is written down
  * for that case: there is no key to name.
  *
- * For a refused key it has already written the denial row when it answers.
+ * For a refused key it has already handed the denial row to the writer when
+ * it answers; it does not wait for the write to finish.
  *
  * @param {{ store: { readDoc: Function }, auditDenial?: ((entry: object) => unknown)|null }} deps
  * @param {object} user the signed-in caller, from the guard
@@ -58,19 +62,25 @@ export async function agentKeyIsRefused({ store, auditDenial = null }, user, sou
   const source = recordSourceById(sourceId);
   const on = source ? await agentSwitchesOn(store, user.agent) : [];
   if (source && on.includes(source.agentSection)) return false;
+  writeDenial(auditDenial, {
+    kind: 'agent-content-denial',
+    agent: user.agent,
+    outcome: 'denied',
+    reason: source ? 'section-off' : 'route-not-allowed',
+    surface: 'admin',
+    method: where.method,
+    route: where.route,
+    ...(source ? { section: source.agentSection } : {}),
+  });
+  return true;
+}
+
+/** Hand a denial row to the writer, never letting the writer hold up or change the refusal. */
+function writeDenial(auditDenial, row) {
   try {
-    await auditDenial?.({
-      kind: 'agent-content-denial',
-      agent: user.agent,
-      outcome: 'denied',
-      reason: source ? 'section-off' : 'route-not-allowed',
-      surface: 'admin',
-      method: where.method,
-      route: where.route,
-      ...(source ? { section: source.agentSection } : {}),
-    });
+    const written = auditDenial?.(row);
+    if (written && typeof written.catch === 'function') written.catch(() => {});
   } catch {
     // The refusal is unchanged when the audit sink fails.
   }
-  return true;
 }

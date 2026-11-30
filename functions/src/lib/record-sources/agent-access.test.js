@@ -113,6 +113,22 @@ describe('agentKeyIsRefused', () => {
     expect(await agentKeyIsRefused({ store, auditDenial: null }, AGENT_USER, 'content', WHERE)).toBe(true);
   });
 
+  it('does not wait for the denial row to be written before it refuses', async () => {
+    const store = storeWith({ 'admin.pipeline': false });
+    // A writer that never finishes: the refusal must still come back.
+    const never = vi.fn(() => new Promise(() => {}));
+    expect(await agentKeyIsRefused({ store, auditDenial: never }, AGENT_USER, 'content', WHERE)).toBe(true);
+    expect(never).toHaveBeenCalledTimes(1);
+  });
+
+  it('still refuses when the writer throws at once', async () => {
+    const store = storeWith({ 'admin.pipeline': false });
+    const throwing = vi.fn(() => {
+      throw new Error('the audit store is down');
+    });
+    expect(await agentKeyIsRefused({ store, auditDenial: throwing }, AGENT_USER, 'content', WHERE)).toBe(true);
+  });
+
   it('has one sentence for the answer, which names neither the key nor the source', () => {
     expect(SOURCE_REFUSED).toBe('This key may not read that source.');
   });

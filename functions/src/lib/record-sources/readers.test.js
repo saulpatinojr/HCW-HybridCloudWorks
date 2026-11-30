@@ -138,6 +138,24 @@ describe('the readers', () => {
     });
   });
 
+  it('reads a certification’s vendor before its issuer, as the evidence import does', () => {
+    const cert = { id: 'cert-example', name: 'Example Certification' };
+    const technologyOf = (doc) => RECORD_READERS.certifications.toRow(doc).technology;
+    expect(technologyOf({ ...cert, vendor: ' Example Vendor ', issuer: 'Example Issuer' })).toBe('Example Vendor');
+    expect(technologyOf({ ...cert, vendor: '   ', issuer: 'Example Issuer' })).toBe('Example Issuer');
+    expect(technologyOf({ ...cert, vendor: 42, issuer: 'Example Issuer' })).toBe('Example Issuer');
+    expect(technologyOf(cert)).toBe('');
+    // The same value the import records for the same certification.
+    for (const doc of [
+      { ...cert, vendor: 'Example Vendor', issuer: 'Example Issuer' },
+      { ...cert, issuer: 'Example Issuer' },
+      cert,
+    ]) {
+      const recorded = IMPORT_READERS.certifications.toEvidence(doc).technology;
+      expect(technologyOf(doc)).toBe(recorded[0] || '');
+    }
+  });
+
   it('turns a live piece into a row whose technology is its provider, in either spelling of the field', () => {
     const piece = {
       id: 'piece-1',

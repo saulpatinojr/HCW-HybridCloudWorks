@@ -41,6 +41,33 @@ const unknownSource = () =>
 /** The route as the key guard's table spells it, for a denial row. */
 const ROUTE = Object.freeze({ method: 'GET', route: 'cms/records/{source}' });
 
+/** The source the address names, or null when it names none on the list. */
+const sourceNamed = (request) => {
+  const param = request.params?.source;
+  return recordSourceById(typeof param === 'string' ? param.trim() : '');
+};
+
+/** The three search options as the address carries them; one that is absent is left undefined. */
+const optionsOf = (request) => ({
+  q: request.query?.get?.('q') ?? undefined,
+  technology: request.query?.get?.('technology') ?? undefined,
+  limit: request.query?.get?.('limit') ?? undefined,
+});
+
+/** The answer for what the search (list.js) said. */
+function answerOf(result) {
+  if (result.reason === UNKNOWN_SOURCE) return unknownSource();
+  if (result.reason === INVALID_INPUT) {
+    return json(400, { success: false, code: 'INVALID', error: result.error });
+  }
+  return json(200, {
+    success: true,
+    rows: result.rows,
+    total: result.total,
+    technologies: result.technologies,
+  });
+}
+
 /**
  * @param {object} deps
  * @param {{ requireRole: Function }} deps.guard
@@ -49,33 +76,23 @@ const ROUTE = Object.freeze({ method: 'GET', route: 'cms/records/{source}' });
  * @param {{ error?: Function }} [deps.log]
  */
 export function createRecordSourceHandlers({ guard, store, auditDenial = null, log = console }) {
+  /** The second check on an agent key, then the search: the answer for a caller the role guard let through. */
+  const searchFor = async (user, source, request) => {
+    if (await agentKeyIsRefused({ store, auditDenial }, user, source.id, ROUTE)) {
+      return json(403, { success: false, error: SOURCE_REFUSED });
+    }
+    return answerOf(await listRecords(store, source.id, optionsOf(request)));
+  };
+
   return {
     /** GET cms/records/{source}?q=&technology=&limit= */
     async listRecords(request, context) {
-      const param = request.params?.source;
-      const source = recordSourceById(typeof param === 'string' ? param.trim() : '');
+      const source = sourceNamed(request);
       const auth = await guard.requireRole(request, source ? source.minRole : LOWEST_ROLE);
       if (auth.error) return auth.error;
       if (!source) return unknownSource();
       try {
-        if (await agentKeyIsRefused({ store, auditDenial }, auth.user, source.id, ROUTE)) {
-          return json(403, { success: false, error: SOURCE_REFUSED });
-        }
-        const result = await listRecords(store, source.id, {
-          q: request.query?.get?.('q') ?? undefined,
-          technology: request.query?.get?.('technology') ?? undefined,
-          limit: request.query?.get?.('limit') ?? undefined,
-        });
-        if (result.reason === UNKNOWN_SOURCE) return unknownSource();
-        if (result.reason === INVALID_INPUT) {
-          return json(400, { success: false, code: 'INVALID', error: result.error });
-        }
-        return json(200, {
-          success: true,
-          rows: result.rows,
-          total: result.total,
-          technologies: result.technologies,
-        });
+        return await searchFor(auth.user, source, request);
       } catch (error) {
         // The log method is called ON its object, never taken off it first.
         // The host's invocation context keeps private state, and its
