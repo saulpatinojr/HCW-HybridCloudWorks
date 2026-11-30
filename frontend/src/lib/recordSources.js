@@ -14,16 +14,44 @@
  * decides what may be listed and by whom. recordSources.test.js fails when
  * the two differ, so add a source on the server first and then here.
  *
- *   id     the name in the route and in a stored reference
- *   page   the nav id (config/adminNav.js) of the Page that owns the records
- *   label  what the picker calls the records, three words at most
+ *   id      the name in the route and in a stored reference
+ *   page    the nav id (config/adminNav.js) of the Page that owns the records
+ *   label   what the picker calls the records, three words at most
+ *   fields  the extra fields a row of this source can carry when a form
+ *           asks for them (#1984); empty for a source that has none
+ *
+ * EXTRA FIELDS. Every row has the same few fields. A form that needs one
+ * more thing about a record asks for it by name, `loadRecords(source,
+ * { fields: ['summary'] })`, and reads it with `recordField`. Two things to
+ * know before using one:
+ *
+ *   - The server may be older than this build (a merge deploys the website
+ *     by itself, and the server only when the owner runs its deploy). A
+ *     server from before extra fields ignores the request for them and
+ *     answers rows without the field. `recordField` answers '' for such a
+ *     row, so a form built on it keeps working and simply fills less.
+ *   - The search then also looks in the fields asked for, so a live piece
+ *     is found by a word in its summary. An older server searches titles
+ *     only.
  */
 import { getJSON } from '@/lib/api';
 
 export const RECORD_SOURCES = Object.freeze([
-  Object.freeze({ id: 'speaking', page: 'speaking', label: 'Talks' }),
-  Object.freeze({ id: 'certifications', page: 'certifications', label: 'Certifications' }),
-  Object.freeze({ id: 'content', page: 'live-pages', label: 'Live pieces' }),
+  Object.freeze({ id: 'speaking', page: 'speaking', label: 'Talks', fields: Object.freeze([]) }),
+  Object.freeze({
+    id: 'certifications',
+    page: 'certifications',
+    label: 'Certifications',
+    // The exam's code ("EX-100"), 40 characters at most.
+    fields: Object.freeze(['examCode']),
+  }),
+  Object.freeze({
+    id: 'content',
+    page: 'live-pages',
+    label: 'Live pieces',
+    // The piece's summary as plain text, 280 characters at most.
+    fields: Object.freeze(['summary']),
+  }),
 ]);
 
 /** The entry for an id, or null. */
@@ -81,14 +109,32 @@ export function recordTitle(row) {
 }
 
 /**
+ * An extra field of a row, as text without the spaces around it. '' when
+ * the row does not carry it: the form did not ask for it, the source has no
+ * such field, the record has none, or the server is older than the field.
+ *
+ * @param {object|null|undefined} row a row from `loadRecords`
+ * @param {string} name a name from the source's `fields`
+ * @returns {string}
+ */
+export function recordField(row, name) {
+  const value = row && Object.hasOwn(row, name) ? row[name] : '';
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+/**
  * The rows of one source that match a search, from
  * `GET cms/records/{source}`. The search and the technology filter run on
  * the server.
  *
  * @param {string} source a source id from RECORD_SOURCES
- * @param {{ q?: string, technology?: string, limit?: number }} [options]
+ * @param {{ q?: string, technology?: string, limit?: number, fields?: string[] }} [options]
  *   `q` is text the title must contain, `technology` one technology the row
- *   must name, `limit` how many rows to answer. Empty values are left off.
+ *   must name, `limit` how many rows to answer. `fields` names the extra
+ *   fields each row is to carry (the source's `fields` lists them); the
+ *   search text may then be in one of those instead of the title. Read an
+ *   extra field with `recordField`, because a row may lack it. Empty values
+ *   are left off.
  * @returns {Promise<{ rows: Array<{ id: string, title: string, date: string|null, url: string|null, technology: string, technologies?: string[] }>, total: number, technologies: string[] }>}
  *   `total` is how many rows matched before the limit; `technologies` is
  *   every technology the source's rows name, whatever the search. A row's
@@ -97,11 +143,13 @@ export function recordTitle(row) {
  *   `technology` is then the first of them), and the filter finds the talk
  *   under each. Certification and live-piece rows have no such list.
  */
-export async function loadRecords(source, { q = '', technology = '', limit } = {}) {
+export async function loadRecords(source, { q = '', technology = '', limit, fields } = {}) {
   const query = new URLSearchParams();
   if (q.trim()) query.set('q', q.trim());
   if (technology) query.set('technology', technology);
   if (limit) query.set('limit', String(limit));
+  const names = Array.isArray(fields) ? fields.filter(Boolean) : [];
+  if (names.length > 0) query.set('fields', names.join(','));
   const qs = query.toString();
   const body = await getJSON(`cms/records/${encodeURIComponent(source)}${qs ? `?${qs}` : ''}`);
   const rows = Array.isArray(body?.rows) ? body.rows : NO_ROWS;
