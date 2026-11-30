@@ -90,6 +90,30 @@ export function buildGalleryUploadData({
   };
 }
 
+function isStrippableRaster(file) {
+  if (!file || typeof document === 'undefined' || typeof createImageBitmap !== 'function') {
+    return false;
+  }
+  const type = String(file.type || '').toLowerCase();
+  return type !== 'image/gif' && type !== 'image/avif' && Boolean(PUBLIC_IMAGE_EXTENSIONS[type]);
+}
+
+async function reencodeBitmap(bitmap, file) {
+  const { width, height } = bitmap;
+  const canvas = width && height ? document.createElement('canvas') : null;
+  const ctx = canvas?.getContext?.('2d');
+  if (!ctx) return file;
+  canvas.width = width;
+  canvas.height = height;
+  ctx.drawImage(bitmap, 0, 0, width, height);
+  const type = String(file.type || '').toLowerCase();
+  const quality = type === 'image/png' ? undefined : 0.92;
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+  return blob && blob.size > 0
+    ? new File([blob], file.name, { type: blob.type || type, lastModified: Date.now() })
+    : file;
+}
+
 /**
  * Best-effort EXIF/metadata strip for raster images via Canvas re-encode.
  * Uses `createImageBitmap` so it runs cleanly in modern browsers and falls
@@ -97,32 +121,11 @@ export function buildGalleryUploadData({
  * decoding (such as jsdom), never hanging an upload.
  */
 export async function stripImageMetadata(file) {
-  if (
-    !file ||
-    typeof document === 'undefined' ||
-    typeof createImageBitmap !== 'function'
-  ) {
-    return file;
-  }
-  const type = String(file.type || '').toLowerCase();
-  if (type === 'image/gif' || type === 'image/avif' || !PUBLIC_IMAGE_EXTENSIONS[type]) {
-    return file;
-  }
+  if (!isStrippableRaster(file)) return file;
   let bitmap;
   try {
     bitmap = await createImageBitmap(file);
-    const { width, height } = bitmap;
-    if (!width || !height) return file;
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext?.('2d');
-    if (!ctx) return file;
-    ctx.drawImage(bitmap, 0, 0, width, height);
-    const quality = type === 'image/png' ? undefined : 0.92;
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
-    if (!blob || blob.size === 0) return file;
-    return new File([blob], file.name, { type: blob.type || type, lastModified: Date.now() });
+    return await reencodeBitmap(bitmap, file);
   } catch {
     return file;
   } finally {

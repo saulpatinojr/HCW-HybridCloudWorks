@@ -22,13 +22,7 @@ describe('MediaImage', () => {
   });
 
   it('renders fallback placeholder on load error and shows Missing file badge when requested', () => {
-    render(
-      <MediaImage
-        src="https://example.com/missing.png"
-        alt="Broken tile"
-        showMissingBadge
-      />
-    );
+    render(<MediaImage src="https://example.com/missing.png" alt="Broken tile" showMissingBadge />);
     const img = screen.getByRole('img', { name: 'Broken tile' });
     fireEvent.error(img);
 

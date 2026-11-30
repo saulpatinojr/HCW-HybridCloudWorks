@@ -65,7 +65,9 @@ describe('sanitizeHtml', () => {
       vi.resetModules();
       vi.stubEnv('VITE_AZURE_FUNCTIONS_URL', 'https://api-azure.hybridcloudworks.com/api');
       const { sanitizeHtml: freshSanitize } = await import('./sanitizeHtml');
-      const out = freshSanitize('<p><img src="/api/public/media/blogs/inline.webp" alt="Diagram"></p>');
+      const out = freshSanitize(
+        '<p><img src="/api/public/media/blogs/inline.webp" alt="Diagram"></p>'
+      );
       expect(out).toContain(
         'src="https://api-azure.hybridcloudworks.com/api/public/media/blogs/inline.webp"'
       );

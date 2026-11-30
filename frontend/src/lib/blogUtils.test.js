@@ -181,9 +181,12 @@ describe('getCoverImageUrl & getResolvedCoverImageUrl', () => {
   });
 
   it('follows the canonical priority chain across hero, altCover, content, coverImage, and aiImageUrls.hero', () => {
-    expect(getCoverImageUrl({ heroImageUrl: '/api/public/media/covers/h.webp', altCoverImage: '/api/public/media/covers/a.webp' })).toBe(
-      '/api/public/media/covers/h.webp'
-    );
+    expect(
+      getCoverImageUrl({
+        heroImageUrl: '/api/public/media/covers/h.webp',
+        altCoverImage: '/api/public/media/covers/a.webp',
+      })
+    ).toBe('/api/public/media/covers/h.webp');
     expect(getCoverImageUrl({ contentImageUrl: '/api/public/media/covers/c.webp' })).toBe(
       '/api/public/media/covers/c.webp'
     );
@@ -202,8 +205,8 @@ describe('getCoverImageUrl & getResolvedCoverImageUrl', () => {
     vi.resetModules();
     vi.stubEnv('VITE_AZURE_FUNCTIONS_URL', 'https://api-azure.hybridcloudworks.com/api');
     const { getResolvedCoverImageUrl: freshResolve } = await import('@/lib/blogUtils');
-    expect(
-      freshResolve({ heroImageUrl: '/api/public/media/covers/hero.webp' })
-    ).toBe('https://api-azure.hybridcloudworks.com/api/public/media/covers/hero.webp');
+    expect(freshResolve({ heroImageUrl: '/api/public/media/covers/hero.webp' })).toBe(
+      'https://api-azure.hybridcloudworks.com/api/public/media/covers/hero.webp'
+    );
   });
 });

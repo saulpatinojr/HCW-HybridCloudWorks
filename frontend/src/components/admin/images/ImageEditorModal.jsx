@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Crop,
   FlipHorizontal2,
@@ -18,8 +18,8 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import MediaImage from '@/components/shared/MediaImage';
 import { postJSON } from '@/lib/api';
-import { resolveMediaUrl } from '@/lib/functionsBase';
 
 export const ASPECT_PRESETS = Object.freeze([
   { key: 'free', label: 'Free', ratio: null },
@@ -44,9 +44,7 @@ export const FORMAT_OPTIONS = Object.freeze([
 /** Visual dimensions after 90°/270° rotation swaps width and height. */
 export function orientedDimensions(width, height, rotate) {
   if (!width || !height) return { width: 0, height: 0 };
-  return rotate === 90 || rotate === 270
-    ? { width: height, height: width }
-    : { width, height };
+  return rotate === 90 || rotate === 270 ? { width: height, height: width } : { width, height };
 }
 
 /** Largest centered crop rectangle fitting `ratio` inside `width × height`. */
@@ -65,11 +63,17 @@ export function computeCropForAspect(width, height, ratio) {
 }
 
 /** Compute final output pixel dimensions after crop + maxWidth resize. */
-export function computeOutputDimensions(naturalWidth, naturalHeight, { rotate, aspectKey, maxWidth }) {
+export function computeOutputDimensions(
+  naturalWidth,
+  naturalHeight,
+  { rotate, aspectKey, maxWidth }
+) {
   const oriented = orientedDimensions(naturalWidth, naturalHeight, rotate);
   if (!oriented.width || !oriented.height) return { width: 0, height: 0, crop: null };
   const preset = ASPECT_PRESETS.find((p) => p.key === aspectKey);
-  const crop = preset?.ratio ? computeCropForAspect(oriented.width, oriented.height, preset.ratio) : null;
+  const crop = preset?.ratio
+    ? computeCropForAspect(oriented.width, oriented.height, preset.ratio)
+    : null;
   const baseW = crop ? crop.width : oriented.width;
   const baseH = crop ? crop.height : oriented.height;
   const cap = maxWidth ? Number(maxWidth) : 0;
@@ -83,7 +87,10 @@ export function computeOutputDimensions(naturalWidth, naturalHeight, { rotate, a
   return { width: baseW, height: baseH, crop };
 }
 
-async function renderFileWithCanvas(file, { rotate, flip, flop, crop, width, height, format, quality }) {
+async function renderFileWithCanvas(
+  file,
+  { rotate, flip, flop, crop, width, height, format, quality }
+) {
   const spec = FORMAT_OPTIONS.find((f) => f.value === format) || FORMAT_OPTIONS[0];
   const objectUrl = URL.createObjectURL(file);
   try {
@@ -132,25 +139,67 @@ function editorTitleSuffix(file, item) {
   return '';
 }
 
-function EditorPreviewPane({ previewUrl, alt, previewTransform, output, format, onLoaded }) {
+function FilePreviewCanvas({ file, previewTransform, onLoaded }) {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    if (!file || typeof createImageBitmap !== 'function') return undefined;
+    let cancelled = false;
+    createImageBitmap(file)
+      .then((bitmap) => {
+        if (!cancelled) {
+          onLoaded({ width: bitmap.width, height: bitmap.height });
+          const canvas = canvasRef.current;
+          const ctx = canvas?.getContext?.('2d');
+          if (ctx) {
+            canvas.width = bitmap.width;
+            canvas.height = bitmap.height;
+            ctx.drawImage(bitmap, 0, 0);
+          }
+        }
+        bitmap.close?.();
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [file, onLoaded]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-label={file?.name || 'Image preview'}
+      style={previewTransform ? { transform: previewTransform } : undefined}
+      className="max-h-64 max-w-full object-contain transition-transform"
+    />
+  );
+}
+
+function EditorPreviewPane({ file, itemUrl, alt, previewTransform, output, format, onLoaded }) {
+  let content = <p className="text-xs text-muted-foreground">No image loaded</p>;
+  if (file) {
+    content = (
+      <FilePreviewCanvas file={file} previewTransform={previewTransform} onLoaded={onLoaded} />
+    );
+  } else if (itemUrl) {
+    content = (
+      <MediaImage
+        src={itemUrl}
+        alt={alt}
+        onLoad={(e) =>
+          onLoaded({
+            width: e.currentTarget.naturalWidth,
+            height: e.currentTarget.naturalHeight,
+          })
+        }
+        style={previewTransform ? { transform: previewTransform } : undefined}
+        className="max-h-64 max-w-full object-contain transition-transform"
+      />
+    );
+  }
   return (
     <div className="flex flex-col items-center justify-center rounded-lg border bg-muted/40 p-3 min-h-60 overflow-hidden">
-      {previewUrl ? (
-        <img
-          src={previewUrl}
-          alt={alt}
-          onLoad={(e) =>
-            onLoaded({
-              width: e.currentTarget.naturalWidth,
-              height: e.currentTarget.naturalHeight,
-            })
-          }
-          style={previewTransform ? { transform: previewTransform } : undefined}
-          className="max-h-64 max-w-full object-contain transition-transform"
-        />
-      ) : (
-        <p className="text-xs text-muted-foreground">No image loaded</p>
-      )}
+      {content}
       {output.width > 0 && output.height > 0 && (
         <p className="mt-2 text-xs text-muted-foreground">
           Output:{' '}
@@ -160,6 +209,28 @@ function EditorPreviewPane({ previewUrl, alt, previewTransform, output, format, 
           ({format.toUpperCase()})
         </p>
       )}
+    </div>
+  );
+}
+
+function EditorSelect({ id, label, value, onChange, options }) {
+  return (
+    <div>
+      <Label htmlFor={id} className="text-xs">
+        {label}
+      </Label>
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="mt-1 w-full rounded-md border bg-background px-2.5 py-1.5 text-xs"
+      >
+        {options.map((opt) => (
+          <option key={opt.label} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }
@@ -243,40 +314,20 @@ function EditorControlsPane({
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <div>
-          <Label htmlFor="editor-max-width" className="text-xs">
-            Max width
-          </Label>
-          <select
-            id="editor-max-width"
-            value={maxWidth}
-            onChange={(e) => setMaxWidth(e.target.value)}
-            className="mt-1 w-full rounded-md border bg-background px-2.5 py-1.5 text-xs"
-          >
-            {MAX_WIDTH_PRESETS.map((p) => (
-              <option key={p.label} value={p.value}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <Label htmlFor="editor-format" className="text-xs">
-            Format
-          </Label>
-          <select
-            id="editor-format"
-            value={format}
-            onChange={(e) => setFormat(e.target.value)}
-            className="mt-1 w-full rounded-md border bg-background px-2.5 py-1.5 text-xs"
-          >
-            {FORMAT_OPTIONS.map((f) => (
-              <option key={f.value} value={f.value}>
-                {f.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <EditorSelect
+          id="editor-max-width"
+          label="Max width"
+          value={maxWidth}
+          onChange={setMaxWidth}
+          options={MAX_WIDTH_PRESETS}
+        />
+        <EditorSelect
+          id="editor-format"
+          label="Format"
+          value={format}
+          onChange={setFormat}
+          options={FORMAT_OPTIONS}
+        />
       </div>
 
       {format !== 'png' && (
@@ -343,15 +394,6 @@ export default function ImageEditorModal({
   const [error, setError] = useState('');
 
   const itemImageUrl = item?.imageUrl || '';
-  const previewUrl = useMemo(() => {
-    if (file) return URL.createObjectURL(file);
-    return itemImageUrl ? resolveMediaUrl(itemImageUrl) : '';
-  }, [file, itemImageUrl]);
-
-  useEffect(() => {
-    if (!file || !previewUrl) return undefined;
-    return () => URL.revokeObjectURL(previewUrl);
-  }, [file, previewUrl]);
 
   const reset = () => {
     setAspectKey('free');
@@ -433,7 +475,8 @@ export default function ImageEditorModal({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <EditorPreviewPane
-            previewUrl={previewUrl}
+            file={file}
+            itemUrl={itemImageUrl}
             alt={file?.name || item?.title || 'Image preview'}
             previewTransform={previewTransform}
             output={output}

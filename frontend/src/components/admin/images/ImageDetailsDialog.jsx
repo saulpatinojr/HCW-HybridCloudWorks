@@ -177,7 +177,9 @@ export default function ImageDetailsDialog({
 
         <ConfirmModal
           open={confirmDelete}
-          title={usedBy.length > 0 ? 'Force delete in-use image?' : 'Delete this image permanently?'}
+          title={
+            usedBy.length > 0 ? 'Force delete in-use image?' : 'Delete this image permanently?'
+          }
           description={deletePrompt}
           confirmLabel="Delete permanently"
           onConfirm={() => {
