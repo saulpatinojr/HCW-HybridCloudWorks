@@ -203,7 +203,11 @@ export default function AdminAuthGuard({ children }) {
               <LogIn className="h-4 w-4" />
               Sign in with Microsoft
             </Button>
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {/* The bad status colour, not the destructive one: this card is drawn
+                before the admin shell turns the admin palette on, so destructive
+                is still the public site's dark red, 1.9 to 1 on the dark card
+                (#1968). The bad colour is set for the whole page in both themes. */}
+            {error && <p className="text-sm text-bad">{error}</p>}
           </CardContent>
         </Card>
       </div>
@@ -232,7 +236,7 @@ export default function AdminAuthGuard({ children }) {
       <div className="flex items-center justify-center min-h-[60vh]">
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
-            <ShieldAlert className="h-12 w-12 mx-auto text-destructive mb-2" />
+            <ShieldAlert className="h-12 w-12 mx-auto text-bad mb-2" />
             <CardTitle>Access Denied</CardTitle>
             <CardDescription>
               {user.email} is not authorized. Contact the site admin.
