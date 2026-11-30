@@ -366,6 +366,9 @@ Describe 'Arc mode: the helper''s pure functions' {
         foreach ($name in 'run-old', 'run-new', 'other-old') {
             New-Item -ItemType Directory -Path (Join-Path $root $name) -Force | Out-Null
         }
+        $nested = Join-Path (Join-Path $root 'run-old') 'nested'
+        New-Item -ItemType Directory -Path $nested | Out-Null
+        [System.IO.File]::WriteAllText((Join-Path $nested 'relay_info'), 'expired stand-in')
         [System.IO.Directory]::SetLastWriteTimeUtc((Join-Path $root 'run-old'), $now.AddMinutes(-61))
         [System.IO.Directory]::SetLastWriteTimeUtc((Join-Path $root 'run-new'), $now.AddMinutes(-30))
         [System.IO.Directory]::SetLastWriteTimeUtc((Join-Path $root 'other-old'), $now.AddDays(-1))
@@ -517,6 +520,40 @@ Describe 'Arc mode: the helper''s pure functions' {
         New-Item -ItemType HardLink -Path (Join-Path $root 'relay_info') -Target $target | Out-Null
         { Initialize-LabArcStateRoot -Path $root } | Should -Throw '*must not contain a hard-linked file*'
         (Get-Acl -LiteralPath $target).Sddl | Should -Be $before
+    }
+
+    It 'refuses a junction swapped after initialization at <Location>' -Skip:(-not $IsWindows) -ForEach @(
+        @{ Location = 'root' },
+        @{ Location = 'run' },
+        @{ Location = 'nested' }
+    ) {
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        $run = Join-Path $root 'run-expired'
+        $nested = Join-Path $run 'nested'
+        $script:staleRun = $run
+        New-Item -ItemType Directory -Path $nested -Force | Out-Null
+        [System.IO.Directory]::SetLastWriteTimeUtc($run, [datetime]::UtcNow.AddHours(-2))
+        $script:swapPath = switch ($Location) {
+            'root' { $root }
+            'run' { $run }
+            'nested' { $nested }
+        }
+        $script:swapTarget = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        $outsideRun = Join-Path $script:swapTarget 'run-expired'
+        New-Item -ItemType Directory -Path $outsideRun -Force | Out-Null
+        $outsideFile = Join-Path $outsideRun 'relay_info'
+        [System.IO.File]::WriteAllText($outsideFile, 'outside stand-in')
+        [System.IO.Directory]::SetLastWriteTimeUtc($outsideRun, [datetime]::UtcNow.AddHours(-2))
+        $before = (Get-Acl -LiteralPath $outsideFile).Sddl
+        Mock Initialize-LabArcStateRoot {
+            Set-LabArcWindowsTreeAccess -Path $Path
+            Move-Item -LiteralPath $script:swapPath -Destination ($script:swapPath + '-saved')
+            New-Item -ItemType Junction -Path $script:swapPath -Target $script:swapTarget | Out-Null
+            [System.IO.Directory]::SetLastWriteTimeUtc($script:staleRun, [datetime]::UtcNow.AddHours(-2))
+        }
+        { Remove-LabArcStaleState -Root $root -Now (Get-Date) } | Should -Throw '*link or junction*'
+        [System.IO.File]::ReadAllText($outsideFile) | Should -BeExactly 'outside stand-in'
+        (Get-Acl -LiteralPath $outsideFile).Sddl | Should -Be $before
     }
 
     It 'reports unsafe cleanup but permits direct setup in best-effort mode' {

@@ -663,17 +663,15 @@ public static class HcwLabArcTreeAccess
     private static extern uint SetSecurityInfo(SafeFileHandle handle, int type,
         uint information, IntPtr owner, IntPtr group, byte[] dacl, IntPtr sacl);
 
-    public static void Secure(string path)
-    {
-        Secure(path, WindowsIdentity.GetCurrent().User);
-    }
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetFileInformationByHandle(SafeFileHandle handle,
+        int infoClass, ref byte info, uint size);
 
-    private static void Secure(string path, SecurityIdentifier user)
+    private static SafeFileHandle OpenChecked(string path, bool deleting, out bool directory)
     {
-        // Open the object itself, not a junction target. Denying write/delete
-        // sharing keeps it and its ancestors stable until traversal finishes.
-        using (SafeFileHandle handle = CreateFileW(path, 0x02060081, 1,
-            IntPtr.Zero, 3, 0x02200000, IntPtr.Zero))
+        SafeFileHandle handle = CreateFileW(path, deleting ? 0x02070081u : 0x02060081u,
+            1, IntPtr.Zero, 3, 0x02200000, IntPtr.Zero);
+        try
         {
             if (handle.IsInvalid)
                 throw new Win32Exception(Marshal.GetLastWin32Error());
@@ -682,8 +680,7 @@ public static class HcwLabArcTreeAccess
                 throw new Win32Exception(Marshal.GetLastWin32Error());
             if ((info.Attributes & 0x400) != 0)
                 throw new IOException("the state folder must not contain a link or junction");
-
-            bool directory = (info.Attributes & 0x10) != 0;
+            directory = (info.Attributes & 0x10) != 0;
             if (!directory)
             {
                 StandardInfo standard;
@@ -693,6 +690,61 @@ public static class HcwLabArcTreeAccess
                 if (standard.NumberOfLinks != 1)
                     throw new IOException("the state folder must not contain a hard-linked file");
             }
+            return handle;
+        }
+        catch
+        {
+            handle.Dispose();
+            throw;
+        }
+    }
+
+    public static int RemoveStale(string root, DateTime cutoff)
+    {
+        bool directory;
+        using (SafeFileHandle handle = OpenChecked(root, false, out directory))
+        {
+            if (!directory)
+                throw new IOException("the state root must be a directory");
+            int removed = 0;
+            foreach (string child in Directory.EnumerateDirectories(root, "run-*"))
+                if (RemoveChecked(child, cutoff))
+                    removed++;
+            return removed;
+        }
+    }
+
+    private static bool RemoveChecked(string path, DateTime? cutoff)
+    {
+        bool directory;
+        using (SafeFileHandle handle = OpenChecked(path, true, out directory))
+        {
+            if (cutoff.HasValue && (!directory || Directory.GetLastWriteTimeUtc(path) >= cutoff.Value))
+                return false;
+            if (directory)
+                foreach (string child in Directory.EnumerateFileSystemEntries(path))
+                    RemoveChecked(child, null);
+            // Delete the validated object through its handle, with every
+            // ancestor still held against write/delete replacement.
+            byte delete = 1;
+            if (!SetFileInformationByHandle(handle, 4, ref delete, 1))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            return true;
+        }
+    }
+
+    public static void Secure(string path)
+    {
+        Secure(path, WindowsIdentity.GetCurrent().User);
+    }
+
+    private static void Secure(string path, SecurityIdentifier user)
+    {
+        // Open the object itself, not a junction target. Denying write/delete
+        // sharing keeps it and its ancestors stable until traversal finishes.
+        bool directory;
+        using (SafeFileHandle handle = OpenChecked(path, false, out directory))
+        {
             FileSystemSecurity security;
             if (directory)
             {
@@ -793,6 +845,10 @@ function Remove-LabArcStaleState {
     }
     try {
         Initialize-LabArcStateRoot -Path $Root
+        $cutoff = $Now.ToUniversalTime().AddMinutes(-$MaxAgeMinutes)
+        if ($env:OS -eq 'Windows_NT') {
+            return [HcwLabArcTreeAccess]::RemoveStale($Root, $cutoff)
+        }
     }
     catch {
         if (-not $BestEffort) {
@@ -801,7 +857,6 @@ function Remove-LabArcStaleState {
         Write-LabArcMessage -Message ('skipping Arc cleanup; direct SSH setup can continue: ' + $_.Exception.Message)
         return $removed
     }
-    $cutoff = $Now.ToUniversalTime().AddMinutes(-$MaxAgeMinutes)
     foreach ($folder in @(Get-ChildItem -LiteralPath $Root -Directory -Filter 'run-*' -ErrorAction SilentlyContinue)) {
         if ($folder.LastWriteTimeUtc -lt $cutoff) {
             Remove-Item -LiteralPath $folder.FullName -Recurse -Force -ErrorAction SilentlyContinue
