@@ -169,7 +169,10 @@ describe('the lists the two halves are built from', () => {
 
 describe('the server and the browser give a live piece the same address', () => {
   it('over every combination of what the fields may hold', () => {
-    expect(TABLE.length).toBeGreaterThan(60000);
+    // Eight choices for each of the four address fields, four for the
+    // curated path and four for the provider and slug: 8 x 8 x 8 x 8 x 4 x 4.
+    expect(TABLE.length).toBe(8 ** 4 * 4 * 4);
+    expect(TABLE.length).toBe(65536);
     const differing = TABLE.filter(({ piece }) => getLiveUrl(piece) !== pieceAddress(piece));
     expect(differing.slice(0, 5).map(({ piece }) => show(piece))).toEqual([]);
   });
