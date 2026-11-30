@@ -102,9 +102,9 @@ export const CAPABILITIES = Object.freeze([
   },
   {
     id: 'admin.platform',
-    label: 'Platform (Health, Integrations, Cost, Search Console, Settings and alerts)',
+    label: 'Platform (Health, Integrations, Cost, Search Insights, Settings and alerts)',
     description:
-      'Read every Platform page: health, the integration status, the Cost page, Search Console and Platform Settings; read the alerts sent to your phone, the calendar alerts, job states and the review queue; run a connection test or a Search Console run; and acknowledge, resolve or reopen a workflow alert. No settings writes, keys or secrets, no change to the cost ledger, no sending an alert to your phone again, and no deleting.',
+      'Read every Platform page: health, the integration status, the Cost page, Search Insights and Platform Settings; read the alerts sent to your phone, the calendar alerts, job states and the review queue; run a connection test or a Search Insights run (a fresh read of Google Search Console); and acknowledge, resolve or reopen a workflow alert. No settings writes, keys or secrets, no change to the cost ledger, no sending an alert to your phone again, and no deleting.',
   },
   // The Cloudflare sections (#1905). Reading is one switch; each kind of
   // change is its own, so the owner opens only what a task needs. None of
@@ -115,13 +115,13 @@ export const CAPABILITIES = Object.freeze([
     id: 'admin.cloudflare',
     label: 'Cloudflare: read',
     description:
-      "Read the site's Cloudflare zone on the Cloudflare page: its status, every zone setting, the DNS records, the rulesets and whether the Cloudflare token works. Rules in a phase that cannot be edited from the page are shown without what they carry, and secret-looking header values are hidden. No changes.",
+      "Read the site's Cloudflare zone on the Networking page: its status, every zone setting, the DNS records, the rulesets and whether the Cloudflare token works. Rules in a phase that cannot be edited from the page are shown without what they carry, and secret-looking header values are hidden. No changes.",
   },
   {
     id: 'admin.cloudflare.settings',
     label: 'Cloudflare: change zone settings and purge the cache',
     description:
-      'Change a zone setting (security level, caching, speed and the like) and purge the cache. Never the SSL mode, the minimum TLS version, Always Use HTTPS, HSTS, the certificate Cloudflare shows the site, TLS 1.3, the cipher list, automatic SSL mode, 0-RTT, SHA-1 certificates or TLS 1.2 only: only you change those, on the Cloudflare page. Each change is recorded in the audit log with its old and new value, and sent to your phone.',
+      'Change a zone setting (security level, caching, speed and the like) and purge the cache. Never the SSL mode, the minimum TLS version, Always Use HTTPS, HSTS, the certificate Cloudflare shows the site, TLS 1.3, the cipher list, automatic SSL mode, 0-RTT, SHA-1 certificates or TLS 1.2 only: only you change those, on the Networking page. Each change is recorded in the audit log with its old and new value, and sent to your phone.',
   },
   {
     id: 'admin.cloudflare.dns',
@@ -133,7 +133,7 @@ export const CAPABILITIES = Object.freeze([
     id: 'admin.cloudflare.rules',
     label: 'Cloudflare: edit rules',
     description:
-      "Add rules and change existing ones in five kinds of phase: redirects (only new ones, placed after yours, and only to https:// addresses on the site's own names), response headers, configuration rules, custom security rules (never one that skips the other checks) and rate limiting (the API's rate limit lives there). URL rewrites stay as you made them, because a rewrite changes the path your other rules see. It may not remove a rule: a list that leaves out a rule the phase has now is refused, and removing one is done by you on the Cloudflare page. In the redirects, custom security and rate limiting rules it may not switch a rule off or add one switched off, and in the last two it may not set a custom response. It may not set an owner-only setting through a rule. Every other phase is read-only. These rules can still redirect or change requests to the API, or loosen or tighten its rate limit, so turn this on only for a task that needs it.",
+      "Add rules and change existing ones in five kinds of phase: redirects (only new ones, placed after yours, and only to https:// addresses on the site's own names), response headers, configuration rules, custom security rules (never one that skips the other checks) and rate limiting (the API's rate limit lives there). URL rewrites stay as you made them, because a rewrite changes the path your other rules see. It may not remove a rule: a list that leaves out a rule the phase has now is refused, and removing one is done by you on the Networking page. In the redirects, custom security and rate limiting rules it may not switch a rule off or add one switched off, and in the last two it may not set a custom response. It may not set an owner-only setting through a rule. Every other phase is read-only. These rules can still redirect or change requests to the API, or loosen or tighten its rate limit, so turn this on only for a task that needs it.",
   },
 ]);
 export const CAPABILITY_IDS = Object.freeze(CAPABILITIES.map((capability) => capability.id));

@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
 import {
   NAV_GROUPS,
@@ -12,6 +15,8 @@ import {
   satisfiesRole,
   visibleNavFor,
 } from './adminNav';
+import { PAGES_WITH_TABS, tabsForPage } from './adminTabs';
+import { TABS as SEARCH_INSIGHTS_TABS } from '@/lib/searchConsole';
 
 describe('navItemFor', () => {
   it('matches a route exactly, then by longest prefix, never the bare /admin for deeper paths', () => {
@@ -61,6 +66,204 @@ describe('the route is the label', () => {
     expect(navItemById('review-queue').label).toBe('Review Queue');
     expect(navItemById('newsletter-hub').to).toBe('/admin/newsletter-hub');
     expect(navItemById('queue')).toBeNull();
+  });
+});
+
+/**
+ * Owner decisions of 2026-11-29 and 2026-11-30 (#1951): no Blade, Page or Tab
+ * is named for a vendor or a vendor's product. Three Pages were (now
+ * Networking, Search Insights and Link Hub) and two Tabs were (now Cloud
+ * Spend on Cost and Workspaces on Labs). A vendor's name still belongs
+ * inside a Page (its cards, its tabs' content, its description), never in
+ * the menu.
+ */
+describe('no Blade, Page or Tab is named for a vendor (#1951)', () => {
+  /**
+   * The vendors and vendor products whose services the admin portal shows.
+   * This list is kept by hand: when the portal gains a new vendor (a new
+   * card on Integrations → Services), add the vendor's name here as well.
+   * Checked against the card names in serviceRegistry.jsx on 2026-11-30.
+   *
+   * One card's name is left out on purpose: "Microsoft Learn". "Microsoft"
+   * is on the list; "Learn" alone is an ordinary word, and the Page "Listen
+   * & Learn" is named for what the owner does there.
+   */
+  const VENDOR_NAMES = [
+    'Cloudflare',
+    'Google',
+    'Gemini',
+    'Search Console',
+    'Microsoft',
+    'Azure',
+    'Entra',
+    'Foundry',
+    'GitHub',
+    'Copilot',
+    'Anthropic',
+    'Claude',
+    'OpenAI',
+    'NVIDIA',
+    'AWS',
+    'ElevenLabs',
+    'Telegram',
+    'Resend',
+    'Linkie',
+    'Coder',
+    'Publer',
+    'Plaud',
+    'Podbean',
+    'StreamYard',
+    'Sessionize',
+    'Credly',
+    'YouTube',
+    'Firecrawl',
+    'Replicate',
+    'Hostinger',
+    'Qlty',
+  ];
+
+  /**
+   * The labels the owner chose to keep on 2026-11-30, although each holds a
+   * name on the list above. "Coder Corner" is a section of the public site
+   * for people who write code, not the vendor's product. The two Tabs on the
+   * Agents Page are the agents' own display names. Adding a label here is
+   * the owner's decision, never a way to make this test pass.
+   */
+  const KEPT_BY_OWNER = ['Coder Corner', 'Claude Publisher', 'Claude Network Guy'];
+
+  /**
+   * A vendor's name as a whole word, any capitals: "AWS" is not found in
+   * "Draws". The names on the list are letters, digits and spaces only, so
+   * they go into the pattern as they are.
+   */
+  const asWholeWord = (vendor) => new RegExp(`(^|[^a-z0-9])${vendor.toLowerCase()}($|[^a-z0-9])`);
+
+  /** The vendor names a label holds, unless the owner chose to keep the label. */
+  const vendorsIn = (label) =>
+    KEPT_BY_OWNER.includes(label)
+      ? []
+      : VENDOR_NAMES.filter((vendor) => asWholeWord(vendor).test(label.toLowerCase()));
+
+  it('holds only names that are safe to put in a pattern as they are', () => {
+    for (const vendor of VENDOR_NAMES) expect(vendor, vendor).toMatch(/^[A-Za-z0-9 ]+$/);
+  });
+
+  it('finds a vendor as a whole word, in any capitals, and not inside another word', () => {
+    expect(vendorsIn('Cloudflare')).toEqual(['Cloudflare']);
+    expect(vendorsIn('azure costs')).toEqual(['Azure']);
+    expect(vendorsIn('Google Search Console')).toEqual(['Google', 'Search Console']);
+    expect(vendorsIn('Draws')).toEqual([]);
+    expect(vendorsIn('Resending')).toEqual([]);
+    expect(vendorsIn('Coder Corner')).toEqual([]);
+    expect(vendorsIn('Decoder')).toEqual([]);
+  });
+
+  it('keeps every vendor name out of the Blade and Page labels', () => {
+    const labels = [...NAV_GROUPS.map((group) => group.label), ...NAV_ITEMS.map((i) => i.label)];
+    for (const label of labels) expect(vendorsIn(label), label).toEqual([]);
+  });
+
+  it('keeps every vendor name out of the Tab labels the shell lists', () => {
+    for (const pageId of PAGES_WITH_TABS) {
+      for (const tab of tabsForPage(pageId)) {
+        expect(vendorsIn(tab.label), `${pageId}: ${tab.label}`).toEqual([]);
+      }
+    }
+  });
+
+  /**
+   * Some Pages keep their tab list where the shell cannot read it: inside
+   * the page file (Platform Settings and the Newsletter Hub do), or in a
+   * library file (Search Insights does). Their Tabs are drawn by the Page's
+   * own tab bar, and the rule covers them all the same.
+   *
+   * The page files are read as text, because loading a whole Page here
+   * would pull its screens into a test about names. Every page file with a
+   * tab list of its own is found by looking, not from a list of file names,
+   * so a Page that gains one later is read too.
+   */
+  const pagesFolder = path.join(
+    path.dirname(fileURLToPath(import.meta.url)),
+    '..',
+    'pages',
+    'admin'
+  );
+
+  /** The labels of a `TABS = [ … ]` list written out in a page file, or [] when it has none. */
+  const inPageTabLabels = (source) => {
+    const list = /\bconst TABS = (?:Object\.freeze\()?\[([\s\S]*?)\n\]/.exec(source);
+    if (!list) return [];
+    return [...list[1].matchAll(/\blabel:\s*(['"`])(.*?)\1/g)].map((match) => match[2]);
+  };
+
+  const pagesWithOwnTabs = fs
+    .readdirSync(pagesFolder)
+    .filter((name) => name.endsWith('Page.jsx'))
+    .map((name) => ({
+      name,
+      labels: inPageTabLabels(fs.readFileSync(path.join(pagesFolder, name), 'utf8')),
+    }))
+    .filter((page) => page.labels.length > 0);
+
+  it('finds the Pages that write their tab list in the page file, and reads their labels', () => {
+    // If this stops finding them, the check below would pass by reading nothing.
+    const names = pagesWithOwnTabs.map((page) => page.name);
+    expect(names).toContain('PlatformSettingsPage.jsx');
+    expect(names).toContain('MailingListPage.jsx');
+    const settings = pagesWithOwnTabs.find((page) => page.name === 'PlatformSettingsPage.jsx');
+    expect(settings.labels).toContain('Scheduled tasks');
+    expect(settings.labels.length).toBeGreaterThanOrEqual(5);
+    expect(SEARCH_INSIGHTS_TABS.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('reads a tab list the way the page files write it', () => {
+    const sample = [
+      'const TABS = Object.freeze([',
+      "  { id: 'one', label: 'First tab' },",
+      '  { id: "two", label: "Second tab" },',
+      ']);',
+    ].join('\n');
+    expect(inPageTabLabels(sample)).toEqual(['First tab', 'Second tab']);
+    expect(inPageTabLabels('const OTHER = [];')).toEqual([]);
+  });
+
+  it('keeps every vendor name out of the Tab labels a Page lists for itself', () => {
+    for (const page of pagesWithOwnTabs) {
+      for (const label of page.labels)
+        expect(vendorsIn(label), `${page.name}: ${label}`).toEqual([]);
+    }
+    for (const tab of SEARCH_INSIGHTS_TABS) {
+      expect(vendorsIn(String(tab.label)), `Search Insights: ${tab.label}`).toEqual([]);
+    }
+  });
+
+  it('still lists every label the owner chose to keep, so the kept list holds nothing stale', () => {
+    const labels = new Set([
+      ...NAV_ITEMS.map((item) => item.label),
+      ...PAGES_WITH_TABS.flatMap((pageId) => tabsForPage(pageId).map((tab) => tab.label)),
+    ]);
+    for (const kept of KEPT_BY_OWNER) expect(labels.has(kept), kept).toBe(true);
+  });
+
+  it('names the three renamed Pages by what the owner does there, at the new ids', () => {
+    expect(navItemById('networking')).toMatchObject({
+      label: 'Networking',
+      to: '/admin/networking',
+    });
+    expect(navItemById('search-insights')).toMatchObject({
+      label: 'Search Insights',
+      to: '/admin/search-insights',
+    });
+    expect(navItemById('link-hub')).toMatchObject({ label: 'Link Hub', to: '/admin/link-hub' });
+    // The old ids name nothing, so code still reading one fails loudly.
+    for (const oldId of ['cloudflare', 'search-console', 'linkie-hub']) {
+      expect(navItemById(oldId), oldId).toBeNull();
+    }
+  });
+
+  it('renames the two Tabs by label only, so a `?tab=` link written before still opens them', () => {
+    expect(tabsForPage('cost').find((tab) => tab.id === 'azure').label).toBe('Cloud Spend');
+    expect(tabsForPage('labs').find((tab) => tab.id === 'coder').label).toBe('Workspaces');
   });
 });
 

@@ -139,7 +139,7 @@ export const CLAUDE_CODE_OAUTH_TOKEN_DAYS = 365;
  * creating a token
  * (https://developers.cloudflare.com/fundamentals/api/get-started/create-token/).
  * Cloudflare sets no expiry of its own, so this is the owner's choice, and
- * after it the Cloudflare page stops working until a new token is pasted.
+ * after it the Networking page stops working until a new token is pasted.
  */
 export const CLOUDFLARE_ADMIN_TOKEN_DAYS = 365;
 
@@ -359,13 +359,13 @@ const KEY_VAULT_METADATA = Object.freeze({
     rotate:
       "Mint a new read-only token (Account Analytics: Read) under My Profile → API Tokens in the Cloudflare dashboard, paste it on Integrations → Keys, then revoke the old one.",
   },
-  // The Cloudflare page's token (#1905): account-owned, limited to the two
+  // The Networking page's token (#1905): account-owned, limited to the two
   // managed zones (the site's and, since #1911, the lab's), made with a
   // one-year expiry, so its reminder is dated by that.
   "CLOUDFLARE-ADMIN-TOKEN": {
     issuer: "Cloudflare account API tokens",
     consumer:
-      "The Cloudflare page and Claude Network Guy: read and change the settings, DNS records, rules and cache of the site's zone and the lab zone; and the daily rate limit check (checkCloudflareRateLimit, #1918), which only reads the site zone's rate limiting rules",
+      "The Networking page and Claude Network Guy: read and change the settings, DNS records, rules and cache of the site's zone and the lab zone; and the daily rate limit check (checkCloudflareRateLimit, #1918), which only reads the site zone's rate limiting rules",
     lifetimeDays: CLOUDFLARE_ADMIN_TOKEN_DAYS,
     rotate:
       "Make a new account-owned token for the site's zone and the lab zone (Manage account → Account API tokens in the Cloudflare dashboard, same permissions and the same two zones, one-year expiry), paste it on Integrations → Keys, press Test on the Cloudflare card, then delete the old token there.",

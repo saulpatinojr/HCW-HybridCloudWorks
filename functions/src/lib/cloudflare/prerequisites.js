@@ -1,5 +1,5 @@
 /**
- * cloudflare/prerequisites.js — the two things the Cloudflare page's routes
+ * cloudflare/prerequisites.js — the two things the Networking page's routes
  * need before they can call Cloudflare (#1905), by the names the answers use
  * in `missing`, and the sentence that says which is missing and where it
  * comes from. The token is pasted by the owner on Integrations → Keys; the

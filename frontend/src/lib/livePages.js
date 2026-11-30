@@ -2,7 +2,7 @@
  * What counts as a published live page, and where it lives.
  *
  * One rule, in one place, because three surfaces have to agree about it: the
- * Live Pages report, the Social Hub's composer and the Linkie Hub's push list
+ * Live Pages report, the Social Hub's composer and the Link Hub's push list
  * all answer "which pages exist" and would be wrong in different ways if they
  * drifted. Until #577 each carried its own copy, with a comment in two of them
  * asserting they matched LivePagesPage — a coupling nothing enforced.

@@ -1,6 +1,6 @@
 /**
- * The Search Console page (#1612): one read of the saved report shared by
- * every tab, each of the report's states (ok, not set up, never run, last
+ * The Search Insights page (#1612; named Search Console until #1951): one
+ * read of the saved report shared by every tab, each of the report's states (ok, not set up, never run, last
  * run failed) and a failed read, Run now's answers, and the words the page
  * puts on Google's codes. The report is a made-up fixture
  * (components/admin/search-console/fixture.js).
@@ -45,7 +45,7 @@ vi.mock('@/lib/api', () => ({
 vi.mock('@/hooks/useAuthReady', () => ({ useAuthReady: () => ({ authReady: true }) }));
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 
-const renderAt = (url = '/admin/search-console') =>
+const renderAt = (url = '/admin/search-insights') =>
   render(
     <MemoryRouter initialEntries={[url]}>
       <SearchConsolePage />
@@ -53,7 +53,7 @@ const renderAt = (url = '/admin/search-console') =>
   );
 
 /** The page on its Indexing tab, which is no longer where it opens. */
-const INDEXING = '/admin/search-console?tab=indexing';
+const INDEXING = '/admin/search-insights?tab=indexing';
 
 const loaded = () =>
   waitFor(() =>
@@ -71,11 +71,11 @@ beforeEach(() => {
 });
 
 describe('the registry entry', () => {
-  it('sits under Platform at /admin/search-console for editors', () => {
-    const item = NAV_ITEMS.find((entry) => entry.label === 'Search Console');
+  it('sits under Platform at /admin/search-insights for editors', () => {
+    const item = NAV_ITEMS.find((entry) => entry.label === 'Search Insights');
     expect(item).toMatchObject({
-      id: 'search-console',
-      to: '/admin/search-console',
+      id: 'search-insights',
+      to: '/admin/search-insights',
       minRole: 'editor',
     });
     expect(navGroupFor(item).id).toBe('platform');
@@ -85,7 +85,7 @@ describe('the registry entry', () => {
 describe('SearchConsolePage with a report', () => {
   it('reads the report once, with the registry title and the link to Google', async () => {
     renderAt();
-    expect(screen.getByRole('heading', { level: 1, name: 'Search Console' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Search Insights' })).toBeTruthy();
     await loaded();
     expect(getJSON.mock.calls).toEqual([[SEARCH_CONSOLE_ROUTE]]);
     expect(SEARCH_CONSOLE_ROUTE).toBe('cms/search-console');
@@ -100,7 +100,7 @@ describe('SearchConsolePage with a report', () => {
   it('opens on Performance, the first tab, with Indexing second', async () => {
     renderAt();
     await loaded();
-    const tabs = within(screen.getByRole('tablist', { name: 'Search Console' })).getAllByRole(
+    const tabs = within(screen.getByRole('tablist', { name: 'Search Insights' })).getAllByRole(
       'tab'
     );
     expect(tabs.map((tab) => tab.textContent)).toEqual(['Performance', 'Indexing', 'Sitemaps']);
@@ -207,7 +207,7 @@ describe('SearchConsolePage with a report', () => {
   });
 
   it('shows each page in the Performance tab by its whole address, host included', async () => {
-    renderAt('/admin/search-console?tab=performance');
+    renderAt('/admin/search-insights?tab=performance');
     await loaded();
     fireEvent.click(screen.getByRole('tab', { name: 'Pages' }));
     const table = screen.getByRole('table', { name: 'Performance by pages' });
@@ -226,7 +226,7 @@ describe('SearchConsolePage with a report', () => {
   });
 
   it('shows CTR as a percentage with one decimal and position with one decimal', async () => {
-    renderAt('/admin/search-console?tab=performance');
+    renderAt('/admin/search-insights?tab=performance');
     await loaded();
     expect(within(screen.getByTestId('tile-clicks')).getByText('1,234')).toBeTruthy();
     expect(within(screen.getByTestId('tile-ctr')).getByText('2.2%')).toBeTruthy();
@@ -243,7 +243,7 @@ describe('SearchConsolePage with a report', () => {
   });
 
   it('shows a country code upper-case and an empty breakdown in words', async () => {
-    renderAt('/admin/search-console?tab=performance');
+    renderAt('/admin/search-insights?tab=performance');
     await loaded();
     fireEvent.click(screen.getByRole('tab', { name: 'Countries' }));
     expect(screen.getByText('USA')).toBeTruthy();
@@ -252,7 +252,7 @@ describe('SearchConsolePage with a report', () => {
   });
 
   it('lists the sitemaps and says what Google API does not offer', async () => {
-    renderAt('/admin/search-console?tab=sitemaps');
+    renderAt('/admin/search-insights?tab=sitemaps');
     await loaded();
     const table = screen.getByRole('table', { name: 'Sitemaps' });
     expect(within(table).getByText('https://hybridcloudworks.com/sitemap.xml')).toBeTruthy();
@@ -264,7 +264,7 @@ describe('SearchConsolePage with a report', () => {
   });
 
   it('switches tabs without reading the report again, and sends a guessed tab where it belongs', async () => {
-    renderAt('/admin/search-console?tab=queries');
+    renderAt('/admin/search-insights?tab=queries');
     await loaded();
     expect(screen.getByRole('tab', { name: 'Performance' }).getAttribute('aria-selected')).toBe(
       'true'
@@ -291,7 +291,7 @@ describe('SearchConsolePage states', () => {
     renderAt();
     expect(await screen.findByText('Google sign-in is not set up yet')).toBeTruthy();
     expect(
-      screen.getByRole('link', { name: /Open the Search Console runbook/ }).getAttribute('href')
+      screen.getByRole('link', { name: /Open the Search Insights runbook/ }).getAttribute('href')
     ).toBe(SEARCH_CONSOLE_RUNBOOK_URL);
     expect(screen.queryByRole('button', { name: /Run now/ })).toBeNull();
     expect(screen.queryByRole('tablist')).toBeNull();

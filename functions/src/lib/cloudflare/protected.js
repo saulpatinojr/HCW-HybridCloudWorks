@@ -1,5 +1,5 @@
 /**
- * cloudflare/protected.js — the zones the Cloudflare page and Claude Network
+ * cloudflare/protected.js — the zones the Networking page and Claude Network
  * Guy may act on, and what in them they may never change (#1905, #1911).
  *
  * THE ZONES are a fixed list (MANAGED_ZONES): the site's own zone and the
@@ -227,7 +227,13 @@ export const REDACTED_VALUE = '[hidden: change this value in the Cloudflare dash
 /** The custom security rule action refused: it lets matching requests past the other checks. */
 export const REFUSED_FIREWALL_ACTION = 'skip';
 
-const OWNER_STEP = 'Change it on the Cloudflare page yourself, signed in as the owner.';
+/**
+ * What the owner does when an agent key is refused: the last sentence of each
+ * refusal's reason. Written once here and imported by agent-phase-limits.js,
+ * so the two files cannot name the Page differently. Networking is the admin
+ * Page that administers the Cloudflare zones (named Cloudflare until #1951).
+ */
+export const OWNER_STEP = 'Change it on the Networking page yourself, signed in as the owner.';
 
 /**
  * Zone settings an agent key may not change, with the reason the page shows:

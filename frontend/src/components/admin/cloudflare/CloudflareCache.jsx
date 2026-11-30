@@ -1,5 +1,5 @@
 /**
- * The Cloudflare page's Cache tab (#1905). Cloudflare keeps copies of the
+ * The Networking page's Cache tab (#1905). Cloudflare keeps copies of the
  * site's pages and files close to visitors (the cache). Purging throws
  * copies away, so the next visitor gets a fresh one from the site.
  *

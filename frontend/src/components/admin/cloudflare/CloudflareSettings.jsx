@@ -1,5 +1,5 @@
 /**
- * The Cloudflare page's Settings tab (#1905): every zone setting Cloudflare
+ * The Networking page's Settings tab (#1905): every zone setting Cloudflare
  * reports, one row each, saved one at a time. An on/off setting is a switch,
  * a setting with a known list of values is a choice, a number is a number
  * box, and anything else is edited as JSON. A setting Cloudflare marks as not

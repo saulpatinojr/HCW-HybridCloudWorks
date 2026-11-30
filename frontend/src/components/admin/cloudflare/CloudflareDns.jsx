@@ -1,5 +1,5 @@
 /**
- * The Cloudflare page's DNS tab (#1905): the zone's DNS records, and a form
+ * The Networking page's DNS tab (#1905): the zone's DNS records, and a form
  * to add one or change one. A DNS record is a line in the internet's
  * address book: it says where a name such as `lab.example.com` points.
  *

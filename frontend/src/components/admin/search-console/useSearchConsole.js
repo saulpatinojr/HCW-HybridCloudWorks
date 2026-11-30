@@ -76,7 +76,7 @@ export function runNowToast(outcome) {
     return {
       title: 'Google sign-in is not set up yet',
       description:
-        'The site cannot ask Google until the owner finishes the Google setup in the Search Console runbook. Nothing was run.',
+        'The site cannot ask Google until the owner finishes the Google setup in the Search Insights runbook. Nothing was run.',
       variant: 'destructive',
     };
   }

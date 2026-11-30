@@ -83,7 +83,7 @@ describe('CostPage', () => {
       expect(screen.queryByRole('status', { name: 'Reading the cost figures' })).toBeNull()
     );
     for (const [name, id] of [
-      ['Azure', 'azure'],
+      ['Cloud Spend', 'azure'],
       ['AI', 'ai'],
       ['Alerts', 'alerts'],
     ]) {
@@ -105,7 +105,9 @@ describe('CostPage', () => {
     unmount();
 
     const budgets = renderAt('/admin/cost?tab=budgets');
-    expect(screen.getByRole('tab', { name: 'Azure' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Cloud Spend' }).getAttribute('aria-selected')).toBe(
+      'true'
+    );
     budgets.unmount();
 
     renderAt('/admin/cost?tab=nope');

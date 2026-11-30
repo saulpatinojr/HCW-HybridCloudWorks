@@ -1,5 +1,5 @@
 /**
- * What the Cloudflare page may not change, as the browser knows it (#1905).
+ * What the Networking page may not change, as the browser knows it (#1905).
  *
  * WHAT IS LOCKED IS THE SERVER'S DECISION. The server marks a DNS record or
  * a ruleset `locked` with a reason, and refuses a change to it whatever the

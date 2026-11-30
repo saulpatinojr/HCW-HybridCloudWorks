@@ -1,7 +1,13 @@
 /**
- * Search Console (route `/admin/search-console`, #1612) — what Google Search
+ * Search Insights (route `/admin/search-insights`, #1612) — what Google Search
  * knows about the public site, so the owner does not have to open Google's
  * Search Console or wait for its emails.
+ *
+ * The Page was named Search Console until #1951 (owner decision 2026-11-29:
+ * no Page is named for a vendor's product). Its old address is a redirect to
+ * this one (config/adminRedirects.jsx). This file, its
+ * components and the server's routes keep the product's name; only the
+ * Page's label, address and nav id changed.
  *
  *   Performance  clicks, impressions, CTR and position for about three
  *                months, per day, and by query, page, country, device and
@@ -227,7 +233,7 @@ export default function SearchConsolePage() {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
           >
-            Open the Search Console runbook
+            Open the Search Insights runbook
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         }
@@ -251,7 +257,7 @@ export default function SearchConsolePage() {
           active={activeTab}
           onSelect={setTab}
           idPrefix="search-console"
-          label="Search Console"
+          label="Search Insights"
         >
           <ActivePanel report={report} />
         </HubTabs>
