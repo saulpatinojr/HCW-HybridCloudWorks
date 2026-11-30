@@ -39,9 +39,18 @@ export const ADMIN_LEGACY_ROUTES = Object.freeze([
   { path: 'published', to: '/admin/publish' },
   { path: 'mailing-list', to: '/admin/newsletter-hub' },
   { path: 'social', to: '/admin/social-hub' },
-  { path: 'linkie', to: '/admin/linkie-hub' },
+  { path: 'linkie', to: '/admin/link-hub' },
   { path: 'speaking-events', to: '/admin/speaking' },
   { path: 'platform', to: '/admin/platform-settings' },
+  // #1951 (owner decision 2026-11-29): no Page is named for a vendor. The
+  // Telegram rate limit alert and the runbooks linked these two with a tab
+  // and a zone (`?tab=dns&zone=…`), which travel with the redirect.
+  { path: 'cloudflare', to: '/admin/networking' },
+  { path: 'search-console', to: '/admin/search-insights' },
+  // The third, renamed on the owner's approval of 2026-11-30: Linkie Hub is
+  // Link Hub. Its links carry `?tab=` and `?profile=`. The older `linkie`
+  // entry above now lands on the new address too, in one step.
+  { path: 'linkie-hub', to: '/admin/link-hub' },
 ]);
 
 /**

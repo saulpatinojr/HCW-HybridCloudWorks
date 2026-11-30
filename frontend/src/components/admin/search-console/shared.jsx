@@ -1,7 +1,7 @@
 /**
- * The small pieces every Search Console tab draws: a number tile, a time shown
- * both as "3 hours ago" and as the exact UTC time, a card with a title, and the
- * table styling. Colour is never the only signal: every tone has a word.
+ * The small pieces every tab of the Search Insights page draws: a number
+ * tile, a time shown both as "3 hours ago" and as the exact UTC time, a card
+ * with a title, and the table styling. Colour is never the only signal: every tone has a word.
  */
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';

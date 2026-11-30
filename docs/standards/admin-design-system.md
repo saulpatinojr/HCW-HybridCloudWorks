@@ -66,7 +66,7 @@ open.
   loads it on every admin Page.
 
 Three Pages still keep their tab list inside the page file (Platform
-Settings, Newsletter Hub, Search Console). They keep their in-page tab bar
+Settings, Newsletter Hub, Search Insights). They keep their in-page tab bar
 and have no Tabs sidebar until their lists move into a `tabs.js`. A test,
 `adminTabs.test.js`, names them.
 
@@ -229,10 +229,54 @@ for reduced motion gets neither.
 
 ## Vendors
 
-A vendor's product is shown inside a Page, as a card or a Tab, with its
-icon. New Pages are named for what the owner does there, not for the vendor
-behind it.
+A vendor's product is shown inside a Page, as a card or a Tab's content, with
+its icon. No Blade, Page or Tab is named for a vendor or a vendor's product:
+each is named for what the owner does there. A test,
+[`adminNav.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/config/adminNav.test.js),
+holds the menu and every Tab to that, from a list of vendor names kept by
+hand in the test. It reads the Tabs the shell lists and the Tabs a Page lists
+for itself.
 
-Two existing Pages are named for a vendor's product (Cloudflare and Search
-Console). They were added that way on purpose and have their own addresses,
-so they stay as they are until the owner decides whether to move them.
+Three Pages and two Tabs used to carry a vendor's or product's name. The
+owner decided on 2026-11-29
+([the decision on #1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951#issuecomment-7261259230))
+that no Page or Blade is named for a vendor. On 2026-11-30 the owner
+approved the last three renames, two of which are Tabs
+([the record on #1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951#issuecomment-7270803637)),
+which is where the rule for Tabs comes from.
+
+In the table, a Page's "menu id" is its key in the nav registry: the last
+part of its address, which code uses to look the Page up.
+
+| What | Was | Is now | What changed |
+|---|---|---|---|
+| Page (Platform) | Cloudflare | **Networking** | Name, address and menu id: [`/admin/networking`](https://hybridcloudworks.com/admin/networking) |
+| Page (Platform) | Search Console | **Search Insights** | Name, address and menu id: [`/admin/search-insights`](https://hybridcloudworks.com/admin/search-insights) |
+| Page (Amplify) | Linkie Hub | **Link Hub** | Name, address and menu id: [`/admin/link-hub`](https://hybridcloudworks.com/admin/link-hub) |
+| Tab on [Cost](https://hybridcloudworks.com/admin/cost?tab=azure) | Azure | **Cloud Spend** | The label only; the address still ends `?tab=azure` |
+| Tab on [Labs](https://hybridcloudworks.com/admin/labs?tab=coder) | Coder | **Workspaces** | The label only; the address still ends `?tab=coder` |
+
+For the three Pages, the old addresses (`/admin/cloudflare`,
+`/admin/search-console` and `/admin/linkie-hub`) still work: each one
+redirects to the new address and keeps the tab, the zone, the profile and
+anything else that followed it, so a bookmark or a link in an older Telegram
+message still opens the right place
+([`adminRedirects.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/config/adminRedirects.jsx)). The two Tabs kept
+their ids, so links to them needed no redirect.
+
+The vendor's name and icon stay inside each Page and Tab, and in the names of
+the files and of the server's routes behind it (`cms/cloudflare/...`,
+`cms/search-console/...`, `linkieProxy`), because those are about the
+vendor's service.
+
+Kept as they are, by the owner's choice (the same record of 2026-11-30):
+
+- The Tabs on the Agents Page named after the agents themselves (**Koda**,
+  **Claude Publisher** and **Claude Network Guy**): each is that agent's own
+  name.
+- The Page **Coder Corner**: it reads as a corner for people who write code,
+  not as the vendor's product.
+
+The test names each kept label that holds a vendor's name ("Coder Corner"
+and the two agent Tabs with "Claude" in them). Adding one to that list is the
+owner's decision.

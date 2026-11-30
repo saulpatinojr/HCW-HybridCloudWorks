@@ -1,5 +1,5 @@
 /**
- * The Cloudflare page's calls (#1905): each one is the route the server's
+ * The Networking page's calls (#1905): each one is the route the server's
  * contract names, an id in a path is checked before the request, and a purge
  * sends only one of its two shapes.
  */

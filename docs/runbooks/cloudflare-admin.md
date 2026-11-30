@@ -4,15 +4,25 @@
 > ticket [#1905](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1905);
 > the decision record is
 > [ADR 0047](../decisions/0047-cloudflare-admin-and-network-agent.md). Until
-> the Cloudflare admin token is pasted on the Keys tab, the Cloudflare page
+> the Cloudflare admin token is pasted on the Keys tab, the Networking page
 > says **not configured** and calls nothing.
+
+> **The Page is named Networking.** It was named Cloudflare until the owner's
+> decision of 2026-11-29
+> ([#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951#issuecomment-7261259230)):
+> no admin Page is named for a vendor. You find it in the Platform menu as
+> **Networking**, at
+> [`/admin/networking`](https://hybridcloudworks.com/admin/networking). A
+> bookmark or an older Telegram link to the old address still opens it, on
+> the same tab and zone. A message sent before the rename says "the
+> Cloudflare page"; it means this Page.
 
 **Scope:** how to set Claude Code up with Cloudflare's tools, how to make the
 token the site uses to read and change Cloudflare, how to give Claude Network
 Guy its key and its switches, how to work on the lab zone, what is refused
 and why, and what each error means.
 
-**Authority:** reading the Cloudflare page needs the portal's **editor** role.
+**Authority:** reading the Networking page needs the portal's **editor** role.
 Every change (a setting, a purge, a DNS record, a rule) needs **super_admin**.
 An agent key can change only what its own switches allow, and nothing can be
 deleted from the site.
@@ -114,7 +124,7 @@ revoked alone.
      pick whichever the form shows
      ([permission list](https://developers.cloudflare.com/fundamentals/api/reference/permissions/)):
 
-     | Permission | Level | What it opens on the Cloudflare page |
+     | Permission | Level | What it opens on the Networking page |
      | --- | --- | --- |
      | Zone | Read | The zone's name and status (needed for everything) |
      | Zone Settings | Edit | The Settings tab |
@@ -161,7 +171,7 @@ revoked alone.
    zone and says it is active. "Cloudflare refused the token" means the value
    or its zone is wrong; make the token again. The Test reads the site's zone
    only; to check the lab zone, open the
-   [Cloudflare page in the lab zone](https://hybridcloudworks.com/admin/cloudflare?zone=hybridcloudinsights.com)
+   [Networking page in the lab zone](https://hybridcloudworks.com/admin/networking?zone=hybridcloudinsights.com)
    and look at its Overview: it names the zone and says it is active. If it
    says instead "The admin token cannot reach the zone
    hybridcloudinsights.com", the token is missing the lab zone (the next
@@ -240,7 +250,7 @@ Two kinds of change send you a warning (a yellow Telegram message headed
 - **The change was made but its audit row could not be written.** The
   change is real in Cloudflare; only the audit log is missing it. The page
   also shows a warning instead of the usual "Saved", and the route's answer
-  says `audited: false`. Check the change on the Cloudflare page, and look in
+  says `audited: false`. Check the change on the Networking page, and look in
   the function app's log for `[cloudflare] audit row failed` around that time.
 - **A DNS edit came back with a protected name.** Cloudflare's DNS edit has
   no "only if nothing changed" option, so if someone renamed the record onto
@@ -255,7 +265,7 @@ The API rate limit is one rule that stops a single address from sending a
 flood of requests to the site's API. It used to be planned as Terraform code
 ([#1904](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1904)),
 but that was never applied, and on 2026-11-26 you asked for it to be made
-and looked after on the Cloudflare page and by Claude Network Guy instead
+and looked after on the Networking page and by Claude Network Guy instead
 ([#1903](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1903);
 [#1908](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1908)
 takes it out of Terraform). It lives in the `http_ratelimit` rule phase,
@@ -294,7 +304,7 @@ off again afterwards if nothing else needs it.
 **Or make it yourself on the page:**
 
 1. Open the Rules tab of the
-   [Cloudflare page](https://hybridcloudworks.com/admin/cloudflare?tab=rules),
+   [Networking page](https://hybridcloudworks.com/admin/networking?tab=rules),
    signed in as yourself.
 2. In **What can be changed here**, press **Open** beside `http_ratelimit`.
    You should see the phase with no rules yet (or the one rule it holds).
@@ -351,15 +361,15 @@ first.
 Because the rule lives only in Cloudflare and not in Terraform, nothing else
 would notice it going. The **Cloudflare API rate limit** card on the Checks
 tab of the [Health page](https://hybridcloudworks.com/admin/health?tab=checks),
-and the line under "What the token can read" on the Cloudflare page's
-[Overview](https://hybridcloudworks.com/admin/cloudflare?tab=overview), read
+and the line under "What the token can read" on the Networking page's
+[Overview](https://hybridcloudworks.com/admin/networking?tab=overview), read
 the `http_ratelimit` phase (it changes nothing) and say the same thing:
 
 - **Healthy** (green): at least one rule is switched on, and it says how many.
 - **Degraded** (amber): "No API rate limit rule is on." The phase has no
   rule, or every rule in it is switched off. Make the rule, or switch it back
   on, with the steps above.
-- **Unknown** (not checked): the Cloudflare page is not set up yet (the token
+- **Unknown** (not checked): the Networking page is not set up yet (the token
   or the zone id is missing, Part 2), so nothing was asked. Or "Not checked:
   the server has not been updated yet": the site was deployed before the back
   end, whose answer does not carry the verdict yet; deploy the back end (step
@@ -368,7 +378,7 @@ the `http_ratelimit` phase (it changes nothing) and say the same thing:
   Cloudflare's or the site's sentence; see
   [When something is wrong](#when-something-is-wrong) below.
 
-The check runs when the Health page or the Cloudflare page is opened (and
+The check runs when the Health page or the Networking page is opened (and
 with **Test all**). A rule whose action is only `log` (a paid-plan option)
 does not count as on, since it limits nothing. Someone with only the viewer
 role sees **Unknown** ("needs the editor role"), not red. The page does not
@@ -481,13 +491,13 @@ as optional and was not added.
 ## Part 5. Working on the lab zone
 
 **On the page.** Open the
-[Cloudflare page](https://hybridcloudworks.com/admin/cloudflare). Above the
+[Networking page](https://hybridcloudworks.com/admin/networking). Above the
 tabs, the **Zone** list starts on `hybridcloudworks.com`. Choose
 `hybridcloudinsights.com`, and every tab (Overview, Settings, DNS, Rules,
 Cache) shows and changes the lab zone only. The page's address gains
 `?zone=hybridcloudinsights.com`, so a link to it opens the lab zone
 directly, for example the
-[lab zone's DNS records](https://hybridcloudworks.com/admin/cloudflare?tab=dns&zone=hybridcloudinsights.com).
+[lab zone's DNS records](https://hybridcloudworks.com/admin/networking?tab=dns&zone=hybridcloudinsights.com).
 Choose `hybridcloudworks.com` again to go back. What you should see: the
 Overview names the lab zone and says it is active on the Free plan. Under
 **What is locked, and why** it lists the zone's own address
@@ -550,17 +560,17 @@ applies in both zones unless it names one.
 | Every other rule phase except six (origin rules, cache rules, cloud connector, snippets, managed rules, DDoS and any phase Cloudflare adds later) | "This kind of rule can send or store the site's traffic elsewhere, so it is changed in the Cloudflare dashboard." Only redirects, URL rewrites, response headers, configuration rules, custom security rules and rate limiting rules can be replaced from the page (the API rate limit moved here from Terraform on 2026-11-26, Part 4) | The Cloudflare dashboard |
 | A custom security rule whose action is `skip` | It would let matching requests past the other security checks | The Cloudflare dashboard |
 | An empty list of rules | It would delete every rule in the phase, and deleting is done in the dashboard | The Cloudflare dashboard |
-| Agent key only: a list of rules that leaves out a rule the phase has now | An agent key may add rules and change existing ones, but every current rule's id must still be in its list. "An agent key may add or change rules but not remove one. Removing a rule is done by the owner on the Cloudflare page." | The Rules tab of the [Cloudflare page](https://hybridcloudworks.com/admin/cloudflare?tab=rules), signed in as yourself (it asks you to type the phase's name before a custom security rule or a rate limiting rule is removed; the last rule of a phase cannot be removed here, because an empty list is refused, so on the Free plan the one rate limiting rule is deleted in the Cloudflare dashboard, Part 4) |
-| Agent key only: switching a custom security rule, a rate limiting rule or a redirect off, or adding one that starts switched off | A rule switched off is a rule removed in effect. The message names the key and the kind of rule, for example "Claude Network Guy (an agent key) may not switch a redirect off, or add one that starts switched off: a rule switched off is removed in effect. Switching a rule off is done by the owner on the Cloudflare page." | The Rules tab of the [Cloudflare page](https://hybridcloudworks.com/admin/cloudflare?tab=rules), signed in as yourself |
-| Agent key only: changing, switching on or off, or moving a redirect (`http_request_dynamic_redirect`) the phase holds now, or putting a new one before it | The first redirect that matches a request is the one used, so any of these could turn off one of your redirects, such as one that sends visitors from http to https. The page cannot tell who made a redirect, so every redirect already there counts as yours: it must come back first, as it is (only its description may change), and the agent key's new redirects go after it. This also means the agent key cannot change a redirect it made earlier | The Rules tab of the [Cloudflare page](https://hybridcloudworks.com/admin/cloudflare?tab=rules), signed in as yourself |
-| Agent key only: a new redirect whose target is not an `https://` address on `hybridcloudworks.com`, `hybridcloudinsights.com` or one of their subdomains | A redirect to `http://` sends that visitor to a page without encryption, which Always Use HTTPS keeps for you, and a redirect to another site lets anyone send visitors there through your address (an open redirect). A fixed target must be an `https://` address on one of those names, with no user name before the host, no port and no backslash. A target worked out per request must start with a string holding `https://` and such a host followed by a slash, on its own or as the first part of `concat(`; inside `concat(` the host may also end the string just before `http.request.uri.path` or `http.request.uri`, which always start with a slash. So `wildcard_replace`, a host taken from `http.host`, and the like are refused. The rule's parameters may hold only what [Cloudflare documents for a redirect](https://developers.cloudflare.com/rules/url-forwarding/single-redirects/settings/) | The Rules tab of the [Cloudflare page](https://hybridcloudworks.com/admin/cloudflare?tab=rules), signed in as yourself |
+| Agent key only: a list of rules that leaves out a rule the phase has now | An agent key may add rules and change existing ones, but every current rule's id must still be in its list. "An agent key may add or change rules but not remove one. Removing a rule is done by the owner on the Networking page." | The Rules tab of the [Networking page](https://hybridcloudworks.com/admin/networking?tab=rules), signed in as yourself (it asks you to type the phase's name before a custom security rule or a rate limiting rule is removed; the last rule of a phase cannot be removed here, because an empty list is refused, so on the Free plan the one rate limiting rule is deleted in the Cloudflare dashboard, Part 4) |
+| Agent key only: switching a custom security rule, a rate limiting rule or a redirect off, or adding one that starts switched off | A rule switched off is a rule removed in effect. The message names the key and the kind of rule, for example "Claude Network Guy (an agent key) may not switch a redirect off, or add one that starts switched off: a rule switched off is removed in effect. Switching a rule off is done by the owner on the Networking page." | The Rules tab of the [Networking page](https://hybridcloudworks.com/admin/networking?tab=rules), signed in as yourself |
+| Agent key only: changing, switching on or off, or moving a redirect (`http_request_dynamic_redirect`) the phase holds now, or putting a new one before it | The first redirect that matches a request is the one used, so any of these could turn off one of your redirects, such as one that sends visitors from http to https. The page cannot tell who made a redirect, so every redirect already there counts as yours: it must come back first, as it is (only its description may change), and the agent key's new redirects go after it. This also means the agent key cannot change a redirect it made earlier | The Rules tab of the [Networking page](https://hybridcloudworks.com/admin/networking?tab=rules), signed in as yourself |
+| Agent key only: a new redirect whose target is not an `https://` address on `hybridcloudworks.com`, `hybridcloudinsights.com` or one of their subdomains | A redirect to `http://` sends that visitor to a page without encryption, which Always Use HTTPS keeps for you, and a redirect to another site lets anyone send visitors there through your address (an open redirect). A fixed target must be an `https://` address on one of those names, with no user name before the host, no port and no backslash. A target worked out per request must start with a string holding `https://` and such a host followed by a slash, on its own or as the first part of `concat(`; inside `concat(` the host may also end the string just before `http.request.uri.path` or `http.request.uri`, which always start with a slash. So `wildcard_replace`, a host taken from `http.host`, and the like are refused. The rule's parameters may hold only what [Cloudflare documents for a redirect](https://developers.cloudflare.com/rules/url-forwarding/single-redirects/settings/) | The Rules tab of the [Networking page](https://hybridcloudworks.com/admin/networking?tab=rules), signed in as yourself |
 | A list of rules that holds one rule id twice | A phase never holds two rules with one id, and the checks compare each rule with the one of the same id | Send each rule once |
-| Agent key only: any change to the URL rewrite rules (`http_request_transform`): adding, changing, switching on or off, or moving one | A rewrite changes the path and query that every later rule sees, your rules that match on a path included, and there is no exact way to tell which rewrites would change what they match. The agent key may send the rules back as they are, a description changed (ADR 0047, the 2026-11-27 amendment for #1933) | The Rules tab of the [Cloudflare page](https://hybridcloudworks.com/admin/cloudflare?tab=rules), signed in as yourself |
-| Agent key only: a custom response (`action_parameters.response`) on a custom security or rate limiting rule | It sets what a blocked caller is shown; only a paid plan offers it, so it is closed ahead of time | The Rules tab of the [Cloudflare page](https://hybridcloudworks.com/admin/cloudflare?tab=rules), signed in as yourself |
+| Agent key only: any change to the URL rewrite rules (`http_request_transform`): adding, changing, switching on or off, or moving one | A rewrite changes the path and query that every later rule sees, your rules that match on a path included, and there is no exact way to tell which rewrites would change what they match. The agent key may send the rules back as they are, a description changed (ADR 0047, the 2026-11-27 amendment for #1933) | The Rules tab of the [Networking page](https://hybridcloudworks.com/admin/networking?tab=rules), signed in as yourself |
+| Agent key only: a custom response (`action_parameters.response`) on a custom security or rate limiting rule | It sets what a blocked caller is shown; only a paid plan offers it, so it is closed ahead of time | The Rules tab of the [Networking page](https://hybridcloudworks.com/admin/networking?tab=rules), signed in as yourself |
 | A replacement of a phase that changed since it was read | It would quietly undo the newer change. The page sends the version it read; reload and make the change again | Reload the phase on the page |
 | A rule that still holds a hidden value | The page never reads a secret-looking header value (a name with secret, token, auth or key in it), so it cannot send the real one back | The Cloudflare dashboard |
-| Agent key only: SSL mode, minimum TLS version, Always Use HTTPS, HSTS (`security_header`), the certificate Cloudflare shows the site (`tls_client_auth`), TLS 1.3 (`tls_1_3`), the cipher list (`ciphers`), automatic SSL mode (`ssl_automatic_mode`), 0-RTT (`0rtt`), SHA-1 certificates (`sha1_support`) and TLS 1.2 only (`tls_1_2_only`) | These decide how a visitor's connection is encrypted: a wrong value breaks or weakens HTTPS for every visitor, and 0-RTT (also `tls_1_3`'s `zrt` value) lets early requests be replayed. Three settings nearby stay open to the agent key on purpose: Automatic HTTPS Rewrites, Opportunistic Encryption and the SSL/TLS Recommender, because none of them decides how an https:// connection is encrypted (ADR 0047, the 2026-11-27 amendment for #1933). The security level, Browser Integrity Check and the WAF switch stay open to the agent key too, by your decision of 2026-11-27 ([#1935](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1935)): Network Guy may change them for you, and each change it makes reaches you on Telegram, so set it back here if you did not ask for it | The Settings tab of the [Cloudflare page](https://hybridcloudworks.com/admin/cloudflare?tab=settings), signed in as yourself |
-| Agent key only: a rule that sets one of those settings for the requests it matches. That is a configuration rule (`http_config_settings`) with the `ssl` field, a response header rule (`http_response_headers_transform`) that sets or removes the `Strict-Transport-Security` header, which is HSTS. A configuration rule field that is not on [Cloudflare's list of configuration rule settings](https://developers.cloudflare.com/rules/configuration-rules/settings/) is refused too, so a setting Cloudflare adds later starts closed | Without this, a rule could change for one address what the row above keeps for you. An agent key may not add such a rule, change one, switch one off, take the setting out of one, or move one past another (when two rules match, the later one's value is used). A rule like that which you made may stay in the list exactly as it is, so the agent key can still change the phase's other rules. The message names the key and the setting, for example "Claude Network Guy (an agent key) may not add, change, switch off or move a rule in the http_config_settings phase that sets the field ssl" | The Rules tab of the [Cloudflare page](https://hybridcloudworks.com/admin/cloudflare?tab=rules), signed in as yourself |
+| Agent key only: SSL mode, minimum TLS version, Always Use HTTPS, HSTS (`security_header`), the certificate Cloudflare shows the site (`tls_client_auth`), TLS 1.3 (`tls_1_3`), the cipher list (`ciphers`), automatic SSL mode (`ssl_automatic_mode`), 0-RTT (`0rtt`), SHA-1 certificates (`sha1_support`) and TLS 1.2 only (`tls_1_2_only`) | These decide how a visitor's connection is encrypted: a wrong value breaks or weakens HTTPS for every visitor, and 0-RTT (also `tls_1_3`'s `zrt` value) lets early requests be replayed. Three settings nearby stay open to the agent key on purpose: Automatic HTTPS Rewrites, Opportunistic Encryption and the SSL/TLS Recommender, because none of them decides how an https:// connection is encrypted (ADR 0047, the 2026-11-27 amendment for #1933). The security level, Browser Integrity Check and the WAF switch stay open to the agent key too, by your decision of 2026-11-27 ([#1935](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1935)): Network Guy may change them for you, and each change it makes reaches you on Telegram, so set it back here if you did not ask for it | The Settings tab of the [Networking page](https://hybridcloudworks.com/admin/networking?tab=settings), signed in as yourself |
+| Agent key only: a rule that sets one of those settings for the requests it matches. That is a configuration rule (`http_config_settings`) with the `ssl` field, a response header rule (`http_response_headers_transform`) that sets or removes the `Strict-Transport-Security` header, which is HSTS. A configuration rule field that is not on [Cloudflare's list of configuration rule settings](https://developers.cloudflare.com/rules/configuration-rules/settings/) is refused too, so a setting Cloudflare adds later starts closed | Without this, a rule could change for one address what the row above keeps for you. An agent key may not add such a rule, change one, switch one off, take the setting out of one, or move one past another (when two rules match, the later one's value is used). A rule like that which you made may stay in the list exactly as it is, so the agent key can still change the phase's other rules. The message names the key and the setting, for example "Claude Network Guy (an agent key) may not add, change, switch off or move a rule in the http_config_settings phase that sets the field ssl" | The Rules tab of the [Networking page](https://hybridcloudworks.com/admin/networking?tab=rules), signed in as yourself |
 | Any change, when the zone id points at another zone | Each zone's protected list names that zone's records, so it would protect nothing elsewhere | For the site's zone, `CF_ZONE_ID`, which Terraform sets on the function app. For the lab zone, nothing: the looked-up id is forgotten and looked up again on the next request |
 | Any delete | No agent key deletes anything (ADR 0038), and the page offers none. When you (not an agent key) replace a phase's rules, the ones left out of the new list are removed | The Cloudflare dashboard |
 
@@ -594,20 +604,20 @@ change sends (and Cloudflare's own audit log).
 
 | You see | It means | Do this |
 | --- | --- | --- |
-| **Not configured** on the Cloudflare page | The token or the zone id is missing; the page says which | The token: paste it on Integrations → Keys (Part 2, step 4). The zone id (`CF_ZONE_ID`): nothing to paste, Terraform sets it on the next `hcw-azure` apply (the `CF_ZONE_ID` note in Part 2) |
-| "An agent key may add or change rules but not remove one" | Network Guy sent a list of rules that left one out | Remove the rule yourself on the [Rules tab](https://hybridcloudworks.com/admin/cloudflare?tab=rules), if it should go |
-| "Claude Network Guy (an agent key) may not switch a ... off" or "An agent key may not set a custom response" | Network Guy tried to switch a custom security rule, rate limiting rule or redirect off, add one switched off, or set a custom response | Do it yourself on the [Rules tab](https://hybridcloudworks.com/admin/cloudflare?tab=rules), if it should happen |
-| "Claude Network Guy (an agent key) may not change, switch on or off, or move a redirect the http_request_dynamic_redirect phase holds now, or put a new one before it" | Network Guy tried to change one of the redirects already there, or to put a new one in front of it | Make the change yourself on the [Rules tab](https://hybridcloudworks.com/admin/cloudflare?tab=rules), if it should happen. To let Network Guy change a redirect it made, remove that redirect yourself and ask it to add the new one |
-| "Claude Network Guy (an agent key) may not add a redirect (rule N) whose target is not an https:// address on the site's own zones" | Network Guy tried to send visitors to an `http://` address or to another site, or wrote the target in a form the page cannot read the scheme and host of (such as `wildcard_replace`, or a host taken from `http.host`) | Ask for a fixed `https://` target on the site's own names, or `concat("https://www.hybridcloudworks.com", http.request.uri.path)`. To send visitors to another site, make the redirect yourself on the [Rules tab](https://hybridcloudworks.com/admin/cloudflare?tab=rules) |
-| "Claude Network Guy (an agent key) may not add, change, switch on or off, or move a URL rewrite rule" | Network Guy tried to change the URL rewrite rules, which are yours | Make the change yourself on the [Rules tab](https://hybridcloudworks.com/admin/cloudflare?tab=rules), if it should happen |
+| **Not configured** on the Networking page | The token or the zone id is missing; the page says which | The token: paste it on Integrations → Keys (Part 2, step 4). The zone id (`CF_ZONE_ID`): nothing to paste, Terraform sets it on the next `hcw-azure` apply (the `CF_ZONE_ID` note in Part 2) |
+| "An agent key may add or change rules but not remove one" | Network Guy sent a list of rules that left one out | Remove the rule yourself on the [Rules tab](https://hybridcloudworks.com/admin/networking?tab=rules), if it should go |
+| "Claude Network Guy (an agent key) may not switch a ... off" or "An agent key may not set a custom response" | Network Guy tried to switch a custom security rule, rate limiting rule or redirect off, add one switched off, or set a custom response | Do it yourself on the [Rules tab](https://hybridcloudworks.com/admin/networking?tab=rules), if it should happen |
+| "Claude Network Guy (an agent key) may not change, switch on or off, or move a redirect the http_request_dynamic_redirect phase holds now, or put a new one before it" | Network Guy tried to change one of the redirects already there, or to put a new one in front of it | Make the change yourself on the [Rules tab](https://hybridcloudworks.com/admin/networking?tab=rules), if it should happen. To let Network Guy change a redirect it made, remove that redirect yourself and ask it to add the new one |
+| "Claude Network Guy (an agent key) may not add a redirect (rule N) whose target is not an https:// address on the site's own zones" | Network Guy tried to send visitors to an `http://` address or to another site, or wrote the target in a form the page cannot read the scheme and host of (such as `wildcard_replace`, or a host taken from `http.host`) | Ask for a fixed `https://` target on the site's own names, or `concat("https://www.hybridcloudworks.com", http.request.uri.path)`. To send visitors to another site, make the redirect yourself on the [Rules tab](https://hybridcloudworks.com/admin/networking?tab=rules) |
+| "Claude Network Guy (an agent key) may not add, change, switch on or off, or move a URL rewrite rule" | Network Guy tried to change the URL rewrite rules, which are yours | Make the change yourself on the [Rules tab](https://hybridcloudworks.com/admin/networking?tab=rules), if it should happen |
 | "Check this Cloudflare change" on Telegram | A change landed but its audit row failed, or a DNS edit came back with a protected name | See the two warnings under Part 3 |
 | A part of the page says the token cannot read it | The token lacks that permission | Edit the token in Cloudflare and add it (Part 2, step 2) |
 | DNS records cannot be read (HTTP 403) while the rest of the zone reads | The token has no **Zone \| DNS** permission for that zone (often **DNS Settings** was picked instead), or the zone is missing from its Zone Resources | Edit the token: add **Zone \| DNS \| Edit**, check the zone is listed, save, reload the Overview |
 | "Cloudflare refused the token" | The token is wrong, expired or revoked | Make a new one (Part 2) and paste it |
 | "That name is protected", "That rule phase may not be changed from here" or "That record is read-only here" | The table above | Change it where the table says |
-| "Claude Network Guy (an agent key) may not change ssl" (or another owner-only setting) | Only you change that one | Change it yourself on the [Settings tab](https://hybridcloudworks.com/admin/cloudflare?tab=settings) |
-| "Claude Network Guy (an agent key) may not add, change, switch off or move a rule ... that sets the field ssl" (or the `strict-transport-security` header, or a field the page does not know) | Network Guy tried to set an owner-only setting through a rule instead of the setting itself | Make the rule yourself on the [Rules tab](https://hybridcloudworks.com/admin/cloudflare?tab=rules), if it should happen |
-| "No API rate limit rule is on" on the Health page or the Cloudflare page's Overview, or the Telegram message "Cloudflare API rate limit is off" from the daily check | The `http_ratelimit` phase has no rule, or its rule is switched off, so one address can send the API as many requests as it likes | Make the rule, or set `"enabled": true` on it again, on the [Rules tab](https://hybridcloudworks.com/admin/cloudflare?tab=rules) (Part 4) |
+| "Claude Network Guy (an agent key) may not change ssl" (or another owner-only setting) | Only you change that one | Change it yourself on the [Settings tab](https://hybridcloudworks.com/admin/networking?tab=settings) |
+| "Claude Network Guy (an agent key) may not add, change, switch off or move a rule ... that sets the field ssl" (or the `strict-transport-security` header, or a field the page does not know) | Network Guy tried to set an owner-only setting through a rule instead of the setting itself | Make the rule yourself on the [Rules tab](https://hybridcloudworks.com/admin/networking?tab=rules), if it should happen |
+| "No API rate limit rule is on" on the Health page or the Networking page's Overview, or the Telegram message "Cloudflare API rate limit is off" from the daily check | The `http_ratelimit` phase has no rule, or its rule is switched off, so one address can send the API as many requests as it likes | Make the rule, or set `"enabled": true` on it again, on the [Rules tab](https://hybridcloudworks.com/admin/networking?tab=rules) (Part 4) |
 | "This phase changed since you opened it" | Someone changed the phase after you opened it | Close the phase, open it again and make your change again |
 | "The zone this site is set to (CF_ZONE_ID) is not hybridcloudworks.com" | The zone id points at another zone | Check `CF_ZONE_ID` in Terraform; nothing was changed |
 | "The admin token cannot reach the zone hybridcloudinsights.com" | The token's Zone Resources do not include the lab zone, or Cloudflare lists the zone as not active | Add it to the token (the paragraph after Part 2, step 7), and check the zone is **Active** in the dashboard; nothing was changed |
@@ -617,4 +627,4 @@ change sends (and Cloudflare's own audit log).
 | The DNS tab shows only some records, with **Load more** under the list | The tab reads 100 records at a time | Press **Load more** for the next 100; the line under the title says how many the zone holds |
 | 403 "This key may not call that route" for Network Guy | The switch for that kind of change is off | Turn it on (Part 3, step 4) |
 | The Telegram message "Cloudflare API rate limit could not be checked" | The daily check (Part 4) could not read the phase: Cloudflare refused the admin token, or did not answer. The message and the Health card carry the sentence | Check the token on Integrations → Keys (Part 2) and press **Test** on the card on the [Health page](https://hybridcloudworks.com/admin/health?tab=checks). A message "is on again" follows on the first day the rule reads as on |
-| 429 "Too many requests" | Either the agent key's limit of 120 calls a minute, or Cloudflare's own rate limit on the API (Part 4): more than 200 requests in 10 seconds from one address to `/api/`, lifted after 10 seconds. The Cloudflare page calls the API too, so the limit can catch your own page | Wait a minute (the Cloudflare limit lifts after 10 seconds). If your own page keeps being limited, change the rule in the Cloudflare dashboard, because the page that would change it is the one being limited |
+| 429 "Too many requests" | Either the agent key's limit of 120 calls a minute, or Cloudflare's own rate limit on the API (Part 4): more than 200 requests in 10 seconds from one address to `/api/`, lifted after 10 seconds. The Networking page calls the API too, so the limit can catch your own page | Wait a minute (the Cloudflare limit lifts after 10 seconds). If your own page keeps being limited, change the rule in the Cloudflare dashboard, because the page that would change it is the one being limited |

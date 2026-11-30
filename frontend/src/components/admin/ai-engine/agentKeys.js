@@ -53,7 +53,7 @@ export const AGENT_KEY_TABS = Object.freeze(
       switchesOnWhenMade: Object.freeze(['admin.cloudflare']),
       job: 'Looks after the site’s Cloudflare zone: it reads the settings, DNS records, rules and cache, and changes only what its switches allow.',
       description:
-        'Claude Network Guy looks after the site’s Cloudflare zone through the key below, using the same routes as the Cloudflare page. A new key can only read; changing zone settings and the cache, DNS records, or rules is a separate switch each. It can never delete a DNS record, and the records and rules that keep the site running are locked against it.',
+        'Claude Network Guy looks after the site’s Cloudflare zone through the key below, using the same routes as the Networking page. A new key can only read; changing zone settings and the cache, DNS records, or rules is a separate switch each. It can never delete a DNS record, and the records and rules that keep the site running are locked against it.',
       secureField: 'the secure field Claude Network Guy asks for',
     },
   ].map(Object.freeze)

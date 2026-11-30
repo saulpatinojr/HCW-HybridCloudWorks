@@ -1,5 +1,5 @@
 /**
- * The Cloudflare page's Overview (#1905): whether the page is set up, the
+ * The Networking page's Overview (#1905): whether the page is set up, the
  * picked zone (#1911) and what it is for, what the admin token can read in
  * it, what is locked there and why, and where to go for the rest. It only reads; every change is on the
  * other tabs.

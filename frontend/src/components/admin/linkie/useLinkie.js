@@ -1,5 +1,5 @@
 /**
- * The Linkie Hub's two page-level reads (#577).
+ * The Link Hub's two page-level reads (#577).
  *
  * The profile probe is here rather than in a tab because it is not a readiness
  * check that happens to resolve the profile — it IS the profile resolve. Every

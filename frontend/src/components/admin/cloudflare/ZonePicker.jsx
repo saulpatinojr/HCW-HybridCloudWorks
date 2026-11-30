@@ -1,5 +1,5 @@
 /**
- * The Cloudflare page's zone picker (#1911). The page looks after two zones:
+ * The Networking page's zone picker (#1911). The page looks after two zones:
  * the site's own and the lab's certificate zone. The names come from the
  * browser's mirror of the server's list (cloudflareLocks.js
  * MANAGED_ZONE_NAMES); the line saying what the picked zone is for comes

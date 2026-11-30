@@ -38,7 +38,7 @@ export const PROVIDER_CARDS = Object.freeze([
 ]);
 
 export const LEDGER_NOTE = 'This provider exposes no balance to the site; the figure is the site’s own estimate from its usage ledger.';
-export const FOUNDRY_NOTE = 'Billed by Azure. Its resource-group budget is on the Azure tab.';
+export const FOUNDRY_NOTE = 'Billed by Azure. Its resource-group budget is on the Cloud Spend tab.';
 export const FREE_NOTE = 'Free, rate-limited tier: it bills nothing.';
 export const IMAGE_COUNT_DEFAULT = 200;
 

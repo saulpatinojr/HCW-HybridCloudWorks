@@ -1,5 +1,5 @@
 /**
- * The Cloudflare page's calls (#1905): the admin routes under
+ * The Networking page's calls (#1905): the admin routes under
  * `cms/cloudflare/`, which call Cloudflare's API on the server with the
  * admin token. The token never reaches the browser, and nothing here can
  * delete: the API has no delete route.

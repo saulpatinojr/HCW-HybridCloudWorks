@@ -1,11 +1,16 @@
 /**
- * The Linkie Hub's tabs, and where old addresses land (#577).
+ * The Link Hub's tabs, and where old addresses land (#577). The Page was
+ * named Linkie Hub until #1951; the files and components keep the vendor's
+ * name, because they are about the vendor's service the Page works with.
  *
  * Kept out of the page module so a link builder elsewhere can import the ids
- * without pulling the lazily loaded page into the main bundle.
+ * without pulling the lazily loaded page into the main bundle. The page's
+ * route is the nav registry's (adminNav.js), never typed here.
  */
+import { navItemById } from '@/config/adminNav';
 
-export const LINKIE_PATH = '/admin/linkie-hub';
+/** The Link Hub page's route, from the nav registry. */
+export const LINKIE_PATH = navItemById('link-hub').to;
 
 export const TABS = Object.freeze([
   { id: 'links', label: 'Links' },

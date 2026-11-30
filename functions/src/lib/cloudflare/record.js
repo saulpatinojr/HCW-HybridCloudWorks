@@ -1,5 +1,5 @@
 /**
- * cloudflare/record.js — what every accepted change on the Cloudflare page
+ * cloudflare/record.js — what every accepted change on the Networking page
  * leaves behind (#1905), and the zone check every change passes first.
  *
  *   - requireOurZone: before any write, the zone the id points at is read
@@ -17,14 +17,14 @@
  *     Telegram source is `cloudflare-change:<agent>:<audit row id>`, one per
  *     change, so notify.js's 15-minute cooldown (which is per source) never
  *     swallows a second change; notify.js shows any source with that prefix
- *     as "the Cloudflare page".
+ *     as "the Networking page".
  *   - warnOwner: a change that needs checking is sent to the owner's phone
  *     whoever made it, a person or an agent key, as one warning in place of
  *     the agent's plain message. Two things need checking: the change was
  *     made in Cloudflare but its audit row could not be written, and (for a
  *     DNS edit) the saved record came back with a protected name. Its source
  *     is `cloudflare-check:<audit row id>`, one per change, shown by
- *     notify.js as "the Cloudflare page" too.
+ *     notify.js as "the Networking page" too.
  */
 import { randomUUID } from 'node:crypto';
 import { errorFacts } from '../http/error-response.js';
@@ -90,7 +90,7 @@ export const actorOf = (user) => (isAgentUser(user) ? agentKeyById(user.agent)?.
 
 /** The sentence a warning adds when the audit row could not be written. */
 export const UNAUDITED_NOTE =
-  'The change was made in Cloudflare, but its audit row could not be written, so the audit log does not show it. Check the change on the Cloudflare page.';
+  'The change was made in Cloudflare, but its audit row could not be written, so the audit log does not show it. Check the change on the Networking page.';
 
 /** The sentence every phone message ends its first part with: which zone. */
 const zoneLine = (call) => `Zone: ${zoneNameOf(call)}.`;

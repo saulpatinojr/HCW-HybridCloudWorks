@@ -1,7 +1,7 @@
 /**
  * AI — what the AI providers cost this month: the figures from the site's own
  * usage ledger, one card per provider drawn by what that provider can tell us
- * (credits left, a budget, an Azure budget on the Azure tab, or only the
+ * (credits left, a budget, an Azure budget on the Cloud Spend tab, or only the
  * ledger), then the ledger by provider and by what spent it. The full ledger,
  * call by call, is the AI Engine's Usage tab.
  */
@@ -92,7 +92,7 @@ function AzureBudgetCard({ provider }) {
         {provider.note}{' '}
         {provider.scopeId ? (
           <Link to={tabHref('azure')} className="underline">
-            Open the Azure tab
+            Open the Cloud Spend tab
           </Link>
         ) : null}
       </Note>

@@ -19,7 +19,9 @@ export const TABS = Object.freeze([
   { id: 'agents', label: 'Agents' },
   { id: 'settings', label: 'Settings' },
   // Coder's own dashboard, framed: the only way to its pages (owner, 2026-10-07).
-  { id: 'coder', label: 'Coder' },
+  // Labelled "Coder" until #1951 (no Tab is named for a vendor). The id is
+  // unchanged, so every `?tab=coder` link written before still opens it.
+  { id: 'coder', label: 'Workspaces' },
 ]);
 
 /**

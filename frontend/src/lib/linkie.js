@@ -1,10 +1,10 @@
 /**
- * One reading of the Linkie API, shared by the Linkie Hub page.
+ * One reading of the Linkie API, shared by the Link Hub page.
  *
  * ===========================================================================
  * WHY THIS MODULE EXISTS
  * ===========================================================================
- * The Linkie Hub's Links and Analytics tabs called four endpoints that do not
+ * The Link Hub's Links and Analytics tabs called four endpoints that do not
  * exist: `/links`, `/links/:id` and `/analytics`. Neither tab could ever have
  * worked. The only reason they failed loudly rather than silently is the
  * allowlist on `linkieProxy` (functions/src/functions/integrations-http.js),

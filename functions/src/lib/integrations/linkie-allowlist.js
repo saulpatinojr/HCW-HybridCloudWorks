@@ -2,7 +2,7 @@
  * The Linkie endpoints `linkieProxy` will call, in the shape rest-proxy.js's
  * `isAllowedPath` matches.
  *
- * Its own module, with no imports, so the Linkie Hub's tests can run every path
+ * Its own module, with no imports, so the Link Hub's tests can run every path
  * the frontend builds (frontend/src/lib/linkie.js `linkiePaths`) through the
  * real matcher: the two used to agree only because someone kept them in step by
  * eye, and a rename on Linkie's side (profiles to pages, October 2026) is the

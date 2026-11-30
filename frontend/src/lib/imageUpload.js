@@ -3,7 +3,7 @@
  * (functions/src/lib/admin-uploads.js).
  *
  * The same FileReader → base64 → postJSON sequence was written inline in three
- * pages. It lives here so a fourth caller (the Linkie Hub's post image, #501)
+ * pages. It lives here so a fourth caller (the Link Hub's post image, #501)
  * does not make it four, and so the limits the server enforces are stated once
  * on this side too.
  *

@@ -550,9 +550,9 @@ function App() {
                 <Route path="health" element={<AdminHealthPage />} />
                 <Route path="integrations" element={<AdminIntegrationsPage />} />
                 <Route path="agents" element={<AdminAgentsPage />} />
-                <Route path="cloudflare" element={<AdminCloudflarePage />} />
+                <Route path="networking" element={<AdminCloudflarePage />} />
                 <Route path="cost" element={<AdminCostPage />} />
-                <Route path="search-console" element={<AdminSearchConsolePage />} />
+                <Route path="search-insights" element={<AdminSearchConsolePage />} />
                 <Route path="social-hub" element={<AdminSocialHubPage />} />
                 <Route path="recording-hub" element={<AdminRecordingHubPage />} />
                 <Route path="forge-studio" element={<AdminForgeStudioPage />} />
@@ -560,7 +560,7 @@ function App() {
                 <Route path="ai-engine/docs/:serviceId" element={<AdminServiceDocsPage />} />
                 {/* An MCP vendor's sign-in returns here (OAuth Connect, 2026-10-08). */}
                 <Route path="ai-engine/oauth/callback" element={<AdminMcpOAuthCallbackPage />} />
-                <Route path="linkie-hub" element={<AdminLinkiePage />} />
+                <Route path="link-hub" element={<AdminLinkiePage />} />
                 <Route path="newsletter-hub" element={<AdminMailingListPage />} />
                 {/* Every retired admin path, redirected with its query and
                     nested segment (config/adminRedirects.jsx). */}

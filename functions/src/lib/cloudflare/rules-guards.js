@@ -32,11 +32,11 @@ export const GUARDED_PHASES = Object.freeze(phasesWith('noResponse'));
 /** A ruleset's version as the freshness check compares it: Cloudflare's version, else last_updated, else null. */
 export const versionOf = (ruleset) => (ruleset ? String(ruleset.version ?? ruleset.last_updated ?? '') || null : null);
 
-/** A 403 refusal: what an agent key may not do, which the owner does on the Cloudflare page. */
+/** A 403 refusal: what an agent key may not do, which the owner does on the Networking page. */
 const ownerOnly = (message) => new Refusal(message, { status: 403, code: 'CLOUDFLARE_OWNER_ONLY' });
 
 export const AGENT_REMOVAL_MESSAGE =
-  'An agent key may add or change rules but not remove one. Removing a rule is done by the owner on the Cloudflare page.';
+  'An agent key may add or change rules but not remove one. Removing a rule is done by the owner on the Networking page.';
 
 /** The ids of a list of rules, leaving out any rule without one. */
 const idsOf = (rules) => (Array.isArray(rules) ? rules : []).map((rule) => rule?.id).filter((id) => typeof id === 'string' && id);
@@ -59,9 +59,9 @@ export function refuseAgentRemoval(user, current, rules) {
  * (#1933; until then one sentence for every caller and phase).
  */
 export const agentDisableMessage = (user, phase) =>
-  `${actorOf(user)} (an agent key) may not switch a ${ruleNameOf(phase)} off, or add one that starts switched off: a rule switched off is removed in effect. Switching a rule off is done by the owner on the Cloudflare page.`;
+  `${actorOf(user)} (an agent key) may not switch a ${ruleNameOf(phase)} off, or add one that starts switched off: a rule switched off is removed in effect. Switching a rule off is done by the owner on the Networking page.`;
 export const AGENT_RESPONSE_MESSAGE =
-  'An agent key may not set a custom response (action_parameters.response) on a security or rate limiting rule. That is done by the owner on the Cloudflare page.';
+  'An agent key may not set a custom response (action_parameters.response) on a security or rate limiting rule. That is done by the owner on the Networking page.';
 
 /** Refuses (403) an agent key's custom response in a guarded phase. Needs no read, so it runs before any Cloudflare call. */
 export function refuseAgentResponse(user, phase, rules) {
@@ -167,5 +167,5 @@ export function concurrentWriteNote(current, saved) {
   if (was === null || now === null || !/^\d+$/.test(was) || !/^\d+$/.test(now)) return null;
   const [before, after] = [Number(was), Number(now)];
   if (after <= before + 1) return null;
-  return 'Another change to this phase was saved between the check and this write, so this write may have replaced it. Check the phase on the Cloudflare page.';
+  return 'Another change to this phase was saved between the check and this write, so this write may have replaced it. Check the phase on the Networking page.';
 }

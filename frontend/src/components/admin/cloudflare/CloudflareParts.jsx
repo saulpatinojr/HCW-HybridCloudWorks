@@ -1,6 +1,6 @@
 /**
- * What every Cloudflare tab shares (#1905): the zone the page has picked
- * (#1911); one read with its loading, failure and "not set up yet" states;
+ * What every tab of the Networking page shares (#1905): the zone the page
+ * has picked (#1911); one read with its loading, failure and "not set up yet" states;
  * one write runner that refuses a second click while the first request is
  * out; and the lock note a protected row shows instead of an edit button.
  */
