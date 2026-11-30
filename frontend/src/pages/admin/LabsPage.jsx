@@ -30,6 +30,7 @@ import { useAuthReady } from '@/hooks/useAuthReady';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 import CatalogueTab from '@/components/admin/labs/CatalogueTab';
 import DashboardTab from '@/components/admin/labs/DashboardTab';
 import JobsTab from '@/components/admin/labs/JobsTab';
@@ -116,7 +117,7 @@ export default function LabsPage() {
         help={HELP}
       />
 
-      <HubTabs tabs={TABS} active={activeTab} onSelect={setTab} idPrefix="labs" label="Labs Hub">
+      <HubTabs tabs={TABS} active={activeTab} onSelect={setTab} idPrefix="labs" label={navItemById('labs').label}>
         <ActivePanel hub={hub} />
       </HubTabs>
     </div>

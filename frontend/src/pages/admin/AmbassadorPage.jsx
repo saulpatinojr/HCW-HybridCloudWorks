@@ -25,6 +25,7 @@ import { BadgeCheck } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { useToast } from '@/components/ui/use-toast';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import DashboardTab from '@/components/admin/ambassador/DashboardTab';
 import ProgramsTab from '@/components/admin/ambassador/ProgramsTab';
@@ -99,7 +100,7 @@ export default function AmbassadorPage() {
         active={activeTab}
         onSelect={nav.setTab}
         idPrefix="ambassador"
-        label="Ambassador Hub"
+        label={navItemById('ambassador').label}
       >
         {hub.notProvisioned ? (
           <div className="pt-4">

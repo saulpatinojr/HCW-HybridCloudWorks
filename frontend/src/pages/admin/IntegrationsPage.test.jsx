@@ -90,7 +90,7 @@ afterEach(() => {
 });
 
 const routes = () => getJSON.mock.calls.map(([route]) => route);
-const hubTabs = () => within(screen.getByRole('tablist', { name: 'Integrations Hub' }));
+const hubTabs = () => within(screen.getByRole('tablist', { name: 'Integrations' }));
 const selectedTab = () => hubTabs().getByRole('tab', { selected: true }).textContent;
 
 beforeEach(() => {
