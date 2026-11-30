@@ -935,6 +935,92 @@ describe('RecordPicker', () => {
     expect(searchBox().previousElementSibling).toHaveTextContent('Search titles');
   });
 
+  describe('a preferred technology', () => {
+    const select = () => screen.getByRole('combobox', { name: 'Technology' });
+
+    it('starts the filter on it when the source names exactly that technology, and reads again filtered', async () => {
+      loadRecords.mockImplementation((_source, { technology }) =>
+        Promise.resolve(technology ? answer([TALKS[1]]) : answer())
+      );
+      await renderPicker({ preferredTechnology: 'Example Cloud' });
+      // First unfiltered, to learn what the source names; then filtered.
+      expect(loadRecords.mock.calls.map(([, options]) => options.technology)).toEqual([
+        '',
+        'Example Cloud',
+      ]);
+      expect(select()).toHaveValue('Example Cloud');
+      expect(group().getAllByRole('listitem')).toHaveLength(1);
+      expect(screen.getByRole('status')).toHaveTextContent('1 available');
+    });
+
+    it('is not applied when the source does not name it: the list stays whole and unfiltered', async () => {
+      await renderPicker({ preferredTechnology: 'A Vendor Nobody Names' });
+      expect(loadRecords).toHaveBeenCalledTimes(1);
+      expect(loadRecords).toHaveBeenCalledWith('speaking', { q: '', technology: '', limit: 50 });
+      expect(select()).toHaveValue('');
+      expect(group().getAllByRole('listitem')).toHaveLength(3);
+      // It is not added to the choices either.
+      expect(
+        within(select())
+          .getAllByRole('option')
+          .map((option) => option.value)
+      ).toEqual(['', 'Another Vendor', 'Example Cloud']);
+    });
+
+    it('matches letter for letter: the same name in other capitals is another name', async () => {
+      await renderPicker({ preferredTechnology: 'example cloud' });
+      expect(loadRecords).toHaveBeenCalledTimes(1);
+      expect(select()).toHaveValue('');
+    });
+
+    it('is looked at once: after the owner chooses "All technologies" it does not come back', async () => {
+      await renderPicker({ preferredTechnology: 'Example Cloud' });
+      expect(select()).toHaveValue('Example Cloud');
+      fireEvent.change(select(), { target: { value: '' } });
+      await settle();
+      expect(select()).toHaveValue('');
+      fireEvent.change(searchBox(), { target: { value: 'example' } });
+      await settle(SEARCH_DELAY_MS);
+      expect(select()).toHaveValue('');
+      expect(loadRecords).toHaveBeenLastCalledWith('speaking', {
+        q: 'example',
+        technology: '',
+        limit: 50,
+      });
+    });
+
+    it('is looked at again for another source', async () => {
+      const { rerender } = await renderPicker({ preferredTechnology: 'Example Cloud' });
+      expect(select()).toHaveValue('Example Cloud');
+      loadRecords.mockResolvedValue(answer(TALKS, { technologies: ['Another Vendor'] }));
+      rerender(
+        <RecordPicker
+          source="certifications"
+          title="Talks to pick"
+          preferredTechnology="Example Cloud"
+        />
+      );
+      await settle();
+      // Certifications do not name it here, so nothing is chosen.
+      expect(select()).toHaveValue('');
+    });
+
+    it('waits for a read that works: after a failed first read it is applied on Try again', async () => {
+      loadRecords.mockRejectedValueOnce(new Error('the service is busy'));
+      await renderPicker({ preferredTechnology: 'Example Cloud' });
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: /Try again/ }));
+      await settle();
+      expect(select()).toHaveValue('Example Cloud');
+    });
+
+    it('asks nothing more when no preference is given', async () => {
+      await renderPicker();
+      expect(loadRecords).toHaveBeenCalledTimes(1);
+      expect(select()).toHaveValue('');
+    });
+  });
+
   it('starts again from an empty search when it is given another source', async () => {
     const { rerender } = await renderPicker();
     fireEvent.change(searchBox(), { target: { value: 'example' } });

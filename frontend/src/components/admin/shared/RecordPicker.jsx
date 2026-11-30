@@ -55,6 +55,17 @@
  * handed back. The rule should not throw; if it does, that row cannot be
  * chosen and says "could not be checked" (ruleWords, below, says why).
  *
+ * `preferredTechnology` starts the Technology filter on one technology, for a
+ * form that knows what it is about (an application to a program run by one
+ * vendor, say). The picker first reads the list unfiltered, which also tells
+ * it which technologies this source names. Only if the preferred one is among
+ * them, spelled exactly the same, does it choose that filter and read again.
+ * So a preference the source does not know never leaves the list empty with
+ * a filter the owner did not choose; it is simply not applied. It is looked
+ * at once: after that the filter is the owner's, and "All technologies" is
+ * one choice away. Nothing is matched loosely: 'Aws' and 'aws' are different
+ * names here, as they are to the server's filter.
+ *
  * `title` names the group for a screen reader; it is not drawn, because the
  * dialog or section around the picker already has a heading.
  *
@@ -422,6 +433,7 @@ function PickerBody({
   disabledIds = NO_IDS,
   disabledReason = 'already used',
   blockedReason,
+  preferredTechnology = '',
   limit = RECORD_LIMIT_DEFAULT,
   className,
 }) {
@@ -442,6 +454,15 @@ function PickerBody({
   );
   const read = useRecordRead(load);
   const { rows } = read;
+
+  // The form's preferred technology is looked at once, when the first answer
+  // says which technologies this source names (the header says why it waits).
+  const [preferenceSeen, setPreferenceSeen] = useState(!preferredTechnology);
+  if (!preferenceSeen && read.loaded) {
+    setPreferenceSeen(true);
+    if (read.technologies.includes(preferredTechnology)) setTechnology(preferredTechnology);
+  }
+
   const choices = useChoices({
     rows,
     selected,
@@ -539,6 +560,7 @@ function PickerBody({
  * @param {string[]} [props.disabledIds] ids shown but not selectable
  * @param {string} [props.disabledReason] the words that mark such a row, "already used" when not given
  * @param {(row: object) => string} [props.blockedReason] the form's own rule: why a row cannot be chosen, in a few words, or '' when it can. It is run for every row each time the picker is drawn, so it should be quick and should not throw; a row it throws on is shown as "could not be checked" and cannot be chosen
+ * @param {string} [props.preferredTechnology] a technology to start the filter on, used only when this source names exactly that technology (same letters, same capitals); otherwise the filter starts on "All technologies"
  * @param {number} [props.limit] how many rows to ask for (50 when not given, 200 at most)
  * @param {string} [props.className]
  */

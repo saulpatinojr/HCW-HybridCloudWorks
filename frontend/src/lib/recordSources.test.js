@@ -12,6 +12,9 @@ import {
   RECORD_QUERY_MAX_CHARS as SERVER_QUERY_MAX_CHARS,
   RECORD_SOURCES as SERVER_SOURCES,
 } from '../../../functions/src/lib/record-sources/sources.js';
+// The server's readers, for the name each gives a record that has none.
+// This file is on the frontend row's list in .github/workflows/ci.yml.
+import { IMPORT_READERS } from '../../../functions/src/lib/ambassador/import-readers.js';
 import { navItemById } from '@/config/adminNav';
 
 const getJSON = vi.fn();
@@ -25,6 +28,7 @@ const {
   loadRecords,
   recordLink,
   recordSourceById,
+  recordTitle,
 } = await import('./recordSources');
 
 describe('the record sources', () => {
@@ -85,6 +89,37 @@ describe('recordLink, the link a link field can take from a row', () => {
     }
     expect(recordLink(null)).toBe('');
     expect(recordLink(undefined)).toBe('');
+  });
+});
+
+describe('recordTitle, a row’s title as words a form could show', () => {
+  it('is the title, without the spaces around it', () => {
+    expect(recordTitle({ id: 'piece-1', title: ' Example Piece ' })).toBe('Example Piece');
+  });
+
+  it('is empty for the name the server gives a record that has none, in every source', () => {
+    // The server's own readers, given a record with an id and nothing else.
+    for (const [source, reader] of Object.entries(IMPORT_READERS)) {
+      const { title } = reader.toEvidence({ id: 'record-1' });
+      expect(title, source).toMatch(/ record-1$/);
+      expect(recordTitle({ id: 'record-1', title }), source).toBe('');
+    }
+  });
+
+  it('keeps a real title that only starts like one of those names', () => {
+    expect(recordTitle({ id: 'piece-1', title: 'Article 42' })).toBe('Article 42');
+    expect(recordTitle({ id: 'piece-1', title: 'Certification paths compared' })).toBe(
+      'Certification paths compared'
+    );
+    expect(recordTitle({ id: 'piece-1', title: 'Article piece-1, revisited' })).toBe(
+      'Article piece-1, revisited'
+    );
+  });
+
+  it('is empty for a row with no title, and never anything but text', () => {
+    for (const row of [null, undefined, {}, { title: null }, { title: 42 }, { title: '   ' }]) {
+      expect(recordTitle(row)).toBe('');
+    }
   });
 });
 

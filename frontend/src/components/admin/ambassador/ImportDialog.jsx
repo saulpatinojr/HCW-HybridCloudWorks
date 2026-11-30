@@ -25,9 +25,11 @@
  *
  * After an import the page says how many were recorded and how many were
  * skipped because they were already recorded (EvidenceTab.jsx runImport).
+ *
+ * The ticks, the list and the two buttons are RecordChoice.jsx, which the
+ * application's "Attach from Pages" uses too; both rules above live there.
  */
-import React, { useMemo, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import React, { useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -36,11 +38,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Loader2 } from 'lucide-react';
-import RecordPicker from '@/components/admin/shared/RecordPicker';
-import { RECORD_LIMIT_MAX } from '@/lib/recordSources';
-import { IMPORT_IDS_MAX, sourceLabel } from './ambassadorModel';
+import { sourceLabel } from './ambassadorModel';
 import { ProgramsFieldset } from './Parts';
+import { RecordChoiceActions, RecordChoiceList, useRecordChoice } from './RecordChoice';
 
 const NO_IDS = Object.freeze([]);
 
@@ -52,13 +52,9 @@ export default function ImportDialog({
   onImport,
   importing,
 }) {
-  const [chosen, setChosen] = useState(NO_IDS);
-  const [programIds, setProgramIds] = useState([]);
   // What is counted and sent: the chosen ids that are not already imported.
-  const toImport = useMemo(() => {
-    const imported = new Set(importedIds.map(String));
-    return chosen.filter((id) => !imported.has(String(id)));
-  }, [chosen, importedIds]);
+  const choice = useRecordChoice(importedIds);
+  const [programIds, setProgramIds] = useState([]);
 
   return (
     <Dialog
@@ -76,32 +72,24 @@ export default function ImportDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <RecordPicker
+          <RecordChoiceList
             source={sourceModule}
-            multiple
-            selected={chosen}
-            onChange={setChosen}
-            disabledIds={importedIds}
-            disabledReason="already imported"
-            maxSelected={IMPORT_IDS_MAX}
-            limit={RECORD_LIMIT_MAX}
+            choice={choice}
+            takenIds={importedIds}
+            takenReason="already imported"
           />
           <ProgramsFieldset programs={programs} value={programIds} onChange={setProgramIds} />
         </div>
         <DialogFooter className="gap-2 sm:gap-0">
-          <Button type="button" variant="outline" onClick={onClose} disabled={importing}>
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            disabled={toImport.length === 0 || importing}
-            onClick={async () => {
-              if (await onImport(toImport, programIds)) onClose();
+          <RecordChoiceActions
+            verb="Import"
+            count={choice.pending.length}
+            busy={Boolean(importing)}
+            onCancel={onClose}
+            onConfirm={async () => {
+              if (await onImport(choice.pending, programIds)) onClose();
             }}
-          >
-            {importing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Import {toImport.length || ''} {toImport.length === 1 ? 'item' : 'items'}
-          </Button>
+          />
         </DialogFooter>
       </DialogContent>
     </Dialog>

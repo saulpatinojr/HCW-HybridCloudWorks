@@ -58,6 +58,29 @@ export function recordLink(row) {
 }
 
 /**
+ * What the server calls a record that has no name of its own: one of these
+ * words followed by the record's id ("Article 123"). The words are the
+ * server's (functions/src/lib/ambassador/import-readers.js, which the record
+ * readers are built on).
+ */
+const STAND_IN_TITLES = Object.freeze(['Speaking event', 'Certification', 'Article']);
+
+/**
+ * A row's title as words a form could show beside its link, or '' when the
+ * record has no name of its own and the title is only the server's stand-in
+ * for one. A stand-in says nothing to a reader, so a form that fills a label
+ * from a pick leaves the label empty instead.
+ *
+ * The stand-in must name this row's own id, so a real title that merely
+ * starts with one of the words ("Certification paths compared") is kept.
+ */
+export function recordTitle(row) {
+  const title = typeof row?.title === 'string' ? row.title.trim() : '';
+  const standIn = STAND_IN_TITLES.some((words) => title === `${words} ${row?.id}`);
+  return standIn ? '' : title;
+}
+
+/**
  * The rows of one source that match a search, from
  * `GET cms/records/{source}`. The search and the technology filter run on
  * the server.

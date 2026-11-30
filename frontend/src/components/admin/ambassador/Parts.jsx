@@ -10,8 +10,10 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Check, Copy, Plus, Trash2 } from 'lucide-react';
 import { TabError, TabLoading } from '@/components/admin/integrations/TabNotice';
+import PickRecordButton from '@/components/admin/shared/PickRecordButton';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { daysUntil, MEMBERSHIP_STATUS, sourceLabel, todayIso } from './ambassadorModel';
+import { pickedLinkBlocker, rowsWithPickedLink } from './linkRows';
 
 export const INPUT =
   'min-w-0 w-full text-sm border border-border rounded-md px-3 py-1.5 bg-background';
@@ -126,8 +128,28 @@ export function SelectField({ id, label, value, onChange, options, hint, error, 
   );
 }
 
-/** Rows of `{ label, url }`, with add and remove. `errors` is keyed `${idPrefix}.${index}`. */
-export function LinkList({ idPrefix, title, hint, rows, onChange, errors = {} }) {
+/**
+ * Rows of `{ label, url }`, with add and remove. `errors` is keyed `${idPrefix}.${index}`.
+ *
+ * With `pickSources` (record source ids, lib/recordSources.js) the list also
+ * has a Pick button: a link can then be picked from what those Pages already
+ * hold instead of pasted. A pick fills a row with the record's link, and its
+ * title as the label when the label is empty, and keeps nothing else
+ * (linkRows.js). A record whose link is already a row says "already added"
+ * and cannot be picked twice. Every row can still be typed into, and the
+ * list works the same when the picker cannot be read. `pickTechnology`
+ * starts the picker on one technology when the source names it.
+ */
+export function LinkList({
+  idPrefix,
+  title,
+  hint,
+  rows,
+  onChange,
+  errors = {},
+  pickSources,
+  pickTechnology,
+}) {
   const update = (index, key, value) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
   return (
@@ -168,14 +190,26 @@ export function LinkList({ idPrefix, title, hint, rows, onChange, errors = {} })
           </Button>
         </div>
       ))}
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        onClick={() => onChange([...rows, { label: '', url: '' }])}
-      >
-        <Plus className="mr-1 h-3.5 w-3.5" /> Add {title.toLowerCase()}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => onChange([...rows, { label: '', url: '' }])}
+        >
+          <Plus className="mr-1 h-3.5 w-3.5" /> Add {title.toLowerCase()}
+        </Button>
+        {pickSources?.length > 0 && (
+          <PickRecordButton
+            sources={pickSources}
+            label="Pick a link"
+            needsLink
+            blockedReason={pickedLinkBlocker(rows)}
+            preferredTechnology={pickTechnology}
+            onPick={(record) => onChange(rowsWithPickedLink(rows, record))}
+          />
+        )}
+      </div>
     </fieldset>
   );
 }
