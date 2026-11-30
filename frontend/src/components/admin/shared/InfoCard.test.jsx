@@ -37,11 +37,44 @@ describe('InfoCard', () => {
     expect(card()).toBeNull();
   });
 
-  it('focuses its button when pressed, for the browsers that do not on a click', () => {
-    renderCard();
-    expect(trigger()).not.toHaveFocus();
-    fireEvent.click(trigger());
-    expect(trigger()).toHaveFocus();
+  describe('opened by keyboard', () => {
+    it('moves focus into the card, which is named after its button, so it can be read', () => {
+      // Most cards hold only text. With focus left on the button, the next
+      // Tab went past the card and closed it before it had been reached.
+      renderCard();
+      trigger().focus();
+      fireEvent.click(trigger());
+      expect(card()).toHaveFocus();
+      expect(card()).toHaveAttribute('role', 'group');
+      expect(card()).toHaveAccessibleName('About Health');
+      // Reachable by script and by a press, but not an extra Tab stop.
+      expect(card()).toHaveAttribute('tabindex', '-1');
+    });
+
+    it('stays open while focus goes from the button to the card, and closes when Tab then moves on', () => {
+      renderCard();
+      fireEvent.click(trigger());
+      fireEvent.blur(trigger(), { relatedTarget: card() });
+      expect(card()).not.toBeNull();
+      fireEvent.blur(card(), { relatedTarget: screen.getByRole('button', { name: 'Elsewhere' }) });
+      expect(card()).toBeNull();
+    });
+
+    it('stays open on Shift+Tab back to its button', () => {
+      renderCard();
+      fireEvent.click(trigger());
+      fireEvent.blur(card(), { relatedTarget: trigger() });
+      expect(card()).not.toBeNull();
+    });
+
+    it('leaves focus on the button when a second press closes it', () => {
+      renderCard();
+      fireEvent.click(trigger());
+      trigger().focus();
+      fireEvent.click(trigger());
+      expect(card()).toBeNull();
+      expect(trigger()).toHaveFocus();
+    });
   });
 
   describe('Escape', () => {
@@ -55,10 +88,10 @@ describe('InfoCard', () => {
       expect(trigger()).toHaveFocus();
     });
 
-    it('closes it when focus is nowhere in particular, as after a mouse press in Safari', () => {
+    it('closes it when focus is nowhere in particular, as after a press on the page behind', () => {
       renderCard();
       fireEvent.click(trigger());
-      trigger().blur();
+      card().blur();
       fireEvent.keyDown(document.body, { key: 'Escape' });
       expect(card()).toBeNull();
       expect(trigger()).toHaveFocus();
@@ -171,6 +204,8 @@ describe('InfoCard on a phone-width screen', () => {
     renderCard();
     fireEvent.click(trigger());
     expect(card().parentElement).toBe(document.body);
+    // Drawn there from the first moment, so the focus it is given on opening stays.
+    expect(card()).toHaveFocus();
     expect(trigger().parentElement.contains(card())).toBe(false);
     expect(trigger()).toHaveAttribute('aria-controls', card().id);
   });

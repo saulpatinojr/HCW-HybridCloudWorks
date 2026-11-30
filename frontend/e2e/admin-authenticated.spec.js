@@ -498,6 +498,37 @@ test.describe('the dashboard pipeline fits its card on a desktop', () => {
   }
 });
 
+test.describe('an info card opened by keyboard on a desktop', () => {
+  test.skip(({ isMobile }) => isMobile, 'a keyboard journey; the desktop project runs it');
+
+  test('takes focus so its text can be read, returns it on Escape, and closes when Tab moves on', async ({
+    page,
+    identity,
+  }) => {
+    // Fails if: focus stays on the button (the next Tab then closes a card
+    // nobody reached), Escape strands focus, or the card survives Tab.
+    await identity.signIn('/admin/health');
+    const button = page
+      .locator('#admin-main')
+      .getByRole('button', { name: /Health$/ })
+      .first();
+    await button.focus();
+    await page.keyboard.press('Enter');
+    const card = page.locator('[data-info-card]');
+    await expect(card).toBeVisible();
+    await expect(card).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(card).toHaveCount(0);
+    await expect(button).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(card).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(card).toHaveCount(0);
+  });
+});
+
 test.describe('an open info card on a Pixel 5', () => {
   test.skip(({ isMobile }) => !isMobile, 'the phone placement; mobile-chrome runs it');
 

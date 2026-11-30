@@ -14,7 +14,16 @@
  * A disclosure, not a tooltip: it opens on a press (so it works on touch and
  * by keyboard), stays open while it is read, and can hold links. The button
  * says whether the card is open (`aria-expanded`) and which element it
- * controls. It closes on:
+ * controls.
+ *
+ * OPENING MOVES FOCUS INTO THE CARD. Most cards hold only text, so there is
+ * nothing in them for Tab to stop on: with focus left on the button, the
+ * next Tab went to the control after it, and the card closed before a
+ * keyboard or screen-reader user had reached the explanation. With focus on
+ * the card, a screen reader reads it (it is named after its button), Escape
+ * goes back to the button, and Tab moves on and closes it, having been read.
+ *
+ * It closes on:
  *
  *   - a second press of the button;
  *   - Escape, with focus returned to the button. The key is listened for on
@@ -70,10 +79,18 @@ const EDGE = 16;
 const MIN_ROOM = 192;
 /** Below Tailwind's `sm` (40rem): the same line the `max-sm:` classes are drawn at. */
 const PHONE_QUERY = '(max-width: 39.99rem)';
+const NO_PLACEMENT = Object.freeze({ top: 0, shift: 0, room: 0 });
 
 /** Whether the screen is phone-width right now. False where the browser cannot say. */
 function isPhoneWidth() {
   return typeof window.matchMedia === 'function' && window.matchMedia(PHONE_QUERY).matches;
+}
+
+/** How far to slide a card whose left edge is at `left` so it stays EDGE inside a screen `width` wide. */
+function sideShift(left, width) {
+  if (left < EDGE) return EDGE - left;
+  const overRight = left + CARD_WIDTH - (width - EDGE);
+  return overRight > 0 ? -Math.min(overRight, left - EDGE) : 0;
 }
 
 /**
@@ -81,42 +98,33 @@ function isPhoneWidth() {
  *
  * `top`: the phone layout's top edge: the wrapper's bottom, but never so low
  * that less than MIN_ROOM is left under it.
+ * `shift`: how far to slide the `sm`-and-up card sideways so that it stays
+ * EDGE inside the screen: negative moves it left, positive right, 0 leaves it.
  * `room`: the height left for the phone's card under that top, less the gap
  * kept from the screen's foot. Measured from the window's own height, not a
  * CSS viewport unit: the two can differ (a phone's toolbar, an emulator), and
  * the measured one is what is actually on screen.
- * `shift`: how far to slide the `sm`-and-up card sideways so that it stays
- * EDGE inside the screen: negative moves it left, positive right, 0 leaves it.
  */
 export function cardPlacement(box, viewport, align = 'start') {
   const top = Math.max(0, Math.min(box.bottom, viewport.height - MIN_ROOM));
   const left = align === 'end' ? box.right - CARD_WIDTH : box.left;
-  const overRight = left + CARD_WIDTH - (viewport.width - EDGE);
-  let shift = 0;
-  if (left < EDGE) shift = EDGE - left;
-  else if (overRight > 0) shift = -Math.min(overRight, left - EDGE);
-  const room = Math.max(0, viewport.height - top - EDGE);
-  return { top, shift, room };
+  return {
+    top,
+    shift: sideShift(left, viewport.width),
+    room: Math.max(0, viewport.height - top - EDGE),
+  };
 }
 
 /**
- * @param {object} props
- * @param {string} props.label the button's accessible name, e.g. "About Health"
- * @param {React.ReactNode} props.children what the card says
- * @param {'start' | 'end'} [props.align] which edge of the button the card lines up with, from `sm` up
- * @param {string} [props.className] extra classes for the button
+ * Everything an open card listens for, and where it sits. While `open`:
+ * a press outside the wrapper and the card closes it, Escape closes it and
+ * returns focus to the button, and its placement is measured now and again
+ * on scroll and resize. Nothing is listened for while it is closed, so a
+ * page with many cards carries no listeners for them.
  */
-export default function InfoCard({ label, children, align = 'start', className }) {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef(null);
-  const buttonRef = useRef(null);
-  const cardRef = useRef(null);
-  const cardId = useId();
-  // Measured when the card opens and again on scroll and resize (see the header).
-  const [placement, setPlacement] = useState({ top: 0, shift: 0, room: 0, phone: false });
+function useOpenCard({ open, close, align, rootRef, cardRef, buttonRef }) {
+  const [placement, setPlacement] = useState(NO_PLACEMENT);
 
-  // Listening only while open keeps a page with many of these from carrying
-  // two document listeners each.
   useEffect(() => {
     if (!open) return undefined;
     // Inside means the button's wrapper or the card: on a phone the card is
@@ -124,22 +132,24 @@ export default function InfoCard({ label, children, align = 'start', className }
     const inside = (node) =>
       Boolean(rootRef.current?.contains(node) || cardRef.current?.contains(node));
     const onPointerDown = (event) => {
-      if (!inside(event.target)) setOpen(false);
+      if (!inside(event.target)) close();
     };
     const onKeyDown = (event) => {
       if (event.key !== 'Escape') return;
-      setOpen(false);
+      close();
       buttonRef.current?.focus();
     };
     const place = () => {
       const box = rootRef.current?.getBoundingClientRect();
-      if (!box) return;
-      setPlacement({
-        ...cardPlacement(box, { width: window.innerWidth, height: window.innerHeight }, align),
-        phone: isPhoneWidth(),
-      });
+      if (box) {
+        const viewport = { width: window.innerWidth, height: window.innerHeight };
+        setPlacement(cardPlacement(box, viewport, align));
+      }
     };
     place();
+    // Into the card, so it can be read and left by keyboard (see the header).
+    // Without scrolling: the card is already where the eye is.
+    cardRef.current?.focus({ preventScroll: true });
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
     // Capture: the admin column scrolls inside the shell, and scroll does not bubble.
@@ -151,36 +161,30 @@ export default function InfoCard({ label, children, align = 'start', className }
       document.removeEventListener('scroll', place, true);
       window.removeEventListener('resize', place);
     };
+    // The refs and `close` are stable for the life of the component.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, align]);
 
-  // Tabbing out of the button and the card closes it; moving between the two
-  // does not, and neither does a blur to nowhere (see the header).
-  const onBlur = (event) => {
-    const next = event.relatedTarget;
-    if (!next) return;
-    if (rootRef.current?.contains(next) || cardRef.current?.contains(next)) return;
-    setOpen(false);
-  };
+  return placement;
+}
 
-  const toggle = () => {
-    // Focus the button even where the browser does not on a click, so Tab
-    // from here goes into the card and Escape has somewhere to return to.
-    buttonRef.current?.focus();
-    setOpen((value) => !value);
-  };
-
-  const card = open ? (
+/** The card itself: named after its button, focusable by script and by a press, never by Tab. */
+function Card({ cardRef, id, label, placement, align, onBlur, children }) {
+  return (
     <div
       ref={cardRef}
-      id={cardId}
+      id={id}
+      role="group"
+      aria-label={label}
       data-info-card=""
-      // Focusable by a press, not by Tab. A press on text that cannot take
-      // focus gives focus to the nearest ancestor that can, and the page's
-      // <main> can (tabindex -1): without this the press would move focus
-      // out of the card and close it. Seen in a real browser on a phone.
+      // Focusable, but not a Tab stop. Opening focuses it (see the header).
+      // And a press on text that cannot take focus gives focus to the nearest
+      // ancestor that can; the page's <main> can (tabindex -1), so without
+      // this the press would move focus out of the card and close it. Seen
+      // in a real browser on a phone.
       tabIndex={-1}
-      // React sends a blur inside the portal up to the wrapper below, but not
-      // when the card is asked directly, so it listens too.
+      // React sends a blur inside the portal up to the wrapper, but not when
+      // the card itself loses focus from the end of <body>, so it listens too.
       onBlur={onBlur}
       style={{
         '--info-card-top': `${placement.top}px`,
@@ -200,7 +204,52 @@ export default function InfoCard({ label, children, align = 'start', className }
     >
       {children}
     </div>
-  ) : null;
+  );
+}
+
+/**
+ * @param {object} props
+ * @param {string} props.label the button's accessible name, e.g. "About Health"
+ * @param {React.ReactNode} props.children what the card says
+ * @param {'start' | 'end'} [props.align] which edge of the button the card lines up with, from `sm` up
+ * @param {string} [props.className] extra classes for the button
+ */
+export default function InfoCard({ label, children, align = 'start', className }) {
+  // `phone` is decided at the press that opens the card, not after: the card
+  // must be drawn in its final place the first time, or moving it to the end
+  // of <body> a moment later would drop the focus it was just given.
+  const [state, setState] = useState({ open: false, phone: false });
+  const rootRef = useRef(null);
+  const buttonRef = useRef(null);
+  const cardRef = useRef(null);
+  const cardId = useId();
+  const { open, phone } = state;
+  const close = () => setState((current) => ({ ...current, open: false }));
+  const placement = useOpenCard({ open, close, align, rootRef, cardRef, buttonRef });
+
+  // Tabbing out of the button and the card closes it. Moving between the two
+  // does not, and neither does a blur to nowhere (see the header).
+  const onBlur = (event) => {
+    const next = event.relatedTarget;
+    const stays = !next || rootRef.current?.contains(next) || cardRef.current?.contains(next);
+    if (!stays) close();
+  };
+
+  const toggle = () =>
+    setState((current) => ({ open: !current.open, phone: !current.open && isPhoneWidth() }));
+
+  const card = open && (
+    <Card
+      cardRef={cardRef}
+      id={cardId}
+      label={label}
+      placement={placement}
+      align={align}
+      onBlur={onBlur}
+    >
+      {children}
+    </Card>
+  );
 
   return (
     <div ref={rootRef} className="relative inline-flex" onBlur={onBlur}>
@@ -219,7 +268,7 @@ export default function InfoCard({ label, children, align = 'start', className }
       >
         <HelpCircle className="h-4 w-4" aria-hidden="true" />
       </button>
-      {card && placement.phone ? createPortal(card, document.body) : card}
+      {card && phone ? createPortal(card, document.body) : card}
     </div>
   );
 }
