@@ -1,16 +1,40 @@
 /**
  * One item on the grid: its kind's icon and word, the time, and a failure or
- * conflict mark when it has one. Every kind is the same grey; only a failed
- * item has a colour, with a dashed edge and a warning mark as well (ADR 0033:
- * colour is never the only signal). The word is in the chip's name and
- * tooltip, and is printed on the chip where there is room (`showKind`). A button, so it opens from the keyboard; draggable when it is
- * content that can move, with the Reschedule action in the preview as the
- * keyboard route to the same change.
+ * clash mark when it has one. Every kind is the same grey. Only two things
+ * have a colour, and neither rests on the colour alone (ADR 0033):
+ *
+ *   - a failed item takes the bad tone, with a dashed edge and a crossed circle;
+ *   - two items in one slot each get a warning triangle.
+ *
+ * Nothing on a chip is faded. Fading (an opacity) lowers the contrast of
+ * whatever it covers, and took the text of a failed item under 4.5 to 1.
+ * An item that is over (published, sent, done) is shown in the secondary
+ * grey instead, and so is the time on a chip.
+ *
+ * The kind's word is in the chip's name and tooltip, and is printed on the
+ * chip where there is room (`showKind`). A button, so it opens from the
+ * keyboard; draggable when it is content that can move, with the Reschedule
+ * action in the preview as the keyboard route to the same change.
  */
 import React from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, XCircle } from 'lucide-react';
 import { toneClasses } from '@/lib/status';
 import { DRAG_TYPE, KIND_CHIP, formatTime, isReschedulable, kindMeta } from './calendarModel';
+
+// A failed item: the bad tone's soft background and text, and an edge in the
+// same colour as the text (6.4 to 1 on the card), dashed.
+export const FAILED_CHIP = `border-dashed border-bad ${toneClasses('bad').bg} ${toneClasses('bad').text}`;
+
+// An item that is over: the grey chip, with its text in the secondary grey.
+export const OVER_CHIP = 'border-border bg-muted text-muted-foreground';
+
+const OVER = ['published', 'sent', 'done'];
+
+/** The chip's look: failed first, then over, then the plain grey. */
+function chipLook(item) {
+  if (item.status === 'failed') return FAILED_CHIP;
+  return OVER.includes(item.status) ? OVER_CHIP : KIND_CHIP;
+}
 
 export default function CalendarItemChip({
   item,
@@ -54,21 +78,27 @@ export default function CalendarItemChip({
       title={label}
       data-kind={item.kind}
       data-status={item.status}
-      className={`flex w-full items-center gap-1 rounded border px-1.5 py-0.5 text-left text-xs leading-tight hover:ring-2 hover:ring-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-        failed ? `border-dashed ${toneClasses('bad').box}` : KIND_CHIP
-      } ${['published', 'sent', 'done'].includes(item.status) ? 'opacity-80' : ''} ${draggable ? 'cursor-grab' : ''}`}
+      className={`flex w-full items-center gap-1 rounded border px-1.5 py-0.5 text-left text-xs leading-tight hover:ring-2 hover:ring-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${chipLook(item)} ${draggable ? 'cursor-grab' : ''}`}
     >
       <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
       {showKind && <span className="shrink-0 font-medium">{meta.label}</span>}
       {!compact && (
-        <span className="shrink-0 tabular-nums text-xs opacity-80">
+        <span className={`shrink-0 tabular-nums text-xs ${failed ? '' : 'text-muted-foreground'}`}>
           {item.allDay ? '' : formatTime(item.start)}
         </span>
       )}
       <span className="min-w-0 flex-1 truncate">{item.title}</span>
-      {(failed || conflict) && (
+      {failed && (
+        <XCircle
+          className={`h-3 w-3 shrink-0 ${toneClasses('bad').text}`}
+          data-mark="failed"
+          aria-hidden="true"
+        />
+      )}
+      {conflict && (
         <AlertTriangle
-          className={`h-3 w-3 shrink-0 ${toneClasses(failed ? 'bad' : 'warn').text}`}
+          className={`h-3 w-3 shrink-0 ${toneClasses('warn').text}`}
+          data-mark="clash"
           aria-hidden="true"
         />
       )}

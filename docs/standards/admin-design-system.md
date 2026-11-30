@@ -168,9 +168,13 @@ states, called tones, and each has one definition for the whole portal.
 
 There is no fourth "information" colour. A note that is neither good nor bad
 is `neutral`, with an icon and words. The Cost page's "information" alerts
-and the half-used band of a budget bar are drawn this way.
+are drawn this way, with their title in ink.
 
-Three habits follow from "a colour means a state":
+Grey must not stand for two things at once. A budget bar is `ok` until three
+quarters is spent, `warn` from there to nine tenths and `bad` above, and it
+is grey only when there is no budget to measure against.
+
+Four habits follow from "a colour means a state":
 
 - **A count takes a colour only when it is above zero.** "Failed 0" is plain
   ink; "Failed 1" is `bad`. The Dashboard's Rejected tile and Health's
@@ -178,11 +182,17 @@ Three habits follow from "a colour means a state":
 - **A kind or a type is a label, not a state.** The calendar's nine kinds
   (Content, Newsletter, Social and the rest), a content type (blog,
   framework) and a difficulty are all the same grey. Each is told apart by
-  its icon and its word. On the calendar only a failed item is coloured, and
-  it also has a dashed edge and a warning mark.
+  its icon and its word. On the calendar two things are coloured, each with
+  a mark of its own: a failed item is `bad`, with a dashed edge and a
+  crossed circle, and two items in the same slot each get a `warn` triangle.
 - **A stage takes its tone from what it is waiting for**, read from the
   status tables in `lib/status.js`: In Review is waiting for a decision
   (`warn`), Live is done (`ok`), and a draft is `neutral`.
+- **Nothing with a status colour is faded.** An opacity (`opacity-70`, or a
+  colour cut down such as `text-bad/70`) lowers the contrast of everything
+  it covers. A failed calendar item inside a cell faded to 70% was about 3.6
+  to 1. Show "over" or "outside the month" in the secondary grey instead,
+  and show "off" with a dashed edge, not at part strength.
 
 Each tone has three values: the text colour (also used for icons and dots),
 a soft background, and a border. They live in
@@ -203,10 +213,18 @@ the table shows the same values as hex codes.
 | `bad` | Soft background | `bg-bad-soft` | `#FEF1F1` | `#301212` |
 | `bad` | Border | `border-bad-border` | `#FCA6A6` | `#981B1B` |
 
-Every text colour reaches 4.5 to 1 on four surfaces: the card, the canvas,
-the hover fill and the tone's own soft background. Those are the only
-surfaces a status colour is used on. These ratios come from the WCAG formula,
-worked out from the values in `index.css`:
+Every text colour reaches 4.5 to 1 on the surfaces a status colour is used
+on. The table has the four main ones: the card, the canvas, the hover fill
+and the tone's own soft background. Two more are checked by the same test:
+
+- another tone's soft background (a note in `warn` on a row tinted `bad`):
+  5.81 to 1 at worst in light, 5.67 in dark;
+- the grey fill at half strength, `bg-muted/50`, over the card or the canvas
+  (a day outside the month on the calendar): 5.99 at worst in light, 5.94 in
+  dark.
+
+These ratios come from the WCAG formula, worked out from the values in
+`index.css`:
 
 | Theme | Text | On the card | On the canvas | On the hover fill | On its own soft background |
 |---|---|---|---|---|---|

@@ -481,7 +481,7 @@ describe('the Hybrid Lab card: everything Coder in one box (2026-10-08)', () => 
     );
     expect(box.querySelector('[data-status]')).toBeNull();
     expect(box.querySelector('li')).toBeNull();
-    expect(box.innerHTML).not.toMatch(/destructive|text-warn|text-bad/);
+    expect(box.innerHTML).not.toMatch(/destructive|(?:text|bg|border|ring)-(?:warn|bad)/);
   });
 
   it('shows lastError as a warning while the token is far from expiry', async () => {

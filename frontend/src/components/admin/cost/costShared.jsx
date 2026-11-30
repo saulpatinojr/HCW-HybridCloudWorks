@@ -12,14 +12,13 @@ import { budgetTone, fmtUsd } from '@/lib/cost';
 import { toneClasses } from '@/lib/status';
 
 /**
- * The bar colour for a budget tone (lib/cost budgetTone). `info` is the
- * "worth knowing" band (half the budget used): it is not a state anyone has
- * to act on, so it is grey, like `muted`. The percentage is printed beside
+ * The bar colour for a budget tone (lib/cost budgetTone): good until three
+ * quarters is spent, then a warning, then bad. Grey means one thing only:
+ * there is no budget to measure against. The percentage is printed beside
  * every bar.
  */
 export const BAR_CLASS = Object.freeze({
   ok: toneClasses('ok').dot,
-  info: toneClasses('neutral').dot,
   warn: toneClasses('warn').dot,
   bad: toneClasses('bad').dot,
   muted: toneClasses('neutral').dot,
@@ -28,7 +27,6 @@ export const BAR_CLASS = Object.freeze({
 /** The text colour for a tone, for a figure that stands beside a bar. */
 export const TEXT_CLASS = Object.freeze({
   ok: toneClasses('ok').text,
-  info: toneClasses('neutral').text,
   warn: toneClasses('warn').text,
   bad: toneClasses('bad').text,
   muted: toneClasses('neutral').text,

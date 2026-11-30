@@ -66,7 +66,7 @@ export function QueueList({
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-8 w-8 animate-spin text-slate-blue" />
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -353,9 +353,7 @@ function QueueItemDateMeta({ item }) {
   return (
     <>
       {domain && <div className="font-mono text-xs">{domain}</div>}
-      {dateInfo && (
-        <div className={dateInfo.isFallback ? 'italic opacity-75' : ''}>{dateInfo.label}</div>
-      )}
+      {dateInfo && <div className={dateInfo.isFallback ? 'italic' : ''}>{dateInfo.label}</div>}
     </>
   );
 }

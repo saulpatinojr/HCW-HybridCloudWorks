@@ -10,13 +10,31 @@ import React from 'react';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
+import { budgetTone } from '@/lib/cost';
 import { toneClasses } from '@/lib/status';
-import CalendarItemChip from '@/components/admin/calendar/CalendarItemChip';
-import { KINDS, KIND_CHIP, KIND_META, kindMeta } from '@/components/admin/calendar/calendarModel';
+import CalendarItemChip, {
+  FAILED_CHIP,
+  OVER_CHIP,
+} from '@/components/admin/calendar/CalendarItemChip';
+import CalendarToolbar, {
+  KIND_CHOSEN,
+  KIND_OFF,
+  kindFilterLook,
+} from '@/components/admin/calendar/CalendarToolbar';
+import { MonthGrid, WeekView } from '@/components/admin/calendar/CalendarViews';
+import {
+  KINDS,
+  KIND_CHIP,
+  KIND_META,
+  dayKeyOf,
+  kindMeta,
+} from '@/components/admin/calendar/calendarModel';
+import { SEVERITY_LOOK } from '@/components/admin/cost/AlertsTab';
 import { BAR_CLASS, TEXT_CLASS } from '@/components/admin/cost/costShared';
 import { STATE_PRESENTATION, StateDot } from '@/components/admin/integrations/StateDot';
 import { STAGE_TONE, StageBadge } from '@/pages/admin/drafts/DraftList';
 import { TYPE_BADGE } from '@/pages/admin/editor-list/editorItems';
+import { GRADE_TONE, LEVEL_TONE } from '@/pages/admin/health/CodeQualityTab';
 import { PublishingOpsCard } from '@/pages/admin/health/signals';
 import { getDecayBadge } from '@/pages/admin/queue/itemHelpers';
 
@@ -26,17 +44,26 @@ vi.mock('@/components/admin/shared/useTaxonomy', () => ({
 
 const STATUS_CLASS = /(?:text|bg|border|ring)-(?:ok|warn|bad)(?![\w])/;
 
-describe('the calendar: a kind is a label, not a colour', () => {
-  const item = (over) => ({
-    id: 'item-1',
-    kind: 'content',
-    title: 'Example piece',
-    status: 'scheduled',
-    start: '2026-12-01T15:00:00.000Z',
-    allDay: false,
-    ...over,
-  });
+/** A class that fades what it is on: `opacity-80`, or a text colour cut down (`text-bad/70`). */
+const FADING = /(?<![\w:-])opacity-\d|text-[a-z-]+\/\d/;
 
+/** `element` and everything inside it that carries a fading class. */
+const faded = (element) =>
+  [element, ...element.querySelectorAll('*')].filter((node) =>
+    FADING.test(node.getAttribute('class') ?? '')
+  );
+
+const item = (over) => ({
+  id: 'item-1',
+  kind: 'content',
+  title: 'Example piece',
+  status: 'scheduled',
+  start: '2026-12-01T15:00:00.000Z',
+  allDay: false,
+  ...over,
+});
+
+describe('the calendar: a kind is a label, not a colour', () => {
   it('draws every kind in the same grey, each with its own icon and word', () => {
     expect(KINDS.length).toBeGreaterThanOrEqual(9);
     for (const kind of KINDS) {
@@ -63,26 +90,157 @@ describe('the calendar: a kind is a label, not a colour', () => {
     expect(looks.size).toBe(1);
   });
 
-  it('colours only a failed item, with a dashed edge, a mark and the word in its name', () => {
-    render(<CalendarItemChip item={item({ status: 'failed' })} />);
-    const chip = screen.getByRole('button', { name: /, failed/ });
-    expect(chip).toHaveClass('border-dashed', ...toneClasses('bad').box.split(' '));
-    // The kind's icon and the warning mark.
-    expect(chip.querySelectorAll('svg')).toHaveLength(2);
-  });
-
-  it('marks two items in one slot with a warning mark, and leaves the chip grey', () => {
-    render(<CalendarItemChip item={item()} conflict />);
-    const chip = screen.getByRole('button', { name: /shares a slot with another item/ });
-    expect(chip).toHaveClass(...KIND_CHIP.split(' '));
-    expect(chip.querySelectorAll('svg')[1]).toHaveClass(toneClasses('warn').text);
-  });
-
   it('prints the kind’s word on the chip where the list view asks for it', () => {
     const { rerender } = render(<CalendarItemChip item={item({ kind: 'newsletter' })} />);
     expect(screen.queryByText('Newsletter')).not.toBeInTheDocument();
     rerender(<CalendarItemChip item={item({ kind: 'newsletter' })} showKind />);
     expect(screen.getByText('Newsletter')).toBeInTheDocument();
+  });
+});
+
+describe('the calendar: a failed item and a clash each have a mark of their own', () => {
+  it('draws a failed item in the bad tone, with a dashed edge in the text’s own colour', () => {
+    render(<CalendarItemChip item={item({ status: 'failed' })} />);
+    const chip = screen.getByRole('button', { name: /, failed/ });
+    expect(chip).toHaveClass(...FAILED_CHIP.split(' '));
+    expect(chip).toHaveClass('border-dashed', 'border-bad', 'bg-bad-soft', 'text-bad');
+    // The paler border colour is too close to the chip to be seen as an edge.
+    expect(chip).not.toHaveClass('border-bad-border');
+  });
+
+  it('gives failed a crossed circle and a clash a triangle, never the same mark', () => {
+    const { rerender } = render(<CalendarItemChip item={item({ status: 'failed' })} />);
+    const failedMark = screen.getByRole('button').querySelector('[data-mark="failed"]');
+    expect(failedMark).toHaveClass(toneClasses('bad').text);
+    expect(screen.getByRole('button').querySelector('[data-mark="clash"]')).toBeNull();
+    const failedShape = failedMark.innerHTML;
+
+    rerender(<CalendarItemChip item={item()} conflict />);
+    const chip = screen.getByRole('button', { name: /shares a slot with another item/ });
+    const clashMark = chip.querySelector('[data-mark="clash"]');
+    expect(clashMark).toHaveClass(toneClasses('warn').text);
+    expect(chip.querySelector('[data-mark="failed"]')).toBeNull();
+    // A clash leaves the chip grey.
+    expect(chip).toHaveClass(...KIND_CHIP.split(' '));
+    // Two different shapes, not one shape in two colours.
+    expect(clashMark.innerHTML).not.toBe(failedShape);
+  });
+
+  it('shows both marks on a failed item that also shares its slot', () => {
+    render(<CalendarItemChip item={item({ status: 'failed' })} conflict />);
+    const chip = screen.getByRole('button');
+    expect(chip.querySelector('[data-mark="failed"]')).toBeInTheDocument();
+    expect(chip.querySelector('[data-mark="clash"]')).toBeInTheDocument();
+  });
+});
+
+describe('the calendar: nothing with a status colour is faded', () => {
+  // Fading a chip, or the cell it sits in, lowers the contrast of its text.
+  // A failed item's text went from 5.8 to 1 down to 3.6 to 1 that way.
+  it('fades no part of a chip, whatever its state', () => {
+    const states = ['scheduled', 'failed', 'published', 'sent', 'done'];
+    const ways = [{}, { compact: true }, { conflict: true }, { showKind: true }];
+    for (const status of states) {
+      for (const props of ways) {
+        const { unmount } = render(<CalendarItemChip item={item({ status })} {...props} />);
+        const chip = screen.getByRole('button');
+        expect(faded(chip), `${status} ${JSON.stringify(props)}`).toEqual([]);
+        unmount();
+      }
+    }
+  });
+
+  it('shows an item that is over in the secondary grey, not at part strength', () => {
+    render(<CalendarItemChip item={item({ status: 'published' })} />);
+    expect(screen.getByRole('button')).toHaveClass(...OVER_CHIP.split(' '));
+    expect(OVER_CHIP).toContain('text-muted-foreground');
+  });
+
+  it('leaves the time on a failed chip in the chip’s own colour', () => {
+    render(<CalendarItemChip item={item({ status: 'failed' })} />);
+    const time = screen.getByRole('button').querySelector('.tabular-nums');
+    expect(time.className).not.toMatch(/text-muted-foreground|opacity/);
+  });
+
+  it('does not fade a day outside the month, or the failed item on it', () => {
+    const cursor = new Date(2026, 10, 15); // November 2026
+    const outside = new Date(2026, 11, 2, 9); // 2 December, drawn in November's grid
+    const late = item({ id: 'late', status: 'failed', start: outside.toISOString() });
+    const days = new Map([[dayKeyOf(outside), [late]]]);
+    const { container } = render(
+      <MonthGrid cursor={cursor} days={days} conflicts={new Set()} today={cursor} />
+    );
+    const cells = [...container.querySelectorAll('[data-outside-month]')];
+    expect(cells.length).toBeGreaterThan(0);
+    const cell = cells.find((one) => within(one).queryByRole('button', { name: /, failed/ }));
+    expect(cell, 'the failed item is on a day outside the month').toBeTruthy();
+    expect(faded(cell)).toEqual([]);
+    // The day is still told apart: a muted cell and a grey day number.
+    expect(cell.className).toMatch(/bg-muted/);
+    expect(within(cell).getByText('2')).toHaveClass('text-muted-foreground');
+    // A day inside the month has neither.
+    const inside = [...container.querySelectorAll('[role="gridcell"]')].find(
+      (one) => !one.hasAttribute('data-outside-month')
+    );
+    expect(inside.className).not.toMatch(/bg-muted/);
+  });
+
+  it('does not fade a failed item in the week view either', () => {
+    const cursor = new Date(2026, 10, 30, 9);
+    const failed = item({ id: 'week', status: 'failed', start: cursor.toISOString() });
+    const days = new Map([[dayKeyOf(cursor), [failed]]]);
+    const { container } = render(
+      <WeekView cursor={cursor} days={days} conflicts={new Set(['week'])} today={cursor} />
+    );
+    const chip = within(container).getByRole('button', { name: /, failed/ });
+    expect(faded(chip.closest('[role="gridcell"]'))).toEqual([]);
+  });
+});
+
+describe('the calendar: the kind filter shows on and off by more than a shade', () => {
+  it('gives a chosen kind a solid dark edge and a hidden kind a dashed pale one', () => {
+    expect(kindFilterLook('social', ['social'])).toBe(KIND_CHOSEN);
+    expect(kindFilterLook('audio', ['social'])).toBe(KIND_OFF);
+    // With nothing chosen every kind is showing, in the plain chip.
+    expect(kindFilterLook('audio', [])).toBe(KIND_CHIP);
+
+    const borderOf = (look) => look.split(' ').filter((name) => name.startsWith('border-'));
+    expect(borderOf(KIND_CHOSEN)).toEqual(['border-muted-foreground']);
+    expect(borderOf(KIND_OFF)).toEqual(['border-dashed', 'border-border']);
+    // Not the same edge in two shades: one is solid and dark, one dashed.
+    expect(borderOf(KIND_CHOSEN)).not.toEqual(borderOf(KIND_OFF));
+    expect(`${KIND_CHOSEN} ${KIND_OFF}`).not.toMatch(/opacity-/);
+  });
+
+  it('puts a tick on a chosen kind, and none on a hidden one', () => {
+    const nothing = () => {};
+    render(
+      <CalendarToolbar
+        view="month"
+        cursor={new Date(2026, 10, 15)}
+        filters={{ kinds: ['social', 'audio'], status: '', channel: '' }}
+        channels={[]}
+        timeZone="UTC"
+        pending={false}
+        onView={nothing}
+        onStep={nothing}
+        onToday={nothing}
+        onFilters={nothing}
+        onRefresh={nothing}
+      />
+    );
+    const group = screen.getByRole('group', { name: 'Kinds' });
+    const chip = (name) => within(group).getByRole('button', { name });
+    for (const name of ['Social', 'Audio']) {
+      expect(chip(name), name).toHaveAttribute('aria-pressed', 'true');
+      expect(chip(name), name).toHaveClass(...KIND_CHOSEN.split(' '));
+      expect(chip(name).querySelector('[data-mark="chosen"]'), name).toBeInTheDocument();
+    }
+    for (const name of ['Content', 'Newsletter', 'Renewal']) {
+      expect(chip(name), name).toHaveAttribute('aria-pressed', 'false');
+      expect(chip(name), name).toHaveClass(...KIND_OFF.split(' '));
+      expect(chip(name).querySelector('[data-mark="chosen"]'), name).toBeNull();
+    }
   });
 });
 
@@ -152,6 +310,31 @@ describe('Health: a count is coloured only when it is above zero', () => {
   });
 });
 
+describe('Health: a code finding’s level and a grade each read as a tone', () => {
+  const border = (tone) => toneClasses(tone).border;
+  const text = (tone) => toneClasses(tone).text;
+
+  it('reads high as bad and medium as a warning; low, note and fmt are grey', () => {
+    expect(LEVEL_TONE).toEqual({
+      high: `${border('bad')} ${text('bad')}`,
+      medium: `${border('warn')} ${text('warn')}`,
+      low: 'border-border text-muted-foreground',
+      note: 'border-border text-muted-foreground',
+      fmt: 'border-border text-muted-foreground',
+    });
+  });
+
+  it('reads A and B as good, C as a warning, D and F as bad', () => {
+    expect(GRADE_TONE).toEqual({
+      A: text('ok'),
+      B: text('ok'),
+      C: text('warn'),
+      D: text('bad'),
+      F: text('bad'),
+    });
+  });
+});
+
 describe('the Review Queue: a countdown is a warning, with a clock and words', () => {
   it('marks an item waiting to be removed', () => {
     const { container } = render(
@@ -204,14 +387,57 @@ describe('Integrations: each light names its state and says it in words', () => 
   });
 });
 
-describe('Cost: half the budget used is something to know, not a state', () => {
-  it('draws the "info" band in grey, and the three states in their tones', () => {
-    expect(BAR_CLASS.info).toBe(toneClasses('neutral').dot);
-    expect(TEXT_CLASS.info).toBe(toneClasses('neutral').text);
+describe('Cost: a budget is good until three quarters is spent', () => {
+  it('reads under 75% as good, 75 to 90% as a warning, and above as bad', () => {
+    const bands = [
+      [0, 'ok'],
+      [49.9, 'ok'],
+      [50, 'ok'],
+      [74.9, 'ok'],
+      [75, 'warn'],
+      [89.9, 'warn'],
+      [90, 'bad'],
+      [140, 'bad'],
+    ];
+    for (const [percent, tone] of bands) expect(budgetTone(percent), `${percent}%`).toBe(tone);
+  });
+
+  it('keeps grey for one thing only: no budget to measure against', () => {
+    for (const nothing of [null, undefined, Number.NaN]) {
+      expect(budgetTone(nothing), String(nothing)).toBe('muted');
+    }
+    expect(BAR_CLASS.muted).toBe(toneClasses('neutral').dot);
+    expect(TEXT_CLASS.muted).toBe(toneClasses('neutral').text);
+    // No band between good and a warning that is drawn in grey.
+    expect(Object.keys(BAR_CLASS)).toEqual(['ok', 'warn', 'bad', 'muted']);
+    expect(Object.keys(TEXT_CLASS)).toEqual(['ok', 'warn', 'bad', 'muted']);
+  });
+
+  it('draws the three states in their tones, on the bar and on the figure beside it', () => {
     for (const tone of ['ok', 'warn', 'bad']) {
       expect(BAR_CLASS[tone], tone).toBe(toneClasses(tone).dot);
       expect(TEXT_CLASS[tone], tone).toBe(toneClasses(tone).text);
     }
-    expect(BAR_CLASS.muted).toBe(toneClasses('neutral').dot);
+  });
+});
+
+describe('Cost: an information alert is grey, with its title in ink', () => {
+  it('gives critical and warning their tones, and information none', () => {
+    expect(SEVERITY_LOOK.critical.tone).toBe('bad');
+    expect(SEVERITY_LOOK.critical.className).toBe(toneClasses('bad').box);
+    expect(SEVERITY_LOOK.warning.tone).toBe('warn');
+    expect(SEVERITY_LOOK.warning.className).toBe(toneClasses('warn').box);
+    expect(SEVERITY_LOOK.info.tone).toBe('neutral');
+    expect(SEVERITY_LOOK.info.className).not.toMatch(STATUS_CLASS);
+  });
+
+  it('keeps the information alert’s text in ink on the grey fill, not the secondary grey', () => {
+    const classes = SEVERITY_LOOK.info.className.split(' ');
+    expect(classes).toContain('text-foreground');
+    expect(classes).toContain(toneClasses('neutral').bg);
+    expect(classes).not.toContain('text-muted-foreground');
+    // Each severity has its own icon, so the three are told apart without colour.
+    const icons = Object.values(SEVERITY_LOOK).map((look) => look.Icon);
+    expect(new Set(icons).size).toBe(icons.length);
   });
 });

@@ -60,13 +60,13 @@ export function readinessStatus(readiness) {
   return 'critical';
 }
 
-/** A count that is fine at zero and worth a look above it. */
 /**
  * A figure's colour: the tone when the count is above zero, and plain ink
  * when it is zero. A zero is not a state, so it has no colour.
  */
 const countTone = (count, tone) => ((Number(count) || 0) > 0 ? toneClasses(tone).text : '');
 
+/** A count that is fine at zero and worth a look above it. */
 const countStatus = (count, above = 'degraded') => ((Number(count) || 0) > 0 ? above : 'healthy');
 
 /**
@@ -162,7 +162,7 @@ const reasonOf = (readiness, name) =>
 
 /**
  * Unresolved Key Vault references in two rows (#1512): the ones nobody meant,
- * red and counted, then the ones unresolved on purpose (on the list the
+ * counted as a fault, then the ones unresolved on purpose (on the list the
  * nightly monitor reads), named with their reason and not counted as a fault.
  * The expected row is left out when there are none.
  */
@@ -200,7 +200,8 @@ function UnresolvedRows({ readiness }) {
           </ul>
           <p className="text-xs text-muted-foreground">
             Each waits on the owner to create or buy it. The nightly monitor reads the same list,
-            and any name not on it shows above in red.
+            and any name not on it shows above, in the <strong>Unresolved, not expected</strong>{' '}
+            row.
           </p>
         </div>
       ) : null}

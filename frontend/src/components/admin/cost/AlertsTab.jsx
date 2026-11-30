@@ -23,12 +23,17 @@ export const REMINDERS_HREF = '/admin/platform-settings?tab=reminders';
 
 /**
  * The icon and tone of each severity; the word is printed beside them.
- * Information is grey: it is something to know, not a state to act on.
+ * Information is grey: it is something to know, not a state to act on. Its
+ * title stays in ink, so it reads as a title and not as secondary text.
  */
-const SEVERITY_LOOK = Object.freeze({
+export const SEVERITY_LOOK = Object.freeze({
   critical: { Icon: AlertOctagon, tone: 'bad', className: toneClasses('bad').box },
   warning: { Icon: AlertTriangle, tone: 'warn', className: toneClasses('warn').box },
-  info: { Icon: Info, tone: 'neutral', className: toneClasses('neutral').box },
+  info: {
+    Icon: Info,
+    tone: 'neutral',
+    className: `${toneClasses('neutral').border} ${toneClasses('neutral').bg} text-foreground`,
+  },
 });
 
 /** The server's rules, said once in plain words (the contract's signal rules). */
@@ -49,6 +54,7 @@ function Signal({ signal }) {
     <li>
       <Link
         to={signal.href}
+        data-tone={look.tone}
         className={`flex items-start gap-2 rounded-md border p-3 text-sm hover:underline ${look.className}`}
       >
         <look.Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />

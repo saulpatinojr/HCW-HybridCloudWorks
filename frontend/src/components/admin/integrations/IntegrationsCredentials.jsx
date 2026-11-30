@@ -2,7 +2,7 @@
  * Credentials tab — every credential the site, its workflows and the lab host
  * use, in one register (#1026): where it lives, what uses it, who issues it,
  * how old it is, when it expires and whether anything renews it. Overdue is
- * red.
+ * shown as a problem (the `bad` tone, with the word).
  *
  * The register, the dates and the states are the API's (`cms/credentials`,
  * functions/src/lib/credentials); the words are credentialsView.js's. This

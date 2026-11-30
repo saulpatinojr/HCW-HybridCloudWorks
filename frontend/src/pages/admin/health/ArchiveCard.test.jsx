@@ -197,7 +197,7 @@ describe('ArchiveCard', () => {
     expect(blockerSentence(['report-missing'])).toContain('no dry run has been made yet');
     expect(blockerSentence(['report-older-than-backup'])).toContain('made from an older backup');
     expect(blockerSentence(['report-flagged', 'report-waiting'])).toBe(
-      'the newest dry-run report shows a field to look at in a container nobody has decided about (the red block below); the newest dry-run report shows a container waiting for you'
+      'the newest dry-run report shows a field to look at in a container nobody has decided about (listed below, under "Look before switching the archive on"); the newest dry-run report shows a container waiting for you'
     );
     expect(blockerSentence(['report-older-rules'])).toContain(
       'before the list of what is kept last changed'

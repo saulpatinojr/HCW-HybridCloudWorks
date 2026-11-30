@@ -45,7 +45,16 @@ function dropProps(day, onDrop) {
   };
 }
 
-function DayHeading({ day, today, onAdd }) {
+// A day that belongs to the month before or after is told apart by its
+// muted background and its grey number. The cell is not faded as a whole:
+// that would also fade a failed item sitting in it.
+function dayNumberLook(day, today, outside) {
+  if (dayKeyOf(day) === dayKeyOf(today))
+    return 'rounded-full bg-primary px-1.5 text-primary-foreground';
+  return outside ? 'text-muted-foreground' : '';
+}
+
+function DayHeading({ day, today, onAdd, outside = false }) {
   const past = isPastDay(day, today);
   const label = new Intl.DateTimeFormat('en-US', {
     weekday: 'long',
@@ -54,9 +63,7 @@ function DayHeading({ day, today, onAdd }) {
   }).format(day);
   return (
     <div className="flex items-center justify-between">
-      <span
-        className={`text-xs font-medium ${dayKeyOf(day) === dayKeyOf(today) ? 'rounded-full bg-primary px-1.5 text-primary-foreground' : ''}`}
-      >
+      <span className={`text-xs font-medium ${dayNumberLook(day, today, outside)}`}>
         {day.getDate()}
       </span>
       {!past && onAdd && (
@@ -96,13 +103,14 @@ export function MonthGrid({ cursor, days, conflicts, today, onSelect, onAdd, onD
           <div
             key={key}
             role="gridcell"
+            data-outside-month={inMonth ? undefined : ''}
             aria-label={`${new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric' }).format(day)}: ${items.length} item(s)`}
             {...dropProps(day, onDrop)}
-            className={`group min-h-24 rounded-md border p-1 ${inMonth ? 'bg-background' : 'bg-muted/30 opacity-70'} ${
+            className={`group min-h-24 rounded-md border p-1 ${inMonth ? 'bg-background' : 'bg-muted/50'} ${
               past ? 'border-border/60' : 'border-border'
             }`}
           >
-            <DayHeading day={day} today={today} onAdd={onAdd} />
+            <DayHeading day={day} today={today} onAdd={onAdd} outside={!inMonth} />
             <div className="mt-1 space-y-0.5">
               {items.slice(0, MONTH_MAX_CHIPS).map((item) => (
                 <CalendarItemChip

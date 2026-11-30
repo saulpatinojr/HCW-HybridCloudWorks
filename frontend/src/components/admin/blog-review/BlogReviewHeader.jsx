@@ -64,7 +64,6 @@ export function ProviderHeader({ blog, view, state, onTogglePicker, onSelectProv
                 type="button"
                 size="sm"
                 variant="outline"
-                className="border-bad-border hover:border-bad"
                 disabled={state.providerSaving}
                 onClick={() => onSelectProvider(provider.value)}
               >

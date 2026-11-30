@@ -6,13 +6,26 @@
  */
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight, Loader2, RefreshCw } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Loader2, RefreshCw } from 'lucide-react';
 import { KINDS, KIND_CHIP, VIEWS, kindMeta, rangeLabel } from './calendarModel';
 
-// A kind that the filter is hiding: a dashed, unfilled chip with grey text.
-// It used to be the coloured chip at 40% strength, which was too faint to
-// read.
-const KIND_OFF = 'border-dashed border-border text-muted-foreground';
+// The filter row has three looks, and they differ by more than a shade:
+//
+//   - no kind chosen (every kind is showing): the plain grey chip;
+//   - a chosen kind: a solid dark edge (7.7 to 1 on the light card, 6.9 on
+//     the dark one) and a tick;
+//   - a kind the filter is hiding: a dashed, unfilled chip with grey text.
+//
+// A hidden kind used to be the coloured chip at 40% strength, which was too
+// faint to read.
+export const KIND_CHOSEN = 'border-muted-foreground bg-muted text-foreground';
+export const KIND_OFF = 'border-dashed border-border text-muted-foreground';
+
+/** The look of one filter chip: chosen, hidden, or plain when nothing is chosen. */
+export function kindFilterLook(kind, chosen) {
+  if (chosen.includes(kind)) return KIND_CHOSEN;
+  return chosen.length === 0 ? KIND_CHIP : KIND_OFF;
+}
 
 const VIEW_LABELS = { month: 'Month', week: 'Week', agenda: 'Agenda' };
 const STATUSES = ['scheduled', 'published', 'sent', 'failed', 'deadline'];
@@ -115,7 +128,7 @@ export default function CalendarToolbar({
             {kinds.map((kind) => {
               const meta = kindMeta(kind);
               const { Icon } = meta;
-              const on = filters.kinds.length === 0 || filters.kinds.includes(kind);
+              const chosen = filters.kinds.includes(kind);
               return (
                 <button
                   key={kind}
@@ -127,10 +140,11 @@ export default function CalendarToolbar({
                       ? `Showing only ${meta.label}`
                       : `Show only ${meta.label}`
                   }
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 ${on ? KIND_CHIP : KIND_OFF}`}
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 ${kindFilterLook(kind, filters.kinds)}`}
                 >
                   <Icon className="h-3 w-3" aria-hidden="true" />
                   {meta.label}
+                  {chosen && <Check className="h-3 w-3" data-mark="chosen" aria-hidden="true" />}
                 </button>
               );
             })}

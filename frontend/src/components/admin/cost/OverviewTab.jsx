@@ -136,12 +136,16 @@ function WhereTheMoneyGoes({ summary }) {
       title="Where the money goes"
       description="This month so far, by what is paid for. Azure's forecast is Azure's own; the services line is the same every month until a subscription changes."
     >
-      <div className="flex h-3 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
+      <div
+        className="flex h-3 w-full gap-px overflow-hidden rounded-full bg-card"
+        aria-hidden="true"
+      >
         {rows.map((row, index) => {
           const share = total > 0 && Number.isFinite(row.value) ? (row.value / total) * 100 : 0;
           // Three greys, darkest first, in the order of the rows below. The
           // bar is a picture of the shares the table prints, so it needs no
-          // colour of its own.
+          // colour of its own. Neighbouring greys are close, so a 1px gap
+          // (the card showing through) marks where one part ends.
           const colour = ['bg-foreground', 'bg-muted-foreground', 'bg-foreground/25'][index];
           return <div key={row.id} className={colour} style={{ width: `${share}%` }} />;
         })}

@@ -21,7 +21,7 @@ import { LEVELS, categoryRows, readTiles, safeHref, truncatedNote } from './code
 
 // A finding's level, as a tone. High is bad and medium needs attention;
 // low, note and fmt are grey, and the word on the badge says which it is.
-const LEVEL_TONE = {
+export const LEVEL_TONE = {
   high: `${toneClasses('bad').border} ${toneClasses('bad').text}`,
   medium: `${toneClasses('warn').border} ${toneClasses('warn').text}`,
   low: 'border-border text-muted-foreground',
@@ -31,7 +31,7 @@ const LEVEL_TONE = {
 
 // A grade, as a tone: A and B are good, C needs attention, D and F are bad.
 // The letter is always printed, so the colour only repeats it.
-const GRADE_TONE = {
+export const GRADE_TONE = {
   A: toneClasses('ok').text,
   B: toneClasses('ok').text,
   C: toneClasses('warn').text,

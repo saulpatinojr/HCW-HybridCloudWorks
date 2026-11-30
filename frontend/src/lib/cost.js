@@ -169,14 +169,17 @@ export function percent(part, whole) {
 }
 
 /**
- * How a budget reads at a percentage: `ok` under half, `info` under three
- * quarters, `warn` under nine tenths, `bad` from there. The same steps the
- * server's alert rules use. Nothing to compare with is `muted`.
+ * How a budget reads at a percentage: `ok` under three quarters, `warn`
+ * under nine tenths, `bad` from there. Nothing to compare with is `muted`.
+ *
+ * The server's alert rules also raise an "information" signal at half; that
+ * is something to know, not a state, so the bar stays `ok` there. It used to
+ * turn grey at half, which read as "the state went away" and looked the same
+ * as a scope with no budget at all.
  */
 export function budgetTone(pct) {
   if (!Number.isFinite(pct)) return 'muted';
-  if (pct < 50) return 'ok';
-  if (pct < 75) return 'info';
+  if (pct < 75) return 'ok';
   if (pct < 90) return 'warn';
   return 'bad';
 }
