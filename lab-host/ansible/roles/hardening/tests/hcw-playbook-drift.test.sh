@@ -145,18 +145,29 @@ TASK [sshd : Configure sshd] ***************************************************
 +++ after: /etc/ssh/sshd_config
 changed: [localhost]
 TASK [ufw : Configure ufw rules] ***********************************************
+changed: [localhost] => (item={'name': 'DUMMY-SECRET-0003'})
+changed: [localhost] => (item={'name': 'second'})
+TASK [arc : Read a setting] ****************************************************
+ok: [localhost]
+RUNNING HANDLER [caddy : Reload caddy] *****************************************
 changed: [localhost]
 PLAY RECAP *********************************************************************
-localhost                  : ok=43   changed=2    unreachable=0    failed=0    skipped=12   rescued=0    ignored=0
+localhost                  : ok=43   changed=3    unreachable=0    failed=0    skipped=12   rescued=0    ignored=0
 EOF
 echo 0 > "${work}/ansible-rc"
 
 drift_status=0
-run >/dev/null 2>&1 || drift_status=$?
+run >/dev/null 2>"${work}/stderr" || drift_status=$?
 check "drift detected exits non-zero (rc=2)" "[ '${drift_status}' -eq 2 ]"
 check "drift detected logs warning to syslog with change count and commit" \
-  "grep -qxF '${tag}|daemon.warning|playbook drift detected on commit feedbeef1234567890abcdef1234567890abcdef: 2 change(s) would be applied' '${work}/log'" \
+  "grep -qxF '${tag}|daemon.warning|playbook drift detected on commit feedbeef1234567890abcdef1234567890abcdef: 3 change(s) would be applied' '${work}/log'" \
   "$(cat "${work}/log" 2>/dev/null || true)"
+check "drift names each task that would change, once each, in syslog (#1957)" \
+  "[ \"\$(grep -c 'playbook drift: would change task' '${work}/log')\" -eq 3 ] && grep -qxF '${tag}|daemon.warning|playbook drift: would change task [sshd : Configure sshd]' '${work}/log' && grep -qxF '${tag}|daemon.warning|playbook drift: would change task [ufw : Configure ufw rules]' '${work}/log' && grep -qxF '${tag}|daemon.warning|playbook drift: would change task [caddy : Reload caddy]' '${work}/log' && ! grep -qF 'Read a setting' '${work}/log'" \
+  "$(cat "${work}/log" 2>/dev/null || true)"
+check "drift names the tasks on stderr too, and never a looped item or the diff (#1957)" \
+  "grep -qxF 'would change: ufw : Configure ufw rules' '${work}/stderr' && ! grep -qF 'DUMMY-SECRET-0003' '${work}/stderr' '${work}/log' && ! grep -qF 'before: /etc/ssh' '${work}/stderr' '${work}/log'" \
+  "$(cat "${work}/stderr" 2>/dev/null || true)"
 
 # --- Case 3: Playbook task failure (failed=1, play_rc=2).
 # The shape ansible-core 2.22 prints: the message on an [ERROR] line above a
