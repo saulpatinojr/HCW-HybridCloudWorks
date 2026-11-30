@@ -10,8 +10,10 @@
  * Exits non-zero if any color-contrast violation is found, so CI can gate on it.
  *
  * Usage:
- *   # Start a preview server first (or set BASE_URL):
- *   npm run build && npm run preview &
+ *   # Build with the test sign-in settings (e2e/fixtures/stub-build-env.js),
+ *   # so the admin pages can be opened with the stubbed sign-in, then start a
+ *   # preview server (or set BASE_URL):
+ *   npm run a11y:build && npm run preview &
  *   node scripts/axe-theme-scan.mjs
  *
  * Env:
@@ -135,7 +137,14 @@ async function scanAdminRoute(context, theme, route) {
   try {
     const stub = new IdentityStub(adminPage, BASE_URL);
     await stub.install();
-    await stub.signIn(route);
+    try {
+      await stub.signIn(route);
+    } catch (err) {
+      // The usual cause: the site was built without the placeholder sign-in
+      // settings, so the sign-in button or its return never comes.
+      err.message = `${err.message}\n(sign-in failed: build with \`npm run a11y:build\`, not \`npm run build\`)`;
+      throw err;
+    }
     await waitForTheme(adminPage, theme);
     return routeResult(theme, route, url, await runAxeOnPage(adminPage));
   } catch (err) {
@@ -148,7 +157,11 @@ async function scanAdminRoute(context, theme, route) {
 /** Every route, public then admin, in one theme. */
 async function scanTheme(browser, theme) {
   const results = [];
+  // baseURL: the test sign-in helper (IdentityStub.signIn) opens a bare path
+  // such as `/admin/health`, as the browser tests do. Without a base address
+  // that path is not a valid URL and every admin page failed to open (#1953).
   const context = await browser.newContext({
+    baseURL: BASE_URL,
     colorScheme: theme,
     reducedMotion: 'reduce',
   });
