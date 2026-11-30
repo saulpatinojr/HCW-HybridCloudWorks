@@ -23,6 +23,12 @@
  * source and the row's id) and reads the record when it shows it. It does
  * not copy the record into its own data.
  *
+ * One kind of field is filled instead: a field that is a link by nature (a
+ * talk's slides link, a post's address). The row's link is that field's own
+ * value, the address that would otherwise be pasted by hand, so the form
+ * takes the link and keeps nothing else. `PickRecordButton`, beside this
+ * file, is the button that does it.
+ *
  * TWO WAYS TO CHOOSE, by the `multiple` prop:
  *
  *   one   (default) each row is a button; pressing it calls `onSelect(row)`
@@ -37,6 +43,17 @@
  * imported), each marked in words with `disabledReason`, never by colour
  * alone. An id that is both chosen and disabled is left out of every list
  * `onChange` hands back, and does not count toward `maxSelected`.
+ *
+ * `blockedReason` is for a rule of the form's own that the ids cannot say,
+ * such as "this field needs a link". It is a function given each row; it
+ * answers why that row cannot be chosen, in a few words that read well after
+ * a count ("without a link"), or '' when it can. Such a row is shown with
+ * those words and cannot be chosen, and "Select all available" skips it. The
+ * status line counts each reason on its own ("3 available · 1 already used ·
+ * 2 without a link"). With many choices, an id already chosen whose row the
+ * rule now refuses is treated as an id in `disabledIds` is: not counted, not
+ * handed back. The rule should not throw; if it does, that row cannot be
+ * chosen and says "could not be checked" (ruleWords, below, says why).
  *
  * `title` names the group for a screen reader; it is not drawn, because the
  * dialog or section around the picker already has a heading.
@@ -75,8 +92,10 @@ const NO_IDS = Object.freeze([]);
 const NOTHING = Object.freeze({ rows: NO_IDS, total: 0, technologies: NO_IDS });
 const describeError = (err) => `Could not read the list: ${err?.message}`;
 
+// `block`, so the pull-down starts a line of its own under its label at every
+// width, the way the search box sits under "Search titles".
 const SELECT =
-  'h-8 min-w-0 w-full rounded-md border border-border bg-background px-2 text-xs sm:w-48';
+  'block h-8 min-w-0 w-full rounded-md border border-border bg-background px-2 text-xs sm:w-48';
 const FOCUS =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 
@@ -179,10 +198,16 @@ function rowFacts(row, ...more) {
   return [row.date || 'undated', technologyWords(row), ...more].filter(Boolean).join(' · ');
 }
 
-/** "2 available · 1 already used · 40 more not shown": the figures above the list. */
-function countsLine({ rows, used, total, reason, full, maxSelected }) {
-  const parts = [`${rows.length - used} available`];
-  if (used > 0) parts.push(`${used} ${reason}`);
+/**
+ * "2 available · 1 already used · 40 more not shown": the figures above the
+ * list. `reasons` holds, for each row that cannot be chosen, the words that
+ * say why; each different reason gets its own count.
+ */
+function countsLine({ rows, reasons, total, full, maxSelected }) {
+  const parts = [`${rows.length - reasons.length} available`];
+  for (const reason of new Set(reasons)) {
+    parts.push(`${reasons.filter((words) => words === reason).length} ${reason}`);
+  }
   if (total > rows.length) parts.push(`${total - rows.length} more not shown`);
   if (full) parts.push(`${maxSelected} chosen, the most at one time`);
   return parts.join(' · ');
@@ -203,8 +228,9 @@ function statusLine({ read, label, narrowed, counts }) {
 
 /**
  * One row as a checkbox with its label. A row that cannot be chosen (already
- * used, or the limit is reached) is switched off; one already used is shown
- * ticked, with the reason in words.
+ * used, refused by the form's own rule, or the limit is reached) is switched
+ * off. One already used is shown ticked. `reason` is why the row cannot be
+ * chosen, in words, or '' when there is nothing to say.
  */
 function CheckRow({ id, row, used, reason, checked, blocked, onToggle }) {
   return (
@@ -214,34 +240,35 @@ function CheckRow({ id, row, used, reason, checked, blocked, onToggle }) {
         type="checkbox"
         className="mt-1 shrink-0"
         checked={used || checked}
-        disabled={used || blocked}
+        disabled={blocked}
         onChange={onToggle}
       />
-      <label htmlFor={id} className={cn('min-w-0', used && 'text-muted-foreground')}>
+      <label htmlFor={id} className={cn('min-w-0', reason && 'text-muted-foreground')}>
         <span className="line-clamp-2 break-words" title={row.title}>
           {row.title}
         </span>{' '}
-        <span className="text-xs text-muted-foreground">· {rowFacts(row, used && reason)}</span>
+        <span className="text-xs text-muted-foreground">· {rowFacts(row, reason)}</span>
       </label>
     </li>
   );
 }
 
 /**
- * One row as a button that picks it. A row that cannot be chosen is marked
- * `aria-disabled` and its press does nothing; it is not switched off, so the
- * keyboard still reaches it and a screen reader reads why. The row chosen so
- * far says so in words and through `aria-pressed`.
+ * One row as a button that picks it. A row that cannot be chosen (`reason`
+ * says why, in words) is marked `aria-disabled` and its press does nothing;
+ * it is not switched off, so the keyboard still reaches it and a screen
+ * reader reads why. The row chosen so far says so in words and through
+ * `aria-pressed`.
  */
-function ChoiceRow({ row, used, reason, chosen, onSelect }) {
+function ChoiceRow({ row, reason, chosen, onSelect }) {
   return (
     <li>
       <button
         type="button"
-        aria-disabled={used || undefined}
+        aria-disabled={Boolean(reason) || undefined}
         aria-pressed={chosen === null ? undefined : chosen}
         onClick={() => {
-          if (!used) onSelect?.(row);
+          if (!reason) onSelect?.(row);
         }}
         className={cn(
           'flex w-full min-w-0 flex-col items-start rounded-md px-2 py-2 text-left text-sm hover:bg-muted aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground aria-disabled:hover:bg-transparent',
@@ -253,7 +280,7 @@ function ChoiceRow({ row, used, reason, chosen, onSelect }) {
           {row.title}
         </span>
         <span className="text-xs font-normal text-muted-foreground">
-          {rowFacts(row, used && reason, chosen && 'chosen')}
+          {rowFacts(row, reason, chosen && 'chosen')}
         </span>
       </button>
     </li>
@@ -306,24 +333,70 @@ function PickerFilters({ id, search, onSearch, technology, onTechnology, technol
   );
 }
 
+/** What a row says when the form's own rule could not be worked out for it. */
+export const RULE_FAILED = 'could not be checked';
+
 /**
- * What is chosen, for many choices: which ids count, whether the limit is
- * reached, and the two ways the list changes. An id that is also disabled
- * neither counts nor is handed back.
+ * What the form's own rule says about one row, as words: '' when the row can
+ * be chosen. Whatever the rule answers is made into text, so a rule that
+ * answers `true` or a number never puts something odd on the row.
+ *
+ * A rule that throws does not take the picker down, and its row CANNOT be
+ * chosen (it says RULE_FAILED). That is the safe side: the rule is there to
+ * keep something out (a row with no link, one already posted), so a row it
+ * could not judge is not let through. The cost of being wrong that way is
+ * small: the owner types the value by hand.
  */
-function useChoices({ rows, selected, disabledIds, maxSelected, onChange }) {
+function ruleWords(blockedReason, row) {
+  if (!blockedReason) return '';
+  try {
+    const words = blockedReason(row);
+    return words ? String(words) : '';
+  } catch {
+    return RULE_FAILED;
+  }
+}
+
+/**
+ * Which rows can be chosen and what is chosen: which ids count, whether the
+ * limit is reached, and the two ways the list changes (many choices).
+ *
+ * `whyNot(row)` is the one answer to "can this row be chosen": the words
+ * that say why not (`disabledReason` for an id in `disabledIds`, otherwise
+ * whatever the form's own `blockedReason` answers), or '' when it can. The
+ * rule is asked once for each row on screen each time the picker is drawn.
+ *
+ * A chosen id that cannot be chosen any more neither counts toward the limit
+ * nor is handed back: one in `disabledIds`, or one whose row is on screen
+ * and refused by the rule. The rule reads a row, so a chosen id whose row a
+ * search has hidden cannot be judged and is kept.
+ */
+function useChoices({
+  rows,
+  selected,
+  disabledIds,
+  disabledReason,
+  blockedReason,
+  maxSelected,
+  onChange,
+}) {
   const disabled = useMemo(() => new Set(disabledIds.map(String)), [disabledIds]);
-  const live = useMemo(
-    () => selected.filter((x) => !disabled.has(String(x))),
-    [selected, disabled]
-  );
-  const chosen = useMemo(() => new Set(live.map(String)), [live]);
-  const room = Number.isInteger(maxSelected) ? Math.max(0, maxSelected - live.length) : Infinity;
   const isUsed = (row) => disabled.has(String(row.id));
+  const reasons = new Map(
+    rows.map((row) => [
+      String(row.id),
+      isUsed(row) ? disabledReason || 'already used' : ruleWords(blockedReason, row),
+    ])
+  );
+  const whyNot = (row) => reasons.get(String(row.id)) || '';
+  const live = selected.filter((x) => !disabled.has(String(x)) && !reasons.get(String(x)));
+  const chosen = new Set(live.map(String));
+  const room = Number.isInteger(maxSelected) ? Math.max(0, maxSelected - live.length) : Infinity;
   const isChosen = (row) => chosen.has(String(row.id));
   return {
     isUsed,
     isChosen,
+    whyNot,
     full: room === 0,
     toggle(row) {
       if (isChosen(row)) onChange?.(live.filter((x) => String(x) !== String(row.id)));
@@ -331,7 +404,7 @@ function useChoices({ rows, selected, disabledIds, maxSelected, onChange }) {
     },
     /** Adds the rows on screen that can still be chosen, up to the limit; earlier choices are kept. */
     selectAll() {
-      const more = rows.filter((row) => !isUsed(row) && !isChosen(row)).map((row) => row.id);
+      const more = rows.filter((row) => !whyNot(row) && !isChosen(row)).map((row) => row.id);
       onChange?.([...live, ...more.slice(0, room)]);
     },
   };
@@ -348,6 +421,7 @@ function PickerBody({
   maxSelected,
   disabledIds = NO_IDS,
   disabledReason = 'already used',
+  blockedReason,
   limit = RECORD_LIMIT_DEFAULT,
   className,
 }) {
@@ -368,8 +442,18 @@ function PickerBody({
   );
   const read = useRecordRead(load);
   const { rows } = read;
-  const choices = useChoices({ rows, selected, disabledIds, maxSelected, onChange });
+  const choices = useChoices({
+    rows,
+    selected,
+    disabledIds,
+    disabledReason,
+    blockedReason,
+    maxSelected,
+    onChange,
+  });
   const full = multiple && choices.full;
+  // Why each row on screen cannot be chosen, in the rows' order; '' for one that can.
+  const whyNots = rows.map((row) => choices.whyNot(row));
 
   const status = statusLine({
     read,
@@ -377,9 +461,8 @@ function PickerBody({
     narrowed: Boolean(query || technology),
     counts: countsLine({
       rows,
-      used: rows.filter(choices.isUsed).length,
+      reasons: whyNots.filter(Boolean),
       total: read.total,
-      reason: disabledReason,
       full,
       maxSelected,
     }),
@@ -422,17 +505,16 @@ function PickerBody({
                 id={`${id}-row-${index}`}
                 row={row}
                 used={choices.isUsed(row)}
-                reason={disabledReason}
+                reason={whyNots[index]}
                 checked={choices.isChosen(row)}
-                blocked={full && !choices.isChosen(row)}
+                blocked={Boolean(whyNots[index]) || (full && !choices.isChosen(row))}
                 onToggle={() => choices.toggle(row)}
               />
             ) : (
               <ChoiceRow
                 key={row.id}
                 row={row}
-                used={choices.isUsed(row)}
-                reason={disabledReason}
+                reason={whyNots[index]}
                 chosen={selectedId === undefined ? null : String(row.id) === String(selectedId)}
                 onSelect={onSelect}
               />
@@ -456,6 +538,7 @@ function PickerBody({
  * @param {number} [props.maxSelected] the most ids that may be chosen at one time (many choices)
  * @param {string[]} [props.disabledIds] ids shown but not selectable
  * @param {string} [props.disabledReason] the words that mark such a row, "already used" when not given
+ * @param {(row: object) => string} [props.blockedReason] the form's own rule: why a row cannot be chosen, in a few words, or '' when it can. It is run for every row each time the picker is drawn, so it should be quick and should not throw; a row it throws on is shown as "could not be checked" and cannot be chosen
  * @param {number} [props.limit] how many rows to ask for (50 when not given, 200 at most)
  * @param {string} [props.className]
  */

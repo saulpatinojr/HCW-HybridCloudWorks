@@ -43,6 +43,21 @@ export const RECORD_LIMIT_MAX = 200;
 const NO_ROWS = Object.freeze([]);
 
 /**
+ * A row's link, when it is one a link field can take: a whole web address
+ * that starts with http:// or https://. '' for a row with no link, or with
+ * anything else in its place.
+ *
+ * A form whose field is a link by nature (a talk's slides link, a post's
+ * address) fills the field with this and keeps nothing else of the record.
+ * `PickRecordButton` (components/admin/shared/PickRecordButton.jsx) is the
+ * control that does it.
+ */
+export function recordLink(row) {
+  const link = typeof row?.url === 'string' ? row.url.trim() : '';
+  return /^https?:\/\/\S+$/i.test(link) ? link : '';
+}
+
+/**
  * The rows of one source that match a search, from
  * `GET cms/records/{source}`. The search and the technology filter run on
  * the server.

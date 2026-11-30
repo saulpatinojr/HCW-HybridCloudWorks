@@ -23,6 +23,7 @@ const {
   RECORD_QUERY_MAX_CHARS,
   RECORD_SOURCES,
   loadRecords,
+  recordLink,
   recordSourceById,
 } = await import('./recordSources');
 
@@ -55,6 +56,35 @@ describe('the record sources', () => {
     expect(recordSourceById('content')).toMatchObject({ page: 'live-pages', label: 'Live pieces' });
     expect(recordSourceById('labs')).toBeNull();
     expect(recordSourceById(undefined)).toBeNull();
+  });
+});
+
+describe('recordLink, the link a link field can take from a row', () => {
+  it('is the row’s address when it starts with http:// or https://, without the spaces around it', () => {
+    expect(recordLink({ url: 'https://example.com/a-piece' })).toBe('https://example.com/a-piece');
+    expect(recordLink({ url: '  http://example.com/a-piece ' })).toBe('http://example.com/a-piece');
+    expect(recordLink({ url: 'HTTPS://example.com/A' })).toBe('HTTPS://example.com/A');
+  });
+
+  it('is empty for a row with no link, and for anything that is not a whole web address', () => {
+    for (const url of [
+      null,
+      undefined,
+      '',
+      '   ',
+      '/blog/a-piece',
+      'example.com/a-piece',
+      'javascript:alert(1)',
+      'mailto:someone@example.com',
+      'https://example.com/a piece',
+      'https://',
+      42,
+      { href: 'https://example.com' },
+    ]) {
+      expect(recordLink({ url }), String(url)).toBe('');
+    }
+    expect(recordLink(null)).toBe('');
+    expect(recordLink(undefined)).toBe('');
   });
 });
 
