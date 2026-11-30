@@ -42,7 +42,9 @@ const NO_METRICS = () => ({ reach: null, attendees: null, views: null, credits: 
 
 /** The live-content predicate public-reads.js uses, so an import offers only what visitors can see. */
 const LIVE_CONTENT_QUERY =
-  'SELECT TOP 500 c.id, c.title, c.Title, c.publishedAt, c.publishedDate, c.cp_sortDate, c.publishedUrl, c.publicUrl, c.slugPageUrl, c.curatedSubpagePath, c.cloudProvider, c.type, ' +
+  // `Cloud Provider` is the older spelling of cloudProvider; the shared record
+  // picker reads either as the piece's technology (record-sources/readers.js).
+  'SELECT TOP 500 c.id, c.title, c.Title, c.publishedAt, c.publishedDate, c.cp_sortDate, c.publishedUrl, c.publicUrl, c.slugPageUrl, c.curatedSubpagePath, c.cloudProvider, c["Cloud Provider"], c.type, ' +
   // What isPublicDocument reads, so the picker can hold each row to it (evidence.js listImportSources).
   'c.Live, c.Status, c.contentStatus, c.softDeletedAt, c.softDeleteExpiresAt FROM c ' +
   // What visitors can open is what can be recorded (#1897): the public
@@ -251,6 +253,12 @@ export const CSV_READERS = Object.freeze({
   },
 });
 
+/**
+ * One reader per source module the import can file from. Where each source
+ * lives (`container`), the query that lists it (`listQuery`) and the rule a
+ * row must pass (`accepts`) are written here and nowhere else: the shared
+ * record picker (record-sources/readers.js) reads them from this list.
+ */
 export const IMPORT_READERS = Object.freeze({
   speaking: {
     container: 'speakerevents',

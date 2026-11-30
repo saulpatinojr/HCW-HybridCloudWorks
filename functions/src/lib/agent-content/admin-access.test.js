@@ -18,6 +18,7 @@ import {
 } from './admin-access.js';
 import { AGENT_USER, CAPABILITY_IDS, agentUserOf, defaultCapabilities, generateKey } from './keys.js';
 import { agentKeyById } from './agent-keys.js';
+import { RECORD_SOURCES } from '../record-sources/sources.js';
 
 const SECRET = generateKey();
 const RECORD = { id: 'agent_content_key:koda', capabilities: defaultCapabilities() };
@@ -194,6 +195,26 @@ describe('matching', () => {
     // A row without segments is opened by any of its sections, as before.
     const brain = matchPolicy('GET', 'cms/brain/items');
     expect(sectionsFor(brain, 'cms/brain/items')).toEqual(brain.sections);
+  });
+
+  it('opens the record sources row through the switch each source names, and for no other name', () => {
+    const records = matchPolicy('GET', 'cms/records/content');
+    expect(records.route).toBe('cms/records/{source}');
+    expect(records.role).toBe('editor');
+    // One switch per source, read from the one list of sources (record-sources/sources.js).
+    for (const source of RECORD_SOURCES) {
+      expect(sectionsFor(records, `cms/records/${source.id}`), source.id).toEqual([source.agentSection]);
+      expect(records.sections, source.id).toContain(source.agentSection);
+      expect(openSection(records, { capabilities: { [source.agentSection]: false } }, `cms/records/${source.id}`), source.id).toBeNull();
+    }
+    expect(sectionsFor(records, 'cms/records/speaking')).toEqual(['admin.spotlight']);
+    expect(sectionsFor(records, 'cms/records/content')).toEqual(['admin.pipeline']);
+    // Spotlight on does not open the Pipeline's source, and the reverse.
+    expect(openSection(records, { capabilities: { 'admin.pipeline': false, 'admin.spotlight': true } }, 'cms/records/content')).toBeNull();
+    expect(openSection(records, { capabilities: { 'admin.pipeline': true, 'admin.spotlight': false } }, 'cms/records/speaking')).toBeNull();
+    for (const name of ['labs', 'Content', 'hasOwnProperty']) expect(sectionsFor(records, `cms/records/${name}`), name).toEqual([]);
+    // Listing only: no other method on the route is in the table.
+    for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) expect(matchPolicy(method, 'cms/records/content'), method).toBeNull();
   });
 });
 

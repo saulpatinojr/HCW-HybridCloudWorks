@@ -152,6 +152,7 @@
     "cmsPatchRecording",
     "cmsPlatformSetting",
     "cmsPlatformSettingHistory",
+    "cmsRecordSource",
     "cmsRecordings",
     "cmsRemindersTelegramTest",
     "cmsResolveImagePrompt",

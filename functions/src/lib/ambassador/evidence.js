@@ -9,6 +9,7 @@ import { CONTAINER } from './model.js';
 import { evidenceRelevant, inPeriod, parsePeriod } from './readiness.js';
 import { KINDS, byDateDesc, json, loadCreate, stamped } from './steps.js';
 import { str, stringList } from './fields.js';
+import { readRecordRows } from '../record-sources/list.js';
 
 /** `?key=` filters on the evidence list: the query key, its length cap, the predicate it makes. */
 const EVIDENCE_FILTERS = [
@@ -269,32 +270,35 @@ async function importSourceBody(ctx, request, body, auth) {
   return json(200, { success: true, ...result });
 }
 
-/** GET cms/ambassador/evidence/sources/{sourceModule} — what the import picker lists, with what is already imported. */
+/**
+ * GET cms/ambassador/evidence/sources/{sourceModule} — what the import picker lists, with what is already imported.
+ *
+ * The rows come from the shared record sources (record-sources/list.js), the
+ * one place that says how a source is read. They are already held to the
+ * source's own rule (content: what visitors can open), so the picker never
+ * offers a row the import would refuse, whatever shape the stored record has
+ * (review of #1899), and they arrive newest first. This route adds only
+ * `imported`.
+ */
 export async function listImportSources(ctx, request) {
   const sourceModule = str(request.params?.sourceModule, 40);
-  const reader = IMPORT_READERS[sourceModule];
-  if (!reader) return unknownSource();
-  const rows = await ctx.store.queryDocs(reader.container, reader.listQuery, []);
+  // A source the import cannot file is not listed here, even when another
+  // Page can pick from it.
+  const rows = Object.hasOwn(IMPORT_READERS, sourceModule)
+    ? await readRecordRows(ctx.store, sourceModule)
+    : null;
+  if (!rows) return unknownSource();
   const imported = new Set(
     (await ctx.listKind('evidence'))
       .filter((e) => e.sourceModule === sourceModule)
       .map((e) => String(e.sourceId))
   );
-  // A reader with its own rule (content: what visitors can open) holds each
-  // row to it too, so the picker never offers a row the import would refuse,
-  // whatever shape the stored record has (review of #1899).
-  const items = rows
-    .filter((row) => !reader.accepts || reader.accepts(row))
-    .map((row) => {
-      const seed = reader.toEvidence(row);
-      return {
-        id: row.id,
-        title: seed.title,
-        date: seed.date,
-        url: seed.url,
-        imported: imported.has(String(row.id)),
-      };
-    })
-    .sort(byDateDesc);
+  const items = rows.map(({ id, title, date, url }) => ({
+    id,
+    title,
+    date,
+    url,
+    imported: imported.has(String(id)),
+  }));
   return json(200, { success: true, items, total: items.length });
 }

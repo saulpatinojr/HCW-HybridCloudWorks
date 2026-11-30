@@ -62,6 +62,7 @@
  */
 import { CAPABILITIES, capabilitySwitches, defaultCapabilities } from './keys.js';
 import { createKeyAwareGuard } from './admin-key-guard.js';
+import { RECORD_SOURCES } from '../record-sources/sources.js';
 
 export { agentUserFor, checkBodyRule } from './admin-key-guard.js';
 
@@ -124,6 +125,16 @@ const CF = 'admin.cloudflare';
 const CF_SETTINGS = 'admin.cloudflare.settings';
 const CF_DNS = 'admin.cloudflare.dns';
 const CF_RULES = 'admin.cloudflare.rules';
+
+/**
+ * The switch that opens each record source (record-sources/sources.js), by
+ * source id, and those switches once each. Read from the list of sources, so
+ * a source added there is opened here by the switch it names and no other.
+ */
+const RECORD_SOURCE_SECTIONS = Object.freeze(
+  Object.fromEntries(RECORD_SOURCES.map((source) => [source.id, source.agentSection]))
+);
+const RECORD_SECTIONS = Object.freeze([...new Set(Object.values(RECORD_SOURCE_SECTIONS))]);
 
 /**
  * One row per method and route template. `sections` is the switch (or
@@ -267,6 +278,13 @@ export const POLICY = Object.freeze(
     ['POST', 'cms/doc-vault/{id}/untrash', S, { role: 'publisher' }],
     ['GET', 'cms/doc-vault/{id}/versions/{version}', S, { role: 'publisher' }],
     ['POST', 'cms/doc-vault/{id}/restore-version', S, { role: 'publisher' }],
+
+    // Record sources (#1951): the one route a Page uses to list another
+    // Page's records for a pull-down or a search. One registered route, one
+    // switch per source: a key lists a source only when the switch for the
+    // Page that owns those records is on, and a source that is not on the
+    // list opens nothing.
+    ['GET', 'cms/records/{source}', RECORD_SECTIONS, { segments: { source: RECORD_SOURCE_SECTIONS } }],
 
     // Platform: every page under the Platform menu and the alerting around it
     // (owner request 2026-11-10, widening ADR 0038's "health and
