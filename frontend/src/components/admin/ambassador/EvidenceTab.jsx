@@ -37,6 +37,7 @@ import {
   groupEvidence,
   groupStateKey,
   guideRows,
+  importSummary,
   importedSourceIds,
   readCollapsedGroups,
   writeCollapsedGroups,
@@ -313,6 +314,9 @@ export default function EvidenceTab({ hub }) {
 
   const runImport = async (ids, programIds) => {
     const result = await hub.writes.importEvidence(importing, ids, programIds);
+    // Say what happened to what was chosen: a row someone recorded since the
+    // page was opened looks available here, and the API skips it.
+    if (result) toast({ title: 'Import finished', description: importSummary(result) });
     return Boolean(result);
   };
 

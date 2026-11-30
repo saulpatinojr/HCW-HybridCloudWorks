@@ -13,6 +13,7 @@ import {
   groupEvidence,
   groupStateKey,
   guideRows,
+  importSummary,
   importedSourceIds,
   readCollapsedGroups,
   writeCollapsedGroups,
@@ -29,6 +30,20 @@ const evidence = [
   { id: 'cert', sourceModule: 'certifications', date: '2025-01-02', programIds: ['beta'] },
   { id: 'post', sourceModule: 'content', verificationStatus: 'verified', programIds: ['alpha'] },
 ];
+
+describe('importSummary', () => {
+  it('says how many were recorded, and names what was skipped or not found only when there is any', () => {
+    expect(importSummary({ created: [{}, {}], existing: [], missing: [] })).toBe('2 recorded');
+    expect(importSummary({ created: [{}], existing: ['e1', 'e2'], missing: [] })).toBe(
+      '1 recorded · 2 skipped, already recorded'
+    );
+    expect(importSummary({ created: [], existing: ['e1'], missing: ['x'] })).toBe(
+      '0 recorded · 1 skipped, already recorded · 1 not found'
+    );
+    expect(importSummary({})).toBe('0 recorded');
+    expect(importSummary(null)).toBe('0 recorded');
+  });
+});
 
 describe('the import sources', () => {
   it('are each a record source, so the shared picker in the import dialog can list them', () => {

@@ -719,6 +719,32 @@ describe('Evidence', () => {
       ids: ['event-2'],
       programIds: [],
     });
+    // The page says what the import did, as the file import does.
+    expect(toast).toHaveBeenCalledWith({ title: 'Import finished', description: '1 recorded' });
+  });
+
+  it('says how many chosen records were skipped because they were already recorded', async () => {
+    searchParams = 'tab=evidence';
+    // Recorded somewhere else since this page was opened: the page still
+    // shows the talk as available, and the API skips it.
+    postJSON.mockResolvedValue({
+      success: true,
+      created: [],
+      existing: ['evidence-9'],
+      missing: [],
+    });
+    render(<AmbassadorPage />);
+    await panel().findAllByTestId('evidence-card');
+    fireEvent.click(panel().getByRole('button', { name: /Import from Speaking/ }));
+    const dialog = within(await screen.findByRole('dialog'));
+    fireEvent.click(await dialog.findByLabelText(/Meetup talk/));
+    await act(async () => {
+      fireEvent.click(dialog.getByRole('button', { name: /Import 1 item/ }));
+    });
+    expect(toast).toHaveBeenCalledWith({
+      title: 'Import finished',
+      description: '0 recorded · 1 skipped, already recorded',
+    });
   });
 });
 

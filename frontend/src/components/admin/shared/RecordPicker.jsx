@@ -10,8 +10,12 @@
  * `source` names a record source (lib/recordSources.js): talks,
  * certifications, the pieces visitors can open. The picker lists that
  * source's records, searches their titles and filters them by technology.
- * Both the search and the filter run on the server, so the picker shows the
- * same answer whatever the size of the list.
+ * Both the search and the filter run on the server.
+ *
+ * ONE LIMIT TO KNOW ABOUT. The server reads at most 500 records of a source,
+ * in no promised order, and searches those. A source with more than 500
+ * records is searched only in those 500, so a record outside them cannot be
+ * found here. No source is that large today.
  *
  * The form that uses the picker keeps a REFERENCE to what was picked (the
  * source and the row's id) and reads the record when it shows it. It does
@@ -20,32 +24,38 @@
  * TWO WAYS TO CHOOSE, by the `multiple` prop:
  *
  *   one   (default) each row is a button; pressing it calls `onSelect(row)`
- *         with the whole row `{ id, title, date, url, technology }`.
+ *         with the whole row `{ id, title, date, url, technology }`. Give
+ *         `selectedId` to mark the row chosen so far.
  *   many  each row is a checkbox; `selected` is the ids chosen so far and
  *         `onChange(ids)` gets the new list. A choice is kept when a later
- *         search hides its row.
+ *         search hides its row. `maxSelected` stops the choosing at a count.
  *
  * `disabledIds` are rows shown but not selectable (already used, already
  * imported), each marked in words with `disabledReason`, never by colour
- * alone.
+ * alone. An id that is both chosen and disabled is left out of every list
+ * `onChange` hands back, and does not count toward `maxSelected`.
  *
  * `title` names the group for a screen reader; it is not drawn, because the
  * dialog or section around the picker already has a heading.
  *
+ * ONE LINE SAYS WHERE THINGS STAND, and it is always there: how many rows
+ * are available, that nothing matches, or that the list is being read. It is
+ * a status region (`role="status"`), so a screen reader is told when it
+ * changes. A failed read is an alert instead, with a Try again button.
+ *
  * Typing waits a quarter of a second before asking the server, so a word is
  * one request and not one per letter. Rows on screen stay there while the
  * next answer is on its way, and an older answer never replaces a newer one
- * (useGuardedLoad).
+ * (useRecordRead, below).
  *
  * A new `source` starts again from an empty search: the inner component is
  * keyed on it.
  */
 import React, { useEffect, useId, useMemo, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { TabError, TabLoading } from '@/components/admin/integrations/TabNotice';
-import EmptyState from '@/components/admin/shared/EmptyState';
-import useGuardedLoad from '@/components/admin/shared/useGuardedLoad';
+import { TabError } from '@/components/admin/integrations/TabNotice';
 import {
   RECORD_LIMIT_DEFAULT,
   RECORD_QUERY_MAX_CHARS,
@@ -59,7 +69,6 @@ export const SEARCH_DELAY_MS = 250;
 
 const NO_IDS = Object.freeze([]);
 const NOTHING = Object.freeze({ rows: NO_IDS, total: 0, technologies: NO_IDS });
-// Module-level: useGuardedLoad starts a new read whenever this changes identity.
 const describeError = (err) => `Could not read the list: ${err?.message}`;
 
 const SELECT =
@@ -67,21 +76,119 @@ const SELECT =
 const FOCUS =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 
-/** The words after a row's title: its date, its technology, and why it cannot be chosen. */
-function rowFacts(row, reason) {
-  return [row.date || 'undated', row.technology, reason].filter(Boolean).join(' · ');
+/**
+ * One read of the list per request, where a request is a new search, a new
+ * filter, or a press of Try again.
+ *
+ * It answers what is on screen and whether a read is under way:
+ *
+ *   rows, total   the last answer that landed (emptied by a failed read, so
+ *                 no old rows sit beside an error that says they could not
+ *                 be read)
+ *   technologies  the last technologies the server named. They are kept
+ *                 through a failed read, so the pull-down does not vanish
+ *                 from under the person using it.
+ *   loaded        the last read landed
+ *   reading       a read is under way
+ *   error         why the last read failed; held back while a new read is
+ *                 under way, so an old failure is not shown beside a search
+ *                 that has not answered yet
+ *   retry         read again
+ *
+ * An answer is kept together with the request it answers. Only the newest
+ * request may set what is shown: a slow, older answer that lands late is
+ * dropped, and so is one that lands after the picker has gone.
+ *
+ * Why not the shared useGuardedLoad: it does not say that a read started by
+ * a changed search is under way (only the first read and a refresh), and it
+ * forgets everything on a failure. The status line and the pull-down need
+ * both.
+ */
+function useRecordRead(load) {
+  const [attempt, setAttempt] = useState(0);
+  const request = useMemo(() => ({ load, attempt }), [load, attempt]);
+  const [settled, setSettled] = useState({
+    request: null,
+    answer: NOTHING,
+    loaded: false,
+    error: '',
+    technologies: NO_IDS,
+  });
+
+  useEffect(() => {
+    let newest = true;
+    request.load().then(
+      (answer) => {
+        if (!newest) return;
+        setSettled({
+          request,
+          answer,
+          loaded: true,
+          error: '',
+          technologies: answer.technologies,
+        });
+      },
+      (err) => {
+        if (!newest) return;
+        setSettled((was) => ({
+          request,
+          answer: NOTHING,
+          loaded: false,
+          error: describeError(err),
+          technologies: was.technologies,
+        }));
+      }
+    );
+    return () => {
+      newest = false;
+    };
+  }, [request]);
+
+  const reading = settled.request !== request;
+  return {
+    rows: settled.answer.rows,
+    total: settled.answer.total,
+    technologies: settled.technologies,
+    loaded: settled.loaded,
+    reading,
+    error: reading ? '' : settled.error,
+    retry: () => setAttempt((n) => n + 1),
+  };
+}
+
+/** The words after a row's title: its date, its technology, and anything else to say about it. */
+function rowFacts(row, ...more) {
+  return [row.date || 'undated', row.technology, ...more].filter(Boolean).join(' · ');
 }
 
 /** "2 available · 1 already used · 40 more not shown": the figures above the list. */
-function countsLine({ rows, used, total, reason }) {
+function countsLine({ rows, used, total, reason, full, maxSelected }) {
   const parts = [`${rows.length - used} available`];
   if (used > 0) parts.push(`${used} ${reason}`);
   if (total > rows.length) parts.push(`${total - rows.length} more not shown`);
+  if (full) parts.push(`${maxSelected} chosen, the most at one time`);
   return parts.join(' · ');
 }
 
-/** One row as a checkbox with its label. A row that cannot be chosen is shown ticked and switched off. */
-function CheckRow({ id, row, used, reason, checked, onToggle }) {
+/**
+ * The one line that says where things stand. Rows on screen: the figures,
+ * kept while a new answer is on its way. No rows: that the list is being
+ * read, that nothing matches, or that the source is empty. A failed read:
+ * nothing here, because the alert beside it says it.
+ */
+function statusLine({ read, label, narrowed, counts }) {
+  if (read.rows.length > 0) return counts;
+  if (read.reading) return `Reading ${label.toLowerCase()}…`;
+  if (!read.loaded) return '';
+  return narrowed ? 'Nothing matches.' : `No ${label.toLowerCase()} yet.`;
+}
+
+/**
+ * One row as a checkbox with its label. A row that cannot be chosen (already
+ * used, or the limit is reached) is switched off; one already used is shown
+ * ticked, with the reason in words.
+ */
+function CheckRow({ id, row, used, reason, checked, blocked, onToggle }) {
   return (
     <li className="flex items-start gap-2 text-sm">
       <input
@@ -89,32 +196,47 @@ function CheckRow({ id, row, used, reason, checked, onToggle }) {
         type="checkbox"
         className="mt-1 shrink-0"
         checked={used || checked}
-        disabled={used}
+        disabled={used || blocked}
         onChange={onToggle}
       />
-      <label htmlFor={id} className={cn('min-w-0 break-words', used && 'text-muted-foreground')}>
-        {row.title}{' '}
-        <span className="text-xs text-muted-foreground">· {rowFacts(row, used ? reason : '')}</span>
+      <label htmlFor={id} className={cn('min-w-0', used && 'text-muted-foreground')}>
+        <span className="line-clamp-2 break-words" title={row.title}>
+          {row.title}
+        </span>{' '}
+        <span className="text-xs text-muted-foreground">· {rowFacts(row, used && reason)}</span>
       </label>
     </li>
   );
 }
 
-/** One row as a button that picks it. */
-function ChoiceRow({ row, used, reason, onSelect }) {
+/**
+ * One row as a button that picks it. A row that cannot be chosen is marked
+ * `aria-disabled` and its press does nothing; it is not switched off, so the
+ * keyboard still reaches it and a screen reader reads why. The row chosen so
+ * far says so in words and through `aria-pressed`.
+ */
+function ChoiceRow({ row, used, reason, chosen, onSelect }) {
   return (
     <li>
       <button
         type="button"
-        disabled={used}
-        onClick={() => onSelect?.(row)}
+        aria-disabled={used || undefined}
+        aria-pressed={chosen === null ? undefined : chosen}
+        onClick={() => {
+          if (!used) onSelect?.(row);
+        }}
         className={cn(
-          'flex w-full min-w-0 flex-col items-start rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:bg-transparent',
+          'flex w-full min-w-0 flex-col items-start rounded-md px-2 py-2 text-left text-sm hover:bg-muted aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground aria-disabled:hover:bg-transparent',
+          chosen && 'font-medium',
           FOCUS
         )}
       >
-        <span className="min-w-0 break-words">{row.title}</span>
-        <span className="text-xs text-muted-foreground">{rowFacts(row, used ? reason : '')}</span>
+        <span className="line-clamp-2 min-w-0 break-words" title={row.title}>
+          {row.title}
+        </span>
+        <span className="text-xs font-normal text-muted-foreground">
+          {rowFacts(row, used && reason, chosen && 'chosen')}
+        </span>
       </button>
     </li>
   );
@@ -122,11 +244,12 @@ function ChoiceRow({ row, used, reason, onSelect }) {
 
 /** The search box and, when the source names any technology, the technology pull-down. */
 function PickerFilters({ id, search, onSearch, technology, onTechnology, technologies }) {
-  // The chosen technology stays in the pull-down even when a failed read has emptied the list.
+  // The chosen technology is always among the choices, so the control never
+  // shows a value it does not list.
   const options =
     technology && !technologies.includes(technology) ? [technology, ...technologies] : technologies;
   return (
-    <div className="flex flex-wrap items-end gap-3">
+    <div className="flex flex-wrap items-end gap-4">
       <div className="min-w-0 flex-1">
         <Label className="text-xs" htmlFor={`${id}-search`}>
           Search titles
@@ -164,64 +287,46 @@ function PickerFilters({ id, search, onSearch, technology, onTechnology, technol
   );
 }
 
-/** The figures, the "Select all" button for many choices, and the rows. */
-function PickerRows({
-  id,
-  rows,
-  total,
-  multiple,
-  isUsed,
-  isChosen,
-  reason,
-  onToggle,
-  onSelect,
-  onSelectAll,
-}) {
-  const used = rows.filter(isUsed).length;
-  return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span role="status">{countsLine({ rows, used, total, reason })}</span>
-        {multiple && (
-          <button type="button" className={cn('rounded underline', FOCUS)} onClick={onSelectAll}>
-            Select all available
-          </button>
-        )}
-      </div>
-      <ul className="max-h-72 space-y-1 overflow-y-auto rounded-md border border-border p-2">
-        {rows.map((row, index) =>
-          multiple ? (
-            <CheckRow
-              key={row.id}
-              id={`${id}-row-${index}`}
-              row={row}
-              used={isUsed(row)}
-              reason={reason}
-              checked={isChosen(row)}
-              onToggle={() => onToggle(row.id)}
-            />
-          ) : (
-            <ChoiceRow
-              key={row.id}
-              row={row}
-              used={isUsed(row)}
-              reason={reason}
-              onSelect={onSelect}
-            />
-          )
-        )}
-      </ul>
-    </>
+/**
+ * What is chosen, for many choices: which ids count, whether the limit is
+ * reached, and the two ways the list changes. An id that is also disabled
+ * neither counts nor is handed back.
+ */
+function useChoices({ rows, selected, disabledIds, maxSelected, onChange }) {
+  const disabled = useMemo(() => new Set(disabledIds.map(String)), [disabledIds]);
+  const live = useMemo(
+    () => selected.filter((x) => !disabled.has(String(x))),
+    [selected, disabled]
   );
+  const chosen = useMemo(() => new Set(live.map(String)), [live]);
+  const room = Number.isInteger(maxSelected) ? Math.max(0, maxSelected - live.length) : Infinity;
+  const isUsed = (row) => disabled.has(String(row.id));
+  const isChosen = (row) => chosen.has(String(row.id));
+  return {
+    isUsed,
+    isChosen,
+    full: room === 0,
+    toggle(row) {
+      if (isChosen(row)) onChange?.(live.filter((x) => String(x) !== String(row.id)));
+      else if (room > 0) onChange?.([...live, row.id]);
+    },
+    /** Adds the rows on screen that can still be chosen, up to the limit; earlier choices are kept. */
+    selectAll() {
+      const more = rows.filter((row) => !isUsed(row) && !isChosen(row)).map((row) => row.id);
+      onChange?.([...live, ...more.slice(0, room)]);
+    },
+  };
 }
 
 function PickerBody({
   source,
   title,
   onSelect,
+  selectedId,
   multiple = false,
   selected = NO_IDS,
   onChange,
+  maxSelected,
   disabledIds = NO_IDS,
   disabledReason = 'already used',
   limit = RECORD_LIMIT_DEFAULT,
@@ -242,58 +347,79 @@ function PickerBody({
     () => () => loadRecords(source, { q: query, technology, limit }),
     [source, query, technology, limit]
   );
-  const records = useGuardedLoad(load, { empty: NOTHING, describeError });
-  const { rows, total, technologies } = records.data;
+  const read = useRecordRead(load);
+  const { rows } = read;
+  const choices = useChoices({ rows, selected, disabledIds, maxSelected, onChange });
+  const full = multiple && choices.full;
 
-  const disabled = useMemo(() => new Set(disabledIds.map(String)), [disabledIds]);
-  const chosen = useMemo(() => new Set(selected.map(String)), [selected]);
-  const isUsed = (row) => disabled.has(String(row.id));
-  const isChosen = (row) => chosen.has(String(row.id));
-  const narrowed = Boolean(query || technology);
-
-  const toggle = (rowId) => {
-    const key = String(rowId);
-    onChange?.(chosen.has(key) ? selected.filter((x) => String(x) !== key) : [...selected, rowId]);
-  };
-  // Adds the rows on screen that can be chosen; a choice made under an earlier search is kept.
-  const selectAll = () =>
-    onChange?.([
-      ...selected,
-      ...rows.filter((row) => !isUsed(row) && !isChosen(row)).map((row) => row.id),
-    ]);
+  const status = statusLine({
+    read,
+    label,
+    narrowed: Boolean(query || technology),
+    counts: countsLine({
+      rows,
+      used: rows.filter(choices.isUsed).length,
+      total: read.total,
+      reason: disabledReason,
+      full,
+      maxSelected,
+    }),
+  });
 
   return (
-    <div role="group" aria-label={title || label} className={cn('space-y-3', className)}>
+    <div role="group" aria-label={title || label} className={cn('space-y-2', className)}>
       <PickerFilters
         id={id}
         search={search}
         onSearch={setSearch}
         technology={technology}
         onTechnology={setTechnology}
-        technologies={technologies}
+        technologies={read.technologies}
       />
-      {records.loading && <TabLoading>Reading {label.toLowerCase()}…</TabLoading>}
-      <TabError message={records.error} onRetry={records.refresh} />
-      {records.loaded && rows.length === 0 && (
-        <EmptyState
-          compact
-          variant={narrowed ? 'filtered' : 'empty'}
-          title={narrowed ? 'Nothing matches.' : `No ${label.toLowerCase()} yet.`}
-        />
-      )}
-      {records.loaded && rows.length > 0 && (
-        <PickerRows
-          id={id}
-          rows={rows}
-          total={total}
-          multiple={multiple}
-          isUsed={isUsed}
-          isChosen={isChosen}
-          reason={disabledReason}
-          onToggle={toggle}
-          onSelect={onSelect}
-          onSelectAll={selectAll}
-        />
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <p role="status" className="flex min-h-4 items-center gap-2">
+          {read.reading && rows.length === 0 && (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          )}
+          {status}
+        </p>
+        {multiple && rows.length > 0 && (
+          <button
+            type="button"
+            className={cn('rounded underline', FOCUS)}
+            onClick={choices.selectAll}
+          >
+            Select all available
+          </button>
+        )}
+      </div>
+      <TabError message={read.error} onRetry={read.retry} />
+      {rows.length > 0 && (
+        <ul className="max-h-72 space-y-1 overflow-y-auto rounded-md border border-border p-2">
+          {rows.map((row, index) =>
+            multiple ? (
+              <CheckRow
+                key={row.id}
+                id={`${id}-row-${index}`}
+                row={row}
+                used={choices.isUsed(row)}
+                reason={disabledReason}
+                checked={choices.isChosen(row)}
+                blocked={full && !choices.isChosen(row)}
+                onToggle={() => choices.toggle(row)}
+              />
+            ) : (
+              <ChoiceRow
+                key={row.id}
+                row={row}
+                used={choices.isUsed(row)}
+                reason={disabledReason}
+                chosen={selectedId === undefined ? null : String(row.id) === String(selectedId)}
+                onSelect={onSelect}
+              />
+            )
+          )}
+        </ul>
       )}
     </div>
   );
@@ -304,9 +430,11 @@ function PickerBody({
  * @param {string} props.source a record source id (lib/recordSources.js RECORD_SOURCES)
  * @param {string} [props.title] the group's name for a screen reader; the source's label when not given
  * @param {(row: object) => void} [props.onSelect] one choice: called with the row that was pressed
+ * @param {string|null} [props.selectedId] one choice: the id chosen so far, marked on its row; leave it out when the form does not keep one
  * @param {boolean} [props.multiple] many choices, through `selected` and `onChange`
  * @param {string[]} [props.selected] the ids chosen so far (many choices)
  * @param {(ids: string[]) => void} [props.onChange] gets the new list of ids (many choices)
+ * @param {number} [props.maxSelected] the most ids that may be chosen at one time (many choices)
  * @param {string[]} [props.disabledIds] ids shown but not selectable
  * @param {string} [props.disabledReason] the words that mark such a row, "already used" when not given
  * @param {number} [props.limit] how many rows to ask for (50 when not given, 200 at most)

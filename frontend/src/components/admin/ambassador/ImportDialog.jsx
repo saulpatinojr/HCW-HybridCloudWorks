@@ -13,8 +13,20 @@
  * importedSourceIds): the picker shows those rows as already imported. The
  * page has the evidence list open behind this dialog, so no second request
  * is made to ask the server the same thing.
+ *
+ * Two things keep the count on the button honest:
+ *
+ *   - One import takes IMPORT_IDS_MAX records at most. The picker stops
+ *     choosing at that number and says so, so the API is never sent a list
+ *     it would refuse.
+ *   - An id that was chosen and has since become "already imported" (the
+ *     evidence list behind the dialog was read again) is neither counted nor
+ *     sent.
+ *
+ * After an import the page says how many were recorded and how many were
+ * skipped because they were already recorded (EvidenceTab.jsx runImport).
  */
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -27,7 +39,7 @@ import {
 import { Loader2 } from 'lucide-react';
 import RecordPicker from '@/components/admin/shared/RecordPicker';
 import { RECORD_LIMIT_MAX } from '@/lib/recordSources';
-import { sourceLabel } from './ambassadorModel';
+import { IMPORT_IDS_MAX, sourceLabel } from './ambassadorModel';
 import { ProgramsFieldset } from './Parts';
 
 const NO_IDS = Object.freeze([]);
@@ -42,6 +54,11 @@ export default function ImportDialog({
 }) {
   const [chosen, setChosen] = useState(NO_IDS);
   const [programIds, setProgramIds] = useState([]);
+  // What is counted and sent: the chosen ids that are not already imported.
+  const toImport = useMemo(() => {
+    const imported = new Set(importedIds.map(String));
+    return chosen.filter((id) => !imported.has(String(id)));
+  }, [chosen, importedIds]);
 
   return (
     <Dialog
@@ -58,7 +75,7 @@ export default function ImportDialog({
             Items already imported are marked and cannot be imported twice.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-3">
+        <div className="space-y-4">
           <RecordPicker
             source={sourceModule}
             multiple
@@ -66,6 +83,7 @@ export default function ImportDialog({
             onChange={setChosen}
             disabledIds={importedIds}
             disabledReason="already imported"
+            maxSelected={IMPORT_IDS_MAX}
             limit={RECORD_LIMIT_MAX}
           />
           <ProgramsFieldset programs={programs} value={programIds} onChange={setProgramIds} />
@@ -76,13 +94,13 @@ export default function ImportDialog({
           </Button>
           <Button
             type="button"
-            disabled={chosen.length === 0 || importing}
+            disabled={toImport.length === 0 || importing}
             onClick={async () => {
-              if (await onImport(chosen, programIds)) onClose();
+              if (await onImport(toImport, programIds)) onClose();
             }}
           >
             {importing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Import {chosen.length || ''} {chosen.length === 1 ? 'item' : 'items'}
+            Import {toImport.length || ''} {toImport.length === 1 ? 'item' : 'items'}
           </Button>
         </DialogFooter>
       </DialogContent>

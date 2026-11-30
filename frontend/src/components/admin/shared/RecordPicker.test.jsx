@@ -4,8 +4,10 @@
  * and is then sent to the server; the technology pull-down is built from the
  * server's answer and filters there too; one choice calls `onSelect` with the
  * row and many choices toggle ids; a row that is already used cannot be
- * chosen and says why in words; and the loading, empty and failed states
- * each have their own notice.
+ * chosen and says why in words; one status line, always there, says how
+ * many rows there are, that nothing matches or that the list is being read;
+ * a failed read is an alert; and an answer that arrives late never replaces
+ * a newer one.
  */
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -176,7 +178,7 @@ describe('RecordPicker', () => {
       expect(group().queryByRole('checkbox')).not.toBeInTheDocument();
     });
 
-    it('does not let a row that is already used be chosen, and says why in words', async () => {
+    it('does not let a row that is already used be chosen, and says why in words the keyboard can reach', async () => {
       const onSelect = vi.fn();
       await renderPicker({
         onSelect,
@@ -184,11 +186,37 @@ describe('RecordPicker', () => {
         disabledReason: 'already linked',
       });
       const used = group().getByRole('button', { name: /^Example Talk/ });
-      expect(used).toBeDisabled();
-      expect(used).toHaveTextContent('already linked');
+      // Marked as unavailable, but not switched off: a switched-off button is
+      // skipped by Tab, and its reason would never be read.
+      expect(used).toHaveAttribute('aria-disabled', 'true');
+      expect(used).not.toBeDisabled();
+      used.focus();
+      expect(used).toHaveFocus();
+      expect(used).toHaveAccessibleName(/already linked/);
       fireEvent.click(used);
       expect(onSelect).not.toHaveBeenCalled();
       expect(screen.getByRole('status')).toHaveTextContent('2 available · 1 already linked');
+      // A row that can be chosen carries no such mark.
+      expect(group().getByRole('button', { name: /^Another Example Talk/ })).not.toHaveAttribute(
+        'aria-disabled'
+      );
+    });
+
+    it('marks the row chosen so far, in words and for a screen reader, when the form names one', async () => {
+      await renderPicker({ onSelect: vi.fn(), selectedId: 'event-101' });
+      const chosen = group().getByRole('button', { name: /^Example Talk/ });
+      expect(chosen).toHaveAttribute('aria-pressed', 'true');
+      expect(chosen).toHaveTextContent('chosen');
+      const other = group().getByRole('button', { name: /^Another Example Talk/ });
+      expect(other).toHaveAttribute('aria-pressed', 'false');
+      expect(other).not.toHaveTextContent('chosen');
+    });
+
+    it('says nothing about a chosen row when the form keeps none', async () => {
+      await renderPicker({ onSelect: vi.fn() });
+      for (const button of group().getAllByRole('button')) {
+        expect(button).not.toHaveAttribute('aria-pressed');
+      }
     });
   });
 
@@ -255,6 +283,76 @@ describe('RecordPicker', () => {
       expect(onChange).toHaveBeenLastCalledWith(['event-102', 'event-101']);
     });
 
+    it('leaves an id that is both chosen and already used out of every list it hands back', async () => {
+      const onChange = vi.fn();
+      // event-102 was chosen, and has since become already used.
+      await renderPicker({
+        multiple: true,
+        selected: ['event-102', 'event-101'],
+        onChange,
+        disabledIds: ['event-102'],
+        disabledReason: 'already imported',
+      });
+      const used = group().getByRole('checkbox', { name: /^Another Example Talk/ });
+      expect(used).toBeDisabled();
+      expect(used).toBeChecked();
+      fireEvent.click(group().getByRole('checkbox', { name: /^Undated Example Talk/ }));
+      expect(onChange).toHaveBeenLastCalledWith(['event-101', 'event-100']);
+      fireEvent.click(group().getByRole('button', { name: 'Select all available' }));
+      expect(onChange).toHaveBeenLastCalledWith(['event-101', 'event-100']);
+    });
+
+    describe('with a limit on how many may be chosen', () => {
+      it('stops at the limit, says so in the status line, and still lets a choice be taken back', async () => {
+        const onChange = vi.fn();
+        await renderPicker({
+          multiple: true,
+          selected: ['event-102', 'event-101'],
+          onChange,
+          maxSelected: 2,
+        });
+        expect(screen.getByRole('status')).toHaveTextContent(
+          '3 available · 2 chosen, the most at one time'
+        );
+        const third = group().getByRole('checkbox', { name: /^Undated Example Talk/ });
+        expect(third).toBeDisabled();
+        expect(third).not.toBeChecked();
+        // A chosen row stays usable, so the limit can be stepped back from.
+        const chosen = group().getByRole('checkbox', { name: /^Example Talk/ });
+        expect(chosen).not.toBeDisabled();
+        fireEvent.click(chosen);
+        expect(onChange).toHaveBeenLastCalledWith(['event-102']);
+      });
+
+      it('fills only the room that is left when "Select all available" is pressed', async () => {
+        const onChange = vi.fn();
+        await renderPicker({ multiple: true, selected: ['event-900'], onChange, maxSelected: 2 });
+        // One place is taken by a choice from an earlier search; one is left.
+        fireEvent.click(group().getByRole('button', { name: 'Select all available' }));
+        expect(onChange).toHaveBeenCalledWith(['event-900', 'event-102']);
+      });
+
+      it('does not count an id that is already used toward the limit', async () => {
+        const onChange = vi.fn();
+        await renderPicker({
+          multiple: true,
+          selected: ['event-102', 'event-101'],
+          onChange,
+          disabledIds: ['event-102'],
+          maxSelected: 2,
+        });
+        const third = group().getByRole('checkbox', { name: /^Undated Example Talk/ });
+        expect(third).not.toBeDisabled();
+        expect(screen.getByRole('status')).not.toHaveTextContent('the most at one time');
+      });
+
+      it('has no limit when none is given', async () => {
+        const onChange = vi.fn();
+        await renderPicker({ multiple: true, selected: ['event-102', 'event-101'], onChange });
+        expect(group().getByRole('checkbox', { name: /^Undated Example Talk/ })).not.toBeDisabled();
+      });
+    });
+
     it('offers no "Select all" for one choice', async () => {
       await renderPicker({ onSelect: vi.fn() });
       expect(
@@ -263,11 +361,159 @@ describe('RecordPicker', () => {
     });
   });
 
+  it('cuts a long title to two lines and keeps the whole of it in a tooltip', async () => {
+    const long = 'Example '.repeat(40).trim();
+    loadRecords.mockResolvedValue(answer([{ ...TALKS[0], title: long }]));
+    await renderPicker();
+    const title = group().getByText(long);
+    expect(title).toHaveClass('line-clamp-2');
+    expect(title).toHaveAttribute('title', long);
+  });
+
   it('says how many matching rows are not shown when the server cut the list', async () => {
     loadRecords.mockResolvedValue(answer(TALKS, { total: 43 }));
     await renderPicker({ limit: 3 });
     expect(loadRecords).toHaveBeenCalledWith('speaking', { q: '', technology: '', limit: 3 });
     expect(screen.getByRole('status')).toHaveTextContent('3 available · 40 more not shown');
+  });
+
+  describe('the status line', () => {
+    it('is always there, exactly once: while reading, with rows, with no match and after a failure', async () => {
+      let finish;
+      loadRecords.mockReturnValue(
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+      );
+      render(<RecordPicker source="speaking" title="Talks to pick" />);
+      expect(screen.getAllByRole('status')).toHaveLength(1);
+      expect(screen.getByRole('status')).toHaveTextContent('Reading talks…');
+
+      await act(async () => finish(answer()));
+      expect(screen.getAllByRole('status')).toHaveLength(1);
+      expect(screen.getByRole('status')).toHaveTextContent('3 available');
+
+      loadRecords.mockResolvedValue(answer([]));
+      fireEvent.change(searchBox(), { target: { value: 'no such title' } });
+      await settle(SEARCH_DELAY_MS);
+      expect(screen.getAllByRole('status')).toHaveLength(1);
+      expect(screen.getByRole('status')).toHaveTextContent('Nothing matches.');
+      expect(screen.getAllByText('Nothing matches.')).toHaveLength(1);
+
+      loadRecords.mockRejectedValue(new Error('the service is busy'));
+      fireEvent.change(searchBox(), { target: { value: 'another' } });
+      await settle(SEARCH_DELAY_MS);
+      // The failure is the alert's to say; the status line is there, and empty.
+      expect(screen.getAllByRole('status')).toHaveLength(1);
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+    });
+
+    it('says the list is being read again after a search that found nothing', async () => {
+      loadRecords.mockResolvedValue(answer([]));
+      await renderPicker();
+      fireEvent.change(searchBox(), { target: { value: 'x' } });
+      await settle(SEARCH_DELAY_MS);
+      expect(screen.getByRole('status')).toHaveTextContent('Nothing matches.');
+      let finish;
+      loadRecords.mockReturnValue(
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+      );
+      fireEvent.change(searchBox(), { target: { value: 'example' } });
+      await settle(SEARCH_DELAY_MS);
+      expect(screen.getByRole('status')).toHaveTextContent('Reading talks…');
+      await act(async () => finish(answer()));
+      expect(screen.getByRole('status')).toHaveTextContent('3 available');
+    });
+
+    it('keeps the rows and their count on screen while the next answer is on its way', async () => {
+      await renderPicker();
+      let finish;
+      loadRecords.mockReturnValue(
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+      );
+      fireEvent.change(searchBox(), { target: { value: 'example' } });
+      await settle(SEARCH_DELAY_MS);
+      expect(group().getAllByRole('listitem')).toHaveLength(3);
+      expect(screen.getByRole('status')).toHaveTextContent('3 available');
+      await act(async () => finish(answer([TALKS[1]])));
+      expect(group().getAllByRole('listitem')).toHaveLength(1);
+      expect(screen.getByRole('status')).toHaveTextContent('1 available');
+    });
+  });
+
+  describe('answers that arrive out of order, or too late', () => {
+    /** A read whose answer the test lands by hand. */
+    const deferred = () => {
+      let resolve;
+      let reject;
+      const promise = new Promise((yes, no) => {
+        resolve = yes;
+        reject = no;
+      });
+      return { promise, resolve, reject };
+    };
+
+    it('never lets a slow, older answer replace a newer one', async () => {
+      await renderPicker();
+      const older = deferred();
+      const newer = deferred();
+      loadRecords.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise);
+
+      fireEvent.change(searchBox(), { target: { value: 'older' } });
+      await settle(SEARCH_DELAY_MS);
+      fireEvent.change(searchBox(), { target: { value: 'newer' } });
+      await settle(SEARCH_DELAY_MS);
+      expect(loadRecords).toHaveBeenLastCalledWith(
+        'speaking',
+        expect.objectContaining({ q: 'newer' })
+      );
+
+      // The newer search answers first ...
+      await act(async () => newer.resolve(answer([TALKS[1]])));
+      expect(group().getAllByRole('listitem')).toHaveLength(1);
+      // ... and the older one, landing late, changes nothing.
+      await act(async () => older.resolve(answer([TALKS[0], TALKS[2]])));
+      expect(group().getAllByRole('listitem')).toHaveLength(1);
+      expect(group().getByRole('button', { name: /^Example Talk/ })).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('1 available');
+    });
+
+    it('never lets a slow, older failure replace a newer answer', async () => {
+      await renderPicker();
+      const older = deferred();
+      const newer = deferred();
+      loadRecords.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise);
+      fireEvent.change(searchBox(), { target: { value: 'older' } });
+      await settle(SEARCH_DELAY_MS);
+      fireEvent.change(searchBox(), { target: { value: 'newer' } });
+      await settle(SEARCH_DELAY_MS);
+      await act(async () => newer.resolve(answer([TALKS[1]])));
+      await act(async () => older.reject(new Error('too late to matter')));
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(group().getAllByRole('listitem')).toHaveLength(1);
+    });
+
+    it('drops an answer that lands after the picker has gone, without a complaint', async () => {
+      const complaints = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const slow = deferred();
+      loadRecords.mockReturnValue(slow.promise);
+      const { unmount } = render(<RecordPicker source="speaking" title="Talks to pick" />);
+      unmount();
+      await act(async () => slow.resolve(answer()));
+      const failing = deferred();
+      loadRecords.mockReturnValue(failing.promise);
+      const second = render(<RecordPicker source="speaking" title="Talks to pick" />);
+      second.unmount();
+      await act(async () => failing.reject(new Error('after the picker went')));
+      await settle(SEARCH_DELAY_MS);
+      expect(complaints).not.toHaveBeenCalled();
+      complaints.mockRestore();
+    });
   });
 
   describe('nothing to show', () => {
@@ -302,6 +548,56 @@ describe('RecordPicker', () => {
       await settle();
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
       expect(group().getAllByRole('listitem')).toHaveLength(3);
+    });
+
+    it('holds the old failure back while a new search is being read', async () => {
+      loadRecords.mockRejectedValue(new Error('the service is busy'));
+      await renderPicker();
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+
+      let finish;
+      loadRecords.mockReturnValue(
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+      );
+      fireEvent.change(searchBox(), { target: { value: 'example' } });
+      await settle(SEARCH_DELAY_MS);
+      // The new read is under way: the old error is gone and the line says so.
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('Reading talks…');
+
+      await act(async () => finish(answer()));
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(group().getAllByRole('listitem')).toHaveLength(3);
+    });
+
+    it('shows the new failure when the search after a failure fails too', async () => {
+      loadRecords.mockRejectedValue(new Error('the service is busy'));
+      await renderPicker();
+      loadRecords.mockRejectedValue(new Error('still busy'));
+      fireEvent.change(searchBox(), { target: { value: 'example' } });
+      await settle(SEARCH_DELAY_MS);
+      expect(screen.getByRole('alert')).toHaveTextContent('Could not read the list: still busy');
+    });
+
+    it('keeps the Technology pull-down, and the focus on it, through a failed read with "All technologies" chosen', async () => {
+      await renderPicker();
+      const select = screen.getByRole('combobox', { name: 'Technology' });
+      select.focus();
+      loadRecords.mockRejectedValue(new Error('the service is busy'));
+      fireEvent.change(searchBox(), { target: { value: 'example' } });
+      await settle(SEARCH_DELAY_MS);
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      // The same control is still there, with the choices it last had.
+      expect(screen.getByRole('combobox', { name: 'Technology' })).toBe(select);
+      expect(select).toHaveFocus();
+      expect(select).toHaveValue('');
+      expect(
+        within(select)
+          .getAllByRole('option')
+          .map((option) => option.textContent)
+      ).toEqual(['All technologies', 'Another Vendor', 'Example Cloud']);
     });
 
     it('keeps the chosen technology in the pull-down, so the filter in force stays visible', async () => {

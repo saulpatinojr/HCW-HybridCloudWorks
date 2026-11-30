@@ -124,6 +124,14 @@ export const SOURCE_LABELS = Object.freeze({
 export const IMPORT_SOURCES = Object.freeze(['speaking', 'certifications', 'content']);
 
 /**
+ * The most records one import from a source takes: the API's IMPORT_IDS_MAX
+ * (functions/src/lib/ambassador/import-readers.js), which answers 400 past
+ * it. The import dialog stops choosing at this number, so the API never has
+ * a longer list to refuse. csvReadersMirror.test.js holds the two together.
+ */
+export const IMPORT_IDS_MAX = 200;
+
+/**
  * The most CSV text one import takes, in characters — the API's
  * CSV_IMPORT_MAX_CHARS (functions/src/lib/ambassador/import-readers.js),
  * which answers 413 past it. The dialog refuses an oversized file or paste

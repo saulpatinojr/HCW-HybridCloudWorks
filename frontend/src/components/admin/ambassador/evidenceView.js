@@ -54,6 +54,20 @@ export function importedSourceIds(evidence, sourceModule) {
     .map((item) => String(item.sourceId));
 }
 
+/**
+ * What an import did, in words, from the API's answer
+ * (`{ created, existing, missing }`): how many were recorded, how many were
+ * skipped because they were already recorded, and how many could not be
+ * found any more. A part that is zero is left out, except the first.
+ */
+export function importSummary(result) {
+  const count = (list) => (Array.isArray(list) ? list.length : 0);
+  const parts = [`${count(result?.created)} recorded`];
+  if (count(result?.existing)) parts.push(`${count(result.existing)} skipped, already recorded`);
+  if (count(result?.missing)) parts.push(`${count(result.missing)} not found`);
+  return parts.join(' · ');
+}
+
 // ── Group by ──────────────────────────────────────────────────────────────────
 
 /** The Group by control's choices, None first. */
