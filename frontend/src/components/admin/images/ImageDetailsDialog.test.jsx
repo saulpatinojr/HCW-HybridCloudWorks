@@ -150,7 +150,7 @@ describe('ImageDetailsDialog', () => {
       .getAllByRole('button', { name: 'Delete permanently' })
       .find((button) => button.closest('[role="alertdialog"], [role="dialog"]') !== null);
     fireEvent.click(confirm);
-    await waitFor(() => expect(props.onDelete).toHaveBeenCalledWith(ITEM));
+    await waitFor(() => expect(props.onDelete).toHaveBeenCalledWith(ITEM, { force: true }));
   });
 
   it('reports a usage lookup that failed instead of hanging on the spinner', async () => {

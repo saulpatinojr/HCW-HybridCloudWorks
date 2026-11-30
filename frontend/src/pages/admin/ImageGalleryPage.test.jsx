@@ -53,8 +53,16 @@ vi.mock('@/lib/imageUpload', async (importOriginal) => ({
 const png = () => new File([new Uint8Array([1, 2, 3])], 'hero.png', { type: 'image/png' });
 const svg = () => new File(['<svg/>'], 'logo.svg', { type: 'image/svg+xml' });
 
+/** Open the collapsible upload panel if it is not already open. */
+function openUploadPanel() {
+  if (!document.querySelector('input[type="file"]')) {
+    fireEvent.click(screen.getByRole('button', { name: /add images/i }));
+  }
+}
+
 /** Queue files on the picker and press Upload. */
 async function upload(files) {
+  openUploadPanel();
   const picker = document.querySelector('input[type="file"]');
   fireEvent.change(picker, { target: { files } });
   const button = await screen.findByRole('button', { name: /upload/i });
@@ -146,6 +154,7 @@ describe('a gallery upload', () => {
 
   it('offers only the types the route accepts', async () => {
     render(<ImageGalleryPage />);
+    openUploadPanel();
     const accept = document.querySelector('input[type="file"]').getAttribute('accept');
     expect(accept).not.toContain('image/*');
     expect(accept).toContain('image/png');

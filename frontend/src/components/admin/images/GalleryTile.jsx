@@ -8,6 +8,7 @@ import { Archive, Copy, ExternalLink, Info, RotateCcw, Trash2, Wand2 } from 'luc
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
+import MediaImage from '@/components/shared/MediaImage';
 import { formatDimensions, getSourceLabel } from '@/lib/imageGallery';
 import { resolveMediaUrl } from '@/lib/functionsBase';
 import { safeUrl } from '@/lib/safeUrl';
@@ -197,7 +198,13 @@ export default function GalleryTile({
             className="block h-full w-full focus:outline-none"
             aria-label={`Open details for ${item.title}`}
           >
-            <img src={resolved} alt={alt} loading="lazy" className="h-full w-full object-cover" />
+            <MediaImage
+              src={url}
+              alt={alt}
+              loading="lazy"
+              className="h-full w-full object-cover"
+              showMissingBadge
+            />
           </button>
         ) : (
           <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">

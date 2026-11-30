@@ -3,10 +3,45 @@
  * actions on it — copy its URL or a Markdown embed, open the file, use it in
  * new content.
  */
-import React from 'react';
-import { Copy, ExternalLink, Wand2 } from 'lucide-react';
+import React, { useRef } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Copy,
+  Crop,
+  ExternalLink,
+  Loader2,
+  RefreshCw,
+  Wand2,
+} from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import MediaImage from '@/components/shared/MediaImage';
 import { safeUrl } from '@/lib/safeUrl';
+import { GALLERY_ACCEPT } from '../uploadPanelModel';
+
+function StorageStatusBadge({ storageHealth }) {
+  if (!storageHealth) return null;
+  if (storageHealth.status === 'healthy') {
+    return (
+      <Badge variant="outline" className="gap-1 text-xs text-emerald-700 dark:text-emerald-400">
+        <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Storage healthy
+      </Badge>
+    );
+  }
+  if (storageHealth.status === 'missing') {
+    return (
+      <Badge variant="destructive" className="gap-1 text-xs">
+        <AlertTriangle className="h-3 w-3" aria-hidden="true" /> Missing blob in storage
+      </Badge>
+    );
+  }
+  return (
+    <Badge variant="secondary" className="text-xs">
+      External URL
+    </Badge>
+  );
+}
 
 export default function ImageDetailsPreview({
   item,
@@ -14,19 +49,25 @@ export default function ImageDetailsPreview({
   resolved,
   altText,
   copied,
+  storageHealth,
+  replacing,
   onCopy,
   onReuse,
+  onEdit,
+  onReplaceFile,
 }) {
+  const replaceInputRef = useRef(null);
   const urlKey = `url-${item.id}`;
   const markdownKey = `md-${item.id}`;
   return (
     <>
-      <div className="overflow-hidden rounded-lg border border-border bg-muted/30">
+      <div className="relative overflow-hidden rounded-lg border border-border bg-muted/30">
         {item.imageUrl ? (
-          <img
-            src={resolved}
+          <MediaImage
+            src={item.imageUrl}
             alt={item.altText || item.title}
-            className="max-h-[420px] w-full object-contain"
+            className="max-h-[420px] min-h-48 w-full object-contain"
+            showMissingBadge
           />
         ) : (
           <div className="flex h-48 items-center justify-center text-sm text-muted-foreground">
@@ -34,7 +75,55 @@ export default function ImageDetailsPreview({
           </div>
         )}
       </div>
+      {storageHealth && (
+        <div className="flex items-center gap-2">
+          <StorageStatusBadge storageHealth={storageHealth} />
+        </div>
+      )}
       <div className="flex flex-wrap gap-2">
+        {onEdit && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="gap-1"
+            onClick={onEdit}
+            disabled={!item.imageUrl || storageHealth?.status === 'missing'}
+          >
+            <Crop className="h-3.5 w-3.5" aria-hidden="true" /> Edit / Crop
+          </Button>
+        )}
+        {onReplaceFile && (
+          <>
+            <input
+              ref={replaceInputRef}
+              type="file"
+              accept={GALLERY_ACCEPT}
+              className="hidden"
+              aria-label="Choose replacement image file"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (file) onReplaceFile(file);
+              }}
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="gap-1"
+              onClick={() => replaceInputRef.current?.click()}
+              disabled={replacing}
+            >
+              {replacing ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {replacing ? 'Replacing…' : 'Replace file'}
+            </Button>
+          </>
+        )}
         <Button
           type="button"
           size="sm"

@@ -33,11 +33,17 @@ describe('runUploadQueue', () => {
     expect(upload.mock.calls.map(([, index]) => index)).toEqual([0, 2]);
   });
 
-  it('stops at the first failure so the error reaches the panel', async () => {
-    const upload = vi.fn(async () => {
-      throw new Error('no public URL');
+  it('records per-file failures and continues uploading the remaining files', async () => {
+    const first = png('bad.png');
+    const second = png('good.png');
+    const upload = vi.fn(async (file) => {
+      if (file.name === 'bad.png') throw new Error('no public URL');
+      return file.name;
     });
-    await expect(runUploadQueue([png()], {}, upload)).rejects.toThrow('no public URL');
+    const result = await runUploadQueue([first, second], {}, upload);
+    expect(result.uploaded).toEqual(['good.png']);
+    expect(result.failed).toEqual([{ file: first, name: 'bad.png', error: 'no public URL' }]);
+    expect(result.rejected).toEqual([]);
   });
 });
 

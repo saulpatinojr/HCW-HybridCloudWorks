@@ -94,10 +94,10 @@ export default function useGalleryActions({ listing, selection, navigate }) {
     }
   };
 
-  const deleteOne = async (item) => {
+  const deleteOne = async (item, { force = false } = {}) => {
     try {
       await withBusy([item.id], async () => {
-        const res = await deleteGalleryImage(item);
+        const res = await deleteGalleryImage(item, { force });
         say(deletionMessage(item, res));
         setDetailsId('');
         deselect(item.id);
@@ -106,6 +106,15 @@ export default function useGalleryActions({ listing, selection, navigate }) {
     } catch (err) {
       fail(`Delete failed: ${reason(err)}`);
     }
+  };
+
+  const handleImageReplaced = (item, res, verb = 'updated') => {
+    const prop =
+      res?.propagatedCount > 0
+        ? ` and updated ${res.propagatedCount} referencing ${res.propagatedCount === 1 ? 'article' : 'articles'}`
+        : '';
+    say(`"${item.title}" ${verb}${prop}.`);
+    refresh();
   };
 
   const changeFolders = async (next) => {
@@ -131,6 +140,7 @@ export default function useGalleryActions({ listing, selection, navigate }) {
     reuse,
     saveDetails,
     deleteOne,
+    handleImageReplaced,
     changeFolders,
     openVariant,
   };

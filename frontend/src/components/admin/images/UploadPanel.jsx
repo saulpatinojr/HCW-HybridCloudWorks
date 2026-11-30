@@ -7,19 +7,21 @@
  * upload options they share and the one alert they report problems through.
  * The path and record logic lives in ./uploadPanelModel.
  */
-import React, { useRef, useState } from 'react';
-import { FolderPlus, Link2, Loader2, Upload, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Crop, FolderPlus, Link2, Loader2, Upload, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   COMMON_PROVIDERS,
   deleteFolderProblem,
+  formatBytes,
   importGalleryImage,
   newFolderProblem,
   SLOT_OPTIONS,
 } from '@/lib/imageGallery';
 import { normalizeContentProvider } from '@/lib/contentModel';
+import ImageEditorModal from './ImageEditorModal';
 import {
   DEFAULT_UPLOAD_OPTIONS,
   errorText,
@@ -59,21 +61,62 @@ function UploadAlerts({ error, warning }) {
   );
 }
 
-function QueuedFiles({ files, onRemove }) {
+function QueuedFileRow({ file, onEdit, onRemove }) {
+  const thumbUrl = useMemo(() => {
+    if (typeof URL?.createObjectURL !== 'function') return '';
+    return URL.createObjectURL(file);
+  }, [file]);
+
+  useEffect(() => {
+    if (!thumbUrl) return undefined;
+    return () => URL.revokeObjectURL(thumbUrl);
+  }, [thumbUrl]);
+
   return (
-    <div className="flex max-h-28 flex-wrap gap-1 overflow-y-auto rounded-md border border-border p-2">
-      {files.map((file, idx) => (
-        <Badge key={`${file.name}-${file.size}-${idx}`} variant="outline" className="gap-1">
+    <div className="flex items-center gap-2 rounded-md border border-border bg-background/70 p-1.5 text-xs">
+      {thumbUrl ? (
+        <img src={thumbUrl} alt="" className="h-9 w-12 shrink-0 rounded object-cover" />
+      ) : (
+        <div className="h-9 w-12 shrink-0 rounded bg-muted" />
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-medium" title={file.name}>
           {file.name}
-          <button
-            type="button"
-            onClick={() => onRemove(file)}
-            className="text-destructive"
-            aria-label={`Remove ${file.name} from queue`}
-          >
-            <X className="h-3 w-3" aria-hidden="true" />
-          </button>
-        </Badge>
+        </p>
+        <p className="text-[11px] text-muted-foreground">{formatBytes(file.size) || '0 B'}</p>
+      </div>
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        className="h-7 px-2 text-xs gap-1"
+        onClick={onEdit}
+        aria-label={`Edit ${file.name}`}
+      >
+        <Crop className="h-3 w-3" aria-hidden="true" /> Edit
+      </Button>
+      <button
+        type="button"
+        onClick={onRemove}
+        className="p-1 text-destructive hover:opacity-80"
+        aria-label={`Remove ${file.name} from queue`}
+      >
+        <X className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+function QueuedFiles({ files, onEdit, onRemove }) {
+  return (
+    <div className="max-h-48 space-y-1.5 overflow-y-auto rounded-md border border-border p-2">
+      {files.map((file, idx) => (
+        <QueuedFileRow
+          key={`${file.name}-${file.size}-${idx}`}
+          file={file}
+          onEdit={() => onEdit(idx)}
+          onRemove={() => onRemove(file)}
+        />
       ))}
     </div>
   );
@@ -82,7 +125,15 @@ function QueuedFiles({ files, onRemove }) {
 function UploadFilesSection({ options, onError, onWarning, onMessage, onUploaded }) {
   const inputRef = useRef(null);
   const [files, setFiles] = useState([]);
+  const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState(null);
+  const [editingIndex, setEditingIndex] = useState(-1);
+
+  const addFiles = (incoming) => {
+    const list = Array.from(incoming || []).filter(Boolean);
+    if (list.length) setFiles((prev) => [...prev, ...list]);
+  };
 
   const upload = async () => {
     if (!files.length) {
@@ -90,19 +141,38 @@ function UploadFilesSection({ options, onError, onWarning, onMessage, onUploaded
       return;
     }
     setUploading(true);
+    setProgress({ done: 0, total: files.length, current: files[0]?.name || '' });
     onError('');
     onWarning('');
     try {
-      const { uploaded, rejected } = await runUploadQueue(files, recordOptions(options));
-      setFiles([]);
+      const { uploaded, failed, rejected } = await runUploadQueue(
+        files,
+        recordOptions(options),
+        undefined,
+        ({ index, total, file, status }) => {
+          const completed = status === 'uploading' ? index : index + 1;
+          setProgress({ done: completed, total, current: file.name });
+        }
+      );
+      setFiles(failed.map((f) => f.file));
       if (inputRef.current) inputRef.current.value = '';
-      onMessage(uploadedMessage(uploaded.length, options.folder));
+      if (uploaded.length) {
+        onMessage(uploadedMessage(uploaded.length, options.folder));
+        await onUploaded();
+      }
+      if (failed.length) {
+        onError(
+          `Failed to upload ${failed.length} ${failed.length === 1 ? 'file' : 'files'} (kept in queue to retry): ${failed
+            .map((f) => `${f.name}: ${f.error}`)
+            .join('; ')}`
+        );
+      }
       if (rejected.length) onWarning(`Not uploaded — ${rejected.join('; ')}`);
-      await onUploaded();
     } catch (err) {
       onError(`Upload failed: ${errorText(err)}`);
     } finally {
       setUploading(false);
+      setProgress(null);
     }
   };
 
@@ -111,24 +181,47 @@ function UploadFilesSection({ options, onError, onWarning, onMessage, onUploaded
       <label htmlFor="gallery-files" className="flex items-center gap-1 text-sm font-semibold">
         <Upload className="h-4 w-4" aria-hidden="true" /> Upload files
       </label>
-      {/* Not `image/*`: the public container refuses SVG and anything outside the five raster types. */}
-      <Input
-        ref={inputRef}
-        id="gallery-files"
-        type="file"
-        accept={GALLERY_ACCEPT}
-        multiple
-        onChange={(e) => setFiles((prev) => [...prev, ...Array.from(e.target.files || [])])}
-        className="cursor-pointer"
-      />
-      <p className="text-xs text-muted-foreground">
-        PNG, JPEG, WebP, GIF or AVIF, up to 15 MB each. Size and dimensions are recorded on upload.
-      </p>
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          addFiles(e.dataTransfer?.files);
+        }}
+        className={`rounded-lg border-2 border-dashed p-3 transition-colors ${
+          dragging ? 'border-primary bg-primary/5' : 'border-border bg-muted/20'
+        }`}
+      >
+        {/* Not `image/*`: the public container refuses SVG and anything outside the five raster types. */}
+        <Input
+          ref={inputRef}
+          id="gallery-files"
+          type="file"
+          accept={GALLERY_ACCEPT}
+          multiple
+          onChange={(e) => addFiles(e.target.files)}
+          className="cursor-pointer"
+        />
+        <p className="mt-1.5 text-xs text-muted-foreground">
+          Drop images here or browse. PNG, JPEG, WebP, GIF or AVIF, up to 15 MB each; EXIF metadata
+          is stripped automatically.
+        </p>
+      </div>
       {files.length > 0 && (
         <QueuedFiles
           files={files}
+          onEdit={(idx) => setEditingIndex(idx)}
           onRemove={(file) => setFiles((prev) => prev.filter((f) => f !== file))}
         />
+      )}
+      {progress && (
+        <p className="text-xs text-muted-foreground" aria-live="polite">
+          Uploading {progress.done}/{progress.total}: {progress.current}
+        </p>
       )}
       <Button
         type="button"
@@ -143,6 +236,17 @@ function UploadFilesSection({ options, onError, onWarning, onMessage, onUploaded
         )}
         {uploading ? 'Uploading…' : `Upload ${files.length || ''} to ${options.folder}`}
       </Button>
+      {editingIndex >= 0 && files[editingIndex] && (
+        <ImageEditorModal
+          open
+          onOpenChange={(open) => !open && setEditingIndex(-1)}
+          file={files[editingIndex]}
+          onApplyFile={(editedFile) => {
+            setFiles((prev) => prev.map((f, i) => (i === editingIndex ? editedFile : f)));
+            setEditingIndex(-1);
+          }}
+        />
+      )}
     </div>
   );
 }
