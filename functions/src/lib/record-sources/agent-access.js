@@ -5,8 +5,8 @@
  * sign-in. Each key has switches, one per group of admin Pages, kept on the
  * key's own record. Every record source (sources.js) names the switch of the
  * Page that owns its records (`agentSection`). A key reads a source only
- * when that switch is on. A source whose Page no switch covers names none,
- * and no key reads it (sources.js agentSectionOf).
+ * when that switch is on. A source that names no switch is refused to every
+ * key here (sources.js agentSectionOf).
  *
  * WHY A ROUTE ASKS HERE AS WELL AS IN THE ROUTE TABLE. The key guard's table
  * (agent-content/admin-access.js) opens a route by one switch. It can make

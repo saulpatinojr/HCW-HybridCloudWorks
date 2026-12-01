@@ -40,8 +40,8 @@
  *                 owning Page asks for
  *   agentSection  the switch on an agent key that lets it read the owning
  *                 Page (agent-content/keys.js CAPABILITIES), or null when
- *                 no agent key may list the source ("A SOURCE NO AGENT KEY
- *                 MAY LIST", below)
+ *                 this route lists the source to no agent key ("A SOURCE
+ *                 THE PICKER LISTS TO NO AGENT KEY", below)
  *   fields        the extra fields a row of this source can carry, by name;
  *                 empty for a source that has none
  *
@@ -68,15 +68,17 @@
  * readers.js says how each is read, and readers.test.js fails when the
  * names here and the readers there differ.
  *
- * A SOURCE NO AGENT KEY MAY LIST (#1984). Each switch on an agent key covers
- * a group of admin Pages. A Page that no switch covers has nothing that
- * could open its records to a key, so its source names none
- * (`agentSection: null`) and every key is refused it, whatever its switches
- * say. `agentSectionOf` below is the one place that answers "which switch,
- * if any": the route table (agent-content/admin-access.js) and the
- * handlers' own check (agent-access.js) both ask it, so a source without a
- * switch is opened by neither. Opening such a source to a key later is a
- * decision of its own: a switch that covers the Page, named here.
+ * A SOURCE THE PICKER LISTS TO NO AGENT KEY (#1984). A source says which
+ * switch on an agent key opens it. A source that names none
+ * (`agentSection: null`) is refused to every key by the record picker,
+ * whatever the key's switches say. `agentSectionOf` below is the one place
+ * that answers "which switch, if any": the route table
+ * (agent-content/admin-access.js) and the handlers' own check
+ * (agent-access.js) both ask it, so a source without a switch is opened by
+ * neither. That is a rule about this route and the routes that take a
+ * source name; other Pages' own routes are not this file's business.
+ * Opening such a source to a key here later is a decision of its own: a
+ * switch named on its entry.
  *
  *   recordings      the Recording Hub's stored recordings that have a
  *                   transcript. A row is the title and the day the
@@ -118,7 +120,8 @@ export const RECORD_SOURCES = Object.freeze([
     fields: Object.freeze(['summary']),
   }),
   // Only recordings that have a transcript, and never the transcript itself
-  // (readers.js). No agent key may list them: no switch covers their Page.
+  // (readers.js). It names no switch, so the picker refuses it to every
+  // agent key.
   Object.freeze({
     id: 'recordings',
     page: 'recording-hub',
@@ -139,9 +142,9 @@ export function recordSourceById(id) {
 
 /**
  * The switch on an agent key that lets it list a source, or null: for a name
- * that is not a source, and for a source that names no switch, which no
- * agent key may list. Everything that decides whether a key may read a
- * source asks here.
+ * that is not a source, and for a source that names no switch, which the
+ * picker refuses to every agent key. Everything in the picker that decides
+ * whether a key may list a source asks here.
  */
 export function agentSectionOf(id) {
   const section = recordSourceById(id)?.agentSection;

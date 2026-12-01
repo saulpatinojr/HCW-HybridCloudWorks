@@ -18,8 +18,14 @@
  *
  * The list never carries a transcript, or any part of one. A transcript is
  * somebody's own words, and it can be long: where it is saved nothing limits
- * its length but the database's limit on one stored record. So it leaves the
- * database only for the one recording a person chose.
+ * its length but the database's limit on one stored record. So the record
+ * picker hands over none, and a form that needs one reads the one recording
+ * picked, by id. This file is about those two reads only: other Pages' own
+ * routes that read recordings are not its business (#2010).
+ *
+ * Both reads take a recording whatever its `status` says, `archived`
+ * included. That is on purpose: the Recording Hub's own list shows every
+ * stored recording, and a picker that hid some would disagree with it.
  */
 import { toCalendarDate } from '../ambassador/model.js';
 

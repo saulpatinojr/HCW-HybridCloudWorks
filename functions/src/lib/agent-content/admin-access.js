@@ -318,7 +318,7 @@ export const POLICY = Object.freeze(
     // switch per source: a key lists a source only when the switch for the
     // Page that owns those records is on. A name that is not on the list
     // opens nothing, and neither does a source that names no switch (the
-    // stored recordings: no switch covers the Recording Hub).
+    // stored recordings name none, so this route refuses them to every key).
     ['GET', 'cms/records/{source}', RECORD_SECTIONS, { segments: { source: RECORD_SOURCE_SECTIONS } }],
 
     // Platform: every page under the Platform menu and the alerting around it

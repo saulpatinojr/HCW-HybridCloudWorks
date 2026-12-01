@@ -2,7 +2,7 @@
  * May this agent key read that record source (agent-access.js)? What must
  * hold: a person is never asked; a key reads a source only when the switch
  * for the Page that owns it is on, by the key's own record; a source that
- * names no switch is read by no key; anything unsure is refused; and each
+ * names no switch is refused to every key; anything unsure is refused; and each
  * refusal is written down without the key or the address.
  */
 import { describe, it, expect, vi } from 'vitest';
@@ -64,7 +64,7 @@ describe('agentKeyIsRefused', () => {
     expect(auditDenial).not.toHaveBeenCalled();
   });
 
-  it('refuses a key the stored recordings whatever its switches, because no switch covers them', async () => {
+  it('refuses a key the stored recordings whatever its switches, because the source names no switch', async () => {
     expect(WITHOUT_SWITCH.map((source) => source.id)).toEqual(['recordings']);
     for (const source of WITHOUT_SWITCH) {
       // Every switch on, the defaults, every switch off, and no record at all: the answer is the same.

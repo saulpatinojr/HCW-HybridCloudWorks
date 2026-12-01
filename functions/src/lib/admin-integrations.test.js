@@ -2221,7 +2221,7 @@ describe('GET cms/recordings/{id}: one stored recording, for a form that picked 
     });
   });
 
-  it('is refused to an agent key whatever its switches: no row of the key table lists the Recording Hub', async () => {
+  it('is refused to an agent key whatever its switches: the key table has no row for this route', async () => {
     // An agent key is an API key an outside agent uses in place of a
     // person's sign-in. The real key guard, with every switch on.
     const record = {

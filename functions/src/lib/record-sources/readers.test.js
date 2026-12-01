@@ -52,7 +52,7 @@ describe('the list of record sources', () => {
     expect(agentSectionOf('speaking')).toBe('admin.spotlight');
     expect(agentSectionOf('certifications')).toBe('admin.spotlight');
     expect(agentSectionOf('content')).toBe('admin.pipeline');
-    // The stored recordings: no switch covers the Page that owns them.
+    // The stored recordings name no switch, so the picker refuses them to every key.
     expect(recordSourceById('recordings').agentSection).toBeNull();
     expect(agentSectionOf('recordings')).toBeNull();
     // Only that one source names none today. Another that does must be added here on purpose.
@@ -594,7 +594,7 @@ describe('the extra fields a row can carry (#1984)', () => {
 
 describe('a stored recording (#1984)', () => {
   const reader = RECORD_READERS.recordings;
-  const TRANSCRIPT = 'Speaker 1: example words that only the one who picked this recording may read.';
+  const TRANSCRIPT = 'Speaker 1: example words that no picker row may carry.';
   /** A stored recording with everything the Recording Hub may keep on one. */
   const recording = {
     id: 'rec-1',
@@ -604,7 +604,7 @@ describe('a stored recording (#1984)', () => {
     source: 'manual_upload',
     status: 'new',
     transcript: TRANSCRIPT,
-    segments: [{ speaker: 'Speaker 1', text: 'example words that only the one who picked this recording may read.' }],
+    segments: [{ speaker: 'Speaker 1', text: 'example words that no picker row may carry.' }],
     summary: 'Example words, summed up.',
     audioUrl: 'https://example.com/audio.mp3',
     uploadPath: 'uploads/example.mp3',

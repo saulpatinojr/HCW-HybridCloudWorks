@@ -754,7 +754,7 @@ describe('an agent key on GET cms/records/{source}', () => {
 });
 
 describe('GET cms/records/recordings, the stored recordings a form can pick from (#1984)', () => {
-  const TRANSCRIPT = 'Speaker 1: example words that only the one who picked this recording may read.';
+  const TRANSCRIPT = 'Speaker 1: example words that no picker row may carry.';
   /**
    * Stored recordings as the database holds them, whole. The real query
    * selects three small fields; the store here answers whole records on

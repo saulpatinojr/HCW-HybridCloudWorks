@@ -241,7 +241,7 @@ describe('matching', () => {
     expect([...records.sections].sort()).toEqual(['admin.pipeline', 'admin.spotlight']);
   });
 
-  it('lists no route of the Recording Hub: a key reads neither the recordings nor one recording’s transcript', () => {
+  it('has no row for cms/recordings: a key can call neither its list nor the one-recording read', () => {
     for (const [method, path] of [
       ['GET', 'cms/recordings'],
       ['GET', 'cms/recordings/rec-1'],
