@@ -126,11 +126,16 @@ in light at about 12.0 to 1 and `#A1A1AA` in dark at about 7.4 to 1). The
 current control's icon sits in a box filled with the rail's text colour.
 
 The automated check is a script that opens the built site in a browser in
-both themes and fails on any contrast problem. It needs the site built and
-served first. From the `frontend` folder, in PowerShell, build and serve it:
+both themes and fails on any contrast problem. It also signs in to three admin
+Pages with the browser tests' pretend sign-in (a stand-in for the Microsoft
+sign-in page that answers locally, so no real account or network is used). For
+that, the site has to be built with the tests' placeholder sign-in settings,
+which `npm run a11y:build` does; a plain `npm run build` has none, and the
+admin Pages then fail with a hint to use `a11y:build`. From the `frontend`
+folder, in PowerShell, build and serve it:
 
 ```powershell
-npm run build; npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
+npm run a11y:build; npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
 ```
 
 That window now stays busy serving the site. When it prints a line with
@@ -141,17 +146,20 @@ run the scan:
 npm run a11y:contrast
 ```
 
-A clean run ends with `Contrast violation nodes: 0` and no line starting
-`FAIL`. If the scan cannot reach the site it lists every page under
-`Route errors`; check that the first window is still serving.
+The scan opens about 150 pages, so allow several minutes. A clean run ends
+with `Contrast violation nodes: 0` and no line starting `FAIL` or
+`Route errors`. If the scan cannot reach the site it lists every page under
+`Route errors`; check that the first window is still serving. A page that
+shows no text when it is checked (blank, or still loading) is listed there
+too, so a page cannot pass without being looked at. This build is for checking
+only: it points at no real sign-in or server, so do not deploy it, and run
+`npm run build` again before anything else uses `dist`.
 
-Two limits to know about. The scan lists three admin Pages (the Dashboard,
-the Review Queue and Health), so a clean run does not prove every Page. And
-on 2026-11-29 it could not open those three either: each ended in
-`Cannot navigate to invalid URL`, which is a fault in the script
-([#1953](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1953)).
-Until that is fixed, the admin Pages are checked by the browser tests and by
-hand.
+One limit to know about. The scan lists three admin Pages (the Dashboard, the
+Review Queue and Health), so a clean run does not prove every Page; the rest
+are checked by the browser tests and by hand. Whether to scan more is the
+last open point on
+[#1953](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1953).
 
 ### Status colours
 

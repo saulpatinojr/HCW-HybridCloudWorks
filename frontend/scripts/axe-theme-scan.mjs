@@ -10,8 +10,10 @@
  * Exits non-zero if any color-contrast violation is found, so CI can gate on it.
  *
  * Usage:
- *   # Start a preview server first (or set BASE_URL):
- *   npm run build && npm run preview &
+ *   # Build with the test sign-in settings (e2e/fixtures/stub-build-env.js),
+ *   # so the admin pages can be opened with the stubbed sign-in, then start a
+ *   # preview server (or set BASE_URL):
+ *   npm run a11y:build && npm run preview &
  *   node scripts/axe-theme-scan.mjs
  *
  * Env:
@@ -25,7 +27,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { chromium } from '@playwright/test';
 import { IdentityStub } from '../e2e/fixtures/entra.js';
-import { buildMarkdown, errorResult, routeResult } from './axe-theme-report.mjs';
+import { buildMarkdown, errorResult, scanResult } from './axe-theme-report.mjs';
 
 const require = createRequire(import.meta.url);
 const AXE_PATH = require.resolve('axe-core/axe.min.js');
@@ -121,10 +123,23 @@ async function scanPublicRoute(page, theme, route) {
     await page.goto(url, { waitUntil: 'networkidle' });
     // Wait for hydration; theme class must be present on <html>.
     await waitForTheme(page, theme);
-    return routeResult(theme, route, url, await runAxeOnPage(page));
+    return scanResult(theme, route, url, await runAxeOnPage(page));
   } catch (err) {
     return errorResult(theme, route, url, err);
   }
+}
+
+/**
+ * Wait until a signed-in admin Page is drawn. The test sign-in comes back to
+ * the "Loading page…" spinner while the Page's code and its first answers
+ * arrive. axe run at that instant finds no text, so the scan reported three
+ * clean admin pages it had never looked at (#1953). So wait for the Page's
+ * heading inside the admin shell (`#admin-main`), then for the network to go
+ * quiet, which is what the public routes wait for.
+ */
+async function waitForAdminPage(page) {
+  await page.locator('#admin-main h1').first().waitFor({ state: 'visible' });
+  await page.waitForLoadState('networkidle');
 }
 
 /** One admin route, on a page of its own that is signed in first. */
@@ -135,9 +150,17 @@ async function scanAdminRoute(context, theme, route) {
   try {
     const stub = new IdentityStub(adminPage, BASE_URL);
     await stub.install();
-    await stub.signIn(route);
+    try {
+      await stub.signIn(route);
+    } catch (err) {
+      // The usual cause: the site was built without the placeholder sign-in
+      // settings, so the sign-in button or its return never comes.
+      err.message = `${err.message}\n(sign-in failed: build with \`npm run a11y:build\`, not \`npm run build\`)`;
+      throw err;
+    }
     await waitForTheme(adminPage, theme);
-    return routeResult(theme, route, url, await runAxeOnPage(adminPage));
+    await waitForAdminPage(adminPage);
+    return scanResult(theme, route, url, await runAxeOnPage(adminPage));
   } catch (err) {
     return errorResult(theme, route, url, err);
   } finally {
@@ -148,7 +171,11 @@ async function scanAdminRoute(context, theme, route) {
 /** Every route, public then admin, in one theme. */
 async function scanTheme(browser, theme) {
   const results = [];
+  // baseURL: the test sign-in helper (IdentityStub.signIn) opens a bare path
+  // such as `/admin/health`, as the browser tests do. Without a base address
+  // that path is not a valid URL and every admin page failed to open (#1953).
   const context = await browser.newContext({
+    baseURL: BASE_URL,
     colorScheme: theme,
     reducedMotion: 'reduce',
   });
