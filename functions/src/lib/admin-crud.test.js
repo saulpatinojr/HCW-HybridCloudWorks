@@ -558,3 +558,154 @@ describe('AP-B6: mass assignment allowlists on admin CRUD writes', () => {
   });
 });
 
+
+describe('certifications: the study guide link (#1984)', () => {
+  // The link to the exam's study guide, the page that lists its weighted
+  // skill areas. The study guide run fetches it on the server and takes
+  // only a whole https:// address, so that is all a certification may store.
+  const GUIDE = 'https://example.com/study-guide';
+
+  /** What today's certification editor sends on a save: every field it knows, and no study guide link. */
+  const EDITOR_SAVE = {
+    name: 'Example Certification',
+    code: 'EX-100',
+    issuer: 'Example Issuer',
+    issueDate: '2026-01-10',
+    expDate: null,
+    renewalDate: null,
+    renewalRequirements: null,
+    verifyUrl: 'https://example.com/verify',
+    learnUrl: 'https://example.com/learn',
+    imageUrl: null,
+    description: null,
+    evidence: [],
+    relatedLearning: [],
+    display: true,
+    certState: true,
+    featured: false,
+    display_order: 999,
+  };
+
+  /** A store that holds one certification and applies a patch the way the database does: field by field. */
+  function storeHolding(stored) {
+    const held = { ...stored };
+    return {
+      held,
+      queryDocs: vi.fn(async () => []),
+      readDoc: vi.fn(async () => ({ ...held })),
+      upsertDoc: vi.fn(async (_container, doc) => doc),
+      patchDoc: vi.fn(async (_container, _id, updates) => Object.assign(held, updates)),
+      deleteDoc: vi.fn(async () => {}),
+    };
+  }
+
+  it('accepts a whole https:// address, without the spaces around it', () => {
+    expect(validateCertification({ studyGuideUrl: `  ${GUIDE}  ` })).toEqual({ value: { studyGuideUrl: GUIDE } });
+  });
+
+  it('keeps an empty value as it was sent, so the editor can clear the link', () => {
+    expect(validateCertification({ studyGuideUrl: null }).value.studyGuideUrl).toBeNull();
+    expect(validateCertification({ studyGuideUrl: '' }).value.studyGuideUrl).toBe('');
+  });
+
+  it('refuses anything the study guide run would refuse, with a sentence that names the field', () => {
+    for (const bad of [
+      'http://example.com/study-guide',
+      'HTTPS://example.com/study-guide',
+      'example.com/study-guide',
+      '/study-guide',
+      'https://',
+      'https://example.com/study guide',
+      'javascript:alert(1)',
+      '   ',
+      42,
+      true,
+      ['https://example.com/study-guide'],
+      { url: 'https://example.com/study-guide' },
+    ]) {
+      expect(validateCertification({ studyGuideUrl: bad }), JSON.stringify(bad)).toEqual({
+        error: 'studyGuideUrl must be an https:// URL',
+      });
+    }
+  });
+
+  it('refuses a link longer than 2048 characters, and takes one of exactly that length', () => {
+    const atLimit = `${GUIDE}/${'x'.repeat(2048 - GUIDE.length - 1)}`;
+    expect(atLimit).toHaveLength(2048);
+    expect(validateCertification({ studyGuideUrl: atLimit }).value.studyGuideUrl).toBe(atLimit);
+    expect(validateCertification({ studyGuideUrl: `${atLimit}x` })).toEqual({
+      error: 'studyGuideUrl must be 2048 characters or fewer',
+    });
+  });
+
+  it('has one spelling: another spelling of the name is an unknown field', () => {
+    for (const other of ['StudyGuideUrl', 'study_guide_url', 'studyGuideURL']) {
+      expect(validateCertification({ [other]: GUIDE }).error, other).toMatch(/Unknown field/);
+    }
+  });
+
+  it('is stored on create and on a patch that sends it', async () => {
+    const store = storeHolding({ id: 'c1', name: 'Example Certification' });
+    const h = createAdminCrudHandlers({ guard: allowGuard, store, ...fixed });
+    const created = await h.createCertification(
+      makeRequest({ body: { name: 'Example Certification', studyGuideUrl: GUIDE } }),
+      context
+    );
+    expect(created.status).toBe(200);
+    expect(store.upsertDoc.mock.calls[0][1]).toMatchObject({ name: 'Example Certification', studyGuideUrl: GUIDE });
+
+    const patched = await h.patchCertification(
+      makeRequest({ params: { id: 'c1' }, body: { studyGuideUrl: ` ${GUIDE} ` } }),
+      context
+    );
+    expect(patched.status).toBe(200);
+    expect(store.patchDoc.mock.calls[0][2]).toEqual({ studyGuideUrl: GUIDE, _updatedAt: '2026-08-06T12:00:00.000Z' });
+    expect(store.held.studyGuideUrl).toBe(GUIDE);
+  });
+
+  it('is not stored when it is refused: the routes answer 400 and write nothing', async () => {
+    const store = storeHolding({ id: 'c1', name: 'Example Certification', studyGuideUrl: GUIDE });
+    const h = createAdminCrudHandlers({ guard: allowGuard, store, ...fixed });
+    const body = { name: 'Example Certification', studyGuideUrl: 'http://example.com/plain' };
+    const created = await h.createCertification(makeRequest({ body }), context);
+    const patched = await h.patchCertification(makeRequest({ params: { id: 'c1' }, body }), context);
+    for (const response of [created, patched]) {
+      expect(response.status).toBe(400);
+      expect(JSON.parse(response.body)).toEqual({ error: 'studyGuideUrl must be an https:// URL' });
+    }
+    expect(store.upsertDoc).not.toHaveBeenCalled();
+    expect(store.patchDoc).not.toHaveBeenCalled();
+    expect(store.held.studyGuideUrl).toBe(GUIDE);
+  });
+
+  it('is left as stored by a save from an editor that does not send it', async () => {
+    // The website is deployed before the server and the reverse can happen
+    // too, so an editor that has never heard of the field must not clear it.
+    const store = storeHolding({ id: 'c1', name: 'Example Certification', studyGuideUrl: GUIDE });
+    const h = createAdminCrudHandlers({ guard: allowGuard, store, ...fixed });
+    expect(EDITOR_SAVE).not.toHaveProperty('studyGuideUrl');
+    const saved = await h.patchCertification(makeRequest({ params: { id: 'c1' }, body: EDITOR_SAVE }), context);
+    expect(saved.status).toBe(200);
+    // The patch names only what the editor sent: the link is not in it, not even as null.
+    const [, , updates] = store.patchDoc.mock.calls[0];
+    expect(updates).not.toHaveProperty('studyGuideUrl');
+    expect(Object.keys(updates).sort()).toEqual([...Object.keys(EDITOR_SAVE), '_updatedAt'].sort());
+    // So the stored link is still there, and the answer still carries it.
+    expect(store.held.studyGuideUrl).toBe(GUIDE);
+    expect(JSON.parse(saved.body).item.studyGuideUrl).toBe(GUIDE);
+    // The same for a one-field toggle from the list.
+    await h.patchCertification(makeRequest({ params: { id: 'c1' }, body: { featured: true } }), context);
+    expect(store.held.studyGuideUrl).toBe(GUIDE);
+  });
+
+  it('is cleared only by a save that names it', async () => {
+    const store = storeHolding({ id: 'c1', name: 'Example Certification', studyGuideUrl: GUIDE });
+    const h = createAdminCrudHandlers({ guard: allowGuard, store, ...fixed });
+    const cleared = await h.patchCertification(
+      makeRequest({ params: { id: 'c1' }, body: { studyGuideUrl: null } }),
+      context
+    );
+    expect(cleared.status).toBe(200);
+    expect(store.held.studyGuideUrl).toBeNull();
+  });
+});

@@ -5,7 +5,15 @@
  * unchanged.
  */
 import { isValidBlobPath } from '../blob-paths.js';
-import { cleanLinkList, isHttpUrl, isImageRef, toCalendarDate } from './cert-values.js';
+import {
+  STUDY_GUIDE_URL_MAX_CHARS,
+  cleanLinkList,
+  isHttpUrl,
+  isHttpsUrl,
+  isImageRef,
+  studyGuideLink,
+  toCalendarDate,
+} from './cert-values.js';
 
 export { toCalendarDate } from './cert-values.js';
 
@@ -35,6 +43,12 @@ export const CERTIFICATION_FIELDS = Object.freeze([
   'verify_url',
   'VerifyUrl',
   'learnUrl',
+  // The link to the exam's study guide, the page that lists its weighted
+  // skill areas (#1984). It is another page than `learnUrl`, the provider's
+  // page about the certification. Kept in the admin document only:
+  // sanitizeCertification (snapshots-publish.js) does not publish it. It has
+  // one spelling: no older record holds it under another.
+  'studyGuideUrl',
   'image',
   'Image',
   'badge',
@@ -81,7 +95,8 @@ function certBodyShapeError(body) {
  * The certification fields a write may carry, cleaned, or an error
  * sentence (AP-B6). Unknown keys are refused. Every field that has a shape
  * is checked: dates become calendar days and the expiry may not precede the
- * issue date, URLs must be http(s), display_order is a whole number.
+ * issue date, URLs must be http(s) (the study guide link https only),
+ * display_order is a whole number.
  */
 export function validateCertification(body, existing = null) {
   const shapeError = certBodyShapeError(body);
@@ -137,6 +152,22 @@ function cleanCertUrls(out) {
   return null;
 }
 
+/**
+ * The study guide link, cleaned in place. Left as it was sent when it is
+ * blank (the editor sends null to clear it), and never written when the
+ * body does not name it, so a save that leaves the field out keeps what is
+ * stored. Otherwise it must pass the one rule for the link
+ * (cert-values.js studyGuideLink): the study guide run takes nothing else.
+ */
+function cleanStudyGuideUrl(out) {
+  if (isBlank(out.studyGuideUrl)) return null;
+  if (!isHttpsUrl(out.studyGuideUrl)) return 'studyGuideUrl must be an https:// URL';
+  const link = studyGuideLink(out.studyGuideUrl);
+  if (!link) return `studyGuideUrl must be ${STUDY_GUIDE_URL_MAX_CHARS} characters or fewer`;
+  out.studyGuideUrl = link;
+  return null;
+}
+
 function cleanDisplayOrder(out) {
   const order = 'display_order' in out ? out.display_order : null;
   if (order === null || order === undefined) return null;
@@ -156,7 +187,7 @@ function cleanCertLists(out) {
 }
 
 /** In the order their errors are reported. */
-const CERT_STEPS = [cleanCertDates, cleanCertUrls, cleanDisplayOrder, cleanCertLists];
+const CERT_STEPS = [cleanCertDates, cleanCertUrls, cleanStudyGuideUrl, cleanDisplayOrder, cleanCertLists];
 
 /**
  * A POST body as the certification it creates: `{ value }` or `{ error }`.

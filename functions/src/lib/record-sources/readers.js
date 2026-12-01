@@ -33,7 +33,23 @@
  * A SOURCE GETS ITS READER IN ONE OF TWO WAYS.
  *
  * 1. Written here, in OWN_READERS. This is the way for a new source. It
- *    makes the records pickable and nothing else.
+ *    makes the records pickable and nothing else. The stored recordings are
+ *    read this way:
+ *
+ *      recordings      the Recording Hub's stored recordings that have a
+ *                      transcript. The query that lists them and the three
+ *                      things a row says (id, title, the day it was stored)
+ *                      are the Recording Hub's own
+ *                      (admin-integrations/recording-picks.js), so this row
+ *                      and that Page's one-recording read cannot disagree.
+ *                      "Has a transcript" is the query's WHERE clause, so
+ *                      the reader has no rule of its own and no transcript
+ *                      is sent here to decide. A row has no link (`url` is null:
+ *                      the audio is not kept) and no technology (''), which
+ *                      is how any row without one says so; the answer's
+ *                      list of technologies is then empty. It has no extra
+ *                      field, and must never get one that carries the
+ *                      transcript or a part of it
  *
  * 2. Taken from the evidence import (ambassador/import-readers.js
  *    IMPORT_READERS), for a source the import already files from. Talks,
@@ -85,19 +101,30 @@
  *                      limits its length where it is saved, so it is cut to
  *                      40 characters here. It needs no second query: the
  *                      certifications query answers whole records
+ *                      `studyGuideUrl`, the stored link to the exam's study
+ *                      guide (the page that lists its weighted skill areas),
+ *                      when it passes the one rule for that link
+ *                      (admin-crud/cert-values.js studyGuideLink: a whole
+ *                      `https://` address of a bounded length), otherwise
+ *                      ''. Saving a certification holds the field to the
+ *                      same rule, so '' is what a certification saved before
+ *                      the field existed answers, and what a value written
+ *                      some other way answers when the study guide run would
+ *                      refuse it. It has one spelling. No second query
  *
- * A certification stores no link to its study guide. Its `learnUrl` is the
- * provider's page about the certification, which is another page: the study
- * guide run reads the link it is given as a study guide, and stops with an
- * error when that page lists no weighted skill areas
- * (listen-and-learn/studyguide-learn.js). So no link is on offer as an extra
- * field, and the row's own `url` stays the verify link.
+ * A certification's `learnUrl` is not on offer. It is the provider's page
+ * about the certification, which is another page: the study guide run reads
+ * the link it is given as a study guide, and stops with an error when that
+ * page lists no weighted skill areas (listen-and-learn/studyguide-learn.js).
+ * The row's own `url` stays the verify link.
  *
  * The two lists are separate on purpose. An entry in IMPORT_READERS makes a
  * kind of record importable as evidence through the import route. A source
  * that should only be picked from must not gain that as a side effect, so it
  * is written in OWN_READERS and never added there.
  */
+import { studyGuideLink } from '../admin-crud/cert-values.js';
+import { PICKABLE_RECORDINGS_QUERY, recordingSummary } from '../admin-integrations/recording-picks.js';
 import {
   IMPORT_READERS,
   LIVE_CONTENT_QUERY_WITH_SUMMARY,
@@ -121,10 +148,17 @@ function technologyOfRow(named) {
 
 /**
  * Readers written here, by source id, for sources the evidence import does
- * not file from. None yet: the three sources of today are all read through
- * the import's readers.
+ * not file from. The stored recordings are the one such source today; the
+ * header of this file says how they are read. Talks, certifications and
+ * live pieces are read through the import's readers.
  */
-const OWN_READERS = Object.freeze({});
+const OWN_READERS = Object.freeze({
+  recordings: Object.freeze({
+    container: 'recordings',
+    listQuery: PICKABLE_RECORDINGS_QUERY,
+    toRow: (doc) => ({ ...recordingSummary(doc), url: null, technology: '' }),
+  }),
+});
 
 /**
  * The technology of a record read through the import's reader, by source id:
@@ -170,6 +204,7 @@ const IMPORTED_FIELDS = Object.freeze({
   content: Object.freeze({ summary: pieceSummary }),
   certifications: Object.freeze({
     examCode: examCodeOf,
+    studyGuideUrl: (doc) => studyGuideLink(doc.studyGuideUrl),
   }),
 });
 
@@ -230,13 +265,16 @@ function importedReader(id) {
  * otherwise the import's. An id with neither is left out, and
  * readers.test.js fails when a source on the list has no reader.
  *
- * `own` is a parameter so a test can add a made-up source; the app passes
- * nothing and gets OWN_READERS.
+ * `added` is a parameter so a test can add a made-up source, or put a
+ * reader of its own in a real source's place; the app passes nothing. What
+ * a test adds is laid over OWN_READERS, never in its place, so the sources
+ * written there keep their readers in that test too.
  *
  * @param {readonly string[]} sourceIds
- * @param {Record<string, { container: string, listQuery: string, accepts?: Function, toRow: Function, fields?: Record<string, Function>, fieldsQuery?: string }>} [own]
+ * @param {Record<string, { container: string, listQuery: string, accepts?: Function, toRow: Function, fields?: Record<string, Function>, fieldsQuery?: string }>} [added]
  */
-export function buildRecordReaders(sourceIds, own = OWN_READERS) {
+export function buildRecordReaders(sourceIds, added = {}) {
+  const own = { ...OWN_READERS, ...added };
   return Object.freeze(
     Object.fromEntries(
       sourceIds

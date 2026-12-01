@@ -312,8 +312,30 @@ any run of `Connect-Lab.ps1`, deletes it once it is an hour old and the
 credentials in it have expired. Each connection takes a few seconds
 longer while az fetches the credentials. The host key is checked under the
 name a direct connection used (`HostKeyAlias`), so the key already accepted
-is the one Arc must present. After an OS reinstall, the old key is removed
-under that name, PowerShell:
+is the one Arc must present.
+
+The helper secures the state folder even if it already exists, including
+existing Windows run folders and credential files, and stops before requesting
+credentials if it cannot do so. It refuses links or junctions rather than
+changing permissions on their targets. Windows permission changes use
+handles that do not follow junctions and prevent write/delete sharing until
+the tree is secured; a credential file open for writing causes setup to
+stop instead. Hard-linked files are refused before changing their permissions,
+and permissions are not propagated to unchecked children
+([Windows API behavior](https://learn.microsoft.com/en-us/windows/win32/api/aclapi/nf-aclapi-setsecurityinfo)).
+The startup cleanup reopens and validates each Windows object, holds its
+ancestors against replacement, and deletes through the validated handles
+rather than recursively deleting by path. Windows connections also hold the
+secured root and their run folder against replacement while az writes
+credentials and until those files are deleted. Direct SSH setup reports and skips an unsafe Arc cleanup rather
+than blocking restoration of the direct host block; Arc connections still stop.
+If it reports that it
+could not make the folder private, check the named folder's ownership and
+permissions before retrying; if another connection is still setting up,
+wait for it to finish first. To install an updated helper, run
+`Connect-Lab.ps1 -Arc` again as shown below.
+
+After an OS reinstall, the old key is removed under that name, PowerShell:
 
 ```powershell
 ssh-keygen -R (ssh -G hcw-lab | Select-String -Pattern '^hostkeyalias (.+)$').Matches[0].Groups[1].Value

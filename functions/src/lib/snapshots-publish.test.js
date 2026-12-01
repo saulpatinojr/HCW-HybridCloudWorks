@@ -50,6 +50,22 @@ describe('sanitizeCertification', () => {
     expect(out).not.toHaveProperty('_updatedAt');
   });
 
+  it('does not publish a certification’s study guide link: it is for the admin’s forms only (#1984)', () => {
+    const out = sanitizeCertification({
+      id: 'c1',
+      name: 'Example Certification',
+      display: true,
+      code: 'EX-100',
+      verifyUrl: 'https://example.com/verify',
+      studyGuideUrl: 'https://example.com/study-guide',
+    });
+    expect(out).not.toHaveProperty('studyGuideUrl');
+    // Under no other name either: the address is nowhere in what is published.
+    expect(JSON.stringify(out)).not.toContain('study-guide');
+    // The fields that were public before still are.
+    expect(out).toMatchObject({ id: 'c1', code: 'EX-100', verifyUrl: 'https://example.com/verify' });
+  });
+
   it('serializeValue flattens geo-points to public field names', () => {
     expect(serializeValue({ latitude: 1.5, longitude: 2.5 })).toEqual({
       latitude: 1.5,
