@@ -1,0 +1,77 @@
+/**
+ * Per-image usage & storage health probe (GET /api/cms/images/{id}/usage).
+ */
+import { dateValue } from './filters.js';
+import {
+  CONTENT_USAGE_PROJECTION,
+  buildContentUsageIndex,
+  normalizeGalleryRow,
+} from './listing.js';
+import { GALLERY_COLLECTIONS, json, refuse } from './shared.js';
+import { parseStorageRef } from './storage-ref.js';
+
+/** Live content documents pointing at `@u` through any image field. */
+export const USAGE_QUERY =
+  `SELECT TOP 100 ${CONTENT_USAGE_PROJECTION} FROM c WHERE NOT IS_DEFINED(c.softDeletedAt) AND (` +
+  'c.heroImageUrl = @u OR c.altCoverImage = @u OR c.contentImageUrl = @u OR c.coverImage = @u OR c["Cover Image"] = @u ' +
+  'OR c.aiImageUrls.hero = @u OR c.aiImageUrls.secondary1 = @u OR c.aiImageUrls.secondary2 = @u OR c.aiImageUrls.secondary3 = @u OR c.aiImageUrls.content = @u ' +
+  'OR ARRAY_CONTAINS(c.secondaryImageUrls, @u))';
+
+/** Other rows generated for the same content and slot. */
+const VARIANTS_QUERY =
+  'SELECT TOP 50 c.id, c.imageUrl, c.title, c.createdAt, c.promptSet, c.promptName, c.approvalStatus, c.softDeletedAt, c.archivedAt FROM c WHERE c.contentId = @cid AND c.slot = @slot AND c.id != @id';
+
+function usageRefusal(id, collection) {
+  if (!id) return refuse(400, 'id required');
+  if (!GALLERY_COLLECTIONS.includes(collection)) return refuse(400, 'Invalid collection');
+  return null;
+}
+
+async function probeStorageHealth(storage, item) {
+  if (typeof storage?.headBlobForDelivery !== 'function') return null;
+  const ref = parseStorageRef(item.storagePath) || parseStorageRef(item.imageUrl);
+  if (!ref) return { status: 'external', bytes: null, contentType: null };
+  const head = await storage.headBlobForDelivery(ref.container, ref.blobName).catch(() => null);
+  return head
+    ? { status: 'healthy', bytes: head.contentLength ?? null, contentType: head.contentType ?? null }
+    : { status: 'missing', bytes: null, contentType: null };
+}
+
+/**
+ * GET /api/cms/images/{id}/usage?collection= — the content documents
+ * using this image (by URL match on every image field), its storage health,
+ * and its sibling variants (other rows for the same content and slot).
+ */
+export async function getImageUsageRoute(deps, { request }) {
+  const { store, storage } = deps;
+  const id = String(request.params.id || '').trim();
+  const collection = String(request.query.get('collection') || 'generated_content_images');
+  const refused = usageRefusal(id, collection);
+  if (refused) return json(refused.status, { error: refused.error });
+  const row = await store.readDoc(collection, id, id);
+  if (!row) return json(404, { error: `${collection}/${id} not found` });
+  const item = normalizeGalleryRow(row, collection);
+  const usedBy = item.imageUrl
+    ? await store.queryDocs('content', USAGE_QUERY, [{ name: '@u', value: item.imageUrl }])
+    : [];
+  const usage = buildContentUsageIndex(usedBy).get(item.imageUrl) || [];
+  const variants =
+    item.contentId && item.slot
+      ? await store.queryDocs('generated_content_images', VARIANTS_QUERY, [
+          { name: '@cid', value: item.contentId },
+          { name: '@slot', value: item.slot },
+          { name: '@id', value: id },
+        ])
+      : [];
+  const storageHealth = await probeStorageHealth(storage, item);
+
+  return json(200, {
+    success: true,
+    id,
+    imageUrl: item.imageUrl,
+    usedBy: usage,
+    usageCount: new Set(usage.map((u) => u.id)).size,
+    ...(storageHealth ? { storageHealth } : {}),
+    variants: (variants || []).sort((a, b) => dateValue(b.createdAt) - dateValue(a.createdAt)),
+  });
+}

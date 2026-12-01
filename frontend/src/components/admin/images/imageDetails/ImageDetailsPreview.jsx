@@ -17,6 +17,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import MediaImage from '@/components/shared/MediaImage';
+import { toneClasses } from '@/lib/status';
 import { safeUrl } from '@/lib/safeUrl';
 import { GALLERY_ACCEPT } from '../uploadPanelModel';
 
@@ -24,7 +25,7 @@ function StorageStatusBadge({ storageHealth }) {
   if (!storageHealth) return null;
   if (storageHealth.status === 'healthy') {
     return (
-      <Badge variant="outline" className="gap-1 text-xs text-emerald-700 dark:text-emerald-400">
+      <Badge variant="outline" className={`gap-1 text-xs ${toneClasses('good')}`}>
         <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Storage healthy
       </Badge>
     );
