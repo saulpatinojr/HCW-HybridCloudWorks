@@ -24,6 +24,14 @@
  * record (which talk, which certification) keeps a reference instead, the
  * source and the row's id, as RecordPicker.jsx says.
  *
+ * A FORM THAT FILLS MORE THAN A LINK (#1984). Some forms fill several boxes
+ * from one pick: a newsletter block takes a live piece's title, link and
+ * summary; the study guide form takes a certification's exam code and title.
+ * Such a form asks for the extra fields by name with `fields` (RecordPicker's
+ * `fields`), reads each with `recordField(row, name)`, and may show one of
+ * them on every row with `detailField`. What it fills are still ordinary
+ * boxes of the form, typed into as before; a pick only saves the typing.
+ *
  * ONE SOURCE OR SEVERAL. Most fields are filled from one kind of record
  * (`source`). A field that fits more than one kind, such as a link in an
  * application, gives `sources`; the dialog then has a "From" pull-down
@@ -194,7 +202,7 @@ export function PickDialogButton({
  * there is more than one, and the list of the source chosen. It starts on
  * the first source each time the dialog opens.
  */
-function SourcePicker({ sources, rule, preferredTechnology, onPick }) {
+function SourcePicker({ sources, rule, preferredTechnology, fields, detailField, onPick }) {
   const [source, setSource] = useState(sources[0]);
   return (
     <>
@@ -203,6 +211,8 @@ function SourcePicker({ sources, rule, preferredTechnology, onPick }) {
         source={source}
         blockedReason={rule}
         preferredTechnology={preferredTechnology}
+        fields={fields}
+        detailField={detailField}
         onSelect={(row) => onPick(row, source)}
       />
     </>
@@ -218,6 +228,8 @@ function SourcePicker({ sources, rule, preferredTechnology, onPick }) {
  * @param {boolean} [props.needsLink] the field is a link: only a row with a link can be picked
  * @param {(row: object) => string} [props.blockedReason] a further rule of the form's own (RecordPicker's `blockedReason`): why a row cannot be picked, in a few words, or '' when it can. With `needsLink` it is asked only about rows that have a link
  * @param {string} [props.preferredTechnology] a technology to start the picker's filter on, when the source names exactly that one (RecordPicker's `preferredTechnology`)
+ * @param {string[]} [props.fields] extra fields each row is to carry, by name (RecordPicker's `fields`); none when not given, and the request is then the one it always was
+ * @param {string} [props.detailField] one extra field to show on each row under its title (RecordPicker's `detailField`); none when not given
  * @param {string} [props.description] one line under the dialog's heading
  * @param {boolean} [props.disabled]
  */
@@ -229,6 +241,8 @@ export default function PickRecordButton({
   needsLink = false,
   blockedReason,
   preferredTechnology,
+  fields,
+  detailField,
   description,
   disabled = false,
 }) {
@@ -240,6 +254,8 @@ export default function PickRecordButton({
           sources={offered}
           rule={pickRule(needsLink, blockedReason)}
           preferredTechnology={preferredTechnology}
+          fields={fields}
+          detailField={detailField}
           onPick={(row, from) => {
             onPick(row, from);
             close();

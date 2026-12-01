@@ -66,6 +66,26 @@
  * one choice away. Nothing is matched loosely: 'Aws' and 'aws' are different
  * names here, as they are to the server's filter.
  *
+ * `fields` asks the server for more about each row than its title, date,
+ * link and technology (#1984): a live piece's `summary`, a certification's
+ * `examCode`. Each source lists the extra fields it has (lib/recordSources.js),
+ * and only the names the chosen source has are sent, so a form that offers
+ * several sources can name every field it wants. The form reads a field with
+ * `recordField(row, name)`, which answers '' for a row that lacks it. Without
+ * `fields` the request is the one it always was.
+ *
+ * THE SEARCH BOX SAYS WHAT IT SEARCHES. The server looks for the search text
+ * in the titles, and also in the extra fields that were asked for. So the
+ * box is labelled "Search titles" on its own, and "Search titles and
+ * summaries" when the summary was asked for (FIELD_WORDS, below, has the
+ * words for each field).
+ *
+ * `detailField` names one extra field to show on each row, as one grey line
+ * under the title, cut at the row's width with the whole text in its
+ * tooltip. It is drawn as text, never as HTML. A row that has nothing in
+ * that field has no such line. Naming it also asks the server for it, so a
+ * form need not list it in `fields` as well.
+ *
  * `title` names the group for a screen reader; it is not drawn, because the
  * dialog or section around the picker already has a heading.
  *
@@ -92,6 +112,7 @@ import {
   RECORD_LIMIT_DEFAULT,
   RECORD_QUERY_MAX_CHARS,
   loadRecords,
+  recordField,
   recordSourceById,
 } from '@/lib/recordSources';
 import { cn } from '@/lib/utils';
@@ -101,6 +122,55 @@ export const SEARCH_DELAY_MS = 250;
 
 const NO_IDS = Object.freeze([]);
 const NOTHING = Object.freeze({ rows: NO_IDS, total: 0, technologies: NO_IDS });
+
+/**
+ * What the search box calls each extra field it also looks in: the word that
+ * follows "Search titles and". One entry for every field a source lists
+ * (lib/recordSources.js RECORD_SOURCES); RecordPicker.test.jsx fails when a
+ * source names a field that has no words here.
+ */
+export const FIELD_WORDS = Object.freeze({
+  summary: 'summaries',
+  examCode: 'exam codes',
+});
+
+/**
+ * The extra fields to ask this source for: the names the form gave (`fields`,
+ * and the one it shows on each row, `detailField`) that this source has, in
+ * the source's own order, each once. A name the source does not have is left
+ * out, so the search box never says it searches something the server will
+ * not.
+ *
+ * Answered as one piece of text with commas between the names ("summary",
+ * or '' for none), not as a list: the same names then compare as equal from
+ * one draw to the next, so a form that writes `fields={['summary']}` afresh
+ * on every draw does not start a new read each time.
+ */
+function askedFields(source, fields, detailField) {
+  const wanted = new Set([...(Array.isArray(fields) ? fields : NO_IDS), detailField]);
+  const own = recordSourceById(source)?.fields || NO_IDS;
+  return own.filter((name) => wanted.has(name)).join(',');
+}
+
+/** The names in that piece of text, as a list. */
+const namesIn = (asked) => (asked ? asked.split(',') : NO_IDS);
+
+/**
+ * What one read asks the server for. `fields` is left off altogether when
+ * nothing extra is asked for, so that request is the one the picker has
+ * always sent.
+ */
+function readOptions(options, asked) {
+  return asked ? { ...options, fields: namesIn(asked) } : options;
+}
+
+/** "Search titles", or "Search titles, summaries and exam codes": what the search text is looked for in. */
+function searchLabel(asked) {
+  const words = ['titles', ...namesIn(asked).map((name) => FIELD_WORDS[name] || name)];
+  const last = words.pop();
+  return `Search ${words.length > 0 ? `${words.join(', ')} and ` : ''}${last}`;
+}
+
 const describeError = (err) => `Could not read the list: ${err?.message}`;
 
 // `block`, so the pull-down starts a line of its own under its label at every
@@ -238,12 +308,38 @@ function statusLine({ read, label, narrowed, counts }) {
 }
 
 /**
+ * The one line a row shows under its title when the form named a field to
+ * show (`detailField`): that field's text, cut at the row's width, with the
+ * whole of it in the tooltip. Nothing for a row with nothing in the field.
+ * The text is the record's own words, drawn as text and never as HTML.
+ *
+ * `spaced` puts a space after the line, for a row whose words are read out
+ * as one name (a checkbox's label), so the line does not run into what
+ * follows it.
+ */
+function RowDetail({ row, field, spaced = false }) {
+  const words = field ? recordField(row, field) : '';
+  if (!words) return null;
+  return (
+    <>
+      <span
+        className="line-clamp-1 min-w-0 break-words text-xs font-normal text-muted-foreground"
+        title={words}
+      >
+        {words}
+      </span>
+      {spaced && ' '}
+    </>
+  );
+}
+
+/**
  * One row as a checkbox with its label. A row that cannot be chosen (already
  * used, refused by the form's own rule, or the limit is reached) is switched
  * off. One already used is shown ticked. `reason` is why the row cannot be
  * chosen, in words, or '' when there is nothing to say.
  */
-function CheckRow({ id, row, used, reason, checked, blocked, onToggle }) {
+function CheckRow({ id, row, used, reason, checked, blocked, detailField, onToggle }) {
   return (
     <li className="flex items-start gap-2 text-sm">
       <input
@@ -258,6 +354,7 @@ function CheckRow({ id, row, used, reason, checked, blocked, onToggle }) {
         <span className="line-clamp-2 break-words" title={row.title}>
           {row.title}
         </span>{' '}
+        <RowDetail row={row} field={detailField} spaced />
         <span className="text-xs text-muted-foreground">· {rowFacts(row, reason)}</span>
       </label>
     </li>
@@ -271,7 +368,7 @@ function CheckRow({ id, row, used, reason, checked, blocked, onToggle }) {
  * reader reads why. The row chosen so far says so in words and through
  * `aria-pressed`.
  */
-function ChoiceRow({ row, reason, chosen, onSelect }) {
+function ChoiceRow({ row, reason, chosen, detailField, onSelect }) {
   return (
     <li>
       <button
@@ -290,6 +387,7 @@ function ChoiceRow({ row, reason, chosen, onSelect }) {
         <span className="line-clamp-2 min-w-0 break-words" title={row.title}>
           {row.title}
         </span>
+        <RowDetail row={row} field={detailField} />
         <span className="text-xs font-normal text-muted-foreground">
           {rowFacts(row, reason, chosen && 'chosen')}
         </span>
@@ -298,8 +396,19 @@ function ChoiceRow({ row, reason, chosen, onSelect }) {
   );
 }
 
-/** The search box and, when the source names any technology, the technology pull-down. */
-function PickerFilters({ id, search, onSearch, technology, onTechnology, technologies }) {
+/**
+ * The search box and, when the source names any technology, the technology
+ * pull-down. `searchWords` is the box's label, which says what is searched.
+ */
+function PickerFilters({
+  id,
+  searchWords,
+  search,
+  onSearch,
+  technology,
+  onTechnology,
+  technologies,
+}) {
   // The chosen technology is always among the choices, so the control never
   // shows a value it does not list.
   const options =
@@ -308,7 +417,7 @@ function PickerFilters({ id, search, onSearch, technology, onTechnology, technol
     <div className="flex flex-wrap items-end gap-4">
       <div className="min-w-0 flex-1">
         <Label className="text-xs" htmlFor={`${id}-search`}>
-          Search titles
+          {searchWords}
         </Label>
         <Input
           id={`${id}-search`}
@@ -434,11 +543,15 @@ function PickerBody({
   disabledReason = 'already used',
   blockedReason,
   preferredTechnology = '',
+  fields,
+  detailField,
   limit = RECORD_LIMIT_DEFAULT,
   className,
 }) {
   const id = useId();
   const label = recordSourceById(source)?.label || 'Records';
+  const asked = askedFields(source, fields, detailField);
+  const searchWords = searchLabel(asked);
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [technology, setTechnology] = useState('');
@@ -448,10 +561,10 @@ function PickerBody({
     return () => clearTimeout(timer);
   }, [search]);
 
-  const load = useMemo(
-    () => () => loadRecords(source, { q: query, technology, limit }),
-    [source, query, technology, limit]
-  );
+  const load = useMemo(() => {
+    const options = readOptions({ q: query, technology, limit }, asked);
+    return () => loadRecords(source, options);
+  }, [source, query, technology, limit, asked]);
   const read = useRecordRead(load);
   const { rows } = read;
 
@@ -493,6 +606,7 @@ function PickerBody({
     <div role="group" aria-label={title || label} className={cn('space-y-2', className)}>
       <PickerFilters
         id={id}
+        searchWords={searchWords}
         search={search}
         onSearch={setSearch}
         technology={technology}
@@ -529,6 +643,7 @@ function PickerBody({
                 reason={whyNots[index]}
                 checked={choices.isChosen(row)}
                 blocked={Boolean(whyNots[index]) || (full && !choices.isChosen(row))}
+                detailField={detailField}
                 onToggle={() => choices.toggle(row)}
               />
             ) : (
@@ -537,6 +652,7 @@ function PickerBody({
                 row={row}
                 reason={whyNots[index]}
                 chosen={selectedId === undefined ? null : String(row.id) === String(selectedId)}
+                detailField={detailField}
                 onSelect={onSelect}
               />
             )
@@ -561,6 +677,8 @@ function PickerBody({
  * @param {string} [props.disabledReason] the words that mark such a row, "already used" when not given
  * @param {(row: object) => string} [props.blockedReason] the form's own rule: why a row cannot be chosen, in a few words, or '' when it can. It is run for every row each time the picker is drawn, so it should be quick and should not throw; a row it throws on is shown as "could not be checked" and cannot be chosen
  * @param {string} [props.preferredTechnology] a technology to start the filter on, used only when this source names exactly that technology (same letters, same capitals); otherwise the filter starts on "All technologies"
+ * @param {string[]} [props.fields] extra fields to ask the server for on each row, by name (a live piece's `summary`, a certification's `examCode`); none when not given. Only the names the source has are sent, the search then also looks in them, and the form reads one with `recordField`
+ * @param {string} [props.detailField] one extra field to show on each row, as one grey line under the title; none when not given. Naming it asks the server for it too
  * @param {number} [props.limit] how many rows to ask for (50 when not given, 200 at most)
  * @param {string} [props.className]
  */

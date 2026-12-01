@@ -441,6 +441,65 @@ describe('a further rule of the form’s own (blockedReason)', () => {
   });
 });
 
+describe('a form that fills more than a link (fields, detailField)', () => {
+  const SUMMARY = 'What the example piece is about.';
+  const WITH_SUMMARY = { ...WITH_LINK, summary: SUMMARY };
+
+  it('asks for nothing extra when the form names no field, as every form did before', async () => {
+    await openPicker();
+    await row('Example Piece');
+    expect(Object.keys(loadRecords.mock.calls[0][1])).toEqual(['q', 'technology', 'limit']);
+    expect(dialog().getByRole('searchbox', { name: 'Search titles' })).toBeInTheDocument();
+  });
+
+  it('asks for the fields the form names, and hands back the row with them', async () => {
+    loadRecords.mockResolvedValue(answer([WITH_SUMMARY]));
+    const { onPick } = await openPicker({ fields: ['summary'] });
+    expect(loadRecords).toHaveBeenCalledWith('content', {
+      q: '',
+      technology: '',
+      limit: 50,
+      fields: ['summary'],
+    });
+    fireEvent.click(await row('Example Piece'));
+    expect(onPick).toHaveBeenCalledWith(WITH_SUMMARY, 'content');
+  });
+
+  it('shows the field the form names on each row, and says the search looks there too', async () => {
+    loadRecords.mockResolvedValue(answer([WITH_SUMMARY]));
+    await openPicker({ detailField: 'summary' });
+    await row('Example Piece');
+    expect(dialog().getByText(SUMMARY)).toBeInTheDocument();
+    expect(
+      dialog().getByRole('searchbox', { name: 'Search titles and summaries' })
+    ).toBeInTheDocument();
+  });
+
+  it('asks each of several sources only for the fields that source has', async () => {
+    await openPicker({
+      source: undefined,
+      sources: ['content', 'certifications'],
+      fields: ['summary', 'examCode'],
+    });
+    await row('Example Piece');
+    expect(loadRecords.mock.calls[0]).toEqual([
+      'content',
+      { q: '', technology: '', limit: 50, fields: ['summary'] },
+    ]);
+    fireEvent.change(dialog().getByRole('combobox', { name: 'From' }), {
+      target: { value: 'certifications' },
+    });
+    await waitFor(() =>
+      expect(loadRecords).toHaveBeenLastCalledWith('certifications', {
+        q: '',
+        technology: '',
+        limit: 50,
+        fields: ['examCode'],
+      })
+    );
+  });
+});
+
 describe('PickDialogButton', () => {
   it('gives what it shows a way to close the dialog, and returns focus to the button', async () => {
     render(
