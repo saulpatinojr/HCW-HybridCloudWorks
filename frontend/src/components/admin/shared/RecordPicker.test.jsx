@@ -21,8 +21,7 @@ vi.mock('@/lib/recordSources', async (importOriginal) => ({
   loadRecords: (...args) => loadRecords(...args),
 }));
 
-const { default: RecordPicker, FIELD_WORDS, SEARCH_DELAY_MS } = await import('./RecordPicker');
-const { RECORD_SOURCES } = await import('@/lib/recordSources');
+const { default: RecordPicker, SEARCH_DELAY_MS } = await import('./RecordPicker');
 
 const TALKS = [
   { id: 'event-102', title: 'Another Example Talk', date: '2026-09-01', url: null, technology: '' },
@@ -1142,12 +1141,6 @@ describe('extra fields', () => {
     expect(screen.getByRole('searchbox', { name: 'Search titles and exam codes' })).toBeVisible();
   });
 
-  it('has words for the search box for every extra field a source lists', () => {
-    const listed = RECORD_SOURCES.flatMap((source) => source.fields);
-    expect(listed.length).toBeGreaterThan(0);
-    for (const name of listed) expect(FIELD_WORDS[name], name).toEqual(expect.any(String));
-  });
-
   it('shows the field a form names as one line under the title, with the whole text in its tooltip', async () => {
     await renderPieces({ fields: ['summary'], detailField: 'summary' });
     const line = pieces().getByText(WITH_SUMMARY.summary);
@@ -1190,9 +1183,47 @@ describe('extra fields', () => {
     expect(pieces().queryByText(WITH_SUMMARY.summary)).not.toBeInTheDocument();
   });
 
-  it('shows the line on a checkbox row too', async () => {
+  it('names a row by its title, date and technology, and gives the line as its description', async () => {
+    // The line may be 280 characters of summary. As part of the name it
+    // would be read out in full for every row a screen reader passes.
+    await renderPieces({ detailField: 'summary' });
+    const row = pieces().getByRole('button', { name: /^Example piece one/ });
+    expect(row).toHaveAccessibleName('Example piece one 2026-08-14');
+    expect(row).toHaveAccessibleDescription(WITH_SUMMARY.summary);
+  });
+
+  it('keeps why a row cannot be chosen in its name, after the date', async () => {
+    await renderPieces({ detailField: 'summary', blockedReason: () => 'not this one' });
+    const row = pieces().getByRole('button', { name: /^Example piece one/ });
+    expect(row).toHaveAccessibleName('Example piece one 2026-08-14 · not this one');
+    expect(row).toHaveAccessibleDescription(WITH_SUMMARY.summary);
+  });
+
+  it('leaves a row with no line named by its own text, with no description, as it always was', async () => {
+    await renderPieces({ detailField: 'summary' });
+    const row = pieces().getByRole('button', { name: /^Example piece two/ });
+    expect(row.textContent).toBe('Example piece two2026-09-01');
+    expect(row).not.toHaveAttribute('aria-labelledby');
+    expect(row).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('adds no naming to any row when no field is named to show', async () => {
+    await renderPieces({ fields: ['summary'] });
+    for (const row of pieces().getAllByRole('button')) {
+      expect(row).not.toHaveAttribute('aria-labelledby');
+      expect(row).not.toHaveAttribute('aria-describedby');
+      expect(row.querySelector('[id]')).toBeNull();
+    }
+  });
+
+  it('shows the line on a checkbox row too, as that row’s description', async () => {
     await renderPieces({ multiple: true, selected: [], detailField: 'summary' });
     const box = pieces().getByRole('checkbox', { name: /^Example piece one/ });
-    expect(box).toHaveAccessibleName(`Example piece one ${WITH_SUMMARY.summary} · 2026-08-14`);
+    expect(box).toHaveAccessibleName('Example piece one · 2026-08-14');
+    expect(box).toHaveAccessibleDescription(WITH_SUMMARY.summary);
+    expect(pieces().getByText(WITH_SUMMARY.summary)).toBeInTheDocument();
+    // A row with no line is named by its label, as before.
+    const plain = pieces().getByRole('checkbox', { name: /^Example piece two/ });
+    expect(plain).not.toHaveAttribute('aria-labelledby');
   });
 });

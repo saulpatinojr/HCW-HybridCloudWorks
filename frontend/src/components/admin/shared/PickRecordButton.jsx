@@ -19,8 +19,8 @@
  * `needsLink`, and read the link with `recordLink(row)` (lib/recordSources.js).
  * A row with no link is then shown, marked "without a link", and cannot be
  * picked. A form with a further rule of its own (the Link Hub refuses a
- * piece that is already a post) passes it as `blockedReason`. Nothing else
- * about the record is copied. A field that names a
+ * piece that is already a post) passes it as `blockedReason`. For a link
+ * field nothing else about the record is copied. A field that names a
  * record (which talk, which certification) keeps a reference instead, the
  * source and the row's id, as RecordPicker.jsx says.
  *
@@ -30,7 +30,11 @@
  * Such a form asks for the extra fields by name with `fields` (RecordPicker's
  * `fields`), reads each with `recordField(row, name)`, and may show one of
  * them on every row with `detailField`. What it fills are still ordinary
- * boxes of the form, typed into as before; a pick only saves the typing.
+ * boxes of the form, typed into as before; a pick only saves the typing,
+ * and it never replaces what the owner has typed (lib/pickedText.js has the
+ * one rule). The form says what a pick filled in a line under the field
+ * (`PickNote`, beside this file) and gives that line's id to the button as
+ * `describedBy`, so a screen reader reads it when focus comes back.
  *
  * ONE SOURCE OR SEVERAL. Most fields are filled from one kind of record
  * (`source`). A field that fits more than one kind, such as a link in an
@@ -154,6 +158,7 @@ function pickRule(needsLink, blockedReason) {
  * @param {React.ComponentType<{ className?: string }>} [props.icon] the icon beside the word
  * @param {boolean} [props.disabled]
  * @param {boolean} [props.locked] a request the dialog started is out: it cannot be closed until `close()` is called or this is false again
+ * @param {string} [props.describedBy] the id of a line on the form that says what the last pick did (PickNote). It becomes the button's description, so a screen reader reads that line when focus comes back to the button. None when not given, and the button then has no description
  * @param {(close: () => void) => React.ReactNode} props.children
  */
 export function PickDialogButton({
@@ -163,6 +168,7 @@ export function PickDialogButton({
   icon: Icon = ListPlus,
   disabled = false,
   locked = false,
+  describedBy,
   children,
 }) {
   const [open, setOpen] = useState(false);
@@ -179,6 +185,7 @@ export function PickDialogButton({
           variant="outline"
           className="h-auto min-h-9 shrink-0 gap-1.5 self-stretch"
           aria-label={label}
+          aria-describedby={describedBy}
           title={label}
           disabled={disabled}
         >
@@ -231,6 +238,7 @@ function SourcePicker({ sources, rule, preferredTechnology, fields, detailField,
  * @param {string[]} [props.fields] extra fields each row is to carry, by name (RecordPicker's `fields`); none when not given, and the request is then the one it always was
  * @param {string} [props.detailField] one extra field to show on each row under its title (RecordPicker's `detailField`); none when not given
  * @param {string} [props.description] one line under the dialog's heading
+ * @param {string} [props.describedBy] the id of the form's line that says what the last pick did (PickDialogButton's `describedBy`); none when not given
  * @param {boolean} [props.disabled]
  */
 export default function PickRecordButton({
@@ -244,11 +252,17 @@ export default function PickRecordButton({
   fields,
   detailField,
   description,
+  describedBy,
   disabled = false,
 }) {
   const offered = sources?.length ? sources : [source];
   return (
-    <PickDialogButton label={label} description={description} disabled={disabled}>
+    <PickDialogButton
+      label={label}
+      description={description}
+      describedBy={describedBy}
+      disabled={disabled}
+    >
       {(close) => (
         <SourcePicker
           sources={offered}

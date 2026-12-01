@@ -102,6 +102,7 @@ function GalleryChoice({ absolute, provider, onPick, close }) {
  * @param {string} [props.provider] list only the images filed under this provider (the gallery's `provider`); every image when not given
  * @param {string} [props.label] the button's full name and the dialog's heading
  * @param {string} [props.description] one line under the dialog's heading. When not given it is the shared one, which says the field can still be typed into; a form whose image has no box to type in gives its own
+ * @param {string} [props.describedBy] the id of a line on the form that the button is described by (PickDialogButton's `describedBy`); none when not given
  * @param {boolean} [props.disabled]
  */
 export default function PickImageButton({
@@ -110,10 +111,17 @@ export default function PickImageButton({
   provider = '',
   label = 'Pick an image',
   description,
+  describedBy,
   disabled = false,
 }) {
   return (
-    <PickDialogButton label={label} description={description} icon={Images} disabled={disabled}>
+    <PickDialogButton
+      label={label}
+      description={description}
+      describedBy={describedBy}
+      icon={Images}
+      disabled={disabled}
+    >
       {(close) => (
         <GalleryChoice absolute={absolute} provider={provider} onPick={onPick} close={close} />
       )}

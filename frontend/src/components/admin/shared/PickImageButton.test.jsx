@@ -112,6 +112,23 @@ describe('the button', () => {
   });
 });
 
+describe('the button’s description', () => {
+  it('is none unless the form names a line, and then it is that line', () => {
+    const { unmount } = render(<PickImageButton onPick={vi.fn()} />);
+    expect(screen.getByRole('button', { name: LABEL })).not.toHaveAttribute('aria-describedby');
+    unmount();
+    render(
+      <>
+        <PickImageButton describedBy="an-image-note" onPick={vi.fn()} />
+        <p id="an-image-note">One image is chosen.</p>
+      </>
+    );
+    expect(screen.getByRole('button', { name: LABEL })).toHaveAccessibleDescription(
+      'One image is chosen.'
+    );
+  });
+});
+
 describe('the line under the dialog’s heading', () => {
   it('is the shared one, which says the field can still be typed into, when the form gives none', async () => {
     await openPicker();

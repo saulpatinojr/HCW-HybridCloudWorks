@@ -19,15 +19,22 @@
  * records is searched only in those 500, so a record outside them cannot be
  * found here. No source is that large today.
  *
- * The form that uses the picker keeps a REFERENCE to what was picked (the
- * source and the row's id) and reads the record when it shows it. It does
- * not copy the record into its own data.
+ * WHAT A FORM KEEPS FROM A PICK. There are three kinds of form:
  *
- * One kind of field is filled instead: a field that is a link by nature (a
- * talk's slides link, a post's address). The row's link is that field's own
- * value, the address that would otherwise be pasted by hand, so the form
- * takes the link and keeps nothing else. `PickRecordButton`, beside this
- * file, is the button that does it.
+ *   - A form whose field NAMES a record (which talk, which certification)
+ *     keeps a reference, the source and the row's id, and reads the record
+ *     when it shows it. It does not copy the record into its own data.
+ *   - A field that is a link by nature (a talk's slides link, a post's
+ *     address) is filled with the row's link. That link is the field's own
+ *     value, the address that would otherwise be pasted by hand.
+ *   - A form whose boxes are text the owner would otherwise type from the
+ *     record (#1984) is filled with that text: a newsletter block takes a
+ *     live piece's link, title and summary; the study guide form takes a
+ *     certification's exam code and title. Those are ordinary boxes that
+ *     stay the owner's to edit, and a pick never replaces what the owner
+ *     has typed in one (lib/pickedText.js has that rule).
+ *
+ * `PickRecordButton`, beside this file, is the button for the last two.
  *
  * TWO WAYS TO CHOOSE, by the `multiple` prop:
  *
@@ -77,14 +84,16 @@
  * THE SEARCH BOX SAYS WHAT IT SEARCHES. The server looks for the search text
  * in the titles, and also in the extra fields that were asked for. So the
  * box is labelled "Search titles" on its own, and "Search titles and
- * summaries" when the summary was asked for (FIELD_WORDS, below, has the
- * words for each field).
+ * summaries" when the summary was asked for (lib/recordPickerFields.js has
+ * the words for each field, and the rules for what is asked).
  *
  * `detailField` names one extra field to show on each row, as one grey line
  * under the title, cut at the row's width with the whole text in its
  * tooltip. It is drawn as text, never as HTML. A row that has nothing in
  * that field has no such line. Naming it also asks the server for it, so a
- * form need not list it in `fields` as well.
+ * form need not list it in `fields` as well. A screen reader says the line
+ * as the row's description, after its name: the name stays the title, the
+ * date and the technology, however long the line is.
  *
  * `title` names the group for a screen reader; it is not drawn, because the
  * dialog or section around the picker already has a heading.
@@ -108,6 +117,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { TabError } from '@/components/admin/integrations/TabNotice';
 import { storedProviderLabel } from '@/config/admin';
+import { askedFields, readOptions, searchLabel } from '@/lib/recordPickerFields';
 import {
   RECORD_LIMIT_DEFAULT,
   RECORD_QUERY_MAX_CHARS,
@@ -122,55 +132,6 @@ export const SEARCH_DELAY_MS = 250;
 
 const NO_IDS = Object.freeze([]);
 const NOTHING = Object.freeze({ rows: NO_IDS, total: 0, technologies: NO_IDS });
-
-/**
- * What the search box calls each extra field it also looks in: the word that
- * follows "Search titles and". One entry for every field a source lists
- * (lib/recordSources.js RECORD_SOURCES); RecordPicker.test.jsx fails when a
- * source names a field that has no words here.
- */
-export const FIELD_WORDS = Object.freeze({
-  summary: 'summaries',
-  examCode: 'exam codes',
-  studyGuideUrl: 'study guide links',
-});
-
-/**
- * The extra fields to ask this source for: the names the form gave (`fields`,
- * and the one it shows on each row, `detailField`) that this source has, in
- * the source's own order, each once. A name the source does not have is left
- * out, so the search box never says it searches something the server will
- * not.
- *
- * Answered as one piece of text with commas between the names ("summary",
- * or '' for none), not as a list: the same names then compare as equal from
- * one draw to the next, so a form that writes `fields={['summary']}` afresh
- * on every draw does not start a new read each time.
- */
-function askedFields(source, fields, detailField) {
-  const wanted = new Set([...(Array.isArray(fields) ? fields : NO_IDS), detailField]);
-  const own = recordSourceById(source)?.fields || NO_IDS;
-  return own.filter((name) => wanted.has(name)).join(',');
-}
-
-/** The names in that piece of text, as a list. */
-const namesIn = (asked) => (asked ? asked.split(',') : NO_IDS);
-
-/**
- * What one read asks the server for. `fields` is left off altogether when
- * nothing extra is asked for, so that request is the one the picker has
- * always sent.
- */
-function readOptions(options, asked) {
-  return asked ? { ...options, fields: namesIn(asked) } : options;
-}
-
-/** "Search titles", or "Search titles, summaries and exam codes": what the search text is looked for in. */
-function searchLabel(asked) {
-  const words = ['titles', ...namesIn(asked).map((name) => FIELD_WORDS[name] || name)];
-  const last = words.pop();
-  return `Search ${words.length > 0 ? `${words.join(', ')} and ` : ''}${last}`;
-}
 
 const describeError = (err) => `Could not read the list: ${err?.message}`;
 
@@ -308,29 +269,45 @@ function statusLine({ read, label, narrowed, counts }) {
   return narrowed ? 'Nothing matches.' : `No ${label.toLowerCase()} yet.`;
 }
 
+/** How a row with no detail line is named: by its own text, as it always was. */
+const NAMED_BY_ITS_TEXT = Object.freeze({ control: Object.freeze({}) });
+
+/**
+ * How a row that shows a detail line is named for a screen reader. Its name
+ * is its title and its facts (date, technology, why it cannot be chosen),
+ * and the detail line is its description, said after the name. Without this
+ * the whole line, up to 280 characters of summary, would be part of every
+ * row's name.
+ *
+ * `base` is an id of the row's own. The answer holds the ids for the three
+ * pieces of text, and `control`, the two attributes for the row's button or
+ * checkbox. A row with no detail line gets no ids and no attributes.
+ */
+function rowNaming(base, detail) {
+  if (!detail) return NAMED_BY_ITS_TEXT;
+  const ids = { title: `${base}-title`, facts: `${base}-facts`, detail: `${base}-detail` };
+  return {
+    ...ids,
+    control: { 'aria-labelledby': `${ids.title} ${ids.facts}`, 'aria-describedby': ids.detail },
+  };
+}
+
 /**
  * The one line a row shows under its title when the form named a field to
  * show (`detailField`): that field's text, cut at the row's width, with the
  * whole of it in the tooltip. Nothing for a row with nothing in the field.
  * The text is the record's own words, drawn as text and never as HTML.
- *
- * `spaced` puts a space after the line, for a row whose words are read out
- * as one name (a checkbox's label), so the line does not run into what
- * follows it.
  */
-function RowDetail({ row, field, spaced = false }) {
-  const words = field ? recordField(row, field) : '';
+function RowDetail({ id, words }) {
   if (!words) return null;
   return (
-    <>
-      <span
-        className="line-clamp-1 min-w-0 break-words text-xs font-normal text-muted-foreground"
-        title={words}
-      >
-        {words}
-      </span>
-      {spaced && ' '}
-    </>
+    <span
+      id={id}
+      className="line-clamp-1 min-w-0 break-words text-xs font-normal text-muted-foreground"
+      title={words}
+    >
+      {words}
+    </span>
   );
 }
 
@@ -338,9 +315,11 @@ function RowDetail({ row, field, spaced = false }) {
  * One row as a checkbox with its label. A row that cannot be chosen (already
  * used, refused by the form's own rule, or the limit is reached) is switched
  * off. One already used is shown ticked. `reason` is why the row cannot be
- * chosen, in words, or '' when there is nothing to say.
+ * chosen, in words, or '' when there is nothing to say. `detail` is the text
+ * of the row's detail line, '' for none.
  */
-function CheckRow({ id, row, used, reason, checked, blocked, detailField, onToggle }) {
+function CheckRow({ id, row, used, reason, checked, blocked, detail, onToggle }) {
+  const naming = rowNaming(id, detail);
   return (
     <li className="flex items-start gap-2 text-sm">
       <input
@@ -350,13 +329,16 @@ function CheckRow({ id, row, used, reason, checked, blocked, detailField, onTogg
         checked={used || checked}
         disabled={blocked}
         onChange={onToggle}
+        {...naming.control}
       />
       <label htmlFor={id} className={cn('min-w-0', reason && 'text-muted-foreground')}>
-        <span className="line-clamp-2 break-words" title={row.title}>
+        <span id={naming.title} className="line-clamp-2 break-words" title={row.title}>
           {row.title}
         </span>{' '}
-        <RowDetail row={row} field={detailField} spaced />
-        <span className="text-xs text-muted-foreground">· {rowFacts(row, reason)}</span>
+        <RowDetail id={naming.detail} words={detail} />
+        <span id={naming.facts} className="text-xs text-muted-foreground">
+          · {rowFacts(row, reason)}
+        </span>
       </label>
     </li>
   );
@@ -367,15 +349,18 @@ function CheckRow({ id, row, used, reason, checked, blocked, detailField, onTogg
  * says why, in words) is marked `aria-disabled` and its press does nothing;
  * it is not switched off, so the keyboard still reaches it and a screen
  * reader reads why. The row chosen so far says so in words and through
- * `aria-pressed`.
+ * `aria-pressed`. `detail` is the text of the row's detail line, '' for
+ * none, and `id` an id of the row's own for naming it (rowNaming).
  */
-function ChoiceRow({ row, reason, chosen, detailField, onSelect }) {
+function ChoiceRow({ id, row, reason, chosen, detail, onSelect }) {
+  const naming = rowNaming(id, detail);
   return (
     <li>
       <button
         type="button"
         aria-disabled={Boolean(reason) || undefined}
         aria-pressed={chosen === null ? undefined : chosen}
+        {...naming.control}
         onClick={() => {
           if (!reason) onSelect?.(row);
         }}
@@ -385,11 +370,11 @@ function ChoiceRow({ row, reason, chosen, detailField, onSelect }) {
           FOCUS
         )}
       >
-        <span className="line-clamp-2 min-w-0 break-words" title={row.title}>
+        <span id={naming.title} className="line-clamp-2 min-w-0 break-words" title={row.title}>
           {row.title}
         </span>
-        <RowDetail row={row} field={detailField} />
-        <span className="text-xs font-normal text-muted-foreground">
+        <RowDetail id={naming.detail} words={detail} />
+        <span id={naming.facts} className="text-xs font-normal text-muted-foreground">
           {rowFacts(row, reason, chosen && 'chosen')}
         </span>
       </button>
@@ -531,6 +516,60 @@ function useChoices({
   };
 }
 
+/** The text of a row's detail line: the field the form named to show, or '' when it named none. */
+const detailWords = (row, field) => (field ? recordField(row, field) : '');
+
+/**
+ * The rows on screen, in their box: a checkbox each when many may be chosen,
+ * a button each when one is. Nothing is drawn while there are no rows; the
+ * status line above says why.
+ *
+ * `whyNots` holds, in the rows' order, why each row cannot be chosen ('' for
+ * one that can); `full` says the most that may be chosen has been reached.
+ */
+function PickerRows({
+  id,
+  rows,
+  whyNots,
+  multiple,
+  full,
+  choices,
+  selectedId,
+  detailField,
+  onSelect,
+}) {
+  if (rows.length === 0) return null;
+  return (
+    <ul className="max-h-72 space-y-1 overflow-y-auto rounded-md border border-border p-2">
+      {rows.map((row, index) =>
+        multiple ? (
+          <CheckRow
+            key={row.id}
+            id={`${id}-row-${index}`}
+            row={row}
+            used={choices.isUsed(row)}
+            reason={whyNots[index]}
+            checked={choices.isChosen(row)}
+            blocked={Boolean(whyNots[index]) || (full && !choices.isChosen(row))}
+            detail={detailWords(row, detailField)}
+            onToggle={() => choices.toggle(row)}
+          />
+        ) : (
+          <ChoiceRow
+            key={row.id}
+            id={`${id}-row-${index}`}
+            row={row}
+            reason={whyNots[index]}
+            chosen={selectedId === undefined ? null : String(row.id) === String(selectedId)}
+            detail={detailWords(row, detailField)}
+            onSelect={onSelect}
+          />
+        )
+      )}
+    </ul>
+  );
+}
+
 function PickerBody({
   source,
   title,
@@ -632,34 +671,17 @@ function PickerBody({
         )}
       </div>
       <TabError message={read.error} onRetry={read.retry} />
-      {rows.length > 0 && (
-        <ul className="max-h-72 space-y-1 overflow-y-auto rounded-md border border-border p-2">
-          {rows.map((row, index) =>
-            multiple ? (
-              <CheckRow
-                key={row.id}
-                id={`${id}-row-${index}`}
-                row={row}
-                used={choices.isUsed(row)}
-                reason={whyNots[index]}
-                checked={choices.isChosen(row)}
-                blocked={Boolean(whyNots[index]) || (full && !choices.isChosen(row))}
-                detailField={detailField}
-                onToggle={() => choices.toggle(row)}
-              />
-            ) : (
-              <ChoiceRow
-                key={row.id}
-                row={row}
-                reason={whyNots[index]}
-                chosen={selectedId === undefined ? null : String(row.id) === String(selectedId)}
-                detailField={detailField}
-                onSelect={onSelect}
-              />
-            )
-          )}
-        </ul>
-      )}
+      <PickerRows
+        id={id}
+        rows={rows}
+        whyNots={whyNots}
+        multiple={multiple}
+        full={full}
+        choices={choices}
+        selectedId={selectedId}
+        detailField={detailField}
+        onSelect={onSelect}
+      />
     </div>
   );
 }

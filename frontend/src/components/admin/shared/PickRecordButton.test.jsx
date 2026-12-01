@@ -100,6 +100,29 @@ describe('the button', () => {
     expect(loadRecords).not.toHaveBeenCalled();
   });
 
+  it('has no description unless the form names a line that describes it', () => {
+    render(<PickRecordButton source="content" label={LABEL} onPick={vi.fn()} />);
+    expect(pickButton()).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('is described by the line the form names, so that line is read when focus comes back', () => {
+    render(
+      <>
+        <PickRecordButton
+          source="content"
+          label={LABEL}
+          describedBy="what-the-pick-did"
+          onPick={vi.fn()}
+        />
+        <p id="what-the-pick-did">Filled from a live piece: link.</p>
+      </>
+    );
+    expect(pickButton()).toHaveAttribute('aria-describedby', 'what-the-pick-did');
+    expect(pickButton()).toHaveAccessibleDescription('Filled from a live piece: link.');
+    // The name is still the label alone.
+    expect(pickButton()).toHaveAccessibleName(LABEL);
+  });
+
   it('can be switched off', () => {
     render(<PickRecordButton source="content" label={LABEL} onPick={vi.fn()} disabled />);
     expect(pickButton()).toBeDisabled();
@@ -501,6 +524,24 @@ describe('a form that fills more than a link (fields, detailField)', () => {
 });
 
 describe('PickDialogButton', () => {
+  it('puts the line a form names on its button as the description, and none when it names none', () => {
+    render(
+      <>
+        <PickDialogButton label="Pick an example" describedBy="a-note">
+          {() => <p>Something</p>}
+        </PickDialogButton>
+        <PickDialogButton label="Pick another example">{() => <p>Something</p>}</PickDialogButton>
+        <p id="a-note">What the last pick did.</p>
+      </>
+    );
+    expect(screen.getByRole('button', { name: 'Pick an example' })).toHaveAccessibleDescription(
+      'What the last pick did.'
+    );
+    expect(screen.getByRole('button', { name: 'Pick another example' })).not.toHaveAttribute(
+      'aria-describedby'
+    );
+  });
+
   it('gives what it shows a way to close the dialog, and returns focus to the button', async () => {
     render(
       <PickDialogButton label="Pick an example" description="One line about it.">
