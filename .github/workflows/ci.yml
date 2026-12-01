@@ -1186,8 +1186,9 @@ jobs:
       # exist, and the same-origin `/api` base. They are ordinary build
       # variables, not a test switch; the spec's fixture answers
       # login.microsoftonline.com and `/api` with page.route(), so nothing
-      # leaves the runner. This step and playwright.config.js's local
-      # webServer are the only places they are set (one list, in
+      # leaves the runner. This step, playwright.config.js's local
+      # webServer and `npm run a11y:build` (the local contrast scan) are
+      # the only places they are set (one list, in
       # e2e/fixtures/stub-build-env.js, which this must match); no deploy
       # builds with them. QA-1, AP-F1.
       - name: Build
