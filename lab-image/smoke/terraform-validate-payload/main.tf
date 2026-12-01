@@ -29,6 +29,13 @@
 # frontend/src/lib/landingZone/avmVersions.js, which the builder reads as
 # well). The spoke's `>= 0.15.0` cannot be outgrown. sandbox-check.mjs
 # validates the builder's real default build as well.
+#
+# smoke.sh reads each block a second time. It also validates every builder
+# module alone, from a root it generates, and that root passes the arguments
+# of the module's block below (every line except `source` and `version`;
+# smoke/module-inputs.py). So an input a release requires is written once,
+# here, and a block must hold only what its module needs on its own: no
+# reference to another block or to anything else in this file.
 terraform {
   # Same rule as the Landing Zone packs (frontend/src/lib/landingZone/terraformVersion.js).
   required_version = ">= 1.12, < 2.0"

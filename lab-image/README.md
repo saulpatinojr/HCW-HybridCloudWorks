@@ -315,7 +315,10 @@ for it is on disk, that every vendored child hashes to its pin, that
 `terraform init -backend=false` and `terraform validate` succeed with no
 network for [`smoke/providers-only`](smoke/providers-only/main.tf) and for a
 generated root per builder module (symlinking every provider and
-downloading no module), that the three capability commands succeed on their
+downloading no module; each root passes the inputs of that module's block in
+[`smoke/terraform-validate-payload`](smoke/terraform-validate-payload/main.tf),
+read by [`smoke/module-inputs.py`](smoke/module-inputs.py), so the payload is
+the one list of what each vendored release requires), that the three capability commands succeed on their
 fixtures under [`smoke/`](smoke/) and that kubeconform rejects an unknown
 field, and, for the `full` target, the extra tools and uid 65534's shell.
 The workflow runs it on every pull request.
@@ -527,7 +530,8 @@ and attests. Where each sum comes from:
   moves the exact pin on the module's block in
   `smoke/terraform-validate-payload/main.tf` where it has one (adding any
   input the new release made required, from `AVM_REQUIRED_INPUTS` in
-  `avmVersions.js`), and runs
+  `avmVersions.js`; `smoke.sh` reads the same block for the root it
+  generates for that module, so there is no second list to edit), and runs
   `scripts/lab-image-avm-vendoring.test.mjs` on the result before the pull
   request opens; a vendor stage that fails fails the run with its log, and
   no pull request opens with the old record. A hand bump, or a module added
