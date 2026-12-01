@@ -10,7 +10,7 @@
 import { json, LIST_WINDOW, validBody } from '../http/admin-handler.js';
 import { recordMutationAudit } from '../audit.js';
 import { errorFacts } from '../http/error-response.js';
-import { hasTranscript, recordingSummary } from './recording-picks.js';
+import { hasTranscript, isReadableRecordingId, recordingSummary } from './recording-picks.js';
 import { validateRecordingCreate, validateRecordingPatch } from './recording-rules.js';
 
 /** A stamp as epoch ms for sorting, 0 when missing or unreadable. Also used by the usage list. */
@@ -79,34 +79,53 @@ async function createRecording(ctx, request, context) {
  * have picked: it exists and it has a transcript. Null for anything else.
  * The picker lists only recordings with a transcript (./recording-picks.js),
  * and a request can name any id, so the id is held to the same rule here.
+ * An id the database could not hold is no recording, and is not looked up.
  */
 async function pickedRecording(store, request) {
   const id = String(request.params.id || '').trim();
-  const doc = id ? await store.readDoc('recordings', id, id) : null;
+  const doc = isReadableRecordingId(id) ? await store.readDoc('recordings', id, id) : null;
   return hasTranscript(doc) ? doc : null;
 }
 
 /**
- * GET /api/cms/recordings/{id} — one stored recording with its transcript,
- * for a form that fills its transcript box from a pick (#1984). The answer
- * is the title and day a picker row shows, and the transcript as stored:
- * nothing is cut here, so a form that has a limit of its own counts the
- * characters and says so.
- *
- * A recording cannot be deleted through this API, so "not found" covers one
- * that is not there (or is no longer), and one with no transcript to give.
+ * A response with `Cache-Control: private, no-store` added, its body and
+ * other headers kept: an answer no browser or go-between may keep a copy of.
  */
-async function getRecording(ctx, request, context) {
-  const auth = await ctx.guard.requireRole(request, 'editor');
-  if (auth.error) return auth.error;
+const neverCached = (response) => ({
+  ...response,
+  headers: { ...response.headers, 'Cache-Control': 'private, no-store' },
+});
+
+/** The answer for one recording a signed-in editor asked for: found, not found, or the fixed failure sentence. */
+async function recordingAnswer(store, request, context) {
   try {
-    const doc = await pickedRecording(ctx.store, request);
+    const doc = await pickedRecording(store, request);
     if (!doc) return json(404, { error: 'Recording not found' });
     return json(200, { success: true, item: { ...recordingSummary(doc), transcript: doc.transcript } });
   } catch (error) {
     context.error('getRecording failed:', errorFacts(error));
     return json(500, { error: 'Failed to read recording' });
   }
+}
+
+/**
+ * GET /api/cms/recordings/{id} — one stored recording with its transcript,
+ * for a form that fills its transcript box from a pick (#1984). The answer
+ * is the title and day a picker row shows, and the transcript as stored:
+ * no transcript is cut here, so a form that has a limit of its own counts
+ * the characters and says so.
+ *
+ * The answer carries somebody's own words, so it is never cached: every
+ * answer after the role check says `Cache-Control: private, no-store`.
+ *
+ * A recording cannot be deleted through this API, so "not found" covers one
+ * that is not there (or is no longer), one with no transcript to give, and
+ * an id the database could not hold.
+ */
+async function getRecording(ctx, request, context) {
+  const auth = await ctx.guard.requireRole(request, 'editor');
+  if (auth.error) return auth.error;
+  return neverCached(await recordingAnswer(ctx.store, request, context));
 }
 
 /** Route id, non-empty body and the stored recording of a PATCH: `{ id, updates }` or `{ error }` holding the response. */

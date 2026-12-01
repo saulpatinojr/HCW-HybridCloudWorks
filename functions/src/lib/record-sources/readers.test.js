@@ -15,7 +15,11 @@ import {
   isLiveContent,
 } from '../ambassador/import-readers.js';
 import { STUDY_GUIDE_URL_MAX_CHARS } from '../admin-crud/cert-values.js';
-import { PICKABLE_RECORDINGS_QUERY, hasTranscript } from '../admin-integrations/recording-picks.js';
+import {
+  PICKABLE_RECORDINGS_QUERY,
+  RECORDING_TITLE_MAX_CHARS,
+  hasTranscript,
+} from '../admin-integrations/recording-picks.js';
 import { CAPABILITY_IDS } from '../agent-content/keys.js';
 import { ROLE_NAMES } from '../auth/roles.js';
 import { pieceAddress } from '../cms/piece-address.js';
@@ -669,6 +673,27 @@ describe('a stored recording (#1984)', () => {
     }
     expect(hasTranscript(null)).toBe(false);
     expect(hasTranscript(undefined)).toBe(false);
+  });
+
+  it('is listed whatever its status, archived included, as the Recording Hub’s own list does', () => {
+    // No status is asked of the database, and none is read from a record.
+    expect(reader.listQuery).not.toMatch(/status|archived/i);
+    for (const status of ['new', 'processing', 'routed', 'failed', 'archived']) {
+      expect(reader.toRow({ ...recording, status }), status).toEqual(reader.toRow(recording));
+      expect(hasTranscript({ ...recording, status }), status).toBe(true);
+    }
+  });
+
+  it('has its title cut to 300 characters, with no mark added and no space left at the cut', () => {
+    expect(RECORDING_TITLE_MAX_CHARS).toBe(300);
+    const long = 'x'.repeat(RECORDING_TITLE_MAX_CHARS + 50);
+    expect(reader.toRow({ ...recording, title: long }).title).toBe('x'.repeat(RECORDING_TITLE_MAX_CHARS));
+    // Exactly 300 is kept whole, and a cut that would end in a space ends before it.
+    expect(reader.toRow({ ...recording, title: 'x'.repeat(300) }).title).toBe('x'.repeat(300));
+    const spaced = `${'x'.repeat(299)} tail`;
+    expect(reader.toRow({ ...recording, title: spaced }).title).toBe('x'.repeat(299));
+    // The name given to a recording with no title is held to the same length.
+    expect(reader.toRow({ id: 'i'.repeat(400) }).title).toHaveLength(300);
   });
 
   it('is named by its id when it has no title, and has no date when none is stored', () => {

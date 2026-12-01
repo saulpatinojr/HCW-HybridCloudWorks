@@ -55,18 +55,42 @@ export function hasTranscript(doc) {
 }
 
 /**
+ * The most characters of a recording's title a row or the one-recording
+ * answer carries. Where a recording is saved nothing limits its title, so
+ * it is cut here; what is stored is not changed.
+ */
+export const RECORDING_TITLE_MAX_CHARS = 300;
+
+/** The longest id the one-recording read looks up. A recording's id is far shorter (the server makes it). */
+export const RECORDING_ID_MAX_CHARS = 255;
+
+/**
+ * Whether an id is one the database could hold: not empty, not longer than
+ * RECORDING_ID_MAX_CHARS, and with neither kind of slash in it, which the
+ * database does not allow in an id. An id that fails names no recording,
+ * so a read answers "not found" for it without asking the database, where
+ * it would otherwise fail as a server error.
+ */
+export function isReadableRecordingId(id) {
+  return typeof id === 'string' && id.length > 0 && id.length <= RECORDING_ID_MAX_CHARS && !/[/\\]/.test(id);
+}
+
+/**
  * What a picker row and the one-recording answer both say about a stored
  * recording: its id, its title and the day it was stored (`createdAt`, the
  * date the Recording Hub shows for it), as `YYYY-MM-DD` or null.
  *
  * A recording with no title gets "Recording " and its id, the way every
- * record source names a record that has no name of its own.
+ * record source names a record that has no name of its own. The title is
+ * cut to RECORDING_TITLE_MAX_CHARS, with no mark added and no space left at
+ * the cut.
  */
 export function recordingSummary(doc) {
-  const title = typeof doc.title === 'string' ? doc.title.trim() : '';
+  const stored = typeof doc.title === 'string' ? doc.title.trim() : '';
+  const title = stored || `Recording ${doc.id}`;
   return {
     id: doc.id,
-    title: title || `Recording ${doc.id}`,
+    title: title.slice(0, RECORDING_TITLE_MAX_CHARS).trimEnd(),
     date: toCalendarDate(doc.createdAt),
   };
 }

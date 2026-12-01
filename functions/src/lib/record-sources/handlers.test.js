@@ -814,6 +814,19 @@ describe('GET cms/records/recordings, the stored recordings a form can pick from
     }
   });
 
+  it('lists an archived recording that has a transcript, like any other', async () => {
+    const rows = { recordings: [...RECORDINGS, { id: 'rec-3', title: 'Example Archived Recording', status: 'archived', createdAt: '2026-09-01T00:00:00.000Z', transcript: 'Words.' }] };
+    const response = await asEditor(fakeStore({ rows })).listRecords(request({ source: 'recordings' }), context());
+    expect(parse(response).rows.map((row) => row.id)).toEqual(['rec-1', 'rec-2', 'rec-3']);
+    expect(parse(response).rows[2]).toEqual({
+      id: 'rec-3',
+      title: 'Example Archived Recording',
+      date: '2026-09-01',
+      url: null,
+      technology: '',
+    });
+  });
+
   it('searches titles only: a word that is only in a transcript finds nothing', async () => {
     const byTitle = parse(await asEditor().listRecords(request({ source: 'recordings', query: { q: 'another' } }), context()));
     expect(byTitle.rows.map((row) => row.id)).toEqual(['rec-2']);
