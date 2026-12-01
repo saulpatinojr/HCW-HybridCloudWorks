@@ -117,7 +117,13 @@ export default function LabsPage() {
         help={HELP}
       />
 
-      <HubTabs tabs={TABS} active={activeTab} onSelect={setTab} idPrefix="labs" label={navItemById('labs').label}>
+      <HubTabs
+        tabs={TABS}
+        active={activeTab}
+        onSelect={setTab}
+        idPrefix="labs"
+        label={navItemById('labs').label}
+      >
         <ActivePanel hub={hub} />
       </HubTabs>
     </div>
