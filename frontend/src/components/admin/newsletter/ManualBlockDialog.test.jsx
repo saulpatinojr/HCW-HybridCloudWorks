@@ -481,6 +481,9 @@ describe('the image', () => {
     fireEvent.click(useImage);
     await galleryIsClosed();
     expect(block().getByRole('button', { name: 'Remove image' })).toBeVisible();
+    // The Pick button is still there, with focus back on it, so another
+    // picture can be chosen without taking this one away first.
+    await waitFor(() => expect(block().getByRole('button', { name: PICK_IMAGE })).toHaveFocus());
     expect(onAdd).not.toHaveBeenCalled();
     useBlock();
     expect(onAdd).toHaveBeenCalledWith('articles', null, {
@@ -491,12 +494,13 @@ describe('the image', () => {
     });
   });
 
-  it('can be taken away again, which brings the Pick button back', async () => {
+  it('can be taken away again, and then no image goes with the block', async () => {
     const { onAdd } = renderDialog();
     fillBlock();
     fireEvent.click(await openGallery());
     await galleryIsClosed();
     fireEvent.click(block().getByRole('button', { name: 'Remove image' }));
+    expect(block().queryByRole('button', { name: 'Remove image' })).not.toBeInTheDocument();
     expect(block().getByRole('button', { name: PICK_IMAGE })).toBeVisible();
     useBlock();
     expect(onAdd.mock.calls[0][2]).not.toHaveProperty('imageUrl');

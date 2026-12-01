@@ -163,19 +163,23 @@ function pickNote(form) {
   return form.pick.label ? `A live piece, labelled ${form.pick.label}` : 'A live piece';
 }
 
-/** The block's picture: the one chosen, with a button to take it away, or the button that picks one. */
+/**
+ * The block's picture: the one chosen, the button that picks one from the
+ * Image Gallery, and a button to take the picture away.
+ *
+ * The Pick button stays where it is once a picture is chosen. Focus goes
+ * back to it when the gallery closes, so it must still be there, and the
+ * picture can then be changed without taking it away first.
+ */
 function ImageField({ imageUrl, onChange }) {
   return (
     <div className="space-y-1.5" role="group" aria-labelledby="nl-block-image-label">
       <Label id="nl-block-image-label">Image (optional)</Label>
-      {imageUrl ? (
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {imageUrl && (
           <img src={resolveMediaUrl(imageUrl)} alt="" className="h-12 w-20 rounded object-cover" />
-          <Button type="button" variant="ghost" size="sm" onClick={() => onChange('')}>
-            Remove image
-          </Button>
-        </div>
-      ) : (
+        )}
+        {/* In a box of its own: the button grows to its row's height, and this row is as tall as the picture. */}
         <div>
           {/* Its own line under the heading: this image has no box to type a link in. */}
           <PickImageButton
@@ -183,7 +187,12 @@ function ImageField({ imageUrl, onChange }) {
             onPick={onChange}
           />
         </div>
-      )}
+        {imageUrl && (
+          <Button type="button" variant="ghost" size="sm" onClick={() => onChange('')}>
+            Remove image
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
