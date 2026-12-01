@@ -743,24 +743,100 @@ public static class HcwLabArcTreeAccess
                 throw new Win32Exception(Marshal.GetLastWin32Error());
             if (cutoff.HasValue && (!directory || DateTime.FromFileTimeUtc(info.LastWriteTime) >= cutoff.Value))
                 return false;
-            if (directory)
-                foreach (string child in Directory.EnumerateFileSystemEntries(path))
-                    RemoveChecked(child, null);
-            if ((info.Attributes & 1) != 0)
-            {
-                info.Attributes &= ~1u;
-                if (info.Attributes == 0)
-                    info.Attributes = 0x80;
-                if (!SetBasicInfo(handle, 0, ref info, size))
-                    throw new Win32Exception(Marshal.GetLastWin32Error());
-            }
-            // Delete the validated object through its handle, with every
-            // ancestor still held against write/delete replacement.
-            byte delete = 1;
-            if (!SetFileInformationByHandle(handle, 4, ref delete, 1))
-                throw new Win32Exception(Marshal.GetLastWin32Error());
+            RemoveOpen(path, handle, directory);
             return true;
         }
+    }
+
+    private static void RemoveOpen(string path, SafeFileHandle handle, bool directory)
+    {
+        if (directory)
+            foreach (string child in Directory.EnumerateFileSystemEntries(path))
+                RemoveChecked(child, null);
+        BasicInfo info;
+        uint size = (uint)Marshal.SizeOf(typeof(BasicInfo));
+        if (!GetBasicInfo(handle, 0, out info, size))
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+        if ((info.Attributes & 1) != 0)
+        {
+            info.Attributes &= ~1u;
+            if (info.Attributes == 0)
+                info.Attributes = 0x80;
+            if (!SetBasicInfo(handle, 0, ref info, size))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+        }
+        // Delete the validated object through its handle, with every
+        // ancestor still held against write/delete replacement.
+        byte delete = 1;
+        if (!SetFileInformationByHandle(handle, 4, ref delete, 1))
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+    }
+
+    public sealed class RunLease : IDisposable
+    {
+        private SafeFileHandle rootHandle;
+        private SafeFileHandle runHandle;
+        private readonly string path;
+
+        internal RunLease(string root, string name)
+        {
+            if (Path.GetFileName(name) != name || !name.StartsWith("run-", StringComparison.Ordinal))
+                throw new ArgumentException("a run folder name is required");
+            path = Path.Combine(root, name);
+            try
+            {
+                bool directory;
+                rootHandle = OpenChecked(root, false, out directory);
+                if (!directory)
+                    throw new IOException("the state root must be a directory");
+                SecurityIdentifier user = WindowsIdentity.GetCurrent().User;
+                SecureOpen(rootHandle, true, user);
+                Directory.CreateDirectory(path);
+                runHandle = OpenChecked(path, true, out directory);
+                if (!directory)
+                    throw new IOException("the run folder must be a directory");
+                SecureOpen(runHandle, true, user);
+            }
+            catch
+            {
+                if (runHandle != null)
+                    runHandle.Dispose();
+                if (rootHandle != null)
+                    rootHandle.Dispose();
+                throw;
+            }
+        }
+
+        public void RemoveRun()
+        {
+            if (runHandle == null)
+                return;
+            RemoveOpen(path, runHandle, true);
+            runHandle.Dispose();
+            runHandle = null;
+            rootHandle.Dispose();
+            rootHandle = null;
+        }
+
+        public void Dispose()
+        {
+            try
+            {
+                RemoveRun();
+            }
+            finally
+            {
+                if (runHandle != null)
+                    runHandle.Dispose();
+                if (rootHandle != null)
+                    rootHandle.Dispose();
+            }
+        }
+    }
+
+    public static RunLease BeginRun(string root, string name)
+    {
+        return new RunLease(root, name);
     }
 
     public static void Secure(string path)
@@ -775,36 +851,41 @@ public static class HcwLabArcTreeAccess
         bool directory;
         using (SafeFileHandle handle = OpenChecked(path, false, out directory))
         {
-            FileSystemSecurity security;
-            if (directory)
-            {
-                security = new DirectorySecurity();
-                security.AddAccessRule(new FileSystemAccessRule(user,
-                    FileSystemRights.FullControl,
-                    InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
-                    PropagationFlags.None, AccessControlType.Allow));
-            }
-            else
-            {
-                security = new FileSecurity();
-                security.AddAccessRule(new FileSystemAccessRule(user,
-                    FileSystemRights.FullControl, AccessControlType.Allow));
-            }
-            security.SetAccessRuleProtection(true, false);
-            // MAXIMUM_ALLOWED on the handle suppresses automatic propagation
-            // to unchecked children; each child is secured through its handle.
-            RawAcl acl = new RawSecurityDescriptor(
-                security.GetSecurityDescriptorBinaryForm(), 0).DiscretionaryAcl;
-            byte[] bytes = new byte[acl.BinaryLength];
-            acl.GetBinaryForm(bytes, 0);
-            uint error = SetSecurityInfo(handle, 1, 0x80000004,
-                IntPtr.Zero, IntPtr.Zero, bytes, IntPtr.Zero);
-            if (error != 0)
-                throw new Win32Exception((int)error);
+            SecureOpen(handle, directory, user);
             if (directory)
                 foreach (string child in Directory.EnumerateFileSystemEntries(path))
                     Secure(child, user);
         }
+    }
+
+    private static void SecureOpen(SafeFileHandle handle, bool directory, SecurityIdentifier user)
+    {
+        FileSystemSecurity security;
+        if (directory)
+        {
+            security = new DirectorySecurity();
+            security.AddAccessRule(new FileSystemAccessRule(user,
+                FileSystemRights.FullControl,
+                InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
+                PropagationFlags.None, AccessControlType.Allow));
+        }
+        else
+        {
+            security = new FileSecurity();
+            security.AddAccessRule(new FileSystemAccessRule(user,
+                FileSystemRights.FullControl, AccessControlType.Allow));
+        }
+        security.SetAccessRuleProtection(true, false);
+        // MAXIMUM_ALLOWED on the handle suppresses automatic propagation
+        // to unchecked children; each child is secured through its handle.
+        RawAcl acl = new RawSecurityDescriptor(
+            security.GetSecurityDescriptorBinaryForm(), 0).DiscretionaryAcl;
+        byte[] bytes = new byte[acl.BinaryLength];
+        acl.GetBinaryForm(bytes, 0);
+        uint error = SetSecurityInfo(handle, 1, 0x80000004,
+            IntPtr.Zero, IntPtr.Zero, bytes, IntPtr.Zero);
+        if (error != 0)
+            throw new Win32Exception((int)error);
     }
 }
 '@
@@ -1037,9 +1118,16 @@ function Invoke-LabArcProxy {
         Write-LabArcMessage -Message 'az is not on PATH, and Arc SSH needs it. Install the Azure CLI (winget install --exact --id Microsoft.AzureCLI), or reach the host directly: run scripts/lab/Connect-Lab.ps1 without -Arc.'
         return 1
     }
-    $run = Join-Path $StateRoot ('run-' + [guid]::NewGuid().ToString('n'))
-    $null = New-Item -ItemType Directory -Path $run -Force
+    $runName = 'run-' + [guid]::NewGuid().ToString('n')
+    $run = Join-Path $StateRoot $runName
+    $lease = $null
     try {
+        if ($env:OS -eq 'Windows_NT') {
+            $lease = [HcwLabArcTreeAccess]::BeginRun($StateRoot, $runName)
+        }
+        else {
+            $null = New-Item -ItemType Directory -Path $run -Force
+        }
         $config = Join-Path $run 'config'
         $arguments = Get-LabArcAzArguments -ResourceGroup $ResourceGroup -MachineName $MachineName -Subscription $Subscription -LocalUser $LocalUser -Port $Port -ConfigPath $config
         $result = Invoke-LabArcAz -AzPath $az -Arguments $arguments
@@ -1080,13 +1168,23 @@ function Invoke-LabArcProxy {
         if ($relayInfo) {
             # Off the disk before the connection starts; the proxy reads them
             # from its environment.
-            Remove-Item -LiteralPath $run -Recurse -Force -ErrorAction SilentlyContinue
+            if ($null -ne $lease) {
+                $lease.RemoveRun()
+            }
+            else {
+                Remove-Item -LiteralPath $run -Recurse -Force -ErrorAction SilentlyContinue
+            }
             return (Start-LabArcProxyProcess -Path $proxy.Path -Arguments $relay.Arguments -RelayInfo $relayInfo)
         }
         return (Start-LabArcProxyProcess -Path $proxy.Path -Arguments $proxy.Arguments)
     }
     finally {
-        Remove-Item -LiteralPath $run -Recurse -Force -ErrorAction SilentlyContinue
+        if ($null -ne $lease) {
+            $lease.Dispose()
+        }
+        elseif ($env:OS -ne 'Windows_NT') {
+            Remove-Item -LiteralPath $run -Recurse -Force -ErrorAction SilentlyContinue
+        }
     }
 }
 

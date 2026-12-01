@@ -626,6 +626,40 @@ Describe 'Arc mode: Invoke-LabArcProxy, the ProxyCommand, against mocked seams' 
         Should -Invoke Start-LabArcProxyProcess -Times 0 -Exactly
     }
 
+    It 'refuses a root junction installed after the stale sweep, before requesting credentials' -Skip:(-not $IsWindows) {
+        $script:outside = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        New-Item -ItemType Directory -Path $script:outside | Out-Null
+        $before = (Get-Acl -LiteralPath $script:outside).Sddl
+        Mock Remove-LabArcStaleState {
+            Move-Item -LiteralPath $Root -Destination ($Root + '-saved')
+            New-Item -ItemType Junction -Path $Root -Target $script:outside | Out-Null
+            0
+        }
+        { Invoke-LabArcProxy @call } | Should -Throw '*link or junction*'
+        Should -Invoke Invoke-LabArcAz -Times 0 -Exactly
+        Should -Invoke Start-LabArcProxyProcess -Times 0 -Exactly
+        @(Get-ChildItem -LiteralPath $script:outside -Force).Count | Should -Be 0
+        (Get-Acl -LiteralPath $script:outside).Sddl | Should -Be $before
+    }
+
+    It 'holds <Location> against replacement while az issues credentials and releases it after cleanup' -Skip:(-not $IsWindows) -ForEach @(
+        @{ Location = 'root' },
+        @{ Location = 'run' }
+    ) {
+        $script:heldLocation = $Location
+        Mock Invoke-LabArcAz {
+            $file = $Arguments[[array]::IndexOf($Arguments, '--file') + 1]
+            $run = Split-Path -Parent $file
+            $candidate = if ($script:heldLocation -eq 'root') { Split-Path -Parent $run } else { $run }
+            { [System.IO.Directory]::Move($candidate, ($candidate + '-moved')) } | Should -Throw
+            [System.IO.File]::WriteAllText($file, "Host rg-vm-hcwadmin`n`tProxyCommand ""$($script:proxyFile)"" -p 22`n")
+            [pscustomobject]@{ ExitCode = 0; Stdout = ''; Stderr = '' }
+        }
+        Invoke-LabArcProxy @call | Should -Be 7
+        @(Get-ChildItem -LiteralPath $state -Directory).Count | Should -Be 0
+        { [System.IO.Directory]::Move($state, ($state + '-released')) } | Should -Not -Throw
+    }
+
     It 'passes the arguments as written, and keeps the folder until the proxy exits, if az ever names no relay file' {
         Mock Invoke-LabArcAz {
             $file = $Arguments[[array]::IndexOf($Arguments, '--file') + 1]

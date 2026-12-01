@@ -325,7 +325,9 @@ and permissions are not propagated to unchecked children
 ([Windows API behavior](https://learn.microsoft.com/en-us/windows/win32/api/aclapi/nf-aclapi-setsecurityinfo)).
 The startup cleanup reopens and validates each Windows object, holds its
 ancestors against replacement, and deletes through the validated handles
-rather than recursively deleting by path. Direct SSH setup reports and skips an unsafe Arc cleanup rather
+rather than recursively deleting by path. Windows connections also hold the
+secured root and their run folder against replacement while az writes
+credentials and until those files are deleted. Direct SSH setup reports and skips an unsafe Arc cleanup rather
 than blocking restoration of the direct host block; Arc connections still stop.
 If it reports that it
 could not make the folder private, check the named folder's ownership and
