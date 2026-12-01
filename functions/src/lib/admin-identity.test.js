@@ -893,6 +893,19 @@ describe('speaker events', () => {
       }
     });
 
+    it('refuses location_coords text that is not two numbers: the public widget could not put it on the map', () => {
+      const notAPair = ['not coordinates', '41.88', '41.88, -87.63, 12', ', -87.63', '41.88,', 'north, west', '41.88; -87.63', '   '];
+      for (const wrong of notAPair) {
+        expect(validateSpeakerEventData({ location_coords: wrong }).error, wrong).toBe(
+          'location_coords must be "lat, lng" text or an object of numbers'
+        );
+      }
+      // Whole numbers, no space after the comma and a minus sign are all fine.
+      for (const fine of ['41, -87', '41.88,-87.63', '-33.86, 151.21']) {
+        expect(validateSpeakerEventData({ location_coords: fine }).value, fine).toEqual({ location_coords: fine });
+      }
+    });
+
     it('refuses a location_coords object under any other names: the field is published as stored', () => {
       const refused = [
         // Names the sender made up, of any length, would be stored and published.

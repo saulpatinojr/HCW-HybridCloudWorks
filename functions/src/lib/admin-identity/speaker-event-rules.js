@@ -4,54 +4,10 @@
  * re-exports the public names so callers and tests are unchanged.
  */
 import { STORED_PROVIDER_VALUES, normalizeProviderName } from '../cms/content-update-validation.js';
+import { SPEAKER_EVENT_COORD_KEYS, cleanSpeakerEventCoords } from './speaker-event-coords.js';
+import { normalizeSpeakerEventDate } from './speaker-event-dates.js';
 
-/** The UTC calendar day of a Date, or null for an invalid one. */
-const utcDay = (date) => (Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10));
-
-/**
- * A date string's calendar day. A leading `YYYY-MM-DD` is kept as written
- * (an invalid day such as 02-30 is refused rather than rolled forward);
- * anything else is whatever `Date` makes of it.
- */
-function dateOfString(value) {
-  const head = value.trim().slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(head)) return new Date(value);
-  const [y, m, d] = head.split('-').map(Number);
-  const probe = new Date(Date.UTC(y, m - 1, d));
-  return utcDay(probe) === head ? probe : new Date(NaN);
-}
-
-/** A Firestore-shaped `{ seconds, nanoseconds }` (or `_seconds`) as a Date. */
-function dateOfTimestamp(value) {
-  const seconds = value.seconds ?? value._seconds;
-  const nanos = value.nanoseconds ?? value._nanoseconds ?? 0;
-  return new Date(seconds * 1000 + Math.floor(nanos / 1e6));
-}
-
-const hasSeconds = (value) => typeof (value.seconds ?? value._seconds) === 'number';
-
-/** The date shapes accepted, each with the parser that turns it into a Date. */
-const SPEAKER_DATE_SHAPES = [
-  { accepts: (value) => typeof value === 'string', parse: dateOfString },
-  { accepts: (value) => value instanceof Date, parse: (value) => value },
-  { accepts: (value) => typeof value === 'number', parse: (value) => new Date(value) },
-  { accepts: (value) => typeof value === 'object' && hasSeconds(value), parse: dateOfTimestamp },
-];
-
-/**
- * A speaker event's calendar date as plain `YYYY-MM-DD` (ADR 0033 §4).
- *
- * Until 2026-10-03 this produced a UTC-midnight ISO timestamp, which the
- * admin and the public widget then read in local time — a day early west of
- * Greenwich. An event date is a calendar day, so the day is what is stored:
- * the leading day of a string is kept as written, and a Date, epoch or
- * Firestore-shaped `{ seconds }` takes its UTC day. Null for nothing usable.
- */
-export function normalizeSpeakerEventDate(value) {
-  if (value === null || value === undefined || value === '') return null;
-  const shape = SPEAKER_DATE_SHAPES.find((candidate) => candidate.accepts(value));
-  return shape ? utcDay(shape.parse(value)) : null;
-}
+export { normalizeSpeakerEventDate };
 
 export const SPEAKER_EVENT_STATUSES = Object.freeze([
   'idea',
@@ -207,52 +163,7 @@ function cleanSpeakerEventIds(out) {
   return null;
 }
 
-/** The longest "lat, lng" text `location_coords` keeps. */
-const SPEAKER_EVENT_COORDS_MAX_CHARS = 100;
-
-/**
- * The pairs of names a coordinates object may use. They are the pairs the
- * public widget reads (COORD_KEYS in
- * frontend/src/components/widgets/sessionizeEvents.js). The field is
- * published, so its names are held to this list: a name the sender made up
- * would otherwise be stored and published as it was sent.
- */
-export const SPEAKER_EVENT_COORD_KEYS = Object.freeze([
-  Object.freeze(['lat', 'lng']),
-  Object.freeze(['latitude', 'longitude']),
-  Object.freeze(['_lat', '_long']),
-]);
-
-const isFiniteNumber = (n) => typeof n === 'number' && Number.isFinite(n);
-
-/** An object of exactly two numbers, under one of the known pairs of names. */
-function isCoordsObject(value) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  const names = Object.keys(value);
-  return SPEAKER_EVENT_COORD_KEYS.some(
-    ([lat, lng]) =>
-      names.length === 2 &&
-      Object.hasOwn(value, lat) &&
-      Object.hasOwn(value, lng) &&
-      isFiniteNumber(value[lat]) &&
-      isFiniteNumber(value[lng])
-  );
-}
-
-/**
- * `location_coords`: where the public widget puts a talk on its map. The form
- * does not send it; when something does, it is "lat, lng" text, an object of
- * two numbers under a known pair of names (SPEAKER_EVENT_COORD_KEYS), or null.
- */
-function cleanSpeakerEventCoords(out) {
-  const value = out.location_coords;
-  if (!Object.hasOwn(out, 'location_coords') || value === null || isCoordsObject(value)) return null;
-  if (typeof value === 'string' && value.trim().length <= SPEAKER_EVENT_COORDS_MAX_CHARS) {
-    out.location_coords = value.trim();
-    return null;
-  }
-  return 'location_coords must be "lat, lng" text or an object of numbers';
-}
+export { SPEAKER_EVENT_COORD_KEYS };
 
 /** Each step cleans `out` in place and answers an error sentence, or null. */
 function cleanSpeakerEventDates(out) {
