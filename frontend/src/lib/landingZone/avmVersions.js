@@ -40,7 +40,7 @@ const avm = (name, version, requiredProviders) =>
 
 /** Keyed by module name; every `version` is a published release string. */
 export const AVM_MODULES = Object.freeze({
-  'avm-ptn-alz': avm('avm-ptn-alz', '0.23.0', ['alz', 'azapi', 'modtm', 'random', 'time']),
+  'avm-ptn-alz': avm('avm-ptn-alz', '0.23.0', ['alz', 'azapi', 'time']),
   'avm-ptn-alz-management': avm('avm-ptn-alz-management', '0.10.0', ['azapi', 'azurerm']),
   'avm-ptn-alz-connectivity-hub-and-spoke-vnet': avm(
     'avm-ptn-alz-connectivity-hub-and-spoke-vnet',
@@ -71,22 +71,47 @@ export function isAvmSource(source) {
  * PROVIDER_PINS below and the shared Terraform rule in terraformVersion.js
  * must both satisfy. The Terraform rule lives there, not here, because the
  * AWS and Google Cloud packs write the same line (#1860).
- * Each module's own `terraform.tf` at its pinned tag, read on 2026-11-10
+ * Each module's own `terraform.tf` at its pinned tag, read on 2026-12-01
  * (https://raw.githubusercontent.com/Azure/terraform-azurerm-<module>/v<version>/terraform.tf):
  *
- *   avm-ptn-alz 0.22.0        terraform >= 1.12, < 2.0; alz ~> 0.21,
- *                             azapi ~> 2.12, modtm ~> 0.3, random ~> 3.6,
- *                             time ~> 0.9
+ *   avm-ptn-alz 0.23.0        terraform >= 1.12, < 2.0; alz ~> 0.21,
+ *                             azapi ~> 2.12, time ~> 0.9
  *   management 0.10.0         terraform >= 1.9, < 2.0; azapi ~> 2.12,
  *                             azurerm ~> 4.35
- *   connectivity 0.18.1       terraform ~> 1.12; azapi ~> 2.12,
+ *   connectivity 0.18.4       terraform ~> 1.12; azapi ~> 2.12,
  *                             azurerm ~> 4.0, modtm ~> 0.3, random ~> 3.5
  *   virtual network 0.23.0    terraform >= 1.9, < 2.0; azapi ~> 2.12
  *
- * The modules these call in turn add no provider and no tighter bound than
- * azurerm < 5.0. So the floor of 1.12 comes from avm-ptn-alz and
- * connectivity, and each line of PROVIDER_PINS below is the tightest lower
- * bound across the four. `~> 0.21` is Terraform's pessimistic constraint
+ * avm-ptn-alz 0.23.0 dropped modtm and random from its own file (0.22.0
+ * declared both), so its block's `providers` map no longer names them:
+ * Terraform refuses a map entry for a provider the module does not declare
+ * ("Reference to undefined provider"), and `terraform init` of the build
+ * failed on `modtm = modtm` until the row above was corrected (#2005).
+ *
+ * So the floor of 1.12 comes from avm-ptn-alz and connectivity, and each
+ * line of PROVIDER_PINS below is the tightest lower bound across the four
+ * files above, with one exception: random. The modules these four call in
+ * turn (the children the lab image vendors, AVM_CHILD_MODULES in
+ * lab-image/versions.env) take their providers from the root by
+ * inheritance and declare bounds of their own, read from the same tags on
+ * 2026-12-01:
+ *
+ *   random ~> 3.6         avm-utl-interfaces, which avm-ptn-alz and the
+ *                         virtual network module both call. This is why
+ *                         random stays pinned at `~> 3.6` although no file
+ *                         above asks for more than `~> 3.5`, and why the
+ *                         root still needs random at all for avm-ptn-alz.
+ *   time ~> 0.13          avm-res-network-privatednszone 0.6.0, new in the
+ *                         connectivity tree at 0.18.4. The root's
+ *                         `~> 0.9` admits it.
+ *   azurerm >= 4.62.0     connectivity's own virtual-network-gateway
+ *                         submodule at 0.18.4 (it was `~> 4.0` at 0.18.1).
+ *                         The root's `~> 4.35` admits it.
+ *
+ * Terraform takes the newest release every constraint in the tree accepts,
+ * so a root pin looser than a child's bound is still valid; the two lines
+ * that are looser (time, azurerm) are recorded here so nobody reads the
+ * pins as the whole story. `~> 0.21` is Terraform's pessimistic constraint
  * on a two-part version: it means `>= 0.21, < 1.0`, not 0.21.x.
  *
  * KEEP THIS TABLE IN STEP WITH THE PINS. A bump of a module above changes

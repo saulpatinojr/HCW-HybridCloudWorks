@@ -180,11 +180,9 @@ module "alz" {
 
   # The tree and its policies are tenant-scoped, so every provider is the default one.
   providers = {
-    alz    = alz
-    azapi  = azapi
-    modtm  = modtm
-    random = random
-    time   = time
+    alz   = alz
+    azapi = azapi
+    time  = time
   }
 }
 
@@ -1288,11 +1286,9 @@ module "alz" {
 
   # The tree and its policies are tenant-scoped, so every provider is the default one.
   providers = {
-    alz    = alz
-    azapi  = azapi
-    modtm  = modtm
-    random = random
-    time   = time
+    alz   = alz
+    azapi = azapi
+    time  = time
   }
 }
 
