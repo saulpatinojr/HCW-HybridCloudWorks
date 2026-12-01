@@ -386,7 +386,7 @@ jobs:
       # and the Frameworks hub's review set to them, and
       # decisionCenterModel.test.js holds the tabs to the API's categories.
       # The two integrations paths are the Linkie proxy's allow-list and
-      # the matcher it uses: linkie.test.js sends every path the Linkie Hub
+      # the matcher it uses: linkie.test.js sends every path the Link Hub
       # builds through them, so a rename on Linkie's side that moves one
       # and not the other fails the frontend suite.
       # Added with #1414: functions/src/lib/labs.js is the server's rule
@@ -502,7 +502,7 @@ jobs:
       # and scripts/ideas/idea-notes.mjs named above redundant; they stay so
       # each one keeps its reason beside it. The other entries (onboard.yml,
       # the .azure files and the docs/content/ folder) are not redundant.
-      # infra-lab/ (#1905): the Cloudflare page's protected-list test reads
+      # infra-lab/ (#1905): the Networking page's protected-list test reads
       # every .tf file there (lab DNS records and any rule set), so a lab
       # record or rule set added there fails this row until the list names it.
       # The five docs (#1927): the Cloudflare token guard,
