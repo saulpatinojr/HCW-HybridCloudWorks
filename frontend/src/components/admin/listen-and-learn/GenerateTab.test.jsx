@@ -1,0 +1,220 @@
+/**
+ * The study guide form's Pick button (#1984). What must hold:
+ *
+ *   - the list of certifications is asked for, with exam codes, only when
+ *     Pick is pressed, through the shared picker;
+ *   - a pick fills the exam code, the title and (when it can be told) the
+ *     platform, and never the study guide link;
+ *   - a certification with no link, or with no exam code, can still be
+ *     picked;
+ *   - every box can still be typed in, and a run is started with the same
+ *     four fields as before;
+ *   - nothing in the list can send the form.
+ *
+ * The rules themselves are tested in generateForm.test.js; the page's shell
+ * and the run are tested in pages/admin/ListenAndLearnPage.test.jsx.
+ */
+import React from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
+const getJSON = vi.fn();
+vi.mock('@/lib/api', () => ({
+  getJSON: (...args) => getJSON(...args),
+  postJSON: vi.fn(),
+  sendJSON: vi.fn(),
+}));
+vi.mock('react-router', () => ({
+  Link: ({ to, children }) => <a href={to}>{children}</a>,
+}));
+// The panel under the form has tests of its own; here it only shows what the form hands it.
+vi.mock('@/pages/admin/SourceGroundingPanel', () => ({
+  default: ({ platform, examCode, certTitle }) => (
+    <p data-testid="grounding">{[platform, examCode, certTitle].join('|')}</p>
+  ),
+}));
+
+const { default: GenerateTab } = await import('./GenerateTab');
+
+const CERT = {
+  id: 'cert-1',
+  title: 'Example Certification One',
+  date: '2026-01-10',
+  url: 'https://example.com/verify/one',
+  technology: 'Amazon Web Services',
+  examCode: 'EX-100',
+};
+// No link to prove it, which the form does not need.
+const NO_LINK = {
+  id: 'cert-2',
+  title: 'Example Certification Two',
+  date: '2026-02-01',
+  url: null,
+  technology: 'Microsoft',
+  examCode: 'EX-200',
+};
+const NO_CODE = {
+  id: 'cert-3',
+  title: 'Example Certification Three',
+  date: null,
+  url: null,
+  technology: 'Example Vendor',
+  examCode: '',
+};
+const CERTS = [CERT, NO_LINK, NO_CODE];
+
+const PICK = 'Pick a certification';
+const picker = () => within(screen.getByRole('dialog', { name: PICK }));
+const certRow = (title) => picker().findByRole('button', { name: new RegExp(`^${title}`) });
+const examCode = () => screen.getByRole('textbox', { name: 'Exam code' });
+const guideLink = () => screen.getByPlaceholderText(/study-guides\/az-104/);
+const certTitle = () => screen.getByPlaceholderText('Azure Administrator Associate');
+const platform = () => screen.getByRole('combobox', { name: 'Platform' });
+const note = () => document.getElementById('generate-pick-note');
+
+function renderTab() {
+  const hub = {
+    generating: false,
+    progress: '',
+    catalog: null,
+    loadSets: vi.fn(),
+    openSet: vi.fn(),
+    generate: vi.fn(),
+  };
+  render(<GenerateTab hub={hub} />);
+  return hub;
+}
+
+async function openCertifications() {
+  fireEvent.click(screen.getByRole('button', { name: PICK }));
+  await screen.findByRole('dialog', { name: PICK });
+}
+
+async function pick(title) {
+  await openCertifications();
+  fireEvent.click(await certRow(title));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: PICK })).not.toBeInTheDocument());
+}
+
+beforeEach(() => {
+  getJSON.mockReset().mockResolvedValue({ rows: CERTS, total: CERTS.length, technologies: [] });
+});
+
+describe('the study guide form’s Pick button', () => {
+  it('is named for what it picks, and asks the server for nothing until it is pressed', () => {
+    renderTab();
+    const button = screen.getByRole('button', { name: PICK });
+    expect(button).toHaveTextContent('Pick');
+    expect(button).toHaveAttribute('type', 'button');
+    expect(examCode()).toBeVisible();
+    expect(getJSON).not.toHaveBeenCalled();
+  });
+
+  it('asks the shared list for certifications with their exam codes, once', async () => {
+    renderTab();
+    await openCertifications();
+    await certRow('Example Certification One');
+    expect(getJSON.mock.calls).toEqual([['cms/records/certifications?limit=50&fields=examCode']]);
+  });
+
+  it('shows each certification’s exam code under its name, and says the search looks in codes too', async () => {
+    renderTab();
+    await openCertifications();
+    const row = await certRow('Example Certification One');
+    expect(within(row).getByText('EX-100')).toBeInTheDocument();
+    expect(
+      picker().getByRole('searchbox', { name: 'Search titles and exam codes' })
+    ).toBeInTheDocument();
+  });
+
+  it('fills the exam code, the title and the platform, says so, and leaves the study guide link alone', async () => {
+    renderTab();
+    await pick('Example Certification One');
+    expect(examCode()).toHaveValue('EX-100');
+    expect(certTitle()).toHaveValue('Example Certification One');
+    expect(platform()).toHaveValue('aws');
+    expect(note()).toHaveTextContent('Filled from the certification: exam code, title, platform.');
+    expect(note()).toHaveAttribute('role', 'status');
+    // The certification's own link proves it is held; it is not a study guide.
+    expect(guideLink()).toHaveValue('');
+    // The panel under the form reads the same three values.
+    expect(screen.getByTestId('grounding')).toHaveTextContent(
+      'aws|EX-100|Example Certification One'
+    );
+  });
+
+  it('returns focus to the Pick button when the list closes', async () => {
+    renderTab();
+    await pick('Example Certification One');
+    await waitFor(() => expect(screen.getByRole('button', { name: PICK })).toHaveFocus());
+  });
+
+  it('lets a certification with no link be picked: the form takes its code, not its link', async () => {
+    renderTab();
+    await openCertifications();
+    const row = await certRow('Example Certification Two');
+    expect(row).not.toHaveAttribute('aria-disabled');
+    expect(picker().getByRole('status')).toHaveTextContent('3 available');
+    fireEvent.click(row);
+    await waitFor(() => expect(examCode()).toHaveValue('EX-200'));
+    expect(platform()).toHaveValue('azure');
+  });
+
+  it('lets a certification with no exam code be picked: it fills the title and says no code came', async () => {
+    renderTab();
+    fireEvent.change(examCode(), { target: { value: 'MY-001' } });
+    fireEvent.change(platform(), { target: { value: 'aws' } });
+    await pick('Example Certification Three');
+    expect(certTitle()).toHaveValue('Example Certification Three');
+    // The owner's own code and platform stay.
+    expect(examCode()).toHaveValue('MY-001');
+    expect(platform()).toHaveValue('aws');
+    expect(note()).toHaveTextContent(
+      'Filled from the certification: title. No exam code came with it.'
+    );
+  });
+
+  it('starts a run with the same four fields as before, each still typed by hand after a pick', async () => {
+    const hub = renderTab();
+    await pick('Example Certification One');
+    fireEvent.change(examCode(), { target: { value: 'EX-101' } });
+    fireEvent.change(guideLink(), { target: { value: 'https://example.com/a-study-guide' } });
+    fireEvent.submit(examCode().closest('form'));
+    expect(hub.generate).toHaveBeenCalledTimes(1);
+    expect(hub.generate).toHaveBeenCalledWith({
+      platform: 'aws',
+      examCode: 'EX-101',
+      studyGuideUrl: 'https://example.com/a-study-guide',
+      certTitle: 'Example Certification One',
+    });
+    expect(Object.keys(hub.generate.mock.calls[0][0])).toHaveLength(4);
+  });
+
+  it('does not start a run when Enter is pressed in the list’s search box, or when a row is pressed', async () => {
+    const hub = renderTab();
+    fireEvent.change(examCode(), { target: { value: 'EX-100' } });
+    fireEvent.change(guideLink(), { target: { value: 'https://example.com/a-study-guide' } });
+    await openCertifications();
+    const search = picker().getByRole('searchbox');
+    // The list is drawn outside the form, so its search box belongs to none.
+    expect(search.form).toBeNull();
+    fireEvent.keyDown(search, { key: 'Enter', code: 'Enter' });
+    search.form?.requestSubmit();
+    fireEvent.click(await certRow('Example Certification One'));
+    expect(hub.generate).not.toHaveBeenCalled();
+  });
+
+  it('says the list could not be read, and the form can still be typed and sent', async () => {
+    getJSON.mockRejectedValue(new Error('the service is busy'));
+    const hub = renderTab();
+    await openCertifications();
+    expect(await picker().findByRole('alert')).toHaveTextContent(
+      'Could not read the list: the service is busy'
+    );
+    fireEvent.click(picker().getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    fireEvent.change(examCode(), { target: { value: 'EX-100' } });
+    fireEvent.submit(examCode().closest('form'));
+    expect(hub.generate).toHaveBeenCalledWith(expect.objectContaining({ examCode: 'EX-100' }));
+  });
+});
