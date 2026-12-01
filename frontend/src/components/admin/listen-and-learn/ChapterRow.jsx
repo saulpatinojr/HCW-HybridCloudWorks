@@ -263,7 +263,7 @@ export default function ChapterRow({ chapter, book, index, count, busy, progress
 
   return (
     <li
-      className={`rounded-lg border bg-card p-4 ${drag.dragging ? 'border-primary/60 opacity-70' : 'border-border'}`}
+      className={`rounded-lg border bg-card p-4 ${drag.dragging ? 'border-dashed border-foreground bg-muted' : 'border-border'}`}
       onDragOver={(e) => {
         e.preventDefault();
         drag.onDragOver(index);

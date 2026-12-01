@@ -78,7 +78,7 @@ export default function StagePanel({ doc, busy, blocked = false, onTranscribe, o
       </p>
       {detail && <p className="text-sm text-muted-foreground">{detail}</p>}
       {stage === 'failed' && error && (
-        <p className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-100">
+        <p className="rounded-md border border-bad-border bg-bad-soft p-3 text-sm text-bad">
           {error}
         </p>
       )}

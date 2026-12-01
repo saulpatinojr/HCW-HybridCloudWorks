@@ -1,12 +1,19 @@
 /**
  * handlers.js — the one route every admin Page uses to list another Page's
- * records (#1951): `GET cms/records/{source}?q=&technology=&limit=`.
+ * records (#1951): `GET cms/records/{source}?q=&technology=&limit=&fields=`.
  *
  * `{source}` is an id from the list of record sources (sources.js). The
  * answer is `{ success, rows, total, technologies }`, each row
  * `{ id, title, date, url, technology }` (list.js says what each means). A
  * talk's row also carries `technologies`, every technology the talk names,
  * because a talk may name several (readers.js).
+ *
+ * `fields` names extra fields a form needs on each row (#1984), with commas
+ * between them: `fields=summary` for a live piece, `fields=examCode` for a
+ * certification (sources.js lists them). Each row then carries the field
+ * after its own, as text. Without `fields` the answer is what it always
+ * was. An extra field is part of the same record, so the two checks below
+ * cover it and nothing more is opened by asking for one.
  *
  * WHO MAY CALL IT, checked in this order:
  *
@@ -49,11 +56,12 @@ const sourceNamed = (request) => {
   return recordSourceById(typeof param === 'string' ? param.trim() : '');
 };
 
-/** The three search options as the address carries them; one that is absent is left undefined. */
+/** The four options as the address carries them; one that is absent is left undefined. */
 const optionsOf = (request) => ({
   q: request.query?.get?.('q') ?? undefined,
   technology: request.query?.get?.('technology') ?? undefined,
   limit: request.query?.get?.('limit') ?? undefined,
+  fields: request.query?.get?.('fields') ?? undefined,
 });
 
 /** The answer for what the search (list.js) said. */
@@ -87,7 +95,7 @@ export function createRecordSourceHandlers({ guard, store, auditDenial = null, l
   };
 
   return {
-    /** GET cms/records/{source}?q=&technology=&limit= */
+    /** GET cms/records/{source}?q=&technology=&limit=&fields= */
     async listRecords(request, context) {
       const source = sourceNamed(request);
       const auth = await guard.requireRole(request, source ? source.minRole : LOWEST_ROLE);

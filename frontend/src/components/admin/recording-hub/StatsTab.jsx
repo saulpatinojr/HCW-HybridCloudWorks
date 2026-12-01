@@ -18,6 +18,13 @@ import React, { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  CHART_GREY,
+  CHART_INK,
+  CHART_TICK,
+  CHART_TOOLTIP,
+  CHART_TOOLTIP_ITEM,
+} from '@/components/admin/shared/chartTheme';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { Loader2, RefreshCw } from 'lucide-react';
 import { fmtWhen } from './recordingView';
@@ -59,15 +66,11 @@ function RangePicker({ range, onChange, disabled }) {
 /** A section's own failure, in place of its figures. */
 function SectionError({ error }) {
   if (!error) return null;
-  return (
-    <p className="text-xs text-amber-700 dark:text-amber-300">
-      Could not read this from Podbean: {error.message}
-    </p>
-  );
+  return <p className="text-xs text-warn">Could not read this from Podbean: {error.message}</p>;
 }
 
 /** A name → count map as a ranked list with the share of the total. */
-function RankedList({ title, map, error, nameOf = (name) => name }) {
+export function RankedList({ title, map, error, nameOf = (name) => name }) {
   const rows = rankedShares(map);
   return (
     <Card>
@@ -76,7 +79,9 @@ function RankedList({ title, map, error, nameOf = (name) => name }) {
       </CardHeader>
       <CardContent>
         <SectionError error={error} />
-        {!error && rows.length === 0 && <p className="text-xs text-slate-400">Nothing yet.</p>}
+        {!error && rows.length === 0 && (
+          <p className="text-xs text-muted-foreground">Nothing yet.</p>
+        )}
         {rows.length > 0 && (
           <ol className="space-y-1 text-xs" aria-label={title}>
             {rows.map((row) => (
@@ -87,13 +92,13 @@ function RankedList({ title, map, error, nameOf = (name) => name }) {
                       ? `Other (${row.others} more)`
                       : nameOf(row.name)}
                   </span>
-                  <span className="shrink-0 text-slate-500">
+                  <span className="shrink-0 text-muted-foreground">
                     {row.count.toLocaleString()} · {row.share}%
                   </span>
                 </div>
-                <div className="h-1 rounded bg-slate-200 dark:bg-slate-700" aria-hidden="true">
+                <div className="h-1 rounded bg-muted" aria-hidden="true">
                   <div
-                    className="h-1 rounded bg-indigo-500"
+                    className="h-1 rounded bg-foreground"
                     style={{ width: `${Math.max(row.share, 1)}%` }}
                   />
                 </div>
@@ -122,7 +127,7 @@ function DownloadsCard({ data }) {
         {typeof total === 'number' && (
           <p className="text-lg font-bold" aria-label="Total downloads">
             {total.toLocaleString()}
-            <span className="text-xs font-normal text-slate-500">
+            <span className="text-xs font-normal text-muted-foreground">
               {' '}
               over {RANGES.find((option) => option.id === data.range)?.label || data.range}
             </span>
@@ -132,13 +137,16 @@ function DownloadsCard({ data }) {
           <ResponsiveContainer width="100%" height={180}>
             <BarChart data={series} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="currentColor" opacity={0.1} />
-              <XAxis dataKey="label" tick={{ fontSize: 11 }} minTickGap={16} />
-              <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
+              <XAxis dataKey="label" tick={CHART_TICK} stroke={CHART_GREY} minTickGap={16} />
+              <YAxis tick={CHART_TICK} stroke={CHART_GREY} allowDecimals={false} />
               <Tooltip
                 formatter={(value) => [value, 'Downloads']}
-                contentStyle={{ fontSize: 11 }}
+                contentStyle={CHART_TOOLTIP}
+                itemStyle={CHART_TOOLTIP_ITEM}
+                cursor={{ fill: 'hsl(var(--muted))' }}
               />
-              <Bar dataKey="count" fill="#6366f1" radius={[3, 3, 0, 0]} />
+              {/* One series, so no key is needed: the card's title names it. */}
+              <Bar dataKey="count" fill={CHART_INK} radius={[3, 3, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         )}
@@ -162,7 +170,7 @@ function RetentionCard({ retention, error }) {
         {rows.length > 0 && (
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-left text-slate-500">
+              <tr className="text-left text-muted-foreground">
                 <th className="py-1 pr-2 font-medium">Cohort</th>
                 <th className="py-1 pr-2 font-medium">Listeners</th>
                 {Array.from({ length: width }, (_, i) => (
@@ -178,7 +186,7 @@ function RetentionCard({ retention, error }) {
                   <td className="py-1 pr-2">{row.cohort}</td>
                   <td className="py-1 pr-2">{row.listeners.toLocaleString()}</td>
                   {Array.from({ length: width }, (_, i) => (
-                    <td key={i} className="py-1 pr-2 text-slate-600 dark:text-slate-300">
+                    <td key={i} className="py-1 pr-2 text-muted-foreground">
                       {row.points[i]?.retentionPct === null || row.points[i] === undefined
                         ? '–'
                         : `${row.points[i].retentionPct}%`}
@@ -214,7 +222,7 @@ function AudienceCard({ audience, error }) {
         <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {tiles.map((tile) => (
             <div key={tile.label}>
-              <dt className="text-xs text-slate-500">{tile.label}</dt>
+              <dt className="text-xs text-muted-foreground">{tile.label}</dt>
               <dd className="text-lg font-bold">{tile.value}</dd>
             </div>
           ))}
@@ -227,7 +235,7 @@ function AudienceCard({ audience, error }) {
 /** When Podbean was last read for this range, and the Refresh. */
 function FetchedLine({ data, loading, onRefresh }) {
   return (
-    <p className="text-xs text-slate-500 flex items-center gap-2 flex-wrap" role="status">
+    <p className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap" role="status">
       <span>
         Podbean read {fmtWhen(data.fetchedAt) || 'just now'}
         {data.cached ? ' (cached)' : ''}.
@@ -257,7 +265,7 @@ function Figures({ data }) {
   // sections so that each one says what could not be read.
   if (!hasAnyData(data) && !hasAnyError(data)) {
     return (
-      <p className="text-sm text-slate-400 py-6 text-center" role="status">
+      <p className="text-sm text-muted-foreground py-6 text-center" role="status">
         No data yet: Podbean has recorded no downloads for this range.
       </p>
     );
@@ -286,7 +294,7 @@ function Body({ stats }) {
   const { data, loading, error } = stats;
   if (error) {
     return (
-      <p className="text-xs text-red-700 dark:text-red-300" role="alert">
+      <p className="text-xs text-bad" role="alert">
         Could not read Podbean: {error}
       </p>
     );
@@ -294,13 +302,13 @@ function Body({ stats }) {
   if (!data) {
     return (
       <div className="flex justify-center py-8">
-        <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       </div>
     );
   }
   if (data.configured === false) {
     return (
-      <p className="text-xs text-slate-500" role="status">
+      <p className="text-xs text-muted-foreground" role="status">
         {data.reason || 'Podbean is not configured, so there are no statistics to show.'}
       </p>
     );
@@ -323,7 +331,7 @@ export default function StatsTab() {
       <div className="flex items-baseline justify-between gap-4 flex-wrap">
         <div>
           <h3 className="font-semibold text-sm">Podbean statistics</h3>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted-foreground">
             Downloads, where listeners are, what they listen on and through, retention and the
             audience counts. Podbean counts up to yesterday.
           </p>

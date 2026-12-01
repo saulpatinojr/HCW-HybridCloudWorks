@@ -148,6 +148,25 @@ export const COMPOSITE_SERVICES = Object.freeze([
   'agent-keys',
 ]);
 
+/** Brightness as WCAG defines it (relative luminance) for a `#RRGGBB` colour. */
+function luminanceOf(hex) {
+  const [r, g, b] = [1, 3, 5]
+    .map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
+    .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
+ * The letter's colour on a mark filled with `hex`: black or white, whichever
+ * is further from the fill. One of the two always reaches 4.5 to 1 (the
+ * worst case, a mid grey, is 4.58), so no mark's letter is too faint. White
+ * was used on every mark before, which left three letters under the line.
+ */
+export function markInk(hex) {
+  const fill = luminanceOf(hex) + 0.05;
+  return 1.05 / fill >= fill / 0.05 ? '#FFFFFF' : '#000000';
+}
+
 /** The brand for a service id, or null when the registry has no entry. */
 export function brandFor(id) {
   const key = String(id ?? '').toLowerCase();
@@ -176,7 +195,13 @@ export default function IntegrationBadge({
   const brand = brandFor(id);
   if (!brand) return null;
   const sizing = SIZES[size] ?? SIZES.sm;
-  const style = { '--brand': brand.color, '--brand-dark': brand.onDark ?? brand.color };
+  const onDark = brand.onDark ?? brand.color;
+  const style = {
+    '--brand': brand.color,
+    '--brand-dark': onDark,
+    '--brand-ink': markInk(brand.color),
+    '--brand-ink-dark': markInk(onDark),
+  };
   const label = `${prefix} ${brand.name}`;
   const pill = (
     <span
@@ -187,7 +212,7 @@ export default function IntegrationBadge({
     >
       <span
         aria-hidden="true"
-        className={`flex shrink-0 items-center justify-center rounded-full bg-(--brand) font-bold text-white dark:bg-(--brand-dark) dark:text-black ${sizing.medallion}`}
+        className={`flex shrink-0 items-center justify-center rounded-full bg-(--brand) font-bold text-(color:--brand-ink) dark:bg-(--brand-dark) dark:text-(color:--brand-ink-dark) ${sizing.medallion}`}
       >
         {brand.glyph ? (
           <svg viewBox="0 0 24 24" className="h-[70%] w-[70%]" fill="currentColor">

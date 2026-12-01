@@ -264,7 +264,7 @@ export default function NewsletterSettingsCard({ onSaved }) {
               {notice && (
                 <p
                   role={notice.ok ? 'status' : 'alert'}
-                  className={`text-sm ${notice.ok ? 'text-emerald-600' : 'text-destructive'}`}
+                  className={`text-sm ${notice.ok ? 'text-ok' : 'text-destructive'}`}
                 >
                   {notice.message}
                 </p>

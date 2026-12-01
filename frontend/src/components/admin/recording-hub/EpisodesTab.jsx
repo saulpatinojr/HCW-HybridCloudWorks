@@ -21,26 +21,26 @@ function EpisodeList({ episodes, feedUrl, loading }) {
             href={feedUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs text-slate-500 hover:underline inline-flex items-center gap-1"
+            className="text-xs text-muted-foreground hover:underline inline-flex items-center gap-1"
           >
             RSS feed <ExternalLink className="h-3 w-3" />
           </a>
         )}
       </div>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-muted-foreground">
         What the feed already carries, read from the ingested show. Season and episode metadata are
         edited on the host, not here.
       </p>
-      {loading && <Loader2 className="h-4 w-4 animate-spin text-slate-400" />}
+      {loading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
       {!loading && episodes.length === 0 && (
-        <p className="text-xs text-slate-400">No episodes ingested for the show yet.</p>
+        <p className="text-xs text-muted-foreground">No episodes ingested for the show yet.</p>
       )}
       {episodes.length > 0 && (
         <ul className="divide-y border rounded-md text-sm">
           {episodes.map((ep) => (
             <li key={ep.id || ep.guid || ep.title} className="px-3 py-2 flex items-center gap-3">
               <span className="flex-1 min-w-0 truncate">{ep.title}</span>
-              <span className="text-xs text-slate-500 shrink-0">
+              <span className="text-xs text-muted-foreground shrink-0">
                 {fmtDate(ep.publishedAt || ep.pubDate || ep.date)}
               </span>
             </li>
@@ -57,7 +57,7 @@ export default function EpisodesTab({ hub }) {
   return (
     <div className="space-y-2">
       {episodesError && (
-        <p className="text-xs text-red-700 dark:text-red-300" role="alert">
+        <p className="text-xs text-bad" role="alert">
           Could not load episodes: {episodesError}
         </p>
       )}
