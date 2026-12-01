@@ -2220,11 +2220,15 @@ describe('GET cms/recordings/{id}: one stored recording, for a form that picked 
     }
   });
 
-  it('answers 404 without a read for an id the database could not hold: too long, or with a slash in it', async () => {
+  it('answers 404 without a read for an id the database could not hold: too long in bytes, or with a character it forbids', async () => {
     const store = holding(STORED);
     const h = createAdminIntegrationHandlers({ guard: allowGuard, store, ...fixed });
-    const tooLong = 'r'.repeat(256);
-    for (const id of [tooLong, 'x'.repeat(5000), 'rec/1', 'rec\\1', '../rec-1']) {
+    // The database's limit is 1,023 bytes, not characters: 400 of a
+    // three-byte character is 1,200 bytes and too long, though only 400
+    // characters. The four characters it forbids in an id are / \\ ? and #.
+    const tooLong = 'r'.repeat(1024);
+    const wide = '\u8a9e'.repeat(400);
+    for (const id of [tooLong, wide, 'x'.repeat(5000), 'rec/1', 'rec\\1', '../rec-1', 'rec?1', 'rec#1']) {
       const response = await get(h, id);
       expect(response.status, id.slice(0, 20)).toBe(404);
       expect(JSON.parse(response.body), id.slice(0, 20)).toEqual({ error: 'Recording not found' });
@@ -2232,9 +2236,12 @@ describe('GET cms/recordings/{id}: one stored recording, for a form that picked 
       expect(response.body, id.slice(0, 20)).not.toContain(id.slice(0, 5));
     }
     expect(store.readDoc).not.toHaveBeenCalled();
-    // The longest id that is looked up: 255 characters.
-    await get(h, 'r'.repeat(255));
-    expect(store.readDoc).toHaveBeenCalledTimes(1);
+    // An id the database can hold is looked up, however long: 1,023 bytes
+    // exactly, and 341 three-byte characters (1,023 bytes).
+    await get(h, 'r'.repeat(1023));
+    await get(h, '\u8a9e'.repeat(341));
+    await get(h, 'r'.repeat(256));
+    expect(store.readDoc).toHaveBeenCalledTimes(3);
   });
 
   it('cuts a long title to 300 characters, as its picker row does, and leaves the transcript whole', async () => {

@@ -61,18 +61,28 @@ export function hasTranscript(doc) {
  */
 export const RECORDING_TITLE_MAX_CHARS = 300;
 
-/** The longest id the one-recording read looks up. A recording's id is far shorter (the server makes it). */
-export const RECORDING_ID_MAX_CHARS = 255;
+/**
+ * The longest id the database can hold, in UTF-8 bytes, not characters:
+ * "Maximum length of ID value: 1,023 bytes", Per-item limits,
+ * https://learn.microsoft.com/azure/cosmos-db/concepts-limits#per-item-limits
+ * (the limit lib/podcast/host-record.js holds a transcript's id to).
+ */
+export const RECORDING_ID_MAX_BYTES = 1023;
+
+/** The four characters the same page says an id may not contain. */
+const NOT_IN_AN_ID = /[/\\?#]/;
 
 /**
- * Whether an id is one the database could hold: not empty, not longer than
- * RECORDING_ID_MAX_CHARS, and with neither kind of slash in it, which the
- * database does not allow in an id. An id that fails names no recording,
- * so a read answers "not found" for it without asking the database, where
- * it would otherwise fail as a server error.
+ * Whether an id is one the database could hold: not empty, at most
+ * RECORDING_ID_MAX_BYTES bytes long, and with none of the four characters
+ * the database does not allow in an id. An id that fails names no
+ * recording, so a read answers "not found" for it without asking the
+ * database, where it would otherwise fail as a server error. An id the
+ * database can hold is never turned away here, however long.
  */
 export function isReadableRecordingId(id) {
-  return typeof id === 'string' && id.length > 0 && id.length <= RECORDING_ID_MAX_CHARS && !/[/\\]/.test(id);
+  if (typeof id !== 'string' || id.length === 0) return false;
+  return Buffer.byteLength(id, 'utf8') <= RECORDING_ID_MAX_BYTES && !NOT_IN_AN_ID.test(id);
 }
 
 /**
