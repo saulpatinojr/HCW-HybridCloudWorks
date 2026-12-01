@@ -132,6 +132,7 @@ const NOTHING = Object.freeze({ rows: NO_IDS, total: 0, technologies: NO_IDS });
 export const FIELD_WORDS = Object.freeze({
   summary: 'summaries',
   examCode: 'exam codes',
+  studyGuideUrl: 'study guide links',
 });
 
 /**
