@@ -9,11 +9,17 @@
  * because a talk may name several (readers.js).
  *
  * `fields` names extra fields a form needs on each row (#1984), with commas
- * between them: `fields=summary` for a live piece, `fields=examCode` for a
- * certification (sources.js lists them). Each row then carries the field
- * after its own, as text. Without `fields` the answer is what it always
- * was. An extra field is part of the same record, so the two checks below
- * cover it and nothing more is opened by asking for one.
+ * between them: `fields=summary` for a live piece,
+ * `fields=examCode,studyGuideUrl` for a certification (sources.js lists
+ * them). Each row then carries the field after its own, as text. Without
+ * `fields` the answer is what it always was. An extra field is part of the
+ * same record, so the two checks below cover it and nothing more is opened
+ * by asking for one.
+ *
+ * The `recordings` source lists the stored recordings that have a
+ * transcript, by title and day. It never answers a transcript: a form reads
+ * the one recording picked from `GET cms/recordings/{id}`
+ * (admin-integrations/recordings.js).
  *
  * WHO MAY CALL IT, checked in this order:
  *
@@ -30,6 +36,8 @@
  *      neither a later mistake in that table, nor the guard and the host
  *      reading the address differently, can show a key a Page it may not
  *      read. A refusal here leaves the same denial row the table's does.
+ *      A source that names no switch (`recordings`) is refused to every
+ *      key, by the table and here.
  *
  * A failure answers a fixed sentence, never the error's own text, and the
  * log line carries the error's code only.

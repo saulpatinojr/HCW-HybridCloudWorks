@@ -11,6 +11,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parse } from 'yaml';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const site = readFileSync(join(REPO, 'lab-host/ansible/site.yml'), 'utf8');
@@ -53,5 +54,16 @@ describe('site.yml narrowed runs', () => {
   it('prints the slowest tasks after the recap', () => {
     expect(cfg).toContain('callbacks_enabled = ansible.posix.profile_tasks');
     expect(cfg).toMatch(/\[callback_profile_tasks\]\ntask_output_limit = 20\nsort_order = descending/);
+  });
+
+  it('excludes only cache housekeeping from check mode, not the play or its package configuration', () => {
+    const [play] = parse(site);
+    const refresh = play.pre_tasks.find((task) => task['ansible.builtin.apt']?.update_cache);
+    expect(refresh).toBeDefined();
+    expect(refresh.when).toBe('not ansible_check_mode');
+    expect(refresh['ansible.builtin.apt']).not.toHaveProperty('name');
+    expect(refresh['ansible.builtin.apt']).not.toHaveProperty('upgrade');
+    expect(play).not.toHaveProperty('when');
+    expect(play).not.toHaveProperty('check_mode');
   });
 });

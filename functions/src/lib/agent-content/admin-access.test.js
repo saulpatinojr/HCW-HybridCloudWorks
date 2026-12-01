@@ -18,7 +18,14 @@ import {
 } from './admin-access.js';
 import { AGENT_USER, CAPABILITY_IDS, agentUserOf, defaultCapabilities, generateKey } from './keys.js';
 import { agentKeyById } from './agent-keys.js';
-import { RECORD_SOURCES } from '../record-sources/sources.js';
+import { RECORD_SOURCES, agentSectionOf } from '../record-sources/sources.js';
+
+/** The record sources a switch can open, and the ones that name no switch. */
+const KEYED_SOURCES = RECORD_SOURCES.filter((source) => agentSectionOf(source.id));
+const UNKEYED_SOURCES = RECORD_SOURCES.filter((source) => !agentSectionOf(source.id));
+
+/** A key record with every switch on. */
+const EVERY_SWITCH_ON = { capabilities: Object.fromEntries(CAPABILITY_IDS.map((id) => [id, true])) };
 
 const SECRET = generateKey();
 const RECORD = { id: 'agent_content_key:koda', capabilities: defaultCapabilities() };
@@ -202,7 +209,8 @@ describe('matching', () => {
     expect(records.route).toBe('cms/records/{source}');
     expect(records.role).toBe('editor');
     // One switch per source, read from the one list of sources (record-sources/sources.js).
-    for (const source of RECORD_SOURCES) {
+    expect(KEYED_SOURCES.map((source) => source.id)).toEqual(['speaking', 'certifications', 'content']);
+    for (const source of KEYED_SOURCES) {
       expect(sectionsFor(records, `cms/records/${source.id}`), source.id).toEqual([source.agentSection]);
       expect(records.sections, source.id).toContain(source.agentSection);
       expect(openSection(records, { capabilities: { [source.agentSection]: false } }, `cms/records/${source.id}`), source.id).toBeNull();
@@ -217,12 +225,58 @@ describe('matching', () => {
     for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) expect(matchPolicy(method, 'cms/records/content'), method).toBeNull();
   });
 
+  it('opens nothing for a record source that names no switch, whatever switches a key has on', () => {
+    expect(UNKEYED_SOURCES.map((source) => source.id)).toEqual(['recordings']);
+    const records = matchPolicy('GET', 'cms/records/recordings');
+    const list = matchPolicy('GET', 'cms/ambassador/evidence/sources/recordings');
+    for (const source of UNKEYED_SOURCES) {
+      // The route that lists a source: no switch opens this one.
+      expect(sectionsFor(records, `cms/records/${source.id}`), source.id).toEqual([]);
+      expect(openSection(records, EVERY_SWITCH_ON, `cms/records/${source.id}`), source.id).toBeNull();
+      // The import's own list takes a source name too, and opens nothing for it either.
+      expect(sectionsFor(list, `cms/ambassador/evidence/sources/${source.id}`), source.id).toEqual([]);
+      expect(openSection(list, EVERY_SWITCH_ON, `cms/ambassador/evidence/sources/${source.id}`), source.id).toBeNull();
+    }
+    // And no switch is asked for on its account: the row's switches are the ones the other sources name.
+    expect([...records.sections].sort()).toEqual(['admin.pipeline', 'admin.spotlight']);
+  });
+
+  it('has no row for cms/recordings: a key can call neither its list nor the one-recording read', () => {
+    for (const [method, path] of [
+      ['GET', 'cms/recordings'],
+      ['GET', 'cms/recordings/rec-1'],
+      ['POST', 'cms/recordings'],
+      ['PATCH', 'cms/recordings/rec-1'],
+    ]) {
+      expect(matchPolicy(method, path), `${method} ${path}`).toBeNull();
+    }
+    expect(POLICY.filter((row) => row.route.startsWith('cms/recordings'))).toEqual([]);
+  });
+
+  it('refuses a key those routes whatever its switches, and writes each refusal down', async () => {
+    const { guard, roleGuard, audits } = setup({ record: { id: 'agent_content_key:koda', ...EVERY_SWITCH_ON } });
+    const paths = [
+      'cms/recordings',
+      'cms/recordings/rec-1',
+      'cms/records/recordings',
+      'cms/ambassador/evidence/sources/recordings',
+    ];
+    for (const path of paths) {
+      const result = await guard.requireRole(request({ path }), 'editor');
+      expect(result.error?.status, path).toBe(403);
+    }
+    expect(roleGuard.requireRole).not.toHaveBeenCalled();
+    expect(audits.map((row) => row.reason)).toEqual(paths.map(() => 'route-not-allowed'));
+    // The concrete path, which holds an id, is never written down.
+    expect(JSON.stringify(audits)).not.toContain('rec-1');
+  });
+
   it('keeps the import list row under Spotlight for every source, and opens it for no other name', () => {
     const list = matchPolicy('GET', 'cms/ambassador/evidence/sources/content');
     expect(list.route).toBe('cms/ambassador/evidence/sources/{sourceModule}');
     expect(list.sections).toEqual(['admin.spotlight']);
     const path = (name) => `cms/ambassador/evidence/sources/${name}`;
-    for (const source of RECORD_SOURCES) {
+    for (const source of KEYED_SOURCES) {
       // The table asks for Spotlight whatever the source: it cannot ask for two switches at once.
       expect(sectionsFor(list, path(source.id)), source.id).toEqual(['admin.spotlight']);
       // A key that could list here before still can, with the same switch.
@@ -541,6 +595,9 @@ describe('describePolicy', () => {
     expect(spotlight.routes).toContainEqual({ method: 'GET', path: '/api/cms/records/{source}', limit: 'source must be one of speaking, certifications' });
     const pipeline = sections.find((s) => s.id === 'admin.pipeline');
     expect(pipeline.routes).toContainEqual({ method: 'GET', path: '/api/cms/records/{source}', limit: 'source must be one of content' });
+    // A source that names no switch is on no line of the list: no switch opens it.
+    expect(JSON.stringify(describePolicy({ capabilities: {} }))).not.toMatch(/recordings/);
+    expect(JSON.stringify(describePolicy(EVERY_SWITCH_ON))).not.toMatch(/recordings/);
     // The table itself is unchanged by the description: `source` only describes.
     expect(matchPolicy('POST', 'cms/ambassador/evidence/import').source).toBe('sourceModule');
     expect(matchPolicy('GET', 'cms/content').source).toBeNull();

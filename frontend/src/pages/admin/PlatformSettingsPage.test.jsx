@@ -95,6 +95,9 @@ describe('tabs', () => {
   it('opens the All settings index with no ?tab=, reading nothing (ADR 0033)', async () => {
     renderAt('/admin/platform-settings');
     expect(screen.getByRole('heading', { level: 1, name: 'Platform Settings' })).toBeTruthy();
+    // The tab bar carries the Page's own name, read from the nav registry
+    // (#1960); it was "Platform settings", typed by hand.
+    expect(screen.getByRole('tablist', { name: 'Platform Settings' })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'All settings' }).getAttribute('aria-selected')).toBe(
       'true'
     );
