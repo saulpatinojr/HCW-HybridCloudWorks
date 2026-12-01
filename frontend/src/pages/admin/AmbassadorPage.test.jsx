@@ -193,7 +193,7 @@ const routes =
     throw new Error(`unexpected route ${route}`);
   };
 
-const hubTabs = () => within(screen.getByRole('tablist', { name: 'Ambassador Hub' }));
+const hubTabs = () => within(screen.getByRole('tablist', { name: 'Ambassador' }));
 const panel = () => within(screen.getByRole('tabpanel'));
 
 beforeEach(() => {
@@ -232,7 +232,7 @@ describe('header, tabs and the not-provisioned state', () => {
     expect(await screen.findByText(/not provisioned yet/)).toBeInTheDocument();
     expect(screen.getByText('terraform -chdir=infra plan')).toBeInTheDocument();
     expect(screen.queryByText(/Failed to load/)).not.toBeInTheDocument();
-    expect(screen.getByRole('tablist', { name: 'Ambassador Hub' })).toBeInTheDocument();
+    expect(screen.getByRole('tablist', { name: 'Ambassador' })).toBeInTheDocument();
   });
 });
 

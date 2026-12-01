@@ -104,7 +104,7 @@ export const CAPABILITIES = Object.freeze([
     id: 'admin.platform',
     label: 'Platform (Health, Integrations, Cost, Search Insights, Settings and alerts)',
     description:
-      'Read every Platform page: health, the integration status, the Cost page, Search Insights and Platform Settings; read the alerts sent to your phone, the calendar alerts, job states and the review queue; run a connection test or a Search Insights run (a fresh read of Google Search Console); and acknowledge, resolve or reopen a workflow alert. No settings writes, keys or secrets, no change to the cost ledger, no sending an alert to your phone again, and no deleting.',
+      'Read the Platform pages: health, the integration status, the Cost page, Search Insights and Platform Settings (Networking has its own switches below); read the alerts sent to your phone, the calendar alerts, job states and the review queue; run a connection test or a Search Insights run (a fresh read of Google Search Console); and acknowledge, resolve or reopen a workflow alert. No settings writes, keys or secrets, no change to the cost ledger, no sending an alert to your phone again, and no deleting.',
   },
   // The Cloudflare sections (#1905). Reading is one switch; each kind of
   // change is its own, so the owner opens only what a task needs. None of

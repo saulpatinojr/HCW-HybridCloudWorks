@@ -84,7 +84,7 @@ const SNAPSHOT = {
   items: [{ id: 'az', name: 'Azure Administrator', code: 'AZ-104', issuer: 'Microsoft' }],
 };
 
-const hubTabs = () => within(screen.getByRole('tablist', { name: 'Certifications Hub' }));
+const hubTabs = () => within(screen.getByRole('tablist', { name: 'Certifications' }));
 const selectedTab = () => hubTabs().getByRole('tab', { selected: true }).textContent;
 const panel = () => within(screen.getByRole('tabpanel'));
 const cardFor = (name) => screen.getByText(name).closest('[data-testid="cert-card"]');
@@ -385,7 +385,7 @@ describe('each tab fails on its own', () => {
     render(<CertificationsPage />);
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('list refused');
-    expect(screen.getByRole('tablist', { name: 'Certifications Hub' })).toBeInTheDocument();
+    expect(screen.getByRole('tablist', { name: 'Certifications' })).toBeInTheDocument();
     expect(screen.getByText('Cosmos DB disconnected')).toBeInTheDocument();
 
     await act(async () => {
