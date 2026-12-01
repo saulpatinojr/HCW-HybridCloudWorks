@@ -1,58 +1,14 @@
 /**
- * Content-document image reference updates (with ETag optimistic concurrency):
- *   - `buildContentImageRemovalUpdates`: scrub a deleted image URL across all slots & cover fields.
+ * Content-document image reference replacement & ETag-guarded patching:
  *   - `buildContentImageReplaceUpdates`: swap an old image URL for a new immutable URL.
  *   - `patchContentWithEtag`: read-decide-write with `_etag` `ifMatch` and 412 retry.
  *   - `propagateImageUrl`: apply replacement across every non-deleted referencing content doc.
  */
+import { COVER_FIELDS, buildContentImageRemovalUpdates } from './content-removal.js';
 
-const COVER_FIELDS = Object.freeze([
-  'heroImageUrl',
-  'altCoverImage',
-  'contentImageUrl',
-  'coverImage',
-  'Cover Image',
-]);
+export { buildContentImageRemovalUpdates };
 
 const ETAG_RETRIES = 3;
-
-function scrubSlotEntry(updates, { key, slot, historyMap, urlMap, imageUrl }) {
-  const currentHistory = Array.isArray(historyMap[key]) ? historyMap[key] : [];
-  const hasInHistory = currentHistory.includes(imageUrl);
-  const hasInUrl = urlMap[key] === imageUrl;
-  if (!hasInHistory && !hasInUrl && key !== slot) return '';
-
-  const nextHistory = currentHistory.filter((url) => url !== imageUrl);
-  const fallbackUrl = nextHistory[nextHistory.length - 1] || '';
-  if (hasInHistory || key === slot) {
-    updates[`aiImageHistory.${key}`] = nextHistory.length > 0 ? nextHistory : undefined;
-  }
-  if (hasInUrl) updates[`aiImageUrls.${key}`] = fallbackUrl || undefined;
-  return key === 'hero' || key === slot ? fallbackUrl : '';
-}
-
-export function buildContentImageRemovalUpdates(contentData, { slot, imageUrl }) {
-  const updates = {};
-  const historyMap = contentData.aiImageHistory || {};
-  const urlMap = contentData.aiImageUrls || {};
-  const slots = new Set([slot, ...Object.keys(historyMap), ...Object.keys(urlMap)].filter(Boolean));
-
-  let heroFallback = '';
-  for (const key of slots) {
-    const candidate = scrubSlotEntry(updates, { key, slot, historyMap, urlMap, imageUrl });
-    if (!heroFallback && candidate) heroFallback = candidate;
-  }
-
-  for (const field of COVER_FIELDS) {
-    if (contentData[field] === imageUrl) updates[field] = heroFallback || undefined;
-  }
-  const secondary = contentData.secondaryImageUrls;
-  if (Array.isArray(secondary) && secondary.includes(imageUrl)) {
-    const remaining = secondary.filter((url) => url !== imageUrl);
-    updates.secondaryImageUrls = remaining.length > 0 ? remaining : undefined;
-  }
-  return updates;
-}
 
 function replaceSlotEntries(contentData, oldUrl, newUrl) {
   const updates = {};
