@@ -36,6 +36,7 @@ import {
   CHART_INK,
   CHART_TICK,
   CHART_TOOLTIP,
+  CHART_TOOLTIP_ITEM,
   ChipRow,
   Section,
   Breakable,
@@ -219,7 +220,7 @@ function HistoryChart({ history }) {
             labelFormatter={(_, payload) => utcText(payload?.[0]?.payload?.at) ?? ''}
             contentStyle={CHART_TOOLTIP}
             // A row of the tooltip would take its bar's fill too: keep it readable.
-            itemStyle={{ color: CHART_TOOLTIP.color }}
+            itemStyle={CHART_TOOLTIP_ITEM}
             cursor={{ fill: 'hsl(var(--muted))' }}
           />
           <Legend content={<BarKey />} />

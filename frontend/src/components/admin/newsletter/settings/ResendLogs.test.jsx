@@ -1,11 +1,12 @@
 /**
  * API logs on the Settings tab. What must hold: rows with their status
- * coloured by class, paging by `next_after`, and a row's redacted bodies shown
+ * toned by its hundred, paging by `next_after`, and a row's redacted bodies shown
  * as text only — a body carrying markup must render literally, never as HTML.
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { toneClasses } from '@/lib/status';
 
 import ResendLogs, { statusClass } from './ResendLogs';
 
@@ -82,19 +83,19 @@ describe('statusClass', () => {
 });
 
 describe('ResendLogs', () => {
-  it('lists method, endpoint and status, coloured by class, and loads more', async () => {
+  it('lists method, endpoint and status, toned by its hundred, and loads more', async () => {
     render(<ResendLogs />);
     const ok = await rowFor('/domains');
     expect(within(ok).getByText('GET')).toBeInTheDocument();
     const okStatus = within(ok).getByText('200');
     expect(okStatus).toHaveAttribute('data-status-group', '2xx');
-    expect(okStatus.className).toMatch(/green/);
+    expect(okStatus).toHaveClass(toneClasses('ok').text, toneClasses('ok').bg);
     const client = within(await rowFor('/contacts')).getByText('422');
     expect(client).toHaveAttribute('data-status-group', '4xx');
-    expect(client.className).toMatch(/amber/);
+    expect(client).toHaveClass(toneClasses('warn').text, toneClasses('warn').bg);
     const server = within(await rowFor('/domains/d-1')).getByText('503');
     expect(server).toHaveAttribute('data-status-group', '5xx');
-    expect(server.className).toMatch(/red/);
+    expect(server).toHaveClass(toneClasses('bad').text, toneClasses('bad').bg);
     expect(getJSON).toHaveBeenCalledWith('cms/mailing-list/logs?limit=20');
 
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }));

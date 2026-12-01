@@ -28,7 +28,7 @@ export function Field({ label, hint, problem, children }) {
         </p>
       )}
       {problem && (
-        <p id={problemId} className="text-sm text-red-700 dark:text-red-400">
+        <p id={problemId} className="text-sm text-bad">
           {problem}
         </p>
       )}
@@ -130,7 +130,7 @@ export function ConsentField({ form, onChange, problem }) {
         />
       </div>
       {problem && (
-        <p id={`${id}-problem`} className="text-sm text-red-700 dark:text-red-400">
+        <p id={`${id}-problem`} className="text-sm text-bad">
           {problem}
         </p>
       )}
@@ -161,7 +161,7 @@ export function PhotoField({ form, onChange, photo, onPhoto, problems = {} }) {
           onChange={(event) => onPhoto(event.target.files?.[0] || null)}
         />
         {problems.photo && (
-          <p id={`${id}-photo-problem`} className="text-sm text-red-700 dark:text-red-400">
+          <p id={`${id}-photo-problem`} className="text-sm text-bad">
             {problems.photo}
           </p>
         )}
