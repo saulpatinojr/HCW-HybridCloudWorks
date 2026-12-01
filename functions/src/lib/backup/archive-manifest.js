@@ -171,10 +171,10 @@ export async function moveToArchiveTier({ archiveBlobs, log }, { year }) {
     result[outcome] += 1;
   }
   if (result.moved || result.failed || result.missing) {
-    const say = result.failed || result.missing ? log.warn : log.log;
-    say?.(
-      `[contentArchive] archive tier for ${year}: ${result.moved} moved, ${result.alreadyArchived} already there, ${result.failed} failed, ${result.missing} missing`
-    );
+    const line = `[contentArchive] archive tier for ${year}: ${result.moved} moved, ${result.alreadyArchived} already there, ${result.failed} failed, ${result.missing} missing`;
+    // Called on `log` itself: the host's context fails when its methods are taken off it (#1963).
+    if (result.failed || result.missing) log.warn?.(line);
+    else log.log?.(line);
   }
   return result;
 }

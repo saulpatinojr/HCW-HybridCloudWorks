@@ -112,6 +112,50 @@ describe('the button', () => {
   });
 });
 
+describe('the button’s description', () => {
+  it('is none unless the form names a line, and then it is that line', () => {
+    const { unmount } = render(<PickImageButton onPick={vi.fn()} />);
+    expect(screen.getByRole('button', { name: LABEL })).not.toHaveAttribute('aria-describedby');
+    unmount();
+    render(
+      <>
+        <PickImageButton describedBy="an-image-note" onPick={vi.fn()} />
+        <p id="an-image-note">One image is chosen.</p>
+      </>
+    );
+    expect(screen.getByRole('button', { name: LABEL })).toHaveAccessibleDescription(
+      'One image is chosen.'
+    );
+  });
+});
+
+describe('the line under the dialog’s heading', () => {
+  it('is the shared one, which says the field can still be typed into, when the form gives none', async () => {
+    await openPicker();
+    expect(dialog().getByText(/You can still type or paste into the field/)).toBeInTheDocument();
+  });
+
+  it('is the form’s own when it gives one, for an image that has no box to type in', async () => {
+    await openPicker({ description: 'Press one to use it as the cover.' });
+    expect(dialog().getByText('Press one to use it as the cover.')).toBeInTheDocument();
+    expect(dialog().queryByText(/type or paste/)).not.toBeInTheDocument();
+  });
+});
+
+describe('which pictures are listed', () => {
+  it('lists every picture when the form names no provider, as every form did before', async () => {
+    await openPicker();
+    await addButton('Example Image');
+    expect(loadGalleryItems).toHaveBeenCalledWith({ q: '', provider: undefined, limit: 48 });
+  });
+
+  it('lists only the pictures filed under the provider the form names', async () => {
+    await openPicker({ provider: 'azure' });
+    await addButton('Example Image');
+    expect(loadGalleryItems).toHaveBeenCalledWith({ q: '', provider: 'azure', limit: 48 });
+  });
+});
+
 describe('a pick', () => {
   it('hands over the link as the gallery stores it, closes the dialog and returns focus to the button', async () => {
     const { button, onPick } = await openPicker();

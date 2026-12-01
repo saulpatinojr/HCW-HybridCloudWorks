@@ -107,7 +107,7 @@ beforeEach(() => {
   );
 });
 
-const hubTabs = () => within(screen.getByRole('tablist', { name: 'Speaking Events Hub' }));
+const hubTabs = () => within(screen.getByRole('tablist', { name: 'Speaking' }));
 const selectedTab = () => hubTabs().getByRole('tab', { selected: true }).textContent;
 const panel = () => within(screen.getByRole('tabpanel'));
 

@@ -386,7 +386,7 @@ jobs:
       # and the Frameworks hub's review set to them, and
       # decisionCenterModel.test.js holds the tabs to the API's categories.
       # The two integrations paths are the Linkie proxy's allow-list and
-      # the matcher it uses: linkie.test.js sends every path the Linkie Hub
+      # the matcher it uses: linkie.test.js sends every path the Link Hub
       # builds through them, so a rename on Linkie's side that moves one
       # and not the other fails the frontend suite.
       # Added with #1414: functions/src/lib/labs.js is the server's rule
@@ -502,7 +502,7 @@ jobs:
       # and scripts/ideas/idea-notes.mjs named above redundant; they stay so
       # each one keeps its reason beside it. The other entries (onboard.yml,
       # the .azure files and the docs/content/ folder) are not redundant.
-      # infra-lab/ (#1905): the Cloudflare page's protected-list test reads
+      # infra-lab/ (#1905): the Networking page's protected-list test reads
       # every .tf file there (lab DNS records and any rule set), so a lab
       # record or rule set added there fails this row until the list names it.
       # The five docs (#1927): the Cloudflare token guard,
@@ -1137,6 +1137,12 @@ jobs:
   # after a merge. They stub the brain API the way the admin spec stubs the
   # identity host; the five of them took 44 s on one worker locally (both profiles).
   #
+  # The Pick buttons inside a dialog (picker-forms.spec.js, #1984) run here
+  # too: the newsletter's "Add a block" and the Listen & Learn book dialog
+  # each open a second dialog over a form, and only a browser shows that
+  # Enter, Escape and a press outside reach the right one. Two tests, four
+  # cases over both profiles.
+  #
   # Two shards (#1545, the fourth pull request): on the frontend-only #1557
   # the suites took 195 s of this job's 247 s. Playwright splits the tests
   # between the shards (`--shard=1/2` and `--shard=2/2`), each on its own
@@ -1186,8 +1192,9 @@ jobs:
       # exist, and the same-origin `/api` base. They are ordinary build
       # variables, not a test switch; the spec's fixture answers
       # login.microsoftonline.com and `/api` with page.route(), so nothing
-      # leaves the runner. This step and playwright.config.js's local
-      # webServer are the only places they are set (one list, in
+      # leaves the runner. This step, playwright.config.js's local
+      # webServer and `npm run a11y:build` (the local contrast scan) are
+      # the only places they are set (one list, in
       # e2e/fixtures/stub-build-env.js, which this must match); no deploy
       # builds with them. QA-1, AP-F1.
       - name: Build
@@ -1224,7 +1231,7 @@ jobs:
           TEST_BASE_URL: http://127.0.0.1:4173
           CI: 'true'
           SHARD: ${{ matrix.shard }}
-        run: npx playwright test --shard="${SHARD}/2" --project=chromium --project=mobile-chrome hydration.spec.js contentforge.spec.js admin-authenticated.spec.js ai-engine.spec.js ambassador.spec.js blogs.spec.js second-brain.spec.js interviews.spec.js
+        run: npx playwright test --shard="${SHARD}/2" --project=chromium --project=mobile-chrome hydration.spec.js contentforge.spec.js admin-authenticated.spec.js ai-engine.spec.js ambassador.spec.js blogs.spec.js second-brain.spec.js interviews.spec.js picker-forms.spec.js
 
       - name: Upload the report on failure
         if: failure()
@@ -2011,7 +2018,7 @@ jobs:
           path: ${{ runner.temp }}/coverage
 
       - name: Upload coverage to Qlty
-        uses: qltysh/qlty-action/coverage@a46e29cfd54065ae8a2c6b1fd3446aed1b1a4257 # v2.8.0
+        uses: qltysh/qlty-action/coverage@56bee2d751c94b7bd8de22f64c9b5f398048e13f # v2.8.1
         with:
           oidc: true
           format: lcov
