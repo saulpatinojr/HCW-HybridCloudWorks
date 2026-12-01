@@ -4,7 +4,11 @@
  *   - the list of certifications is asked for, with exam codes, only when
  *     Pick is pressed, through the shared picker;
  *   - a pick fills the exam code, the title and (when it can be told) the
- *     platform, and never the study guide link;
+ *     platform, where the owner has not typed or chosen their own, and never
+ *     the study guide link;
+ *   - what the owner typed is never replaced by a pick, and the line under
+ *     Exam code says what was filled and what was left; that line describes
+ *     the Pick button, so a screen reader reads it when focus comes back;
  *   - a certification with no link, or with no exam code, can still be
  *     picked;
  *   - every box can still be typed in, and a run is started with the same
@@ -170,8 +174,58 @@ describe('the study guide form’s Pick button', () => {
     expect(examCode()).toHaveValue('MY-001');
     expect(platform()).toHaveValue('aws');
     expect(note()).toHaveTextContent(
-      'Filled from the certification: title. No exam code came with it.'
+      'Filled from the certification: title. Left as you had it: exam code.'
     );
+  });
+
+  it('does not replace an exam code and a title the owner typed, or a platform they chose', async () => {
+    renderTab();
+    fireEvent.change(examCode(), { target: { value: 'MY-001' } });
+    fireEvent.change(certTitle(), { target: { value: 'My own title' } });
+    // Chosen, then chosen back to what the form opened on: it is still the owner's choice.
+    fireEvent.change(platform(), { target: { value: 'aws' } });
+    fireEvent.change(platform(), { target: { value: 'azure' } });
+    await pick('Example Certification One');
+    expect(examCode()).toHaveValue('MY-001');
+    expect(certTitle()).toHaveValue('My own title');
+    expect(platform()).toHaveValue('azure');
+    expect(note()).toHaveTextContent(
+      'Nothing was filled from the certification. Left as you had it: exam code, title, platform.'
+    );
+  });
+
+  it('replaces what a first pick wrote when a second certification is picked', async () => {
+    renderTab();
+    await pick('Example Certification One');
+    await pick('Example Certification Two');
+    expect(examCode()).toHaveValue('EX-200');
+    expect(certTitle()).toHaveValue('Example Certification Two');
+    expect(platform()).toHaveValue('azure');
+  });
+
+  it('keeps a box the owner changed after a first pick when a second is picked', async () => {
+    renderTab();
+    await pick('Example Certification One');
+    fireEvent.change(examCode(), { target: { value: 'EX-100-B' } });
+    await pick('Example Certification Two');
+    expect(examCode()).toHaveValue('EX-100-B');
+    expect(certTitle()).toHaveValue('Example Certification Two');
+    expect(note()).toHaveTextContent(
+      'Filled from the certification: title, platform. Left as you had it: exam code.'
+    );
+  });
+
+  it('describes the Pick button by the line that says what was filled', async () => {
+    renderTab();
+    const button = screen.getByRole('button', { name: PICK });
+    // Before any pick the line is there, empty, and the button points at it.
+    expect(note()).toBeEmptyDOMElement();
+    expect(button).toHaveAttribute('aria-describedby', note().id);
+    await pick('Example Certification One');
+    expect(button).toHaveAccessibleDescription(
+      'Filled from the certification: exam code, title, platform.'
+    );
+    expect(button).toHaveAccessibleName(PICK);
   });
 
   it('starts a run with the same four fields as before, each still typed by hand after a pick', async () => {

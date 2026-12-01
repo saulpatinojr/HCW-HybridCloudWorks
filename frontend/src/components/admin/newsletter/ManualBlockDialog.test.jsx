@@ -1,19 +1,25 @@
 /**
- * Manual blocks (ADR 0033: "an issue can pull a chosen article"; the shared
- * picker since #1984). What must hold:
+ * The "Add a block" dialog (ADR 0033: "an issue can pull a chosen article";
+ * the shared picker since #1984). What must hold:
  *
  *   - a block typed by hand needs no pick and no request, refuses a link
  *     that is not https, and lands in the section chosen;
  *   - the Pick button lists the live pieces with their summaries through the
- *     shared picker, and a pick fills the title, the link and the summary;
+ *     shared picker; a pick fills the link, and the title and the summary
+ *     where the owner has not typed their own;
+ *   - what the owner typed is never replaced by a pick, and the line under
+ *     Link says what was filled and what was left;
+ *   - that line describes the Pick button, so a screen reader reads it when
+ *     focus comes back from the list;
  *   - the block of a picked piece carries the piece's id and its label, for
  *     as long as the link is still that piece's;
  *   - a piece whose link is not https cannot be picked, and says why;
- *   - a row with no summary (an older server sends none) fills the rest and
- *     leaves the summary box alone, and nothing is ever filled with
- *     "undefined";
+ *   - the image goes with the block exactly as the gallery stores it, which
+ *     is what the dialog has always sent;
  *   - the image gallery opens in a dialog of its own, so Enter in its search
  *     box cannot send this form.
+ *
+ * The rules themselves are tested in manualBlockForm.test.js.
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -28,18 +34,15 @@ vi.mock('@/lib/imageGallery', () => ({
   loadGalleryItems: (...args) => loadGalleryItems(...args),
   getSourceLabel: () => 'Uploaded',
 }));
-vi.mock('@/lib/functionsBase', () => ({ resolveMediaUrl: (url) => url }));
+// As on the live site, where the API has an address of its own: a stored
+// path gets that address in front, and anything else is left as it is.
+const API = 'https://api.example.com';
+vi.mock('@/lib/functionsBase', () => ({
+  resolveMediaUrl: (url) => (String(url).startsWith('/api/') ? `${API}${url}` : url),
+}));
 
-const {
-  default: ManualBlockDialog,
-  NEW_SECTION,
-  NOT_HTTPS,
-  blockError,
-  blockFromForm,
-  formWithPickedPiece,
-  pickStillHolds,
-  pieceBlocker,
-} = await import('./ManualBlockDialog');
+const { default: ManualBlockDialog, NEW_SECTION } = await import('./ManualBlockDialog');
+const { NOT_HTTPS } = await import('./manualBlockForm');
 const { addItemToSections, toSectionsPayload } = await import('./SectionEditor');
 
 const SUMMARY = 'What the first example piece is about.';
@@ -75,15 +78,18 @@ const OLDER_SERVER_PIECE = {
   url: 'https://example.com/pieces/four',
   technology: 'Aws',
 };
-const PIECES = [PIECE, HTTP_PIECE, NO_LINK_PIECE];
-
-const IMAGE = {
-  id: 'image-1',
-  title: 'Example Image',
-  imageUrl: '/api/public/media/covers/an-image.png',
+const FIFTH_PIECE = {
+  id: 'piece-5',
+  title: 'Example piece five',
+  date: '2026-09-04',
+  url: 'https://example.com/pieces/five',
+  technology: '',
+  summary: 'What the fifth example piece is about.',
 };
+const PIECES = [PIECE, HTTP_PIECE, NO_LINK_PIECE, FIFTH_PIECE];
 
-const EMPTY = { title: '', url: '', summary: '', imageUrl: '', pick: null };
+const STORED_IMAGE = '/api/public/media/covers/an-image.png';
+const IMAGE = { id: 'image-1', title: 'Example Image', imageUrl: STORED_IMAGE };
 
 const PICK = 'Pick a live piece';
 const PICK_IMAGE = 'Pick an image';
@@ -92,6 +98,8 @@ const picker = () => within(screen.getByRole('dialog', { name: PICK }));
 const gallery = () => within(screen.getByRole('dialog', { name: PICK_IMAGE }));
 const pieceRow = (title) => picker().findByRole('button', { name: new RegExp(`^${title}`) });
 const box = (name) => block().getByRole('textbox', { name });
+const pickButton = () => block().getByRole('button', { name: PICK });
+const note = () => block().getByRole('status');
 
 function renderDialog(sections = [{ id: 'articles', title: 'New' }]) {
   const onAdd = vi.fn();
@@ -102,7 +110,7 @@ function renderDialog(sections = [{ id: 'articles', title: 'New' }]) {
 
 /** Press the Pick button beside Link and wait for the list of live pieces. */
 async function openPieces() {
-  fireEvent.click(block().getByRole('button', { name: PICK }));
+  fireEvent.click(pickButton());
   await screen.findByRole('dialog', { name: PICK });
 }
 
@@ -152,150 +160,16 @@ describe('addItemToSections', () => {
   });
 });
 
-describe('pieceBlocker: which live pieces can be a block', () => {
-  it('lets a piece with an https link through', () => {
-    expect(pieceBlocker(PIECE)).toBe('');
-    expect(pieceBlocker({ ...PIECE, url: 'HTTPS://example.com/pieces/one' })).toBe('');
-  });
-
-  it('refuses a piece whose link is http://, missing, or not a whole address, and says why', () => {
-    for (const url of ['http://example.com/pieces/two', null, undefined, '', '/pieces/a-path']) {
-      expect(pieceBlocker({ ...PIECE, url }), String(url)).toBe(NOT_HTTPS);
-    }
-  });
-});
-
-describe('formWithPickedPiece: what a pick fills', () => {
-  it('fills the title, the link and the summary, and notes the piece’s id and label', () => {
-    expect(formWithPickedPiece(EMPTY, PIECE)).toEqual({
-      title: 'Example piece one',
-      url: 'https://example.com/pieces/one',
-      summary: SUMMARY,
-      imageUrl: '',
-      pick: {
-        contentId: 'piece-1',
-        url: 'https://example.com/pieces/one',
-        label: 'Azure',
-        title: 'Example piece one',
-        summary: SUMMARY,
-      },
-    });
-  });
-
-  it('cuts the title, the summary and the label at the lengths a block keeps', () => {
-    const long = formWithPickedPiece(EMPTY, {
-      ...PIECE,
-      title: 'T'.repeat(200),
-      summary: 'S'.repeat(300),
-      technology: 'L'.repeat(60),
-    });
-    expect(long.title).toHaveLength(160);
-    expect(long.summary).toHaveLength(280);
-    expect(long.pick.label).toHaveLength(40);
-  });
-
-  it('leaves the summary the owner typed when the row carries none, and never writes "undefined"', () => {
-    const typed = { ...EMPTY, summary: 'My own words' };
-    const after = formWithPickedPiece(typed, OLDER_SERVER_PIECE);
-    expect(after.summary).toBe('My own words');
-    expect(after.title).toBe('Example piece four');
-    expect(after.url).toBe('https://example.com/pieces/four');
-    // Every box holds text, and the block built from it has no empty value.
-    for (const name of ['title', 'url', 'summary', 'imageUrl']) {
-      expect(typeof after[name], name).toBe('string');
-    }
-    expect(Object.values(blockFromForm(after))).not.toContain(undefined);
-    expect(JSON.stringify(after)).not.toContain('undefined');
-  });
-
-  it('leaves an empty summary box empty for a row that carries no summary', () => {
-    expect(formWithPickedPiece(EMPTY, OLDER_SERVER_PIECE).summary).toBe('');
-  });
-
-  it('does not leave the first piece’s summary beside a second piece that has none', () => {
-    const first = formWithPickedPiece(EMPTY, PIECE);
-    const second = formWithPickedPiece(first, OLDER_SERVER_PIECE);
-    expect(second.summary).toBe('');
-    expect(second.title).toBe('Example piece four');
-  });
-
-  it('does not write the server’s stand-in name for a piece with no title of its own', () => {
-    const untitled = { ...PIECE, id: 'piece-9', title: 'Article piece-9' };
-    expect(formWithPickedPiece(EMPTY, untitled).title).toBe('');
-    // What the owner had typed stays.
-    expect(formWithPickedPiece({ ...EMPTY, title: 'My title' }, untitled).title).toBe('My title');
-  });
-
-  it('keeps the image the owner had already chosen', () => {
-    const withImage = { ...EMPTY, imageUrl: IMAGE.imageUrl };
-    expect(formWithPickedPiece(withImage, PIECE).imageUrl).toBe(IMAGE.imageUrl);
-  });
-});
-
-describe('blockFromForm and blockError: the block that is added', () => {
-  it('is only a title and a link for a block typed by hand', () => {
-    const typed = { ...EMPTY, title: ' Example block ', url: ' https://example.com/a-block ' };
-    expect(blockFromForm(typed)).toEqual({
-      manual: true,
-      title: 'Example block',
-      url: 'https://example.com/a-block',
-    });
-  });
-
-  it('carries the picked piece’s id and label while the link is still that piece’s', () => {
-    const picked = formWithPickedPiece(EMPTY, PIECE);
-    expect(pickStillHolds(picked)).toBe(true);
-    expect(blockFromForm(picked)).toEqual({
-      manual: true,
-      title: 'Example piece one',
-      url: 'https://example.com/pieces/one',
-      summary: SUMMARY,
-      label: 'Azure',
-      contentId: 'piece-1',
-    });
-  });
-
-  it('leaves out the label of a piece that names no technology', () => {
-    const picked = formWithPickedPiece(EMPTY, { ...PIECE, technology: '' });
-    expect(blockFromForm(picked)).not.toHaveProperty('label');
-    expect(blockFromForm(picked).contentId).toBe('piece-1');
-  });
-
-  it('carries neither once the owner changes the link: the block is then the owner’s own', () => {
-    const changed = { ...formWithPickedPiece(EMPTY, PIECE), url: 'https://example.com/elsewhere' };
-    expect(pickStillHolds(changed)).toBe(false);
-    const built = blockFromForm(changed);
-    expect(built).not.toHaveProperty('contentId');
-    expect(built).not.toHaveProperty('label');
-    expect(built.url).toBe('https://example.com/elsewhere');
-  });
-
-  it('keeps the piece’s id when only the title or the summary was reworded', () => {
-    const reworded = { ...formWithPickedPiece(EMPTY, PIECE), title: 'My own title', summary: '' };
-    expect(blockFromForm(reworded)).toEqual({
-      manual: true,
-      title: 'My own title',
-      url: 'https://example.com/pieces/one',
-      label: 'Azure',
-      contentId: 'piece-1',
-    });
-  });
-
-  it('asks for a title, and for a link that is https or a path on the site', () => {
-    expect(blockError({ ...EMPTY, url: 'https://example.com' })).toMatch(/title/);
-    expect(blockError({ ...EMPTY, title: 'A', url: 'http://example.com' })).toMatch(/https/);
-    expect(blockError({ ...EMPTY, title: 'A', url: 'https://example.com' })).toBe('');
-    expect(blockError({ ...EMPTY, title: 'A', url: '/a-path' })).toBe('');
-  });
-});
-
 describe('a block typed by hand', () => {
   it('needs an https link, then lands in the section, and asks the server for nothing', async () => {
     const { onAdd, onClose } = renderDialog();
     type('Title', 'Our webinar');
     type('Link', 'http://insecure.example.com');
     useBlock();
-    expect(await block().findByRole('alert')).toHaveTextContent(/https/);
+    const alert = await block().findByRole('alert');
+    expect(alert).toHaveTextContent('The link must start with https://.');
+    // The Link box cannot take a path on the site, so the message offers none.
+    expect(alert).not.toHaveTextContent(/site path/);
     expect(onAdd).not.toHaveBeenCalled();
     type('Link', 'https://hybridcloudworks.com/webinar');
     useBlock();
@@ -331,7 +205,7 @@ describe('a block typed by hand', () => {
   it('names every box and button for a screen reader', () => {
     renderDialog();
     for (const name of ['Title', 'Link', 'Summary (optional)']) expect(box(name)).toBeVisible();
-    expect(block().getByRole('button', { name: PICK })).toHaveTextContent('Pick');
+    expect(pickButton()).toHaveTextContent('Pick');
     const image = within(block().getByRole('group', { name: 'Image (optional)' }));
     expect(image.getByRole('button', { name: PICK_IMAGE })).toBeVisible();
   });
@@ -351,18 +225,23 @@ describe('picking a live piece', () => {
     await openPieces();
     const row = await pieceRow('Example piece one');
     expect(within(row).getByText(SUMMARY)).toBeInTheDocument();
+    // The summary is the row's description, not part of its name.
+    expect(row).toHaveAccessibleName('Example piece one 2026-08-14 · Azure');
+    expect(row).toHaveAccessibleDescription(SUMMARY);
     expect(
       picker().getByRole('searchbox', { name: 'Search titles and summaries' })
     ).toBeInTheDocument();
   });
 
-  it('fills the title, the link and the summary, and the block carries the piece’s id and label', async () => {
+  it('fills empty boxes: the link, the title and the summary, and the block carries the piece’s id and label', async () => {
     const { onAdd } = renderDialog();
     await pickPiece('Example piece one');
     expect(box('Title')).toHaveValue('Example piece one');
     expect(box('Link')).toHaveValue('https://example.com/pieces/one');
     expect(box('Summary (optional)')).toHaveValue(SUMMARY);
-    expect(block().getByRole('status')).toHaveTextContent('A live piece, labelled Azure');
+    expect(note()).toHaveTextContent(
+      'Filled from a live piece: link, title, summary. Label: Azure.'
+    );
     // Nothing is added until the owner says so.
     expect(onAdd).not.toHaveBeenCalled();
     useBlock();
@@ -376,10 +255,61 @@ describe('picking a live piece', () => {
     });
   });
 
-  it('returns focus to the Pick button when the list closes', async () => {
+  it('does not replace a title and a summary the owner typed, and says what it left', async () => {
+    const { onAdd } = renderDialog();
+    type('Title', 'My own title');
+    type('Summary (optional)', 'My own words');
+    await pickPiece('Example piece one');
+    expect(box('Title')).toHaveValue('My own title');
+    expect(box('Summary (optional)')).toHaveValue('My own words');
+    expect(box('Link')).toHaveValue('https://example.com/pieces/one');
+    expect(note()).toHaveTextContent(
+      'Filled from a live piece: link. Left as you had it: title, summary. Label: Azure.'
+    );
+    useBlock();
+    expect(onAdd).toHaveBeenCalledWith('articles', null, {
+      manual: true,
+      title: 'My own title',
+      url: 'https://example.com/pieces/one',
+      summary: 'My own words',
+      label: 'Azure',
+      contentId: 'piece-1',
+    });
+  });
+
+  it('replaces what a first pick wrote when a second piece is picked', async () => {
     renderDialog();
     await pickPiece('Example piece one');
-    await waitFor(() => expect(block().getByRole('button', { name: PICK })).toHaveFocus());
+    await pickPiece('Example piece five');
+    expect(box('Title')).toHaveValue('Example piece five');
+    expect(box('Link')).toHaveValue('https://example.com/pieces/five');
+    expect(box('Summary (optional)')).toHaveValue('What the fifth example piece is about.');
+  });
+
+  it('keeps a box the owner changed after a first pick when a second piece is picked', async () => {
+    renderDialog();
+    await pickPiece('Example piece one');
+    type('Summary (optional)', `${SUMMARY} And more.`);
+    await pickPiece('Example piece five');
+    expect(box('Summary (optional)')).toHaveValue(`${SUMMARY} And more.`);
+    // The title was not touched, so it follows the piece.
+    expect(box('Title')).toHaveValue('Example piece five');
+    expect(note()).toHaveTextContent(
+      'Filled from a live piece: link, title. Left as you had it: summary.'
+    );
+  });
+
+  it('returns focus to the Pick button, which is described by the line that says what was filled', async () => {
+    renderDialog();
+    // Before any pick the line is there, empty, and the button points at it.
+    expect(note()).toBeEmptyDOMElement();
+    expect(pickButton()).toHaveAttribute('aria-describedby', note().id);
+    await pickPiece('Example piece one');
+    await waitFor(() => expect(pickButton()).toHaveFocus());
+    expect(pickButton()).toHaveAccessibleDescription(
+      'Filled from a live piece: link, title, summary. Label: Azure.'
+    );
+    expect(pickButton()).toHaveAccessibleName(PICK);
   });
 
   it('shows a piece whose link is http:// or missing as one that cannot be picked, and says why', async () => {
@@ -392,14 +322,14 @@ describe('picking a live piece', () => {
       fireEvent.click(refused);
     }
     // Still open, nothing filled, and the count says how many and why.
-    expect(picker().getByRole('status')).toHaveTextContent(`1 available · 2 ${NOT_HTTPS}`);
+    expect(picker().getByRole('status')).toHaveTextContent(`2 available · 2 ${NOT_HTTPS}`);
     fireEvent.keyDown(screen.getByRole('dialog', { name: PICK }), { key: 'Escape' });
     await listIsClosed();
     expect(box('Title')).toHaveValue('');
     expect(box('Link')).toHaveValue('');
   });
 
-  it('still fills the title and the link from a server that sends no summary, and leaves the summary box as typed', async () => {
+  it('still fills the title and the link from a server that sends no summary, and shows the label as the admin does', async () => {
     getJSON.mockResolvedValue({ rows: [OLDER_SERVER_PIECE], total: 1, technologies: [] });
     const { onAdd } = renderDialog();
     type('Summary (optional)', 'My own words');
@@ -407,6 +337,10 @@ describe('picking a live piece', () => {
     expect(box('Title')).toHaveValue('Example piece four');
     expect(box('Link')).toHaveValue('https://example.com/pieces/four');
     expect(box('Summary (optional)')).toHaveValue('My own words');
+    // 'Aws' is what is stored and sent; 'AWS' is how the admin shows it.
+    expect(note()).toHaveTextContent(
+      'Filled from a live piece: link, title. Left as you had it: summary. Label: AWS.'
+    );
     useBlock();
     const [[, , added]] = onAdd.mock.calls;
     expect(added).toEqual({
@@ -420,12 +354,12 @@ describe('picking a live piece', () => {
     expect(Object.values(added)).not.toContain(undefined);
   });
 
-  it('lets every box be typed in after a pick, and drops the piece’s id and label once the link is changed', async () => {
+  it('drops the piece’s id and label, and the line under Link, once the link is changed', async () => {
     const { onAdd } = renderDialog();
     await pickPiece('Example piece one');
     type('Title', 'My own title');
     type('Link', 'https://example.com/elsewhere');
-    expect(block().getByRole('status')).toBeEmptyDOMElement();
+    expect(note()).toBeEmptyDOMElement();
     useBlock();
     expect(onAdd).toHaveBeenCalledWith('articles', null, {
       manual: true,
@@ -470,7 +404,7 @@ describe('the image', () => {
     return gallery().findByRole('button', { name: /Use image/ });
   }
 
-  it('is picked from the Image Gallery in a dialog of its own, shown, and goes with the block', async () => {
+  it('is picked from the Image Gallery in a dialog of its own, shown, and goes with the block as the gallery stores it', async () => {
     const { onAdd } = renderDialog();
     fillBlock();
     const useImage = await openGallery();
@@ -484,13 +418,19 @@ describe('the image', () => {
     // The Pick button is still there, with focus back on it, so another
     // picture can be chosen without taking this one away first.
     await waitFor(() => expect(block().getByRole('button', { name: PICK_IMAGE })).toHaveFocus());
+    // The picture chosen is shown, from the address the API serves it on.
+    expect(
+      block().getByRole('group', { name: 'Image (optional)' }).querySelector('img')
+    ).toHaveAttribute('src', `${API}${STORED_IMAGE}`);
     expect(onAdd).not.toHaveBeenCalled();
     useBlock();
+    // The stored path, unchanged: exactly what this dialog sent before the
+    // shared button, and what the server is known to take and show.
     expect(onAdd).toHaveBeenCalledWith('articles', null, {
       manual: true,
       title: 'Our webinar',
       url: 'https://example.com/webinar',
-      imageUrl: IMAGE.imageUrl,
+      imageUrl: STORED_IMAGE,
     });
   });
 
