@@ -146,11 +146,14 @@ run the scan:
 npm run a11y:contrast
 ```
 
-A clean run ends with `Contrast violation nodes: 0` and no line starting
-`FAIL` or `Route errors`. If the scan cannot reach the site it lists every
-page under `Route errors`; check that the first window is still serving. This
-build is for checking only: it points at no real sign-in or server, so do not
-deploy it, and run `npm run build` again before anything else uses `dist`.
+The scan opens about 150 pages, so allow several minutes. A clean run ends
+with `Contrast violation nodes: 0` and no line starting `FAIL` or
+`Route errors`. If the scan cannot reach the site it lists every page under
+`Route errors`; check that the first window is still serving. A page that
+shows no text when it is checked (blank, or still loading) is listed there
+too, so a page cannot pass without being looked at. This build is for checking
+only: it points at no real sign-in or server, so do not deploy it, and run
+`npm run build` again before anything else uses `dist`.
 
 One limit to know about. The scan lists three admin Pages (the Dashboard, the
 Review Queue and Health), so a clean run does not prove every Page; the rest
