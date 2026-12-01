@@ -4,10 +4,19 @@
  * copy of them. And what a talk records as its technology: the ones chosen
  * for it, then its topic. And a live piece's link: the one rule's answer
  * (cms/piece-address.js, #1976), the same for a listed row as for the whole
- * record.
+ * record. And what the list reads from the database: no summary, which only
+ * the second query selects (#1984). And a certification's exam code, in
+ * either spelling of the field.
  */
 import { describe, it, expect } from 'vitest';
-import { IMPORT_READERS, isLiveContent, talkTechnologies } from './import-readers.js';
+import {
+  IMPORT_READERS,
+  LIVE_CONTENT_QUERY,
+  LIVE_CONTENT_QUERY_WITH_SUMMARY,
+  certificationCode,
+  isLiveContent,
+  talkTechnologies,
+} from './import-readers.js';
 // Loaded here, not inside a test: evidence.js now loads the shared access
 // check (record-sources/agent-access.js), which loads the database client,
 // and that load must not count against one test's time limit.
@@ -138,6 +147,66 @@ describe('a live piece’s link (#1976)', () => {
   it('still lists and files only what visitors can open', () => {
     expect(reader.accepts).toBe(isLiveContent);
     expect(reader.listQuery).toContain(`WHERE ${SQL_PUBLIC_CLAUSE} AND ${SQL_NOT_SOFT_DELETED}`);
+  });
+});
+
+describe('what the live content queries read from the database (#1984)', () => {
+  const reader = IMPORT_READERS.content;
+  /** The part of a query that names its fields, and the part that says which records. */
+  const parts = (query) => {
+    const at = query.indexOf(' FROM c ');
+    return { select: query.slice(0, at), where: query.slice(at) };
+  };
+
+  it('lists for the import with the fields it has always named, in the same order, and no summary', () => {
+    expect(reader.listQuery).toBe(LIVE_CONTENT_QUERY);
+    // The text before extra fields existed, written out: a field added to the
+    // list by mistake is then read for every import list and every picker.
+    expect(parts(LIVE_CONTENT_QUERY).select).toBe(
+      'SELECT TOP 500 c.id, c.title, c.Title, c.publishedAt, c.publishedDate, c.cp_sortDate, ' +
+        'c.publishedUrl, c.publicUrl, c.slugPageUrl, c.curatedSubpagePath, c.cloudProvider, c["Cloud Provider"], c.type, ' +
+        'c.blogUrl, c.provider, c.slug, c.Slug, c.publishTarget, c.contentType, ' +
+        'c.Live, c.Status, c.contentStatus, c.softDeletedAt, c.softDeleteExpiresAt',
+    );
+    expect(LIVE_CONTENT_QUERY).not.toMatch(/summary/i);
+  });
+
+  it('has a second query that adds the two spellings of the summary and changes nothing else', () => {
+    const plain = parts(LIVE_CONTENT_QUERY);
+    const withSummary = parts(LIVE_CONTENT_QUERY_WITH_SUMMARY);
+    expect(withSummary.select).toBe(`${plain.select}, c.Summary, c.summary`);
+    // The same records: what visitors can open, and nothing else.
+    expect(withSummary.where).toBe(plain.where);
+    // The summary is cut after the read, as plain text; the query does not cut it.
+    expect(LIVE_CONTENT_QUERY_WITH_SUMMARY).not.toMatch(/LEFT\(|SUBSTRING\(/i);
+  });
+});
+
+describe('the certification reader', () => {
+  const cert = { id: 'cert-example', name: 'Example Certification' };
+  const described = (fields) => IMPORT_READERS.certifications.toEvidence({ ...cert, ...fields }).description;
+
+  it('records the exam code from `code`, as it always has', () => {
+    expect(described({ code: ' EX-100 ' })).toBe('Exam EX-100');
+    expect(described({})).toBe('');
+  });
+
+  it('records it from the older spelling `Code` when `code` is not filled in', () => {
+    expect(described({ Code: 'EX-100' })).toBe('Exam EX-100');
+    expect(described({ code: '   ', Code: 'EX-100' })).toBe('Exam EX-100');
+    // `code` first: a certification that has it is recorded exactly as before.
+    expect(described({ code: 'EX-100', Code: 'EX-OLD' })).toBe('Exam EX-100');
+  });
+
+  it('reads the code in one place, and never anything but text', () => {
+    expect(certificationCode({ Code: ' EX-100 ' })).toBe('EX-100');
+    for (const doc of [{}, null, undefined, { code: 104 }, { Code: ['EX-100'] }, { code: null, Code: '' }]) {
+      expect(certificationCode(doc), JSON.stringify(doc)).toBe('');
+    }
+  });
+
+  it('lists whole records, so a code in either spelling reaches the list', () => {
+    expect(IMPORT_READERS.certifications.listQuery).toBe('SELECT TOP 500 * FROM c');
   });
 });
 

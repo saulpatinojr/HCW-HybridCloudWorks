@@ -1,12 +1,14 @@
 /**
- * The OAuth Connect states on an MCP server card (2026-10-08): amber
- * "Not connected" with Connect, amber "Sign-in expired" with Connect, green
- * Connected with the scope, the token's expiry, Reconnect and Disconnect —
+ * The OAuth Connect states on an MCP server card (2026-10-08): "Not
+ * connected" in grey (never signed in) and "Sign-in expired" as a warning
+ * (it was signed in, and lapsed), each with Connect, and
+ * Connected (ok) with the scope, the token's expiry, Reconnect and Disconnect —
  * and the banner the callback page's result lands in.
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { toneClasses } from '@/lib/status';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 
 const startMcpOAuth = vi.fn();
@@ -72,20 +74,28 @@ describe('which cards use Connect, and in what state', () => {
     expect(formatUtc(null)).toBeNull();
   });
 
-  it('labels the badge amber or green, never “Error”', () => {
+  it('labels the badge grey, a warning or ok, never “Error”', () => {
+    const warn = toneClasses('warn').box.split(' ');
+    const ok = toneClasses('ok').box.split(' ');
     const { rerender } = render(<OAuthStateBadge state="not_connected" />);
-    expect(screen.getByText('Not connected').className).toMatch(/amber/);
+    // Never signed in is "off": grey. Only a sign-in that lapsed is a warning.
+    expect(screen.getByText('Not connected').className).not.toMatch(/-(?:ok|warn|bad)(?![\w])/);
+    expect(screen.getByText('Not connected')).toHaveClass('text-muted-foreground');
     rerender(<OAuthStateBadge state="expired" />);
-    expect(screen.getByText('Sign-in expired').className).toMatch(/amber/);
+    expect(screen.getByText('Sign-in expired')).toHaveClass(...warn);
     rerender(<OAuthStateBadge state="connected" />);
-    expect(screen.getByText('Connected').className).toMatch(/emerald/);
+    expect(screen.getByText('Connected')).toHaveClass(...ok);
+    expect(screen.getByText('Connected').className).not.toMatch(/-bad|-warn/);
   });
 });
 
 describe('McpOAuthPanel', () => {
-  it('not connected: says so in amber and offers Connect only', () => {
+  it('not connected: says so in a plain box and offers Connect only', () => {
     render(<McpOAuthPanel server={hostinger()} />);
     expect(screen.getByText(/^Not connected\. Press Connect/)).toBeTruthy();
+    expect(screen.getByTestId('oauth-connect-box').className).not.toMatch(
+      /-(?:ok|warn|bad)(?![\w])/
+    );
     expect(screen.getByRole('button', { name: 'Connect Hostinger MCP' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Disconnect/ })).toBeNull();
   });
@@ -278,15 +288,25 @@ describe('McpOAuthResultBanner', () => {
     });
     const banner = screen.getByRole('status');
     expect(banner.textContent).toContain('Hostinger MCP is connected. 12 tools synced.');
-    expect(banner.className).toMatch(/emerald/);
+    expect(banner).toHaveClass(...toneClasses('ok').box.split(' '));
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(screen.queryByRole('status')).toBeNull();
     expect(screen.getByTestId('state').textContent).toBe('null');
   });
 
-  it('shows a failure in red, and nothing when there is no result', () => {
-    renderAt({ mcpOAuth: { tone: 'error', message: 'The sign-in was declined at the provider.' } });
-    expect(screen.getByRole('status').className).toMatch(/red/);
+  it('shows a failure in the bad tone, with an icon a warning does not use', () => {
+    const failed = renderAt({
+      mcpOAuth: { tone: 'error', message: 'The sign-in was declined at the provider.' },
+    });
+    const banner = screen.getByRole('status');
+    expect(banner).toHaveClass(...toneClasses('bad').box.split(' '));
+    const failureIcon = banner.querySelector('svg').getAttribute('class');
+    failed.unmount();
+
+    renderAt({ mcpOAuth: { tone: 'warning', message: 'Connected, but no tools were found.' } });
+    const warning = screen.getByRole('status');
+    expect(warning).toHaveClass(...toneClasses('warn').box.split(' '));
+    expect(warning.querySelector('svg').getAttribute('class')).not.toBe(failureIcon);
   });
 
   it('renders nothing without a result', () => {

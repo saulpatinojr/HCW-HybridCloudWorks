@@ -6,19 +6,18 @@ import { Loader2, Activity, Zap, DollarSign } from 'lucide-react';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import { aiEngine } from '@/lib/aiEngine';
 import { hasKnownCost } from '@/lib/aiEngine/usage';
+import {
+  CHART_GREY,
+  CHART_TICK,
+  CHART_TOOLTIP,
+  CHART_TOOLTIP_ITEM,
+} from '@/components/admin/shared/chartTheme';
 
 const WARN = toneClasses('warn');
 
-// The chart is drawn as SVG, which takes a colour as a value, not a class.
-// These read the theme tokens, so the chart is grey and follows the theme.
-const CHART_INK = 'hsl(var(--muted-foreground))';
-const CHART_TICK = { fontSize: 11, fill: CHART_INK };
-const CHART_TOOLTIP = {
-  fontSize: 11,
-  backgroundColor: 'hsl(var(--popover))',
-  borderColor: 'hsl(var(--border))',
-  color: 'hsl(var(--popover-foreground))',
-};
+// The chart's colours are the shared ones (components/admin/shared/
+// chartTheme.js). Its axis labels are one size larger than the shared tick.
+const AXIS_TICK = { ...CHART_TICK, fontSize: 11 };
 
 function fmtCost(usd) {
   if (!usd) return '$0.00';
@@ -213,10 +212,10 @@ export default function AIEngineUsageTab() {
             <ResponsiveContainer width="100%" height={180}>
               <BarChart data={chartData} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="currentColor" opacity={0.1} />
-                <XAxis dataKey="provider" tick={CHART_TICK} stroke={CHART_INK} />
+                <XAxis dataKey="provider" tick={AXIS_TICK} stroke={CHART_GREY} />
                 <YAxis
-                  tick={CHART_TICK}
-                  stroke={CHART_INK}
+                  tick={AXIS_TICK}
+                  stroke={CHART_GREY}
                   tickFormatter={(value) => fmtTokens(value)}
                 />
                 <Tooltip
@@ -225,9 +224,10 @@ export default function AIEngineUsageTab() {
                     name === 'tokens' ? 'Tokens' : 'Est. Cost',
                   ]}
                   contentStyle={CHART_TOOLTIP}
+                  itemStyle={CHART_TOOLTIP_ITEM}
                   cursor={{ fill: 'hsl(var(--muted))' }}
                 />
-                <Bar dataKey="tokens" fill={CHART_INK} radius={[3, 3, 0, 0]} />
+                <Bar dataKey="tokens" fill={CHART_GREY} radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>

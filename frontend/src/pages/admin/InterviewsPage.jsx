@@ -10,7 +10,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { toneClasses } from '@/lib/status';
 import { Link } from 'react-router';
-import { Plus, RefreshCw } from 'lucide-react';
+import { Plus, RefreshCw, XCircle } from 'lucide-react';
 import SharedPageHeader from '@/components/admin/shared/PageHeader';
 import { Button } from '@/components/ui/button';
 import { useAuthReady } from '@/hooks/useAuthReady';
@@ -23,8 +23,9 @@ const HELP = [
   'The recording is kept privately and is never shown on the site. The runbook “Add an interview” in the documentation explains each stage.',
 ];
 
-function Row({ item }) {
+export function Row({ item }) {
   const updated = item.updatedAt || item.createdAt;
+  const failed = item.stage === 'failed';
   return (
     <li className="rounded-md border p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -43,10 +44,13 @@ function Row({ item }) {
         {item.guest?.name || 'No guest named'}
         {item.guest?.role ? `, ${item.guest.role}` : ''}
       </p>
-      <p className="text-xs">
-        {STAGE_LABELS[item.stage] || item.stage}
-        {item.stage === 'failed' && item.stageError ? `: ${item.stageError}` : ''}
-        {updated ? ` · updated ${String(updated).slice(0, 10)}` : ''}
+      <p className={`flex items-start gap-1 text-xs ${failed ? toneClasses('bad').text : ''}`}>
+        {failed && <XCircle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />}
+        <span>
+          {STAGE_LABELS[item.stage] || item.stage}
+          {failed && item.stageError ? `: ${item.stageError}` : ''}
+          {updated ? ` · updated ${String(updated).slice(0, 10)}` : ''}
+        </span>
       </p>
     </li>
   );

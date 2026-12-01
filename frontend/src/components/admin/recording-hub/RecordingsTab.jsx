@@ -100,13 +100,13 @@ export function StoredRecordings({ onScriptThis, scripting, reloadKey }) {
   return (
     <div className="space-y-2">
       <h3 className="font-semibold text-sm">Stored recordings</h3>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-muted-foreground">
         Transcripts kept in this site&apos;s own store: pasted ones, copies made by Create Content,
         and uploads Plaud Embedded transcribed. Each can be scripted the same way.
       </p>
-      {loading && <Loader2 className="h-4 w-4 animate-spin text-slate-400" />}
+      {loading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
       {!loading && items.length === 0 && (
-        <p className="text-xs text-slate-400">Nothing stored yet.</p>
+        <p className="text-xs text-muted-foreground">Nothing stored yet.</p>
       )}
       <div className="space-y-2">
         {items.map((rec) => {
@@ -116,7 +116,7 @@ export function StoredRecordings({ onScriptThis, scripting, reloadKey }) {
               <CardContent className="p-3 flex items-center gap-3">
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">{rec.title || rec.id}</p>
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     <Badge variant="secondary">{sourceLabel(rec.source)}</Badge>
                     {rec.status && <span>{rec.status}</span>}
                     {(rec.durationMs || rec.duration) > 0 && (
@@ -193,7 +193,7 @@ function LibraryFilters({ search, dateFrom, dateTo, loading, onSearch, onFrom, o
       <div className="flex-1 min-w-40">
         <Label className="text-xs">Search recordings</Label>
         <div className="relative mt-1">
-          <Search className="absolute left-2.5 top-2 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-2.5 top-2 h-4 w-4 text-muted-foreground" />
           <Input
             className="pl-8 h-8 text-xs"
             placeholder="Keyword…"
@@ -267,9 +267,9 @@ function LibraryTab({ isConnected, reloadKey }) {
     <div className="space-y-6">
       {!isConnected ? (
         <div className="text-center py-10 space-y-3">
-          <Link className="h-10 w-10 text-slate-300 mx-auto" />
-          <p className="text-sm text-slate-500">Connect your Plaud account first.</p>
-          <p className="text-xs text-slate-400">
+          <Link className="h-10 w-10 text-muted-foreground mx-auto" aria-hidden="true" />
+          <p className="text-sm text-muted-foreground">Connect your Plaud account first.</p>
+          <p className="text-xs text-muted-foreground">
             Go to the <strong>Settings</strong> tab and paste your OAuth token.
           </p>
         </div>
@@ -292,12 +292,12 @@ function LibraryTab({ isConnected, reloadKey }) {
           {/* Results */}
           {loading && (
             <div className="flex justify-center py-8">
-              <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
           )}
 
           {!loading && recordings.length === 0 && (
-            <div className="text-center py-12 text-sm text-slate-400">
+            <div className="text-center py-12 text-sm text-muted-foreground">
               No recordings found. Try adjusting your filters or check your Plaud app.
             </div>
           )}
@@ -327,7 +327,7 @@ function LibraryTab({ isConnected, reloadKey }) {
               >
                 Previous
               </Button>
-              <span className="text-xs self-center text-slate-500">Page {page}</span>
+              <span className="text-xs self-center text-muted-foreground">Page {page}</span>
               <Button variant="outline" size="sm" onClick={() => setPage((p) => p + 1)}>
                 Next
               </Button>
@@ -368,9 +368,9 @@ export default function RecordingsTab({ hub }) {
   return (
     <div className="space-y-8">
       <LibraryTab isConnected={hub.connection === 'connected'} reloadKey={reloadKey} />
-      <hr className="border-slate-200 dark:border-slate-700" />
+      <hr className="border-border" />
       <AudioUploadForm onQueued={onStored} />
-      <hr className="border-slate-200 dark:border-slate-700" />
+      <hr className="border-border" />
       <ManualPaste onSaved={onStored} />
     </div>
   );

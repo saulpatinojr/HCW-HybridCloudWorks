@@ -16,7 +16,7 @@ export default function RegenerationNotice({ chapter, busy, onRetry, onKeepCurre
   return (
     <div
       role="alert"
-      className="space-y-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+      className="space-y-2 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-xs text-warn"
     >
       <p className="flex items-start gap-1.5">
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />

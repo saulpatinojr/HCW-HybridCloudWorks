@@ -62,7 +62,7 @@ export default function AudienceRow({ contact, busy, onToggle, onRemove }) {
         {contact.unsubscribed ? (
           <Badge variant="secondary">Unsubscribed</Badge>
         ) : (
-          <Badge>Subscribed</Badge>
+          <Badge variant="outline">Subscribed</Badge>
         )}
       </td>
       <td className="py-2">

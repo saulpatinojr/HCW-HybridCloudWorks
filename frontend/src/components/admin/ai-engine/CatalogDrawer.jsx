@@ -7,7 +7,7 @@
  * names — read from the resolver's rejections, so it is what a call sees.
  */
 import React, { useEffect, useState } from 'react';
-import { Loader2, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -22,9 +22,9 @@ import { providerLabel, retiredInUse } from './selectionModel';
 
 const BADGE = 'rounded border px-1.5 py-0.5 text-xs uppercase tracking-wide';
 const STATUS_TONE = {
-  live: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-  retired: 'border-slate-200 bg-slate-100 text-slate-500',
-  unknown: 'border-amber-200 bg-amber-50 text-amber-700',
+  live: 'border-ok-border bg-ok-soft text-ok',
+  retired: 'border-border bg-muted text-muted-foreground',
+  unknown: 'border-warn-border bg-warn-soft text-warn',
 };
 
 /**
@@ -52,7 +52,7 @@ function ModelRow({ provider, model, busy, onHide }) {
           {model.id}
         </span>
         {model.hidden && (
-          <span className={`${BADGE} ml-1 border-slate-200 bg-slate-100 text-slate-500`}>
+          <span className={`${BADGE} ml-1 border-border bg-muted text-muted-foreground`}>
             hidden
           </span>
         )}
@@ -143,7 +143,7 @@ export default function CatalogDrawer({
 
         {retired.length > 0 && (
           <div
-            className="rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200"
+            className="rounded-md border border-warn-border bg-warn-soft p-2 text-xs text-warn"
             role="status"
             data-testid="retired-banner"
           >
@@ -183,13 +183,24 @@ export default function CatalogDrawer({
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-sm font-semibold">{provider.name || id}</h3>
+                {/* A stale list, or one whose last renewal failed, still
+                    offers its models: a warning, with an icon for the failure. */}
                 <span
-                  className={`text-xs ${entry?.stale ? 'text-amber-600' : 'text-muted-foreground'}`}
+                  className={`inline-flex items-start gap-1 text-xs ${
+                    entry?.stale || entry?.refresh?.lastError
+                      ? 'text-warn'
+                      : 'text-muted-foreground'
+                  }`}
                 >
-                  {describeRefresh(entry)}
-                  {entry?.refresh?.lastError
-                    ? ` · last refresh failed: ${entry.refresh.lastError}`
-                    : ''}
+                  {entry?.refresh?.lastError && (
+                    <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>
+                    {describeRefresh(entry)}
+                    {entry?.refresh?.lastError
+                      ? ` · last refresh failed: ${entry.refresh.lastError}`
+                      : ''}
+                  </span>
                 </span>
               </div>
               {rows.length === 0 ? (
