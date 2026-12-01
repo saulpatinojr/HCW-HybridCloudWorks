@@ -15,6 +15,13 @@ import { Textarea } from '@/components/ui/textarea';
 
 const LABEL = 'text-xs font-medium text-muted-foreground mb-1 block';
 const SELECT = 'w-full rounded-md border border-input bg-background px-3 py-2 text-sm';
+/**
+ * The label over a one-line box on the blog and Coder Corner forms. It was a
+ * paragraph, and a paragraph on this site has a gap of 1rem under it
+ * (index.css, the base rule for `p`); a label has none, so `mb-4` keeps the
+ * box where it was (#1958).
+ */
+const BOX_LABEL = 'mb-4 block text-sm font-medium';
 
 /** A small label above a field. */
 export function FieldLabel({ htmlFor, children }) {
@@ -172,7 +179,7 @@ export function TitleProviderRow({ form, onChange, titlePlaceholder, providerLab
   return (
     <div className="grid md:grid-cols-2 gap-4">
       <div>
-        <label htmlFor={titleId} className="block text-sm font-medium">
+        <label htmlFor={titleId} className={BOX_LABEL}>
           Title
         </label>
         <Input
@@ -206,7 +213,7 @@ export function TextField({ form, onChange, name, label, placeholder }) {
   const inputId = useId();
   return (
     <div>
-      <label htmlFor={inputId} className="block text-sm font-medium">
+      <label htmlFor={inputId} className={BOX_LABEL}>
         {label}
       </label>
       <Input
