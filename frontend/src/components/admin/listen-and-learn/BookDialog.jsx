@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ChevronDown, ChevronRight, ImagePlus, Loader2, X } from 'lucide-react';
-import { ImageGalleryPicker } from '@/components/admin/ImageGalleryPicker';
+import PickImageButton from '@/components/admin/shared/PickImageButton';
 import { resolveMediaUrl } from '@/lib/functionsBase';
 import { BOOK_PROVIDERS } from '@/lib/listenAndLearn';
 import VoiceSettingsFields from './VoiceSettingsFields';
@@ -199,12 +199,21 @@ function AuthorAndTagsFields({ form, set, course }) {
   );
 }
 
-/** The cover: a thumbnail or a placeholder, a gallery picker, and Remove. */
+/**
+ * The cover: a thumbnail or a placeholder, the button that picks one from the
+ * Image Gallery, and Remove.
+ *
+ * The gallery opens in a dialog of its own (the shared PickImageButton,
+ * #1984), listing the pictures filed under the book's provider as it always
+ * has. Until #1984 the gallery was drawn inside this form, where Enter in
+ * its search box could send the form.
+ */
 function CoverField({ form, set }) {
-  const [showGallery, setShowGallery] = useState(false);
   return (
-    <div className="space-y-2">
-      <p className="text-xs font-medium">Cover</p>
+    <div className="space-y-2" role="group" aria-labelledby="book-cover-label">
+      <p id="book-cover-label" className="text-xs font-medium">
+        Cover
+      </p>
       <div className="flex flex-wrap items-center gap-3">
         {form.coverImageUrl ? (
           <img
@@ -217,15 +226,15 @@ function CoverField({ form, set }) {
             <ImagePlus className="h-5 w-5" aria-hidden="true" />
           </div>
         )}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => setShowGallery((v) => !v)}
-          aria-expanded={showGallery}
-        >
-          {showGallery ? 'Hide gallery' : 'Choose from Image Gallery'}
-        </Button>
+        {/* In a box of its own: the button grows to its row's height, and this row is as tall as the thumbnail. */}
+        <div>
+          <PickImageButton
+            label="Pick a cover"
+            description="Press one to use it as the cover."
+            provider={form.provider}
+            onPick={(link) => set({ coverImageUrl: link })}
+          />
+        </div>
         {form.coverImageUrl && (
           <Button
             type="button"
@@ -237,16 +246,6 @@ function CoverField({ form, set }) {
           </Button>
         )}
       </div>
-      {showGallery && (
-        <ImageGalleryPicker
-          title="Pick a cover"
-          provider={form.provider}
-          onSelect={(item) => {
-            set({ coverImageUrl: item?.imageUrl || '' });
-            setShowGallery(false);
-          }}
-        />
-      )}
     </div>
   );
 }
