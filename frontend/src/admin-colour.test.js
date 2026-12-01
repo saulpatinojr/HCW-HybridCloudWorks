@@ -758,7 +758,8 @@ describe('the sign-in cards show their error in a red that can be read', () => {
 
   it('names no destructive colour, because outside the shell it is the public red', () => {
     expect(guard).not.toMatch(/\btext-destructive\b/);
-    expect(guard).toMatch(/<p className="text-sm text-bad">\{error\}<\/p>/);
+    // The sign-in error, whatever else its paragraph carries (a role, say).
+    expect(guard).toMatch(/<p[^>]*className="[^"]*\btext-bad\b[^"]*"[^>]*>\s*\{error\}\s*<\/p>/);
   });
 
   for (const [theme, { site, status }] of Object.entries(PUBLIC)) {

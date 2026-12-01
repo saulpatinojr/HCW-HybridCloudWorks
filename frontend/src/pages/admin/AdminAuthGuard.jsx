@@ -206,8 +206,14 @@ export default function AdminAuthGuard({ children }) {
             {/* The bad status colour, not the destructive one: this card is drawn
                 before the admin shell turns the admin palette on, so destructive
                 is still the public site's dark red, 1.9 to 1 on the dark card
-                (#1968). The bad colour is set for the whole page in both themes. */}
-            {error && <p className="text-sm text-bad">{error}</p>}
+                (#1968). The bad colour is set for the whole page in both themes.
+                An alert, so a screen reader says the message when it appears:
+                the colour is not the only thing that tells a failed sign-in. */}
+            {error && (
+              <p role="alert" className="text-sm text-bad">
+                {error}
+              </p>
+            )}
           </CardContent>
         </Card>
       </div>

@@ -14,7 +14,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import AdminAuthGuard from './AdminAuthGuard';
 import { clearAdminStatusCache } from '@/hooks/useAdminAuth';
@@ -270,6 +270,22 @@ describe('no session at all', () => {
     expect(await screen.findByText('Admin Access Required')).toBeTruthy();
     expect(screen.queryByText('Access Denied')).toBeNull();
     expect(authedFetch).not.toHaveBeenCalled();
+  });
+
+  it('says a failed sign-in in words a screen reader hears, in the red that can be read (#1968)', async () => {
+    // Fails if: the message goes back to a plain paragraph, which a screen
+    // reader does not announce when it appears, or to the destructive colour,
+    // which on this card (drawn before the admin colours are on) is the
+    // public site's red: 1.9 to 1 in the dark theme.
+    currentUser = null;
+    signIn.mockRejectedValue(new Error('The sign-in window was closed.'));
+    renderGuard();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign in with Microsoft' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('The sign-in window was closed.');
+    expect(alert).toHaveClass('text-bad');
+    expect(alert).not.toHaveClass('text-destructive');
   });
 });
 
