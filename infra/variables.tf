@@ -1089,7 +1089,7 @@ variable "cloudflare_account_id" {
 # is what pages carry. It is shown for the zone's site in the Cloudflare
 # dashboard's Web Analytics section, and the read-only list
 # GET /accounts/{account_id}/rum/site_info/list (Account Settings → Read)
-# returns it as `site_tag`; the admin Cloudflare page does not show Web
+# returns it as `site_tag`; the admin Networking page does not show Web
 # Analytics. Set it in the hcw-azure workspace as a plain Terraform variable,
 # beside
 # cloudflare_account_id. Null by default for the same reason as that one:
@@ -1688,7 +1688,7 @@ variable "lab_arc_run_command_enabled" {
 # -----------------------------------------------------------------------------
 # Google Search Console (#1612)
 #
-# The admin Search Console page signs in to Google with no stored secret:
+# The admin Search Insights page signs in to Google with no stored secret:
 # the Function App's managed identity gets an Entra token for the app
 # registration named by gsc_entra_app_id_uri, Google's token service trusts
 # it through the workload identity pool provider named by gsc_wif_audience,

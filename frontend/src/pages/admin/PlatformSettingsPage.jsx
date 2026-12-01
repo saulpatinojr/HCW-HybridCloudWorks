@@ -40,6 +40,7 @@ import RemindersTab from '@/components/admin/platform-settings/RemindersTab';
 import TaxonomyTab from '@/components/admin/platform-settings/TaxonomyTab';
 import ScheduledTasksTab from '@/components/admin/platform-settings/ScheduledTasksTab';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 
 export const TABS = Object.freeze([
   { id: 'index', label: 'All settings', Component: AllSettingsTab },
@@ -83,7 +84,7 @@ export default function PlatformSettingsPage() {
         active={active.id}
         onSelect={(id) => setSearchParams({ tab: id })}
         idPrefix="platform"
-        label="Platform settings"
+        label={navItemById('platform-settings').label}
       >
         <ActiveTab key={active.id} />
       </HubTabs>

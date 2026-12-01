@@ -800,7 +800,7 @@ export const DECLARED = [
   // The owner then set FRONTEND_DEPLOY_CLIENT_ID from the new identity.
   // PR 2's three deletes applied and were deleted here on 2026-11-27, above.
 
-  // #1612: the admin Search Console page. Its catalogue plan (the timer's
+  // #1612: the admin Search Insights page. Its catalogue plan (the timer's
   // flag "false", the four GSC_* settings at their defaults, and its row on
   // alert-timer-overdue) applied by 2026-11-10: the plan check on the run for
   // 442a24b (actions run 42728440587) printed each of them as "declared, not
