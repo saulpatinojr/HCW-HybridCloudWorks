@@ -27,7 +27,7 @@ export function Dismissible({ tone = 'error', onDismiss, children }) {
   const toneClass =
     tone === 'error'
       ? 'text-destructive bg-destructive/10'
-      : 'bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800';
+      : 'bg-ok-soft text-ok border border-ok-border';
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}

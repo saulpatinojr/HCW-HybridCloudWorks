@@ -16,9 +16,9 @@ export default function PromptSetCard({ set, selected, onOpen }) {
       type="button"
       onClick={() => onOpen(set)}
       aria-pressed={selected}
-      className={`flex h-full flex-col overflow-hidden rounded-xl border bg-card text-left shadow-sm transition-shadow hover:shadow-md focus:outline-none focus:ring-2 focus:ring-ring ${
+      className={`flex h-full flex-col overflow-hidden rounded-xl border text-left shadow-sm transition-shadow hover:shadow-md focus:outline-none focus:ring-2 focus:ring-ring ${
         selected ? 'border-primary ring-1 ring-primary' : 'border-border'
-      } ${set.archivedAt ? 'opacity-70' : ''}`}
+      } ${set.archivedAt ? 'border-dashed bg-muted/50' : 'bg-card'}`}
     >
       <div className="grid aspect-[3/1] grid-cols-3 gap-px bg-muted/40">
         {thumbs.map((image) => (

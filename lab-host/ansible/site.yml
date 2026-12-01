@@ -58,6 +58,8 @@
 
     - name: Refresh the apt cache
       tags: [always]
+      # Cache expiry is housekeeping, not host configuration drift (#1957).
+      when: not ansible_check_mode
       ansible.builtin.apt:
         update_cache: true
         cache_valid_time: 3600

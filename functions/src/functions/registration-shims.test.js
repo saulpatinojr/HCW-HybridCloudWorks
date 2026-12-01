@@ -127,6 +127,7 @@ const EXPECTED_SHIM_FILES = [
   "public-submissions.js",
   "publish-http.js",
   "publish-jobs.js",
+  "record-sources-http.js",
   "recording-content-http.js",
   "reviewer-digest-http.js",
   "rss-jobs.js",

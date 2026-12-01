@@ -1,7 +1,7 @@
 /**
  * The protected list (#1905) held to the Terraform that manages the zone:
  * every DNS record in infra/frontend.tf and infra-lab/dns.tf, and every rule
- * phase in infra/, must be on it, or the Cloudflare page could change what
+ * phase in infra/, must be on it, or the Networking page could change what
  * the next Terraform run would undo. The protected phases are exactly the
  * ones infra/ writes, so a phase Terraform gives up (the API rate limit,
  * #1903) is not left locked, and one it takes on is never left editable.
@@ -129,7 +129,7 @@ describe('the protected rule phases', () => {
     }
   });
 
-  it('protects only the origin rule: the API rate limit is the Cloudflare page’s since #1903', () => {
+  it('protects only the origin rule: the API rate limit is the Networking page’s since #1903', () => {
     expect(PROTECTED_PHASES.map((entry) => entry.phase)).toEqual(['http_request_late_transform']);
     expect(phaseProtection('HTTP_REQUEST_LATE_TRANSFORM')).not.toBeNull();
     expect(phaseProtection('http_ratelimit')).toBeNull();
@@ -198,7 +198,7 @@ describe('the owner-only settings', () => {
       'tls_1_2_only',
     ]);
     for (const entry of OWNER_ONLY_SETTINGS) {
-      expect(ownerOnlySettingReason(entry.setting)).toMatch(/Change it on the Cloudflare page yourself/);
+      expect(ownerOnlySettingReason(entry.setting)).toMatch(/Change it on the Networking page yourself/);
     }
     expect(ownerOnlySettingReason('SSL')).not.toBeNull();
     expect(ownerOnlySettingReason('brotli')).toBeNull();

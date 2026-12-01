@@ -93,7 +93,7 @@ const FUNCTION_TIMEOUT_MS = {
   // timing out. Not retried: the server keeps its own copy and its own waits.
   'cms/community-days/events': 60000,
   'cms/community-days/refresh': 60000,
-  // The Cloudflare page (#1905). Each call the server makes to Cloudflare
+  // The Networking page (#1905). Each call the server makes to Cloudflare
   // may take up to 15 s (functions/src/lib/cloudflare/client.js). The status
   // reads the zone and then four reads side by side (about 30 s at worst);
   // a purge reads the zone and then purges. The DNS route lists one page of

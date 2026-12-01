@@ -292,8 +292,8 @@ export function useSetting(name, authReady) {
 export function StoredState({ meta }) {
   if (meta.stored === 'invalid') {
     return (
-      <p className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-xs">
-        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+      <p className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-xs">
+        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warn" />
         <span>
           The stored document does not match the shape the code reads
           {meta.problem ? ` (${meta.problem})` : ''}. What is shown is empty; saving replaces it.

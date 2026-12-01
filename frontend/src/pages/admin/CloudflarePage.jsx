@@ -1,5 +1,11 @@
 /**
- * Cloudflare — Admin Page (/admin/cloudflare, #1905)
+ * Networking — Admin Page (/admin/networking, #1905)
+ *
+ * The Page was named Cloudflare until #1951 (owner decision 2026-11-29: no
+ * Page is named for a vendor). Its old address is a redirect to this one
+ * (config/adminRedirects.jsx). This file, its components and the
+ * server's routes keep the vendor's name, because they are about the
+ * vendor's service; only the Page's label, address and nav id changed.
  *
  * The site's Cloudflare zones, administered from the portal. Cloudflare is
  * the network in front of the site: it answers for the site's addresses
@@ -140,7 +146,7 @@ export default function CloudflarePage() {
         active={activeTab}
         onSelect={setTab}
         idPrefix="cloudflare"
-        label="Cloudflare"
+        label="Networking"
       >
         <CloudflareZone.Provider value={zone}>
           <div className="pt-4" key={zone}>

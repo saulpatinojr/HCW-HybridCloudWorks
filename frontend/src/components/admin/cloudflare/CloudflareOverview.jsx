@@ -1,5 +1,5 @@
 /**
- * The Cloudflare page's Overview (#1905): whether the page is set up, the
+ * The Networking page's Overview (#1905): whether the page is set up, the
  * picked zone (#1911) and what it is for, what the admin token can read in
  * it, what is locked there and why, and where to go for the rest. It only reads; every change is on the
  * other tabs.
@@ -109,10 +109,10 @@ function NoZone({ zoneError }) {
   );
 }
 
-const FAMILY_ICONS = {
-  yes: <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />,
-  refused: <XCircle className="h-4 w-4 text-rose-600" aria-hidden="true" />,
-  unknown: <HelpCircle className="h-4 w-4 text-amber-600" aria-hidden="true" />,
+export const FAMILY_ICONS = {
+  yes: <CheckCircle2 className="h-4 w-4 text-ok" aria-hidden="true" />,
+  refused: <XCircle className="h-4 w-4 text-bad" aria-hidden="true" />,
+  unknown: <HelpCircle className="h-4 w-4 text-warn" aria-hidden="true" />,
 };
 
 const FamilyIcon = ({ state }) => FAMILY_ICONS[state] ?? FAMILY_ICONS.unknown;

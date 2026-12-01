@@ -21,6 +21,7 @@
  * and the Voice tab edits.
  */
 import React, { useCallback, useEffect, useState } from 'react';
+import { toneClasses } from '@/lib/status';
 import { useSearchParams } from 'react-router';
 import { Flame, Loader2 } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
@@ -67,7 +68,7 @@ function VoicePanel({ config, configError, onRetry, onConfig }) {
         role="status"
         aria-label="Loading configuration"
       >
-        <Loader2 className="h-8 w-8 animate-spin text-slate-blue" />
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -232,7 +233,7 @@ export default function ForgeStudioPage() {
       {session.notice && (
         <div
           role="status"
-          className="rounded-md border border-green-500/50 bg-green-50 px-4 py-3 text-sm text-green-700 dark:bg-green-950 dark:text-green-300"
+          className={`rounded-md border px-4 py-3 text-sm ${toneClasses('ok').box}`}
         >
           {session.notice}
         </div>

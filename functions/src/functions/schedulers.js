@@ -358,7 +358,7 @@ timer('labCanary', 'LAB_CANARY', '0 20 */1 * * *', async (context) => {
 });
 
 // The API rate limit rule (#1918) lives only in Cloudflare (#1903), so once a
-// day this reads it with the Cloudflare page's own client, records the answer
+// day this reads it with the Networking page's own client, records the answer
 // on the Health page's "Cloudflare API rate limit" card, and says on Telegram
 // only when it goes off or unreadable, and once when it is on again
 // (lib/timers/cloudflare-rate-limit.js). 12:40 UTC is 06:40 Central Standard
@@ -378,7 +378,7 @@ timer('checkCloudflareRateLimit', 'CHECK_CLOUDFLARE_RATE_LIMIT', '0 40 12 * * *'
   }).run();
 });
 
-// The admin Search Console page (#1612): what Google knows about each public
+// The admin Search Insights page (#1612): what Google knows about each public
 // page, the site's search traffic and the sitemaps, refreshed twice a day.
 // Runs at 00:10 and 12:10 UTC, which is 18:10 and 06:10 Central Standard
 // Time (19:10 and 07:10 Central Daylight Time); the owner asked for about
@@ -395,7 +395,7 @@ timer('syncSearchConsole', 'SYNC_SEARCH_CONSOLE', '0 10 0,12 * * *', async (cont
   const { createSearchConsoleSync } = await import('../lib/search-console/sync.js');
   const result = await createSearchConsoleSync({ store, log: context }).run();
   if (result?.status === 'error') {
-    throw new Error('syncSearchConsole: the run failed; the admin Search Console page shows which step');
+    throw new Error('syncSearchConsole: the run failed; the admin Search Insights page shows which step');
   }
   return result;
 });

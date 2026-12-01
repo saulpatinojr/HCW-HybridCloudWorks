@@ -38,6 +38,7 @@ import { useToast } from '@/components/ui/use-toast';
 import ServicePageHeader from '@/components/admin/ServicePageHeader';
 import PublishSnapshotButton from '@/components/admin/PublishSnapshotButton';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 import CatalogTab from '@/components/admin/certifications/CatalogTab';
 import FeaturedTab from '@/components/admin/certifications/FeaturedTab';
 import RenewalsTab from '@/components/admin/certifications/RenewalsTab';
@@ -162,7 +163,6 @@ export default function CertificationsPage() {
         connected={headerStatus(certs)}
         description="Curate the certification showcase on the About page — feature the wins, hide the noise, and stay ahead of renewals."
         poweredBy="Cosmos DB"
-        accent="amber"
         actions={<PublishSnapshotButton label="Update Cert Catalog" onPublished={onPublished} />}
       />
 
@@ -171,7 +171,7 @@ export default function CertificationsPage() {
         active={activeTab}
         onSelect={setTab}
         idPrefix="certifications"
-        label="Certifications Hub"
+        label={navItemById('certifications').label}
       >
         <ActivePanel
           certs={certs}

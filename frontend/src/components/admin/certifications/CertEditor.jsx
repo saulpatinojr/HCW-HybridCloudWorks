@@ -22,6 +22,15 @@
  * A saved certification also lists its pieces in the Pipeline below the form
  * (CertPipeline, #1886), outside the <form> so the hand-off dialog's own
  * submit never reaches this form's save.
+ *
+ * THE IMAGE LINK CAN BE PICKED FROM THE IMAGE GALLERY (#1951), with the Pick
+ * button beside Image URL (PickImageButton, which says why sitting inside
+ * this form does not let its dialog send it). The pick fills the field
+ * through the same `set` typing uses, so it is checked on save like typed
+ * text. It is a second way in beside the upload box above it, which is
+ * unchanged: the upload stores a new 512 × 512 badge, the pick reuses a
+ * picture the gallery already holds, as it is. A picked picture is not one
+ * of this editor's uploads, so Cancel never deletes it.
  */
 import React, { useRef, useState } from 'react';
 import { postJSON, sendJSON } from '@/lib/api';
@@ -39,6 +48,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 import { Award, Loader2, GraduationCap, Plus, Trash2, Wand2 } from 'lucide-react';
+import PickImageButton from '@/components/admin/shared/PickImageButton';
+import { PickRow } from '@/components/admin/shared/PickRecordButton';
 import { detectIssuer, getLearnUrl } from '@/lib/certIssuers';
 import {
   COLLECTION,
@@ -239,12 +250,13 @@ function useSave({ cert, form, setErrors, onSaved, onClose, toast, uploaded }) {
 function FieldError({ id, message }) {
   if (!message) return null;
   return (
-    <p id={id} className="mt-1 text-xs text-rose-600" role="alert">
+    <p id={id} className="mt-1 text-xs text-bad" role="alert">
       {message}
     </p>
   );
 }
 
+/** `action` is a button drawn beside the input, such as a Pick button (PickRow). */
 function TextField({
   id,
   label,
@@ -255,22 +267,25 @@ function TextField({
   type,
   error,
   min,
+  action,
 }) {
   return (
     <div className={className}>
       <Label className="text-xs" htmlFor={id}>
         {label}
       </Label>
-      <Input
-        id={id}
-        type={type}
-        min={min}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        aria-invalid={Boolean(error) || undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-      />
+      <PickRow action={action}>
+        <Input
+          id={id}
+          type={type}
+          min={min}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+        />
+      </PickRow>
       <FieldError id={`${id}-error`} message={error} />
     </div>
   );
@@ -300,7 +315,7 @@ function LearnUrlField({ form, set, toast, error }) {
         <button
           type="button"
           onClick={autoSuggest}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-foreground underline underline-offset-2"
         >
           <Wand2 className="h-3 w-3" /> Auto-suggest
         </button>
@@ -314,7 +329,7 @@ function LearnUrlField({ form, set, toast, error }) {
         aria-describedby={error ? 'cert-learn-url-error' : undefined}
       />
       <FieldError id="cert-learn-url-error" message={error} />
-      <p className="text-xs text-slate-500 mt-1">
+      <p className="text-xs text-muted-foreground mt-1">
         Used to link this cert to the official learning path on the provider site.
       </p>
     </div>
@@ -328,8 +343,8 @@ function LinkListField({ idPrefix, title, hint, rows, onChange, errors }) {
   return (
     <fieldset className="col-span-2 space-y-2 rounded-md border border-border p-3">
       <legend className="px-1 text-xs font-medium">{title}</legend>
-      <p className="text-xs text-slate-500">{hint}</p>
-      {rows.length === 0 && <p className="text-xs text-slate-500">None yet.</p>}
+      <p className="text-xs text-muted-foreground">{hint}</p>
+      {rows.length === 0 && <p className="text-xs text-muted-foreground">None yet.</p>}
       {rows.map((row, index) => {
         const error = errors[`${idPrefix}.${index}`];
         return (
@@ -363,7 +378,7 @@ function LinkListField({ idPrefix, title, hint, rows, onChange, errors }) {
               type="button"
               size="sm"
               variant="ghost"
-              className="mt-5 h-8 px-2 text-rose-600"
+              className="mt-5 h-8 px-2 text-bad"
               aria-label={`Remove ${title.toLowerCase()} ${index + 1}`}
               onClick={() => onChange(rows.filter((_, i) => i !== index))}
             >
@@ -434,7 +449,7 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
         >
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Award className="h-5 w-5 text-amber-500" />
+              <Award className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
               {isNew ? 'Add Certification' : 'Edit Certification'}
             </DialogTitle>
             <DialogDescription>
@@ -520,6 +535,7 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
               onChange={(v) => set('imageUrl', v)}
               placeholder="https://images.credly.com/size/340x340/…"
               error={errors.imageUrl}
+              action={<PickImageButton onPick={(link) => set('imageUrl', link)} />}
             />
             <div className="col-span-2">
               <Label className="text-xs" htmlFor="cert-description">

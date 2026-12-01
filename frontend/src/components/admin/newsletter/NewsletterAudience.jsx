@@ -516,7 +516,7 @@ export default function NewsletterAudience() {
       />
 
       {notice && (
-        <p role="status" className="text-sm text-emerald-600">
+        <p role="status" className="text-sm text-ok">
           {notice}
         </p>
       )}

@@ -7,6 +7,7 @@
  * the id-then-name match, the status vocabulary — live in lib/speakingEvents
  * and are re-exported here so the hub's imports read as before.
  */
+import { PROVIDER_OPTIONS, storedProviderLabel } from '@/config/admin';
 import {
   SPEAKING_STATUSES,
   SPEAKING_STATUS_INFO,
@@ -39,6 +40,66 @@ export const EMPTY_SESSION = Object.freeze({
 });
 export const EMPTY_EVIDENCE = Object.freeze({ label: '', url: '' });
 
+/**
+ * The technologies a talk can name: the portal's provider list, the one a
+ * live piece's provider is chosen from (config/admin.js PROVIDER_OPTIONS).
+ * `value` is what is stored ('Aws'), `label` what the form shows ('AWS').
+ * The server checks a save against its own copy of the list
+ * (functions/src/lib/admin-identity/speaker-event-rules.js), and
+ * functions/src/lib/docker-cms.test.js holds the two copies together.
+ */
+export const TECHNOLOGY_OPTIONS = PROVIDER_OPTIONS;
+
+/**
+ * A list of technologies kept to the ones on the list, each once, in the
+ * list's own order. The order is fixed so that ticking a box and unticking
+ * it again leaves the form exactly as it was opened.
+ */
+export function cleanTechnologies(values) {
+  const chosen = new Set(Array.isArray(values) ? values : []);
+  return TECHNOLOGY_OPTIONS.map((option) => option.value).filter((value) => chosen.has(value));
+}
+
+/** The list with one technology added or taken out, as a tick box changes it. */
+export function toggleTechnology(values, value, on) {
+  const others = (Array.isArray(values) ? values : []).filter((entry) => entry !== value);
+  return cleanTechnologies(on ? [...others, value] : others);
+}
+
+/**
+ * Whether two lists name the same technologies, whatever their order. A
+ * value that is not a list (a talk saved before the field existed has none)
+ * counts as an empty list.
+ */
+export function sameTechnologies(one, other) {
+  const a = cleanTechnologies(one);
+  const b = cleanTechnologies(other);
+  return a.length === b.length && a.every((value, index) => value === b[index]);
+}
+
+/**
+ * The `technologies` part of a save: the list chosen on the form, and only
+ * when it differs from the list the talk was opened with. Unchanged, the key
+ * is left out altogether, so the save (a merge) leaves the stored list as it
+ * is. A new talk was opened with none, so it sends the list only once a box
+ * is ticked; unticking the last box of a talk that had some sends `[]`.
+ *
+ * WHY NOT SEND IT EVERY TIME. The browser's code and the server's are put
+ * live separately, the server by hand, so for a while this form talks to a
+ * server that does not know the field yet, and that server refuses a save
+ * that names a field it does not know. Leaving the key out keeps every other
+ * save working in that window. It also means opening and saving an older
+ * talk does not store an empty list on it.
+ *
+ * @param {object} form the form as it is now
+ * @param {object} [opened] the form as the talk was opened; none for a new talk
+ * @returns {{ technologies?: string[] }}
+ */
+function technologiesChange(form, opened) {
+  const chosen = cleanTechnologies(form.technologies);
+  return sameTechnologies(chosen, opened?.technologies) ? {} : { technologies: chosen };
+}
+
 // Only the fields the user provides — Sessionize ID/name/date come from the API.
 export const EMPTY_FORM = Object.freeze({
   description: '',
@@ -51,6 +112,7 @@ export const EMPTY_FORM = Object.freeze({
   cfpDeadline: '',
   audience: '',
   topic: '',
+  technologies: [],
   attendance: '',
   feedback: '',
   sessions: [],
@@ -164,9 +226,20 @@ export function manualRowStatus(fd, now = new Date()) {
 }
 
 /**
+ * A stored talk's technologies as words to search: each one as it is stored
+ * ('Aws') and as the tick boxes label it ('AWS'), so either spelling typed
+ * in the search box finds the talk.
+ */
+function technologySearchWords(fd) {
+  const stored = Array.isArray(fd?.technologies) ? fd.technologies : [];
+  return stored.flatMap((name) => [name, storedProviderLabel(name)]).join(' ');
+}
+
+/**
  * The rows a search box and a status filter keep. Search is over name,
- * location, topic and audience; the status filter is over the shown status,
- * so a Sessionize row with no override is found under "accepted".
+ * location, topic, technologies and audience; the status filter is over the
+ * shown status, so a Sessionize row with no override is found under
+ * "accepted".
  */
 export function filterRows(rows, { search = '', status = '' } = {}, now = new Date()) {
   const q = search.trim().toLowerCase();
@@ -179,14 +252,28 @@ export function filterRows(rows, { search = '', status = '' } = {}, now = new Da
     const fd = ev._storedDoc;
     if (status && sessionizeRowStatus(ev, now) !== status) return false;
     return keep(
-      [ev.name, safeString(fd?.location), safeString(ev.location), fd?.topic, fd?.audience].join(
-        ' '
-      )
+      [
+        ev.name,
+        safeString(fd?.location),
+        safeString(ev.location),
+        fd?.topic,
+        technologySearchWords(fd),
+        fd?.audience,
+      ].join(' ')
     );
   });
   const manualEntries = rows.manualEntries.filter((fd) => {
     if (status && manualRowStatus(fd, now) !== status) return false;
-    return keep([fd.eventName, fd.name, safeString(fd.location), fd.topic, fd.audience].join(' '));
+    return keep(
+      [
+        fd.eventName,
+        fd.name,
+        safeString(fd.location),
+        fd.topic,
+        technologySearchWords(fd),
+        fd.audience,
+      ].join(' ')
+    );
   });
   return { mergedEvents, manualEntries };
 }
@@ -269,7 +356,7 @@ function cleanEvidence(evidence) {
     .map((e) => ({ label: e.label || e.url, url: e.url }));
 }
 
-function buildBaseSpeakingPayload(form) {
+function buildBaseSpeakingPayload(form, opened) {
   const attendance = Number(form.attendance);
   return {
     description: trimmedOrNull(form.description),
@@ -282,6 +369,8 @@ function buildBaseSpeakingPayload(form) {
     cfpDeadline: form.cfpDeadline || null,
     audience: trimmedOrNull(form.audience),
     topic: trimmedOrNull(form.topic),
+    // Only when the owner changed it (technologiesChange says why).
+    ...technologiesChange(form, opened),
     attendance:
       form.attendance === '' || form.attendance === null || !Number.isFinite(attendance)
         ? null
@@ -311,8 +400,17 @@ function buildSessionizeSpeakingPayload(editingEvent) {
   return payload;
 }
 
-export function buildSpeakingEventPayload(editingEvent, form) {
-  const payload = buildBaseSpeakingPayload(form);
+/**
+ * What a save of the talk form sends.
+ *
+ * @param {object|null} editingEvent the Sessionize event being enriched, or null for a manual entry
+ * @param {object} form the form as it is now
+ * @param {object} [openedForm] the form as the talk was opened. It decides
+ *   whether `technologies` is sent (technologiesChange); every other field is
+ *   sent as before. Left out, the talk counts as opened with no technologies.
+ */
+export function buildSpeakingEventPayload(editingEvent, form, openedForm) {
+  const payload = buildBaseSpeakingPayload(form, openedForm);
   const identity = editingEvent
     ? buildSessionizeSpeakingPayload(editingEvent)
     : buildManualSpeakingPayload(form);
@@ -326,6 +424,8 @@ function formDetails(fd, fallbackStatus) {
     cfpDeadline: toInputDate(fd?.cfpDeadline),
     audience: fd?.audience || '',
     topic: fd?.topic || '',
+    // None for a talk saved before the field existed; nothing is guessed from its topic.
+    technologies: cleanTechnologies(fd?.technologies),
     attendance:
       fd?.attendance === null || fd?.attendance === undefined ? '' : String(fd.attendance),
     feedback: fd?.feedback || '',

@@ -94,7 +94,7 @@ export function displayOrder(reminders) {
 
 export const TONE_CLASS = {
   muted: 'border-border text-muted-foreground',
-  warning: 'border-amber-500/40 bg-amber-500/5 text-amber-700 dark:text-amber-400',
+  warning: 'border-warn-border bg-warn-soft text-warn',
   destructive: 'border-destructive/40 bg-destructive/5 text-destructive',
 };
 

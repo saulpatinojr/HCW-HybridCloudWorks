@@ -20,7 +20,7 @@ export const REMINDERS_SYNC_ROUTE = 'cms/credentials/reminders';
 
 /**
  * The API's four states as a StatusBadge reads them: word, tone and help.
- * Overdue is the `bad` tone, the admin's red.
+ * Overdue is the `bad` tone.
  */
 export const CREDENTIAL_STATE = statusTable({
   overdue: [

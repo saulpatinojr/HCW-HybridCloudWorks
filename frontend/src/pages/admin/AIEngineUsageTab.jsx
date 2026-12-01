@@ -1,10 +1,23 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { toneClasses } from '@/lib/status';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Loader2, Activity, Zap, DollarSign } from 'lucide-react';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import { aiEngine } from '@/lib/aiEngine';
 import { hasKnownCost } from '@/lib/aiEngine/usage';
+import {
+  CHART_GREY,
+  CHART_TICK,
+  CHART_TOOLTIP,
+  CHART_TOOLTIP_ITEM,
+} from '@/components/admin/shared/chartTheme';
+
+const WARN = toneClasses('warn');
+
+// The chart's colours are the shared ones (components/admin/shared/
+// chartTheme.js). Its axis labels are one size larger than the shared tick.
+const AXIS_TICK = { ...CHART_TICK, fontSize: 11 };
 
 function fmtCost(usd) {
   if (!usd) return '$0.00';
@@ -157,7 +170,7 @@ export default function AIEngineUsageTab() {
     <div className="space-y-4">
       <div>
         <h2 className="font-semibold text-lg">Usage & Cost</h2>
-        <p className="text-sm text-slate-500 mt-0.5">
+        <p className="text-sm text-muted-foreground mt-0.5">
           Estimates for the last 200 recorded calls, not a provider invoice. Unknown costs are
           excluded from subtotals.
         </p>
@@ -179,11 +192,11 @@ export default function AIEngineUsageTab() {
         ].map(({ label, value, icon: Icon, note }) => (
           <Card key={label}>
             <CardContent className="p-4 flex items-center gap-3">
-              <Icon className="h-5 w-5 text-indigo-500 shrink-0" />
+              <Icon className="h-5 w-5 text-muted-foreground shrink-0" aria-hidden="true" />
               <div>
-                <p className="text-xs text-slate-500">{label}</p>
+                <p className="text-xs text-muted-foreground">{label}</p>
                 <p className="text-lg font-bold">{value}</p>
-                {note && <p className="text-xs text-amber-700 dark:text-amber-400">{note}</p>}
+                {note && <p className={`text-xs ${WARN.text}`}>{note}</p>}
               </div>
             </CardContent>
           </Card>
@@ -199,16 +212,22 @@ export default function AIEngineUsageTab() {
             <ResponsiveContainer width="100%" height={180}>
               <BarChart data={chartData} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="currentColor" opacity={0.1} />
-                <XAxis dataKey="provider" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} tickFormatter={(value) => fmtTokens(value)} />
+                <XAxis dataKey="provider" tick={AXIS_TICK} stroke={CHART_GREY} />
+                <YAxis
+                  tick={AXIS_TICK}
+                  stroke={CHART_GREY}
+                  tickFormatter={(value) => fmtTokens(value)}
+                />
                 <Tooltip
                   formatter={(value, name) => [
                     name === 'tokens' ? fmtTokens(value) : `$${value.toFixed(6)}`,
                     name === 'tokens' ? 'Tokens' : 'Est. Cost',
                   ]}
-                  contentStyle={{ fontSize: 11 }}
+                  contentStyle={CHART_TOOLTIP}
+                  itemStyle={CHART_TOOLTIP_ITEM}
+                  cursor={{ fill: 'hsl(var(--muted))' }}
                 />
-                <Bar dataKey="tokens" fill="#6366f1" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="tokens" fill={CHART_GREY} radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
@@ -223,7 +242,7 @@ export default function AIEngineUsageTab() {
           <CardContent>
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-slate-500 border-b">
+                <tr className="text-muted-foreground border-b">
                   <th className="text-left pb-1 font-medium">Provider</th>
                   <th className="text-right pb-1 font-medium">Calls</th>
                   <th className="text-right pb-1 font-medium">Tokens</th>
@@ -234,16 +253,13 @@ export default function AIEngineUsageTab() {
                 {chartData
                   .sort((a, b) => b.tokens - a.tokens)
                   .map((row) => (
-                    <tr
-                      key={row.provider}
-                      className="border-b border-slate-100 dark:border-slate-800"
-                    >
+                    <tr key={row.provider} className="border-b border-border">
                       <td className="py-1.5 font-medium">{row.provider}</td>
-                      <td className="py-1.5 text-right text-slate-500">{row.calls}</td>
+                      <td className="py-1.5 text-right text-muted-foreground">{row.calls}</td>
                       <td className="py-1.5 text-right">{fmtTokens(row.tokens)}</td>
                       <td className="py-1.5 text-right font-mono">
                         {fmtCost(row.cost)}
-                        {row.unpriced > 0 && <span className="ml-1 text-amber-700">+ unknown</span>}
+                        {row.unpriced > 0 && <span className={`ml-1 ${WARN.text}`}>+ unknown</span>}
                       </td>
                     </tr>
                   ))}
@@ -257,7 +273,7 @@ export default function AIEngineUsageTab() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm">Breakdown by Task</CardTitle>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-muted-foreground">
               What spent the money, rather than who was paid. Listen &amp; Learn audio is priced on
               an output rate an order of magnitude above text, so a run&apos;s cost sits almost
               entirely in one row.
@@ -266,7 +282,7 @@ export default function AIEngineUsageTab() {
           <CardContent>
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-slate-500 border-b">
+                <tr className="text-muted-foreground border-b">
                   <th className="text-left pb-1 font-medium">Feature</th>
                   <th className="text-right pb-1 font-medium">Calls</th>
                   <th className="text-right pb-1 font-medium">Tokens</th>
@@ -275,12 +291,12 @@ export default function AIEngineUsageTab() {
               </thead>
               <tbody>
                 {sourceRows.map((row) => (
-                  <tr key={row.source} className="border-b border-slate-100 dark:border-slate-800">
+                  <tr key={row.source} className="border-b border-border">
                     <td className="py-1.5 font-medium">
                       {labelForSource(row.source, catalogue)}
                       {row.unpriced > 0 && (
                         <span
-                          className="ml-1.5 text-amber-700 dark:text-amber-400 font-normal"
+                          className={`ml-1.5 ${WARN.text} font-normal`}
                           title={`${row.unpriced} of ${row.calls} rows have unknown cost and are excluded from the subtotal`}
                         >
                           {row.unpriced} unpriced
@@ -289,18 +305,18 @@ export default function AIEngineUsageTab() {
                       {row.estimated > 0 && (
                         // Derived counts must never be shown as billed ones.
                         <span
-                          className="ml-1.5 text-slate-400 font-normal"
+                          className="ml-1.5 text-muted-foreground font-normal"
                           title={`${row.estimated} of ${row.calls} rows have token counts derived from audio duration rather than reported by the API`}
                         >
                           ~{row.estimated} est.
                         </span>
                       )}
                     </td>
-                    <td className="py-1.5 text-right text-slate-500">{row.calls}</td>
+                    <td className="py-1.5 text-right text-muted-foreground">{row.calls}</td>
                     <td className="py-1.5 text-right">{fmtTokens(row.tokens)}</td>
                     <td className="py-1.5 text-right font-mono">
                       {fmtCost(row.cost)}
-                      {row.unpriced > 0 && <span className="ml-1 text-amber-700">+ unknown</span>}
+                      {row.unpriced > 0 && <span className={`ml-1 ${WARN.text}`}>+ unknown</span>}
                     </td>
                   </tr>
                 ))}
@@ -319,7 +335,7 @@ export default function AIEngineUsageTab() {
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="text-slate-500 border-b">
+                  <tr className="text-muted-foreground border-b">
                     <th className="text-left px-4 py-2 font-medium">Provider / Model</th>
                     <th className="text-left px-4 py-2 font-medium">Source</th>
                     <th className="text-right px-4 py-2 font-medium">Tokens</th>
@@ -329,14 +345,11 @@ export default function AIEngineUsageTab() {
                 </thead>
                 <tbody>
                   {records.slice(0, 20).map((record) => (
-                    <tr
-                      key={record.id}
-                      className="border-b border-slate-50 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                    >
+                    <tr key={record.id} className="border-b border-border hover:bg-muted">
                       <td className="px-4 py-1.5 font-mono">
                         {record.provider}/{record.model}
                       </td>
-                      <td className="px-4 py-1.5 text-slate-500">
+                      <td className="px-4 py-1.5 text-muted-foreground">
                         {labelForSource(record.source, catalogue)}
                       </td>
                       <td className="px-4 py-1.5 text-right">
@@ -349,7 +362,7 @@ export default function AIEngineUsageTab() {
                           fmtCost(record.estimatedCostUsd)
                         )}
                       </td>
-                      <td className="px-4 py-1.5 text-right text-slate-400">
+                      <td className="px-4 py-1.5 text-right text-muted-foreground">
                         {timeAgo(record.timestamp)}
                       </td>
                     </tr>
@@ -371,7 +384,7 @@ export default function AIEngineUsageTab() {
 
       {loading && (
         <div className="flex justify-center py-8">
-          <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
       )}
     </div>

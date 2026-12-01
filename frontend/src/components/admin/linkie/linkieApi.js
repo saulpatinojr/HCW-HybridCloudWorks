@@ -1,5 +1,5 @@
 /**
- * The Linkie Hub's proxy calls (#577 moved these out of LinkiePage.jsx).
+ * The Link Hub's proxy calls (#577 moved these out of LinkiePage.jsx).
  *
  * One call each, named after the endpoint it reaches, so a path that does not
  * exist cannot hide behind a plausible function name the way `ltListLinks` did.

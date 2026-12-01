@@ -52,7 +52,7 @@ export const ADMIN_ROUTES = {
   // Amplify integrations
   RECORDING_HUB: '/admin/recording-hub',
   SOCIAL_HUB: '/admin/social-hub',
-  LINKIE: '/admin/linkie-hub',
+  LINKIE: '/admin/link-hub',
   MAILING_LIST: '/admin/newsletter-hub',
   // Platform
   HEALTH: '/admin/health',

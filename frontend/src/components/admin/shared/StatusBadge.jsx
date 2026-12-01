@@ -15,30 +15,21 @@ import {
   Unplug,
   XCircle,
 } from 'lucide-react';
-import { contentStatusInfo, toSystemStatus } from '@/lib/status';
+import { contentStatusInfo, toneClasses, toneOf, toSystemStatus } from '@/lib/status';
 
+// The three tones that mean a state take their colour from the shared helper
+// (`toneClasses`), so the colour is written once for the whole portal. The
+// other three are grey; each has its own shape and icon so they read apart.
 const TONES = {
-  ok: {
-    className:
-      'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300',
-    Icon: CheckCircle2,
-  },
-  warn: {
-    className:
-      'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
-    Icon: AlertTriangle,
-  },
-  bad: {
-    className:
-      'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300',
-    Icon: XCircle,
-  },
-  // Offline: a solid dark chip with an unplugged icon, so it reads apart from
-  // Critical's rose at a glance and without colour. Critical answered and
-  // said no; offline did not answer at all, and the fix is a different one.
+  ok: { className: toneClasses('ok').box, Icon: CheckCircle2 },
+  warn: { className: toneClasses('warn').box, Icon: AlertTriangle },
+  bad: { className: toneClasses('bad').box, Icon: XCircle },
+  // Offline: a solid chip in the page's ink colour with an unplugged icon, so
+  // it reads apart from Critical's red at a glance and without colour.
+  // Critical answered and said no; offline did not answer at all, and the
+  // fix is a different one.
   down: {
-    className:
-      'border-zinc-600 bg-zinc-700 text-zinc-50 dark:border-zinc-300 dark:bg-zinc-200 dark:text-zinc-900',
+    className: 'border-foreground bg-foreground text-background',
     Icon: Unplug,
   },
   off: {
@@ -74,6 +65,7 @@ export default function StatusBadge({
       className={`inline-flex items-center rounded-full border font-medium whitespace-nowrap transition-colors duration-300 motion-reduce:transition-none ${sizing} ${tone.className} ${className}`}
       title={info.help || undefined}
       data-status={info.id}
+      data-tone={toneOf(info.tone)}
     >
       {showIcon && (
         <Icon className={size === 'xs' ? 'h-2.5 w-2.5' : 'h-3 w-3'} aria-hidden="true" />

@@ -395,6 +395,41 @@ describe('InfoCard', () => {
       expect(card().className).toContain('top-[var(--info-card-top)]');
     });
 
+    it('is measured from its button as it opens, with no scroll or resize, and again on a reopen', () => {
+      // This checks that the measure happens on opening. Checking that it
+      // happens before the browser draws is the browser test's job
+      // (e2e/admin-authenticated.spec.js): here both kinds of effect have
+      // run by the time anything is read.
+      renderCard();
+      const wrapper = trigger().parentElement;
+      wrapper.getBoundingClientRect = () => ({ left: 40, right: 64, top: 276, bottom: 300 });
+      fireEvent.click(trigger());
+      const first = card().style.getPropertyValue('--info-card-top');
+      expect(parseFloat(first)).toBeGreaterThanOrEqual(300);
+      expect(parseFloat(first) - 300).toBeLessThanOrEqual(16);
+
+      fireEvent.click(trigger());
+      expect(card()).toBeNull();
+      wrapper.getBoundingClientRect = () => ({ left: 40, right: 64, top: 96, bottom: 120 });
+      fireEvent.click(trigger());
+      const second = card().style.getPropertyValue('--info-card-top');
+      expect(parseFloat(second)).toBeGreaterThanOrEqual(120);
+      expect(parseFloat(second) - 120).toBeLessThanOrEqual(16);
+    });
+
+    it('does not open at all when its button is already off the screen', () => {
+      renderCard();
+      trigger().parentElement.getBoundingClientRect = () => ({
+        left: 40,
+        right: 64,
+        top: -80,
+        bottom: -56,
+      });
+      fireEvent.click(trigger());
+      expect(card()).toBeNull();
+      expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+    });
+
     it('is never taller than the room under its top, and scrolls inside itself', () => {
       // A pinned card does not scroll with the page, so anything below the
       // screen's foot could not be read otherwise.

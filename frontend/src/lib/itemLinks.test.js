@@ -172,7 +172,7 @@ describe('LINK_PARAMS', () => {
     expect(LINK_PARAMS.certification).toBe('certification');
   });
 
-  it('has a parameter for the Cloudflare page’s picked zone (#1911)', () => {
+  it('has a parameter for the Networking page’s picked zone (#1911)', () => {
     expect(LINK_PARAMS.zone).toBe('zone');
   });
 });

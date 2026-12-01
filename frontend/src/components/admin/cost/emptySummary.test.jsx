@@ -67,7 +67,7 @@ describe.each([
     );
   });
 
-  it('says why the Azure tab has no figures', async () => {
+  it('says why the Cloud Spend tab has no figures', async () => {
     renderTab('azure');
     // The reason opens a longer sentence that says how to fix it.
     const found = await screen.findAllByText((text) => text.includes(summary.azure.reason));

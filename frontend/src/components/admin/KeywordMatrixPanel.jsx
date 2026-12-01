@@ -169,7 +169,7 @@ export default function KeywordMatrixPanel() {
         </Button>
       </CardHeader>
       <CardContent className="space-y-8">
-        <p className="text-sm text-slate-600 dark:text-slate-400">
+        <p className="text-sm text-muted-foreground">
           The matrix collapses messy article wording into canonical concepts and adds a scene
           directive when a keyword appears. It is applied, case-insensitively, to the title and
           summary of whatever is being illustrated, by every generator: the AI cover from the review
@@ -185,7 +185,7 @@ export default function KeywordMatrixPanel() {
         <section>
           <h3 className="font-semibold mb-3">
             Synonyms{' '}
-            <span className="text-xs font-normal text-slate-500">
+            <span className="text-xs font-normal text-muted-foreground">
               (collapse raw tags to canonical)
             </span>
           </h3>
@@ -195,20 +195,16 @@ export default function KeywordMatrixPanel() {
               value={synDraft.canonical}
               onChange={(e) => setSynDraft((d) => ({ ...d, canonical: e.target.value }))}
               placeholder="Canonical (e.g., Database)"
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+              className="px-3 py-2 rounded-lg border border-border bg-card text-sm"
             />
             <input
               type="text"
               value={synDraft.patternsCsv}
               onChange={(e) => setSynDraft((d) => ({ ...d, patternsCsv: e.target.value }))}
               placeholder="patterns, comma-separated (aurora, mysql, postgres)"
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+              className="px-3 py-2 rounded-lg border border-border bg-card text-sm"
             />
-            <Button
-              onClick={handleSaveSyn}
-              className="bg-green-600 hover:bg-green-700 text-white"
-              size="sm"
-            >
+            <Button onClick={handleSaveSyn} size="sm">
               {synDraft.id ? <Save className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
             </Button>
             <Button
@@ -236,9 +232,7 @@ export default function KeywordMatrixPanel() {
             {synonyms.map((s) => (
               <tr key={s.id} className={ROW_CLASS}>
                 <td className="p-2 font-semibold">{s.canonical}</td>
-                <td className="p-2 text-xs text-slate-600 dark:text-slate-400">
-                  {s.patterns.join(', ')}
-                </td>
+                <td className="p-2 text-xs text-muted-foreground">{s.patterns.join(', ')}</td>
                 <RowActions
                   className="p-2 text-right space-x-1"
                   onEdit={() => handleEditSyn(s)}
@@ -254,7 +248,7 @@ export default function KeywordMatrixPanel() {
         <section>
           <h3 className="font-semibold mb-3">
             Scene Augmentations{' '}
-            <span className="text-xs font-normal text-slate-500">
+            <span className="text-xs font-normal text-muted-foreground">
               (inject directive when keyword appears)
             </span>
           </h3>
@@ -264,28 +258,24 @@ export default function KeywordMatrixPanel() {
               value={augDraft.label}
               onChange={(e) => setAugDraft((d) => ({ ...d, label: e.target.value }))}
               placeholder="Label (e.g., kiro)"
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+              className="px-3 py-2 rounded-lg border border-border bg-card text-sm"
             />
             <input
               type="text"
               value={augDraft.patternsCsv}
               onChange={(e) => setAugDraft((d) => ({ ...d, patternsCsv: e.target.value }))}
               placeholder="patterns (kiro, aws kiro)"
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+              className="px-3 py-2 rounded-lg border border-border bg-card text-sm"
             />
             <textarea
               value={augDraft.directive}
               onChange={(e) => setAugDraft((d) => ({ ...d, directive: e.target.value }))}
               placeholder="Directive: Include the Kiro icon prominently..."
               rows={2}
-              className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+              className="px-3 py-2 rounded-lg border border-border bg-card text-sm"
             />
             <div className="flex flex-col gap-1">
-              <Button
-                onClick={handleSaveAug}
-                className="bg-green-600 hover:bg-green-700 text-white"
-                size="sm"
-              >
+              <Button onClick={handleSaveAug} size="sm">
                 {augDraft.id ? <Save className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
               </Button>
               <Button
@@ -315,7 +305,7 @@ export default function KeywordMatrixPanel() {
             {augmentations.map((a) => (
               <tr key={a.id} className={ROW_CLASS}>
                 <td className="p-2 font-semibold align-top">{a.label}</td>
-                <td className="p-2 text-xs text-slate-600 dark:text-slate-400 align-top">
+                <td className="p-2 text-xs text-muted-foreground align-top">
                   {a.patterns.join(', ')}
                 </td>
                 <td className="p-2 text-xs align-top">{a.directive}</td>

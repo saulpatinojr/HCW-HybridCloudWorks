@@ -11,6 +11,7 @@ import { Brain, Plus, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { reauthenticateForApi } from '@/lib/entraAuth';
 import BrainMap from './BrainMap';
+import ErrorNote from './ErrorNote';
 import NoteEditor, { Markdown } from './NoteEditor';
 import { nodeHeading } from './mapPreferences';
 
@@ -154,11 +155,7 @@ export function WorkspaceHeader({ onCapture }) {
 export function WorkspaceNotices({ error, busy }) {
   return (
     <>
-      {error && (
-        <p role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote>{error}</ErrorNote>}
       {busy && (
         <p role="status" className="text-sm text-muted-foreground">
           Loading workspace…

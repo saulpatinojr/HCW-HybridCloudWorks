@@ -4,7 +4,7 @@
  * The rule that stops one address flooding the API lives only in Cloudflare
  * (the `http_ratelimit` rule phase), not in Terraform, so nothing else would
  * notice if it were deleted or switched off. The Health page's
- * `cloudflare-rate-limit` probe and the Cloudflare page's Overview both ask
+ * `cloudflare-rate-limit` probe and the Networking page's Overview both ask
  * this module, so the two always give the same answer.
  *
  * The browser does not judge the rules. The server does, with the one rule
@@ -13,11 +13,11 @@
  * verdict to the answer as `rateLimit`. This module shows that verdict, after
  * checking that its words are ones the page knows. An answer without it comes
  * from a back end older than this page (the functions are deployed by hand,
- * after the site), so the probe says so and stays grey: it never works the
+ * after the site), so the probe says so and stays unknown: it never works the
  * answer out itself, or there would be two rules again.
  *
  *   on              at least one rule is switched on          healthy
- *   off             no rule set, or every rule switched off   degraded (amber)
+ *   off             no rule set, or every rule switched off   degraded
  *   not-updated     the server's answer has no verdict yet    unknown (not checked)
  *   not-configured  the token or zone id is not set yet       unknown (not checked)
  *   not-allowed     a viewer: reading the rules needs editor  unknown (not checked)
@@ -39,7 +39,7 @@ const KNOWN = Object.freeze({ on: 'healthy', off: 'degraded' });
 
 const MAX_SENTENCE = 500;
 
-/** Not checked, grey: the answer has no verdict this page can show. */
+/** Not checked (unknown): the answer has no verdict this page can show. */
 const notUpdated = () => ({
   state: 'not-updated',
   status: 'unknown',
@@ -74,7 +74,7 @@ export function rateLimitVerdict(answer) {
 export function rateLimitFailure(error) {
   const message = String(error?.message || error || 'Cloudflare did not answer.');
   // A viewer may open the Health page, but reading the rules needs the editor
-  // role: that refusal (403) is not a Cloudflare failure, so it is not red. A
+  // role: that refusal (403) is not a Cloudflare failure, so it is not critical. A
   // 401 is a missing or expired sign-in, which is a real failure and goes
   // through the usual classification below.
   if (error?.status === 403) {

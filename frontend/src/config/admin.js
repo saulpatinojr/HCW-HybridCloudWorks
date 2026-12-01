@@ -72,6 +72,19 @@ export const PROVIDER_OPTIONS = CANONICAL_PROVIDERS.map((provider) => ({
   label: PROVIDER_LABELS[provider] ?? storedProviderValue(provider),
 }));
 
+const LABEL_BY_STORED_VALUE = new Map(
+  PROVIDER_OPTIONS.map((option) => [option.value, option.label])
+);
+
+/**
+ * How the admin pages show a stored provider value: its label, so 'Aws' is
+ * shown as 'AWS' and 'Github' as 'GitHub'. Only the exact stored spelling is
+ * matched; any other text is answered as it is, because the places that use
+ * this also show free text (a certification's vendor or issuer in the record
+ * picker). It changes what is shown, never what is stored or sent.
+ */
+export const storedProviderLabel = (stored) => LABEL_BY_STORED_VALUE.get(stored) ?? stored;
+
 // Same list with an auto-detect option for submission forms
 export const PROVIDER_OPTIONS_WITH_AUTO = [
   { value: '', label: 'Auto-detect (AI)' },

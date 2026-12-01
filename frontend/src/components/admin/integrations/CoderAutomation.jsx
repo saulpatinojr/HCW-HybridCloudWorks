@@ -49,7 +49,7 @@ export function useCoderAutomation() {
 
 const PROBLEM_TONES = {
   critical: { className: 'text-destructive', Icon: XCircle },
-  degraded: { className: 'text-amber-700 dark:text-amber-400', Icon: AlertTriangle },
+  degraded: { className: 'text-warn', Icon: AlertTriangle },
 };
 
 function Problem({ problem }) {

@@ -1,7 +1,7 @@
 /**
  * AI — what the AI providers cost this month: the figures from the site's own
  * usage ledger, one card per provider drawn by what that provider can tell us
- * (credits left, a budget, an Azure budget on the Azure tab, or only the
+ * (credits left, a budget, an Azure budget on the Cloud Spend tab, or only the
  * ledger), then the ledger by provider and by what spent it. The full ledger,
  * call by call, is the AI Engine's Usage tab.
  */
@@ -34,7 +34,7 @@ function Note({ children }) {
 function CreditsCard({ provider }) {
   if (provider.error) {
     return (
-      <p className="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-400">
+      <p className="flex items-start gap-1.5 text-xs text-warn">
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>Credits could not be read: {provider.error}</span>
       </p>
@@ -92,7 +92,7 @@ function AzureBudgetCard({ provider }) {
         {provider.note}{' '}
         {provider.scopeId ? (
           <Link to={tabHref('azure')} className="underline">
-            Open the Azure tab
+            Open the Cloud Spend tab
           </Link>
         ) : null}
       </Note>
@@ -161,7 +161,7 @@ function ProvidersTable({ rows }) {
               <Money value={row.costUsd} />
               {row.unpricedCalls > 0 ? (
                 <span
-                  className="ml-1 text-amber-700 dark:text-amber-400"
+                  className="ml-1 text-warn"
                   title={`${row.unpricedCalls} calls have no known price and are not in this figure`}
                 >
                   + {row.unpricedCalls} unpriced

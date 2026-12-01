@@ -50,6 +50,22 @@ describe('sanitizeCertification', () => {
     expect(out).not.toHaveProperty('_updatedAt');
   });
 
+  it('does not publish a certification’s study guide link: it is for the admin’s forms only (#1984)', () => {
+    const out = sanitizeCertification({
+      id: 'c1',
+      name: 'Example Certification',
+      display: true,
+      code: 'EX-100',
+      verifyUrl: 'https://example.com/verify',
+      studyGuideUrl: 'https://example.com/study-guide',
+    });
+    expect(out).not.toHaveProperty('studyGuideUrl');
+    // Under no other name either: the address is nowhere in what is published.
+    expect(JSON.stringify(out)).not.toContain('study-guide');
+    // The fields that were public before still are.
+    expect(out).toMatchObject({ id: 'c1', code: 'EX-100', verifyUrl: 'https://example.com/verify' });
+  });
+
   it('serializeValue flattens geo-points to public field names', () => {
     expect(serializeValue({ latitude: 1.5, longitude: 2.5 })).toEqual({
       latitude: 1.5,
@@ -101,7 +117,9 @@ describe('sanitizeSpeakerEvent', () => {
     // with the admin's email address.
     createdBy: 'admin@hybridcloudworks.com',
     updatedBy: 'other-admin@hybridcloudworks.com',
-    // No write-side field allowlist, so an editor can add anything.
+    // A field that is on neither list. The save route's own list
+    // (SPEAKER_EVENT_FIELDS) would refuse it today; the snapshot's list is
+    // separate, and drops whatever it does not name, however it got stored.
     internalNotes: 'client paid 5k, do not publish',
     ...over,
   });
@@ -156,6 +174,14 @@ describe('sanitizeSpeakerEvent', () => {
     const out = sanitizeSpeakerEvent(full());
     expect(out).not.toHaveProperty('internalNotes');
     expect(JSON.stringify(out)).not.toContain('do not publish');
+  });
+
+  it('keeps a talk’s technologies out of the public snapshot', () => {
+    // They are chosen on the admin form so other admin Pages can filter
+    // talks. No public page shows them, so publishing does not carry them.
+    const out = sanitizeSpeakerEvent(full({ technologies: ['Azure', 'Terraform'] }));
+    expect(out).not.toHaveProperty('technologies');
+    expect(JSON.stringify(out)).not.toContain('Terraform');
   });
 
   it('emits exactly the fields the widget renders', () => {

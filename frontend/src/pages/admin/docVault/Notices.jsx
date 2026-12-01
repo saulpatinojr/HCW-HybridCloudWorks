@@ -16,7 +16,7 @@ export function PrivateBanner() {
   return (
     <p
       role="note"
-      className="flex items-center gap-2 rounded-md border border-slate-300 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-100"
+      className="flex items-center gap-2 rounded-md border border-border bg-muted px-4 py-3 text-sm font-medium text-foreground"
     >
       <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
       {PRIVATE_BANNER}
@@ -63,7 +63,7 @@ export function NeedsPublisher() {
 export function Alert({ tone = 'error', children }) {
   const toneClass =
     tone === 'conflict'
-      ? 'border-amber-500/50 bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
+      ? 'border-warn-border bg-warn-soft text-warn'
       : 'border-destructive/50 bg-destructive/10 text-destructive';
   return (
     <div

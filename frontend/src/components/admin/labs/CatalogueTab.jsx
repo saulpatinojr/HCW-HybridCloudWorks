@@ -16,8 +16,8 @@ import React, { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
-import { ExternalLink, Loader2, PlayCircle } from 'lucide-react';
-import StatusBadge from '@/components/admin/shared/StatusBadge';
+import { ExternalLink, Eye, EyeOff, Loader2, PlayCircle } from 'lucide-react';
+import SettingChip from '@/components/admin/shared/SettingChip';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import { postJSON } from '@/lib/api';
 import { DIFFICULTY_LABELS, labPanePath, labs, primaryProvider } from '@/data/labs/catalogue';
@@ -85,7 +85,7 @@ function ValidateButton({ lab, jobTypes, onWatchJob }) {
   );
 }
 
-function LabRow({ lab, jobTypes, onWatchJob }) {
+export function LabRow({ lab, jobTypes, onWatchJob }) {
   const publicPath = labPanePath(primaryProvider(lab), lab.id);
   return (
     <tr className="border-b border-border/50 last:border-0 align-top" data-lab={lab.id}>
@@ -98,7 +98,7 @@ function LabRow({ lab, jobTypes, onWatchJob }) {
       <td className="px-3 py-2 whitespace-nowrap">{lab.estimatedMinutes} min</td>
       <td className="px-3 py-2">{lab.steps.length}</td>
       <td className="px-3 py-2">
-        <StatusBadge status={labStatusInfo(lab)} size="xs" />
+        <SettingChip status={labStatusInfo(lab)} icon={lab.status === 'available' ? Eye : EyeOff} />
       </td>
       <td className="px-3 py-2 font-mono">{lab.validation?.jobType ?? '—'}</td>
       <td className="px-3 py-2">

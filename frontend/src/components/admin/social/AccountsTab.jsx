@@ -37,18 +37,18 @@ export default function AccountsTab() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {accounts.map((a) => {
                 const meta = PLATFORM_META[a.provider?.toLowerCase()] || {};
-                const { Icon, color, bg } = meta;
+                const { Icon, color } = meta;
                 return (
                   <div
                     key={a.id}
-                    className={`flex items-center gap-3 p-3 rounded-lg border ${bg || 'bg-muted/30'}`}
+                    className="flex items-center gap-3 p-3 rounded-lg border bg-muted/30"
                   >
                     {Icon && <Icon className={`h-5 w-5 shrink-0 ${color}`} />}
                     <div className="min-w-0">
                       <p className="text-sm font-medium truncate">{a.name || a.social_id}</p>
                       <p className="text-xs text-muted-foreground capitalize">{a.provider}</p>
                     </div>
-                    <CheckCircle className="h-4 w-4 text-emerald-500 ml-auto shrink-0" />
+                    <CheckCircle className="h-4 w-4 text-ok ml-auto shrink-0" />
                   </div>
                 );
               })}
@@ -83,10 +83,13 @@ export default function AccountsTab() {
           <CardContent>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {platformIds.map((id) => {
-                const { label, Icon, color, bg } = PLATFORM_META[id];
+                const { label, Icon, color } = PLATFORM_META[id];
                 const count = accounts.filter((a) => a.provider?.toLowerCase() === id).length;
                 return (
-                  <div key={id} className={`flex items-center gap-2 p-3 rounded-lg border ${bg}`}>
+                  <div
+                    key={id}
+                    className="flex items-center gap-2 p-3 rounded-lg border bg-muted/30"
+                  >
                     <Icon className={`h-4 w-4 ${color}`} />
                     <span className="text-sm font-medium">{label}</span>
                     <Badge variant="secondary" className="ml-auto text-xs">

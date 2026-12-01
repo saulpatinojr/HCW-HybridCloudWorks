@@ -8,6 +8,7 @@
  */
 import { httpRoute, httpRouteByMethod } from '../lib/auth/http-route.js';
 import { getDefaultGuard } from '../lib/auth/default-guard.js';
+import { writeDenialAudit } from '../lib/auth/denial-audit.js';
 import { createDoc, queryDocs, readDoc, upsertDoc, patchDoc } from '../lib/cosmos-client.js';
 import { readBlobForDelivery } from '../lib/blob-storage.js';
 import { createAmbassadorHandlers } from '../lib/ambassador.js';
@@ -22,6 +23,9 @@ const handlers = (context) =>
     // The private file download (lib/ambassador/files.js): an application's
     // archived documents live in a container the media route never serves.
     storage: { readBlobForDelivery },
+    // A refused agent key is written down, as the key guard's refusals are
+    // (lib/record-sources/agent-access.js).
+    auditDenial: writeDenialAudit,
     log: context,
   });
 

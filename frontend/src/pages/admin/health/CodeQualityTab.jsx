@@ -16,22 +16,27 @@ import { Button } from '@/components/ui/button';
 import { TabError, TabLoading } from '@/components/admin/integrations/TabNotice';
 import { AlertTriangle, ExternalLink, KeyRound, RefreshCw, ShieldCheck } from 'lucide-react';
 
+import { toneClasses } from '@/lib/status';
 import { LEVELS, categoryRows, readTiles, safeHref, truncatedNote } from './codeQuality';
 
-const LEVEL_TONE = {
-  high: 'border-rose-300 text-rose-700 dark:border-rose-700 dark:text-rose-400',
-  medium: 'border-amber-300 text-amber-700 dark:border-amber-700 dark:text-amber-400',
-  low: 'border-sky-300 text-sky-700 dark:border-sky-700 dark:text-sky-400',
-  note: 'border-slate-300 text-slate-600 dark:border-slate-700 dark:text-slate-400',
-  fmt: 'border-slate-300 text-slate-600 dark:border-slate-700 dark:text-slate-400',
+// A finding's level, as a tone. High is bad and medium needs attention;
+// low, note and fmt are grey, and the word on the badge says which it is.
+export const LEVEL_TONE = {
+  high: `${toneClasses('bad').border} ${toneClasses('bad').text}`,
+  medium: `${toneClasses('warn').border} ${toneClasses('warn').text}`,
+  low: 'border-border text-muted-foreground',
+  note: 'border-border text-muted-foreground',
+  fmt: 'border-border text-muted-foreground',
 };
 
-const GRADE_TONE = {
-  A: 'text-emerald-600 dark:text-emerald-400',
-  B: 'text-lime-600 dark:text-lime-400',
-  C: 'text-amber-600 dark:text-amber-400',
-  D: 'text-orange-600 dark:text-orange-400',
-  F: 'text-rose-600 dark:text-rose-400',
+// A grade, as a tone: A and B are good, C needs attention, D and F are bad.
+// The letter is always printed, so the colour only repeats it.
+export const GRADE_TONE = {
+  A: toneClasses('ok').text,
+  B: toneClasses('ok').text,
+  C: toneClasses('warn').text,
+  D: toneClasses('bad').text,
+  F: toneClasses('bad').text,
 };
 
 function LevelBadge({ level }) {
@@ -76,9 +81,9 @@ function NotConfigured({ body }) {
   return (
     <div
       role="status"
-      className="flex flex-wrap items-start gap-3 rounded-lg border border-amber-300/60 bg-amber-50/60 p-4 text-sm dark:border-amber-700/60 dark:bg-amber-950/20"
+      className="flex flex-wrap items-start gap-3 rounded-lg border border-warn-border bg-warn-soft p-4 text-sm"
     >
-      <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+      <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
       <div className="min-w-0 flex-1 space-y-1">
         <p className="font-medium">Qlty is not configured.</p>
         <p className="text-muted-foreground">
@@ -266,7 +271,7 @@ function Provenance({ data }) {
         <ShieldCheck className="h-3 w-3" /> Open on Qlty <ExternalLink className="h-3 w-3" />
       </ExternalAnchor>
       {note ? (
-        <span role="note" className="flex items-center gap-1 text-amber-700 dark:text-amber-400">
+        <span role="note" className="flex items-center gap-1 text-warn">
           <AlertTriangle className="h-3 w-3" /> {note}
         </span>
       ) : null}

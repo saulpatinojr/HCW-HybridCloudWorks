@@ -141,7 +141,7 @@ describe('sendJSON', () => {
   });
 });
 
-describe('the Cloudflare page’s timeouts (#1905)', () => {
+describe('the Networking page’s timeouts (#1905)', () => {
   it('waits longer than the default for the calls that make several Cloudflare requests', async () => {
     const { timeoutForFunction } = await import('@/lib/api');
     expect(timeoutForFunction('cms/cloudflare/status')).toBe(35000);

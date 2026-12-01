@@ -674,7 +674,7 @@ export default function VoiceProfileTab({ config, onConfig }) {
         </div>
       )}
       {notice && (
-        <div className="rounded-md border border-green-500/50 bg-green-50 px-4 py-3 text-sm text-green-700 dark:bg-green-950 dark:text-green-300">
+        <div className="rounded-md border border-ok-border bg-ok-soft px-4 py-3 text-sm text-ok">
           {notice}
         </div>
       )}

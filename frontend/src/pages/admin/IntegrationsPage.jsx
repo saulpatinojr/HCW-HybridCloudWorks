@@ -54,6 +54,7 @@ import IntegrationsIdentity from '@/components/admin/integrations/IntegrationsId
 import useServiceTests from '@/components/admin/integrations/useServiceTests';
 import { TABS, resolveTab } from '@/components/admin/integrations/tabs';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 
 const HELP = [
   'Overview lists every service worst first. A red word is the one to look at; press Test all to ask every safe service at once, one at a time.',
@@ -90,7 +91,7 @@ export default function IntegrationsPage() {
         active={activeTab}
         onSelect={setTab}
         idPrefix="integrations"
-        label="Integrations Hub"
+        label={navItemById('integrations').label}
       >
         {activeTab === 'overview' && <IntegrationsOverview tests={tests} onOpenGroup={openGroup} />}
         {activeTab === 'directory' && <IntegrationsDirectory tests={tests} />}

@@ -576,7 +576,7 @@ describe('the Cloudflare API rate limit probe (#1909)', () => {
       safe: true,
       hub: 'platform',
       label: 'Cloudflare API rate limit',
-      href: { to: '/admin/cloudflare?tab=rules' },
+      href: { to: '/admin/networking?tab=rules' },
       docs: {
         href: expect.stringContaining('cloudflare-admin.md#part-4-making-the-api-rate-limit-rule'),
       },

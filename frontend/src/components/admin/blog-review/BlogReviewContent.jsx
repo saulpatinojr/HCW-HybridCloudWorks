@@ -40,7 +40,7 @@ export function ExternalAnchor({ href, maxLength }) {
       href={safeUrl(href)}
       target="_blank"
       rel="noopener noreferrer"
-      className="text-sm text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1 break-all"
+      className="text-sm text-foreground underline underline-offset-2 inline-flex items-center gap-1 break-all"
     >
       {truncate(href, maxLength)}
       <ExternalLink className="h-3 w-3 shrink-0" />
@@ -189,7 +189,7 @@ function ImageSlotButton({ slot, index, onExpand }) {
           </span>
         </div>
       )}
-      <span className="absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-xs font-medium text-white">
+      <span className="absolute left-2 top-2 rounded bg-foreground/80 px-1.5 py-0.5 text-xs font-medium text-background">
         {index + 1}
       </span>
     </button>
@@ -199,7 +199,7 @@ function ImageSlotButton({ slot, index, onExpand }) {
 function CoverStatusLines({ blog, isCoverGenerating }) {
   if (isCoverGenerating) {
     return (
-      <p className="text-xs text-blue-600 dark:text-blue-300">
+      <p className="text-xs text-muted-foreground">
         Hero cover regeneration is running. The new image will replace the Hero Cover slot when
         ready.
       </p>
@@ -208,9 +208,7 @@ function CoverStatusLines({ blog, isCoverGenerating }) {
   return (
     <>
       {blog.altCoverImageGeneratedAt && (
-        <p className="text-xs text-green-600 dark:text-green-300">
-          Latest AI cover is available in the Hero Cover slot.
-        </p>
+        <p className="text-xs text-ok">Latest AI cover is available in the Hero Cover slot.</p>
       )}
       {blog.altCoverImageError && (
         <p className="text-xs text-destructive">
@@ -324,7 +322,7 @@ export function ExpandedImageOverlay({ url, onClose }) {
   if (!url) return null;
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-scrim flex items-center justify-center p-4"
       onClick={onClose}
       aria-hidden="true"
     >

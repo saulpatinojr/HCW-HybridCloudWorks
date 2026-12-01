@@ -106,7 +106,7 @@ export function formatTelegramText({ title, message, severity, source }) {
     // 'cloudflare-change:{agentId}:{auditRowId}' (one source per change, so
     // the cooldown never swallows an agent key's change; lib/cloudflare/record.js).
     // 'cloudflare-check:{auditRowId}' is a change that needs checking, one per change.
-    else if (raw.startsWith('cloudflare-change:') || raw.startsWith('cloudflare-check:')) displayName = 'the Cloudflare page';
+    else if (raw.startsWith('cloudflare-change:') || raw.startsWith('cloudflare-check:')) displayName = 'the Networking page';
   }
   return `${severityPrefix(severity)} ${title}\n\n${message}\n\nReported by ${displayName}.`;
 }

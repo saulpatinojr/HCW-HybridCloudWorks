@@ -270,7 +270,7 @@ the rule cleanly. Add it only if a ruleset change one day fails with
 Zone → Origin → Edit on the zone, and Account → Resource Sharing → Read on
 the account. Nothing in `infra/` uses a WAF rule, an origin rule or resource
 sharing; the API rate limit, the one WAF-type rule the site has, moved to
-the Cloudflare admin page in
+the admin Networking page in
 [#1908](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1908).
 
 ### Owner steps: trim `hcw` to that list

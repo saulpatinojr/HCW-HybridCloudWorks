@@ -99,6 +99,7 @@ async function readiness(ctx, request) {
  * @param {() => Date} [deps.now]
  * @param {() => string} [deps.uuid]
  * @param {{ error?: Function, warn?: Function }} [deps.log]
+ * @param {((entry: object) => unknown)|null} [deps.auditDenial] where a refused agent key is written down
  */
 export function createAmbassadorHandlers({
   guard,
@@ -107,8 +108,9 @@ export function createAmbassadorHandlers({
   now = () => new Date(),
   uuid = randomUUID,
   log = console,
+  auditDenial = null,
 }) {
-  const ctx = createContext({ store, now, uuid, log });
+  const ctx = createContext({ store, now, uuid, log, auditDenial });
   const guarded = (role, name, fn) => guardedHandler({ guard, ctx }, role, name, fn);
   return {
     /** GET cms/ambassador/files/{container}/{*blobPath} — a privately stored file, as a download. */

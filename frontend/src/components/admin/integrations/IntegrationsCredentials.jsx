@@ -2,7 +2,7 @@
  * Credentials tab — every credential the site, its workflows and the lab host
  * use, in one register (#1026): where it lives, what uses it, who issues it,
  * how old it is, when it expires and whether anything renews it. Overdue is
- * red.
+ * shown as a problem (the `bad` tone, with the word).
  *
  * The register, the dates and the states are the API's (`cms/credentials`,
  * functions/src/lib/credentials); the words are credentialsView.js's. This
@@ -41,6 +41,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { sendJSON } from '@/lib/api';
+import { toneClasses } from '@/lib/status';
 import {
   CREDENTIALS_ROUTE,
   CREDENTIAL_STATE,
@@ -194,7 +195,8 @@ function CredentialRow({ credential, editing, busy, onEdit, onSave, onClear, onC
   return (
     <>
       <tr
-        className={`border-t border-border/60 align-top ${overdue ? 'bg-rose-50 dark:bg-rose-950/30' : ''}`}
+        className={`border-t border-border/60 align-top ${overdue ? toneClasses('bad').bg : ''}`}
+        data-tone={overdue ? 'bad' : 'neutral'}
         data-testid="credential-row"
         data-state={credential.state}
       >
@@ -202,7 +204,7 @@ function CredentialRow({ credential, editing, busy, onEdit, onSave, onClear, onC
           <span className="font-mono break-all">{credential.name}</span>
           {reminder ? (
             <span
-              className={`mt-1 flex items-center gap-1 text-xs font-normal ${reminder.inStep === false ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground'}`}
+              className={`mt-1 flex items-center gap-1 text-xs font-normal ${reminder.inStep === false ? 'text-warn' : 'text-muted-foreground'}`}
             >
               <BellRing className="h-3 w-3 shrink-0" aria-hidden="true" />
               {reminder.text}
@@ -308,7 +310,7 @@ function Unavailable({ sources }) {
   return (
     <div
       role="status"
-      className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+      className="rounded-lg border border-warn-border bg-warn-soft p-3 text-sm text-warn"
     >
       Some dates could not be read: {sources.map((source) => source.label).join('; ')}. The
       credentials that depend on them show Unknown until a refresh reads them.
@@ -319,7 +321,7 @@ function Unavailable({ sources }) {
 function RemindersNotice({ count, busy, onSync }) {
   if (!count) return null;
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-warn-border bg-warn-soft p-3 text-sm text-warn">
       <BellRing className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="min-w-0 flex-1">
         {count === 1 ? '1 reminder is' : `${count} reminders are`} not on the reminders sheet yet.
