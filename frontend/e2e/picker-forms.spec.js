@@ -109,11 +109,26 @@ async function watch(page) {
 const under = (page, name) => page.getByRole('dialog', { name, includeHidden: true });
 
 /**
- * Press where no dialog is: the top left corner of the screen, on the dimmed
- * page. A tap on a phone and a click on a desktop, as a person would.
+ * Wait until a dialog has stopped moving. A dialog slides and grows into
+ * place for a fifth of a second, and on a phone it passes over the corner of
+ * the screen on the way, so a press "outside" made too early lands on the
+ * dialog itself and closes nothing.
  */
-const pressOutside = (page, hasTouch) =>
-  hasTouch ? page.touchscreen.tap(4, 4) : page.mouse.click(4, 4);
+const settled = (dialog) =>
+  dialog.evaluate((node) =>
+    Promise.all(node.getAnimations().map((moving) => moving.finished)).then(() => true)
+  );
+
+/**
+ * Press where no dialog is: the top left corner of the screen, on the dimmed
+ * page, once the dialog on top has settled. A tap on a phone and a click on
+ * a desktop, as a person would.
+ */
+async function pressOutside(page, dialog, hasTouch) {
+  await settled(dialog);
+  if (hasTouch) await page.touchscreen.tap(4, 4);
+  else await page.mouse.click(4, 4);
+}
 
 test('newsletter block: the gallery and the list open over the dialog, and neither closes it or sends it', async ({
   page,
@@ -164,7 +179,7 @@ test('newsletter block: the gallery and the list open over the dialog, and neith
   // Fails if: a press outside the dialog on top also closes the one under it.
   await pickImage.click();
   await expect(gallery.getByRole('button', { name: /Use image/ })).toBeVisible();
-  await pressOutside(page, hasTouch);
+  await pressOutside(page, gallery, hasTouch);
   await expect(gallery).toHaveCount(0);
   await expect(block).toBeVisible();
   await expect(title).toHaveValue('My own title');
@@ -243,7 +258,7 @@ test('book dialog: the cover gallery opens over the dialog, and neither closes i
   // Fails if: a press outside the dialog on top also closes the one under it.
   await pickCover.click();
   await expect(gallery.getByRole('button', { name: /Use image/ })).toBeVisible();
-  await pressOutside(page, hasTouch);
+  await pressOutside(page, gallery, hasTouch);
   await expect(gallery).toHaveCount(0);
   await expect(book).toBeVisible();
   await expect(title).toHaveValue('Example Book');
