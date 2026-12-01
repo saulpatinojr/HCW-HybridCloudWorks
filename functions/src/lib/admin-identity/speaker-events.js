@@ -27,6 +27,9 @@ async function writeSpeakerEvent(store, { docId, payload, merge, created }) {
 /** How many times a sync reads and tries again when another save got there first. */
 export const SYNC_WRITE_ATTEMPTS = 3;
 
+/** What a sync is told when the talk changed under every one of its tries. */
+const SYNC_CONFLICT = 'This talk was changed while the sync ran. Run Sync again.';
+
 /**
  * A sync's write (#1966). The decision is made from the record as it is
  * stored now, not from the list the browser loaded, so a talk saved in
@@ -37,8 +40,9 @@ export const SYNC_WRITE_ATTEMPTS = 3;
  *   (syncFillFor), with `ifMatch` on the version that was read, so a save
  *   that lands in between makes this write fail (412) rather than be undone.
  * Either failure reads the record again and decides again, a few times.
- * Answers `{ existing, isNew, written, outcome }`, or throws `{ code: 409 }`
- * when the record kept changing.
+ * Answers `{ existing, isNew, written, outcome }`. `written` is null when
+ * nothing was written: there was nothing to fill (`unchanged`), or the record
+ * changed under every try (`conflict`).
  */
 async function writeSyncedSpeakerEvent(store, { docId, sent, stamps, created }) {
   for (let attempt = 0; attempt < SYNC_WRITE_ATTEMPTS; attempt += 1) {
@@ -50,7 +54,7 @@ async function writeSyncedSpeakerEvent(store, { docId, sent, stamps, created }) 
       }
       const fill = syncFillFor(existing, sent);
       if (Object.keys(fill).length === 0) {
-        return { existing, isNew: false, written: {}, outcome: 'unchanged' };
+        return { existing, isNew: false, written: null, outcome: 'unchanged' };
       }
       await store.patchDoc('speakerevents', docId, { ...fill, ...stamps }, { ifMatch: existing._etag });
       return { existing, isNew: false, written: fill, outcome: 'filled' };
@@ -58,7 +62,45 @@ async function writeSyncedSpeakerEvent(store, { docId, sent, stamps, created }) 
       if (error?.code !== 409 && error?.code !== 412) throw error;
     }
   }
-  throw Object.assign(new Error('speaker event kept changing during a sync'), { code: 409 });
+  return { existing: null, isNew: false, written: null, outcome: 'conflict' };
+}
+
+/**
+ * The checked save, written and recorded: a sync's create-or-fill, or the
+ * ordinary merge or replace. Answers the write's result; the change is
+ * recorded only when something was written.
+ */
+async function saveSpeakerEvent(ctx, checked, user, context) {
+  const nowIso = ctx.now().toISOString();
+  const by = ctx.actor(user);
+  const stamps = { updatedAt: nowIso, updatedBy: by };
+  const created = { createdAt: nowIso, createdBy: by };
+  const { docId, fromSync } = checked;
+  const write = fromSync
+    ? await writeSyncedSpeakerEvent(ctx.store, { docId, sent: checked.value, stamps, created })
+    : {
+        ...(await writeSpeakerEvent(ctx.store, {
+          docId,
+          merge: checked.merge,
+          payload: { ...checked.value, ...stamps },
+          created,
+        })),
+        written: checked.value,
+      };
+  if (!write.written) return write;
+
+  await recordMutationAudit(ctx.store, {
+    action: 'speaker_event_upserted',
+    actor: user,
+    resource: `speakerevents:${docId}`,
+    before: write.existing,
+    after: { id: docId, ...write.written, ...stamps },
+    details: { docId, merge: fromSync ? true : checked.merge, isNew: write.isNew, fromSync },
+    now: ctx.now,
+    uuid: ctx.uuid,
+    context,
+  });
+  return write;
 }
 
 /** POST /api/upsertSpeakerEvent — merge by default, replace on merge:false, create-or-fill on fromSync. */
@@ -71,52 +113,13 @@ async function upsertSpeakerEvent(ctx, request, context) {
     const checked = checkSpeakerEventUpsert(body);
     if (checked.error) return json(400, { error: checked.error });
 
-    const nowIso = ctx.now().toISOString();
-    const by = ctx.actor(auth.user);
-    const stamps = { updatedAt: nowIso, updatedBy: by };
-    const created = { createdAt: nowIso, createdBy: by };
-    const writeResult = checked.fromSync
-      ? await writeSyncedSpeakerEvent(ctx.store, {
-          docId: checked.docId,
-          sent: checked.value,
-          stamps,
-          created,
-        })
-      : {
-          ...(await writeSpeakerEvent(ctx.store, {
-            docId: checked.docId,
-            merge: checked.merge,
-            payload: { ...checked.value, ...stamps },
-            created,
-          })),
-          written: checked.value,
-        };
-    if (writeResult.outcome === 'unchanged') {
-      return json(200, { success: true, docId: checked.docId, outcome: 'unchanged' });
-    }
-
-    await recordMutationAudit(ctx.store, {
-      action: 'speaker_event_upserted',
-      actor: auth.user,
-      resource: `speakerevents:${checked.docId}`,
-      before: writeResult.existing,
-      after: { id: checked.docId, ...writeResult.written, ...stamps },
-      details: {
-        docId: checked.docId,
-        merge: checked.fromSync ? true : checked.merge,
-        isNew: writeResult.isNew,
-        fromSync: checked.fromSync,
-      },
-      now: ctx.now,
-      uuid: ctx.uuid,
-      context,
-    });
-
-    return json(200, { success: true, docId: checked.docId, outcome: writeResult.outcome });
+    // Only a sync's own "kept changing" is answered 409. A 409 the store
+    // gives any other save is an ordinary failure, and takes the catch below.
+    const { outcome } = await saveSpeakerEvent(ctx, checked, auth.user, context);
+    return outcome === 'conflict'
+      ? json(409, { error: SYNC_CONFLICT })
+      : json(200, { success: true, docId: checked.docId, outcome });
   } catch (error) {
-    if (error?.code === 409) {
-      return json(409, { error: 'This talk was changed while the sync ran. Run Sync again.' });
-    }
     return errorResponse(context, 'Failed to save speaker event', error, 500, request);
   }
 }

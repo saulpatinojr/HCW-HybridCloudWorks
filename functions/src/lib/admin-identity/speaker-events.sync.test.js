@@ -200,6 +200,161 @@ describe('a sync never replaces a stored talk', () => {
   });
 });
 
+/**
+ * A store that keeps what is written, the way the real one does: a create
+ * fails when the id is taken (409), a patch sent with `ifMatch` fails when the
+ * record has changed since that version (412), and every write gives the
+ * record a new version. The mocks above answer what a test tells them to;
+ * this one lets a second request meet what the first one really left behind.
+ */
+function memoryStore(initial = []) {
+  const talks = new Map();
+  const audits = [];
+  let version = 0;
+  const keep = (doc) => {
+    version += 1;
+    talks.set(doc.id, { ...doc, _etag: `"v${version}"` });
+    return { ...talks.get(doc.id) };
+  };
+  const refused = (code) => Object.assign(new Error('refused'), { code });
+  initial.forEach(keep);
+  return {
+    talks,
+    audits,
+    readDoc: vi.fn(async (_c, id) => (talks.has(id) ? { ...talks.get(id) } : null)),
+    createDoc: vi.fn(async (_c, doc) => {
+      if (talks.has(doc.id)) throw refused(409);
+      return keep(doc);
+    }),
+    patchDoc: vi.fn(async (_c, id, updates, options = {}) => {
+      const current = talks.get(id);
+      if (!current) throw refused(404);
+      if (options.ifMatch && options.ifMatch !== current._etag) throw refused(412);
+      return keep({ ...current, ...updates });
+    }),
+    upsertDoc: vi.fn(async (container, doc) => {
+      if (container !== 'speakerevents') audits.push(doc);
+      return container === 'speakerevents' ? keep(doc) : doc;
+    }),
+  };
+}
+
+/** Handlers over a memory store, with a clock that moves on at every reading. */
+function handlersOver(store) {
+  let tick = 0;
+  return createSpeakerEventHandlers({
+    guard,
+    store,
+    now: () => new Date(Date.parse(NOW) + (tick += 1) * 60000),
+    uuid: () => `uuid-${tick}`,
+    actor: () => 'first@hcw.dev',
+  });
+}
+
+const outcomeOf = (res) => JSON.parse(res.body).outcome;
+
+describe('the same sync run again changes nothing', () => {
+  it('a second create of the same event leaves the stored talk exactly as the first made it', async () => {
+    const store = memoryStore();
+    const h = handlersOver(store);
+
+    expect(outcomeOf(await h.upsertSpeakerEvent(request(SYNC_CREATE), context))).toBe('created');
+    const afterFirst = { ...store.talks.get('event-42') };
+    expect(outcomeOf(await h.upsertSpeakerEvent(request(SYNC_CREATE), context))).toBe('unchanged');
+
+    // Same version, same stamps: the second try wrote nothing at all.
+    expect(store.talks.get('event-42')).toEqual(afterFirst);
+    expect(store.talks.size).toBe(1);
+    expect(store.audits).toHaveLength(1);
+  });
+
+  it('a second fill of the same talk writes nothing and records nothing', async () => {
+    const store = memoryStore([SAVED_ELSEWHERE]);
+    const h = handlersOver(store);
+
+    expect(outcomeOf(await h.upsertSpeakerEvent(request(SYNC_CREATE), context))).toBe('filled');
+    const afterFirst = { ...store.talks.get('event-42') };
+    expect(afterFirst).toMatchObject({ audience: 'Example audience', location: 'Example City' });
+    expect(outcomeOf(await h.upsertSpeakerEvent(request(SYNC_CREATE), context))).toBe('unchanged');
+
+    expect(store.talks.get('event-42')).toEqual(afterFirst);
+    expect(store.patchDoc).toHaveBeenCalledTimes(1);
+    expect(store.audits).toHaveLength(1);
+  });
+});
+
+describe('two writers at the same moment cannot both win', () => {
+  it('two syncs creating the same event: one creates, the other finds it and changes nothing', async () => {
+    const store = memoryStore();
+    // Both syncs read before either has written, so both see "no record".
+    const stored = store.readDoc.getMockImplementation();
+    let early = 2;
+    store.readDoc.mockImplementation(async (...args) => ((early -= 1) >= 0 ? null : stored(...args)));
+    const h = handlersOver(store);
+
+    const answers = await Promise.all([
+      h.upsertSpeakerEvent(request(SYNC_CREATE), context),
+      h.upsertSpeakerEvent(request(SYNC_CREATE), context),
+    ]);
+
+    expect(answers.map(outcomeOf).sort()).toEqual(['created', 'unchanged']);
+    expect(store.createDoc).toHaveBeenCalledTimes(2);
+    expect(store.talks.size).toBe(1);
+    expect(store.audits).toHaveLength(1);
+  });
+
+  it('a hand save that lands between a sync’s read and its write keeps what was typed', async () => {
+    const store = memoryStore([SAVED_ELSEWHERE]);
+    const h = handlersOver(store);
+    // The sync reads the talk (location still empty). Before it writes, the
+    // owner saves the form with a location typed by hand.
+    const stored = store.readDoc.getMockImplementation();
+    let handSaved = false;
+    store.readDoc.mockImplementation(async (...args) => {
+      const read = await stored(...args);
+      if (!handSaved) {
+        handSaved = true;
+        store.talks.set('event-42', {
+          ...store.talks.get('event-42'),
+          location: 'Typed by hand',
+          _etag: '"hand-save"',
+        });
+      }
+      return read;
+    });
+
+    const res = await h.upsertSpeakerEvent(request(SYNC_CREATE), context);
+
+    expect(outcomeOf(res)).toBe('filled');
+    // The first write was refused (412) because the talk had changed; the
+    // second was decided from the talk as the hand save left it.
+    expect(store.patchDoc).toHaveBeenCalledTimes(2);
+    expect(store.talks.get('event-42')).toMatchObject({
+      location: 'Typed by hand',
+      eventUrl: 'https://example.com/conf',
+      audience: 'Example audience',
+      status: 'delivered',
+    });
+  });
+});
+
+describe('only a sync is told the talk changed under it', () => {
+  it('a 409 from the store on an ordinary save is an ordinary failure, not "Run Sync again"', async () => {
+    const { h } = handlersWith({
+      upsertDoc: vi.fn(async () => {
+        throw Object.assign(new Error('Conflict'), { code: 409 });
+      }),
+    });
+    const res = await h.upsertSpeakerEvent(
+      request({ docId: 'event-42', merge: false, data: SYNC_CREATE.data }),
+      context
+    );
+
+    expect(res.status).toBe(500);
+    expect(JSON.parse(res.body).error).toBe('Failed to save speaker event');
+  });
+});
+
 describe('syncFillFor', () => {
   it('fills only the empty fields the service owns', () => {
     expect(
