@@ -90,9 +90,12 @@ export function IssuerField({ form, set, allCerts }) {
   const issuerMatch = detectIssuer(form.issuer);
   const vendorMeta = VENDOR_LABELS[getVendorForIssuer(form.issuer)] || VENDOR_LABELS.other;
 
+  // Not `cert-issuer`: that id is the Catalog tab's Issuer filter, which is
+  // still on the page behind this editor. A label names the first thing with
+  // its id, so with the same id this label named the filter, not this box.
   return (
     <div>
-      <Label htmlFor="cert-issuer" className="text-xs flex items-center gap-2">
+      <Label htmlFor="cert-editor-issuer" className="text-xs flex items-center gap-2">
         Issuer
         {issuerMatch && (
           <span
@@ -104,7 +107,7 @@ export function IssuerField({ form, set, allCerts }) {
       </Label>
       <div className="relative">
         <Input
-          id="cert-issuer"
+          id="cert-editor-issuer"
           value={form.issuer}
           onChange={(e) => set('issuer', e.target.value)}
           onFocus={() => setOpen(true)}
