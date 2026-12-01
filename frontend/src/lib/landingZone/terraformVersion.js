@@ -6,8 +6,8 @@
  * Why `>= 1.12, < 2.0`:
  *
  *   - The floor of 1.12 comes from Azure. Two of the pinned Azure Verified
- *     Modules need it (avm-ptn-alz 0.22.0 says `>= 1.12, < 2.0`, connectivity
- *     0.18.1 says `~> 1.12`); the per-module table is in avmVersions.js.
+ *     Modules need it (avm-ptn-alz 0.23.0 says `>= 1.12, < 2.0`, connectivity
+ *     0.18.4 says `~> 1.12`); the per-module table is in avmVersions.js.
  *   - AWS and Google Cloud ask for less, so the same floor satisfies them.
  *     Each pinned module's own `required_version`, read on 2026-11-25 from
  *     its versions.tf at the pinned tag
