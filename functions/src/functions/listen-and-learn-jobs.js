@@ -196,8 +196,9 @@ function guidePayloadError({ platform, examCode, studyGuideUrl, areas }) {
     return `Listen & Learn is not available for "${platform}". Supported platforms: ${Object.keys(SUPPORTED_PLATFORMS).join(', ')}.`;
   }
   if (!examCode) return 'examCode is required';
-  // https only: the URL is fetched server-side, so a plain-http, file or
-  // localhost URL here would be an SSRF foothold rather than a typo.
+  // https only, so a typo is answered at once. This is not the guard: where
+  // the link points is checked when the run fetches it, through the guarded
+  // fetch (guardedPageFetcher in lib/listen-and-learn/studyguide.js, #2011).
   if (!/^https:\/\//.test(studyGuideUrl)) {
     return 'studyGuideUrl must be an https URL';
   }

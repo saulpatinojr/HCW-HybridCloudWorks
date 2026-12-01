@@ -7,11 +7,15 @@
  * contentless episodes, and an empty parse must be an error rather than an
  * empty list.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { errorFacts, isAuthoredError, storedFailure } from '../http/error-response.js';
+import { generateEpisodes } from './generate.js';
 import {
+  STUDY_GUIDE_LINK_REFUSED,
   StudyGuideError,
   SUPPORTED_PROVIDERS,
   fetchStudyGuide,
+  guardedPageFetcher,
   parseStudyGuide,
   searchTerms,
   slugify,
@@ -306,5 +310,173 @@ describe('fetchStudyGuide', () => {
     });
     expect(guide.areas).toHaveLength(2);
     expect(guide.sourceUrl).toBe('https://learn.microsoft.com/az-104');
+  });
+});
+
+/**
+ * The page fetch goes through the guarded fetch (#2011). The link is one a
+ * caller supplied, so an address inside the site's own network is refused
+ * before any request is made, and what the run says about it is one fixed
+ * sentence that repeats no part of the link.
+ */
+describe('the study guide page is fetched through the guarded fetch (#2011)', () => {
+  const PUBLIC = '93.184.216.34';
+  const pin = (address) => ({ pinnedTo: address, close: async () => {} });
+  const page = (status, { headers = {}, body = learnPage(SKILLS) } = {}) => ({
+    ok: status >= 200 && status < 300,
+    status,
+    headers: { get: (name) => headers[name.toLowerCase()] ?? null },
+    text: async () => body,
+  });
+  /** A fetcher whose made-up names resolve to the given addresses (a public one by default). */
+  const fetcher = (fetch, addresses = {}) =>
+    guardedPageFetcher({
+      fetch,
+      resolve: async (host) => ({ address: addresses[host] ?? PUBLIC }),
+      dispatcherFor: pin,
+    });
+  /** What a call threw, or null when it did not throw. */
+  const thrownBy = (promise) =>
+    promise.then(
+      () => null,
+      (thrown) => thrown
+    );
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** No word of the link may be in what is stored, shown or logged. */
+  function expectFixedRefusal(error, forbidden) {
+    expect(error).toBeInstanceOf(StudyGuideError);
+    expect(isAuthoredError(error)).toBe(true);
+    expect(error.message).toBe(STUDY_GUIDE_LINK_REFUSED);
+    expect(error.code).toBe('URL_REFUSED');
+    // What the job and the episode store, and what a log line holds.
+    const shown = [error.message, storedFailure(error, 'The run failed.'), errorFacts(error)];
+    for (const text of shown) for (const word of forbidden) expect(text).not.toContain(word);
+  }
+
+  // The real default fetcher, with no test seam: an address written as a
+  // number resolves to itself without a lookup, so nothing leaves the test.
+  it.each([
+    ['a loopback address', 'https://127.0.0.1/secret-path?key=abc', ['127.0.0.1', 'secret-path', 'abc']],
+    ['a private address', 'https://10.0.0.5/secret-path', ['10.0.0.5', 'secret-path']],
+    ['the cloud metadata address', 'https://169.254.169.254/metadata/identity', ['169.254', 'metadata']],
+    ['localhost by name', 'https://localhost:7071/admin/keys', ['localhost', '7071', 'admin/keys']],
+    ['an IPv6 loopback', 'https://[::1]/secret-path', ['::1', 'secret-path']],
+  ])('a run given %s is refused without a request, in a sentence that does not repeat it', async (_, sourceUrl, forbidden) => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const error = await thrownBy(fetchStudyGuide({ provider: 'microsoft', examCode: 'AZ-104', sourceUrl }));
+    expectFixedRefusal(error, forbidden);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('the run itself fails with that sentence before anything is written or spent', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const spend = vi.fn();
+    const error = await thrownBy(
+      generateEpisodes({
+        platform: 'azure',
+        examCode: 'AZ-104',
+        studyGuideUrl: 'https://192.168.1.10/vault-path',
+        store: {},
+        storage: {},
+        ai: {},
+        env: {},
+        deps: {
+          findVideos: spend,
+          writeScript: spend,
+          synthesize: spend,
+          uploadAudio: spend,
+          persistEpisode: spend,
+          persistFailure: spend,
+          persistSet: spend,
+          recordUsage: spend,
+        },
+      })
+    );
+    expectFixedRefusal(error, ['192.168', 'vault-path']);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(spend).not.toHaveBeenCalled();
+  });
+
+  it('refuses a public name that resolves to a private address', async () => {
+    const fetch = vi.fn();
+    const error = await thrownBy(fetcher(fetch, { 'guide.example': '10.1.2.3' })('https://guide.example/az-104'));
+    expectFixedRefusal(error, ['guide.example', '10.1.2.3', 'az-104']);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('refuses a name that cannot be found', async () => {
+    const fetchPage = guardedPageFetcher({
+      fetch: vi.fn(),
+      resolve: async () => {
+        throw Object.assign(new Error('getaddrinfo ENOTFOUND nowhere.example'), { code: 'ENOTFOUND' });
+      },
+      dispatcherFor: pin,
+    });
+    const error = await thrownBy(fetchPage('https://nowhere.example/az-104'));
+    expectFixedRefusal(error, ['nowhere.example', 'ENOTFOUND', 'az-104']);
+  });
+
+  it('refuses a redirect that lands inside the network, or drops to plain http', async () => {
+    const inward = vi.fn(async () => page(302, { headers: { location: 'https://inside.example/x' } }));
+    const first = await thrownBy(fetcher(inward, { 'inside.example': '172.16.0.9' })('https://guide.example/a'));
+    expectFixedRefusal(first, ['inside.example', '172.16', 'guide.example']);
+    expect(inward).toHaveBeenCalledTimes(1);
+
+    const down = vi.fn(async () => page(301, { headers: { location: 'http://guide.example/a' } }));
+    const second = await thrownBy(fetcher(down)('https://guide.example/a'));
+    expectFixedRefusal(second, ['guide.example']);
+    expect(down).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a plain http link', async () => {
+    const fetch = vi.fn();
+    await expect(fetcher(fetch)('http://guide.example/a')).rejects.toThrow(STUDY_GUIDE_LINK_REFUSED);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('loads a public page, pinned to the address that was checked, with redirects left to the guard', async () => {
+    const fetch = vi.fn(async () => page(200));
+    const url = 'https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/az-104';
+    const guide = await fetchStudyGuide({ provider: 'microsoft', examCode: 'az-104', sourceUrl: url, fetchPage: fetcher(fetch) });
+    expect(guide.areas).toHaveLength(2);
+    const [asked, init] = fetch.mock.calls[0];
+    expect(asked).toBe(url);
+    expect(init.redirect).toBe('manual');
+    expect(init.dispatcher.pinnedTo).toBe(PUBLIC);
+    expect(init.headers).toEqual({ 'User-Agent': 'HybridCloudWorks/1.0' });
+  });
+
+  it('follows a redirect that keeps the page (the same path on another public host)', async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(page(301, { headers: { location: 'https://www.guide.example/study/az-104' } }))
+      .mockResolvedValueOnce(page(200));
+    await expect(fetcher(fetch)('https://guide.example/study/az-104')).resolves.toContain('Skills measured');
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('still names a retired exam: a redirect to a different page is an error, not an empty guide', async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(page(302, { headers: { location: '/en-us/credentials/browse/' } }))
+      .mockResolvedValueOnce(page(200));
+    await expect(fetcher(fetch)('https://learn.microsoft.com/en-us/study-guides/az-000')).rejects.toThrow(
+      /redirected to https:\/\/learn\.microsoft\.com\/en-us\/credentials\/browse\/ — the exam is likely retired/
+    );
+  });
+
+  it('still reports a status the page answered with', async () => {
+    const error = await thrownBy(fetcher(vi.fn(async () => page(404)))('https://guide.example/a'));
+    expect(error).toBeInstanceOf(StudyGuideError);
+    expect(error.status).toBe(404);
+  });
+
+  it('a page that is too large is cut off, and is not called a refusal', async () => {
+    const huge = vi.fn(async () => page(200, { headers: { 'content-length': String(9 * 1024 * 1024) } }));
+    await expect(fetcher(huge)('https://guide.example/a')).rejects.toMatchObject({ code: 'BODY_TOO_LARGE' });
   });
 });

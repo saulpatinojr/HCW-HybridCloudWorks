@@ -36,7 +36,8 @@
  *     without end, is cut off rather than held open.
  *
  * Because the body must be read under the deadline, this helper returns the
- * bytes, not a live Response: `{ response, buffer, text() }`. Resolution and
+ * bytes, not a live Response: `{ response, buffer, text(), url }` (`url` is
+ * the address the answer came from, after any redirect). Resolution and
  * the dispatcher factory are injectable for tests and nothing else.
  *
  * `guardedFetchStream` (ADR 0040 D2, the interview audio URL) is the same
@@ -107,8 +108,9 @@ async function readBody(response, { maxBytes, signal }) {
 /**
  * Fetch an untrusted URL: validated and pinned before the request and again
  * on every redirect hop, the body read under one deadline and one byte cap.
- * Returns `{ response, buffer, text }` (the response may still be non-2xx —
- * status handling stays with the caller). Throws on a refused or unresolvable
+ * Returns `{ response, buffer, text, url }` (the response may still be non-2xx —
+ * status handling stays with the caller; `url` is the last hop's address, so
+ * a caller can tell that a redirect took it somewhere else). Throws on a refused or unresolvable
  * address (`refused: true`), a redirect with no Location, more than
  * `maxRedirects` hops, an oversized body (`BODY_TOO_LARGE`), or the deadline
  * (`FETCH_TIMEOUT`).
@@ -118,7 +120,7 @@ async function readBody(response, { maxBytes, signal }) {
  *   maxRedirects?: number, timeoutMs?: number, maxBytes?: number,
  *   headers?: Record<string,string>, method?: string, body?: any,
  *   httpsOnly?: boolean }} [deps]
- * @returns {Promise<{ response: Response, buffer: Buffer, text: () => string }>}
+ * @returns {Promise<{ response: Response, buffer: Buffer, text: () => string, url: string }>}
  */
 export async function guardedFetch(
   url,
@@ -142,7 +144,7 @@ export async function guardedFetch(
     throw signal.reason || Object.assign(new Error('aborted'), { name: 'AbortError' });
   }
   try {
-    const { response, dispatcher } = await requestWithRedirects(url, {
+    const { response, dispatcher, url: finalUrl } = await requestWithRedirects(url, {
       fetchImpl,
       resolve,
       dispatcherFor,
@@ -155,7 +157,7 @@ export async function guardedFetch(
     });
     try {
       const buffer = await readBody(response, { maxBytes, signal });
-      return { response, buffer, text: () => buffer.toString('utf8') };
+      return { response, buffer, text: () => buffer.toString('utf8'), url: finalUrl };
     } finally {
       dispatcher?.close?.().catch?.(() => {});
     }
