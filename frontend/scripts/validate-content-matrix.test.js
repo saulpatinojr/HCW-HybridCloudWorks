@@ -57,10 +57,26 @@ describe('validate-content-matrix', () => {
       'Missing App route/dispatch contract: Code detail dispatcher',
     ]);
   });
+
+  it('fails when the code dispatcher stops reading CODE_PAGES', () => {
+    // The map and the dispatcher can both be right and still not be joined:
+    // with another map here, /github/code answers "not found" (#1952).
+    const changed = APP.replace(
+      'pageFor(CODE_PAGES, provider)',
+      'pageFor(FRAMEWORK_PAGES, provider)'
+    );
+    expect(changed).not.toBe(APP);
+    expect(checkAppRoutes(changed)).toEqual([
+      'Missing App route/dispatch contract: Code dispatcher reads CODE_PAGES',
+    ]);
+  });
 });
 
 describe('validate-provider-pages', () => {
-  it('passes on the pages as they are', () => {
+  // 30 seconds, stated here: the check runs as a second Node process, and
+  // starting one took 6.2 seconds on a busy computer, past the 5 second
+  // default that a plain `npm test` uses (CI's own script already allows 30).
+  it('passes on the pages as they are', { timeout: 30_000 }, () => {
     const run = spawnSync(process.execPath, [join(HERE, 'validate-provider-pages.js')], {
       encoding: 'utf8',
     });

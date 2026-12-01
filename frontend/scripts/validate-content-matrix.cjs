@@ -46,7 +46,10 @@ const APP_EXPECTATIONS = [
   // piece with `section="code"`. These rules used to look for
   // `provider="github" section="code"`, written out once per provider; that
   // spelling went when the dispatcher was made generic, and the rules failed
-  // on correct code (#1952). So they now check the map and the dispatcher.
+  // on correct code (#1952). So they now check the map, the dispatcher, and
+  // that the dispatcher reads that map: the old spelling sat inside the
+  // dispatcher, so it tied each provider to it, and without the last rule a
+  // dispatcher reading some other map would pass while /github/code was gone.
   {
     label: 'GitHub code page in CODE_PAGES',
     within: 'CODE_PAGES',
@@ -61,6 +64,11 @@ const APP_EXPECTATIONS = [
     label: 'Code detail dispatcher',
     within: 'ProviderCodeDispatcher',
     pattern: /<BlogDetailTemplate\s+provider=\{provider\}\s+section="code"/,
+  },
+  {
+    label: 'Code dispatcher reads CODE_PAGES',
+    within: 'ProviderCodeDispatcher',
+    pattern: /\bpageFor\(\s*CODE_PAGES,\s*provider\s*\)/,
   },
 ];
 
