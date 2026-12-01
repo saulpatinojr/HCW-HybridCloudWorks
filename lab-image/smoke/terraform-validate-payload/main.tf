@@ -64,7 +64,7 @@ module "management" {
 
 module "alz" {
   source  = "Azure/avm-ptn-alz/azurerm"
-  version = "0.22.0"
+  version = "0.23.0"
 
   architecture_name  = "alz"
   location           = "centralus"
@@ -73,7 +73,9 @@ module "alz" {
 
 module "connectivity" {
   source  = "Azure/avm-ptn-alz-connectivity-hub-and-spoke-vnet/azurerm"
-  version = "0.18.1"
+  version = "0.18.4"
+
+  location = "centralus"
 }
 
 module "spoke" {
