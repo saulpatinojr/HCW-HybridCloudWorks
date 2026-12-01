@@ -60,7 +60,7 @@ export default function PrePublishModal({
               type="checkbox"
               checked={autoPostSocial}
               onChange={(e) => onAutoPostSocialChange(e.target.checked)}
-              className="h-4 w-4 rounded border-border accent-primary"
+              className="h-4 w-4 rounded border-border"
             />
             Auto-post to Social — open Social Hub compose after publish
           </label>

@@ -39,7 +39,7 @@ function DraftNotes({ doc }) {
   }
   if (notes.length === 0) return null;
   return (
-    <ul className="list-disc space-y-1 rounded-md border border-amber-300 bg-amber-50 p-3 pl-8 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+    <ul className="list-disc space-y-1 rounded-md border border-warn-border bg-warn-soft p-3 pl-8 text-sm text-warn">
       {notes.map((note) => (
         <li key={note}>{note}</li>
       ))}
@@ -91,9 +91,7 @@ export default function QaEditor({ doc, saving, onSave, onDirty }) {
           Questions and answers
         </h2>
         {flagged > 0 && (
-          <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
-            {flagged} answer(s) to check
-          </p>
+          <p className="text-sm font-medium text-warn">{flagged} answer(s) to check</p>
         )}
       </div>
       <DraftNotes doc={doc} />
@@ -109,10 +107,10 @@ export default function QaEditor({ doc, saving, onSave, onDirty }) {
             <li
               key={index}
               data-testid="qa-item"
-              className={`space-y-2 rounded-md border p-3 ${item.needsReview ? 'border-amber-400' : ''}`}
+              className={`space-y-2 rounded-md border p-3 ${item.needsReview ? 'border-warn-border' : ''}`}
             >
               {item.needsReview && (
-                <div className="flex flex-wrap items-center gap-2 rounded bg-amber-50 p-2 text-sm text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
+                <div className="flex flex-wrap items-center gap-2 rounded bg-warn-soft p-2 text-sm text-warn">
                   <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span id={`qa-flag-${index}`}>
                     Check this answer: some of its words are not in what the guest said.
@@ -188,7 +186,7 @@ export default function QaEditor({ doc, saving, onSave, onDirty }) {
         })}
       </ol>
       {problems.length > 0 && (
-        <ul className="list-disc pl-6 text-sm text-red-700 dark:text-red-400">
+        <ul className="list-disc pl-6 text-sm text-bad">
           {problems.map((problem) => (
             <li key={problem}>{problem}</li>
           ))}

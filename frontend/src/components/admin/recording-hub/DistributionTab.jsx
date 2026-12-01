@@ -47,11 +47,11 @@ import { HostLine, ReadState } from './shared';
  */
 const GROUPS = Object.freeze(
   [
-    ['error', 'Failed to publish', 'text-red-700 dark:text-red-300'],
-    ['skipped', 'Skipped', 'text-slate-600 dark:text-slate-300'],
-    ['pending', 'Publishing now', 'text-slate-600 dark:text-slate-300'],
-    ['published', 'Published to Podbean', 'text-emerald-700 dark:text-emerald-300'],
-    ['none', 'Not sent', 'text-slate-500'],
+    ['error', 'Failed to publish', 'text-bad'],
+    ['skipped', 'Skipped', 'text-muted-foreground'],
+    ['pending', 'Publishing now', 'text-muted-foreground'],
+    ['published', 'Published to Podbean', 'text-ok'],
+    ['none', 'Not sent', 'text-muted-foreground'],
   ].map(([state, title, tone]) => ({ state, title, tone }))
 );
 
@@ -62,7 +62,7 @@ function liveHref(row) {
 }
 
 /** Thirty bars, one per day, scaled to the busiest; decorative beside the number that says it. */
-function Sparkline({ byDay }) {
+export function Sparkline({ byDay }) {
   const bars = sparklineBars(byDay);
   if (bars.length === 0) return null;
   return (
@@ -70,7 +70,7 @@ function Sparkline({ byDay }) {
       {bars.map((bar) => (
         <span
           key={bar.date}
-          className="inline-block w-1 bg-emerald-500/70 rounded-sm"
+          className="inline-block w-1 bg-muted-foreground rounded-sm"
           style={{ height: `${Math.max(bar.height, 6)}%` }}
           title={`${bar.date}: ${bar.count}`}
         />
@@ -85,14 +85,14 @@ function Sparkline({ byDay }) {
  * listing that failed for all of them); it reads as the sentence and nothing
  * else, so a failed count is never mistaken for zero.
  */
-function LiveLine({ row, days }) {
+export function LiveLine({ row, days }) {
   if (!row) return null;
   const href = liveHref(row);
   const downloads = describeDownloads(row, days);
   return (
-    <p className="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-2 flex-wrap">
+    <p className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
       <span>Podbean:</span>
-      <Badge variant={row.hostStatus === 'publish' ? 'default' : 'outline'} className="text-xs">
+      <Badge variant={row.hostStatus === 'publish' ? 'ok' : 'outline'} className="text-xs">
         {liveStatusLabel(row.hostStatus)}
       </Badge>
       {href && (
@@ -107,7 +107,7 @@ function LiveLine({ row, days }) {
       )}
       {downloads && <span>{downloads}</span>}
       {downloads && <Sparkline byDay={row.downloads?.byDay} />}
-      {row.error && <span className="text-amber-700 dark:text-amber-300">{row.error.message}</span>}
+      {row.error && <span className="text-warn">{row.error.message}</span>}
     </p>
   );
 }
@@ -136,7 +136,7 @@ function Group({ group, items, onRetry, busyKey, overview }) {
         </Badge>
       </h3>
       {group.state === 'none' ? (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted-foreground">
           {items.length} transcript{items.length === 1 ? '' : 's'} nothing has been asked to publish
           yet. Approve one on the Transcripts tab to send it.
         </p>
@@ -161,13 +161,13 @@ function AlsoOnPodbean({ overview }) {
   if (rows.length === 0) return null;
   return (
     <section className="space-y-2" aria-label="Also on Podbean">
-      <h3 className="font-semibold text-sm flex items-center gap-2 text-slate-600 dark:text-slate-300">
+      <h3 className="font-semibold text-sm flex items-center gap-2 text-muted-foreground">
         Also on Podbean
         <Badge variant="secondary" className="text-xs">
           {rows.length}
         </Badge>
       </h3>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-muted-foreground">
         Episodes the show has that were not sent from this hub.
       </p>
       {rows.map((row) => (
@@ -176,7 +176,7 @@ function AlsoOnPodbean({ overview }) {
             <p className="text-sm font-medium">
               {row.title || row.episodeId}
               {row.publishTime ? (
-                <span className="text-xs text-slate-500 font-normal">
+                <span className="text-xs text-muted-foreground font-normal">
                   {' '}
                   · {fmtDate(row.publishTime)}
                 </span>
@@ -199,35 +199,35 @@ function OverviewLine({ overview, onRefresh }) {
   const { data, loading, error } = overview;
   if (error) {
     return (
-      <p className="text-xs text-red-700 dark:text-red-300" role="alert">
+      <p className="text-xs text-bad" role="alert">
         Could not read Podbean: {error}
       </p>
     );
   }
   if (!data) {
     return (
-      <p className="text-xs text-slate-500 flex items-center gap-1" role="status">
+      <p className="text-xs text-muted-foreground flex items-center gap-1" role="status">
         <Loader2 className="h-3 w-3 animate-spin" /> Reading Podbean…
       </p>
     );
   }
   if (data.configured === false) {
     return (
-      <p className="text-xs text-slate-500" role="status">
+      <p className="text-xs text-muted-foreground" role="status">
         {data.reason || 'Podbean is not configured, so there is nothing live to show.'}
       </p>
     );
   }
   const notes = overviewNotes(data);
   return (
-    <p className="text-xs text-slate-500 flex items-center gap-2 flex-wrap" role="status">
+    <p className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap" role="status">
       <span>
         Podbean read {fmtWhen(data.fetchedAt) || 'just now'}
         {data.cached ? ' (cached)' : ''}
         {notes.coverage ? `; ${notes.coverage}` : ''}.
       </span>
       {notes.failures.map((line) => (
-        <span key={line} className="text-amber-700 dark:text-amber-300">
+        <span key={line} className="text-warn">
           {line}
         </span>
       ))}
@@ -256,7 +256,7 @@ function Header({ feedUrl, loading, onReload }) {
     <div className="flex items-baseline justify-between gap-4 flex-wrap">
       <div>
         <h3 className="font-semibold text-sm">Podbean</h3>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted-foreground">
           Approving a transcript queues its publish; this is what happened next.
         </p>
       </div>
@@ -266,7 +266,7 @@ function Header({ feedUrl, loading, onReload }) {
             href={feedUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs text-slate-500 hover:underline inline-flex items-center gap-1"
+            className="text-xs text-muted-foreground hover:underline inline-flex items-center gap-1"
           >
             Feed <ExternalLink className="h-3 w-3" />
           </a>

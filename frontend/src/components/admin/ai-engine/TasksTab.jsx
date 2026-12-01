@@ -35,8 +35,8 @@ import {
 
 const BADGE = 'rounded border px-1.5 py-0.5 text-xs uppercase tracking-wide';
 const BADGE_TONE = {
-  public: 'border-sky-200 bg-sky-50 text-sky-700',
-  warn: 'border-amber-200 bg-amber-50 text-amber-700',
+  public: 'border-border bg-muted text-foreground',
+  warn: 'border-warn-border bg-warn-soft text-warn',
 };
 
 /** The mode radios, with the recommendation's reason and date beside the first. */
@@ -206,7 +206,7 @@ function testButtonTitle(dirty, media) {
 }
 
 /** The task's name, badges and description, beside what serves it now. */
-function TaskRowHeader({ task, resolved, badges, rejection, providers }) {
+export function TaskRowHeader({ task, resolved, badges, rejection, providers }) {
   return (
     <div className="grid min-w-0 gap-3 lg:grid-cols-2">
       <div className="min-w-0">
@@ -477,7 +477,7 @@ export default function TasksTab({ providers = [], catalog = null, onOpenCatalog
       </div>
 
       {state.migrated && state.status === 'ready' && (
-        <p className="rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+        <p className="rounded-md border border-warn-border bg-warn-soft p-2 text-xs text-warn">
           These settings were derived from the previous controls and are not stored yet; the first
           save keeps them.
         </p>

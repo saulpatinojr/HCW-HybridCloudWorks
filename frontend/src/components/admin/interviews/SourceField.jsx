@@ -182,12 +182,12 @@ export default function SourceField({
       )}
 
       {fileProblemShown && (
-        <p id={`${id}-file-problem`} className="text-sm text-red-700 dark:text-red-400">
+        <p id={`${id}-file-problem`} className="text-sm text-bad">
           {audio.problem}
         </p>
       )}
       {problem && (
-        <p id={`${id}-source-problem`} className="text-sm text-red-700 dark:text-red-400">
+        <p id={`${id}-source-problem`} className="text-sm text-bad">
           {problem}
         </p>
       )}
