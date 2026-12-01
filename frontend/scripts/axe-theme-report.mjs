@@ -57,6 +57,33 @@ export function errorResult(theme, route, url, err) {
   };
 }
 
+/**
+ * How many elements axe looked at for contrast on a page: the ones that
+ * passed, the ones that failed and the ones it could not decide.
+ */
+export function contrastLooked(axeResult) {
+  const nodes = (list) => list?.find((v) => v.id === 'color-contrast')?.nodes?.length ?? 0;
+  return nodes(axeResult.passes) + nodes(axeResult.violations) + nodes(axeResult.incomplete);
+}
+
+/** What the report says about a page on which axe found no text to check. */
+export const NOTHING_TO_CHECK =
+  'axe found no text to check for contrast: the page was blank or still loading when it was scanned';
+
+/**
+ * The row for a scanned route. A page with no text at all is an error row,
+ * not a clean one: after the test sign-in the admin pages showed only the
+ * "Loading page…" spinner for a moment, axe checked nothing there, and the
+ * scan counted three pages it had never seen as free of contrast problems
+ * (#1953).
+ */
+export function scanResult(theme, route, url, axeResult) {
+  if (contrastLooked(axeResult) === 0) {
+    return errorResult(theme, route, url, new Error(NOTHING_TO_CHECK));
+  }
+  return routeResult(theme, route, url, axeResult);
+}
+
 /** Contrast failure nodes on one row (0 when the rule passed). */
 function contrastCount(result) {
   return result.violations.find((v) => v.id === 'color-contrast')?.nodeCount ?? 0;

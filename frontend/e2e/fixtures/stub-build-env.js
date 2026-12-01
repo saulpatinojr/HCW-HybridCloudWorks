@@ -14,10 +14,11 @@
  * test intercepts both with `page.route()` (fixtures/entra.js), so no request
  * leaves the machine and nothing in the application knows it is under test.
  *
- * TWO PLACES SET THEM, AND ONLY TWO: the `e2e` job's Build step in
- * .github/workflows/ci.yml, and the local `webServer` in playwright.config.js
- * (which imports this file). Neither the deploy workflows nor the `frontend`
- * CI row read them, so no shipped bundle carries these values.
+ * THREE PLACES SET THEM, AND ONLY THREE: the `e2e` job's Build step in
+ * .github/workflows/ci.yml, the local `webServer` in playwright.config.js, and
+ * `npm run a11y:build` (scripts/build-stub-env.mjs) for the local contrast
+ * scan; the last two import this file. Neither the deploy workflows nor the
+ * `frontend` CI row read them, so no shipped bundle carries these values.
  */
 export const STUB_BUILD_ENV = Object.freeze({
   VITE_ENTRA_CLIENT_ID: 'e2e00000-0000-4000-8000-00000000c11e',

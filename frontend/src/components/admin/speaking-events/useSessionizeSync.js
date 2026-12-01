@@ -4,6 +4,14 @@
  * record gets one; a stored record gets only its EMPTY fields filled; nothing
  * else is ever touched.
  *
+ * Every write is sent with `fromSync: true` (#1966), so the server decides
+ * "create" or "fill" from the record as it is stored at the moment of the
+ * write, not from the list this page loaded. A talk saved in another tab
+ * after the page opened is then filled, never replaced. `merge` is still sent
+ * as before, so a server deployed before #1966 (which ignores `fromSync`)
+ * behaves exactly as it did; the counts use the server's own `outcome` when
+ * it gives one.
+ *
  * Race-safety: an in-flight ref, checked before any await, so a double click
  * runs one sync rather than two creating the same rows. The stored overrides
  * are re-read after the sync whether it finished or stopped part-way, because
@@ -15,18 +23,27 @@ import { useRef, useState } from 'react';
 import { postJSON } from '@/lib/api';
 import { buildSessionizeCreatePayload, buildSyncPatch, fdNumericId } from './eventModel';
 
+/** The server's answer to a sync write, as the count it adds to. */
+const COUNT_FOR_OUTCOME = { created: 'created', filled: 'patched', unchanged: 'skipped' };
+
+function count(counts, answer, guess) {
+  counts[COUNT_FOR_OUTCOME[answer?.outcome] || guess]++;
+}
+
 async function syncOne(se, storedDocs, counts) {
   const seId = Number(se.id);
   // Match ONLY by eventId — name matching is no longer used for sync
   const existing = storedDocs.find((fd) => fdNumericId(fd) === seId) || null;
   if (!existing) {
-    // No matching eventId — create a new row with everything the API provides
-    await postJSON('upsertSpeakerEvent', {
+    // No match in the loaded list. The server creates the record only if it
+    // is still missing when it writes; otherwise it fills empty fields.
+    const answer = await postJSON('upsertSpeakerEvent', {
       docId: `event-${seId}`,
       merge: false,
+      fromSync: true,
       data: buildSessionizeCreatePayload(se, seId),
     });
-    counts.created++;
+    count(counts, answer, 'created');
     return;
   }
   const patch = buildSyncPatch(existing, se, seId);
@@ -34,8 +51,13 @@ async function syncOne(se, storedDocs, counts) {
     counts.skipped++;
     return;
   }
-  await postJSON('upsertSpeakerEvent', { docId: existing._docId, data: patch, merge: true });
-  counts.patched++;
+  const answer = await postJSON('upsertSpeakerEvent', {
+    docId: existing._docId,
+    data: patch,
+    merge: true,
+    fromSync: true,
+  });
+  count(counts, answer, 'patched');
 }
 
 /** Writes the sync one event at a time, in order; throws on the first failure. */

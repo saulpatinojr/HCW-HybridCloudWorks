@@ -62,7 +62,7 @@
  */
 import { CAPABILITIES, capabilitySwitches, defaultCapabilities } from './keys.js';
 import { createKeyAwareGuard } from './admin-key-guard.js';
-import { RECORD_SOURCES } from '../record-sources/sources.js';
+import { RECORD_SOURCES, agentSectionOf } from '../record-sources/sources.js';
 
 export { agentUserFor, checkBodyRule } from './admin-key-guard.js';
 
@@ -127,12 +127,20 @@ const CF_DNS = 'admin.cloudflare.dns';
 const CF_RULES = 'admin.cloudflare.rules';
 
 /**
- * The switch that opens each record source (record-sources/sources.js), by
- * source id, and those switches once each. Read from the list of sources, so
- * a source added there is opened here by the switch it names and no other.
+ * The record sources an agent key can be let into: the ones that name a
+ * switch (record-sources/sources.js agentSectionOf). A source that names
+ * none is in no map below, so the table treats its name like any name that
+ * is not a source: it opens nothing, whatever a key's switches say.
+ */
+const KEYED_RECORD_SOURCES = Object.freeze(RECORD_SOURCES.filter((source) => agentSectionOf(source.id)));
+
+/**
+ * The switch that opens each of those sources, by source id, and those
+ * switches once each. Read from the list of sources, so a source added
+ * there is opened here by the switch it names and no other.
  */
 const RECORD_SOURCE_SECTIONS = Object.freeze(
-  Object.fromEntries(RECORD_SOURCES.map((source) => [source.id, source.agentSection]))
+  Object.fromEntries(KEYED_RECORD_SOURCES.map((source) => [source.id, agentSectionOf(source.id)]))
 );
 const RECORD_SECTIONS = Object.freeze([...new Set(Object.values(RECORD_SOURCE_SECTIONS))]);
 
@@ -149,7 +157,7 @@ const RECORD_SECTIONS = Object.freeze([...new Set(Object.values(RECORD_SOURCE_SE
  * (record-sources/agent-access.js).
  */
 const SPOTLIGHT_SOURCE_SECTIONS = Object.freeze(
-  Object.fromEntries(RECORD_SOURCES.map((source) => [source.id, S]))
+  Object.fromEntries(KEYED_RECORD_SOURCES.map((source) => [source.id, S]))
 );
 
 /**
@@ -308,8 +316,9 @@ export const POLICY = Object.freeze(
     // Record sources (#1951): the one route a Page uses to list another
     // Page's records for a pull-down or a search. One registered route, one
     // switch per source: a key lists a source only when the switch for the
-    // Page that owns those records is on, and a source that is not on the
-    // list opens nothing.
+    // Page that owns those records is on. A name that is not on the list
+    // opens nothing, and neither does a source that names no switch (the
+    // stored recordings name none, so this route refuses them to every key).
     ['GET', 'cms/records/{source}', RECORD_SECTIONS, { segments: { source: RECORD_SOURCE_SECTIONS } }],
 
     // Platform: every page under the Platform menu and the alerting around it
@@ -493,7 +502,7 @@ function segmentLimitText(name, map, section) {
  * so the list never shows a source as open when the handler would refuse it.
  */
 function sourceLimitTexts(field, section) {
-  return RECORD_SOURCES.filter((source) => source.agentSection !== section).map((source) => {
+  return KEYED_RECORD_SOURCES.filter((source) => source.agentSection !== section).map((source) => {
     const also = CAPABILITIES.find((entry) => entry.id === source.agentSection)?.label || source.agentSection;
     return `${field} ${source.id} also needs the switch ${also}`;
   });

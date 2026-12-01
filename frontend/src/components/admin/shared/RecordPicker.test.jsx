@@ -1036,3 +1036,194 @@ describe('RecordPicker', () => {
     });
   });
 });
+
+/**
+ * Extra fields (#1984). What must hold: a picker that is given no `fields`
+ * asks exactly what it always asked; one that is given some asks for the
+ * names its source has and no others; the search box says what is searched;
+ * and the field a form names to show is one line of plain text on the row.
+ */
+describe('extra fields', () => {
+  const WITH_SUMMARY = {
+    id: 'piece-1',
+    title: 'Example piece one',
+    date: '2026-08-14',
+    url: 'https://example.com/one',
+    technology: '',
+    summary: 'What the first example piece is about.',
+  };
+  const NO_SUMMARY = {
+    id: 'piece-2',
+    title: 'Example piece two',
+    date: '2026-09-01',
+    url: 'https://example.com/two',
+    technology: '',
+    summary: '',
+  };
+  // A row from a server older than the field: it does not carry `summary` at all.
+  const FROM_AN_OLDER_SERVER = {
+    id: 'piece-3',
+    title: 'Example piece three',
+    date: '2026-09-02',
+    url: 'https://example.com/three',
+    technology: '',
+  };
+  const PIECES = [WITH_SUMMARY, NO_SUMMARY, FROM_AN_OLDER_SERVER];
+
+  const piecePicker = (props = {}) => (
+    <RecordPicker source="content" title="Pieces to pick" {...props} />
+  );
+  async function renderPieces(props) {
+    const view = render(piecePicker(props));
+    await settle();
+    return view;
+  }
+  const pieces = () => within(screen.getByRole('group', { name: 'Pieces to pick' }));
+  /** What the picker asked the server for, each time. */
+  const asked = () => loadRecords.mock.calls.map(([, options]) => options);
+
+  beforeEach(() => {
+    loadRecords.mockResolvedValue(answer(PIECES, { technologies: [] }));
+  });
+
+  it('asks for nothing extra unless a form names a field: the request has no `fields` in it at all', async () => {
+    await renderPieces();
+    // The names are checked one by one. `toHaveBeenCalledWith` would also
+    // pass for `fields: undefined`, and that is not the same request to
+    // every reader of the options.
+    expect(Object.keys(asked()[0])).toEqual(['q', 'technology', 'limit']);
+  });
+
+  it('asks for the fields a form names', async () => {
+    await renderPieces({ fields: ['summary'] });
+    expect(asked()).toEqual([{ q: '', technology: '', limit: 50, fields: ['summary'] }]);
+  });
+
+  it('keeps asking for them when the search changes', async () => {
+    await renderPieces({ fields: ['summary'] });
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'example' } });
+    await settle(SEARCH_DELAY_MS);
+    expect(asked().at(-1)).toEqual({
+      q: 'example',
+      technology: '',
+      limit: 50,
+      fields: ['summary'],
+    });
+  });
+
+  it('leaves out a name the source does not have', async () => {
+    await renderPieces({ fields: ['summary', 'examCode', 'not-a-field'] });
+    expect(asked()[0].fields).toEqual(['summary']);
+  });
+
+  it('asks a source that has no extra fields for none, whatever the form names', async () => {
+    render(<RecordPicker source="speaking" title="Talks to pick" fields={['summary']} />);
+    await settle();
+    expect(Object.keys(asked()[0])).toEqual(['q', 'technology', 'limit']);
+    // And its search box does not say it searches summaries.
+    expect(searchBox()).toBeInTheDocument();
+  });
+
+  it('does not read again when a form writes the same names afresh on each draw', async () => {
+    const { rerender } = await renderPieces({ fields: ['summary'] });
+    rerender(piecePicker({ fields: ['summary'] }));
+    rerender(piecePicker({ fields: ['summary'] }));
+    await settle();
+    expect(loadRecords).toHaveBeenCalledTimes(1);
+  });
+
+  it('labels the search box with what is searched', async () => {
+    const { unmount } = await renderPieces({ fields: ['summary'] });
+    expect(screen.getByRole('searchbox', { name: 'Search titles and summaries' })).toBeVisible();
+    unmount();
+    render(<RecordPicker source="certifications" fields={['examCode']} />);
+    await settle();
+    expect(screen.getByRole('searchbox', { name: 'Search titles and exam codes' })).toBeVisible();
+  });
+
+  it('shows the field a form names as one line under the title, with the whole text in its tooltip', async () => {
+    await renderPieces({ fields: ['summary'], detailField: 'summary' });
+    const line = pieces().getByText(WITH_SUMMARY.summary);
+    expect(line).toHaveAttribute('title', WITH_SUMMARY.summary);
+    // One line, cut at the row's width, in the secondary grey.
+    expect(line).toHaveClass('line-clamp-1', 'text-muted-foreground');
+    // Under the title and above the date, inside the row's own button.
+    const row = pieces().getByRole('button', { name: /^Example piece one/ });
+    expect(row.textContent).toBe(`Example piece one${WITH_SUMMARY.summary}2026-08-14`);
+  });
+
+  it('adds no line to a row that has nothing in that field, or that does not carry it', async () => {
+    await renderPieces({ fields: ['summary'], detailField: 'summary' });
+    expect(pieces().getByRole('button', { name: /^Example piece two/ }).textContent).toBe(
+      'Example piece two2026-09-01'
+    );
+    expect(pieces().getByRole('button', { name: /^Example piece three/ }).textContent).toBe(
+      'Example piece three2026-09-02'
+    );
+  });
+
+  it('draws that line as text, never as HTML', async () => {
+    const markup = '<img src="x" alt="planted"><b>bold</b> words';
+    loadRecords.mockResolvedValue(
+      answer([{ ...WITH_SUMMARY, summary: markup }], { technologies: [] })
+    );
+    await renderPieces({ detailField: 'summary' });
+    expect(pieces().getByText(markup)).toBeInTheDocument();
+    expect(pieces().queryByRole('img')).not.toBeInTheDocument();
+    expect(pieces().getByRole('list').querySelector('b')).toBeNull();
+  });
+
+  it('asks for the field it shows, so a form need not name it twice', async () => {
+    await renderPieces({ detailField: 'summary' });
+    expect(asked()[0].fields).toEqual(['summary']);
+  });
+
+  it('shows no such line when a form asks for a field without naming it to show', async () => {
+    await renderPieces({ fields: ['summary'] });
+    expect(pieces().queryByText(WITH_SUMMARY.summary)).not.toBeInTheDocument();
+  });
+
+  it('names a row by its title, date and technology, and gives the line as its description', async () => {
+    // The line may be 280 characters of summary. As part of the name it
+    // would be read out in full for every row a screen reader passes.
+    await renderPieces({ detailField: 'summary' });
+    const row = pieces().getByRole('button', { name: /^Example piece one/ });
+    expect(row).toHaveAccessibleName('Example piece one 2026-08-14');
+    expect(row).toHaveAccessibleDescription(WITH_SUMMARY.summary);
+  });
+
+  it('keeps why a row cannot be chosen in its name, after the date', async () => {
+    await renderPieces({ detailField: 'summary', blockedReason: () => 'not this one' });
+    const row = pieces().getByRole('button', { name: /^Example piece one/ });
+    expect(row).toHaveAccessibleName('Example piece one 2026-08-14 · not this one');
+    expect(row).toHaveAccessibleDescription(WITH_SUMMARY.summary);
+  });
+
+  it('leaves a row with no line named by its own text, with no description, as it always was', async () => {
+    await renderPieces({ detailField: 'summary' });
+    const row = pieces().getByRole('button', { name: /^Example piece two/ });
+    expect(row.textContent).toBe('Example piece two2026-09-01');
+    expect(row).not.toHaveAttribute('aria-labelledby');
+    expect(row).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('adds no naming to any row when no field is named to show', async () => {
+    await renderPieces({ fields: ['summary'] });
+    for (const row of pieces().getAllByRole('button')) {
+      expect(row).not.toHaveAttribute('aria-labelledby');
+      expect(row).not.toHaveAttribute('aria-describedby');
+      expect(row.querySelector('[id]')).toBeNull();
+    }
+  });
+
+  it('shows the line on a checkbox row too, as that row’s description', async () => {
+    await renderPieces({ multiple: true, selected: [], detailField: 'summary' });
+    const box = pieces().getByRole('checkbox', { name: /^Example piece one/ });
+    expect(box).toHaveAccessibleName('Example piece one · 2026-08-14');
+    expect(box).toHaveAccessibleDescription(WITH_SUMMARY.summary);
+    expect(pieces().getByText(WITH_SUMMARY.summary)).toBeInTheDocument();
+    // A row with no line is named by its label, as before.
+    const plain = pieces().getByRole('checkbox', { name: /^Example piece two/ });
+    expect(plain).not.toHaveAttribute('aria-labelledby');
+  });
+});

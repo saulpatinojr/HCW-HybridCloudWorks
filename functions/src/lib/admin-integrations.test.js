@@ -7,6 +7,8 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { createAdminIntegrationHandlers, normaliseRecordedAt } from './admin-integrations.js';
+import { withAgentAccess } from './agent-content/admin-access.js';
+import { AGENT_USER, CAPABILITY_IDS, generateKey } from './agent-content/keys.js';
 
 const context = { log: vi.fn(), error: vi.fn() };
 
@@ -61,6 +63,7 @@ describe('auth', () => {
     const calls = [
       h.listRecordings(makeRequest(), context),
       h.createRecording(makeRequest({ body: { title: 't', transcript: 'x' } }), context),
+      h.getRecording(makeRequest({ params: { id: 'r1' } }), context),
       h.patchRecording(makeRequest({ params: { id: 'r1' }, body: { status: 'routed' } }), context),
       h.listSpeakerEvents(makeRequest(), context),
       h.getSettings(makeRequest(), context),
@@ -86,6 +89,7 @@ describe('auth', () => {
     ];
     for (const call of calls) expect((await call).status).toBe(403);
     expect(store.queryDocs).not.toHaveBeenCalled();
+    expect(store.readDoc).not.toHaveBeenCalled();
     expect(store.upsertDoc).not.toHaveBeenCalled();
     expect(store.patchDoc).not.toHaveBeenCalled();
     expect(store.deleteDoc).not.toHaveBeenCalled();
@@ -2128,3 +2132,230 @@ describe('AP-B6: mass assignment allowlists on admin integration writes', () => 
   });
 });
 
+
+describe('GET cms/recordings/{id}: one stored recording, for a form that picked it (#1984)', () => {
+  const TRANSCRIPT = 'Speaker 1: example words.\nSpeaker 2: more example words.';
+  const STORED = {
+    id: 'rec-1',
+    title: ' Example Recording ',
+    createdAt: '2026-11-12T09:30:00.000Z',
+    recordedAt: '2026-11-10T18:00:00.000Z',
+    source: 'manual_upload',
+    status: 'routed',
+    contentId: 'content-9',
+    transcript: TRANSCRIPT,
+    segments: [{ speaker: 'Speaker 1', text: 'example words.' }],
+    summary: 'Example words, summed up.',
+    uploadPath: 'uploads/example.mp3',
+    _etag: 'etag-1',
+  };
+  const holding = (doc) => makeStore({ readDoc: vi.fn(async (_container, id) => (doc && id === doc.id ? doc : null)) });
+  const get = (h, id) => h.getRecording(makeRequest({ params: { id } }), context);
+
+  it('answers the title, the day it was stored and the transcript, and nothing else of the record', async () => {
+    const store = holding(STORED);
+    const h = createAdminIntegrationHandlers({ guard: allowGuard, store, ...fixed });
+    const response = await get(h, 'rec-1');
+    expect(response.status).toBe(200);
+    expect(JSON.parse(response.body)).toEqual({
+      success: true,
+      item: { id: 'rec-1', title: 'Example Recording', date: '2026-11-12', transcript: TRANSCRIPT },
+    });
+    expect(store.readDoc).toHaveBeenCalledWith('recordings', 'rec-1', 'rec-1');
+    // Somebody's own words: no browser and no go-between may keep a copy.
+    expect(response.headers['Cache-Control']).toBe('private, no-store');
+    expect(response.headers['Content-Type']).toBe('application/json');
+    // A read: nothing is written, not even an audit row.
+    expect(store.upsertDoc).not.toHaveBeenCalled();
+    expect(store.patchDoc).not.toHaveBeenCalled();
+  });
+
+  it('asks for the editor role, the role the Recording Hub’s own list asks for', async () => {
+    const guard = { requireRole: vi.fn(async () => ({ user: { oid: 'u1' }, role: 'editor', error: null })) };
+    const h = createAdminIntegrationHandlers({ guard, store: holding(STORED), ...fixed });
+    await get(h, 'rec-1');
+    await h.listRecordings(makeRequest(), context);
+    expect(guard.requireRole.mock.calls.map(([, role]) => role)).toEqual(['editor', 'editor']);
+  });
+
+  it('answers the transcript whole, however long: nothing is cut on the server', async () => {
+    const long = `Speaker 1: ${'word '.repeat(120_000)}`;
+    expect(long.length).toBeGreaterThan(400_000);
+    const h = createAdminIntegrationHandlers({ guard: allowGuard, store: holding({ ...STORED, transcript: long }), ...fixed });
+    expect(JSON.parse((await get(h, 'rec-1')).body).item.transcript).toBe(long);
+  });
+
+  it('answers 404 with one fixed sentence for a recording that is not there, and for an id that is empty', async () => {
+    const store = holding(STORED);
+    const h = createAdminIntegrationHandlers({ guard: allowGuard, store, ...fixed });
+    for (const id of ['rec-missing', '', '   ', undefined]) {
+      const response = await get(h, id);
+      expect(response.status, String(id)).toBe(404);
+      expect(JSON.parse(response.body), String(id)).toEqual({ error: 'Recording not found' });
+    }
+    // An empty id is refused without a read.
+    expect(store.readDoc).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks the not-found and the failure answers as never cached too', async () => {
+    const missing = await get(createAdminIntegrationHandlers({ guard: allowGuard, store: holding(STORED), ...fixed }), 'rec-missing');
+    expect(missing.status).toBe(404);
+    expect(missing.headers['Cache-Control']).toBe('private, no-store');
+    const failing = createAdminIntegrationHandlers({
+      guard: allowGuard,
+      store: makeStore({ readDoc: vi.fn(async () => { throw new Error('boom'); }) }),
+      ...fixed,
+    });
+    const failed = await failing.getRecording(makeRequest({ params: { id: 'rec-1' } }), { log: vi.fn(), error: vi.fn() });
+    expect(failed.status).toBe(500);
+    expect(failed.headers['Cache-Control']).toBe('private, no-store');
+  });
+
+  it('answers a recording whatever its status, archived included: the list and this read are one rule', async () => {
+    for (const status of ['new', 'processing', 'routed', 'failed', 'archived', undefined]) {
+      const h = createAdminIntegrationHandlers({ guard: allowGuard, store: holding({ ...STORED, status }), ...fixed });
+      const response = await get(h, 'rec-1');
+      expect(response.status, String(status)).toBe(200);
+      expect(JSON.parse(response.body).item.transcript, String(status)).toBe(TRANSCRIPT);
+    }
+  });
+
+  it('answers 404 without a read for an id the database could not hold: too long in bytes, or with a character it forbids', async () => {
+    const store = holding(STORED);
+    const h = createAdminIntegrationHandlers({ guard: allowGuard, store, ...fixed });
+    // The database's limit is 1,023 bytes, not characters: 400 of a
+    // three-byte character is 1,200 bytes and too long, though only 400
+    // characters. The four characters it forbids in an id are / \\ ? and #.
+    const tooLong = 'r'.repeat(1024);
+    const wide = '\u8a9e'.repeat(400);
+    for (const id of [tooLong, wide, 'x'.repeat(5000), 'rec/1', 'rec\\1', '../rec-1', 'rec?1', 'rec#1']) {
+      const response = await get(h, id);
+      expect(response.status, id.slice(0, 20)).toBe(404);
+      expect(JSON.parse(response.body), id.slice(0, 20)).toEqual({ error: 'Recording not found' });
+      // The id asked for is never sent back.
+      expect(response.body, id.slice(0, 20)).not.toContain(id.slice(0, 5));
+    }
+    expect(store.readDoc).not.toHaveBeenCalled();
+    // An id the database can hold is looked up, however long: 1,023 bytes
+    // exactly, and 341 three-byte characters (1,023 bytes).
+    await get(h, 'r'.repeat(1023));
+    await get(h, '\u8a9e'.repeat(341));
+    await get(h, 'r'.repeat(256));
+    expect(store.readDoc).toHaveBeenCalledTimes(3);
+  });
+
+  it('cuts a long title to 300 characters, as its picker row does, and leaves the transcript whole', async () => {
+    const long = `${'Example '.repeat(60)}Recording`;
+    expect(long.length).toBeGreaterThan(300);
+    const h = createAdminIntegrationHandlers({ guard: allowGuard, store: holding({ ...STORED, title: long }), ...fixed });
+    const { item } = JSON.parse((await get(h, 'rec-1')).body);
+    expect(item.title).toBe(long.slice(0, 300).trimEnd());
+    expect(item.title.length).toBeLessThanOrEqual(300);
+    expect(item.transcript).toBe(TRANSCRIPT);
+  });
+
+  it('answers the fixed 500 sentence whatever the read throws, with none of the error’s own text', async () => {
+    // What a database refusal looks like when it is not "no such record".
+    const failures = [
+      Object.assign(new Error('One of the specified inputs is invalid: rec-1 in secret-container-name'), { code: 400 }),
+      Object.assign(new Error('Request rate is large for secret-container-name'), { code: 429, statusCode: 429 }),
+      Object.assign(new Error('Forbidden: key for secret-container-name'), { code: 'Forbidden', status: 403 }),
+      'a thrown string that names secret-container-name',
+    ];
+    for (const failure of failures) {
+      const failing = { log: vi.fn(), error: vi.fn() };
+      const h = createAdminIntegrationHandlers({
+        guard: allowGuard,
+        store: makeStore({ readDoc: vi.fn(async () => { throw failure; }) }),
+        ...fixed,
+      });
+      const response = await h.getRecording(makeRequest({ params: { id: 'rec-1' } }), failing);
+      expect(response.status).toBe(500);
+      expect(JSON.parse(response.body)).toEqual({ error: 'Failed to read recording' });
+      expect(response.body).not.toContain('secret-container-name');
+      expect(JSON.stringify(failing.error.mock.calls)).not.toContain('secret-container-name');
+    }
+  });
+
+  it('answers 404 for a recording with no transcript: the picker would not have offered it', async () => {
+    for (const transcript of ['', '   ', null, undefined, 42, ['words']]) {
+      const h = createAdminIntegrationHandlers({
+        guard: allowGuard,
+        store: holding({ ...STORED, transcript }),
+        ...fixed,
+      });
+      const response = await get(h, 'rec-1');
+      expect(response.status, JSON.stringify(transcript)).toBe(404);
+      expect(response.body, JSON.stringify(transcript)).not.toContain('Example Recording');
+    }
+  });
+
+  it('names a recording that has no title by its id, as its picker row does', async () => {
+    const h = createAdminIntegrationHandlers({
+      guard: allowGuard,
+      store: holding({ id: 'rec-2', transcript: 'Words.' }),
+      ...fixed,
+    });
+    expect(JSON.parse((await get(h, 'rec-2')).body).item).toEqual({
+      id: 'rec-2',
+      title: 'Recording rec-2',
+      date: null,
+      transcript: 'Words.',
+    });
+  });
+
+  it('is refused to an agent key whatever its switches: the key table has no row for this route', async () => {
+    // An agent key is an API key an outside agent uses in place of a
+    // person's sign-in. The real key guard, with every switch on.
+    const record = {
+      id: 'agent_content_key:koda',
+      capabilities: Object.fromEntries(CAPABILITY_IDS.map((id) => [id, true])),
+    };
+    const audits = [];
+    const guard = withAgentAccess(
+      { requireRole: vi.fn(), requireUser: vi.fn() },
+      {
+        agentGuard: { authenticate: vi.fn(async () => ({ record, user: AGENT_USER, error: null })) },
+        auditDenial: (entry) => audits.push(entry),
+        env: {},
+      }
+    );
+    const store = holding(STORED);
+    const h = createAdminIntegrationHandlers({ guard, store, ...fixed });
+    const key = generateKey();
+    const keyed = (path, params = {}) => ({
+      ...makeRequest({ params }),
+      method: 'GET',
+      url: `https://api.example.test/api/${path}`,
+      headers: { get: (name) => (name.toLowerCase() === 'authorization' ? `Bearer ${key}` : null) },
+    });
+    const one = await h.getRecording(keyed('cms/recordings/rec-1', { id: 'rec-1' }), context);
+    const list = await h.listRecordings(keyed('cms/recordings'), context);
+    for (const response of [one, list]) {
+      expect(response.status).toBe(403);
+      expect(response.body).not.toContain('example words');
+      expect(response.body).not.toContain('Example Recording');
+    }
+    expect(store.readDoc).not.toHaveBeenCalled();
+    expect(store.queryDocs).not.toHaveBeenCalled();
+    expect(audits.map((row) => row.reason)).toEqual(['route-not-allowed', 'route-not-allowed']);
+    expect(JSON.stringify(audits)).not.toContain('rec-1');
+  });
+
+  it('answers a fixed sentence when the read fails, and logs the error’s code, never its text or the id', async () => {
+    const failure = Object.assign(new Error('secret-container-name refused rec-1'), { code: 'ECONNRESET' });
+    const failing = { log: vi.fn(), error: vi.fn() };
+    const h = createAdminIntegrationHandlers({
+      guard: allowGuard,
+      store: makeStore({ readDoc: vi.fn(async () => { throw failure; }) }),
+      ...fixed,
+    });
+    const response = await h.getRecording(makeRequest({ params: { id: 'rec-1' } }), failing);
+    expect(response.status).toBe(500);
+    expect(JSON.parse(response.body)).toEqual({ error: 'Failed to read recording' });
+    const logged = JSON.stringify(failing.error.mock.calls);
+    expect(logged).toContain('ECONNRESET');
+    expect(logged).not.toContain('secret-container-name');
+    expect(logged).not.toContain('rec-1');
+  });
+});

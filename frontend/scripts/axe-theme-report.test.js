@@ -13,7 +13,14 @@
  * @vitest-environment node
  */
 import { describe, it, expect } from 'vitest';
-import { buildMarkdown, errorResult, routeResult } from './axe-theme-report.mjs';
+import {
+  NOTHING_TO_CHECK,
+  buildMarkdown,
+  contrastLooked,
+  errorResult,
+  routeResult,
+  scanResult,
+} from './axe-theme-report.mjs';
 
 const node = (n, extra = {}) => ({
   target: [`#n${n}`],
@@ -99,6 +106,50 @@ describe('routeResult', () => {
       incomplete: [],
       passCount: 0,
     });
+  });
+});
+
+describe('scanResult', () => {
+  // What axe answered on an admin page the instant the test sign-in came
+  // back (#1953): the "Loading page…" spinner, with rules that passed but no
+  // text for the contrast rule to look at.
+  const loadingScreen = {
+    violations: [],
+    incomplete: [],
+    passes: [
+      { id: 'aria-allowed-role', nodes: [node(1)] },
+      { id: 'document-title', nodes: [node(2)] },
+    ],
+  };
+
+  it('writes a page with no text to check as an error row, not a clean one', () => {
+    expect(contrastLooked(loadingScreen)).toBe(0);
+    expect(scanResult('dark', '/admin/health', 'http://h/admin/health', loadingScreen)).toEqual({
+      theme: 'dark',
+      route: '/admin/health',
+      url: 'http://h/admin/health',
+      error: NOTHING_TO_CHECK,
+      violations: [],
+      incomplete: [],
+      passCount: 0,
+    });
+  });
+
+  it('writes the usual row once axe looked at any text, whatever it decided', () => {
+    const contrast = (nodes) => [{ id: 'color-contrast', impact: 'serious', nodes }];
+    const passed = { violations: [], incomplete: [], passes: contrast([node(1), node(2)]) };
+    const undecided = { violations: [], incomplete: contrast([node(3)]), passes: [] };
+
+    expect(contrastLooked(passed)).toBe(2);
+    expect(contrastLooked(undecided)).toBe(1);
+    expect(contrastLooked(axeAnswer)).toBe(4);
+    expect(scanResult('light', '/', 'http://h/', passed)).toEqual(
+      routeResult('light', '/', 'http://h/', passed)
+    );
+    expect(scanResult('light', '/', 'http://h/', undecided).error).toBeUndefined();
+    expect(scanResult('light', '/', 'http://h/', axeAnswer)).toEqual(
+      routeResult('light', '/', 'http://h/', axeAnswer)
+    );
   });
 });
 
