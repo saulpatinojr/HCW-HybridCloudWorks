@@ -42,7 +42,7 @@ export function SourceChip({ item }) {
             href={publicPath}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-0.5 text-slate-500 hover:underline"
+            className="inline-flex items-center gap-0.5 text-muted-foreground hover:underline"
             aria-label={`Open ${item.sourceTitle || item.sourceSlug} on the site`}
           >
             <ExternalLink className="h-3 w-3" />
@@ -54,7 +54,7 @@ export function SourceChip({ item }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-xs">
       <Badge variant="secondary">{item.sourceKind || 'recording'}</Badge>
-      <span className="text-slate-600 dark:text-slate-300">
+      <span className="text-muted-foreground">
         {item.sourceTitle || item.sourceId || 'Untitled recording'}
       </span>
     </span>
@@ -62,15 +62,15 @@ export function SourceChip({ item }) {
 }
 
 export function StatusBadge({ status }) {
-  if (status === 'published') return <Badge>published</Badge>;
-  if (status === 'failed') return <Badge variant="destructive">failed</Badge>;
+  if (status === 'published') return <Badge variant="ok">published</Badge>;
+  if (status === 'failed') return <Badge variant="bad">failed</Badge>;
   return <Badge variant="outline">{status || 'draft'}</Badge>;
 }
 
 /** Approval queued publish-podcast-transcript (#437 slice 2); it says so until the job writes. */
 function HostPending({ host }) {
   return (
-    <p className="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-1">
+    <p className="text-xs text-muted-foreground flex items-center gap-1">
       <Loader2 className="h-3 w-3 animate-spin" /> Host: publishing…
       {host.jobId ? ` (job ${host.jobId})` : ''}
     </p>
@@ -86,7 +86,7 @@ function episodeHref(host) {
 function HostPublished({ host }) {
   const href = episodeHref(host);
   return (
-    <p className="text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
+    <p className="text-xs text-ok flex items-center gap-1">
       <CheckCircle className="h-3 w-3" /> Host: Published to Podbean
       {host.publishedAt ? ` (${fmtDate(host.publishedAt)})` : ''}
       {href && (
@@ -107,7 +107,7 @@ function HostPublished({ host }) {
 /** The host's refusal with Retry beside it, so a failed Podbean publish is retried from the row rather than from the logs. */
 function HostError({ host, item, onRetry, retrying }) {
   return (
-    <p className="text-xs text-red-700 dark:text-red-300 flex items-center gap-2 flex-wrap">
+    <p className="text-xs text-bad flex items-center gap-2 flex-wrap">
       <span>Host: {hostErrorMessage(host)}</span>
       {/* publishTranscript is publisher (lib/podcast/handlers.js). */}
       <RoleGate minRole="publisher" reason="Retrying the host publish needs the publisher role.">
@@ -131,7 +131,7 @@ function HostError({ host, item, onRetry, retrying }) {
 }
 
 function HostSkipped({ host }) {
-  return <p className="text-xs text-slate-500">Host: skipped — {describeSkip(host)}</p>;
+  return <p className="text-xs text-muted-foreground">Host: skipped — {describeSkip(host)}</p>;
 }
 
 /** One renderer per state `hostState` names. `none` has none, and renders nothing. */
@@ -182,19 +182,19 @@ export function ReadState({ loading, loadError, empty, emptyMessage }) {
   if (loading && empty) {
     return (
       <div className="flex justify-center py-8">
-        <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       </div>
     );
   }
   if (loadError) {
     return (
-      <p className="text-xs text-red-700 dark:text-red-300" role="alert">
+      <p className="text-xs text-bad" role="alert">
         Could not load transcripts: {loadError}
       </p>
     );
   }
   if (empty) {
-    return <p className="text-sm text-slate-400 py-6 text-center">{emptyMessage}</p>;
+    return <p className="text-sm text-muted-foreground py-6 text-center">{emptyMessage}</p>;
   }
   return null;
 }
@@ -212,7 +212,7 @@ export function ScriptThisButton({ label, payload, busyKey, busy, onScriptThis, 
     <Button
       size="sm"
       variant="outline"
-      className={`h-7 text-xs px-2 border-violet-300 text-violet-700 dark:text-violet-300 ${className}`}
+      className={`h-7 text-xs px-2 ${className}`}
       onClick={() => onScriptThis(payload, busyKey)}
       disabled={busy}
       aria-label={`Script this: ${label}`}

@@ -174,7 +174,7 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
                 step="1"
                 value={score}
                 onChange={(e) => handleScoreChange(pillar, parseInt(e.target.value))}
-                className="w-full accent-primary h-2 bg-muted rounded-lg appearance-none cursor-pointer"
+                className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer"
               />
             </div>
           ))}

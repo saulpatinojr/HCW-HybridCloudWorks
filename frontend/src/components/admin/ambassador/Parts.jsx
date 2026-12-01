@@ -21,7 +21,7 @@ export const INPUT =
 export function FieldError({ id, message }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className="mt-1 text-xs text-rose-600">
+    <p id={id} role="alert" className="mt-1 text-xs text-bad">
       {message}
     </p>
   );
@@ -355,7 +355,7 @@ export function ReadinessPanel({ readiness, compact = false }) {
       </div>
       <p className="text-xs text-muted-foreground">{readiness.explanation}</p>
       {readiness.gate?.gated && !readiness.gate.unlocked && (
-        <p className="text-xs text-amber-700 dark:text-amber-400" data-testid="readiness-gate">
+        <p className="text-xs text-warn" data-testid="readiness-gate">
           Additional to {readiness.gate.parent?.name || 'another program'}: opens when that
           membership is Active (now{' '}
           {MEMBERSHIP_STATUS[readiness.gate.parent?.membershipStatus]?.label || 'None'}).
@@ -383,7 +383,7 @@ export function ReadinessPanel({ readiness, compact = false }) {
         ))}
       </ul>
       {!compact && readiness.expiring?.length > 0 && (
-        <p className="text-xs text-amber-700 dark:text-amber-400">
+        <p className="text-xs text-warn">
           {readiness.expiring.length} evidence item{readiness.expiring.length === 1 ? '' : 's'} will
           leave the twelve-month window within sixty days.
         </p>

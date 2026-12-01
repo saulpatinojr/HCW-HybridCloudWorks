@@ -13,6 +13,7 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { toneClasses } from '@/lib/status';
 import AgentsTab from './AgentsTab';
 
 const postJSON = vi.fn();
@@ -382,7 +383,7 @@ describe('The applied commit and the drift verdict (#1009)', () => {
     const line = screen.getByTestId('agent-drift');
     expect(line).toHaveTextContent(drift.summary);
     expect(line).toHaveAttribute('data-status', 'critical');
-    expect(line.className).toMatch(/text-rose-600/);
+    expect(line).toHaveClass(toneClasses('bad').text);
   });
 
   it('says a host that never reported is behind, with no commit line to show', () => {
@@ -412,28 +413,30 @@ describe('AgentCard: certificate expiry (#957)', () => {
     expect(screen.queryByTestId('agent-cert-warning-badge')).not.toBeInTheDocument();
   });
 
-  it('shows amber warning badge and text when expiry is within 60 days', () => {
+  it('shows a warning badge and warning text when expiry is within 60 days', () => {
     const certExp = new Date(NOW + 30 * 86_400_000).toISOString();
     render(<AgentsTab hub={hub({ agents: [agent({ certificateExpiresAt: certExp })] })} />);
 
     const line = screen.getByTestId('agent-cert-expiry');
     expect(line).toHaveTextContent(/Certificate expires in 30d/);
-    expect(line.className).toMatch(/text-amber-600/);
+    expect(line).toHaveClass(toneClasses('warn').text);
 
     const badge = screen.getByTestId('agent-cert-warning-badge');
     expect(badge).toHaveTextContent('Cert expires in 30d');
+    expect(badge).toHaveClass(toneClasses('warn').text, toneClasses('warn').border);
   });
 
-  it('shows red warning badge and text when certificate is expired', () => {
+  it('shows the expired badge and text as a failure when the certificate has expired', () => {
     const certExp = new Date(NOW - 5 * 86_400_000).toISOString();
     render(<AgentsTab hub={hub({ agents: [agent({ certificateExpiresAt: certExp })] })} />);
 
     const line = screen.getByTestId('agent-cert-expiry');
     expect(line).toHaveTextContent(/Certificate expired 5d ago/);
-    expect(line.className).toMatch(/text-rose-600/);
+    expect(line).toHaveClass(toneClasses('bad').text);
 
     const badge = screen.getByTestId('agent-cert-warning-badge');
     expect(badge).toHaveTextContent('Cert expired');
+    expect(badge).toHaveClass(toneClasses('bad').text, toneClasses('bad').border);
   });
 
   it('renders nothing when certificateExpiresAt is absent or malformed', () => {

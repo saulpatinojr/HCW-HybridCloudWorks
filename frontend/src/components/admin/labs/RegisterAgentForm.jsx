@@ -149,7 +149,7 @@ export default function RegisterAgentForm({ jobTypes, onRegistered }) {
           </div>
           <JobTypeChecks jobTypes={jobTypes} unticked={unticked} onToggle={toggle} />
           {problem && (
-            <p className="text-xs text-rose-600 dark:text-rose-400" role="alert">
+            <p className="text-xs text-bad" role="alert">
               {problem}
             </p>
           )}

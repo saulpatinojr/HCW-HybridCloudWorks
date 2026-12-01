@@ -3,7 +3,8 @@
  * the server's list (functions/src/lib/record-sources/sources.js), which
  * decides what may be listed and by whom, and this build's copy, which the
  * picker shows. A source added to one and not the other fails here, as does
- * one whose Page has no nav entry or whose limits differ.
+ * one whose Page has no nav entry, whose limits differ, or whose extra
+ * fields (#1984) are not the ones the server lists.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
@@ -26,6 +27,7 @@ const {
   RECORD_QUERY_MAX_CHARS,
   RECORD_SOURCES,
   loadRecords,
+  recordField,
   recordLink,
   recordSourceById,
   recordTitle,
@@ -37,9 +39,24 @@ describe('the record sources', () => {
     expect(RECORD_SOURCES.map(({ id, page, label }) => ({ id, page, label }))).toEqual(server);
   });
 
+  it('name the same extra fields for each source as the server does', () => {
+    const server = Object.fromEntries(SERVER_SOURCES.map(({ id, fields }) => [id, [...fields]]));
+    const here = Object.fromEntries(RECORD_SOURCES.map(({ id, fields }) => [id, [...fields]]));
+    expect(here).toEqual(server);
+    for (const source of RECORD_SOURCES)
+      expect(Object.isFrozen(source.fields), source.id).toBe(true);
+    // The two a form can ask for today.
+    expect(recordSourceById('content').fields).toEqual(['summary']);
+    expect(recordSourceById('certifications').fields).toEqual(['examCode']);
+  });
+
   it('carry nothing here that the server’s list does not have', () => {
     for (const source of RECORD_SOURCES) {
-      expect(Object.keys(source).sort(), source.id).toEqual(['id', 'label', 'page']);
+      expect(Object.keys(source).sort(), source.id).toEqual(['fields', 'id', 'label', 'page']);
+    }
+    for (const source of SERVER_SOURCES) {
+      for (const key of Object.keys(RECORD_SOURCES[0]))
+        expect(source, source.id).toHaveProperty(key);
     }
   });
 
@@ -89,6 +106,43 @@ describe('recordLink, the link a link field can take from a row', () => {
     }
     expect(recordLink(null)).toBe('');
     expect(recordLink(undefined)).toBe('');
+  });
+});
+
+describe('recordField, an extra field of a row', () => {
+  it('is the field’s text, without the spaces around it', () => {
+    expect(recordField({ id: 'piece-1', summary: ' An example summary. ' }, 'summary')).toBe(
+      'An example summary.'
+    );
+    expect(recordField({ id: 'cert-1', examCode: 'EX-100' }, 'examCode')).toBe('EX-100');
+  });
+
+  it('is empty for a row from a server that does not send the field yet', () => {
+    // A row exactly as the route answered it before extra fields existed.
+    const older = {
+      id: 'piece-1',
+      title: 'Example Piece',
+      date: '2026-11-01',
+      url: null,
+      technology: '',
+    };
+    expect(recordField(older, 'summary')).toBe('');
+    expect(recordField(older, 'examCode')).toBe('');
+  });
+
+  it('is empty for no row, for a field that is not text, and for a name every object has', () => {
+    for (const row of [
+      null,
+      undefined,
+      {},
+      { summary: null },
+      { summary: 42 },
+      { summary: ['x'] },
+    ]) {
+      expect(recordField(row, 'summary'), JSON.stringify(row)).toBe('');
+    }
+    expect(recordField({ id: 'piece-1' }, 'constructor')).toBe('');
+    expect(recordField({ id: 'piece-1' }, 'toString')).toBe('');
   });
 });
 
@@ -142,6 +196,34 @@ describe('loadRecords', () => {
     expect(getJSON).toHaveBeenCalledWith(
       'cms/records/content?q=cost+%26+tags&technology=Example+Cloud&limit=200'
     );
+  });
+
+  it('asks for extra fields by name, and for none unless a form names some', async () => {
+    getJSON.mockResolvedValue({ success: true, rows: [], total: 0, technologies: [] });
+    await loadRecords('content', { fields: ['summary'] });
+    expect(getJSON).toHaveBeenLastCalledWith('cms/records/content?fields=summary');
+    await loadRecords('content', { q: 'tags', fields: ['summary', 'examCode'] });
+    expect(getJSON).toHaveBeenLastCalledWith(
+      'cms/records/content?q=tags&fields=summary%2CexamCode'
+    );
+    // Nothing named: the address is the one every build before this one sent.
+    for (const fields of [undefined, null, [], [''], 'summary']) {
+      await loadRecords('content', { fields });
+      expect(getJSON, JSON.stringify(fields)).toHaveBeenLastCalledWith('cms/records/content');
+    }
+  });
+
+  it('answers rows as they came, with or without the field asked for', async () => {
+    // A server that knows the field, then one from before it.
+    const withField = [{ id: 'piece-1', title: 'Example Piece', summary: 'An example summary.' }];
+    const without = [{ id: 'piece-1', title: 'Example Piece' }];
+    getJSON.mockResolvedValue({ success: true, rows: withField, total: 1, technologies: [] });
+    const newer = await loadRecords('content', { fields: ['summary'] });
+    expect(recordField(newer.rows[0], 'summary')).toBe('An example summary.');
+    getJSON.mockResolvedValue({ success: true, rows: without, total: 1, technologies: [] });
+    const older = await loadRecords('content', { fields: ['summary'] });
+    expect(older.rows).toEqual(without);
+    expect(recordField(older.rows[0], 'summary')).toBe('');
   });
 
   it('answers the rows, how many matched and the technologies on offer', async () => {
