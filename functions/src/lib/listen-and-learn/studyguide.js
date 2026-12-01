@@ -19,6 +19,7 @@
  * beyond the move to ESM and to this repository's cheerio import style.
  */
 import { load as loadHtml } from 'cheerio';
+import { DEFAULT_MAX_BODY_BYTES, guardedFetch } from '../http/guarded-fetch.js';
 import { clean, slugify, StudyGuideError, weightLabel } from './studyguide-text.js';
 import { parseMicrosoftLearn } from './studyguide-learn.js';
 
@@ -159,25 +160,74 @@ const PARSERS = {
 
 export const SUPPORTED_PROVIDERS = Object.keys(PARSERS);
 
-/** Default page fetcher; overridden in tests and by callers that cache. */
-async function defaultFetchPage(url) {
-  const response = await fetch(url, { headers: { 'User-Agent': 'HybridCloudWorks/1.0' } });
-  if (!response.ok) {
-    throw new StudyGuideError(`Study guide fetch failed: HTTP ${response.status} for ${url}`, {
-      status: response.status,
-    });
-  }
-  // A retired exam does not 404 — Microsoft Learn quietly redirects it to the
-  // credential browse page, which parses as a valid page with no skill areas.
-  // Naming the redirect turns "the layout may have changed" into "this exam
-  // is gone", which is the actual fix.
-  if (response.redirected && new URL(response.url).pathname !== new URL(url).pathname) {
-    throw new StudyGuideError(
-      `Study guide for this exam redirected to ${response.url} — the exam is likely retired or the URL is stale (${url})`
-    );
-  }
-  return response.text();
+/**
+ * What a run says when the guard will not fetch its link. One fixed sentence
+ * on purpose: the guard's own refusals name the host or the address it
+ * resolved to, and this one is stored on the job and shown on the Page, so it
+ * says the rule and repeats nothing the caller sent (#2011).
+ */
+export const STUDY_GUIDE_LINK_REFUSED =
+  'The study guide link was not fetched. It must be a public https address: one that cannot be found, or that points inside a private network, is refused.';
+
+/** One deadline for a guide page, headers and body together. */
+const PAGE_TIMEOUT_MS = 30000;
+
+/**
+ * A page fetcher that goes through the guarded fetch (lib/http/guarded-fetch.js,
+ * whose header explains the threat). The link is typed by an editor, sent by
+ * an agent key or read from a certification's stored link, so this app does
+ * not choose it: the guard resolves the name, refuses a loopback, private,
+ * link-local or platform address, pins the connection to the address it
+ * checked, and checks every redirect the same way. `httpsOnly` holds the
+ * payload's own rule (https) on each redirect too. No host allow-list: the
+ * form takes any public guide page, and the guides in the site's own data
+ * (learn.microsoft.com and docs.aws.amazon.com) need none. The AWS adapter's
+ * per-domain pages come through here as well.
+ *
+ * `deps` (`fetch`, `resolve`, `dispatcherFor`) are the guard's own test seams.
+ *
+ * @param {{ fetch?: typeof fetch, resolve?: Function, dispatcherFor?: Function }} [deps]
+ * @returns {(url: string) => Promise<string>}
+ */
+export function guardedPageFetcher(deps = {}) {
+  return async function fetchPage(url) {
+    let fetched;
+    try {
+      fetched = await guardedFetch(url, {
+        ...deps,
+        httpsOnly: true,
+        timeoutMs: PAGE_TIMEOUT_MS,
+        maxBytes: DEFAULT_MAX_BODY_BYTES,
+        headers: { 'User-Agent': 'HybridCloudWorks/1.0' },
+      });
+    } catch (error) {
+      if (error?.refused === true) {
+        throw new StudyGuideError(STUDY_GUIDE_LINK_REFUSED, { code: 'URL_REFUSED' });
+      }
+      throw error;
+    }
+    const { response } = fetched;
+    if (!response.ok) {
+      throw new StudyGuideError(`Study guide fetch failed: HTTP ${response.status} for ${url}`, {
+        status: response.status,
+      });
+    }
+    // A retired exam does not 404 — Microsoft Learn quietly redirects it to the
+    // credential browse page, which parses as a valid page with no skill areas.
+    // Naming the redirect turns "the layout may have changed" into "this exam
+    // is gone", which is the actual fix. The guard follows redirects itself,
+    // so the address the answer came from is its `url`.
+    if (fetched.url !== url && new URL(fetched.url).pathname !== new URL(url).pathname) {
+      throw new StudyGuideError(
+        `Study guide for this exam redirected to ${fetched.url} — the exam is likely retired or the URL is stale (${url})`
+      );
+    }
+    return fetched.text();
+  };
 }
+
+/** Default page fetcher; overridden in tests and by callers that cache. */
+const defaultFetchPage = guardedPageFetcher();
 
 /**
  * Parse an already-fetched single-page guide. Kept for the Microsoft path and
