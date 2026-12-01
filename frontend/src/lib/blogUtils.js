@@ -1,5 +1,6 @@
 import { toDate } from '@/lib/dateUtils';
 import { resolveMediaUrl } from '@/lib/functionsBase';
+import { safeUrl } from '@/lib/safeUrl';
 
 /**
  * Normalize inconsistent Firestore field names into a canonical shape.
@@ -63,10 +64,10 @@ export const getCoverImageUrl = (article) => {
   );
 };
 
-/** Same canonical cover lookup as `getCoverImageUrl`, resolved for `<img src>`. */
+/** Same canonical cover lookup as `getCoverImageUrl`, resolved and protocol-checked for `<img src>`. */
 export const getResolvedCoverImageUrl = (article) => {
   const url = getCoverImageUrl(article);
-  return url ? resolveMediaUrl(url) : null;
+  return url ? safeUrl(resolveMediaUrl(url), null) : null;
 };
 
 /**

@@ -67,12 +67,14 @@ async function commitReplacedImage(
     throw error;
   }
 
+  const shouldPropagate = propagateToContent !== false;
   const propagatedCount =
-    propagateToContent !== false && oldUrl
+    shouldPropagate && oldUrl
       ? await propagateImageUrl(store, usageQuery, oldUrl, newUrl, { nowIso, who })
       : 0;
 
-  if (typeof deleteBlobIfUnshared === 'function' && oldUrl && oldUrl !== newUrl) {
+  // Retain the old blob whenever propagation was disabled so opting-out pages stay live.
+  if (shouldPropagate && typeof deleteBlobIfUnshared === 'function' && oldUrl && oldUrl !== newUrl) {
     await deleteBlobIfUnshared(
       { imageUrl: oldUrl, storagePath: row.storagePath, excludeId: id },
       context
@@ -109,8 +111,9 @@ async function loadTransformSource(deps, { id, collection }) {
   const ref = parseStorageRef(row.storagePath) || parseStorageRef(row.imageUrl);
   if (!ref) return refuse(400, 'Only Azure-hosted gallery images can be transformed');
   const existingBlob = await storage.readBlobForDelivery(ref.container, ref.blobName);
-  return existingBlob?.buffer
-    ? { ok: true, row, buffer: existingBlob.buffer }
+  const bytes = existingBlob?.body ?? existingBlob?.buffer;
+  return bytes
+    ? { ok: true, row, buffer: bytes }
     : refuse(404, 'Source image blob is missing from storage');
 }
 

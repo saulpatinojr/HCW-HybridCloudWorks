@@ -44,11 +44,11 @@ export async function readFolders(store) {
 async function folderHasImages(store, folder) {
   if (typeof store.queryDocs !== 'function') return false;
   for (const collection of GALLERY_COLLECTIONS) {
-    const rows = await store
-      .queryDocs(collection, 'SELECT TOP 1 c.id FROM c WHERE LOWER(c.folder) = @folder', [
-        { name: '@folder', value: folder },
-      ])
-      .catch(() => []);
+    const rows = await store.queryDocs(
+      collection,
+      'SELECT TOP 1 c.id FROM c WHERE LOWER(c.folder) = @folder',
+      [{ name: '@folder', value: folder }]
+    );
     if (Array.isArray(rows) && rows.length > 0) return true;
   }
   return false;

@@ -36,10 +36,13 @@ import { GALLERY_MAX_LIMIT, parseGalleryListParams } from './gallery/filters.js'
 import { GALLERY_COLLECTIONS, refuse } from './gallery/shared.js';
 import { parseStorageRef } from './gallery/storage-ref.js';
 import { buildContentUsageIndex } from './gallery/listing.js';
-import { buildContentImageRemovalUpdates } from './gallery/propagate.js';
+import {
+  buildContentImageRemovalUpdates,
+  patchContentWithEtag,
+} from './gallery/propagate.js';
+import { ALL_REFERENCES_QUERY } from './gallery/usage.js';
 import { errorResponse, errorFacts } from './http/error-response.js';
 import {
-  USAGE_QUERY,
   saveContentImageOrderRoute,
   updateGalleryImageMetadataRoute,
   createManualGalleryImageRecordRoute,
@@ -107,7 +110,10 @@ const guardedWith =
     }
   };
 
-/** Rows in either container (other than `excludeId`) that point at `imageUrl`. */
+/**
+ * Rows in either container (other than `excludeId`) that point at `imageUrl`.
+ * Fails closed: if a container query errors, returns 1 so callers retain the blob.
+ */
 async function otherRowsSharing(store, imageUrl, excludeId) {
   if (!imageUrl || typeof store.queryDocs !== 'function') return 0;
   let count = 0;
@@ -123,7 +129,7 @@ async function otherRowsSharing(store, imageUrl, excludeId) {
       );
       count += (rows || []).length;
     } catch {
-      // Counting is protective; an unreadable container reads as unshared.
+      return 1;
     }
   }
   return count;
@@ -141,26 +147,21 @@ async function deleteBlobFor(storage, { imageUrl, storagePath }, context) {
   }
 }
 
-/** Scrub every reference to `imageUrl` on a single content doc. */
+/** Scrub every reference to `imageUrl` on a single content doc (with ETag check, failing closed). */
 async function scrubOneContentDoc(store, { contentId, slot, imageUrl }) {
   if (!contentId || contentId === 'manual-upload') return;
-  const contentData = await store.readDoc('content', contentId, contentId).catch(() => null);
-  if (!contentData) return;
-  const updates = buildContentImageRemovalUpdates(contentData, { slot, imageUrl });
-  if (Object.keys(updates).length > 0) {
-    await store.patchDoc('content', contentId, updates);
-  }
+  await patchContentWithEtag(store, contentId, (contentData) =>
+    buildContentImageRemovalUpdates(contentData, { slot, imageUrl })
+  );
 }
 
-/** Find all non-deleted `content` documents referencing `imageUrl`. */
+/** Find all non-deleted `content` documents referencing `imageUrl` (unbounded, fails closed). */
 async function findContentReferencing(store, imageUrl) {
   if (!imageUrl || typeof store.queryDocs !== 'function') return [];
-  try {
-    const rows = await store.queryDocs('content', USAGE_QUERY, [{ name: '@u', value: imageUrl }]);
-    return Array.isArray(rows) ? rows : [];
-  } catch {
-    return [];
-  }
+  const rows = await store.queryDocs('content', ALL_REFERENCES_QUERY, [
+    { name: '@u', value: imageUrl },
+  ]);
+  return Array.isArray(rows) ? rows : [];
 }
 
 /**
@@ -168,8 +169,8 @@ async function findContentReferencing(store, imageUrl) {
  * - Refuses with 409 Conflict if any non-deleted `content` document still
  *   references `imageUrl`, unless `force === true`.
  * - When `force === true` (or unreferenced), scrubs every referencing content
- *   document (plus the row's own `contentId`), deletes the blob if unshared,
- *   and deletes the gallery record.
+ *   document (plus the row's own `contentId`) and deletes the gallery record
+ *   FIRST, then deletes the blob only if unshared.
  */
 async function deleteOneRow({ store, storage }, { galleryCollection, id, force = false }, context) {
   const row = await store.readDoc(galleryCollection, id, id);
@@ -191,12 +192,6 @@ async function deleteOneRow({ store, storage }, { galleryCollection, id, force =
     };
   }
 
-  const sharedWith = await otherRowsSharing(store, imageUrl, id);
-  const storageDeleted =
-    sharedWith > 0
-      ? false
-      : await deleteBlobFor(storage, { imageUrl, storagePath: row.storagePath }, context);
-
   const owned = galleryCollection === 'generated_content_images';
   const contentId = owned ? String(row.contentId || row.articleId || '').trim() : '';
   const slot = owned ? String(row.slot || 'hero').trim() : '';
@@ -212,6 +207,12 @@ async function deleteOneRow({ store, storage }, { galleryCollection, id, force =
   }
 
   await store.deleteDoc(galleryCollection, id);
+  const sharedWith = await otherRowsSharing(store, imageUrl, id);
+  const storageDeleted =
+    sharedWith > 0
+      ? false
+      : await deleteBlobFor(storage, { imageUrl, storagePath: row.storagePath }, context);
+
   return {
     ok: true,
     id,
@@ -248,7 +249,7 @@ export function createGalleryImageHandlers({
     fetchImage,
     now,
     uuid,
-    usageQuery: USAGE_QUERY,
+    usageQuery: ALL_REFERENCES_QUERY,
     deleteOne: (target, context) => deleteOneRow({ store, storage }, target, context),
     deleteBlobIfUnshared: async ({ imageUrl, storagePath, excludeId }, context) => {
       const shared = await otherRowsSharing(store, imageUrl, excludeId);

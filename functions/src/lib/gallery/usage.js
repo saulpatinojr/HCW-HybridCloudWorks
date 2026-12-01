@@ -10,12 +10,17 @@ import {
 import { GALLERY_COLLECTIONS, json, refuse } from './shared.js';
 import { parseStorageRef } from './storage-ref.js';
 
-/** Live content documents pointing at `@u` through any image field. */
-export const USAGE_QUERY =
-  `SELECT TOP 100 ${CONTENT_USAGE_PROJECTION} FROM c WHERE NOT IS_DEFINED(c.softDeletedAt) AND (` +
+const USAGE_WHERE =
+  'WHERE (NOT IS_DEFINED(c.softDeletedAt) OR IS_NULL(c.softDeletedAt)) AND (' +
   'c.heroImageUrl = @u OR c.altCoverImage = @u OR c.contentImageUrl = @u OR c.coverImage = @u OR c["Cover Image"] = @u ' +
   'OR c.aiImageUrls.hero = @u OR c.aiImageUrls.secondary1 = @u OR c.aiImageUrls.secondary2 = @u OR c.aiImageUrls.secondary3 = @u OR c.aiImageUrls.content = @u ' +
   'OR ARRAY_CONTAINS(c.secondaryImageUrls, @u))';
+
+/** Live content documents pointing at `@u` through any image field (capped for dialog display). */
+export const USAGE_QUERY = `SELECT TOP 100 ${CONTENT_USAGE_PROJECTION} FROM c ${USAGE_WHERE}`;
+
+/** Unbounded reference query used by destructive delete & replace propagation. */
+export const ALL_REFERENCES_QUERY = `SELECT ${CONTENT_USAGE_PROJECTION} FROM c ${USAGE_WHERE}`;
 
 /** Other rows generated for the same content and slot. */
 const VARIANTS_QUERY =
