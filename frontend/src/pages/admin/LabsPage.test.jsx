@@ -87,7 +87,7 @@ beforeEach(() => {
   window.localStorage.clear();
 });
 
-const hubTabs = () => screen.getByRole('tablist', { name: 'Labs Hub' });
+const hubTabs = () => screen.getByRole('tablist', { name: 'Labs' });
 
 describe('which panel the page shows', () => {
   it('opens on the Catalogue when there is no ?tab= (ADR 0033)', async () => {

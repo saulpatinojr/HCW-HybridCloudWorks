@@ -4,7 +4,8 @@
  * decides what may be listed and by whom, and this build's copy, which the
  * picker shows. A source added to one and not the other fails here, as does
  * one whose Page has no nav entry, whose limits differ, or whose extra
- * fields (#1984) are not the ones the server lists.
+ * fields (#1984) are not the ones the server lists. The one exception is
+ * named below: a server source this build does not offer yet.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
@@ -33,21 +34,50 @@ const {
   recordTitle,
 } = await import('./recordSources');
 
+/**
+ * Server sources this build does not offer yet, each with the reason.
+ *
+ * `recordings` (#1984): the server lists the stored recordings that have a
+ * transcript, for the interview form. The form's picker is a later, website
+ * change. Until then the source stays off the browser's list, because a
+ * links list offers every source on it
+ * (components/admin/ambassador/linkRows.js LINK_SOURCES) and a recording has
+ * no link, and because the server that is live when this build goes out
+ * does not know the source yet. That change adds it to the list and takes
+ * the name off here.
+ */
+const NOT_OFFERED_YET = ['recordings'];
+
+/** The server's sources this build offers: all of them but the ones named above. */
+const OFFERED_SERVER_SOURCES = SERVER_SOURCES.filter(
+  (source) => !NOT_OFFERED_YET.includes(source.id)
+);
+
 describe('the record sources', () => {
   it('are the same list on the server and here: id, Page and label, in the same order', () => {
-    const server = SERVER_SOURCES.map(({ id, page, label }) => ({ id, page, label }));
+    const server = OFFERED_SERVER_SOURCES.map(({ id, page, label }) => ({ id, page, label }));
     expect(RECORD_SOURCES.map(({ id, page, label }) => ({ id, page, label }))).toEqual(server);
   });
 
+  it('leave out only the server sources named as not offered yet, and each of those is a real one', () => {
+    const here = RECORD_SOURCES.map((source) => source.id);
+    const missing = SERVER_SOURCES.map((source) => source.id).filter((id) => !here.includes(id));
+    expect(missing).toEqual(NOT_OFFERED_YET);
+    // Not offered means not found either: nothing in this build can ask for it.
+    for (const id of NOT_OFFERED_YET) expect(recordSourceById(id), id).toBeNull();
+  });
+
   it('name the same extra fields for each source as the server does', () => {
-    const server = Object.fromEntries(SERVER_SOURCES.map(({ id, fields }) => [id, [...fields]]));
+    const server = Object.fromEntries(
+      OFFERED_SERVER_SOURCES.map(({ id, fields }) => [id, [...fields]])
+    );
     const here = Object.fromEntries(RECORD_SOURCES.map(({ id, fields }) => [id, [...fields]]));
     expect(here).toEqual(server);
     for (const source of RECORD_SOURCES)
       expect(Object.isFrozen(source.fields), source.id).toBe(true);
-    // The two a form can ask for today.
+    // The ones a form can ask for today.
     expect(recordSourceById('content').fields).toEqual(['summary']);
-    expect(recordSourceById('certifications').fields).toEqual(['examCode']);
+    expect(recordSourceById('certifications').fields).toEqual(['examCode', 'studyGuideUrl']);
   });
 
   it('carry nothing here that the server’s list does not have', () => {
@@ -115,6 +145,12 @@ describe('recordField, an extra field of a row', () => {
       'An example summary.'
     );
     expect(recordField({ id: 'cert-1', examCode: 'EX-100' }, 'examCode')).toBe('EX-100');
+    expect(
+      recordField(
+        { id: 'cert-1', studyGuideUrl: ' https://example.com/study-guide ' },
+        'studyGuideUrl'
+      )
+    ).toBe('https://example.com/study-guide');
   });
 
   it('is empty for a row from a server that does not send the field yet', () => {
@@ -128,6 +164,8 @@ describe('recordField, an extra field of a row', () => {
     };
     expect(recordField(older, 'summary')).toBe('');
     expect(recordField(older, 'examCode')).toBe('');
+    // The same for a server that knows the exam code and not yet the study guide link.
+    expect(recordField({ ...older, examCode: 'EX-100' }, 'studyGuideUrl')).toBe('');
   });
 
   it('is empty for no row, for a field that is not text, and for a name every object has', () => {
@@ -205,6 +243,10 @@ describe('loadRecords', () => {
     await loadRecords('content', { q: 'tags', fields: ['summary', 'examCode'] });
     expect(getJSON).toHaveBeenLastCalledWith(
       'cms/records/content?q=tags&fields=summary%2CexamCode'
+    );
+    await loadRecords('certifications', { fields: ['examCode', 'studyGuideUrl'] });
+    expect(getJSON).toHaveBeenLastCalledWith(
+      'cms/records/certifications?fields=examCode%2CstudyGuideUrl'
     );
     // Nothing named: the address is the one every build before this one sent.
     for (const fields of [undefined, null, [], [''], 'summary']) {

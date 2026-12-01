@@ -31,11 +31,16 @@ httpRouteByMethod('cmsRecordings', {
   },
 });
 
-httpRoute('cmsPatchRecording', {
-  methods: ['PATCH'],
+// One recording by id: a form that picked it reads its transcript (GET), and
+// the Recording Hub routes it (PATCH). One registration for the two, because
+// the host allows one function per route template (lib/auth/http-route.js).
+httpRouteByMethod('cmsRecordingDoc', {
   authLevel: 'anonymous',
   route: 'cms/recordings/{id}',
-  handler: (request, context) => handlers().patchRecording(request, context),
+  handlers: {
+    GET: (request, context) => handlers().getRecording(request, context),
+    PATCH: (request, context) => handlers().patchRecording(request, context),
+  },
 });
 
 httpRoute('cmsListSpeakerEvents', {

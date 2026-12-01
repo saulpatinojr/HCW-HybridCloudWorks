@@ -14,6 +14,18 @@
  * decides what may be listed and by whom. recordSources.test.js fails when
  * the two differ, so add a source on the server first and then here.
  *
+ * ONE SERVER SOURCE IS NOT HERE YET: `recordings`, the Recording Hub's
+ * stored recordings that have a transcript (#1984). It waits for the
+ * website change that gives the interview form its picker, for two reasons.
+ * A merge deploys the website by itself, so a source listed here is asked
+ * for at once, and the server that is live until its own deploy does not
+ * know this one. And a links list offers every source on this list
+ * (components/admin/ambassador/linkRows.js LINK_SOURCES), while a recording
+ * has no link to give. So that change adds the source here together with
+ * the form that uses it, and keeps it out of links lists.
+ * recordSources.test.js names the source as not yet offered, and fails for
+ * any other server source that is missing here.
+ *
  *   id      the name in the route and in a stored reference
  *   page    the nav id (config/adminNav.js) of the Page that owns the records
  *   label   what the picker calls the records, three words at most
@@ -42,8 +54,11 @@ export const RECORD_SOURCES = Object.freeze([
     id: 'certifications',
     page: 'certifications',
     label: 'Certifications',
-    // The exam's code ("EX-100"), 40 characters at most.
-    fields: Object.freeze(['examCode']),
+    // `examCode`: the exam's code ("EX-100"), 40 characters at most.
+    // `studyGuideUrl`: the link to the exam's study guide (the page that
+    // lists its weighted skill areas), a whole https:// address, or '' when
+    // the certification stores none.
+    fields: Object.freeze(['examCode', 'studyGuideUrl']),
   }),
   Object.freeze({
     id: 'content',
@@ -135,7 +150,7 @@ export function recordField(row, name) {
  *   search text may then be in one of those instead of the title. Read an
  *   extra field with `recordField`, because a row may lack it. Empty values
  *   are left off.
- * @returns {Promise<{ rows: Array<{ id: string, title: string, date: string|null, url: string|null, technology: string, technologies?: string[], summary?: string, examCode?: string }>, total: number, technologies: string[] }>}
+ * @returns {Promise<{ rows: Array<{ id: string, title: string, date: string|null, url: string|null, technology: string, technologies?: string[], summary?: string, examCode?: string, studyGuideUrl?: string }>, total: number, technologies: string[] }>}
  *   `total` is how many rows matched before the limit; `technologies` is
  *   every technology the source's rows name, whatever the search. A row's
  *   own `technology` is the one technology it names, or ''. A talk may name
@@ -143,8 +158,8 @@ export function recordField(row, name) {
  *   `technology` is then the first of them), and the filter finds the talk
  *   under each. Certification and live-piece rows have no such list. A row
  *   may also carry the extra fields asked for with `fields` (a live piece's
- *   `summary`, a certification's `examCode`), as text, after its own; it
- *   lacks them when the server is older than the field.
+ *   `summary`, a certification's `examCode` and `studyGuideUrl`), as text,
+ *   after its own; it lacks them when the server is older than the field.
  */
 export async function loadRecords(source, { q = '', technology = '', limit, fields } = {}) {
   const query = new URLSearchParams();

@@ -128,14 +128,14 @@ locals {
     # a Coder user, and it runs whatever LABS_VISITOR_SESSIONS_ENABLED says.
     # Stays off until the owner adds SWEEP_VISITOR_SESSIONS to enabled_timers.
     SWEEP_VISITOR_SESSIONS = "sweepVisitorSessions — every 2 minutes, ends visitor lab sessions past their hour and retries Coder clean-ups Coder has not confirmed (visitor-session-sweep.js); never creates a session"
-    # #1612: the admin Search Console page. Signs in to Google through
+    # #1612: the admin Search Insights page. Signs in to Google through
     # workload identity federation (the GSC_* settings below, no stored
     # secret), inspects up to 900 sitemap pages, reads 90 days of search
     # traffic and the sitemaps list, and rewrites one admin_config document.
     # Reads Google only; does nothing until the GSC_* settings are set. Stays
     # off until the owner adds SYNC_SEARCH_CONSOLE to enabled_timers
     # (docs/runbooks/search-console.md).
-    SYNC_SEARCH_CONSOLE = "syncSearchConsole — daily 00:10 and 12:10 UTC (the owner's 06:00 and 18:00 Central, an hour later in summer), refreshes the admin Search Console page from Google's URL Inspection, Search Analytics and Sitemaps APIs"
+    SYNC_SEARCH_CONSOLE = "syncSearchConsole — daily 00:10 and 12:10 UTC (the owner's 06:00 and 18:00 Central, an hour later in summer), refreshes the admin Search Insights page from Google's URL Inspection, Search Analytics and Sitemaps APIs"
     # #1822: the Second Brain index timer (brain-http.js). Unlike the entries
     # above, this timer was ALREADY RUNNING when it was catalogued: until then
     # it checked only BRAIN_ENABLED and the master switch. It still needs
@@ -512,7 +512,7 @@ resource "azurerm_function_app_flex_consumption" "hcw" {
     # then the reference resolves to nothing and the timer records nothing.
     "CLOUDFLARE_ANALYTICS_TOKEN" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/CLOUDFLARE-ANALYTICS-TOKEN)"
 
-    # The Cloudflare page and Claude Network Guy (#1905): a THIRD Cloudflare
+    # The Networking page and Claude Network Guy (#1905): a THIRD Cloudflare
     # token, account-owned and limited to this one zone, that reads and
     # changes zone settings, DNS records, rules and the cache through the
     # admin routes in functions/src/lib/cloudflare/. Not the workspace's
@@ -547,14 +547,14 @@ resource "azurerm_function_app_flex_consumption" "hcw" {
     # written) rather than as a missing setting.
     "CF_ACCOUNT_ID" = var.cloudflare_account_id == null ? "" : var.cloudflare_account_id
 
-    # The zone the Cloudflare page administers (#1905), the same value every
+    # The zone the Networking page administers (#1905), the same value every
     # cloudflare_dns_record in frontend.tf takes. An identifier, not a
     # secret: it is in every API path for the zone and opens nothing on its
     # own, so a plain setting beside CF_ACCOUNT_ID. The variable is required,
     # so this is never empty.
     "CF_ZONE_ID" = var.cloudflare_zone_id
 
-    # The admin Search Console page's Google sign-in (#1612,
+    # The admin Search Insights page's Google sign-in (#1612,
     # functions/src/lib/search-console/google-auth.js): workload identity
     # federation from this app's managed identity, so there is no Google key
     # to store or rotate. Identifiers, not secrets, so plain settings. Empty,

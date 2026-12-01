@@ -19,15 +19,22 @@
  * records is searched only in those 500, so a record outside them cannot be
  * found here. No source is that large today.
  *
- * The form that uses the picker keeps a REFERENCE to what was picked (the
- * source and the row's id) and reads the record when it shows it. It does
- * not copy the record into its own data.
+ * WHAT A FORM KEEPS FROM A PICK. There are three kinds of form:
  *
- * One kind of field is filled instead: a field that is a link by nature (a
- * talk's slides link, a post's address). The row's link is that field's own
- * value, the address that would otherwise be pasted by hand, so the form
- * takes the link and keeps nothing else. `PickRecordButton`, beside this
- * file, is the button that does it.
+ *   - A form whose field NAMES a record (which talk, which certification)
+ *     keeps a reference, the source and the row's id, and reads the record
+ *     when it shows it. It does not copy the record into its own data.
+ *   - A field that is a link by nature (a talk's slides link, a post's
+ *     address) is filled with the row's link. That link is the field's own
+ *     value, the address that would otherwise be pasted by hand.
+ *   - A form whose boxes are text the owner would otherwise type from the
+ *     record (#1984) is filled with that text: a newsletter block takes a
+ *     live piece's link, title and summary; the study guide form takes a
+ *     certification's exam code and title. Those are ordinary boxes that
+ *     stay the owner's to edit, and a pick never replaces what the owner
+ *     has typed in one (lib/pickedText.js has that rule).
+ *
+ * `PickRecordButton`, beside this file, is the button for the last two.
  *
  * TWO WAYS TO CHOOSE, by the `multiple` prop:
  *
@@ -66,6 +73,28 @@
  * one choice away. Nothing is matched loosely: 'Aws' and 'aws' are different
  * names here, as they are to the server's filter.
  *
+ * `fields` asks the server for more about each row than its title, date,
+ * link and technology (#1984): a live piece's `summary`, a certification's
+ * `examCode`. Each source lists the extra fields it has (lib/recordSources.js),
+ * and only the names the chosen source has are sent, so a form that offers
+ * several sources can name every field it wants. The form reads a field with
+ * `recordField(row, name)`, which answers '' for a row that lacks it. Without
+ * `fields` the request is the one it always was.
+ *
+ * THE SEARCH BOX SAYS WHAT IT SEARCHES. The server looks for the search text
+ * in the titles, and also in the extra fields that were asked for. So the
+ * box is labelled "Search titles" on its own, and "Search titles and
+ * summaries" when the summary was asked for (lib/recordPickerFields.js has
+ * the words for each field, and the rules for what is asked).
+ *
+ * `detailField` names one extra field to show on each row, as one grey line
+ * under the title, cut at the row's width with the whole text in its
+ * tooltip. It is drawn as text, never as HTML. A row that has nothing in
+ * that field has no such line. Naming it also asks the server for it, so a
+ * form need not list it in `fields` as well. A screen reader says the line
+ * as the row's description, after its name: the name stays the title, the
+ * date and the technology, however long the line is.
+ *
  * `title` names the group for a screen reader; it is not drawn, because the
  * dialog or section around the picker already has a heading.
  *
@@ -88,10 +117,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { TabError } from '@/components/admin/integrations/TabNotice';
 import { storedProviderLabel } from '@/config/admin';
+import { askedFields, readOptions, searchLabel } from '@/lib/recordPickerFields';
 import {
   RECORD_LIMIT_DEFAULT,
   RECORD_QUERY_MAX_CHARS,
   loadRecords,
+  recordField,
   recordSourceById,
 } from '@/lib/recordSources';
 import { cn } from '@/lib/utils';
@@ -101,6 +132,7 @@ export const SEARCH_DELAY_MS = 250;
 
 const NO_IDS = Object.freeze([]);
 const NOTHING = Object.freeze({ rows: NO_IDS, total: 0, technologies: NO_IDS });
+
 const describeError = (err) => `Could not read the list: ${err?.message}`;
 
 // `block`, so the pull-down starts a line of its own under its label at every
@@ -237,13 +269,57 @@ function statusLine({ read, label, narrowed, counts }) {
   return narrowed ? 'Nothing matches.' : `No ${label.toLowerCase()} yet.`;
 }
 
+/** How a row with no detail line is named: by its own text, as it always was. */
+const NAMED_BY_ITS_TEXT = Object.freeze({ control: Object.freeze({}) });
+
+/**
+ * How a row that shows a detail line is named for a screen reader. Its name
+ * is its title and its facts (date, technology, why it cannot be chosen),
+ * and the detail line is its description, said after the name. Without this
+ * the whole line, up to 280 characters of summary, would be part of every
+ * row's name.
+ *
+ * `base` is an id of the row's own. The answer holds the ids for the three
+ * pieces of text, and `control`, the two attributes for the row's button or
+ * checkbox. A row with no detail line gets no ids and no attributes.
+ */
+function rowNaming(base, detail) {
+  if (!detail) return NAMED_BY_ITS_TEXT;
+  const ids = { title: `${base}-title`, facts: `${base}-facts`, detail: `${base}-detail` };
+  return {
+    ...ids,
+    control: { 'aria-labelledby': `${ids.title} ${ids.facts}`, 'aria-describedby': ids.detail },
+  };
+}
+
+/**
+ * The one line a row shows under its title when the form named a field to
+ * show (`detailField`): that field's text, cut at the row's width, with the
+ * whole of it in the tooltip. Nothing for a row with nothing in the field.
+ * The text is the record's own words, drawn as text and never as HTML.
+ */
+function RowDetail({ id, words }) {
+  if (!words) return null;
+  return (
+    <span
+      id={id}
+      className="line-clamp-1 min-w-0 break-words text-xs font-normal text-muted-foreground"
+      title={words}
+    >
+      {words}
+    </span>
+  );
+}
+
 /**
  * One row as a checkbox with its label. A row that cannot be chosen (already
  * used, refused by the form's own rule, or the limit is reached) is switched
  * off. One already used is shown ticked. `reason` is why the row cannot be
- * chosen, in words, or '' when there is nothing to say.
+ * chosen, in words, or '' when there is nothing to say. `detail` is the text
+ * of the row's detail line, '' for none.
  */
-function CheckRow({ id, row, used, reason, checked, blocked, onToggle }) {
+function CheckRow({ id, row, used, reason, checked, blocked, detail, onToggle }) {
+  const naming = rowNaming(id, detail);
   return (
     <li className="flex items-start gap-2 text-sm">
       <input
@@ -253,12 +329,16 @@ function CheckRow({ id, row, used, reason, checked, blocked, onToggle }) {
         checked={used || checked}
         disabled={blocked}
         onChange={onToggle}
+        {...naming.control}
       />
       <label htmlFor={id} className={cn('min-w-0', reason && 'text-muted-foreground')}>
-        <span className="line-clamp-2 break-words" title={row.title}>
+        <span id={naming.title} className="line-clamp-2 break-words" title={row.title}>
           {row.title}
         </span>{' '}
-        <span className="text-xs text-muted-foreground">· {rowFacts(row, reason)}</span>
+        <RowDetail id={naming.detail} words={detail} />
+        <span id={naming.facts} className="text-xs text-muted-foreground">
+          · {rowFacts(row, reason)}
+        </span>
       </label>
     </li>
   );
@@ -269,15 +349,18 @@ function CheckRow({ id, row, used, reason, checked, blocked, onToggle }) {
  * says why, in words) is marked `aria-disabled` and its press does nothing;
  * it is not switched off, so the keyboard still reaches it and a screen
  * reader reads why. The row chosen so far says so in words and through
- * `aria-pressed`.
+ * `aria-pressed`. `detail` is the text of the row's detail line, '' for
+ * none, and `id` an id of the row's own for naming it (rowNaming).
  */
-function ChoiceRow({ row, reason, chosen, onSelect }) {
+function ChoiceRow({ id, row, reason, chosen, detail, onSelect }) {
+  const naming = rowNaming(id, detail);
   return (
     <li>
       <button
         type="button"
         aria-disabled={Boolean(reason) || undefined}
         aria-pressed={chosen === null ? undefined : chosen}
+        {...naming.control}
         onClick={() => {
           if (!reason) onSelect?.(row);
         }}
@@ -287,10 +370,11 @@ function ChoiceRow({ row, reason, chosen, onSelect }) {
           FOCUS
         )}
       >
-        <span className="line-clamp-2 min-w-0 break-words" title={row.title}>
+        <span id={naming.title} className="line-clamp-2 min-w-0 break-words" title={row.title}>
           {row.title}
         </span>
-        <span className="text-xs font-normal text-muted-foreground">
+        <RowDetail id={naming.detail} words={detail} />
+        <span id={naming.facts} className="text-xs font-normal text-muted-foreground">
           {rowFacts(row, reason, chosen && 'chosen')}
         </span>
       </button>
@@ -298,8 +382,19 @@ function ChoiceRow({ row, reason, chosen, onSelect }) {
   );
 }
 
-/** The search box and, when the source names any technology, the technology pull-down. */
-function PickerFilters({ id, search, onSearch, technology, onTechnology, technologies }) {
+/**
+ * The search box and, when the source names any technology, the technology
+ * pull-down. `searchWords` is the box's label, which says what is searched.
+ */
+function PickerFilters({
+  id,
+  searchWords,
+  search,
+  onSearch,
+  technology,
+  onTechnology,
+  technologies,
+}) {
   // The chosen technology is always among the choices, so the control never
   // shows a value it does not list.
   const options =
@@ -308,7 +403,7 @@ function PickerFilters({ id, search, onSearch, technology, onTechnology, technol
     <div className="flex flex-wrap items-end gap-4">
       <div className="min-w-0 flex-1">
         <Label className="text-xs" htmlFor={`${id}-search`}>
-          Search titles
+          {searchWords}
         </Label>
         <Input
           id={`${id}-search`}
@@ -421,6 +516,60 @@ function useChoices({
   };
 }
 
+/** The text of a row's detail line: the field the form named to show, or '' when it named none. */
+const detailWords = (row, field) => (field ? recordField(row, field) : '');
+
+/**
+ * The rows on screen, in their box: a checkbox each when many may be chosen,
+ * a button each when one is. Nothing is drawn while there are no rows; the
+ * status line above says why.
+ *
+ * `whyNots` holds, in the rows' order, why each row cannot be chosen ('' for
+ * one that can); `full` says the most that may be chosen has been reached.
+ */
+function PickerRows({
+  id,
+  rows,
+  whyNots,
+  multiple,
+  full,
+  choices,
+  selectedId,
+  detailField,
+  onSelect,
+}) {
+  if (rows.length === 0) return null;
+  return (
+    <ul className="max-h-72 space-y-1 overflow-y-auto rounded-md border border-border p-2">
+      {rows.map((row, index) =>
+        multiple ? (
+          <CheckRow
+            key={row.id}
+            id={`${id}-row-${index}`}
+            row={row}
+            used={choices.isUsed(row)}
+            reason={whyNots[index]}
+            checked={choices.isChosen(row)}
+            blocked={Boolean(whyNots[index]) || (full && !choices.isChosen(row))}
+            detail={detailWords(row, detailField)}
+            onToggle={() => choices.toggle(row)}
+          />
+        ) : (
+          <ChoiceRow
+            key={row.id}
+            id={`${id}-row-${index}`}
+            row={row}
+            reason={whyNots[index]}
+            chosen={selectedId === undefined ? null : String(row.id) === String(selectedId)}
+            detail={detailWords(row, detailField)}
+            onSelect={onSelect}
+          />
+        )
+      )}
+    </ul>
+  );
+}
+
 function PickerBody({
   source,
   title,
@@ -434,11 +583,15 @@ function PickerBody({
   disabledReason = 'already used',
   blockedReason,
   preferredTechnology = '',
+  fields,
+  detailField,
   limit = RECORD_LIMIT_DEFAULT,
   className,
 }) {
   const id = useId();
   const label = recordSourceById(source)?.label || 'Records';
+  const asked = askedFields(source, fields, detailField);
+  const searchWords = searchLabel(asked);
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [technology, setTechnology] = useState('');
@@ -448,10 +601,10 @@ function PickerBody({
     return () => clearTimeout(timer);
   }, [search]);
 
-  const load = useMemo(
-    () => () => loadRecords(source, { q: query, technology, limit }),
-    [source, query, technology, limit]
-  );
+  const load = useMemo(() => {
+    const options = readOptions({ q: query, technology, limit }, asked);
+    return () => loadRecords(source, options);
+  }, [source, query, technology, limit, asked]);
   const read = useRecordRead(load);
   const { rows } = read;
 
@@ -493,6 +646,7 @@ function PickerBody({
     <div role="group" aria-label={title || label} className={cn('space-y-2', className)}>
       <PickerFilters
         id={id}
+        searchWords={searchWords}
         search={search}
         onSearch={setSearch}
         technology={technology}
@@ -517,32 +671,17 @@ function PickerBody({
         )}
       </div>
       <TabError message={read.error} onRetry={read.retry} />
-      {rows.length > 0 && (
-        <ul className="max-h-72 space-y-1 overflow-y-auto rounded-md border border-border p-2">
-          {rows.map((row, index) =>
-            multiple ? (
-              <CheckRow
-                key={row.id}
-                id={`${id}-row-${index}`}
-                row={row}
-                used={choices.isUsed(row)}
-                reason={whyNots[index]}
-                checked={choices.isChosen(row)}
-                blocked={Boolean(whyNots[index]) || (full && !choices.isChosen(row))}
-                onToggle={() => choices.toggle(row)}
-              />
-            ) : (
-              <ChoiceRow
-                key={row.id}
-                row={row}
-                reason={whyNots[index]}
-                chosen={selectedId === undefined ? null : String(row.id) === String(selectedId)}
-                onSelect={onSelect}
-              />
-            )
-          )}
-        </ul>
-      )}
+      <PickerRows
+        id={id}
+        rows={rows}
+        whyNots={whyNots}
+        multiple={multiple}
+        full={full}
+        choices={choices}
+        selectedId={selectedId}
+        detailField={detailField}
+        onSelect={onSelect}
+      />
     </div>
   );
 }
@@ -561,6 +700,8 @@ function PickerBody({
  * @param {string} [props.disabledReason] the words that mark such a row, "already used" when not given
  * @param {(row: object) => string} [props.blockedReason] the form's own rule: why a row cannot be chosen, in a few words, or '' when it can. It is run for every row each time the picker is drawn, so it should be quick and should not throw; a row it throws on is shown as "could not be checked" and cannot be chosen
  * @param {string} [props.preferredTechnology] a technology to start the filter on, used only when this source names exactly that technology (same letters, same capitals); otherwise the filter starts on "All technologies"
+ * @param {string[]} [props.fields] extra fields to ask the server for on each row, by name (a live piece's `summary`, a certification's `examCode`); none when not given. Only the names the source has are sent, the search then also looks in them, and the form reads one with `recordField`
+ * @param {string} [props.detailField] one extra field to show on each row, as one grey line under the title; none when not given. Naming it asks the server for it too
  * @param {number} [props.limit] how many rows to ask for (50 when not given, 200 at most)
  * @param {string} [props.className]
  */

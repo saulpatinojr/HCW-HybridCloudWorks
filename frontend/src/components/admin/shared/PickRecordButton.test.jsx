@@ -100,6 +100,29 @@ describe('the button', () => {
     expect(loadRecords).not.toHaveBeenCalled();
   });
 
+  it('has no description unless the form names a line that describes it', () => {
+    render(<PickRecordButton source="content" label={LABEL} onPick={vi.fn()} />);
+    expect(pickButton()).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('is described by the line the form names, so that line is read when focus comes back', () => {
+    render(
+      <>
+        <PickRecordButton
+          source="content"
+          label={LABEL}
+          describedBy="what-the-pick-did"
+          onPick={vi.fn()}
+        />
+        <p id="what-the-pick-did">Filled from a live piece: link.</p>
+      </>
+    );
+    expect(pickButton()).toHaveAttribute('aria-describedby', 'what-the-pick-did');
+    expect(pickButton()).toHaveAccessibleDescription('Filled from a live piece: link.');
+    // The name is still the label alone.
+    expect(pickButton()).toHaveAccessibleName(LABEL);
+  });
+
   it('can be switched off', () => {
     render(<PickRecordButton source="content" label={LABEL} onPick={vi.fn()} disabled />);
     expect(pickButton()).toBeDisabled();
@@ -441,7 +464,84 @@ describe('a further rule of the form’s own (blockedReason)', () => {
   });
 });
 
+describe('a form that fills more than a link (fields, detailField)', () => {
+  const SUMMARY = 'What the example piece is about.';
+  const WITH_SUMMARY = { ...WITH_LINK, summary: SUMMARY };
+
+  it('asks for nothing extra when the form names no field, as every form did before', async () => {
+    await openPicker();
+    await row('Example Piece');
+    expect(Object.keys(loadRecords.mock.calls[0][1])).toEqual(['q', 'technology', 'limit']);
+    expect(dialog().getByRole('searchbox', { name: 'Search titles' })).toBeInTheDocument();
+  });
+
+  it('asks for the fields the form names, and hands back the row with them', async () => {
+    loadRecords.mockResolvedValue(answer([WITH_SUMMARY]));
+    const { onPick } = await openPicker({ fields: ['summary'] });
+    expect(loadRecords).toHaveBeenCalledWith('content', {
+      q: '',
+      technology: '',
+      limit: 50,
+      fields: ['summary'],
+    });
+    fireEvent.click(await row('Example Piece'));
+    expect(onPick).toHaveBeenCalledWith(WITH_SUMMARY, 'content');
+  });
+
+  it('shows the field the form names on each row, and says the search looks there too', async () => {
+    loadRecords.mockResolvedValue(answer([WITH_SUMMARY]));
+    await openPicker({ detailField: 'summary' });
+    await row('Example Piece');
+    expect(dialog().getByText(SUMMARY)).toBeInTheDocument();
+    expect(
+      dialog().getByRole('searchbox', { name: 'Search titles and summaries' })
+    ).toBeInTheDocument();
+  });
+
+  it('asks each of several sources only for the fields that source has', async () => {
+    await openPicker({
+      source: undefined,
+      sources: ['content', 'certifications'],
+      fields: ['summary', 'examCode'],
+    });
+    await row('Example Piece');
+    expect(loadRecords.mock.calls[0]).toEqual([
+      'content',
+      { q: '', technology: '', limit: 50, fields: ['summary'] },
+    ]);
+    fireEvent.change(dialog().getByRole('combobox', { name: 'From' }), {
+      target: { value: 'certifications' },
+    });
+    await waitFor(() =>
+      expect(loadRecords).toHaveBeenLastCalledWith('certifications', {
+        q: '',
+        technology: '',
+        limit: 50,
+        fields: ['examCode'],
+      })
+    );
+  });
+});
+
 describe('PickDialogButton', () => {
+  it('puts the line a form names on its button as the description, and none when it names none', () => {
+    render(
+      <>
+        <PickDialogButton label="Pick an example" describedBy="a-note">
+          {() => <p>Something</p>}
+        </PickDialogButton>
+        <PickDialogButton label="Pick another example">{() => <p>Something</p>}</PickDialogButton>
+        <p id="a-note">What the last pick did.</p>
+      </>
+    );
+    expect(screen.getByRole('button', { name: 'Pick an example' })).toHaveAccessibleDescription(
+      'What the last pick did.'
+    );
+    expect(screen.getByRole('button', { name: 'Pick another example' })).not.toHaveAttribute(
+      'aria-describedby'
+    );
+  });
+
   it('gives what it shows a way to close the dialog, and returns focus to the button', async () => {
     render(
       <PickDialogButton label="Pick an example" description="One line about it.">

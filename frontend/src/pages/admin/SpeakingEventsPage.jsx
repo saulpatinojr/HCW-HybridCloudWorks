@@ -44,6 +44,7 @@ import { useSearchParams } from 'react-router';
 import { Mic } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import { TABS, resolveTab } from '@/components/admin/speaking-events/tabs';
@@ -144,7 +145,7 @@ export default function SpeakingEventsPage() {
         active={activeTab}
         onSelect={setTab}
         idPrefix="speaking-events"
-        label="Speaking Events Hub"
+        label={navItemById('speaking').label}
       >
         <ActivePanel data={{ sessionize, stored, rows }} editor={editor} sync={sync} />
       </HubTabs>

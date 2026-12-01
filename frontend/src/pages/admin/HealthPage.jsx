@@ -68,6 +68,7 @@ import { useSearchParams } from 'react-router';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { useToast } from '@/components/ui/use-toast';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import { hubStatus } from '@/lib/status';
 import { Activity } from 'lucide-react';
@@ -289,7 +290,7 @@ export default function HealthPage() {
         active={activeTab}
         onSelect={setTab}
         idPrefix="health"
-        label="Health Hub"
+        label={navItemById('health').label}
       >
         <ActivePanel
           ops={ops}

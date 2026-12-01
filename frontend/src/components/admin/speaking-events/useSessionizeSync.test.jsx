@@ -39,6 +39,7 @@ describe('runSync', () => {
         {
           docId: 'legacy-2',
           merge: true,
+          fromSync: true,
           data: {
             sessionizeId: 2,
             eventName: 'Two',
@@ -53,10 +54,30 @@ describe('runSync', () => {
         {
           docId: 'event-3',
           merge: false,
+          fromSync: true,
           data: expect.objectContaining({ eventId: 3, name: 'Three', display: true }),
         },
       ],
     ]);
+  });
+});
+
+describe('runSync against a talk saved after the page loaded (#1966)', () => {
+  it('asks the server to decide from what is stored, and counts what it did', async () => {
+    // The loaded list has no event 3, but another tab has since saved one:
+    // the server fills it instead of creating, and says so.
+    postJSON.mockImplementation(async (_fn, body) =>
+      body.docId === 'event-3' ? { success: true, outcome: 'filled' } : { success: true }
+    );
+    const counts = await runSync(EVENTS, STORED);
+    expect(postJSON.mock.calls.every(([, body]) => body.fromSync === true)).toBe(true);
+    expect(counts).toEqual({ created: 0, patched: 2, skipped: 1 });
+  });
+
+  it('counts a write the server found nothing to fill as skipped', async () => {
+    postJSON.mockResolvedValue({ success: true, outcome: 'unchanged' });
+    const counts = await runSync(EVENTS, STORED);
+    expect(counts).toEqual({ created: 0, patched: 0, skipped: 3 });
   });
 });
 

@@ -39,6 +39,7 @@ import { LINK_PARAMS } from '@/lib/itemLinks';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 import LibraryTab from '@/components/admin/listen-and-learn/LibraryTab';
 import GenerateTab from '@/components/admin/listen-and-learn/GenerateTab';
 import { ReviewTab } from '@/components/admin/listen-and-learn/SetEpisodesTab';
@@ -152,7 +153,7 @@ export default function ListenAndLearnPage() {
         active={activeTab}
         onSelect={setTab}
         idPrefix="listen-and-learn"
-        label="Listen & Learn Hub"
+        label={navItemById('listen-and-learn').label}
       >
         <ActivePanel hub={hub} />
       </HubTabs>
