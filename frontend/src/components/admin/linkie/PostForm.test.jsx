@@ -28,7 +28,7 @@ vi.mock('@/lib/imageGallery', () => ({
 const {
   default: PostForm,
   captionFromPiece,
-  formWithPickedPiece,
+  postFormWithPickedPiece,
   formWithTypedCaption,
 } = await import('./PostForm');
 
@@ -597,43 +597,45 @@ describe('captionFromPiece', () => {
   });
 });
 
-describe('formWithPickedPiece', () => {
+describe('postFormWithPickedPiece', () => {
   const form = { ...EMPTY_POST_FORM, accountName: 'Example Account' };
 
   it('replaces a caption that is exactly what the pick before wrote, and no other', () => {
-    const afterFirst = formWithPickedPiece(form, PIECE);
+    const afterFirst = postFormWithPickedPiece(form, PIECE);
     expect(afterFirst.pickedCaption).toBe('Example Piece');
-    expect(formWithPickedPiece(afterFirst, SECOND_PIECE)).toMatchObject({
+    expect(postFormWithPickedPiece(afterFirst, SECOND_PIECE)).toMatchObject({
       text: 'Second Example Piece',
       pickedCaption: 'Second Example Piece',
     });
     // The same caption with no note that a pick wrote it is the owner's words.
-    expect(formWithPickedPiece({ ...form, text: 'Example Piece' }, SECOND_PIECE).text).toBe(
+    expect(postFormWithPickedPiece({ ...form, text: 'Example Piece' }, SECOND_PIECE).text).toBe(
       'Example Piece'
     );
     const edited = { ...afterFirst, text: 'Example Piece!' };
-    expect(formWithPickedPiece(edited, SECOND_PIECE).text).toBe('Example Piece!');
+    expect(postFormWithPickedPiece(edited, SECOND_PIECE).text).toBe('Example Piece!');
   });
 
   it('drops the note when the caption turns out to be the owner’s words', () => {
-    const edited = { ...formWithPickedPiece(form, PIECE), text: 'My own words' };
-    expect(formWithPickedPiece(edited, SECOND_PIECE)).toMatchObject({
+    const edited = { ...postFormWithPickedPiece(form, PIECE), text: 'My own words' };
+    expect(postFormWithPickedPiece(edited, SECOND_PIECE)).toMatchObject({
       text: 'My own words',
       pickedCaption: '',
     });
   });
 
   it('never writes the stand-in title of an untitled piece', () => {
-    expect(formWithPickedPiece(form, UNTITLED_PIECE)).toMatchObject({
+    expect(postFormWithPickedPiece(form, UNTITLED_PIECE)).toMatchObject({
       text: '',
       pickedCaption: '',
     });
-    expect(formWithPickedPiece({ ...form, text: 'Mine' }, UNTITLED_PIECE).text).toBe('Mine');
-    expect(formWithPickedPiece(formWithPickedPiece(form, PIECE), UNTITLED_PIECE).text).toBe('');
+    expect(postFormWithPickedPiece({ ...form, text: 'Mine' }, UNTITLED_PIECE).text).toBe('Mine');
+    expect(postFormWithPickedPiece(postFormWithPickedPiece(form, PIECE), UNTITLED_PIECE).text).toBe(
+      ''
+    );
   });
 
   it('takes the link and, for an empty caption, the title; every other field is kept', () => {
-    expect(formWithPickedPiece(form, PIECE)).toEqual({
+    expect(postFormWithPickedPiece(form, PIECE)).toEqual({
       ...form,
       url: 'https://example.com/example-piece',
       text: 'Example Piece',
@@ -642,7 +644,7 @@ describe('formWithPickedPiece', () => {
   });
 
   it('adds nothing to what is sent as the post: the note stays in the form', () => {
-    const picked = formWithPickedPiece(form, PIECE);
+    const picked = postFormWithPickedPiece(form, PIECE);
     expect(Object.keys(buildPostPayload(picked)).sort()).toEqual(
       Object.keys(buildPostPayload({ ...form, url: picked.url, text: picked.text })).sort()
     );
@@ -651,17 +653,17 @@ describe('formWithPickedPiece', () => {
 
   it('keeps a typed caption exactly as it was typed', () => {
     const typed = { ...form, text: ' My own words ' };
-    expect(formWithPickedPiece(typed, PIECE).text).toBe(' My own words ');
+    expect(postFormWithPickedPiece(typed, PIECE).text).toBe(' My own words ');
   });
 
   it('never puts anything but text in the caption', () => {
-    expect(formWithPickedPiece(form, { ...PIECE, title: undefined }).text).toBe('');
-    expect(formWithPickedPiece({ ...form, text: undefined }, PIECE).text).toBe('Example Piece');
+    expect(postFormWithPickedPiece(form, { ...PIECE, title: undefined }).text).toBe('');
+    expect(postFormWithPickedPiece({ ...form, text: undefined }, PIECE).text).toBe('Example Piece');
   });
 
   it('does not change the form it was given', () => {
     const before = { ...form };
-    formWithPickedPiece(form, PIECE);
+    postFormWithPickedPiece(form, PIECE);
     expect(form).toEqual(before);
   });
 });
@@ -670,7 +672,7 @@ describe('formWithTypedCaption', () => {
   const form = { ...EMPTY_POST_FORM, accountName: 'Example Account' };
 
   it('sets the caption and drops the note of what a pick wrote, whatever is typed', () => {
-    const picked = formWithPickedPiece(form, PIECE);
+    const picked = postFormWithPickedPiece(form, PIECE);
     expect(formWithTypedCaption(picked, 'Mine')).toEqual({
       ...picked,
       text: 'Mine',
@@ -682,7 +684,7 @@ describe('formWithTypedCaption', () => {
   });
 
   it('does not change the form it was given', () => {
-    const picked = formWithPickedPiece(form, PIECE);
+    const picked = postFormWithPickedPiece(form, PIECE);
     const before = { ...picked };
     formWithTypedCaption(picked, 'Mine');
     expect(picked).toEqual(before);

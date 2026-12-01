@@ -25,6 +25,10 @@
  *
  * A picture with no link that fits is not handed over: the dialog says so,
  * naming the picture, and stays open, so another one can be picked.
+ *
+ * WHICH PICTURES. Every active picture in the gallery, unless the form gives
+ * `provider`: then only those filed under that provider are listed, as a
+ * book's cover picker lists the covers of the book's own provider (#1984).
  */
 import React, { useState } from 'react';
 import { Images } from 'lucide-react';
@@ -63,7 +67,7 @@ const storedImageLink = (url) => (typeof url === 'string' ? url.trim() : '');
  * simply still there, so each refusal draws the alert afresh (`key` counts
  * the refusals): pressing the same unusable picture twice is said twice.
  */
-function GalleryChoice({ absolute, onPick, close }) {
+function GalleryChoice({ absolute, provider, onPick, close }) {
   const [refusal, setRefusal] = useState({ count: 0, words: '' });
   const select = (item) => {
     const link = absolute ? absoluteImageLink(item?.imageUrl) : storedImageLink(item?.imageUrl);
@@ -81,7 +85,12 @@ function GalleryChoice({ absolute, onPick, close }) {
           {refusal.words}
         </p>
       )}
-      <ImageGalleryPicker title="Image Gallery" selectLabel={USE_LABEL} onSelect={select} />
+      <ImageGalleryPicker
+        title="Image Gallery"
+        provider={provider}
+        selectLabel={USE_LABEL}
+        onSelect={select}
+      />
     </>
   );
 }
@@ -90,18 +99,32 @@ function GalleryChoice({ absolute, onPick, close }) {
  * @param {object} props
  * @param {(link: string, item: object) => void} props.onPick called with the picked image's link, and the gallery row it came from
  * @param {boolean} [props.absolute] hand the link over as a whole http(s) address (see the header)
+ * @param {string} [props.provider] list only the images filed under this provider (the gallery's `provider`); every image when not given
  * @param {string} [props.label] the button's full name and the dialog's heading
+ * @param {string} [props.description] one line under the dialog's heading. When not given it is the shared one, which says the field can still be typed into; a form whose image has no box to type in gives its own
+ * @param {string} [props.describedBy] the id of a line on the form that the button is described by (PickDialogButton's `describedBy`); none when not given
  * @param {boolean} [props.disabled]
  */
 export default function PickImageButton({
   onPick,
   absolute = false,
+  provider = '',
   label = 'Pick an image',
+  description,
+  describedBy,
   disabled = false,
 }) {
   return (
-    <PickDialogButton label={label} icon={Images} disabled={disabled}>
-      {(close) => <GalleryChoice absolute={absolute} onPick={onPick} close={close} />}
+    <PickDialogButton
+      label={label}
+      description={description}
+      describedBy={describedBy}
+      icon={Images}
+      disabled={disabled}
+    >
+      {(close) => (
+        <GalleryChoice absolute={absolute} provider={provider} onPick={onPick} close={close} />
+      )}
     </PickDialogButton>
   );
 }

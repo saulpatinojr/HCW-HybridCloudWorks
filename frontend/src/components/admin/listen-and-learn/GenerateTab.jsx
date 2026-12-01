@@ -7,6 +7,14 @@
  * The form lives here rather than in the hook because nothing else reads it.
  * The run itself does not: `hub.generate` owns `generating` and `progress`, so
  * a run keeps reporting while the operator is on another tab.
+ *
+ * The exam code can be picked instead of typed (#1984): the Pick button
+ * beside it lists the certifications the Certifications Page holds, in the
+ * shared picker (components/admin/shared/PickRecordButton.jsx). A pick fills
+ * the exam code, the title and, when it can be told, the platform, and never
+ * replaces what the owner typed or chose. The study guide link is not filled
+ * yet: the next part of #1984 fills it from the study guide link a
+ * certification can now store. generateForm.js has the rules.
  */
 import React, { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -14,10 +22,25 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2, Play } from 'lucide-react';
 import { Link } from 'react-router';
+import PickNote from '@/components/admin/shared/PickNote';
+import PickRecordButton, { PickRow } from '@/components/admin/shared/PickRecordButton';
 import { GENERATE_PLATFORMS, GITHUB_GENERATE_NOTE } from '@/lib/listenAndLearn';
 import SourceGroundingPanel from '@/pages/admin/SourceGroundingPanel';
 import { tabHref } from '@/components/admin/ai-engine/tabs';
 import { formatCost } from './episodeView';
+import {
+  CERTIFICATION_FIELDS,
+  EMPTY_GENERATE_FORM,
+  NOTHING_PICKED,
+  formWithPickedCertification,
+  wroteAfterOwnChange,
+} from './generateForm';
+
+const PICK_DESCRIPTION =
+  'Press one to fill the exam code and the title from it. What you have typed is kept, and every box can still be typed in.';
+
+/** The id of the line under Exam code, which the Pick button is described by. */
+const PICK_NOTE_ID = 'generate-pick-note';
 
 /**
  * The model a run will read with (ADR 0034 slice 5, #860): the Listen &
@@ -50,14 +73,74 @@ export function VoiceModelLine({ catalog }) {
   );
 }
 
+/**
+ * Exam code, with the button that fills the form from a certification, and
+ * the line that says what the last pick filled and what it left alone
+ * (PickNote, which says how a screen reader gets to hear it).
+ *
+ * No `needsLink` on the button: the form takes a certification's code, not
+ * its link, so one without a link can be picked like any other.
+ */
+function ExamCodeField({ value, note, onChange, onPick }) {
+  return (
+    // No gap under the label, so the box lines up with Platform's beside it.
+    <div className="text-xs font-medium">
+      <label htmlFor="generate-exam" className="block">
+        Exam code
+      </label>
+      <PickRow
+        action={
+          <PickRecordButton
+            source="certifications"
+            label="Pick a certification"
+            description={PICK_DESCRIPTION}
+            describedBy={PICK_NOTE_ID}
+            fields={CERTIFICATION_FIELDS}
+            detailField="examCode"
+            onPick={onPick}
+          />
+        }
+      >
+        {/* Named here as well as by its label: the shared Input otherwise takes
+            its name from the placeholder, and would be read out as "AZ-104". */}
+        <Input
+          id="generate-exam"
+          aria-label="Exam code"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="AZ-104"
+          aria-describedby={PICK_NOTE_ID}
+          required
+        />
+      </PickRow>
+      {/* While it is empty it has no gap above it either, so the form is as tall as it was. */}
+      <PickNote id={PICK_NOTE_ID} className="mt-1 empty:mt-0">
+        {note}
+      </PickNote>
+    </div>
+  );
+}
+
 export default function GenerateTab({ hub }) {
   const { generating, progress, catalog, loadSets, openSet, generate } = hub;
-  const [form, setForm] = useState({
-    platform: 'azure',
-    examCode: '',
-    studyGuideUrl: '',
-    certTitle: '',
-  });
+  const [form, setForm] = useState(EMPTY_GENERATE_FORM);
+  // What the last pick wrote in each box, and the line that says what it
+  // filled. Kept beside the form and not in it, because the whole form is
+  // what a run is started with.
+  const [picked, setPicked] = useState({ wrote: NOTHING_PICKED, note: '' });
+
+  // The owner types in a box a pick may fill, or chooses the platform: the
+  // value is theirs from then on, so no later pick replaces it.
+  const own = (name) => (value) => {
+    setForm((f) => ({ ...f, [name]: value }));
+    setPicked((was) => ({ ...was, wrote: wroteAfterOwnChange(was.wrote, name) }));
+  };
+
+  const onPick = (row) => {
+    const next = formWithPickedCertification(form, picked.wrote, row);
+    setForm(next.form);
+    setPicked({ wrote: next.wrote, note: next.note });
+  };
 
   // What one lesson is expected to cost with the model that will run: the
   // task's, priced by the server at the script ceiling (speech-options).
@@ -84,7 +167,7 @@ export default function GenerateTab({ hub }) {
                   id="generate-platform"
                   className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                   value={form.platform}
-                  onChange={(e) => setForm((f) => ({ ...f, platform: e.target.value }))}
+                  onChange={(e) => own('platform')(e.target.value)}
                 >
                   {GENERATE_PLATFORMS.map((p) => (
                     <option key={p} value={p}>
@@ -93,16 +176,12 @@ export default function GenerateTab({ hub }) {
                   ))}
                 </select>
               </label>
-              <label htmlFor="generate-exam" className="space-y-1 text-xs font-medium">
-                <span>Exam code</span>
-                <Input
-                  id="generate-exam"
-                  value={form.examCode}
-                  onChange={(e) => setForm((f) => ({ ...f, examCode: e.target.value }))}
-                  placeholder="AZ-104"
-                  required
-                />
-              </label>
+              <ExamCodeField
+                value={form.examCode}
+                note={picked.note}
+                onChange={own('examCode')}
+                onPick={onPick}
+              />
             </div>
             <label htmlFor="generate-guide" className="block space-y-1 text-xs font-medium">
               <span>Study guide URL</span>
@@ -120,7 +199,7 @@ export default function GenerateTab({ hub }) {
               <Input
                 id="generate-title"
                 value={form.certTitle}
-                onChange={(e) => setForm((f) => ({ ...f, certTitle: e.target.value }))}
+                onChange={(e) => own('certTitle')(e.target.value)}
                 placeholder="Azure Administrator Associate"
               />
             </label>
