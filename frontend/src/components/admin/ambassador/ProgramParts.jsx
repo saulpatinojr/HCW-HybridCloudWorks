@@ -162,7 +162,7 @@ export function UpkeepLine({ progress, trackerUrl }) {
   const { current, minCount } = progress;
   return (
     <p
-      className={`text-xs ${current.met ? 'text-muted-foreground' : 'text-amber-700 dark:text-amber-400'}`}
+      className={`text-xs ${current.met ? 'text-muted-foreground' : 'text-warn'}`}
       data-testid="program-upkeep"
     >
       {current.label}: {current.count} of {minCount} filed here · due {current.end}

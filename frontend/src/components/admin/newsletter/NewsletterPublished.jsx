@@ -45,6 +45,7 @@ import {
 import { getJSON, postJSON } from '@/lib/api';
 import SharedCalendar from '@/components/admin/calendar/SharedCalendar';
 import { itemStatus } from '@/components/admin/calendar/calendarModel';
+import EmailFrame from './EmailFrame';
 import NewsletterMetrics from './NewsletterMetrics';
 import { formatWhen } from './issueFormat';
 
@@ -207,7 +208,7 @@ function IssuePanel({ detail, busy, notice, onCancel, onReschedule, onRetry, onD
       {notice && (
         <p
           role={notice.ok ? 'status' : 'alert'}
-          className={`text-sm ${notice.ok ? 'text-emerald-600' : 'text-destructive'}`}
+          className={`text-sm ${notice.ok ? 'text-ok' : 'text-destructive'}`}
         >
           {notice.message}
           {notice.link && (
@@ -221,13 +222,7 @@ function IssuePanel({ detail, busy, notice, onCancel, onReschedule, onRetry, onD
         </p>
       )}
       <NewsletterMetrics issue={issue} />
-      <iframe
-        title="Published newsletter"
-        sandbox=""
-        srcDoc={detail.preview.html}
-        className="w-full rounded-lg border bg-white"
-        style={{ height: 720 }}
-      />
+      <EmailFrame title="Published newsletter" html={detail.preview.html} />
       <ConfirmModal
         open={confirmCancel}
         title="Cancel this send?"

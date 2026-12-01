@@ -150,7 +150,7 @@ export default function PriorityList({
     body = (
       <>
         {listed.length === 0 && (
-          <p className="py-2 text-sm text-amber-600">
+          <p className="py-2 text-sm text-warn">
             No provider is both switched on and holding a key, so AI calls will fail.
           </p>
         )}

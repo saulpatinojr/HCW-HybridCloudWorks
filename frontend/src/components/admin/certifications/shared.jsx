@@ -34,7 +34,7 @@ export function CertListNotice({ certs }) {
 export function DeleteCertDialog({ cert, busy, onCancel, onConfirm }) {
   if (!cert) return null;
   return (
-    <div className="fixed inset-0 bg-rail/60 flex items-center justify-center p-4 z-50">
+    <div className="fixed inset-0 bg-scrim flex items-center justify-center p-4 z-50">
       <Card className="w-full max-w-sm" role="alertdialog" aria-label="Delete this certification?">
         <CardContent className="p-5 space-y-3">
           <div className="flex items-center gap-2">
