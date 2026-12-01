@@ -339,14 +339,14 @@ describe('extra fields, for a caller that asks (#1984)', () => {
   it('passes over a name the source does not have, and answers the rows as if it was not asked', async () => {
     const store = fakeStore({ content: LIVE_PIECES, certifications: CERTS, speakerevents: [] });
     const plainCerts = await listRecords(store, 'certifications');
-    // Another source's field, a name nothing has, and names every object has.
-    for (const fields of ['summary', 'studyGuideUrl', 'constructor,__proto__,toString,hasOwnProperty', 'id,title,url']) {
+    // Another source's field, a stored field that is not on offer, and names every object has.
+    for (const fields of ['summary', 'learnUrl', 'constructor,__proto__,toString,hasOwnProperty', 'id,title,url']) {
       expect(await listRecords(store, 'certifications', { fields }), fields).toEqual(plainCerts);
     }
     expect(await listRecords(store, 'content', { fields: 'examCode' })).toEqual(await listRecords(store, 'content'));
     expect((await listRecords(store, 'speaking', { fields: 'summary,examCode' })).rows).toEqual([]);
     // A known name beside an unknown one is still answered.
-    const mixed = await listRecords(store, 'certifications', { fields: 'studyGuideUrl, examCode ,examCode' });
+    const mixed = await listRecords(store, 'certifications', { fields: 'learnUrl, examCode ,examCode' });
     expect(Object.keys(mixed.rows[0])).toEqual(['id', 'title', 'date', 'url', 'technology', 'examCode']);
   });
 
