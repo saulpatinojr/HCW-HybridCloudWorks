@@ -366,6 +366,9 @@ Describe 'Arc mode: the helper''s pure functions' {
         foreach ($name in 'run-old', 'run-new', 'other-old') {
             New-Item -ItemType Directory -Path (Join-Path $root $name) -Force | Out-Null
         }
+        $nested = Join-Path (Join-Path $root 'run-old') 'nested'
+        New-Item -ItemType Directory -Path $nested | Out-Null
+        [System.IO.File]::WriteAllText((Join-Path $nested 'relay_info'), 'expired stand-in')
         [System.IO.Directory]::SetLastWriteTimeUtc((Join-Path $root 'run-old'), $now.AddMinutes(-61))
         [System.IO.Directory]::SetLastWriteTimeUtc((Join-Path $root 'run-new'), $now.AddMinutes(-30))
         [System.IO.Directory]::SetLastWriteTimeUtc((Join-Path $root 'other-old'), $now.AddDays(-1))
@@ -382,6 +385,19 @@ Describe 'Arc mode: the helper''s pure functions' {
         $split = Split-LabArcRelayArgument -Arguments $Arguments
         $split.RelayPath | Should -BeExactly $RelayPath
         $split.Arguments | Should -BeExactly $Rest
+    }
+
+    It 'deletes expired Windows run trees containing read-only relay files' -Skip:(-not $IsWindows) {
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        $run = Join-Path $root 'run-expired'
+        $nested = Join-Path $run 'nested'
+        New-Item -ItemType Directory -Path $nested -Force | Out-Null
+        $relay = Join-Path $nested 'relay_info'
+        [System.IO.File]::WriteAllText($relay, 'expired stand-in')
+        [System.IO.File]::SetAttributes($relay, [System.IO.FileAttributes]::ReadOnly)
+        [System.IO.Directory]::SetLastWriteTimeUtc($run, [datetime]::UtcNow.AddHours(-2))
+        Remove-LabArcStaleState -Root $root -Now (Get-Date) | Should -Be 1
+        Test-Path -LiteralPath $run | Should -BeFalse
     }
 
     It 'leaves arguments with no relay file as they are' {
@@ -416,6 +432,153 @@ Describe 'Arc mode: the helper''s pure functions' {
             (Get-Item -LiteralPath $root).UnixMode | Should -Be 'drwx------'
         }
         { Initialize-LabArcStateRoot -Path $root } | Should -Not -Throw
+    }
+
+    It 'secures an existing state folder with inherited permissions' -Skip:(-not $IsWindows) {
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        New-Item -ItemType Directory -Path $root | Out-Null
+        (Get-Acl -LiteralPath $root).AreAccessRulesProtected | Should -BeFalse
+        Initialize-LabArcStateRoot -Path $root
+        $acl = Get-Acl -LiteralPath $root
+        $acl.AreAccessRulesProtected | Should -BeTrue
+        $me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+        @($acl.Access | ForEach-Object { $_.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value } | Sort-Object -Unique) | Should -Be @($me.Value)
+    }
+
+    It 'reports a failure to secure the state folder' -Skip:(-not $IsWindows) {
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        New-Item -ItemType Directory -Path $root | Out-Null
+        Mock Get-Item { throw 'access denied' }
+        { Initialize-LabArcStateRoot -Path $root } | Should -Throw '*could not make*private to this user*access denied*'
+    }
+
+    It 'refuses a state folder that is a link or junction' {
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        New-Item -ItemType Directory -Path $root | Out-Null
+        Mock Get-Item { [pscustomobject]@{ Attributes = [System.IO.FileAttributes]::ReparsePoint } }
+        { Initialize-LabArcStateRoot -Path $root } | Should -Throw '*must not be a link or junction*'
+    }
+
+    It 'secures recent run folders and relay files with explicit permissions' -Skip:(-not $IsWindows) {
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        $run = Join-Path $root 'run-0123456789abcdef0123456789abcdef'
+        New-Item -ItemType Directory -Path $run -Force | Out-Null
+        $relay = Join-Path $run 'relay_info'
+        [System.IO.File]::WriteAllText($relay, 'stand-in')
+        $other = New-Object System.Security.Principal.SecurityIdentifier('S-1-1-0')
+        foreach ($path in @($run, $relay)) {
+            $acl = Get-Acl -LiteralPath $path
+            $acl.SetAccessRuleProtection($true, $true)
+            $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($other, 'Read', 'Allow')))
+            Set-Acl -LiteralPath $path -AclObject $acl
+        }
+        Initialize-LabArcStateRoot -Path $root
+        Test-Path -LiteralPath $relay | Should -BeTrue
+        $me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+        foreach ($path in @($root, $run, $relay)) {
+            $acl = Get-Acl -LiteralPath $path
+            $acl.AreAccessRulesProtected | Should -BeTrue
+            @($acl.Access).Count | Should -Be 1
+            $acl.Access[0].IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value | Should -Be $me
+            $acl.Access[0].FileSystemRights | Should -Be 'FullControl'
+        }
+    }
+
+    It 'refuses a link inside an existing state folder' -Skip:(-not $IsWindows) {
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        $target = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        New-Item -ItemType Directory -Path $root | Out-Null
+        New-Item -ItemType Directory -Path $target | Out-Null
+        $before = (Get-Acl -LiteralPath $target).Sddl
+        New-Item -ItemType Junction -Path (Join-Path $root 'run-link') -Target $target | Out-Null
+        { Initialize-LabArcStateRoot -Path $root } | Should -Throw '*must not contain a link or junction*'
+        (Get-Acl -LiteralPath $target).Sddl | Should -Be $before
+    }
+
+    It 'stops if an existing credential file is open for writing' -Skip:(-not $IsWindows) {
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        New-Item -ItemType Directory -Path $root | Out-Null
+        $relay = Join-Path $root 'relay_info'
+        [System.IO.File]::WriteAllText($relay, 'stand-in')
+        $stream = [System.IO.File]::Open($relay, 'Open', 'ReadWrite', 'ReadWrite')
+        try {
+            { Initialize-LabArcStateRoot -Path $root } | Should -Throw '*could not make*private to this user*'
+        }
+        finally {
+            $stream.Dispose()
+        }
+    }
+
+    It 'refuses stale-state cleanup through a junction root' -Skip:(-not $IsWindows) {
+        $target = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        $stale = Join-Path $target 'run-0123456789abcdef0123456789abcdef'
+        New-Item -ItemType Directory -Path $stale -Force | Out-Null
+        $relay = Join-Path $stale 'relay_info'
+        [System.IO.File]::WriteAllText($relay, 'stand-in')
+        [System.IO.Directory]::SetLastWriteTimeUtc($stale, [datetime]::UtcNow.AddHours(-2))
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        New-Item -ItemType Junction -Path $root -Target $target | Out-Null
+        $before = (Get-Acl -LiteralPath $target).Sddl
+        { Remove-LabArcStaleState -Root $root -Now (Get-Date) } | Should -Throw '*must not be a link or junction*'
+        Test-Path -LiteralPath $relay | Should -BeTrue
+        (Get-Acl -LiteralPath $target).Sddl | Should -Be $before
+    }
+
+    It 'refuses a hard-linked relay file without changing its external name' -Skip:(-not $IsWindows) {
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        New-Item -ItemType Directory -Path $root | Out-Null
+        $target = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        [System.IO.File]::WriteAllText($target, 'stand-in')
+        $before = (Get-Acl -LiteralPath $target).Sddl
+        New-Item -ItemType HardLink -Path (Join-Path $root 'relay_info') -Target $target | Out-Null
+        { Initialize-LabArcStateRoot -Path $root } | Should -Throw '*must not contain a hard-linked file*'
+        (Get-Acl -LiteralPath $target).Sddl | Should -Be $before
+    }
+
+    It 'refuses a junction swapped after initialization at <Location>' -Skip:(-not $IsWindows) -ForEach @(
+        @{ Location = 'root' },
+        @{ Location = 'run' },
+        @{ Location = 'nested' }
+    ) {
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        $run = Join-Path $root 'run-expired'
+        $nested = Join-Path $run 'nested'
+        $script:staleRun = $run
+        New-Item -ItemType Directory -Path $nested -Force | Out-Null
+        [System.IO.Directory]::SetLastWriteTimeUtc($run, [datetime]::UtcNow.AddHours(-2))
+        $script:swapPath = switch ($Location) {
+            'root' { $root }
+            'run' { $run }
+            'nested' { $nested }
+        }
+        $script:swapTarget = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        $outsideRun = Join-Path $script:swapTarget 'run-expired'
+        New-Item -ItemType Directory -Path $outsideRun -Force | Out-Null
+        $outsideFile = Join-Path $outsideRun 'relay_info'
+        [System.IO.File]::WriteAllText($outsideFile, 'outside stand-in')
+        [System.IO.Directory]::SetLastWriteTimeUtc($outsideRun, [datetime]::UtcNow.AddHours(-2))
+        $before = (Get-Acl -LiteralPath $outsideFile).Sddl
+        Mock Initialize-LabArcStateRoot {
+            Set-LabArcWindowsTreeAccess -Path $Path
+            Move-Item -LiteralPath $script:swapPath -Destination ($script:swapPath + '-saved')
+            New-Item -ItemType Junction -Path $script:swapPath -Target $script:swapTarget | Out-Null
+            [System.IO.Directory]::SetLastWriteTimeUtc($script:staleRun, [datetime]::UtcNow.AddHours(-2))
+        }
+        { Remove-LabArcStaleState -Root $root -Now (Get-Date) } | Should -Throw '*link or junction*'
+        [System.IO.File]::ReadAllText($outsideFile) | Should -BeExactly 'outside stand-in'
+        (Get-Acl -LiteralPath $outsideFile).Sddl | Should -Be $before
+    }
+
+    It 'reports unsafe cleanup but permits direct setup in best-effort mode' {
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        New-Item -ItemType Directory -Path $root | Out-Null
+        Mock Initialize-LabArcStateRoot { throw 'unsafe state root' }
+        Mock Write-LabArcMessage {}
+        Mock Remove-Item {}
+        Remove-LabArcStaleState -Root $root -Now (Get-Date) -BestEffort | Should -Be 0
+        Should -Invoke Write-LabArcMessage -Times 1 -Exactly -ParameterFilter { $Message -like '*skipping Arc cleanup*direct SSH setup can continue*unsafe state root*' }
+        Should -Invoke Remove-Item -Times 0 -Exactly
+        { Remove-LabArcStaleState -Root $root -Now (Get-Date) } | Should -Throw '*unsafe state root*'
     }
 }
 
@@ -453,6 +616,48 @@ Describe 'Arc mode: Invoke-LabArcProxy, the ProxyCommand, against mocked seams' 
         $script:runFoldersAtStart | Should -Be 0 -Because 'the relay credentials leave the disk before the connection starts'
         @(Get-ChildItem -LiteralPath $state -Directory).Count | Should -Be 0
         $script:messages.Count | Should -Be 0
+    }
+
+    It 'does not request credentials when the state folder cannot be secured' {
+        Mock Initialize-LabArcStateRoot { throw 'cannot secure state folder' }
+        { Invoke-LabArcProxy @call } | Should -Throw '*cannot secure state folder*'
+        Should -Invoke Resolve-LabArcAz -Times 0 -Exactly
+        Should -Invoke Invoke-LabArcAz -Times 0 -Exactly
+        Should -Invoke Start-LabArcProxyProcess -Times 0 -Exactly
+    }
+
+    It 'refuses a root junction installed after the stale sweep, before requesting credentials' -Skip:(-not $IsWindows) {
+        $script:outside = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        New-Item -ItemType Directory -Path $script:outside | Out-Null
+        $before = (Get-Acl -LiteralPath $script:outside).Sddl
+        Mock Remove-LabArcStaleState {
+            Move-Item -LiteralPath $Root -Destination ($Root + '-saved')
+            New-Item -ItemType Junction -Path $Root -Target $script:outside | Out-Null
+            0
+        }
+        { Invoke-LabArcProxy @call } | Should -Throw '*link or junction*'
+        Should -Invoke Invoke-LabArcAz -Times 0 -Exactly
+        Should -Invoke Start-LabArcProxyProcess -Times 0 -Exactly
+        @(Get-ChildItem -LiteralPath $script:outside -Force).Count | Should -Be 0
+        (Get-Acl -LiteralPath $script:outside).Sddl | Should -Be $before
+    }
+
+    It 'holds <Location> against replacement while az issues credentials and releases it after cleanup' -Skip:(-not $IsWindows) -ForEach @(
+        @{ Location = 'root' },
+        @{ Location = 'run' }
+    ) {
+        $script:heldLocation = $Location
+        Mock Invoke-LabArcAz {
+            $file = $Arguments[[array]::IndexOf($Arguments, '--file') + 1]
+            $run = Split-Path -Parent $file
+            $candidate = if ($script:heldLocation -eq 'root') { Split-Path -Parent $run } else { $run }
+            { [System.IO.Directory]::Move($candidate, ($candidate + '-moved')) } | Should -Throw
+            [System.IO.File]::WriteAllText($file, "Host rg-vm-hcwadmin`n`tProxyCommand ""$($script:proxyFile)"" -p 22`n")
+            [pscustomobject]@{ ExitCode = 0; Stdout = ''; Stderr = '' }
+        }
+        Invoke-LabArcProxy @call | Should -Be 7
+        @(Get-ChildItem -LiteralPath $state -Directory).Count | Should -Be 0
+        { [System.IO.Directory]::Move($state, ($state + '-released')) } | Should -Not -Throw
     }
 
     It 'passes the arguments as written, and keeps the folder until the proxy exits, if az ever names no relay file' {
@@ -612,7 +817,7 @@ Describe 'Arc mode: the helper file' {
 
     It 'defines every function Invoke-LabArcProxy reaches, and runs it with the ProxyCommand''s parameters' {
         $defined = @($helperAst.FindAll({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true) | ForEach-Object Name | Sort-Object)
-        $defined | Should -Be @('ConvertTo-LabArcArgument', 'Get-LabArcAzArguments', 'Get-LabArcAzHint', 'Get-LabArcProxyLine', 'Get-LabArcStateRoot', 'Initialize-LabArcStateRoot', 'Invoke-LabArcAz', 'Invoke-LabArcProxy', 'Remove-LabArcStaleState', 'Resolve-LabArcAz', 'Split-LabArcRelayArgument', 'Start-LabArcProxyProcess', 'Write-LabArcMessage')
+        $defined | Should -Be @('ConvertTo-LabArcArgument', 'Get-LabArcAzArguments', 'Get-LabArcAzHint', 'Get-LabArcProxyLine', 'Get-LabArcStateRoot', 'Initialize-LabArcStateRoot', 'Invoke-LabArcAz', 'Invoke-LabArcProxy', 'Remove-LabArcStaleState', 'Resolve-LabArcAz', 'Set-LabArcWindowsTreeAccess', 'Split-LabArcRelayArgument', 'Start-LabArcProxyProcess', 'Write-LabArcMessage')
         @($helperAst.ParamBlock.Parameters | ForEach-Object { $_.Name.VariablePath.UserPath }) | Should -Be @('ResourceGroup', 'MachineName', 'Subscription', 'LocalUser', 'Port')
         $helperText | Should -Match '(?m)^exit \$code$'
     }
