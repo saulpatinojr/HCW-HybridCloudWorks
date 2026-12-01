@@ -5,7 +5,8 @@
  * sign-in. Each key has switches, one per group of admin Pages, kept on the
  * key's own record. Every record source (sources.js) names the switch of the
  * Page that owns its records (`agentSection`). A key reads a source only
- * when that switch is on.
+ * when that switch is on. A source that names no switch is refused to every
+ * key here (sources.js agentSectionOf).
  *
  * WHY A ROUTE ASKS HERE AS WELL AS IN THE ROUTE TABLE. The key guard's table
  * (agent-content/admin-access.js) opens a route by one switch. It can make
@@ -22,15 +23,18 @@
  *
  * A refusal here is written down the way the table's refusals are: one
  * `agent-content-denial` row with the reason `section-off`, the method, the
- * route as a template and the switch that was off. The row never carries
- * the key, the address or the request. As there
+ * route as a template and the switch that was off. Where no switch could
+ * have opened the source (a name that is not a source, or a source that
+ * names no switch) the reason is `route-not-allowed`, the reason the table
+ * writes for a route it does not open, and no switch is named. The row
+ * never carries the key, the address or the request. As there
  * (agent-content/admin-key-guard.js `auditDenialRow`), the row is handed to
  * the writer and the answer does not wait for the write: a slow or failing
  * audit store must not hold up or change a refusal.
  */
 import { agentSwitchesOn } from '../agent-content/agent-switches.js';
 import { isAgentUser } from '../agent-content/keys.js';
-import { recordSourceById } from './sources.js';
+import { agentSectionOf } from './sources.js';
 
 /** What an agent key is told when its switch for a source's Page is off. */
 export const SOURCE_REFUSED = 'This key may not read that source.';
@@ -39,8 +43,10 @@ export const SOURCE_REFUSED = 'This key may not read that source.';
  * Whether the caller may not read this source. False for a person: the
  * route's own role check covers them. True for an agent key whose switch
  * for the source's Page is off, whose record cannot be found, or that names
- * something that is not a record source (nothing says which switch would
- * open it, so nothing does).
+ * something no switch opens: a name that is not a record source, or a
+ * source that names no switch (sources.js agentSectionOf). Nothing is read
+ * to refuse those two, because no switch on any record could change the
+ * answer.
  *
  * True also when no caller is given at all. A route always has one once its
  * guard has passed, so a missing caller is a mistake in the route, and a
@@ -59,18 +65,18 @@ export const SOURCE_REFUSED = 'This key may not read that source.';
 export async function agentKeyIsRefused({ store, auditDenial = null }, user, sourceId, where) {
   if (!user || typeof user !== 'object') return true;
   if (!isAgentUser(user)) return false;
-  const source = recordSourceById(sourceId);
-  const on = source ? await agentSwitchesOn(store, user.agent) : [];
-  if (source && on.includes(source.agentSection)) return false;
+  const section = agentSectionOf(sourceId);
+  const on = section ? await agentSwitchesOn(store, user.agent) : [];
+  if (section && on.includes(section)) return false;
   writeDenial(auditDenial, {
     kind: 'agent-content-denial',
     agent: user.agent,
     outcome: 'denied',
-    reason: source ? 'section-off' : 'route-not-allowed',
+    reason: section ? 'section-off' : 'route-not-allowed',
     surface: 'admin',
     method: where.method,
     route: where.route,
-    ...(source ? { section: source.agentSection } : {}),
+    ...(section ? { section } : {}),
   });
   return true;
 }
