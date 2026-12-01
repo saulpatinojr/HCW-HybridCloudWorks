@@ -1,5 +1,5 @@
 /**
- * cloudflare/zone-routes.js — the Cloudflare page's status, zone settings
+ * cloudflare/zone-routes.js — the Networking page's status, zone settings
  * and cache purge routes (#1905). handlers.js wraps each in the role check
  * and the error handling; each is handed one `call` object: { deps,
  * request, context, client, user, zone } (zone: the managed zone the

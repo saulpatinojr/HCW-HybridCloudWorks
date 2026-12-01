@@ -9,23 +9,27 @@
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { budgetTone, fmtUsd } from '@/lib/cost';
+import { toneClasses } from '@/lib/status';
 
-/** The bar colour for a budget tone (lib/cost budgetTone). */
+/**
+ * The bar colour for a budget tone (lib/cost budgetTone): good until three
+ * quarters is spent, then a warning, then bad. Grey means one thing only:
+ * there is no budget to measure against. The percentage is printed beside
+ * every bar.
+ */
 export const BAR_CLASS = Object.freeze({
-  ok: 'bg-emerald-500',
-  info: 'bg-sky-500',
-  warn: 'bg-amber-500',
-  bad: 'bg-rose-500',
-  muted: 'bg-slate-400',
+  ok: toneClasses('ok').dot,
+  warn: toneClasses('warn').dot,
+  bad: toneClasses('bad').dot,
+  muted: toneClasses('neutral').dot,
 });
 
 /** The text colour for a tone, for a figure that stands beside a bar. */
 export const TEXT_CLASS = Object.freeze({
-  ok: 'text-emerald-700 dark:text-emerald-400',
-  info: 'text-sky-700 dark:text-sky-400',
-  warn: 'text-amber-700 dark:text-amber-400',
-  bad: 'text-rose-700 dark:text-rose-400',
-  muted: 'text-muted-foreground',
+  ok: toneClasses('ok').text,
+  warn: toneClasses('warn').text,
+  bad: toneClasses('bad').text,
+  muted: toneClasses('neutral').text,
 });
 
 /** A dollar figure, tabular so columns of them line up. */

@@ -22,6 +22,7 @@
  * the owner saw.
  */
 import React, { useCallback, useEffect, useState } from 'react';
+import { toneClasses } from '@/lib/status';
 import { Link, useParams } from 'react-router';
 import { RefreshCw } from 'lucide-react';
 import ConfirmModal from '@/components/admin/ConfirmModal';
@@ -53,6 +54,8 @@ import {
 import { useInterview } from '@/components/admin/interviews/useInterview';
 import { useSourceRunner } from '@/components/admin/interviews/useSourceRunner';
 import { useUnsavedGuard } from './drafts/useUnsavedGuard';
+
+const BAD = toneClasses('bad');
 
 const HELP = [
   'This page follows the interview from its recording to its live page. While the site transcribes or drafts, the progress box updates by itself every few seconds.',
@@ -101,7 +104,7 @@ function SourceBox({ id, onSent, readDuration }) {
       />
       {runner.running && <UploadProgress progress={runner.progress} />}
       {runner.error && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+        <p role="alert" className={`text-sm ${BAD.text}`}>
           {runner.error.message}
         </p>
       )}
@@ -232,7 +235,7 @@ function DetailsBox({ doc, saving, onSave, onDirty }) {
 function ConsentSummary({ consent }) {
   if (!consent?.confirmed) {
     return (
-      <p className="rounded-md border border-red-300 p-3 text-sm">
+      <p className={`rounded-md border p-3 text-sm ${BAD.box}`}>
         No consent record: this interview cannot be published.
       </p>
     );
@@ -286,7 +289,7 @@ export default function InterviewEditPage({ readDuration, pollMs }) {
             Loading the interview…
           </p>
         ) : (
-          <p role="alert" className="rounded-md border border-red-300 p-3 text-sm">
+          <p role="alert" className={`rounded-md border p-3 text-sm ${BAD.box}`}>
             {view.loadError || 'No interview has that address.'}
           </p>
         )}
@@ -310,7 +313,7 @@ export default function InterviewEditPage({ readDuration, pollMs }) {
       {view.actionError && (
         <div
           role="alert"
-          className="flex flex-wrap items-center gap-2 rounded-md border border-red-300 p-3 text-sm"
+          className={`flex flex-wrap items-center gap-2 rounded-md border p-3 text-sm ${BAD.box}`}
         >
           <span>{view.actionError}</span>
           <Button size="sm" variant="ghost" onClick={view.clearActionError}>

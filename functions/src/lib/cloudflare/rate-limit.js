@@ -6,9 +6,9 @@
  * would notice if it were deleted or switched off. Two places ask, and both
  * get their answer from this file, so there is one rule and no copy:
  *
- *   - the Cloudflare page's phase route (rules-routes.js getPhase), which
+ *   - the Networking page's phase route (rules-routes.js getPhase), which
  *     adds this verdict as `rateLimit` to its answer for this phase; the
- *     Health page's `cloudflare-rate-limit` probe and the Cloudflare page's
+ *     Health page's `cloudflare-rate-limit` probe and the Networking page's
  *     Overview show it as it is
  *     (frontend/src/components/admin/cloudflare/rateLimitCheck.js);
  *   - the daily `checkCloudflareRateLimit` timer

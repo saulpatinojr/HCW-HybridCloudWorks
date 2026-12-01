@@ -139,7 +139,7 @@ export const WITNESSES = {
     none: 'reads Cloudflare and records admin_config health_probe_result:cloudflare-rate-limit and cloudflare_rate_limit_watch, which have no public route; the Health page shows the result',
   },
   syncSearchConsole: {
-    none: 'reads Google and rewrites admin_config/search_console_snapshot, which has no public route; the admin Search Console page shows run.finishedAt',
+    none: 'reads Google and rewrites admin_config/search_console_snapshot, which has no public route; the admin Search Insights page shows run.finishedAt',
   },
 };
 

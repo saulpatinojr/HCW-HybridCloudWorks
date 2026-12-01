@@ -53,7 +53,7 @@ import { Refusal } from './input.js';
 import { isAgentUser } from '../agent-content/agent-keys.js';
 import { actorOf } from './record.js';
 import { behaviourOf, isPlainObject } from './rule-shape.js';
-import { MANAGED_ZONES, onManagedZone } from './protected.js';
+import { MANAGED_ZONES, OWNER_STEP, onManagedZone } from './protected.js';
 
 const REDIRECT = 'http_request_dynamic_redirect';
 const URL_REWRITE = 'http_request_transform';
@@ -74,8 +74,6 @@ export const phasesWith = (limit) => Object.keys(AGENT_PHASE_LIMITS).filter((pha
 
 /** What a phase's rules are called in a refusal. */
 export const ruleNameOf = (phase) => (Object.hasOwn(AGENT_PHASE_LIMITS, phase) ? AGENT_PHASE_LIMITS[phase].rule : 'rule');
-
-const OWNER_STEP = 'Change it on the Cloudflare page yourself, signed in as the owner.';
 
 /** Why an agent key's redirect must go to an https:// address: the reason the page shows. */
 export const HTTPS_REDIRECT_REASON = `A redirect to an http:// address sends visitors to a page without encryption, which the zone setting always_use_https keeps for the owner, and a redirect to another site lets anyone send visitors there through the site's own address. ${OWNER_STEP}`;

@@ -24,67 +24,51 @@ import {
 export const VIEWS = Object.freeze(['month', 'week', 'agenda']);
 
 /**
- * Each kind: its word, its icon and its colours. Colour is never the only
- * signal — the icon and the label travel with it on every chip and legend.
+ * Each kind: its word and its icon. Every kind is drawn in the same grey
+ * (KIND_CHIP below): a kind is a label, not a state, so it has no colour of
+ * its own. The icon is on every chip, and the word is in the chip's name,
+ * in the list view and in the filter row above the calendar.
  */
 export const KIND_META = Object.freeze({
   content: {
     label: 'Content',
     Icon: FileText,
-    chip: 'border-sky-300 bg-sky-50 text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200',
-    dot: 'bg-sky-500',
   },
   newsletter: {
     label: 'Newsletter',
     Icon: Mail,
-    chip: 'border-violet-300 bg-violet-50 text-violet-900 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-200',
-    dot: 'bg-violet-500',
   },
   social: {
     label: 'Social',
     Icon: Share2,
-    chip: 'border-pink-300 bg-pink-50 text-pink-900 dark:border-pink-800 dark:bg-pink-950/40 dark:text-pink-200',
-    dot: 'bg-pink-500',
   },
   speaking: {
     label: 'Speaking',
     Icon: Mic2,
-    chip: 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200',
-    dot: 'bg-amber-500',
   },
   certification: {
     label: 'Certification',
     Icon: Award,
-    chip: 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200',
-    dot: 'bg-emerald-500',
   },
   ambassador: {
     label: 'Ambassador',
     Icon: BadgeCheck,
-    chip: 'border-indigo-300 bg-indigo-50 text-indigo-900 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-200',
-    dot: 'bg-indigo-500',
   },
   audio: {
     label: 'Audio',
     Icon: Headphones,
-    chip: 'border-teal-300 bg-teal-50 text-teal-900 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-200',
-    dot: 'bg-teal-500',
   },
   // The owner's own dated alerts (lib/calendar-alerts): not content, never
-  // scheduled, published or posted. Orange, with the bell and the word.
+  // scheduled, published or posted. Told apart by the bell and the word.
   alert: {
     label: 'Alert',
     Icon: BellRing,
-    chip: 'border-orange-300 bg-orange-50 text-orange-900 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-200',
-    dot: 'bg-orange-500',
   },
   // A subscription renewing, from the Cost page's ledger (ADR 0039): a date
   // to know about, never something the calendar can move.
   renewal: {
     label: 'Renewal',
     Icon: Wallet,
-    chip: 'border-lime-300 bg-lime-50 text-lime-900 dark:border-lime-800 dark:bg-lime-950/40 dark:text-lime-200',
-    dot: 'bg-lime-500',
   },
 });
 
@@ -94,9 +78,10 @@ export const kindMeta = (kind) =>
   KIND_META[kind] || {
     label: kind,
     Icon: CalendarDays,
-    chip: 'border-border bg-muted',
-    dot: 'bg-slate-400',
   };
+
+/** How every kind's chip is drawn: grey, whatever the kind. */
+export const KIND_CHIP = 'border-border bg-muted text-foreground';
 
 /** A calendar item's status as the shared StatusBadge reads it. */
 export function itemStatus(item) {

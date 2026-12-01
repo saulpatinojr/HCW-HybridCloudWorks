@@ -1,6 +1,6 @@
 /**
- * The Cloudflare page (#1905): its tabs, what an editor may see and not
- * change, the locks on the records and phases that keep the site running,
+ * The Networking page (#1905; named Cloudflare until #1951): its tabs, what
+ * an editor may see and not change, the locks on the records and phases that keep the site running,
  * that nothing offers a delete, and that a write cannot be sent twice.
  */
 import React from 'react';
@@ -112,12 +112,12 @@ const RULESETS = [
   { id: 'rs3', name: 'Managed', phase: 'http_request_firewall_managed', kind: 'managed' },
 ];
 
-function renderAt(path = '/admin/cloudflare', role = 'super_admin') {
+function renderAt(path = '/admin/networking', role = 'super_admin') {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <AdminRoleProvider value={role}>
         <Routes>
-          <Route path="/admin/cloudflare" element={<CloudflarePage />} />
+          <Route path="/admin/networking" element={<CloudflarePage />} />
         </Routes>
       </AdminRoleProvider>
     </MemoryRouter>
@@ -148,7 +148,7 @@ beforeEach(() => {
   });
 });
 
-describe('the Cloudflare page', () => {
+describe('the Networking page', () => {
   it('opens on the Overview with the zone, what the token reads and what is locked', async () => {
     renderAt();
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
@@ -158,7 +158,7 @@ describe('the Cloudflare page', () => {
       'Rules',
       'Cache',
     ]);
-    expect(screen.getByRole('heading', { level: 1, name: /Cloudflare/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Networking' })).toBeInTheDocument();
     expect(await screen.findByText('Free Website')).toBeInTheDocument();
     expect(screen.getByTestId('family-rules')).toHaveTextContent(
       'refused (the token lacks this permission)'
@@ -278,7 +278,7 @@ describe('the Cloudflare page', () => {
   });
 
   it('lands an old word on its tab', async () => {
-    renderAt('/admin/cloudflare?tab=records');
+    renderAt('/admin/networking?tab=records');
     expect(await screen.findByRole('tab', { selected: true })).toHaveTextContent('DNS');
   });
 });
@@ -308,7 +308,7 @@ describe('the Overview’s API rate limit line (#1909)', () => {
     expect(line.querySelector('[data-status]')).toHaveAttribute('data-status', 'healthy');
     expect(within(line).getByRole('link', { name: 'Open the Rules tab' })).toHaveAttribute(
       'href',
-      '/admin/cloudflare?tab=rules'
+      '/admin/networking?tab=rules'
     );
     expect(within(line).queryByRole('link', { name: /Part 4/ })).toBeNull();
   });
@@ -372,7 +372,7 @@ describe('the Overview’s API rate limit line (#1909)', () => {
 
 describe('the DNS tab', () => {
   it('locks a protected record with its reason and no change button, and offers no delete anywhere', async () => {
-    renderAt('/admin/cloudflare?tab=dns');
+    renderAt('/admin/networking?tab=dns');
     const locked = await screen.findByTestId('dns-row-rec1');
     expect(within(locked).getByText('Locked.')).toBeInTheDocument();
     expect(within(locked).getByText(/infra\/frontend\.tf/)).toBeInTheDocument();
@@ -383,7 +383,7 @@ describe('the DNS tab', () => {
   });
 
   it('shows an editor the records and gates every change with the reason', async () => {
-    renderAt('/admin/cloudflare?tab=dns', 'editor');
+    renderAt('/admin/networking?tab=dns', 'editor');
     await screen.findByTestId('dns-row-rec2');
     const add = screen.getByRole('button', { name: /Add a record/ });
     expect(add).toHaveAttribute('aria-disabled', 'true');
@@ -396,7 +396,7 @@ describe('the DNS tab', () => {
   it('adds a record once, with its button disabled while the request is out', async () => {
     const pending = deferred();
     api.createCloudflareDnsRecord.mockReturnValue(pending.promise);
-    renderAt('/admin/cloudflare?tab=dns');
+    renderAt('/admin/networking?tab=dns');
     await screen.findByTestId('dns-row-rec2');
     fireEvent.click(screen.getByRole('button', { name: /Add a record/ }));
     const dialog = await screen.findByRole('dialog');
@@ -425,7 +425,7 @@ describe('the DNS tab', () => {
   });
 
   it('refuses a protected name in the add form before sending', async () => {
-    renderAt('/admin/cloudflare?tab=dns');
+    renderAt('/admin/networking?tab=dns');
     await screen.findByTestId('dns-row-rec2');
     await waitFor(() => expect(api.readCloudflareStatus).toHaveBeenCalled());
     fireEvent.click(screen.getByRole('button', { name: /Add a record/ }));
@@ -438,7 +438,7 @@ describe('the DNS tab', () => {
 
   it('sends only the changed fields when a record is edited', async () => {
     api.updateCloudflareDnsRecord.mockResolvedValue({ record: {} });
-    renderAt('/admin/cloudflare?tab=dns');
+    renderAt('/admin/networking?tab=dns');
     fireEvent.click(await screen.findByRole('button', { name: 'Change A lab.example.com' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Content'), {
@@ -490,7 +490,7 @@ describe('the DNS tab, a page at a time (#1907)', () => {
 
   it('loads page 1, says how many records there are, and appends the next page', async () => {
     api.readCloudflareDns.mockImplementation(byPage({ 1: FIRST, 2: LAST }));
-    renderAt('/admin/cloudflare?tab=dns');
+    renderAt('/admin/networking?tab=dns');
     await screen.findByTestId('dns-row-rec2');
     expect(api.readCloudflareDns).toHaveBeenCalledTimes(1);
     expect(api.readCloudflareDns.mock.calls[0]).toEqual([SITE]);
@@ -514,7 +514,7 @@ describe('the DNS tab, a page at a time (#1907)', () => {
       totalCount: 2,
       hasMore: false,
     });
-    renderAt('/admin/cloudflare?tab=dns');
+    renderAt('/admin/networking?tab=dns');
     await screen.findByTestId('dns-row-rec2');
     expect(loadMore()).toBeNull();
     expect(screen.getByTestId('dns-count')).toHaveTextContent('The zone has 2 records.');
@@ -525,7 +525,7 @@ describe('the DNS tab, a page at a time (#1907)', () => {
     api.readCloudflareDns.mockImplementation((zone, page = 1) =>
       page === 1 ? Promise.resolve(FIRST) : pending.promise
     );
-    renderAt('/admin/cloudflare?tab=dns');
+    renderAt('/admin/networking?tab=dns');
     await screen.findByTestId('dns-row-rec2');
     const button = loadMore();
     fireEvent.click(button);
@@ -543,7 +543,7 @@ describe('the DNS tab, a page at a time (#1907)', () => {
         ? Promise.resolve(FIRST)
         : Promise.reject(new Error('Cloudflare could not be reached.'))
     );
-    renderAt('/admin/cloudflare?tab=dns');
+    renderAt('/admin/networking?tab=dns');
     await screen.findByTestId('dns-row-rec2');
     fireEvent.click(loadMore());
     expect(await screen.findByText('Cloudflare could not be reached.')).toBeInTheDocument();
@@ -554,7 +554,7 @@ describe('the DNS tab, a page at a time (#1907)', () => {
   it('reads again from page 1 after a change', async () => {
     api.readCloudflareDns.mockImplementation(byPage({ 1: FIRST, 2: LAST }));
     api.updateCloudflareDnsRecord.mockResolvedValue({ record: {} });
-    renderAt('/admin/cloudflare?tab=dns');
+    renderAt('/admin/networking?tab=dns');
     await screen.findByTestId('dns-row-rec2');
     fireEvent.click(loadMore());
     await screen.findByTestId('dns-row-rec3');
@@ -580,7 +580,7 @@ describe('the DNS tab, a page at a time (#1907)', () => {
       page === 1 ? Promise.resolve({ ...FIRST }) : late.promise
     );
     api.updateCloudflareDnsRecord.mockResolvedValue({ record: {} });
-    renderAt('/admin/cloudflare?tab=dns');
+    renderAt('/admin/networking?tab=dns');
     await screen.findByTestId('dns-row-rec2');
     fireEvent.click(loadMore());
     await waitFor(() => expect(loadMore()).toBeDisabled());
@@ -610,7 +610,7 @@ describe('the Rules tab', () => {
         rules: [{ id: 'r', expression: 'true', action: 'rewrite' }],
       },
     });
-    renderAt('/admin/cloudflare?tab=rules');
+    renderAt('/admin/networking?tab=rules');
     const row = await screen.findByTestId('ruleset-http_request_late_transform');
     expect(within(row).getByText('Locked.')).toBeInTheDocument();
     fireEvent.click(within(row).getByRole('button', { name: 'Open http_request_late_transform' }));
@@ -629,7 +629,7 @@ describe('the Rules tab', () => {
       version: '5',
     });
     api.replaceCloudflarePhase.mockResolvedValue({ ruleset: {} });
-    renderAt('/admin/cloudflare?tab=rules');
+    renderAt('/admin/networking?tab=rules');
     fireEvent.click(
       await screen.findByRole('button', { name: 'Open http_request_firewall_custom' })
     );
@@ -664,7 +664,7 @@ describe('the Rules tab', () => {
       ruleset: { name: 'Origin rules', rules: [{ id: 'o', expression: 'true', action: 'route' }] },
       version: '1',
     });
-    renderAt('/admin/cloudflare?tab=rules');
+    renderAt('/admin/networking?tab=rules');
     const row = await screen.findByTestId('ruleset-http_request_origin');
     expect(row).toHaveTextContent(/can send or store the site's traffic elsewhere/);
     fireEvent.click(within(row).getByRole('button', { name: 'Open http_request_origin' }));
@@ -676,7 +676,7 @@ describe('the Rules tab', () => {
   it('lists the six phases that can be changed, and opens one with no rules yet', async () => {
     api.readCloudflarePhase.mockResolvedValue({ ruleset: null, version: null });
     api.replaceCloudflarePhase.mockResolvedValue({ ruleset: {} });
-    renderAt('/admin/cloudflare?tab=rules');
+    renderAt('/admin/networking?tab=rules');
     await screen.findByTestId('editable-http_request_dynamic_redirect');
     expect(screen.getAllByTestId(/^editable-/)).toHaveLength(6);
     expect(screen.getByTestId('editable-http_ratelimit')).toBeInTheDocument();
@@ -724,7 +724,7 @@ describe('the Rules tab', () => {
       },
       version: '2',
     });
-    renderAt('/admin/cloudflare?tab=rules');
+    renderAt('/admin/networking?tab=rules');
     fireEvent.click(
       await screen.findByRole('button', { name: 'Open http_request_firewall_custom' })
     );
@@ -745,7 +745,7 @@ describe('the Rules tab', () => {
       version: '3',
     });
     api.replaceCloudflarePhase.mockResolvedValue({ ruleset: {} });
-    renderAt('/admin/cloudflare?tab=rules');
+    renderAt('/admin/networking?tab=rules');
     fireEvent.click(
       await screen.findByRole('button', { name: 'Open http_request_firewall_custom' })
     );
@@ -787,7 +787,7 @@ describe('the Rules tab', () => {
       version: '2',
     });
     api.replaceCloudflarePhase.mockResolvedValue({ ruleset: {} });
-    renderAt('/admin/cloudflare?tab=rules');
+    renderAt('/admin/networking?tab=rules');
     fireEvent.click(
       await screen.findByRole('button', {
         name: 'Open http_ratelimit from the list of what can be changed',
@@ -831,7 +831,7 @@ describe('the Rules tab', () => {
     api.replaceCloudflarePhase.mockRejectedValue(
       Object.assign(new Error(stale), { status: 409, code: 'CLOUDFLARE_STALE' })
     );
-    renderAt('/admin/cloudflare?tab=rules');
+    renderAt('/admin/networking?tab=rules');
     fireEvent.click(
       await screen.findByRole('button', { name: 'Open http_request_firewall_custom' })
     );
@@ -852,7 +852,7 @@ describe('the Rules tab', () => {
 describe('a change the server accepted but flagged', () => {
   it('shows a warning, not “Saved”, when the audit row could not be written', async () => {
     api.saveCloudflareSetting.mockResolvedValue({ setting: {}, audited: false });
-    renderAt('/admin/cloudflare?tab=settings');
+    renderAt('/admin/networking?tab=settings');
     const row = await screen.findByTestId('setting-brotli');
     fireEvent.click(within(row).getByRole('switch', { name: 'Brotli' }));
     fireEvent.click(within(row).getByRole('button', { name: 'Save Brotli' }));
@@ -869,7 +869,7 @@ describe('a change the server accepted but flagged', () => {
 
   it('says “Saved” when the audit row was written', async () => {
     api.saveCloudflareSetting.mockResolvedValue({ setting: {}, audited: true });
-    renderAt('/admin/cloudflare?tab=settings');
+    renderAt('/admin/networking?tab=settings');
     const row = await screen.findByTestId('setting-brotli');
     fireEvent.click(within(row).getByRole('switch', { name: 'Brotli' }));
     fireEvent.click(within(row).getByRole('button', { name: 'Save Brotli' }));
@@ -885,7 +885,7 @@ describe('a change the server accepted but flagged', () => {
       audited: true,
       protectedAfterWrite: true,
     });
-    renderAt('/admin/cloudflare?tab=dns');
+    renderAt('/admin/networking?tab=dns');
     fireEvent.click(await screen.findByRole('button', { name: 'Change A lab.example.com' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Content'), {
@@ -906,7 +906,7 @@ describe('a change the server accepted but flagged', () => {
 describe('the Settings tab', () => {
   it('saves one setting, and keeps a read-only one unchangeable', async () => {
     api.saveCloudflareSetting.mockResolvedValue({ setting: {} });
-    renderAt('/admin/cloudflare?tab=settings');
+    renderAt('/admin/networking?tab=settings');
     const row = await screen.findByTestId('setting-brotli');
     const save = within(row).getByRole('button', { name: 'Save Brotli' });
     expect(save).toBeDisabled();
@@ -922,7 +922,7 @@ describe('the Settings tab', () => {
   });
 
   it('marks the settings only the owner changes, with the server’s reason', async () => {
-    renderAt('/admin/cloudflare?tab=settings');
+    renderAt('/admin/networking?tab=settings');
     const row = await screen.findByTestId('setting-ssl');
     await waitFor(() => expect(row).toHaveTextContent('Owner only.'));
     expect(row).toHaveTextContent('An agent key may not change this.');
@@ -931,7 +931,7 @@ describe('the Settings tab', () => {
 
   it('asks before changing a setting that can lock visitors out', async () => {
     api.saveCloudflareSetting.mockResolvedValue({ setting: {} });
-    renderAt('/admin/cloudflare?tab=settings');
+    renderAt('/admin/networking?tab=settings');
     const row = await screen.findByTestId('setting-ssl');
     fireEvent.change(within(row).getByRole('combobox', { name: 'Ssl' }), {
       target: { value: 'full' },
@@ -949,7 +949,7 @@ describe('the Settings tab', () => {
 describe('the Cache tab', () => {
   it('purges everything after asking, and an editor cannot', async () => {
     api.purgeCloudflareCache.mockResolvedValue({ ok: true });
-    const { unmount } = renderAt('/admin/cloudflare?tab=cache', 'editor');
+    const { unmount } = renderAt('/admin/networking?tab=cache', 'editor');
     await waitFor(() => expect(api.readCloudflareStatus).toHaveBeenCalled());
     expect(screen.getByRole('button', { name: /Purge everything/ })).toHaveAttribute(
       'aria-disabled',
@@ -957,7 +957,7 @@ describe('the Cache tab', () => {
     );
     unmount();
 
-    renderAt('/admin/cloudflare?tab=cache');
+    renderAt('/admin/networking?tab=cache');
     fireEvent.click(await screen.findByRole('button', { name: /Purge everything/ }));
     expect(api.purgeCloudflareCache).not.toHaveBeenCalled();
     const confirm = await screen.findByRole('alertdialog').catch(() => screen.findByRole('dialog'));
@@ -969,7 +969,7 @@ describe('the Cache tab', () => {
 
   it('purges a list of the zone’s own addresses, and refuses another site’s', async () => {
     api.purgeCloudflareCache.mockResolvedValue({ ok: true });
-    renderAt('/admin/cloudflare?tab=cache');
+    renderAt('/admin/networking?tab=cache');
     const box = await screen.findByLabelText('Addresses to purge');
     await waitFor(() =>
       expect(screen.getByText(`and on ${SITE}`, { exact: false })).toBeInTheDocument()
@@ -1027,7 +1027,7 @@ describe('the zone picker (#1911)', () => {
         <AdminRoleProvider value="super_admin">
           <Routes>
             <Route
-              path="/admin/cloudflare"
+              path="/admin/networking"
               element={
                 <>
                   <CloudflarePage />
@@ -1046,7 +1046,7 @@ describe('the zone picker (#1911)', () => {
   });
 
   it('offers exactly the two managed zones, starts on the site’s, and says what it is for', async () => {
-    renderWithAddress('/admin/cloudflare');
+    renderWithAddress('/admin/networking');
     const picker = screen.getByLabelText('Zone');
     expect(
       within(picker)
@@ -1062,7 +1062,7 @@ describe('the zone picker (#1911)', () => {
   });
 
   it('keeps the picked zone in the address, reads every tab in it, and keeps it across tabs', async () => {
-    renderWithAddress('/admin/cloudflare?tab=dns');
+    renderWithAddress('/admin/networking?tab=dns');
     await screen.findByTestId('dns-row-rec2');
     expect(api.readCloudflareDns).toHaveBeenLastCalledWith(SITE);
     fireEvent.change(screen.getByLabelText('Zone'), { target: { value: LAB } });
@@ -1095,7 +1095,7 @@ describe('the zone picker (#1911)', () => {
       },
     };
     api.readCloudflareDns.mockImplementation(async (zone, page = 1) => pages[zone][page]);
-    renderWithAddress('/admin/cloudflare?tab=dns');
+    renderWithAddress('/admin/networking?tab=dns');
     await screen.findByTestId('dns-row-rec2');
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
     await screen.findByTestId('dns-row-rec3');
@@ -1130,7 +1130,7 @@ describe('the zone picker (#1911)', () => {
         zone === LAB ? firstOf([row('lab1', `www.${LAB}`)]) : firstOf(RECORDS)
       );
     });
-    renderWithAddress('/admin/cloudflare?tab=dns');
+    renderWithAddress('/admin/networking?tab=dns');
     await screen.findByTestId('dns-row-rec2');
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
     await waitFor(() => expect(api.readCloudflareDns).toHaveBeenLastCalledWith(SITE, 2));
@@ -1149,12 +1149,12 @@ describe('the zone picker (#1911)', () => {
   });
 
   it('opens the zone a link names, in any letter case, and the site’s for any other name', async () => {
-    const first = renderWithAddress('/admin/cloudflare?tab=settings&zone=HybridCloudInsights.com');
+    const first = renderWithAddress('/admin/networking?tab=settings&zone=HybridCloudInsights.com');
     expect(screen.getByLabelText('Zone')).toHaveValue(LAB);
     await waitFor(() => expect(api.readCloudflareSettings).toHaveBeenCalledWith(LAB));
     first.unmount();
     api.readCloudflareSettings.mockClear();
-    renderWithAddress('/admin/cloudflare?tab=settings&zone=example.com');
+    renderWithAddress('/admin/networking?tab=settings&zone=example.com');
     expect(screen.getByLabelText('Zone')).toHaveValue(SITE);
     await waitFor(() => expect(api.readCloudflareSettings).toHaveBeenCalledWith(SITE));
     expect(api.readCloudflareSettings).not.toHaveBeenCalledWith('example.com');
@@ -1162,7 +1162,7 @@ describe('the zone picker (#1911)', () => {
 
   it('locks the lab zone’s certificate names, its apex and every wildcard, and sends a lab record to the lab zone', async () => {
     api.createCloudflareDnsRecord.mockResolvedValue({ record: {} });
-    renderWithAddress(`/admin/cloudflare?tab=dns&zone=${LAB}`);
+    renderWithAddress(`/admin/networking?tab=dns&zone=${LAB}`);
     await screen.findByTestId('dns-row-rec2');
     await screen.findByTestId('zone-role');
     fireEvent.click(screen.getByRole('button', { name: /Add a record/ }));
@@ -1196,7 +1196,7 @@ describe('the zone picker (#1911)', () => {
   });
 
   it('shows no Terraform phase in the lab zone', async () => {
-    renderWithAddress(`/admin/cloudflare?zone=${LAB}`);
+    renderWithAddress(`/admin/networking?zone=${LAB}`);
     expect(
       await screen.findByText(/None in this zone: Terraform writes no rules here/)
     ).toBeInTheDocument();
@@ -1205,7 +1205,7 @@ describe('the zone picker (#1911)', () => {
   });
 
   it('shows the API rate limit line only on the site’s zone, since the rule is the site’s (#1909)', async () => {
-    renderWithAddress(`/admin/cloudflare?zone=${LAB}`);
+    renderWithAddress(`/admin/networking?zone=${LAB}`);
     await screen.findByText(/None in this zone: Terraform writes no rules here/);
     expect(screen.queryByTestId('rate-limit-check')).not.toBeInTheDocument();
     expect(api.readCloudflarePhase).not.toHaveBeenCalledWith('http_ratelimit');
@@ -1214,7 +1214,7 @@ describe('the zone picker (#1911)', () => {
   it('shows a note in place of the tabs when the server answers for another zone, and offers no change', async () => {
     // A server older than #1911 ignores ?zone= and answers for the site's zone, without `managed`.
     api.readCloudflareStatus.mockResolvedValue(STATUS);
-    renderWithAddress(`/admin/cloudflare?tab=dns&zone=${LAB}`);
+    renderWithAddress(`/admin/networking?tab=dns&zone=${LAB}`);
     expect(await screen.findByText(`The server does not manage ${LAB} yet`)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Add a record/ })).toBeNull();
     expect(screen.queryByTestId('dns-row-rec2')).toBeNull();
@@ -1226,7 +1226,7 @@ describe('the zone picker (#1911)', () => {
   it('mounts no tab for the lab zone until the server has said which zone it answered for (#1913 review)', async () => {
     const held = deferred();
     api.readCloudflareStatus.mockReturnValue(held.promise);
-    renderWithAddress(`/admin/cloudflare?tab=dns&zone=${LAB}`);
+    renderWithAddress(`/admin/networking?tab=dns&zone=${LAB}`);
     // While the status is in flight, nothing reads DNS and no write control exists.
     expect(screen.queryByRole('button', { name: /Add a record/ })).toBeNull();
     expect(api.readCloudflareDns).not.toHaveBeenCalled();

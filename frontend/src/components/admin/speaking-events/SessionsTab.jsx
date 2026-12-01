@@ -57,7 +57,7 @@ function Filters({ when, search, setSearch, status, setStatus }) {
           <Input
             id={`speaking-${when}-search`}
             className="pl-8 h-8 text-xs"
-            placeholder="Name, location, topic, audience…"
+            placeholder="Name, topic, technology…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />

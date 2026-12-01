@@ -30,6 +30,7 @@ import { useAuthReady } from '@/hooks/useAuthReady';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 import CatalogueTab from '@/components/admin/labs/CatalogueTab';
 import DashboardTab from '@/components/admin/labs/DashboardTab';
 import JobsTab from '@/components/admin/labs/JobsTab';
@@ -63,7 +64,7 @@ const HELP = [
   'The Agent is the job runner on the lab host (vps-agent). It claims jobs of the types it is registered for, runs one fixed sandboxed command per job, and reports the result; the Agents tab registers and diagnoses it.',
   'Validate on the Catalogue tab enqueues a lab’s check with its sample payload and opens the Console on the job, so you see what a learner’s check would return.',
   'Adding a lab is one catalogue row plus one entry in the workspace template and the launcher map: no new route or page.',
-  'Coder’s own pages open only inside the site. The Coder tab frames the dashboard, signed in as you, with Workspaces, Templates, Your tokens, Users and the audit log one click away; the status-token renewal starts on Your tokens.',
+  'Coder’s own pages open only inside the site. The Workspaces tab frames Coder’s dashboard, signed in as you, with its Workspaces, Templates, Your tokens, Users and audit log pages one click away; the status-token renewal starts on Your tokens.',
 ];
 
 export default function LabsPage() {
@@ -116,7 +117,13 @@ export default function LabsPage() {
         help={HELP}
       />
 
-      <HubTabs tabs={TABS} active={activeTab} onSelect={setTab} idPrefix="labs" label="Labs Hub">
+      <HubTabs
+        tabs={TABS}
+        active={activeTab}
+        onSelect={setTab}
+        idPrefix="labs"
+        label={navItemById('labs').label}
+      >
         <ActivePanel hub={hub} />
       </HubTabs>
     </div>

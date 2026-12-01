@@ -32,6 +32,11 @@ import {
 } from '@/lib/searchConsole';
 import {
   Breakable,
+  CHART_GREY,
+  CHART_INK,
+  CHART_TICK,
+  CHART_TOOLTIP,
+  CHART_TOOLTIP_ITEM,
   Section,
   TABLE_CLASS,
   TD_CLASS,
@@ -39,6 +44,20 @@ import {
   Tile,
   URL_CELL_CLASS,
 } from './shared';
+
+/**
+ * How each line is drawn. `plainline` makes the legend draw the line the
+ * same way, dashes included, so the legend matches the chart without colour.
+ */
+export const LINE_LOOKS = Object.freeze({
+  clicks: { name: 'Clicks (left, solid)', stroke: CHART_INK, legendType: 'plainline' },
+  impressions: {
+    name: 'Impressions (right, dashed)',
+    stroke: CHART_GREY,
+    strokeDasharray: '5 4',
+    legendType: 'plainline',
+  },
+});
 
 /** Rows of a breakdown table shown before "Show all". */
 export const BREAKDOWN_ROWS = 25;
@@ -115,35 +134,43 @@ function DailyChart({ daily }) {
     <div className="h-56" role="img" aria-label="Clicks and impressions per day">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 4, right: 4, left: -8, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.3} />
-          <XAxis dataKey="date" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
-          <YAxis yAxisId="clicks" tick={{ fontSize: 10 }} allowDecimals={false} width={44} />
+          <CartesianGrid strokeDasharray="3 3" stroke={CHART_GREY} strokeOpacity={0.3} />
+          <XAxis dataKey="date" tick={CHART_TICK} stroke={CHART_GREY} interval="preserveStartEnd" />
+          <YAxis
+            yAxisId="clicks"
+            tick={CHART_TICK}
+            stroke={CHART_GREY}
+            allowDecimals={false}
+            width={44}
+          />
           <YAxis
             yAxisId="impressions"
             orientation="right"
-            tick={{ fontSize: 10 }}
+            tick={CHART_TICK}
+            stroke={CHART_GREY}
             allowDecimals={false}
             width={52}
           />
-          <Tooltip contentStyle={{ fontSize: 11 }} />
+          <Tooltip contentStyle={CHART_TOOLTIP} itemStyle={CHART_TOOLTIP_ITEM} />
           <Legend wrapperStyle={{ fontSize: 11 }} />
+          {/* Two lines told apart by their stroke, not by a colour: clicks is
+              a solid ink line, impressions a dashed grey one. The legend
+              draws each the same way and says which axis it reads. */}
           <Line
             yAxisId="clicks"
             type="monotone"
             dataKey="clicks"
-            name="Clicks (left)"
-            stroke="#2563eb"
             dot={false}
             strokeWidth={2}
+            {...LINE_LOOKS.clicks}
           />
           <Line
             yAxisId="impressions"
             type="monotone"
             dataKey="impressions"
-            name="Impressions (right)"
-            stroke="#7c3aed"
             dot={false}
             strokeWidth={2}
+            {...LINE_LOOKS.impressions}
           />
         </LineChart>
       </ResponsiveContainer>

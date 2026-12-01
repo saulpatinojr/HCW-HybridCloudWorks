@@ -1,5 +1,5 @@
 /**
- * The Cloudflare page's pure half (#1905): locks, setting controls, the DNS
+ * The Networking page's pure half (#1905): locks, setting controls, the DNS
  * form, the rules editor and the purge list, and the browser's mirror of the
  * server's protected rule phases.
  */
@@ -423,9 +423,9 @@ describe('the page address (#1911)', () => {
   });
 
   it('links a tab in the site’s zone by default, and in the lab zone when asked', () => {
-    expect(tabHref('dns')).toBe('/admin/cloudflare?tab=dns');
+    expect(tabHref('dns')).toBe('/admin/networking?tab=dns');
     expect(tabHref('rules', 'hybridcloudinsights.com')).toBe(
-      '/admin/cloudflare?tab=rules&zone=hybridcloudinsights.com'
+      '/admin/networking?tab=rules&zone=hybridcloudinsights.com'
     );
   });
 });

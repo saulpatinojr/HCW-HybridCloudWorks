@@ -1,6 +1,6 @@
 import React from 'react';
 import { Check, XCircle } from 'lucide-react';
-import { contentStatusInfo } from '@/lib/status';
+import { contentStatusInfo, toneClasses } from '@/lib/status';
 
 /**
  * PipelineStepper — where one item is in the pipeline, as the dashboard's
@@ -59,11 +59,12 @@ export default function PipelineStepper({ item, status, className = '' }) {
       {PIPELINE_STAGES.map((stage, i) => {
         const isDone = !off && i < currentIndex;
         const isCurrent = !off && i === currentIndex;
-        let chipClass = 'border-border text-muted-foreground/70';
+        // Not reached yet: readable grey text and a dashed edge. The current
+        // stage has a solid ink edge and a tint, and a finished one is green
+        // with a tick, so the three never differ by faintness alone.
+        let chipClass = 'border-dashed border-muted-foreground text-muted-foreground';
         if (isCurrent) chipClass = 'border-primary bg-primary/10 text-primary';
-        else if (isDone)
-          chipClass =
-            'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400';
+        else if (isDone) chipClass = toneClasses('ok').box;
         return (
           <React.Fragment key={stage.id}>
             {i > 0 && <span className="h-px w-3 bg-border shrink-0" aria-hidden="true" />}
@@ -71,10 +72,13 @@ export default function PipelineStepper({ item, status, className = '' }) {
               role="listitem"
               aria-current={isCurrent ? 'step' : undefined}
               data-stage={stage.id}
+              data-tone={isDone ? 'ok' : 'neutral'}
               className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide transition-colors ${chipClass}`}
             >
               {isDone && <Check className="h-2.5 w-2.5" aria-hidden="true" />}
               {stage.label}
+              {/* The tick and the colour say "done" to the eye; this says it aloud. */}
+              {isDone && <span className="sr-only"> (done)</span>}
             </span>
           </React.Fragment>
         );

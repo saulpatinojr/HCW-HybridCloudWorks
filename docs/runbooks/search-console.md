@@ -1,4 +1,4 @@
-# Search Console page: what Google knows about the site
+# Search Insights page: what Google knows about the site
 
 > **Status: built, waiting for the owner's one-time Google setup.** Owner
 > request of 2026-11-09, ticket
@@ -6,7 +6,16 @@
 > Until the setup below is done, the page says **not configured** and the
 > timer does nothing.
 
-**Scope:** what the admin Search Console page shows and where each number
+> **The Page is named Search Insights.** It was named Search Console until
+> the owner's decision of 2026-11-29
+> ([#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951#issuecomment-7261259230)):
+> no admin Page is named for a vendor's product. You find it in the Platform
+> menu as **Search Insights**, at
+> [`/admin/search-insights`](https://hybridcloudworks.com/admin/search-insights);
+> a bookmark to the old address still opens it. In this runbook "Search
+> Console" on its own means Google's product, which the Page reads.
+
+**Scope:** what the admin Search Insights page shows and where each number
 comes from, what Google's API cannot give us, and the owner's one-time setup.
 
 **Authority:** the page only reads Google's data about the public site. It
@@ -297,7 +306,7 @@ not checked against a bill. No step creates a key.
 
 ### Check it works
 
-16. Open the admin Search Console page (Platform menu, **Search Console**; [`/admin/search-console`](https://hybridcloudworks.com/admin/search-console)) and press **Run now**. Wait about ten minutes; the page updates by itself when the run lands (or reload it).
+16. Open the admin Search Insights page (Platform menu, **Search Insights**; [`/admin/search-insights`](https://hybridcloudworks.com/admin/search-insights)) and press **Run now**. Wait about ten minutes; the page updates by itself when the run lands (or reload it).
 
     Success: the status is **ok**, "last run" shows the time you pressed it, about 200 pages or more are inspected (the sitemap's, plus any strays) with none or few failed, and Performance has numbers. Then the timer runs on its own at the next 00:10 or 12:10 UTC.
 

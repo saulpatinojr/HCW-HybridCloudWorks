@@ -38,7 +38,7 @@ export default function PrePublishModal({
         </DialogHeader>
 
         {failures.length === 0 ? (
-          <p className="text-sm text-emerald-600 dark:text-emerald-400">
+          <p className="text-sm text-ok">
             All pre-publish checks passed: hero image, title, summary, body length, and slug.
           </p>
         ) : (
@@ -60,7 +60,7 @@ export default function PrePublishModal({
               type="checkbox"
               checked={autoPostSocial}
               onChange={(e) => onAutoPostSocialChange(e.target.checked)}
-              className="h-4 w-4 rounded border-border accent-primary"
+              className="h-4 w-4 rounded border-border"
             />
             Auto-post to Social — open Social Hub compose after publish
           </label>

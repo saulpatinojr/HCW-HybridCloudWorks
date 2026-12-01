@@ -122,7 +122,7 @@ function CandidateRow({ row, checked, onToggle, running }) {
         onChange={() => onToggle(row.id)}
         disabled={running}
         aria-label={`Select ${row.title}`}
-        className="mt-1 h-4 w-4 rounded border-border accent-primary"
+        className="mt-1 h-4 w-4 rounded border-border"
       />
       {/* The label covers the title and its facts only: a link
           inside it would toggle the checkbox on every click. */}
@@ -140,13 +140,7 @@ function CandidateRow({ row, checked, onToggle, running }) {
           </span>
         )}
       </label>
-      {row.live ? (
-        <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">
-          Live
-        </Badge>
-      ) : (
-        <Badge variant="outline">Staged</Badge>
-      )}
+      {row.live ? <Badge variant="ok">Live</Badge> : <Badge variant="outline">Staged</Badge>}
       {row.publicUrl && (
         <a
           href={row.publicUrl}

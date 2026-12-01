@@ -350,3 +350,82 @@ export function contentStatusInfo(statusOrItem) {
   if (item.Live === true && !offThePipeline) return LIVE;
   return { id, ...base };
 }
+
+// ── Tones as classes ─────────────────────────────────────────────────────────
+
+/**
+ * The tones a colour may carry in the admin portal. Three mean a state and
+ * have a colour; `neutral` is grey, for everything else.
+ *
+ *   ok       healthy, done, live
+ *   warn     needs attention, waiting, stale
+ *   bad      failed, an error, or an action that destroys something
+ *   neutral  no state to show
+ *
+ * The colours are the status tokens in index.css; their values and contrast
+ * ratios are in docs/standards/admin-design-system.md ("Status colours").
+ */
+export const TONES = Object.freeze(['ok', 'warn', 'bad', 'neutral']);
+
+// Each string is written out in full, because Tailwind only makes a class it
+// can read as a whole word in a source file.
+const TONE_CLASSES = Object.freeze({
+  ok: Object.freeze({
+    text: 'text-ok',
+    bg: 'bg-ok-soft',
+    border: 'border-ok-border',
+    box: 'border-ok-border bg-ok-soft text-ok',
+    dot: 'bg-ok',
+    solid: 'bg-ok text-background',
+  }),
+  warn: Object.freeze({
+    text: 'text-warn',
+    bg: 'bg-warn-soft',
+    border: 'border-warn-border',
+    box: 'border-warn-border bg-warn-soft text-warn',
+    dot: 'bg-warn',
+    solid: 'bg-warn text-background',
+  }),
+  bad: Object.freeze({
+    text: 'text-bad',
+    bg: 'bg-bad-soft',
+    border: 'border-bad-border',
+    box: 'border-bad-border bg-bad-soft text-bad',
+    dot: 'bg-bad',
+    solid: 'bg-bad text-background',
+  }),
+  neutral: Object.freeze({
+    text: 'text-muted-foreground',
+    bg: 'bg-muted',
+    border: 'border-border',
+    box: 'border-border bg-muted text-muted-foreground',
+    dot: 'bg-muted-foreground',
+    solid: 'bg-muted-foreground text-background',
+  }),
+});
+
+/** `tone` when it is one of TONES; anything else is `neutral`. */
+export function toneOf(tone) {
+  return Object.hasOwn(TONE_CLASSES, tone) ? tone : 'neutral';
+}
+
+/**
+ * The classes for a tone, so a page names the state and never the colour:
+ *
+ *   text    the text (or icon) colour
+ *   bg      the soft background
+ *   border  the border colour (add `border` yourself for the width)
+ *   box     border colour, soft background and text together, for a chip or
+ *           a notice
+ *   dot     a solid fill, for a small dot or a bar
+ *   solid   a solid fill with text that reads on it, for a count
+ *
+ * A tone it does not know (including `down`, `off` and `muted` from the
+ * status tables above, which have no colour) gets the neutral classes.
+ *
+ * Colour is never the only signal: a dot or a coloured word comes with the
+ * state in words, or an icon that has a name.
+ */
+export function toneClasses(tone) {
+  return TONE_CLASSES[toneOf(tone)];
+}

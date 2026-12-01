@@ -87,7 +87,7 @@ export function EntraConfigurationCard({ expectations, error }) {
       </div>
 
       {error ? (
-        <p className="mb-3 rounded-md border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-xs text-muted-foreground">
+        <p className="mb-3 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-xs text-warn">
           The API did not answer, so only the browser column is filled in: {error}
         </p>
       ) : null}

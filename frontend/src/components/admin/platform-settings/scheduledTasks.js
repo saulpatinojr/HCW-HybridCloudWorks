@@ -93,7 +93,7 @@ const labTimer = ([role, unit, name, schedule], does, leaves) => ({
   href: `${REPO}/blob/main/lab-host/ansible/roles/${role}/templates/${unit}.j2`,
 });
 
-const PASS_FAIL = 'A pass or fail result on the run; a red run is the signal.';
+const PASS_FAIL = 'A pass or fail result on the run; a failed run is the signal.';
 
 /**
  * Every scheduled task. `schedules` is the exact text of each schedule line
@@ -170,7 +170,7 @@ export const SCHEDULED_TASKS = Object.freeze([
     'Monitor delivery health',
     ['17 */4 * * *'],
     'Checks whether production has fallen behind main, and whether any workflow keeps failing.',
-    'Opens or updates the workflow-health issue; a red run is also sent to Telegram by the Function App.'
+    'Opens or updates the workflow-health issue; a failed run is also sent to Telegram by the Function App.'
   ),
   workflow(
     'monitor-functions-registered.yml',
@@ -255,7 +255,7 @@ export const SCHEDULED_TASKS = Object.freeze([
   timer(
     ['checkAgentHealth', 'Check lab agent health', '0 */5 * * * *', 'schedulers.js'],
     'Marks lab agents that stopped reporting. Once an hour it also reads lab drift, checks the Coder status token and reads the delivery monitor; every few hours it refreshes the Cost page’s figures and checks budgets, credits and renewals.',
-    'A Telegram message when something goes red or comes back.'
+    'A Telegram message when something fails or comes back.'
   ),
   timer(
     ['healthPulse', 'Health pulse', '0 2-59/5 * * * *', 'schedulers.js'],
@@ -322,7 +322,7 @@ export const SCHEDULED_TASKS = Object.freeze([
   timer(
     ['syncSearchConsole', 'Sync Search Console', '0 10 0,12 * * *', 'schedulers.js'],
     'Refreshes what Google knows about each public page, the search traffic and the sitemaps.',
-    'Fresh figures on the Search Console page.'
+    'Fresh figures on the Search Insights page.'
   ),
   timer(
     ['cleanupTempStorage', 'Clean temporary storage', '0 0 0 * * *', 'schedulers.js'],

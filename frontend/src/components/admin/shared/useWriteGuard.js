@@ -6,6 +6,11 @@
  * click on a toggle or a delete whose first write has not answered is ignored
  * rather than sent twice; `busyIds` is the set the cards disable their
  * buttons from; `release(id)` is called in the write's `finally`.
+ *
+ * `isBusy(id)` answers the same question as `busyIds.has(id)`, but as it
+ * stands this instant. `busyIds` is what the page was last drawn with, so
+ * code that has been waiting on a request may hold an old one; a write that
+ * must say "that row is being saved" before it is quietly ignored asks this.
  */
 import { useCallback, useRef, useState } from 'react';
 
@@ -25,5 +30,6 @@ export default function useWriteGuard() {
     inFlight.current.delete(id);
     setBusyIds(new Set(inFlight.current));
   }, []);
-  return { busyIds, claim, release };
+  const isBusy = useCallback((id) => inFlight.current.has(id), []);
+  return { busyIds, claim, release, isBusy };
 }

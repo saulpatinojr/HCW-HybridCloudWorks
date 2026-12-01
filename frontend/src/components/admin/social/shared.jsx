@@ -15,24 +15,29 @@ export function PlatformBadge({ provider }) {
   const meta = PLATFORM_META[typeof provider === 'string' ? provider.toLowerCase() : ''] || {};
   const { Icon, color, label } = meta;
   return (
-    <Badge variant="outline" className={`text-xs capitalize gap-1 ${color || ''}`}>
-      {Icon && <Icon className="h-2.5 w-2.5" />}
+    <Badge variant="outline" className="text-xs capitalize gap-1">
+      {Icon && <Icon className={`h-2.5 w-2.5 ${color || ''}`} />}
       {label || provider}
     </Badge>
   );
 }
 
+// A chosen account: a dark edge, a grey fill and a tick. The network's colour
+// stays on its mark.
+export const ACCOUNT_ON = 'border-muted-foreground bg-muted text-foreground shadow-sm';
+
 export function AccountToggle({ account, selected, onToggle }) {
   const provider = account.provider?.toLowerCase() || '';
   const meta = PLATFORM_META[provider] || {};
-  const { Icon, color, bg } = meta;
+  const { Icon, color } = meta;
   const isOn = selected.includes(account.id);
   return (
     <button
       type="button"
+      aria-pressed={isOn}
       onClick={() => onToggle(account.id)}
       className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium transition-all ${
-        isOn ? `${bg} ${color} shadow-sm` : 'border-border text-muted-foreground hover:bg-muted'
+        isOn ? ACCOUNT_ON : 'border-border text-muted-foreground hover:bg-muted'
       }`}
     >
       {Icon ? <Icon className={`h-4 w-4 ${isOn ? color : ''}`} /> : null}

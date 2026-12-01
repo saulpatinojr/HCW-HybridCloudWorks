@@ -1,5 +1,5 @@
 /**
- * The browser's mirror of what the Cloudflare page may not change (#1905),
+ * The browser's mirror of what the Networking page may not change (#1905),
  * held to the server's own list. functions/src/lib/cloudflare/protected.js
  * imports nothing, so it is read here directly, as agentKeys.test.js reads
  * the server's key list; the CI filter runs this file when it changes.

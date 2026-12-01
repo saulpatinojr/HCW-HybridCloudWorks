@@ -84,7 +84,7 @@ function StoredCard({ stored, snapshot }) {
           </p>
         )}
         {differs && (
-          <p role="status" className="text-sm text-amber-700 dark:text-amber-400">
+          <p role="status" className="text-sm text-warn">
             The snapshot and the store differ — publish to bring the public page up to date.
           </p>
         )}

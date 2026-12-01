@@ -34,7 +34,7 @@ function PublishedUrlCard({ displayUrl }) {
   );
 }
 
-const LINK_BUTTON_CLASS = 'text-blue-600 hover:underline dark:text-blue-400';
+const LINK_BUTTON_CLASS = 'text-foreground underline underline-offset-2';
 
 function AssignedSetNote({ plan, navigate }) {
   return (
@@ -259,7 +259,7 @@ function WorkflowActionsCard({ blogId, view, actions, navigate }) {
         )}
 
         {flags.needsProvider && (
-          <p className="text-xs text-red-600 dark:text-red-300 mt-2">
+          <p className="text-xs text-bad mt-2">
             Select a Cloud Provider to enable publish actions.
           </p>
         )}
@@ -300,9 +300,9 @@ function DocumentInfoCard({ blog }) {
 
 function DebugToolsCard({ blog, onReset }) {
   return (
-    <Card className="border-red-200 dark:border-red-900/30">
+    <Card className="border-bad-border">
       <CardHeader>
-        <CardTitle className="text-xs text-red-500 uppercase tracking-wider font-bold">
+        <CardTitle className="text-xs text-bad uppercase tracking-wider font-bold">
           Debug Tools
         </CardTitle>
       </CardHeader>

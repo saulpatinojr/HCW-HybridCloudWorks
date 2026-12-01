@@ -1,6 +1,6 @@
 /**
- * Search Console — the browser's side of the Search Console page
- * (`/admin/search-console`, #1612).
+ * Search Console — the browser's side of the Search Insights page
+ * (`/admin/search-insights`, #1612; named Search Console until #1951).
  *
  * The page shows what Google Search knows about the public site,
  * hybridcloudworks.com and every subdomain (docs., api-azure., the lab
@@ -15,7 +15,7 @@
 
 /**
  * The saved report (`GET`). Under `cms/` like every admin route of the
- * Function App; the browser's page address stays `/admin/search-console`.
+ * Function App; the browser's page address is `/admin/search-insights`.
  */
 export const SEARCH_CONSOLE_ROUTE = 'cms/search-console';
 

@@ -20,7 +20,7 @@ the Free plan.
 **Authority:** the switch is a Terraform workspace variable, so changing it is
 the owner's (a workspace edit and a confirmed run). The zone settings in
 Part 2 are owner-only settings on the
-[Cloudflare admin page](https://hybridcloudworks.com/admin/cloudflare)
+[admin Networking page](https://hybridcloudworks.com/admin/networking)
 ([Cloudflare admin runbook](cloudflare-admin.md)).
 
 ## What the switch is
@@ -154,7 +154,7 @@ reports that as unexpected for someone to read.
     `CF_WEB_ANALYTICS_TOKEN` again.
 
 2. **One configuration rule for the two names**, on the
-   [Cloudflare admin page](https://hybridcloudworks.com/admin/cloudflare)
+   [admin Networking page](https://hybridcloudworks.com/admin/networking)
    (Rules, phase `http_config_settings`), signed in as super admin. A
    configuration rule changes settings only for the requests it matches, and
    only on proxied names

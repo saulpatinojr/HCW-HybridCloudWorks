@@ -230,7 +230,7 @@ const KEY_STATE_STATUS = [
   ['pending', 'pending'],
 ];
 
-// A card with no Test: keys all green means ok; with no keys, a card that
+// A card with no Test: keys all live means ok; with no keys, a card that
 // lists keys elsewhere is "listed", one that only links out is "link-only".
 function untestedCardStatus(card, states) {
   if (states.length > 0) return 'ok';
@@ -241,7 +241,7 @@ function untestedCardStatus(card, states) {
  * One status for a service, from its credential lights and this session's
  * test result (`{ ok, message, at }` or undefined).
  *
- * A failed test outranks green keys: the light is the last verdict a server
+ * A failed test outranks live keys: the light is the last verdict a server
  * recorded, and a test is the newest evidence there is. A passing test does
  * NOT outrank a rejected or unset key, because some tests judge one key of two
  * (Telegram's getMe never reads the chat id).

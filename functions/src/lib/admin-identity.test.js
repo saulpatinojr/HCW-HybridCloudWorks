@@ -7,6 +7,8 @@
  * a role write.
  */
 import { describe, it, expect, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { ENTRA_ADMIN_APP_ROLE, ENTRA_API_DELEGATED_SCOPE } from './auth/roles.js';
 import { ENTRA_REQUIRED_TOKEN_VERSION } from './auth/verify-token.js';
 import { ENTRA_LAB_AGENT_APP_ROLE } from './auth/require-agent.js';
@@ -18,6 +20,15 @@ import {
   normalizeSpeakerEventDate,
   validateSpeakerEventData,
 } from './admin-identity.js';
+import {
+  SPEAKER_EVENT_COORD_KEYS,
+  SPEAKER_EVENT_FIELDS,
+  SPEAKER_EVENT_TECHNOLOGIES_MAX,
+  SPEAKER_EVENT_TECHNOLOGY_MAX_CHARS,
+  SPEAKER_EVENT_TEXT_LIMITS,
+  SPEAKER_EVENT_URL_MAX_CHARS,
+} from './admin-identity/speaker-event-rules.js';
+import { STORED_PROVIDER_VALUES } from './cms/content-update-validation.js';
 
 const context = { log: vi.fn(), error: vi.fn() };
 
@@ -683,6 +694,278 @@ describe('speaker events', () => {
       sessions: [{ title: 'Keynote', abstract: 'x', slidesUrl: 'https://s', videoUrl: null }],
       evidence: [{ label: 'Photos', url: 'https://p' }],
       attendance: 120,
+    });
+  });
+
+  describe('a talk’s technologies', () => {
+    const technologiesOf = (technologies) => validateSpeakerEventData({ technologies });
+
+    it('keeps a talk saved without the field valid, and adds nothing to it', () => {
+      const checked = validateSpeakerEventData({ name: 'Example Talk', topic: 'Example Topic' });
+      expect(checked.error).toBeUndefined();
+      expect(Object.hasOwn(checked.value, 'technologies')).toBe(false);
+    });
+
+    it('takes out a key whose value is undefined, so it counts as not sent and never reaches the store', async () => {
+      // A request cannot carry `undefined`, but the check is exported. The
+      // store reads an undefined value as "delete this field".
+      const checked = validateSpeakerEventData({ name: 'Example Talk', technologies: undefined });
+      expect(checked.error).toBeUndefined();
+      expect(Object.hasOwn(checked.value, 'technologies')).toBe(false);
+      expect(checked.value).toEqual({ name: 'Example Talk' });
+
+      // The same through the route, for a body that was not parsed from JSON.
+      const store = makeStore({ readDoc: vi.fn(async () => ({ id: 'ev1', technologies: ['Azure'] })) });
+      const h = createAdminIdentityHandlers({ guard: guardWith(), store, ...fixed });
+      const saved = await h.upsertSpeakerEvent(
+        makeRequest({ docId: 'ev1', data: { name: 'Example Talk', technologies: undefined } }),
+        context
+      );
+      expect(saved.status).toBe(200);
+      expect(Object.hasOwn(store.patchDoc.mock.calls[0][2], 'technologies')).toBe(false);
+    });
+
+    it('accepts an empty list, and reads null as an empty list', () => {
+      expect(technologiesOf([]).value).toEqual({ technologies: [] });
+      expect(technologiesOf(null).value).toEqual({ technologies: [] });
+    });
+
+    it('stores each technology once, spelled as the provider list stores it, in the order sent', () => {
+      expect(technologiesOf(['Terraform', 'azure', 'Azure', 'AWS', 'Terraform']).value).toEqual({
+        technologies: ['Terraform', 'Azure', 'Aws'],
+      });
+    });
+
+    it('accepts every provider a live piece can be filed under', () => {
+      const all = Object.values(STORED_PROVIDER_VALUES);
+      expect(all.length).toBeGreaterThan(0);
+      expect(technologiesOf(all).value).toEqual({ technologies: all });
+    });
+
+    it('refuses a name that is not on the list, with a sentence that says what is', () => {
+      for (const technologies of [['Example Cloud'], ['Azure', ''], ['Azure', 7], [null], [['Azure']]]) {
+        const checked = technologiesOf(technologies);
+        expect(checked.value, JSON.stringify(technologies)).toBeUndefined();
+        expect(checked.error).toMatch(/^technologies must each be one of: /);
+        expect(checked.error).toContain('Azure');
+      }
+    });
+
+    it('refuses a list with a gap in it, and never stores the gap', () => {
+      // No request can send a gap (JSON has none), but the function is
+      // exported, so it must not let one through as an entry.
+      const gapFirst = [];
+      gapFirst[1] = 'Azure'; // the same list as `[ , 'Azure']`
+      const gapLast = ['Azure'];
+      gapLast.length = 2;
+      expect(0 in gapFirst).toBe(false); // a real gap, not a stored undefined
+      for (const technologies of [gapFirst, gapLast, new Array(2)]) {
+        const checked = technologiesOf(technologies);
+        expect(checked.value).toBeUndefined();
+        expect(checked.error).toMatch(/^technologies must each be one of: /);
+      }
+    });
+
+    it('refuses an entry that is too long before reading it as a name', () => {
+      // Padding is not a way in: within the limit it is still the name.
+      const padded = 'Azure'.padEnd(SPEAKER_EVENT_TECHNOLOGY_MAX_CHARS, ' ');
+      expect(technologiesOf([padded]).value).toEqual({ technologies: ['Azure'] });
+      for (const tooLong of [`${padded} `, 'x'.repeat(SPEAKER_EVENT_TECHNOLOGY_MAX_CHARS + 1)]) {
+        const checked = technologiesOf([tooLong]);
+        expect(checked.value).toBeUndefined();
+        expect(checked.error).toMatch(/^technologies must each be one of: /);
+        // The sentence lists what is allowed; it does not repeat what was sent.
+        expect(checked.error).not.toContain('xxxx');
+      }
+    });
+
+    it('refuses anything that is not a list, and a list that is too long', () => {
+      for (const technologies of ['Azure', 42, true, { 0: 'Azure' }]) {
+        expect(technologiesOf(technologies).error, JSON.stringify(technologies)).toBe(
+          'technologies must be a list'
+        );
+      }
+      const atMost = Array.from({ length: SPEAKER_EVENT_TECHNOLOGIES_MAX }, () => 'Azure');
+      expect(technologiesOf(atMost).value).toEqual({ technologies: ['Azure'] });
+      expect(technologiesOf([...atMost, 'Azure']).error).toBe(
+        `technologies takes at most ${SPEAKER_EVENT_TECHNOLOGIES_MAX} entries`
+      );
+    });
+
+    it('answers 400 with the sentence and writes nothing when the route is sent a name off the list', async () => {
+      const store = makeStore();
+      const h = createAdminIdentityHandlers({ guard: guardWith(), store, ...fixed });
+      const refused = await h.upsertSpeakerEvent(
+        makeRequest({ docId: 'ev1', data: { name: 'Example Talk', technologies: ['Example Cloud'] } }),
+        context
+      );
+      expect(refused.status).toBe(400);
+      expect(JSON.parse(refused.body).error).toMatch(/^technologies must each be one of: /);
+      expect(store.upsertDoc).not.toHaveBeenCalled();
+      expect(store.patchDoc).not.toHaveBeenCalled();
+    });
+
+    it('saves the cleaned list through the route', async () => {
+      const store = makeStore({ readDoc: vi.fn(async () => ({ id: 'ev1', name: 'Example Talk' })) });
+      const h = createAdminIdentityHandlers({ guard: guardWith(), store, ...fixed });
+      const saved = await h.upsertSpeakerEvent(
+        makeRequest({ docId: 'ev1', data: { technologies: ['docker', 'Docker', 'GitHub'] } }),
+        context
+      );
+      expect(saved.status).toBe(200);
+      expect(store.patchDoc.mock.calls[0][2].technologies).toEqual(['Docker', 'Github']);
+    });
+  });
+
+  describe('the type of each field (#1972)', () => {
+    const TEXT_FIELDS = Object.keys(SPEAKER_EVENT_TEXT_LIMITS);
+
+    it('holds every plain text field to text, and the list covers the fields the form sends as text', () => {
+      expect(TEXT_FIELDS.sort()).toEqual(
+        ['audience', 'description', 'eventName', 'feedback', 'location', 'name', 'topic'].sort()
+      );
+      for (const key of TEXT_FIELDS) {
+        for (const wrong of [{ text: 'Example' }, 42, ['Example'], true]) {
+          const checked = validateSpeakerEventData({ [key]: wrong });
+          expect(checked.value, `${key} ${JSON.stringify(wrong)}`).toBeUndefined();
+          expect(checked.error).toBe(`${key} must be text`);
+        }
+      }
+    });
+
+    it('trims text, keeps null, and refuses text over the field’s limit without repeating it', () => {
+      const checked = validateSpeakerEventData({ topic: '  Example Topic  ', audience: null });
+      expect(checked.value).toEqual({ topic: 'Example Topic', audience: null });
+      for (const key of TEXT_FIELDS) {
+        const max = SPEAKER_EVENT_TEXT_LIMITS[key];
+        // Padding is trimmed before the length is measured.
+        expect(validateSpeakerEventData({ [key]: ` ${'x'.repeat(max)} ` }).value).toEqual({
+          [key]: 'x'.repeat(max),
+        });
+        const tooLong = validateSpeakerEventData({ [key]: 'x'.repeat(max + 1) });
+        expect(tooLong.value).toBeUndefined();
+        expect(tooLong.error).toBe(`${key} takes at most ${max} characters`);
+        expect(tooLong.error).not.toContain('xxxx');
+      }
+    });
+
+    it('holds a web address field to an http(s) address within its limit', () => {
+      const base = 'https://example.com/';
+      const atMost = base + 'a'.repeat(SPEAKER_EVENT_URL_MAX_CHARS - base.length);
+      expect(validateSpeakerEventData({ eventUrl: atMost }).value).toEqual({ eventUrl: atMost });
+      expect(validateSpeakerEventData({ eventUrl: `${atMost}a` }).error).toBe(
+        `eventUrl takes at most ${SPEAKER_EVENT_URL_MAX_CHARS} characters`
+      );
+      for (const wrong of [{ href: base }, 42, [base]]) {
+        expect(validateSpeakerEventData({ presentationUrl: wrong }).error).toBe(
+          'presentationUrl must be an http(s) URL'
+        );
+      }
+    });
+
+    it('keeps a Sessionize id as a number or short text, and refuses anything else', () => {
+      expect(validateSpeakerEventData({ eventId: 12345, sessionizeId: ' 12345 ' }).value).toEqual({
+        eventId: 12345,
+        sessionizeId: '12345',
+      });
+      expect(validateSpeakerEventData({ eventId: null }).value).toEqual({ eventId: null });
+      for (const wrong of [{ id: 1 }, '', 'x'.repeat(101), Number.NaN, [1]]) {
+        expect(validateSpeakerEventData({ sessionizeId: wrong }).error, String(wrong)).toBe(
+          'sessionizeId must be a number or a short piece of text'
+        );
+      }
+    });
+
+    it('keeps location_coords as "lat, lng" text or two numbers under a known pair of names', () => {
+      expect(validateSpeakerEventData({ location_coords: ' 41.88, -87.63 ' }).value).toEqual({
+        location_coords: '41.88, -87.63',
+      });
+      for (const [lat, lng] of SPEAKER_EVENT_COORD_KEYS) {
+        const coords = { [lat]: 41.88, [lng]: -87.63 };
+        expect(validateSpeakerEventData({ location_coords: coords }).value).toEqual({
+          location_coords: coords,
+        });
+      }
+      for (const wrong of [{ lat: '41' }, {}, [41, -87], 41, 'x'.repeat(101)]) {
+        expect(validateSpeakerEventData({ location_coords: wrong }).error).toBe(
+          'location_coords must be "lat, lng" text or an object of numbers'
+        );
+      }
+    });
+
+    it('refuses location_coords text that is not two numbers: the public widget could not put it on the map', () => {
+      const notAPair = ['not coordinates', '41.88', '41.88, -87.63, 12', ', -87.63', '41.88,', 'north, west', '41.88; -87.63', '   '];
+      for (const wrong of notAPair) {
+        expect(validateSpeakerEventData({ location_coords: wrong }).error, wrong).toBe(
+          'location_coords must be "lat, lng" text or an object of numbers'
+        );
+      }
+      // Whole numbers, no space after the comma and a minus sign are all fine.
+      for (const fine of ['41, -87', '41.88,-87.63', '-33.86, 151.21']) {
+        expect(validateSpeakerEventData({ location_coords: fine }).value, fine).toEqual({ location_coords: fine });
+      }
+    });
+
+    it('refuses a location_coords object under any other names: the field is published as stored', () => {
+      const refused = [
+        // Names the sender made up, of any length, would be stored and published.
+        { ['x'.repeat(5000)]: 1, other: 2 },
+        { 'made.up': 1, name: 2 },
+        // One name from each of two pairs is not a pair.
+        { lat: 41.88, longitude: -87.63 },
+        // A known pair with anything beside it.
+        { lat: 41.88, lng: -87.63, note: 3 },
+        // Half a pair.
+        { lat: 41.88 },
+      ];
+      for (const [index, wrong] of refused.entries()) {
+        const checked = validateSpeakerEventData({ location_coords: wrong });
+        expect(checked.value, `refused[${index}]`).toBeUndefined();
+        expect(checked.error).toBe('location_coords must be "lat, lng" text or an object of numbers');
+      }
+    });
+
+    it('accepts the pairs of names the public widget reads, and no others', () => {
+      // The widget's own list, read as text (the way docker-cms.test.js reads
+      // the browser's provider lists), so the two cannot drift apart.
+      const widget = readFileSync(
+        fileURLToPath(
+          new URL('../../../frontend/src/components/widgets/sessionizeEvents.js', import.meta.url)
+        ),
+        'utf8'
+      );
+      const list = /const COORD_KEYS = \[([^;]*)\];/.exec(widget);
+      expect(list, 'COORD_KEYS in the widget').not.toBeNull();
+      const pairs = [...list[1].matchAll(/\['([^']+)', '([^']+)'\]/g)].map(([, lat, lng]) => [
+        lat,
+        lng,
+      ]);
+      expect(pairs.length).toBeGreaterThan(0);
+      expect(SPEAKER_EVENT_COORD_KEYS).toEqual(pairs);
+    });
+
+    it('leaves out a key whose value is undefined, the same way for every field', () => {
+      for (const key of SPEAKER_EVENT_FIELDS) {
+        const checked = validateSpeakerEventData({ [key]: undefined, topic: 'Example Topic' });
+        expect(checked.error, key).toBeUndefined();
+        expect(Object.hasOwn(checked.value, key), key).toBe(key === 'topic');
+        if (key !== 'topic') expect(checked.value, key).toEqual({ topic: 'Example Topic' });
+      }
+      const all = Object.fromEntries(SPEAKER_EVENT_FIELDS.map((key) => [key, undefined]));
+      expect(validateSpeakerEventData(all).value).toEqual({});
+    });
+
+    it('answers 400 with the sentence and writes nothing when the route is sent an object as text', async () => {
+      const store = makeStore();
+      const h = createAdminIdentityHandlers({ guard: guardWith(), store, ...fixed });
+      const refused = await h.upsertSpeakerEvent(
+        makeRequest({ docId: 'ev1', data: { topic: { nested: 'Example' } } }),
+        context
+      );
+      expect(refused.status).toBe(400);
+      expect(JSON.parse(refused.body).error).toBe('topic must be text');
+      expect(store.upsertDoc).not.toHaveBeenCalled();
+      expect(store.patchDoc).not.toHaveBeenCalled();
     });
   });
 

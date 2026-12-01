@@ -77,7 +77,7 @@ function mergeItemMaps(a, b) {
 /** The banner after a bulk reject: how many went, and how many are left with a reason. */
 function bulkRejectMessage(successCount, failureCount) {
   return `Rejected ${successCount} item${successCount === 1 ? '' : 's'}.${
-    failureCount ? ` ${failureCount} failed — see red error under each remaining card.` : ''
+    failureCount ? ` ${failureCount} failed — see the error under each remaining card.` : ''
   }`;
 }
 

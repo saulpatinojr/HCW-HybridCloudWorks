@@ -41,15 +41,18 @@ export function describeDay(day, mark) {
   return `${formatDay(day)}: ${parts.join(', ')}`;
 }
 
-const SHAPES = {
-  event: 'h-1.5 w-1.5 rounded-sm bg-sky-600 dark:bg-sky-400',
+// Each mark is a shape of its own (square, small dot, diamond, ring), all in
+// ink or grey: what kind of day it is is a label, not a state. Only a clash
+// has a colour, with its warning sign.
+export const SHAPES = {
+  event: 'h-1.5 w-1.5 rounded-sm bg-foreground',
   // Smaller and grey: there to be found, not to draw the eye.
-  unmarked: 'h-1 w-1 rounded-full bg-muted-foreground/40',
-  talk: 'h-1.5 w-1.5 rotate-45 bg-emerald-600 dark:bg-emerald-400',
-  deadline: 'h-1.5 w-1.5 rounded-full border border-amber-600 dark:border-amber-400',
+  unmarked: 'h-1 w-1 rounded-full bg-muted-foreground',
+  talk: 'h-1.5 w-1.5 rotate-45 bg-foreground',
+  deadline: 'h-1.5 w-1.5 rounded-full border border-foreground',
 };
 
-function Legend() {
+export function CalendarLegend() {
   const item = (shape, label) => (
     <li className="flex items-center gap-1.5">
       <span className={shape} aria-hidden="true" /> {label}
@@ -61,12 +64,11 @@ function Legend() {
       aria-label="Calendar legend"
     >
       {item(SHAPES.event, 'Event you marked Interested, Applied or Accepted (square)')}
-      {item(SHAPES.unmarked, 'Listed events you have not marked (small grey dot)')}
+      {item(SHAPES.unmarked, 'Listed events you have not marked (small dot)')}
       {item(SHAPES.talk, 'Your talk, sent or accepted (diamond)')}
       {item(SHAPES.deadline, 'A call closes (ring)')}
       <li className="flex items-center gap-1.5">
-        <AlertTriangle className="h-3 w-3 text-rose-600 dark:text-rose-400" aria-hidden="true" />{' '}
-        Clash (warning sign)
+        <AlertTriangle className="h-3 w-3 text-warn" aria-hidden="true" /> Clash (warning sign)
       </li>
     </ul>
   );
@@ -123,9 +125,14 @@ function DayDetails({ day, mark }) {
 
 /** The border and background of one day's box: a clash first, then today. */
 function frameClass(mark, isToday) {
-  if (mark?.overlap) return 'border-rose-500 bg-rose-50 dark:bg-rose-950/40';
+  if (mark?.overlap) return 'border-warn bg-warn-soft';
   return isToday ? 'border-foreground/60' : 'border-transparent';
 }
+
+// The chosen day: a dark ring inside its box. A fill alone was a shade (and
+// on a clash day it fought the clash's own fill), so the ring is the signal
+// and the day keeps whatever fill it had.
+export const SELECTED_DAY = 'ring-2 ring-inset ring-foreground';
 
 /** One day: a button when something is on it, plain text when nothing is. */
 function DayCell({ cell, mark, isToday, selected, onSelect }) {
@@ -134,9 +141,7 @@ function DayCell({ cell, mark, isToday, selected, onSelect }) {
     <>
       <span className={isToday ? 'font-semibold underline' : ''}>{cell.date}</span>
       <span className="flex h-2.5 items-center justify-center gap-0.5" aria-hidden="true">
-        {mark?.overlap && (
-          <AlertTriangle className="h-2.5 w-2.5 text-rose-600 dark:text-rose-400" />
-        )}
+        {mark?.overlap && <AlertTriangle className="h-2.5 w-2.5 text-warn" />}
         {mark?.events.length > 0 && <span className={SHAPES.event} />}
         {mark?.unmarked.length > 0 && <span className={SHAPES.unmarked} />}
         {mark?.talks.length > 0 && <span className={SHAPES.talk} />}
@@ -156,7 +161,7 @@ function DayCell({ cell, mark, isToday, selected, onSelect }) {
     <button
       type="button"
       className={`${box} hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring ${
-        selected ? 'bg-muted' : ''
+        selected ? SELECTED_DAY : ''
       }`}
       aria-label={label}
       aria-pressed={selected}
@@ -249,7 +254,7 @@ export default function ApplyCalendar({ month, onMonth, marks, today }) {
           ))}
         </tbody>
       </table>
-      <Legend />
+      <CalendarLegend />
       <DayDetails day={selected} mark={selected ? marks.get(selected) : null} />
       <p className="text-xs text-muted-foreground">
         Days are each event’s own local days, compared as written. A clash is two of your own things

@@ -11,8 +11,8 @@ import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { httpUrl } from './eventModel';
 
 export const CLOSE_TONES = {
-  bad: 'text-rose-700 dark:text-rose-400',
-  warn: 'text-amber-700 dark:text-amber-400',
+  bad: 'text-bad',
+  warn: 'text-warn',
   muted: 'text-muted-foreground',
 };
 const CANCELLED = {
@@ -87,14 +87,12 @@ export function Overlap({ overlap }) {
         </p>
       )}
       {overlap.speakingHere && (
-        <p className="text-emerald-700 dark:text-emerald-400">
-          You already have a talk at this event ({overlap.speakingHere}).
-        </p>
+        <p className="text-ok">You already have a talk at this event ({overlap.speakingHere}).</p>
       )}
       {overlap.clashes.length > 0 && (
         <div
           role="note"
-          className="flex items-start gap-1.5 rounded-md border border-rose-300 bg-rose-50 px-2 py-1 text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
+          className="flex items-start gap-1.5 rounded-md border border-warn-border bg-warn-soft px-2 py-1 text-warn"
           data-testid="clash"
         >
           <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />

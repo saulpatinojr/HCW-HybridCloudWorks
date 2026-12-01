@@ -1,5 +1,5 @@
 /**
- * The Cloudflare page's Rules tab (#1905). A rule tells Cloudflare what to
+ * The Networking page's Rules tab (#1905). A rule tells Cloudflare what to
  * do with a request that matches it (add a header, block it, send it
  * elsewhere). Rules are grouped into rulesets, one per phase: the point in
  * handling a request where they run, such as `http_request_late_transform`.

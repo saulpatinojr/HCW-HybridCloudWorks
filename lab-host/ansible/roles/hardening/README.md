@@ -393,6 +393,10 @@ the admin Labs page's Setup tab used to ask the owner to do by hand.
    `ansible-playbook -i inventory/localhost.yml site.yml --check --diff` from
    the applied checkout (`/opt/hcw-src/lab-host/ansible`), before the Coder
    dump (03:30) and the idle reboot (04:30).
+   - The pre-flight apt-cache refresh runs only during a real apply. Its
+     one-hour expiry is housekeeping, not configuration drift (#1957).
+     Check mode still checks package installation and all managed settings;
+     real changes still fail the drift service and notify the alert.
    - It loads the same vault `bootstrap.sh` does, `/etc/hcw/ansible/vault.yml`
      with `/etc/hcw/ansible/vault-password` (#1631). Without it the play stops
      at the Coder role's secrets assertion, which every nightly run did from

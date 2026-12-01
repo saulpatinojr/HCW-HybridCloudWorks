@@ -12,6 +12,18 @@
  *
  * The panels are WorkspaceSections.jsx; uploads are useApplicationUpload.js
  * (images only, stored privately under `ambassador/{id}/`).
+ *
+ * Two places offer what other Pages already hold instead of having it
+ * retyped (#1951). "Attach from Pages" on the checklist attaches talks,
+ * certifications and published pieces as evidence (AttachRecordsButton.jsx:
+ * a reference is kept, never a copy). The Links list has a Pick button that
+ * fills a link row from the same three Pages (linkRows.js: the address, and
+ * the title as its label). Both start their technology filter on the
+ * program's `provider` when a source names exactly that technology.
+ *
+ * The attach itself is useAttachRecords.js. An attached row that no
+ * requirement lists is shown under the checklist as "Also attached"
+ * (AlsoAttached.jsx), with a tick, so it can always be seen and detached.
  */
 import React, { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -35,9 +47,13 @@ import {
   todayIso,
 } from './ambassadorModel';
 import { answerText, questionSections, responsesMap } from './applicationQuestions';
+import AlsoAttached from './AlsoAttached';
+import AttachRecordsButton from './AttachRecordsButton';
+import { ATTACH_WORDS, notOnChecklist, withToggled } from './attachRecords';
 import { INPUT, ReadinessPanel, SelectField, TextField } from './Parts';
 import useReadiness from './useReadiness';
 import useApplicationUpload from './useApplicationUpload';
+import useAttachRecords from './useAttachRecords';
 import {
   DatesSection,
   FilesSection,
@@ -216,17 +232,39 @@ function RequirementChecklist({ program, application, evidence, readiness, onTog
           This program has no requirements yet; add them on Settings to get a checklist.
         </p>
       )}
+      <AlsoAttached
+        rows={notOnChecklist(application, program, evidence)}
+        onToggle={onToggle}
+        busy={busy}
+      />
     </div>
   );
 }
 
-/** The readiness summary and the requirement checklist, or the note that the program is gone. */
-function ChecklistSection({ program, application, evidence, readiness, onToggle, busy }) {
+/**
+ * The readiness summary and the requirement checklist, or the note that the
+ * program is gone. `attach` is what "Attach from Pages" needs: whether an
+ * attach is under way, the technology to start its filter on, and the
+ * function that attaches the records chosen.
+ */
+function ChecklistSection({ program, application, evidence, readiness, onToggle, busy, attach }) {
   return (
     <section aria-labelledby="workspace-checklist">
-      <h3 id="workspace-checklist" className="mb-2 text-sm font-semibold">
-        Requirement checklist
-      </h3>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h3 id="workspace-checklist" className="text-sm font-semibold">
+          Requirement checklist
+        </h3>
+        {program && (
+          <AttachRecordsButton
+            application={application}
+            evidence={evidence}
+            programName={program.name}
+            technology={attach.technology}
+            busy={attach.busy}
+            onAttach={attach.onAttach}
+          />
+        )}
+      </div>
       {readiness.loading && <TabLoading>Computing readiness…</TabLoading>}
       {readiness.loaded && <ReadinessPanel readiness={readiness.data} compact />}
       <div className="mt-3">
@@ -382,8 +420,11 @@ export default function ApplicationWorkspace({ application, program, evidence, h
   const [formFor, setFormFor] = useState(application.id);
   const [packet, setPacket] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // Read again whenever the evidence list has been: "Attach from Pages" can
+  // record a new row, and the summary above the checklist must not be from before it.
   const readiness = useReadiness(program?.id, readinessPeriodFor(program, application), {
     enabled: Boolean(program),
+    refreshKey: hub.evidence?.loadedAt,
   });
   const files = useApplicationUpload(application, hub);
   const busy = hub.busyIds.has(application.id);
@@ -416,13 +457,22 @@ export default function ApplicationWorkspace({ application, program, evidence, h
 
   const changeStatus = async (body) => Boolean(await patch(body));
 
+  // A tick attaches a row and an untick detaches it. A tick that would pass
+  // the most an application keeps attached is refused here, with the reason:
+  // the server would drop the row without saying so.
   const toggleEvidence = async (evidenceId) => {
-    const current = application.evidenceIds || [];
-    const next = current.includes(evidenceId)
-      ? current.filter((id) => id !== evidenceId)
-      : [...current, evidenceId];
-    await patch({ evidenceIds: next }, { quiet: true });
+    const next = withToggled(application, evidenceId);
+    if (next) await patch({ evidenceIds: next }, { quiet: true });
+    else {
+      toast({
+        title: ATTACH_WORDS.notRecorded,
+        description: ATTACH_WORDS.full,
+        variant: 'destructive',
+      });
+    }
   };
+
+  const attach = useAttachRecords({ application, program, hub, toast });
 
   const exportJson = () => {
     const ok = downloadJson(
@@ -462,6 +512,7 @@ export default function ApplicationWorkspace({ application, program, evidence, h
           readiness={readiness}
           onToggle={toggleEvidence}
           busy={busy}
+          attach={attach}
         />
 
         <form className="space-y-6" onSubmit={save} aria-label="Application details">
@@ -473,7 +524,14 @@ export default function ApplicationWorkspace({ application, program, evidence, h
             evidence={attached}
             title={program ? `${program.name} — ${form.title || application.title}` : form.title}
           />
-          <FilesSection application={application} files={files} form={form} set={set} busy={busy} />
+          <FilesSection
+            application={application}
+            files={files}
+            form={form}
+            set={set}
+            busy={busy}
+            technology={attach.technology}
+          />
           <NotesSection form={form} set={set} />
           <SaveRow busy={busy} dirty={dirty} />
         </form>

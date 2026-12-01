@@ -8,16 +8,15 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Award, Loader2, UploadCloud, X, ChevronDown } from 'lucide-react';
+import { Award, Check, Loader2, UploadCloud, X, ChevronDown } from 'lucide-react';
 import {
   detectIssuer,
   getIssuerOptions,
   getVendorForIssuer,
   VENDOR_LABELS,
-  getIssuerColor,
 } from '@/lib/certIssuers';
 import { resolveMediaUrl } from '@/lib/functionsBase';
-import { issuerOf } from './certView';
+import { ISSUER_CHIP, issuerOf } from './certView';
 
 /**
  * Image upload limits; the Settings tab shows the same numbers. Whatever is
@@ -55,9 +54,11 @@ export function issuerOptionsFrom(allCerts, curated = getIssuerOptions()) {
 
 function IssuerOptions({ options, current, onPick }) {
   return (
-    <ul className="absolute z-50 mt-1 w-full max-h-60 overflow-auto rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg text-sm">
+    <ul className="absolute z-50 mt-1 w-full max-h-60 overflow-auto rounded-md border border-border bg-card shadow-lg text-sm">
       {options.length === 0 && (
-        <li className="px-3 py-1.5 text-slate-500 italic">No issuers yet — type to add one.</li>
+        <li className="px-3 py-1.5 text-muted-foreground italic">
+          No issuers yet — type to add one.
+        </li>
       )}
       {options.map((n) => (
         <li key={n}>
@@ -67,10 +68,14 @@ function IssuerOptions({ options, current, onPick }) {
               e.preventDefault();
               onPick(n);
             }}
-            className={`w-full text-left px-3 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 ${
-              current === n ? 'bg-indigo-50 dark:bg-indigo-900/30 font-semibold' : ''
+            className={`w-full text-left px-3 py-1.5 hover:bg-muted ${
+              current === n ? 'bg-muted font-semibold' : ''
             }`}
           >
+            {/* The chosen issuer has a tick as well as the bold, grey row. */}
+            {current === n && (
+              <Check className="mr-1.5 inline h-3 w-3" data-mark="chosen" aria-hidden="true" />
+            )}
             {n}
           </button>
         </li>
@@ -91,7 +96,7 @@ export function IssuerField({ form, set, allCerts }) {
         Issuer
         {issuerMatch && (
           <span
-            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-semibold ${getIssuerColor(form.issuer)}`}
+            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-semibold ${ISSUER_CHIP}`}
           >
             {issuerMatch.name}
           </span>
@@ -109,7 +114,7 @@ export function IssuerField({ form, set, allCerts }) {
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground"
           aria-label="Show all issuers"
           tabIndex={-1}
         >
@@ -127,7 +132,7 @@ export function IssuerField({ form, set, allCerts }) {
         )}
       </div>
       {vendorMeta.path && (
-        <p className="text-xs text-slate-500 mt-1">
+        <p className="text-xs text-muted-foreground mt-1">
           Will appear on <span className="font-mono">{vendorMeta.path}</span>
         </p>
       )}
@@ -143,7 +148,7 @@ function ImagePreview({ imageUrl }) {
           src={resolveMediaUrl(imageUrl)}
           alt="Preview"
           referrerPolicy="no-referrer"
-          className="h-16 w-16 rounded object-contain bg-white"
+          className="h-16 w-16 rounded object-contain bg-muted"
           onError={(e) => {
             e.currentTarget.style.display = 'none';
             e.currentTarget.nextElementSibling?.classList.remove('hidden');
@@ -151,11 +156,11 @@ function ImagePreview({ imageUrl }) {
         />
       ) : null}
       <div
-        className={`h-16 w-16 rounded bg-slate-100 dark:bg-slate-800 flex items-center justify-center ${
+        className={`h-16 w-16 rounded bg-muted flex items-center justify-center ${
           imageUrl ? 'hidden' : ''
         }`}
       >
-        <Award className="h-6 w-6 text-slate-400" />
+        <Award className="h-6 w-6 text-muted-foreground" />
       </div>
     </>
   );
@@ -177,7 +182,7 @@ function UploadStatus({ uploading }) {
           </>
         )}
       </p>
-      <p className="text-xs text-slate-500 mt-0.5">
+      <p className="text-xs text-muted-foreground mt-0.5">
         {IMAGE_RULES.formats} · max {IMAGE_RULES.maxLabel}. Uploaded through the Azure API to Blob
         Storage and saved as the Image URL on save.
       </p>
@@ -215,9 +220,7 @@ export function BadgeImageField({ imageUrl, uploading, onFile, onClear }) {
           }
         }}
         className={`mt-1 flex items-center gap-3 rounded-md border-2 border-dashed p-3 cursor-pointer transition-colors ${
-          dragOver
-            ? 'border-amber-400 bg-amber-50 dark:bg-amber-950/30'
-            : 'border-slate-300 dark:border-slate-700 hover:border-amber-300'
+          dragOver ? 'border-foreground bg-muted' : 'border-border hover:border-muted-foreground'
         }`}
       >
         <input
@@ -295,8 +298,8 @@ function SiblingLadder({ siblings, order }) {
   if (siblings.length === 0) return null;
   const rows = ladderWindow(siblings, order);
   return (
-    <div className="mt-2 p-2 rounded-md bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/50">
-      <p className="text-xs uppercase tracking-wide text-slate-500 mb-1">
+    <div className="mt-2 p-2 rounded-md bg-muted border border-border">
+      <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1">
         Nearby on the About page ladder
       </p>
       <ul className="space-y-0.5 text-xs">
@@ -306,14 +309,14 @@ function SiblingLadder({ siblings, order }) {
             <li
               key={s._docId}
               className={`flex items-center justify-between gap-2 ${
-                conflict ? 'text-rose-600 font-semibold' : 'text-slate-600 dark:text-slate-400'
+                conflict ? 'text-bad font-semibold' : 'text-muted-foreground'
               }`}
             >
               <span className="truncate">
                 <span className="font-mono text-xs mr-1">#{s.order}</span>
                 {s.name}
                 {s.code ? ` (${s.code})` : ''}
-                <span className="text-slate-400"> · {s.issuer}</span>
+                <span className="text-muted-foreground"> · {s.issuer}</span>
               </span>
               {conflict && <span className="text-xs">same number</span>}
             </li>
@@ -330,12 +333,13 @@ export function DisplayOrderField({ form, set, allCerts, docId, error }) {
     <div className="col-span-2">
       <Label className="text-xs flex items-center justify-between" htmlFor="cert-display-order">
         <span>
-          Display order <span className="text-slate-500">across every issuer; 0 is first</span>
+          Display order{' '}
+          <span className="text-muted-foreground">across every issuer; 0 is first</span>
         </span>
         <button
           type="button"
           onClick={() => set('display_order', nextFreeOrder(siblings))}
-          className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+          className="text-xs font-semibold text-foreground underline underline-offset-2"
         >
           Suggest next
         </button>
@@ -351,7 +355,7 @@ export function DisplayOrderField({ form, set, allCerts, docId, error }) {
         aria-describedby={error ? 'cert-display-order-error' : undefined}
       />
       {error && (
-        <p id="cert-display-order-error" className="mt-1 text-xs text-rose-600" role="alert">
+        <p id="cert-display-order-error" className="mt-1 text-xs text-bad" role="alert">
           {error}
         </p>
       )}
@@ -375,7 +379,7 @@ export function VisibilityFlags({ form, set }) {
       <Flag checked={form.display} onChange={(v) => set('display', v)}>
         Show on About page
       </Flag>
-      <p className="text-xs text-slate-500 -mt-1">
+      <p className="text-xs text-muted-foreground -mt-1">
         New certifications default to visible; hide only when you want them excluded from About.
       </p>
       <Flag checked={form.featured} onChange={(v) => set('featured', v)}>

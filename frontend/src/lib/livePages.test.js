@@ -1,13 +1,66 @@
 /**
  * The one rule three surfaces share (#577).
  *
- * The Live Pages report, the Social Hub's composer and the Linkie Hub's push
+ * The Live Pages report, the Social Hub's composer and the Link Hub's push
  * list each carried their own copy of this, with a comment in two of them
  * claiming they matched LivePagesPage. `isLiveRecord` genuinely did, byte for
  * byte. `getLiveUrl` did not — see the module header.
+ *
+ * Since #1976 the server works out a live piece's address by the same rule;
+ * pieceAddressMirror.test.js holds the two together.
  */
 import { describe, expect, it } from 'vitest';
-import { LIVE_URL_FIELDS, curatedUrl, getLiveUrl, isLiveRecord } from './livePages';
+import {
+  LIVE_URL_FIELDS,
+  curatedUrl,
+  getLiveUrl,
+  hasAnyAddressValue,
+  isLiveRecord,
+  wholeAddress,
+} from './livePages';
+
+describe('hasAnyAddressValue, what Live Pages lists by (#1976)', () => {
+  it('is true for anything an address could come from, web address or not', () => {
+    for (const item of [
+      { slugPageUrl: 'https://example.com/a' },
+      { publishedUrl: 'see the notes' },
+      { blogUrl: 42 },
+      { publicUrl: '   ' },
+      { curatedSubpagePath: '/azure/blog/example-piece' },
+      { curatedSubpagePath: '/azure/blog/two words' },
+      { cloudProvider: 'Azure', slug: 'example-slug' },
+      { 'Cloud Provider': 'Azure', Slug: 'two words' },
+    ]) {
+      expect(hasAnyAddressValue(item), JSON.stringify(item)).toBe(true);
+    }
+  });
+
+  it('is false for a record with nothing in any of those places', () => {
+    for (const item of [
+      null,
+      undefined,
+      {},
+      { title: 'Example Piece' },
+      { slugPageUrl: '', publishedUrl: null, blogUrl: undefined, publicUrl: 0 },
+      { curatedSubpagePath: '' },
+      { cloudProvider: 'Azure' },
+      { slug: 'example-slug' },
+    ]) {
+      expect(hasAnyAddressValue(item), JSON.stringify(item)).toBe(false);
+    }
+  });
+
+  it('is true whenever the record has an address', () => {
+    for (const item of [
+      { publicUrl: 'https://example.com/d' },
+      { curatedSubpagePath: 'azure/blog/example-piece' },
+      { provider: 'Azure', slug: 'example-slug', type: 'framework' },
+    ]) {
+      expect(getLiveUrl(item)).not.toBe('');
+      expect(hasAnyAddressValue(item)).toBe(true);
+    }
+  });
+});
 
 describe('isLiveRecord', () => {
   it('accepts each of the three ways a record says it is live', () => {
@@ -38,11 +91,35 @@ describe('isLiveRecord', () => {
 });
 
 describe('getLiveUrl', () => {
+  const A = 'https://example.com/a';
+  const B = 'https://example.com/b';
+  const C = 'https://example.com/c';
+  const D = 'https://example.com/d';
+
   it('trusts the explicit URL fields in order', () => {
-    expect(getLiveUrl({ slugPageUrl: 'a', publishedUrl: 'b' })).toBe('a');
-    expect(getLiveUrl({ publishedUrl: 'b', blogUrl: 'c' })).toBe('b');
-    expect(getLiveUrl({ blogUrl: 'c', publicUrl: 'd' })).toBe('c');
-    expect(getLiveUrl({ publicUrl: 'd' })).toBe('d');
+    expect(getLiveUrl({ slugPageUrl: A, publishedUrl: B })).toBe(A);
+    expect(getLiveUrl({ publishedUrl: B, blogUrl: C })).toBe(B);
+    expect(getLiveUrl({ blogUrl: C, publicUrl: D })).toBe(C);
+    expect(getLiveUrl({ publicUrl: D })).toBe(D);
+  });
+
+  it('answers a whole web address or nothing, never a field as it was stored (#1976)', () => {
+    // A field that holds something else is passed over for the next one.
+    expect(getLiveUrl({ slugPageUrl: 'see the notes', publishedUrl: B })).toBe(B);
+    expect(getLiveUrl({ slugPageUrl: 'example.com/a', blogUrl: C })).toBe(C);
+    expect(getLiveUrl({ slugPageUrl: 'https://example.com/a b', publicUrl: D })).toBe(D);
+    expect(getLiveUrl({ slugPageUrl: 'javascript:alert(1)' })).toBe('');
+    expect(getLiveUrl({ publishedUrl: 42, blogUrl: { href: A } })).toBe('');
+    // The spaces around a stored value do not count.
+    expect(getLiveUrl({ slugPageUrl: `  ${A} ` })).toBe(A);
+  });
+
+  it('reads a path on the site in an address field as that page on the site', () => {
+    expect(getLiveUrl({ slugPageUrl: '/azure/blog/example-piece', publishedUrl: B })).toBe(
+      'https://hybridcloudworks.com/azure/blog/example-piece'
+    );
+    // Two slashes start an address on another site, not a path on this one.
+    expect(getLiveUrl({ slugPageUrl: '//example.com/a', publishedUrl: B })).toBe(B);
   });
 
   it('falls back to the curated path, with or without its leading slash', () => {
@@ -74,7 +151,20 @@ describe('getLiveUrl', () => {
   });
 
   it('skips a blank field rather than returning it', () => {
-    expect(getLiveUrl({ slugPageUrl: '', publishedUrl: 'b' })).toBe('b');
+    expect(getLiveUrl({ slugPageUrl: '', publishedUrl: B })).toBe(B);
+    expect(getLiveUrl({ slugPageUrl: '   ', publishedUrl: B })).toBe(B);
+  });
+
+  it('passes over a curated path or a slug that cannot be part of an address', () => {
+    expect(getLiveUrl({ curatedSubpagePath: '/azure/blog/two words' })).toBe('');
+    expect(
+      getLiveUrl({
+        curatedSubpagePath: '/two words',
+        cloudProvider: 'Azure',
+        slug: 'example-piece',
+      })
+    ).toBe('https://hybridcloudworks.com/azure/blog/example-piece');
+    expect(getLiveUrl({ cloudProvider: 'Azure', slug: 'two words' })).toBe('');
   });
 });
 
@@ -83,6 +173,44 @@ describe('curatedUrl', () => {
     expect(curatedUrl('')).toBe('');
     expect(curatedUrl(null)).toBe('');
     expect(curatedUrl(undefined)).toBe('');
+  });
+
+  it('is the page on the site, whether or not the path has its leading slash', () => {
+    expect(curatedUrl('/azure/blog/example-piece')).toBe(
+      'https://hybridcloudworks.com/azure/blog/example-piece'
+    );
+    expect(curatedUrl(' azure/blog/example-piece ')).toBe(
+      'https://hybridcloudworks.com/azure/blog/example-piece'
+    );
+  });
+});
+
+describe('wholeAddress', () => {
+  it('keeps a whole web address, without the spaces around it', () => {
+    expect(wholeAddress('https://example.com/a')).toBe('https://example.com/a');
+    expect(wholeAddress(' http://example.com/a\n')).toBe('http://example.com/a');
+    expect(wholeAddress('HTTPS://example.com/A')).toBe('HTTPS://example.com/A');
+  });
+
+  it('is empty for anything else', () => {
+    for (const value of [
+      '',
+      '   ',
+      '/azure/blog/example-piece',
+      'example.com/a',
+      'ftp://example.com/a',
+      'mailto:someone@example.com',
+      'https://',
+      'https://example.com/a b',
+      'https://exa mple.com',
+      'http://[',
+      42,
+      null,
+      undefined,
+      { href: 'https://example.com/a' },
+    ]) {
+      expect(wholeAddress(value), String(value)).toBe('');
+    }
   });
 });
 

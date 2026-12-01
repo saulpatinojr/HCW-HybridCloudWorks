@@ -29,7 +29,7 @@ export function ForgedTodayMeter({ meter }) {
   const atLimit = meter.limit >= 1 && meter.forged >= meter.limit;
   return (
     <p className="text-xs mt-1">
-      <span className={atLimit ? 'text-amber-500 font-medium' : 'text-muted-foreground'}>
+      <span className={atLimit ? 'text-warn font-medium' : 'text-muted-foreground'}>
         Forged today: {meter.forged}
         {meter.limit >= 1 ? `/${meter.limit}` : ''}
       </span>
@@ -153,7 +153,7 @@ export function ForgeFeedback({ error, message }) {
         </div>
       )}
       {message && (
-        <div className="rounded-md border border-green-500/50 bg-green-50 px-4 py-3 text-sm text-green-700 dark:bg-green-950 dark:text-green-300">
+        <div className="rounded-md border border-ok-border bg-ok-soft px-4 py-3 text-sm text-ok">
           {message}
         </div>
       )}

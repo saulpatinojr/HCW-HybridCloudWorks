@@ -107,7 +107,7 @@ beforeEach(() => {
   );
 });
 
-const hubTabs = () => within(screen.getByRole('tablist', { name: 'Speaking Events Hub' }));
+const hubTabs = () => within(screen.getByRole('tablist', { name: 'Speaking' }));
 const selectedTab = () => hubTabs().getByRole('tab', { selected: true }).textContent;
 const panel = () => within(screen.getByRole('tabpanel'));
 
@@ -286,6 +286,170 @@ describe('a talk in the Pipeline (#1886)', () => {
     fireEvent.click(await panel().findByRole('button', { name: /Enrich/ }));
     expect(panel().getByText(/Save this talk first/)).toBeTruthy();
     expect(screen.queryByTestId('record-pipeline')).toBeNull();
+  });
+});
+
+describe('a talk’s technologies', () => {
+  /**
+   * A store that keeps what the form saves, so the next read answers it. A
+   * save is a merge, as on the server: a key the form leaves out keeps its
+   * stored value.
+   */
+  function rememberSaves(items = STORED.items) {
+    let stored = items;
+    getJSON.mockImplementation(async (route) => {
+      if (route === 'cms/speakerevents') return { items: stored };
+      if (route.startsWith('cms/content?')) return { success: true, items: [] };
+      throw new Error(`unexpected route ${route}`);
+    });
+    postJSON.mockImplementation(async (route, body) => {
+      if (route === 'upsertSpeakerEvent') {
+        stored = stored.map((item) => (item.id === body.docId ? { ...item, ...body.data } : item));
+      }
+      return { ok: true };
+    });
+  }
+
+  const field = () => within(panel().getByRole('group', { name: 'Technologies' }));
+  const ticked = () =>
+    field()
+      .getAllByRole('checkbox')
+      .filter((box) => box.checked)
+      .map((box) => box.closest('label').textContent);
+  const savedData = () =>
+    postJSON.mock.calls.filter(([route]) => route === 'upsertSpeakerEvent').at(-1)?.[1];
+
+  it('saves the ones ticked on the form, and shows them ticked when the talk is opened again', async () => {
+    rememberSaves();
+    render(<SpeakingEventsPage />);
+    fireEvent.click(await panel().findByRole('button', { name: 'Edit' }));
+    // A talk saved before the field existed opens with none.
+    expect(ticked()).toEqual([]);
+    fireEvent.click(field().getByRole('checkbox', { name: 'Terraform' }));
+    fireEvent.click(field().getByRole('checkbox', { name: 'Azure' }));
+    expect(panel().getByText('Unsaved changes')).toBeTruthy();
+    fireEvent.click(panel().getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(savedData()).toBeTruthy());
+    expect(savedData()).toMatchObject({
+      docId: 'manual-1',
+      merge: true,
+      data: { technologies: ['Azure', 'Terraform'] },
+    });
+    // The form closes once the save lands and the list has been read again.
+    await waitFor(() => expect(panel().queryByRole('group', { name: 'Technologies' })).toBeNull());
+
+    fireEvent.click(await panel().findByRole('button', { name: 'Edit' }));
+    expect(ticked()).toEqual(['Azure', 'Terraform']);
+  });
+
+  // The form sends the list only when it was changed. A server that does not
+  // know the field yet refuses a save that names it, and the browser's code
+  // can be live before the server's.
+  const sentKey = () => Object.hasOwn(savedData().data, 'technologies');
+  /** The stored talks, with the manual one naming two technologies. */
+  const withTechnologies = () =>
+    STORED.items.map((item) =>
+      item.id === 'manual-1' ? { ...item, technologies: ['Azure', 'Terraform'] } : item
+    );
+
+  it('saves an older talk with nothing ticked without naming the field at all', async () => {
+    rememberSaves();
+    render(<SpeakingEventsPage />);
+    fireEvent.click(await panel().findByRole('button', { name: 'Edit' }));
+    fireEvent.click(panel().getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(savedData()).toBeTruthy());
+    expect(sentKey()).toBe(false);
+    // Its other fields are sent as they were: nothing is filled in for it.
+    expect(savedData().data).toMatchObject({ eventName: 'Local Meetup', topic: null });
+  });
+
+  it('leaves the field out when a talk that names some is saved with another field changed', async () => {
+    rememberSaves(withTechnologies());
+    render(<SpeakingEventsPage />);
+    fireEvent.click(await panel().findByRole('button', { name: 'Edit' }));
+    expect(ticked()).toEqual(['Azure', 'Terraform']);
+    fireEvent.change(panel().getByLabelText('Topic'), { target: { value: 'Example Topic' } });
+    fireEvent.click(panel().getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(savedData()).toBeTruthy());
+    expect(sentKey()).toBe(false);
+    expect(savedData().data.topic).toBe('Example Topic');
+    // The stored list is untouched by the merge: it is still there on reopening.
+    await waitFor(() => expect(panel().queryByRole('group', { name: 'Technologies' })).toBeNull());
+    fireEvent.click(await panel().findByRole('button', { name: 'Edit' }));
+    expect(ticked()).toEqual(['Azure', 'Terraform']);
+  });
+
+  it('marks the form unsaved when a box changes, and sends the new list when one is added', async () => {
+    rememberSaves(withTechnologies());
+    render(<SpeakingEventsPage />);
+    fireEvent.click(await panel().findByRole('button', { name: 'Edit' }));
+    expect(panel().queryByText('Unsaved changes')).toBeNull();
+    fireEvent.click(field().getByRole('checkbox', { name: 'Docker' }));
+    expect(panel().getByText('Unsaved changes')).toBeTruthy();
+    // Unticking it again leaves the form as it was opened.
+    fireEvent.click(field().getByRole('checkbox', { name: 'Docker' }));
+    expect(panel().queryByText('Unsaved changes')).toBeNull();
+    fireEvent.click(field().getByRole('checkbox', { name: 'Docker' }));
+    fireEvent.click(panel().getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(savedData()).toBeTruthy());
+    expect(savedData().data.technologies).toEqual(['Azure', 'Terraform', 'Docker']);
+  });
+
+  it('sends an empty list when the last box is unticked, and the talk reopens with none', async () => {
+    rememberSaves(withTechnologies());
+    render(<SpeakingEventsPage />);
+    fireEvent.click(await panel().findByRole('button', { name: 'Edit' }));
+    fireEvent.click(field().getByRole('checkbox', { name: 'Azure' }));
+    fireEvent.click(field().getByRole('checkbox', { name: 'Terraform' }));
+    fireEvent.click(panel().getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(savedData()).toBeTruthy());
+    expect(savedData().data.technologies).toEqual([]);
+    await waitFor(() => expect(panel().queryByRole('group', { name: 'Technologies' })).toBeNull());
+    fireEvent.click(await panel().findByRole('button', { name: 'Edit' }));
+    expect(ticked()).toEqual([]);
+  });
+
+  it('leaves the field out for a new talk with none ticked, and sends it for one with a box ticked', async () => {
+    rememberSaves();
+    searchParams = 'tab=sources';
+    render(<SpeakingEventsPage />);
+    fireEvent.click(await panel().findByRole('button', { name: /Manual Entry/ }));
+    fireEvent.change(panel().getByLabelText('Event Name *'), { target: { value: 'Example Talk' } });
+    fireEvent.click(panel().getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(savedData()).toBeTruthy());
+    expect(savedData().data.eventName).toBe('Example Talk');
+    expect(sentKey()).toBe(false);
+
+    await waitFor(() => expect(panel().queryByRole('group', { name: 'Technologies' })).toBeNull());
+    postJSON.mockClear();
+    fireEvent.click(await panel().findByRole('button', { name: /Manual Entry/ }));
+    fireEvent.change(panel().getByLabelText('Event Name *'), {
+      target: { value: 'Another Example Talk' },
+    });
+    fireEvent.click(field().getByRole('checkbox', { name: 'GitHub' }));
+    fireEvent.click(panel().getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(savedData()).toBeTruthy());
+    expect(savedData().data).toMatchObject({
+      eventName: 'Another Example Talk',
+      technologies: ['Github'],
+    });
+  });
+
+  it('shows the server’s own sentence when a save is refused, and keeps the form open', async () => {
+    // What a server that does not know the field yet answers to a save that names it.
+    rememberSaves();
+    postJSON.mockRejectedValue(new Error('Unknown speaker event field(s): technologies'));
+    render(<SpeakingEventsPage />);
+    fireEvent.click(await panel().findByRole('button', { name: 'Edit' }));
+    fireEvent.click(field().getByRole('checkbox', { name: 'Azure' }));
+    fireEvent.click(panel().getByRole('button', { name: 'Save' }));
+    const alert = await panel().findByRole('alert');
+    expect(alert.textContent).toContain(
+      'Save failed: Unknown speaker event field(s): technologies'
+    );
+    // Nothing typed or ticked is lost.
+    expect(ticked()).toEqual(['Azure']);
   });
 });
 

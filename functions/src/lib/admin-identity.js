@@ -423,7 +423,7 @@ async function recordAdminAudit(ctx, request, context) {
 /**
  * @param {object} deps
  * @param {{ requireRole: Function, requireUser: Function, clearCache: Function }} deps.guard
- * @param {{ queryDocs: Function, readDoc: Function, upsertDoc: Function, patchDoc: Function, deleteDoc: Function }} deps.store
+ * @param {{ queryDocs: Function, readDoc: Function, upsertDoc: Function, createDoc: Function, patchDoc: Function, deleteDoc: Function }} deps.store
  * @param {() => Date} [deps.now]
  * @param {() => string} [deps.uuid]
  * @param {object} [deps.env]

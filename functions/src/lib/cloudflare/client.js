@@ -1,5 +1,5 @@
 /**
- * cloudflare/client.js — the calls the Cloudflare page makes to Cloudflare's
+ * cloudflare/client.js — the calls the Networking page makes to Cloudflare's
  * API (#1905), for one zone, with the admin token.
  *
  * The site's zone is named by its id (CF_ZONE_ID, set by Terraform). Any

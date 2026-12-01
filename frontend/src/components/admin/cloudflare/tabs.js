@@ -1,5 +1,7 @@
 /**
- * The Cloudflare page's tabs (#1905), and the words that land on them.
+ * The Networking page's tabs (#1905), and the words that land on them. The
+ * Page was named Cloudflare until #1951; the files and components keep that
+ * name, because they are about the vendor's service the Page administers.
  *
  * Kept out of the page module so a link builder elsewhere can import the ids
  * without pulling the lazily loaded page into the main bundle. The page's
@@ -9,8 +11,8 @@ import { navItemById } from '@/config/adminNav';
 import { LINK_PARAMS } from '@/lib/itemLinks';
 import { DEFAULT_ZONE, resolveZone } from './cloudflareLocks';
 
-/** The Cloudflare page's route, from the nav registry. */
-export const CLOUDFLARE_PATH = navItemById('cloudflare').to;
+/** The Networking page's route, from the nav registry. */
+export const CLOUDFLARE_PATH = navItemById('networking').to;
 
 export const TABS = Object.freeze([
   { id: 'overview', label: 'Overview' },

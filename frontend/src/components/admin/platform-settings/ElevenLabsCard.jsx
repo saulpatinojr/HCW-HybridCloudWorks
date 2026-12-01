@@ -98,8 +98,8 @@ function PlanFigures({ subscription }) {
 
 function FreePlanNote() {
   return (
-    <p className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-xs">
-      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+    <p className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-xs">
+      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warn" />
       <span>
         Free plan: no commercial licence. Episodes voiced on it are for testing and are never
         published to Podbean; approval refuses them. Upgrade, then regenerate, to publish.
@@ -110,7 +110,7 @@ function FreePlanNote() {
 
 function LastRender({ lastRender, lastRenderError }) {
   if (lastRenderError) {
-    return <p className="text-xs text-amber-700">Last render: {lastRenderError}</p>;
+    return <p className="text-xs text-warn">Last render: {lastRenderError}</p>;
   }
   if (!lastRender) {
     return <p className="text-xs text-muted-foreground">No ElevenLabs render recorded yet.</p>;
@@ -167,7 +167,7 @@ function sampleVoices(voices, names) {
  */
 function LastSample({ lastSample, lastSampleError, names, configured }) {
   if (!lastSample && lastSampleError) {
-    return <p className="text-xs text-amber-700">Last sample: {lastSampleError}</p>;
+    return <p className="text-xs text-warn">Last sample: {lastSampleError}</p>;
   }
   if (!lastSample) {
     return configured ? (
@@ -214,7 +214,7 @@ function SampleResult({ sample }) {
           Kept as the Last sample above, to replay for nothing.
         </p>
       ) : (
-        <p className="text-xs text-amber-700">{sample.audioError ?? 'No audio was returned.'}</p>
+        <p className="text-xs text-warn">{sample.audioError ?? 'No audio was returned.'}</p>
       )}
       <p className="text-sm">
         {`Characters billed: ${count(sample.charactersBilled)}`}
@@ -238,7 +238,7 @@ function LiveCheck({ characters, configured, voicesChosen, running, onRun, sampl
         spends.
       </p>
       {configured && !voicesChosen ? (
-        <p className="text-xs text-amber-700">
+        <p className="text-xs text-warn">
           Choose the podcast voices first: save a voice for each host above.
         </p>
       ) : null}
@@ -302,7 +302,7 @@ function RenderConfirm({
       description={confirmDescription({ characters, creditsLeft, lastSample })}
       preview={
         sameAsLast ? (
-          <p className="text-sm font-medium text-amber-700">
+          <p className="text-sm font-medium text-warn">
             The last sample already used these voices.
           </p>
         ) : null
@@ -331,7 +331,7 @@ function StatusBody({ status }) {
       {status.subscription ? <PlanFigures subscription={status.subscription} /> : null}
       {status.subscription?.freePlan ? <FreePlanNote /> : null}
       {status.subscriptionError ? (
-        <p className="text-xs text-amber-700">{status.subscriptionError}</p>
+        <p className="text-xs text-warn">{status.subscriptionError}</p>
       ) : null}
       <LastRender lastRender={status.lastRender} lastRenderError={status.lastRenderError} />
     </div>

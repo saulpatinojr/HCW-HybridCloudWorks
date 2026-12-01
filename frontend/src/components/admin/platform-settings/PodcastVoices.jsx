@@ -150,7 +150,7 @@ function VoiceRow({ voice, player }) {
             .join(' · ')}
         </p>
         {voice.usable ? null : (
-          <p className="text-xs text-amber-700">{`Not available: ${voice.unavailableReason}`}</p>
+          <p className="text-xs text-warn">{`Not available: ${voice.unavailableReason}`}</p>
         )}
       </div>
       <PlayButton voice={voice} player={player} label={voice.name} />
@@ -193,16 +193,16 @@ function ListNotes({ list, usableCount }) {
   if (!list) return null;
   return (
     <>
-      {list.voicesError ? <p className="text-xs text-amber-700">{list.voicesError}</p> : null}
+      {list.voicesError ? <p className="text-xs text-warn">{list.voicesError}</p> : null}
       {list.subscriptionError ? (
-        <p className="text-xs text-amber-700">
+        <p className="text-xs text-warn">
           The plan could not be read, so Voice Library voices are shown as unavailable:{' '}
           {list.subscriptionError}
         </p>
       ) : null}
       {!list.voicesError && list.voices?.length > 0 && usableCount === 0 ? (
-        <p className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-xs">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+        <p className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft px-3 py-2 text-xs">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warn" />
           <span>
             None of these voices can be used through the API on this plan. Make one of your own
             under My Voices at {MY_VOICES_PAGE} (Voice Design), then retry.

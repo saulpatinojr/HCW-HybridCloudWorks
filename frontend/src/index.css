@@ -205,6 +205,29 @@
   --color-rail: var(--admin-rail);
   --color-rail-foreground: var(--admin-rail-foreground);
   --color-rail-muted: var(--admin-rail-muted);
+  --color-scrim: var(--admin-scrim);
+
+  /* Status colours: the only colours the admin portal uses, and only where
+   * a colour means a state (docs/standards/admin-design-system.md). Each is
+   * a text colour, a soft background and a border. */
+  --color-ok: hsl(var(--status-ok));
+  --color-ok-soft: hsl(var(--status-ok-soft));
+  --color-ok-border: hsl(var(--status-ok-border));
+  --color-warn: hsl(var(--status-warn));
+  --color-warn-soft: hsl(var(--status-warn-soft));
+  --color-warn-border: hsl(var(--status-warn-border));
+  --color-bad: hsl(var(--status-bad));
+  --color-bad-soft: hsl(var(--status-bad-soft));
+  --color-bad-border: hsl(var(--status-bad-border));
+
+  /* The shared tab strip (components/ui/tabs.jsx), which the public site and
+   * the admin portal both draw. */
+  --color-tabs: var(--tabs-list);
+  --color-tabs-foreground: var(--tabs-list-foreground);
+  --color-tabs-active: var(--tabs-active);
+  --color-tabs-active-foreground: var(--tabs-active-foreground);
+  --color-tabs-ring: var(--tabs-ring);
+  --color-tabs-offset: var(--tabs-ring-offset);
 
   /* Font families (Tailwind 4 reads --font-* as utility families) */
   --font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -365,6 +388,76 @@
   --admin-rail: #18181b;
   --admin-rail-foreground: #fafafa;
   --admin-rail-muted: #d4d4d8; /* idle labels: 12.0:1 on the rail */
+
+  /*
+   * The scrim: the dimmed layer behind a box the portal draws over the page
+   * by hand (the Recording Hub's Route box, the "Delete this certification?"
+   * box, a picture enlarged on the blog review board). Black at part
+   * strength in both themes. The rail colour was used for this, and in the
+   * dark theme the rail is almost the page's own colour, so it dimmed
+   * nothing there. The shared Dialog keeps its own backdrop
+   * (components/ui/dialog.jsx). Use it as the class `bg-scrim`.
+   */
+  --admin-scrim: rgb(0 0 0 / 0.6);
+
+  /*
+   * The shared tab strip on the public site. These are the exact values of
+   * the grey classes the strip used to name itself (gray-800, gray-400,
+   * gray-900, white), so the public site looks as it did. The admin blocks
+   * below point the same names at the neutral palette.
+   */
+  --tabs-list: oklch(27.8% 0.033 256.848); /* gray-800 */
+  --tabs-list-foreground: oklch(70.7% 0.022 261.325); /* gray-400 */
+  --tabs-active: oklch(21% 0.034 264.665); /* gray-900 */
+  --tabs-active-foreground: #fff;
+  --tabs-ring: oklch(70.7% 0.022 261.325); /* gray-400 */
+  --tabs-ring-offset: oklch(21% 0.034 264.665); /* gray-900 */
+}
+
+/*
+ * Status colours (docs/standards/admin-design-system.md, "Status colours").
+ *
+ * Three states, one definition each: ok (healthy, done, live), warn (needs
+ * attention, waiting, stale) and bad (failed, an error, a destructive
+ * action). Each has a text colour, a soft background and a border.
+ *
+ * They are written at the root, not under `[data-admin]`, so a shared
+ * component that shows a state has a colour wherever it is drawn. Only the
+ * admin portal uses them today; nothing on the public site names them.
+ *
+ * Every text colour is at least 4.5:1 (WCAG AA) on the admin card, on the
+ * admin canvas, on the hover fill and on its own soft background, in both
+ * themes. The ratios are in the standards page. Change a value only with
+ * the ratios worked out again.
+ */
+/* status: light */
+:root {
+  --status-ok: 143 64% 24%; /* #166434 */
+  --status-ok-soft: 138 76% 97%; /* #F2FDF5 */
+  --status-ok-border: 142 77% 73%; /* #85EFAC */
+
+  --status-warn: 26 83% 31%; /* #91460D */
+  --status-warn-soft: 48 100% 96%; /* #FFFBEB */
+  --status-warn-border: 46 97% 65%; /* #FCD44F */
+
+  --status-bad: 0 74% 42%; /* #BA1C1C */
+  --status-bad-soft: 0 86% 97%; /* #FEF1F1 */
+  --status-bad-border: 0 94% 82%; /* #FCA6A6 */
+}
+
+/* status: dark */
+:root.dark {
+  --status-ok: 142 69% 58%; /* #4ADE80 */
+  --status-ok-soft: 144 45% 11%; /* #0F291A */
+  --status-ok-border: 143 64% 24%; /* #166434 */
+
+  --status-warn: 43 96% 56%; /* #FBBD23 */
+  --status-warn-soft: 40 60% 11%; /* #2D220B */
+  --status-warn-border: 26 83% 31%; /* #91460D */
+
+  --status-bad: 0 91% 71%; /* #F87272 */
+  --status-bad-soft: 0 45% 13%; /* #301212 */
+  --status-bad-border: 0 70% 35%; /* #981B1B */
 }
 
 :root[data-admin] {
@@ -389,6 +482,18 @@
   --border: 240 6% 90%; /* #E4E4E7 */
   --input: 240 6% 90%;
   --ring: 240 6% 10%;
+
+  /* The delete button and error text are the "bad" status colour, so there
+   * is one red. White on it is 6.4:1; as text it is 6.4:1 on the card. */
+  --destructive: var(--status-bad);
+  --destructive-foreground: 0 0% 100%;
+
+  --tabs-list: hsl(var(--muted));
+  --tabs-list-foreground: hsl(var(--muted-foreground));
+  --tabs-active: hsl(var(--primary));
+  --tabs-active-foreground: hsl(var(--primary-foreground));
+  --tabs-ring: hsl(var(--ring));
+  --tabs-ring-offset: hsl(var(--background));
 
   --admin-rail: #18181b;
   --admin-rail-foreground: #fafafa;
@@ -418,9 +523,25 @@
   --input: 240 4% 16%;
   --ring: 0 0% 98%;
 
+  /* The site-wide dark red (#7F1D1D) is 1.8:1 as text on this card, so the
+   * admin uses the "bad" status colour instead. That one is light, so the
+   * label on a delete button is dark here: 7.2:1. */
+  --destructive: var(--status-bad);
+  --destructive-foreground: 240 10% 4%;
+
   --admin-rail: #111113;
   --admin-rail-foreground: #e4e4e7;
   --admin-rail-muted: #a1a1aa; /* idle labels: 7.4:1 on the rail */
+}
+
+/*
+ * A tick box, a radio button and a slider are drawn by the browser, in the
+ * browser's own blue unless told otherwise. In the portal they take the main
+ * button's colour, in both themes, so a form brings no colour of its own
+ * (#1951). The public site is not touched: this is under `[data-admin]`.
+ */
+:root[data-admin] {
+  accent-color: hsl(var(--primary));
 }
 
 .icon-solid {

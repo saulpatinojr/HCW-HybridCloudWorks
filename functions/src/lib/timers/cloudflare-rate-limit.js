@@ -9,7 +9,7 @@
  *
  * EACH RUN
  *   1. Reads the site zone's `http_ratelimit` phase with the admin token
- *      (the Cloudflare page's own client, read only) and judges it with the
+ *      (the Networking page's own client, read only) and judges it with the
  *      rule the browser uses (cloudflare/rate-limit.js). No token or zone id
  *      yet is "not checked", grey, and says nothing on Telegram.
  *   2. Records the answer as the Health card's result
@@ -64,12 +64,14 @@ export const WATCH_DOC_TYPE = 'cloudflare_rate_limit_watch';
 const CONTAINER = 'admin_config';
 const PK = { partitionKey: ADMIN_CONFIG_PARTITION };
 
-export const RULES_PAGE = 'https://hybridcloudworks.com/admin/cloudflare?tab=rules';
+// The Rules tab of the Networking page (named Cloudflare until #1951; the old
+// address still redirects here, so a link in an older message keeps working).
+export const RULES_PAGE = 'https://hybridcloudworks.com/admin/networking?tab=rules';
 export const HEALTH_PAGE = 'https://hybridcloudworks.com/admin/health';
 export const RUNBOOK_PART_4 =
   'https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/docs/runbooks/cloudflare-admin.md#part-4-making-the-api-rate-limit-rule';
 
-/** What the Cloudflare page's route answers for a failure that is not Cloudflare's (handlers.js answerError). */
+/** What the Networking page's route answers for a failure that is not Cloudflare's (handlers.js answerError). */
 const ROUTE_FAILED = 'The Cloudflare request failed.';
 const ROUTE_FAILURE = Object.freeze({ status: 500, message: ROUTE_FAILED });
 
@@ -85,7 +87,7 @@ async function judge(d) {
   } catch (error) {
     d.log.warn?.(`[${TIMER_NAME}] the rate limiting phase could not be read (${errorCode(error)})`);
     // The sentence and the status the browser's probe would show for the same
-    // failure: a CloudflareError carries the status the Cloudflare page's
+    // failure: a CloudflareError carries the status the Networking page's
     // route answers with (502 when Cloudflare could not be reached or refused
     // the token, which the browser reads as offline), and anything else is the
     // route's 500 "The Cloudflare request failed." (critical).
@@ -119,7 +121,7 @@ function alarmMessage(verdict) {
     severity: off ? 'warning' : 'critical',
     source: RATE_LIMIT_SOURCE,
     message: off
-      ? `${verdict.sentence} Make the rule, or switch it back on, on the Cloudflare page's Rules tab: ${RULES_PAGE} (the values are in Part 4 of the runbook: ${RUNBOOK_PART_4}). Nothing more is said while it stays off.`
+      ? `${verdict.sentence} Make the rule, or switch it back on, on the Networking page's Rules tab: ${RULES_PAGE} (the values are in Part 4 of the runbook: ${RUNBOOK_PART_4}). Nothing more is said while it stays off.`
       : `${verdict.sentence} The daily check could not tell whether the rule is on. The Health page shows the answer: ${HEALTH_PAGE}. Nothing more is said until the rule reads as on again.`,
   };
 }

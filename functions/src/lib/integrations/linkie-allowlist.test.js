@@ -1,7 +1,7 @@
 /**
  * The Linkie allowlist after Linkie renamed profiles to pages (October 2026).
  *
- * The frontend side (every path the Linkie Hub builds, through this same
+ * The frontend side (every path the Link Hub builds, through this same
  * matcher) is frontend/src/lib/linkie.test.js. This file owns the other half:
  * what the proxy itself allows and refuses, and that `linkieProxy` is built
  * with this list and not a second copy.

@@ -53,9 +53,13 @@ export function latestApplicationFor(applications, programId) {
   );
 }
 
-/** A program's place in the catalogue, for the Settings table. */
+/**
+ * A program's place in the catalogue, for the Settings table. Both are grey:
+ * whether a program is offered is a switch the owner sets, a setting and not
+ * a state, so neither takes a state colour (#1951).
+ */
 export const PROGRAM_STATE = statusTable({
-  enabled: ['Enabled', 'ok', 'Offered on the Programs tab.'],
+  enabled: ['Enabled', 'muted', 'Offered on the Programs tab.'],
   disabled: ['Disabled', 'off', 'Hidden from new applications.'],
 });
 
@@ -122,6 +126,14 @@ export const SOURCE_LABELS = Object.freeze({
 
 /** The three sources the import picker offers (the API reads these containers). */
 export const IMPORT_SOURCES = Object.freeze(['speaking', 'certifications', 'content']);
+
+/**
+ * The most records one import from a source takes: the API's IMPORT_IDS_MAX
+ * (functions/src/lib/ambassador/import-readers.js), which answers 400 past
+ * it. The import dialog stops choosing at this number, so the API never has
+ * a longer list to refuse. csvReadersMirror.test.js holds the two together.
+ */
+export const IMPORT_IDS_MAX = 200;
 
 /**
  * The most CSV text one import takes, in characters — the API's

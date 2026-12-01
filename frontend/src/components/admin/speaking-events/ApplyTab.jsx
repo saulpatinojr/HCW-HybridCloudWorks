@@ -105,12 +105,9 @@ function NoKey() {
   return (
     <div
       role="status"
-      className="flex flex-wrap items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-800 dark:bg-amber-950/30"
+      className="flex flex-wrap items-start gap-3 rounded-lg border border-warn-border bg-warn-soft p-4 text-sm"
     >
-      <KeyRound
-        className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400"
-        aria-hidden="true"
-      />
+      <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
       <div className="min-w-0 flex-1 space-y-1">
         <p className="font-medium">
           The Community Days key is not set yet, so there are no Community Days events to show.
@@ -262,7 +259,7 @@ function NoteEditor({ event, note, busy, onSave, onClose, onClear }) {
         </p>
       )}
       {changedElsewhere && (
-        <p role="alert" className="text-xs text-amber-800 dark:text-amber-300">
+        <p role="alert" className="text-xs text-warn">
           {CHANGED_ELSEWHERE}
         </p>
       )}
@@ -528,7 +525,7 @@ function ListNotices({ list }) {
       {list.error && (
         <div
           role="alert"
-          className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm dark:border-amber-800 dark:bg-amber-950/30"
+          className="rounded-lg border border-warn-border bg-warn-soft px-4 py-2 text-sm"
         >
           {list.status === 'stale' ? 'Showing the last copy that was read. ' : ''}
           {list.error}

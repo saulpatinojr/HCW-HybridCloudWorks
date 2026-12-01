@@ -71,10 +71,8 @@ export function SelectionSummaryCard({
  */
 export default function FeedbackCard({ variant, message, contentId }) {
   const isSuccess = variant === 'success';
-  const borderClass = isSuccess
-    ? 'border-green-200 dark:border-green-800'
-    : 'border-red-200 dark:border-red-800';
-  const iconClass = isSuccess ? 'text-green-600' : 'text-red-600';
+  const borderClass = isSuccess ? 'border-ok-border' : 'border-bad-border';
+  const iconClass = isSuccess ? 'text-ok' : 'text-bad';
   const Icon = isSuccess ? CheckCircle : AlertCircle;
 
   return (
@@ -85,7 +83,10 @@ export default function FeedbackCard({ variant, message, contentId }) {
           <p className="font-medium">{isSuccess ? 'Success' : 'Error'}</p>
           <p className={isSuccess ? '' : 'text-muted-foreground'}>{message}</p>
           {isSuccess && contentId && (
-            <a href={getQueueReviewPath(contentId)} className="text-blue-600 hover:underline">
+            <a
+              href={getQueueReviewPath(contentId)}
+              className="text-foreground underline underline-offset-2"
+            >
               Open in Review Queue
             </a>
           )}

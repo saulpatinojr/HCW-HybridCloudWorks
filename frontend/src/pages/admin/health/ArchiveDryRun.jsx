@@ -37,7 +37,7 @@ function UnclassifiedRow({ part }) {
 }
 
 /**
- * What needs a decision and what already has one: the red block, the
+ * What needs a decision and what already has one: the block to look at, the
  * containers the owner chose to keep, and the waiting list (or that it is
  * empty).
  */
@@ -151,7 +151,7 @@ export function ReportBody({ latest, ownerAccepted }) {
   const unclassified = containers.filter((part) => part.reason === 'unclassified');
   const read = containers.filter((part) => part.reason !== 'unclassified');
   // A flagged container the owner has already decided to keep as it is, is
-  // listed on its own, not in red: the question was answered. Its names are
+  // listed on its own, not as a problem: the question was answered. Its names are
   // still shown.
   const flagged = read.filter((part) => isFlagged(part) && !part.ownerAccepted);
   const accepted = read.filter((part) => isFlagged(part) && part.ownerAccepted);

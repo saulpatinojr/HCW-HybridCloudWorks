@@ -1,5 +1,5 @@
 /**
- * The Linkie Hub's pure view helpers (#577).
+ * The Link Hub's pure view helpers (#577).
  *
  * `isLiveRecord` and `getLiveUrl` are re-exported from lib/livePages.js rather
  * than defined here. Both hubs push the same published pages outward, so they
@@ -42,6 +42,27 @@ export function listState({ canWrite, loading, error, posts }) {
 }
 
 /**
+ * Whether the profile's posts are known. Anything that must not offer a page
+ * that is already a post asks this first, because `posts` is the same empty
+ * list in three different situations: still being read, read and failed, and
+ * read with nothing on the profile. Only the last one means "not posted".
+ *
+ * One function, so the push list and the Add a Post form's Pick button
+ * cannot disagree about when the posts are known.
+ *
+ * @param {{ loading?: boolean, error?: string }} state `loading` and `error`
+ *   as useLinkiePosts answers them (a failed read is `posts: []` with `error`)
+ * @returns {'reading'|'failed'|'read'}
+ */
+export function postsRead({ loading, error }) {
+  if (loading) return 'reading';
+  return error ? 'failed' : 'read';
+}
+
+/** What a Push button says while the posts could not be read. The post list shows the error and has Refresh. */
+export const PUSH_POSTS_NOT_READ = 'The posts could not be read. Press Refresh on the post list.';
+
+/**
  * Why Push cannot run for one published page, in the order the reasons are
  * worth saying. A table rather than a disjunction: `!url || !canWrite ||
  * loading || alreadyLinked || pushing` said only *that* the button was off,
@@ -54,7 +75,10 @@ const PUSH_BLOCKERS = Object.freeze([
   // told apart from "not answered yet" without the flag — and lighting up Push
   // on an article already in Linkie lets a fast operator create duplicates.
   // Caught in review on #429.
-  [(state) => state.loading, () => 'Checking what is already linked…'],
+  [(state) => postsRead(state) === 'reading', () => 'Checking what is already linked…'],
+  // The same list is also [] after a read that failed, and for the same
+  // reason Push stays off until a read has succeeded (review of #1980).
+  [(state) => postsRead(state) === 'failed', () => PUSH_POSTS_NOT_READ],
   [(state) => state.alreadyLinked, () => 'Already on this Linkie profile'],
   [(state) => state.pushing, () => 'Pushing…'],
 ]);
@@ -63,4 +87,37 @@ const PUSH_BLOCKERS = Object.freeze([
 export function pushBlocker(state) {
   const blocker = PUSH_BLOCKERS.find(([holds]) => holds(state));
   return blocker ? blocker[1](state) : '';
+}
+
+/**
+ * Whether a post on the profile already has exactly this address: the post's
+ * `url` field, compared as it is, letter for letter. One function, so the
+ * push list and the Add a Post form's Pick button answer alike.
+ */
+export const isPosted = (posts, url) => posts.some((post) => post.url === url);
+
+/** What a piece says in the picker while the profile's posts are being read. */
+export const PICK_NOT_YET = 'not checked yet';
+
+/** What a piece says in the picker after a read of the profile's posts that failed. */
+export const PICK_POSTS_NOT_READ = 'not checked (posts not read)';
+
+/**
+ * Why a live piece cannot be picked as a new post's address, in words that
+ * read after a count in the picker's status line ("2 already posted"), or ''
+ * when it can.
+ *
+ * The same three reasons that stop Push for a page, in the same order: the
+ * profile's posts are still being read, the read failed (either way the
+ * list is empty, and that must not read as "not posted"; postsRead), and a
+ * post already has this address. After a failed read every piece is held
+ * back until a read succeeds: Refresh above the post list reads again.
+ *
+ * @param {{ url: string, loading?: boolean, error?: string, posts: Array<{ url?: string }> }} state
+ */
+export function pickBlocker({ url, loading, error, posts }) {
+  const known = postsRead({ loading, error });
+  if (known === 'reading') return PICK_NOT_YET;
+  if (known === 'failed') return PICK_POSTS_NOT_READ;
+  return isPosted(posts, url) ? 'already posted' : '';
 }

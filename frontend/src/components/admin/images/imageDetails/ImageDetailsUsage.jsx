@@ -15,7 +15,7 @@ function UsageList({ usedBy, onOpenContent }) {
         <li key={`${use.id}-${use.field}`} className="flex items-center justify-between gap-2">
           <button
             type="button"
-            className="truncate text-left text-blue-600 hover:underline dark:text-blue-400"
+            className="truncate text-left text-foreground underline underline-offset-2"
             onClick={() => onOpenContent(use)}
           >
             {use.title}

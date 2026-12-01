@@ -268,7 +268,7 @@ export default function GraphCanvas({
                   key={label}
                   size="icon"
                   variant="ghost"
-                  className="text-inherit hover:bg-black/5 hover:text-inherit"
+                  className="text-inherit hover:bg-current/10 hover:text-inherit"
                   aria-label={label}
                   onClick={() => action()}
                 >

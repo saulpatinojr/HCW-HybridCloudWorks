@@ -40,6 +40,34 @@ export function yearsOf(evidence) {
   return [...new Set(years)].sort().reverse();
 }
 
+/**
+ * The ids, in their source, of the records already imported from one source
+ * module: what the import picker shows as "already imported". The same test
+ * the API applies to an import (one evidence row per source record), read
+ * from the evidence the page already holds.
+ */
+export function importedSourceIds(evidence, sourceModule) {
+  return (evidence || [])
+    .filter(
+      (item) => item.sourceModule === sourceModule && ![undefined, null, ''].includes(item.sourceId)
+    )
+    .map((item) => String(item.sourceId));
+}
+
+/**
+ * What an import did, in words, from the API's answer
+ * (`{ created, existing, missing }`): how many were recorded, how many were
+ * skipped because they were already recorded, and how many could not be
+ * found any more. A part that is zero is left out, except the first.
+ */
+export function importSummary(result) {
+  const count = (list) => (Array.isArray(list) ? list.length : 0);
+  const parts = [`${count(result?.created)} recorded`];
+  if (count(result?.existing)) parts.push(`${count(result.existing)} skipped, already recorded`);
+  if (count(result?.missing)) parts.push(`${count(result.missing)} not found`);
+  return parts.join(' · ');
+}
+
 // ── Group by ──────────────────────────────────────────────────────────────────
 
 /** The Group by control's choices, None first. */
