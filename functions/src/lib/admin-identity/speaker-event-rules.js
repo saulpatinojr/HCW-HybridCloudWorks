@@ -210,19 +210,39 @@ function cleanSpeakerEventIds(out) {
 /** The longest "lat, lng" text `location_coords` keeps. */
 const SPEAKER_EVENT_COORDS_MAX_CHARS = 100;
 
-/** A small object of numbers, as `{ lat, lng }` or `{ latitude, longitude }`. */
-const isCoordsObject = (value) =>
-  Boolean(value) &&
-  typeof value === 'object' &&
-  !Array.isArray(value) &&
-  Object.keys(value).length > 0 &&
-  Object.keys(value).length <= 4 &&
-  Object.values(value).every((n) => typeof n === 'number' && Number.isFinite(n));
+/**
+ * The pairs of names a coordinates object may use. They are the pairs the
+ * public widget reads (COORD_KEYS in
+ * frontend/src/components/widgets/sessionizeEvents.js). The field is
+ * published, so its names are held to this list: a name the sender made up
+ * would otherwise be stored and published as it was sent.
+ */
+export const SPEAKER_EVENT_COORD_KEYS = Object.freeze([
+  Object.freeze(['lat', 'lng']),
+  Object.freeze(['latitude', 'longitude']),
+  Object.freeze(['_lat', '_long']),
+]);
+
+const isFiniteNumber = (n) => typeof n === 'number' && Number.isFinite(n);
+
+/** An object of exactly two numbers, under one of the known pairs of names. */
+function isCoordsObject(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const names = Object.keys(value);
+  return SPEAKER_EVENT_COORD_KEYS.some(
+    ([lat, lng]) =>
+      names.length === 2 &&
+      Object.hasOwn(value, lat) &&
+      Object.hasOwn(value, lng) &&
+      isFiniteNumber(value[lat]) &&
+      isFiniteNumber(value[lng])
+  );
+}
 
 /**
  * `location_coords`: where the public widget puts a talk on its map. The form
- * does not send it; when something does, it is "lat, lng" text, a small
- * object of numbers, or null.
+ * does not send it; when something does, it is "lat, lng" text, an object of
+ * two numbers under a known pair of names (SPEAKER_EVENT_COORD_KEYS), or null.
  */
 function cleanSpeakerEventCoords(out) {
   const value = out.location_coords;

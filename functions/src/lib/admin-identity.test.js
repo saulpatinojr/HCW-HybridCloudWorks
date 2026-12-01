@@ -7,6 +7,8 @@
  * a role write.
  */
 import { describe, it, expect, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { ENTRA_ADMIN_APP_ROLE, ENTRA_API_DELEGATED_SCOPE } from './auth/roles.js';
 import { ENTRA_REQUIRED_TOKEN_VERSION } from './auth/verify-token.js';
 import { ENTRA_LAB_AGENT_APP_ROLE } from './auth/require-agent.js';
@@ -19,6 +21,7 @@ import {
   validateSpeakerEventData,
 } from './admin-identity.js';
 import {
+  SPEAKER_EVENT_COORD_KEYS,
   SPEAKER_EVENT_FIELDS,
   SPEAKER_EVENT_TECHNOLOGIES_MAX,
   SPEAKER_EVENT_TECHNOLOGY_MAX_CHARS,
@@ -873,19 +876,59 @@ describe('speaker events', () => {
       }
     });
 
-    it('keeps location_coords as "lat, lng" text or a small object of numbers', () => {
+    it('keeps location_coords as "lat, lng" text or two numbers under a known pair of names', () => {
       expect(validateSpeakerEventData({ location_coords: ' 41.88, -87.63 ' }).value).toEqual({
         location_coords: '41.88, -87.63',
       });
-      const coords = { lat: 41.88, lng: -87.63 };
-      expect(validateSpeakerEventData({ location_coords: coords }).value).toEqual({
-        location_coords: coords,
-      });
+      for (const [lat, lng] of SPEAKER_EVENT_COORD_KEYS) {
+        const coords = { [lat]: 41.88, [lng]: -87.63 };
+        expect(validateSpeakerEventData({ location_coords: coords }).value).toEqual({
+          location_coords: coords,
+        });
+      }
       for (const wrong of [{ lat: '41' }, {}, [41, -87], 41, 'x'.repeat(101)]) {
         expect(validateSpeakerEventData({ location_coords: wrong }).error).toBe(
           'location_coords must be "lat, lng" text or an object of numbers'
         );
       }
+    });
+
+    it('refuses a location_coords object under any other names: the field is published as stored', () => {
+      const refused = [
+        // Names the sender made up, of any length, would be stored and published.
+        { ['x'.repeat(5000)]: 1, other: 2 },
+        { 'made.up': 1, name: 2 },
+        // One name from each of two pairs is not a pair.
+        { lat: 41.88, longitude: -87.63 },
+        // A known pair with anything beside it.
+        { lat: 41.88, lng: -87.63, note: 3 },
+        // Half a pair.
+        { lat: 41.88 },
+      ];
+      for (const [index, wrong] of refused.entries()) {
+        const checked = validateSpeakerEventData({ location_coords: wrong });
+        expect(checked.value, `refused[${index}]`).toBeUndefined();
+        expect(checked.error).toBe('location_coords must be "lat, lng" text or an object of numbers');
+      }
+    });
+
+    it('accepts the pairs of names the public widget reads, and no others', () => {
+      // The widget's own list, read as text (the way docker-cms.test.js reads
+      // the browser's provider lists), so the two cannot drift apart.
+      const widget = readFileSync(
+        fileURLToPath(
+          new URL('../../../frontend/src/components/widgets/sessionizeEvents.js', import.meta.url)
+        ),
+        'utf8'
+      );
+      const list = /const COORD_KEYS = \[([^;]*)\];/.exec(widget);
+      expect(list, 'COORD_KEYS in the widget').not.toBeNull();
+      const pairs = [...list[1].matchAll(/\['([^']+)', '([^']+)'\]/g)].map(([, lat, lng]) => [
+        lat,
+        lng,
+      ]);
+      expect(pairs.length).toBeGreaterThan(0);
+      expect(SPEAKER_EVENT_COORD_KEYS).toEqual(pairs);
     });
 
     it('leaves out a key whose value is undefined, the same way for every field', () => {
