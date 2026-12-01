@@ -66,23 +66,25 @@ export default function PlaygroundTab({ providers, servers }) {
     <div className="space-y-4">
       <div>
         <h2 className="font-semibold text-lg">Playground</h2>
-        <p className="text-sm text-slate-500 mt-0.5">
+        <p className="text-sm text-muted-foreground mt-0.5">
           Test any AI provider or MCP tool directly from here.
         </p>
       </div>
 
       <div className="flex gap-2">
         {[
-          { id: 'ai', label: '🤖 AI Provider' },
-          { id: 'mcp', label: '🔧 MCP Tool' },
+          { id: 'ai', label: 'AI Provider' },
+          { id: 'mcp', label: 'MCP Tool' },
         ].map((m) => (
           <button
             key={m.id}
+            type="button"
+            aria-pressed={mode === m.id}
             onClick={() => setMode(m.id)}
             className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
               mode === m.id
-                ? 'bg-indigo-600 text-white'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                ? 'bg-primary text-primary-foreground'
+                : 'border border-border bg-background text-muted-foreground hover:text-foreground'
             }`}
           >
             {m.label}

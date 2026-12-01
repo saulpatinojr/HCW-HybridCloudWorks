@@ -2,14 +2,23 @@
  * The list of record sources (sources.js) and how each is read (readers.js).
  * What must hold: every source can be read; nothing about where a source
  * lives is written twice; every source names a real role and a real agent
- * key switch; and each stored record becomes a row of the one shape.
+ * key switch; each stored record becomes a row of the one shape; and the
+ * extra fields a row can carry (#1984) are the ones the list names, read
+ * the way the Page that owns the record reads them.
  */
 import { describe, it, expect } from 'vitest';
-import { IMPORT_READERS, isLiveContent } from '../ambassador/import-readers.js';
+import {
+  IMPORT_READERS,
+  LIVE_CONTENT_QUERY,
+  LIVE_CONTENT_QUERY_WITH_SUMMARY,
+  isLiveContent,
+} from '../ambassador/import-readers.js';
 import { CAPABILITY_IDS } from '../agent-content/keys.js';
 import { ROLE_NAMES } from '../auth/roles.js';
 import { pieceAddress } from '../cms/piece-address.js';
-import { RECORD_READERS, buildRecordReaders } from './readers.js';
+import { normalizeManualItem } from '../newsletter/section-edit.js';
+import { articlesSection } from '../newsletter/sections.js';
+import { EXAM_CODE_MAX_CHARS, RECORD_READERS, buildRecordReaders } from './readers.js';
 import {
   RECORD_LIMIT_DEFAULT,
   RECORD_LIMIT_MAX,
@@ -245,5 +254,251 @@ describe('the readers', () => {
       'https://hybridcloudworks.com/azure/blog/example-slug'
     );
     expect(RECORD_READERS.content.toRow(piece).url).toBeNull();
+  });
+});
+
+describe('the extra fields a row can carry (#1984)', () => {
+  /** The fields every row has, whatever is asked for. */
+  const ROW_FIELDS = ['id', 'title', 'date', 'url', 'technology', 'technologies'];
+
+  it('are, for each source, exactly the names the list of sources gives it', () => {
+    for (const source of RECORD_SOURCES) {
+      expect(Object.isFrozen(source.fields), source.id).toBe(true);
+      expect(Object.keys(RECORD_READERS[source.id].fields).sort(), source.id).toEqual([...source.fields].sort());
+      for (const read of Object.values(RECORD_READERS[source.id].fields)) {
+        expect(typeof read, source.id).toBe('function');
+      }
+      expect(Object.isFrozen(RECORD_READERS[source.id].fields), source.id).toBe(true);
+    }
+    expect(recordSourceById('content').fields).toEqual(['summary']);
+    expect(recordSourceById('certifications').fields).toEqual(['examCode']);
+    expect(recordSourceById('speaking').fields).toEqual([]);
+  });
+
+  it('never have the name of a field every row has, so asking for one cannot replace it', () => {
+    for (const source of RECORD_SOURCES) {
+      for (const name of source.fields) expect(ROW_FIELDS, `${source.id}.${name}`).not.toContain(name);
+    }
+  });
+
+  it('are no part of a row unless asked for: a reader’s row is unchanged by them', () => {
+    const piece = RECORD_READERS.content.toRow({ id: 'p', title: 'T', Summary: 'An example summary.' });
+    const cert = RECORD_READERS.certifications.toRow({ id: 'c', name: 'N', code: 'EX-100' });
+    expect(Object.keys(piece)).toEqual(['id', 'title', 'date', 'url', 'technology']);
+    expect(Object.keys(cert)).toEqual(['id', 'title', 'date', 'url', 'technology']);
+  });
+
+  describe('a live piece’s summary', () => {
+    const summaryOf = RECORD_READERS.content.fields.summary;
+
+    it('is read from `Summary`, or else `summary`, in that order', () => {
+      expect(summaryOf({ Summary: 'From the first field.', summary: 'From the second field.' })).toBe(
+        'From the first field.'
+      );
+      expect(summaryOf({ summary: 'From the second field.' })).toBe('From the second field.');
+      expect(summaryOf({ Summary: '', summary: 'From the second field.' })).toBe('From the second field.');
+    });
+
+    it('is plain text on one line, with no markup', () => {
+      expect(summaryOf({ summary: '  An <b>example</b>\n summary.  ' })).toBe('An example summary.');
+    });
+
+    it('is cut to the 280 characters a newsletter block holds, and says so with an ellipsis', () => {
+      const long = 'word '.repeat(400);
+      const cut = summaryOf({ Summary: long });
+      expect(cut).toHaveLength(280);
+      expect(cut.endsWith('…')).toBe(true);
+      // Exactly 280 is sent whole.
+      expect(summaryOf({ Summary: 'x'.repeat(280) })).toBe('x'.repeat(280));
+    });
+
+    it('is empty for a piece with no summary, and for a stored value that is not text', () => {
+      for (const doc of [{}, { Summary: null }, { summary: '   ' }, { Summary: 42 }, { summary: ['x'] }, { Summary: {} }]) {
+        expect(summaryOf(doc), JSON.stringify(doc)).toBe('');
+      }
+    });
+
+    it('is what the newsletter prints for the same piece in its weekly list', async () => {
+      const piece = { title: 'Example Piece', publishedUrl: 'https://example.com/piece' };
+      for (const stored of [
+        { Summary: 'From the first field.', summary: 'From the second field.' },
+        { summary: 'From the second field.' },
+        { Summary: `An <i>example</i> ${'long summary '.repeat(60)}` },
+        {},
+      ]) {
+        const doc = { ...piece, ...stored };
+        const [item] = await articlesSection.collect({
+          store: { queryDocs: async () => [doc] },
+          since: new Date(0),
+          until: new Date(),
+        });
+        expect(summaryOf(doc), JSON.stringify(stored)).toBe(item.summary);
+      }
+    });
+
+    it('is kept as it is when a newsletter block is saved with it', () => {
+      const summary = summaryOf({ Summary: `An example ${'long summary '.repeat(60)}` });
+      const saved = normalizeManualItem({ title: 'Example Piece', url: 'https://example.com/piece', summary });
+      expect(saved.item.summary).toBe(summary);
+    });
+
+    describe('and the database', () => {
+      /** The fields a query selects, read from the query itself. */
+      const selectedBy = (query) =>
+        [...query.split(' FROM c ')[0].matchAll(/c\.(\w+)|c\["([^"]+)"\]/g)].map(([, plain, quoted]) => plain || quoted);
+      /** A stored piece as a query answers it: only the fields it selects. */
+      const asQueried = (query, doc) => {
+        const selected = selectedBy(query);
+        return Object.fromEntries(Object.entries(doc).filter(([field]) => selected.includes(field)));
+      };
+      const piece = {
+        id: 'piece-1',
+        title: 'Example Piece',
+        body: 'Example words that the list never reads.',
+        publishedUrl: 'https://example.com/piece',
+      };
+      const STORED = [
+        { Summary: 'Only the first field.' },
+        { summary: 'Only the second field.' },
+        { Summary: 'From the first field.', summary: 'From the second field.' },
+      ];
+
+      it('is read with a second query, and only that one selects it', () => {
+        expect(RECORD_READERS.content.listQuery).toBe(LIVE_CONTENT_QUERY);
+        expect(RECORD_READERS.content.fieldsQuery).toBe(LIVE_CONTENT_QUERY_WITH_SUMMARY);
+        expect(selectedBy(RECORD_READERS.content.listQuery)).not.toContain('Summary');
+        expect(selectedBy(RECORD_READERS.content.listQuery)).not.toContain('summary');
+      });
+
+      it('is the same from the fields the second query selects as from the whole record', () => {
+        const { fieldsQuery } = RECORD_READERS.content;
+        for (const stored of STORED) {
+          const doc = { ...piece, ...stored };
+          const whole = summaryOf(doc);
+          expect(whole, JSON.stringify(stored)).not.toBe('');
+          expect(summaryOf(asQueried(fieldsQuery, doc)), JSON.stringify(stored)).toBe(whole);
+        }
+      });
+
+      it('is not in what the ordinary query answers, so a caller that did not ask reads none', () => {
+        const { listQuery } = RECORD_READERS.content;
+        for (const stored of STORED) {
+          const queried = asQueried(listQuery, { ...piece, ...stored });
+          expect(JSON.stringify(queried), JSON.stringify(stored)).not.toContain('field.');
+          expect(summaryOf(queried)).toBe('');
+        }
+      });
+
+      it('leaves the row itself the same: the second query selects everything the ordinary one does', () => {
+        const { listQuery, fieldsQuery, toRow } = RECORD_READERS.content;
+        for (const field of selectedBy(listQuery)) expect(selectedBy(fieldsQuery), field).toContain(field);
+        const doc = { ...piece, ...STORED[2], cloudProvider: 'Example Cloud', publishedAt: '2026-11-20T09:00:00.000Z' };
+        expect(toRow(asQueried(fieldsQuery, doc))).toEqual(toRow(asQueried(listQuery, doc)));
+        expect(toRow(asQueried(fieldsQuery, doc))).toEqual(toRow(doc));
+      });
+    });
+  });
+
+  it('are read with a second query only where the ordinary one does not answer them', () => {
+    // A talk has no extra field. A certification's query answers whole
+    // records, so the exam code, in either spelling, is already in it.
+    expect(RECORD_READERS.speaking.fieldsQuery).toBeNull();
+    expect(RECORD_READERS.certifications.fieldsQuery).toBeNull();
+    expect(RECORD_READERS.certifications.listQuery).toBe('SELECT TOP 500 * FROM c');
+    // Only a source that has extra fields may name a query for them.
+    for (const source of RECORD_SOURCES) {
+      if (source.fields.length === 0) expect(RECORD_READERS[source.id].fieldsQuery, source.id).toBeNull();
+    }
+  });
+
+  describe('a certification’s exam code', () => {
+    const examCodeOf = RECORD_READERS.certifications.fields.examCode;
+
+    it('is the stored code, without the spaces around it', () => {
+      expect(examCodeOf({ code: ' EX-100 ' })).toBe('EX-100');
+    });
+
+    it('is read from the older spelling `Code` when `code` is not filled in, and from `code` first', () => {
+      expect(examCodeOf({ Code: 'EX-100' })).toBe('EX-100');
+      expect(examCodeOf({ code: '  ', Code: ' EX-100 ' })).toBe('EX-100');
+      expect(examCodeOf({ code: 'EX-100', Code: 'EX-OLD' })).toBe('EX-100');
+    });
+
+    it('is the code the evidence import reads for the same certification, in either spelling', () => {
+      const cert = { id: 'cert-example', name: 'Example Certification' };
+      for (const stored of [{ code: ' EX-100 ' }, { Code: 'EX-100' }, { code: 'EX-100', Code: 'EX-OLD' }]) {
+        const doc = { ...cert, ...stored };
+        expect(IMPORT_READERS.certifications.toEvidence(doc).description, JSON.stringify(stored)).toBe(
+          `Exam ${examCodeOf(doc)}`
+        );
+      }
+      expect(IMPORT_READERS.certifications.toEvidence(cert).description).toBe('');
+      expect(examCodeOf(cert)).toBe('');
+    });
+
+    it('is empty for a certification with no code, and for a stored value that is not text', () => {
+      for (const doc of [{}, { code: null }, { code: '   ' }, { code: 104 }, { code: ['EX-100'] }]) {
+        expect(examCodeOf(doc), JSON.stringify(doc)).toBe('');
+      }
+    });
+
+    it('keeps every character inside the code: nothing is tidied the way a summary is', () => {
+      // A summary is cleaned up for a newsletter (tags dropped, spaces joined).
+      // A code is not prose: the same clean-up would turn `EX <100>` into `EX`.
+      expect(examCodeOf({ code: 'EX <100>' })).toBe('EX <100>');
+      expect(examCodeOf({ code: 'EX  100' })).toBe('EX  100');
+      expect(examCodeOf({ Code: ' A&B <i>x</i> ' })).toBe('A&B <i>x</i>');
+    });
+
+    it('is cut with no mark added, and never ends in a space left by the cut', () => {
+      const long = `${'X'.repeat(EXAM_CODE_MAX_CHARS - 1)} tail`;
+      expect(examCodeOf({ code: long })).toBe('X'.repeat(EXAM_CODE_MAX_CHARS - 1));
+    });
+
+    it('is cut when it is far longer than any code', () => {
+      const cut = examCodeOf({ code: 'X'.repeat(EXAM_CODE_MAX_CHARS + 60) });
+      expect(cut).toHaveLength(EXAM_CODE_MAX_CHARS);
+      expect(examCodeOf({ code: 'X'.repeat(EXAM_CODE_MAX_CHARS) })).toBe('X'.repeat(EXAM_CODE_MAX_CHARS));
+    });
+  });
+
+  it('offer no link for a certification: its row keeps the verify link, and the provider’s page is not sent', () => {
+    const doc = {
+      id: 'cert-example',
+      name: 'Example Certification',
+      verifyUrl: 'https://example.com/verify',
+      learnUrl: 'https://example.com/learn',
+    };
+    expect(RECORD_READERS.certifications.toRow(doc).url).toBe('https://example.com/verify');
+    const sent = Object.values(RECORD_READERS.certifications.fields).map((read) => read(doc));
+    expect(JSON.stringify(sent)).not.toContain('example.com');
+  });
+
+  it('are kept for a source with a reader of its own, without anything that cannot read a record', () => {
+    const own = {
+      labs: {
+        container: 'example-labs',
+        listQuery: 'SELECT TOP 500 * FROM c',
+        toRow: (doc) => ({ id: doc.id, title: doc.name, date: null, url: null, technology: '' }),
+        fields: { level: (doc) => String(doc.level || ''), broken: 'not a function', missing: null },
+      },
+    };
+    const { labs } = buildRecordReaders(['labs'], own);
+    expect(Object.keys(labs.fields)).toEqual(['level']);
+    expect(labs.fields.level({ level: 'Example level' })).toBe('Example level');
+    expect(Object.isFrozen(labs.fields)).toBe(true);
+    // It names no second query, so it has none; one that names a query keeps it; anything else is none.
+    expect(labs.fieldsQuery).toBeNull();
+    const second = 'SELECT TOP 500 c.id, c.name, c.level FROM c';
+    expect(buildRecordReaders(['labs'], { labs: { ...own.labs, fieldsQuery: second } }).labs.fieldsQuery).toBe(second);
+    for (const notAQuery of ['', 42, null, { text: second }]) {
+      const built = buildRecordReaders(['labs'], { labs: { ...own.labs, fieldsQuery: notAQuery } });
+      expect(built.labs.fieldsQuery, JSON.stringify(notAQuery)).toBeNull();
+    }
+    // A reader that names none has none, and one whose list is not a list of fields has none either.
+    const none = buildRecordReaders(['labs'], { labs: { ...own.labs, fields: undefined } });
+    expect(none.labs.fields).toEqual({});
+    const odd = buildRecordReaders(['labs'], { labs: { ...own.labs, fields: 'summary' } });
+    expect(odd.labs.fields).toEqual({});
   });
 });

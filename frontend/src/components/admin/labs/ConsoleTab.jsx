@@ -26,7 +26,7 @@ import useJobWatch from './useJobWatch';
 function PollErrorNotice({ pollError }) {
   if (!pollError) return null;
   return (
-    <p className="text-xs text-amber-600 dark:text-amber-400" role="status">
+    <p className="text-xs text-warn" role="status">
       Can&apos;t reach the status endpoint ({pollError}). The job is still running — retrying.
     </p>
   );

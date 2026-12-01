@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/use-toast';
 import {
+  AlertTriangle,
+  Bot,
   ChevronDown,
   ChevronRight,
   RefreshCw,
@@ -22,13 +24,15 @@ import useSelection from './useSelection';
 
 export function StatusBadge({ status }) {
   const map = {
-    connected: { label: 'Connected', cls: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
-    error: { label: 'Error', cls: 'bg-red-100 text-red-700 border-red-200' },
-    untested: { label: 'Untested', cls: 'bg-amber-100 text-amber-700 border-amber-200' },
-    unavailable: { label: 'No API yet', cls: 'bg-slate-100 text-slate-500 border-slate-200' },
+    connected: { label: 'Connected', cls: 'bg-ok-soft text-ok border-ok-border' },
+    error: { label: 'Error', cls: 'bg-bad-soft text-bad border-bad-border' },
+    // Never tested is "unknown" in lib/status.js: grey, with its word. Only
+    // a test that ran makes a key Connected (ok) or Error (bad).
+    untested: { label: 'Untested', cls: 'bg-muted text-muted-foreground border-border' },
+    unavailable: { label: 'No API yet', cls: 'bg-muted text-muted-foreground border-border' },
     needs_connection: {
       label: 'Not connected',
-      cls: 'bg-amber-100 text-amber-700 border-amber-200',
+      cls: 'bg-warn-soft text-warn border-warn-border',
     },
   };
   const { label, cls } = map[status] || map.untested;
@@ -37,20 +41,13 @@ export function StatusBadge({ status }) {
   );
 }
 
-export function ProviderIcon({ provider }) {
-  const icons = {
-    anthropic: '🟣',
-    gemini: '🔵',
-    nvidia: '🟩',
-    foundry: '🟦',
-    perplexity: '🔍',
-    azure: '🪟',
-    bedrock: '🟠',
-    notebooklm: '📓',
-  };
-  return (
-    <span className="text-2xl leading-none">{provider?.icon || icons[provider?.id] || '🤖'}</span>
-  );
+/**
+ * The picture beside a provider's name. It was a coloured picture character
+ * for each provider. Which provider a card is for is a kind, told by its name
+ * and its vendor badge, so the picture is one grey icon for all of them.
+ */
+export function ProviderIcon() {
+  return <Bot className="h-6 w-6 shrink-0 text-muted-foreground" aria-hidden="true" />;
 }
 
 const AGO_UNITS = [
@@ -76,10 +73,10 @@ export function describeLastTest(provider, now = Date.now()) {
 
 const MODEL_BADGE = 'text-xs uppercase tracking-wide px-1.5 py-0.5 rounded border';
 const MODEL_BADGES = {
-  retired: { label: 'retired', cls: 'bg-slate-100 text-slate-500 border-slate-200' },
-  unknown: { label: 'unconfirmed', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-  unpriced: { label: 'unpriced', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-  hidden: { label: 'hidden', cls: 'bg-slate-100 text-slate-500 border-slate-200' },
+  retired: { label: 'retired', cls: 'bg-muted text-muted-foreground border-border' },
+  unknown: { label: 'unconfirmed', cls: 'bg-warn-soft text-warn border-warn-border' },
+  unpriced: { label: 'unpriced', cls: 'bg-warn-soft text-warn border-warn-border' },
+  hidden: { label: 'hidden', cls: 'bg-muted text-muted-foreground border-border' },
 };
 
 function ModelBadge({ kind }) {
@@ -108,28 +105,28 @@ function ModelList({ provider, entry, onHideModel }) {
     <div className="mt-1">
       <button
         type="button"
-        className="flex items-center gap-1 text-xs text-slate-400 hover:text-slate-600 transition-colors"
+        className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label={`Models for ${provider.name}`}
       >
         {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-        Models ({rows.length})<span className="text-slate-300 dark:text-slate-600">·</span>
-        <span className={entry?.stale ? 'text-amber-600' : ''}>{refreshLine}</span>
+        Models ({rows.length})<span aria-hidden="true">·</span>
+        <span className={entry?.stale ? 'text-warn' : ''}>{refreshLine}</span>
       </button>
       {open && (
         <div className="mt-1 space-y-0.5 max-h-48 overflow-y-auto">
           {rows.length === 0 && (
-            <p className="text-xs text-slate-400 italic">No models listed yet.</p>
+            <p className="text-xs text-muted-foreground italic">No models listed yet.</p>
           )}
           {rows.map((m) => (
             <div
               key={m.id}
-              className="flex items-center gap-1.5 px-2 py-1 bg-slate-50 dark:bg-slate-800 rounded text-xs"
+              className="flex items-center gap-1.5 px-2 py-1 bg-muted rounded text-xs"
             >
               <span
                 className={`font-mono truncate ${
-                  m.hidden || m.status === 'retired' ? 'text-slate-400 line-through' : ''
+                  m.hidden || m.status === 'retired' ? 'text-muted-foreground line-through' : ''
                 }`}
               >
                 {m.id}
@@ -140,7 +137,7 @@ function ModelList({ provider, entry, onHideModel }) {
               {m.hidden && <ModelBadge kind="hidden" />}
               <button
                 type="button"
-                className="ml-auto text-xs text-indigo-600 hover:underline disabled:opacity-50"
+                className="ml-auto text-xs text-foreground underline underline-offset-2 disabled:opacity-50"
                 disabled={busy === m.id || !onHideModel}
                 onClick={() => toggle(m)}
                 aria-label={`${m.hidden ? 'Show' : 'Hide'} ${m.id} for ${provider.name}`}
@@ -149,9 +146,12 @@ function ModelList({ provider, entry, onHideModel }) {
               </button>
             </div>
           ))}
+          {/* The list could not be renewed, and the models above are still
+              offered: a warning, not a failure. */}
           {lastError && (
-            <p className="text-xs text-red-600 dark:text-red-400 pt-1">
-              Last refresh failed: {lastError}
+            <p className="flex items-start gap-1 pt-1 text-xs text-warn">
+              <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>Last refresh failed: {lastError}</span>
             </p>
           )}
         </div>
@@ -177,28 +177,26 @@ export function ProviderCard({ provider, catalogEntry = null, onToggle, onTest, 
   const testError = provider.lastTestError || provider.lastError;
 
   return (
-    <Card
-      className={`transition-all ${provider.enabled ? 'ring-1 ring-indigo-400/40' : 'opacity-80'}`}
-    >
+    <Card className={provider.enabled ? '' : 'border-dashed bg-muted/50'}>
       <CardContent className="p-4">
         <div className="flex items-start gap-3">
-          <ProviderIcon provider={provider} />
+          <ProviderIcon />
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-semibold text-sm">{provider.name}</span>
               <IntegrationBadge id={provider.id} size="xs" />
               <StatusBadge status={provider.status} />
               {provider.latencyMs && provider.status === 'connected' && (
-                <span className="text-xs text-slate-400">{provider.latencyMs}ms</span>
+                <span className="text-xs text-muted-foreground">{provider.latencyMs}ms</span>
               )}
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">{provider.description}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{provider.description}</p>
 
             {!isUnavailable && catalogEntry && (
               <ModelList provider={provider} entry={catalogEntry} onHideModel={onHideModel} />
             )}
 
-            {lastTest && <p className="text-xs text-slate-400 mt-1">{lastTest}</p>}
+            {lastTest && <p className="text-xs text-muted-foreground mt-1">{lastTest}</p>}
           </div>
 
           <div className="flex flex-col items-end gap-2 shrink-0">
@@ -226,7 +224,7 @@ export function ProviderCard({ provider, catalogEntry = null, onToggle, onTest, 
               <Button
                 size="sm"
                 variant="ghost"
-                className="h-7 w-7 p-0 text-slate-400 hover:text-indigo-600"
+                className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
                 onClick={() => navigate(`/admin/ai-engine/docs/${provider.id}`)}
                 title="View setup instructions"
                 aria-label={`View docs for ${provider.name}`}
@@ -239,7 +237,7 @@ export function ProviderCard({ provider, catalogEntry = null, onToggle, onTest, 
 
         {provider.notes && (
           <button
-            className="flex items-center gap-1 text-xs text-slate-400 mt-2 hover:text-slate-600 transition-colors"
+            className="flex items-center gap-1 text-xs text-muted-foreground mt-2 hover:text-foreground transition-colors"
             onClick={() => setExpanded((p) => !p)}
           >
             {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
@@ -247,14 +245,14 @@ export function ProviderCard({ provider, catalogEntry = null, onToggle, onTest, 
           </button>
         )}
         {expanded && provider.notes && (
-          <div className="mt-2 p-2 bg-slate-50 dark:bg-slate-800 rounded text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          <div className="mt-2 p-2 bg-muted rounded text-xs text-muted-foreground leading-relaxed">
             {provider.notes}
             {provider.docsUrl && (
               <a
                 href={provider.docsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 ml-2 text-indigo-600 hover:underline"
+                className="inline-flex items-center gap-1 ml-2 text-foreground underline underline-offset-2"
               >
                 Docs <ExternalLink className="h-2.5 w-2.5" />
               </a>
@@ -263,9 +261,7 @@ export function ProviderCard({ provider, catalogEntry = null, onToggle, onTest, 
         )}
 
         {testError && provider.status === 'error' && (
-          <div className="mt-2 p-2 bg-red-50 dark:bg-red-900/20 rounded text-xs text-red-600 dark:text-red-400">
-            {testError}
-          </div>
+          <div className="mt-2 p-2 bg-bad-soft rounded text-xs text-bad">{testError}</div>
         )}
       </CardContent>
     </Card>
@@ -315,7 +311,7 @@ export function FeatureSwitches() {
   if (error) {
     return (
       <Card>
-        <CardContent className="py-4 text-sm text-red-600 dark:text-red-400">{error}</CardContent>
+        <CardContent className="py-4 text-sm text-bad">{error}</CardContent>
       </Card>
     );
   }
@@ -344,21 +340,21 @@ export function FeatureSwitches() {
       </CardHeader>
       <CardContent className="space-y-1">
         {features === null ? (
-          <div className="flex items-center gap-2 py-4 text-sm text-slate-500">
+          <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Reading settings…
           </div>
         ) : (
           names.map((name) => (
             <div
               key={name}
-              className="flex items-start justify-between gap-4 py-2.5 border-b last:border-b-0 border-slate-100 dark:border-slate-800"
+              className="flex items-start justify-between gap-4 py-2.5 border-b last:border-b-0 border-border"
             >
               <div className="min-w-0">
                 <div className="font-medium text-sm">{catalogue[name]?.label || name}</div>
-                <div className="text-xs text-slate-500 mt-0.5">{catalogue[name]?.description}</div>
-                <div className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
-                  {catalogue[name]?.route}
+                <div className="text-xs text-muted-foreground mt-0.5">
+                  {catalogue[name]?.description}
                 </div>
+                <div className="text-xs text-muted-foreground mt-0.5">{catalogue[name]?.route}</div>
               </div>
               <Switch
                 checked={features[name] !== false}
@@ -450,7 +446,7 @@ export default function ServicesTab({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-semibold text-lg">AI Services</h2>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <p className="text-sm text-muted-foreground mt-0.5">
             {enabledCount} enabled · {connectedCount} verified · enable a provider then click Test
             to verify your API key
           </p>

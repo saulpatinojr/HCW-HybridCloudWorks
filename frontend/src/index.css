@@ -205,6 +205,7 @@
   --color-rail: var(--admin-rail);
   --color-rail-foreground: var(--admin-rail-foreground);
   --color-rail-muted: var(--admin-rail-muted);
+  --color-scrim: var(--admin-scrim);
 
   /* Status colours: the only colours the admin portal uses, and only where
    * a colour means a state (docs/standards/admin-design-system.md). Each is
@@ -389,6 +390,17 @@
   --admin-rail-muted: #d4d4d8; /* idle labels: 12.0:1 on the rail */
 
   /*
+   * The scrim: the dimmed layer behind a box the portal draws over the page
+   * by hand (the Recording Hub's Route box, the "Delete this certification?"
+   * box, a picture enlarged on the blog review board). Black at part
+   * strength in both themes. The rail colour was used for this, and in the
+   * dark theme the rail is almost the page's own colour, so it dimmed
+   * nothing there. The shared Dialog keeps its own backdrop
+   * (components/ui/dialog.jsx). Use it as the class `bg-scrim`.
+   */
+  --admin-scrim: rgb(0 0 0 / 0.6);
+
+  /*
    * The shared tab strip on the public site. These are the exact values of
    * the grey classes the strip used to name itself (gray-800, gray-400,
    * gray-900, white), so the public site looks as it did. The admin blocks
@@ -520,6 +532,16 @@
   --admin-rail: #111113;
   --admin-rail-foreground: #e4e4e7;
   --admin-rail-muted: #a1a1aa; /* idle labels: 7.4:1 on the rail */
+}
+
+/*
+ * A tick box, a radio button and a slider are drawn by the browser, in the
+ * browser's own blue unless told otherwise. In the portal they take the main
+ * button's colour, in both themes, so a form brings no colour of its own
+ * (#1951). The public site is not touched: this is under `[data-admin]`.
+ */
+:root[data-admin] {
+  accent-color: hsl(var(--primary));
 }
 
 .icon-solid {

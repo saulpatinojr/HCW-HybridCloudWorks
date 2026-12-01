@@ -36,6 +36,7 @@ import {
   CHART_INK,
   CHART_TICK,
   CHART_TOOLTIP,
+  CHART_TOOLTIP_ITEM,
   Section,
   TABLE_CLASS,
   TD_CLASS,
@@ -150,7 +151,7 @@ function DailyChart({ daily }) {
             allowDecimals={false}
             width={52}
           />
-          <Tooltip contentStyle={CHART_TOOLTIP} />
+          <Tooltip contentStyle={CHART_TOOLTIP} itemStyle={CHART_TOOLTIP_ITEM} />
           <Legend wrapperStyle={{ fontSize: 11 }} />
           {/* Two lines told apart by their stroke, not by a colour: clicks is
               a solid ink line, impressions a dashed grey one. The legend

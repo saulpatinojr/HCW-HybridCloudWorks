@@ -322,7 +322,7 @@ export function ExpandedImageOverlay({ url, onClose }) {
   if (!url) return null;
   return (
     <div
-      className="fixed inset-0 z-50 bg-rail/80 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-scrim flex items-center justify-center p-4"
       onClick={onClose}
       aria-hidden="true"
     >
