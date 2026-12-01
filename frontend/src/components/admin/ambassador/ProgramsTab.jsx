@@ -48,7 +48,7 @@ function showsUpkeep(program, evidenceRows) {
 }
 
 /** One program in the catalogue, with Details and Start application. */
-function ProgramCard({
+export function ProgramCard({
   program,
   programs,
   byId,
@@ -62,7 +62,10 @@ function ProgramCard({
   const disabled = program.enabled === false;
   const requirementCount = (program.requirements || []).length;
   return (
-    <Card className={`min-w-0 ${disabled ? 'opacity-60' : ''}`} data-testid="program-card">
+    <Card
+      className={`min-w-0 ${disabled ? 'border-dashed bg-muted/50' : ''}`}
+      data-testid="program-card"
+    >
       <CardHeader className="pb-2">
         <CardTitle className="flex flex-wrap items-start justify-between gap-3 text-base">
           <span className="min-w-0 flex-1 basis-40 break-words leading-snug">{program.name}</span>

@@ -53,9 +53,13 @@ export function latestApplicationFor(applications, programId) {
   );
 }
 
-/** A program's place in the catalogue, for the Settings table. */
+/**
+ * A program's place in the catalogue, for the Settings table. Both are grey:
+ * whether a program is offered is a switch the owner sets, a setting and not
+ * a state, so neither takes a state colour (#1951).
+ */
 export const PROGRAM_STATE = statusTable({
-  enabled: ['Enabled', 'ok', 'Offered on the Programs tab.'],
+  enabled: ['Enabled', 'muted', 'Offered on the Programs tab.'],
   disabled: ['Disabled', 'off', 'Hidden from new applications.'],
 });
 

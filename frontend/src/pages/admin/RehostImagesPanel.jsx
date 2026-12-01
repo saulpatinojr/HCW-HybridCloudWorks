@@ -122,7 +122,7 @@ function CandidateRow({ row, checked, onToggle, running }) {
         onChange={() => onToggle(row.id)}
         disabled={running}
         aria-label={`Select ${row.title}`}
-        className="mt-1 h-4 w-4 rounded border-border accent-primary"
+        className="mt-1 h-4 w-4 rounded border-border"
       />
       {/* The label covers the title and its facts only: a link
           inside it would toggle the checkbox on every click. */}
