@@ -1137,6 +1137,12 @@ jobs:
   # after a merge. They stub the brain API the way the admin spec stubs the
   # identity host; the five of them took 44 s on one worker locally (both profiles).
   #
+  # The Pick buttons inside a dialog (picker-forms.spec.js, #1984) run here
+  # too: the newsletter's "Add a block" and the Listen & Learn book dialog
+  # each open a second dialog over a form, and only a browser shows that
+  # Enter, Escape and a press outside reach the right one. Two tests, four
+  # cases over both profiles.
+  #
   # Two shards (#1545, the fourth pull request): on the frontend-only #1557
   # the suites took 195 s of this job's 247 s. Playwright splits the tests
   # between the shards (`--shard=1/2` and `--shard=2/2`), each on its own
@@ -1225,7 +1231,7 @@ jobs:
           TEST_BASE_URL: http://127.0.0.1:4173
           CI: 'true'
           SHARD: ${{ matrix.shard }}
-        run: npx playwright test --shard="${SHARD}/2" --project=chromium --project=mobile-chrome hydration.spec.js contentforge.spec.js admin-authenticated.spec.js ai-engine.spec.js ambassador.spec.js blogs.spec.js second-brain.spec.js interviews.spec.js
+        run: npx playwright test --shard="${SHARD}/2" --project=chromium --project=mobile-chrome hydration.spec.js contentforge.spec.js admin-authenticated.spec.js ai-engine.spec.js ambassador.spec.js blogs.spec.js second-brain.spec.js interviews.spec.js picker-forms.spec.js
 
       - name: Upload the report on failure
         if: failure()
