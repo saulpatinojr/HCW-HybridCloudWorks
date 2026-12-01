@@ -10,6 +10,7 @@
  * `.jsx` rather than `.js`: the badge helpers return elements.
  */
 import React from 'react';
+import { Timer } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { ADMIN_ROUTES } from '@/config/admin';
 import { toDate, toMillis } from '@/lib/dateUtils';
@@ -196,9 +197,11 @@ export function getDecayBadge(item) {
     return (
       <Badge
         variant="outline"
-        className="text-xs font-mono border-amber-400 text-amber-700 dark:border-amber-500 dark:text-amber-300"
+        data-tone="warn"
+        className="gap-1 text-xs font-mono border-warn-border text-warn"
         title="Soft-deleted. Will be permanently removed when this counter reaches zero."
       >
+        <Timer className="h-3 w-3" aria-hidden="true" />
         purges in {formatRemaining(remaining)}
       </Badge>
     );
@@ -211,9 +214,11 @@ export function getDecayBadge(item) {
     return (
       <Badge
         variant="outline"
-        className="text-xs font-mono border-orange-400 text-orange-700 dark:border-orange-500 dark:text-orange-300"
+        data-tone="warn"
+        className="gap-1 text-xs font-mono border-warn-border text-warn"
         title="Rejected. Will be moved to soft-delete (7-day recovery) at the next 04:00 CT cron run."
       >
+        <Timer className="h-3 w-3" aria-hidden="true" />
         soft-delete in {formatRemaining(remaining)}
       </Badge>
     );

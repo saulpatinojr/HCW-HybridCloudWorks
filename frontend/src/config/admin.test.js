@@ -13,6 +13,7 @@ import {
   PROVIDER_LABELS,
   PROVIDER_OPTIONS,
   PROVIDER_OPTIONS_WITH_AUTO,
+  storedProviderLabel,
   storedProviderValue,
 } from './admin';
 
@@ -34,6 +35,19 @@ describe('PROVIDER_OPTIONS', () => {
     expect(PROVIDER_OPTIONS).toContainEqual({ value: 'Ansible', label: 'Ansible' });
     expect(PROVIDER_OPTIONS).toContainEqual({ value: 'Aws', label: 'AWS' });
     expect(storedProviderValue('finops')).toBe('Finops');
+  });
+
+  it('shows a stored value by its label, and any other text as it is', () => {
+    for (const option of PROVIDER_OPTIONS) {
+      expect(storedProviderLabel(option.value), option.value).toBe(option.label);
+    }
+    expect(storedProviderLabel('Aws')).toBe('AWS');
+    expect(storedProviderLabel('Github')).toBe('GitHub');
+    // Only the exact stored spelling: free text that merely looks alike is left alone.
+    for (const text of ['aws', 'Example Cloud', 'Another Vendor', '', 'constructor']) {
+      expect(storedProviderLabel(text), text).toBe(text);
+    }
+    expect(storedProviderLabel(undefined)).toBeUndefined();
   });
 
   it('feeds the Builder dropdowns the same providers', () => {

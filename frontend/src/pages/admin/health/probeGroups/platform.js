@@ -16,6 +16,7 @@ import {
   checkRateLimit,
 } from '@/components/admin/cloudflare/rateLimitCheck';
 import { tabHref as cloudflareTabHref } from '@/components/admin/cloudflare/tabs';
+import { navItemById } from '@/config/adminNav';
 import {
   evaluateContentAgent,
   evaluateCosmos,
@@ -26,6 +27,9 @@ import {
   evaluateStorage,
 } from '../probeEvaluators';
 import { runBlob, runUnresolvedSecrets } from '../probeRunners';
+
+/** The name of the Page that administers the Cloudflare zone, from the nav registry (Networking, #1951). */
+const NETWORKING_PAGE = navItemById('networking').label;
 
 /** The daily rate limit check's result stays evidence until two hours after the next run is due (#1918). */
 export const RATE_LIMIT_FRESH_MS = 26 * 60 * 60 * 1000;
@@ -130,17 +134,16 @@ export const PLATFORM_PROBES = [
     impact: 'That tab says Qlty is not configured.',
     action: 'Rotate the token on Keys.',
   }),
-  // The admin token behind the Cloudflare page and Claude Network Guy (#1905):
+  // The admin token behind the Networking page and Claude Network Guy (#1905):
   // a read of the zone, which changes nothing and costs nothing.
   fromService('cloudflare', {
     hub: 'platform',
     covers: 'Whether the Cloudflare admin token can read the site’s zone.',
-    impact:
-      'The Cloudflare page and Claude Network Guy cannot read or change the zone. The site itself keeps running: visitors do not go through this token.',
+    impact: `The ${NETWORKING_PAGE} page and Claude Network Guy cannot read or change the zone. The site itself keeps running: visitors do not go through this token.`,
     action: 'Paste a new admin token on Keys, or check it is still limited to the right zone.',
   }),
   // #1909: the API rate limit rule lives only in Cloudflare, so this is what
-  // notices it going. Same verdict as the Cloudflare page's Overview, and as
+  // notices it going. Same verdict as the Networking page's Overview, and as
   // the daily checkCloudflareRateLimit timer (#1918), which records its
   // answer here. A day and two hours of freshness, so the daily answer does
   // not turn stale minutes before the next run lands; a run missed by more
@@ -150,13 +153,11 @@ export const PLATFORM_PROBES = [
     label: 'Cloudflare API rate limit',
     hub: 'platform',
     freshForMs: RATE_LIMIT_FRESH_MS,
-    covers:
-      'Whether the zone’s rate limiting phase (http_ratelimit) has a rule switched on, read through the Cloudflare page’s own route and, once the daily check is switched on, by the server every day. It changes nothing.',
+    covers: `Whether the zone’s rate limiting phase (http_ratelimit) has a rule switched on, read through the ${NETWORKING_PAGE} page’s own route and, once the daily check is switched on, by the server every day. It changes nothing.`,
     impact:
       'With no rule on, one address can send the API as many requests as it likes. The site keeps running.',
-    action:
-      'Make the rule, or switch it back on, on the Cloudflare page’s Rules tab; Part 4 of the Cloudflare admin runbook has the values.',
-    href: { to: cloudflareTabHref('rules'), label: 'Cloudflare Rules' },
+    action: `Make the rule, or switch it back on, on the ${NETWORKING_PAGE} page’s Rules tab; Part 4 of the Cloudflare admin runbook has the values.`,
+    href: { to: cloudflareTabHref('rules'), label: `${NETWORKING_PAGE} → Rules` },
     docs: { href: RATE_LIMIT_RUNBOOK_URL, label: 'Runbook, Part 4' },
     run: async () => {
       const check = await checkRateLimit();

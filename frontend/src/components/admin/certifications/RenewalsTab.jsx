@@ -26,7 +26,7 @@ function dueLine({ due, daysLeft, expired }) {
 function RenewalDetail({ row }) {
   return (
     <p className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-      <span className={row.expired ? 'text-rose-600' : 'text-amber-600'}>{dueLine(row)}</span>
+      <span className={row.expired ? 'text-bad' : 'text-warn'}>{dueLine(row)}</span>
       {row.renewalDate && <span className="text-muted-foreground">Renew by {row.renewalDate}</span>}
       {row.cert.renewalRequirements && (
         <span className="text-muted-foreground">{row.cert.renewalRequirements}</span>

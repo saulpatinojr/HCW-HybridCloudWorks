@@ -5,6 +5,7 @@
  * source said at link time.
  */
 import { isHttpUrl, toCalendarDate } from './model.js';
+import { pieceAddress } from '../cms/piece-address.js';
 import {
   NEVER_PUBLIC_STATUSES,
   SQL_NOT_SOFT_DELETED,
@@ -40,14 +41,85 @@ const firstUrl = (doc, keys) => {
 
 const NO_METRICS = () => ({ reach: null, attendees: null, views: null, credits: null });
 
-/** The live-content predicate public-reads.js uses, so an import offers only what visitors can see. */
-const LIVE_CONTENT_QUERY =
-  'SELECT TOP 500 c.id, c.title, c.Title, c.publishedAt, c.publishedDate, c.cp_sortDate, c.publishedUrl, c.publicUrl, c.slugPageUrl, c.curatedSubpagePath, c.cloudProvider, c.type, ' +
+/**
+ * The fields of a stored piece the live content query asks the database
+ * for, in the order the query names them. This is the one list both
+ * queries below are built from.
+ */
+const LIVE_CONTENT_FIELDS = Object.freeze([
+  'id',
+  'title',
+  'Title',
+  'publishedAt',
+  'publishedDate',
+  'cp_sortDate',
+  'publishedUrl',
+  'publicUrl',
+  'slugPageUrl',
+  'curatedSubpagePath',
+  // `Cloud Provider` is the older spelling of cloudProvider; the shared record
+  // picker reads either as the piece's technology (record-sources/readers.js).
+  'cloudProvider',
+  'Cloud Provider',
+  'type',
+  // The rest of what the address rule reads (cms/piece-address.js
+  // ADDRESS_READS; the lines above already have the others), so a row's
+  // address is the one the whole record gives (#1976).
+  'blogUrl',
+  'provider',
+  'slug',
+  'Slug',
+  'publishTarget',
+  'contentType',
   // What isPublicDocument reads, so the picker can hold each row to it (evidence.js listImportSources).
-  'c.Live, c.Status, c.contentStatus, c.softDeletedAt, c.softDeleteExpiresAt FROM c ' +
-  // What visitors can open is what can be recorded (#1897): the public
-  // site's own clauses, not a copy of them.
+  'Live',
+  'Status',
+  'contentStatus',
+  'softDeletedAt',
+  'softDeleteExpiresAt',
+]);
+
+/**
+ * The two spellings of a piece's summary. They are not in the list above,
+ * on purpose: a piece may store 10,000 characters in each
+ * (cms/content-update-validation.js), and neither the import nor an
+ * ordinary picker reads them, so they are fetched only by the second query
+ * below.
+ */
+const LIVE_CONTENT_SUMMARY_FIELDS = Object.freeze(['Summary', 'summary']);
+
+/** A field as a query names it: `c.title`, or `c["Cloud Provider"]` for a name that is not one word. */
+const selectedAs = (field) => (/^\w+$/.test(field) ? `c.${field}` : `c["${field}"]`);
+
+/**
+ * The live-content predicate public-reads.js uses, so an import offers only
+ * what visitors can see, over the fields given. What visitors can open is
+ * what can be recorded (#1897): the WHERE is the public site's own clauses,
+ * not a copy of them.
+ */
+const liveContentQuery = (fields) =>
+  `SELECT TOP 500 ${fields.map(selectedAs).join(', ')} FROM c ` +
   `WHERE ${SQL_PUBLIC_CLAUSE} AND ${SQL_NOT_SOFT_DELETED} AND ${SQL_NOT_NEVER_PUBLIC}`;
+
+/**
+ * The query that lists live pieces: what the evidence import's list reads,
+ * and what the shared record picker reads for a caller that asks for no
+ * extra field. It selects no summary.
+ */
+export const LIVE_CONTENT_QUERY = liveContentQuery(LIVE_CONTENT_FIELDS);
+
+/**
+ * The same query with the piece's summary as well, in both spellings of the
+ * field. Only the shared record picker uses it, and only for a form that
+ * asked for the summary (record-sources/readers.js, #1984). The cut to a
+ * short plain text happens after the read, by the newsletter's own
+ * function, not in the query: the markup is taken out before the text is
+ * cut, which a query cannot do.
+ */
+export const LIVE_CONTENT_QUERY_WITH_SUMMARY = liveContentQuery([
+  ...LIVE_CONTENT_FIELDS,
+  ...LIVE_CONTENT_SUMMARY_FIELDS,
+]);
 
 /**
  * LIVE_CONTENT_QUERY's test, for one document read by id: the import may
@@ -60,19 +132,43 @@ export function isLiveContent(doc) {
   return isPublicDocument(doc || null);
 }
 
+/**
+ * The technologies a talk names: the ones chosen on its edit form and stored
+ * in `technologies` (checked against the provider list when the talk is
+ * saved, admin-identity/speaker-event-rules.js). Each once, in the stored
+ * order; empty for a talk that names none, which is every talk saved before
+ * the field existed.
+ *
+ * This is the one place that reads the field. The shared record picker
+ * (record-sources/readers.js) lists and filters talks by what this answers,
+ * and the import below records the same list, so the two cannot disagree
+ * about a talk that names its technologies.
+ */
+export function talkTechnologies(doc) {
+  const stored = Array.isArray(doc?.technologies) ? doc.technologies : [];
+  const named = stored
+    .filter((entry) => typeof entry === 'string')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  return [...new Set(named)];
+}
+
 function speakingToEvidence(doc) {
   const title =
     firstString(doc, ['eventName', 'name', 'title', 'Title']) || `Speaking event ${doc.id}`;
   const date = toCalendarDate(doc.date);
   const url = firstUrl(doc, ['eventUrl', 'website', 'presentationUrl']);
   const attendance = Number(doc.attendance);
+  // The technologies chosen for the talk come first. A talk that names none
+  // keeps what the import has always recorded for it: its free-text topic.
+  const chosen = talkTechnologies(doc);
   return {
     title,
     date,
     url,
     snapshot: { title, date, url },
     metrics: { ...NO_METRICS(), attendees: Number.isFinite(attendance) ? attendance : null },
-    technology: topicList(doc.topic),
+    technology: chosen.length > 0 ? chosen : topicList(doc.topic),
     description: typeof doc.description === 'string' ? doc.description.slice(0, 8000) : '',
   };
 }
@@ -82,11 +178,25 @@ function topicList(topic) {
   return topic ? [String(topic)] : [];
 }
 
+/**
+ * A certification's exam code ("EX-100"), without the spaces around it, or
+ * '' when it has none. A certification may store it as `code` or, in the
+ * older spelling, as `Code` (admin-crud/certification-rules.js allows
+ * both); `code` is read first.
+ *
+ * This is the one place that reads the field. The import below records it,
+ * and the shared record picker (record-sources/readers.js) offers it as a
+ * row's exam code, so the two cannot disagree about a certification.
+ */
+export function certificationCode(doc) {
+  return firstString(doc, ['code', 'Code']);
+}
+
 function certificationToEvidence(doc) {
   const title = firstString(doc, ['name', 'Name']) || `Certification ${doc.id}`;
   const date = toCalendarDate(doc.issueDate || doc.issue_date);
   const url = firstUrl(doc, ['verifyUrl', 'verify_url']);
-  const code = firstString(doc, ['code']);
+  const code = certificationCode(doc);
   return {
     title,
     date,
@@ -101,7 +211,10 @@ function certificationToEvidence(doc) {
 function contentToEvidence(doc) {
   const title = firstString(doc, ['title', 'Title']) || `Article ${doc.id}`;
   const date = toCalendarDate(doc.publishedAt || doc.publishedDate || doc.cp_sortDate);
-  const url = firstUrl(doc, ['publishedUrl', 'publicUrl', 'slugPageUrl']) || curatedUrl(doc);
+  // The piece's address by the one rule (cms/piece-address.js), which the
+  // browser's Live Pages and Link Hub follow too, so a piece has the same
+  // link here as there (#1976).
+  const url = pieceAddress(doc) || null;
   const type = firstString(doc, ['type']);
   return {
     title,
@@ -109,14 +222,12 @@ function contentToEvidence(doc) {
     url,
     snapshot: { title, date, url },
     metrics: NO_METRICS(),
-    technology: [firstString(doc, ['cloudProvider'])].filter(Boolean),
+    // Either spelling of the field, the newer first: the shared record
+    // picker filters a piece by the same two (record-sources/readers.js), so
+    // a piece is recorded under the technology it was picked by.
+    technology: [firstString(doc, ['cloudProvider', 'Cloud Provider'])].filter(Boolean),
     description: type ? `Published ${type}` : '',
   };
-}
-
-function curatedUrl(doc) {
-  if (!doc.curatedSubpagePath) return null;
-  return `https://hybridcloudworks.com/${String(doc.curatedSubpagePath).replace(/^\//, '')}`;
 }
 
 // ── CSV readers: a file the owner exports, pasted or uploaded ────────────────
@@ -127,6 +238,14 @@ function curatedUrl(doc) {
  * frontend/src/components/admin/ambassador/ambassadorModel.js mirrors it.
  */
 export const CSV_IMPORT_MAX_CHARS = 1_000_000;
+
+/**
+ * The most records one import from a source takes, by id. The API answers
+ * 400 past it, so a longer list is never cut short without saying so; the
+ * import dialog stops choosing at the same number
+ * (frontend/src/components/admin/ambassador/ambassadorModel.js mirrors it).
+ */
+export const IMPORT_IDS_MAX = 200;
 
 /** Why a CSV row was not imported, as the import summary counts them. */
 export const SKIP_REASONS = Object.freeze({
@@ -251,6 +370,12 @@ export const CSV_READERS = Object.freeze({
   },
 });
 
+/**
+ * One reader per source module the import can file from. Where each source
+ * lives (`container`), the query that lists it (`listQuery`) and the rule a
+ * row must pass (`accepts`) are written here and nowhere else: the shared
+ * record picker (record-sources/readers.js) reads them from this list.
+ */
 export const IMPORT_READERS = Object.freeze({
   speaking: {
     container: 'speakerevents',

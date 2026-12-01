@@ -167,9 +167,9 @@ describe('a probe card', () => {
     );
     const card = screen.getByRole('article', { name: 'Cloudflare API rate limit' });
     expect(within(expectStatusTopRight(card)).getByText('Degraded')).toBeTruthy();
-    expect(within(card).getByRole('link', { name: /Cloudflare Rules/ })).toHaveAttribute(
+    expect(within(card).getByRole('link', { name: /Networking → Rules/ })).toHaveAttribute(
       'href',
-      '/admin/cloudflare?tab=rules'
+      '/admin/networking?tab=rules'
     );
     const runbook = within(card).getByRole('link', { name: /Runbook, Part 4/ });
     expect(runbook.getAttribute('href')).toMatch(/#part-4-making-the-api-rate-limit-rule$/);

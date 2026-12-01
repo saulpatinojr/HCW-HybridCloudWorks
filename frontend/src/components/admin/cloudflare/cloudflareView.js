@@ -1,5 +1,5 @@
 /**
- * The Cloudflare page's pure half (#1905): what the API's answers become on
+ * The Networking page's pure half (#1905): what the API's answers become on
  * screen, and what a form becomes before it is sent. No I/O and no React, so
  * every sentence and every check is testable without a render.
  *

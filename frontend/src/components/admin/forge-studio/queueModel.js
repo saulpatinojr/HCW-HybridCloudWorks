@@ -37,7 +37,7 @@ export const QUEUE_STATUS = statusTable({
   queued: ['Queued', 'muted', 'Waiting for its fields and a Save.'],
   forging: ['Forging', 'warn', 'The forge job is scraping and writing. A few minutes.'],
   forged: ['Forged', 'ok', 'The draft is written; open it from here.'],
-  failed: ['Failed', 'error', 'The job reported an error; Save again re-queues it.'],
+  failed: ['Failed', 'bad', 'The job reported an error; Save again re-queues it.'],
 });
 
 export const statusOf = (entry) => QUEUE_STATUS[entry?.status] || QUEUE_STATUS.queued;

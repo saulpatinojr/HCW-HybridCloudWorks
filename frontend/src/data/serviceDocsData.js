@@ -118,7 +118,7 @@ export const SERVICE_DOCS = {
           },
           {
             heading: '5. Enable in AI Engine',
-            body: 'Go to /admin/ai-engine → AI Services → Claude (Anthropic) → toggle On → click Test. A green "Connected" badge confirms the key works.',
+            body: 'Go to /admin/ai-engine → AI Services → Claude (Anthropic) → toggle On → click Test. A "Connected" badge confirms the key works.',
             codes: [],
           },
         ],
@@ -2360,7 +2360,7 @@ export const SERVICE_DOCS = {
         steps: [
           {
             heading: '1. Key',
-            body: 'PUBLER_API_KEY is already the Social Hub key. Its light on Integrations → Keys must be green. Do not paste Publer’s “Server URL”: it carries the key as ?api_key=, and the URL field refuses a query string on mcp.publer.com.',
+            body: 'PUBLER_API_KEY is already the Social Hub key. Its light on Integrations → Keys must say "Live". Do not paste Publer’s “Server URL”: it carries the key as ?api_key=, and the URL field refuses a query string on mcp.publer.com.',
             codes: [],
           },
           {

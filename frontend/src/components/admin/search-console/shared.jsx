@@ -1,7 +1,7 @@
 /**
- * The small pieces every Search Console tab draws: a number tile, a time shown
- * both as "3 hours ago" and as the exact UTC time, a card with a title, and the
- * table styling. Colour is never the only signal: every tone has a word.
+ * The small pieces every tab of the Search Insights page draws: a number
+ * tile, a time shown both as "3 hours ago" and as the exact UTC time, a card
+ * with a title, and the table styling. Colour is never the only signal: every tone has a word.
  */
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,11 +10,21 @@ import { utcText } from '@/lib/searchConsole';
 
 /** Text colour for a tone. */
 export const TONE_TEXT = Object.freeze({
-  ok: 'text-emerald-700 dark:text-emerald-400',
-  warn: 'text-amber-700 dark:text-amber-400',
-  bad: 'text-rose-700 dark:text-rose-400',
+  ok: 'text-ok',
+  warn: 'text-warn',
+  bad: 'text-bad',
   muted: 'text-muted-foreground',
 });
+
+// The chart colours live in one file for every admin chart; the two tabs
+// here still take them from this file.
+export {
+  CHART_GREY,
+  CHART_INK,
+  CHART_TICK,
+  CHART_TOOLTIP,
+  CHART_TOOLTIP_ITEM,
+} from '@/components/admin/shared/chartTheme';
 
 export const TABLE_CLASS = 'w-full text-xs';
 export const TH_CLASS = 'pb-1 pr-3 text-left font-medium text-muted-foreground';

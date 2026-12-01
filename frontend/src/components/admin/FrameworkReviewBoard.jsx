@@ -10,6 +10,7 @@ import ReviewBoardShell, {
   initialFormFrom,
 } from '@/components/admin/ReviewBoardShell';
 import ArticleTopicSelect from '@/components/admin/shared/ArticleTopicSelect';
+import { useThemeColour } from '@/hooks/useThemeColour';
 import {
   hasPublishedAddress,
   PUBLISHED_ADDRESS_HINT,
@@ -107,6 +108,11 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
     }));
   };
 
+  // The radar is drawn on a canvas, which cannot read a class, so the ink
+  // colour is read from the theme and handed to it. It is read again when
+  // the theme changes, so the shape is dark on light and light on dark.
+  const ink = useThemeColour('--foreground');
+
   // Prepare data for Radar Chart preview
   const radarData = {
     labels: Object.keys(formData.maturityScores),
@@ -114,8 +120,9 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
       {
         label: 'Maturity Level',
         data: Object.values(formData.maturityScores),
-        backgroundColor: 'rgba(59, 130, 246, 0.2)',
-        borderColor: 'rgba(59, 130, 246, 1)',
+        backgroundColor: ink(0.15),
+        borderColor: ink(1),
+        pointBackgroundColor: ink(1),
         borderWidth: 2,
       },
     ],
@@ -146,7 +153,7 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
       </Card>
 
       {/* Maturity Scoring Editor */}
-      <Card className="bg-card/50 border-l-4 border-l-purple-500">
+      <Card className="bg-card/50">
         <CardHeader>
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
             <Activity className="h-4 w-4" /> Maturity Scoring
@@ -167,7 +174,7 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
                 step="1"
                 value={score}
                 onChange={(e) => handleScoreChange(pillar, parseInt(e.target.value))}
-                className="w-full accent-primary h-2 bg-muted rounded-lg appearance-none cursor-pointer"
+                className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer"
               />
             </div>
           ))}
@@ -315,7 +322,7 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
                 value={formData.terraformCode}
                 onChange={(e) => handleChange('terraformCode', e.target.value)}
                 aria-label="Terraform code"
-                className="w-full min-h-75 border-none resize-none p-4 font-mono text-sm bg-slate-950 text-slate-50"
+                className="w-full min-h-75 border-none resize-none p-4 font-mono text-sm bg-muted text-foreground"
                 placeholder="# Resource definitions..."
                 spellCheck={false}
               />

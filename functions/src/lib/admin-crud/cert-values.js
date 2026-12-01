@@ -24,6 +24,40 @@ export const isHttpUrl = (value) => typeof value === 'string' && /^https?:\/\/\S
 export const isImageRef = (value) =>
   isHttpUrl(value) || (typeof value === 'string' && /^\/[^\s]+$/.test(value.trim()));
 
+/**
+ * A whole web address that starts with `https://`: isHttpUrl's rule, with
+ * the start spelled in small letters. Small letters on purpose: the study
+ * guide run fetches the address on the server and takes only one that starts
+ * exactly so (src/functions/listen-and-learn-jobs.js guidePayloadError).
+ */
+export const isHttpsUrl = (value) => isHttpUrl(value) && value.trim().startsWith('https://');
+
+/**
+ * The longest study guide link a certification stores. 2048 is the limit
+ * this code base puts on a link wherever it sets one (the reminders sheet,
+ * a submission and a platform setting each name it MAX_URL_LENGTH). A
+ * certification's two older links, `verifyUrl` and `learnUrl`, have no
+ * limit of their own.
+ */
+export const STUDY_GUIDE_URL_MAX_CHARS = 2048;
+
+/**
+ * A certification's study guide link (the page that lists the exam's
+ * weighted skill areas) as it may be stored and offered to a form: a whole
+ * `https://` address of STUDY_GUIDE_URL_MAX_CHARS at most, without the
+ * spaces around it. '' for anything else.
+ *
+ * This is the one rule for the link. Saving a certification holds the field
+ * to it (certification-rules.js), and a record picker's row carries the
+ * stored value only when it passes (record-sources/readers.js), so a form
+ * is never handed a link the study guide run would refuse.
+ */
+export function studyGuideLink(value) {
+  if (!isHttpsUrl(value)) return '';
+  const link = value.trim();
+  return link.length <= STUDY_GUIDE_URL_MAX_CHARS ? link : '';
+}
+
 /** One evidence or related-learning entry as `{ label, url }`, or null for an unusable one. */
 function cleanLink(item) {
   if (typeof item === 'string') {

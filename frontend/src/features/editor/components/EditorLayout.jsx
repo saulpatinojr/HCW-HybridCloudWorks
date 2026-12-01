@@ -50,28 +50,28 @@ export function EditorLayout({ navigate }) {
               <TabsList className="w-full justify-start h-9 bg-transparent p-0 gap-1">
                 <TabsTrigger
                   value="content"
-                  className="h-8 px-3 text-xs data-[state=active]:bg-muted data-[state=active]:shadow-none rounded-md"
+                  className="h-8 px-3 text-xs data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-none rounded-md"
                 >
                   <FileText className="h-3.5 w-3.5 mr-1.5" />
                   Content
                 </TabsTrigger>
                 <TabsTrigger
                   value="modules"
-                  className="h-8 px-3 text-xs data-[state=active]:bg-muted data-[state=active]:shadow-none rounded-md"
+                  className="h-8 px-3 text-xs data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-none rounded-md"
                 >
                   <Puzzle className="h-3.5 w-3.5 mr-1.5" />
                   Modules
                 </TabsTrigger>
                 <TabsTrigger
                   value="metadata"
-                  className="h-8 px-3 text-xs data-[state=active]:bg-muted data-[state=active]:shadow-none rounded-md"
+                  className="h-8 px-3 text-xs data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-none rounded-md"
                 >
                   <Settings className="h-3.5 w-3.5 mr-1.5" />
                   Metadata
                 </TabsTrigger>
                 <TabsTrigger
                   value="board"
-                  className="h-8 px-3 text-xs data-[state=active]:bg-muted data-[state=active]:shadow-none rounded-md"
+                  className="h-8 px-3 text-xs data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-none rounded-md"
                 >
                   <LayoutDashboard className="h-3.5 w-3.5 mr-1.5" />
                   Board

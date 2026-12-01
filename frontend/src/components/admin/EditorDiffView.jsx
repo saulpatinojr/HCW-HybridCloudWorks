@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { toneClasses } from '@/lib/status';
 
 function buildLineDiffRows(baseText = '', editedText = '') {
   const baseLines = String(baseText).split('\n');
@@ -25,11 +26,38 @@ function buildLineDiffRows(baseText = '', editedText = '') {
   });
 }
 
+// What happened to a line: its tone (the colour), the sign shown beside its
+// number, and the words a screen reader says. The sign and the words are
+// there so the colour is never the only way to tell.
+const LINE_MARKS = {
+  added: { tone: 'ok', sign: '+', words: 'Added' },
+  removed: { tone: 'bad', sign: '−', words: 'Removed' },
+  changed: { tone: 'warn', sign: '~', words: 'Changed' },
+};
+
 function lineClasses(status) {
-  if (status === 'added') return 'bg-emerald-500/10 border-emerald-500/30';
-  if (status === 'removed') return 'bg-red-500/10 border-red-500/30';
-  if (status === 'changed') return 'bg-amber-500/10 border-amber-500/30';
-  return 'bg-muted/10 border-transparent';
+  const mark = LINE_MARKS[status];
+  if (!mark) return 'bg-muted/10 border-transparent';
+  const tone = toneClasses(mark.tone);
+  return `${tone.bg} ${tone.border}`;
+}
+
+/** The line number, with the sign for what happened to the line. */
+function LineGutter({ row }) {
+  const mark = LINE_MARKS[row.status];
+  return (
+    <span className="flex justify-between gap-1 px-2 py-1 text-muted-foreground border-r">
+      {row.lineNumber}
+      {mark && (
+        <>
+          <span aria-hidden="true" className="font-mono font-bold text-foreground">
+            {mark.sign}
+          </span>
+          <span className="sr-only">{mark.words}</span>
+        </>
+      )}
+    </span>
+  );
 }
 
 /** One side of the diff: every line of one draft, coloured by its status. */
@@ -41,9 +69,10 @@ function DiffColumn({ title, rows, field }) {
         {rows.map((row) => (
           <div
             key={`${field}-${row.id}`}
-            className={`grid grid-cols-[48px_1fr] text-xs border-b last:border-b-0 ${lineClasses(row.status)}`}
+            data-line-status={row.status}
+            className={`grid grid-cols-[64px_1fr] text-xs border-b last:border-b-0 ${lineClasses(row.status)}`}
           >
-            <span className="px-2 py-1 text-muted-foreground border-r">{row.lineNumber}</span>
+            <LineGutter row={row} />
             <pre className="px-2 py-1 whitespace-pre-wrap break-words font-mono">
               {row[field] || ' '}
             </pre>

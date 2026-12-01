@@ -1,5 +1,5 @@
 /**
- * The Cloudflare page's routes (#1905), against a fake Cloudflare API: no
+ * The Networking page's routes (#1905), against a fake Cloudflare API: no
  * network. Roles, "not set up", the zone check, the protected names, the
  * allow-list of rule phases, the owner-only settings, input checks (the body
  * size included), the audit row with its before and after, the phone
@@ -384,9 +384,9 @@ describe('zone settings', () => {
     expect(sources).toEqual(['cloudflare-change:claude-network:audit-1', 'cloudflare-change:claude-network:audit-2', 'cloudflare-change:claude-network:audit-3']);
   });
 
-  it('shows every per-change source as the Cloudflare page on the phone', () => {
+  it('shows every per-change source as the Networking page on the phone', () => {
     const text = formatTelegramText({ title: 't', message: 'm', severity: 'info', source: 'cloudflare-change:claude-network:audit-7' });
-    expect(text).toContain('Reported by the Cloudflare page.');
+    expect(text).toContain('Reported by the Networking page.');
     expect(text).not.toContain('audit-7');
   });
 
@@ -395,7 +395,7 @@ describe('zone settings', () => {
     const res = parse(await handlers.patchSetting(request({ params: { settingId }, body: { value: 'off' } }), {}));
     expect(res.status).toBe(403);
     expect(res.body.code).toBe('CLOUDFLARE_OWNER_ONLY');
-    expect(res.body.error).toMatch(/Change it on the Cloudflare page yourself/);
+    expect(res.body.error).toMatch(/Change it on the Networking page yourself/);
     expect(res.body.error).toContain(`Claude Network Guy (an agent key) may not change ${settingId}.`);
     expect(res.body.reason).toBe(OWNER_ONLY_SETTINGS.find((entry) => entry.setting === settingId).reason);
     expect(api.fetch).not.toHaveBeenCalled();
@@ -1070,7 +1070,7 @@ describe('rules', () => {
     expect(parse(await handlers.putPhase(replace(phase, { rules: [{ expression: 'true', action: 'block' }] }), {})).status).toBe(200);
   });
 
-  describe('the API rate limit rule (http_ratelimit), the Cloudflare page’s since #1903', () => {
+  describe('the API rate limit rule (http_ratelimit), the Networking page’s since #1903', () => {
     const RATE = 'http_ratelimit';
     // The rule #1904 chose: 200 requests in 10 seconds from one address to /api/, blocked for 10 seconds.
     const LIMIT = {
@@ -1228,7 +1228,7 @@ describe('rules', () => {
       const res = parse(await handlers.putPhase(replace(HEADERS, { rules }), {}));
       expect(res.status).toBe(403);
       expect(res.body).toMatchObject({ code: 'CLOUDFLARE_OWNER_ONLY', error: AGENT_REMOVAL_MESSAGE });
-      expect(res.body.error).toBe('An agent key may add or change rules but not remove one. Removing a rule is done by the owner on the Cloudflare page.');
+      expect(res.body.error).toBe('An agent key may add or change rules but not remove one. Removing a rule is done by the owner on the Networking page.');
       expect(WRITES(api)).toEqual([]);
       expect(store.upsertDoc).not.toHaveBeenCalled();
       expect(notifier.notifyTelegram).not.toHaveBeenCalled();
@@ -1690,7 +1690,7 @@ describe('an accepted change whose audit row failed is never silent', () => {
     expect(sent.message).toMatch(/made in Cloudflare, but its audit row could not be written/);
     expect(logs(context)).not.toContain(STORE_WORDS);
     expect(logs(context)).not.toContain('owner@example.com');
-    expect(formatTelegramText(sent)).toContain('Reported by the Cloudflare page.');
+    expect(formatTelegramText(sent)).toContain('Reported by the Networking page.');
   });
 
   it('gives every such change its own source, so no cooldown swallows one', async () => {

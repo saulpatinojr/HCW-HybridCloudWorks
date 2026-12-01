@@ -1,5 +1,5 @@
 /**
- * cloudflare-http.js — the Cloudflare page's routes (#1905). Registration
+ * cloudflare-http.js — the Networking page's routes (#1905). Registration
  * only; what each route does, its role and what it refuses are in
  * lib/cloudflare/handlers.js. There is no DELETE on any of them.
  *

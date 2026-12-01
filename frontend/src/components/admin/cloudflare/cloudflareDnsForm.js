@@ -1,5 +1,5 @@
 /**
- * The Cloudflare page's DNS form, its pure half (#1905): a record's form,
+ * The Networking page's DNS form, its pure half (#1905): a record's form,
  * the body it sends, and the lock a name carries. Re-exported from
  * cloudflareView.js.
  */

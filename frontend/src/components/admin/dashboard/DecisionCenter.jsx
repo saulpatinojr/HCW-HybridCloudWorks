@@ -251,7 +251,7 @@ export default function DecisionCenter({ enabled = true, now = Date.now }) {
       <CardHeader className="flex flex-row items-start justify-between gap-3 pb-3">
         <div>
           <CardTitle className="flex items-center gap-2 text-base">
-            <ListChecks className="h-4 w-4 text-amber-500" aria-hidden="true" />
+            <ListChecks className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             Needs a decision
           </CardTitle>
           <p className="mt-1 text-xs text-muted-foreground">

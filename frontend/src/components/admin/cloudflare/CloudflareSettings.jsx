@@ -1,5 +1,5 @@
 /**
- * The Cloudflare page's Settings tab (#1905): every zone setting Cloudflare
+ * The Networking page's Settings tab (#1905): every zone setting Cloudflare
  * reports, one row each, saved one at a time. An on/off setting is a switch,
  * a setting with a known list of values is a choice, a number is a number
  * box, and anything else is edited as JSON. A setting Cloudflare marks as not
@@ -114,7 +114,7 @@ function SettingNotes({ careful, ownerOnly }) {
   return (
     <>
       {careful && (
-        <p className="mt-1 flex items-start gap-1 text-xs text-amber-700 dark:text-amber-400">
+        <p className="mt-1 flex items-start gap-1 text-xs text-warn">
           <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" aria-hidden="true" />
           {careful}
         </p>

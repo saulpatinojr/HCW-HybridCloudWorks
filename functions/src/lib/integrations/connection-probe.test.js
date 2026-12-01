@@ -693,7 +693,7 @@ describe('the Community Days probe (#1823)', () => {
 });
 
 describe('the Cloudflare probe (#1905)', () => {
-  it('uses the same address and settings as the Cloudflare page’s client', async () => {
+  it('uses the same address and settings as the Networking page’s client', async () => {
     const client = await import('../cloudflare/client.js');
     const { CLOUDFLARE_PROBE } = await import('./connection-probe.js');
     expect(CLOUDFLARE_PROBE).toEqual({

@@ -66,15 +66,17 @@ open.
   loads it on every admin Page.
 
 Three Pages still keep their tab list inside the page file (Platform
-Settings, Newsletter Hub, Search Console). They keep their in-page tab bar
+Settings, Newsletter Hub, Search Insights). They keep their in-page tab bar
 and have no Tabs sidebar until their lists move into a `tabs.js`. A test,
 `adminTabs.test.js`, names them.
 
 ## Colour
 
-The portal is grey only: the Zinc scale, with no brand colour. There is a
-light theme and a dark theme, switched by the sun or moon button in the top
-bar. The choice is the same saved choice the public site uses.
+The portal is grey: the Zinc scale, with no brand colour. The one exception
+is three status colours, used only where a colour tells you the state of
+something (see [Status colours](#status-colours) below). There is a light
+theme and a dark theme, switched by the sun or moon button in the top bar.
+The choice is the same saved choice the public site uses.
 
 The values live in
 [`index.css`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/index.css)
@@ -151,13 +153,445 @@ on 2026-11-29 it could not open those three either: each ended in
 Until that is fixed, the admin Pages are checked by the browser tests and by
 hand.
 
-### Not yet grey
+### Status colours
 
-The palette changes every component that uses the shared tokens. Some admin
-Pages still set a colour of their own in the page file (a blue or amber
-icon, for example). Those are being moved to the tokens Page by Page. Colour
-that carries meaning (red for an error or a destructive action) stays, and is
-never the only signal: it comes with words or an icon.
+Grey is for everything that is only there to look nice. A colour is used in
+one case: when it tells you the state of something. There are three such
+states, called tones, and each has one definition for the whole portal.
+
+| Tone | What it means | Examples |
+|---|---|---|
+| `ok` | Healthy, done, live | A service that answered, a finished pipeline stage, "Published" |
+| `warn` | Needs attention, waiting, stale | A list that is cut short, a check that could not run, a cost that is unknown |
+| `bad` | Failed, an error, or an action that destroys something | A failed save, a rejected item, the delete button |
+| `neutral` | No state to show | Everything else. It is the grey secondary text, not a colour. |
+
+There is no fourth "information" colour. A note that is neither good nor bad
+is `neutral`, with an icon and words. The Cost page's "information" alerts
+are drawn this way, with their title in ink.
+
+Grey must not stand for two things at once. A budget bar is `ok` until three
+quarters is spent, `warn` from there to nine tenths and `bad` above, and it
+is grey only when there is no budget to measure against.
+
+Four habits follow from "a colour means a state":
+
+- **A count takes a colour only when it is above zero.** "Failed 0" is plain
+  ink; "Failed 1" is `bad`. The Dashboard's Rejected tile, Health's
+  Published, Skipped and Failed figures and Search Insights' Indexed, Error
+  and Unknown totals work this way. A good count follows the rule too:
+  "Indexed 0" is plain ink, not green.
+- **A kind or a type is a label, not a state.** The calendar's nine kinds
+  (Content, Newsletter, Social and the rest), a content type (blog,
+  framework), a difficulty and the issuer of a certification are all the
+  same grey. Each is told apart by its icon and its word. On the calendar
+  two things are coloured, each with
+  a mark of its own: a failed item is `bad`, with a dashed edge and a
+  crossed circle, and two items in the same slot each get a `warn` triangle.
+- **A stored setting is a kind, even when it sounds like a state.** On
+  Speaking, "Visible" means the talk's "Show on site" box is ticked. It does
+  not mean the talk is on the public page, which shows the last published
+  copy. So Visible and Hidden are grey, with an open eye and a crossed eye,
+  as "Hidden" is on a certification. "Enriched" (the talk has a stored
+  record of its own) is grey with a tick for the same reason. On
+  Ambassador's Settings tab, "Enabled" and "Disabled" say whether a program
+  is offered, which is a switch the owner sets: both are grey, with a tick
+  and a crossed circle. On the Labs catalogue, "Available" and "Not yet listed" come from a field
+  set by hand in the catalogue file: both are grey, with an open eye and a
+  crossed eye. A provider or a tool server that is switched off on the AI
+  Engine has a dashed edge, and the switch itself says which way it is set.
+  A grey chip of this kind is drawn with
+  `components/admin/shared/SettingChip.jsx`, which takes the word and the
+  icon and never a state colour.
+- **A chosen, pressed or edited thing has an edge and a mark, not a shade.**
+  A grey fill is about 1.1 to 1 against the page, which nobody can see. The
+  chosen day on the Speaking calendar has a dark ring, the version being
+  read in Doc Vault has a dark edge and a tick on its View button, a chosen
+  social account has a dark edge and a tick, and the table row being edited
+  has a dark edge on its cells (not on the row, which some browsers do not
+  draw). A button that stays pressed also carries `aria-pressed`, so a
+  screen reader says what the edge shows.
+- **Something busy says so in a word.** A tile with a request under way
+  shows a "Working…" chip with a spinner. Fading the tile also fades any
+  state badge on it, and a dashed edge or a busy cursor is too faint, or
+  missing without a mouse, to carry it alone. Busy is not a warning: a lab
+  job an agent is running is a grey chip that says "claimed", the same grey
+  as one that is waiting, because neither needs anyone's attention.
+- **Never set up is grey; needs reconnecting is a warning.** A connection
+  nobody has made yet is "off", which is grey: "Not connected" on a tool
+  server that was never signed in to, and on the Recording Hub before any
+  token is stored. One that was there and has lapsed needs someone, so it is
+  `warn`: "Sign-in expired", a server whose token was refused, and the
+  Recording Hub's "Not connected" once a token or a renewal is on record.
+- **A failed renewal of something that still works is a warning; it is a
+  failure once the thing has stopped.** A model list that could not be
+  refreshed still offers its models, and a token that could not be renewed
+  still works until it expires: each is `warn`, with a triangle and the
+  words "refresh failed". The same line is `bad`, with a crossed circle,
+  once the connection it belongs to is no longer connected.
+- **The filled ink chip is kept for "Offline".** A solid chip in the page's
+  ink colour with an unplugged icon means "it did not answer"; a lab agent
+  that has gone silent is drawn with it, as a service is on Health. Nothing
+  else is a filled ink chip, so a kind such as "Subscribed" or "runs today"
+  is an outline.
+- **A stage takes its tone from what it is waiting for**, read from the
+  status tables in `lib/status.js`: In Review is waiting for a decision
+  (`warn`), Live is done (`ok`), and a draft is `neutral`.
+- **Nothing with a status colour is faded.** An opacity (`opacity-70`, or a
+  colour cut down such as `text-bad/70`) lowers the contrast of everything
+  it covers. A failed calendar item inside a cell faded to 70% was about 3.6
+  to 1. Show "over" or "outside the month" in the secondary grey instead,
+  and show "off" with a dashed edge, not at part strength.
+
+Each tone has three values: the text colour (also used for icons and dots),
+a soft background, and a border. They live in
+[`index.css`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/index.css)
+under the comments `status: light` and `status: dark`. They are written as
+hue, saturation and lightness, the way the rest of that file writes a colour;
+the table shows the same values as hex codes.
+
+| Tone | Part | Class | Light | Dark |
+|---|---|---|---|---|
+| `ok` | Text | `text-ok` | `#166434` | `#4ADE80` |
+| `ok` | Soft background | `bg-ok-soft` | `#F2FDF5` | `#0F291A` |
+| `ok` | Border | `border-ok-border` | `#85EFAC` | `#166434` |
+| `warn` | Text | `text-warn` | `#91460D` | `#FBBD23` |
+| `warn` | Soft background | `bg-warn-soft` | `#FFFBEB` | `#2D220B` |
+| `warn` | Border | `border-warn-border` | `#FCD44F` | `#91460D` |
+| `bad` | Text | `text-bad` | `#BA1C1C` | `#F87272` |
+| `bad` | Soft background | `bg-bad-soft` | `#FEF1F1` | `#301212` |
+| `bad` | Border | `border-bad-border` | `#FCA6A6` | `#981B1B` |
+
+Every text colour reaches 4.5 to 1 on the surfaces a status colour is used
+on. The table has the four main ones: the card, the canvas, the hover fill
+and the tone's own soft background. Two more are checked by the same test:
+
+- another tone's soft background (a note in `warn` on a row tinted `bad`):
+  5.81 to 1 at worst in light, 5.67 in dark;
+- the grey fill at half strength, `bg-muted/50`, over the card or the canvas
+  (a day outside the month on the calendar): 5.99 at worst in light, 5.94 in
+  dark.
+
+These ratios come from the WCAG formula, worked out from the values in
+`index.css`:
+
+| Theme | Text | On the card | On the canvas | On the hover fill | On its own soft background |
+|---|---|---|---|---|---|
+| Light | `ok` `#166434` | 7.19 | 6.88 | 6.56 | 6.90 |
+| Light | `warn` `#91460D` | 6.80 | 6.51 | 6.20 | 6.55 |
+| Light | `bad` `#BA1C1C` | 6.41 | 6.13 | 5.84 | 5.81 |
+| Dark | `ok` `#4ADE80` | 10.15 | 11.39 | 8.51 | 8.92 |
+| Dark | `warn` `#FBBD23` | 10.49 | 11.76 | 8.79 | 9.27 |
+| Dark | `bad` `#F87272` | 6.45 | 7.23 | 5.41 | 6.25 |
+
+The surfaces are the ones in the first table on this page: the card is
+`#FFFFFF` in light and `#18181B` in dark, the canvas `#FAFAFA` and `#09090B`,
+and the hover fill `#F4F4F5` and `#27272A`.
+
+A solid fill (a small dot, or a count in a filled circle) uses the text
+colour as its background, with the canvas colour as the text on it. That
+pair is the "on the canvas" column read the other way round, so it has the
+same ratio.
+
+**A status colour is not used as text on three fills:** the rail, a filled
+main button (`bg-primary`) and the ink chip (`bg-foreground`, the "Offline"
+badge). It is too faint there: between 2.45 and 3.10 to 1 in the light theme,
+and between 1.62 and 2.63 to 1 on the button and the chip in the dark theme.
+Show a state on one of those with its word and an icon in that fill's own
+text colour. The test below refuses a line that puts `text-ok`, `text-warn`
+or `text-bad` beside `bg-primary`, `bg-rail` or `bg-foreground`.
+
+**The delete button and error text use the `bad` colour.** In the portal the
+`destructive` token points at `bad`, so there is one red. This also fixed two
+pairs that were too faint: the site's dark-theme red (`#7F1D1D`) was 1.77 to
+1 as text on the dark card, and the light-theme red was 4.49 to 1 on white.
+Because `bad` is a light red in the dark theme, the label on a delete button
+is dark there (`#09090B` on `#F87272`, 7.23 to 1); in the light theme it is
+white on `#BA1C1C`, 6.41 to 1.
+
+#### The two rules
+
+1. **Decoration is grey.** An icon, a chip or a card that was blue, purple or
+   teal only to look different is now `text-muted-foreground`,
+   `text-foreground`, `bg-muted` or `border-border`. The Dashboard's pipeline
+   cards are an example: each stage had its own colour, and now the step
+   number and the name tell them apart.
+2. **Colour is never the only signal.** A state shown in a colour also has
+   its word, or an icon, beside it. A line in the editor's comparison view is
+   marked `+`, `−` or `~` as well as tinted, and a finished pipeline stage
+   has a tick and says "done" to a screen reader.
+
+#### How to use a tone
+
+Name the state, not the colour. `toneClasses` in
+[`lib/status.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/lib/status.js)
+takes a tone and gives back the classes:
+
+```jsx
+import { toneClasses } from '@/lib/status';
+
+<p className={`rounded-md border p-3 text-sm ${toneClasses('warn').box}`}>
+  The first 50 items are shown.
+</p>
+```
+
+| Key | What it gives | Use it for |
+|---|---|---|
+| `text` | The text colour | A coloured word or an icon |
+| `bg` | The soft background | A tinted row |
+| `border` | The border colour (add `border` for the width) | An outlined box |
+| `box` | Border colour, soft background and text together | A chip or a notice |
+| `dot` | A solid fill | A small dot or a bar |
+| `solid` | A solid fill with text that reads on it | A count in a filled circle |
+
+A tone it does not know gets the `neutral` classes, so a typing mistake shows
+up grey and never as a missing style.
+
+Two components already do this for you:
+
+- [`StatusBadge`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/StatusBadge.jsx)
+  draws a status as a chip with its icon and its word. Use it for anything
+  from the status tables in `lib/status.js`.
+- [`Badge`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/ui/badge.jsx)
+  takes `variant="ok"`, `"warn"` or `"bad"` for a plain chip.
+
+Do not write a palette colour (`text-amber-700`, `bg-sky-50`) in an admin
+file, and do not write a colour as a value (`#6366f1`, `rgba(…)`,
+`text-white`).
+
+**Charts take their colours from the tokens too.** A chart cannot use a
+class, so it is given the token itself. One drawn as SVG (the bar chart on
+the AI Engine's Usage tab) takes `hsl(var(--muted-foreground))`. One drawn on
+a canvas (the radar on the framework review board) reads the token while the
+page runs, with
+[`useThemeColour`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/hooks/useThemeColour.js),
+which reads it again when the theme changes.
+
+**A chart with two series tells them apart by drawing, not by colour.** On
+Search Insights the clicks line is solid ink and the impressions line is
+dashed grey, and the stacked bars are solid for "indexed" and an outline for
+"not indexed". Each series says which it is in its name ("Impressions
+(right, dashed)"), and the legend draws it the same way.
+
+The chart library writes each name in the legend, and each row of the box
+that appears on hover, in that series' own colour. A series drawn in a pale
+fill then has a name nobody can read: "Not indexed" came out at about 1.1 to
+1 on a white card. So a chart whose series has a pale fill draws its own key
+(`BarKey` in `search-console/IndexingTab.jsx`), with every name in ink and a
+small sample drawn the way the bar is, and sets the hover box's text colour
+itself.
+
+The colours a chart needs are in one file,
+`frontend/src/components/admin/shared/chartTheme.js`: ink, grey, the axis
+labels and the hover box. A new chart imports them from there, so it is grey,
+follows the theme, and its hover box is readable in both themes (the chart
+library's own box is white in the dark theme too).
+
+**Tick boxes, radio buttons and sliders take the main button colour.** The
+browser draws these itself, in its own blue unless told otherwise. One rule in
+`index.css`, `accent-color` under `:root[data-admin]`, gives them the portal's
+main button colour in both themes. It applies to every admin Page and to
+nothing on the public site. A form needs no class for it, and no admin file
+writes one.
+
+**One scrim for a box drawn over the page by hand.** The shared `Dialog`
+dims the page behind it. Three older boxes are drawn without it (the
+Recording Hub's Route box, "Delete this certification?" and a picture
+enlarged on the blog review board). They use one token, the class
+`bg-scrim`: black at 60% in both themes. They used the rail's colour before,
+which in the dark theme is almost the page's own colour (1.03 to 1), so the
+page behind was not dimmed at all. A new box uses the shared `Dialog`; if it
+cannot, it uses `bg-scrim`, never the rail colour.
+
+**A picture character (an emoji) is a colour too.** It brings its own colours
+and cannot be made grey. The AI Engine drew one beside each provider's name;
+each provider now has the same grey icon, and the Playground's two mode
+buttons are words only. Use an icon from the icon set, which takes the text
+colour, and not a picture character. The test below refuses one in an admin
+file. A plain tick (✓), a plain arrow (→) and the marks ©, ® and ™ are
+ordinary text and are not refused.
+
+**Standing advice is plain.** A box that is on the page whatever is happening
+(how to recover a connection, what a setting does) is not a state, so it is
+grey with ink text. The Recording Hub's "If the Library stops working" box is
+an example. A box takes `warn` or `bad` only while the thing it describes is
+true now.
+
+#### Every admin folder is converted, and the test that holds it
+
+A test,
+[`admin-colour.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/admin-colour.test.js),
+reads every source file (not the tests) in four folders: `components/admin`,
+`pages/admin`, `components/ui` (the shared building blocks) and
+`features/editor` (the article editor, which only the portal opens). On
+2026-11-30 that was 640 files. No folder is left out. In every file it fails
+on:
+
+- a palette colour on any class, such as `text-amber-700` or
+  `border-l-blue-500`;
+- a colour written as a value: white or black as a class, a hex code (at the
+  start of a string or further inside one, as in `'1px solid #e5e7eb'`),
+  `rgb()` and the like given numbers, or a colour given by its name to
+  something that takes a colour (`fill="red"`, `color: 'white'`);
+- a picture character (an emoji).
+
+**The count is zero.** By the test's own count the admin folders hold no
+palette colour class. The portal was converted in four passes on 2026-11-30;
+the last seven folders (AI Engine, Recording Hub, Labs, Interviews, Newsletter
+Hub, Ambassador and Listen & Learn) held 558 palette colour classes in 40
+files before the fourth pass.
+
+While the work was under way the test carried a list of the folders still to
+do, and skipped them. That list was taken out when it became empty, not kept
+as an empty list: a way to skip a folder that is one line away is a way
+someone will use. Three small checks stand in its place, so the test cannot
+pass by reading nothing or by leaving a folder out: it must find at least 500
+files; it must read at least one file in every folder directly inside each of
+the four; and every folder under `src/features` must be one of the four or
+be listed in the test with the reason it is not read.
+
+The same test holds three more things:
+
+- the contrast ratios above, worked out from `index.css`, each at 4.5 to 1 or
+  better;
+- every status and tab-strip token still has its line in the stylesheet's
+  theme block, because a missing line makes no error: the class just stops
+  colouring anything;
+- the public site's tab strip keeps the exact greys it always had (see "The
+  shared tab strip" below).
+
+To run it, from the `frontend` folder, in PowerShell:
+
+```powershell
+npx vitest run src/admin-colour.test.js
+```
+
+A clean run ends with a line starting `Tests` that has a number passed and no
+number failed. A failure names the file and the colour it found.
+
+**What the test cannot see.** It reads the text of the admin files and
+nothing else. A colour can still reach an admin Page two ways:
+
+- **From a shared file outside the admin folders.** The issuer chip on
+  Certifications took a colour for each issuer from
+  `frontend/src/lib/certIssuers.js`. That was an oversight, found by opening
+  the Page in a browser, not by the test. The chip is grey now and the
+  colours are out of that file; `admin-tones-slice3.test.jsx` holds the chip
+  grey for every issuer, and `admin-tones-slice3-review.test.jsx` holds the
+  list free of class names.
+- **As data while the page runs.** A colour stored in a record or sent by the
+  server is not in any source file.
+
+So a new or changed Page is also looked at in a browser, in both themes, and
+a class name that comes from a shared file gets a test of its own.
+
+The decisions each pass took are held by four more test files beside the
+first, each drawing the real component and looking at what it draws:
+`admin-tones.test.jsx`, `admin-tones-slice3.test.jsx`,
+`admin-tones-slice3-review.test.jsx` and `admin-tones-slice4.test.jsx`.
+
+**Six colours are kept on purpose inside the admin folders.** Each is a
+line in the test's `ALLOWED_VALUES` list with its reason, and a line there is
+a decision, not a way round the rule:
+
+- A vendor's mark keeps the vendor's own brand colour
+  ([`IntegrationBadge`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/IntegrationBadge.jsx)).
+  It is the vendor's colour to choose, not ours. The "Powered by" chip
+  beside a vendor's name also takes a pale tint and an edge of that colour.
+  The letter on the mark is black or white, whichever is further from the
+  mark's colour, so it reaches 4.5 to 1 on every mark in both themes (a
+  white letter on every mark left three under that line).
+- The dimmed backdrop behind a dialog is black in both themes. A theme token
+  would turn it white in the dark theme.
+- The frame round the Telegram QR picture on Platform Settings is white in
+  both themes, because a code is scanned against white.
+- A social network's mark on Social Hub keeps that network's brand colour.
+  The colour is on the mark only: the card, the chip and the words beside it
+  are grey, and a chosen account is shown by a dark edge and a tick.
+- The Second Brain map keeps its four colour schemes (Cloud, Paper, Warm and
+  Night) and a colour for each kind of note. They are a setting the owner
+  picks under Appearance, and can change kind by kind, so the map is a
+  drawing with its own look and not part of the portal's frame. The map is
+  the one place in the portal where a kind is told apart by colour alone: a
+  dot on the map has no word beside it. The word is in the legend under the
+  map and in the panel that opens when a dot is chosen. The map also keeps
+  its scheme when the portal's theme changes, so a light scheme stays light
+  in the dark theme. The buttons and panels around the map are grey like
+  every other Page.
+- The frame a newsletter's email is shown in (`newsletter/EmailFrame.jsx`,
+  used for an issue's preview and for a sent issue on the Published tab) is
+  white in both themes. The email carries its own colours and is written for
+  the white page a mail program gives it.
+
+**Four more arrive from outside the admin folders, also on purpose.** Each is
+a preview of something the public site draws, so it uses the public site's
+own component and styles and is not part of the portal's frame:
+
+- The article preview in the editor and on Drafts
+  (`features/editor/components/PreviewPanel.jsx` and
+  `pages/admin/drafts/DraftEditor.jsx`) reads
+  `frontend/src/lib/articleStyles.js`, which holds 29 palette colour classes
+  on 12 lines, and draws the article's own blocks with
+  `components/modules/InlineModules.jsx` and
+  `components/shared/CodeBlock.jsx`.
+- The signup form preview on Newsletter Hub's Settings tab
+  (`newsletter/NewsletterSignupFields.jsx`) draws the public site's own
+  signup box, `components/shared/NewsletterSignup.jsx`.
+- The blueprint diagram on the architecture review board
+  (`components/admin/ArchitectureReviewBoard.jsx`) draws the public
+  `components/widgets/InteractiveDiagram.jsx`, whose hotspot dots are blue
+  with a white edge.
+- The maturity radar on the framework review board
+  (`components/admin/FrameworkReviewBoard.jsx`) draws the public
+  `components/widgets/FrameworkRadar.jsx`. The board hands it the theme's
+  ink for the shape; the chart's grid lines, labels and hover box keep the
+  greys the public chart writes.
+
+This list was made by reading what every admin file imports from outside the
+four folders (and what those files import in turn) and keeping the ones that
+both hold a colour and are drawn on an admin screen. A file that is imported
+only for a word or a constant is not on it.
+
+The three boxes drawn over the page by hand are dimmed with the scrim token
+(see "One scrim" above), so they needed no entry of their own.
+
+**Adding a screen without breaking the test.** Write it grey from the start:
+`text-foreground` and `text-muted-foreground` for words and icons, `bg-card`,
+`bg-muted` and `border-border` for surfaces. When something has a state, name
+the state and let `toneClasses`, `StatusBadge` or `Badge` pick the colour,
+and put the state's word beside it. Show a chosen thing with an edge or a
+filled button and `aria-pressed`, show "off" with a dashed edge, and never
+fade something that carries a state. Draw a setting with `SettingChip`, an
+icon and its word. Take a chart's colours from `chartTheme.js`, use the
+shared `Dialog` for a box over the page, and use an icon where a picture
+character would have gone. Then run the test above, and open the screen in a browser in
+both themes. If the screen truly needs a colour of its own (a vendor's mark,
+a preview of something drawn elsewhere), add its file to `ALLOWED_VALUES`
+with the reason in one sentence, and say so in the pull request; do not add a
+folder to skip.
+
+#### The shared tab strip
+
+The tab strip in `components/ui/tabs.jsx` is drawn by the public site and by
+the portal. Its colours are six `tabs` tokens in `index.css`. On the public
+site they hold the same grey values the strip always had, so nothing there
+changed. In the portal they point at the grey palette, and the selected tab
+is filled in the main ink colour, like the portal's own tab bar.
+
+The public values are copies of Tailwind's own greys (gray-800, gray-400,
+gray-900 and white). The colour test compares them with Tailwind's file, so
+changing one to a different grey fails the test. That is on purpose: the
+public site depends on them.
+
+#### The switch
+
+The on/off switch
+([`switch.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/ui/switch.jsx))
+is only drawn in the portal. On is a track filled in the main ink colour.
+Off is a pale track with a grey edge. So the two differ in shape, filled or
+outlined, as well as in which side the knob is on. The knob has its own
+colour in each state, and stands out from its track by at least 5.8 to 1 in
+both themes.
 
 ## Spacing and cards
 
@@ -216,7 +650,7 @@ second time.
 | "How this works" steps for a first-time user | The same card, under the sentence |
 | A Dashboard section's hint | The question mark beside the section's heading |
 | What each Blade and Page is for, all at once | **Explore**, a button in the Dashboard's header that opens a card |
-| A form field's hint | Still under the field: someone filling in a form needs it while typing |
+| A form field's hint | A one-line hint stays under the field, because someone filling in a form needs it while typing. A longer explanation goes in the question mark beside the field's label |
 
 When you add a section, give it a heading and, if it needs explaining, an
 info card. Do not add a line of grey text under the heading.
@@ -229,10 +663,54 @@ for reduced motion gets neither.
 
 ## Vendors
 
-A vendor's product is shown inside a Page, as a card or a Tab, with its
-icon. New Pages are named for what the owner does there, not for the vendor
-behind it.
+A vendor's product is shown inside a Page, as a card or a Tab's content, with
+its icon. No Blade, Page or Tab is named for a vendor or a vendor's product:
+each is named for what the owner does there. A test,
+[`adminNav.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/config/adminNav.test.js),
+holds the menu and every Tab to that, from a list of vendor names kept by
+hand in the test. It reads the Tabs the shell lists and the Tabs a Page lists
+for itself.
 
-Two existing Pages are named for a vendor's product (Cloudflare and Search
-Console). They were added that way on purpose and have their own addresses,
-so they stay as they are until the owner decides whether to move them.
+Three Pages and two Tabs used to carry a vendor's or product's name. The
+owner decided on 2026-11-29
+([the decision on #1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951#issuecomment-7261259230))
+that no Page or Blade is named for a vendor. On 2026-11-30 the owner
+approved the last three renames, two of which are Tabs
+([the record on #1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951#issuecomment-7270803637)),
+which is where the rule for Tabs comes from.
+
+In the table, a Page's "menu id" is its key in the nav registry: the last
+part of its address, which code uses to look the Page up.
+
+| What | Was | Is now | What changed |
+|---|---|---|---|
+| Page (Platform) | Cloudflare | **Networking** | Name, address and menu id: [`/admin/networking`](https://hybridcloudworks.com/admin/networking) |
+| Page (Platform) | Search Console | **Search Insights** | Name, address and menu id: [`/admin/search-insights`](https://hybridcloudworks.com/admin/search-insights) |
+| Page (Amplify) | Linkie Hub | **Link Hub** | Name, address and menu id: [`/admin/link-hub`](https://hybridcloudworks.com/admin/link-hub) |
+| Tab on [Cost](https://hybridcloudworks.com/admin/cost?tab=azure) | Azure | **Cloud Spend** | The label only; the address still ends `?tab=azure` |
+| Tab on [Labs](https://hybridcloudworks.com/admin/labs?tab=coder) | Coder | **Workspaces** | The label only; the address still ends `?tab=coder` |
+
+For the three Pages, the old addresses (`/admin/cloudflare`,
+`/admin/search-console` and `/admin/linkie-hub`) still work: each one
+redirects to the new address and keeps the tab, the zone, the profile and
+anything else that followed it, so a bookmark or a link in an older Telegram
+message still opens the right place
+([`adminRedirects.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/config/adminRedirects.jsx)). The two Tabs kept
+their ids, so links to them needed no redirect.
+
+The vendor's name and icon stay inside each Page and Tab, and in the names of
+the files and of the server's routes behind it (`cms/cloudflare/...`,
+`cms/search-console/...`, `linkieProxy`), because those are about the
+vendor's service.
+
+Kept as they are, by the owner's choice (the same record of 2026-11-30):
+
+- The Tabs on the Agents Page named after the agents themselves (**Koda**,
+  **Claude Publisher** and **Claude Network Guy**): each is that agent's own
+  name.
+- The Page **Coder Corner**: it reads as a corner for people who write code,
+  not as the vendor's product.
+
+The test names each kept label that holds a vendor's name ("Coder Corner"
+and the two agent Tabs with "Claude" in them). Adding one to that list is the
+owner's decision.

@@ -10,7 +10,9 @@ export const COST_PATH = '/admin/cost';
 
 export const TABS = Object.freeze([
   { id: 'overview', label: 'Overview' },
-  { id: 'azure', label: 'Azure' },
+  // Labelled "Azure" until #1951 (no Tab is named for a vendor). The id is
+  // unchanged, so every `?tab=azure` link written before still opens it.
+  { id: 'azure', label: 'Cloud Spend' },
   { id: 'ai', label: 'AI' },
   { id: 'services', label: 'Services' },
   { id: 'alerts', label: 'Alerts' },
@@ -22,7 +24,7 @@ const TAB_IDS = new Set(TABS.map((tab) => tab.id));
 
 /**
  * Words someone might reasonably type or bookmark that are not tab ids here,
- * sent to the tab holding what they mean: budgets live on the Azure tab,
+ * sent to the tab holding what they mean: budgets live on the Cloud Spend tab,
  * credits on the AI tab, and the settings sit under Alerts because every
  * setting is about when an alert is raised or sent.
  */

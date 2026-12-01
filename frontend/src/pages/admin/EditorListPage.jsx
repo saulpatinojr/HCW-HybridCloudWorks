@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { toneClasses } from '@/lib/status';
 import { Link, useNavigate } from 'react-router';
 import { usePublicData } from '@/hooks/usePublicData';
 import { useAuthReady } from '@/hooks/useAuthReady';
@@ -273,7 +274,7 @@ export default function EditorListPage() {
         {!loading && !loadError && truncated && (
           <p
             role="status"
-            className="mb-0 rounded-md border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-200"
+            className={`mb-0 rounded-md border px-3 py-2 text-xs ${toneClasses('warn').box}`}
           >
             The first {LIST_PAGE} items of a board are shown. Anything older is not in this list or
             its search.

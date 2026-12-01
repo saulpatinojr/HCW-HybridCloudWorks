@@ -94,7 +94,7 @@ export default function TelegramReconnectPanel({ children = null }) {
             rel="noopener noreferrer"
             aria-label="Open full size"
             title="Open full size"
-            className="absolute right-3 top-3 rounded bg-white/90 p-1 text-neutral-700 shadow-sm hover:bg-white hover:text-neutral-950"
+            className="absolute right-3 top-3 rounded bg-background/90 p-1 text-muted-foreground shadow-sm hover:bg-background hover:text-foreground"
           >
             <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
           </a>

@@ -4,7 +4,7 @@
  * real checkbox so bulk actions are reachable without a mouse.
  */
 import React from 'react';
-import { Archive, Copy, ExternalLink, Info, RotateCcw, Trash2, Wand2 } from 'lucide-react';
+import { Archive, Copy, ExternalLink, Info, Loader2, RotateCcw, Trash2, Wand2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
@@ -45,7 +45,7 @@ function TileActions({
   onRestore,
 }) {
   return (
-    <div className="absolute inset-x-0 bottom-0 flex flex-wrap justify-end gap-1 bg-linear-to-t from-black/70 to-transparent p-2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+    <div className="absolute inset-x-0 bottom-0 flex flex-wrap justify-end gap-1 bg-linear-to-t from-rail/70 to-transparent p-2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
       <Button
         type="button"
         size="sm"
@@ -155,7 +155,7 @@ function TileFooter({ item, url, resolved }) {
           href={safeUrl(resolved)}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline dark:text-blue-400"
+          className="inline-flex items-center gap-1 text-xs text-foreground underline underline-offset-2"
         >
           Open file <ExternalLink className="h-3 w-3" aria-hidden="true" />
         </a>
@@ -187,7 +187,7 @@ export default function GalleryTile({
     <article
       className={`group relative flex flex-col overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm transition-shadow focus-within:ring-2 focus-within:ring-ring ${
         selected ? 'border-primary ring-1 ring-primary' : 'border-border'
-      } ${busy ? 'opacity-60' : ''}`}
+      } ${busy ? 'cursor-progress' : ''}`}
       aria-busy={busy || undefined}
     >
       <div className="relative aspect-video bg-muted/40">
@@ -221,8 +221,19 @@ export default function GalleryTile({
             aria-label={`Select ${item.title}`}
           />
         </div>
-        {(state || item.duplicateOf) && (
+        {(busy || state || item.duplicateOf) && (
           <div className="absolute right-2 top-2 flex flex-col items-end gap-1">
+            {/* A request for this image is under way. The tile used to be
+                faded, which also faded its state badge; a word says it. */}
+            {busy && (
+              <Badge variant="secondary" role="status" className="gap-1 text-xs">
+                <Loader2
+                  className="h-3 w-3 animate-spin motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+                Working…
+              </Badge>
+            )}
             {state && <StatusBadge status={state} size="xs" />}
             {item.duplicateOf && (
               <Badge

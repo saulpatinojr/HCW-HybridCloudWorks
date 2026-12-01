@@ -1,5 +1,5 @@
 /**
- * cloudflare/handlers.js — the Cloudflare page's routes (#1905).
+ * cloudflare/handlers.js — the Networking page's routes (#1905).
  *
  * Every route takes an optional `zone` query parameter (#1911): the name of
  * a zone in protected.js MANAGED_ZONES, the site's own when it is left out,

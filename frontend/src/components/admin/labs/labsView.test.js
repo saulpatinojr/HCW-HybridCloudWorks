@@ -163,13 +163,17 @@ describe('the concept statuses (ADR 0033)', () => {
   });
 
   it('says an available lab is listed and a held one since when, and why', () => {
-    expect(labStatusInfo({ status: 'available' })).toMatchObject({ id: 'available', tone: 'ok' });
+    // Both are grey: a lab's status is set by hand in the catalogue file.
+    expect(labStatusInfo({ status: 'available' })).toMatchObject({
+      id: 'available',
+      tone: 'muted',
+    });
     const held = labStatusInfo({
       status: 'coming',
       comingSince: '2026-10-03',
       comingReason: 'the image lacks helm',
     });
-    expect(held).toMatchObject({ id: 'coming', tone: 'warn' });
+    expect(held).toMatchObject({ id: 'coming', tone: 'muted' });
     expect(held.help).toContain('2026-10-03');
     expect(held.help).toContain('the image lacks helm');
   });

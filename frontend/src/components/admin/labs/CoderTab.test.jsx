@@ -1,5 +1,5 @@
 /**
- * The Coder tab: Coder's dashboard framed on the site, with the runbooks'
+ * The Workspaces tab (id `coder`): Coder's dashboard framed on the site, with the runbooks'
  * pages one click away, a Reload that reloads the frame, and the same
  * sign-in link as the lab pane (owner, 2026-10-07).
  */

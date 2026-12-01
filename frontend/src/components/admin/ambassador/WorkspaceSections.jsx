@@ -12,6 +12,7 @@ import { Download, FileText, Loader2, Save, Trash2, Upload } from 'lucide-react'
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { ambassadorStatusInfo } from './ambassadorModel';
 import GuidedResponses from './GuidedResponses';
+import { LINK_SOURCES } from './linkRows';
 import { Field, LinkList, TextAreaField, TextField, whenText } from './Parts';
 
 const DATE_FIELDS = [
@@ -248,8 +249,13 @@ function FileRow({ file, busy, onRemove, onDownload }) {
   );
 }
 
-/** The image upload, the stored files, the links and the badge URL. */
-export function FilesSection({ application, files, form, set, busy }) {
+/**
+ * The image upload, the stored files, the links and the badge URL. A link
+ * can be picked from the talks, certifications and published pieces the
+ * portal holds (LinkList's Pick button); `technology` starts that picker's
+ * filter on the program's technology when a source names it.
+ */
+export function FilesSection({ application, files, form, set, busy, technology }) {
   const uploadRef = useRef(null);
   const stored = application.files || [];
   return (
@@ -308,6 +314,8 @@ export function FilesSection({ application, files, form, set, busy }) {
         hint="Documents, portfolios, the submitted form."
         rows={form.links}
         onChange={set('links')}
+        pickSources={LINK_SOURCES}
+        pickTechnology={technology}
       />
       <TextField
         id="application-badge"

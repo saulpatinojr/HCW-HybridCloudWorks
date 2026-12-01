@@ -25,13 +25,17 @@ export function getProviderDisplay(item) {
   return item['Cloud Provider'] || item.cloudProvider || '—';
 }
 
+// A content type is a label, not a state, so every type's chip is the same
+// grey; the word on the chip says which type it is.
+const TYPE_CHIP = 'bg-muted text-foreground';
+
 export const TYPE_BADGE = {
-  blog: 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300',
-  framework: 'bg-violet-100 text-violet-800 dark:bg-violet-900/50 dark:text-violet-300',
-  architecture: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300',
-  coder_corner: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300',
-  interview: 'bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300',
-  news: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300',
+  blog: TYPE_CHIP,
+  framework: TYPE_CHIP,
+  architecture: TYPE_CHIP,
+  coder_corner: TYPE_CHIP,
+  interview: TYPE_CHIP,
+  news: TYPE_CHIP,
 };
 
 export function matchesProviderFilter(item, providerFilter) {

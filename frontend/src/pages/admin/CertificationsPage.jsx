@@ -162,7 +162,6 @@ export default function CertificationsPage() {
         connected={headerStatus(certs)}
         description="Curate the certification showcase on the About page — feature the wins, hide the noise, and stay ahead of renewals."
         poweredBy="Cosmos DB"
-        accent="amber"
         actions={<PublishSnapshotButton label="Update Cert Catalog" onPublished={onPublished} />}
       />
 

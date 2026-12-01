@@ -66,7 +66,7 @@ export function QueueList({
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-8 w-8 animate-spin text-slate-blue" />
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -324,7 +324,7 @@ function QueueItemCover({ item, coverUrl, canGenerateHero, isGeneratingHero, han
       ) : (
         <div
           role="img"
-          className="w-full h-full rounded-md bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 dark:text-slate-600"
+          className="w-full h-full rounded-md bg-muted flex items-center justify-center text-muted-foreground"
           aria-label="No hero image yet"
         >
           <ImageIcon className="h-8 w-8" />
@@ -337,7 +337,7 @@ function QueueItemCover({ item, coverUrl, canGenerateHero, isGeneratingHero, han
           disabled={isGeneratingHero}
           title={coverUrl ? 'Regenerate hero image' : 'Generate hero image'}
           aria-label={coverUrl ? 'Regenerate hero image' : 'Generate hero image'}
-          className="absolute bottom-1 right-1 h-7 w-7 rounded-full bg-slate-900/80 hover:bg-slate-900 text-white flex items-center justify-center shadow-md disabled:opacity-60"
+          className="absolute bottom-1 right-1 h-7 w-7 rounded-full bg-foreground/80 hover:bg-foreground text-background flex items-center justify-center shadow-md disabled:opacity-60"
         >
           {icon}
         </button>
@@ -353,9 +353,7 @@ function QueueItemDateMeta({ item }) {
   return (
     <>
       {domain && <div className="font-mono text-xs">{domain}</div>}
-      {dateInfo && (
-        <div className={dateInfo.isFallback ? 'italic opacity-75' : ''}>{dateInfo.label}</div>
-      )}
+      {dateInfo && <div className={dateInfo.isFallback ? 'italic' : ''}>{dateInfo.label}</div>}
     </>
   );
 }
@@ -390,7 +388,7 @@ function QueueItemStats({ item }) {
           href={item.sourceUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-blue-500 hover:underline"
+          className="text-foreground underline underline-offset-2"
         >
           • View source
         </a>

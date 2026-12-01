@@ -993,7 +993,7 @@ describe('ApplyCalendar', () => {
     expect(screen.getByText('10').closest('[aria-current="date"]')).not.toBeNull();
     // The legend names every mark by its shape, so colour is never the only signal.
     const legend = screen.getByRole('list', { name: 'Calendar legend' });
-    for (const word of ['square', 'small grey dot', 'diamond', 'ring', 'warning sign'])
+    for (const word of ['square', 'small dot', 'diamond', 'ring', 'warning sign'])
       expect(legend).toHaveTextContent(word);
   });
 

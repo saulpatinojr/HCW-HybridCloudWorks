@@ -25,7 +25,12 @@ Closes #
 
 <!-- Describe affected components, APIs, data, permissions, tenancy, migrations,
 operations, rollout, compatibility, and rollback considerations. Say "None"
-where a category does not apply. -->
+where a category does not apply.
+
+If this changes frontend/: a merge deploys the website by itself, but the
+server (functions/) is deployed later by a manual, approved run. Say whether
+each changed screen works against the server that is live today, or what is
+limited until the server deploy. -->
 
 ## Verification
 

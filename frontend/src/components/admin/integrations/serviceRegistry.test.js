@@ -103,7 +103,7 @@ describe('the service registry', () => {
       ['TURNSTILE-SECRET-KEY'],
     ]);
     expect(card.keyGroups[0].title).toBe(
-      'Admin token (the Cloudflare page, Claude Network Guy and the daily rate limit check use it)'
+      'Admin token (the Networking page, Claude Network Guy and the daily rate limit check use it)'
     );
     expect(card.testedSecrets).toEqual(['CLOUDFLARE-ADMIN-TOKEN']);
     expect(typeof card.test).toBe('function');
@@ -112,7 +112,7 @@ describe('the service registry', () => {
       for (const name of card.secrets) expect(service.secrets ?? []).not.toContain(name);
     }
     expect(card.usedIn).toEqual(
-      expect.arrayContaining(['Cloudflare', 'Agents (Claude Network Guy)'])
+      expect.arrayContaining(['Networking', 'Agents (Claude Network Guy)'])
     );
     expect(card.cost).toMatch(/Free plan/);
     expect(card.costOnLedger).toBe(true);

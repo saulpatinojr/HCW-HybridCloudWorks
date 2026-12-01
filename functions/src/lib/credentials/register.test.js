@@ -201,7 +201,7 @@ describe('the issue’s list', () => {
         'lab-agent-certificate',
         'lab-vault-tls-certificate',
         'tfc-azure-muse-reader-secret',
-        // #1905: the Cloudflare page's token, made with a one-year expiry.
+        // #1905: the Networking page's token, made with a one-year expiry.
         'kv-cloudflare-admin-token',
         // #1927: the three tokens scripts/roll-cloudflare-tokens.mjs rolls.
         // Nothing schedules it, so a person runs it, on the 180-day rule.

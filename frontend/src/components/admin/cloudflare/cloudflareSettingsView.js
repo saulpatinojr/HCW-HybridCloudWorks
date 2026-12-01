@@ -1,5 +1,5 @@
 /**
- * The Cloudflare page's Settings tab, its pure half (#1905): which control
+ * The Networking page's Settings tab, its pure half (#1905): which control
  * each zone setting gets, what its text becomes when saved, and which
  * settings ask first. Re-exported from cloudflareView.js.
  */

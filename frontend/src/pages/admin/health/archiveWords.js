@@ -34,7 +34,7 @@ const BLOCKERS = Object.freeze({
   'report-mismatch':
     'the newest dry-run report counted a different number of records than the backup’s own list, or met a line it could not read',
   'report-flagged':
-    'the newest dry-run report shows a field to look at in a container nobody has decided about (the red block below)',
+    'the newest dry-run report shows a field to look at in a container nobody has decided about (listed below, under "Look before switching the archive on")',
   'report-waiting': 'the newest dry-run report shows a container waiting for you',
 });
 

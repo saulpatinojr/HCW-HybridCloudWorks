@@ -61,10 +61,12 @@ describe('the navigation registry', () => {
       'Health',
       'Integrations',
       // #1905: the agent keys and the Cloudflare zone, beside Integrations.
+      // #1951: no Page is named for a vendor, so the zone's Page is
+      // Networking and Google's figures are Search Insights.
       'Agents',
-      'Cloudflare',
+      'Networking',
       'Cost',
-      'Search Console',
+      'Search Insights',
     ]);
     expect(group('Spotlight').items.map((i) => i.label)).toEqual([
       'Speaking',

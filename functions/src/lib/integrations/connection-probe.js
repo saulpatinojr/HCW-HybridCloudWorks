@@ -525,10 +525,10 @@ export const PROBES = Object.freeze({
 
   /**
    * `GET /zones/{CF_ZONE_ID}` — the site's zone, read with the Cloudflare
-   * admin token the Cloudflare page uses (#1905). Read-only and free. A
+   * admin token the Networking page uses (#1905). Read-only and free. A
    * pass says the token is live and can read the site's zone; it does not
    * say which kinds of change the token may make, or whether it reaches the
-   * lab zone too (#1911): the Cloudflare page's Overview tab reads each
+   * lab zone too (#1911): the Networking page's Overview tab reads each
    * kind, for whichever zone is picked. The zone id is a plain setting from
    * Terraform, not a secret, and goes in the path; the token goes in the
    * header. A success relays the zone's name, status and plan only.

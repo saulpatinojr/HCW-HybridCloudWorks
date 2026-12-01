@@ -240,8 +240,10 @@ never does on its own.
   a review that asks for changes still blocks", below); and two
   pull requests that touch the same lines, above all `CHANGELOG.md`, go one at a
   time ("Several PRs at once, but conflicts are resolved one at a time", at the
-  end). The merge signal itself is the first bullet of "Pull requests open
-  ready for review" below.
+  end); and a session starts the server deploy only on the owner's word for
+  that run and never approves it ("A website change must work against the
+  server that is live today", below). The merge signal itself is the first
+  bullet of "Pull requests open ready for review" below.
 
 ## A new credential arrives with its register row, its test and its reminder
 
@@ -477,7 +479,12 @@ and Tab labels are in the
   each have a list that a new Page joins with one entry. If a feature needs
   a third Page-specific branch in shared code, turn the branches into a list
   first. Each list on the server that the browser mirrors has a test that
-  fails when the two differ (`pageLinks.test.js`, `itemLinks.test.js`);
+  fails when the two differ (`pageLinks.test.js`, `itemLinks.test.js`;
+  and for a rule, not a list: a live piece's address is worked out by
+  `functions/src/lib/cms/piece-address.js`, the browser's copy is
+  `getLiveUrl` in `frontend/src/lib/livePages.js`, and
+  `pieceAddressMirror.test.js` runs both over every combination of the
+  fields, so change the server file first);
   keep that pattern.
 - **Join only where it helps the owner.** A link, chip or reminder is added
   because it saves the owner a step or a search, not to make Pages look
@@ -511,6 +518,7 @@ and Tab labels are in the
 |---|---|---|
 | Pipeline hand-off | An entry in `ORIGIN_PAGES` (server) and `ORIGIN_RECORD_PATHS` (browser); `SendToPipelineButton` and `PipelinePieces` on the Page, or `RecordPipeline` (the two in one box) when the Page adds nothing of its own to a piece; kept outside any `<form>`, because the button's dialog has a form whose submit React passes up through the component tree | `functions/src/lib/page-links/origin-pages.js` (the list; it imports nothing, so the browser's mirror test can read it), `functions/src/lib/page-links/origin-ref.js` (the check), `frontend/src/lib/pageLinks.js`, `frontend/src/components/admin/shared/pipeline/` |
 | The next step once a piece is live | An entry in `NEXT_STEPS` (its label and tooltip; the link is the Page's `ORIGIN_RECORD_PATHS` entry), or a reason in `NO_NEXT_STEP`. `NextStepLink` sits in `TaxonomyChips` beside the "sent from" chip, so every Pipeline list that shows a live piece offers it. "Live" is `isLivePiece`, the same rule as the server's evidence import (`isLiveContent`), which is the public site's `isPublicDocument`, held together by `liveRuleMirror.test.js`; `nextSteps.test.js` fails when a sending Page has neither an entry nor a reason | `frontend/src/lib/nextSteps.js`, `frontend/src/components/admin/shared/NextStepLink.jsx` |
+| Record picker (a pull-down or a search over another Page's records) | A new source touches three places: one entry in `RECORD_SOURCES` in `sources.js` (the Page that owns the records, a label, the lowest role that may list them and the `agentSection` switch that guards them for an agent key, or `null` when the source names no switch, which refuses it to every agent key on this route; `agentSectionOf` in `sources.js` is the one function that answers which, and the route table and `agentKeyIsRefused` both ask it); its reader in `readers.js`, written there in `OWN_READERS` (where the records live, the query, the rule a row must pass, and how a record becomes a row); and the same entry in the browser's copy, `frontend/src/lib/recordSources.js` (`recordSources.test.js` fails when the two differ, apart from a source it names as not offered yet, `NOT_OFFERED_YET`: a source whose rows no screen can use yet stays on the server only, so it never appears in a pull-down that is built from the whole browser list). It gets an entry in `IMPORT_READERS` only if that kind of record should also be importable as evidence, because that list is what the import route files from; such a source is then also added to the list the import buttons are drawn from (`IMPORT_SOURCES`, checklist line 5 below), or it has no button. A form field that names another Page's record renders `RecordPicker` and keeps a reference (the source and the record's id), never a copy of the record. A field that is a link by nature (a talk's slides link, a post's address) is filled from the pick instead, with `PickRecordButton` and its `needsLink` switch: the link is that field's own value, so nothing else of the record is kept, a row with no link cannot be picked, and the field can still be typed into. An image link is picked from the Image Gallery the same way, with `PickImageButton`. Both buttons may sit inside a `<form>`, unlike the Pipeline hand-off button above: their dialog holds no form of its own, and `PickDialogButton` stops and cancels a submit raised inside it at the dialog, so it never reaches the form around the button. A dialog built on `PickDialogButton` that sends a request from a button of its own passes `locked` while that request is out, so Escape, the close button and a press outside cannot close it before the answer is shown. A form can refuse rows for its own reason by passing `blockedReason` (the Link Hub marks a piece that is already a post as "already posted"). A field that can be filled from more than one kind of record gives the button several `sources`; its dialog then has a "From" pull-down (`RecordSourceSwitch`) and tells the form which source the row came from. A form that knows which technology it is about passes `preferredTechnology`: the filter starts on it only when the source names exactly that technology, letter for letter, and on all technologies otherwise. The search and the technology filter run on the server, through `GET cms/records/{source}`, over at most 500 records of a source read in no promised order. A form that needs one more thing about a record asks for it by name with `fields` (a live piece's `summary`, a certification's `examCode` and `studyGuideUrl`): each source lists its extra fields in `sources.js` (`fields`), `readers.js` says how each is read, and the browser's copy names the same ones. A request without `fields` is answered exactly as before; a name the source does not have is passed over and not refused (an older server ignores the whole parameter too); and the search then also looks in the fields asked for. A form reads an extra field with `recordField`, which answers `''` for a row from a server that does not send it yet. A reader whose extra field is too large to read for every caller names a second query for it (`fieldsQuery`), used only when that field was asked for; a query shared with the evidence import is never widened for a picker's sake. An extra field is part of the same record, so it adds no new switch, and it is never read from another Page's record. Something large or private in a record (a recording's transcript) is never a row, part of the search or an extra field: the form reads the one record picked, by id, from the owning Page's own route, and that route holds the id to the same rule the list uses (`GET cms/recordings/{id}`, `recording-picks.js`). Any route that takes a source name also asks `agentKeyIsRefused` (`agent-access.js`), so an agent key reads a source only when its switch for the Page that owns those records is on, as well as the switch the route itself needs. Today: talks, certifications and live pieces, and, on the server only, stored recordings that have a transcript; `ImportDialog.jsx` is the first form to use it, and the talk form, the certification editor and the Link Hub's Add a Post form each fill a link from a pick; a list of link rows (`LinkList`, given `pickSources`) fills a row from any source whose rows carry a link (a stored recording has none, so recordings are left out of that list when the browser gains the source) | `functions/src/lib/record-sources/` (`sources.js` is the list; it imports nothing, so the browser's mirror test can read it), `frontend/src/lib/recordSources.js`, `frontend/src/components/admin/shared/RecordPicker.jsx`, and beside it `PickRecordButton.jsx`, `PickImageButton.jsx` and `RecordSourceSwitch.jsx` |
 | Dashboard "waiting on you" list (the Decision Center) | A source in `OTHER_SOURCES`, and its labels in `decisionCenterModel.js` | `functions/src/lib/decision-center/sources.js` |
 | Calendar | A collector in `COLLECTORS` and a kind in `CALENDAR_KINDS` | `functions/src/lib/calendar/collectors.js`, `functions/src/lib/calendar.js` |
 | Telegram reminders | A row provider: an entry in `REMINDER_PROVIDERS`, its id prefix and reserved rows in `PROVIDED_ROWS`, the same prefix in the Reminders tab's `ROW_KEEPERS` (a test holds the two lists together), and a sync built on `syncProvidedRows`, which keeps the timer's stamps, writes under `ifMatch` and never lets an editor's save change a kept row. Each `PROVIDED_ROWS` entry also names its `agentSection` (an agent key with that switch off does not see the rows, or the alerts sent for them, `reminders/agent-visibility.js`) and `ownDashboardSource` (true when the Page lists the same items on the Dashboard itself, so the reminders source skips them). Today: the credential register and Ambassador | `functions/src/lib/reminders/providers.js`, `functions/src/lib/reminders/provided-rows.js`, `functions/src/lib/reminders/settings.js`, `frontend/src/components/admin/platform-settings/RemindersTab.jsx` |
@@ -568,19 +576,46 @@ above does.
 4. **If a piece from this Page has a natural follow-up once live:** an
    entry in the next-step list (`NEXT_STEPS` in `frontend/src/lib/nextSteps.js`),
    or a reason in `NO_NEXT_STEP` when it has none.
-5. **If the owner must act on something by a date:** a Decision Center
+5. **If a form field names a record another Page holds:** it uses
+   `RecordPicker` and stores a reference, not a copy. A field that is a link
+   by nature is filled from a pick with `PickRecordButton` (or
+   `PickImageButton` for an image link) and stays a field that can be typed
+   into; the field and its button sit together in a `PickRow`. A list of
+   link rows gets its Pick button by giving `LinkList` its `pickSources`: a
+   pick fills a row with the link, and the title as its label when the label
+   is empty, and a record whose link is already a row cannot be picked
+   again, nor any record once the list holds the 50 links the server
+   keeps. A record that is to be recorded as evidence is never picked into
+   a form field: it goes through the evidence import, which keeps a
+   reference and a dated snapshot and records each record once (an
+   application's "Attach from Pages" does this in place, then attaches the
+   rows; a row attached that no requirement lists is shown under the
+   checklist as "Also attached", so it can always be seen and unticked).
+   A kind of
+   record that
+   is not on offer yet is added in three places: `RECORD_SOURCES` in
+   `sources.js`, its reader in `readers.js`, and the browser's copy in
+   `frontend/src/lib/recordSources.js`. It is added to `IMPORT_READERS` as
+   well only if it should also be importable as evidence. In that case it
+   is added in two more places in
+   `frontend/src/components/admin/ambassador/ambassadorModel.js`:
+   `IMPORT_SOURCES`, the list the import buttons are drawn from, and
+   `EVIDENCE_SOURCES` with its label in `SOURCE_LABELS`. Without the first
+   there is no button, and the import would be reachable only by calling
+   the API.
+6. **If the owner must act on something by a date:** a Decision Center
    source, a Calendar collector, and Telegram through the reminders sheet,
    each linking to the record.
-6. **If a step may be repeated:** it is safe to repeat (a fixed id, a
+7. **If a step may be repeated:** it is safe to repeat (a fixed id, a
    conditional write, a button disabled while busy), and a test shows the
    second try changes nothing.
-7. **Roles:** every new route asks for the same role the target Page would,
+8. **Roles:** every new route asks for the same role the target Page would,
    and the agent allow-list is checked for anything it should or should not
    reach.
-8. **Tests** cover the server check, the browser mirror, and the hand-off
+9. **Tests** cover the server check, the browser mirror, and the hand-off
    from the Page's own test file.
-9. **This section** is updated if the change adds a rule, a list or a
-   service.
+10. **This section** is updated if the change adds a rule, a list or a
+    service.
 
 ## Public text about Ambassador and community programs
 
@@ -718,6 +753,13 @@ much as they should be.
   - `frontend/src/pages/**` (test): public pages naming a vendor, tool, model
     or admin-side state fail `frontend/src/public-copy.test.js`; admin pages
     are exempt.
+  - `frontend/**` together with `functions/**`, or `frontend/**` calling a
+    route or sending a field that merged after the last server deploy
+    (reviewer): each changed screen works against the server that is live
+    today, or fails in a way that leaves it usable and says so; see "A
+    website change must work against the server that is live today" below.
+    No test can read which server commit is live, so the reviewer is told to
+    check it by name.
   - `docs/**` (reviewer): a command for the owner follows "Owner-facing
     instructions must be runnable" below (PowerShell unless the line above
     says bash, one line, no placeholder, exact URLs). The redaction gate
@@ -888,6 +930,62 @@ so it is recorded here, where every session reads it.
   mean bringing back its settings file from git history, the
   [last version](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/0951d574373fcfe0be973a7e51c0d71e0eb585b9/.coderabbit.yaml),
   and writing its rules back into this file.)
+- **A website change must work against the server that is live today.**
+  Added 2026-11-30 after
+  [#1964](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1964)
+  ([#1971](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1971));
+  proposed by a session, not an owner instruction, so the owner may change
+  it. A merge deploys the website by itself (owner decision 2026-11-09,
+  [#1613](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1613)).
+  It does **not** deploy the server code (the Azure Functions app):
+  that is a manual run of
+  [`deploy-functions.yml`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml),
+  approved by the owner in the `production-backend` environment (a GitHub
+  setting that holds a run until a named person approves it). So for
+  minutes or days after a merge, the new website talks to the older
+  server. #1964 added a route and changed a dialog to call it in one pull
+  request; the live dialog then asked for a route the live server did not
+  have. Three things follow:
+  - **Before opening a pull request that touches `frontend/`, ask what
+    each changed screen does against the server as deployed.** This line
+    (bash), run on the branch after it has been brought up to date with
+    `main`, finds the commit the last successful server deploy ran on and
+    lists the server files that differ between it and the branch. Those
+    are the ones that will not be live when the website is:
+    `SHA=$(gh run list --workflow deploy-functions.yml --limit 100 --json headSha,conclusion --jq '[.[] | select(.conclusion=="success")][0].headSha // empty'); if [ -n "$SHA" ]; then git fetch -q origin main; git diff --stat "$SHA"..HEAD -- functions/; else echo "no successful server deploy in the last 100 runs"; fi`
+    No output means the branch asks nothing of the server that is not
+    already live. It compares with the branch and not with `main`,
+    because the branch's own server changes are the ones that matter (in
+    the #1964 shape `main` was level with the deploy and the pull request
+    was not). It reads the newest 100 runs and picks the first that
+    succeeded, and says so when there is none, so an empty answer is never
+    mistaken for "level"; the `--status` filter is not used because it
+    lagged a real run on 2026-11-05, #1564. Each changed screen
+    must either work, or fail in a way that leaves the screen usable and
+    says so: a form sends a new field only when the owner changed it
+    ([#1969](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1969)),
+    a picker shows "could not read the list" and the field still takes
+    typed text
+    ([#1980](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1980)).
+    When a screen cannot be made to tolerate the older server, the server
+    code goes in its own pull request and is merged **and deployed** (the
+    owner's run of `deploy-functions.yml`) before the website pull request
+    merges. Merged is not deployed: on 2026-11-30 the website from #1964 was
+    live about 3 hours 20 minutes before the server it needed.
+  - **The description says it.** Under "Scope and impact", one line:
+    "Works against the server that is live today?" with yes, or what is
+    limited until the server deploy.
+  - **After a merge that changes `functions/`, the closing summary gives
+    the owner the deploy as numbered steps** (the workflow's link, the
+    **Run workflow** button on `main`, then **Review deployments** and
+    **Approve and deploy**), and says what stays limited on the live site
+    until then. A session may start the run only if the owner has said so
+    for that run; the safety check refused a session's own start on
+    2026-11-30, and that refusal is not worked around. The approval
+    (**Review deployments**, **Approve and deploy**) is the owner's own
+    click: a session never approves a deploy and never uses the
+    administrator's "start all waiting jobs". GitHub cannot tell the owner
+    from a session on the owner's computer, so this file is what holds it.
 - **Create the PR ready for review.** Copilot reviews either state, CI runs
   on either state, and nothing in this repository keys on draft.
 - **The PR title is one line, at most about 72 characters, in the shape
@@ -958,9 +1056,10 @@ so it is recorded here, where every session reads it.
     printing a shrug. Only a comment with neither is genuinely unplaced.
   - **The bot login differs between the two APIs.** REST spells it
     `copilot-pull-request-reviewer[bot]`; `gh pr view --json reviews` spells
-    the same actor `copilot-pull-request-reviewer`, with no suffix. A filter
-    written for one and run against the other matches nothing and reads
-    exactly like "no reviews yet".
+    the same actor `copilot-pull-request-reviewer`, with no suffix; the REST
+    timeline (`issues/<n>/timeline`) spells it `Copilot`. A filter written
+    for one and run against another matches nothing and reads exactly like
+    "no reviews yet".
   - **Code scanning's alerts are read on the pull request before the merge,
     and on `main` after it.** Owner decision 2026-11-24
     ([#1545](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1545)):
@@ -1143,11 +1242,42 @@ so it is recorded here, where every session reads it.
     ([#1865](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1865)
     to [#1881](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1881))
     each waited the old full hour for a review that never came. So once the
-    checks are green, read
-    `gh api repos/saulpatinojr/HCW-HybridCloudWorks/pulls/<n>/requested_reviewers --jq '.users[].login'`
-    and the reviews line above: if Copilot is neither a requested reviewer
-    nor the author of a review, it was not asked and will not come, and the
-    PR proceeds at once; if it was asked, wait at most 15 minutes.
+    checks are green, read the last thing Copilot did on the pull request,
+    with this line (bash; `$PR` is the number the first line of the block
+    above sets, so nothing is typed in by hand):
+    `gh api "repos/saulpatinojr/HCW-HybridCloudWorks/issues/$PR/timeline" --paginate --jq '.[] | select((.event=="review_requested" and .requested_reviewer.login=="Copilot") or (.event=="reviewed" and .user.login=="Copilot")) | "\(.created_at // .submitted_at) \(.event) \((.commit_id // "")[0:8])"' | tail -n 1; [ "${PIPESTATUS[0]}" = 0 ] || echo "the call failed: run it again"`
+    It prints one line, the newest of Copilot's requests and reviews:
+    - ends in `review_requested`: Copilot has been asked and its review is
+      on its way. Wait at most 15 minutes from when the checks went green.
+    - ends in `reviewed` and a commit: nothing is pending. If that commit is
+      the head, that review is the one to read; if it is not, no review of
+      the head is coming.
+    - prints nothing: Copilot was never asked, and the PR proceeds at once.
+    - prints "the call failed: run it again", or an error from `gh`: that is
+      not "nothing". The request to GitHub did not go through (the network,
+      the sign-in, a wrong number), so nothing was learned. Run it again;
+      never merge on a failed call.
+
+    Once the third round's fixes are pushed this check is not run: the cap
+    in the next bullet decides, and every push makes a new request (the
+    ruleset has `review_on_push`), so the line would always say "asked".
+    **Do not use `pulls/<n>/requested_reviewers` for this.** It lists
+    people and teams only
+    ([GitHub's page for it](https://docs.github.com/en/rest/pulls/review-requests)
+    names no bots): on 2026-11-30 it answered `{"users":[],"teams":[]}` on
+    [#1969](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1969)
+    and again on
+    [#1988](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1988)
+    while Copilot had been asked minutes earlier and its review was minutes
+    away; #1969's review recommended changes a session would otherwise
+    have merged past. The new line was run that day on 16 pull requests: on
+    the seven where Copilot was asked, every request was followed by a
+    review 2.5 to 8 minutes later, and on the nine where it was not, the
+    line printed nothing. In the timeline the bot is spelled a third way,
+    `Copilot`. The line is one filter over the whole timeline with
+    `tail -n 1`, because `--jq` runs once per page and a "newest of" inside
+    it goes wrong past 100 events. It is REST, so it should work from a
+    cloud session too; that was not tested from one.
   - **At most three rounds.** A round is one review of a head by Copilot,
     and the fixes pushed in answer to it. Work the loop above for Copilot's
     first three reviews; after the third round's fixes are pushed,

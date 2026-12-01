@@ -41,7 +41,7 @@ import { PlatformBadge } from './shared';
 import useSocialQueue from './useSocialQueue';
 
 /** A record's status as the shared vocabulary reads it. */
-const recordStatus = (post) => {
+export const recordStatus = (post) => {
   const status = String(post.status || 'scheduled');
   if (post.syncStatus === 'failed') {
     return {
@@ -72,7 +72,7 @@ function localInputValue(iso) {
 }
 
 /** One post Publer is holding, with the delete that removes it there. */
-function PublerQueueCard({ post, deleting, onDelete }) {
+export function PublerQueueCard({ post, deleting, onDelete }) {
   const text = firstText([post.caption, post.text, post.description], '—');
   const provider = firstText([post.network, post.provider]);
   const accts = Array.isArray(post.accounts) ? post.accounts : [];
@@ -95,9 +95,12 @@ function PublerQueueCard({ post, deleting, onDelete }) {
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <Badge variant="secondary" className="capitalize text-xs">
-            {firstText([post.status, post.state], 'scheduled')}
-          </Badge>
+          {/* The same badge the local records below get, so "Scheduled"
+              is drawn one way on this tab. */}
+          <StatusBadge
+            status={recordStatus({ status: firstText([post.status, post.state], 'scheduled') })}
+            size="xs"
+          />
           <DeleteButton
             label={`Delete Publer post ${text.slice(0, 40)}`}
             disabled={!post.id}

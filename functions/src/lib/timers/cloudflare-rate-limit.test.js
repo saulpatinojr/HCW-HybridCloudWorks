@@ -98,6 +98,8 @@ describe('checkCloudflareRateLimit', () => {
     const alert = h.notifier.notifyTelegram.mock.calls[0][0];
     expect(alert).toMatchObject({ source: RATE_LIMIT_SOURCE, severity: 'warning', title: 'Cloudflare API rate limit is off' });
     expect(alert.message).toContain(RULES_PAGE);
+    // The link opens the Rules tab of the Networking page (#1951).
+    expect(RULES_PAGE).toBe('https://hybridcloudworks.com/admin/networking?tab=rules');
     expect(formatTelegramText(alert)).toContain('the daily Cloudflare rate limit check');
     expect(h.store.data.get(WATCH_DOC_ID)).toMatchObject({ alerted: true, state: 'off' });
 

@@ -36,12 +36,12 @@ describe('the rate limit verdict', () => {
     expect(getJSON).toHaveBeenCalledWith(PHASE_ROUTE);
   });
 
-  it('shows the server’s amber verdict when no rule is on', async () => {
+  it('shows the server’s "needs attention" verdict when no rule is on', async () => {
     getJSON.mockResolvedValueOnce({ ruleset: null, version: null, rateLimit: OFF });
     expect(await checkRateLimit()).toEqual(OFF);
   });
 
-  it('never judges the rules itself: an answer without a verdict is grey, whatever its rules say', async () => {
+  it('never judges the rules itself: an answer without a verdict is "not checked", whatever its rules say', async () => {
     // A back end older than this page answers the rules and no verdict.
     getJSON.mockResolvedValueOnce({ ruleset: { rules: [{ id: 'r1', action: 'block' }] } });
     expect(await checkRateLimit()).toEqual(GREY);
@@ -86,7 +86,7 @@ describe('the rate limit verdict', () => {
     });
   });
 
-  it('is red only when the read itself fails, with the error’s sentence', async () => {
+  it('is a failure only when the read itself fails, with the error’s sentence', async () => {
     getJSON.mockRejectedValueOnce(new Error('Failed to fetch'));
     expect(await checkRateLimit()).toEqual({
       state: 'failed',
@@ -109,7 +109,7 @@ describe('the rate limit verdict', () => {
     });
   });
 
-  it('is not checked, never red, when the caller lacks the editor role (a viewer pressing Test all)', () => {
+  it('is not checked, never a failure, when the caller lacks the editor role (a viewer pressing Test all)', () => {
     expect(rateLimitFailure(refusal('Requires editor or higher', 403))).toEqual({
       state: 'not-allowed',
       status: 'unknown',

@@ -26,6 +26,7 @@
  * functions/src/lib/cms/drafts-handlers.js, drafts.js and drafts-stage.js.
  */
 import React, { useEffect, useRef, useState } from 'react';
+import { toneClasses } from '@/lib/status';
 import { useSearchParams } from 'react-router';
 import BrainContextPanel from '@/components/admin/BrainContextPanel';
 import { FilePen, Loader2, Plus, RefreshCw } from 'lucide-react';
@@ -47,7 +48,7 @@ import { LEAVE_CONFIRM, useUnsavedGuard } from './drafts/useUnsavedGuard';
 function Alert({ tone = 'error', children }) {
   const toneClass =
     tone === 'conflict'
-      ? 'border-amber-500/50 bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
+      ? toneClasses('warn').box
       : 'border-destructive/50 bg-destructive/10 text-destructive';
   return (
     <div

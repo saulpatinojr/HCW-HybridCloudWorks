@@ -84,7 +84,7 @@ export default function SettingsTab({ onStatusChange }) {
             <div
               className={`flex items-start gap-2 p-3 rounded-lg border text-sm ${
                 result.ok
-                  ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400'
+                  ? 'border-ok-border bg-ok-soft text-ok'
                   : 'border-destructive/40 bg-destructive/10 text-destructive'
               }`}
             >

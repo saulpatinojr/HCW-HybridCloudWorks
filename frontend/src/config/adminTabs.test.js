@@ -61,7 +61,7 @@ describe('the tab registry', () => {
       const source = fs.readFileSync(path.join(here, '../pages/admin', file), 'utf8');
       expect(source, file).toMatch(/<HubTabs/);
     }
-    for (const id of ['platform-settings', 'newsletter-hub', 'search-console']) {
+    for (const id of ['platform-settings', 'newsletter-hub', 'search-insights']) {
       expect(navItemById(id), id).not.toBeNull();
       expect(pageHasTabs(id), id).toBe(false);
     }

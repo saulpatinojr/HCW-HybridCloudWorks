@@ -5,8 +5,22 @@ import React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Server } from 'lucide-react';
+import SystemStatusBadge from '@/components/admin/shared/StatusBadge';
 import { isAgentOnline, toMillis } from '@/lib/labsPolling';
 import { STATUS_STYLES, formatTime } from './labsView';
+
+/**
+ * An agent that is heard from: the ok chip, with the word this page uses for
+ * it. One that is not is the shared "Offline" chip (ink, with the unplugged
+ * icon), the same one every other Page draws, so a silent agent does not
+ * read as one that answered and said no.
+ */
+const AGENT_ONLINE = Object.freeze({
+  id: 'online',
+  label: 'Online',
+  tone: 'ok',
+  help: 'It sent a heartbeat within the last few minutes.',
+});
 
 export function StatusBadge({ status }) {
   return (
@@ -26,10 +40,7 @@ export function StatusBadge({ status }) {
 function DeactivatedBadge({ active }) {
   if (active !== false) return null;
   return (
-    <Badge
-      variant="outline"
-      className="text-xs border-slate-300 text-slate-500 dark:border-slate-700 dark:text-slate-400"
-    >
+    <Badge variant="outline" className="text-xs border-border text-muted-foreground">
       Deactivated
     </Badge>
   );
@@ -47,10 +58,10 @@ function ObjectIdLine({ oid }) {
 
 /** The drift verdict's colour, by its Health Hub status. */
 const DRIFT_TONES = Object.freeze({
-  healthy: 'text-emerald-600 dark:text-emerald-400',
-  degraded: 'text-amber-600 dark:text-amber-400',
-  critical: 'text-rose-600 dark:text-rose-400',
-  offline: 'text-rose-600 dark:text-rose-400',
+  healthy: 'text-ok',
+  degraded: 'text-warn',
+  critical: 'text-bad',
+  offline: 'text-bad',
 });
 
 /**
@@ -94,9 +105,9 @@ function CertificateLine({ certificateExpiresAt, now }) {
 
   let tone = 'text-muted-foreground';
   if (isExpired) {
-    tone = 'text-rose-600 dark:text-rose-400 font-semibold';
+    tone = 'text-bad font-semibold';
   } else if (isExpiringSoon) {
-    tone = 'text-amber-600 dark:text-amber-400 font-semibold';
+    tone = 'text-warn font-semibold';
   }
 
   let label = `Certificate valid for ${daysLeft}d`;
@@ -116,9 +127,7 @@ function CertificateLine({ certificateExpiresAt, now }) {
 function CertWarningBadge({ certDaysLeft }) {
   if (certDaysLeft === null || certDaysLeft > 60) return null;
   const isExpired = certDaysLeft <= 0;
-  const toneClass = isExpired
-    ? 'border-rose-300 text-rose-600 dark:border-rose-700 dark:text-rose-400'
-    : 'border-amber-300 text-amber-600 dark:border-amber-700 dark:text-amber-400';
+  const toneClass = isExpired ? 'border-bad-border text-bad' : 'border-warn-border text-warn';
   const label = isExpired ? 'Cert expired' : `Cert expires in ${certDaysLeft}d`;
 
   return (
@@ -152,22 +161,15 @@ export function AgentCard({ agent, now, actions = null, registry = false }) {
   return (
     <Card className="p-4">
       <div className="flex items-start gap-3">
-        <Server
-          className={`h-5 w-5 shrink-0 mt-0.5 ${online ? 'text-emerald-500' : 'text-muted-foreground'}`}
-        />
+        <Server className="h-5 w-5 shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <p className="text-sm font-semibold truncate">{agent.agentId || agent.id}</p>
-            <Badge
-              variant="outline"
-              className={`text-xs ${
-                online
-                  ? 'border-emerald-300 text-emerald-600 dark:border-emerald-700 dark:text-emerald-400'
-                  : 'border-rose-300 text-rose-600 dark:border-rose-700 dark:text-rose-400'
-              }`}
-            >
-              {online ? 'Online' : 'Offline'}
-            </Badge>
+            {online ? (
+              <SystemStatusBadge size="xs" status={AGENT_ONLINE} />
+            ) : (
+              <SystemStatusBadge size="xs" system="offline" />
+            )}
             <DeactivatedBadge active={agent.active} />
             {agent.version && (
               <Badge variant="outline" className="text-xs">

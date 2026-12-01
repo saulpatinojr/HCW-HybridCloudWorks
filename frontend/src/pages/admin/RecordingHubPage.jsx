@@ -32,6 +32,7 @@
  * redirects here.
  */
 import React from 'react';
+import { toneClasses } from '@/lib/status';
 import { useSearchParams } from 'react-router';
 import { Radio, RefreshCw } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
@@ -114,7 +115,7 @@ export default function RecordingHubPage() {
       {hub.connection === CONNECTION.unknown && (
         <p
           role="status"
-          className="text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2 flex-wrap"
+          className={`text-xs ${toneClasses('warn').text} flex items-center gap-2 flex-wrap`}
         >
           Could not check the Plaud connection; the Library may still work.
           <Button

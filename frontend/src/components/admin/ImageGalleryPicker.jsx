@@ -51,7 +51,20 @@ function pickerState({ error, loading, empty, filtered, retry }) {
   return null;
 }
 
-export function ImageGalleryPicker({ onSelect, provider = '', title = 'Add From Image Gallery' }) {
+/**
+ * @param {object} props
+ * @param {(item: object) => void} props.onSelect called with the gallery row whose button was pressed
+ * @param {string} [props.provider] list only images filed under this provider
+ * @param {string} [props.title] the heading above the list
+ * @param {string} [props.selectLabel] the words on each picture's button, "Add Image" when not given. A caller that
+ *   only takes the picture's link (PickImageButton) says "Use image", to match what its dialog tells the reader.
+ */
+export function ImageGalleryPicker({
+  onSelect,
+  provider = '',
+  title = 'Add From Image Gallery',
+  selectLabel = 'Add Image',
+}) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -171,7 +184,7 @@ export function ImageGalleryPicker({ onSelect, provider = '', title = 'Add From 
               </p>
               <Button type="button" size="sm" className="w-full" onClick={() => onSelect(item)}>
                 <Plus className="h-4 w-4 mr-2" aria-hidden="true" />
-                Add Image
+                {selectLabel}
               </Button>
             </div>
           ))}
