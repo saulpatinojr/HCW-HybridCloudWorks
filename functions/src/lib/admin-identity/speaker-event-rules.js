@@ -5,6 +5,7 @@
  */
 import { SPEAKER_EVENT_COORD_KEYS, cleanSpeakerEventCoords } from './speaker-event-coords.js';
 import { normalizeSpeakerEventDate } from './speaker-event-dates.js';
+import { cleanEvidence, cleanSessions, isHttpUrl } from './speaker-event-lists.js';
 import { SPEAKER_EVENT_SYNC_FIELDS, syncFillFor } from './speaker-event-sync.js';
 import {
   SPEAKER_EVENT_TECHNOLOGIES_MAX,
@@ -55,31 +56,6 @@ export const SPEAKER_EVENT_FIELDS = Object.freeze([
 
 const SPEAKER_EVENT_FIELD_SET = new Set(SPEAKER_EVENT_FIELDS);
 const SPEAKER_EVENT_DATE_FIELDS = ['date', 'cfpDeadline'];
-
-const isHttpUrl = (value) => typeof value === 'string' && /^https?:\/\/\S+$/i.test(value.trim());
-const text = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
-
-function cleanSessions(value) {
-  if (!Array.isArray(value)) return [];
-  return value
-    .filter((s) => s && typeof s === 'object')
-    .map((s) => ({
-      title: text(s.title, 300),
-      abstract: text(s.abstract, 8000),
-      slidesUrl: isHttpUrl(s.slidesUrl) ? s.slidesUrl.trim() : null,
-      videoUrl: isHttpUrl(s.videoUrl) ? s.videoUrl.trim() : null,
-    }))
-    .filter((s) => s.title)
-    .slice(0, 50);
-}
-
-function cleanEvidence(value) {
-  if (!Array.isArray(value)) return [];
-  return value
-    .filter((e) => e && typeof e === 'object' && isHttpUrl(e.url))
-    .map((e) => ({ label: text(e.label, 200) || e.url.trim(), url: e.url.trim() }))
-    .slice(0, 50);
-}
 
 /**
  * The body of `upsertSpeakerEvent` with every key checked: unknown keys are a
