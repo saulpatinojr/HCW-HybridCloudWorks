@@ -144,7 +144,7 @@ describe('tabs', () => {
 
   it('opens Platform from ?tab=platform, loading only administrators', async () => {
     renderAt('/admin/platform-settings?tab=platform');
-    await screen.findByText('Administrators & Platform Access');
+    await screen.findByRole('button', { name: 'About Administrators' });
     expect(screen.getByRole('tab', { name: 'Platform' }).getAttribute('aria-selected')).toBe(
       'true'
     );
@@ -209,7 +209,11 @@ describe('tabs', () => {
   // per card, so a card that loses its explanation fails here.
   it.each([
     ['index', 'About All settings', /this is the map/],
-    ['platform', 'About Administrators & Platform Access', /Only a super admin can change a role/],
+    [
+      'platform',
+      'About Administrators',
+      /whether they are active\. Only a super admin can change a role/,
+    ],
     ['content', 'About Default covers', /Blank means no default for that provider/],
     [
       'taxonomy',

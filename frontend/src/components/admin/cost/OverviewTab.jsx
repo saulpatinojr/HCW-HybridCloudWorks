@@ -62,7 +62,7 @@ export function tilesFor(summary) {
       value: azure.available ? fmtUsd(azure.totals.monthToDate) : '—',
       // The budget is in the note, so the label stays three words (#1951).
       note: azure.available
-        ? `${azurePct !== null ? `${azurePct}% of ${fmtUsd(azure.totals.budget)} · ` : ''}forecast ${fmtUsd(azure.totals.forecast)}`
+        ? `${azurePct !== null ? `${azurePct}% of ${fmtUsd(azure.totals.budget)} budget · ` : ''}forecast ${fmtUsd(azure.totals.forecast)}`
         : 'not available',
       tone: azure.available ? budgetTone(azurePct) : 'muted',
     },
@@ -72,7 +72,7 @@ export function tilesFor(summary) {
       label: 'AI this month',
       value: fmtUsd(ai.monthToDate.costUsd),
       note: ai.budgetUsd
-        ? `${aiPct}% of ${fmtUsd(ai.budgetUsd)} · ${ai.monthToDate.calls.toLocaleString('en-US')} calls`
+        ? `${aiPct}% of ${fmtUsd(ai.budgetUsd)} budget · ${ai.monthToDate.calls.toLocaleString('en-US')} calls`
         : `no budget set · ${ai.monthToDate.calls.toLocaleString('en-US')} calls`,
       tone: budgetTone(aiPct),
     },

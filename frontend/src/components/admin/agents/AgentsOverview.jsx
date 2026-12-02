@@ -115,7 +115,11 @@ function KeyCell({ summary }) {
 /**
  * What an agent key is, in plain words. It is what the question mark beside
  * "The agents" opens: until #1951 it was a card of its own above the table,
- * which pushed the table (the thing the tab is for) down the screen.
+ * which pushed the table (the thing the tab is for) down the screen. It is
+ * kept short enough to read without scrolling inside the card: that a key is
+ * shown once and what no key can ever do are in the Page's own question
+ * mark (`HELP` in AgentsPage.jsx), and rotating and revoking are explained
+ * on each key's own card.
  */
 function AgentKeyExplanation() {
   return (
@@ -134,24 +138,9 @@ function AgentKeyExplanation() {
       </p>
       <ul className="mb-2 list-disc space-y-1.5 pl-5">
         <li>
-          The key is shown once, when it is made, for you to paste into the agent’s own secure
-          field. After that the site keeps only a fingerprint of it, so nobody can read it back.
-        </li>
-        <li>
           Each key has switches. A switch opens one group of the site’s routes (reading drafts, say,
           or changing DNS records). A key reaches nothing that is switched off, and a new key starts
           with only what its job needs.
-        </li>
-        <li>
-          No agent key can publish anything, or delete a DNS record, a ruleset or any content,
-          whatever is switched on; replacing a phase’s Cloudflare rules does remove the ones left
-          out. Every change it makes, and every call it is refused, goes in the audit log; what it
-          only reads is not recorded.
-        </li>
-        <li>
-          Rotating a key makes a new one and stops the old one on its next request. Revoking
-          switches the key off until you make a new one. Both are on the key’s own tab and need the
-          super admin role.
         </li>
         <li>
           Each key has its own record, switches and audit trail: what one key may do never changes
@@ -159,8 +148,7 @@ function AgentKeyExplanation() {
         </li>
       </ul>
       <p className="mb-0">
-        The full list of what each switch opens, and the steps for making and replacing a key, are
-        in the{' '}
+        What each switch opens, and how to make, rotate and revoke a key, are in the{' '}
         <a
           href={AGENT_KEYS_RUNBOOK_URL}
           target="_blank"

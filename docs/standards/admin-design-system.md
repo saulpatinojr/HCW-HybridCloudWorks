@@ -756,8 +756,10 @@ pass ([#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951))
 
 - **A heading inside a card is not a card heading.** A list's own heading
   inside a card or a tab ("Renewing in the next 30 days") may be longer than
-  three words when the shorter form would lose a fact. Its explanation still
-  goes in an info card (`SectionHeading`, in the same file as `CardHeading`).
+  three words when the shorter form would lose a fact. That one needs no
+  explaining and is plain text. A heading inside a card that does need
+  explaining still gets an info card: `SectionHeading`, in the same file as
+  `CardHeading`, draws the heading with its question mark.
 - **A card whose subject is a list keeps its list.** The Rules card on
   Cost → Alerts lists the thresholds that raise an alert; that list is what
   the card is for, so it stays and only its opening sentence moved. A card
