@@ -504,7 +504,7 @@ Overview names the lab zone and says it is active on the Free plan. Under
 (`hybridcloudinsights.com`), `lab.hybridcloudinsights.com` and
 `*.lab.hybridcloudinsights.com` (everything under `lab`), the `_…` line
 (every name starting with an underscore) and a line saying that in this
-zone every wildcard is locked; under **Rule phases Terraform manages** it
+zone every wildcard is locked; under **Phases Terraform manages** it
 says there are none in this zone. Between certificate renewals the DNS tab
 says the zone has no records yet; that is normal.
 
