@@ -152,12 +152,16 @@ describe('several preferred technologies', () => {
     const { rerender } = await renderPicker({ preferredTechnology: preferred });
     expect(select()).toHaveValue(FIRST.value);
     // Live pieces do not name the first; they name the second choice.
-    rerender(<RecordPicker source="content" title="Records to pick" preferredTechnology={preferred} />);
+    rerender(
+      <RecordPicker source="content" title="Records to pick" preferredTechnology={preferred} />
+    );
     await settle();
     expect(asked('content')).toEqual(['', THIRD.value]);
     expect(select()).toHaveValue(THIRD.value);
     // And back: talks name the first again.
-    rerender(<RecordPicker source="speaking" title="Records to pick" preferredTechnology={preferred} />);
+    rerender(
+      <RecordPicker source="speaking" title="Records to pick" preferredTechnology={preferred} />
+    );
     await settle();
     expect(select()).toHaveValue(FIRST.value);
   });

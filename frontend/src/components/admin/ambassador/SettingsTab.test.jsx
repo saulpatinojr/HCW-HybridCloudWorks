@@ -132,7 +132,7 @@ describe('what a program save sends', () => {
     save();
     await closed();
     expect(saves()).toHaveLength(1);
-    const [path, method, body] = saves()[0];
+    const [[path, method, body]] = saves();
     expect([path, method]).toEqual([`cms/ambassador/programs/${NAMING.id}`, 'PATCH']);
     expect(body.category).toBe('training');
     expect(Object.keys(body)).not.toContain('technologies');
@@ -182,7 +182,7 @@ describe('what a program save sends', () => {
       if (tick) fireEvent.click(box(SECOND));
       fireEvent.click(editor().getByRole('button', { name: 'Add program' }));
       await closed();
-      const [path, body] = api.postJSON.mock.calls[0];
+      const [[path, body]] = api.postJSON.mock.calls;
       expect(path).toBe('cms/ambassador/programs');
       expect(body.technologies).toEqual(tick ? [SECOND.value] : undefined);
       expect(Object.keys(body).includes('technologies')).toBe(tick);
@@ -194,15 +194,16 @@ describe('the small saves from the table', () => {
   it('carry one field each and never the list, for a program that names technologies', async () => {
     render(<Page />);
     const first = within(await waitFor(() => row(NAMING)));
-    fireEvent.change(first.getByRole('combobox', { name: `Membership status for ${NAMING.name}` }), {
-      target: { value: 'active' },
-    });
+    fireEvent.change(
+      first.getByRole('combobox', { name: `Membership status for ${NAMING.name}` }),
+      {
+        target: { value: 'active' },
+      }
+    );
     await waitFor(() => expect(saves()).toHaveLength(1));
     fireEvent.click(within(row(NAMING)).getByRole('button', { name: 'Disable' }));
     await waitFor(() => expect(saves()).toHaveLength(2));
-    fireEvent.click(
-      within(row(NAMING)).getByRole('button', { name: `Move ${NAMING.name} down` })
-    );
+    fireEvent.click(within(row(NAMING)).getByRole('button', { name: `Move ${NAMING.name} down` }));
     await waitFor(() => expect(saves()).toHaveLength(4));
 
     const path = `cms/ambassador/programs/${NAMING.id}`;

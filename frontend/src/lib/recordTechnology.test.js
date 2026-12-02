@@ -120,7 +120,11 @@ describe('inListSpelling: one answer of the list, read in one spelling', () => {
   });
 
   it('names each technology once when two spellings of one name arrive', () => {
-    const read = inListSpelling({ rows: [], total: 0, technologies: [lower(FIRST), FIRST, 'other'] });
+    const read = inListSpelling({
+      rows: [],
+      total: 0,
+      technologies: [lower(FIRST), FIRST, 'other'],
+    });
     expect(read.technologies).toEqual([FIRST, 'other']);
   });
 

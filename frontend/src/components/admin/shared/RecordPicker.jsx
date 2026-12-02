@@ -635,7 +635,7 @@ function PickerBody({
   // The form's preferred technology is looked at once, when the first answer
   // says which technologies this source names (the header says why it waits).
   // '' is "All technologies", for a preference this source does not name.
-  const [preferenceSeen, setPreferenceSeen] = useState(() => !hasPreference(preferredTechnology));
+  const [preferenceSeen, setPreferenceSeen] = useState(!hasPreference(preferredTechnology));
   if (!preferenceSeen && read.loaded) {
     setPreferenceSeen(true);
     setTechnology(startTechnology(preferredTechnology, read.technologies));

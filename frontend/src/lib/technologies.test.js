@@ -48,9 +48,9 @@ describe('technologiesChange: the part of a save that names technologies', () =>
   });
 
   it('sends the whole list, in the list’s own order, when a box was ticked or unticked', () => {
-    expect(
-      technologiesChange({ technologies: [THIRD, FIRST] }, { technologies: [FIRST] })
-    ).toEqual({ technologies: [FIRST, THIRD] });
+    expect(technologiesChange({ technologies: [THIRD, FIRST] }, { technologies: [FIRST] })).toEqual(
+      { technologies: [FIRST, THIRD] }
+    );
     expect(
       technologiesChange({ technologies: [FIRST] }, { technologies: [FIRST, SECOND] })
     ).toEqual({ technologies: [FIRST] });

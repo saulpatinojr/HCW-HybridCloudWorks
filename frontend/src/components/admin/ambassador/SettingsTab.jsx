@@ -251,7 +251,9 @@ export function ProgramEditor({ program, programs = [], onClose, onSave, saving 
               value={form.technologies}
               onChange={set('technologies')}
               hint="Lists opened from this program's applications start on these."
-              className="min-w-0 space-y-2 md:col-span-2"
+              // `pt-2` puts the label as far under the boxes above as the
+              // other labels of this form sit (theirs have a taller line).
+              className="min-w-0 space-y-2 pt-2 md:col-span-2"
               labelClassName="text-xs font-medium leading-none"
             />
             <TextField
