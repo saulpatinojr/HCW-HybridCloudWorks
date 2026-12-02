@@ -37,7 +37,7 @@
  *   sentence for the latest read when it failed, '' otherwise (it is cleared
  *   when the next read starts); `start` begins a read for a picked row.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 const IDLE = Object.freeze({ reading: false, problem: '' });
 const READING = Object.freeze({ reading: true, problem: '' });
@@ -58,7 +58,9 @@ export function usePickedRead({ read, onAnswer, problemWords }) {
   const newest = useRef(0);
   // The form's functions as of its latest draw.
   const form = useRef({ read, onAnswer, problemWords });
-  useEffect(() => {
+  // A layout effect, so the latest handler is in place before the browser
+  // handles anything else: a late answer always sees what the owner typed.
+  useLayoutEffect(() => {
     form.current = { read, onAnswer, problemWords };
   });
   useEffect(

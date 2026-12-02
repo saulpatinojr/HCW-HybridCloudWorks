@@ -6,7 +6,8 @@
  * recordings that have a transcript. The form then reads the one picked, and
  * that recording can fill two boxes:
  *
- *   - Transcript: the recording's transcript, whole, exactly as stored.
+ *   - Transcript: the recording's transcript, whole, as stored but for its
+ *     line endings (see LINE ENDINGS below).
  *   - Title: the recording's title, on the form that has a Title box (the
  *     new-interview page) and only when it fits an interview's title. A
  *     recording with no name of its own arrives named "Recording <id>" (the
@@ -24,14 +25,25 @@
  * one is not written at all, in part or in whole: the line says how long it
  * is and what the limit is, and every box is left as it was. Cutting it
  * would publish an interview that stops mid-sentence without anyone having
- * chosen where.
+ * chosen where. When a box already holds something (the owner's words, or
+ * an earlier pick's), the line ends "The boxes are as they were.", so it is
+ * plain that the earlier text is still there and is not this recording's.
+ *
+ * LINE ENDINGS ARE MADE ONE KIND BEFORE ANYTHING ELSE. A transcript stored
+ * on Windows ends its lines with two characters (a carriage return and a
+ * line feed); a text box keeps one (the line feed) and changes the others
+ * the first time it is edited. So the transcript is changed to the box's
+ * kind once, here, as it is taken into the form. What the form holds, what
+ * the box shows and what is sent are then the same text, "still holds what
+ * the pick wrote" stays true, and the 400,000 limit is judged on the text
+ * as it will be sent. Nothing else about the transcript is changed.
  *
  * WHERE THE TRANSCRIPT IS KEPT. It is somebody's own words. It goes into the
  * form's Transcript box (the page's own form state) and into the note of
  * what the pick wrote, which is the same text held a second time by name,
  * not a copy. Nothing here logs it, stores it or puts it in an address.
  */
-import { pickNoteWords, pickOutcome, textAfterPick, wroteAfterPick } from '@/lib/pickedText';
+import { pickIntoBoxes, pickNoteWords } from '@/lib/pickedText';
 import { recordTitle } from '@/lib/recordSources';
 import { LIMITS } from './interviewLimits';
 
@@ -50,6 +62,9 @@ export const READ_FAILED_WORDS =
 
 /** What the line says for a recording that answered with no transcript in it. */
 export const NO_TRANSCRIPT_WORDS = 'That recording has no transcript to use. Nothing was filled.';
+
+/** What a refusal adds when a box already holds something, which is still there. */
+export const UNCHANGED_WORDS = 'The boxes are as they were.';
 
 /** How to replace a transcript the pick left alone. */
 export const REPLACE_WORDS =
@@ -89,12 +104,28 @@ const TRANSCRIPT_BOX = Object.freeze(['transcript', 'transcript']);
 const TITLE_BOX = Object.freeze(['title', 'title']);
 
 /**
+ * A stored transcript as the form holds and sends it: its text, with every
+ * line ending as the one character a text box keeps (the header says why).
+ * '' for anything that is not text.
+ */
+const asBoxText = (value) => (typeof value === 'string' ? value.replace(/\r\n?/g, '\n') : '');
+
+/**
  * Why nothing of this recording can be written, as the line to show, or ''
  * when its transcript can be used.
  */
 function refusal(transcript) {
   if (!transcript.trim()) return NO_TRANSCRIPT_WORDS;
   return transcript.length > LIMITS.MAX_TRANSCRIPT ? tooLongWords(transcript.length) : '';
+}
+
+/**
+ * The line for a refused recording: why, and, when a box already holds
+ * something, that the boxes are as they were.
+ */
+function refusedLine(why, form, boxes) {
+  const held = boxes.some(([name]) => String(form[name] ?? '').trim() !== '');
+  return held ? `${why} ${UNCHANGED_WORDS}` : why;
 }
 
 /**
@@ -109,23 +140,18 @@ function refusal(transcript) {
  *   this pick wrote, and the line that says what happened
  */
 export function formAfterPickedRecording(form, wrote, recording, { withTitle = false } = {}) {
-  const transcript = typeof recording?.transcript === 'string' ? recording.transcript : '';
+  const transcript = asBoxText(recording?.transcript);
+  const boxes = withTitle ? [TRANSCRIPT_BOX, TITLE_BOX] : [TRANSCRIPT_BOX];
   const refused = refusal(transcript);
-  if (refused) return { patch: {}, wrote, note: refused };
+  if (refused) return { patch: {}, wrote, note: refusedLine(refused, form, boxes) };
 
   const picked = { transcript, title: titleFrom(recording) };
-  const boxes = withTitle ? [TRANSCRIPT_BOX, TITLE_BOX] : [TRANSCRIPT_BOX];
-  const each = (rule) =>
-    Object.fromEntries(boxes.map(([name]) => [name, rule(form[name], wrote[name], picked[name])]));
-  const did = each(pickOutcome);
-  const note = pickNoteWords(
-    'the recording',
-    boxes.map(([name, words]) => [words, did[name]])
-  );
+  const pick = pickIntoBoxes(form, wrote, picked, boxes);
+  const note = pickNoteWords('the recording', pick.outcomes);
   return {
-    patch: each(textAfterPick),
-    wrote: { ...wrote, ...each(wroteAfterPick) },
-    note: did.transcript === 'kept' ? `${note} ${REPLACE_WORDS}` : note,
+    patch: pick.patch,
+    wrote: { ...wrote, ...pick.wrote },
+    note: pick.did.transcript === 'kept' ? `${note} ${REPLACE_WORDS}` : note,
   };
 }
 

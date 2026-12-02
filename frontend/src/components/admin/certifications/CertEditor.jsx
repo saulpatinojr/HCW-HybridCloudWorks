@@ -38,9 +38,12 @@
  * certification), and it is the one a study guide run reads: the Listen &
  * Learn form fills its own link box from it when this certification is
  * picked there. It is kept in the admin record only and is never published.
- * An empty box is saved as no link (`null`), and a link must be a whole
- * `https://` address of 2,048 characters at most, the server's own rule
- * (lib/studyGuideLink.js).
+ * A link must be a whole `https://` address of 2,048 characters at most, the
+ * server's own rule (lib/studyGuideLink.js). A save names the link only when
+ * the owner changed it: the new text, or `null` when a stored link was
+ * cleared. Left as it was, it is left out of the save, so the server keeps
+ * what it stores, and a server that does not know the field yet is never
+ * sent it by a save that did not touch it (`studyGuideChange`, below).
  */
 import React, { useRef, useState } from 'react';
 import { postJSON, sendJSON } from '@/lib/api';
@@ -115,8 +118,27 @@ const cleanLinks = (rows) =>
     .filter((row) => row.url)
     .map((row) => ({ label: row.label || row.url, url: row.url }));
 
-/** The document a save writes. Dates are plain calendar days; order 0 is kept. */
-export function buildPayload(form) {
+/**
+ * The study guide link as a save names it, and only when the owner changed
+ * it: `{ studyGuideUrl }` with the new text (without the spaces around it),
+ * or with `null` when a stored link was cleared. `{}` when the box holds what
+ * the certification stores, which for one that stores none is an empty box.
+ *
+ * @param {object} form the editor's form
+ * @param {object} [cert] the certification as it is stored; none for a new one
+ */
+export function studyGuideChange(form, cert) {
+  const s = (v) => (typeof v === 'string' ? v.trim() : '');
+  const typed = s(form.studyGuideUrl);
+  return typed === s(cert?.studyGuideUrl) ? {} : { studyGuideUrl: typed || null };
+}
+
+/**
+ * The document a save writes. Dates are plain calendar days; order 0 is kept.
+ * `cert` is the certification as it is stored (none for a new one): the
+ * study guide link is compared with it and sent only when it changed.
+ */
+export function buildPayload(form, cert) {
   const s = (v) => String(v ?? '').trim();
   const canonicalIssuer = detectIssuer(form.issuer)?.name || s(form.issuer) || 'Unknown';
   // Blank means unordered (999); an explicit 0 is a real first place.
@@ -136,9 +158,7 @@ export function buildPayload(form) {
     renewalRequirements: s(form.renewalRequirements) || null,
     verifyUrl: s(form.verifyUrl) || null,
     learnUrl: s(form.learnUrl) || null,
-    // Empty is sent as null, which clears a stored link; never left out, so
-    // what is saved is what the box shows.
-    studyGuideUrl: s(form.studyGuideUrl) || null,
+    ...studyGuideChange(form, cert),
     imageUrl: s(form.imageUrl) || null,
     description: s(form.description) || null,
     evidence: cleanLinks(form.evidence),
@@ -238,7 +258,7 @@ function useSave({ cert, form, setErrors, onSaved, onClose, toast, uploaded }) {
     inFlight.current = true;
     setSaving(true);
     try {
-      const payload = buildPayload(form);
+      const payload = buildPayload(form, cert);
       // The server stamps _createdAt/_updatedAt.
       if (isNew) {
         const created = await postJSON(`cms/${COLLECTION}`, payload);
@@ -558,7 +578,7 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
               onChange={(v) => set('studyGuideUrl', v)}
               placeholder="https://learn.microsoft.com/credentials/certifications/resources/study-guides/…"
               error={errors.studyGuideUrl}
-              hint="The page that lists the exam’s weighted skill areas. A study guide run reads it."
+              hint="The page that lists the exam’s weighted skill areas. Listen & Learn reads it when it makes a course."
             />
             <BadgeImageField
               imageUrl={form.imageUrl}

@@ -1,6 +1,7 @@
 /**
  * The interview form's rules for a picked recording (#1984). What must hold:
- * a pick fills an empty Transcript box with the whole transcript as stored;
+ * a pick fills an empty Transcript box with the whole transcript, as stored
+ * but for its line endings, which become the one kind a text box keeps;
  * a transcript the owner pasted or edited is never replaced, and the line
  * says so and how to replace it; what an earlier pick wrote is replaced by
  * the next pick; a transcript longer than an interview takes is never cut,
@@ -20,6 +21,7 @@ const {
   NO_TRANSCRIPT_WORDS,
   READ_FAILED_WORDS,
   REPLACE_WORDS,
+  UNCHANGED_WORDS,
   formAfterPickedRecording,
   recordingReadProblem,
   tooLongWords,
@@ -71,8 +73,8 @@ describe('formAfterPickedRecording: a pick into an empty form', () => {
     expect(after.wrote.title).toBe('');
   });
 
-  it('keeps the spaces and line breaks of the stored transcript', () => {
-    const stored = { ...REC_A, transcript: '  Speaker 1: Hello.\r\n\r\nSpeaker 2: Hi.  \n' };
+  it('keeps the spaces and the empty lines of the stored transcript', () => {
+    const stored = { ...REC_A, transcript: '  Speaker 1: Hello.\n\nSpeaker 2: Hi.  \n' };
     const after = formAfterPickedRecording(EMPTY, NOTHING_PICKED, stored);
     expect(after.patch.transcript).toBe(stored.transcript);
   });
@@ -170,6 +172,34 @@ describe('formAfterPickedRecording: a transcript longer than an interview takes'
     expect(after.patch).toEqual({});
     // The note of what the earlier pick wrote is kept, so a later pick can still replace it.
     expect(after.wrote).toBe(first.wrote);
+    // The earlier recording's text is still in the boxes, and the line says so.
+    expect(after.note).toBe(
+      `That recording’s transcript is 400,001 characters, and an interview takes 400,000 at most. Nothing was filled. ${UNCHANGED_WORDS}`
+    );
+    expect(UNCHANGED_WORDS).toBe('The boxes are as they were.');
+  });
+
+  it('says the boxes are as they were whenever a box holds something, and not over empty boxes', () => {
+    const own = { transcript: 'Speaker 1: My own pasted words.', title: '' };
+    expect(formAfterPickedRecording(own, NOTHING_PICKED, tooLong, withTitle).note).toContain(
+      UNCHANGED_WORDS
+    );
+    const titled = { transcript: '', title: 'My own title' };
+    expect(formAfterPickedRecording(titled, NOTHING_PICKED, tooLong, withTitle).note).toContain(
+      UNCHANGED_WORDS
+    );
+    // A typed title is not one of the boxes on the form that has no Title box.
+    expect(formAfterPickedRecording(titled, NOTHING_PICKED, tooLong).note).not.toContain(
+      UNCHANGED_WORDS
+    );
+    expect(formAfterPickedRecording(EMPTY, NOTHING_PICKED, tooLong, withTitle).note).not.toContain(
+      UNCHANGED_WORDS
+    );
+    // The same for a recording that has no transcript to give.
+    const blank = { ...REC_A, transcript: '   ' };
+    expect(formAfterPickedRecording(own, NOTHING_PICKED, blank, withTitle).note).toBe(
+      `${NO_TRANSCRIPT_WORDS} ${UNCHANGED_WORDS}`
+    );
   });
 });
 
@@ -232,5 +262,54 @@ describe('wroteStillHeld, the note of what a pick wrote once the boxes change', 
     const after = formAfterPickedRecording(typedBack, typedOver, REC_B, withTitle);
     expect(after.patch.transcript).toBe(REC_A.transcript);
     expect(after.patch.title).toBe('Example Recording B');
+  });
+});
+
+describe('formAfterPickedRecording: a transcript stored with Windows line endings', () => {
+  const windows = {
+    ...REC_A,
+    transcript: 'Speaker 1: Hello.\r\n\r\nSpeaker 2: Hi.\r\nSpeaker 1: An old Mac line.\rThe end.',
+  };
+  const asABoxKeepsIt =
+    'Speaker 1: Hello.\n\nSpeaker 2: Hi.\nSpeaker 1: An old Mac line.\nThe end.';
+
+  it('is taken into the form with the one line ending a text box keeps, and nothing else changed', () => {
+    const after = formAfterPickedRecording(EMPTY, NOTHING_PICKED, windows);
+    expect(after.patch.transcript).toBe(asABoxKeepsIt);
+    expect(after.patch.transcript).not.toContain('\r');
+    // What the pick is noted to have written is the same text, so the box "still holds it".
+    expect(after.wrote.transcript).toBe(after.patch.transcript);
+    expect(wroteStillHeld(after.wrote, after.patch)).toBe(after.wrote);
+  });
+
+  it('is still the pick’s own text afterwards, so the next pick replaces it', () => {
+    const first = formAfterPickedRecording(EMPTY, NOTHING_PICKED, windows, withTitle);
+    // The form as the box reports it back: the same text, with no carriage return to differ on.
+    const shown = { ...first.patch, transcript: asABoxKeepsIt };
+    const second = formAfterPickedRecording(
+      shown,
+      wroteStillHeld(first.wrote, shown),
+      REC_B,
+      withTitle
+    );
+    expect(second.patch.transcript).toBe(REC_B.transcript);
+    expect(second.note).toBe('Filled from the recording: transcript, title.');
+  });
+
+  it('is measured against the limit as it will be sent, not as it was stored', () => {
+    // 200,000 lines of one letter: 600,000 characters as stored, 400,000 as sent.
+    const atLimit = { ...REC_A, transcript: 'a\r\n'.repeat(LIMITS.MAX_TRANSCRIPT / 2) };
+    expect(atLimit.transcript).toHaveLength(600_000);
+    const fits = formAfterPickedRecording(EMPTY, NOTHING_PICKED, atLimit);
+    expect(fits.patch.transcript).toHaveLength(LIMITS.MAX_TRANSCRIPT);
+    expect(fits.note).toBe('Filled from the recording: transcript.');
+
+    const over = { ...REC_A, transcript: `${atLimit.transcript}b` };
+    const refused = formAfterPickedRecording(EMPTY, NOTHING_PICKED, over);
+    expect(refused.patch).toEqual({});
+    // The length it gives is the length that would be sent.
+    expect(refused.note).toBe(
+      'That recording’s transcript is 400,001 characters, and an interview takes 400,000 at most. Nothing was filled.'
+    );
   });
 });

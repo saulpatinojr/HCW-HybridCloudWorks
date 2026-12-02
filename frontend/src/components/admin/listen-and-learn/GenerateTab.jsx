@@ -13,7 +13,7 @@
  * shared picker (components/admin/shared/PickRecordButton.jsx). A pick fills
  * the exam code, the study guide link the certification stores, the title
  * and, when it can be told, the platform, and never replaces what the owner
- * typed or chose. The link lands in the Study guide URL box, so the owner
+ * typed or chose. The link lands in the Study guide link box, so the owner
  * sees what will be fetched before starting the run. generateForm.js has the
  * rules.
  */
@@ -183,7 +183,7 @@ export default function GenerateTab({ hub }) {
               />
             </div>
             <label htmlFor="generate-guide" className="block space-y-1 text-xs font-medium">
-              <span>Study guide URL</span>
+              <span>Study guide link</span>
               <Input
                 id="generate-guide"
                 type="url"

@@ -110,3 +110,33 @@ export function pickNoteWords(source, boxes) {
   const first = filled ? `Filled from ${source}: ${filled}.` : `Nothing was filled from ${source}.`;
   return kept ? `${first} Left as you had it: ${kept}.` : first;
 }
+
+/**
+ * What one pick does to several boxes of a form, worked out once for every
+ * form that fills more than one box (the newsletter block, the study guide
+ * form, the interview form). Each box is judged on its own by the rule at
+ * the top of this file; nothing here knows what the boxes are for.
+ *
+ * @param {object} form what each box holds now, by the box's name in the form
+ * @param {object} wrote what the last pick wrote in each box, by the same names ('' where no pick has)
+ * @param {object} picked what this pick has for each box, by the same names ('' where it has nothing)
+ * @param {Array<[string, string]>} boxes the boxes this pick may write, in the order the line names them: each one's name in the form, then the words the line calls it by
+ * @returns {{ patch: object, wrote: object, did: object, outcomes: Array<[string, 'kept'|'filled'|'empty']> }}
+ *   `patch` is what each of those boxes holds after the pick, `wrote` the
+ *   new note of what this pick wrote in each, and `did` what the pick did to
+ *   each, all by the box's name. `outcomes` is `did` again in the boxes'
+ *   order with their words, which is what `pickNoteWords` takes. A box that
+ *   is not in `boxes` is in none of them: the caller keeps its own value and
+ *   its own note for it.
+ */
+export function pickIntoBoxes(form, wrote, picked, boxes) {
+  const each = (rule) =>
+    Object.fromEntries(boxes.map(([name]) => [name, rule(form[name], wrote[name], picked[name])]));
+  const did = each(pickOutcome);
+  return {
+    patch: each(textAfterPick),
+    wrote: each(wroteAfterPick),
+    did,
+    outcomes: boxes.map(([name, words]) => [words, did[name]]),
+  };
+}

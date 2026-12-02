@@ -88,7 +88,8 @@ const PICK = 'Pick a certification';
 const picker = () => within(screen.getByRole('dialog', { name: PICK }));
 const certRow = (title) => picker().findByRole('button', { name: new RegExp(`^${title}`) });
 const examCode = () => screen.getByRole('textbox', { name: 'Exam code' });
-const guideLink = () => screen.getByPlaceholderText(/study-guides\/az-104/);
+// By its label on screen, which is the same name the certification editor gives the link.
+const guideLink = () => screen.getByRole('textbox', { name: 'Study guide link' });
 const certTitle = () => screen.getByPlaceholderText('Azure Administrator Associate');
 const platform = () => screen.getByRole('combobox', { name: 'Platform' });
 const note = () => document.getElementById('generate-pick-note');
@@ -158,7 +159,7 @@ describe('the study guide form’s Pick button', () => {
     expect(within(row).queryByText(/study-guides/)).not.toBeInTheDocument();
     expect(
       picker().getByRole('searchbox', {
-        name: 'Search titles, exam codes and study guide links',
+        name: 'Search titles, exam codes and guide links',
       })
     ).toBeInTheDocument();
   });
@@ -196,6 +197,8 @@ describe('the study guide form’s Pick button', () => {
     expect(note()).toHaveTextContent(
       'Filled from the certification: exam code, title, platform. No study guide link came with it.'
     );
+    // The box was empty before, so nothing was taken out of it.
+    expect(note()).not.toHaveTextContent('The earlier link was removed.');
   });
 
   it('does not replace a study guide link the owner typed, and says it was left', async () => {
@@ -214,6 +217,17 @@ describe('the study guide form’s Pick button', () => {
     await pick('Example Certification Four');
     expect(examCode()).toHaveValue('EX-400');
     expect(guideLink()).toHaveValue('');
+    // The line says the link was taken out, not only that none came.
+    expect(note().textContent).toBe(
+      'Filled from the certification: exam code, title, platform. No study guide link came with it. The earlier link was removed.'
+    );
+  });
+
+  it('calls the link box "Study guide link", the name the certification editor uses, with no second name', () => {
+    renderTab();
+    expect(guideLink()).toHaveAttribute('id', 'generate-guide');
+    expect(guideLink()).not.toHaveAttribute('aria-label');
+    expect(screen.queryByText('Study guide URL')).not.toBeInTheDocument();
   });
 
   it('treats the link as the owner’s once they type in its box, even the very link a pick wrote', async () => {

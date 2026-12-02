@@ -7,7 +7,7 @@
  *
  *   - Exam code: the certification's code ("EX-100"), when its row carries
  *     one.
- *   - Study guide URL: the study guide link the certification stores (the
+ *   - Study guide link: the study guide link the certification stores (the
  *     page that lists the exam's weighted skill areas), when it stores one.
  *   - Certification title: its name. A certification with no name of its own
  *     arrives named "Certification <id>" (the server's stand-in); that is
@@ -27,8 +27,15 @@
  * owner holds it. That is never used here: it is not a study guide, and a
  * run started on it would fail. The link is written only when it is a whole
  * `https://` address the run will take (lib/studyGuideLink.js), and it is
- * written into the Study guide URL box, where the owner sees it before the
+ * written into the Study guide link box, where the owner sees it before the
  * run starts and can change it.
+ *
+ * A LINK FROM AN EARLIER PICK DOES NOT STAY BESIDE ANOTHER CERTIFICATION. If
+ * the link box still holds the link an earlier pick wrote and the
+ * certification picked now stores none, the box is emptied: a run for this
+ * exam code must not read the other exam's study guide. The line then also
+ * says "The earlier link was removed.", so the owner is told that something
+ * was taken out and not only that nothing came.
  *
  * A CERTIFICATION WITH NO EXAM CODE OR NO STUDY GUIDE LINK CAN STILL BE
  * PICKED. What it does have is still worth filling, and the form does not
@@ -39,7 +46,7 @@
  */
 import { detectIssuer } from '@/lib/certIssuers';
 import { GENERATE_PLATFORMS } from '@/lib/listenAndLearn';
-import { pickNoteWords, pickOutcome, textAfterPick, wroteAfterPick } from '@/lib/pickedText';
+import { pickIntoBoxes, pickNoteWords } from '@/lib/pickedText';
 import { recordField, recordTitle } from '@/lib/recordSources';
 import { studyGuideLink } from '@/lib/studyGuideLink';
 
@@ -130,18 +137,29 @@ export function formWithPickedCertification(form, wrote, row) {
   const picked = pickedFrom(row);
   // A platform the rule could not tell is not part of this pick.
   const boxes = PICKED_BOXES.filter(([name]) => name !== 'platform' || picked.platform);
-  const each = (rule) =>
-    Object.fromEntries(boxes.map(([name]) => [name, rule(form[name], wrote[name], picked[name])]));
-  const did = each(pickOutcome);
-  const note = pickNoteWords(
-    'the certification',
-    boxes.map(([name, words]) => [words, did[name]])
-  );
+  const pick = pickIntoBoxes(form, wrote, picked, boxes);
+  const note = pickNoteWords('the certification', pick.outcomes);
   return {
-    form: { ...form, ...each(textAfterPick) },
-    wrote: { ...wrote, ...each(wroteAfterPick) },
-    note: [note, nothingCameWords(did)].filter(Boolean).join(' '),
+    form: { ...form, ...pick.patch },
+    wrote: { ...wrote, ...pick.wrote },
+    note: [note, nothingCameWords(pick.did), linkRemovedWords(form, pick.did)]
+      .filter(Boolean)
+      .join(' '),
   };
+}
+
+/** What the line adds when a pick took an earlier pick's link out of the link box. */
+export const LINK_REMOVED_WORDS = 'The earlier link was removed.';
+
+/**
+ * LINK_REMOVED_WORDS when the link box held something before the pick and is
+ * empty after it; '' otherwise. A box is emptied only when it still held
+ * what an earlier pick wrote, so this is never said about a link the owner
+ * typed (that one is kept).
+ */
+function linkRemovedWords(form, did) {
+  const held = String(form.studyGuideUrl ?? '').trim() !== '';
+  return held && did.studyGuideUrl === 'empty' ? LINK_REMOVED_WORDS : '';
 }
 
 /** The boxes whose record may simply have nothing for them, which the line then says. */

@@ -5,9 +5,11 @@
  *     says what the link is for, read with the box;
  *   - it opens on the link the certification stores, and empty for one that
  *     stores none;
- *   - a save sends the link without the spaces around it, sends `null` for
- *     an empty box (which clears a stored link), and never sends `undefined`
- *     or leaves the field out;
+ *   - a save names the link only when the owner changed it: left as it
+ *     was, it is left out of the save (with or without a stored link); a
+ *     stored link that was cleared is sent as `null`; a typed or changed
+ *     link is sent without the spaces around it; and `undefined` is never
+ *     sent;
  *   - a link that is not a whole https:// address, or is too long, is
  *     refused beside the box in the server's own words, and nothing is sent;
  *   - what the editor sends is what the server's own check accepts.
@@ -19,7 +21,7 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
-import CertEditor, { buildPayload, initialForm } from './CertEditor';
+import CertEditor, { buildPayload, initialForm, studyGuideChange } from './CertEditor';
 import {
   CERTIFICATION_FIELDS,
   validateCertification,
@@ -83,7 +85,7 @@ describe('the Study guide link box', () => {
     expect(label.tagName).toBe('LABEL');
     expect(label).toHaveAttribute('for', box().id);
     expect(box()).toHaveAccessibleDescription(
-      'The page that lists the exam’s weighted skill areas. A study guide run reads it.'
+      'The page that lists the exam’s weighted skill areas. Listen & Learn reads it when it makes a course.'
     );
     expect(box()).not.toHaveAttribute('aria-invalid');
   });
@@ -113,10 +115,29 @@ describe('the Study guide link box', () => {
 });
 
 describe('saving the Study guide link', () => {
-  it('sends the stored link back unchanged when the box was not touched', async () => {
-    openEditor(STORED);
+  it('leaves the link out of the save when the box was not touched, for a certification that stores one', async () => {
+    const onSaved = vi.fn();
+    openEditor(STORED, onSaved);
     await pressSave();
-    expect(patched().studyGuideUrl).toBe(GUIDE);
+    const body = patched();
+    expect(Object.hasOwn(body, 'studyGuideUrl')).toBe(false);
+    // The row handed back still has the stored link: it was not changed.
+    expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ studyGuideUrl: GUIDE }));
+  });
+
+  it('leaves the link out when the stored link is typed again, with or without spaces around it', async () => {
+    openEditor(STORED);
+    fireEvent.change(box(), { target: { value: 'https://example.com/another-guide' } });
+    fireEvent.change(box(), { target: { value: `  ${GUIDE} ` } });
+    await pressSave();
+    expect(Object.hasOwn(patched(), 'studyGuideUrl')).toBe(false);
+  });
+
+  it('sends the new link when a stored one was changed', async () => {
+    openEditor(STORED);
+    fireEvent.change(box(), { target: { value: 'https://example.com/study-guides/ex-100-b' } });
+    await pressSave();
+    expect(patched().studyGuideUrl).toBe('https://example.com/study-guides/ex-100-b');
   });
 
   it('sends a typed link without the spaces around it, and hands the saved row back with it', async () => {
@@ -137,15 +158,21 @@ describe('saving the Study guide link', () => {
     expect(validateCertification(body).error).toBeUndefined();
   });
 
-  it('names the field with null, never undefined and never left out, for a certification that has none', async () => {
+  it('leaves the link out of the save when the box was not touched, for a certification that stores none', async () => {
     openEditor(WITHOUT);
     await pressSave();
     const body = patched();
-    expect(Object.hasOwn(body, 'studyGuideUrl')).toBe(true);
-    expect(body.studyGuideUrl).toBeNull();
-    // What goes over the wire: the field is there, as null.
-    expect(JSON.parse(JSON.stringify(body))).toHaveProperty('studyGuideUrl', null);
+    expect(Object.hasOwn(body, 'studyGuideUrl')).toBe(false);
+    // Left out, not sent as undefined: nothing in the body is undefined.
     for (const value of Object.values(body)) expect(value).not.toBeUndefined();
+    expect(Object.keys(JSON.parse(JSON.stringify(body))).sort()).toEqual(Object.keys(body).sort());
+  });
+
+  it('leaves the link out when a box of spaces is all that was typed where none is stored', async () => {
+    openEditor(WITHOUT);
+    fireEvent.change(box(), { target: { value: '   ' } });
+    await pressSave();
+    expect(Object.hasOwn(patched(), 'studyGuideUrl')).toBe(false);
   });
 
   it('sends it on a new certification too', async () => {
@@ -159,6 +186,38 @@ describe('saving the Study guide link', () => {
       'cms/certifications',
       expect.objectContaining({ name: 'Example Certification Two', studyGuideUrl: GUIDE })
     );
+  });
+
+  it('leaves it out of a new certification that was given no link', async () => {
+    openEditor({});
+    fireEvent.change(screen.getByLabelText('Name *'), {
+      target: { value: 'Example Certification Two' },
+    });
+    await pressSave('Add');
+    expect(postJSON).toHaveBeenCalledTimes(1);
+    const [[, body]] = postJSON.mock.calls;
+    expect(Object.hasOwn(body, 'studyGuideUrl')).toBe(false);
+  });
+
+  it('studyGuideChange names the link only when it differs from what is stored', () => {
+    const form = (studyGuideUrl) => ({ studyGuideUrl });
+    // Unchanged: nothing to send.
+    expect(studyGuideChange(form(GUIDE), STORED)).toEqual({});
+    expect(studyGuideChange(form(` ${GUIDE} `), STORED)).toEqual({});
+    expect(studyGuideChange(form(''), WITHOUT)).toEqual({});
+    expect(studyGuideChange(form('  '), WITHOUT)).toEqual({});
+    expect(studyGuideChange(form(''), {})).toEqual({});
+    expect(studyGuideChange(form(''), undefined)).toEqual({});
+    expect(studyGuideChange(form(''), { studyGuideUrl: null })).toEqual({});
+    // Changed: the new text, or null to clear a stored link.
+    expect(studyGuideChange(form(GUIDE), WITHOUT)).toEqual({ studyGuideUrl: GUIDE });
+    expect(studyGuideChange(form(` ${GUIDE} `), undefined)).toEqual({ studyGuideUrl: GUIDE });
+    expect(studyGuideChange(form(''), STORED)).toEqual({ studyGuideUrl: null });
+    expect(studyGuideChange(form('   '), STORED)).toEqual({ studyGuideUrl: null });
+    expect(studyGuideChange(form(`${GUIDE}-b`), STORED)).toEqual({ studyGuideUrl: `${GUIDE}-b` });
+    // Never undefined.
+    expect(studyGuideChange({}, STORED)).toEqual({ studyGuideUrl: null });
+    expect(studyGuideChange({}, WITHOUT)).toEqual({});
   });
 
   it('sends only a field the server accepts, with a value its own check passes', () => {
@@ -201,10 +260,10 @@ describe('a Study guide link the server would refuse', () => {
     fireEvent.change(box(), { target: { value: 'http://example.com/guide' } });
     await pressSave();
     expect(screen.getByRole('alert')).toBeInTheDocument();
-    fireEvent.change(box(), { target: { value: GUIDE } });
+    fireEvent.change(box(), { target: { value: `${GUIDE}-b` } });
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     await pressSave();
-    expect(patched().studyGuideUrl).toBe(GUIDE);
+    expect(patched().studyGuideUrl).toBe(`${GUIDE}-b`);
   });
 
   it('is the only field with a problem when everything else is in order', () => {

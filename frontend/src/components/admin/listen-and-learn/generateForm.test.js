@@ -18,6 +18,7 @@ const { GENERATE_PLATFORMS } = await import('@/lib/listenAndLearn');
 const {
   CERTIFICATION_FIELDS,
   EMPTY_GENERATE_FORM,
+  LINK_REMOVED_WORDS,
   NOTHING_PICKED,
   formWithPickedCertification,
   platformForTechnology,
@@ -218,8 +219,28 @@ describe('formWithPickedCertification: the study guide link', () => {
     // Otherwise a run for EX-500 would read the study guide of EX-100.
     expect(second.form.studyGuideUrl).toBe('');
     expect(second.form.examCode).toBe('EX-500');
+    // The line says the earlier link was taken out, not only that none came.
     expect(second.note).toBe(
-      'Filled from the certification: exam code, title, platform. No study guide link came with it.'
+      'Filled from the certification: exam code, title, platform. No study guide link came with it. The earlier link was removed.'
+    );
+    expect(LINK_REMOVED_WORDS).toBe('The earlier link was removed.');
+  });
+
+  it('says a link was removed only when the box held an earlier pick’s link', () => {
+    // An empty box: nothing was there to remove.
+    expect(formWithPickedCertification(EMPTY, NOTHING_PICKED, NO_GUIDE).note).not.toContain(
+      LINK_REMOVED_WORDS
+    );
+    // The owner's own link: it is kept, so nothing was removed.
+    const typed = { ...EMPTY, studyGuideUrl: 'https://example.com/my-own-guide' };
+    const own = wroteAfterOwnChange(NOTHING_PICKED, 'studyGuideUrl');
+    expect(formWithPickedCertification(typed, own, NO_GUIDE).note).not.toContain(
+      LINK_REMOVED_WORDS
+    );
+    // An earlier pick's link replaced by the next certification's own: replaced, not removed.
+    const first = formWithPickedCertification(EMPTY, NOTHING_PICKED, CERT);
+    expect(formWithPickedCertification(first.form, first.wrote, SECOND_CERT).note).toBe(
+      'Filled from the certification: exam code, study guide link, title, platform.'
     );
   });
 
@@ -330,7 +351,7 @@ describe('formWithPickedCertification: a certification with no exam code', () =>
     // The platform the first pick chose stays: nothing says it is wrong.
     expect(second.form.platform).toBe('aws');
     expect(second.note).toBe(
-      'Filled from the certification: title. No exam code or study guide link came with it.'
+      'Filled from the certification: title. No exam code or study guide link came with it. The earlier link was removed.'
     );
   });
 

@@ -12,7 +12,12 @@
  *     that has one; a transcript the owner pasted or edited is never
  *     replaced, and the line says how to replace it;
  *   - a transcript longer than an interview takes is not cut: nothing is
- *     written, and the line gives its length and the limit;
+ *     written, and the line gives its length and the limit, and says the
+ *     boxes are as they were;
+ *   - a transcript stored with Windows line endings is held, shown and sent
+ *     as the same text;
+ *   - the transcript is in the form and nowhere else: not in the address,
+ *     not in storage, not in the console;
  *   - a recording that is gone, a read that fails and a list that cannot be
  *     read each say so in a plain sentence, and the box can still be typed
  *     in; nothing is ever filled with "undefined" or an error's own text;
@@ -288,11 +293,32 @@ describe('the interview form’s Pick a recording button', () => {
     // The box and the title are as the first pick left them.
     expect(transcriptBox()).toHaveValue(TRANSCRIPT_A);
     expect(titleBox()).toHaveValue('Example Recording A');
-    expect(note()).toHaveTextContent(
-      'That recording’s transcript is 400,012 characters, and an interview takes 400,000 at most. Nothing was filled.'
+    expect(note().textContent).toBe(
+      'That recording’s transcript is 400,012 characters, and an interview takes 400,000 at most. Nothing was filled. The boxes are as they were.'
     );
     // Nothing of the long transcript reached the form, not even its start.
     expect(seen.some((patch) => String(patch.transcript || '').startsWith('aaaa'))).toBe(false);
+    // The first pick's text is still the pick's, so a later pick can replace it.
+    answerRoutes();
+    await pickAndRead('Example Recording B');
+    expect(transcriptBox()).toHaveValue(TRANSCRIPT_B);
+  });
+
+  it('holds and shows a transcript stored with Windows line endings as the same text', async () => {
+    const stored = 'Speaker 1: Hello.\r\n\r\nSpeaker 2: Hi.\r\n';
+    const asABoxKeepsIt = 'Speaker 1: Hello.\n\nSpeaker 2: Hi.\n';
+    answerRoutes({
+      'rec-a': () => ({ success: true, item: { ...RECORDINGS['rec-a'], transcript: stored } }),
+    });
+    const seen = [];
+    render(<Form seen={seen} />);
+    await pickAndRead('Example Recording A');
+    // What the form was handed is what the box shows: no carriage return in either.
+    expect(seen).toEqual([{ transcript: asABoxKeepsIt, title: 'Example Recording A' }]);
+    expect(transcriptBox()).toHaveValue(asABoxKeepsIt);
+    // It is still the pick's own text, so the next pick replaces it.
+    await pickAndRead('Example Recording B');
+    expect(transcriptBox()).toHaveValue(TRANSCRIPT_B);
   });
 
   it('says the recording is no longer there when the read answers 404, and the box can still be typed in', async () => {
@@ -391,14 +417,32 @@ describe('the interview form’s Pick a recording button', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it('keeps the transcript in the form and nowhere else: not in the address, not in storage', async () => {
+  it('keeps the transcript in the form and nowhere else: not in the address, not in storage, not in the console', async () => {
     const before = window.location.href;
-    render(<Form />);
-    await pickAndRead('Example Recording A');
-    expect(window.location.href).toBe(before);
-    expect(window.localStorage.length).toBe(0);
-    expect(window.sessionStorage.length).toBe(0);
-    // Every request named the recording by its id only.
-    for (const [route] of getJSON.mock.calls) expect(route).not.toContain('Speaker');
+    const consoles = ['log', 'error', 'warn'].map((name) =>
+      vi.spyOn(console, name).mockImplementation(() => {})
+    );
+    try {
+      render(<Form />);
+      await pickAndRead('Example Recording A');
+      expect(transcriptBox()).toHaveValue(TRANSCRIPT_A);
+      // And a read that fails, which is where an error is most likely to be printed.
+      answerRoutes({ 'rec-b': () => Promise.reject(failure(500, TRANSCRIPT_B)) });
+      await pickAndRead('Example Recording B');
+      expect(window.location.href).toBe(before);
+      expect(window.localStorage.length).toBe(0);
+      expect(window.sessionStorage.length).toBe(0);
+      // Every request named the recording by its id only.
+      for (const [route] of getJSON.mock.calls) expect(route).not.toContain('Speaker');
+      // Nothing printed to the console holds any part of a transcript.
+      for (const spy of consoles) {
+        const printed = JSON.stringify(spy.mock.calls.map((args) => args.map(String)));
+        expect(printed).not.toContain('An example question');
+        expect(printed).not.toContain('An example answer');
+        expect(printed).not.toContain('Another example question');
+      }
+    } finally {
+      for (const spy of consoles) spy.mockRestore();
+    }
   });
 });
