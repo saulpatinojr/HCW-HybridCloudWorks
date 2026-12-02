@@ -226,8 +226,14 @@ first apply (from that apply the backend deploy identity trusts its name,
 and GitHub creates a missing environment with no protection the first time a
 job names it). The backend deploy, `deploy-functions.yml`, names it
 ([#1617](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1617)):
-- Required Reviewers: `saulpatinojr` and `hcw-architect`; administrators may
-  not bypass.
+- Required Reviewers: `saulpatinojr` and `hcw-architect`, the owner's two
+  accounts (either one approves). Invite `hcw-architect` to the repository as
+  a collaborator first: it was made one before it was added here, on
+  2026-12-01.
+- **Allow administrators to bypass configured protection rules**: ticked.
+  Owner decision 2026-11-30
+  ([#1989](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1989)):
+  the bypass stays on, on purpose.
 - Deployment branch policy: **Selected branches &rarr; `main` only**.
 - The steps and the read-back are in the
   [deployment runbook](deployment-runbook.md), the #1617 subsection, step 1;
