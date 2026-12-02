@@ -357,13 +357,13 @@ export default function IntegrationsCredentials() {
             it, who issues it, how old it is, when it expires and whether anything renews it.
           </p>
           <p className="mb-2">
-            Names and dates only: no value is read, stored or shown here. Each row says where its
-            date came from. For a credential the site cannot read, Record sets the date it was last
-            rotated, and its reminder then becomes a rotation reminder.
+            Names and dates only: no value is read, stored or shown here. For a credential the site
+            cannot read, Record sets the date it was last rotated, and its reminder then becomes a
+            rotation reminder.
           </p>
           <p className="mb-0">
             One that only you can renew on a schedule gets a reminder on Telegram, through Platform
-            Settings → Reminders. Its row says which, and when it is due.
+            Settings → Reminders.
           </p>
         </SectionHeading>
         {/* `min-w-0` lets the pull-down shrink on a phone: its longest store
