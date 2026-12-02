@@ -159,13 +159,13 @@ export default function InterviewNewPage({ readDuration }) {
   const stopped = runnerError?.code === 'INTERVIEW_DELETED';
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="space-y-6">
       <SharedPageHeader title="New interview" help={HELP} />
-      <form onSubmit={submit} noValidate className="space-y-6" aria-label="New interview">
-        <fieldset disabled={Boolean(createdId)} className="space-y-6">
+      <form onSubmit={submit} noValidate className="space-y-4" aria-label="New interview">
+        <fieldset disabled={Boolean(createdId)} className="space-y-4">
           <section aria-labelledby="new-guest" className="space-y-4">
             <h2 id="new-guest" className="text-base font-semibold">
-              The guest and the interview
+              Guest and interview
             </h2>
             <DetailsFields form={form} onChange={onChange} problems={problems} />
           </section>
@@ -189,7 +189,7 @@ export default function InterviewNewPage({ readDuration }) {
         </fieldset>
 
         {createdId && (
-          <p className="rounded-md border p-3 text-sm">
+          <p className="last:mb-0 rounded-md border p-3 text-sm">
             The interview is created. Its details are changed from{' '}
             <Link className="underline" to={`/admin/interviews/${encodeURIComponent(createdId)}`}>
               its own page
@@ -199,7 +199,7 @@ export default function InterviewNewPage({ readDuration }) {
         )}
         {runner.running && <UploadProgress progress={runner.progress} />}
         {error && (
-          <p role="alert" className={`text-sm ${toneClasses('bad').text}`}>
+          <p role="alert" className={`last:mb-0 text-sm ${toneClasses('bad').text}`}>
             {error}
           </p>
         )}
@@ -208,9 +208,9 @@ export default function InterviewNewPage({ readDuration }) {
             role="alert"
             className={`space-y-2 rounded-md border p-3 text-sm ${toneClasses('bad').box}`}
           >
-            <p>{runnerError.message}</p>
+            <p className="last:mb-0">{runnerError.message}</p>
             {!stopped && (
-              <p>
+              <p className="last:mb-0">
                 The interview is saved. Press{' '}
                 {runner.canResume ? 'Carry on uploading' : 'Try again'} to send it again, or open{' '}
                 <Link
@@ -240,7 +240,7 @@ export default function InterviewNewPage({ readDuration }) {
             </Button>
           )}
           {runner.finishing && form.source === 'file' && (
-            <p className="text-sm text-muted-foreground">
+            <p className="mb-0 text-sm text-muted-foreground">
               The server is checking the recording; this last step cannot be stopped.
             </p>
           )}

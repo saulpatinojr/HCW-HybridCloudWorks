@@ -19,7 +19,7 @@
  * file that already exists is a reason to stop and pick another --name.
  *
  * WHAT YOU DO AFTER IT RUNS. Read the draft, then upload it on Admin > Drafts
- * (Paste or upload a markdown draft). The script refuses what can only be
+ * (the Paste or upload card). The script refuses what can only be
  * private notes or only work in Obsidian (see idea-notes.mjs) but it cannot
  * know what else you would not want published.
  *
@@ -151,7 +151,7 @@ function promote(options, { now, env, repoRoot }) {
   console.log('Next:');
   console.log('  1. Read the draft through.');
   console.log('  2. In your note, change status to drafted. This script never edits your vault notes.');
-  console.log('  3. Upload the file on Admin > Drafts (Paste or upload a markdown draft).');
+  console.log('  3. Upload the file on Admin > Drafts (the Paste or upload card).');
   return 0;
 }
 
