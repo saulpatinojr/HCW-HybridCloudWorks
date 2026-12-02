@@ -5,11 +5,11 @@
  * around the step leaves behind. publish-transcript.js exports all of this
  * again.
  */
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { DEFAULT_AUDIO_MIME, publishEpisodeToHost } from './host-publish.js';
 import { PODCAST_AUDIO_CONTAINER, STATUS, TRANSCRIPT_CONTAINER } from './store.js';
 import {
   hostSkipFor,
-  isPreconditionFailure,
   notPublishedSkip,
   patchTranscript,
   skippedPatch,
@@ -160,7 +160,7 @@ export async function recordHostJobFailure({
       });
       return true;
     } catch (err) {
-      if (!isPreconditionFailure(err)) throw err;
+      if (!isPreconditionFailed(err)) throw err;
     }
   }
   log?.warn?.(

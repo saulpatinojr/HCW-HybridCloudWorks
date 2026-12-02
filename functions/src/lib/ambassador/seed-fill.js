@@ -16,13 +16,8 @@
  * that). The write is not tried again here: the next read of the list writes
  * whatever is still missing, on the record as it then is.
  */
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { CONTAINER } from './model.js';
-
-/**
- * Did the database refuse a guarded write because the record had changed
- * (HTTP 412)? The same test applications.js makes on its own guarded write.
- */
-const isPreconditionFailed = (error) => error?.code === 412 || error?.statusCode === 412;
 
 /**
  * The program as stored now, after a lost race, with the fields it still

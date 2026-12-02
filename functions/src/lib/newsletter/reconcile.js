@@ -23,6 +23,7 @@
  * schedule.
  */
 
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { errorCode } from '../http/error-response.js';
 
 /** A `failed` issue reads as one whose send is over without a send. */
@@ -131,7 +132,7 @@ export async function reconcileIssue({ store, client, issue, now = () => new Dat
   } catch (error) {
     // Someone wrote first (a cancel, a reschedule): their version stands and
     // the next read reconciles again from it.
-    if (error?.code === 412) return { changed: false, issue, reason: 'changed meanwhile' };
+    if (isPreconditionFailed(error)) return { changed: false, issue, reason: 'changed meanwhile' };
     throw error;
   }
 }

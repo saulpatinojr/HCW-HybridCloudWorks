@@ -6,6 +6,7 @@
  */
 import { actorName } from '../auth/actor-name.js';
 import { satisfiesRole } from '../auth/roles.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { APPLICATION_TRANSITIONS, canTransition, CONTAINER, programGate } from './model.js';
 import { KINDS, byUpdatedDesc, json, loadCreate, loadPatch, stamped } from './steps.js';
 import { str } from './fields.js';
@@ -199,7 +200,7 @@ export async function patchApplication(ctx, request, auth) {
       existing._etag ? { ifMatch: existing._etag } : {}
     );
   } catch (error) {
-    if (error?.code === 412 || error?.statusCode === 412) {
+    if (isPreconditionFailed(error)) {
       return json(409, {
         error: 'The application changed since it was read; reload and try again',
         code: 'CONFLICT',

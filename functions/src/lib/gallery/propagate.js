@@ -4,6 +4,7 @@
  *   - `patchContentWithEtag`: read-decide-write with `_etag` `ifMatch` and 412 retry.
  *   - `propagateImageUrl`: apply replacement across every content doc the given query finds.
  */
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { buildContentImageRemovalUpdates, slotUpdates } from './content-removal.js';
 import { COVER_FIELDS, asMatcher, coverHasUrl, coverWithUrlReplaced } from './cover-field.js';
 import { queryEachAddress } from './file-addresses.js';
@@ -66,9 +67,17 @@ export function buildContentImageReplaceUpdates(contentData, oldUrl, newUrl, mat
   };
 }
 
-/** Whether a write was refused because the document changed since it was read (HTTP 412). */
-export function isPreconditionFailed(error) {
-  return error?.code === 412 || error?.statusCode === 412 || error?.status === 412;
+/**
+ * Whether a write was refused because the page or gallery row changed since
+ * it was read (HTTP 412): the shared test (isPreconditionFailed in
+ * cosmos-precondition.js), and also the number under the name `status`,
+ * which this file has accepted since it was written (#1962). Nothing known
+ * sends it under that name; it is kept so that moving to the shared test
+ * narrowed nothing here (#2051). It has a name of its own because it accepts
+ * more than the shared test does.
+ */
+export function isChangedSinceRead(error) {
+  return isPreconditionFailed(error) || error?.status === 412;
 }
 
 /**
@@ -88,7 +97,7 @@ export async function patchContentWithEtag(store, contentId, computePatch) {
       else await store.patchDoc('content', contentId, updates);
       return true;
     } catch (error) {
-      if (!isPreconditionFailed(error) || attempt === ETAG_RETRIES - 1) throw error;
+      if (!isChangedSinceRead(error) || attempt === ETAG_RETRIES - 1) throw error;
     }
   }
   return false;

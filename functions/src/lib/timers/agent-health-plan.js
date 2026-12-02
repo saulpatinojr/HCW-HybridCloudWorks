@@ -26,8 +26,6 @@ export const AGENT_ONLINE_SOURCE = 'lab_agent_online';
 export const AGENT_HEALTH_QUERY =
   'SELECT TOP 100 c.id, c.agentId, c.active, c.status, c.lastSeenAt, c.hostname, c.offlineSince, c.offlineNotifiedAt, c.backOnlineAt, c.applied, c._etag FROM c';
 
-export const isPreconditionFailed = (error) => error?.code === 412 || error?.statusCode === 412;
-
 /** The patch that settles a "back online" owed: both fields null, one round trip. */
 export const BACK_ONLINE_SENT = Object.freeze({ offlineNotifiedAt: null, backOnlineAt: null });
 
