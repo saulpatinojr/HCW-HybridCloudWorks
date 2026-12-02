@@ -59,7 +59,9 @@ open.
 
 - **A Page** is one row in `ITEMS` in `adminNav.js`. The rail, the drawer and
   the top bar pick it up.
-- **A Blade** is one row in `GROUPS`, with an icon for the rail.
+- **A Blade** is one row in `GROUPS`, with an icon for the rail. One of its
+  Pages also goes on the contrast scan's list (see [Contrast](#contrast)); a
+  test fails until it does.
 - **Tabs for a Page** are a `tabs.js` beside the Page's components that
   exports `TABS` and `resolveTab` (the shape the existing ones share), plus
   one line in `adminTabs.js`. Keep `tabs.js` free of heavy imports: the shell
@@ -126,8 +128,9 @@ in light at about 12.0 to 1 and `#A1A1AA` in dark at about 7.4 to 1). The
 current control's icon sits in a box filled with the rail's text colour.
 
 The automated check is a script that opens the built site in a browser in
-both themes and fails on any contrast problem. It also signs in to three admin
-Pages with the browser tests' pretend sign-in (a stand-in for the Microsoft
+both themes and fails on any contrast problem. It also signs in to seven admin
+Pages, at least one from every Blade (the table below lists them), with the
+browser tests' pretend sign-in (a stand-in for the Microsoft
 sign-in page that answers locally, so no real account or network is used). For
 that, the site has to be built with the tests' placeholder sign-in settings,
 which `npm run a11y:build` does; a plain `npm run build` has none, and the
@@ -146,7 +149,9 @@ run the scan:
 npm run a11y:contrast
 ```
 
-The scan opens about 150 pages, so allow several minutes. A clean run ends
+The scan opens 160 pages: 73 public pages and 7 admin Pages, each in both
+themes. On 2026-12-01 a full run took 4 minutes 43 seconds, measured once on
+one Windows computer; allow longer on a slower one. A clean run ends
 with `Contrast violation nodes: 0` and no line starting `FAIL` or
 `Route errors`. If the scan cannot reach the site it lists every page under
 `Route errors`; check that the first window is still serving. A page that
@@ -155,11 +160,49 @@ too, so a page cannot pass without being looked at. This build is for checking
 only: it points at no real sign-in or server, so do not deploy it, and run
 `npm run build` again before anything else uses `dist`.
 
-One limit to know about. The scan lists three admin Pages (the Dashboard, the
-Review Queue and Health), so a clean run does not prove every Page; the rest
-are checked by the browser tests and by hand. Whether to scan more is the
-last open point on
-[#1953](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1953).
+**Which admin Pages are scanned.** One from every Blade (owner decision
+2026-12-01,
+[#1953](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1953)):
+
+| Blade | Page scanned | What is on it when it is checked |
+|---|---|---|
+| Home | Dashboard | The figure cards and pipeline cards, all at zero |
+| Pipeline | Review Queue | The filters and the Forge form, with an empty list |
+| Enhanced | Labs | The catalogue table: every lab, its chips, links and buttons |
+| Creative | AI Engine | The Priority list, the on/off switches, and a provider card in each state (connected, error, untested, switched off) |
+| Amplify | Calendar | The month with an item of every kind, one that failed and two that clash, the Unscheduled list and three alerts |
+| Spotlight | Certifications | The figures, the search and issuer filter, and a card of each kind (featured, expiring, expired, hidden) |
+| Platform | Health | The cards as they look before any check has reported |
+
+The list is in
+[`contrast-pages.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/e2e/fixtures/contrast-pages.js),
+beside the pretend sign-in. Three things about it are worth knowing:
+
+- **The records are made up.** The pretend sign-in answers every request
+  with nothing, so a Page that lists stored records would show only its
+  "nothing here yet" line. The AI Engine, the Calendar and Certifications are
+  given a few invented records in that file, enough to draw each state. The
+  Labs table comes from a file in the repository, so it needs none. The
+  Dashboard, the Review Queue and Health are still checked with nothing
+  stored.
+- **The scan waits for the records.** Each of those Pages names something
+  only its records draw (a table row, a card). If it never appears, the Page
+  is listed under `Route errors`. So a Page cannot pass while it is still
+  loading or showing an error.
+- **The whole Page is checked, not just the first screen.** An admin Page
+  scrolls inside a frame one window tall, and the checker skips text that is
+  scrolled out of view. The scan makes its window as tall as the Page first.
+
+A test,
+[`axe-theme-scan.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/scripts/axe-theme-scan.test.js),
+reads the Blades from `adminNav.js` and fails when one has no Page on the
+list. A new Blade therefore needs a scanned Page before it can merge.
+
+Two limits to know about. The scan opens one Page in each Blade and only the
+Tab that Page opens on, so a clean run does not prove every Page or every
+Tab; the rest are checked by the browser tests and by hand. And it reports
+contrast only on what is drawn: a dialog, a hover colour or a message that
+appears after a press is not opened.
 
 ### Status colours
 
