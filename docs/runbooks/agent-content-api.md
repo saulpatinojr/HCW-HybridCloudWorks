@@ -130,7 +130,12 @@ refused without a row (see "Refused calls" below), so a zero on the card does
 not mean no call was refused. The card says when it could not look (the key record or the audit
 rows could not be read) instead of showing "none" or a zero. The **Content
 agent** probe on its Checks tab gives the same verdict, and the five-minute
-pulse records it. The card counts refusals through the two fields the audit
+pulse records it. The verdict is one of the Health page's five words. It says
+**Healthy** only for a key that can be used and is not being refused. With no
+key yet, or a revoked key that nothing is calling, it says **Unknown**: there
+is nothing to judge, and that is not a fault. A revoked key that is still
+being called says **Degraded**, because a stale copy of it is in use, and so
+do refusals with an active key. The card counts refusals through the two fields the audit
 container indexes (`action` and `timestamp`, written on every denial row since
 this card existed), so refusals logged before that change are not in its
 count; the rows themselves are unchanged and still carry `kind` and `at`.

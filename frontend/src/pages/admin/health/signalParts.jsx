@@ -110,8 +110,9 @@ export function getDigestDocLabel(digestDate) {
  * degraded past three days, and degraded when items wait but none carries a
  * time (#1516). Not unknown: worstStatus counts unknown only when nothing
  * else is known, so the header would read Healthy over the tile, and
- * "unknown" there means "never checked", which this is not (the #1491 rule
- * for a read that could not count).
+ * "unknown" there means not checked, stale, or nothing to judge, and this is
+ * none of those: items are waiting (the #1491 rule for a read that could not
+ * count).
  */
 export function stagedAgeStatus(hours) {
   if (hours === null) return 'degraded';

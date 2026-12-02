@@ -27,28 +27,6 @@ function keyBadge(key) {
 }
 
 /**
- * The word in the card's top corner (#2053). It is the verdict's own word,
- * with one exception: Healthy is kept for a key that can be used. A key that
- * was never made, or one the owner has revoked (switched off for good), has
- * nothing to be healthy about, so its card says Unknown: the grey word this
- * page already uses when there is nothing to judge, such as a scheduler that
- * has written no run. Not Degraded, because revoking a key is the owner's own
- * act and not a fault. The Key badge and the sentence underneath say which of
- * the two it is. A revoked key that is still being called keeps the verdict's
- * Degraded, because that is a real thing to look at.
- *
- * The rule is the card's and not the verdict's, because the verdict has a
- * twin on the server (the health pulse's checkContentAgent) and
- * statusParity.test.js holds the two to the same word. The Checks tab's
- * Content agent probe therefore still reads Healthy for these two keys, until
- * the server's copy is changed with the verdict.
- */
-export function agentCardStatus(key, verdict) {
-  const canBeUsed = Boolean(key.present && key.active);
-  return verdict.status === 'healthy' && !canBeUsed ? 'unknown' : verdict.status;
-}
-
-/**
  * The rows that describe a key the snapshot has: when it was last used, when
  * it was rotated (or, for a key never rotated, when it was created, said as
  * such) and which switches are off. Nothing here is shown for a key that is
@@ -128,8 +106,10 @@ function keyTab(agent) {
  * One agent key's card (Koda's, and one more per key the snapshot's
  * `agents` carries): its key, the switches that are off and the day's
  * refusals by reason, from its block in the snapshot (#1491). The same
- * verdict as the Content agent probe on Checks, except that the corner never
- * says Healthy for a key that cannot be used (agentCardStatus). Never the
+ * verdict as the Content agent probe on Checks (contentAgentVerdict), so the
+ * corner says Healthy only for a key that can be used: a key that was never
+ * made, or a revoked one nothing is calling, reads Unknown, and the Key badge
+ * and the sentence underneath say which of the two it is (#2053). Never the
  * key or its hint:
  * that is the key's own tab's, behind super_admin. A snapshot without the block
  * (one written before this card existed) gets the verdict sentence and the
@@ -154,7 +134,7 @@ export function ContentAgentCard({ agent }) {
       <SignalCardHeader
         icon={<Bot className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
         title={`Content agent (${agent?.label || 'Koda'})`}
-        status={agentCardStatus(key, verdict)}
+        status={verdict.status}
       />
       <CardContent className="flex flex-1 flex-col gap-2 text-sm">
         <p className="text-xs text-muted-foreground">{verdict.summary}</p>
