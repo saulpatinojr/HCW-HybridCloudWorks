@@ -4,6 +4,7 @@
  * content documents, duplicate detection, and `buildGalleryListing` — search,
  * filters, sort and pagination (PR #841 split of gallery-images.js).
  */
+import { COVER_FIELDS, coverUrlsOf } from './cover-field.js';
 import { dateValue, matchesParams, sortItems } from './filters.js';
 import { cleanFolder, cleanTagList } from './shared.js';
 
@@ -95,13 +96,6 @@ export function normalizeGalleryRow(row = {}, collection) {
   };
 }
 
-const CONTENT_IMAGE_FIELDS = Object.freeze([
-  'heroImageUrl',
-  'altCoverImage',
-  'contentImageUrl',
-  'coverImage',
-  'Cover Image',
-]);
 
 /** Projection the usage index needs; one query covers every image on a page. */
 export const CONTENT_USAGE_PROJECTION =
@@ -110,7 +104,9 @@ export const CONTENT_USAGE_PROJECTION =
 
 /** Every `[url, field]` a content document points at an image with. */
 function imageReferencesOf(doc) {
-  const refs = CONTENT_IMAGE_FIELDS.map((field) => [doc[field], field]);
+  // A cover field may hold a plain address, one upload or a list of uploads
+  // (cover-field.js); every address in it is a use of that image.
+  const refs = COVER_FIELDS.flatMap((field) => coverUrlsOf(doc[field]).map((url) => [url, field]));
   for (const [slot, url] of Object.entries(doc.aiImageUrls || {})) {
     refs.push([url, `aiImageUrls.${slot}`]);
   }

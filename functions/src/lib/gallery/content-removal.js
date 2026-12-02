@@ -2,14 +2,9 @@
  * Pure Cosmos patch builder for scrubbing a deleted image URL from every
  * structured image field on a `content` document.
  */
+import { COVER_FIELDS, coverHasUrl, coverWithUrlRemoved } from './cover-field.js';
 
-export const COVER_FIELDS = Object.freeze([
-  'heroImageUrl',
-  'altCoverImage',
-  'contentImageUrl',
-  'coverImage',
-  'Cover Image',
-]);
+export { COVER_FIELDS };
 
 /**
  * Take `imageUrl` out of one slot. A slot is changed only when the image is
@@ -45,7 +40,10 @@ export function buildContentImageRemovalUpdates(contentData, { slot, imageUrl })
   }
 
   for (const field of COVER_FIELDS) {
-    if (contentData[field] === imageUrl) updates[field] = heroFallback || undefined;
+    // A cover may be a plain address, one upload or a list of uploads.
+    if (coverHasUrl(contentData[field], imageUrl)) {
+      updates[field] = coverWithUrlRemoved(contentData[field], imageUrl, heroFallback);
+    }
   }
   const secondary = contentData.secondaryImageUrls;
   if (Array.isArray(secondary) && secondary.includes(imageUrl)) {

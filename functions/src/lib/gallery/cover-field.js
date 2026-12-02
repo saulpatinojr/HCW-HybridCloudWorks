@@ -1,0 +1,83 @@
+/**
+ * The cover fields of a `content` document, and the one place that knows the
+ * shapes they come in.
+ *
+ * Three of the five are always a plain address. The two legacy ones,
+ * `Cover Image` and `coverImage`, are not: the image mirror
+ * (`triggers/image-mirror.js`, `rowyImageField`) and older data store a list
+ * of uploads, or one upload, where each upload is an object with its address
+ * in `downloadURL`. A reader that compares the whole field with an address
+ * misses those, and a delete then removes a file a page still shows. So the
+ * usage query, the usage index and the patches that rewrite or clear a cover
+ * all read the field through this module.
+ */
+
+export const COVER_FIELDS = Object.freeze([
+  'heroImageUrl',
+  'altCoverImage',
+  'contentImageUrl',
+  'coverImage',
+  'Cover Image',
+]);
+
+/** The cover fields that may hold an upload or a list of uploads. */
+export const SHAPED_COVER_FIELDS = Object.freeze(['coverImage', 'Cover Image']);
+
+const isUpload = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
+/** The address one entry names: the entry itself, or its `downloadURL`. */
+function entryUrl(entry) {
+  if (typeof entry === 'string') return entry.trim();
+  if (isUpload(entry) && typeof entry.downloadURL === 'string') return entry.downloadURL.trim();
+  return '';
+}
+
+/** Every image address a cover field holds, whatever shape it is stored in. */
+export function coverUrlsOf(value) {
+  const entries = Array.isArray(value) ? value : [value];
+  return entries.map(entryUrl).filter(Boolean);
+}
+
+/** Whether a cover field names `url`. */
+export const coverHasUrl = (value, url) => Boolean(url) && coverUrlsOf(value).includes(url);
+
+/** One entry with `oldUrl` swapped for `newUrl`; anything else is returned as it is. */
+function replacedEntry(entry, oldUrl, newUrl) {
+  if (entryUrl(entry) !== oldUrl) return entry;
+  return isUpload(entry) ? { ...entry, downloadURL: newUrl } : newUrl;
+}
+
+/** The field with `oldUrl` swapped for `newUrl`, in the shape it was stored in. */
+export function coverWithUrlReplaced(value, oldUrl, newUrl) {
+  return Array.isArray(value)
+    ? value.map((entry) => replacedEntry(entry, oldUrl, newUrl))
+    : replacedEntry(value, oldUrl, newUrl);
+}
+
+/**
+ * The field with `url` taken out, in the shape it was stored in. A plain
+ * address becomes `fallback` (or is deleted when there is none). An upload
+ * that named the image is dropped, never rewritten: its name, size and type
+ * describe the file that is gone. `undefined` means "delete the field".
+ */
+export function coverWithUrlRemoved(value, url, fallback) {
+  if (Array.isArray(value)) {
+    const remaining = value.filter((entry) => entryUrl(entry) !== url);
+    return remaining.length > 0 ? remaining : undefined;
+  }
+  if (isUpload(value)) return undefined;
+  return fallback || undefined;
+}
+
+/** The SQL that matches `@u` in one cover field, in every shape it may hold. */
+function coverFieldClause(field) {
+  const path = `c["${field}"]`;
+  if (!SHAPED_COVER_FIELDS.includes(field)) return `${path} = @u`;
+  return (
+    `${path} = @u OR ${path}.downloadURL = @u OR ` +
+    `EXISTS(SELECT VALUE e FROM e IN ${path} WHERE e = @u OR e.downloadURL = @u)`
+  );
+}
+
+/** The SQL that matches `@u` in any cover field. */
+export const COVER_FIELDS_CLAUSE = COVER_FIELDS.map(coverFieldClause).join(' OR ');

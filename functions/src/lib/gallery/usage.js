@@ -1,6 +1,7 @@
 /**
  * Per-image usage & storage health probe (GET /api/cms/images/{id}/usage).
  */
+import { COVER_FIELDS_CLAUSE } from './cover-field.js';
 import { dateValue } from './filters.js';
 import {
   CONTENT_USAGE_PROJECTION,
@@ -10,11 +11,19 @@ import {
 import { GALLERY_COLLECTIONS, json, refuse } from './shared.js';
 import { parseStorageRef } from './storage-ref.js';
 
-const USAGE_WHERE =
-  'WHERE (NOT IS_DEFINED(c.softDeletedAt) OR IS_NULL(c.softDeletedAt)) AND (' +
-  'c.heroImageUrl = @u OR c.altCoverImage = @u OR c.contentImageUrl = @u OR c.coverImage = @u OR c["Cover Image"] = @u ' +
+const NOT_IN_TRASH = '(NOT IS_DEFINED(c.softDeletedAt) OR IS_NULL(c.softDeletedAt))';
+
+/**
+ * Every field a page shows an image through. The cover fields come from
+ * cover-field.js, which also matches the address inside an upload or a list
+ * of uploads (the two legacy cover fields are not always a plain address).
+ */
+const SHOWN_IMAGE_CLAUSE =
+  `${COVER_FIELDS_CLAUSE} ` +
   'OR c.aiImageUrls.hero = @u OR c.aiImageUrls.secondary1 = @u OR c.aiImageUrls.secondary2 = @u OR c.aiImageUrls.secondary3 = @u OR c.aiImageUrls.content = @u ' +
-  'OR ARRAY_CONTAINS(c.secondaryImageUrls, @u))';
+  'OR ARRAY_CONTAINS(c.secondaryImageUrls, @u)';
+
+const USAGE_WHERE = `WHERE ${NOT_IN_TRASH} AND (${SHOWN_IMAGE_CLAUSE})`;
 
 /** Live content documents pointing at `@u` through any image field (capped for dialog display). */
 export const USAGE_QUERY = `SELECT TOP 100 ${CONTENT_USAGE_PROJECTION} FROM c ${USAGE_WHERE}`;

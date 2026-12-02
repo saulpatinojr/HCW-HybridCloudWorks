@@ -4,7 +4,8 @@
  *   - `patchContentWithEtag`: read-decide-write with `_etag` `ifMatch` and 412 retry.
  *   - `propagateImageUrl`: apply replacement across every non-deleted referencing content doc.
  */
-import { COVER_FIELDS, buildContentImageRemovalUpdates } from './content-removal.js';
+import { buildContentImageRemovalUpdates } from './content-removal.js';
+import { COVER_FIELDS, coverHasUrl, coverWithUrlReplaced } from './cover-field.js';
 
 export { buildContentImageRemovalUpdates };
 
@@ -28,7 +29,11 @@ export function buildContentImageReplaceUpdates(contentData, oldUrl, newUrl) {
   if (!oldUrl || !newUrl || oldUrl === newUrl) return {};
   const updates = replaceSlotEntries(contentData, oldUrl, newUrl);
   for (const field of COVER_FIELDS) {
-    if (contentData[field] === oldUrl) updates[field] = newUrl;
+    // A cover may be a plain address, one upload or a list of uploads; the
+    // address is swapped and the field keeps the shape it was stored in.
+    if (coverHasUrl(contentData[field], oldUrl)) {
+      updates[field] = coverWithUrlReplaced(contentData[field], oldUrl, newUrl);
+    }
   }
   const secondary = contentData.secondaryImageUrls;
   if (Array.isArray(secondary) && secondary.includes(oldUrl)) {
