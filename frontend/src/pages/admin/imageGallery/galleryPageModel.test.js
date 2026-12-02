@@ -14,6 +14,7 @@ import {
   hasActiveFilters,
   listingSummary,
   pagePosition,
+  replacedMessage,
   providerValuesFrom,
   slotValuesFrom,
   tagValuesFrom,
@@ -66,6 +67,43 @@ describe('deletionMessage', () => {
     );
     expect(deletionMessage(item, { sharedWith: 2 })).toContain('2 other records');
     expect(deletionMessage(item, {})).toBe('"Alpha" was deleted; no stored file was found for it.');
+  });
+});
+
+describe('a file kept because an older record still uses it', () => {
+  const item = { title: 'Alpha' };
+  const note = 'The file was kept because an older record still uses it.';
+  it('is said after a delete, in the sentence the server sent', () => {
+    expect(deletionMessage(item, { keptForOlderRecord: true, storageNote: note })).toBe(
+      `"Alpha" was deleted. ${note}`
+    );
+    expect(deletionMessage(item, { keptForOlderRecord: true })).toBe(
+      `"Alpha" was deleted. ${note}`
+    );
+  });
+
+  it('a file kept because a page still uses it is said after a delete too', () => {
+    const pageNote =
+      'The file was kept because a page still uses it (the page may be in the trash).';
+    expect(deletionMessage(item, { keptForPage: true, storageNote: pageNote })).toBe(
+      `"Alpha" was deleted. ${pageNote}`
+    );
+    expect(deletionMessage(item, { keptForPage: true })).toBe(`"Alpha" was deleted. ${pageNote}`);
+  });
+
+  it('is said after a replace or an edit, and left out when the server did not say it', () => {
+    const oldNote = 'The old file was kept because an older record still uses it.';
+    expect(
+      replacedMessage(
+        item,
+        { propagatedCount: 2, oldFileKept: true, storageNote: oldNote },
+        'replaced'
+      )
+    ).toBe(`"Alpha" replaced and updated 2 referencing articles. ${oldNote}`);
+    expect(replacedMessage(item, { propagatedCount: 1 })).toBe(
+      '"Alpha" updated and updated 1 referencing article.'
+    );
+    expect(replacedMessage(item, {}, 'replaced')).toBe('"Alpha" replaced.');
   });
 });
 

@@ -86,7 +86,46 @@ describe('applyBulkAction', () => {
       { store: {}, deleteOne },
       { item, action: 'delete', body: {}, stamps, context: { warn: vi.fn() } }
     );
-    expect(deleteOne).toHaveBeenCalledWith(item, expect.any(Object));
+    expect(deleteOne).toHaveBeenCalledWith({ ...item, force: false }, expect.any(Object));
     expect(result).toEqual({ id: 'img-1', ok: true, storageDeleted: false });
+  });
+
+  it('threads force: true and preserves curated_article_images on bulk set', async () => {
+    const curatedItem = { id: 'cur-1', galleryCollection: 'curated_article_images' };
+    const deleteOne = vi.fn(async () => ({
+      ok: false,
+      status: 409,
+      error: 'in use',
+      inUse: true,
+      usageCount: 2,
+      usedBy: [{ id: 'c1' }],
+    }));
+    const delResult = await applyBulkAction(
+      { store: {}, deleteOne },
+      { item: curatedItem, action: 'delete', body: { force: true }, stamps, context: { warn: vi.fn() } }
+    );
+    expect(deleteOne).toHaveBeenCalledWith({ ...curatedItem, force: true }, expect.any(Object));
+    expect(delResult).toMatchObject({ id: 'cur-1', ok: false, status: 409, inUse: true, usageCount: 2 });
+
+    const store = {
+      readDoc: vi.fn(async () => ({ id: 'cur-1' })),
+      patchDoc: vi.fn(async () => ({})),
+    };
+    const setResult = await applyBulkAction(
+      { store, deleteOne },
+      {
+        item: curatedItem,
+        action: 'set',
+        body: { fields: { title: 'Updated' } },
+        stamps,
+        context: { warn: vi.fn() },
+      }
+    );
+    expect(setResult).toEqual({ id: 'cur-1', ok: true });
+    expect(store.patchDoc).toHaveBeenCalledWith(
+      'curated_article_images',
+      'cur-1',
+      expect.objectContaining({ title: 'Updated' })
+    );
   });
 });

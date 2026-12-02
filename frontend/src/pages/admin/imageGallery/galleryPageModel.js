@@ -32,9 +32,30 @@ export const HELP = [
   'A "Duplicate" chip means the same bytes or URL already exist in an earlier record. "Used in N" counts the content documents whose cover or inline slots point at the image.',
 ];
 
+const OLDER_RECORD_KEPT_FILE = 'The file was kept because an older record still uses it.';
+const PAGE_KEPT_FILE =
+  'The file was kept because a page still uses it (the page may be in the trash).';
+
+/** What an edit or a replace of a stored image did, in one sentence or two. */
+export function replacedMessage(item, res, verb = 'updated') {
+  const count = Number(res?.propagatedCount) || 0;
+  const pages =
+    count > 0 ? ` and updated ${count} referencing ${count === 1 ? 'article' : 'articles'}` : '';
+  const kept = res?.oldFileKept && res.storageNote ? ` ${res.storageNote}` : '';
+  return `"${item.title}" ${verb}${pages}.${kept}`;
+}
+
 /** What a permanent delete did, in one sentence. */
 export function deletionMessage(item, res) {
   if (res.storageDeleted) return `"${item.title}" and its file were deleted.`;
+  // The server keeps a file an older record still uses, and says so in a
+  // fixed sentence; an older server never sends the field.
+  if (res.keptForPage) {
+    return `"${item.title}" was deleted. ${res.storageNote || PAGE_KEPT_FILE}`;
+  }
+  if (res.keptForOlderRecord) {
+    return `"${item.title}" was deleted. ${res.storageNote || OLDER_RECORD_KEPT_FILE}`;
+  }
   if (res.sharedWith) {
     const others = `${res.sharedWith} other record${res.sharedWith === 1 ? '' : 's'}`;
     return `"${item.title}" was deleted; the file stays because ${others} use it.`;

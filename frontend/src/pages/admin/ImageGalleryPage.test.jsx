@@ -13,7 +13,7 @@
  * makes the next such mistake loud instead of silent.
  */
 import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 import ImageGalleryPage from './ImageGalleryPage';
@@ -53,8 +53,16 @@ vi.mock('@/lib/imageUpload', async (importOriginal) => ({
 const png = () => new File([new Uint8Array([1, 2, 3])], 'hero.png', { type: 'image/png' });
 const svg = () => new File(['<svg/>'], 'logo.svg', { type: 'image/svg+xml' });
 
+/** Open the collapsible upload panel if it is not already open. */
+function openUploadPanel() {
+  if (!document.querySelector('input[type="file"]')) {
+    fireEvent.click(screen.getByRole('button', { name: /add images/i }));
+  }
+}
+
 /** Queue files on the picker and press Upload. */
 async function upload(files) {
+  openUploadPanel();
   const picker = document.querySelector('input[type="file"]');
   fireEvent.change(picker, { target: { files } });
   const button = await screen.findByRole('button', { name: /upload/i });
@@ -65,12 +73,40 @@ function recordCalls() {
   return postJSON.mock.calls.filter(([route]) => route === 'createManualGalleryImageRecord');
 }
 
+/**
+ * A browser that can redraw an image. An upload first makes a copy with
+ * nothing but the pixels, and refuses a file it cannot redraw, so these
+ * tests need what every real browser has and jsdom does not.
+ */
+function stubImageRedraw() {
+  vi.stubGlobal(
+    'createImageBitmap',
+    vi.fn(async () => ({ width: 4, height: 2, close: vi.fn() }))
+  );
+  vi.stubGlobal(
+    'OffscreenCanvas',
+    class {
+      getContext() {
+        return { drawImage: vi.fn() };
+      }
+      async convertToBlob({ type }) {
+        return new Blob([new Uint8Array([1])], { type });
+      }
+    }
+  );
+}
+
 describe('a gallery upload', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    stubImageRedraw();
     postJSON.mockResolvedValue({ items: [] });
     queryGalleryImages.mockResolvedValue([]);
     uploadImageFile.mockResolvedValue({ url: '/api/public/media/covers/x/hero.png' });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('goes to a container the media route actually serves', async () => {
@@ -108,8 +144,12 @@ describe('a gallery upload', () => {
     await waitFor(() => expect(recordCalls()).toHaveLength(1));
     const [[, body]] = recordCalls();
     expect(body.imageUrl).toBe('/api/public/media/covers/x/hero.png');
-    // What the browser could measure travels with the record (ADR 0033).
-    expect(body.bytes).toBe(3);
+    // What the browser could measure travels with the record (ADR 0033): the
+    // size is that of the file that was really uploaded, which is the copy
+    // redrawn without camera details, not the file that was picked.
+    const [[{ file: uploadedFile }]] = uploadImageFile.mock.calls;
+    expect(uploadedFile.size).toBe(1);
+    expect(body.bytes).toBe(uploadedFile.size);
     expect(body.format).toBe('png');
     // parseStorageRef splits on the first segment to find the blob to delete,
     // so the prefix has to be the container that was actually written.
@@ -146,6 +186,7 @@ describe('a gallery upload', () => {
 
   it('offers only the types the route accepts', async () => {
     render(<ImageGalleryPage />);
+    openUploadPanel();
     const accept = document.querySelector('input[type="file"]').getAttribute('accept');
     expect(accept).not.toContain('image/*');
     expect(accept).toContain('image/png');

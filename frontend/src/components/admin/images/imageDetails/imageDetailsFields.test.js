@@ -7,6 +7,7 @@ import { describe, it, expect } from 'vitest';
 import { COMMON_PROVIDERS, LICENSE_OPTIONS, SLOT_OPTIONS } from '@/lib/imageGallery';
 import {
   deleteDescription,
+  deletePromptFor,
   factRows,
   FIELD_SPECS,
   fieldsFrom,
@@ -175,5 +176,37 @@ describe('the sentences', () => {
     );
     expect(deleteDescription(1)).toMatch(/^1 content item point at this image/);
     expect(deleteDescription(3)).toMatch(/^3 content items point at this image/);
+  });
+});
+
+describe('the confirm text for a permanent delete', () => {
+  const page = (n) => ({ id: `p${n}`, title: `Page ${n}`, field: 'heroImageUrl' });
+  const older = { id: 'older-record', title: 'An older record', olderRecord: true };
+
+  it('says the record and its file go when nothing uses the image', () => {
+    expect(deletePromptFor([])).toBe('The record and its file are removed. This cannot be undone.');
+  });
+
+  it('names the pages that will lose the image', () => {
+    expect(deletePromptFor([page(1), page(2)])).toBe(
+      '2 pages show this image and will lose it: Page 1, Page 2. Confirming takes the image off those pages, then deletes it. The file is removed unless another record shares it. This cannot be undone.'
+    );
+    expect(deletePromptFor([page(1)])).toMatch(
+      /^1 page shows this image and will lose it: Page 1\. /
+    );
+    expect(deletePromptFor([1, 2, 3, 4, 5, 6].map(page))).toContain('Page 5, …. Confirming');
+  });
+
+  it('does not promise to change an older record, and says the file is kept because of it', () => {
+    const both = deletePromptFor([page(1), older]);
+    expect(both).toBe(
+      '1 page shows this image and will lose it: Page 1. Confirming takes the image off that page, then deletes it. An older record also uses this image. It is not changed, so the file is kept. This cannot be undone.'
+    );
+    expect(deletePromptFor([older])).toBe(
+      'An older record still uses this image. It is not changed, so the file is kept; only the gallery entry is removed. This cannot be undone.'
+    );
+    for (const text of [both, deletePromptFor([older])]) {
+      expect(text).not.toMatch(/all references|unless another record/);
+    }
   });
 });

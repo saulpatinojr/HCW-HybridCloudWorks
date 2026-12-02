@@ -8,7 +8,7 @@ import React from 'react';
 import { Link } from 'react-router';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { getCoverImageUrl, formatPostDate } from '@/lib/blogUtils';
+import { getResolvedCoverImageUrl, formatPostDate } from '@/lib/blogUtils';
 import { PenSquare, Loader2, Images, Headphones } from 'lucide-react';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
@@ -30,7 +30,7 @@ const getPublicUrl = getLiveUrl;
 
 /** The row's cover image, or a grey box when it has none. */
 function CoverThumb({ item }) {
-  const coverUrl = getCoverImageUrl(item);
+  const coverUrl = getResolvedCoverImageUrl(item);
   return coverUrl ? (
     <img
       src={coverUrl}
