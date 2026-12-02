@@ -1375,8 +1375,9 @@ variable "newsletter_sending_enabled" {
     Approve.
 
     True is the owner's decision that the send path is ready. Before setting
-    it, save the postal address and reply-to in Newsletter settings and confirm
-    a test signup reached the Newsletter segment in Resend.
+    it, save the reply-to in Newsletter settings (the postal address there is
+    optional, #2034) and confirm a test signup reached the Newsletter segment
+    in Resend.
   EOT
   type        = bool
   default     = false

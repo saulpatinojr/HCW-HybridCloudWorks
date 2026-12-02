@@ -104,7 +104,8 @@ export async function readForRoute(ctx, request, label, context, { withSettings 
 /**
  * The issue in the chosen design, or the 500 when rendering threw.
  * `{ rendered }` or `{ response }`. `renderSettings` is what the renderer is
- * told beyond the settings: the postal address, and whether this is a test.
+ * told beyond the settings: the postal address (empty when none is saved),
+ * and whether this is a test.
  */
 export async function renderOr500(ctx, label, { issue, renderSettings, settings }, context) {
   try {
