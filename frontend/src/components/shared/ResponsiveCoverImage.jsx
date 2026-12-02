@@ -1,4 +1,7 @@
 import React from 'react';
+import { normalizePublicImageUrl } from '@/lib/blogUtils';
+import { resolveMediaUrl } from '@/lib/functionsBase';
+import { safeUrl } from '@/lib/safeUrl';
 
 /**
  * Renders a cover image with WebP responsive variants when available.
@@ -27,9 +30,11 @@ function buildSrcset(variants) {
   // Use string keys because Firestore returns numeric keys as strings.
   const widths = ['640', '1280', '2048'];
   for (const w of widths) {
-    const url = variants[w] || variants[Number(w)];
-    if (typeof url === 'string' && url.length > 0) {
-      parts.push(`${url} ${w}w`);
+    const raw = variants[w] || variants[Number(w)];
+    const normalized = normalizePublicImageUrl(raw);
+    const resolved = normalized ? safeUrl(resolveMediaUrl(normalized), '') : '';
+    if (resolved) {
+      parts.push(`${resolved} ${w}w`);
     }
   }
   return parts.length > 0 ? parts.join(', ') : null;
@@ -47,12 +52,14 @@ export default function ResponsiveCoverImage({
   height,
   ...rest
 }) {
-  if (!src) return null;
+  const normalizedSrc = normalizePublicImageUrl(src);
+  const resolvedSrc = normalizedSrc ? safeUrl(resolveMediaUrl(normalizedSrc), '') : '';
+  if (!resolvedSrc) return null;
 
   const srcSet = buildSrcset(variants);
 
   const imgProps = {
-    src,
+    src: resolvedSrc,
     alt,
     className,
     loading,

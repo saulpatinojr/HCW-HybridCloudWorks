@@ -72,7 +72,7 @@ export function MetadataTab() {
       {/* Cover image */}
       {coverUrl && (
         <div className="rounded-md overflow-hidden border border-border">
-          <img src={coverUrl} alt="Cover" className="w-full h-36 object-cover" />
+          <img src={resolveMediaUrl(coverUrl)} alt="Cover" className="w-full h-36 object-cover" />
         </div>
       )}
 

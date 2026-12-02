@@ -4,6 +4,7 @@
  */
 import React, { useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { resolveMediaUrl } from '@/lib/functionsBase';
 
 export default function CertificationModal({ imageUrl, onClose }) {
   useEffect(() => {
@@ -42,7 +43,7 @@ export default function CertificationModal({ imageUrl, onClose }) {
         onClick={(e) => e.stopPropagation()}
       >
         <img
-          src={imageUrl}
+          src={resolveMediaUrl(imageUrl)}
           alt="Enlarged certification badge"
           className="block w-auto h-auto max-w-[min(640px,90vw)] max-h-[80vh] object-contain rounded-lg shadow-2xl"
           onError={(_e) => {

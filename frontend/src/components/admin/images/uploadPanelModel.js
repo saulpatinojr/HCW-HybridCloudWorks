@@ -15,6 +15,7 @@ import {
   PUBLIC_IMAGE_EXTENSIONS,
   readImageDimensions,
   sha256HexOf,
+  stripImageMetadata,
   uploadImageFile,
 } from '@/lib/imageUpload';
 
@@ -90,13 +91,39 @@ export function buildGalleryUploadData({
   };
 }
 
+/**
+ * The types uploaded exactly as they are. A GIF is kept so an animation
+ * keeps moving (a redraw would store one still frame), and the format has no
+ * place for a camera's location, device or time.
+ */
+const UPLOADED_AS_IS = new Set(['image/gif']);
+
+/**
+ * The file that may go into public storage: a copy with nothing but its
+ * pixels, so a camera's location, device and time are not published.
+ *
+ * JPEG, PNG and WebP are redrawn in their own type and AVIF as a JPEG, by
+ * the shared `stripImageMetadata` (lib/imageUpload.js). That function
+ * REFUSES when the browser cannot redraw the image; it never hands back the
+ * original. So a file that cannot be cleaned is not uploaded: `uploadOne`
+ * throws, and the queue keeps the file as failed with the reason.
+ */
+export async function prepareGalleryUpload(file) {
+  const type = String(file?.type || '').toLowerCase();
+  return UPLOADED_AS_IS.has(type) ? file : stripImageMetadata(file);
+}
+
 export async function uploadOne(file, index, options) {
-  const data = buildGalleryUploadData({ file, index, ...options });
-  const [dimensions, sha256] = await Promise.all([readImageDimensions(file), sha256HexOf(file)]);
+  const prepared = await prepareGalleryUpload(file);
+  const data = buildGalleryUploadData({ file: prepared, index, ...options });
+  const [dimensions, sha256] = await Promise.all([
+    readImageDimensions(prepared),
+    sha256HexOf(prepared),
+  ]);
   const uploaded = await uploadImageFile({
     container: GALLERY_CONTAINER,
     path: data.storagePath,
-    file,
+    file: prepared,
   });
   const imageUrl = uploaded.url;
   // Refuse to record an image nothing can display (#602): a private container
@@ -119,33 +146,45 @@ export async function uploadOne(file, index, options) {
     folder: data.folder,
     width: dimensions?.width ?? null,
     height: dimensions?.height ?? null,
-    bytes: file.size,
+    bytes: prepared.size,
     format: data.extension,
     sha256,
     license: 'owned',
   });
-  return file.name;
+  return prepared.name;
 }
 
 /**
  * Upload a queue in order, skipping files the public container would refuse.
- * Returns the names uploaded and a `name: reason` line per file rejected.
+ * One failed file never aborts the rest of the batch; returns `{ uploaded,
+ * failed, rejected }` so callers can keep only failed files in the queue.
  * Sequential on purpose: each upload is a full base64 body capped at 15 MB;
  * a queue fired at once is a memory spike on the Function host.
  */
-export async function runUploadQueue(files, options, upload = uploadOne) {
+export async function runUploadQueue(files, options, upload = uploadOne, onProgress) {
   const uploaded = [];
+  const failed = [];
   const rejected = [];
   for (let index = 0; index < files.length; index += 1) {
     const file = files[index];
     const problem = publicImageFileProblem(file);
     if (problem) {
       rejected.push(`${file.name}: ${problem}`);
+      onProgress?.({ index, total: files.length, file, status: 'rejected', error: problem });
       continue;
     }
-    uploaded.push(await upload(file, index, options));
+    onProgress?.({ index, total: files.length, file, status: 'uploading' });
+    try {
+      const name = await upload(file, index, options);
+      uploaded.push(name);
+      onProgress?.({ index, total: files.length, file, status: 'done' });
+    } catch (err) {
+      const message = errorText(err);
+      failed.push({ file, name: file.name, error: String(message) });
+      onProgress?.({ index, total: files.length, file, status: 'failed', error: String(message) });
+    }
   }
-  return { uploaded, rejected };
+  return { uploaded, failed, rejected };
 }
 
 export function uploadedMessage(count, folder) {

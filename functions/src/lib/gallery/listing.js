@@ -4,6 +4,7 @@
  * content documents, duplicate detection, and `buildGalleryListing` — search,
  * filters, sort and pagination (PR #841 split of gallery-images.js).
  */
+import { COVER_FIELDS, coverUrlsOf } from './cover-field.js';
 import { dateValue, matchesParams, sortItems } from './filters.js';
 import { cleanFolder, cleanTagList } from './shared.js';
 
@@ -95,13 +96,6 @@ export function normalizeGalleryRow(row = {}, collection) {
   };
 }
 
-const CONTENT_IMAGE_FIELDS = Object.freeze([
-  'heroImageUrl',
-  'altCoverImage',
-  'contentImageUrl',
-  'coverImage',
-  'Cover Image',
-]);
 
 /** Projection the usage index needs; one query covers every image on a page. */
 export const CONTENT_USAGE_PROJECTION =
@@ -110,7 +104,9 @@ export const CONTENT_USAGE_PROJECTION =
 
 /** Every `[url, field]` a content document points at an image with. */
 function imageReferencesOf(doc) {
-  const refs = CONTENT_IMAGE_FIELDS.map((field) => [doc[field], field]);
+  // A cover field may hold a plain address, one upload or a list of uploads
+  // (cover-field.js); every address in it is a use of that image.
+  const refs = COVER_FIELDS.flatMap((field) => coverUrlsOf(doc[field]).map((url) => [url, field]));
   for (const [slot, url] of Object.entries(doc.aiImageUrls || {})) {
     refs.push([url, `aiImageUrls.${slot}`]);
   }
@@ -142,6 +138,25 @@ export function buildContentUsageIndex(contentRows = []) {
     for (const [url, field] of imageReferencesOf(doc)) addUsage(index, url, { ...base, field });
   }
   return index;
+}
+
+/**
+ * The uses of one file from a usage index. A page may hold any address of
+ * the file, so every key the matcher accepts is read, and a page that names
+ * the file twice in one field is listed once.
+ *
+ * @param {Map<string, object[]>} index from `buildContentUsageIndex`
+ * @param {(value: string) => boolean} matches from file-addresses.js
+ */
+export function usesOfFile(index, matches) {
+  const uses = [];
+  for (const [url, entries] of index) {
+    if (!matches(url)) continue;
+    for (const entry of entries) {
+      if (!uses.some((u) => u.id === entry.id && u.field === entry.field)) uses.push(entry);
+    }
+  }
+  return uses;
 }
 
 /** The keys a row may be a duplicate under: its bytes, its URL. */

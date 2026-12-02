@@ -187,11 +187,23 @@ export function fetchImageUsage(item) {
 }
 
 /** Permanent delete of one row through the route its collection uses. */
-export function deleteGalleryImage(item) {
+export function deleteGalleryImage(item, { force = false } = {}) {
+  const extra = force ? { force: true } : {};
   if (item.galleryCollection === 'curated_article_images') {
-    return postJSON('deleteCuratedGeneratedImage', { articleId: item.articleId || item.id });
+    return postJSON('deleteCuratedGeneratedImage', {
+      articleId: item.articleId || item.id,
+      ...extra,
+    });
   }
-  return postJSON('deleteContentGeneratedImage', { imageId: item.id });
+  return postJSON('deleteContentGeneratedImage', { imageId: item.id, ...extra });
+}
+
+/** Replace an existing gallery image's binary in place while preserving metadata. */
+export function replaceGalleryImage(item, payload) {
+  return postJSON(`cms/images/${encodeURIComponent(item.id)}/replace`, {
+    collection: item.galleryCollection || 'generated_content_images',
+    ...payload,
+  });
 }
 
 /** `1.2 MB`, `640 KB`, `312 B`; '' for nothing. */

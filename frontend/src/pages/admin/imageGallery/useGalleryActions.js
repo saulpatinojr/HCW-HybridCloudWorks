@@ -19,6 +19,7 @@ import {
   bulkMessage,
   deletionMessage,
   reason,
+  replacedMessage,
 } from './galleryPageModel';
 
 /**
@@ -94,10 +95,10 @@ export default function useGalleryActions({ listing, selection, navigate }) {
     }
   };
 
-  const deleteOne = async (item) => {
+  const deleteOne = async (item, { force = false } = {}) => {
     try {
       await withBusy([item.id], async () => {
-        const res = await deleteGalleryImage(item);
+        const res = await deleteGalleryImage(item, { force });
         say(deletionMessage(item, res));
         setDetailsId('');
         deselect(item.id);
@@ -106,6 +107,11 @@ export default function useGalleryActions({ listing, selection, navigate }) {
     } catch (err) {
       fail(`Delete failed: ${reason(err)}`);
     }
+  };
+
+  const handleImageReplaced = (item, res, verb = 'updated') => {
+    say(replacedMessage(item, res, verb));
+    refresh();
   };
 
   const changeFolders = async (next) => {
@@ -131,6 +137,7 @@ export default function useGalleryActions({ listing, selection, navigate }) {
     reuse,
     saveDetails,
     deleteOne,
+    handleImageReplaced,
     changeFolders,
     openVariant,
   };

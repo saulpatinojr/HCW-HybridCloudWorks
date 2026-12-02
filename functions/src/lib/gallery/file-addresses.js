@@ -1,0 +1,168 @@
+/**
+ * Every address one stored file goes by, and the one way to ask "does this
+ * value name that file?".
+ *
+ * A gallery row names its file by `imageUrl` and often `storagePath`. A page,
+ * another gallery row or an older record can name the SAME file differently:
+ *   - the storage path, `covers/a/b.png`;
+ *   - the site's own media address, `/api/public/media/covers/a/b.png`
+ *     (written with and without percent-encoding);
+ *   - the storage account's full address, `https://…/covers/a/b.png`.
+ * A reference decision made on one exact string misses the others, and a
+ * file can then be deleted while something still shows it. So every such
+ * decision (the "used by" list, a refused delete, the clean-up of pages, a
+ * replace, the last check before a file is deleted, other gallery rows,
+ * older records) goes through this module.
+ *
+ * Two tools, because the database and the code can do different things:
+ *   - `fileAddressesOf` lists the exact strings to ASK THE DATABASE for. The
+ *     queries compare whole values, so only spellings this site writes can be
+ *     listed.
+ *   - `sameFileMatcher` decides IN CODE whether a value read from a document
+ *     names the file. It parses the value (`parseStorageRef`), so it also
+ *     recognises a query string or fragment after the address (`?v=3`) and
+ *     the older address shapes that function reads.
+ *
+ * What is deliberately NOT normalised:
+ *   - A database query does not find a value that carries a query string or
+ *     fragment, an address on a host name other than the storage account's
+ *     own, or one of the older Google address shapes: those cannot be
+ *     listed as exact strings. A page found another way is still matched in
+ *     code.
+ *   - An address that names no file in this site's storage (`parseStorageRef`
+ *     answers null) is only ever equal to itself, exactly as before.
+ */
+import { mediaUrlFor } from '../blob-paths.js';
+import { parseStorageRef } from './storage-ref.js';
+
+const MEDIA_ROUTE_PREFIX = '/api/public/media/';
+const refKey = (ref) => `${ref.container}/${ref.blobName}`;
+const trimmed = (value) => (typeof value === 'string' ? value.trim() : '');
+
+/** The stored files a row's two fields name: usually one, two if they disagree. */
+function refsOf({ imageUrl, storagePath } = {}) {
+  const byKey = new Map();
+  for (const value of [storagePath, imageUrl]) {
+    const ref = parseStorageRef(value);
+    if (ref) byKey.set(refKey(ref), ref);
+  }
+  return [...byKey.values()];
+}
+
+/** The storage account's full address of a file, or '' when it is not known here. */
+function blobUrlOf(blobUrlFor, ref) {
+  if (typeof blobUrlFor !== 'function') return '';
+  try {
+    return trimmed(blobUrlFor(ref.container, ref.blobName));
+  } catch {
+    return '';
+  }
+}
+
+/** Every spelling this site writes for one stored file. */
+function spellingsOf(ref, blobUrlFor) {
+  const path = refKey(ref);
+  const blobUrl = blobUrlOf(blobUrlFor, ref);
+  return [
+    path,
+    `${MEDIA_ROUTE_PREFIX}${path}`,
+    mediaUrlFor(ref.container, ref.blobName),
+    blobUrl,
+    blobUrl ? encodeURI(blobUrl) : '',
+  ];
+}
+
+/**
+ * The exact addresses to ask the database for: the row's own `imageUrl` as
+ * stored, then every spelling of each file its fields name. No blanks, no
+ * repeats. For an address the site does not store, the list is that address
+ * alone.
+ *
+ * @param {{ imageUrl?: string, storagePath?: string }} file
+ * @param {{ blobUrlFor?: (container: string, blobName: string) => string }} [options]
+ * @returns {string[]}
+ */
+export function fileAddressesOf(file = {}, { blobUrlFor } = {}) {
+  const spellings = refsOf(file).flatMap((ref) => spellingsOf(ref, blobUrlFor));
+  return [...new Set([trimmed(file.imageUrl), ...spellings].filter(Boolean))];
+}
+
+/** The storage paths (`container/blobName`) a row's fields name. */
+export function storagePathsOf(file = {}) {
+  return refsOf(file).map(refKey);
+}
+
+/**
+ * A function that says whether a value read from a document names the same
+ * file: it is one of the listed addresses, or it parses to the same stored
+ * file. Anything that is not a non-empty string names nothing.
+ *
+ * @returns {(value: unknown) => boolean}
+ */
+export function sameFileMatcher(file = {}, options = {}) {
+  const addresses = new Set(fileAddressesOf(file, options));
+  const keys = new Set(storagePathsOf(file));
+  return (value) => {
+    const text = trimmed(value);
+    if (!text) return false;
+    if (addresses.has(text)) return true;
+    const ref = keys.size > 0 ? parseStorageRef(text) : null;
+    return Boolean(ref) && keys.has(refKey(ref));
+  };
+}
+
+/**
+ * Everything the gallery needs to know about one file, built once per
+ * request: the addresses to query for, the storage paths, and the matcher.
+ *
+ * @param {{ imageUrl?: string, storagePath?: string }} file
+ * @param {{ getBlobUrl?: Function }} [storage]
+ */
+export function describeFile(file = {}, storage) {
+  const options = { blobUrlFor: storage?.getBlobUrl };
+  return {
+    imageUrl: trimmed(file.imageUrl),
+    storagePath: trimmed(file.storagePath),
+    addresses: fileAddressesOf(file, options),
+    storagePaths: storagePathsOf(file),
+    matches: sameFileMatcher(file, options),
+  };
+}
+
+/**
+ * Run one "which documents name `@u`?" query for each address and join the
+ * answers, one row per document id. The query text is the same one that was
+ * used for a single address; only the question is asked once per spelling.
+ */
+export async function queryEachAddress(store, container, query, addresses) {
+  const byId = new Map();
+  for (const address of addresses) {
+    const rows = await store.queryDocs(container, query, [{ name: '@u', value: address }]);
+    for (const row of Array.isArray(rows) ? rows : []) {
+      if (row?.id !== undefined && !byId.has(row.id)) byId.set(row.id, row);
+    }
+  }
+  return [...byId.values()];
+}
+
+/**
+ * Whether ANY document in `container` names the file, by any of its
+ * addresses. `query` asks for one row (`TOP 1`), and the first hit ends the
+ * search. This answers "may the file be deleted?", so it fails closed: when
+ * the read cannot be made, or throws, the answer is "yes" and the caller
+ * keeps the file. No address at all means nothing to look for: "no".
+ */
+export async function anyDocumentNames(store, container, query, addresses) {
+  const list = (Array.isArray(addresses) ? addresses : []).filter(Boolean);
+  if (list.length === 0) return false;
+  if (typeof store?.queryDocs !== 'function') return true;
+  try {
+    for (const address of list) {
+      const rows = await store.queryDocs(container, query, [{ name: '@u', value: address }]);
+      if (Array.isArray(rows) && rows.length > 0) return true;
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}

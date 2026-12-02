@@ -19,6 +19,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import MediaImage from '@/components/shared/MediaImage';
+import { resolveMediaUrl } from '@/lib/functionsBase';
 
 import { getQueueReviewPath } from './persistStage';
 
@@ -85,14 +87,23 @@ function LivePreview({
   return (
     <Card className="overflow-hidden">
       <CardContent className="p-0">
-        {heroUrl && <img src={heroUrl} alt="" className="w-full h-48 object-cover" />}
+        {heroUrl && (
+          <img src={resolveMediaUrl(heroUrl)} alt="" className="w-full h-48 object-cover" />
+        )}
         <div className="p-4 space-y-3">
           <div className="text-xs text-muted-foreground">{previewPath}</div>
           <h3 className="text-xl font-bold">{draftTitle || title || 'Untitled content draft'}</h3>
           <p className="text-sm text-muted-foreground">{draftSummary || 'No summary yet.'}</p>
           <TopicBadges topics={draftTopics} limit={6} />
           <div className="prose prose-sm dark:prose-invert max-w-none border-t border-border pt-3 max-h-105 overflow-y-auto">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={{
+                img: ({ src, alt = '', ...rest }) => (
+                  <MediaImage src={src} alt={alt} loading="lazy" {...rest} />
+                ),
+              }}
+            >
               {draftContent || '_Draft content preview appears here._'}
             </ReactMarkdown>
           </div>

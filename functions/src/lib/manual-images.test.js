@@ -191,6 +191,23 @@ describe('generateCuratedArticleImage', () => {
     );
   });
 
+  it('waits while a file replacement on the curated image is unfinished, and generates nothing', async () => {
+    const { handlers, store, storage, replicate } = makeHandlers({
+      doc: { id: 'a1', pendingReplace: { oldUrl: 'old.png', newUrl: 'new.png' } },
+    });
+    const res = await handlers.generateCuratedArticleImage(
+      request({ articleId: 'a1', articleTitle: 'Title' }),
+      context
+    );
+    expect(res.status).toBe(409);
+    expect(JSON.parse(res.body).error).toBe(
+      'A file replacement on this image has not finished. Run the edit or replace again to finish it, then try again.'
+    );
+    expect(replicate.generate).not.toHaveBeenCalled();
+    expect(storage.uploadBlob).not.toHaveBeenCalled();
+    expect(store.upsertDoc).not.toHaveBeenCalled();
+  });
+
   it('400s without an articleId or title', async () => {
     const { handlers } = makeHandlers();
     expect(
