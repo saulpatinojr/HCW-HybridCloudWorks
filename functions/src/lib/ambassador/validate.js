@@ -194,7 +194,17 @@ function cleanApplicationQuestions(value) {
   });
 }
 
-/** `{ unit: 'credits', tiers: [{ label, credits }] }`, or null for the usual item counts. */
+/** The most tiers a scoring rule holds. */
+const TIERS_MAX = 50;
+
+/**
+ * `{ unit: 'credits', tiers: [{ label, credits }] }`, or null for the usual
+ * item counts. An entry that is not an object, or has no label, is left out.
+ * More than TIERS_MAX of the rest is refused, not cut to the first
+ * TIERS_MAX: a save that quietly dropped the rest would look complete, which
+ * is why applicationQuestions and an application's responses refuse too
+ * (#2051).
+ */
 function cleanScoring(value) {
   if (isBlank(value)) return null;
   if (!isRecord(value)) refuse('scoring must be an object or null');
@@ -202,8 +212,8 @@ function cleanScoring(value) {
   const tiers = (Array.isArray(value.tiers) ? value.tiers : [])
     .filter(isRecord)
     .map((tier) => ({ label: str(tier.label, 200), credits: wholeNumber(tier.credits) }))
-    .filter((tier) => tier.label)
-    .slice(0, 50);
+    .filter((tier) => tier.label);
+  if (tiers.length > TIERS_MAX) refuse(`scoring.tiers must hold at most ${TIERS_MAX} tiers`);
   return { unit, tiers };
 }
 
@@ -396,3 +406,15 @@ const EVIDENCE = {
 export function validateEvidence(body, options) {
   return validateWith(EVIDENCE, body, options);
 }
+
+/**
+ * Every field name a body of each kind may carry, in the order the rules
+ * run. The API's description (.azure/api-surface.json) lists the same names
+ * in words, and api-surface-fields.test.js fails when the two differ, so a
+ * field added here cannot go unmentioned there (#2051).
+ */
+export const ACCEPTED_FIELDS = Object.freeze({
+  program: Object.freeze(Object.keys(PROGRAM.fields)),
+  application: Object.freeze(Object.keys(APPLICATION.fields)),
+  evidence: Object.freeze(Object.keys(EVIDENCE.fields)),
+});
