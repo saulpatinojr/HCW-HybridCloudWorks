@@ -1,8 +1,10 @@
 /**
  * The verdicts the Health page reads from the ops digest's timed blocks: the
  * scheduled publisher, the content agent's key and the nightly export. Each
- * is shared by a Checks probe (probeEvaluators.js) and an Overview card
- * (signals.jsx), so the two always agree; each also has a twin in the health
+ * is shared by a Checks probe (probeEvaluators.js) and an Overview card, so
+ * the two agree. One exception (#2053): an agent key's card
+ * (ContentAgentCard.jsx, agentCardStatus) shows Unknown where the verdict here
+ * says Healthy for a key that cannot be used. Each also has a twin in the health
  * pulse on the server, held equal by statusParity.test.js. Moved out of
  * probeEvaluators.js, which re-exports them, when that file grew too long.
  */
@@ -111,7 +113,11 @@ function noUsableKeyRecord(key, label, extra) {
  * card and the Checks probe never disagree. No key is a fact, not a fault; a
  * key record the read could not reach is unknown, not "no key"; refusals
  * with a live key are worth a look; refusals the read could not count are
- * unknown, never zero.
+ * unknown, never zero. One difference on the card (#2053): this verdict still
+ * says healthy for a key that was never made or was revoked with no refusals,
+ * and the Overview card shows Unknown for those (agentCardStatus in
+ * ContentAgentCard.jsx). Changing the word here means changing the pulse's
+ * copy in the same pull request, or statusParity.test.js fails.
  */
 export function contentAgentVerdict(agent, now = Date.now()) {
   if (!agent) return result('unknown', 'This snapshot carries no content-agent block.');
