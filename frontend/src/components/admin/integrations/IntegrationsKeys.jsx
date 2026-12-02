@@ -25,10 +25,11 @@
  */
 
 import React, { useRef, useState } from 'react';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
-import { KeyRound, RefreshCw, ShieldCheck } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { sendJSON } from '@/lib/api';
 import { buildKeyGroups } from './integrationView';
 import { SecretRow } from './SecretRow';
@@ -39,10 +40,9 @@ import { TabError, TabLoading } from './TabNotice';
 function KeyGroup({ title, blurb, items, onSubmit, busySecret }) {
   return (
     <section className="space-y-2" aria-label={title}>
-      <div>
-        <h2 className="text-lg font-semibold">{title}</h2>
-        <p className="text-sm text-muted-foreground">{blurb}</p>
-      </div>
+      <SectionHeading as="h2" className="text-lg" title={title}>
+        {blurb}
+      </SectionHeading>
       <Card className="px-4">
         {items.map((item) => (
           <SecretRow
@@ -61,18 +61,12 @@ function OtherCredentials({ sections, onSubmit, busySecret }) {
   if (!sections.length) return null;
   return (
     <section className="space-y-3">
-      <div>
-        <h2 className="text-lg font-semibold">Other credentials</h2>
-        <p className="text-sm text-muted-foreground">
-          Keys whose group this page does not know about yet.
-        </p>
-      </div>
+      <SectionHeading as="h2" className="text-lg" title="Other credentials">
+        Keys whose group this page does not know about yet.
+      </SectionHeading>
       {sections.map((section) => (
         <Card key={section.id}>
-          <CardHeader>
-            <CardTitle className="text-lg">{section.title}</CardTitle>
-            <CardDescription>{section.blurb}</CardDescription>
-          </CardHeader>
+          <CardHeading title={section.title}>{section.blurb}</CardHeading>
           <CardContent className="pt-0">
             {section.items.map((item) => (
               <SecretRow
@@ -89,26 +83,29 @@ function OtherCredentials({ sections, onSubmit, busySecret }) {
   );
 }
 
-function KeysFooter() {
+/**
+ * What the Keys tab does with a value, where the names come from and what
+ * "Not set" means. It is what the question mark beside the tab's heading
+ * opens: until #1951 the first sentence opened the tab and the other two
+ * closed it, in grey.
+ */
+function KeysExplanation() {
   return (
     <>
-      <p className="flex items-start gap-2 text-xs text-muted-foreground">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-        <span>
-          Terraform declares which credentials exist and how the app finds them; Key Vault holds the
-          values. This page only writes values, so nothing you paste here reaches Terraform state or
-          a plan. Names come from the Function App settings in <code>infra/functionapp.tf</code> —
-          to add a new one, add its reference there in the same change that teaches the code to read
-          it.
-        </span>
+      <p className="mb-2">
+        Paste a key and save — it goes straight to Key Vault, is never stored in this site, never
+        written to Terraform, and cannot be read back out here or anywhere else.
       </p>
-      <p className="flex items-start gap-2 text-xs text-muted-foreground">
-        <KeyRound className="mt-0.5 h-4 w-4 shrink-0" />
-        <span>
-          A credential showing <strong>Not set</strong> is either one nobody has seeded or one whose
-          Key Vault reference is not resolving — the two are indistinguishable from inside the
-          worker, which is why they share a light.
-        </span>
+      <p className="mb-2">
+        Terraform declares which credentials exist and how the app finds them; Key Vault holds the
+        values. This page only writes values, so nothing you paste here reaches Terraform state or a
+        plan. Names come from the Function App settings in <code>infra/functionapp.tf</code> — to
+        add a new one, add its reference there in the same change that teaches the code to read it.
+      </p>
+      <p className="mb-0">
+        A credential showing <strong>Not set</strong> is either one nobody has seeded or one whose
+        Key Vault reference is not resolving — the two are indistinguishable from inside the worker,
+        which is why they share a light.
       </p>
     </>
   );
@@ -155,12 +152,11 @@ export default function IntegrationsKeys() {
   });
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Paste a key and save — it goes straight to Key Vault, is never stored in this site, never
-          written to Terraform, and cannot be read back out here or anywhere else.
-        </p>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <SectionHeading as="h2" className="text-lg" title="Key Vault keys">
+          <KeysExplanation />
+        </SectionHeading>
         <Button variant="outline" size="sm" onClick={reload}>
           <RefreshCw className="mr-2 h-3.5 w-3.5" /> Refresh
         </Button>
@@ -183,8 +179,6 @@ export default function IntegrationsKeys() {
       ))}
 
       <OtherCredentials sections={otherSections} onSubmit={submitSecret} busySecret={busySecret} />
-
-      <KeysFooter />
     </div>
   );
 }

@@ -19,6 +19,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import IntegrationBadge from '@/components/admin/shared/IntegrationBadge';
 import { BookOpen, ExternalLink, Search, Settings2 } from 'lucide-react';
 import {
@@ -166,11 +167,16 @@ export default function IntegrationsDirectory({ tests }) {
 
   return (
     <div className="space-y-4">
-      <p className="max-w-2xl text-sm text-muted-foreground">
-        Every external service this site connects to, what it brings, and whether it is connected
-        right now. {connected} of {entries.length} connected. Set up opens the service on the
-        Services tab, where its keys and its test live.
-      </p>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <SectionHeading as="h2" className="text-lg" title="Directory">
+          Every external service this site connects to, what it brings, and whether it is connected
+          right now. Set up opens the service on the Services tab, where its keys and its test live.
+        </SectionHeading>
+        {/* A figure, so it stays on the page. */}
+        <span className="text-sm text-muted-foreground" data-testid="directory-connected">
+          {connected} of {entries.length} connected
+        </span>
+      </div>
       <div className="flex flex-col gap-3">
         <label className="relative block max-w-md">
           <Search
@@ -204,12 +210,12 @@ export default function IntegrationsDirectory({ tests }) {
       />
 
       {shown.length === 0 ? (
-        <p className="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+        <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
           No integration matches. Clear the search or a filter.
         </p>
       ) : (
         <ul
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
+          className="grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
           aria-label="Integrations directory"
         >
           {shown.map((entry) => (
