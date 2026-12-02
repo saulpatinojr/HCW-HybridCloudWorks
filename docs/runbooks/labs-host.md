@@ -608,6 +608,25 @@ step 6 is one last run over SSH, from the workstation with the key.
    either order). `HTTP 404` means the environment does not exist yet; one
    line or none means a rule was not saved, so open the environment again
    and save it.
+
+   **How it is set today, read on 2026-12-01** by a session on the owner's
+   own computer: the environment exists (GitHub gives its creation time as
+   2026-11-09 13:05 UTC) with the `main`-only rule, but it differs from the
+   bullets above in two ways. `saulpatinojr` is its only reviewer, and the
+   administrator box is ticked, so an administrator of the repository can
+   skip the approval. No decision about either is written down. The
+   owner's decision of 2026-11-30 to keep that box ticked
+   ([#1989](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1989))
+   was about `production-backend`, the server deploy's environment, not
+   this one. This line (PowerShell) shows both:
+
+   ```powershell
+   gh api repos/saulpatinojr/HCW-HybridCloudWorks/environments/lab-host-arc --jq '{bypass: .can_admins_bypass, reviewers: [.protection_rules[] | select(.type=="required_reviewers") | .reviewers[].reviewer.login]}'
+   ```
+
+   On 2026-12-01 it answered `{"bypass":true,"reviewers":["saulpatinojr"]}`.
+   The bullets above would give
+   `{"bypass":false,"reviewers":["saulpatinojr","hcw-architect"]}`.
 2. **Confirm the merge run in `hcw-azure`.** After the pull request for
    #1590 merges, HCP Terraform plans a run on
    [the workspace's runs page](https://app.terraform.io/app/hcw/workspaces/hcw-azure/runs).
@@ -703,8 +722,10 @@ handler in it and the host does not have it yet. That is expected, and step
    **Approve and deploy**
    ([GitHub's page on reviewing deployments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments)).
    Step 1 left **Prevent self-review** unticked, so you can approve your
-   own run. If GitHub ever refuses that, the other required reviewer,
-   `hcw-architect`, approves it.
+   own run. If GitHub ever refuses that, a second reviewer would have to
+   approve it, and today there is none: read on 2026-12-01, `saulpatinojr`
+   is this environment's only reviewer, not the two that step 1 asks for
+   (the note at the end of that step).
 3. **Watch it run.** Open the job, then the step **Run the script on the
    host and report what it printed**. It does not sit silent while the
    script runs: it prints a line every 20 seconds, so you can always tell
