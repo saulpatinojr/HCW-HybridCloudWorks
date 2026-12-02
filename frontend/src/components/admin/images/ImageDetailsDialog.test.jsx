@@ -106,6 +106,60 @@ describe('ImageDetailsDialog', () => {
     expect(props.onOpenVariant).toHaveBeenCalledWith('img-2');
   });
 
+  it('names an older record that uses the image, as text with nothing to open', async () => {
+    fetchImageUsage.mockResolvedValue({
+      usedBy: [
+        { id: 'older-record', field: 'older record', title: 'An older record', olderRecord: true },
+      ],
+      variants: [],
+    });
+    const props = renderDialog();
+    expect(await screen.findByText('An older record')).toBeInTheDocument();
+    expect(screen.getByText('Used by (1)')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'An older record' })).not.toBeInTheDocument();
+    expect(props.onOpenContent).not.toHaveBeenCalled();
+  });
+
+  it('shows no storage status and keeps Edit / Crop on when storage could not be asked', async () => {
+    fetchImageUsage.mockResolvedValue({
+      usedBy: [],
+      variants: [],
+      storageHealth: { status: 'unknown', bytes: null, contentType: null },
+    });
+    renderDialog();
+    await screen.findByText('Used by (0)');
+    expect(screen.queryByText('Missing blob in storage')).not.toBeInTheDocument();
+    expect(screen.queryByText('External URL')).not.toBeInTheDocument();
+    expect(screen.queryByText('Storage healthy')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Edit \/ Crop/ })).toBeEnabled();
+  });
+
+  it('says the file is missing, and turns Edit / Crop off, only when storage said so', async () => {
+    fetchImageUsage.mockResolvedValue({
+      usedBy: [],
+      variants: [],
+      storageHealth: { status: 'missing', bytes: null, contentType: null },
+    });
+    renderDialog();
+    expect(await screen.findByText('Missing blob in storage')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Edit \/ Crop/ })).toBeDisabled();
+  });
+
+  it('turns Edit / Crop off, with the reason, for an image the site does not store; Replace file stays on', async () => {
+    fetchImageUsage.mockResolvedValue({
+      usedBy: [],
+      variants: [],
+      storageHealth: { status: 'external', bytes: null, contentType: null },
+    });
+    renderDialog();
+    expect(await screen.findByText('External URL')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Edit \/ Crop/ })).toBeDisabled();
+    expect(
+      screen.getByText('This image is not stored by the site, so it cannot be edited here.')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Replace file/ })).toBeEnabled();
+  });
+
   it('links the image set and reveals the prompt on request', async () => {
     const props = renderDialog();
     fireEvent.click(screen.getByRole('button', { name: 'Azure Chibi' }));
@@ -145,12 +199,14 @@ describe('ImageDetailsDialog', () => {
     const props = renderDialog();
     await screen.findByText('Post one');
     fireEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
-    expect(screen.getByText(/1 content item point at this image/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/1 page shows this image and will lose it: Post one\./)
+    ).toBeInTheDocument();
     const confirm = screen
       .getAllByRole('button', { name: 'Delete permanently' })
       .find((button) => button.closest('[role="alertdialog"], [role="dialog"]') !== null);
     fireEvent.click(confirm);
-    await waitFor(() => expect(props.onDelete).toHaveBeenCalledWith(ITEM));
+    await waitFor(() => expect(props.onDelete).toHaveBeenCalledWith(ITEM, { force: true }));
   });
 
   it('reports a usage lookup that failed instead of hanging on the spinner', async () => {
