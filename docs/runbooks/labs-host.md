@@ -611,20 +611,26 @@ step 6 is one last run over SSH, from the workstation with the key.
 
    **How it is set today, read on 2026-12-01** by a session on the owner's
    own computer: the environment exists (GitHub gives its creation time as
-   2026-11-09 13:05 UTC) with the `main`-only rule, but it differs from the
-   bullets above in two ways. `saulpatinojr` is its only reviewer, and the
-   administrator box is ticked, so an administrator of the repository can
-   skip the approval. No decision about either is written down. The
-   owner's decision of 2026-11-30 to keep that box ticked
+   2026-11-09 13:05 UTC) with the `main`-only rule. It had `saulpatinojr`
+   as its only reviewer until that day, when the owner said both accounts
+   are to be able to approve
+   ([#2032](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2032))
+   and a session added `hcw-architect` through the API. Both are the
+   owner's own accounts, so either one approves. It still differs from the
+   bullets above in one way: the administrator box is ticked, so an
+   administrator of the repository can skip the approval. The owner's
+   decision of 2026-11-30 to keep that box ticked
    ([#1989](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1989))
-   was about `production-backend`, the server deploy's environment, not
-   this one. This line (PowerShell) shows both:
+   was about `production-backend`, the server deploy's environment; for
+   this one the owner has not said, so it is left as it was set. This line
+   (PowerShell) shows both:
 
    ```powershell
    gh api repos/saulpatinojr/HCW-HybridCloudWorks/environments/lab-host-arc --jq '{bypass: .can_admins_bypass, reviewers: [.protection_rules[] | select(.type=="required_reviewers") | .reviewers[].reviewer.login]}'
    ```
 
-   On 2026-12-01 it answered `{"bypass":true,"reviewers":["saulpatinojr"]}`.
+   On 2026-12-01, after the second reviewer was added, it answered
+   `{"bypass":true,"reviewers":["saulpatinojr","hcw-architect"]}`.
    The bullets above would give
    `{"bypass":false,"reviewers":["saulpatinojr","hcw-architect"]}`.
 2. **Confirm the merge run in `hcw-azure`.** After the pull request for
