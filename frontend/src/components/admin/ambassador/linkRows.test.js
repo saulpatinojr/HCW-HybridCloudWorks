@@ -3,8 +3,9 @@
  * record's link goes into the first row that has no address, or a new row;
  * the record's title becomes the label only when the label is empty; a
  * record already in the list cannot be picked again; nothing can be picked
- * into a list that already has as many links as the server keeps; and
- * nothing else about the record is ever written into a row.
+ * into a list that already has as many links as the server keeps; nothing
+ * else about the record is ever written into a row; and a kind of record
+ * that has no link is not offered at all.
  */
 import { describe, expect, it } from 'vitest';
 import { RECORD_SOURCES } from '@/lib/recordSources';
@@ -30,8 +31,16 @@ const PIECE = {
 const PORTFOLIO = { label: 'Example Portfolio', url: 'https://example.com/portfolio' };
 
 describe('LINK_SOURCES', () => {
-  it('is every record source the picker has, in the list’s order', () => {
-    expect(LINK_SOURCES).toEqual(RECORD_SOURCES.map((source) => source.id));
+  it('is every record source whose rows can carry a link, in the list’s order', () => {
+    expect(LINK_SOURCES).toEqual(
+      RECORD_SOURCES.filter((source) => source.hasLink).map((source) => source.id)
+    );
+    expect(LINK_SOURCES).toEqual(['speaking', 'certifications', 'content']);
+  });
+
+  it('leaves out stored recordings, which the picker lists but which have no link to give', () => {
+    expect(RECORD_SOURCES.map((source) => source.id)).toContain('recordings');
+    expect(LINK_SOURCES).not.toContain('recordings');
   });
 });
 

@@ -14,23 +14,27 @@
  * decides what may be listed and by whom. recordSources.test.js fails when
  * the two differ, so add a source on the server first and then here.
  *
- * ONE SERVER SOURCE IS NOT HERE YET: `recordings`, the Recording Hub's
- * stored recordings that have a transcript (#1984). It waits for the
- * website change that gives the interview form its picker, for two reasons.
- * A merge deploys the website by itself, so a source listed here is asked
- * for at once, and the server that is live until its own deploy does not
- * know this one. And a links list offers every source on this list
- * (components/admin/ambassador/linkRows.js LINK_SOURCES), while a recording
- * has no link to give. So that change adds the source here together with
- * the form that uses it, and keeps it out of links lists.
- * recordSources.test.js names the source as not yet offered, and fails for
- * any other server source that is missing here.
+ * A SOURCE WHOSE ROWS CARRY NO LINK. Most records have a web address (a
+ * talk's slides, a certification's verify page, a live piece's own page). A
+ * stored recording has none: its audio is not kept, so its row is a title
+ * and a day (#1984). Each entry says which kind it is with `hasLink`, and
+ * any list of sources that fills a link field is built from the ones that
+ * have one (`LINK_RECORD_SOURCE_IDS`, below), so a recording is never
+ * offered where it could not be picked. `hasLink` is this build's own note:
+ * the server's list has no such field, and recordSources.test.js leaves it
+ * out of the comparison by name.
+ *
+ * A RECORDING'S TRANSCRIPT IS NOT IN ITS ROW. It is private and can be
+ * long, so a form that needs it reads the one recording picked, by id, with
+ * `loadRecording` below (the Recording Hub's own route).
  *
  *   id      the name in the route and in a stored reference
  *   page    the nav id (config/adminNav.js) of the Page that owns the records
  *   label   what the picker calls the records, three words at most
  *   fields  the extra fields a row of this source can carry when a form
  *           asks for them (#1984); empty for a source that has none
+ *   hasLink whether a row of this source can carry a web address (this
+ *           build's own note, not the server's)
  *
  * EXTRA FIELDS. Every row has the same few fields. A form that needs one
  * more thing about a record asks for it by name, `loadRecords(source,
@@ -49,7 +53,13 @@
 import { getJSON } from '@/lib/api';
 
 export const RECORD_SOURCES = Object.freeze([
-  Object.freeze({ id: 'speaking', page: 'speaking', label: 'Talks', fields: Object.freeze([]) }),
+  Object.freeze({
+    id: 'speaking',
+    page: 'speaking',
+    label: 'Talks',
+    fields: Object.freeze([]),
+    hasLink: true,
+  }),
   Object.freeze({
     id: 'certifications',
     page: 'certifications',
@@ -59,6 +69,7 @@ export const RECORD_SOURCES = Object.freeze([
     // lists its weighted skill areas), a whole https:// address, or '' when
     // the certification stores none.
     fields: Object.freeze(['examCode', 'studyGuideUrl']),
+    hasLink: true,
   }),
   Object.freeze({
     id: 'content',
@@ -66,8 +77,29 @@ export const RECORD_SOURCES = Object.freeze([
     label: 'Live pieces',
     // The piece's summary as plain text, 280 characters at most.
     fields: Object.freeze(['summary']),
+    hasLink: true,
+  }),
+  // Only the stored recordings that have a transcript. A row is the title
+  // and the day the recording was stored: no link, no technology, and never
+  // the transcript (`loadRecording` reads that, for the one picked).
+  Object.freeze({
+    id: 'recordings',
+    page: 'recording-hub',
+    label: 'Recordings',
+    fields: Object.freeze([]),
+    hasLink: false,
   }),
 ]);
+
+/**
+ * The sources a link field can be filled from: every source whose rows can
+ * carry a web address, in the list's order. A list of sources that is built
+ * from the whole list reads this one, so a source with no link is left out
+ * of it by what the source says about itself, not by its name.
+ */
+export const LINK_RECORD_SOURCE_IDS = Object.freeze(
+  RECORD_SOURCES.filter((source) => source.hasLink).map((source) => source.id)
+);
 
 /** The entry for an id, or null. */
 export function recordSourceById(id) {
@@ -104,9 +136,10 @@ export function recordLink(row) {
  * What the server calls a record that has no name of its own: one of these
  * words followed by the record's id ("Article 123"). The words are the
  * server's (functions/src/lib/ambassador/import-readers.js, which the record
- * readers are built on).
+ * readers are built on, and for a stored recording
+ * functions/src/lib/admin-integrations/recording-picks.js).
  */
-const STAND_IN_TITLES = Object.freeze(['Speaking event', 'Certification', 'Article']);
+const STAND_IN_TITLES = Object.freeze(['Speaking event', 'Certification', 'Article', 'Recording']);
 
 /**
  * A row's title as words a form could show beside its link, or '' when the
@@ -175,5 +208,34 @@ export async function loadRecords(source, { q = '', technology = '', limit, fiel
     rows,
     total: Number.isInteger(body?.total) ? body.total : rows.length,
     technologies: Array.isArray(body?.technologies) ? body.technologies : NO_ROWS,
+  };
+}
+
+/**
+ * One stored recording with its transcript, from `GET cms/recordings/{id}`:
+ * what a form reads after a recording is picked (#1984). The list of
+ * recordings never carries a transcript, so this is the only way to one.
+ *
+ * The transcript is somebody's own words. This function hands it to the
+ * caller and keeps nothing: it is not logged, not stored here, and the id is
+ * the only thing in the address.
+ *
+ * It answers the recording as the server sent it, with anything that is not
+ * text made '' (an answer that lacks a field never becomes "undefined" in a
+ * box). A failed read reaches the caller as the error `getJSON` throws,
+ * whose `status` is 404 when the recording is not there any more.
+ *
+ * @param {string} id a row's id from the `recordings` source
+ * @returns {Promise<{ id: string, title: string, date: string|null, transcript: string }>}
+ */
+export async function loadRecording(id) {
+  const body = await getJSON(`cms/recordings/${encodeURIComponent(id)}`);
+  const item = body?.item;
+  const text = (value) => (typeof value === 'string' ? value : '');
+  return {
+    id: text(item?.id) || String(id),
+    title: text(item?.title),
+    date: text(item?.date) || null,
+    transcript: text(item?.transcript),
   };
 }

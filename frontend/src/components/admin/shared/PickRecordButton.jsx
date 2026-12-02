@@ -26,7 +26,8 @@
  *
  * A FORM THAT FILLS MORE THAN A LINK (#1984). Some forms fill several boxes
  * from one pick: a newsletter block takes a live piece's title, link and
- * summary; the study guide form takes a certification's exam code and title.
+ * summary; the study guide form takes a certification's exam code, study
+ * guide link and title.
  * Such a form asks for the extra fields by name with `fields` (RecordPicker's
  * `fields`), reads each with `recordField(row, name)`, and may show one of
  * them on every row with `detailField`. What it fills are still ordinary
@@ -67,6 +68,16 @@
  * application's "Attach from Pages") passes `locked` while that request is
  * out. Escape, the close button and a press outside then do nothing, so the
  * dialog cannot be closed on a request whose answer it still has to show.
+ *
+ * A FORM THAT READS MORE AFTER A PICK (#1984). The interview form picks a
+ * stored recording and then reads that one recording's transcript, which
+ * takes a moment. While it reads, the form passes `busy`. The button stays
+ * on the page and keeps the focus the closing dialog gave back to it, so a
+ * screen reader still reads the form's line ("Reading the transcript…")
+ * as its description. It is marked `aria-disabled`, and a press does not
+ * open the dialog, so a second pick cannot start before the first has
+ * answered. `disabled` would not do: a switched-off button cannot hold
+ * focus, and the focus coming back from the dialog would be lost.
  *
  * WHERE TO PUT IT. In a `PickRow` with the field's input: the input first,
  * the button as the row's `action`. The row lets the input shrink, and the
@@ -158,6 +169,7 @@ function pickRule(needsLink, blockedReason) {
  * @param {React.ComponentType<{ className?: string }>} [props.icon] the icon beside the word
  * @param {boolean} [props.disabled]
  * @param {boolean} [props.locked] a request the dialog started is out: it cannot be closed until `close()` is called or this is false again
+ * @param {boolean} [props.busy] the form is still working on the last pick (reading the record it named): the button keeps its place and its focus, is marked `aria-disabled`, and a press does not open the dialog
  * @param {string} [props.describedBy] the id of a line on the form that says what the last pick did (PickNote). It becomes the button's description, so a screen reader reads that line when focus comes back to the button. None when not given, and the button then has no description
  * @param {(close: () => void) => React.ReactNode} props.children
  */
@@ -168,13 +180,16 @@ export function PickDialogButton({
   icon: Icon = ListPlus,
   disabled = false,
   locked = false,
+  busy = false,
   describedBy,
   children,
 }) {
   const [open, setOpen] = useState(false);
-  // Opening is always allowed; closing is not while the dialog is locked.
+  // Opening waits while the form is busy with the last pick; closing waits
+  // while the dialog is locked.
   const change = (next) => {
-    if (next || !locked) setOpen(next);
+    const refused = next ? busy : locked;
+    if (!refused) setOpen(next);
   };
   return (
     <Dialog open={open} onOpenChange={change}>
@@ -183,9 +198,10 @@ export function PickDialogButton({
           type="button"
           size="sm"
           variant="outline"
-          className="h-auto min-h-9 shrink-0 gap-1.5 self-stretch"
+          className="h-auto min-h-9 shrink-0 gap-1.5 self-stretch aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
           aria-label={label}
           aria-describedby={describedBy}
+          aria-disabled={busy || undefined}
           title={label}
           disabled={disabled}
         >
@@ -239,6 +255,8 @@ function SourcePicker({ sources, rule, preferredTechnology, fields, detailField,
  * @param {string} [props.detailField] one extra field to show on each row under its title (RecordPicker's `detailField`); none when not given
  * @param {string} [props.description] one line under the dialog's heading
  * @param {string} [props.describedBy] the id of the form's line that says what the last pick did (PickDialogButton's `describedBy`); none when not given
+ * @param {string} [props.word] what the button shows, "Pick" when not given (PickDialogButton's `word`): for a button that does not sit beside the box it fills, where one word would not say what is picked
+ * @param {boolean} [props.busy] the form is still working on the last pick (PickDialogButton's `busy`)
  * @param {boolean} [props.disabled]
  */
 export default function PickRecordButton({
@@ -253,6 +271,8 @@ export default function PickRecordButton({
   detailField,
   description,
   describedBy,
+  word,
+  busy = false,
   disabled = false,
 }) {
   const offered = sources?.length ? sources : [source];
@@ -261,6 +281,8 @@ export default function PickRecordButton({
       label={label}
       description={description}
       describedBy={describedBy}
+      word={word}
+      busy={busy}
       disabled={disabled}
     >
       {(close) => (

@@ -19,7 +19,7 @@
  * records is searched only in those 500, so a record outside them cannot be
  * found here. No source is that large today.
  *
- * WHAT A FORM KEEPS FROM A PICK. There are three kinds of form:
+ * WHAT A FORM KEEPS FROM A PICK. There are four kinds of form:
  *
  *   - A form whose field NAMES a record (which talk, which certification)
  *     keeps a reference, the source and the row's id, and reads the record
@@ -30,11 +30,19 @@
  *   - A form whose boxes are text the owner would otherwise type from the
  *     record (#1984) is filled with that text: a newsletter block takes a
  *     live piece's link, title and summary; the study guide form takes a
- *     certification's exam code and title. Those are ordinary boxes that
- *     stay the owner's to edit, and a pick never replaces what the owner
- *     has typed in one (lib/pickedText.js has that rule).
+ *     certification's exam code, study guide link and title. Those are
+ *     ordinary boxes that stay the owner's to edit, and a pick never
+ *     replaces what the owner has typed in one (lib/pickedText.js has that
+ *     rule).
+ *   - A form that needs something no row ever carries reads the one record
+ *     picked, by id, from the route of the Page that owns it, after the pick
+ *     (`usePickedRead`, beside this file). The interview form does this for
+ *     a stored recording's transcript, which is private and can be long: a
+ *     recording's row is its title and day, with no link and no technology,
+ *     so its list has no Technology pull-down. What is read fills an
+ *     ordinary box, by the same rule as above.
  *
- * `PickRecordButton`, beside this file, is the button for the last two.
+ * `PickRecordButton`, beside this file, is the button for the last three.
  *
  * TWO WAYS TO CHOOSE, by the `multiple` prop:
  *
