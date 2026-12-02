@@ -598,8 +598,10 @@ step 6 is one last run over SSH, from the workstation with the key.
    - **Required reviewers**: ticked, and add `saulpatinojr` and
      `hcw-architect` (either one approves).
    - **Prevent self-review**: not ticked.
-   - **Allow administrators to bypass configured protection rules**: not
-     ticked.
+   - **Allow administrators to bypass configured protection rules**:
+     ticked. The owner decided on 2026-12-01 to keep it on
+     ([#2032](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2032)),
+     so the approval is a pause and a prompt, not a lock.
    - **Wait timer**: not ticked.
    - **Deployment branches and tags**: choose **Selected branches and
      tags**, **Add deployment branch or tag rule**, type **Branch**, name
@@ -624,17 +626,16 @@ step 6 is one last run over SSH, from the workstation with the key.
    are to be able to approve
    ([#2032](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2032))
    and a session added `hcw-architect` through the API. Both are the
-   owner's own accounts, so either one approves. It differs from the
-   bullets above in one way, on purpose: the administrator box is ticked,
-   so an administrator of the repository can skip the approval. The owner
-   decided that on 2026-12-01 for this environment
+   owner's own accounts, so either one approves. The administrator box is
+   ticked, as the bullets above say, so an administrator of the repository
+   can skip the approval. The owner decided that on 2026-12-01 for this
+   environment
    ([#2032](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2032)),
    as on 2026-11-30 for `production-backend`, the server deploy's
    environment
    ([#1989](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1989)).
-   So the bullet above that says "not ticked" describes a stricter setting
-   than the one decided; leave the box ticked unless the owner says
-   otherwise. This line (PowerShell) shows both:
+   Leave the box ticked unless the owner says otherwise. This line
+   (PowerShell) shows both:
 
    ```powershell
    gh api repos/saulpatinojr/HCW-HybridCloudWorks/environments/lab-host-arc --jq '{bypass: .can_admins_bypass, reviewers: [.protection_rules[] | select(.type=="required_reviewers") | .reviewers[].reviewer.login]}'
