@@ -49,7 +49,9 @@ export function ModuleCard({
         ${isEditing ? 'ring-1 ring-primary/50 border-primary/50' : ''}
       `}
     >
-      <div className="flex items-center gap-2">
+      {/* The row wraps: in one line on a phone the pencil and the bin were
+          off the side of the row. */}
+      <div className="flex flex-wrap items-center gap-2">
         {/* Drag handle */}
         <GripVertical className="h-3.5 w-3.5 text-muted-foreground shrink-0 cursor-grab" />
 
@@ -86,7 +88,7 @@ export function ModuleCard({
         )}
 
         {/* Edit / Delete */}
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="ml-auto flex items-center gap-1 shrink-0">
           <Button
             type="button"
             variant={isEditing ? 'default' : 'ghost'}

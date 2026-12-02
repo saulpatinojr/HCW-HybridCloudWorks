@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { stripHtmlTags } from '@/lib/blogUtils';
 import { useEditor } from '../context/EditorContext';
 import { useDragDrop } from '../hooks/useDragDrop';
@@ -41,7 +42,7 @@ function renderEditingSurface({
   }
   if (editorMode === 'diff') {
     return (
-      <div className="rounded-md border border-border p-3 text-xs text-muted-foreground">
+      <div className="rounded-xl border border-border p-4 text-xs text-muted-foreground">
         Diff view is shown in the Preview panel on the right.
       </div>
     );
@@ -63,7 +64,7 @@ function renderEditingSurface({
     );
   }
   return (
-    <div className="rounded-md border border-dashed border-border p-8 text-center text-muted-foreground text-sm">
+    <div className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground text-sm">
       Select a section above to start editing.
     </div>
   );
@@ -243,9 +244,13 @@ export function ContentTab() {
       {/* Disabled sections */}
       {disabledSections.length > 0 && (
         <div className="space-y-1.5">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">
-            Hidden sections (click to restore)
-          </p>
+          {/* How to bring one back is behind the question mark (#1951). */}
+          <SectionHeading
+            title="Hidden sections"
+            className="text-xs font-normal uppercase tracking-wide text-muted-foreground"
+          >
+            Sections left out of the article without being deleted. Press one to put it back.
+          </SectionHeading>
           <div className="flex flex-wrap gap-1.5">
             {disabledSections.map((section, disIdx) => (
               <button
