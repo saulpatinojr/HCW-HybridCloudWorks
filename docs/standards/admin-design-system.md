@@ -185,10 +185,10 @@ beside the pretend sign-in. Three things about it are worth knowing:
   Labs table comes from a file in the repository, so it needs none. The
   Dashboard, the Review Queue and Health are still checked with nothing
   stored.
-- **The scan waits for the records.** Each of those Pages names something
-  only its records draw (a table row, a card). If it never appears, the Page
-  is listed under `Route errors`. So a Page cannot pass while it is still
-  loading or showing an error.
+- **The scan waits for the records.** Labs, the AI Engine, the Calendar and
+  Certifications each name something only their records draw (a table row, a
+  card). If it never appears, the Page is listed under `Route errors`. So one
+  of these four cannot pass while it is still loading or showing an error.
 - **The whole Page is checked, not just the first screen.** An admin Page
   scrolls inside a frame one window tall, and the checker skips text that is
   scrolled out of view. The scan makes its window as tall as the Page first.
