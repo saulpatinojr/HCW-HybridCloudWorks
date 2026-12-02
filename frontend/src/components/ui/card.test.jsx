@@ -169,13 +169,16 @@ describe('who sets the card size', () => {
   /**
    * What a file does with CardSize beyond the one thing any file may do,
    * which is import it under its own name and write
-   * `<CardSize size="site">`. Comments are left out first. An empty
-   * answer means the file is fine.
+   * `<CardSize size="site">`. Comments are left out first: only ones
+   * that start a line, and JSX ones, so a `/*` inside a string (an
+   * `accept="image/*"`) cannot hide the code after it. An empty answer
+   * means the file is fine.
    */
   function misuse(text) {
     if (/\bCardSize\s+as\b/.test(text)) return 'imports CardSize under another name';
     const rest = text
-      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+      .replace(/^\s*\/\*[\s\S]*?\*\//gm, '')
       .replace(/^\s*\/\/.*$/gm, '')
       .replace(/^import\s[^;]*?from\s+['"][^'"]+['"];/gm, '')
       .replaceAll('<CardSize size="site">', '')
@@ -203,6 +206,10 @@ describe('who sets the card size', () => {
     const file = (body) => [importing('CardSize'), body].join('\n');
     expect(misuse(file('<CardSize size="site"><p /></CardSize>'))).toBe('');
     expect(misuse(file('// CardSize is named in a comment'))).toBe('');
+    expect(misuse(file('/* CardSize, in a block comment */'))).toBe('');
+    expect(misuse(file('<p>{/* CardSize, in a JSX comment */}</p>'))).toBe('');
+    const afterString = 'const accept = "image/*";\ncreateElement(CardSize);\n/* end */';
+    expect(misuse(file(afterString))).not.toBe('');
     expect(misuse(file('<CardSize size="admin"><p /></CardSize>'))).not.toBe('');
     expect(misuse(file('<CardSize size={size}><p /></CardSize>'))).not.toBe('');
     expect(misuse(file('createElement(CardSize, { size })'))).not.toBe('');

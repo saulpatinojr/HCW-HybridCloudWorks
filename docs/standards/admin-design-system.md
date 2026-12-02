@@ -711,13 +711,21 @@ both themes.
     are one short table at the top of `card.jsx`; change the admin's line
     there and every admin card follows.
   - **Two kinds of card inside `/admin` keep the public size, on
-    purpose.** The screens shown before the shell loads (sign in, access
-    denied, the checking and error screens) are drawn outside the shell
-    and keep the public colours too. And a preview of public content (the
+    purpose.** The cards drawn outside the shell (sign in, access denied,
+    and the error card shown when a Page fails) keep the public size; the
+    sign-in and access screens keep the public colours too. And a preview
+    of public content (the
     Drafts preview, the Editor's preview panel, and the chart and diagram
     previews on the two review boards) asks for the public size with
     `<CardSize size="site">`, so a card in a preview looks as it will on
     the public page. A new preview of public content does the same.
+  - **A box that sits flush in a card follows its inner corner.** Three
+    text boxes on the review boards fill their card edge to edge, so
+    they are rounded by hand to 11px (`rounded-[11px]`): the card's 12px
+    less its 1px border. They do not follow the table in `card.jsx`; if
+    the admin's corner changes, change them with it. The card is not
+    clipped (`overflow-hidden`) to do this, because that would cut off
+    the box's keyboard focus ring.
   - **The public site is not touched.** It never goes through the admin
     shell, so its cards keep their own 8px corner and 24px padding. A test
     ([`card.test.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/ui/card.test.jsx))

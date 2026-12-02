@@ -328,6 +328,8 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
             <label htmlFor="arch-overview" className="sr-only">
               HTML overview
             </label>
+            {/* 11px is the admin card's 12px corner less its 1px border. If the
+                admin's corner in ui/card.jsx changes, change this with it. */}
             <Textarea
               id="arch-overview"
               value={formData.overviewHtml}
