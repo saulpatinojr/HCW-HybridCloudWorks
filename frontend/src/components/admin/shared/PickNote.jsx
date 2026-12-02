@@ -6,8 +6,10 @@
  *   Filled from a live piece: link, title. Left as typed: summary.
  *
  * A form that fills several boxes from one pick (a newsletter block, the
- * study guide form) says what the pick filled and what it left as the owner
- * typed it. This is that line, in the secondary grey.
+ * study guide form, the interview form) says what the pick filled and what
+ * it left as the owner typed it. This is that line, in the secondary grey.
+ * The interview form also uses it to say that the picked recording is being
+ * read, and why a read failed.
  *
  * HOW A SCREEN READER GETS TO HEAR IT. Two ways, because the first alone is
  * not enough:

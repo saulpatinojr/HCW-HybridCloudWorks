@@ -4,8 +4,10 @@
  * Some forms fill several boxes from one picked record: a Link Hub post
  * takes a live piece's link and its title as the caption; a newsletter block
  * takes a live piece's link, title and summary; the study guide form takes a
- * certification's exam code and title. This file is the rule for a box that
- * may already have something in it, so every such form answers the same way.
+ * certification's exam code, study guide link and title; the interview form
+ * takes a stored recording's transcript and title. This file is the rule for
+ * a box that may already have something in it, so every such form answers
+ * the same way.
  *
  * THE RULE: A PICK NEVER REPLACES WHAT THE OWNER TYPED. A pick writes a box
  * only when the box is empty, or still holds exactly what an earlier pick
