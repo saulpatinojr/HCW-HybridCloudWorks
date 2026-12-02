@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import MediaImage from '@/components/shared/MediaImage';
 import { postJSON } from '@/lib/api';
+import { imageChangeFailure } from './imageChangeFailure';
 import {
   ASPECT_PRESETS,
   FORMAT_OPTIONS,
@@ -352,7 +353,7 @@ export default function ImageEditorModal({
         onOpenChange(false);
       }
     } catch (err) {
-      setError(err?.message || 'Could not apply image edits.');
+      setError(imageChangeFailure(err, 'Could not apply image edits.'));
     } finally {
       setSaving(false);
     }

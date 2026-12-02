@@ -23,6 +23,7 @@ import { getSourceLabel, replaceGalleryImage } from '@/lib/imageGallery';
 import { publicImageFileProblem, readFileAsBase64 } from '@/lib/imageUpload';
 import { resolveMediaUrl } from '@/lib/functionsBase';
 import { tileState } from './GalleryTile';
+import { imageChangeFailure } from './imageChangeFailure';
 import ImageEditorModal from './ImageEditorModal';
 import {
   deleteDescription,
@@ -99,7 +100,7 @@ export default function ImageDetailsDialog({
       });
       onReplaced?.(item, res, 'replaced');
     } catch (err) {
-      setReplaceError(err?.message || 'Could not replace image file.');
+      setReplaceError(imageChangeFailure(err, 'Could not replace image file.'));
     } finally {
       setReplacing(false);
     }
