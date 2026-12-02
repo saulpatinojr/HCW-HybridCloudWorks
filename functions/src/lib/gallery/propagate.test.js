@@ -4,27 +4,28 @@
  * from a fresh read when one of them comes back.
  *
  * The shared test (lib/cosmos-precondition.js) reads the number 412 under the
- * names `code` and `statusCode`. This file has also accepted it under
- * `status` since it was written; that is kept, and held here (#2051).
+ * names `code` and `statusCode`. The gallery's own check, isChangedSinceRead,
+ * has also accepted it under `status` since it was written; that is kept, and
+ * held here (#2051).
  */
 import { describe, expect, it, vi } from 'vitest';
-import { isPreconditionFailed, patchContentWithEtag } from './propagate.js';
+import { isChangedSinceRead, patchContentWithEtag } from './propagate.js';
 
 const refusal = (fields) => Object.assign(new Error('the write was refused'), fields);
 
-describe('isPreconditionFailed (gallery)', () => {
+describe('isChangedSinceRead', () => {
   it('accepts 412 under each of the three names', () => {
     for (const name of ['code', 'statusCode', 'status']) {
-      expect(isPreconditionFailed(refusal({ [name]: 412 })), name).toBe(true);
+      expect(isChangedSinceRead(refusal({ [name]: 412 })), name).toBe(true);
     }
   });
 
   it('does not accept another number, or no number at all', () => {
     for (const name of ['code', 'statusCode', 'status']) {
-      expect(isPreconditionFailed(refusal({ [name]: 409 })), name).toBe(false);
+      expect(isChangedSinceRead(refusal({ [name]: 409 })), name).toBe(false);
     }
-    expect(isPreconditionFailed(new Error('412 precondition failed'))).toBe(false);
-    expect(isPreconditionFailed(null)).toBe(false);
+    expect(isChangedSinceRead(new Error('412 precondition failed'))).toBe(false);
+    expect(isChangedSinceRead(null)).toBe(false);
   });
 });
 

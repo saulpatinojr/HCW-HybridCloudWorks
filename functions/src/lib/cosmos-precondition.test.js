@@ -24,15 +24,19 @@ vi.mock('@azure/cosmos', () => ({
 vi.mock('@azure/identity', () => ({ DefaultAzureCredential: class {} }));
 
 const { patchDoc } = await import('./cosmos-client.js');
-const { PRECONDITION_FAILED, isPreconditionFailed } = await import('./cosmos-precondition.js');
+const shared = await import('./cosmos-precondition.js');
+const { isPreconditionFailed } = shared;
 
 /** An error carrying the given fields, as a library would throw it. */
 const errorWith = (fields) => Object.assign(new Error('the write was refused'), fields);
 
 describe('isPreconditionFailed', () => {
   it('is true for 412 in `code`, where the database library and our own client put it', () => {
-    expect(PRECONDITION_FAILED).toBe(412);
     expect(isPreconditionFailed(errorWith({ code: 412 }))).toBe(true);
+  });
+
+  it('is the only thing the file exports, so no other file can compare with the number by name', () => {
+    expect(Object.keys(shared)).toEqual(['isPreconditionFailed']);
   });
 
   it('is true for 412 in `statusCode`, the name the other Azure libraries use', () => {

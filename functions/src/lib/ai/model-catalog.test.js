@@ -580,6 +580,41 @@ describe('refreshModelCatalog', () => {
     ).rejects.toThrow('cosmos down');
     expect(down.replaceDocIfMatch).toHaveBeenCalledTimes(1);
   });
+
+  // HTTP 409 means a record with that id already exists. Two refreshes that
+  // both found no catalogue can both try to store the first one; the one
+  // answered 409 lost that race, exactly as a 412 loses a later one.
+  it('when the first write is answered 409, reads what the other writer stored and writes over it under its ETag', async () => {
+    const at = T0.toISOString();
+    // What the other refresh stored between this one's read and its write, with a model the owner has hidden since.
+    const theirs = {
+      id: CATALOG_DOC_ID,
+      providers: {
+        foundry: { refresh: refreshed(at), models: { 'gpt-5-nano': liveModel('gpt-5-nano', at, { hidden: true }) } },
+      },
+    };
+    const store = makeStore();
+    store.readDoc
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ _etag: 'etag-2', ...structuredClone(theirs) });
+    store.upsertDoc.mockRejectedValueOnce(Object.assign(new Error('already exists'), { code: 409 }));
+
+    const summary = await refreshModelCatalog({
+      store,
+      now: () => T1,
+      providers: ['foundry'],
+      listModels: lists({ foundry: ['gpt-5-nano', 'gpt-5-mini'] }),
+    });
+
+    expect(store.upsertDoc).toHaveBeenCalledTimes(1);
+    expect(store.readDoc).toHaveBeenCalledTimes(2);
+    expect(store.replaceDocIfMatch).toHaveBeenCalledTimes(1);
+    expect(store.replaceDocIfMatch.mock.calls[0][1]._etag).toBe('etag-2');
+    const models = written(store).providers.foundry.models;
+    expect(models['gpt-5-nano']).toMatchObject({ hidden: true, status: 'live', lastSeen: T1.toISOString() });
+    expect(models['gpt-5-mini']).toMatchObject({ status: 'live', firstSeen: T1.toISOString() });
+    expect(summary.providers.foundry).toEqual({ listed: 2, added: 1, retired: 0, error: null });
+  });
 });
 
 describe('readModelCatalog', () => {

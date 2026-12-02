@@ -8,17 +8,37 @@
  * one. This test reads their source and fails when a file in one of them
  * compares something with 412 itself again.
  *
- * WHAT IT READS. Every `.js` file that is not a test, in the folders in
- * AREAS, line by line. A line is a finding when, outside a comment, it puts
- * 412 beside `===`, `!==`, `==` or `!=`, or inside a list that is then asked
- * `.includes(...)`. A line that only ANSWERS with 412 (`{ status: 412 }`,
- * `json(412, ...)`) is not a finding.
+ * WHAT IT CATCHES. It reads every `.js` file that is not a test, in the
+ * folders in AREAS, line by line. Outside a comment, a line is a finding
+ * when it has the number 412 written in one of these ways:
  *
- * WHAT IT DOES NOT READ. The rest of lib/, where many older checks still
- * compare with 412 themselves, often together with 409 (a record with that id
- * already exists) or 404 (the record is gone). Moving a folder over means
- * adding its name to AREAS and making this test pass. It also cannot see a
- * 412 held in a variable or a constant; it reads the number as written.
+ *   - beside `===`, `!==`, `==` or `!=`, on either side;
+ *   - inside a list that is then asked `.includes(...)`;
+ *   - as `case 412` in a `switch`;
+ *   - as `hasStatus(412)`, the helper triggers/dashboard-stats.js has.
+ *
+ * A line that only ANSWERS with 412 (`{ status: 412 }`, `json(412, ...)`)
+ * is not a finding.
+ *
+ * WHAT IT DOES NOT CATCH. It is a reader of text, not of meaning, and it is
+ * not meant to chase every spelling:
+ *
+ *   - a 412 held under a name (`const CHANGED = 412; ... === CHANGED`). The
+ *     shared file keeps its own constant private so there is no ready-made
+ *     name to compare with;
+ *   - a 412 handed to some other helper (`conflict(error, 412)`), or looked
+ *     up in a table (`{ 412: 'changed' }[error.code]`);
+ *   - a comparison split over two lines, or with a number written another
+ *     way (`4.12e2`, `0x19c`);
+ *   - a check of the error's text, such as its message or the word
+ *     `PreconditionFailed`;
+ *   - the rest of lib/, where many older checks still compare with 412
+ *     themselves, often together with 409 (a record with that id already
+ *     exists) or 404 (the record is gone). Moving a folder over means adding
+ *     its name to AREAS and making this test pass.
+ *
+ * So a green run means none of these spellings is in the eight folders.
+ * It does not prove no private check exists; a reviewer still looks.
  *
  * THE KEPT LIST. A line that must compare with 412 itself is listed in KEPT
  * with the reason. An entry that no longer matches a line fails too, so the
@@ -46,12 +66,21 @@ const AREAS = [
 const KEPT = [
   {
     file: 'gallery/propagate.js',
-    line: 'return refusedByTheDatabase(error) || error?.status === 412;',
+    line: 'return isPreconditionFailed(error) || error?.status === 412;',
     why: 'adds the name `status` to the shared test, which this file accepted before #2051; kept so nothing was narrowed',
   },
 ];
 
-const COMPARED_WITH_412 = /(?:[!=]==?\s*412\b)|(?:\b412\s*[!=]==?)|(?:\[[^\]]*\b412\b[^\]]*\]\s*\.includes\()/;
+/** The spellings the header lists, in its order; the first two lines are the two sides of a comparison. */
+const COMPARED_WITH_412 = new RegExp(
+  [
+    String.raw`[!=]==?\s*412\b`,
+    String.raw`\b412\s*[!=]==?`,
+    String.raw`\[[^\]]*\b412\b[^\]]*\]\s*\.includes\(`,
+    String.raw`\bcase\s+412\b`,
+    String.raw`\bhasStatus\(\s*412\s*\)`,
+  ].join('|')
+);
 
 const isComment = (line) => /^\s*(?:\*|\/\/|\/\*)/.test(line);
 
@@ -88,6 +117,8 @@ describe('how the reader tells a check from an answer', () => {
       'if (412 === error.statusCode) retry();',
       'const lost = err.code == 412;',
       'if ([409, 412].includes(error?.code)) return false;',
+      'case 412:',
+      'const isPreconditionFailed = hasStatus(412);',
     ];
     for (const line of checks) expect(privateChecksIn(line), line).toEqual([line]);
   });
@@ -99,6 +130,8 @@ describe('how the reader tells a check from an answer', () => {
       ' * A 412 means someone else wrote first: error.code === 412.',
       '// if (error?.code === 412) return null;',
       'if (error?.code === 4120) return null;',
+      'case 4120:',
+      'const isGone = hasStatus(404);',
       'if (isPreconditionFailed(error)) return null;',
     ];
     expect(privateChecksIn(fine.join('\n'))).toEqual([]);

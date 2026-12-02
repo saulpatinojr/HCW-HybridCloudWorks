@@ -27,8 +27,12 @@
  * can use it without loading the database library.
  */
 
-/** HTTP 412, "precondition failed": the record changed since it was read. */
-export const PRECONDITION_FAILED = 412;
+/**
+ * HTTP 412, "precondition failed": the record changed since it was read.
+ * Not exported, on purpose: a file that compared with this name would be a
+ * private check the call-sites test cannot see. Ask isPreconditionFailed.
+ */
+const PRECONDITION_FAILED = 412;
 
 /**
  * True when `error` is the database refusing a guarded write because the

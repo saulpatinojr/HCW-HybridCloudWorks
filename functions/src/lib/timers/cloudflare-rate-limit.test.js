@@ -236,6 +236,23 @@ describe('checkCloudflareRateLimit', () => {
     expect(h.log.warn).toHaveBeenCalledWith('[checkCloudflareRateLimit] another run recorded the alert first; left as it is');
   });
 
+  // HTTP 409 means a record with that id already exists: the first alert
+  // ever has no record to replace, so two runs can both try to create it.
+  it('leaves the alert record to another run that created it first (409)', async () => {
+    const store = memStore();
+    const h = harness({ store });
+    // Another run creates the record between this run's read of it and its own create.
+    const original = store.readDoc.getMockImplementation();
+    store.readDoc.mockImplementation(async (c, id) => {
+      const doc = await original(c, id);
+      if (id === WATCH_DOC_ID && !doc) store.data.set(id, { id, alerted: true, state: 'off', _etag: 'theirs' });
+      return doc;
+    });
+    expect(await h.run(OFF)).toMatchObject({ state: 'off', told: true });
+    expect(store.data.get(WATCH_DOC_ID)).toMatchObject({ alerted: true, _etag: 'theirs' });
+    expect(h.log.warn).toHaveBeenCalledWith('[checkCloudflareRateLimit] another run recorded the alert first; left as it is');
+  });
+
   it('retries the Health result when another writer got there first (412), and keeps the newest', async () => {
     const store = memStore();
     const h = harness({ store });

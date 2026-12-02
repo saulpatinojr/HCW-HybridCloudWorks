@@ -25,7 +25,7 @@
  */
 import { sha256Hex } from './measure.js';
 import { json } from './shared.js';
-import { isPreconditionFailed } from './propagate.js';
+import { isChangedSinceRead } from './propagate.js';
 import { fileFacts, finishPending, patchGuarded, successBody } from './replace-finish.js';
 
 const actor = (user) => user.email || user.preferred_username || user.oid || 'admin';
@@ -103,7 +103,7 @@ async function writeRowOrRollBack(deps, { collection, id, row, updates, blobPath
     return { ok: true };
   } catch (error) {
     await storage.deleteBlob?.('covers', blobPath).catch(() => {});
-    if (isPreconditionFailed(error)) return { ok: false, status: 409, error: ROW_CHANGED };
+    if (isChangedSinceRead(error)) return { ok: false, status: 409, error: ROW_CHANGED };
     throw error;
   }
 }
