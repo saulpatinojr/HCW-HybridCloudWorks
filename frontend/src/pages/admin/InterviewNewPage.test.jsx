@@ -4,11 +4,12 @@
  * each reach their route after the interview is created; a recording longer
  * than 9.5 hours is refused before anything is created; an interrupted
  * upload carries on without creating a second interview; INTERVIEW_DELETED
- * stops the upload for good; and the optional photo goes through the image
- * upload onto the interview.
+ * stops the upload for good; the optional photo goes through the image
+ * upload onto the interview; and a transcript filled from a picked recording
+ * (#1984) is saved by exactly the requests a pasted one is.
  */
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import InterviewNewPage from './InterviewNewPage';
@@ -456,5 +457,114 @@ describe('InterviewNewPage', () => {
       expect.objectContaining({ title: 'The photo was not added' })
     );
     vi.unstubAllGlobals();
+  });
+
+  describe('a transcript picked from a stored recording (#1984)', () => {
+    const TRANSCRIPT = 'Speaker 1: Why landing zones?\nSpeaker 2: Because.';
+    const PICK = 'Pick a recording';
+
+    /** The list of recordings and the one recording, as the two routes answer. */
+    function answerRecordings() {
+      getJSON.mockImplementation(async (route) => {
+        if (route.startsWith('cms/records/recordings')) {
+          return {
+            success: true,
+            rows: [
+              {
+                id: 'rec-1',
+                title: 'Example Recording',
+                date: '2026-11-20',
+                url: null,
+                technology: '',
+              },
+            ],
+            total: 1,
+            technologies: [],
+          };
+        }
+        if (route === 'cms/recordings/rec-1') {
+          return {
+            success: true,
+            item: {
+              id: 'rec-1',
+              title: 'Example Recording',
+              date: '2026-11-20',
+              transcript: TRANSCRIPT,
+            },
+          };
+        }
+        throw new Error(`unexpected read: ${route}`);
+      });
+    }
+
+    async function pickRecording() {
+      fireEvent.click(screen.getByRole('button', { name: PICK }));
+      const list = within(await screen.findByRole('dialog', { name: PICK }));
+      fireEvent.click(await list.findByRole('button', { name: /^Example Recording/ }));
+      await waitFor(() => expect(screen.getByLabelText('Transcript')).toHaveValue(TRANSCRIPT));
+    }
+
+    /** Every request that changes something, with its body, as the page sent it. */
+    async function savedWith(fillTranscript) {
+      postJSON.mockReset();
+      answerRoutes();
+      const { unmount } = renderPage();
+      fillGuest();
+      await fillTranscript();
+      submit();
+      await screen.findByRole('heading', { name: 'Interview page' });
+      const calls = postJSON.mock.calls.map(([route, body]) => [route, body]);
+      unmount();
+      return calls;
+    }
+
+    it('is saved by exactly the requests a pasted transcript is: the same routes, the same bodies', async () => {
+      answerRecordings();
+      const pasted = await savedWith(async () => {
+        fireEvent.change(screen.getByLabelText('Transcript'), { target: { value: TRANSCRIPT } });
+      });
+      const picked = await savedWith(pickRecording);
+      expect(picked).toEqual(pasted);
+      expect(picked.map(([route]) => route)).toEqual([
+        'cms/interviews',
+        'cms/interviews/int-1/transcript',
+      ]);
+      expect(picked[1][1]).toEqual({ text: TRANSCRIPT });
+      // Nothing about the recording is sent: no id, no source name, no extra field.
+      expect(JSON.stringify(picked)).not.toContain('rec-1');
+      expect(Object.keys(picked[0][1]).sort()).toEqual(
+        ['bio', 'consent', 'date', 'guest', 'subtitle', 'tags', 'title'].sort()
+      );
+      expect(putBytes).not.toHaveBeenCalled();
+    });
+
+    it('fills an empty Title box from the recording, and leaves a typed title alone', async () => {
+      answerRecordings();
+      answerRoutes();
+      const first = renderPage();
+      await pickRecording();
+      expect(screen.getByLabelText('Title')).toHaveValue('Example Recording');
+      first.unmount();
+
+      renderPage();
+      fillGuest();
+      await pickRecording();
+      expect(screen.getByLabelText('Title')).toHaveValue('Landing zones in practice');
+      expect(
+        screen.getByText('Filled from the recording: transcript. Left as you had it: title.')
+      ).toBeInTheDocument();
+    });
+
+    it('reads only the list and the one recording, and only when asked', async () => {
+      answerRecordings();
+      answerRoutes();
+      renderPage();
+      expect(getJSON).not.toHaveBeenCalled();
+      await pickRecording();
+      expect(getJSON.mock.calls).toEqual([
+        ['cms/records/recordings?limit=50'],
+        ['cms/recordings/rec-1'],
+      ]);
+    });
   });
 });
