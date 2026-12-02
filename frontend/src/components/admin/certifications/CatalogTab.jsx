@@ -5,10 +5,10 @@
  */
 import React, { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
-import { Plus, Search } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import LabelledSearch from '@/components/admin/shared/LabelledSearch';
 import { toneClasses } from '@/lib/status';
 import { CertGrid } from './CertCard';
 import { CertListNotice, TabIntro } from './shared';
@@ -52,21 +52,14 @@ export function StatsStrip({ items, nowMs }) {
 function Filters({ search, setSearch, issuer, setIssuer, issuers, onNew }) {
   return (
     <div className="flex flex-wrap gap-2 items-end">
-      <div className="flex-1 min-w-48">
-        <Label className="text-xs" htmlFor="cert-search">
-          Search
-        </Label>
-        <div className="relative mt-1">
-          <Search className="absolute left-2.5 top-2 h-4 w-4 text-muted-foreground" />
-          <Input
-            id="cert-search"
-            className="pl-8 h-8 text-xs"
-            placeholder="Name, code, issuer…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-      </div>
+      <LabelledSearch
+        id="cert-search"
+        label="Search"
+        placeholder="Name, code, issuer…"
+        value={search}
+        onChange={setSearch}
+        className="flex-1 min-w-48"
+      />
       <div>
         <Label className="text-xs" htmlFor="cert-issuer">
           Issuer
