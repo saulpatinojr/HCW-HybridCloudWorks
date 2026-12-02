@@ -6,8 +6,8 @@
  * platform-settings.js, which is why only constants live here.
  *
  * Saving may be partial, but SENDING may not: `missingForSending` is the gate
- * every send checks (approval and the test email), so an issue can never go
- * out with replies going nowhere.
+ * every send checks (approval, a reschedule since #2036, and the test email),
+ * so an issue can never go out with replies going nowhere.
  *
  * The postal address is NOT part of that gate. It is optional (owner decision
  * 2026-12-01, #2034, recorded in ADR 0030 §2b): an issue sends with the box

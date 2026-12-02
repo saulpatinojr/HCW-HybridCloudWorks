@@ -29,7 +29,12 @@ describe('forecastNote', () => {
 describe('AzureTab', () => {
   it('draws one card per scope with its budget bar, figures and by-service table', () => {
     renderTab();
-    expect(screen.getByText(/reaches Cost Management up to a day late/)).toBeInTheDocument();
+    // Why today is missing is one press away, beside the period (#1951).
+    expect(screen.queryByText(/reaches Cost Management up to a day late/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'About these figures' }));
+    expect(screen.getByRole('group', { name: 'About these figures' })).toHaveTextContent(
+      /reaches Cost Management up to a day late/
+    );
     const app = screen.getByRole('heading', { name: /Application subscription/ });
     expect(app).toHaveTextContent('subscription · sub-app-site-prod-cus');
     const bar = screen.getByRole('progressbar', { name: 'Budget site-monthly-budget: $150.00' });

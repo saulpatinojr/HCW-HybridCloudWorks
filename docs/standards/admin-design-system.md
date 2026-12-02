@@ -690,7 +690,9 @@ both themes.
 - **An 8px grid.** Card padding is `p-4` (16px) or `p-5`; gaps between cards
   are `gap-4`; the Page's own padding is `p-6` on a desktop.
 - **Cards in a row are the same height.** The grid uses `auto-rows-fr` and
-  each card fills its cell with `h-full`.
+  each card fills its cell with `h-full`. A grid whose cards hold very
+  different amounts uses `h-full` alone; the reason is under "A grid whose
+  cards hold different amounts" further down this page.
 - **Text never breaks the layout.** A label that may be long is cut on one
   line (`truncate`) or two (`line-clamp-2`), with the whole text in its
   `title`.
@@ -744,11 +746,60 @@ second time.
 | What a Page is for (the registry's one sentence) | The question mark beside the Page's title, and the tooltip on the rail |
 | "How this works" steps for a first-time user | The same card, under the sentence |
 | A Dashboard section's hint | The question mark beside the section's heading |
+| A card's sentence, on the Pages that have had the spacing pass (the seven Pages of the Platform Blade so far) | The question mark beside the card's heading. [`CardHeading`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/CardHeading.jsx) draws the heading, the question mark and the card's one action |
 | What each Blade and Page is for, all at once | **Explore**, a button in the Dashboard's header that opens a card |
 | A form field's hint | A one-line hint stays under the field, because someone filling in a form needs it while typing. A longer explanation goes in the question mark beside the field's label |
 
 When you add a section, give it a heading and, if it needs explaining, an
 info card. Do not add a line of grey text under the heading.
+
+Five cases the rules above do not spell out, decided during the first spacing
+pass ([#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951)):
+
+- **A heading inside a card is not a card heading.** A list's own heading
+  inside a card or a tab ("Renewing in the next 30 days") may be longer than
+  three words when the shorter form would lose a fact. That one needs no
+  explaining and is plain text. A heading inside a card that does need
+  explaining still gets an info card: `SectionHeading`, in the same file as
+  `CardHeading`, draws the heading with its question mark.
+- **A card whose subject is a list keeps its list.** The Rules card on
+  Cost → Alerts lists the thresholds that raise an alert; that list is what
+  the card is for, so it stays and only its opening sentence moved. A card
+  that only explains what the Page's own question mark already says (the
+  Agents Page's "What an agent key is") becomes an info card beside the thing
+  it explains.
+- **A tab that opened on a paragraph opens on a heading.** Where a tab began
+  with a grey paragraph and had no heading of its own, it now begins with a
+  short heading (the tab's own name, or what the list is: "Every service",
+  "Credential register") and the paragraph is behind the question mark beside
+  it. Where the tab already began with a strip of figures, the question mark
+  sits at the end of the strip (Health → Overview). A line that reports a
+  state stays on the page while it is true ("Earlier results could not be
+  read this time" on Integrations → Overview).
+- **A grid whose cards hold different amounts is not forced to one height.**
+  `auto-rows-fr` makes every row as tall as the tallest card in the whole
+  grid. That suits a strip of like tiles. In a grid whose cards hold
+  different amounts (the Integrations Directory, the AI providers on Cost) it
+  left tall, mostly empty cards, so those grids use `h-full` on the card
+  alone: the cards in one row match, and a row is only as tall as it needs.
+- **An explanation fits its card on a small phone.** An info card scrolls
+  inside itself when it runs out of room, and an explanation that has to be
+  scrolled is too long. Check it on a small screen: the explanations on
+  Health, Integrations, Networking and Search Insights were each opened on
+  one 360 wide and 740 tall, and none scrolls. One that did was shortened by
+  leaving out what the Page already says elsewhere (on Integrations →
+  Credentials, each row says where its date came from and which reminder it
+  has).
+
+On Integrations, a service's card keeps the lines the credential checklist
+asks for (how it is tested or why it cannot be, what it costs, how its key is
+replaced, what the key can reach). Those are facts about the key, not
+explanations, and they stay on the card. The same goes for a check's card on
+Health → Checks: its result, when it was checked, its impact and its fix
+stay; only the sentence saying what the check covers moved.
+
+A line that states a figure, a state or a cost stays on the card: "Stored ·
+updated 3 d ago", "2 items, $21.54 a month", "Replaying costs nothing".
 
 ## Motion
 

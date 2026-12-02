@@ -342,6 +342,110 @@ describe('cancel and reschedule', () => {
     });
     expect(store.docs.get(`newsletters/${ID}`).lastError).not.toMatch(/scheduled_at is in the past/);
   });
+
+  // #2036. A reschedule creates a new broadcast (one email to the whole list),
+  // so it makes the two checks an approval makes, with the approval's own
+  // status, code and sentence, before Resend is asked for anything.
+  describe('a reschedule checks what an approval checks (#2036)', () => {
+    const MOVE = { etag: 'e1', scheduledAt: '2026-10-07T14:00:00Z' };
+    const SWITCHED_OFF = { RESEND_API_KEY: API_KEY, NEWSLETTER_SENDING_ENABLED: 'false' };
+    const draft = () =>
+      issueOf({ status: 'draft', broadcastId: null, scheduledAt: null, approvedAt: null });
+    /** A store whose Newsletter settings have no reply-to address saved. */
+    const withoutReplyTo = (issue) => {
+      const store = makeStore({ issue });
+      store.docs.set('admin_config/newsletter_settings', { ...settings, replyTo: '' });
+      return store;
+    };
+    const answerOf = (res) => [res.status, bodyOf(res)];
+    /** Resend heard nothing, and the stored issue is still the scheduled one. */
+    const expectNothingMoved = ({ store, resend }) => {
+      expect(resend.calls).toEqual([]);
+      expect(store.replaceDocIfMatch).not.toHaveBeenCalled();
+      expect(store.docs.get(`newsletters/${ID}`)).toEqual(issueOf());
+    };
+
+    it('with no reply-to address saved it is refused as an approval is, and Resend is not called', async () => {
+      const approval = build({ store: withoutReplyTo(draft()) });
+      const approved = await approval.handlers.approve(request({ body: { etag: 'e1' } }), context());
+      const moving = build({ store: withoutReplyTo(issueOf()) });
+      const moved = await moving.handlers.reschedule(request({ body: MOVE }), context());
+      expect(answerOf(moved)).toEqual([
+        409,
+        {
+          ok: false,
+          code: 'SETTINGS_INCOMPLETE',
+          missingSettings: ['reply-to address'],
+          error: 'Add the reply-to address in Newsletter settings before approving.',
+        },
+      ]);
+      expect(answerOf(moved)).toEqual(answerOf(approved));
+      expectNothingMoved(moving);
+    });
+
+    it('with sending switched off it is refused as an approval is, before anything is read', async () => {
+      const approval = build({ store: makeStore({ issue: draft() }), env: SWITCHED_OFF });
+      const approved = await approval.handlers.approve(request({ body: { etag: 'e1' } }), context());
+      // Off, and not set at all: anything but the exact string "true" is off.
+      for (const env of [SWITCHED_OFF, { RESEND_API_KEY: API_KEY }]) {
+        const moving = build({ env });
+        const moved = await moving.handlers.reschedule(request({ body: MOVE }), context());
+        expect(answerOf(moved)).toEqual([
+          503,
+          {
+            ok: false,
+            code: 'NEWSLETTER_SENDING_DISABLED',
+            error:
+              'Sending is switched off. Set newsletter_sending_enabled to true in Terraform to allow approval.',
+          },
+        ]);
+        expect(answerOf(moved)).toEqual(answerOf(approved));
+        expect(moving.store.readDoc).not.toHaveBeenCalled();
+        expectNothingMoved(moving);
+      }
+    });
+
+    it('the switch is judged where an approval judges it: after the etag, before the new time is read', async () => {
+      const { handlers } = build({ env: SWITCHED_OFF });
+      const noEtag = await handlers.reschedule(
+        request({ body: { scheduledAt: MOVE.scheduledAt } }),
+        context()
+      );
+      expect(bodyOf(noEtag).code).toBe('ETAG_REQUIRED');
+      const pastTime = await handlers.reschedule(
+        request({ body: { etag: 'e1', scheduledAt: '2020-01-01T00:00:00Z' } }),
+        context()
+      );
+      expect(pastTime.status).toBe(503);
+    });
+
+    it('with both in order it moves the send as before: the old broadcast deleted, then one created', async () => {
+      const { handlers, store, resend } = build();
+      const moved = await handlers.reschedule(request({ body: MOVE }), context());
+      expect(moved.status).toBe(200);
+      const broadcasts = resend.calls.filter((c) => c.pathname.startsWith('/broadcasts'));
+      expect(broadcasts.map((c) => `${c.method} ${c.pathname}`)).toEqual([
+        'DELETE /broadcasts/bc-old',
+        'POST /broadcasts',
+      ]);
+      expect(broadcasts[1].body).toMatchObject({
+        reply_to: settings.replyTo,
+        scheduled_at: '2026-10-07T14:00:00.000Z',
+      });
+      expect(store.docs.get(`newsletters/${ID}`)).toMatchObject({
+        status: 'scheduled',
+        broadcastId: 'bc-1',
+        scheduledAt: '2026-10-07T14:00:00.000Z',
+      });
+    });
+
+    it('a cancel creates no send, so neither check stops it', async () => {
+      const { handlers, store } = build({ store: withoutReplyTo(issueOf()), env: SWITCHED_OFF });
+      const canceled = await handlers.cancel(request({ body: { etag: 'e1' } }), context());
+      expect(canceled.status).toBe(200);
+      expect(store.docs.get(`newsletters/${ID}`).status).toBe('draft');
+    });
+  });
 });
 
 describe('drafts: send time, versions, manual blocks, duplicate', () => {

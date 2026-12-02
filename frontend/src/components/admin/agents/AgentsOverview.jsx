@@ -1,6 +1,7 @@
 /**
- * The Agents page's Overview tab (#1905): what an agent key is, in plain
- * words, and one row per key the site can hold (ai-engine/agentKeys.js):
+ * The Agents page's Overview tab (#1905): one row per key the site can hold
+ * (ai-engine/agentKeys.js), with what an agent key is, in plain words, behind
+ * the question mark beside the heading (#1951). Each row shows
  * its name, its job in one sentence, how many of its switches are on, the
  * key's state, and a link to its own tab.
  *
@@ -11,8 +12,9 @@
  */
 import React from 'react';
 import { Link } from 'react-router';
-import { Bot, KeyRound, ShieldCheck } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Bot } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import useGuardedLoad from '@/components/admin/shared/useGuardedLoad';
 import { useAuthReady } from '@/hooks/useAuthReady';
@@ -110,58 +112,50 @@ function KeyCell({ summary }) {
   );
 }
 
-function Explainer() {
+/**
+ * What an agent key is, in plain words. It is what the question mark beside
+ * "The agents" opens: until #1951 it was a card of its own above the table,
+ * which pushed the table (the thing the tab is for) down the screen. It is
+ * kept short enough to read without scrolling inside the card: that a key is
+ * shown once and what no key can ever do are in the Page's own question
+ * mark (`HELP` in AgentsPage.jsx), and rotating and revoking are explained
+ * on each key's own card.
+ */
+function AgentKeyExplanation() {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-lg flex items-center gap-2">
-          <KeyRound className="h-5 w-5" aria-hidden="true" />
-          What an agent key is
-        </CardTitle>
-        <CardDescription>
-          An agent is a program that does work on this site for you, such as drafting a post or
-          checking the site’s Cloudflare settings. It signs in with an agent key: a long password
-          the site makes for that one agent.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ul className="list-disc pl-5 space-y-1.5 text-sm text-muted-foreground">
-          <li>
-            The key is shown once, when it is made, for you to paste into the agent’s own secure
-            field. After that the site keeps only a fingerprint of it, so nobody can read it back.
-          </li>
-          <li>
-            Each key has switches. A switch opens one group of the site’s routes (reading drafts,
-            say, or changing DNS records). A key reaches nothing that is switched off, and a new key
-            starts with only what its job needs.
-          </li>
-          <li>
-            No agent key can publish anything, or delete a DNS record, a ruleset or any content,
-            whatever is switched on; replacing a phase’s Cloudflare rules does remove the ones left
-            out. Every change it makes, and every call it is refused, goes in the audit log; what it
-            only reads is not recorded.
-          </li>
-          <li>
-            Rotating a key makes a new one and stops the old one on its next request. Revoking
-            switches the key off until you make a new one. Both are on the key’s own tab and need
-            the super admin role.
-          </li>
-        </ul>
-        <p className="mt-3 text-xs text-muted-foreground">
-          The full list of what each switch opens, and the steps for making and replacing a key, are
-          in the{' '}
-          <a
-            href={AGENT_KEYS_RUNBOOK_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline underline-offset-2"
-          >
-            agent key runbook
-          </a>
-          .
-        </p>
-      </CardContent>
-    </Card>
+    <>
+      <p className="mb-2">Every agent key the site can hold, one row each.</p>
+      <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        What an agent key is
+      </p>
+      <p className="mb-2">
+        An agent is a program that does work on this site for you, such as drafting a post or
+        checking the site’s Cloudflare settings. It signs in with an agent key: a long password the
+        site makes for that one agent.
+      </p>
+      <ul className="mb-2 list-disc space-y-1.5 pl-5">
+        <li>
+          Each key has switches. A switch opens one group of the site’s routes. A key reaches
+          nothing that is switched off, and a new key starts with only what its job needs.
+        </li>
+        <li>
+          Each key has its own record, switches and audit trail: what one key may do never changes
+          what another may.
+        </li>
+      </ul>
+      <p className="mb-0">
+        What each switch opens, and how to make, rotate and revoke a key, are in the{' '}
+        <a
+          href={AGENT_KEYS_RUNBOOK_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline underline-offset-2"
+        >
+          agent key runbook
+        </a>
+        .
+      </p>
+    </>
   );
 }
 
@@ -176,74 +170,59 @@ export default function AgentsOverview() {
   });
 
   return (
-    <div className="space-y-6">
-      <Explainer />
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg flex items-center gap-2">
-            <Bot className="h-5 w-5" aria-hidden="true" />
-            The agents
-          </CardTitle>
-          <CardDescription>
-            Every agent key the site can hold. Open an agent’s tab to make its key, change its
-            switches, or rotate or revoke it.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="overflow-x-auto">
-          {error && (
-            <div role="alert" className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-              <span className="text-destructive">{error}</span>
-              <Button size="sm" variant="outline" onClick={refresh}>
-                Try again
-              </Button>
-            </div>
-          )}
-          <table className="w-full min-w-[36rem]">
-            <thead>
-              <tr>
-                <th scope="col" className={TH}>
-                  Agent
-                </th>
-                <th scope="col" className={TH}>
-                  Its job
-                </th>
-                <th scope="col" className={TH}>
-                  Switches
-                </th>
-                <th scope="col" className={TH}>
-                  Key
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {AGENT_KEY_TABS.map((agent) => {
-                const summary = keySummary(agent, loaded ? data?.[agent.id] : undefined);
-                return (
-                  <tr key={agent.id} data-testid={`agent-row-${agent.id}`}>
-                    <th scope="row" className={`${TD} text-left font-medium`}>
-                      <Link to={tabHref(agent.id)} className="underline underline-offset-2">
-                        {agent.displayName}
-                      </Link>
-                    </th>
-                    <td className={`${TD} text-muted-foreground`}>{agent.job}</td>
-                    <td className={`${TD} whitespace-nowrap`}>
-                      {summary.status === 'read' ? summary.switches : '—'}
-                    </td>
-                    <td className={TD}>
-                      <KeyCell summary={summary} />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
-            <ShieldCheck className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
-            Each key has its own record, switches and audit trail: what one key may do never changes
-            what another may.
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+    <Card>
+      <CardHeading icon={Bot} title="The agents" about="agent keys">
+        <AgentKeyExplanation />
+      </CardHeading>
+      <CardContent className="overflow-x-auto pt-0">
+        {error && (
+          <div role="alert" className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-destructive">{error}</span>
+            <Button size="sm" variant="outline" onClick={refresh}>
+              Try again
+            </Button>
+          </div>
+        )}
+        <table className="w-full min-w-[36rem]">
+          <thead>
+            <tr>
+              <th scope="col" className={TH}>
+                Agent
+              </th>
+              <th scope="col" className={TH}>
+                Its job
+              </th>
+              <th scope="col" className={TH}>
+                Switches
+              </th>
+              <th scope="col" className={TH}>
+                Key
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {AGENT_KEY_TABS.map((agent) => {
+              const summary = keySummary(agent, loaded ? data?.[agent.id] : undefined);
+              return (
+                <tr key={agent.id} data-testid={`agent-row-${agent.id}`}>
+                  <th scope="row" className={`${TD} text-left font-medium`}>
+                    <Link to={tabHref(agent.id)} className="underline underline-offset-2">
+                      {agent.displayName}
+                    </Link>
+                  </th>
+                  <td className={`${TD} text-muted-foreground`}>{agent.job}</td>
+                  <td className={`${TD} whitespace-nowrap`}>
+                    {summary.status === 'read' ? summary.switches : '—'}
+                  </td>
+                  <td className={TD}>
+                    <KeyCell summary={summary} />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </CardContent>
+    </Card>
   );
 }

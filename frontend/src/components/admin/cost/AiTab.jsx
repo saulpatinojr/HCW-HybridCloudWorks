@@ -8,6 +8,7 @@
 import React from 'react';
 import { Link } from 'react-router';
 import { AlertTriangle, ExternalLink } from 'lucide-react';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { labelForSource } from '@/pages/admin/AIEngineUsageTab';
 import { fmtUsd, percent } from '@/lib/cost';
 import { tabHref } from './tabs';
@@ -50,10 +51,6 @@ function CreditsCard({ provider }) {
         <Figure label="Resets" value={<DateText value={provider.resetAt} />} />
         <Figure label="Ledger spend" value={<Money value={provider.monthToDate} />} />
       </Figures>
-      <Note>
-        Credits are what the plan includes each period; the ledger spend is what the site&apos;s own
-        records say the calls would cost.
-      </Note>
     </>
   );
 }
@@ -112,6 +109,12 @@ function LedgerCard({ provider }) {
   );
 }
 
+/** What a kind of card needs explaining, behind its question mark. */
+const INFO_BY_KIND = {
+  credits:
+    'Credits are what the plan includes each period; the ledger spend is what the site’s own records say the calls would cost.',
+};
+
 const CARD_BY_KIND = {
   credits: CreditsCard,
   budget: BudgetCard,
@@ -132,6 +135,8 @@ export function ProviderCard({ provider }) {
           ) : null}
         </span>
       }
+      about={provider.label}
+      info={INFO_BY_KIND[provider.kind] ?? null}
       className="h-full"
     >
       <Body provider={provider} />
@@ -208,15 +213,16 @@ export default function AiTab({ summary }) {
   const month = ai.monthToDate;
   const pct = percent(month.costUsd, ai.budgetUsd);
   return (
-    <div className="space-y-4 pt-4">
-      <p className="text-sm text-muted-foreground">
+    <div className="space-y-4">
+      {/* What an estimate is, is one press away, not a paragraph above the figures (#1951). */}
+      <SectionHeading as="h2" title="This month" about="these estimates">
         Estimates from the site&apos;s own usage ledger, not a provider&apos;s invoice: each call is
         priced at the published rate when one is known. Calls with no known price are counted but
         not costed.
-      </p>
-      <Figures className="rounded-md border border-border p-3">
+      </SectionHeading>
+      <Figures className="rounded-xl border border-border p-4">
         <Figure
-          label="Estimated spend this month"
+          label="Estimated spend"
           value={<Money value={month.costUsd} />}
           note={
             ai.previousMonth
@@ -256,12 +262,12 @@ export default function AiTab({ summary }) {
         ))}
       </div>
 
-      <SectionCard title="By provider" description="Who was paid this month, from the ledger.">
+      <SectionCard title="By provider" info="Who was paid this month, from the ledger.">
         <ProvidersTable rows={month.byProvider} />
       </SectionCard>
       <SectionCard
-        title="By what spent it"
-        description="Which task spent the money, rather than which vendor was paid."
+        title="By task"
+        info="By what spent it: which task spent the money, rather than which vendor was paid."
       >
         <SourcesTable rows={month.bySource} />
         <Note>

@@ -6,7 +6,8 @@
 import React from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 
 export default function RefreshableCard({
   icon: Icon,
@@ -20,15 +21,14 @@ export default function RefreshableCard({
 }) {
   return (
     <Card data-testid={testId}>
-      <CardHeader className="pb-3">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
-              {title}
-            </CardTitle>
-            <CardDescription>{description}</CardDescription>
-          </div>
+      {/* The card's one sentence is behind the question mark beside its title (#1951). */}
+      <CardHeading
+        icon={Icon}
+        iconClassName="h-4 w-4 text-primary"
+        title={title}
+        titleClassName="text-base"
+        className="pb-3"
+        actions={
           <Button
             type="button"
             size="sm"
@@ -39,8 +39,10 @@ export default function RefreshableCard({
           >
             <RefreshCw className={`h-4 w-4 ${pending ? 'animate-spin' : ''}`} aria-hidden="true" />
           </Button>
-        </div>
-      </CardHeader>
+        }
+      >
+        {description}
+      </CardHeading>
       <CardContent>{children}</CardContent>
     </Card>
   );

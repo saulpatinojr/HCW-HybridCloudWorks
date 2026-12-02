@@ -13,6 +13,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
 import IntegrationsPage from './IntegrationsPage';
+import { SERVICE_GROUPS } from '@/components/admin/integrations/serviceRegistry';
+
+/** The one sentence the registry gives a group of services. */
+const groupBlurb = (id) => SERVICE_GROUPS.find((group) => group.id === id).blurb;
 
 const getJSON = vi.fn();
 const postJSON = vi.fn();
@@ -149,6 +153,45 @@ describe('the header and tabs', () => {
     searchParams = `tab=${tab}`;
     render(<IntegrationsPage />);
     expect(selectedTab()).toBe(label);
+  });
+
+  // The admin design system keeps explanations off the page (#1951): what a
+  // tab or a group is for is behind the question mark beside its heading.
+  // One row per explanation, so one that goes missing fails here.
+  it.each([
+    ['overview', 'About Every service', /broken and not-configured first\. Test all asks each/],
+    ['services', 'About Communication', groupBlurb('communication')],
+    ['keys', 'About Key Vault keys', /cannot be read back out here or anywhere else/],
+    ['keys', 'About Key Vault keys', /never written to Terraform/],
+    ['keys', 'About Key Vault keys', /add its reference there in the same change/],
+    ['keys', 'About Key Vault keys', /cannot tell the two apart, so they share a light/],
+    ['keys', 'About Gen AI', groupBlurb('gen-ai')],
+    ['credentials', 'About Credential register', /whether anything renews it/],
+    ['credentials', 'About Credential register', /Names and dates only: no value is read/],
+    ['credentials', 'About Credential register', /Record sets the date it was last rotated/],
+    ['credentials', 'About Credential register', /gets a reminder on Telegram/],
+    ['identity', 'About Microsoft Entra ID', /Identifiers, not credentials/],
+    ['directory', 'About Directory', /Every external service this site connects to/],
+  ])('?tab=%s keeps the explanation behind "%s"', async (tab, name, says) => {
+    searchParams = `tab=${tab}`;
+    render(<IntegrationsPage />);
+    const button = await screen.findByRole('button', { name });
+    expect(screen.queryByText(says)).toBeNull();
+    fireEvent.click(button);
+    const said = screen.getByRole('group', { name }).textContent;
+    if (says instanceof RegExp) expect(said).toMatch(says);
+    else expect(said).toBe(says);
+  });
+
+  it('says on the page, not behind a question mark, when earlier results could not be read', async () => {
+    // The stored results route is refused here (the stub throws on it), which
+    // is a state the owner has to see without pressing anything.
+    render(<IntegrationsPage />);
+    expect(
+      await screen.findByText(
+        'Earlier results could not be read this time; what you see is this session alone.'
+      )
+    ).toBeTruthy();
   });
 
   it('writes the tab to the URL when one is clicked, so it can be linked', () => {

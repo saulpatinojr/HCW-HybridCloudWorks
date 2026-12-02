@@ -12,7 +12,8 @@
  */
 import React, { useState } from 'react';
 import { Eraser, Loader2 } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import RoleGate from '@/components/admin/RoleGate';
@@ -41,17 +42,14 @@ export default function CloudflareCache({ status = null }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Empty the whole cache</CardTitle>
-          <CardDescription>
-            Every copy Cloudflare keeps of the site is thrown away. Use it after a change that
-            touches many pages. For a while every visitor’s request goes to the site itself, so
-            pages load a little slower. Nothing on the site is deleted.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+        <CardHeading title="Whole cache">
+          Empty the whole cache. Every copy Cloudflare keeps of the site is thrown away. Use it
+          after a change that touches many pages. For a while every visitor’s request goes to the
+          site itself, so pages load a little slower. Nothing on the site is deleted.
+        </CardHeading>
+        <CardContent className="pt-0">
           <RoleGate minRole="super_admin" reason={WRITE_REASON}>
             <Button
               size="sm"
@@ -71,22 +69,25 @@ export default function CloudflareCache({ status = null }) {
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Empty the cache for some addresses</CardTitle>
-          <CardDescription>
-            One full address per line, up to {MAX_PURGE_FILES}, each starting https://
-            {zoneName ? ` and on ${zoneName}` : ''}. Only those copies are thrown away.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
+        <CardHeading title="Some addresses">
+          Empty the cache for some addresses: only the copies of the addresses you list are thrown
+          away.
+        </CardHeading>
+        <CardContent className="space-y-3 pt-0">
           <Textarea
             aria-label="Addresses to purge"
+            aria-describedby="cloudflare-purge-hint"
             className="font-mono text-xs min-h-[8rem]"
             placeholder={`https://${zoneName || 'www.example.com'}/a-page`}
             value={text}
             disabled={busyIds.has('files') || !canWrite}
             onChange={(event) => setText(event.target.value)}
           />
+          {/* How to fill the box in: a field's hint stays under the field. */}
+          <p id="cloudflare-purge-hint" className="text-xs text-muted-foreground">
+            One full address per line, up to {MAX_PURGE_FILES}, each starting https://
+            {zoneName ? ` and on ${zoneName}` : ''}. Only those copies are thrown away.
+          </p>
           {typed && problems.length > 0 && (
             <ul role="alert" className="list-disc pl-5 text-sm text-destructive">
               {problems.map((problem) => (
