@@ -11,6 +11,7 @@
 import React from 'react';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './dialog';
@@ -143,7 +144,8 @@ describe('a preview inside the admin', () => {
 });
 
 describe('who sets the card size', () => {
-  const SRC = path.resolve(__dirname, '../..');
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const SRC = path.resolve(here, '../..');
   const CARD_FILE = 'components/ui/card.jsx';
   const SHELL = 'pages/admin/AdminLayout.jsx';
   // The places inside the admin that preview public content. Each asks
