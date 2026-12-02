@@ -58,7 +58,8 @@
  */
 
 import React from 'react';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { FlaskConical, Loader2, ShieldCheck, ShieldOff } from 'lucide-react';
@@ -186,18 +187,17 @@ function TokenClaimsBody({ identity }) {
 export function TokenClaimsCard({ identity }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <ShieldCheck className="h-4 w-4 text-muted-foreground" /> Token claims
-        </CardTitle>
-        <CardDescription>
-          Decoded from the access token this app sends to the API, compared against what the API
-          says it enforces. Values shown are configuration, not identity: <code>aud</code>,{' '}
-          <code>azp</code>, <code>roles</code>, <code>scp</code>, <code>ver</code>, <code>exp</code>
-          . Never <code>oid</code>, <code>email</code> or the token itself.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
+      <CardHeading
+        icon={ShieldCheck}
+        iconClassName="h-4 w-4 text-muted-foreground"
+        title="Token claims"
+      >
+        Decoded from the access token this app sends to the API, compared against what the API says
+        it enforces. Values shown are configuration, not identity: <code>aud</code>,{' '}
+        <code>azp</code>, <code>roles</code>, <code>scp</code>, <code>ver</code>, <code>exp</code>.
+        Never <code>oid</code>, <code>email</code> or the token itself.
+      </CardHeading>
+      <CardContent className="space-y-3 pt-0">
         <TokenClaimsBody identity={identity} />
         {identity?.expectationsError ? (
           <Note>
@@ -242,17 +242,14 @@ export function AdminRegistryCard({ identity }) {
   const container = identity?.expectations?.registryContainer ?? 'admins';
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">Admin registry</CardTitle>
-        <CardDescription>
-          <code>getCurrentAdminStatus</code>, answered from{' '}
-          <code>
-            {container}/{'{oid}'}
-          </code>
-          . Identifiers are compared, not shown.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
+      <CardHeading title="Admin registry">
+        <code>getCurrentAdminStatus</code>, answered from{' '}
+        <code>
+          {container}/{'{oid}'}
+        </code>
+        . Identifiers are compared, not shown.
+      </CardHeading>
+      <CardContent className="space-y-3 pt-0">
         <AdminRegistryBody identity={identity} />
       </CardContent>
     </Card>
@@ -334,17 +331,16 @@ export function ProbeButton({ busy, icon: Icon, onClick, children }) {
 export function LabsProbeCard({ labs, labsBusy, onLabs, unauth, unauthBusy, onUnauth }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <FlaskConical className="h-4 w-4 text-muted-foreground" /> Labs no-op probe
-        </CardTitle>
-        <CardDescription>
-          Submits one <code>{LABS_PROBE_JOB.type}</code> job exactly as the Labs console does, reads
-          the document back, then cancels it so nothing is left queued. The expected response is
-          HTTP 200 with <code>{'{ jobId, type, status: "queued" }'}</code>.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
+      <CardHeading
+        icon={FlaskConical}
+        iconClassName="h-4 w-4 text-muted-foreground"
+        title="Labs no-op probe"
+      >
+        Submits one <code>{LABS_PROBE_JOB.type}</code> job exactly as the Labs console does, reads
+        the document back, then cancels it so nothing is left queued. The expected response is HTTP
+        200 with <code>{'{ jobId, type, status: "queued" }'}</code>.
+      </CardHeading>
+      <CardContent className="space-y-3 pt-0">
         <div className="flex flex-wrap gap-2">
           <ProbeButton busy={labsBusy} icon={FlaskConical} onClick={onLabs}>
             Run authenticated probe

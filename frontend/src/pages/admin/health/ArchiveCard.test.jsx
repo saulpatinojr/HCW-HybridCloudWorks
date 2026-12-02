@@ -178,6 +178,11 @@ describe('ArchiveCard', () => {
       'No archive has been written yet.'
     );
     expect(screen.getByTestId('archive-no-report')).toBeInTheDocument();
+    // What the card is, is one press away, beside its title (#1951).
+    fireEvent.click(screen.getByRole('button', { name: 'About Archive' }));
+    expect(screen.getByRole('group', { name: 'About Archive' })).toHaveTextContent(
+      /yearly long-term copy of the site.s content, and a dry run/
+    );
   });
 
   it('says why it did not start when the nightly export is off', async () => {

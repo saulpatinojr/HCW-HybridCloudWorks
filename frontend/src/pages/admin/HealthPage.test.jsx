@@ -363,6 +363,29 @@ describe('the hub', () => {
     await waitFor(() => expect(screen.getByText('Workflow Alerts')).toBeTruthy());
   });
 
+  // The admin design system keeps explanations off the page (#1951): what a
+  // tab or a card is for is behind the question mark beside its heading. One
+  // row per explanation, so one that goes missing fails here.
+  it.each([
+    [undefined, 'About this snapshot', /One read of the ops-health snapshot/],
+    ['alerts', 'About Alerts', /Alerts the workflows raised/],
+    ['alerts', 'About Sent to your phone', /The last 50 alerts sent to Telegram/],
+    ['checks', 'About Checks', /Nothing here is true until you press the button/],
+    ['checks', 'About Every dependency', /one word each: \d+ probes across \d+ hubs/],
+    ['checks', 'About Pipeline Smoke Tests', /They are checks, not simulations/],
+    ['checks', 'About Token claims', /Never oid, email or the token itself/],
+    ['checks', 'About Admin registry', /Identifiers are compared, not shown/],
+    ['checks', 'About Labs no-op probe', /cancels it so nothing is left queued/],
+    ['code', 'About Code and Security', /cached for ten minutes/],
+    ['report', 'About Report', /What Copy report puts on the clipboard/],
+  ])('%s: keeps the explanation behind "%s"', async (tab, name, says) => {
+    renderAt(tab);
+    const button = await screen.findByRole('button', { name });
+    expect(screen.queryByText(says)).toBeNull();
+    fireEvent.click(button);
+    expect(screen.getByRole('group', { name }).textContent).toMatch(says);
+  });
+
   it('lands the old Diagnostics id on Checks', async () => {
     renderAt('diagnostics');
     expect(selectedTab()).toBe('Checks');
@@ -627,6 +650,13 @@ describe('the hub', () => {
       within(expectedRow).getByText('fallback speech provider, not bought')
     ).toBeInTheDocument();
     expect(screen.getByTestId('unresolved-unexpected-count')).toHaveTextContent('0');
+    // What "on purpose" means is one press away, beside the row's label (#1951).
+    fireEvent.click(
+      within(expectedRow).getByRole('button', { name: 'About Unresolved on purpose' })
+    );
+    expect(screen.getByRole('group', { name: 'About Unresolved on purpose' })).toHaveTextContent(
+      /Each waits on the owner to create or buy it\. The nightly monitor reads the same list/
+    );
     // Not a fault: the card's own status is not Critical.
     const card = screen.getByRole('heading', { name: 'Pipeline Readiness' }).closest('.rounded-lg');
     expect(card.querySelector('[data-slot="status"] [data-status]')).toHaveAttribute(
