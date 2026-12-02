@@ -308,7 +308,9 @@ export default function DraftEditor({
                   <RichTextBody value={previewBody} className={ARTICLE_PROSE_CLASS} />
                 </CardSize>
               ) : (
-                <p className="text-sm text-muted-foreground">The rendered article appears here.</p>
+                <p className="last:mb-0 text-sm text-muted-foreground">
+                  The rendered article appears here.
+                </p>
               )}
             </div>
           </section>

@@ -166,7 +166,7 @@ function QueueItemActions({
           onClick={() => navigate(ADMIN_ROUTES.PUBLISHED)}
           className="gap-1"
         >
-          Go to Publish→
+          Go to Publish →
         </Button>
       )}
 

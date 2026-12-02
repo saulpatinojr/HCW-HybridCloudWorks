@@ -175,7 +175,7 @@ describe('StageThreeCard', () => {
         generationPromptLogs={{ hero: { slotLabel: 'Hero Image', prompt: 'An example prompt.' } }}
       />
     );
-    const says = /Exact slot prompts used for the latest generated images/;
+    const says = /exact instructions that were sent for each picture the last time/;
     expect(screen.queryByText(says)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'About Generation Prompt Payloads' }));
     expect(

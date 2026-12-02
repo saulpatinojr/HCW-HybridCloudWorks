@@ -17,7 +17,7 @@ import { statusActions } from './interviewQa';
 
 /** What the question mark beside "The recording" says while one is stored. */
 const RECORDING_KEPT =
-  'The recording is kept privately for the site’s records and is never published. It is deleted automatically after the retention period.';
+  'The recording is kept privately for the site’s records and is never published.';
 
 /**
  * Delete recording, for publishers. Held while a job is working, because the
@@ -41,7 +41,9 @@ function DeleteRecordingButton({ busy, working, onClick }) {
 /**
  * The recording's part of the panel. What the recording is kept for is
  * behind the question mark beside its heading, drawn only while a recording
- * is stored. What pressing Delete recording does stays beside the button.
+ * is stored. Two things stay on the page beside the button: that the
+ * recording is deleted without anyone acting, and what Delete recording
+ * does.
  */
 function RecordingSection({ stored, busy, working, onAskDelete }) {
   if (!stored) {
@@ -58,7 +60,7 @@ function RecordingSection({ stored, busy, working, onAskDelete }) {
     <div className="space-y-2 border-t pt-4">
       <SectionHeading title="The recording">{RECORDING_KEPT}</SectionHeading>
       <p className="last:mb-0 text-sm text-muted-foreground">
-        Deleting it now keeps the transcript.
+        Deleted automatically after the retention period. Deleting it now keeps the transcript.
       </p>
       <DeleteRecordingButton busy={busy} working={working} onClick={onAskDelete} />
     </div>

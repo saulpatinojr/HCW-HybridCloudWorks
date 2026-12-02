@@ -175,7 +175,7 @@ reading:    # minutes
 Articles are now written on the site, in **Admin → Drafts**
 (`/admin/drafts`): the editor has a field for each key above, the markdown
 body, and a live preview, and a save is instant from any device. **Send to In
-Review** puts the article on the Content Queue; nothing is published from the
+Review** puts the article on the Review Queue; nothing is published from the
 Drafts page.
 
 A draft written somewhere else comes in through the **Paste or upload** card

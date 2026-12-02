@@ -543,14 +543,20 @@ describe('review and publish', () => {
     install({ doc: baseDoc({ qa: QA }) });
     renderPage({ role: 'publisher' });
     await screen.findByRole('button', { name: 'Delete recording' });
-    // The result of pressing Delete recording is on the page (#1951).
-    expect(screen.getByText('Deleting it now keeps the transcript.')).toBeInTheDocument();
+    // On the page, beside the button (#1951): that the recording is deleted
+    // without anyone acting, and what pressing Delete recording does.
+    expect(
+      screen.getByText(
+        'Deleted automatically after the retention period. Deleting it now keeps the transcript.'
+      )
+    ).toBeInTheDocument();
     const says = /kept privately for the site’s records and is never published/;
     expect(screen.queryByText(says)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'About The recording' }));
     const said = screen.getByRole('group', { name: 'About The recording' }).textContent;
     expect(said).toMatch(says);
-    expect(said).toMatch(/deleted automatically after the retention period/);
+    // Said once, on the page: the question mark does not repeat it.
+    expect(said).not.toMatch(/retention period/);
   });
 
   it('draws no question mark beside The recording when none is stored', async () => {

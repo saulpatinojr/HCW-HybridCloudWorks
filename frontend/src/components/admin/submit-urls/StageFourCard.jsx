@@ -97,8 +97,9 @@ function LivePreview({
           <p className="text-sm text-muted-foreground">{draftSummary || 'No summary yet.'}</p>
           <TopicBadges topics={draftTopics} limit={6} />
           <div className="prose prose-sm dark:prose-invert max-w-none border-t border-border pt-3 max-h-105 overflow-y-auto">
-            {/* The preview shows the public look, so a card inside it keeps
-                the public site's size, not the admin's (#2054). */}
+            {/* A guard, not a visible change: this renderer draws no shared
+                card today. If a later one draws a card inside the preview, the
+                card keeps the public site's size, not the admin's (#2054). */}
             <CardSize size="site">
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
@@ -247,8 +248,9 @@ export default function StageFourCard({
   return (
     <Card>
       <CardHeading title="Stage 4: Draft" titleClassName="text-base">
-        Content draft: edit content with schema blocks, validate readiness, and preview using
-        live-style layout.
+        Content draft: edit the generated title, summary and text. The section buttons add the
+        headings this content type must have, the checklist shows what is still missing, and the
+        preview shows roughly how the page will look.
       </CardHeading>
       <CardContent className="space-y-4">
         <div className="space-y-2">

@@ -103,7 +103,7 @@ export default function MarkdownDraftPanel({ uploads }) {
         {/* What both buttons below do. It stays on the card, not behind the
             question mark, because it is the result of pressing them. */}
         <p className="text-sm text-muted-foreground">
-          Each one is saved here as a draft. Nothing is published.
+          Each file or pasted draft is saved here as a draft. Nothing is published.
         </p>
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">

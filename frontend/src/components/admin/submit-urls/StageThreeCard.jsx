@@ -26,7 +26,7 @@ function renderGalleryContent({ galleryLoading, galleryItems, deleteGalleryItem 
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {galleryItems.map((item) => (
-          <div key={item.id} className="rounded-md border border-border p-3 space-y-2">
+          <div key={item.id} className="rounded-xl border border-border p-4 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <Badge variant="secondary" className="text-xs">
                 {item.slot || 'preview'}
@@ -192,7 +192,8 @@ function PromptLogs({ generationPromptLogs }) {
       {Object.keys(generationPromptLogs).length > 0 && (
         <div className="border-t border-border pt-4 space-y-4">
           <SectionHeading as="h4" title="Generation Prompt Payloads">
-            Exact slot prompts used for the latest generated images in this session.
+            The exact instructions that were sent for each picture the last time it was generated on
+            this page.
           </SectionHeading>
           <div className="space-y-4">
             {Object.entries(generationPromptLogs).map(([slot, info]) => (
@@ -323,7 +324,7 @@ function GenerateControls({
       {/* What pressing Generate does stays beside the button; until #1951
           it was the second sentence under the card's heading. */}
       <p className="last:mb-0 text-xs text-muted-foreground">
-        Preview generations are saved to the AI Image Gallery automatically.
+        Generated images are saved to the AI Image Gallery automatically.
       </p>
       {(generationStatus || generationError) && (
         <div className="rounded-md border border-border px-3 py-2 text-xs space-y-1">
@@ -380,7 +381,8 @@ export default function StageThreeCard({
   return (
     <Card>
       <CardHeading title="Stage 3: Images" titleClassName="text-base">
-        Image generation: upload images and/or generate AI images.
+        Image generation: upload your own pictures, have the site generate them, or both. Then tick
+        the ones to include.
       </CardHeading>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -475,7 +477,8 @@ export default function StageThreeCard({
         <div className="border-t border-border pt-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <SectionHeading as="h4" title="Saved to AI Image Gallery">
-              These are the saved preview images for this draft session.
+              The pictures generated on this page since it was opened, as they are saved in the
+              image gallery.
             </SectionHeading>
             <div className="flex gap-2">
               <Button type="button" variant="outline" size="sm" onClick={refreshGalleryItems}>

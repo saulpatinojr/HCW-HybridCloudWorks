@@ -35,7 +35,9 @@ export default function StageOneCard({
   return (
     <Card>
       <CardHeading title="Stage 1: Options" titleClassName="text-base">
-        Global options: set content metadata and ingestion defaults.
+        Global options: what the new item will be, chosen before anything is drafted. Its cloud
+        provider, its content type, where a blog is listed, an optional title and date, and its kind
+        and idea origin. The later stages all read these.
       </CardHeading>
       <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>

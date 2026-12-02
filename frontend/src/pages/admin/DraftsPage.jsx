@@ -226,7 +226,7 @@ export default function DraftsPage() {
             )}
             {!editor.opening && !current && (
               <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-                Pick a draft on the left, or start one with <strong>New draft</strong>.
+                Pick a draft from the list, or start one with <strong>New draft</strong>.
               </div>
             )}
           </div>

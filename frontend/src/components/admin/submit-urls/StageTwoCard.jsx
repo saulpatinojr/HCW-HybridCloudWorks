@@ -157,8 +157,9 @@ export default function StageTwoCard({
   return (
     <Card>
       <CardHeading title="Stage 2: Sources" titleClassName="text-base">
-        URL submission: combine a source URL, optional supporting files, and an editable instruction
-        prompt to generate a more tailored in-memory draft.
+        URL submission: give the address of the article the draft is written from and, if you like,
+        supporting files and your own instructions. Submit writes the draft and keeps it in this
+        browser tab only. It is stored on the site when you save it in Stage 4.
       </CardHeading>
       <CardContent className="space-y-4">
         <div className="rounded-xl border border-border p-4 space-y-4">

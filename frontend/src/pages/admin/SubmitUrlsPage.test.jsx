@@ -60,11 +60,15 @@ describe('SubmitUrlsPage', () => {
   // explanation, so one that goes missing fails here.
   it.each([
     ['About Current Builder Selections', /These values carry into draft, images, and final save/],
-    ['About Stage 1: Options', /Global options: set content metadata and ingestion defaults/],
-    ['About Stage 2: Sources', /URL submission: combine a source URL, optional supporting files/],
-    ['About Stage 3: Images', /Image generation: upload images and\/or generate AI images/],
-    ['About Stage 4: Draft', /Content draft: edit content with schema blocks, validate readiness/],
-    ['About Saved to AI Image Gallery', /saved preview images for this draft session/],
+    ['About Stage 1: Options', /Global options: what the new item will be, chosen before/],
+    ['About Stage 1: Options', /an optional title and date, and its kind\s+and idea origin/],
+    ['About Stage 2: Sources', /URL submission: give the address of the article the draft is/],
+    ['About Stage 2: Sources', /keeps it in this\s+browser tab only/],
+    ['About Stage 2: Sources', /stored on the site when you save it in Stage 4/],
+    ['About Stage 3: Images', /Image generation: upload your own pictures, have the site generate/],
+    ['About Stage 4: Draft', /Content draft: edit the generated title, summary and text/],
+    ['About Stage 4: Draft', /the checklist shows what is still missing/],
+    ['About Saved to AI Image Gallery', /pictures generated on this page since it was opened/],
     ['How this works: New Content', /Stage 4 previews the page, checks readiness and saves/],
   ])('keeps the explanation behind "%s"', (name, says) => {
     render(
@@ -85,7 +89,7 @@ describe('SubmitUrlsPage', () => {
     );
     // Beside Generate and beside Submit: not behind a question mark.
     expect(
-      screen.getByText('Preview generations are saved to the AI Image Gallery automatically.')
+      screen.getByText('Generated images are saved to the AI Image Gallery automatically.')
     ).toBeInTheDocument();
     expect(
       screen.getByText(/Submit generates AI title, summary, content draft/)

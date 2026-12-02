@@ -135,8 +135,11 @@ export default function DraftList({
         }
       />
       <CardContent>
+        {/* `mb-2`, not `mb-0`: this box has no gap of its own, and on a
+            reload the rows are already drawn under this line. 8px is the gap
+            the list keeps between its rows. */}
         {loading && (
-          <p className="mb-0 flex items-center gap-2 text-sm text-muted-foreground">
+          <p className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Loading drafts…
           </p>
         )}

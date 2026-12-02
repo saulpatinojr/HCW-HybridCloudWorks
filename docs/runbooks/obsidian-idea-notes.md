@@ -265,7 +265,7 @@ An idea can be promoted when all of these are true:
    notes, so this is yours to do.
 6. **Upload the file on Admin → Drafts.** Open
    <https://hybridcloudworks.com/admin/drafts>, find the box called **Paste or
-   upload a markdown draft**, and follow
+   upload**, and follow
    [Send a draft to Admin Drafts](#send-a-draft-to-admin-drafts) below. From
    then on the Drafts page, not the file, is the source of truth for the
    article. Nothing is published by uploading.
