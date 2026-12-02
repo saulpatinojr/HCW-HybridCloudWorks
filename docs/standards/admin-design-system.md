@@ -710,11 +710,21 @@ both themes.
     It reaches every Page and every dialog opened from one. The two sizes
     are one short table at the top of `card.jsx`; change the admin's line
     there and every admin card follows.
+  - **Two kinds of card inside `/admin` keep the public size, on
+    purpose.** The screens shown before the shell loads (sign in, access
+    denied, the checking and error screens) are drawn outside the shell
+    and keep the public colours too. And a preview of public content (the
+    Drafts preview, the Editor's preview panel, and the chart and diagram
+    previews on the two review boards) asks for the public size with
+    `<CardSize size="site">`, so a card in a preview looks as it will on
+    the public page. A new preview of public content does the same.
   - **The public site is not touched.** It never goes through the admin
     shell, so its cards keep their own 8px corner and 24px padding. A test
     ([`card.test.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/ui/card.test.jsx))
-    holds the public classes letter for letter, and fails if anything but
-    the admin shell asks for the admin size.
+    holds the public classes letter for letter. It also reads the source
+    and fails when a file other than the admin shell does anything with
+    `CardSize` except ask for the public size. That check reads text, so
+    it catches the plain ways round the rule, not every possible one.
   - **Why 16px and not 20px.** The boxes the tidied Pages already draw
     beside their cards (the strips at the top of Health, the figure tiles on
     the Dashboard and Cost) have 16px inside. At 16px a card's text starts
@@ -723,9 +733,11 @@ both themes.
     match the rest.
   - **A class a Page passes still wins.** `pt-0`, `pb-3` or `p-0` on a part
     of the card replaces that side, or all of the padding, exactly as
-    before. So a new card needs no padding or corner class at all, and a
-    card that passes `p-6`, `pt-6` or `rounded-lg` brings the old size back
-    for itself. A card with no header gets its top padding with `pt-4`.
+    before. So a new card needs no padding or corner class at all. A class
+    changes only the side it names: `p-6` or `rounded-lg` brings the old
+    padding or corner back for that card, while `pt-6` gives 24px above
+    and leaves the admin's 16px at the sides. A card with no header gets
+    its top padding with `pt-4`.
 - **Numbers and ids are monospace** (`font-mono`, IBM Plex Mono), so digits
   line up from card to card.
 - **Content width.** The Page column is at most 1152px wide (`max-w-6xl`),

@@ -4,6 +4,7 @@ import remarkGfm from 'remark-gfm';
 import { ModuleContainer } from '@/components/modules/InlineModules';
 import EditorDiffView from '@/components/admin/EditorDiffView';
 import { Button } from '@/components/ui/button';
+import { CardSize } from '@/components/ui/card';
 import { useEditor } from '../context/EditorContext';
 import { canPairModules, isHeadingOnlyTextSegment } from '@/lib/modulePairing';
 import { ARTICLE_PROSE_CLASS, HEADING_PROSE_CLASS } from '@/lib/articleStyles';
@@ -132,9 +133,13 @@ function SectionPreview({ section, moduleItems, moduleOffset, onEditModule }) {
   const anchorId = section.level > 0 ? slugifyHeading(section.title) : null;
 
   return (
-    <div data-anchor-id={anchorId || undefined} className="mb-6">
-      {buildPreviewRows(renderParts, moduleItems, onEditModule)}
-    </div>
+    // The preview shows the public look, so a card inside it keeps the
+    // public site's size, not the admin's (#2054).
+    <CardSize size="site">
+      <div data-anchor-id={anchorId || undefined} className="mb-6">
+        {buildPreviewRows(renderParts, moduleItems, onEditModule)}
+      </div>
+    </CardSize>
   );
 }
 

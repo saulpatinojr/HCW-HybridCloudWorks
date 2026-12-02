@@ -3,8 +3,10 @@
  *
  * The public site's card must stay exactly as it was, so the first tests pin
  * its classes letter for letter. The admin's size comes from <CardSize>,
- * which only the admin shell uses; the last test reads the source to hold
- * that, because one stray <CardSize> on a public page would change it.
+ * which only the admin shell asks for; a preview of public content inside
+ * the admin asks for the public size back. The last tests read the source
+ * to hold that, because one stray admin size on a public page would change
+ * it.
  */
 import React from 'react';
 import fs from 'node:fs';
@@ -120,21 +122,96 @@ describe('the shared card in the admin size', () => {
   });
 });
 
-describe('who asks for the admin size', () => {
-  /** Every source file under `dir`, tests left out. */
+describe('a preview inside the admin', () => {
+  it('gets the public size back by asking for it', () => {
+    render(
+      <CardSize size="admin">
+        <Card data-testid="admin-card">An admin card</Card>
+        <CardSize size="site">
+          <Card data-testid="previewed-card">
+            <CardContent data-testid="previewed-body">A public card, previewed</CardContent>
+          </Card>
+        </CardSize>
+      </CardSize>
+    );
+    expect(classOf('admin-card')).toBe('rounded-xl border bg-card text-card-foreground shadow-sm');
+    expect(classOf('previewed-card')).toBe(
+      'rounded-lg border bg-card text-card-foreground shadow-sm'
+    );
+    expect(classOf('previewed-body')).toBe('p-6 pt-0');
+  });
+});
+
+describe('who sets the card size', () => {
+  const SRC = path.resolve(__dirname, '../..');
+  const CARD_FILE = 'components/ui/card.jsx';
+  const SHELL = 'pages/admin/AdminLayout.jsx';
+  // The places inside the admin that preview public content. Each asks
+  // for the public size, so the preview matches the public page.
+  const PUBLIC_PREVIEWS = [
+    'components/admin/ArchitectureReviewBoard.jsx',
+    'components/admin/FrameworkReviewBoard.jsx',
+    'features/editor/components/PreviewPanel.jsx',
+    'pages/admin/drafts/DraftEditor.jsx',
+  ];
+
+  /** Every source file under `dir`, test files left out. */
   function sourceFiles(dir) {
     return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) return sourceFiles(full);
-      return /\.(jsx?|tsx?)$/.test(entry.name) && !/\.test\./.test(entry.name) ? [full] : [];
+      const isSource = /\.(jsx?|tsx?)$/.test(entry.name);
+      const isTest = /\.test\.(jsx?|tsx?)$/.test(entry.name);
+      return isSource && !isTest ? [full] : [];
     });
   }
 
-  it('is the admin shell and nothing else, so no public page can pick it up', () => {
-    const src = path.resolve(__dirname, '../..');
-    const users = sourceFiles(src)
-      .filter((file) => /<CardSize\b/.test(fs.readFileSync(file, 'utf8')))
-      .map((file) => path.relative(src, file).replaceAll('\\', '/'));
-    expect(users.sort()).toEqual(['components/ui/card.jsx', 'pages/admin/AdminLayout.jsx']);
+  /**
+   * What a file does with CardSize beyond the one thing any file may do,
+   * which is import it under its own name and write
+   * `<CardSize size="site">`. Comments are left out first. An empty
+   * answer means the file is fine.
+   */
+  function misuse(text) {
+    if (/\bCardSize\s+as\b/.test(text)) return 'imports CardSize under another name';
+    const rest = text
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '')
+      .replace(/^import\s[^;]*?from\s+['"][^'"]+['"];/gm, '')
+      .replaceAll('<CardSize size="site">', '')
+      .replaceAll('</CardSize>', '');
+    return /\bCardSize\b/.test(rest) ? 'uses CardSize for more than the public size' : '';
+  }
+
+  const files = sourceFiles(SRC).map((file) => ({
+    name: path.relative(SRC, file).replaceAll('\\', '/'),
+    text: fs.readFileSync(file, 'utf8'),
+  }));
+
+  it('lets only the admin shell ask for the admin size, so no public page can pick it up', () => {
+    const wrong = files
+      .filter(({ name }) => name !== CARD_FILE && name !== SHELL)
+      .map(({ name, text }) => [name, misuse(text)])
+      .filter(([, why]) => why);
+    expect(wrong).toEqual([]);
+    const shell = files.find(({ name }) => name === SHELL);
+    expect(shell.text).toContain('<CardSize size="admin">');
+  });
+
+  it('notices the ways round the rule', () => {
+    const importing = (name) => `import { ${name} } from '@/components/ui/card';`;
+    const file = (body) => [importing('CardSize'), body].join('\n');
+    expect(misuse(file('<CardSize size="site"><p /></CardSize>'))).toBe('');
+    expect(misuse(file('// CardSize is named in a comment'))).toBe('');
+    expect(misuse(file('<CardSize size="admin"><p /></CardSize>'))).not.toBe('');
+    expect(misuse(file('<CardSize size={size}><p /></CardSize>'))).not.toBe('');
+    expect(misuse(file('createElement(CardSize, { size })'))).not.toBe('');
+    const renamed = [importing('CardSize as Sizer'), '<Sizer size="admin" />'].join('\n');
+    expect(misuse(renamed)).not.toBe('');
+  });
+
+  it.each(PUBLIC_PREVIEWS)('keeps the public size in the preview in %s', (name) => {
+    const file = files.find((entry) => entry.name === name);
+    expect(file?.text).toContain('<CardSize size="site">');
   });
 });

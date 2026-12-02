@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent, CardSize } from '@/components/ui/card';
 import { Eye, Code, DollarSign, Layers, FileText, Plus, Trash2, MousePointer } from 'lucide-react';
 import InteractiveDiagram from '@/components/widgets/InteractiveDiagram';
 import DiagramSourcePanel from '@/components/admin/architecture/DiagramSourcePanel';
@@ -175,7 +175,11 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
         <CardContent>
           {formData.diagramUrl ? (
             <div className="border border-dashed border-border rounded-lg overflow-hidden bg-muted/20">
-              <InteractiveDiagram imageUrl={formData.diagramUrl} hotspots={previewHotspots} />
+              {/* A preview of the public diagram, so a card it draws keeps the
+                  public site's size, not the admin's (#2054). */}
+              <CardSize size="site">
+                <InteractiveDiagram imageUrl={formData.diagramUrl} hotspots={previewHotspots} />
+              </CardSize>
             </div>
           ) : (
             <div className="aspect-video bg-muted/20 rounded-lg flex items-center justify-center border border-dashed border-border">
@@ -328,7 +332,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
               id="arch-overview"
               value={formData.overviewHtml}
               onChange={(e) => handleChange('overviewHtml', e.target.value)}
-              className="w-full h-full min-h-100 border-none resize-none p-4 font-mono text-sm"
+              className="w-full h-full min-h-100 rounded-[11px] border-none resize-none p-4 font-mono text-sm"
               placeholder="HTML Overview..."
             />
           </CardContent>
@@ -496,7 +500,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
               value={formData.terraformCode}
               onChange={(e) => handleChange('terraformCode', e.target.value)}
               aria-label="Terraform code"
-              className="w-full h-full min-h-100 border-none resize-none p-4 font-mono text-sm bg-muted text-foreground"
+              className="w-full h-full min-h-100 rounded-t-none rounded-b-[11px] border-none resize-none p-4 font-mono text-sm bg-muted text-foreground"
               placeholder="# Resource definitions..."
               spellCheck={false}
             />
