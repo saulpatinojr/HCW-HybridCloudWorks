@@ -616,14 +616,17 @@ step 6 is one last run over SSH, from the workstation with the key.
    are to be able to approve
    ([#2032](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2032))
    and a session added `hcw-architect` through the API. Both are the
-   owner's own accounts, so either one approves. It still differs from the
-   bullets above in one way: the administrator box is ticked, so an
-   administrator of the repository can skip the approval. The owner's
-   decision of 2026-11-30 to keep that box ticked
-   ([#1989](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1989))
-   was about `production-backend`, the server deploy's environment; for
-   this one the owner has not said, so it is left as it was set. This line
-   (PowerShell) shows both:
+   owner's own accounts, so either one approves. It differs from the
+   bullets above in one way, on purpose: the administrator box is ticked,
+   so an administrator of the repository can skip the approval. The owner
+   decided that on 2026-12-01 for this environment
+   ([#2032](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2032)),
+   as on 2026-11-30 for `production-backend`, the server deploy's
+   environment
+   ([#1989](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1989)).
+   So the bullet above that says "not ticked" describes a stricter setting
+   than the one decided; leave the box ticked unless the owner says
+   otherwise. This line (PowerShell) shows both:
 
    ```powershell
    gh api repos/saulpatinojr/HCW-HybridCloudWorks/environments/lab-host-arc --jq '{bypass: .can_admins_bypass, reviewers: [.protection_rules[] | select(.type=="required_reviewers") | .reviewers[].reviewer.login]}'
@@ -631,8 +634,10 @@ step 6 is one last run over SSH, from the workstation with the key.
 
    On 2026-12-01, after the second reviewer was added, it answered
    `{"bypass":true,"reviewers":["saulpatinojr","hcw-architect"]}`.
-   The bullets above would give
-   `{"bypass":false,"reviewers":["saulpatinojr","hcw-architect"]}`.
+   That is the setting the owner decided. With the administrator box not
+   ticked it would answer
+   `{"bypass":false,"reviewers":["saulpatinojr","hcw-architect"]}`,
+   which is stricter than decided.
 2. **Confirm the merge run in `hcw-azure`.** After the pull request for
    #1590 merges, HCP Terraform plans a run on
    [the workspace's runs page](https://app.terraform.io/app/hcw/workspaces/hcw-azure/runs).
