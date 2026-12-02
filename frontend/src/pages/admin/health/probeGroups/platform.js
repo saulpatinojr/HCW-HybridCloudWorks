@@ -98,11 +98,11 @@ export const PLATFORM_PROBES = [
     label: 'Content agent (Koda)',
     hub: 'platform',
     covers:
-      "Koda's key (present, active, last used), the admin switches that are off, and its refusals in the last day by reason.",
+      "Koda's key (present, active, last used), the admin switches that are off, and its refusals in the last day by reason. Healthy is kept for a key that can be used: with no key yet, or a revoked key that nothing is calling, the check reads Unknown, because there is nothing to judge.",
     impact:
-      'Refusals with a live key mean Koda is calling something it may not; a revoked key being called means a stale copy is in use.',
+      'Refusals with a live key mean Koda is calling something it may not; a revoked key being called means a stale copy is in use. No key, or a revoked key that nothing calls, is not a fault: it means only that Koda cannot reach the site.',
     action:
-      'Open Koda’s tab on the Agents page: rotate or revoke the key, or turn a switch back on.',
+      'Open Koda’s tab on the Agents page: rotate or revoke the key, turn a switch back on, or generate a key when Koda should reach the site again.',
     href: KODA,
     evaluate: evaluateContentAgent,
     // TEMPORARY (#2053): remove this line, and olderServerAgentWord.js with
