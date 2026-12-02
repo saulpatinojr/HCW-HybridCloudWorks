@@ -204,6 +204,35 @@ describe('tabs', () => {
     expect(routesAsked()).toEqual([HISTORY_ROUTE]);
   });
 
+  // The admin design system keeps explanations off the page (#1951): each
+  // card's sentence is behind the question mark beside its heading. One row
+  // per card, so a card that loses its explanation fails here.
+  it.each([
+    ['index', 'About All settings', /this is the map/],
+    ['platform', 'About Administrators & Platform Access', /Only a super admin can change a role/],
+    ['content', 'About Default covers', /Blank means no default for that provider/],
+    [
+      'taxonomy',
+      'About Content types & idea origins',
+      /what will it become, and how did it become/,
+    ],
+    ['taxonomy', 'About Kinds', /What an item will become.*Order here is the order a picker shows/],
+    ['taxonomy', 'About Idea origins', /How an item became an idea/],
+    ['social', 'About Social autoposting', /they are identifiers, not secrets/],
+    ['audio', 'About Podcast feeds', /blank means no feed/],
+    ['audio', 'About Podcast voice', /refuses a job they cannot cover in full/],
+    ['audio', 'About Podcast voices', /there is no default/],
+    ['reminders', 'About Reminders', /weekly after that until it is marked done/],
+    ['history', 'About Change history', /counts and choices, never the contents/],
+  ])('%s: keeps the explanation behind "%s"', async (tab, name, says) => {
+    renderAt(`/admin/platform-settings?tab=${tab}`);
+    const button = await screen.findByRole('button', { name });
+    // Not on the page until it is asked for.
+    expect(screen.queryByText(says)).toBeNull();
+    fireEvent.click(button);
+    expect(screen.getByRole('group', { name }).textContent).toMatch(says);
+  });
+
   it('lands an unknown ?tab= on the index rather than a blank page', async () => {
     renderAt('/admin/platform-settings?tab=covers');
     expect(screen.getByRole('tab', { name: 'All settings' }).getAttribute('aria-selected')).toBe(

@@ -14,7 +14,8 @@
 
 import React from 'react';
 import { Link } from 'react-router';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { ArrowUpRight, ListTree } from 'lucide-react';
 
 /**
@@ -213,16 +214,11 @@ export const SETTINGS_INDEX = Object.freeze([
 export default function AllSettingsTab() {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <ListTree className="h-5 w-5" aria-hidden="true" /> All settings
-        </CardTitle>
-        <CardDescription>
-          Every document the platform reads as configuration, where it lives and where it is edited.
-          Settings stay where the thing they configure is seen working; this is the map. Rows marked
-          History land in the Change history tab when saved.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading icon={ListTree} title="All settings">
+        Every document the platform reads as configuration, where it lives and where it is edited.
+        Settings stay where the thing they configure is seen working; this is the map. Rows marked
+        History land in the Change history tab when saved.
+      </CardHeading>
       <CardContent className="pt-0">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">

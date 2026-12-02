@@ -60,6 +60,7 @@
 import React from 'react';
 import { ExternalLink, Maximize2, QrCode } from 'lucide-react';
 import telegramBotQr from '@/assets/admin/telegram-bot-qr.png';
+import InfoCard from '@/components/admin/shared/InfoCard';
 import { tabHref as integrationsTabHref } from '@/components/admin/integrations/tabs';
 
 export const BOT_HANDLE = '@agenticarchitectbot';
@@ -75,7 +76,7 @@ export default function TelegramReconnectPanel({ children = null }) {
   return (
     <section
       aria-labelledby="telegram-reconnect-heading"
-      className="grid gap-4 rounded-md border border-border p-3 sm:grid-cols-[auto_minmax(0,1fr)]"
+      className="grid gap-4 rounded-xl border border-border p-4 sm:grid-cols-[auto_minmax(0,1fr)]"
     >
       <figure className="mx-auto w-[60vw] max-w-full sm:mx-0 sm:w-[220px]">
         <div className="relative rounded-md border border-border bg-white p-2 shadow-sm">
@@ -112,12 +113,27 @@ export default function TelegramReconnectPanel({ children = null }) {
       </figure>
 
       <div className="flex min-w-0 flex-col gap-3">
-        <p
-          id="telegram-reconnect-heading"
-          className="flex items-center gap-2 text-sm font-medium text-foreground"
-        >
-          <QrCode className="h-4 w-4" aria-hidden="true" /> If the phone loses the bot
-        </p>
+        <div className="flex items-center gap-2">
+          <p
+            id="telegram-reconnect-heading"
+            className="mb-0 flex items-center gap-2 text-sm font-medium text-foreground"
+          >
+            <QrCode className="h-4 w-4" aria-hidden="true" /> If the phone loses the bot
+          </p>
+          {/* What Sent proves, and what to check when nothing arrives, is one
+              press away, not a paragraph under the steps (#1951). */}
+          <InfoCard label="About reconnecting">
+            Test Telegram proves the bot can reach the chat id stored as TELEGRAM_CHAT_ID; it does
+            not check which phone that chat is on, and the bot ignores every other chat. If it says
+            Sent and nothing arrives on this phone, first check which Telegram account the phone is
+            signed in to: the same account keeps the same chat id on any phone. Only if the account
+            itself has changed, change the stored id on{' '}
+            <a href={KEYS_HREF} className={linkClass}>
+              Integrations, Keys
+            </a>
+            .
+          </InfoCard>
+        </div>
         <ol aria-label="Reconnect steps" className="list-decimal space-y-1.5 pl-5 text-sm">
           <li>
             Scan the code with the phone&apos;s camera, or open{' '}
@@ -134,17 +150,6 @@ export default function TelegramReconnectPanel({ children = null }) {
             the phone you just paired: the message arriving there is the proof.
           </li>
         </ol>
-        <p className="text-xs text-muted-foreground">
-          Test Telegram proves the bot can reach the chat id stored as TELEGRAM_CHAT_ID; it does not
-          check which phone that chat is on, and the bot ignores every other chat. If it says Sent
-          and nothing arrives on this phone, first check which Telegram account the phone is signed
-          in to: the same account keeps the same chat id on any phone. Only if the account itself
-          has changed, change the stored id on{' '}
-          <a href={KEYS_HREF} className={linkClass}>
-            Integrations, Keys
-          </a>
-          .
-        </p>
         {children ? <div className="sm:mt-auto">{children}</div> : null}
       </div>
     </section>

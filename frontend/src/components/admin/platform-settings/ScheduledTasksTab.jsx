@@ -14,7 +14,8 @@
  */
 
 import React from 'react';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { ArrowUpRight, CalendarClock } from 'lucide-react';
 import { SCHEDULE_GROUPS, SCHEDULED_TASKS } from './scheduledTasks';
 import { describeSchedule } from '@/lib/scheduleWords';
@@ -169,13 +170,19 @@ function GroupSection({ group, now }) {
   const headingId = `scheduled-tasks-${group.id}`;
   return (
     <section aria-labelledby={headingId} className="space-y-2">
-      <h4 id={headingId} className="text-sm font-semibold">
-        {group.label}{' '}
-        <span className="font-normal text-muted-foreground">
-          ({rows.length} {rows.length === 1 ? 'task' : 'tasks'})
-        </span>
-      </h4>
-      <p className="text-xs text-muted-foreground">{group.explain}</p>
+      <SectionHeading
+        as="h4"
+        id={headingId}
+        title={group.label}
+        aside={
+          <span className="font-mono font-normal text-muted-foreground">
+            {' '}
+            ({rows.length} {rows.length === 1 ? 'task' : 'tasks'})
+          </span>
+        }
+      >
+        {group.explain}
+      </SectionHeading>
       <StackedList group={group} rows={rows} now={now} />
       <GroupTable group={group} rows={rows} now={now} />
     </section>
@@ -189,17 +196,12 @@ function GroupSection({ group, now }) {
 export default function ScheduledTasksTab({ now = new Date() }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <CalendarClock className="h-5 w-5" aria-hidden="true" /> Scheduled tasks
-        </CardTitle>
-        <CardDescription>
-          Every job in the estate that runs on a clock: {SCHEDULED_TASKS.length} tasks in{' '}
-          {SCHEDULE_GROUPS.length} places. Each row says when it runs, what it does, what it leaves
-          behind for someone to finish, and links to where it lives. Nothing is changed on this tab.
-          Times are UTC unless the row says otherwise.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading icon={CalendarClock} title="Scheduled tasks">
+        Every job in the estate that runs on a clock: {SCHEDULED_TASKS.length} tasks in{' '}
+        {SCHEDULE_GROUPS.length} places. Each row says when it runs, what it does, what it leaves
+        behind for someone to finish, and links to where it lives. Nothing is changed on this tab.
+        Times are UTC unless the row says otherwise.
+      </CardHeading>
       <CardContent className="space-y-8 pt-0">
         {SCHEDULE_GROUPS.map((group) => (
           <GroupSection key={group.id} group={group} now={now} />

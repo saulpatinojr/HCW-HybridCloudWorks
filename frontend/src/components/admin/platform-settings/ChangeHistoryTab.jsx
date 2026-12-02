@@ -19,11 +19,13 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuthReady } from '@/hooks/useAuthReady';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { History, Loader2, RefreshCw } from 'lucide-react';
 import { getJSON } from '@/lib/api';
+import { cn } from '@/lib/utils';
 import { HISTORY_FILTERABLE, SELECT_CLASS, SETTING_LABELS } from './settingShared';
 import ColumnHeads from '@/components/admin/shared/ColumnHeads';
 
@@ -181,7 +183,7 @@ function HistoryBody({ history, filtered }) {
     return (
       <div
         role="alert"
-        className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm"
+        className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm"
       >
         {history.error}
       </div>
@@ -227,22 +229,17 @@ export default function ChangeHistoryTab() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <History className="h-5 w-5" /> Change history
-        </CardTitle>
-        <CardDescription>
-          Who saved which setting and when, with what the save recorded: counts and choices, never
-          the contents. Newest first.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading icon={History} title="Change history">
+        Who saved which setting and when, with what the save recorded: counts and choices, never the
+        contents. Newest first.
+      </CardHeading>
       <CardContent className="space-y-4 pt-0">
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
             <Label htmlFor="history-setting">Setting</Label>
             <select
               id="history-setting"
-              className={`${SELECT_CLASS} w-60`}
+              className={cn(SELECT_CLASS, 'w-60')}
               value={setting}
               onChange={(event) => setSetting(event.target.value)}
             >

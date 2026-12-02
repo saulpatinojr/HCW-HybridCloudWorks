@@ -14,7 +14,8 @@
 
 import React, { useMemo, useState } from 'react';
 import { useAuthReady } from '@/hooks/useAuthReady';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -60,17 +61,22 @@ export function TaxonomyList({ field, title, icon: Icon, blurb, entries, onChang
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <Icon className="h-5 w-5" aria-hidden="true" /> {title}
-        </CardTitle>
-        <CardDescription>{blurb}</CardDescription>
-        <p className="text-xs text-muted-foreground">
-          {enabledCount} of {entries.length} offered in pickers. Order here is the order a picker
-          shows.
+      <CardHeading
+        icon={Icon}
+        title={title}
+        badge={
+          <span className="whitespace-nowrap font-mono text-xs text-muted-foreground">
+            {enabledCount} of {entries.length} offered
+          </span>
+        }
+      >
+        <p className="mb-2">{blurb}</p>
+        <p className="mb-0">
+          The count is how many of the entries are offered in pickers. Order here is the order a
+          picker shows.
         </p>
-      </CardHeader>
-      <CardContent className="space-y-2">
+      </CardHeading>
+      <CardContent className="space-y-2 pt-0">
         <ul className="space-y-2" aria-label={title}>
           {entries.map((entry, index) => {
             const builtIn = BUILT_IN[field].has(entry.id);
@@ -78,7 +84,7 @@ export function TaxonomyList({ field, title, icon: Icon, blurb, entries, onChang
             return (
               <li
                 key={entry.id}
-                className={`grid gap-2 rounded-lg border p-3 sm:grid-cols-[auto_1fr_auto] sm:items-start ${
+                className={`grid gap-2 rounded-xl border p-4 sm:grid-cols-[auto_1fr_auto] sm:items-start ${
                   off ? 'border-border/60 bg-muted/30' : 'border-border'
                 }`}
               >
@@ -222,31 +228,30 @@ export default function TaxonomyTab() {
       setting={setting}
       label={SETTING_LABELS['content-taxonomy']}
       render={({ value, setValue, saving, meta }) => (
-        <form onSubmit={onSubmit} className="space-y-6">
+        <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-1">
-            <h2 className="text-lg font-semibold">{SETTING_LABELS['content-taxonomy']}</h2>
-            <p className="max-w-3xl text-sm text-muted-foreground">
+            <SectionHeading as="h2" className="text-lg" title={SETTING_LABELS['content-taxonomy']}>
               Two separate questions about every piece of content: what will it become, and how did
               it become an idea? Keeping them apart is what lets the pipeline treat a tutorial that
               came from an audience question differently from one that came from a certification
               objective.
-            </p>
+            </SectionHeading>
             <StoredState meta={meta} />
           </div>
           <TaxonomyList
             field="kinds"
-            title="Kinds — what an item will become"
+            title="Kinds"
             icon={Shapes}
-            blurb="Offered on New Content, Drafts and in Forge Studio. Editorial only: where an item publishes is still its type (blog, framework, architecture, Coder Corner)."
+            blurb="What an item will become. Offered on New Content, Drafts and in Forge Studio. Editorial only: where an item publishes is still its type (blog, framework, architecture, Coder Corner)."
             entries={value?.kinds ?? []}
             onChange={(kinds) => setValue({ ...(value ?? {}), kinds })}
             disabled={saving}
           />
           <TaxonomyList
             field="ideaOrigins"
-            title="Idea origins — how it became an idea"
+            title="Idea origins"
             icon={Sparkles}
-            blurb="Offered on the same screens, and derived for older records from where they came in (a feed, an import, a recording)."
+            blurb="How an item became an idea. Offered on the same screens, and derived for older records from where they came in (a feed, an import, a recording)."
             entries={value?.ideaOrigins ?? []}
             onChange={(ideaOrigins) => setValue({ ...(value ?? {}), ideaOrigins })}
             disabled={saving}
