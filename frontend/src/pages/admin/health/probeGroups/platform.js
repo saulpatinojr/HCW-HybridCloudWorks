@@ -27,6 +27,7 @@ import {
   evaluateStorage,
 } from '../probeEvaluators';
 import { runBlob, runUnresolvedSecrets } from '../probeRunners';
+import { withoutOlderServerHealthy } from '../olderServerAgentWord';
 
 /** The name of the Page that administers the Cloudflare zone, from the nav registry (Networking, #1951). */
 const NETWORKING_PAGE = navItemById('networking').label;
@@ -104,6 +105,11 @@ export const PLATFORM_PROBES = [
       'Open Koda’s tab on the Agents page: rotate or revoke the key, or turn a switch back on.',
     href: KODA,
     evaluate: evaluateContentAgent,
+    // TEMPORARY (#2053): remove this line, and olderServerAgentWord.js with
+    // its test, once a server deploy contains the new rule. Until then it
+    // shows the older server's stored "Healthy" for a key that cannot be used
+    // as Unknown.
+    settle: withoutOlderServerHealthy,
   }),
   snapshotProbe({
     id: 'nightly-export',

@@ -35,7 +35,10 @@
  *
  * An entry may also carry `docs: { href, label }`, a runbook its card links
  * beside the fix (the Cloudflare rate limit probe links Part 4 of its
- * runbook).
+ * runbook), and `settle(result)`, a last look at the result chosen for it
+ * before that result is shown. One probe has a `settle`, and only for a
+ * while: the Content agent check, until the server is deployed with its new
+ * rule (olderServerAgentWord.js, #2053).
  *
  * `safe` says whether Test all may press it. A probe that writes real data
  * (the smoke tests enqueue jobs and build digests; the Labs probe creates a
@@ -104,6 +107,11 @@ export function probesByHub(probes = PROBES) {
  * one that has. The winner is then judged against its freshness window at
  * `now` (lib/status.js): past it, it is unknown and `stale`, keeping its last
  * value and time. Never null — a probe with nothing to say says unknown.
+ *
+ * A probe's `settle`, when it has one, sees the winner before it is judged
+ * for freshness, so a stale result's "last" word is the settled one. Every
+ * reader of a probe's result (its card, the count strip, the Hub's one word
+ * and the Report tab) comes through here, so they cannot disagree.
  */
 export function resolveProbe(probe, ctx, liveResults = {}, stored = {}, now = Date.now()) {
   const notYet = (summary) => result('unknown', summary, { checkedAt: null });
@@ -111,7 +119,8 @@ export function resolveProbe(probe, ctx, liveResults = {}, stored = {}, now = Da
   const chosen =
     newestResult(local, stored?.[probe.id]) ??
     notYet(probe.kind === 'live' ? 'Not tested yet.' : 'Not evaluated.');
-  return applyFreshness(chosen, freshnessWindow(probe, chosen), now);
+  const settled = probe.settle ? probe.settle(chosen) : chosen;
+  return applyFreshness(settled, freshnessWindow(probe, settled), now);
 }
 
 /** Who a result came from, as a reader says it. */
