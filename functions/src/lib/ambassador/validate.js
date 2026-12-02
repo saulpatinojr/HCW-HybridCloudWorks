@@ -33,8 +33,13 @@ import {
   isHttpUrl,
   toCalendarDate,
 } from './model.js';
+import { checkProgramTechnologies } from './program-technologies.js';
+import { checkedBy, withoutUnsent } from './rule-helpers.js';
 
-/** A field the API refuses; every sentence is written below (authored, #945). */
+/**
+ * A field the API refuses. Every sentence is written below, or by a check a
+ * rule names with `checkedBy` from rule-helpers.js (authored, #945).
+ */
 class FieldError extends AuthoredError {}
 
 /** Refuse the value being cleaned with the sentence the API answers with. */
@@ -87,14 +92,18 @@ function validateWith(schema, body, { partial = false } = {}) {
   }
 }
 
-/** Every rule in schema order, on the fields the write touches; a rule refuses by throwing FieldError. */
+/**
+ * Every rule in schema order, on the fields the write touches; a rule refuses
+ * by throwing FieldError. A rule that answers `undefined` is saying "this
+ * field was not sent", and the field is left out (withoutUnsent).
+ */
 function cleanFields(schema, body, partial) {
   const out = {};
   for (const [key, rule] of Object.entries(schema.fields)) {
     const wanted = key in body || (rule.required && !partial);
     if (wanted) out[key] = rule.clean(body[key], { partial, key });
   }
-  return out;
+  return withoutUnsent(out);
 }
 
 // ── programs ──────────────────────────────────────────────────────────────────
@@ -245,6 +254,9 @@ const PROGRAM = {
     // The owner's to set: such a link is often private to the program's
     // members, so no seed carries one (programs.js).
     contributionTrackerUrl: field(optionalUrl('contributionTrackerUrl')),
+    // The technologies the program is about, from the site's provider list,
+    // by the same rules as a talk's (program-technologies.js says them).
+    technologies: field(checkedBy(checkProgramTechnologies, refuse)),
   },
 };
 

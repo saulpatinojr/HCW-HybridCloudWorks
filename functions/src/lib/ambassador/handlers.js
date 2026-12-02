@@ -15,6 +15,7 @@ import { createFileDownload } from './files.js';
 import { createApplication, listApplications, patchApplication } from './applications.js';
 import { createEvidence, importEvidence, listEvidence, listImportSources } from './evidence.js';
 import { CONTAINER } from './model.js';
+import { programAnswer } from './program-technologies.js';
 import { computeReadiness, parsePeriod } from './readiness.js';
 import {
   checkParentProgram,
@@ -33,9 +34,13 @@ export { isNotProvisioned } from './steps.js';
 
 // ── programs ──────────────────────────────────────────────────────────────────
 
-/** GET cms/ambassador/programs — every program (disabled included), seeded on first read. */
+/**
+ * GET cms/ambassador/programs — every program (disabled included), seeded on
+ * first read. Each is answered with its `technologies` as a list, empty for a
+ * program that names none (programAnswer).
+ */
 async function listPrograms(ctx) {
-  const items = await ctx.listPrograms();
+  const items = (await ctx.listPrograms()).map(programAnswer);
   return json(200, { success: true, items, total: items.length });
 }
 
@@ -48,6 +53,7 @@ const programDefaults = () => ({
   applicationWindow: { opens: null, closes: null, note: '' },
   reminders: { daysBeforeDeadline: 14, daysBeforeRenewal: 30 },
   customFields: [],
+  technologies: [],
 });
 
 /** POST cms/ambassador/programs — super_admin: program settings are the catalogue. */
@@ -67,7 +73,7 @@ async function createProgram(ctx, request, auth) {
     programId: doc.id,
     name: doc.name,
   });
-  return json(200, { success: true, id: doc.id, item: doc });
+  return json(200, { success: true, id: doc.id, item: programAnswer(doc) });
 }
 
 // ── readiness ─────────────────────────────────────────────────────────────────
@@ -125,6 +131,7 @@ export function createAmbassadorHandlers({
         action: 'ambassador_program_updated',
         details: ({ id, updates }) => ({ programId: id, fields: Object.keys(updates) }),
         check: (ctx, { id, updates }) => checkParentProgram(ctx, updates, id),
+        answer: programAnswer,
       })
     ),
     /** Soft; disable is the usual path. */
