@@ -95,6 +95,10 @@ describe('document transitions', () => {
 });
 
 describe('createIssueActions', () => {
+  it('cannot be built without the function that reads the sending switch', () => {
+    expect(() => createIssueActions({})).toThrow('createIssueActions needs sendingEnabled');
+  });
+
   const bodyOf = (res) => JSON.parse(res.body);
   const request = (body) => ({ params: { id: scheduled.id }, json: async () => body });
   const context = () => ({ log: vi.fn(), error: vi.fn(), warn: vi.fn(), invocationId: 'inv-1' });

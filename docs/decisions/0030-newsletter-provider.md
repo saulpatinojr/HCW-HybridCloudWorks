@@ -257,6 +257,9 @@ issue then stay exactly as they were.
 | Cancel, retry | Nothing: neither creates a send | Not checked | Not checked |
 | Sign-up confirmation | One confirmation link, to the person signing up | Not checked | Not checked: it uses no reply-to |
 
+The Monday build (the timer that prepares the week's draft) has no row because
+it sends nothing: it only builds a draft.
+
 The sign-up confirmation is not a send of an issue. It is the single email of
 §3a, sent from the public signup form, from "add a subscriber" on the Mailing
 List page and from a webinar registration, and it is listed here only so the

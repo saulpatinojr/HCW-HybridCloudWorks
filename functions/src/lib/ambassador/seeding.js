@@ -117,15 +117,18 @@ const BACKFILL_FIELDS = [
  *
  * The write itself is fillInSeed (seed-fill.js). When the record changed
  * between this read and the write, the database refuses the write (HTTP 412)
- * and fillInSeed answers the record as it is now stored, so the list is still
+ * and fillInSeed answers the record as it is now stored, with the fields it
+ * still lacks laid over it and nothing written, so the list is still
  * answered; it answers null when that other write deleted the program, and
  * the program is then left out (#2040).
  */
 async function backfillSeedFields(ctx, rows) {
   const out = [];
   for (const stored of rows) {
-    const patch = seedBackfillFor(stored, SEEDS_BY_ID.get(stored.id));
-    const current = patch ? await fillInSeed(ctx, stored, patch) : stored;
+    const seed = SEEDS_BY_ID.get(stored.id);
+    const patch = seedBackfillFor(stored, seed);
+    const stillMissing = (fresh) => seedBackfillFor(fresh, seed);
+    const current = patch ? await fillInSeed(ctx, stored, patch, stillMissing) : stored;
     if (current) out.push(current);
   }
   return out;

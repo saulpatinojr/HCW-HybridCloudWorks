@@ -285,6 +285,12 @@ async function rescheduleIssue(deps, { issue, client, value: scheduledAt }, cont
  * @returns {{ cancel: Function, reschedule: Function, retry: Function }} route handlers `(request, context)`
  */
 export function createIssueActions(deps) {
+  // The reschedule asks whether sending is switched on. Without that
+  // function it could not refuse, so a wiring mistake stops here, when the
+  // routes are built, and not on the first reschedule.
+  if (typeof deps.sendingEnabled !== 'function') {
+    throw new TypeError('createIssueActions needs sendingEnabled');
+  }
   return {
     cancel: (request, context) =>
       issueAction(deps, request, context, {

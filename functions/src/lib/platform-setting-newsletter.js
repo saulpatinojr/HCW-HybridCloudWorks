@@ -80,7 +80,7 @@ function normalizeNewsletterTemplate(body, value) {
  * the document the newsletter approval reads
  * (lib/newsletter/admin-handlers.js) and the issue builder reads for content
  * (lib/newsletter/issue.js). A blank reply-to is ALLOWED here, so the page can
- * save the other fields first; approval is what refuses to send without it
+ * save the other fields first; an approval and a reschedule refuse to send without it
  * (`missingForSending`). A blank postal address is allowed and stays allowed:
  * the address is optional (#2034), and a blank one is stored as an empty
  * string. A field left out takes its default, so a document saved before the

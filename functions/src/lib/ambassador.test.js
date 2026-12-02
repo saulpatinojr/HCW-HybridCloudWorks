@@ -612,10 +612,14 @@ describe('programs', () => {
       const res = await list();
       expect(res.status).toBe(200);
       expect(parse(res).items).toHaveLength(DEFAULT_PROGRAMS.length);
-      // The record as stored now: the other write's edit, and no fill-in laid
-      // over a copy that is out of date.
-      expect(listed(res)).toMatchObject({ name: 'Example Program (edited meanwhile)', enabled: false });
-      expect(listed(res).scoring).toBeUndefined();
+      // The record as stored now: the other write's edit, not the copy that
+      // is out of date. The field it still lacks is laid over it for this
+      // answer only, so a listed built-in program always carries its fill-in.
+      expect(listed(res)).toMatchObject({
+        name: 'Example Program (edited meanwhile)',
+        enabled: false,
+        scoring: CREDITS.scoring,
+      });
       // The guarded write was tried once, against the version that was read,
       // and nothing was written in its place.
       expect(store.patchDoc).toHaveBeenCalledTimes(1);
@@ -656,6 +660,25 @@ describe('programs', () => {
       expect(parse(res).items).toHaveLength(DEFAULT_PROGRAMS.length - 1);
       expect(store.createDoc.mock.calls.map(([, doc]) => doc.id)).not.toContain(CREDITS.id);
       expect(store.data.get('ambassador').get(CREDITS.id)).toEqual(winner);
+    });
+
+    it('raises an error from reading the record again: the list is not answered from the old copy', async () => {
+      const store = storeWhereAnotherWriteWon({ ...asRead(), _etag: '"etag-winner"' });
+      store.readDoc.mockRejectedValueOnce(new Error('connection reset'));
+      const res = await listWith(store)();
+      expect(res.status).toBe(500);
+      expect(parse(res)).toEqual({ error: 'Failed to list programs' });
+    });
+
+    it('knows a lost race under either name the database client gives the 412', async () => {
+      const store = memStore({ ambassador: [asRead()] });
+      store.patchDoc.mockRejectedValueOnce(
+        Object.assign(new Error('precondition failed'), { statusCode: 412 })
+      );
+      const res = await listWith(store)();
+      expect(res.status).toBe(200);
+      expect(listed(res).scoring).toEqual(CREDITS.scoring);
+      expect(store.patchDoc).toHaveBeenCalledTimes(1);
     });
 
     it('still raises any other error from the write: the list fails as before, and nothing is read again', async () => {
