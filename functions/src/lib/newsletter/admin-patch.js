@@ -3,7 +3,7 @@
  * issue to the page: rendered in the chosen design, with its send plan
  * (admin-handlers.js holds the routes).
  */
-import { MAX_CUSTOM_NOTE_LENGTH, MAX_SUBJECT_LENGTH, MAX_PREHEADER_LENGTH, planFor, ADDRESS_NOT_SET, pick, SUMMARY_FIELDS, summariseVersion, TEST_SEND_INTERVAL_MS } from './admin-issue-store.js';
+import { MAX_CUSTOM_NOTE_LENGTH, MAX_SUBJECT_LENGTH, MAX_PREHEADER_LENGTH, planFor, pick, SUMMARY_FIELDS, summariseVersion, TEST_SEND_INTERVAL_MS } from './admin-issue-store.js';
 import { BUILT_IN_TEMPLATE_ID, missingForSending } from './settings.js';
 import { renderIssue } from './render.js';
 import { loadTemplateHtml } from './template-source.js';
@@ -123,6 +123,8 @@ export function planOrNull(issue, settings, at) {
 /**
  * An issue as the page receives it: the summary, the editable fields, the
  * preview in the chosen design, and what stands between it and a send.
+ * The preview is rendered with the stored postal address exactly as a send
+ * renders it, so with no address saved the preview shows no address either.
  * `deps` is the factory's { render, now, sendingEnabled, fromAddress }.
  */
 export async function presentIssue(
@@ -133,7 +135,7 @@ export async function presentIssue(
 ) {
   const { templateProblem, ...preview } = await render(
     issue,
-    { postalAddress: settings.postalAddress || ADDRESS_NOT_SET },
+    { postalAddress: settings.postalAddress },
     settings,
     context
   );
