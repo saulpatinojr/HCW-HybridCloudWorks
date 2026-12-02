@@ -189,9 +189,12 @@ owner's choice.
 
 **What the code does now.**
 
-- **A send needs the reply-to and nothing else from the settings.** Approval, a
-  test send and a reschedule all go ahead with the address box empty
-  (`missingForSending` in `lib/newsletter/settings.js` no longer lists it).
+- **Of the two sender fields, a send needs only the reply-to.** Approval and a
+  test send go ahead with the address box empty (`missingForSending` in
+  `lib/newsletter/settings.js` no longer lists it). A reschedule never checked
+  that list; it now adds no blank line where the address would be. The other
+  checks on a send (the sending switch, the send day and time, a usable
+  template) are as they were.
 - **An empty box adds nothing to the issue.** The foot has no address line and
   nothing left where one would be, in the HTML and in the plain text
   (`render.js`). In the owner's own Resend template nothing about an address is
