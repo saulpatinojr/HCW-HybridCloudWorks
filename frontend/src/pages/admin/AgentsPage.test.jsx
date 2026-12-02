@@ -88,7 +88,17 @@ describe('the Agents page', () => {
 
   it('explains an agent key and lists every key with its job, switches and state, one failure on its own row', async () => {
     renderAt('/admin/agents');
-    expect(screen.getByText('What an agent key is')).toBeInTheDocument();
+    // What an agent key is, is one press away: behind the question mark
+    // beside the table's heading, not a card above it (#1951).
+    expect(screen.queryByText('What an agent key is')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'About agent keys' }));
+    const explanation = screen.getByRole('group', { name: 'About agent keys' });
+    expect(explanation).toHaveTextContent('What an agent key is');
+    expect(explanation).toHaveTextContent('The key is shown once');
+    expect(explanation).toHaveTextContent('what one key may do never changes what another may');
+    expect(
+      within(explanation).getByRole('link', { name: 'agent key runbook' })
+    ).toBeInTheDocument();
     const koda = await screen.findByTestId('agent-row-koda');
     await waitFor(() => expect(within(koda).getByText('Active')).toBeInTheDocument());
     // Koda's stored switches: one of the three on.

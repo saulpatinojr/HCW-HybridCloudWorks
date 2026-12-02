@@ -28,21 +28,13 @@
  */
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
-import {
-  Bot,
-  Copy,
-  KeyRound,
-  Loader2,
-  RefreshCw,
-  ShieldAlert,
-  ShieldCheck,
-  Trash2,
-} from 'lucide-react';
+import { Copy, KeyRound, Loader2, RefreshCw, ShieldAlert, Trash2 } from 'lucide-react';
 import RoleGate from '@/components/admin/RoleGate';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import EmptyState from '@/components/admin/shared/EmptyState';
@@ -105,7 +97,7 @@ export function SecretReveal({ secret, onDismiss, words = KODA_WORDS }) {
     <div
       role="region"
       aria-label={`${words.name}'s new key`}
-      className="rounded-lg border border-warn-border bg-warn-soft p-4 space-y-3"
+      className="rounded-xl border border-warn-border bg-warn-soft p-4 space-y-3"
     >
       <p className="flex items-start gap-2 text-sm font-medium text-warn">
         <ShieldAlert className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
@@ -130,24 +122,41 @@ export function SecretReveal({ secret, onDismiss, words = KODA_WORDS }) {
   );
 }
 
-function KeyCard({ data, busy, onGenerate, onRevoke, secret, onDismissSecret, words }) {
+function KeyCard({ data, busy, onGenerate, onRevoke, secret, onDismissSecret, words, intro }) {
   const state = keyState(data.key, words);
   const reason = writeReason(words);
   const [confirm, setConfirm] = useState(null); // 'rotate' | 'revoke' | null
   const generateLabel = data.key.active ? 'Rotate key' : 'Generate key';
   return (
     <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between gap-3">
-          <CardTitle className="text-lg flex items-center gap-2">
-            <KeyRound className="h-5 w-5" aria-hidden="true" />
-            {words.name}’s key
-          </CardTitle>
-          <StateBadge state={state} />
-        </div>
-        <CardDescription>{state.sentence}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+      <CardHeading
+        icon={KeyRound}
+        title={`${words.name}’s key`}
+        actions={<StateBadge state={state} />}
+      >
+        <p className="mb-2">{intro}</p>
+        <p className="mb-0">
+          Rotating or revoking cuts the old key on its very next request; there is no cache in front
+          of it. Every refused call is written to the audit log without the key.{' '}
+          {words.writesDrafts ? (
+            <>
+              Drafts {words.name} writes appear on the{' '}
+              <Link to="/admin/drafts" className="underline">
+                Drafts page
+              </Link>{' '}
+              with <code>{words.id} (agent)</code> as their author.
+            </>
+          ) : (
+            <>
+              Every change {words.name} makes is written to the audit log with{' '}
+              <code>{words.id} (agent)</code> as the one who made it.
+            </>
+          )}
+        </p>
+      </CardHeading>
+      <CardContent className="space-y-4 pt-0">
+        {/* The key's state in one line: which key, when it was rotated and last used. */}
+        <p className="mb-0 text-sm text-muted-foreground">{state.sentence}</p>
         {secret && <SecretReveal secret={secret} onDismiss={onDismissSecret} words={words} />}
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
           <div>
@@ -196,27 +205,6 @@ function KeyCard({ data, busy, onGenerate, onRevoke, secret, onDismissSecret, wo
             </RoleGate>
           )}
         </div>
-        <p className="flex items-start gap-2 text-xs text-muted-foreground">
-          <ShieldCheck className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
-          <span>
-            Rotating or revoking cuts the old key on its very next request; there is no cache in
-            front of it. Every refused call is written to the audit log without the key.{' '}
-            {words.writesDrafts ? (
-              <>
-                Drafts {words.name} writes appear on the{' '}
-                <Link to="/admin/drafts" className="underline">
-                  Drafts page
-                </Link>{' '}
-                with <code>{words.id} (agent)</code> as their author.
-              </>
-            ) : (
-              <>
-                Every change {words.name} makes is written to the audit log with{' '}
-                <code>{words.id} (agent)</code> as the one who made it.
-              </>
-            )}
-          </span>
-        </p>
       </CardContent>
       <ConfirmModal
         open={confirm === 'rotate'}
@@ -252,16 +240,14 @@ function CapabilitiesCard({ data, busyIds, onToggle, words }) {
   const reason = writeReason(words);
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">What {words.name} may do</CardTitle>
-        <CardDescription>
-          Each switch is a group of endpoints. {startingSwitches(words, data.capabilities)}{' '}
-          {words.writesDrafts
-            ? `Deleting and publishing are not on this list and have no endpoint: a draft ${words.name} sends to review is published by a person, on the Review board, as every other draft is.`
-            : `Deleting is not on this list and has no endpoint, whatever is switched on.`}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="divide-y">
+      <CardHeading title="Switches" about={`${words.name}’s switches`}>
+        What {words.name} may do. Each switch is a group of endpoints (the addresses an agent
+        calls). {startingSwitches(words, data.capabilities)}{' '}
+        {words.writesDrafts
+          ? `Deleting and publishing are not on this list and have no endpoint: a draft ${words.name} sends to review is published by a person, on the Review board, as every other draft is.`
+          : `Deleting is not on this list and has no endpoint, whatever is switched on.`}
+      </CardHeading>
+      <CardContent className="divide-y pt-0">
         {rows.map((row) => (
           <div key={row.id} className="flex items-start justify-between gap-4 py-3">
             <div className="min-w-0">
@@ -296,14 +282,11 @@ function ConnectCard({ data, words }) {
   const values = connectorValues(address, data.limits?.requestsPerMinute ?? 120, words);
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">Connect {words.client} to the site</CardTitle>
-        <CardDescription>
-          Every value the connector form asks for, none of them secret. The key itself goes only
-          into {words.secureField}.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+      <CardHeading title={`Connect ${words.client}`}>
+        How to connect {words.client} to the site: every value the connector form asks for, none of
+        them secret. The key itself goes only into {words.secureField}.
+      </CardHeading>
+      <CardContent className="space-y-4 pt-0">
         <dl className="space-y-2 text-sm">
           {values.map((row) => (
             <div key={row.field} className="grid grid-cols-1 sm:grid-cols-[10rem_1fr] gap-x-4">
@@ -343,17 +326,15 @@ function ReachCard({ data, words }) {
   const groups = endpointGroups(data.endpoints, data.capabilities);
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">What {words.name} can reach</CardTitle>
-        <CardDescription>
-          The agent API, as it reports itself. Paths are under the base URL.{' '}
-          {words.writesDrafts
-            ? 'Drafts are the same documents the Drafts page edits: the same fields, size cap, version check and audit rows. '
-            : ''}
-          The admin routes the key may also call are in the next card.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
+      <CardHeading title="Agent API routes">
+        What {words.name} can reach: the agent API, as it reports itself. Paths are under the base
+        URL.{' '}
+        {words.writesDrafts
+          ? 'Drafts are the same documents the Drafts page edits: the same fields, size cap, version check and audit rows. '
+          : ''}
+        The admin routes the key may also call are in the next card.
+      </CardHeading>
+      <CardContent className="space-y-3 pt-0">
         {groups.map((group) => (
           <div key={group.id}>
             <p className="text-sm font-medium">{group.label}</p>
@@ -380,18 +361,17 @@ function AdminReachCard({ data, words }) {
   if (sections.length === 0) return null;
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">What {words.name} may do in the admin</CardTitle>
-        <CardDescription>
-          With the same key, on the admin routes under <code>/api/</code>, {words.name} acts as{' '}
-          <code>{words.id} (agent)</code>.{' '}
+      <CardHeading title="Admin routes">
+        <span>
+          What {words.name} may do in the admin. With the same key, on the admin routes under{' '}
+          <code>/api/</code>, {words.name} acts as <code>{words.id} (agent)</code>.{' '}
           {words.writesDrafts
             ? 'It has an editor’s rights (a publisher’s in the Doc Vault, and as you in the Second Brain). Each section is a switch above. Nothing can be deleted, published, scheduled or unpublished; no secret or credential can be read, and no setting can be changed (settings are read-only, where the editor needs them); '
             : 'Each section is a switch above, and it reaches only the routes listed under a section that is on. Nothing can be deleted, and no secret or credential can be read; '}
           a route that is not listed answers 403 and is logged.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
+        </span>
+      </CardHeading>
+      <CardContent className="space-y-3 pt-0">
         {sections.map((section) => (
           <div key={section.id}>
             <p className="text-sm font-medium">
@@ -473,7 +453,7 @@ export default function KodaTab({ agent = KODA_KEY_TAB }) {
   // only copy of the secret, stays above the error until the owner dismisses it.
   if (error && !loaded) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4">
         {secret && <SecretReveal secret={secret} onDismiss={() => setSecret(null)} words={words} />}
         <EmptyState
           variant="error"
@@ -498,13 +478,12 @@ export default function KodaTab({ agent = KODA_KEY_TAB }) {
 
   const busy = busyIds.has('key');
   return (
-    <div className="space-y-6">
-      <p className="flex items-start gap-2 text-sm text-muted-foreground">
-        <Bot className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
-        <Intro words={words} catalogue={data.capabilities} />
-      </p>
+    <div className="space-y-4">
+      {/* What the agent is and what it reaches is one press away, behind the
+          question mark on the key's card, not a paragraph above it (#1951). */}
       <KeyCard
         words={words}
+        intro={<Intro words={words} catalogue={data.capabilities} />}
         data={data}
         busy={busy}
         secret={secret}

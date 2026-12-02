@@ -105,6 +105,22 @@ beforeEach(() => {
   toast.mockReset();
 });
 
+/**
+ * Everything the tab says, with every explanation opened. A card's
+ * explanation is one press away, behind the question mark beside its heading
+ * (#1951), and is drawn at the end of the document when opened, so a check
+ * of the tab's own text alone would no longer read it.
+ */
+function everythingSaid(container) {
+  const said = [container.textContent];
+  for (const button of screen.getAllByRole('button', { name: /^About / })) {
+    fireEvent.click(button);
+    said.push(screen.getByRole('group', { name: button.getAttribute('aria-label') }).textContent);
+    fireEvent.click(button);
+  }
+  return said.join('\n');
+}
+
 describe('KodaTab', () => {
   it('shows there is no key, the connector values and the endpoints, with the switches waiting for a key', async () => {
     readKodaKey.mockResolvedValue(answer(NO_KEY));
@@ -118,7 +134,11 @@ describe('KodaTab', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('POST drafts/{id}/send-to-review')).toBeInTheDocument();
     // The admin routes the key may call, per section, with the section's switch state and a body limit.
-    expect(screen.getByText('What Koda may do in the admin')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Admin routes' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'About Admin routes' }));
+    expect(screen.getByRole('group', { name: 'About Admin routes' })).toHaveTextContent(
+      'What Koda may do in the admin'
+    );
     expect(screen.getByText('Second Brain (off)')).toBeInTheDocument();
     expect(screen.getByText(/POST \/api\/transitionContentStatus/)).toBeInTheDocument();
     expect(screen.getByText('(newStatus must be one of approved, editing)')).toBeInTheDocument();
@@ -259,14 +279,14 @@ describe('KodaTab for another agent key', () => {
     const { container } = renderSecond();
     expect(await screen.findByText('Claude Publisher’s key')).toBeInTheDocument();
     expect(readKodaKey).toHaveBeenCalledWith('claude');
-    expect(screen.getByText(/Claude Publisher is a draft creator/)).toBeInTheDocument();
-    expect(screen.getByText(/cannot publish, schedule or delete/)).toBeInTheDocument();
-    expect(screen.getByText('What Claude Publisher may do')).toBeInTheDocument();
-    expect(
-      screen.getAllByText(
-        /A new key starts with only Read drafts and Create and edit drafts on; everything else is off until you turn it on\./
-      ).length
-    ).toBeGreaterThan(0);
+    expect(screen.getByRole('heading', { name: 'Switches' })).toBeInTheDocument();
+    const said = everythingSaid(container);
+    expect(said).toMatch(/Claude Publisher is a draft creator/);
+    expect(said).toMatch(/cannot publish, schedule or delete/);
+    expect(said).toMatch(/What Claude Publisher may do/);
+    expect(said).toMatch(
+      /A new key starts with only Read drafts and Create and edit drafts on; everything else is off until you turn it on\./
+    );
     expect(screen.getByRole('switch', { name: 'Read drafts' })).toHaveAttribute(
       'aria-checked',
       'true'
@@ -275,7 +295,7 @@ describe('KodaTab for another agent key', () => {
       'aria-checked',
       'false'
     );
-    expect(container.textContent).not.toMatch(/Muse|Koda/);
+    expect(everythingSaid(container)).not.toMatch(/Muse|Koda/);
   });
 
   it('reads a switch its answer does not carry as its starting value', async () => {
@@ -351,7 +371,8 @@ describe('KodaTab for a key whose job is not drafts', () => {
       'false'
     );
     expect(screen.queryByRole('link', { name: 'Drafts page' })).toBeNull();
-    expect(container.textContent).not.toMatch(/Review board|Muse|Koda/);
-    expect(container.textContent).toMatch(/Deleting is not on this list/);
+    const said = everythingSaid(container);
+    expect(said).not.toMatch(/Review board|Muse|Koda/);
+    expect(said).toMatch(/Deleting is not on this list/);
   });
 });
