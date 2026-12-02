@@ -42,6 +42,7 @@
  * run goes on with the sheet as it stands.
  */
 import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { dateOnly, daysUntil, stageDue } from '../reminders/calendar.js';
 import {
   PROVIDED_ROWS,
@@ -171,7 +172,7 @@ async function writeStamps({ store, log }, doc, stamps) {
       );
       return true;
     } catch (error) {
-      if (error?.code !== 412) throw error;
+      if (!isPreconditionFailed(error)) throw error;
       current = await store.readDoc('admin_config', REMINDERS_CONFIG_ID, ADMIN_CONFIG_PARTITION);
       if (!current) return false;
     }

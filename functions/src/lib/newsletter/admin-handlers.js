@@ -99,6 +99,7 @@
  */
 import { readKey } from '../ai/router.js';
 import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { presentSetting } from '../platform-settings.js';
 import { createResendClient } from './resend-client.js';
 import { resolveSegmentId } from './handlers.js';
@@ -235,7 +236,7 @@ async function claimApproval({ store, now }, issue, auth, context) {
   try {
     await store.replaceDocIfMatch('newsletters', claimed);
   } catch (error) {
-    if (error?.code === 412) return { response: changedElsewhere() };
+    if (isPreconditionFailed(error)) return { response: changedElsewhere() };
     context.error?.(
       `approveNewsletter claim failed ${invocationRef(context)}: ${errorMeta(error)}`
     );

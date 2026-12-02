@@ -155,7 +155,7 @@ describe('reconcile on read', () => {
     const etag = store.docs.get(`newsletters/${ID}`)._etag;
     const retried = await handlers.retry(request({ body: { etag } }), context());
     expect(bodyOf(retried).issue).toMatchObject({
-      status: 'failed' === 'x' ? 'x' : 'draft',
+      status: 'draft',
       broadcastId: null,
       scheduledAt: null,
       savedAt: expect.any(String),

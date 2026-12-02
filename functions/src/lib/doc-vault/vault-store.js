@@ -14,7 +14,8 @@ import {
   toVersionSummary,
   trashCutoff,
 } from './model.js';
-import { CONFLICT_MESSAGE, NOT_FOUND, Refusal, isPreconditionFailure, refuseIf } from './refusals.js';
+import { CONFLICT_MESSAGE, NOT_FOUND, Refusal, isChangedOrGone, refuseIf } from './refusals.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 
 /** Rows the list returns. The vault is one person's shelf; this is generous. */
 export const MAX_LISTED_DOCUMENTS = 500;
@@ -77,7 +78,7 @@ export async function patchUnderEtag(deps, id, update, etag) {
   try {
     return await deps.store.patchDoc(CONTAINER, id, update, { ifMatch: etag });
   } catch (error) {
-    if (isPreconditionFailure(error)) await conflict(deps, id);
+    if (isChangedOrGone(error)) await conflict(deps, id);
     throw error;
   }
 }
@@ -194,7 +195,7 @@ export async function eraseDocument(deps, doc) {
     await deps.store.deleteDocIfMatch(CONTAINER, doc.id, marked._etag, doc.id);
   } catch (error) {
     if (error?.code === 404) return;
-    if (error?.code === 412) await conflict(deps, doc.id);
+    if (isPreconditionFailed(error)) await conflict(deps, doc.id);
     throw error;
   }
 }

@@ -27,7 +27,6 @@ import {
   MEMBERSHIP_STATUSES,
   EVIDENCE_SOURCES,
   QUESTION_KINDS,
-  SCORING_UNITS,
   UPKEEP_PERIODS,
   VERIFICATION_STATUSES,
   isHttpUrl,
@@ -35,6 +34,7 @@ import {
 } from './model.js';
 import { checkProgramTechnologies } from './program-technologies.js';
 import { checkedBy, withoutUnsent } from './rule-helpers.js';
+import { checkScoring } from './scoring-rule.js';
 
 /**
  * A field the API refuses. Every sentence is written below, or by a check a
@@ -194,19 +194,6 @@ function cleanApplicationQuestions(value) {
   });
 }
 
-/** `{ unit: 'credits', tiers: [{ label, credits }] }`, or null for the usual item counts. */
-function cleanScoring(value) {
-  if (isBlank(value)) return null;
-  if (!isRecord(value)) refuse('scoring must be an object or null');
-  const unit = oneOf(SCORING_UNITS, 'scoring.unit')(value.unit);
-  const tiers = (Array.isArray(value.tiers) ? value.tiers : [])
-    .filter(isRecord)
-    .map((tier) => ({ label: str(tier.label, 200), credits: wholeNumber(tier.credits) }))
-    .filter((tier) => tier.label)
-    .slice(0, 50);
-  return { unit, tiers };
-}
-
 /**
  * A held membership's activity requirement: `minCount` items of evidence filed
  * under the program in every `period` (a calendar quarter or year), of
@@ -248,7 +235,7 @@ const PROGRAM = {
     membershipStatus: field(oneOf(MEMBERSHIP_STATUSES, 'membershipStatus')),
     parentProgramId: field(bounded(200)),
     applicationQuestions: field(cleanApplicationQuestions),
-    scoring: field(cleanScoring),
+    scoring: field(checkedBy(checkScoring, refuse)),
     upkeep: field(cleanUpkeep),
     // Where the program wants contributions logged (a shared sheet, a form).
     // The owner's to set: such a link is often private to the program's
@@ -396,3 +383,15 @@ const EVIDENCE = {
 export function validateEvidence(body, options) {
   return validateWith(EVIDENCE, body, options);
 }
+
+/**
+ * Every field name a body of each kind may carry, in the order the rules
+ * run. The API's description (.azure/api-surface.json) lists the same names
+ * in words, and api-surface-fields.test.js fails when the two differ, so a
+ * field added here cannot go unmentioned there (#2051).
+ */
+export const ACCEPTED_FIELDS = Object.freeze({
+  program: Object.freeze(Object.keys(PROGRAM.fields)),
+  application: Object.freeze(Object.keys(APPLICATION.fields)),
+  evidence: Object.freeze(Object.keys(EVIDENCE.fields)),
+});
