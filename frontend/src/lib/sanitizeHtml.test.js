@@ -2,7 +2,7 @@
  * The clobbering case is the reason this module exists, so it is asserted
  * directly rather than through the components that call it.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { sanitizeHtml, USER_CONTENT_PREFIX } from './sanitizeHtml';
 
 describe('sanitizeHtml', () => {
@@ -54,5 +54,31 @@ describe('sanitizeHtml', () => {
   it('renders an absent body as empty rather than as the word null', () => {
     expect(sanitizeHtml(null)).toBe('');
     expect(sanitizeHtml(undefined)).toBe('');
+  });
+
+  describe('inline media URLs', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it('rewrites /api/public/media/... img src to the Functions origin in cross-origin mode', async () => {
+      vi.resetModules();
+      vi.stubEnv('VITE_AZURE_FUNCTIONS_URL', 'https://api-azure.hybridcloudworks.com/api');
+      const { sanitizeHtml: freshSanitize } = await import('./sanitizeHtml');
+      const out = freshSanitize(
+        '<p><img src="/api/public/media/blogs/inline.webp" alt="Diagram"></p>'
+      );
+      expect(out).toContain(
+        'src="https://api-azure.hybridcloudworks.com/api/public/media/blogs/inline.webp"'
+      );
+    });
+
+    it('strips src from retired Firebase Storage URLs so they do not issue 404s', () => {
+      const out = sanitizeHtml(
+        '<img src="https://storage.googleapis.com/old-bucket/dead.png" alt="Dead">'
+      );
+      expect(out).not.toContain('storage.googleapis.com');
+      expect(out).toContain('data-media-removed="true"');
+    });
   });
 });

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { GripVertical, Trash2, ExternalLink } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import MediaImage from '@/components/shared/MediaImage';
+import { resolveMediaUrl } from '@/lib/functionsBase';
 import { safeUrl } from '@/lib/safeUrl';
 
 function moveItem(items, fromIndex, toIndex) {
@@ -77,10 +79,11 @@ export function ImageOrderManager({
                   <GripVertical className="h-4 w-4" />
                   <span className="text-xs w-4 text-center">{index + 1}</span>
                 </div>
-                <img
-                  src={safeUrl(image.url)}
+                <MediaImage
+                  src={image.url}
                   alt={image.label || `Image ${index + 1}`}
                   className="h-14 w-20 rounded object-cover shrink-0"
+                  showMissingBadge
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
@@ -98,7 +101,7 @@ export function ImageOrderManager({
                 <div className="flex items-center gap-1">
                   <Button asChild size="icon" variant="ghost" className="h-8 w-8">
                     <a
-                      href={safeUrl(image.url)}
+                      href={safeUrl(resolveMediaUrl(image.url))}
                       target="_blank"
                       rel="noreferrer"
                       aria-label="Open image"

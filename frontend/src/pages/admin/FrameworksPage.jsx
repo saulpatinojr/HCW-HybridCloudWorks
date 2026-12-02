@@ -11,7 +11,7 @@ import { Card } from '@/components/ui/card';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
 import TypedReviewList, { canApproveIn, canRejectIn } from '@/components/admin/TypedReviewList';
-import { getCoverImageUrl } from '@/lib/blogUtils';
+import { getResolvedCoverImageUrl } from '@/lib/blogUtils';
 import { ADMIN_ROUTES } from '@/config/admin';
 import { CheckCircle, XCircle, Eye, Edit3, Loader2, ListChecks, Undo2 } from 'lucide-react';
 
@@ -113,7 +113,7 @@ function FrameworkActions({
 }
 
 export function FrameworkCard({ item, itemError, ...actions }) {
-  const coverUrl = getCoverImageUrl(item);
+  const coverUrl = getResolvedCoverImageUrl(item);
   return (
     <Card className="overflow-hidden">
       <div className="flex flex-col sm:flex-row gap-4 p-4">

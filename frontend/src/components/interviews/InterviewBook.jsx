@@ -35,6 +35,7 @@
  */
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router';
+import { resolveMediaUrl } from '@/lib/functionsBase';
 import {
   buildBookPages,
   formatInterviewDate,
@@ -107,7 +108,7 @@ function CoverPage({ page }) {
     <div className="flex h-full flex-col items-center justify-center gap-3 bg-gradient-to-br from-blue-700 to-blue-900 p-8 text-center text-white">
       {interview.image && (
         <img
-          src={interview.image.src}
+          src={resolveMediaUrl(interview.image.src)}
           alt={interview.image.alt}
           width={96}
           height={96}

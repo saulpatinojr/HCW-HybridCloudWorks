@@ -14,9 +14,9 @@
  * (PR #841): the listing, the selection, the actions, and the grid, pager and
  * notices they feed.
  */
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { Images, Upload } from 'lucide-react';
+import { ChevronUp, Images, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import GalleryTile from '@/components/admin/images/GalleryTile';
@@ -40,16 +40,10 @@ export {
   hasActiveFilters,
 } from './imageGallery/galleryPageModel';
 
-/** Focuses the upload picker, which UploadPanel renders further down the page. */
-const focusUploadPicker = () => document.getElementById('gallery-files')?.focus();
-
-/**
- * The Image Gallery page (see the header): the listing, selection and actions
- * hooks composed over the grid, the pager and the dialogs.
- */
 export default function ImageGalleryPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [uploadOpen, setUploadOpen] = useState(false);
   const listing = useGalleryListing(location.search);
   const selection = useGallerySelection();
   const actions = useGalleryActions({ listing, selection, navigate });
@@ -100,25 +94,33 @@ export default function ImageGalleryPage() {
         actions={
           <Button
             type="button"
-            variant="outline"
+            variant={uploadOpen ? 'secondary' : 'outline'}
             size="sm"
             className="gap-1.5"
-            onClick={focusUploadPicker}
+            aria-expanded={uploadOpen}
+            onClick={() => setUploadOpen((was) => !was)}
           >
-            <Upload className="h-3.5 w-3.5" aria-hidden="true" /> Add images
+            {uploadOpen ? (
+              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            {uploadOpen ? 'Close panel' : 'Add images'}
           </Button>
         }
       />
 
       <GalleryMessage text={actions.message} />
 
-      <UploadPanel
-        folders={folders}
-        items={items}
-        onFoldersChange={actions.changeFolders}
-        onUploaded={async () => refresh()}
-        onMessage={actions.say}
-      />
+      {uploadOpen && (
+        <UploadPanel
+          folders={folders}
+          items={items}
+          onFoldersChange={actions.changeFolders}
+          onUploaded={async () => refresh()}
+          onMessage={actions.say}
+        />
+      )}
 
       <GalleryToolbar
         filters={filters}
@@ -180,6 +182,7 @@ export default function ImageGalleryPage() {
           onOpenSet={(name) => navigate(`/admin/image-prompts?set=${encodeURIComponent(name)}`)}
           onOpenContent={(use) => navigate(`/admin/review-queue/${encodeURIComponent(use.id)}`)}
           onOpenVariant={actions.openVariant}
+          onReplaced={actions.handleImageReplaced}
         />
       )}
     </div>

@@ -15,6 +15,7 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { resolveMediaUrl } from '@/lib/functionsBase';
 import { ArrowRight, Images, Mail, Wand2 } from 'lucide-react';
 import {
   HERO_PROVIDERS,
@@ -59,7 +60,7 @@ export function HeroPreview({ src, provider }) {
   if (!isAcceptableHeroUrl(src) || failed) return null;
   return (
     <img
-      src={src}
+      src={resolveMediaUrl(src)}
       alt={`${provider} cover preview`}
       className="h-10 w-16 shrink-0 rounded border object-cover"
       onLoad={() => setFailed(false)}
