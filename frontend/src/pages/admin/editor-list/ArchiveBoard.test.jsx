@@ -70,11 +70,18 @@ describe('ArchiveBoard', () => {
   it('keeps what the board is behind the question mark, and what its buttons do on the card', () => {
     renderOpen();
     expect(screen.getByRole('heading', { name: 'Archived pages' })).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'Restore to live puts a page back on the site as it was. Delete permanently removes it for good. Sorted by Archived Date.'
-      )
-    ).toBeInTheDocument();
+    const sentence = screen.getByText(
+      'Restore to live puts a page back on the site as it was. Delete permanently removes it for good. Sorted by Archived Date.'
+    );
+    // It is read before either button it describes: it comes ahead of the
+    // first row's Restore to live and Delete permanently, not after the rows.
+    for (const name of ['Restore to live', 'Delete permanently']) {
+      const button = within(rowOf('Archived 1')).getByRole('button', { name });
+      expect(
+        sentence.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING,
+        name
+      ).toBeTruthy();
+    }
 
     const name = 'About Archived pages';
     const says = /Pages taken off the site and kept/;

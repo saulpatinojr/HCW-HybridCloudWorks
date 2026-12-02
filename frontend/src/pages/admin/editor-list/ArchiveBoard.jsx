@@ -138,11 +138,13 @@ function ArchiveRow({ item, busy, onRestore, onDelete }) {
         </Badge>
         {/* Both ways out are a publisher's: Restore to live is the edge into
             published, Delete permanently the publisher RPC deleteContentItem.
-            One gate, so the row reads the reason once (AP-F4). */}
+            One gate, so the row reads the reason once (AP-F4). Below 1024px
+            the gate may be narrower than its reason, so the reason wraps
+            inside the row and does not push the Page sideways. */}
         <RoleGate
           minRole="publisher"
           reason="Restoring or deleting an archived page needs the publisher role."
-          className="shrink-0"
+          className="min-w-0 lg:shrink-0"
         >
           <Button
             size="sm"

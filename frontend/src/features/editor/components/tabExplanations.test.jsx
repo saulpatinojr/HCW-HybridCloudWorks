@@ -17,6 +17,7 @@ import { BoardTab } from './BoardTab';
 import { ContentTab } from './ContentTab';
 import { ModulesTab } from './ModulesTab';
 import { useEditor } from '../context/EditorContext';
+import { MAX_MODULES } from '@/lib/moduleParser';
 
 vi.mock('../context/EditorContext', () => ({ useEditor: vi.fn() }));
 // The form under the Modules list has its own state and inputs; this file is
@@ -103,7 +104,9 @@ describe('the full editor keeps its explanations behind a question mark', () => 
     render(<ModulesTab />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
-    expect(screen.getByRole('heading', { name: /^All modules — 1\// })).toBeTruthy();
+    // The count is out of the real limit, the one the form beside it shows.
+    // It read "/10" while the limit was 14.
+    expect(screen.getByRole('heading', { name: `All modules — 1/${MAX_MODULES}` })).toBeTruthy();
     expect(openInfo('About this list').textContent).toMatch(/Drag a module to move it/);
   });
 

@@ -106,10 +106,12 @@ export function MetadataTab() {
             href={destinationUrl}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-1 hover:text-foreground transition-colors"
+            className="flex items-start gap-1 hover:text-foreground transition-colors"
           >
-            <ExternalLink className="h-3 w-3" />
-            {destinationUrl}
+            <ExternalLink className="mt-0.5 h-3 w-3 shrink-0" />
+            {/* The whole address, on as many lines as it needs: it may break
+                anywhere, because an address has few places a line can end. */}
+            <span className="min-w-0 break-all">{destinationUrl}</span>
           </a>
         )}
         {blog?.sourceUrl && (
@@ -117,6 +119,7 @@ export function MetadataTab() {
             href={blog.sourceUrl}
             target="_blank"
             rel="noreferrer"
+            title={blog.sourceUrl}
             className="flex items-center gap-1 hover:text-foreground transition-colors truncate"
           >
             <ExternalLink className="h-3 w-3 shrink-0" />

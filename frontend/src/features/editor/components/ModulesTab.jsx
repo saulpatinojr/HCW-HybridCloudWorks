@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useEditor } from '../context/EditorContext';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
+import { MAX_MODULES } from '@/lib/moduleParser';
 import { useDragDrop } from '../hooks/useDragDrop';
 import { ModuleCard } from './ModuleCard';
 import { ModuleForm } from './ModuleForm';
@@ -51,7 +52,7 @@ export function ModulesTab() {
         <SectionHeading
           title={
             showAll
-              ? `All modules — ${moduleItems.length}/10`
+              ? `All modules — ${moduleItems.length}/${MAX_MODULES}`
               : `Modules in ${sectionLabel} — ${sectionModuleCount}`
           }
           about="this list"
