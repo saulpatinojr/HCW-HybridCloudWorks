@@ -7,6 +7,7 @@
  */
 import { CONTAINER } from './model.js';
 import { DEFAULT_PROGRAMS, SUPERSEDED_SEED_VALUES, currentSeedRevision } from './programs.js';
+import { fillInSeed } from './seed-fill.js';
 
 /** One seed as the stored document: enabled, ordered, stamped. */
 function seededDoc(ctx, program, order) {
@@ -113,24 +114,19 @@ const BACKFILL_FIELDS = [
  * touched — requirements, description, enabled, order, membership and every
  * other field stay as the owner left them. A program the owner created, or a
  * seed already carrying its own value, is left alone.
+ *
+ * The write itself is fillInSeed (seed-fill.js). When the record changed
+ * between this read and the write, the database refuses the write (HTTP 412)
+ * and fillInSeed answers the record as it is now stored, so the list is still
+ * answered; it answers null when that other write deleted the program, and
+ * the program is then left out (#2040).
  */
 async function backfillSeedFields(ctx, rows) {
   const out = [];
   for (const stored of rows) {
     const patch = seedBackfillFor(stored, SEEDS_BY_ID.get(stored.id));
-    if (!patch) {
-      out.push(stored);
-      continue;
-    }
-    const patched = await ctx.store.patchDoc(
-      CONTAINER,
-      stored.id,
-      { ...patch, updatedAt: ctx.nowIso() },
-      stored._etag ? { ifMatch: stored._etag } : {}
-    );
-    // Field names only: telemetry carries no document id (CodeRabbit on #1077).
-    ctx.log.info?.(`[ambassador] seed backfill: ${Object.keys(patch).join(', ')}`);
-    out.push(patched || { ...stored, ...patch });
+    const current = patch ? await fillInSeed(ctx, stored, patch) : stored;
+    if (current) out.push(current);
   }
   return out;
 }

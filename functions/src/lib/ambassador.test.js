@@ -573,6 +573,109 @@ describe('programs', () => {
     );
   });
 
+  // #2040. The fill-in write is guarded by the record's ETag (the version
+  // stamp the database puts on a record), so the database answers 412
+  // ("precondition failed") when the record changed between the read and the
+  // write. That is a lost race: the list is still answered.
+  describe('a fill-in write that loses a race (#2040)', () => {
+    const preconditionFailed = () => Object.assign(new Error('precondition failed'), { code: 412 });
+    /** A stored seed from before it had scoring, so a read of the list fills scoring in. */
+    const asRead = () => {
+      const { scoring: _scoring, ...rest } = CREDITS;
+      return { ...rest, docType: 'program', enabled: true, seeded: true, order: 1, _etag: '"etag-read"' };
+    };
+    /** A store whose first fill-in write answers 412 after `winner` was stored, as a write that got there first leaves it. */
+    const storeWhereAnotherWriteWon = (winner) => {
+      const store = memStore({ ambassador: [asRead()] });
+      store.patchDoc.mockImplementationOnce(async (name, id) => {
+        store.data.get(name).set(id, winner);
+        throw preconditionFailed();
+      });
+      return store;
+    };
+    const listWith = (store, log = fixed.log) => {
+      const h = createAmbassadorHandlers({ guard: guardAs('editor'), store, ...fixed, log });
+      return () => h.listPrograms(makeRequest(), { log: vi.fn(), error: vi.fn() });
+    };
+    const listed = (res) => parse(res).items.find((p) => p.id === CREDITS.id);
+
+    it('still answers the list, with the record the other write stored and not the copy it read', async () => {
+      const winner = {
+        ...asRead(),
+        name: 'Example Program (edited meanwhile)',
+        enabled: false,
+        _etag: '"etag-winner"',
+      };
+      const store = storeWhereAnotherWriteWon(winner);
+      const log = { error: vi.fn(), info: vi.fn() };
+      const list = listWith(store, log);
+      const res = await list();
+      expect(res.status).toBe(200);
+      expect(parse(res).items).toHaveLength(DEFAULT_PROGRAMS.length);
+      // The record as stored now: the other write's edit, and no fill-in laid
+      // over a copy that is out of date.
+      expect(listed(res)).toMatchObject({ name: 'Example Program (edited meanwhile)', enabled: false });
+      expect(listed(res).scoring).toBeUndefined();
+      // The guarded write was tried once, against the version that was read,
+      // and nothing was written in its place.
+      expect(store.patchDoc).toHaveBeenCalledTimes(1);
+      expect(store.patchDoc.mock.calls[0][3]).toEqual({ ifMatch: '"etag-read"' });
+      expect(store.data.get('ambassador').get(CREDITS.id)).toEqual(winner);
+      expect(store.createDoc.mock.calls.map(([, doc]) => doc.id)).not.toContain(CREDITS.id);
+      // The log line is a fixed sentence: no id, no field value.
+      expect(log.info.mock.calls).toEqual([
+        ['[ambassador] seed backfill lost a race; the stored record was read again'],
+      ]);
+      // The next read fills in what is still missing, on the record as it now is.
+      const again = await list();
+      expect(listed(again)).toMatchObject({
+        name: 'Example Program (edited meanwhile)',
+        scoring: CREDITS.scoring,
+      });
+      expect(store.patchDoc).toHaveBeenCalledTimes(2);
+      expect(store.patchDoc.mock.calls[1][3]).toEqual({ ifMatch: '"etag-winner"' });
+    });
+
+    it('answers what another read of the list filled in first, and writes nothing more', async () => {
+      const winner = { ...asRead(), scoring: CREDITS.scoring, _etag: '"etag-winner"' };
+      const store = storeWhereAnotherWriteWon(winner);
+      const list = listWith(store);
+      const res = await list();
+      expect(res.status).toBe(200);
+      expect(listed(res).scoring).toEqual(CREDITS.scoring);
+      await list();
+      expect(store.patchDoc).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the program out when the other write deleted it, and does not bring it back', async () => {
+      const winner = { ...asRead(), softDeletedAt: NOW.toISOString() };
+      const store = storeWhereAnotherWriteWon(winner);
+      const res = await listWith(store)();
+      expect(res.status).toBe(200);
+      expect(listed(res)).toBeUndefined();
+      expect(parse(res).items).toHaveLength(DEFAULT_PROGRAMS.length - 1);
+      expect(store.createDoc.mock.calls.map(([, doc]) => doc.id)).not.toContain(CREDITS.id);
+      expect(store.data.get('ambassador').get(CREDITS.id)).toEqual(winner);
+    });
+
+    it('still raises any other error from the write: the list fails as before, and nothing is read again', async () => {
+      const failures = [
+        Object.assign(new Error('too many requests'), { code: 429 }),
+        Object.assign(new Error('conflict'), { code: 409 }),
+        new Error('connection reset'),
+      ];
+      for (const failure of failures) {
+        const store = memStore({ ambassador: [asRead()] });
+        store.patchDoc.mockRejectedValueOnce(failure);
+        const res = await listWith(store)();
+        expect(res.status, failure.message).toBe(500);
+        expect(parse(res)).toEqual({ error: 'Failed to list programs' });
+        expect(store.patchDoc).toHaveBeenCalledTimes(1);
+        expect(store.readDoc).not.toHaveBeenCalled();
+      }
+    });
+  });
+
   it('scores a credits program by summing metrics.credits against each tier', () => {
     const program = CREDITS;
     expect(program.scoring).toMatchObject({ unit: 'credits' });
