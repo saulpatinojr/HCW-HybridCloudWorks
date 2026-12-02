@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Calendar, Rocket } from 'lucide-react';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import { contentStatusInfo } from '@/lib/status';
@@ -123,15 +124,18 @@ export default function PublishedPage() {
       </PageHeader>
 
       <Card>
-        <CardContent className="p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <p className="font-medium">Staged for Publish</p>
+        <CardHeading
+          title="Staged for Publish"
+          className="pb-3"
+          titleClassName="text-base"
+          actions={
             <Button variant="outline" size="sm" onClick={() => navigate('/admin/calendar')}>
               <Calendar className="h-4 w-4 mr-2" />
               Open Calendar
             </Button>
-          </div>
-
+          }
+        />
+        <CardContent>
           {readyToPublish.length === 0 ? (
             <EmptyState
               compact

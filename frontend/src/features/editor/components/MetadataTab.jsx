@@ -22,10 +22,12 @@ import VersionHistoryDialog from './VersionHistoryDialog';
 function CollapsibleSection({ title, defaultOpen = false, children }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="rounded-md border border-border">
+    <div className="rounded-xl border border-border">
+      {/* The button fills its box edge to edge, so it follows the box's
+          inner corner: 12px less the 1px border. */}
       <button
         type="button"
-        className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-left hover:bg-muted/40 transition-colors"
+        className="w-full flex items-center gap-2 rounded-[11px] px-4 py-3 text-xs font-medium text-left hover:bg-muted/40 transition-colors"
         onClick={() => setOpen((v) => !v)}
       >
         {open ? (
@@ -35,7 +37,7 @@ function CollapsibleSection({ title, defaultOpen = false, children }) {
         )}
         {title}
       </button>
-      {open && <div className="px-3 pb-3 pt-1 space-y-3">{children}</div>}
+      {open && <div className="px-4 pb-4 pt-1 space-y-3">{children}</div>}
     </div>
   );
 }
@@ -71,13 +73,13 @@ export function MetadataTab() {
     <div className="space-y-4 max-w-2xl mx-auto">
       {/* Cover image */}
       {coverUrl && (
-        <div className="rounded-md overflow-hidden border border-border">
+        <div className="rounded-xl overflow-hidden border border-border">
           <img src={resolveMediaUrl(coverUrl)} alt="Cover" className="w-full h-36 object-cover" />
         </div>
       )}
 
       {/* Article info */}
-      <div className="rounded-md border border-border px-3 py-2 text-xs space-y-1 text-muted-foreground">
+      <div className="rounded-xl border border-border px-4 py-3 text-xs space-y-1 text-muted-foreground">
         <div className="flex items-center gap-2">
           {currentTarget && (
             <Badge variant="secondary" className="capitalize text-xs">
@@ -242,7 +244,7 @@ export function MetadataTab() {
           <p className="text-xs text-muted-foreground">
             Drag to reorder. The first image becomes the hero image when you save.
           </p>
-          <Button asChild variant="outline" size="sm" className="h-7 text-xs">
+          <Button asChild variant="outline" size="sm" className="h-7 shrink-0 text-xs">
             <a href="/admin/image-gallery" target="_blank" rel="noreferrer">
               <Images className="h-3.5 w-3.5 mr-1" />
               Open Gallery

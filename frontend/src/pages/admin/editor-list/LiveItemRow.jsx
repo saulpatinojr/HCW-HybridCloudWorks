@@ -26,40 +26,47 @@ export default function LiveItemRow({ item, onArchive, onUnpublish, actionId }) 
   const isActing = actionId === item.id;
 
   return (
-    <div className="flex items-center gap-3 px-4 py-3 rounded-lg border bg-card hover:bg-muted/40 transition-colors">
-      {coverUrl ? (
-        <img
-          src={safeUrl(coverUrl)}
-          alt=""
-          className="h-12 w-16 object-cover rounded shrink-0"
-          loading="lazy"
-        />
-      ) : (
-        <div className="h-12 w-16 rounded bg-muted shrink-0 flex items-center justify-center">
-          <PenLine className="h-4 w-4 text-muted-foreground" />
-        </div>
-      )}
+    // On a narrow screen the buttons go on a line of their own under the
+    // title. In one row they took the whole width, so the title was squeezed
+    // to nothing and the row ran off the side of a phone (#2054).
+    <div className="flex flex-col gap-3 px-4 py-3 rounded-xl border bg-card hover:bg-muted/40 transition-colors lg:flex-row lg:items-center">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        {coverUrl ? (
+          <img
+            src={safeUrl(coverUrl)}
+            alt=""
+            className="h-12 w-16 object-cover rounded shrink-0"
+            loading="lazy"
+          />
+        ) : (
+          <div className="h-12 w-16 rounded bg-muted shrink-0 flex items-center justify-center">
+            <PenLine className="h-4 w-4 text-muted-foreground" />
+          </div>
+        )}
 
-      <div className="flex-1 min-w-0">
-        <p className="font-medium text-sm truncate">{title}</p>
-        <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-          <StatusBadge content={item} size="xs" />
-          <Badge variant="outline" className="text-xs">
-            {provider}
-          </Badge>
-          <span
-            className={`inline-flex px-1.5 py-0.5 rounded text-xs font-medium ${TYPE_BADGE[type] || TYPE_BADGE.blog}`}
-          >
-            {type}
-          </span>
-          <TaxonomyChips item={item} />
-          <span className="text-xs text-muted-foreground">
-            {formatPostDate(item.blogPublishedAt)}
-          </span>
+        <div className="flex-1 min-w-0">
+          <p className="font-medium text-sm truncate" title={title}>
+            {title}
+          </p>
+          <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+            <StatusBadge content={item} size="xs" />
+            <Badge variant="outline" className="text-xs">
+              {provider}
+            </Badge>
+            <span
+              className={`inline-flex px-1.5 py-0.5 rounded text-xs font-medium ${TYPE_BADGE[type] || TYPE_BADGE.blog}`}
+            >
+              {type}
+            </span>
+            <TaxonomyChips item={item} />
+            <span className="text-xs text-muted-foreground">
+              {formatPostDate(item.blogPublishedAt)}
+            </span>
+          </div>
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex flex-wrap items-center gap-1.5 lg:shrink-0 lg:flex-nowrap">
         {publicUrl && (
           <a
             href={safeUrl(publicUrl)}

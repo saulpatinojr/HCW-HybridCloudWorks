@@ -28,6 +28,14 @@ import SetSlugPanel, { SetSlugButton } from '../SetSlugPanel';
 
 const getPublicUrl = getLiveUrl;
 
+// A row is one line from 1024px up: the picture and title, then the buttons.
+// Below that the buttons go on a line of their own and wrap. In one line on
+// a phone they took the whole width: the title was squeezed to nothing and
+// the last button, Publish, was off the side of the screen (#2054).
+const ROW = 'flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4';
+const ROW_SUBJECT = 'flex min-w-0 flex-1 items-start gap-4 lg:items-center';
+const ROW_ACTIONS = 'flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap';
+
 /** The row's cover image, or a grey box when it has none. */
 function CoverThumb({ item }) {
   const coverUrl = getResolvedCoverImageUrl(item);
@@ -111,27 +119,32 @@ export function StagedRow({
   const displayItem = images.withImageOverride(item);
   const isLive = isItemLive(displayItem);
   const working = workflow.publishingId === item.id || workflow.validatingId === item.id;
+  const title = displayItem.Title || displayItem.title;
   return (
-    <div className="rounded-lg border p-3 space-y-3 hover:bg-muted/40">
-      <div className="flex items-center gap-4">
-        <CoverThumb item={displayItem} />
+    <div className="rounded-xl border p-4 space-y-3 hover:bg-muted/40">
+      <div className={ROW}>
+        <div className={ROW_SUBJECT}>
+          <CoverThumb item={displayItem} />
 
-        <div className="flex-1 min-w-0">
-          <p className="font-medium truncate">{displayItem.Title || displayItem.title}</p>
-          <div className="flex flex-wrap items-center gap-2 mt-1">
-            <StatusBadge content={displayItem} />
-            <Badge variant="outline" className="text-xs">
-              {getItemProvider(displayItem)}
-            </Badge>
-            <Badge variant="secondary" className="text-xs">
-              {getItemTypeLabel(displayItem)}
-            </Badge>
-            <TaxonomyChips item={displayItem} />
+          <div className="flex-1 min-w-0">
+            <p className="font-medium truncate" title={title}>
+              {title}
+            </p>
+            <div className="flex flex-wrap items-center gap-2 mt-1">
+              <StatusBadge content={displayItem} />
+              <Badge variant="outline" className="text-xs">
+                {getItemProvider(displayItem)}
+              </Badge>
+              <Badge variant="secondary" className="text-xs">
+                {getItemTypeLabel(displayItem)}
+              </Badge>
+              <TaxonomyChips item={displayItem} />
+            </div>
+            <PipelineStepper item={displayItem} className="mt-2" />
           </div>
-          <PipelineStepper item={displayItem} className="mt-2" />
         </div>
 
-        <div className="flex gap-2 shrink-0">
+        <div className={ROW_ACTIONS}>
           <ViewLiveButton item={displayItem} />
           <Button size="sm" variant="outline" onClick={onReview}>
             Review
@@ -170,25 +183,30 @@ export function StagedRow({
 /** One live item, with its URL control and the podcast transcript button. */
 export function PublishedRow({ blog, slugOpen, onToggleSlug, onSlugApplied, transcript }) {
   const queuing = transcript.queuingTranscriptId === blog.id;
+  const title = blog.Title || blog.title;
   return (
-    <div className="rounded-lg border hover:bg-muted/50 transition-colors">
-      <div className="flex items-center gap-4 p-4">
-        <CoverThumb item={blog} />
-        <div className="flex-1 min-w-0">
-          <p className="font-medium truncate">{blog.Title || blog.title}</p>
-          <div className="flex flex-wrap items-center gap-2 mt-1">
-            <StatusBadge content={blog} />
-            <Badge variant="outline" className="text-xs">
-              {getItemProvider(blog)}
-            </Badge>
-            <TaxonomyChips item={blog} />
-            <span className="text-xs text-muted-foreground">
-              {formatPostDate(blog.blogPublishedAt)}
-            </span>
+    <div className="rounded-xl border bg-card hover:bg-muted/50 transition-colors">
+      <div className={`${ROW} p-4`}>
+        <div className={ROW_SUBJECT}>
+          <CoverThumb item={blog} />
+          <div className="flex-1 min-w-0">
+            <p className="font-medium truncate" title={title}>
+              {title}
+            </p>
+            <div className="flex flex-wrap items-center gap-2 mt-1">
+              <StatusBadge content={blog} />
+              <Badge variant="outline" className="text-xs">
+                {getItemProvider(blog)}
+              </Badge>
+              <TaxonomyChips item={blog} />
+              <span className="text-xs text-muted-foreground">
+                {formatPostDate(blog.blogPublishedAt)}
+              </span>
+            </div>
+            <PipelineStepper item={blog} className="mt-2" />
           </div>
-          <PipelineStepper item={blog} className="mt-2" />
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className={ROW_ACTIONS}>
           <ViewLiveButton item={blog} />
           {/* #400: the URL control, beside the link it changes. */}
           <SetSlugButton open={slugOpen} onToggle={onToggleSlug} />

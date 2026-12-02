@@ -86,9 +86,14 @@ function LiveAddress({ item, liveUrl }) {
 export default function LivePageRow({ item, archiving, archiveBlockedReason, onArchive }) {
   const liveUrl = getLiveUrl(item);
   return (
-    <div className="flex flex-col gap-3 rounded-lg border p-4 lg:flex-row lg:items-center">
+    <div
+      data-testid="live-page-row"
+      className="flex flex-col gap-3 rounded-xl border p-4 lg:flex-row lg:items-center"
+    >
       <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">{getTitle(item)}</p>
+        <p className="truncate font-medium" title={getTitle(item)}>
+          {getTitle(item)}
+        </p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <StatusBadge content={item} />
           <Badge variant="outline">{getProvider(item)}</Badge>
@@ -98,7 +103,7 @@ export default function LivePageRow({ item, archiving, archiveBlockedReason, onA
         <LiveAddress item={item} liveUrl={liveUrl} />
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="outline" asChild>
           <Link to={`/admin/editor/${editorTargetId(item)}`}>Open Editor</Link>
         </Button>

@@ -43,8 +43,12 @@ function renderOpen(items = [archived(1), archived(2)], { onRestored, role = 'pu
 /** The error authedFetch throws for a refusal: the server's sentence, its status and code. */
 const refusal = (status, message, code) => Object.assign(new Error(message), { status, code });
 
-/** The row a title sits in. */
-const rowOf = (title) => screen.getByText(title).closest('div.rounded-lg');
+/**
+ * The row a title sits in, found by the row's own name. It used to be found
+ * by its corner class, which the shared card also carries outside the admin
+ * shell, so a class lookup can land on the whole card (#2054).
+ */
+const rowOf = (title) => screen.getByText(title).closest('[data-testid="archive-row"]');
 
 beforeEach(() => {
   postJSON.mockReset();
@@ -58,6 +62,25 @@ describe('ArchiveBoard', () => {
     const row = rowOf('Archived 1');
     expect(within(row).getByRole('button', { name: 'Restore to live' })).toBeInTheDocument();
     expect(within(row).getByRole('button', { name: 'Delete permanently' })).toBeInTheDocument();
+  });
+
+  // The admin design system keeps explanations off the page (#1951). What
+  // the board is sits behind the question mark; what its two buttons do is
+  // not an explanation, so it stays on the card where the buttons are.
+  it('keeps what the board is behind the question mark, and what its buttons do on the card', () => {
+    renderOpen();
+    expect(screen.getByRole('heading', { name: 'Archived pages' })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Restore to live puts a page back on the site as it was. Delete permanently removes it for good. Sorted by Archived Date.'
+      )
+    ).toBeInTheDocument();
+
+    const name = 'About Archived pages';
+    const says = /Pages taken off the site and kept/;
+    expect(screen.queryByText(says)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name }));
+    expect(screen.getByRole('group', { name }).textContent).toMatch(says);
   });
 
   it('Restore to live is the transition back to published, and the row leaves', async () => {

@@ -114,7 +114,7 @@ function rehostSummary(ids, rows) {
 /** One candidate article, with its checkbox, its image facts and its last run. */
 function CandidateRow({ row, checked, onToggle, running }) {
   return (
-    <li className="flex items-start gap-3 rounded-lg border p-2 text-sm hover:bg-muted/40">
+    <li className="flex items-start gap-3 rounded-xl border px-4 py-3 text-sm hover:bg-muted/40">
       <input
         id={`rehost-${row.id}`}
         type="checkbox"
@@ -271,7 +271,7 @@ export default function RehostImagesPanel() {
   return (
     <CollapsiblePanel
       title="Hotlinked images"
-      description="Published articles whose body still loads images from another site. Re-hosting copies each image to this site and rewrites the article; nothing else about it changes."
+      description="Published articles whose body still loads images from another site. The button lists them and changes nothing; an article is changed only when you press Re-host selected."
       icon={Images}
       toggleLabel="Images: re-host hotlinked"
       open={open}
@@ -327,7 +327,13 @@ export default function RehostImagesPanel() {
             ))}
           </ul>
 
-          <div className="flex items-center gap-3">
+          {/* What the button does stays beside it: it is not an explanation
+              to put behind the question mark (#1951). */}
+          <p className="text-xs text-muted-foreground">
+            Re-hosting copies each image to this site and rewrites the article; nothing else about
+            it changes.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
             {/* Listing candidates is editor; the re-host itself republishes
                 each page and is publisher (lib/cms/rehost-images.js). */}
             <RoleGate

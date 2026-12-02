@@ -33,9 +33,10 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import RoleGate from '@/components/admin/RoleGate';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import { postJSON } from '@/lib/api';
 import { toDate } from '@/lib/dateUtils';
@@ -74,11 +75,19 @@ function ArchiveRow({ item, busy, onRestore, onDelete }) {
   const type = getContentType(item);
   const archivedAt = toDate(item.archivedAt) || toDate(item.updatedAt);
   const publishedAt = toDate(item.blogPublishedAt);
+  const title = item.Title || item.title || 'Untitled';
 
   return (
-    <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg border bg-muted/20 hover:bg-muted/40 transition-colors text-sm">
+    // On a narrow screen the link and the buttons go on a line of their own
+    // under the title; in one row they pushed it off the side of a phone.
+    <div
+      data-testid="archive-row"
+      className="flex flex-col gap-2 px-4 py-3 rounded-xl border bg-muted/20 hover:bg-muted/40 transition-colors text-sm lg:flex-row lg:items-center lg:gap-3"
+    >
       <div className="flex-1 min-w-0">
-        <p className="font-medium truncate text-sm">{item.Title || item.title || 'Untitled'}</p>
+        <p className="font-medium truncate text-sm" title={title}>
+          {title}
+        </p>
         <div className="flex flex-wrap items-center gap-2 mt-0.5">
           <Badge variant="outline" className="text-xs">
             {provider}
@@ -112,53 +121,55 @@ function ArchiveRow({ item, busy, onRestore, onDelete }) {
           )}
         </div>
       </div>
-      {publicUrl && (
-        <a
-          href={safeUrl(publicUrl)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-1 text-xs text-foreground underline underline-offset-2 shrink-0"
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 lg:shrink-0 lg:flex-nowrap">
+        {publicUrl && (
+          <a
+            href={safeUrl(publicUrl)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1 text-xs text-foreground underline underline-offset-2 shrink-0"
+          >
+            <LinkIcon className="h-3.5 w-3.5" />
+            View
+          </a>
+        )}
+        <Badge variant="secondary" className="text-xs shrink-0">
+          archived
+        </Badge>
+        {/* Both ways out are a publisher's: Restore to live is the edge into
+            published, Delete permanently the publisher RPC deleteContentItem.
+            One gate, so the row reads the reason once (AP-F4). */}
+        <RoleGate
+          minRole="publisher"
+          reason="Restoring or deleting an archived page needs the publisher role."
+          className="shrink-0"
         >
-          <LinkIcon className="h-3.5 w-3.5" />
-          View
-        </a>
-      )}
-      <Badge variant="secondary" className="text-xs shrink-0">
-        archived
-      </Badge>
-      {/* Both ways out are a publisher's: Restore to live is the edge into
-          published, Delete permanently the publisher RPC deleteContentItem.
-          One gate, so the row reads the reason once (AP-F4). */}
-      <RoleGate
-        minRole="publisher"
-        reason="Restoring or deleting an archived page needs the publisher role."
-        className="shrink-0"
-      >
-        <Button
-          size="sm"
-          variant="outline"
-          className="gap-1 text-xs shrink-0"
-          disabled={busy}
-          onClick={() => onRestore(item)}
-        >
-          {busy ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <RotateCcw className="h-3.5 w-3.5" />
-          )}
-          Restore to live
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          className="gap-1 text-xs shrink-0 text-destructive hover:text-destructive"
-          disabled={busy}
-          onClick={() => onDelete(item)}
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-          Delete permanently
-        </Button>
-      </RoleGate>
+          <Button
+            size="sm"
+            variant="outline"
+            className="gap-1 text-xs shrink-0"
+            disabled={busy}
+            onClick={() => onRestore(item)}
+          >
+            {busy ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <RotateCcw className="h-3.5 w-3.5" />
+            )}
+            Restore to live
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="gap-1 text-xs shrink-0 text-destructive hover:text-destructive"
+            disabled={busy}
+            onClick={() => onDelete(item)}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Delete permanently
+          </Button>
+        </RoleGate>
+      </div>
     </div>
   );
 }
@@ -246,7 +257,7 @@ function ArchiveContent({ loading, items, filtered, busyId, onRestore, onDelete 
     );
   }
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       {items.map((item) => (
         <ArchiveRow
           key={item.id}
@@ -372,15 +383,19 @@ export default function ArchiveBoard({ archivedList, loading, onRestored }) {
       </button>
 
       {showArchive && (
-        <Card className="mt-3">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-muted-foreground">
-              Archived articles — off the site, kept. Restore to live puts one back as it was;
-              Delete permanently removes it for good. Sorted by{' '}
-              {SORT_OPTIONS.find((o) => o.value === archiveSortField)?.label}.
-            </CardTitle>
-          </CardHeader>
+        <Card className="mt-4">
+          {/* What the board is sits behind the question mark (#1951). What
+              its two buttons do is not an explanation: it stays on the card,
+              above the rows that carry them. */}
+          <CardHeading title="Archived pages" className="pb-3" titleClassName="text-base">
+            Pages taken off the site and kept. A page arrives here when it is archived from its row
+            above or from Live Pages.
+          </CardHeading>
           <CardContent className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              Restore to live puts a page back on the site as it was. Delete permanently removes it
+              for good. Sorted by {SORT_OPTIONS.find((o) => o.value === archiveSortField)?.label}.
+            </p>
             <ArchiveControls
               search={archiveSearch}
               onSearch={setArchiveSearch}

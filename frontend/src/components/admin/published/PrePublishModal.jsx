@@ -42,7 +42,7 @@ export default function PrePublishModal({
             All pre-publish checks passed: hero image, title, summary, body length, and slug.
           </p>
         ) : (
-          <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3">
+          <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-4">
             <p className="text-sm font-medium text-destructive mb-2">
               Fix these before publishing:
             </p>
