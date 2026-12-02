@@ -143,6 +143,20 @@ trips. The session is the orchestrator of a team of agents and does the work.
 
   Sessions on the owner's own computer use the owner's `gh` sign-in and
   have none of these five cloud-session limits.
+- **A branch the `@claude` workflow made is the session's to finish.**
+  Owner instruction 2026-12-01: "koda only opens tickets, you work and
+  close them". Koda (the owner's agent) opens tickets, and may ask the
+  `@claude` workflow (the automated job that works a ticket when a comment
+  asks it to,
+  [`claude.yml`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/.github/workflows/claude.yml))
+  to work one. That leaves a branch named `claude/issue-<number>-…` with
+  one commit and no pull request. A session takes it from there: brings it
+  up to date with `main`, has a specialist agent review it as a stranger's
+  change, opens the pull request, works the review, merges on the merge
+  signal and closes the ticket. The line in such a request that says
+  someone else will open the pull request is history, not an instruction.
+  Such branches all add to `CHANGELOG.md` at the same place, so they are
+  grouped into one pull request per area or taken one at a time.
 - **Use the team.** Hand each ticket, review, build and test run to the
   matching agent (see "Use the specialist agents"), brief it fully, run
   independent ones in parallel, and check what comes back yourself before you
@@ -153,10 +167,26 @@ trips. The session is the orchestrator of a team of agents and does the work.
   work aside it makes a temporary commit on its own branch. The session's
   scratchpad folder is shared the same way (that day one agent's pull request
   body overwrote another's `body.md`), so every file an agent writes there
-  carries a name unique to its task. Every briefing says both. Other Claude sessions
-  work the App repositories: message them before touching the same files,
-  never duplicate their branch, and never ask one to do something your own
-  permissions refused.
+  carries a name unique to its task. Every briefing says both. Every
+  briefing also says the next two things. They are lessons from 2026-12-01
+  that a session proposed, not owner instructions, so the owner may change
+  them. First, an agent that starts a preview or test server stops it
+  before it finishes, matched by its command line, and says so in its
+  report. That day two leftover `vite preview` processes each held one
+  file of the website's installed packages open; a reinstall deleted part
+  of the folder, hit the file and stopped, leaving the packages incomplete
+  until both processes were found and stopped. Second, a step that
+  resolves a merge conflict checks that no line starting with a conflict
+  marker (the `<<<<<<<`, `=======` and `>>>>>>>` lines git writes into a
+  file where two changes collide) is left before it commits, and the
+  commands after a check are chained (joined with `&&`, so each runs only
+  if the one before it succeeded) so that a failed check stops them. That
+  day a session committed `CHANGELOG.md` to a pull request's branch with
+  its three marker lines still in it, because the commands after its own
+  failed check ran anyway. Nothing merged; it was repaired on the branch.
+  Other Claude sessions work the App repositories: message them before
+  touching the same files, never duplicate their branch, and never ask one
+  to do something your own permissions refused.
 - **The board is the list of work.** Every open issue of the site, the four
   add-on repositories and the four App repositories is on the
   [HCW Work Board](https://github.com/users/saulpatinojr/projects/6) (the
@@ -235,7 +265,9 @@ never does on its own.
   is complete:** a refusal from the safety check is never worked around ("A
   missing permission is never the reason to hand work back", above); sessions
   merge the pull requests they open and never hand the owner a merge, with
-  Dependabot's as the exception ("A Copilot
+  Dependabot's ordinary version bumps as the exception, while a Dependabot
+  pull request that fixes an open security alert is merged by a session
+  since the owner's decision of 2026-12-01 ("A Copilot
   review that recommends approval" and "The ruleset requires no approval, but
   a review that asks for changes still blocks", below); and two
   pull requests that touch the same lines, above all `CHANGELOG.md`, go one at a
@@ -526,7 +558,7 @@ and Tab labels are in the
 | Telegram alerts | `createNotifier().notifyTelegram` with a `source` per thing, so its 15-minute cooldown is per thing | `functions/src/lib/notify.js` |
 | Background work | A job type through `registerJobType` | `functions/src/lib/job-model.js` |
 | Telegram commands | One entry in `COMMANDS` | `functions/src/lib/telegram/commands.js` |
-| Agent keys (Koda's, Claude Publisher's and Claude Network Guy's, one list) | Nothing: an agent key uses the same routes, through its own key, switches and allow-list. Each key is a row in `AGENT_KEYS` with its own record, switches, tab on the Agents page and audit rows; a check on an agent key reads that key's own record (`agentSwitchesOn(store, user.agent)`), never another's. A new capability starts off for every key, Koda's included, until its row's `switchesOnWhenMade` lists it (ADR 0047) | `functions/src/lib/agent-content/agent-keys.js`, `functions/src/lib/agent-content/admin-access.js` |
+| Agent keys (Koda's, Claude Publisher's and Claude Network Guy's, one list) | Nothing: an agent key uses the same routes, through its own key, switches and allow-list. Each key is a row in `AGENT_KEYS` with its own record, switches, tab on the Agents page and audit rows; a check on an agent key reads that key's own record (`agentSwitchesOn(store, user.agent)`), never another's. Owner decision 2026-12-01 ([#2010](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2010)): the Second Brain's switch covers everything the Second Brain indexes, stored recordings and their transcript text included, because an agent is meant to be able to read the Second Brain to combine drafts, ideas and the rest. Every other way to a recording stays closed to an agent key: the record picker's `recordings` source names no switch and is refused to every key, and `cms/recordings` has no row in the key table (ADR 0038, the amendment of 2026-12-01). A new capability starts off for every key, Koda's included, until its row's `switchesOnWhenMade` lists it (ADR 0047) | `functions/src/lib/agent-content/agent-keys.js`, `functions/src/lib/agent-content/admin-access.js` |
 
 **Built so far, and still to come.** Phase 1 of #1886 built the Pipeline
 hand-off with Ambassador as its first Page: "Draft a piece" on a held
@@ -632,6 +664,19 @@ shortcut or game a program's requirements.
   `program-example`). Refer to the owner's own program tickets by number
   only. The program catalogue the Page ships with (its seed data) is product
   data and stays as it is; do not add to it or describe it elsewhere.
+- **A program may be named only where there is no other option.** Owner's
+  refinement, 2026-11-30, answering
+  [#1995](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1995).
+  In the owner's words: "you can use the program name if we don't have
+  another option, but don't be deliberate and never time it to work being
+  completed (drafts, blogs, recordings etc)". So the default above stands:
+  made-up names in tests and examples, and no program named where the text
+  can be written without it. A name is acceptable only where the text
+  cannot be written without it. It is never chosen on purpose, and it is
+  never placed beside, or timed with, a statement that a draft, a blog, a
+  recording or any other piece of work was finished. (How a session reads
+  the owner's sentence is the session's reading; the quoted words are the
+  instruction.)
 - **Describe the work, not the requirement.** Say "plan and track
   contributions", "an activity requirement", "requirement not yet met this
   period" and "record a published piece as evidence". Never "quota", "the
@@ -941,7 +986,8 @@ so it is recorded here, where every session reads it.
   that is a manual run of
   [`deploy-functions.yml`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml),
   approved by the owner in the `production-backend` environment (a GitHub
-  setting that holds a run until a named person approves it). So for
+  setting that holds a run until a named person approves it, or until an
+  administrator of the repository starts it without an approval). So for
   minutes or days after a merge, the new website talks to the older
   server. #1964 added a route and changed a dialog to call it in one pull
   request; the live dialog then asked for a route the live server did not
@@ -1191,9 +1237,19 @@ so it is recorded here, where every session reads it.
   does not dismiss a review to get past it.
 
   Sessions merge the pull requests they open on the merge signal; never hand
-  the owner a merge. **Dependabot's pull requests are the exception:** when
-  one is green, tell the owner it is ready, with its link, and do not merge
-  it on a session's own judgement. A session cannot approve its own work
+  the owner a merge. **Dependabot's pull requests are the exception, in two
+  parts.** Owner decision 2026-12-01: a Dependabot pull request that fixes
+  an open security alert (one listed on the repository's
+  [Dependabot alerts page](https://github.com/saulpatinojr/HCW-HybridCloudWorks/security/dependabot))
+  is merged by a session once its required checks are green, one at a time,
+  never forced past a failed check, and reported to the owner afterwards.
+  An ordinary version bump is still the owner's to merge: when one is
+  green, say it is ready, in one line with its link, and do not merge it on
+  a session's own judgement. (The owner said "merge all" for seven named
+  updates and "merge the three security updates" earlier the same day, then
+  "merge the dependabots as well" when asked whether security updates could
+  be merged as they come; that last answer is read here as covering
+  security updates only.) A session cannot approve its own work
   either: GitHub does not let the author of a pull request approve it, and a
   session authors as the owner's account.
 
