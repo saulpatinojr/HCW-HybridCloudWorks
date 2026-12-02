@@ -215,7 +215,7 @@ export default function IntegrationsDirectory({ tests }) {
         </p>
       ) : (
         <ul
-          className="grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
           aria-label="Integrations directory"
         >
           {shown.map((entry) => (

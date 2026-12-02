@@ -291,7 +291,8 @@ function RulesetRow({ ruleset, status, onOpen }) {
     <tr data-testid={`ruleset-${ruleset.phase}`}>
       <td className={`${TD} font-mono text-xs`}>{ruleset.phase}</td>
       <td className={TD}>
-        {ruleset.name}
+        {/* A line of its own, so the lock note below never runs on from the name. */}
+        <span className="block">{ruleset.name}</span>
         {ruleset.description ? (
           <span className="block text-xs text-muted-foreground">{ruleset.description}</span>
         ) : null}

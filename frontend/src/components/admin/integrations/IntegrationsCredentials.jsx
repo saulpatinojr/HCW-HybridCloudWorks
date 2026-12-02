@@ -364,9 +364,11 @@ export default function IntegrationsCredentials() {
             date.
           </p>
         </SectionHeading>
-        <div className="flex items-center gap-2">
+        {/* `min-w-0` lets the pull-down shrink on a phone: its longest store
+            name is wider than the screen, and it pushed Refresh off the edge. */}
+        <div className="flex min-w-0 max-w-full items-center gap-2">
           <select
-            className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+            className="h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-xs"
             aria-label="Show credentials from"
             value={storeFilter}
             onChange={(event) => setStoreFilter(event.target.value)}

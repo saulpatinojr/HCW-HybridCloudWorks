@@ -97,7 +97,11 @@ export function ProbeCard({ probe, result, running, onRun, now }) {
       aria-label={probe.label}
       aria-busy={running || undefined}
     >
-      <header className="flex items-start gap-3" data-slot="header">
+      {/* The site's stylesheet gives every <header> and <footer> a background
+          and a bottom line (index.css, for the public site's own header and
+          footer). Inside a card that drew a lighter strip and a stray line,
+          so both are switched off here. */}
+      <header className="flex items-start gap-3 border-b-0 bg-transparent" data-slot="header">
         {/* What the probe covers is behind the question mark beside its name (#1951). */}
         <div className="min-w-0 flex-1">
           <SectionHeading title={probe.label} className="leading-tight">
@@ -117,7 +121,10 @@ export function ProbeCard({ probe, result, running, onRun, now }) {
           </pre>
         ) : null}
       </div>
-      <footer className="mt-3 space-y-2 border-t border-border/60 pt-2" data-slot="footer">
+      <footer
+        className="mt-3 space-y-2 border-b-0 border-t border-border/60 bg-transparent pt-2"
+        data-slot="footer"
+      >
         <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
           <dt>Checked</dt>
           <dd data-testid="probe-checked">{checkedLine(result, now)}</dd>
