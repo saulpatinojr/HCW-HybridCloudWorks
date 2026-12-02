@@ -359,11 +359,11 @@ export default function IntegrationsCredentials() {
           <p className="mb-2">
             Names and dates only: no value is read, stored or shown here. Each row says where its
             date came from. For a credential the site cannot read, Record sets the date it was last
-            rotated.
+            rotated, and its reminder then becomes a rotation reminder.
           </p>
           <p className="mb-0">
             One that only you can renew on a schedule gets a reminder on Telegram, through Platform
-            Settings → Reminders. Its row says which reminder, and when it is due.
+            Settings → Reminders. Its row says which, and when it is due.
           </p>
         </SectionHeading>
         {/* `min-w-0` lets the pull-down shrink on a phone: its longest store

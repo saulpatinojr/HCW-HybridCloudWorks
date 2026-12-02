@@ -97,7 +97,8 @@ function RulesEditor({ phase, draft, setDraft, problem, busy, onReplace }) {
         This replaces the whole list of rules in this phase with what is below. Each rule needs an{' '}
         <code>expression</code> (which requests it matches) and an <code>action</code>. Keep a
         rule’s <code>id</code> to change it in place; a rule left out is removed from the phase. An
-        empty list is refused: it would delete every rule.
+        empty list is refused: it would delete every rule. These rules also apply to requests to the
+        site’s API, so change them with care.
       </p>
       <Textarea
         aria-label={`Rules for ${phase}`}

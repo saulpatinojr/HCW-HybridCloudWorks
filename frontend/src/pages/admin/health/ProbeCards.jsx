@@ -98,11 +98,15 @@ export function ProbeCard({ probe, result, running, onRun, now }) {
       aria-label={probe.label}
       aria-busy={running || undefined}
     >
-      {/* The site's stylesheet gives every <header> and <footer> a background
-          and a bottom line (index.css, for the public site's own header and
-          footer). Inside a card that drew a lighter strip and a stray line,
-          so both are switched off here. */}
-      <header className="flex items-start gap-3 border-b-0 bg-transparent" data-slot="header">
+      {/* The site's stylesheet gives every <header> and <footer> a background,
+          a bottom line and a blur of what is behind it (index.css, for the
+          public site's own header and footer). Inside a card that drew a
+          lighter strip and a stray line, so all three are switched off here
+          and on the footer below. */}
+      <header
+        className="flex items-start gap-3 border-b-0 bg-transparent [backdrop-filter:none]"
+        data-slot="header"
+      >
         {/* What the probe covers is behind the question mark beside its name (#1951). */}
         <div className="min-w-0 flex-1">
           <SectionHeading title={probe.label} className="leading-tight">
@@ -123,7 +127,7 @@ export function ProbeCard({ probe, result, running, onRun, now }) {
         ) : null}
       </div>
       <footer
-        className="mt-3 space-y-2 border-b-0 border-t border-border/60 bg-transparent pt-2"
+        className="mt-3 space-y-2 border-b-0 border-t border-border/60 bg-transparent pt-2 [backdrop-filter:none]"
         data-slot="footer"
       >
         <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs text-muted-foreground">

@@ -690,7 +690,9 @@ both themes.
 - **An 8px grid.** Card padding is `p-4` (16px) or `p-5`; gaps between cards
   are `gap-4`; the Page's own padding is `p-6` on a desktop.
 - **Cards in a row are the same height.** The grid uses `auto-rows-fr` and
-  each card fills its cell with `h-full`.
+  each card fills its cell with `h-full`. A grid whose cards hold very
+  different amounts uses `h-full` alone; the reason is under "A grid whose
+  cards hold different amounts" further down this page.
 - **Text never breaks the layout.** A label that may be long is cut on one
   line (`truncate`) or two (`line-clamp-2`), with the whole text in its
   `title`.

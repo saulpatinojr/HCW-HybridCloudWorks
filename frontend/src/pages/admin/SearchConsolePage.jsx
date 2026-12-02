@@ -161,7 +161,7 @@ function NotAvailableNote({ items }) {
   return (
     <Card>
       {/* The list below is what the card is for, so it stays on the card. */}
-      <CardHeading title="Not available" className="pb-3" titleClassName="text-base">
+      <CardHeading title="Not shown here" className="pb-3" titleClassName="text-base">
         Not available from Google&rsquo;s API: some Search Console screens have no API, so they
         cannot be shown on this Page. Each line below says which.
       </CardHeading>

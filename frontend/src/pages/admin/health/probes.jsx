@@ -341,6 +341,10 @@ export function LabsProbeCard({ labs, labsBusy, onLabs, unauth, unauthBusy, onUn
         200 with <code>{'{ jobId, type, status: "queued" }'}</code>.
       </CardHeading>
       <CardContent className="space-y-3 pt-0">
+        {/* What pressing a button does stays on the card; the detail is one press away. */}
+        <p className="text-sm text-muted-foreground">
+          Each button submits one test job. The signed-in one reads it back, then cancels it.
+        </p>
         <div className="flex flex-wrap gap-2">
           <ProbeButton busy={labsBusy} icon={FlaskConical} onClick={onLabs}>
             Run authenticated probe

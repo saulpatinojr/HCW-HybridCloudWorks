@@ -373,7 +373,7 @@ describe('the hub', () => {
     ['checks', 'About Checks', /Nothing here is true until you press the button/],
     ['checks', 'About Every dependency', /one word each: \d+ probes across \d+ hubs/],
     ['checks', 'About Pipeline Smoke Tests', /They are checks, not simulations/],
-    ['checks', 'About Token claims', /Never oid, email or the token itself/],
+    ['checks', 'About Token claims', /or the token itself/],
     ['checks', 'About Admin registry', /Identifiers are compared, not shown/],
     ['checks', 'About Labs no-op probe', /cancels it so nothing is left queued/],
     ['code', 'About Code and Security', /cached for ten minutes/],

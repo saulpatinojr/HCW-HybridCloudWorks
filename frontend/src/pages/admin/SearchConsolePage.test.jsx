@@ -258,7 +258,7 @@ describe('SearchConsolePage with a report', () => {
     expect(within(table).getByText('https://hybridcloudworks.com/sitemap.xml')).toBeTruthy();
     expect(within(table).getByText('web: 4')).toBeTruthy();
     expect(within(table).getByText('Read without problems')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Not available' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Not shown here' })).toBeTruthy();
     expect(screen.getByText(/no API for its Page indexing screen/)).toBeTruthy();
     expect(screen.getByText(/no API for its Links screen/)).toBeTruthy();
   });
@@ -278,7 +278,7 @@ describe('SearchConsolePage with a report', () => {
     ],
     ['indexing', 'About Not in sitemap', /Pages Google shows that are not in the sitemap/],
     ['sitemaps', 'About Sitemaps Google knows', /Errors are problems with the sitemap file itself/],
-    ['sitemaps', 'About Not available', /Not available from Google.s API/],
+    ['sitemaps', 'About Not shown here', /Not available from Google.s API/],
   ])('%s: keeps the explanation behind "%s"', async (tab, name, says) => {
     renderAt(`/admin/search-insights?tab=${tab}`);
     await loaded();

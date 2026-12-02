@@ -152,7 +152,7 @@ function RateLimitLine() {
   const check = read.data;
   return (
     <div className="mt-4 border-t border-border/60 pt-3 text-sm" data-testid="rate-limit-check">
-      <p className="font-medium">The API rate limit rule</p>
+      <SectionHeading as="h4" className="font-medium" title="The API rate limit rule" />
       {check ? (
         <p className="mt-1 flex flex-wrap items-center gap-2">
           <StatusBadge system={check.status} size="xs" />
@@ -239,7 +239,7 @@ function LockedCard({ status }) {
       <CardContent className="space-y-4 pt-0">
         <LockedNames status={status} />
         <div>
-          <p className="text-sm font-medium">Rule phases Terraform manages</p>
+          <SectionHeading as="h4" className="font-medium" title="Rule phases Terraform manages" />
           <ul className="mt-1 space-y-1 text-sm" data-testid="locked-phases">
             {protectedPhaseList(status).map((item) => (
               <Reasoned key={item.phase} code={item.phase} reason={item.reason} />
@@ -286,7 +286,7 @@ function WhereCard() {
   const agents = navItemById('agents');
   return (
     <Card>
-      <CardHeading title="Where next" />
+      <CardHeading title="Next steps" />
       <CardContent className="pt-0">
         <ul className="list-disc pl-5 space-y-1.5 text-sm text-muted-foreground">
           <li>
