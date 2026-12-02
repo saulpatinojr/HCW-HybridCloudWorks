@@ -126,7 +126,9 @@ for (const theme of ['light', 'dark']) {
       await expect(boxes.getByRole('checkbox', { checked: true })).toHaveCount(1);
       await expect(boxes.getByRole('checkbox', { name: 'Azure', exact: true })).toBeChecked();
       await expect(
-        boxes.getByText("Lists opened from this program's applications start on these.")
+        boxes.getByText(
+          "A list opened from one of this program's applications starts on the first of these it has."
+        )
       ).toBeVisible();
 
       // The boxes wrap inside the dialog at this width; nothing runs off its side.

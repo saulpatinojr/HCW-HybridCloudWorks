@@ -10,19 +10,31 @@
  * when it names none (lib/recordTechnology.js `startTechnology`).
  *
  *   The program names technologies   those, in the order the program stores
- *   (its Technologies tick boxes)    them. Nothing else is tried: if no
- *                                    source uses any of them, the list
- *                                    starts on "All technologies".
+ *   (its Technologies tick boxes)    them. That order is the provider
+ *                                    list's own, not an order the owner
+ *                                    chose: the tick boxes always save the
+ *                                    names in the list's order. Nothing
+ *                                    else is tried: if no source uses any
+ *                                    of them, the list starts on "All
+ *                                    technologies".
  *   The program names none           its `provider` (the organisation that
- *                                    runs it), as before this field
- *                                    existed. That only ever matches when
- *                                    the organisation's name is also a
- *                                    technology a source uses, so most
+ *                                    runs it) is tried. It matches only
+ *                                    when the organisation's name is also
+ *                                    a technology the source uses, so most
  *                                    programs start on "All technologies".
  *
  * A program read from a server older than the field has no `technologies`
- * at all. That is read as "names none", so such a program behaves exactly
- * as it did before.
+ * at all. That is read as "names none", so its provider is tried.
+ *
+ * WHAT CHANGED FOR A PROGRAM THAT NAMES NONE. Its provider was tried before
+ * this field existed too, but then only the exact stored spelling matched.
+ * The picker now reads every technology name in one spelling
+ * (lib/recordTechnology.js), the preferred name included. So a provider
+ * that is a name on the portal's provider list matches in any capitals: a
+ * provider typed 'AZURE' or 'azure' now starts the list on Azure, for
+ * talks, live pieces and certifications alike, where before it started on
+ * "All technologies". A provider that is not on the provider list still
+ * has to match letter for letter.
  *
  * WHY THE PROVIDER IS KEPT FOR A PROGRAM THAT NAMES NONE. Dropping it would
  * take a working start away from a program whose boxes have not been ticked

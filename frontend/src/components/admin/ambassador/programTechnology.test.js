@@ -11,7 +11,7 @@ const [FIRST, SECOND, THIRD] = PROVIDER_OPTIONS.map((option) => option.value);
 const PROGRAM = { id: 'program-example', name: 'Example Program', provider: 'Example Vendor' };
 
 describe('pickerTechnologies', () => {
-  it('is the program’s technologies, in the order the program stores them', () => {
+  it('is the program’s technologies, in the order the program stores them (the tick boxes save the provider list’s own order)', () => {
     expect(pickerTechnologies({ ...PROGRAM, technologies: [THIRD, FIRST] })).toEqual([
       THIRD,
       FIRST,
@@ -23,7 +23,7 @@ describe('pickerTechnologies', () => {
     expect(names).toEqual([FIRST]);
   });
 
-  it('is the provider for a program that names no technology, as before the field existed', () => {
+  it('is the provider for a program that names no technology: the provider is still tried', () => {
     expect(pickerTechnologies({ ...PROGRAM, technologies: [] })).toEqual(['Example Vendor']);
   });
 

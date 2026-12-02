@@ -449,7 +449,7 @@ function PickerFilters({
             onChange={(e) => onTechnology(e.target.value)}
           >
             <option value="">All technologies</option>
-            {/* The label is what is shown; the value sent to the server stays the stored name. */}
+            {/* The label is what is shown; the value sent to the server is the name in the provider list's spelling, or as stored for a name that list does not have. */}
             {options.map((name) => (
               <option key={name} value={name}>
                 {storedProviderLabel(name)}

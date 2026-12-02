@@ -108,7 +108,7 @@ describe('the Technologies tick boxes in a program’s settings', () => {
   it('says in one plain line what the boxes are for', async () => {
     await edit(NAMING);
     expect(editor().getByRole('group', { name: 'Technologies' })).toHaveAccessibleDescription(
-      "Lists opened from this program's applications start on these."
+      "A list opened from one of this program's applications starts on the first of these it has."
     );
   });
 
