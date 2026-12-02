@@ -1595,4 +1595,62 @@ export const DEFAULT_PROGRAMS = Object.freeze([
       'Publish the lab host’s Coder templates and file them as labs evidence',
     ],
   },
+  // Added for the owner's ticket #2027. The program's own rules were not
+  // confirmed when it was seeded, so every rule below is a starting point
+  // modelled on the other developer-tool programs above, and no link is
+  // guessed: the owner sets the application page on Settings.
+  {
+    id: 'program-kiro-ambassador',
+    name: 'Kiro Ambassador',
+    provider: 'AWS',
+    category: 'developer-advocacy',
+    description:
+      'Kiro Ambassadors: the ambassador program for Kiro, AWS’s agentic IDE — community advocacy, content about the IDE and product feedback to the Kiro team. The program’s published rules were not yet confirmed when this entry was added; the requirements below are a starting point modelled on comparable developer-tool ambassador programs. Edit to match the current program rules.',
+    applicationUrl: null,
+    eligibility: [
+      'Active use of Kiro and community activity around it',
+      'Acceptance into the program by the Kiro team',
+    ],
+    criteria: ['Community advocacy', 'Content about Kiro', 'Product feedback'],
+    applicationWindow: { opens: null, closes: null, note: 'Not yet confirmed; edit when the program publishes its dates.' },
+    renewalCadence: 'annual',
+    expirationRule: 'Not yet confirmed; edit to match the current program rules.',
+    requirements: [
+      requirement(
+        'content',
+        'Kiro content',
+        `Articles, tutorials, videos or newsletter issues about building with Kiro. ${EDIT_NOTE}`,
+        { evidenceTypes: ['content', 'newsletter', 'listen-and-learn'], minCount: 3, weight: 3 }
+      ),
+      requirement(
+        'talks',
+        'Talks and demos',
+        `Sessions, meetups or live demos that show Kiro. ${EDIT_NOTE}`,
+        { evidenceTypes: ['speaking'], minCount: 1, weight: 2 }
+      ),
+      requirement(
+        'community',
+        'Community advocacy',
+        `Questions answered and people helped in the Kiro community, one row each, recorded by hand. ${EDIT_NOTE}`,
+        { evidenceTypes: ['manual'], minCount: 2, weight: 2 }
+      ),
+      requirement(
+        'feedback',
+        'Product feedback',
+        `Feedback given to the Kiro team — issues, feature requests, feedback sessions — recorded by hand. ${EDIT_NOTE}`,
+        { evidenceTypes: ['manual'], minCount: 1, weight: 1 }
+      ),
+      requirement(
+        'projects',
+        'Projects and samples',
+        `Public projects, specs, hooks or sample repositories built with Kiro. ${EDIT_NOTE}`,
+        { evidenceTypes: ['labs'], minCount: 1, weight: 1 }
+      ),
+    ],
+    recommendedActivities: [
+      'Set the program’s application page and any contribution tracker on Settings',
+      'Record each piece about Kiro as evidence when it is published',
+      'Log product feedback to the Kiro team by hand with its date',
+    ],
+  },
 ]);
