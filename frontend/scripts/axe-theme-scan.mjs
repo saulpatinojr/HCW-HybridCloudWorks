@@ -2,12 +2,16 @@
 /**
  * Site-wide accessibility contrast scanner.
  *
- * Crawls every public route in both light and dark themes, runs axe-core
- * (WCAG 2.0/2.1 A + AA), and writes:
+ * Opens the public routes listed below (ROUTES) in both light and dark
+ * themes, then signs in to one admin Page from every Blade (a Blade is a
+ * group in the admin sidebar; the list and its made-up records are
+ * e2e/fixtures/contrast-pages.js), runs axe-core (WCAG 2.0/2.1 A + AA) on
+ * each, and writes:
  *   - documentation/reports/axe-theme-scan.json   (full violations payload)
  *   - documentation/reports/axe-theme-scan.md     (human-readable summary)
  *
  * Exits non-zero if any color-contrast violation is found, so CI can gate on it.
+ * How one page is opened and checked is in axe-theme-pages.mjs.
  *
  * Usage:
  *   # Build with the test sign-in settings (e2e/fixtures/stub-build-env.js),
@@ -24,15 +28,11 @@
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { chromium } from '@playwright/test';
-import { IdentityStub } from '../e2e/fixtures/entra.js';
-import { buildMarkdown, errorResult, scanResult } from './axe-theme-report.mjs';
+import { SCANNED_ADMIN_PAGES } from '../e2e/fixtures/contrast-pages.js';
+import { buildMarkdown, undecidedContrast } from './axe-theme-report.mjs';
+import { BASE_URL, openThemeContext, scanAdminRoute, scanPublicRoute } from './axe-theme-pages.mjs';
 
-const require = createRequire(import.meta.url);
-const AXE_PATH = require.resolve('axe-core/axe.min.js');
-
-const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:4173';
 const FAIL_ON = (process.env.AXE_FAIL_ON || 'color-contrast')
   .split(',')
   .map((s) => s.trim())
@@ -41,10 +41,9 @@ const INCLUDE_INCOMPLETE = process.env.AXE_INCLUDE_INCOMPLETE === 'true';
 
 const PROVIDERS = ['aws', 'azure', 'gcp', 'github', 'terraform', 'finops'];
 
-// Authenticated admin routes covered for colour-contrast (AP-F9).
-const ADMIN_ROUTES = ['/admin', '/admin/review-queue', '/admin/health'];
-
-// All publicly reachable routes (no auth required).
+// The public routes the scan opens (no sign-in needed). This is the list it
+// has, not every public route: /docker, /docker/education, /vmware/education
+// and /ansible/education are not in it yet (ticket #2041).
 const ROUTES = [
   '/',
   '/about',
@@ -90,114 +89,37 @@ const ROUTES = [
 
 const THEMES = ['light', 'dark'];
 
-async function runAxeOnPage(page) {
-  await page.addScriptTag({
-    path: AXE_PATH,
-  });
-  return page.evaluate(async () => {
-    const runOnly = { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] };
-    return window.axe.run(document, { runOnly });
-  });
-}
-
-/**
- * Wait until the page shows the requested theme: the `dark` class on <html>
- * for dark, and its absence for light. Hydration sets it, so this also waits
- * for the app to start.
- */
-function waitForTheme(page, theme) {
-  return page.waitForFunction(
-    (t) =>
-      t === 'dark'
-        ? document.documentElement.classList.contains('dark')
-        : !document.documentElement.classList.contains('dark'),
-    theme,
-    { timeout: 5000 }
-  );
-}
-
-/** One public route, on the theme's shared page. */
-async function scanPublicRoute(page, theme, route) {
-  const url = `${BASE_URL}${route}`;
-  try {
-    await page.goto(url, { waitUntil: 'networkidle' });
-    // Wait for hydration; theme class must be present on <html>.
-    await waitForTheme(page, theme);
-    return scanResult(theme, route, url, await runAxeOnPage(page));
-  } catch (err) {
-    return errorResult(theme, route, url, err);
-  }
-}
-
-/**
- * Wait until a signed-in admin Page is drawn. The test sign-in comes back to
- * the "Loading page…" spinner while the Page's code and its first answers
- * arrive. axe run at that instant finds no text, so the scan reported three
- * clean admin pages it had never looked at (#1953). So wait for the Page's
- * heading inside the admin shell (`#admin-main`), then for the network to go
- * quiet, which is what the public routes wait for.
- */
-async function waitForAdminPage(page) {
-  await page.locator('#admin-main h1').first().waitFor({ state: 'visible' });
-  await page.waitForLoadState('networkidle');
-}
-
-/** One admin route, on a page of its own that is signed in first. */
-async function scanAdminRoute(context, theme, route) {
-  const url = `${BASE_URL}${route}`;
-  const adminPage = await context.newPage();
-  adminPage.setDefaultTimeout(20_000);
-  try {
-    const stub = new IdentityStub(adminPage, BASE_URL);
-    await stub.install();
-    try {
-      await stub.signIn(route);
-    } catch (err) {
-      // The usual cause: the site was built without the placeholder sign-in
-      // settings, so the sign-in button or its return never comes.
-      err.message = `${err.message}\n(sign-in failed: build with \`npm run a11y:build\`, not \`npm run build\`)`;
-      throw err;
-    }
-    await waitForTheme(adminPage, theme);
-    await waitForAdminPage(adminPage);
-    return scanResult(theme, route, url, await runAxeOnPage(adminPage));
-  } catch (err) {
-    return errorResult(theme, route, url, err);
-  } finally {
-    await adminPage.close().catch(() => {});
-  }
-}
-
 /** Every route, public then admin, in one theme. */
 async function scanTheme(browser, theme) {
   const results = [];
-  // baseURL: the test sign-in helper (IdentityStub.signIn) opens a bare path
-  // such as `/admin/health`, as the browser tests do. Without a base address
-  // that path is not a valid URL and every admin page failed to open (#1953).
-  const context = await browser.newContext({
-    baseURL: BASE_URL,
-    colorScheme: theme,
-    reducedMotion: 'reduce',
-  });
-
-  // Force the saved-theme path so the pre-hydration script in index.html
-  // applies the requested theme deterministically.
-  await context.addInitScript((selectedTheme) => {
-    try {
-      window.localStorage.setItem('hcw-theme', selectedTheme);
-    } catch {
-      /* storage may be unavailable */
-    }
-  }, theme);
-
+  const context = await openThemeContext(browser, theme);
   const page = await context.newPage();
   page.setDefaultTimeout(20_000);
 
   for (const route of ROUTES) results.push(await scanPublicRoute(page, theme, route));
-  for (const route of ADMIN_ROUTES) results.push(await scanAdminRoute(context, theme, route));
+  for (const scanned of SCANNED_ADMIN_PAGES) {
+    results.push(await scanAdminRoute(context, theme, scanned));
+  }
 
   await context.close();
   return results;
+}
+
+/**
+ * Say how much text the checker could not judge. Text over a picture or a
+ * gradient has no single background colour, and a single letter is too
+ * short for axe to be sure it is text; axe marks both "incomplete" and
+ * neither passes nor fails them. "Contrast violation nodes: 0" therefore
+ * counts only what axe could decide; these two numbers are the rest. They
+ * are printed, not failed on (AXE_INCLUDE_INCOMPLETE=true fails the run on
+ * any undecided result, of this rule or another).
+ */
+function printUndecided(results) {
+  const adminRoutes = SCANNED_ADMIN_PAGES.map((scanned) => scanned.route);
+  const { admin, publicPages } = undecidedContrast(results, adminRoutes);
+  console.log(
+    `Contrast the checker could not decide (not failed): admin Pages ${admin}, public pages ${publicPages}`
+  );
 }
 
 async function main() {
@@ -218,7 +140,7 @@ async function main() {
     JSON.stringify({ startedAt, baseUrl: BASE_URL, results }, null, 2)
   );
 
-  const allRoutesCount = ROUTES.length + ADMIN_ROUTES.length;
+  const allRoutesCount = ROUTES.length + SCANNED_ADMIN_PAGES.length;
   const { markdown, totalContrast, totalAll } = buildMarkdown(results, {
     startedAt,
     baseUrl: BASE_URL,
@@ -240,6 +162,7 @@ async function main() {
 
   console.log(`Routes scanned: ${allRoutesCount} × ${THEMES.length}`);
   console.log(`Contrast violation nodes: ${totalContrast}`);
+  printUndecided(results);
   console.log(`Other violation nodes: ${totalAll - totalContrast}`);
   if (errors.length > 0) {
     console.error(`Route errors: ${errors.length}`);
