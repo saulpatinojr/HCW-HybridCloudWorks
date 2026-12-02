@@ -17,6 +17,7 @@ import { AdminRoleProvider } from '@/hooks/useAdminRole';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { tabsForPage } from '@/config/adminTabs';
 import HubTabs from '@/components/admin/HubTabs';
+import { Card, CardContent } from '@/components/ui/card';
 import AdminLayout, { NAV_GROUPS } from './AdminLayout';
 
 const group = (label) => NAV_GROUPS.find((g) => g.label === label);
@@ -505,6 +506,39 @@ describe('the admin rail', () => {
     expect(document.documentElement).toHaveAttribute('data-admin');
     unmount();
     expect(document.documentElement).not.toHaveAttribute('data-admin');
+  });
+
+  // The shared card has a 12px corner and 16px padding inside the shell and
+  // its public size everywhere else (#2054). The sizes are in
+  // components/ui/card.jsx; the shell is the one place that asks for the
+  // admin's.
+  it('draws the shared card at the admin size on a Page, and at the site size outside the shell', () => {
+    const PageCard = () => (
+      <Card data-testid="page-card">
+        <CardContent data-testid="page-card-body">A card</CardContent>
+      </Card>
+    );
+    const { unmount } = render(
+      <AdminRoleProvider value="super_admin">
+        <ThemeProvider>
+          <MemoryRouter initialEntries={['/admin/health']}>
+            <Routes>
+              <Route path="/admin" element={<AdminLayout />}>
+                <Route path="health" element={<PageCard />} />
+              </Route>
+            </Routes>
+          </MemoryRouter>
+        </ThemeProvider>
+      </AdminRoleProvider>
+    );
+    expect(screen.getByTestId('page-card')).toHaveClass('rounded-xl');
+    expect(screen.getByTestId('page-card')).not.toHaveClass('rounded-lg');
+    expect(screen.getByTestId('page-card-body').className).toBe('p-4 pt-0');
+    unmount();
+
+    render(<PageCard />);
+    expect(screen.getByTestId('page-card')).toHaveClass('rounded-lg');
+    expect(screen.getByTestId('page-card-body').className).toBe('p-6 pt-0');
   });
 
   /**
