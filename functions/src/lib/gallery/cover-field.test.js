@@ -146,6 +146,10 @@ describe('permanent delete with the image held as a list of uploads', () => {
     const refused = await h.deleteCuratedGeneratedImage(makeRequest({ articleId: 'row-1' }), context);
     expect(refused.status).toBe(409);
     expect(JSON.parse(refused.body)).toMatchObject({ inUse: true, usageCount: 1 });
+    // A sentence for a person: no API field name in it.
+    expect(JSON.parse(refused.body).error).toBe(
+      'This image is still shown on 1 page. Confirm the delete to take it off that page first.'
+    );
     expect(store.deleteDoc).not.toHaveBeenCalled();
     expect(storage.deleteBlob).not.toHaveBeenCalled();
 

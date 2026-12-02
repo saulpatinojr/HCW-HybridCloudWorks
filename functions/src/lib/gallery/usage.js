@@ -1,7 +1,8 @@
 /**
  * Per-image usage & storage health probe (GET /api/cms/images/{id}/usage).
  */
-import { COVER_FIELDS_CLAUSE } from './cover-field.js';
+import { SHOWN_IMAGE_CLAUSE } from './cover-field.js';
+import { OLDER_RECORD_USE, olderRecordUsesImage } from './legacy-blogs.js';
 import { dateValue } from './filters.js';
 import {
   CONTENT_USAGE_PROJECTION,
@@ -12,16 +13,6 @@ import { GALLERY_COLLECTIONS, json, refuse } from './shared.js';
 import { parseStorageRef } from './storage-ref.js';
 
 const NOT_IN_TRASH = '(NOT IS_DEFINED(c.softDeletedAt) OR IS_NULL(c.softDeletedAt))';
-
-/**
- * Every field a page shows an image through. The cover fields come from
- * cover-field.js, which also matches the address inside an upload or a list
- * of uploads (the two legacy cover fields are not always a plain address).
- */
-const SHOWN_IMAGE_CLAUSE =
-  `${COVER_FIELDS_CLAUSE} ` +
-  'OR c.aiImageUrls.hero = @u OR c.aiImageUrls.secondary1 = @u OR c.aiImageUrls.secondary2 = @u OR c.aiImageUrls.secondary3 = @u OR c.aiImageUrls.content = @u ' +
-  'OR ARRAY_CONTAINS(c.secondaryImageUrls, @u)';
 
 const USAGE_WHERE = `WHERE ${NOT_IN_TRASH} AND (${SHOWN_IMAGE_CLAUSE})`;
 
@@ -82,6 +73,9 @@ export async function getImageUsageRoute(deps, { request }) {
     ? await store.queryDocs('content', USAGE_QUERY, [{ name: '@u', value: item.imageUrl }])
     : [];
   const usage = buildContentUsageIndex(usedBy).get(item.imageUrl) || [];
+  // An older record that names the file is listed too, by no name of its
+  // own, so the dialog warns before a delete (legacy-blogs.js).
+  if (await olderRecordUsesImage(store, item)) usage.push(OLDER_RECORD_USE);
   const variants =
     item.contentId && item.slot
       ? await store.queryDocs('generated_content_images', VARIANTS_QUERY, [

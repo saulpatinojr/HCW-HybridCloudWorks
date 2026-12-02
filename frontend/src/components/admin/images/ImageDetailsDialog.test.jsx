@@ -106,6 +106,20 @@ describe('ImageDetailsDialog', () => {
     expect(props.onOpenVariant).toHaveBeenCalledWith('img-2');
   });
 
+  it('names an older record that uses the image, as text with nothing to open', async () => {
+    fetchImageUsage.mockResolvedValue({
+      usedBy: [
+        { id: 'older-record', field: 'older record', title: 'An older record', olderRecord: true },
+      ],
+      variants: [],
+    });
+    const props = renderDialog();
+    expect(await screen.findByText('An older record')).toBeInTheDocument();
+    expect(screen.getByText('Used by (1)')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'An older record' })).not.toBeInTheDocument();
+    expect(props.onOpenContent).not.toHaveBeenCalled();
+  });
+
   it('links the image set and reveals the prompt on request', async () => {
     const props = renderDialog();
     fireEvent.click(screen.getByRole('button', { name: 'Azure Chibi' }));

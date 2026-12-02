@@ -19,6 +19,7 @@ import {
   bulkMessage,
   deletionMessage,
   reason,
+  replacedMessage,
 } from './galleryPageModel';
 
 /**
@@ -109,11 +110,7 @@ export default function useGalleryActions({ listing, selection, navigate }) {
   };
 
   const handleImageReplaced = (item, res, verb = 'updated') => {
-    const prop =
-      res?.propagatedCount > 0
-        ? ` and updated ${res.propagatedCount} referencing ${res.propagatedCount === 1 ? 'article' : 'articles'}`
-        : '';
-    say(`"${item.title}" ${verb}${prop}.`);
+    say(replacedMessage(item, res, verb));
     refresh();
   };
 

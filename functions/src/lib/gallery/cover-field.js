@@ -81,3 +81,12 @@ function coverFieldClause(field) {
 
 /** The SQL that matches `@u` in any cover field. */
 export const COVER_FIELDS_CLAUSE = COVER_FIELDS.map(coverFieldClause).join(' OR ');
+
+/**
+ * The SQL that matches `@u` in every field a page shows an image through:
+ * a cover field (any shape), an image slot, or the secondary images.
+ */
+export const SHOWN_IMAGE_CLAUSE =
+  `${COVER_FIELDS_CLAUSE} ` +
+  'OR c.aiImageUrls.hero = @u OR c.aiImageUrls.secondary1 = @u OR c.aiImageUrls.secondary2 = @u OR c.aiImageUrls.secondary3 = @u OR c.aiImageUrls.content = @u ' +
+  'OR ARRAY_CONTAINS(c.secondaryImageUrls, @u)';

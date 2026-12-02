@@ -39,8 +39,9 @@ function pageNames(doc, url) {
  * A small in-memory database: gallery rows and pages, each with an `_etag`
  * that changes on every write, and `ifMatch` honoured with a 412.
  */
-function makeWorld({ pages, row }) {
+function makeWorld({ pages, row, blogs = [], blogsFail = false }) {
   const docs = {
+    blogs: Object.fromEntries(blogs.map((b) => [b.id, structuredClone(b)])),
     content: Object.fromEntries(pages.map((p) => [p.id, { ...p, _etag: 'e1' }])),
     generated_content_images: { [row.id]: { ...row, _etag: 'e1' } },
     curated_article_images: {},
@@ -55,6 +56,12 @@ function makeWorld({ pages, row }) {
         return Object.values(docs.content)
           .filter((doc) => pageNames(doc, url))
           .map(copy);
+      }
+      if (collection === 'blogs') {
+        if (blogsFail) throw new Error('database unavailable');
+        return Object.values(docs.blogs)
+          .filter((doc) => pageNames(doc, url))
+          .map((doc) => ({ id: doc.id }));
       }
       return [];
     }),
@@ -317,6 +324,61 @@ describe('transform: the same resumable path', () => {
     expect(world.docs.content['page-1'].heroImageUrl).toBe(body.imageUrl);
     expect(world.docs.content['page-2']['Cover Image'][0].downloadURL).toBe(body.imageUrl);
     expect(world.storage.uploadBlob).toHaveBeenCalledTimes(1);
+    expect(world.storage.deleteBlob).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('replace while an older record still names the old file', () => {
+  const KEPT = 'The old file was kept because an older record still uses it.';
+  const olderShapes = {
+    'a list of uploads': { 'Cover Image': [{ downloadURL: OLD_URL, name: 'cover.png' }] },
+    'a plain cover address': { heroImageUrl: OLD_URL },
+  };
+
+  for (const [label, fields] of Object.entries(olderShapes)) {
+    it(`finishes the replace, keeps the old file and leaves the older record alone: ${label}`, async () => {
+      const older = { id: 'older-1', ...fields };
+      const world = makeWorld({ pages: twoPages(), row: row(), blogs: [older] });
+      const res = await world.handlers.replaceGalleryImage(
+        replaceRequest({ dataBase64: await pngBase64(), contentType: 'image/png' }),
+        context
+      );
+      expect(res.status).toBe(200);
+      const body = JSON.parse(res.body);
+      expect(body).toMatchObject({ oldFileKept: true, storageNote: KEPT });
+      expect(res.body).not.toContain('older-1');
+      expect(world.docs.generated_content_images['row-1'].imageUrl).toBe(body.imageUrl);
+      expect(world.docs.content['page-1'].heroImageUrl).toBe(body.imageUrl);
+      expect(world.storage.deleteBlob).not.toHaveBeenCalled();
+      expect(world.docs.blogs['older-1']).toEqual(older);
+      expect(world.store.patchDoc.mock.calls.some((call) => call[0] === 'blogs')).toBe(false);
+    });
+  }
+
+  it('keeps the old file when the older records cannot be read', async () => {
+    const world = makeWorld({ pages: twoPages(), row: row(), blogsFail: true });
+    const res = await world.handlers.replaceGalleryImage(
+      replaceRequest({ dataBase64: await pngBase64(), contentType: 'image/png' }),
+      context
+    );
+    expect(res.status).toBe(200);
+    expect(JSON.parse(res.body)).toMatchObject({ oldFileKept: true, storageNote: KEPT });
+    expect(world.storage.deleteBlob).not.toHaveBeenCalled();
+  });
+
+  it('says nothing about a kept file when no older record names it', async () => {
+    const world = makeWorld({
+      pages: twoPages(),
+      row: row(),
+      blogs: [{ id: 'older-2', heroImageUrl: '/api/public/media/covers/other.png' }],
+    });
+    const res = await world.handlers.replaceGalleryImage(
+      replaceRequest({ dataBase64: await pngBase64(), contentType: 'image/png' }),
+      context
+    );
+    const body = JSON.parse(res.body);
+    expect(body).not.toHaveProperty('oldFileKept');
+    expect(body).not.toHaveProperty('storageNote');
     expect(world.storage.deleteBlob).toHaveBeenCalledTimes(1);
   });
 });

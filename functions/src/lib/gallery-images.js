@@ -41,6 +41,11 @@ import {
   patchContentWithEtag,
 } from './gallery/propagate.js';
 import { ALL_REFERENCES_QUERY, REPLACE_REFERENCES_QUERY } from './gallery/usage.js';
+import {
+  FILE_KEPT_FOR_OLDER_RECORD,
+  OLDER_RECORD_USE,
+  olderRecordUsesImage,
+} from './gallery/legacy-blogs.js';
 import { errorResponse, errorFacts } from './http/error-response.js';
 import {
   saveContentImageOrderRoute,
@@ -165,6 +170,35 @@ async function findContentReferencing(store, imageUrl) {
 }
 
 /**
+ * The one place a gallery file is deleted from storage (a brand-new upload
+ * being rolled back is the only exception). The file is kept when another
+ * gallery row shares it, and when an older record still names it
+ * (legacy-blogs.js; a failed read there also keeps it). The older-record
+ * read is made here, at the moment of the delete, never taken from earlier.
+ * @returns {Promise<{ storageDeleted: boolean, sharedWith: number, keptForOlderRecord: boolean }>}
+ */
+async function removeFileIfUnused({ store, storage }, { imageUrl, storagePath, excludeId }, context) {
+  const sharedWith = await otherRowsSharing(store, imageUrl, excludeId);
+  if (sharedWith > 0) return { storageDeleted: false, sharedWith, keptForOlderRecord: false };
+  if (await olderRecordUsesImage(store, { imageUrl, storagePath })) {
+    return { storageDeleted: false, sharedWith, keptForOlderRecord: true };
+  }
+  const storageDeleted = await deleteBlobFor(storage, { imageUrl, storagePath }, context);
+  return { storageDeleted, sharedWith, keptForOlderRecord: false };
+}
+
+/** Why a delete is refused until it is confirmed, in words for a person. */
+function inUseSentence(pageCount, olderRecord) {
+  if (pageCount === 0) {
+    return 'An older record still uses this image. Confirm the delete to remove it from the gallery; the file will be kept.';
+  }
+  const pages = pageCount === 1 ? '1 page' : `${pageCount} pages`;
+  const those = pageCount === 1 ? 'that page' : 'those pages';
+  const older = olderRecord ? ' An older record also uses it, so the file will be kept.' : '';
+  return `This image is still shown on ${pages}. Confirm the delete to take it off ${those} first.${older}`;
+}
+
+/**
  * Permanent delete of one row:
  * - Refuses with 409 Conflict if any non-deleted `content` document still
  *   references `imageUrl`, unless `force === true`.
@@ -178,14 +212,23 @@ async function deleteOneRow({ store, storage }, { galleryCollection, id, force =
   const imageUrl = String(row.imageUrl || '').trim();
 
   const referencingDocs = await findContentReferencing(store, imageUrl);
-  const usedBy = buildContentUsageIndex(referencingDocs).get(imageUrl) || [];
-  const usageCount = new Set(usedBy.map((u) => u.id)).size;
+  const pagesUsing = buildContentUsageIndex(referencingDocs).get(imageUrl) || [];
+  // An older record (legacy-blogs.js) counts as a use, so the owner is
+  // warned, but it is named only as "an older record" and is never changed.
+  const olderRecord = await olderRecordUsesImage(store, {
+    imageUrl,
+    storagePath: row.storagePath,
+  });
+  const usedBy = olderRecord ? [...pagesUsing, OLDER_RECORD_USE] : pagesUsing;
+  const pageCount = new Set(pagesUsing.map((u) => u.id)).size;
+  const usageCount = pageCount + (olderRecord ? 1 : 0);
 
+  // The API field that confirms is `force: true`; the sentence is for a person.
   if (usageCount > 0 && force !== true) {
     return {
       ok: false,
       status: 409,
-      error: `Image is still used by ${usageCount} ${usageCount === 1 ? 'document' : 'documents'}. Pass force: true to scrub references and delete.`,
+      error: inUseSentence(pageCount, olderRecord),
       inUse: true,
       usageCount,
       usedBy,
@@ -196,7 +239,7 @@ async function deleteOneRow({ store, storage }, { galleryCollection, id, force =
   const contentId = owned ? String(row.contentId || row.articleId || '').trim() : '';
   const slot = owned ? String(row.slot || 'hero').trim() : '';
 
-  const contentIdsToScrub = new Set(usedBy.map((u) => u.id));
+  const contentIdsToScrub = new Set(pagesUsing.map((u) => u.id));
   if (owned && contentId && contentId !== 'manual-upload') contentIdsToScrub.add(contentId);
   // Counted by what was really written: the owning document is always looked
   // at, but it is changed only if the image is still somewhere on it.
@@ -211,11 +254,11 @@ async function deleteOneRow({ store, storage }, { galleryCollection, id, force =
   }
 
   await store.deleteDoc(galleryCollection, id);
-  const sharedWith = await otherRowsSharing(store, imageUrl, id);
-  const storageDeleted =
-    sharedWith > 0
-      ? false
-      : await deleteBlobFor(storage, { imageUrl, storagePath: row.storagePath }, context);
+  const removed = await removeFileIfUnused(
+    { store, storage },
+    { imageUrl, storagePath: row.storagePath, excludeId: id },
+    context
+  );
 
   return {
     ok: true,
@@ -223,8 +266,11 @@ async function deleteOneRow({ store, storage }, { galleryCollection, id, force =
     galleryCollection,
     contentId,
     slot,
-    storageDeleted,
-    sharedWith,
+    storageDeleted: removed.storageDeleted,
+    sharedWith: removed.sharedWith,
+    ...(removed.keptForOlderRecord
+      ? { keptForOlderRecord: true, storageNote: FILE_KEPT_FOR_OLDER_RECORD }
+      : {}),
     scrubbedCount,
   };
 }
@@ -255,11 +301,7 @@ export function createGalleryImageHandlers({
     uuid,
     replaceReferencesQuery: REPLACE_REFERENCES_QUERY,
     deleteOne: (target, context) => deleteOneRow({ store, storage }, target, context),
-    deleteBlobIfUnshared: async ({ imageUrl, storagePath, excludeId }, context) => {
-      const shared = await otherRowsSharing(store, imageUrl, excludeId);
-      if (shared > 0) return false;
-      return deleteBlobFor(storage, { imageUrl, storagePath }, context);
-    },
+    deleteBlobIfUnshared: (file, context) => removeFileIfUnused({ store, storage }, file, context),
   };
   /** A route body over the shared deps, as the guarded scaffold calls it. */
   const route = (body) => (args) => body(deps, args);

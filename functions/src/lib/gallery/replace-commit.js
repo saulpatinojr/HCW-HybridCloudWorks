@@ -25,6 +25,7 @@
  */
 import { sha256Hex } from './measure.js';
 import { json } from './shared.js';
+import { OLD_FILE_KEPT_FOR_OLDER_RECORD } from './legacy-blogs.js';
 import { isPreconditionFailed, propagateImageUrl } from './propagate.js';
 
 /** How many times the pages are rewritten and counted again before giving up. */
@@ -181,23 +182,31 @@ async function finishPending(deps, { collection, id, pending, nowIso, who, conte
   const flipped = await flipRow(deps, { collection, id, pending, nowIso, who });
   if (!flipped.ok) return flipped;
 
-  // Only now, with no page naming it and the row moved off it.
-  if (moving && typeof deleteBlobIfUnshared === 'function') {
-    await deleteBlobIfUnshared(
-      { imageUrl: oldUrl, storagePath: pending.oldStoragePath, excludeId: id },
-      context
-    );
-  }
+  // Only now, with no page naming it and the row moved off it. The file is
+  // still kept when another gallery row shares it or an older record names
+  // it (legacy-blogs.js); the answer then says so.
+  const removed =
+    moving && typeof deleteBlobIfUnshared === 'function'
+      ? await deleteBlobIfUnshared(
+          { imageUrl: oldUrl, storagePath: pending.oldStoragePath, excludeId: id },
+          context
+        )
+      : null;
   return {
     ok: true,
-    body: successBody({
-      id,
-      collection,
-      imageUrl: newUrl,
-      storagePath: pending.newStoragePath,
-      facts: fileFacts(pending),
-      propagatedCount: moved.propagatedCount,
-    }),
+    body: {
+      ...successBody({
+        id,
+        collection,
+        imageUrl: newUrl,
+        storagePath: pending.newStoragePath,
+        facts: fileFacts(pending),
+        propagatedCount: moved.propagatedCount,
+      }),
+      ...(removed?.keptForOlderRecord
+        ? { oldFileKept: true, storageNote: OLD_FILE_KEPT_FOR_OLDER_RECORD }
+        : {}),
+    },
   };
 }
 

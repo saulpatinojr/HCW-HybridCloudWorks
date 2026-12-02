@@ -88,7 +88,12 @@ export async function applyBulkAction(
     if (action === 'delete') {
       const result = await deleteOne({ ...item, force: body.force === true }, context);
       return result.ok
-        ? { id: item.id, ok: true, storageDeleted: result.storageDeleted }
+        ? {
+            id: item.id,
+            ok: true,
+            storageDeleted: result.storageDeleted,
+            ...(result.keptForOlderRecord ? { keptForOlderRecord: true } : {}),
+          }
         : {
             id: item.id,
             ok: false,
