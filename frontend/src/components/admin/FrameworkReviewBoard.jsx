@@ -2,7 +2,7 @@ import React, { useState, lazy, Suspense } from 'react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent, CardSize } from '@/components/ui/card';
 import { Eye, Code, BookOpen, Layers, ExternalLink, Activity } from 'lucide-react';
 import ReviewBoardShell, {
   MetadataSelect,
@@ -146,7 +146,11 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
                 </div>
               }
             >
-              <FrameworkRadar data={radarData} title="Maturity Model Preview" />
+              {/* A preview of the public chart, so its card keeps the public
+                  site's size, not the admin's (#2054). */}
+              <CardSize size="site">
+                <FrameworkRadar data={radarData} title="Maturity Model Preview" />
+              </CardSize>
             </Suspense>
           </div>
         </CardContent>
@@ -322,7 +326,7 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
                 value={formData.terraformCode}
                 onChange={(e) => handleChange('terraformCode', e.target.value)}
                 aria-label="Terraform code"
-                className="w-full min-h-75 border-none resize-none p-4 font-mono text-sm bg-muted text-foreground"
+                className="w-full min-h-75 rounded-t-none rounded-b-[11px] border-none resize-none p-4 font-mono text-sm bg-muted text-foreground"
                 placeholder="# Resource definitions..."
                 spellCheck={false}
               />

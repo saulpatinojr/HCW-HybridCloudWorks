@@ -12,7 +12,7 @@ import React, { useDeferredValue } from 'react';
 import { Link } from 'react-router';
 import { Loader2, Save, Send, Trash2, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardSize } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -302,7 +302,11 @@ export default function DraftEditor({
               {form.title && <h1 className="mb-2 text-2xl font-bold">{form.title}</h1>}
               {form.subtitle && <p className="mb-4 text-muted-foreground">{form.subtitle}</p>}
               {previewBody.trim() ? (
-                <RichTextBody value={previewBody} className={ARTICLE_PROSE_CLASS} />
+                // The preview shows the public look, so a card inside it keeps
+                // the public site's size, not the admin's (#2054).
+                <CardSize size="site">
+                  <RichTextBody value={previewBody} className={ARTICLE_PROSE_CLASS} />
+                </CardSize>
               ) : (
                 <p className="text-sm text-muted-foreground">The rendered article appears here.</p>
               )}
