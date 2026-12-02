@@ -2,9 +2,11 @@
  * NewsletterSettingsCard — the settings a newsletter send needs (ADR 0030 §2a).
  *
  * Reads and writes `cms/platform-settings/newsletter-settings`. A partial save
- * is allowed. The issue view lists which of the postal address and reply-to a
- * send still needs; the approval step, a later change, will refuse to send
- * without them.
+ * is allowed. A send needs the reply-to: the issue view shows what the server
+ * says a send still needs, and the server refuses an approval without it. The
+ * postal address is optional (#2034, ADR 0030 §2b): a saved one is shown at
+ * the foot of every issue, and with the box empty no address is shown. This
+ * card never works out "ready to send" itself.
  *
  * The Content, Signup form and Template blocks (#557) are part of the same form
  * and the same save: the settings are one document written whole, so one form holds
@@ -179,10 +181,10 @@ export default function NewsletterSettingsCard({ onSaved }) {
           Newsletter settings <IntegrationBadge id="resend" size="xs" />
         </CardTitle>
         <CardDescription>
-          Every issue carries your postal address (required by law for commercial email) and sends
-          replies to the inbox below. Nothing can be approved until both are filled in. Content sets
-          what each issue is built from, Signup form sets the box visitors subscribe with, and
-          Template sets the design the email is laid out in.
+          Every issue sends replies to the reply-to address below, and an issue cannot be approved
+          until that address is saved. The postal address is optional. Content sets what each issue
+          is built from, Signup form sets the box visitors subscribe with, and Template sets the
+          design the email is laid out in.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -207,8 +209,13 @@ export default function NewsletterSettingsCard({ onSaved }) {
                 maxLength={300}
                 value={value.postalAddress}
                 onChange={set('postalAddress')}
-                placeholder="PO Box or business address"
+                placeholder="PO box or other mailing address"
+                aria-describedby="nl-postal-hint"
               />
+              <p id="nl-postal-hint" className="text-xs text-muted-foreground">
+                Optional. If you add one, it is shown at the foot of every issue. If you leave this
+                empty, no address is shown.
+              </p>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="nl-reply">Reply-to address</Label>
