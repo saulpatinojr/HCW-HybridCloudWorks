@@ -292,7 +292,8 @@ saved.
 
 1. Open the admin Drafts page and sign in if it asks:
    <https://hybridcloudworks.com/admin/drafts>. You should see a box called
-   **Paste or upload a markdown draft** near the top.
+   **Paste or upload** near the top. The question mark beside its name says
+   what a markdown draft has to look like.
 2. Under **Markdown files from my vault**, click **Choose files** (the button
    may say *Browse*) and pick your `.md` files. You can pick many at once: in
    the file window open your vault's `Drafts` folder, press `Ctrl` and `A` to

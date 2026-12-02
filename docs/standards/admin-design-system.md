@@ -689,6 +689,21 @@ both themes.
 
 - **An 8px grid.** Card padding is `p-4` (16px) or `p-5`; gaps between cards
   are `gap-4`; the Page's own padding is `p-6` on a desktop.
+- **A paragraph adds no space of its own.** The site's base style gives
+  every paragraph (a `<p>`) 16px of space underneath, which the public pages
+  rely on. In the portal the gap between two things comes from the box they
+  sit in (`space-y-4`, `gap-4`), so a paragraph on an admin Page switches
+  that 16px off. Which class does it depends on the box:
+  - in a grid, a row or a plain box, `mb-0`;
+  - in a `space-y-*` box, `last:mb-0`. There the gap between children is
+    itself a bottom margin, so a plain `mb-0` also takes away the box's own
+    gap after that paragraph. `last:mb-0` only removes the stray 16px when
+    the paragraph is the last thing in the box.
+
+  Without it a hint under a field pushes the next field 16px further away
+  than a field with no hint, and a box that ends in a line of text has 16px
+  more at the bottom than at the sides (found on the Pipeline Pages,
+  [#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951)).
 - **Cards in a row are the same height.** The grid uses `auto-rows-fr` and
   each card fills its cell with `h-full`. A grid whose cards hold very
   different amounts uses `h-full` alone; the reason is under "A grid whose

@@ -10,7 +10,8 @@ import { Loader2, Undo2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { toneClasses } from '@/lib/status';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import OriginChip from '@/components/admin/shared/OriginChip';
 import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
 import { ORIGIN_LABELS, STAGE_LABELS, reviewPath } from './draftForm';
@@ -123,24 +124,26 @@ export default function DraftList({
   const inDrafts = drafts.filter((draft) => draft.stage === 'draft').length;
   return (
     <Card className="lg:sticky lg:top-4 self-start">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base">
-          Drafts{' '}
-          <span className="text-sm font-normal text-muted-foreground">
+      {/* The count is a figure, so it stays on the card, beside the title. */}
+      <CardHeading
+        title="Drafts"
+        titleClassName="text-base"
+        badge={
+          <span className="text-sm text-muted-foreground">
             ({inDrafts} in Drafts, {drafts.length - inDrafts} moved on)
           </span>
-        </CardTitle>
-      </CardHeader>
+        }
+      />
       <CardContent>
         {loading && (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <p className="mb-0 flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Loading drafts…
           </p>
         )}
         {!loading && drafts.length === 0 && !unsavedNew && (
-          <p className="text-sm text-muted-foreground">
+          <p className="mb-0 text-sm text-muted-foreground">
             No drafts yet. Start one with <strong>New draft</strong>, or bring in a markdown file
-            with <strong>Paste or upload a markdown draft</strong>.
+            with <strong>Paste or upload</strong>.
           </p>
         )}
         <ul className="space-y-2" aria-label="Drafts">

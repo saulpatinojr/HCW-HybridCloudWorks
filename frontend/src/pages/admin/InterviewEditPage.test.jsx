@@ -539,6 +539,29 @@ describe('review and publish', () => {
     expect(publish.closest('[data-role-gate="publisher"]')).not.toBeNull();
   });
 
+  it('keeps what the recording is kept for behind a question mark, and what deleting does beside the button', async () => {
+    install({ doc: baseDoc({ qa: QA }) });
+    renderPage({ role: 'publisher' });
+    await screen.findByRole('button', { name: 'Delete recording' });
+    // The result of pressing Delete recording is on the page (#1951).
+    expect(screen.getByText('Deleting it now keeps the transcript.')).toBeInTheDocument();
+    const says = /kept privately for the site’s records and is never published/;
+    expect(screen.queryByText(says)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'About The recording' }));
+    const said = screen.getByRole('group', { name: 'About The recording' }).textContent;
+    expect(said).toMatch(says);
+    expect(said).toMatch(/deleted automatically after the retention period/);
+  });
+
+  it('draws no question mark beside The recording when none is stored', async () => {
+    install({ doc: baseDoc({ qa: QA, provenance: {} }) });
+    renderPage({ role: 'publisher' });
+    expect(
+      await screen.findByText('No recording is stored for this interview.')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'About The recording' })).toBeNull();
+  });
+
   it('deletes the recording only after asking, and keeps the transcript', async () => {
     install({
       doc: baseDoc({ qa: QA }),
@@ -566,8 +589,10 @@ describe('the rest of the page', () => {
       doc: baseDoc({ provenance: {}, transcription: undefined, interview: { stage: 'created' } }),
     });
     renderPage();
+    expect(await screen.findByRole('heading', { name: 'Add a source' })).toBeInTheDocument();
+    // The state stays on the card: it is why the card is there.
     expect(
-      await screen.findByRole('heading', { name: 'Give the interview its source' })
+      screen.getByText('This interview has no recording and no transcript yet.')
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByText('Paste the transcript.')).toBeInTheDocument();
@@ -615,7 +640,7 @@ describe('the rest of the page', () => {
       return readInterview(route);
     });
     renderPage();
-    await screen.findByRole('heading', { name: 'Give the interview its source' });
+    await screen.findByRole('heading', { name: 'Add a source' });
     const pick = screen.getByRole('button', { name: 'Pick a recording' });
     expect(pick).toHaveTextContent('Pick a recording');
 

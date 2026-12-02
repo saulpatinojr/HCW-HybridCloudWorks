@@ -167,12 +167,39 @@ describe('QueuePage', () => {
 
     const link = await screen.findByRole('link', { name: 'Open Drafts' });
     expect(link).toHaveAttribute('href', '/admin/drafts');
+    // What the Drafts page is for is one press away, behind the card's
+    // question mark, not a paragraph on the card (#1951).
+    const says = /Articles are written or uploaded from a markdown file/;
+    expect(screen.queryByText(says)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'About Drafts' }));
+    expect(screen.getByRole('group', { name: 'About Drafts' }).textContent).toMatch(says);
     expect(
       screen.queryByRole('button', { name: 'Import drafts from the repository' })
     ).not.toBeInTheDocument();
     // The retired straight-to-review import is never called from the queue.
     const endpoints = [...postJSON.mock.calls, ...getJSON.mock.calls].map(([endpoint]) => endpoint);
     expect(endpoints.some((endpoint) => String(endpoint).includes('import-repo'))).toBe(false);
+  });
+
+  it('keeps the warning about rejected items on the page while the Rejected filter is on', async () => {
+    postJSON.mockResolvedValue({ success: true, totalCount: 0, items: [] });
+
+    render(
+      <MemoryRouter initialEntries={['/admin/review-queue']}>
+        <QueuePage />
+      </MemoryRouter>
+    );
+
+    await screen.findByRole('link', { name: 'Open Drafts' });
+    expect(screen.queryByText('Rejected items decay automatically.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Rejected' }));
+    // A warning is not an explanation: it is on the page, beside Delete
+    // Rejected Now, and not behind a question mark.
+    expect(await screen.findByText('Rejected items decay automatically.')).toBeInTheDocument();
+    expect(
+      screen.getByText(/7-day\s+recovery window before permanent removal/)
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete Rejected Now' })).toBeInTheDocument();
   });
 
   it('rejects a non-http paste without calling the backend', async () => {

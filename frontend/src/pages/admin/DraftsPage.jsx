@@ -10,7 +10,7 @@
  * Queue. An article In Review that came from here can come back with Back to
  * Drafts; one that is live is never touched from this page.
  *
- * "Paste or upload a markdown draft" brings whole `.md` files in (the owner's
+ * The "Paste or upload" card brings whole `.md` files in (the owner's
  * private vault; several at once, one request each) or one pasted draft, as
  * drafts. There is no import from the repository: pre-publish drafts do not
  * live in the public repository (owner rule 2026-10-25). After the upload,
@@ -62,7 +62,7 @@ function Alert({ tone = 'error', children }) {
 
 const DRAFTS_HELP = [
   'What this page is: the writing desk before the pipeline. Articles written here are saved in the site from any device; nothing is published from this page.',
-  'New draft starts one; Paste or upload a markdown draft brings in whole files from your vault (or one pasted draft). Save keeps your text; two tabs cannot overwrite each other.',
+  'New draft starts one; Paste or upload brings in whole markdown files from your vault (or one pasted draft). Save keeps your text; two tabs cannot overwrite each other.',
   'Kind and idea origin classify the draft (what it becomes, how it started); set them before sending it on so downstream tools pick it up correctly.',
   'Where it goes next: Send to In Review puts the draft on the Review Queue under In Review. Back to Drafts brings it here again until it is approved.',
 ];
@@ -168,65 +168,68 @@ export default function DraftsPage() {
   const actionError = writes.actionError || editor.openError;
 
   return (
-    <div className="max-w-7xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
         onNew={() => guardSwitch(editor.startNew)}
         onRefresh={list.reload}
         refreshing={list.loading}
       />
 
-      <MarkdownDraftPanel uploads={markdownDrafts} />
-      <BrainContextPanel contentId={current?.id} />
+      {/* Cards sit 16px apart; the header keeps its 24px. */}
+      <div className="space-y-4">
+        <MarkdownDraftPanel uploads={markdownDrafts} />
+        <BrainContextPanel contentId={current?.id} />
 
-      {list.error && <Alert>{list.error}</Alert>}
-      {writes.conflict && (
-        <Alert tone="conflict">
-          <span>
-            {writes.conflict} Your text is still in the editor; copy anything you want to keep
-            before reloading.
-          </span>
-          <Button size="sm" variant="outline" onClick={handleReloadLatest}>
-            Reload latest
-          </Button>
-        </Alert>
-      )}
-      {actionError && <Alert>{actionError}</Alert>}
+        {list.error && <Alert>{list.error}</Alert>}
+        {writes.conflict && (
+          <Alert tone="conflict">
+            <span>
+              {writes.conflict} Your text is still in the editor; copy anything you want to keep
+              before reloading.
+            </span>
+            <Button size="sm" variant="outline" onClick={handleReloadLatest}>
+              Reload latest
+            </Button>
+          </Alert>
+        )}
+        {actionError && <Alert>{actionError}</Alert>}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(16rem,20rem)_1fr]">
-        <DraftList
-          drafts={list.drafts}
-          loading={list.loading}
-          selectedId={current?.id || null}
-          unsavedNew={editor.isNew}
-          busy={Boolean(writes.busy)}
-          onSelect={handleSelect}
-          onBackToDrafts={handleBackToDrafts}
-        />
-        <div>
-          {editor.opening && (
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Opening…
-            </p>
-          )}
-          {!editor.opening && current && (
-            <DraftEditor
-              draft={current}
-              form={editor.form}
-              onChange={editor.change}
-              saveState={saveState}
-              dirty={dirty}
-              busy={writes.busy}
-              onSave={writes.save}
-              onSendToReview={writes.sendToReview}
-              onDelete={writes.askDelete}
-              onBackToDrafts={() => writes.backToDrafts(current)}
-            />
-          )}
-          {!editor.opening && !current && (
-            <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-              Pick a draft on the left, or start one with <strong>New draft</strong>.
-            </div>
-          )}
+        <div className="grid gap-4 lg:grid-cols-[minmax(16rem,20rem)_1fr]">
+          <DraftList
+            drafts={list.drafts}
+            loading={list.loading}
+            selectedId={current?.id || null}
+            unsavedNew={editor.isNew}
+            busy={Boolean(writes.busy)}
+            onSelect={handleSelect}
+            onBackToDrafts={handleBackToDrafts}
+          />
+          <div>
+            {editor.opening && (
+              <p className="mb-0 flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" /> Opening…
+              </p>
+            )}
+            {!editor.opening && current && (
+              <DraftEditor
+                draft={current}
+                form={editor.form}
+                onChange={editor.change}
+                saveState={saveState}
+                dirty={dirty}
+                busy={writes.busy}
+                onSave={writes.save}
+                onSendToReview={writes.sendToReview}
+                onDelete={writes.askDelete}
+                onBackToDrafts={() => writes.backToDrafts(current)}
+              />
+            )}
+            {!editor.opening && !current && (
+              <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                Pick a draft on the left, or start one with <strong>New draft</strong>.
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

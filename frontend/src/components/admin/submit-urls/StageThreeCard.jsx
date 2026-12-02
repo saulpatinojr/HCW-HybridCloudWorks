@@ -9,19 +9,22 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { Upload, Loader2, Sparkles, X } from 'lucide-react';
 import { resolveMediaUrl } from '@/lib/functionsBase';
 import { IMAGE_SLOTS, SLOT_IMAGE_ACCEPT } from './imageStage';
 
 function renderGalleryContent({ galleryLoading, galleryItems, deleteGalleryItem }) {
   if (galleryLoading) {
-    return <p className="text-xs text-muted-foreground">Loading saved gallery items...</p>;
+    return (
+      <p className="last:mb-0 text-xs text-muted-foreground">Loading saved gallery items...</p>
+    );
   }
 
   if (galleryItems.length > 0) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {galleryItems.map((item) => (
           <div key={item.id} className="rounded-md border border-border p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
@@ -45,7 +48,7 @@ function renderGalleryContent({ galleryLoading, galleryItems, deleteGalleryItem 
                 className="h-32 w-full rounded object-cover"
               />
             </a>
-            <p className="text-xs text-muted-foreground truncate">{item.imageUrl}</p>
+            <p className="last:mb-0 text-xs text-muted-foreground truncate">{item.imageUrl}</p>
           </div>
         ))}
       </div>
@@ -53,7 +56,7 @@ function renderGalleryContent({ galleryLoading, galleryItems, deleteGalleryItem 
   }
 
   return (
-    <p className="text-xs text-muted-foreground">
+    <p className="last:mb-0 text-xs text-muted-foreground">
       Generate images to save them here for inline review and deletion.
     </p>
   );
@@ -187,12 +190,11 @@ function PromptLogs({ generationPromptLogs }) {
   return (
     <>
       {Object.keys(generationPromptLogs).length > 0 && (
-        <div className="border-t border-border pt-4 space-y-3">
-          <h4 className="text-sm font-semibold">Generation Prompt Payloads</h4>
-          <p className="text-xs text-muted-foreground">
+        <div className="border-t border-border pt-4 space-y-4">
+          <SectionHeading as="h4" title="Generation Prompt Payloads">
             Exact slot prompts used for the latest generated images in this session.
-          </p>
-          <div className="space-y-3">
+          </SectionHeading>
+          <div className="space-y-4">
             {Object.entries(generationPromptLogs).map(([slot, info]) => (
               <div key={slot} className="space-y-1">
                 <Label className="text-xs">
@@ -277,12 +279,14 @@ function PromptLibraryPicker({
           ))}
         </select>
       </div>
-      <p className="mt-1 text-xs text-muted-foreground">
+      <p className="mb-0 mt-1 text-xs text-muted-foreground">
         {promptLibraryLoading
           ? 'Loading prompt library...'
           : promptLibraryStatus || 'Select a saved Prompt Set and Prompt Name for this page.'}
       </p>
-      {promptLibraryError && <p className="mt-1 text-xs text-destructive">{promptLibraryError}</p>}
+      {promptLibraryError && (
+        <p className="mb-0 mt-1 text-xs text-destructive">{promptLibraryError}</p>
+      )}
     </div>
   );
 }
@@ -316,10 +320,15 @@ function GenerateControls({
         )}
         Generate
       </Button>
+      {/* What pressing Generate does stays beside the button; until #1951
+          it was the second sentence under the card's heading. */}
+      <p className="last:mb-0 text-xs text-muted-foreground">
+        Preview generations are saved to the AI Image Gallery automatically.
+      </p>
       {(generationStatus || generationError) && (
         <div className="rounded-md border border-border px-3 py-2 text-xs space-y-1">
-          {generationStatus && <p>{generationStatus}</p>}
-          {generationError && <p className="text-destructive">{generationError}</p>}
+          {generationStatus && <p className="last:mb-0">{generationStatus}</p>}
+          {generationError && <p className="last:mb-0 text-destructive">{generationError}</p>}
         </div>
       )}
     </>
@@ -370,16 +379,12 @@ export default function StageThreeCard({
 }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Stage 3: Image Generation</CardTitle>
-        <CardDescription>
-          Upload images and/or generate AI images. Preview generations are saved to the AI Image
-          Gallery automatically.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading title="Stage 3: Images" titleClassName="text-base">
+        Image generation: upload images and/or generate AI images.
+      </CardHeading>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="space-y-3 rounded-lg border border-border p-3 bg-card/40">
+          <div className="space-y-4 rounded-xl border border-border p-4 bg-card/40">
             <h3 className="text-sm font-semibold flex items-center gap-2">
               <Upload className="h-4 w-4" /> Upload Images
             </h3>
@@ -394,7 +399,7 @@ export default function StageThreeCard({
             />
           </div>
 
-          <div className="space-y-3 rounded-lg border border-border p-3 bg-card/40">
+          <div className="space-y-4 rounded-xl border border-border p-4 bg-card/40">
             <h3 className="text-sm font-semibold flex items-center gap-2">
               <Sparkles className="h-4 w-4" /> AI Image Creation
             </h3>
@@ -446,11 +451,11 @@ export default function StageThreeCard({
           </div>
         </div>
 
-        <div className="border-t border-border pt-4 space-y-3">
+        <div className="border-t border-border pt-4 space-y-4">
           <h4 className="text-sm font-semibold">Newly Created Images</h4>
 
           {generatedSlots.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
+            <p className="last:mb-0 text-xs text-muted-foreground">
               Generated image links appear here after clicking Generate.
             </p>
           ) : (
@@ -467,14 +472,11 @@ export default function StageThreeCard({
           )}
         </div>
 
-        <div className="border-t border-border pt-4 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h4 className="text-sm font-semibold">Saved to AI Image Gallery</h4>
-              <p className="text-xs text-muted-foreground">
-                These are the saved preview images for this draft session.
-              </p>
-            </div>
+        <div className="border-t border-border pt-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <SectionHeading as="h4" title="Saved to AI Image Gallery">
+              These are the saved preview images for this draft session.
+            </SectionHeading>
             <div className="flex gap-2">
               <Button type="button" variant="outline" size="sm" onClick={refreshGalleryItems}>
                 {galleryRefreshing ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Refresh'}

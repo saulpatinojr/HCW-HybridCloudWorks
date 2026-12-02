@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Loader2, Link2, X } from 'lucide-react';
 import { isSupportedDocumentUrl } from './draftStage';
 
@@ -22,8 +23,8 @@ function RemovableRow({ label, subtitle, onRemove }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-md border border-border/60 px-3 py-2 text-xs">
       <div className="min-w-0">
-        <p className="truncate font-medium">{label}</p>
-        {subtitle && <p className="text-muted-foreground">{subtitle}</p>}
+        <p className="mb-0 truncate font-medium">{label}</p>
+        {subtitle && <p className="mb-0 text-muted-foreground">{subtitle}</p>}
       </div>
       <Button
         type="button"
@@ -65,7 +66,7 @@ function FrameworkFields({
   setFrameworkConceptSeeds,
 }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <div className="space-y-2 md:col-span-2">
         <Label className="text-xs">Official Framework Source URLs</Label>
         <Textarea
@@ -74,7 +75,7 @@ function FrameworkFields({
           placeholder="https://learn.microsoft.com/...&#10;https://docs.aws.amazon.com/..."
           className="min-h-25 text-xs font-mono"
         />
-        <p className="text-xs text-muted-foreground">
+        <p className="last:mb-0 text-xs text-muted-foreground">
           Firecrawl/AI ingestion metadata source list. One URL per line.
         </p>
       </div>
@@ -155,15 +156,12 @@ export default function StageTwoCard({
 }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Stage 2: URL Submission</CardTitle>
-        <CardDescription>
-          Combine a source URL, optional supporting files, and an editable instruction prompt to
-          generate a more tailored in-memory draft.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading title="Stage 2: Sources" titleClassName="text-base">
+        URL submission: combine a source URL, optional supporting files, and an editable instruction
+        prompt to generate a more tailored in-memory draft.
+      </CardHeading>
       <CardContent className="space-y-4">
-        <div className="rounded-lg border border-border p-3 space-y-3">
+        <div className="rounded-xl border border-border p-4 space-y-4">
           {contentType === 'framework' && (
             <FrameworkFields
               frameworkSourceUrls={frameworkSourceUrls}
@@ -180,7 +178,9 @@ export default function StageTwoCard({
           )}
 
           <div
-            className={contentType === 'framework' ? 'pt-2 border-t border-border space-y-3' : ''}
+            className={
+              contentType === 'framework' ? 'pt-4 border-t border-border space-y-4' : 'space-y-4'
+            }
           >
             <div className="space-y-2">
               <Label className="text-xs">Optional Tailoring Prompt</Label>
@@ -190,7 +190,7 @@ export default function StageTwoCard({
                 placeholder="Adjust how the AI should generate the draft."
                 className="min-h-30 text-xs"
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="last:mb-0 text-xs text-muted-foreground">
                 Prefilled with the current Stage 2 draft-generation prompt. Edit it to steer the
                 generated title, summary, content, and image prompts.
               </p>
@@ -207,7 +207,7 @@ export default function StageTwoCard({
                 multiple
                 onChange={handleSupportingDocumentUpload}
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="last:mb-0 text-xs text-muted-foreground">
                 Local files stay in memory for this builder session and are sent with the URL on
                 submit. Use this as the backup path for private or non-hosted files.
               </p>
@@ -247,7 +247,7 @@ export default function StageTwoCard({
                   Add Document URL
                 </Button>
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="last:mb-0 text-xs text-muted-foreground">
                 Public PDF/TXT URLs are fetched server-side at submit time. Use this for hosted
                 documents larger than the local upload limit.
               </p>
@@ -259,7 +259,7 @@ export default function StageTwoCard({
             </div>
           </div>
 
-          <div className="pt-2 border-t border-border space-y-3">
+          <div className="pt-4 border-t border-border space-y-2">
             <Label htmlFor="stage-two-article-url" className="text-xs">
               Article URL
             </Label>
@@ -303,7 +303,7 @@ export default function StageTwoCard({
                 <RemovableRow key={url} label={url} onRemove={() => removeKbArticleUrl(url)} />
               )}
             </RemovableList>
-            <p className="text-xs text-muted-foreground">
+            <p className="last:mb-0 text-xs text-muted-foreground">
               Submit generates AI title, summary, content draft (~3000 words target), and both
               prompts in memory using the added KB articles and optional supporting documents. Use
               it again any time to regenerate with updated URLs, KB articles, files, or prompt.

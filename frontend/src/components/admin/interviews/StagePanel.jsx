@@ -6,6 +6,8 @@
 import React from 'react';
 import { Loader2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { STAGE_LABELS, isInFlight, stageDetail, stageOf } from './interviewModel';
 
 const PHASE_WORDS = {
@@ -22,7 +24,7 @@ export function UploadProgress({ progress }) {
   const label = `${PHASE_WORDS[progress.phase] || 'Uploading'} ${percent}%`;
   return (
     <div className="space-y-1">
-      <p role="status" className="text-sm">
+      <p role="status" className="last:mb-0 text-sm">
         {label}
       </p>
       <div
@@ -68,22 +70,20 @@ export default function StagePanel({ doc, busy, blocked = false, onTranscribe, o
   const { stage, working, detail, error, hasAudio, hasTranscript, hasQa } = panelState(doc);
   const locked = working || Boolean(busy) || blocked;
   return (
-    <section aria-labelledby="interview-stage" className="space-y-3 rounded-md border p-4">
-      <h2 id="interview-stage" className="text-base font-semibold">
-        Progress
-      </h2>
-      <p role="status" className="flex items-center gap-2 text-sm font-medium">
+    <Card role="region" aria-labelledby="interview-stage" className="space-y-4 p-4">
+      <SectionHeading as="h2" id="interview-stage" className="text-base" title="Progress" />
+      <p role="status" className="last:mb-0 flex items-center gap-2 text-sm font-medium">
         {working && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
         <span data-testid="interview-stage">{STAGE_LABELS[stage] || stage}</span>
       </p>
-      {detail && <p className="text-sm text-muted-foreground">{detail}</p>}
+      {detail && <p className="last:mb-0 text-sm text-muted-foreground">{detail}</p>}
       {stage === 'failed' && error && (
-        <p className="rounded-md border border-bad-border bg-bad-soft p-3 text-sm text-bad">
+        <p className="last:mb-0 rounded-md border border-bad-border bg-bad-soft p-3 text-sm text-bad">
           {error}
         </p>
       )}
       {working && (
-        <p className="text-xs text-muted-foreground">
+        <p className="last:mb-0 text-xs text-muted-foreground">
           This page checks again every few seconds. You can leave it and come back.
         </p>
       )}
@@ -106,15 +106,15 @@ export default function StagePanel({ doc, busy, blocked = false, onTranscribe, o
         )}
       </div>
       {blocked && (hasAudio || hasTranscript) && (
-        <p className="text-xs text-muted-foreground">
+        <p className="last:mb-0 text-xs text-muted-foreground">
           A step can run again once your changes are saved or undone, as it replaces them.
         </p>
       )}
       {hasTranscript && hasQa && (
-        <p className="text-xs text-muted-foreground">
+        <p className="last:mb-0 text-xs text-muted-foreground">
           Draft again replaces the questions and answers below with a new draft.
         </p>
       )}
-    </section>
+    </Card>
   );
 }

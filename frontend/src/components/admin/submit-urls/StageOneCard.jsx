@@ -4,7 +4,8 @@
  */
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import TaxonomyPicker from '@/components/admin/shared/TaxonomyPicker';
 import { CONTENT_TYPE_OPTIONS } from './contentBlocks';
 import {
@@ -33,10 +34,9 @@ export default function StageOneCard({
 }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Stage 1: Global Options</CardTitle>
-        <CardDescription>Set content metadata and ingestion defaults.</CardDescription>
-      </CardHeader>
+      <CardHeading title="Stage 1: Options" titleClassName="text-base">
+        Global options: set content metadata and ingestion defaults.
+      </CardHeading>
       <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <Label className="text-xs">Cloud Provider</Label>
@@ -52,12 +52,12 @@ export default function StageOneCard({
             ))}
           </select>
           {inferredProvider && !provider && (
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="mb-0 text-xs text-muted-foreground mt-1">
               Auto-detected from URL: {inferredProvider}
             </p>
           )}
           {hasProviderMismatch && (
-            <p className="text-xs text-destructive mt-1">
+            <p className="mb-0 text-xs text-destructive mt-1">
               Selected provider differs from URL signal ({inferredProvider}).
             </p>
           )}
@@ -103,7 +103,7 @@ export default function StageOneCard({
               </option>
             ))}
           </select>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="mb-0 text-xs text-muted-foreground mt-1">
             {contentType === 'blog'
               ? `Subpage destination: /${(resolvedBlogLandingProvider || 'provider').toLowerCase()}/blog`
               : 'Landing zone applies to blog content only.'}
