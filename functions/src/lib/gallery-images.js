@@ -149,8 +149,8 @@ async function deleteBlobFor(storage, { imageUrl, storagePath }, context) {
 
 /** Scrub every reference to `imageUrl` on a single content doc (with ETag check, failing closed). */
 async function scrubOneContentDoc(store, { contentId, slot, imageUrl }) {
-  if (!contentId || contentId === 'manual-upload') return;
-  await patchContentWithEtag(store, contentId, (contentData) =>
+  if (!contentId || contentId === 'manual-upload') return false;
+  return patchContentWithEtag(store, contentId, (contentData) =>
     buildContentImageRemovalUpdates(contentData, { slot, imageUrl })
   );
 }
@@ -198,12 +198,16 @@ async function deleteOneRow({ store, storage }, { galleryCollection, id, force =
 
   const contentIdsToScrub = new Set(usedBy.map((u) => u.id));
   if (owned && contentId && contentId !== 'manual-upload') contentIdsToScrub.add(contentId);
+  // Counted by what was really written: the owning document is always looked
+  // at, but it is changed only if the image is still somewhere on it.
+  let scrubbedCount = 0;
   for (const cid of contentIdsToScrub) {
-    await scrubOneContentDoc(store, {
+    const scrubbed = await scrubOneContentDoc(store, {
       contentId: cid,
       slot: cid === contentId ? slot : '',
       imageUrl,
     });
+    if (scrubbed) scrubbedCount += 1;
   }
 
   await store.deleteDoc(galleryCollection, id);
@@ -221,7 +225,7 @@ async function deleteOneRow({ store, storage }, { galleryCollection, id, force =
     slot,
     storageDeleted,
     sharedWith,
-    scrubbedCount: contentIdsToScrub.size,
+    scrubbedCount,
   };
 }
 

@@ -11,15 +11,21 @@ export const COVER_FIELDS = Object.freeze([
   'Cover Image',
 ]);
 
+/**
+ * Take `imageUrl` out of one slot. A slot is changed only when the image is
+ * really in it (its history or its current URL): a gallery row can outlive
+ * the image's place on the page, and deleting such a stale row must not clear
+ * the history of the images that replaced it.
+ */
 function scrubSlotEntry(updates, { key, slot, historyMap, urlMap, imageUrl }) {
   const currentHistory = Array.isArray(historyMap[key]) ? historyMap[key] : [];
   const hasInHistory = currentHistory.includes(imageUrl);
   const hasInUrl = urlMap[key] === imageUrl;
-  if (!hasInHistory && !hasInUrl && key !== slot) return '';
+  if (!hasInHistory && !hasInUrl) return '';
 
   const nextHistory = currentHistory.filter((url) => url !== imageUrl);
   const fallbackUrl = nextHistory[nextHistory.length - 1] || '';
-  if (hasInHistory || key === slot) {
+  if (hasInHistory) {
     updates[`aiImageHistory.${key}`] = nextHistory.length > 0 ? nextHistory : undefined;
   }
   if (hasInUrl) updates[`aiImageUrls.${key}`] = fallbackUrl || undefined;
