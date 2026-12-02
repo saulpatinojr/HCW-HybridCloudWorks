@@ -78,10 +78,10 @@ export default function TranscriptField({ id, value, onChange, pick }) {
         aria-describedby={`${noteId} ${hintId}`}
         onChange={(event) => onChange({ transcript: event.target.value })}
       />
-      {/* `mb-0` takes back the gap the site puts under every paragraph, and
-          while the line is empty it has no gap above it either, so the box
-          and its hint sit as they did before the line existed. */}
-      <PickNote id={noteId} className="mb-0 mt-1 empty:mt-0">
+      {/* While the line is empty it has no gap above it (and it never has
+          one under it), so the box and its hint sit as they did before the
+          line existed. */}
+      <PickNote id={noteId} className="mt-1 empty:mt-0">
         {pick.reading && (
           <Loader2 className="mr-1 inline h-3 w-3 animate-spin" aria-hidden="true" />
         )}

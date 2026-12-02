@@ -23,9 +23,13 @@
  *     Pick button (`describedBy`), and the line is read as the button's
  *     description when focus goes back to it.
  *
- * While the line is empty it should take no room. It has no height then, but
- * the gap its form puts between rows is the form's own, so the form passes
- * the class that takes that gap back (`empty:…`) in `className`.
+ * While the line is empty it should take no room. It has no height then, and
+ * it has no gap under it at any time (`mb-0`): the site puts a gap under
+ * every paragraph, which under an empty line would be a gap for nothing, so
+ * the line takes it back and every form that uses it is spaced the same way.
+ * The gap a form puts above the line is the form's own, so the form passes
+ * the class that takes that one back while the line is empty (`empty:…`) in
+ * `className`.
  *
  * @param {object} props
  * @param {string} props.id the line's id, which the form also gives to its Pick button as `describedBy`
@@ -37,7 +41,11 @@ import { cn } from '@/lib/utils';
 
 export default function PickNote({ id, className, children }) {
   return (
-    <p id={id} role="status" className={cn('text-xs font-normal text-muted-foreground', className)}>
+    <p
+      id={id}
+      role="status"
+      className={cn('mb-0 text-xs font-normal text-muted-foreground', className)}
+    >
       {children}
     </p>
   );
