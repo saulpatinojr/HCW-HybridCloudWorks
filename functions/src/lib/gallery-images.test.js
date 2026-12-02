@@ -252,6 +252,32 @@ describe('auth', () => {
     expect(store.deleteDoc).not.toHaveBeenCalled();
     expect(storage.deleteBlob).not.toHaveBeenCalled();
   });
+
+  it('edit and replace of a stored image ask for the editor role and refuse anything below it', async () => {
+    const store = makeStore();
+    const storage = {
+      ...okStorage(),
+      uploadBlob: vi.fn(async () => ({})),
+      readBlobForDelivery: vi.fn(async () => ({ body: Buffer.from('x') })),
+    };
+    const guard = {
+      requireRole: vi.fn(async () => ({ user: null, role: null, error: { status: 403, body: '{}' } })),
+    };
+    const h = createGalleryImageHandlers({ guard, store, storage, ...fixed });
+    const request = (body) => ({ ...makeRequest(body), params: { id: 'img1' } });
+
+    const transformed = await h.transformGalleryImage(request({ rotate: 90 }), context);
+    const replaced = await h.replaceGalleryImage(request({ dataBase64: 'eA==' }), context);
+
+    expect(transformed.status).toBe(403);
+    expect(replaced.status).toBe(403);
+    expect(guard.requireRole.mock.calls.map((call) => call[1])).toEqual(['editor', 'editor']);
+    expect(store.readDoc).not.toHaveBeenCalled();
+    expect(store.patchDoc).not.toHaveBeenCalled();
+    expect(storage.readBlobForDelivery).not.toHaveBeenCalled();
+    expect(storage.uploadBlob).not.toHaveBeenCalled();
+    expect(storage.deleteBlob).not.toHaveBeenCalled();
+  });
 });
 
 // ── ADR 0033: the media library ─────────────────────────────────────────────
@@ -595,7 +621,8 @@ describe('bulkGalleryImages', () => {
           ? { id: 'a', imageUrl: '/api/public/media/covers/shared.png' }
           : null
       ),
-      queryDocs: vi.fn(async () => [{ id: 'other' }]),
+      // Another gallery row shares the file; no older record names it.
+      queryDocs: vi.fn(async (c) => (c === 'blogs' ? [] : [{ id: 'other' }])),
     });
     const storage = okStorage();
     const h = createGalleryImageHandlers({ guard: guardAs('editor'), store, storage, ...fixed });
@@ -738,11 +765,12 @@ describe('getImageUsage', () => {
   it('returns the content documents using the image and its sibling variants', async () => {
     const store = makeStore({
       readDoc: vi.fn(async () => ({ id: 'g1', contentId: 'c1', slot: 'hero', imageUrl: '/u/1.png' })),
-      queryDocs: vi.fn(async (c) =>
-        c === 'content'
+      queryDocs: vi.fn(async (c) => {
+        if (c === 'blogs') return [];
+        return c === 'content'
           ? [{ id: 'p1', Title: 'Post', heroImageUrl: '/u/1.png' }]
-          : [{ id: 'g0', imageUrl: '/u/0.png', createdAt: T0 }]
-      ),
+          : [{ id: 'g0', imageUrl: '/u/0.png', createdAt: T0 }];
+      }),
     });
     const h = createGalleryImageHandlers({ guard: guardAs('editor'), store, storage: okStorage(), ...fixed });
     const req = { ...makeRequest(), params: { id: 'g1' }, query: { get: () => null } };
