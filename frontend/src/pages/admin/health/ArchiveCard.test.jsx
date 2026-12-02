@@ -571,6 +571,27 @@ describe('ArchiveCard', () => {
       await screen.findByText(/The archive’s state could not be read: Not allowed\./)
     ).toBeInTheDocument();
   });
+
+  it('says the state could not be read for an answer without the setting or the year, and never prints "undefined" (#2053)', async () => {
+    // No answer at all, an empty one, and two that lack one of the two names the card prints.
+    const bodies = [null, {}, { ...STATUS, setting: undefined }, { ...STATUS, year: undefined }];
+    for (const body of bodies) {
+      getJSON.mockResolvedValue(body);
+      const { unmount } = renderAs('super_admin');
+      expect(
+        await screen.findByText(/The archive’s state could not be read: no answer/)
+      ).toBeInTheDocument();
+      const card = screen.getByTestId('archive-card');
+      expect(card).not.toHaveTextContent('undefined');
+      expect(within(card).queryByTestId('archive-switch')).toBeNull();
+      expect(within(card).queryByRole('button', { name: 'Dry run' })).toBeNull();
+      // The button that reads the state again is still there.
+      expect(
+        within(card).getByRole('button', { name: 'Read the archive’s state again' })
+      ).toBeEnabled();
+      unmount();
+    }
+  });
 });
 
 describe('words', () => {

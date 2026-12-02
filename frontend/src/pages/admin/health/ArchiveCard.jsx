@@ -124,6 +124,15 @@ function ArchiveStatus({ status, starting, onDryRun }) {
 /** The status, as read; a module-level read, as useGuardedLoad needs a stable one. */
 const loadStatus = () => getJSON(ARCHIVE_STATUS_ROUTE);
 
+/**
+ * The answer, when it names the two things the card prints in its row labels:
+ * the switch's setting and the year. An answer without them (an empty `{}`,
+ * for one) is treated as no answer, so the card says the state could not be
+ * read where it used to print "Switch (undefined)" and "Archive of undefined"
+ * (#2053).
+ */
+const usableStatus = (answer) => (answer?.setting && answer?.year ? answer : null);
+
 function ArchiveCardBody() {
   const { authReady } = useAuthReady();
   const { toast } = useToast();
@@ -133,7 +142,7 @@ function ArchiveCardBody() {
     describeError: refusalSentence,
   });
   const { refresh } = guarded;
-  const status = guarded.data;
+  const status = usableStatus(guarded.data);
   const [starting, setStarting] = useState(false);
 
   const startDryRun = useCallback(async () => {
