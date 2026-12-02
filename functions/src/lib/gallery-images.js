@@ -40,7 +40,8 @@ import {
   refuse,
 } from './gallery/shared.js';
 import { parseStorageRef } from './gallery/storage-ref.js';
-import { buildContentUsageIndex } from './gallery/listing.js';
+import { buildContentUsageIndex, usesOfFile } from './gallery/listing.js';
+import { describeFile, queryEachAddress } from './gallery/file-addresses.js';
 import {
   buildContentImageRemovalUpdates,
   patchContentWithEtag,
@@ -126,22 +127,28 @@ const guardedWith =
   };
 
 /**
- * Rows in either container (other than `excludeId`) that point at `imageUrl`.
+ * One question per gallery container: which other rows name this file? A row
+ * names it when its `imageUrl` is any of the file's addresses or its
+ * `storagePath` is the file's storage path, so two rows that spell one file
+ * differently are still seen to share it (file-addresses.js).
+ */
+const OTHER_ROWS_QUERY =
+  'SELECT TOP 10 c.id FROM c WHERE (ARRAY_CONTAINS(@urls, c.imageUrl) OR ARRAY_CONTAINS(@paths, c.storagePath)) AND c.id != @id';
+
+/**
+ * How many rows in either container, other than `excludeId`, name the file.
  * Fails closed: if a container query errors, returns 1 so callers retain the blob.
  */
-async function otherRowsSharing(store, imageUrl, excludeId) {
-  if (!imageUrl || typeof store.queryDocs !== 'function') return 0;
+async function otherRowsSharing(store, file, excludeId) {
+  if (file.addresses.length === 0 || typeof store.queryDocs !== 'function') return 0;
   let count = 0;
   for (const collection of GALLERY_COLLECTIONS) {
     try {
-      const rows = await store.queryDocs(
-        collection,
-        'SELECT TOP 10 c.id FROM c WHERE c.imageUrl = @url AND c.id != @id',
-        [
-          { name: '@url', value: imageUrl },
-          { name: '@id', value: excludeId || '' },
-        ]
-      );
+      const rows = await store.queryDocs(collection, OTHER_ROWS_QUERY, [
+        { name: '@urls', value: file.addresses },
+        { name: '@paths', value: file.storagePaths },
+        { name: '@id', value: excludeId || '' },
+      ]);
       count += (rows || []).length;
     } catch {
       return 1;
@@ -163,24 +170,30 @@ async function deleteBlobFor(storage, { imageUrl, storagePath }, context) {
 }
 
 /** Scrub every reference to `imageUrl` on a single content doc (with ETag check, failing closed). */
-async function scrubOneContentDoc(store, { contentId, slot, imageUrl }) {
+async function scrubOneContentDoc(store, { contentId, slot, file }) {
   if (!contentId || contentId === 'manual-upload') return false;
   // Decided on the page as just read, under its version: a page in the
   // trash (either marker) is left exactly as it is, whether it was listed as
   // a use a moment ago or is the page the image was made for. Its file is
   // then kept by removeFileIfUnused, because the page can be restored.
   return patchContentWithEtag(store, contentId, (contentData) =>
-    isSoftDeleted(contentData) ? {} : buildContentImageRemovalUpdates(contentData, { slot, imageUrl })
+    isSoftDeleted(contentData)
+      ? {}
+      : buildContentImageRemovalUpdates(contentData, {
+          slot,
+          imageUrl: file.imageUrl,
+          matches: file.matches,
+        })
   );
 }
 
-/** Find all non-deleted `content` documents referencing `imageUrl` (unbounded, fails closed). */
-async function findContentReferencing(store, imageUrl) {
-  if (!imageUrl || typeof store.queryDocs !== 'function') return [];
-  const rows = await store.queryDocs('content', ALL_REFERENCES_QUERY, [
-    { name: '@u', value: imageUrl },
-  ]);
-  return Array.isArray(rows) ? rows : [];
+/**
+ * Every live `content` document that names the file, by any of its addresses
+ * (unbounded, fails closed: a failed read throws).
+ */
+async function findContentReferencing(store, file) {
+  if (file.addresses.length === 0 || typeof store.queryDocs !== 'function') return [];
+  return queryEachAddress(store, 'content', ALL_REFERENCES_QUERY, file.addresses);
 }
 
 const FILE_KEPT_FOR_PAGE =
@@ -201,12 +214,15 @@ const FILE_KEPT_FOR_PAGE =
  * @returns {Promise<{ storageDeleted: boolean, sharedWith: number, kept: '' | 'page' | 'older-record' }>}
  */
 async function removeFileIfUnused({ store, storage }, { imageUrl, storagePath, excludeId }, context) {
-  const sharedWith = await otherRowsSharing(store, imageUrl, excludeId);
+  // Every address the file goes by: something that names it another way
+  // from this row is still using it (file-addresses.js).
+  const file = describeFile({ imageUrl, storagePath }, storage);
+  const sharedWith = await otherRowsSharing(store, file, excludeId);
   if (sharedWith > 0) return { storageDeleted: false, sharedWith, kept: '' };
-  if (await pageStillNamesFile(store, imageUrl)) {
+  if (await pageStillNamesFile(store, file.addresses)) {
     return { storageDeleted: false, sharedWith, kept: 'page' };
   }
-  if (await olderRecordUsesImage(store, { imageUrl, storagePath })) {
+  if (await olderRecordUsesImage(store, file.addresses)) {
     return { storageDeleted: false, sharedWith, kept: 'older-record' };
   }
   const storageDeleted = await deleteBlobFor(storage, { imageUrl, storagePath }, context);
@@ -239,17 +255,14 @@ function inUseSentence(pageCount, olderRecord) {
  * a use, so the owner is warned, but it is named only as "an older record"
  * and is never changed.
  */
-async function usageOfRow(store, row) {
-  const imageUrl = String(row.imageUrl || '').trim();
-  const referencingDocs = await findContentReferencing(store, imageUrl);
-  const pagesUsing = buildContentUsageIndex(referencingDocs).get(imageUrl) || [];
-  const olderRecord = await olderRecordUsesImage(store, {
-    imageUrl,
-    storagePath: row.storagePath,
-  });
+async function usageOfRow({ store, storage }, row) {
+  const file = describeFile(row, storage);
+  const referencingDocs = await findContentReferencing(store, file);
+  const pagesUsing = usesOfFile(buildContentUsageIndex(referencingDocs), file.matches);
+  const olderRecord = await olderRecordUsesImage(store, file.addresses);
   const pageCount = new Set(pagesUsing.map((u) => u.id)).size;
   return {
-    imageUrl,
+    file,
     pagesUsing,
     olderRecord,
     pageCount,
@@ -273,7 +286,7 @@ function ownerOfRow(galleryCollection, row) {
  * always looked at, but it is changed only if the image is still somewhere
  * on it.
  */
-async function scrubPages(store, { pagesUsing, contentId, slot, imageUrl }) {
+async function scrubPages(store, { pagesUsing, contentId, slot, file }) {
   const contentIdsToScrub = new Set(pagesUsing.map((u) => u.id));
   if (contentId && contentId !== 'manual-upload') contentIdsToScrub.add(contentId);
   let scrubbedCount = 0;
@@ -281,7 +294,7 @@ async function scrubPages(store, { pagesUsing, contentId, slot, imageUrl }) {
     const scrubbed = await scrubOneContentDoc(store, {
       contentId: cid,
       slot: cid === contentId ? slot : '',
-      imageUrl,
+      file,
     });
     if (scrubbed) scrubbedCount += 1;
   }
@@ -303,8 +316,8 @@ async function deleteOneRow({ store, storage }, { galleryCollection, id, force =
   // pages may already show its new file: the row stays until that is done.
   if (hasPendingReplace(row)) return refuse(409, REPLACEMENT_NOT_FINISHED);
 
-  const usage = await usageOfRow(store, row);
-  const { imageUrl } = usage;
+  const usage = await usageOfRow({ store, storage }, row);
+  const { file } = usage;
   // The API field that confirms is `force: true`; the sentence is for a person.
   if (usage.usageCount > 0 && force !== true) {
     return {
@@ -322,13 +335,13 @@ async function deleteOneRow({ store, storage }, { galleryCollection, id, force =
     pagesUsing: usage.pagesUsing,
     contentId,
     slot,
-    imageUrl,
+    file,
   });
 
   await store.deleteDoc(galleryCollection, id);
   const removed = await removeFileIfUnused(
     { store, storage },
-    { imageUrl, storagePath: row.storagePath, excludeId: id },
+    { imageUrl: file.imageUrl, storagePath: row.storagePath, excludeId: id },
     context
   );
 

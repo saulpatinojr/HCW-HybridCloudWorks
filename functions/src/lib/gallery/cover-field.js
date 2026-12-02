@@ -38,31 +38,41 @@ export function coverUrlsOf(value) {
   return entries.map(entryUrl).filter(Boolean);
 }
 
-/** Whether a cover field names `url`. */
-export const coverHasUrl = (value, url) => Boolean(url) && coverUrlsOf(value).includes(url);
+/**
+ * "Is this value the image?" as a function. Callers pass either one address
+ * (compared exactly) or a function that already knows every address of the
+ * file (file-addresses.js `sameFileMatcher`).
+ */
+export const asMatcher = (target) =>
+  typeof target === 'function' ? target : (value) => Boolean(target) && value === target;
 
-/** One entry with `oldUrl` swapped for `newUrl`; anything else is returned as it is. */
-function replacedEntry(entry, oldUrl, newUrl) {
-  if (entryUrl(entry) !== oldUrl) return entry;
+/** Whether a cover field names the image. */
+export const coverHasUrl = (value, target) => coverUrlsOf(value).some(asMatcher(target));
+
+/** One entry with the image swapped for `newUrl`; anything else is returned as it is. */
+function replacedEntry(entry, same, newUrl) {
+  if (!same(entryUrl(entry))) return entry;
   return isUpload(entry) ? { ...entry, downloadURL: newUrl } : newUrl;
 }
 
-/** The field with `oldUrl` swapped for `newUrl`, in the shape it was stored in. */
-export function coverWithUrlReplaced(value, oldUrl, newUrl) {
+/** The field with the image swapped for `newUrl`, in the shape it was stored in. */
+export function coverWithUrlReplaced(value, target, newUrl) {
+  const same = asMatcher(target);
   return Array.isArray(value)
-    ? value.map((entry) => replacedEntry(entry, oldUrl, newUrl))
-    : replacedEntry(value, oldUrl, newUrl);
+    ? value.map((entry) => replacedEntry(entry, same, newUrl))
+    : replacedEntry(value, same, newUrl);
 }
 
 /**
- * The field with `url` taken out, in the shape it was stored in. A plain
+ * The field with the image taken out, in the shape it was stored in. A plain
  * address becomes `fallback` (or is deleted when there is none). An upload
  * that named the image is dropped, never rewritten: its name, size and type
  * describe the file that is gone. `undefined` means "delete the field".
  */
-export function coverWithUrlRemoved(value, url, fallback) {
+export function coverWithUrlRemoved(value, target, fallback) {
+  const same = asMatcher(target);
   if (Array.isArray(value)) {
-    const remaining = value.filter((entry) => entryUrl(entry) !== url);
+    const remaining = value.filter((entry) => !same(entryUrl(entry)));
     return remaining.length > 0 ? remaining : undefined;
   }
   if (isUpload(value)) return undefined;

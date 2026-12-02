@@ -17,6 +17,16 @@ export { buildContentImageReplaceUpdates };
 
 const readBody = async (request) => (await request.json().catch(() => null)) || {};
 
+/**
+ * The longest base64 text that can decode to `MAX_TRANSFORM_BYTES`: four
+ * characters for every three bytes, rounded up. The same arithmetic, for the
+ * same reason, as `MAX_BASE64_CHARS` in admin-uploads.js, whose header
+ * explains it: the length of the text is checked before it is decoded, so an
+ * oversized body is refused without allocating its decoded copy.
+ */
+const MAX_TRANSFORM_BASE64_CHARS = Math.ceil(MAX_TRANSFORM_BYTES / 3) * 4;
+const TOO_LARGE = `Image exceeds the ${MAX_TRANSFORM_BYTES} byte limit`;
+
 function targetRefusal(id, collection) {
   if (!id) return refuse(400, 'id required');
   if (!GALLERY_COLLECTIONS.includes(collection)) return refuse(400, 'Invalid collection');
@@ -76,6 +86,20 @@ function defaultFormatForContentType(contentType = '') {
   return 'webp';
 }
 
+/** The new file's bytes from the request body, size-checked: the bytes, or the refusal. */
+function decodeReplaceBody(body) {
+  const rawBase64 = String(body.dataBase64 || '').trim();
+  // Before `Buffer.from`, so a file that is too large costs one comparison
+  // and not a second allocation of its full size.
+  if (rawBase64.length > MAX_TRANSFORM_BASE64_CHARS) return refuse(413, TOO_LARGE);
+  const inputBuffer = rawBase64 ? Buffer.from(rawBase64, 'base64') : Buffer.alloc(0);
+  if (inputBuffer.length === 0) return refuse(400, 'dataBase64 is required');
+  // The decoded size stays the final word: base64 tolerates padding and
+  // white space, so the text's length is only an upper bound.
+  if (inputBuffer.length > MAX_TRANSFORM_BYTES) return refuse(413, TOO_LARGE);
+  return { ok: true, inputBuffer };
+}
+
 async function loadReplaceInput(deps, { id, collection, body }) {
   const { store, storage } = deps;
   const refused = targetRefusal(id, collection);
@@ -83,14 +107,12 @@ async function loadReplaceInput(deps, { id, collection, body }) {
   if (typeof storage?.uploadBlob !== 'function') {
     return refuse(503, 'Image storage upload is not configured');
   }
-  const rawBase64 = String(body.dataBase64 || '').trim();
-  const inputBuffer = rawBase64 ? Buffer.from(rawBase64, 'base64') : Buffer.alloc(0);
-  if (inputBuffer.length === 0) return refuse(400, 'dataBase64 is required');
-  if (inputBuffer.length > MAX_TRANSFORM_BYTES) {
-    return refuse(413, `Image exceeds the ${MAX_TRANSFORM_BYTES} byte limit`);
-  }
+  const decoded = decodeReplaceBody(body);
+  if (!decoded.ok) return decoded;
   const row = await store.readDoc(collection, id, id);
-  return row ? { ok: true, row, inputBuffer } : refuse(404, `${collection}/${id} not found`);
+  return row
+    ? { ok: true, row, inputBuffer: decoded.inputBuffer }
+    : refuse(404, `${collection}/${id} not found`);
 }
 
 /**

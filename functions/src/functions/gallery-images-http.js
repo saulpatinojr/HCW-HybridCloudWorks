@@ -9,14 +9,20 @@
 import { httpRoute, httpRouteByMethod } from '../lib/auth/http-route.js';
 import { getDefaultGuard } from '../lib/auth/default-guard.js';
 import { queryDocs, readDoc, upsertDoc, patchDoc, deleteDoc } from '../lib/cosmos-client.js';
-import { deleteBlob, headBlobForDelivery, readBlobForDelivery, uploadBlob } from '../lib/blob-storage.js';
+import {
+  deleteBlob,
+  getBlobUrl,
+  headBlobForDelivery,
+  readBlobForDelivery,
+  uploadBlob,
+} from '../lib/blob-storage.js';
 import { createGalleryImageHandlers } from '../lib/gallery-images.js';
 
 const handlers = () =>
   createGalleryImageHandlers({
     guard: getDefaultGuard(),
     store: { queryDocs, readDoc, upsertDoc, patchDoc, deleteDoc },
-    storage: { deleteBlob, headBlobForDelivery, readBlobForDelivery, uploadBlob },
+    storage: { deleteBlob, getBlobUrl, headBlobForDelivery, readBlobForDelivery, uploadBlob },
   });
 
 for (const name of [

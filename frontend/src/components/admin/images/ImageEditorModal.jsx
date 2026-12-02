@@ -310,6 +310,9 @@ export default function ImageEditorModal({
     setMaxWidth('');
     setFormat('webp');
     setQuality(85);
+    // Back to its default too, or a save after Reset would leave the pages
+    // that use the image on the old file without saying so.
+    setPropagateToContent(true);
     setError('');
   };
 

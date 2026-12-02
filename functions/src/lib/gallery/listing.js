@@ -140,6 +140,25 @@ export function buildContentUsageIndex(contentRows = []) {
   return index;
 }
 
+/**
+ * The uses of one file from a usage index. A page may hold any address of
+ * the file, so every key the matcher accepts is read, and a page that names
+ * the file twice in one field is listed once.
+ *
+ * @param {Map<string, object[]>} index from `buildContentUsageIndex`
+ * @param {(value: string) => boolean} matches from file-addresses.js
+ */
+export function usesOfFile(index, matches) {
+  const uses = [];
+  for (const [url, entries] of index) {
+    if (!matches(url)) continue;
+    for (const entry of entries) {
+      if (!uses.some((u) => u.id === entry.id && u.field === entry.field)) uses.push(entry);
+    }
+  }
+  return uses;
+}
+
 /** The keys a row may be a duplicate under: its bytes, its URL. */
 const duplicateKeysOf = (item) =>
   [item.sha256 ? `sha:${item.sha256}` : '', item.imageUrl ? `url:${item.imageUrl}` : ''].filter(

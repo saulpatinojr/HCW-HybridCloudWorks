@@ -440,3 +440,36 @@ describe('the gallery row disappears after the pages were moved', () => {
     expect(world.storage.deleteBlob).not.toHaveBeenCalled();
   });
 });
+
+describe('replace: a file that is too large is refused before it is decoded', () => {
+  it('answers 413 from the length of the encoded text alone', async () => {
+    const world = makeWorld({ pages: twoPages(), row: row() });
+    // One group of four characters past what 15 MB encodes to.
+    const tooLong = 'A'.repeat(Math.ceil((15 * 1024 * 1024) / 3) * 4 + 4);
+    const decode = vi.spyOn(Buffer, 'from');
+    let decodedTheBody = false;
+    try {
+      const res = await world.handlers.replaceGalleryImage(
+        replaceRequest({ dataBase64: tooLong, contentType: 'image/png' }),
+        context
+      );
+      decodedTheBody = decode.mock.calls.some(([value]) => value === tooLong);
+      expect(res.status).toBe(413);
+      expect(JSON.parse(res.body).error).toBe('Image exceeds the 15728640 byte limit');
+    } finally {
+      decode.mockRestore();
+    }
+    expect(decodedTheBody).toBe(false);
+    expect(world.store.readDoc).not.toHaveBeenCalled();
+    expect(world.storage.uploadBlob).not.toHaveBeenCalled();
+  });
+
+  it('still takes a file just under the limit as far as the size checks go', async () => {
+    const world = makeWorld({ pages: twoPages(), row: row() });
+    const res = await world.handlers.replaceGalleryImage(
+      replaceRequest({ dataBase64: await pngBase64(), contentType: 'image/png' }),
+      context
+    );
+    expect(res.status).toBe(200);
+  });
+});

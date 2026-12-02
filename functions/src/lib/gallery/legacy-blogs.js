@@ -16,9 +16,8 @@
  * (`imageUrl`, `ImageUrl`, `thumbnail`, `coverImageUrl`). Documents in the
  * trash count too: keeping a file is the safe answer.
  */
-import { mediaUrlFor } from '../blob-paths.js';
 import { SHOWN_IMAGE_CLAUSE } from './cover-field.js';
-import { parseStorageRef } from './storage-ref.js';
+import { anyDocumentNames } from './file-addresses.js';
 
 const PLAIN_ADDRESS_FIELDS = Object.freeze(['imageUrl', 'ImageUrl', 'thumbnail', 'coverImageUrl']);
 
@@ -49,37 +48,13 @@ export const OLDER_RECORD_USE = Object.freeze({
 });
 
 /**
- * The addresses one stored file can be named by: the address on the gallery
- * row, and the site's own media address for the same file (the form the
- * image mirror writes), when the two differ.
- */
-function addressesOf({ imageUrl, storagePath }) {
-  const url = String(imageUrl || '').trim();
-  const ref = parseStorageRef(storagePath) || parseStorageRef(url);
-  const mediaUrl = ref ? mediaUrlFor(ref.container, ref.blobName) : '';
-  return [...new Set([url, mediaUrl].filter(Boolean))];
-}
-
-/**
- * Whether any `blogs` document names this file. Fails closed: when the read
- * cannot be made or throws, the answer is "yes", so the caller keeps the file.
+ * Whether any `blogs` document names this file, by any of its addresses
+ * (file-addresses.js lists them). Fails closed: when the read cannot be made
+ * or throws, the answer is "yes", so the caller keeps the file.
  *
  * @param {{ queryDocs: Function }} store
- * @param {{ imageUrl?: string, storagePath?: string }} file
+ * @param {string[]} addresses from `fileAddressesOf` / `describeFile`
  */
-export async function olderRecordUsesImage(store, file) {
-  const addresses = addressesOf(file || {});
-  if (addresses.length === 0) return false;
-  if (typeof store?.queryDocs !== 'function') return true;
-  try {
-    for (const address of addresses) {
-      const rows = await store.queryDocs('blogs', OLDER_RECORD_QUERY, [
-        { name: '@u', value: address },
-      ]);
-      if (Array.isArray(rows) && rows.length > 0) return true;
-    }
-    return false;
-  } catch {
-    return true;
-  }
+export function olderRecordUsesImage(store, addresses) {
+  return anyDocumentNames(store, 'blogs', OLDER_RECORD_QUERY, addresses);
 }

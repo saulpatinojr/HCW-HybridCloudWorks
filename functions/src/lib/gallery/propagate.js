@@ -5,24 +5,25 @@
  *   - `propagateImageUrl`: apply replacement across every content doc the given query finds.
  */
 import { buildContentImageRemovalUpdates, slotUpdates } from './content-removal.js';
-import { COVER_FIELDS, coverHasUrl, coverWithUrlReplaced } from './cover-field.js';
+import { COVER_FIELDS, asMatcher, coverHasUrl, coverWithUrlReplaced } from './cover-field.js';
+import { queryEachAddress } from './file-addresses.js';
 
 export { buildContentImageRemovalUpdates };
 
 const ETAG_RETRIES = 3;
 
-/** Swap `oldUrl` for `newUrl` in every slot and every slot's history, whatever the slot is called. */
-function replaceSlotEntries(contentData, oldUrl, newUrl) {
+/** Swap the old image for `newUrl` in every slot and every slot's history, whatever the slot is called. */
+function replaceSlotEntries(contentData, same, newUrl) {
   const urlMap = contentData.aiImageUrls || {};
   const historyMap = contentData.aiImageHistory || {};
   const urlChanges = {};
   for (const [slot, url] of Object.entries(urlMap)) {
-    if (url === oldUrl) urlChanges[slot] = newUrl;
+    if (same(url)) urlChanges[slot] = newUrl;
   }
   const historyChanges = {};
   for (const [slot, list] of Object.entries(historyMap)) {
-    if (Array.isArray(list) && list.includes(oldUrl)) {
-      historyChanges[slot] = list.map((u) => (u === oldUrl ? newUrl : u));
+    if (Array.isArray(list) && list.some(same)) {
+      historyChanges[slot] = list.map((u) => (same(u) ? newUrl : u));
     }
   }
   // slotUpdates never builds a patch path from a slot name that is not plain.
@@ -32,22 +33,37 @@ function replaceSlotEntries(contentData, oldUrl, newUrl) {
   };
 }
 
-/** Build a Cosmos patch replacing every reference to `oldUrl` with `newUrl`. */
-export function buildContentImageReplaceUpdates(contentData, oldUrl, newUrl) {
-  if (!oldUrl || !newUrl || oldUrl === newUrl) return {};
-  const updates = replaceSlotEntries(contentData, oldUrl, newUrl);
+/** The cover fields and the secondary images with the old image swapped for `newUrl`. */
+function replaceCoverEntries(contentData, same, newUrl) {
+  const updates = {};
   for (const field of COVER_FIELDS) {
     // A cover may be a plain address, one upload or a list of uploads; the
     // address is swapped and the field keeps the shape it was stored in.
-    if (coverHasUrl(contentData[field], oldUrl)) {
-      updates[field] = coverWithUrlReplaced(contentData[field], oldUrl, newUrl);
+    if (coverHasUrl(contentData[field], same)) {
+      updates[field] = coverWithUrlReplaced(contentData[field], same, newUrl);
     }
   }
   const secondary = contentData.secondaryImageUrls;
-  if (Array.isArray(secondary) && secondary.includes(oldUrl)) {
-    updates.secondaryImageUrls = secondary.map((u) => (u === oldUrl ? newUrl : u));
+  if (Array.isArray(secondary) && secondary.some(same)) {
+    updates.secondaryImageUrls = secondary.map((u) => (same(u) ? newUrl : u));
   }
   return updates;
+}
+
+/**
+ * Build a Cosmos patch replacing every reference to the old image with
+ * `newUrl`. `matches` (file-addresses.js) recognises every address of the old
+ * file; without it only `oldUrl` itself is matched. A value that already is
+ * `newUrl` is never touched, so a second pass over a page changes nothing.
+ */
+export function buildContentImageReplaceUpdates(contentData, oldUrl, newUrl, matches) {
+  if (!oldUrl || !newUrl || oldUrl === newUrl) return {};
+  const isOld = asMatcher(matches || oldUrl);
+  const same = (value) => value !== newUrl && isOld(value);
+  return {
+    ...replaceSlotEntries(contentData, same, newUrl),
+    ...replaceCoverEntries(contentData, same, newUrl),
+  };
 }
 
 /** Whether a write was refused because the document changed since it was read (HTTP 412). */
@@ -79,17 +95,25 @@ export async function patchContentWithEtag(store, contentId, computePatch) {
 }
 
 /**
- * Swap `oldUrl` for `newUrl` on every content doc `referenceQuery` finds
- * (fails closed: a failed read or write throws). Safe to run again: a page
- * already moved gives an empty patch and is not written.
+ * Move every page that names the old file over to `newUrl`.
+ *
+ * `old` is the file as file-addresses.js describes it: `referenceQuery` is
+ * asked once for each of its addresses, and each page found is rewritten
+ * wherever it names the file by any of them. Fails closed: a failed read or
+ * write throws. Safe to run again: a page already moved gives an empty patch
+ * and is not written.
+ *
+ * @param {{ imageUrl: string, addresses: string[], matches: Function }} old
+ * @returns {Promise<number>} the pages written
  */
-export async function propagateImageUrl(store, referenceQuery, oldUrl, newUrl, { nowIso, who }) {
-  if (!oldUrl || !newUrl || oldUrl === newUrl || typeof store.queryDocs !== 'function') return 0;
-  const referencing = await store.queryDocs('content', referenceQuery, [{ name: '@u', value: oldUrl }]);
+export async function propagateImageUrl(store, referenceQuery, old, newUrl, { nowIso, who }) {
+  if (!old?.imageUrl || !newUrl || old.imageUrl === newUrl) return 0;
+  if (typeof store.queryDocs !== 'function') return 0;
+  const referencing = await queryEachAddress(store, 'content', referenceQuery, old.addresses);
   let count = 0;
-  for (const stub of referencing || []) {
+  for (const stub of referencing) {
     const patched = await patchContentWithEtag(store, stub.id, (doc) => {
-      const updates = buildContentImageReplaceUpdates(doc, oldUrl, newUrl);
+      const updates = buildContentImageReplaceUpdates(doc, old.imageUrl, newUrl, old.matches);
       return Object.keys(updates).length > 0 ? { ...updates, updatedAt: nowIso, updatedBy: who } : {};
     });
     if (patched) count += 1;

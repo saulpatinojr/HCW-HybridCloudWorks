@@ -4,11 +4,13 @@
 import { SQL_NOT_SOFT_DELETED } from '../public-read-rules.js';
 import { IMAGE_HISTORY_CLAUSE, SHOWN_IMAGE_CLAUSE } from './cover-field.js';
 import { OLDER_RECORD_USE, olderRecordUsesImage } from './legacy-blogs.js';
+import { anyDocumentNames, describeFile, queryEachAddress } from './file-addresses.js';
 import { dateValue } from './filters.js';
 import {
   CONTENT_USAGE_PROJECTION,
   buildContentUsageIndex,
   normalizeGalleryRow,
+  usesOfFile,
 } from './listing.js';
 import { GALLERY_COLLECTIONS, json, refuse } from './shared.js';
 import { parseStorageRef } from './storage-ref.js';
@@ -48,22 +50,15 @@ export const REPLACE_REFERENCES_QUERY = `SELECT c.id FROM c WHERE ${NAMED_ANYWHE
 export const FILE_STILL_NAMED_QUERY = `SELECT TOP 1 c.id FROM c WHERE ${NAMED_ANYWHERE}`;
 
 /**
- * Whether any page, in the trash or not, still names `imageUrl`. Fails
- * closed: a read that cannot be made or throws answers "yes", so the caller
- * keeps the file.
+ * Whether any page, in the trash or not, still names the file by any of its
+ * addresses (file-addresses.js lists them). Fails closed: a read that cannot
+ * be made or throws answers "yes", so the caller keeps the file.
+ *
+ * @param {{ queryDocs: Function }} store
+ * @param {string[]} addresses
  */
-export async function pageStillNamesFile(store, imageUrl) {
-  const url = String(imageUrl || '').trim();
-  if (!url) return false;
-  if (typeof store?.queryDocs !== 'function') return true;
-  try {
-    const rows = await store.queryDocs('content', FILE_STILL_NAMED_QUERY, [
-      { name: '@u', value: url },
-    ]);
-    return Array.isArray(rows) && rows.length > 0;
-  } catch {
-    return true;
-  }
+export function pageStillNamesFile(store, addresses) {
+  return anyDocumentNames(store, 'content', FILE_STILL_NAMED_QUERY, addresses);
 }
 
 /** Other rows generated for the same content and slot. */
@@ -111,13 +106,14 @@ export async function getImageUsageRoute(deps, { request }) {
   const row = await store.readDoc(collection, id, id);
   if (!row) return json(404, { error: `${collection}/${id} not found` });
   const item = normalizeGalleryRow(row, collection);
-  const usedBy = item.imageUrl
-    ? await store.queryDocs('content', USAGE_QUERY, [{ name: '@u', value: item.imageUrl }])
-    : [];
-  const usage = buildContentUsageIndex(usedBy).get(item.imageUrl) || [];
+  // The file under every address it goes by, so a page that names it another
+  // way is listed too (file-addresses.js).
+  const file = describeFile(item, storage);
+  const usedBy = await queryEachAddress(store, 'content', USAGE_QUERY, file.addresses);
+  const usage = usesOfFile(buildContentUsageIndex(usedBy), file.matches);
   // An older record that names the file is listed too, by no name of its
   // own, so the dialog warns before a delete (legacy-blogs.js).
-  if (await olderRecordUsesImage(store, item)) usage.push(OLDER_RECORD_USE);
+  if (await olderRecordUsesImage(store, file.addresses)) usage.push(OLDER_RECORD_USE);
   const variants =
     item.contentId && item.slot
       ? await store.queryDocs('generated_content_images', VARIANTS_QUERY, [

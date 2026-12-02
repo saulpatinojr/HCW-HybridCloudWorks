@@ -38,6 +38,38 @@ describe('ImageEditorModal math helpers', () => {
   });
 });
 
+describe('ImageEditorModal Reset', () => {
+  it('puts "update the pages that use this image" back on with the other controls', async () => {
+    postJSON.mockClear();
+    render(
+      <ImageEditorModal
+        open
+        onOpenChange={vi.fn()}
+        item={{
+          id: 'img-1',
+          title: 'Hero Banner',
+          galleryCollection: 'generated_content_images',
+          imageUrl: '/api/public/media/covers/hero.png',
+          width: 2000,
+          height: 1000,
+        }}
+        onTransformed={vi.fn()}
+      />
+    );
+    const [propagate] = screen.getAllByRole('checkbox').filter((box) => box.checked);
+    expect(propagate).toBeChecked();
+    fireEvent.click(propagate);
+    expect(propagate).not.toBeChecked();
+
+    fireEvent.click(screen.getByRole('button', { name: /Reset/ }));
+    expect(propagate).toBeChecked();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save new version' }));
+    await waitFor(() => expect(postJSON).toHaveBeenCalled());
+    expect(postJSON.mock.calls[0][1]).toMatchObject({ propagateToContent: true });
+  });
+});
+
 describe('ImageEditorModal component', () => {
   it('submits crop, rotate, format, and propagateToContent to cms/images/{id}/transform', async () => {
     const onTransformed = vi.fn();

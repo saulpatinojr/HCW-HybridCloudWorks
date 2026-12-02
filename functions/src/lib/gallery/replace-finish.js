@@ -7,6 +7,7 @@
  * uses it. Split out of replace-commit.js so each file stays small.
  */
 import { OLD_FILE_KEPT_FOR_OLDER_RECORD } from './legacy-blogs.js';
+import { describeFile, queryEachAddress } from './file-addresses.js';
 import { isPreconditionFailed, propagateImageUrl } from './propagate.js';
 
 /** How many times the pages are rewritten and counted again before giving up. */
@@ -57,23 +58,22 @@ export function patchGuarded(store, collection, id, updates, doc) {
 }
 
 /**
- * Rewrite the pages naming `oldUrl`, then count what is left. Repeats a few
- * times, because a page can be saved with the old address while this runs.
+ * Rewrite the pages naming the old file, by any of its addresses, then count
+ * what is left. Repeats a few times, because a page can be saved with an old
+ * address while this runs.
  * @returns {Promise<{ propagatedCount: number, remaining: number }>}
  */
-async function movePages(deps, { oldUrl, newUrl, nowIso, who }) {
+async function movePages(deps, { old, newUrl, nowIso, who }) {
   const { store, replaceReferencesQuery } = deps;
   let propagatedCount = 0;
   let remaining = 0;
   for (let pass = 0; pass < PROPAGATE_PASSES; pass += 1) {
-    propagatedCount += await propagateImageUrl(store, replaceReferencesQuery, oldUrl, newUrl, {
+    propagatedCount += await propagateImageUrl(store, replaceReferencesQuery, old, newUrl, {
       nowIso,
       who,
     });
-    const left = await store.queryDocs('content', replaceReferencesQuery, [
-      { name: '@u', value: oldUrl },
-    ]);
-    remaining = Array.isArray(left) ? left.length : 0;
+    const left = await queryEachAddress(store, 'content', replaceReferencesQuery, old.addresses);
+    remaining = left.length;
     if (remaining === 0) break;
   }
   return { propagatedCount, remaining };
@@ -132,8 +132,11 @@ export async function finishPending(deps, { collection, id, pending, nowIso, who
   const { deleteBlobIfUnshared } = deps;
   const { oldUrl, newUrl } = pending;
   const moving = Boolean(oldUrl) && oldUrl !== newUrl;
+  // The old file under every address it goes by (file-addresses.js), so a
+  // page that names it another way is moved too.
+  const old = describeFile({ imageUrl: oldUrl, storagePath: pending.oldStoragePath }, deps.storage);
   const moved = moving
-    ? await movePages(deps, { oldUrl, newUrl, nowIso, who })
+    ? await movePages(deps, { old, newUrl, nowIso, who })
     : { propagatedCount: 0, remaining: 0 };
   if (moved.remaining > 0) {
     return { ok: false, status: 409, error: STILL_REFERENCED, pending: true };
