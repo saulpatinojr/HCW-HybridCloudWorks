@@ -61,10 +61,8 @@ function TextField({ id, label, value, placeholder, onChange }) {
       <Label className="text-xs" htmlFor={id}>
         {label}
       </Label>
-      {/* aria-label, because Input otherwise names itself by its placeholder. */}
       <Input
         id={id}
-        aria-label={label}
         value={value}
         placeholder={placeholder}
         autoComplete="off"

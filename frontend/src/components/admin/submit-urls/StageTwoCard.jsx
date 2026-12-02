@@ -197,10 +197,11 @@ export default function StageTwoCard({
             </div>
 
             <div className="space-y-2">
-              <Label className="text-xs">
+              <Label htmlFor="stage-two-documents" className="text-xs">
                 Supporting Documents Upload (PDF or TXT, combined total up to 5)
               </Label>
               <Input
+                id="stage-two-documents"
                 type="file"
                 accept=".pdf,.txt,text/plain,application/pdf"
                 multiple
@@ -224,9 +225,12 @@ export default function StageTwoCard({
             </RemovableList>
 
             <div className="space-y-2 rounded-md border border-border/70 p-3">
-              <Label className="text-xs">KB Document URLs</Label>
+              <Label htmlFor="stage-two-kb-url" className="text-xs">
+                KB Document URLs
+              </Label>
               <div className="flex flex-col lg:flex-row gap-2">
                 <Input
+                  id="stage-two-kb-url"
                   value={kbDocumentUrl}
                   onChange={(e) => setKbDocumentUrl(e.target.value)}
                   placeholder="https://.../reference.pdf"
@@ -256,9 +260,12 @@ export default function StageTwoCard({
           </div>
 
           <div className="pt-2 border-t border-border space-y-3">
-            <Label className="text-xs">Article URL</Label>
+            <Label htmlFor="stage-two-article-url" className="text-xs">
+              Article URL
+            </Label>
             <div className="flex flex-col lg:flex-row gap-2">
               <Input
+                id="stage-two-article-url"
                 value={sourceUrl}
                 onChange={(e) => setSourceUrl(e.target.value)}
                 placeholder="https://..."

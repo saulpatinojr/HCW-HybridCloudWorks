@@ -205,6 +205,10 @@ describe('a block typed by hand', () => {
   it('names every box and button for a screen reader', () => {
     renderDialog();
     for (const name of ['Title', 'Link', 'Summary (optional)']) expect(box(name)).toBeVisible();
+    // By the label on screen alone: the Link box had an aria-label only
+    // because the shared text box used to name itself "https://" (#1958).
+    expect(box('Link')).toHaveAttribute('placeholder', 'https://');
+    expect(box('Link')).not.toHaveAttribute('aria-label');
     expect(pickButton()).toHaveTextContent('Pick');
     const image = within(block().getByRole('group', { name: 'Image (optional)' }));
     expect(image.getByRole('button', { name: PICK_IMAGE })).toBeVisible();

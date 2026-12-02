@@ -101,11 +101,9 @@ function ExamCodeField({ value, note, onChange, onPick }) {
           />
         }
       >
-        {/* Named here as well as by its label: the shared Input otherwise takes
-            its name from the placeholder, and would be read out as "AZ-104". */}
+        {/* Named by the label above, through its id. */}
         <Input
           id="generate-exam"
-          aria-label="Exam code"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="AZ-104"

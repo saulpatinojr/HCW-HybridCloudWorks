@@ -47,6 +47,7 @@ function AlertRow({
       {status !== 'resolved' && (
         <div className="mt-3">
           <Input
+            aria-label={`Resolution note for ${alert.alertType || 'workflow_alert'}`}
             value={resolutionNotes[alert.id] || ''}
             onChange={(e) =>
               setResolutionNotes((prev) => ({ ...prev, [alert.id]: e.target.value }))

@@ -73,9 +73,12 @@ function SlotUploads({
     <>
       {IMAGE_SLOTS.map(({ key, label }) => (
         <div key={key} className="space-y-2">
-          <Label className="text-xs">{label}</Label>
+          <Label htmlFor={`stage-three-${key}`} className="text-xs">
+            {label}
+          </Label>
           <div className="flex gap-2">
             <Input
+              id={`stage-three-${key}`}
               type="file"
               accept={SLOT_IMAGE_ACCEPT}
               onChange={(e) => {

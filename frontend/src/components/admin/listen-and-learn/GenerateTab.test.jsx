@@ -114,6 +114,15 @@ describe('the study guide form’s Pick button', () => {
     expect(getJSON).not.toHaveBeenCalled();
   });
 
+  it('names the Exam code box by the label on screen, with no second name of its own', () => {
+    // The box had an aria-label because the shared text box used to name
+    // itself by its example text ("AZ-104"). It no longer does (#1958), so
+    // the label is the one name, and a change to its wording reaches both.
+    renderTab();
+    expect(examCode()).toHaveAttribute('placeholder', 'AZ-104');
+    expect(examCode()).not.toHaveAttribute('aria-label');
+  });
+
   it('asks the shared list for certifications with their exam codes, once', async () => {
     renderTab();
     await openCertifications();

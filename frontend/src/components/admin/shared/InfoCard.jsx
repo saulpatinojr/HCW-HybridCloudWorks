@@ -75,15 +75,18 @@
  * browser lands on the control after the button; back from the card's first
  * stop returns to the button and leaves the card open.
  *
- * WHERE IT SITS is measured from the button when it opens, before the
- * browser draws it, and again when the page scrolls or the window changes
- * size (`cardPlacement`):
+ * WHERE IT SITS is measured from the button and from the card's own
+ * height when it opens, before the browser draws it, and again when the page
+ * scrolls or the window changes size (`cardPlacement`):
  *
- *   - its top is just under the button, kept high enough that there is
- *     always room to read (`MIN_ROOM`) even with the button at the foot of
- *     the screen;
- *   - it is never taller than the room under that top, and scrolls inside
- *     itself: a pinned card does not scroll with the page;
+ *   - it opens just under the button when the whole card fits there;
+ *   - when it does not, it opens just over the button, its bottom edge a
+ *     small gap above it, so the button and the label it explains stay in
+ *     view. Before this it was pulled up over its own button, which hid the
+ *     label it was explaining (#1970);
+ *   - when neither side has room for the whole card, it takes the side with
+ *     more room and scrolls inside itself (a pinned card does not scroll
+ *     with the page), and it is never taller than that room;
  *   - from `sm` up it is 320 px wide and starts at the button's edge (`align`
  *     says which), moved back inside the screen if it would cross an edge;
  *   - on a phone it spans the screen, less a gap each side.
@@ -106,11 +109,20 @@ import { cn } from '@/lib/utils';
 /** The card's width from `sm` up (Tailwind's w-80), and the gap kept from the screen's edge. */
 const CARD_WIDTH = 320;
 const EDGE = 16;
-/** The least height the card is given, so its text can always be read. */
-const MIN_ROOM = 192;
+/**
+ * How tall a card is taken to be when its height cannot be measured (it has
+ * not been drawn yet, say): roughly a short paragraph.
+ */
+const ASSUMED_HEIGHT = 192;
 /** The gap between the button and the card. */
 const GAP = 8;
-const NO_PLACEMENT = Object.freeze({ top: 0, left: EDGE, room: MIN_ROOM });
+const NO_PLACEMENT = Object.freeze({
+  side: 'below',
+  top: 0,
+  bottom: 0,
+  left: EDGE,
+  room: ASSUMED_HEIGHT,
+});
 /**
  * What Tab stops on inside a card. Left out on purpose: anything disabled, a
  * hidden input, and `tabindex="-1"` (which is the card itself).
@@ -196,27 +208,53 @@ function insideScreen(wanted, width) {
 }
 
 /**
- * Where an open card goes, from where its button's wrapper is on screen.
- * All three are distances from the screen's top-left corner, in px.
+ * Where an open card goes, from where its button's wrapper is on screen and
+ * how tall the card wants to be (`cardHeight`, in px; ASSUMED_HEIGHT when not
+ * known). Distances are in px.
  *
- * `top`: just under the wrapper, but never so low that less than MIN_ROOM
- * is left beneath it.
+ * `side`: 'below' the button when the whole card fits under it; otherwise
+ * 'above' when it fits over it; otherwise whichever side has more room
+ * (below on a tie). The card never covers its own button.
+ * `top`: for a card below, the distance from the screen's top to the card's
+ * top edge, just under the wrapper.
+ * `bottom`: for a card above, the distance from the screen's foot to the
+ * card's bottom edge, just over the wrapper. Pinning the bottom edge, not the
+ * top, keeps the card against its button even if its text reflows.
  * `left`: for the `sm`-and-up card: the wrapper's left edge (or, for
  * `align="end"`, wherever makes the card end at the wrapper's right edge),
  * moved to stay EDGE inside the screen.
- * `room`: the height left under `top`, less the gap kept from the screen's
- * foot. Measured from the window's own height, not a CSS viewport unit: the
- * two can differ (a phone's toolbar, an emulator), and the measured one is
- * what is actually on screen.
+ * `room`: the most height the card may take on its side, less the gap kept
+ * from the screen's edge. Measured from the window's own height, not a CSS
+ * viewport unit: the two can differ (a phone's toolbar, an emulator), and the
+ * measured one is what is actually on screen.
  */
-export function cardPlacement(box, viewport, align = 'start') {
-  const top = Math.max(0, Math.min(box.bottom + GAP, viewport.height - MIN_ROOM));
+export function cardPlacement(box, viewport, align = 'start', cardHeight = ASSUMED_HEIGHT) {
+  const top = Math.max(0, box.bottom + GAP);
+  const bottom = Math.max(0, viewport.height - box.top + GAP);
+  const roomBelow = Math.max(0, viewport.height - top - EDGE);
+  const roomAbove = Math.max(0, box.top - GAP - EDGE);
+  const fitsBelow = roomBelow >= cardHeight;
+  const fitsAbove = roomAbove >= cardHeight;
+  const side = fitsBelow || (!fitsAbove && roomBelow >= roomAbove) ? 'below' : 'above';
   const wanted = align === 'end' ? box.right - CARD_WIDTH : box.left;
   return {
+    side,
     top,
+    bottom,
     left: insideScreen(wanted, viewport.width),
-    room: Math.max(0, viewport.height - top - EDGE),
+    room: side === 'below' ? roomBelow : roomAbove,
   };
+}
+
+/**
+ * The height the card's content wants, border included, whatever height it
+ * is held to now: `scrollHeight` counts what is scrolled out of sight. A card
+ * that measures nothing has not been laid out, so a short paragraph is
+ * assumed rather than "fits anywhere".
+ */
+function naturalHeight(card) {
+  const measured = card ? card.scrollHeight + (card.offsetHeight - card.clientHeight) : 0;
+  return measured > 0 ? measured : ASSUMED_HEIGHT;
 }
 
 /**
@@ -241,7 +279,7 @@ export function isOffScreen(box, viewport) {
 function useOpenCard({ open, close, align, rootRef, cardRef, buttonRef }) {
   const [placement, setPlacement] = useState(NO_PLACEMENT);
 
-  // Measure where the button is and put the card under it.
+  // Measure where the button is and put the card under it, or over it.
   const place = () => {
     const box = rootRef.current?.getBoundingClientRect();
     if (!box) return;
@@ -249,7 +287,7 @@ function useOpenCard({ open, close, align, rootRef, cardRef, buttonRef }) {
     // The button has been scrolled off the screen: a card left behind would
     // sit over the top bar, explaining something no longer in view.
     if (isOffScreen(box, viewport)) close();
-    else setPlacement(cardPlacement(box, viewport, align));
+    else setPlacement(cardPlacement(box, viewport, align, naturalHeight(cardRef.current)));
   };
 
   // The first measure is a layout effect: what it works out is applied
@@ -320,6 +358,7 @@ function Card({ cardRef, id, label, placement, onBlur, children }) {
       role="group"
       aria-label={label}
       data-info-card=""
+      data-side={placement.side}
       // Focusable, but not a Tab stop. Opening focuses it (see the header),
       // and a press on its text gives focus to it, not to the page behind.
       tabIndex={-1}
@@ -328,12 +367,17 @@ function Card({ cardRef, id, label, placement, onBlur, children }) {
       onBlur={onBlur}
       style={{
         '--info-card-top': `${placement.top}px`,
+        '--info-card-bottom': `${placement.bottom}px`,
         '--info-card-left': `${placement.left}px`,
         '--info-card-room': `${placement.room}px`,
       }}
       className={cn(
         // Pinned to the screen, on the layer dialogs use (see the header).
-        'fixed top-[var(--info-card-top)] z-50 max-h-[var(--info-card-room)] overflow-y-auto',
+        'fixed z-50 max-h-[var(--info-card-room)] overflow-y-auto',
+        // Under its button by its top edge, or over it by its bottom edge.
+        placement.side === 'above'
+          ? 'bottom-[var(--info-card-bottom)]'
+          : 'top-[var(--info-card-top)]',
         'rounded-xl border border-border bg-popover p-4 text-left text-sm font-normal leading-relaxed tracking-normal text-popover-foreground normal-case shadow-lg outline-none',
         // A phone: the screen's width, less a gap each side.
         'max-sm:inset-x-4',

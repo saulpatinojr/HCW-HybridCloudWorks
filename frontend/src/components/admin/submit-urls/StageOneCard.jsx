@@ -79,8 +79,14 @@ export default function StageOneCard({
         </div>
 
         <div>
-          <Label className="text-xs">Publish Target</Label>
-          <Input value={`${getPublishTargetLabel(contentType)} (locked)`} disabled />
+          <Label htmlFor="stage-one-target" className="text-xs">
+            Publish Target
+          </Label>
+          <Input
+            id="stage-one-target"
+            value={`${getPublishTargetLabel(contentType)} (locked)`}
+            disabled
+          />
         </div>
 
         <div>
@@ -105,8 +111,11 @@ export default function StageOneCard({
         </div>
 
         <div>
-          <Label className="text-xs">Title (optional prefill)</Label>
+          <Label htmlFor="stage-one-title" className="text-xs">
+            Title (optional prefill)
+          </Label>
           <Input
+            id="stage-one-title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Optional title seed"
@@ -114,8 +123,11 @@ export default function StageOneCard({
         </div>
 
         <div>
-          <Label className="text-xs">Published Date</Label>
+          <Label htmlFor="stage-one-date" className="text-xs">
+            Published Date
+          </Label>
           <Input
+            id="stage-one-date"
             value={publishedDate}
             onChange={(e) => setPublishedDate(e.target.value)}
             type="date"

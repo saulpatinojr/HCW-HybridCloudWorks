@@ -724,3 +724,55 @@ describe('the status colours pass WCAG AA in both themes', () => {
     });
   }
 });
+
+// ── The sign-in cards, drawn before the admin palette is on ──────────────────
+//
+// The sign-in card and the "access denied" card in AdminAuthGuard.jsx are
+// drawn before the admin shell puts `data-admin` on the page, so they sit on
+// the public site's card, where `destructive` is the public red: 1.9 to 1 on
+// the dark card (#1968). They use the bad status colour instead, which is set
+// for the whole page in both themes. This holds both halves of that.
+
+/** The declarations of a block nested one level inside `@layer base`. */
+function nestedDeclarations(marker) {
+  const at = stylesheet.indexOf(marker);
+  if (at < 0) throw new Error(`no "${marker.trim()}" in the stylesheet`);
+  const open = stylesheet.indexOf('{', at);
+  const block = stylesheet.slice(open, stylesheet.indexOf('\n  }', open));
+  return Object.fromEntries(
+    [...block.matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)].map(([, name, value]) => [
+      name,
+      value.trim(),
+    ])
+  );
+}
+
+describe('the sign-in cards show their error in a red that can be read', () => {
+  const siteLight = nestedDeclarations('@layer base {\n  :root {');
+  const siteDark = { ...siteLight, ...nestedDeclarations('\n  .dark {') };
+  const PUBLIC = {
+    light: { site: siteLight, status: declarations('/* status: light */') },
+    dark: { site: siteDark, status: declarations('/* status: dark */') },
+  };
+  const guard = read('pages/admin/AdminAuthGuard.jsx');
+
+  it('names no destructive colour, because outside the shell it is the public red', () => {
+    expect(guard).not.toMatch(/\btext-destructive\b/);
+    // The sign-in error, whatever else its paragraph carries (a role, say).
+    expect(guard).toMatch(/<p[^>]*className="[^"]*\btext-bad\b[^"]*"[^>]*>\s*\{error\}\s*<\/p>/);
+  });
+
+  for (const [theme, { site, status }] of Object.entries(PUBLIC)) {
+    it(`${theme}: the bad colour reads on the public card and canvas`, () => {
+      for (const [name, surface] of Object.entries({ card: site.card, canvas: site.background })) {
+        expect(contrast(status['status-bad'], surface), `bad on ${name}`).toBeGreaterThanOrEqual(
+          AA_TEXT
+        );
+      }
+    });
+  }
+
+  it('dark: the public red is the one that failed, which is why it is not used there', () => {
+    expect(contrast(siteDark.destructive, siteDark.card)).toBeLessThan(AA_TEXT);
+  });
+});
