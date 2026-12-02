@@ -181,10 +181,10 @@ export default function NewsletterSettingsCard({ onSaved }) {
           Newsletter settings <IntegrationBadge id="resend" size="xs" />
         </CardTitle>
         <CardDescription>
-          Every issue sends replies to the reply-to address below, and an issue cannot be approved
-          until that address is saved. The postal address is optional. Content sets what each issue
-          is built from, Signup form sets the box visitors subscribe with, and Template sets the
-          design the email is laid out in.
+          When a reader replies to an issue, the reply goes to the reply-to address below, and an
+          issue cannot be approved until that address is saved. The postal address is optional.
+          Content sets what each issue is built from, Signup form sets the box visitors subscribe
+          with, and Template sets the design the email is laid out in.
         </CardDescription>
       </CardHeader>
       <CardContent>

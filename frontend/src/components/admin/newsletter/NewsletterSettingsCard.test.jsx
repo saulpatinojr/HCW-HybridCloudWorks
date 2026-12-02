@@ -137,7 +137,7 @@ describe('NewsletterSettingsCard', () => {
       expect(address).not.toHaveAttribute('aria-required');
       expect(
         screen.getByText(/an issue cannot be approved until that address is saved/)
-      ).toHaveTextContent('Every issue sends replies to the reply-to address below');
+      ).toHaveTextContent('the reply goes to the reply-to address below');
       // The two sentences this card used to show.
       expect(screen.queryByText(/required by law/i)).not.toBeInTheDocument();
       expect(screen.queryByText(/until both are filled in/i)).not.toBeInTheDocument();

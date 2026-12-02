@@ -348,14 +348,19 @@ describe('the Drafts tab', () => {
   });
 
   // The server decides what a send still needs and the box prints its list.
-  // The reply-to is the only name the list can hold: the postal address is
-  // optional (#2034).
-  it('offers no approval until the reply-to exists', async () => {
-    kept({ readyToSend: false, missingSettings: ['reply-to address'] });
+  // The reply-to is the only name the current server sends: the postal
+  // address is optional (#2034). A server from before that change can still
+  // send both names, and the box joins them.
+  it.each([
+    [['reply-to address'], 'Add the reply-to address in Newsletter settings before approving.'],
+    [
+      ['postal address', 'reply-to address'],
+      'Add the postal address and reply-to address in Newsletter settings before approving.',
+    ],
+  ])('offers no approval while the server lists %j as missing', async (missing, sentence) => {
+    kept({ readyToSend: false, missingSettings: missing });
     render(<NewsletterIssues view="drafts" />);
-    expect(
-      await screen.findByText('Add the reply-to address in Newsletter settings before approving.')
-    ).toBeInTheDocument();
+    expect(await screen.findByText(sentence)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /approve and schedule/i })).not.toBeInTheDocument();
   });
 
