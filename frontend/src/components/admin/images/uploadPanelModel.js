@@ -15,6 +15,7 @@ import {
   PUBLIC_IMAGE_EXTENSIONS,
   readImageDimensions,
   sha256HexOf,
+  stripImageMetadata,
   uploadImageFile,
 } from '@/lib/imageUpload';
 
@@ -90,51 +91,30 @@ export function buildGalleryUploadData({
   };
 }
 
-function isStrippableRaster(file) {
-  if (!file || typeof document === 'undefined' || typeof createImageBitmap !== 'function') {
-    return false;
-  }
-  const type = String(file.type || '').toLowerCase();
-  return type !== 'image/gif' && type !== 'image/avif' && Boolean(PUBLIC_IMAGE_EXTENSIONS[type]);
-}
-
-async function reencodeBitmap(bitmap, file) {
-  const { width, height } = bitmap;
-  const canvas = width && height ? document.createElement('canvas') : null;
-  const ctx = canvas?.getContext?.('2d');
-  if (!ctx) return file;
-  canvas.width = width;
-  canvas.height = height;
-  ctx.drawImage(bitmap, 0, 0, width, height);
-  const type = String(file.type || '').toLowerCase();
-  const quality = type === 'image/png' ? undefined : 0.92;
-  const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
-  return blob && blob.size > 0
-    ? new File([blob], file.name, { type: blob.type || type, lastModified: Date.now() })
-    : file;
-}
+/**
+ * The types uploaded exactly as they are. A GIF is kept so an animation
+ * keeps moving (a redraw would store one still frame), and the format has no
+ * place for a camera's location, device or time.
+ */
+const UPLOADED_AS_IS = new Set(['image/gif']);
 
 /**
- * Best-effort EXIF/metadata strip for raster images via Canvas re-encode.
- * Uses `createImageBitmap` so it runs cleanly in modern browsers and falls
- * back immediately to the original file in environments without image
- * decoding (such as jsdom), never hanging an upload.
+ * The file that may go into public storage: a copy with nothing but its
+ * pixels, so a camera's location, device and time are not published.
+ *
+ * JPEG, PNG and WebP are redrawn in their own type and AVIF as a JPEG, by
+ * the shared `stripImageMetadata` (lib/imageUpload.js). That function
+ * REFUSES when the browser cannot redraw the image; it never hands back the
+ * original. So a file that cannot be cleaned is not uploaded: `uploadOne`
+ * throws, and the queue keeps the file as failed with the reason.
  */
-export async function stripImageMetadata(file) {
-  if (!isStrippableRaster(file)) return file;
-  let bitmap;
-  try {
-    bitmap = await createImageBitmap(file);
-    return await reencodeBitmap(bitmap, file);
-  } catch {
-    return file;
-  } finally {
-    bitmap?.close?.();
-  }
+export async function prepareGalleryUpload(file) {
+  const type = String(file?.type || '').toLowerCase();
+  return UPLOADED_AS_IS.has(type) ? file : stripImageMetadata(file);
 }
 
 export async function uploadOne(file, index, options) {
-  const prepared = options.stripExif === false ? file : await stripImageMetadata(file);
+  const prepared = await prepareGalleryUpload(file);
   const data = buildGalleryUploadData({ file: prepared, index, ...options });
   const [dimensions, sha256] = await Promise.all([
     readImageDimensions(prepared),

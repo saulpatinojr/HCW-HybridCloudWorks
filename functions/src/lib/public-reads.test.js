@@ -532,6 +532,12 @@ describe('getCuratedImage', () => {
     expect(JSON.parse(res.body).imageUrl).toBeNull();
   });
 
+  it('withholds a curated image in the trash under the second marker', async () => {
+    const h = handlersFor(cached({ softDeleteExpiresAt: '2026-12-29T00:00:00.000Z' }));
+    const res = await h.getCuratedImage(makeRequest({ params: { id: 'a1' } }), context);
+    expect(JSON.parse(res.body).imageUrl).toBeNull();
+  });
+
   it('treats a document with no usable url as uncached', async () => {
     // Whitespace-only included: untrimmed, it is truthy, and would reach the
     // browser as an `<img src=" ">` that resolves back to the page itself.
@@ -592,6 +598,8 @@ describe('getCuratedImage', () => {
       const cases = [
         cached({ id: 'x' }),
         cached({ id: 'x', archived: true }),
+        cached({ id: 'x', softDeletedAt: '2026-11-29T00:00:00.000Z' }),
+        cached({ id: 'x', softDeleteExpiresAt: '2026-12-29T00:00:00.000Z' }),
         cached({ id: 'x', imageUrl: '' }),
         cached({ id: 'x', imageUrl: '   ' }),
         cached({ id: 'x', imageUrl: null }),
@@ -610,6 +618,26 @@ describe('getCuratedImage', () => {
           JSON.parse(single.body).imageUrl
         );
       }
+    });
+
+    it('withholds an image in the trash under either marker, and asks the database for both', async () => {
+      const store = {
+        queryDocs: vi.fn(async () => [
+          cached({ id: 'a1', softDeletedAt: '2026-11-29T00:00:00.000Z' }),
+          cached({ id: 'a2', softDeleteExpiresAt: '2026-12-29T00:00:00.000Z' }),
+          cached({ id: 'a3' }),
+        ]),
+        readDoc: vi.fn(),
+      };
+      const res = await createPublicReadHandlers({ store }).getCuratedImages(ask('a1,a2,a3'), context);
+      expect(JSON.parse(res.body).images).toEqual({
+        a1: null,
+        a2: null,
+        a3: 'https://cdn.example/img/a1.png',
+      });
+      const query = store.queryDocs.mock.calls[0][1];
+      expect(query).toContain('c.softDeletedAt');
+      expect(query).toContain('c.softDeleteExpiresAt');
     });
 
     it('returns ONLY urls — never any part of the documents', async () => {

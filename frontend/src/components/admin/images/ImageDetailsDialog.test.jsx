@@ -145,6 +145,21 @@ describe('ImageDetailsDialog', () => {
     expect(screen.getByRole('button', { name: /Edit \/ Crop/ })).toBeDisabled();
   });
 
+  it('turns Edit / Crop off, with the reason, for an image the site does not store; Replace file stays on', async () => {
+    fetchImageUsage.mockResolvedValue({
+      usedBy: [],
+      variants: [],
+      storageHealth: { status: 'external', bytes: null, contentType: null },
+    });
+    renderDialog();
+    expect(await screen.findByText('External URL')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Edit \/ Crop/ })).toBeDisabled();
+    expect(
+      screen.getByText('This image is not stored by the site, so it cannot be edited here.')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Replace file/ })).toBeEnabled();
+  });
+
   it('links the image set and reveals the prompt on request', async () => {
     const props = renderDialog();
     fireEvent.click(screen.getByRole('button', { name: 'Azure Chibi' }));
@@ -184,7 +199,9 @@ describe('ImageDetailsDialog', () => {
     const props = renderDialog();
     await screen.findByText('Post one');
     fireEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
-    expect(screen.getByText(/1 content item point at this image/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/1 page shows this image and will lose it: Post one\./)
+    ).toBeInTheDocument();
     const confirm = screen
       .getAllByRole('button', { name: 'Delete permanently' })
       .find((button) => button.closest('[role="alertdialog"], [role="dialog"]') !== null);

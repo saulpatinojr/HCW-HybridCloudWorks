@@ -863,6 +863,28 @@ describe('Phase 2 CRUD & storage integrity guards', () => {
     expect(JSON.parse(res.body).folder).toBe('campaigns');
   });
 
+  it('a folder save changes nothing when the stored list cannot be read; a plain read still answers', async () => {
+    const store = makeStore({
+      readDoc: vi.fn(async () => {
+        throw new Error('database unavailable: secret-detail');
+      }),
+    });
+    const h = createGalleryImageHandlers({ guard: guardAs('editor'), store, storage: okStorage(), ...fixed });
+
+    const put = await h.putGalleryFolders(makeRequest({ folders: ['default'] }), context);
+    expect(put.status).toBe(503);
+    expect(JSON.parse(put.body).error).toBe(
+      'The folder list could not be read, so nothing was changed. Try again.'
+    );
+    expect(put.body).not.toContain('secret-detail');
+    expect(store.patchDoc).not.toHaveBeenCalled();
+    expect(store.upsertDoc).not.toHaveBeenCalled();
+
+    const got = await h.getGalleryFolders(makeRequest(), context);
+    expect(got.status).toBe(200);
+    expect(JSON.parse(got.body).folders).toContain('default');
+  });
+
   it('rolls back uploaded blob if importGalleryImage fails to write Cosmos doc', async () => {
     const store = makeStore({
       queryDocs: vi.fn(async () => []),

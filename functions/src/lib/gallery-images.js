@@ -56,6 +56,7 @@ import {
   olderRecordUsesImage,
 } from './gallery/legacy-blogs.js';
 import { errorResponse, errorFacts } from './http/error-response.js';
+import { isSoftDeleted } from './public-read-rules.js';
 import {
   saveContentImageOrderRoute,
   updateGalleryImageMetadataRoute,
@@ -164,8 +165,12 @@ async function deleteBlobFor(storage, { imageUrl, storagePath }, context) {
 /** Scrub every reference to `imageUrl` on a single content doc (with ETag check, failing closed). */
 async function scrubOneContentDoc(store, { contentId, slot, imageUrl }) {
   if (!contentId || contentId === 'manual-upload') return false;
+  // Decided on the page as just read, under its version: a page in the
+  // trash (either marker) is left exactly as it is, whether it was listed as
+  // a use a moment ago or is the page the image was made for. Its file is
+  // then kept by removeFileIfUnused, because the page can be restored.
   return patchContentWithEtag(store, contentId, (contentData) =>
-    buildContentImageRemovalUpdates(contentData, { slot, imageUrl })
+    isSoftDeleted(contentData) ? {} : buildContentImageRemovalUpdates(contentData, { slot, imageUrl })
   );
 }
 

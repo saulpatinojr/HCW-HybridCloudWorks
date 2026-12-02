@@ -28,6 +28,19 @@ import { GALLERY_ACCEPT } from '../uploadPanelModel';
  */
 const SHOWN_STORAGE_STATUSES = new Set(['healthy', 'missing', 'external']);
 
+/**
+ * Why Edit / Crop is off, by storage status. The server edits only a file
+ * the site stores and can read, so the button follows that: off for a file
+ * that is missing and for an image kept somewhere else. It stays on when the
+ * status is absent or unknown (an older server, or storage could not be
+ * asked). Replace file is not in this list: the server takes a new file for
+ * any gallery image.
+ */
+const EDIT_BLOCKED_REASON = Object.freeze({
+  missing: 'The file is missing from storage, so there is nothing to edit. Use Replace file.',
+  external: 'This image is not stored by the site, so it cannot be edited here.',
+});
+
 function StorageStatusBadge({ storageHealth }) {
   if (!storageHealth || !SHOWN_STORAGE_STATUSES.has(storageHealth.status)) return null;
   if (storageHealth.status === 'healthy') {
@@ -65,6 +78,7 @@ export default function ImageDetailsPreview({
   onReplaceFile,
 }) {
   const replaceInputRef = useRef(null);
+  const editBlocked = EDIT_BLOCKED_REASON[storageHealth?.status] || '';
   const urlKey = `url-${item.id}`;
   const markdownKey = `md-${item.id}`;
   return (
@@ -88,6 +102,7 @@ export default function ImageDetailsPreview({
           <StorageStatusBadge storageHealth={storageHealth} />
         </div>
       )}
+      {onEdit && editBlocked && <p className="text-xs text-muted-foreground">{editBlocked}</p>}
       <div className="flex flex-wrap gap-2">
         {onEdit && (
           <Button
@@ -96,7 +111,7 @@ export default function ImageDetailsPreview({
             variant="outline"
             className="gap-1"
             onClick={onEdit}
-            disabled={!item.imageUrl || storageHealth?.status === 'missing'}
+            disabled={!item.imageUrl || Boolean(editBlocked)}
           >
             <Crop className="h-3.5 w-3.5" aria-hidden="true" /> Edit / Crop
           </Button>

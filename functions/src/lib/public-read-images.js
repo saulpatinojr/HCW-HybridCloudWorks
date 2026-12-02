@@ -7,8 +7,18 @@ import {
   CURATED_IMAGE_BATCH_MAX,
   CURATED_IMAGE_HIT_CACHE_SECONDS,
   CURATED_IMAGE_MISS_CACHE_SECONDS,
+  isSoftDeleted,
   json,
 } from './public-read-rules.js';
+
+/**
+ * Whether a curated image may be shown to an anonymous page: it exists, has
+ * not been archived, and is not in the trash. "In the trash" is the site's
+ * shared rule (`isSoftDeleted`): either marker, `softDeletedAt` or
+ * `softDeleteExpiresAt`. One function, so the single read and the batched
+ * read cannot disagree.
+ */
+const isShownCuratedImage = (doc) => Boolean(doc) && doc.archived !== true && !isSoftDeleted(doc);
 
 /**
  * GET /api/public/curated-image/{articleId} — the cached hero image for a
@@ -49,7 +59,7 @@ export async function getCuratedImage(store, request, context) {
     // handed to the browser as an `<img src>` that resolves to the page
     // itself.
     const stored = typeof doc?.imageUrl === 'string' ? doc.imageUrl.trim() : '';
-    const imageUrl = doc && doc.archived !== true && !doc.softDeletedAt && stored ? stored : null;
+    const imageUrl = isShownCuratedImage(doc) && stored ? stored : null;
 
     return json(
       200,
@@ -113,7 +123,7 @@ export async function getCuratedImages(store, request, context) {
     // "no cover" from "not asked about".
     const rows = await store.queryDocs(
       'curated_article_images',
-      'SELECT c.id, c.imageUrl, c.archived, c.softDeletedAt FROM c WHERE ARRAY_CONTAINS(@ids, c.id)',
+      'SELECT c.id, c.imageUrl, c.archived, c.softDeletedAt, c.softDeleteExpiresAt FROM c WHERE ARRAY_CONTAINS(@ids, c.id)',
       [{ name: '@ids', value: ids }]
     );
 
@@ -123,7 +133,7 @@ export async function getCuratedImages(store, request, context) {
     for (const id of ids) {
       const doc = byId.get(id);
       const stored = typeof doc?.imageUrl === 'string' ? doc.imageUrl.trim() : '';
-      const imageUrl = doc && doc.archived !== true && !doc.softDeletedAt && stored ? stored : null;
+      const imageUrl = isShownCuratedImage(doc) && stored ? stored : null;
       images[id] = imageUrl;
       if (imageUrl) anyHit = true;
     }

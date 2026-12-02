@@ -283,3 +283,43 @@ describe('F. a row with an unfinished file replacement', () => {
     expect(patch).not.toHaveProperty('storagePath');
   });
 });
+
+describe('the page a generated image was made for is in the trash', () => {
+  const trashed = {
+    'softDeletedAt only': { softDeletedAt: '2026-01-01T00:00:00.000Z' },
+    'softDeleteExpiresAt only': { softDeleteExpiresAt: '2026-02-01T00:00:00.000Z' },
+  };
+  for (const [label, markers] of Object.entries(trashed)) {
+    it(`is not changed by a confirmed delete, and the file it shows is kept: ${label}`, async () => {
+      const world = makeWorld({
+        row: { contentId: 'page-1', slot: 'hero' },
+        pages: [
+          {
+            id: 'page-1',
+            heroImageUrl: URL_A,
+            aiImageUrls: { hero: URL_A },
+            aiImageHistory: { hero: [URL_A] },
+            ...markers,
+          },
+        ],
+      });
+      const before = structuredClone(world.docs.content['page-1']);
+      const res = await world.remove({ force: true });
+      expect(res.status).toBe(200);
+      expect(patchesTo(world.store, 'page-1')).toEqual([]);
+      expect(world.docs.content['page-1']).toEqual(before);
+      expect(JSON.parse(res.body)).toMatchObject({ storageDeleted: false, keptForPage: true });
+      expect(world.storage.deleteBlob).not.toHaveBeenCalled();
+    });
+  }
+
+  it('a live owning page is still cleared', async () => {
+    const world = makeWorld({
+      row: { contentId: 'page-1', slot: 'hero' },
+      pages: [{ id: 'page-1', aiImageHistory: { hero: ['older.png', URL_A] } }],
+    });
+    const res = await world.remove({ force: true });
+    expect(res.status).toBe(200);
+    expect(world.docs.content['page-1'].aiImageHistory.hero).toEqual(['older.png']);
+  });
+});

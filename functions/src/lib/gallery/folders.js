@@ -34,6 +34,8 @@ export function cleanFolderList(value) {
   return [...folders].slice(0, GALLERY_FOLDER_LIMIT);
 }
 
+const FOLDERS_UNREADABLE = 'The folder list could not be read, so nothing was changed. Try again.';
+
 export async function readFolders(store) {
   const doc = await store
     .readDoc('admin_config', GALLERY_FOLDERS_CONFIG_ID, ADMIN_CONFIG_PARTITION)
@@ -66,7 +68,15 @@ export async function putGalleryFoldersRoute(deps, { request, user }) {
   if (!Array.isArray(body.folders)) return json(400, { error: 'folders array required' });
   const folders = cleanFolderList(body.folders);
   const nextSet = new Set(cleanFolderList([...SEED_FOLDERS, ...folders]));
-  const previousFolders = await readFolders(store);
+  // A save decides what may be removed from the stored list, so it must
+  // have read that list. (A plain GET falls back to the built-in folders.)
+  let existing;
+  try {
+    existing = await store.readDoc('admin_config', GALLERY_FOLDERS_CONFIG_ID, ADMIN_CONFIG_PARTITION);
+  } catch {
+    return json(503, { error: FOLDERS_UNREADABLE });
+  }
+  const previousFolders = cleanFolderList([...SEED_FOLDERS, ...(existing?.folders || [])]);
   for (const removed of previousFolders) {
     if (!nextSet.has(removed) && (await folderHasImages(store, removed))) {
       return json(409, {
@@ -76,9 +86,6 @@ export async function putGalleryFoldersRoute(deps, { request, user }) {
     }
   }
   const nowIso = now().toISOString();
-  const existing = await store
-    .readDoc('admin_config', GALLERY_FOLDERS_CONFIG_ID, ADMIN_CONFIG_PARTITION)
-    .catch(() => null);
   if (existing) {
     await store.patchDoc(
       'admin_config',

@@ -173,8 +173,9 @@ function FileDropZone({ inputRef, onFiles }) {
         className="cursor-pointer"
       />
       <p className="mt-1.5 text-xs text-muted-foreground">
-        Drop images here or browse. PNG, JPEG, WebP, GIF or AVIF, up to 15 MB each; EXIF metadata is
-        stripped automatically.
+        Drop images here or browse. PNG, JPEG, WebP, GIF or AVIF, up to 15 MB each. Camera details
+        (location, device, time) are removed before upload; a file they cannot be removed from is
+        not uploaded. An AVIF is stored as a JPEG, and a GIF is uploaded as it is.
       </p>
     </div>
   );

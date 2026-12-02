@@ -25,11 +25,7 @@ import { resolveMediaUrl } from '@/lib/functionsBase';
 import { tileState } from './GalleryTile';
 import { imageChangeFailure } from './imageChangeFailure';
 import ImageEditorModal from './ImageEditorModal';
-import {
-  deleteDescription,
-  fieldsToPatch,
-  lineageSentence,
-} from './imageDetails/imageDetailsFields';
+import { deletePromptFor, fieldsToPatch, lineageSentence } from './imageDetails/imageDetailsFields';
 import { useImageDetails } from './imageDetails/useImageDetails';
 import ImageDetailsPreview from './imageDetails/ImageDetailsPreview';
 import ImageDetailsFacts from './imageDetails/ImageDetailsFacts';
@@ -106,14 +102,7 @@ export default function ImageDetailsDialog({
     }
   };
 
-  const inUseTitles = usedBy
-    .slice(0, 5)
-    .map((u) => u.title || u.id)
-    .join(', ');
-  const deletePrompt =
-    usedBy.length > 0
-      ? `${deleteDescription(usedBy.length)} Referencing pages: ${inUseTitles}${usedBy.length > 5 ? ', …' : ''}. Confirming will scrub all references before deleting.`
-      : deleteDescription(0);
+  const deletePrompt = deletePromptFor(usedBy);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>

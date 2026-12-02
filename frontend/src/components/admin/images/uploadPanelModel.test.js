@@ -3,7 +3,8 @@
  * public container refuses and uploads the rest in order, and the sentences
  * the panel reports with say what they used to say inline.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { postJSON } from '@/lib/api';
 import {
   buildGalleryUploadData,
   importedMessage,
@@ -11,8 +12,15 @@ import {
   isHttpUrl,
   parseTagList,
   runUploadQueue,
+  uploadOne,
   uploadedMessage,
 } from './uploadPanelModel';
+
+vi.mock('@/lib/api', () => ({
+  postJSON: vi.fn(async (route) =>
+    route.startsWith('cms/uploads/') ? { url: '/api/public/media/covers/made-up.png' } : {}
+  ),
+}));
 
 const png = (name = 'hero.png') =>
   new File([new Uint8Array([1, 2, 3])], name, { type: 'image/png' });
@@ -106,5 +114,101 @@ describe('the helpers', () => {
     );
     expect(importProblem(new Error('timeout'))).toBe('Import failed: timeout');
     expect(importProblem('boom')).toBe('Import failed: boom');
+  });
+});
+
+describe('camera details are removed before a file goes to public storage', () => {
+  const REFUSED =
+    'This browser could not prepare the photo. Try a JPEG or PNG, or another browser.';
+  const options = {
+    folder: 'default',
+    provider: '',
+    slot: '',
+    tags: [],
+    rename: '',
+    pullTags: false,
+  };
+  const file = (type, name) => new File([new Uint8Array([9, 9, 9, 9])], name, { type });
+  const uploads = () => postJSON.mock.calls.filter(([route]) => route.startsWith('cms/uploads/'));
+
+  /** A browser that can redraw an image: the copy has new bytes and no camera details. */
+  function stubRedraw({ fail = false } = {}) {
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => {
+        if (fail) throw new Error('cannot decode');
+        return { width: 4, height: 2, close: vi.fn() };
+      })
+    );
+    vi.stubGlobal(
+      'OffscreenCanvas',
+      class {
+        getContext() {
+          return { drawImage: vi.fn() };
+        }
+        async convertToBlob({ type }) {
+          return new Blob([new Uint8Array([1])], { type });
+        }
+      }
+    );
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    postJSON.mockClear();
+  });
+
+  for (const [type, name] of [
+    ['image/jpeg', 'photo.jpg'],
+    ['image/png', 'shot.png'],
+    ['image/webp', 'pic.webp'],
+    ['image/avif', 'pic.avif'],
+  ]) {
+    it(`uploads nothing when the image cannot be redrawn: ${type}`, async () => {
+      stubRedraw({ fail: true });
+      await expect(uploadOne(file(type, name), 0, options)).rejects.toThrow(REFUSED);
+      expect(postJSON).not.toHaveBeenCalled();
+    });
+  }
+
+  it('uploads nothing when the browser has no way to redraw an image', async () => {
+    vi.stubGlobal('createImageBitmap', undefined);
+    await expect(uploadOne(file('image/jpeg', 'photo.jpg'), 0, options)).rejects.toThrow(REFUSED);
+    expect(postJSON).not.toHaveBeenCalled();
+  });
+
+  it('the queue keeps such a file as failed, with the reason, and goes on', async () => {
+    stubRedraw({ fail: true });
+    const result = await runUploadQueue(
+      [file('image/jpeg', 'photo.jpg'), file('image/gif', 'loop.gif')],
+      options
+    );
+    expect(result.failed).toEqual([expect.objectContaining({ name: 'photo.jpg', error: REFUSED })]);
+    expect(result.uploaded).toEqual(['loop.gif']);
+  });
+
+  it('uploads the redrawn copy, never the original bytes', async () => {
+    stubRedraw();
+    await uploadOne(file('image/jpeg', 'photo.jpg'), 0, options);
+    const [[, body]] = uploads();
+    expect(body.contentType).toBe('image/jpeg');
+    // One byte: the redrawn copy. The original was four.
+    expect(atob(body.dataBase64)).toHaveLength(1);
+  });
+
+  it('stores an AVIF as a JPEG copy', async () => {
+    stubRedraw();
+    await uploadOne(file('image/avif', 'pic.avif'), 0, options);
+    const [[, body]] = uploads();
+    expect(body.contentType).toBe('image/jpeg');
+    expect(body.path).toMatch(/\.jpg$/);
+  });
+
+  it('uploads a GIF as it is, so an animation keeps moving', async () => {
+    stubRedraw({ fail: true });
+    await uploadOne(file('image/gif', 'loop.gif'), 0, options);
+    const [[, body]] = uploads();
+    expect(body.contentType).toBe('image/gif');
+    expect(atob(body.dataBase64)).toHaveLength(4);
   });
 });
