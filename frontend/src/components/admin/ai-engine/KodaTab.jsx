@@ -399,15 +399,16 @@ function Intro({ words, catalogue }) {
     return (
       <span>
         Koda is the content agent that drafts and reviews posts for the series. It signs in with the
-        key below. It works on the Drafts stage, the published reads and the admin sections switched
-        on in the card below; it cannot publish or delete, and it reaches nothing switched off.
+        key on this card. It works on the Drafts stage, the published reads and the admin sections
+        switched on in the card below; it cannot publish or delete, and it reaches nothing switched
+        off.
       </span>
     );
   }
   return (
     <span>
       {words.description ||
-        `${words.name} signs in with the key below and reaches only what its switches allow.`}{' '}
+        `${words.name} signs in with the key on this card and reaches only what its switches allow.`}{' '}
       Its key has its own record, switches and audit trail, apart from every other agent key.{' '}
       {startingSwitches(words, catalogue)}
     </span>

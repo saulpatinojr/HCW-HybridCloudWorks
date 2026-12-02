@@ -114,8 +114,10 @@ beforeEach(() => {
 function everythingSaid(container) {
   const said = [container.textContent];
   for (const button of screen.getAllByRole('button', { name: /^About / })) {
+    const name = button.getAttribute('aria-label');
     fireEvent.click(button);
-    said.push(screen.getByRole('group', { name: button.getAttribute('aria-label') }).textContent);
+    // The button's own name is said too: it carries the agent's name.
+    said.push(name, screen.getByRole('group', { name }).textContent);
     fireEvent.click(button);
   }
   return said.join('\n');
@@ -144,6 +146,17 @@ describe('KodaTab', () => {
     expect(screen.getByText('(newStatus must be one of approved, editing)')).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'Read drafts' })).toBeDisabled();
     expect(screen.getByText('The switches apply once a key exists.')).toBeInTheDocument();
+  });
+
+  it('tells a key that writes drafts where its drafts appear', async () => {
+    readKodaKey.mockResolvedValue(answer(ACTIVE));
+    renderTab();
+    fireEvent.click(await screen.findByRole('button', { name: 'About Koda’s key' }));
+    const keyCard = screen.getByRole('group', { name: 'About Koda’s key' });
+    expect(within(keyCard).getByRole('link', { name: 'Drafts page' })).toHaveAttribute(
+      'href',
+      '/admin/drafts'
+    );
   });
 
   it('generates a key, shows it once, and hides it on dismiss', async () => {
@@ -283,7 +296,7 @@ describe('KodaTab for another agent key', () => {
     const said = everythingSaid(container);
     expect(said).toMatch(/Claude Publisher is a draft creator/);
     expect(said).toMatch(/cannot publish, schedule or delete/);
-    expect(said).toMatch(/What Claude Publisher may do/);
+    expect(said).toMatch(/What Claude Publisher may do\. Each switch/);
     expect(said).toMatch(
       /A new key starts with only Read drafts and Create and edit drafts on; everything else is off until you turn it on\./
     );
@@ -370,7 +383,14 @@ describe('KodaTab for a key whose job is not drafts', () => {
       'aria-checked',
       'false'
     );
-    expect(screen.queryByRole('link', { name: 'Drafts page' })).toBeNull();
+    // The Drafts link lives in the key card's explanation, which is drawn
+    // only while it is open, so the card is opened before looking for it.
+    const aboutKey = screen.getByRole('button', { name: 'About Claude Network Guy’s key' });
+    fireEvent.click(aboutKey);
+    const keyCard = screen.getByRole('group', { name: 'About Claude Network Guy’s key' });
+    expect(keyCard).toHaveTextContent('Rotating or revoking');
+    expect(within(keyCard).queryByRole('link', { name: 'Drafts page' })).toBeNull();
+    fireEvent.click(aboutKey);
     const said = everythingSaid(container);
     expect(said).not.toMatch(/Review board|Muse|Koda/);
     expect(said).toMatch(/Deleting is not on this list/);

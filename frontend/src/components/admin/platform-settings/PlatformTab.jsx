@@ -250,7 +250,7 @@ export default function PlatformTab() {
         <CardHeading
           icon={Shield}
           iconClassName="text-primary"
-          title="Administrators & Platform Access"
+          title="Administrators"
           actions={
             <Button
               variant="outline"
@@ -265,9 +265,9 @@ export default function PlatformTab() {
             </Button>
           }
         >
-          Everyone who may sign in to the admin portal, and the role each one holds. Only a super
-          admin can change a role or switch someone off, and each change asks you to confirm it
-          first.
+          Every administrator set up for the admin portal, the role each one holds, and whether they
+          are active. Only a super admin can change a role or switch someone on or off, and each
+          change asks you to confirm it first.
         </CardHeading>
         <CardContent>
           <ErrorBanner message={error} />

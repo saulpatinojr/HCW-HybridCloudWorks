@@ -40,13 +40,13 @@ describe('tilesFor', () => {
     expect(tiles[0]).toMatchObject({
       value: '$117.00',
       label: 'Azure this month',
-      note: '78% of $150.00 · forecast $160.00',
+      note: '78% of $150.00 budget · forecast $160.00',
       tone: 'warn',
     });
     expect(tiles[1]).toMatchObject({
       value: '$4.23',
       label: 'AI this month',
-      note: '21.2% of $20.00 · 120 calls',
+      note: '21.2% of $20.00 budget · 120 calls',
       tone: 'ok',
     });
     expect(tiles[2]).toMatchObject({

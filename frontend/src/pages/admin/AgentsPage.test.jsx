@@ -94,7 +94,7 @@ describe('the Agents page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'About agent keys' }));
     const explanation = screen.getByRole('group', { name: 'About agent keys' });
     expect(explanation).toHaveTextContent('What an agent key is');
-    expect(explanation).toHaveTextContent('The key is shown once');
+    expect(explanation).toHaveTextContent('A key reaches nothing that is switched off');
     expect(explanation).toHaveTextContent('what one key may do never changes what another may');
     expect(
       within(explanation).getByRole('link', { name: 'agent key runbook' })
