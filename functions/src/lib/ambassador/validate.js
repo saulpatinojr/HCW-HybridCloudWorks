@@ -33,6 +33,7 @@ import {
   isHttpUrl,
   toCalendarDate,
 } from './model.js';
+import { checkProgramTechnologies } from './program-technologies.js';
 
 /** A field the API refuses; every sentence is written below (authored, #945). */
 class FieldError extends AuthoredError {}
@@ -62,6 +63,17 @@ const optionalUrl = (name) => (value) => {
   return url;
 };
 
+/**
+ * A check written outside this file, as a rule. The check answers
+ * `{ value }` or `{ error }`; the rule answers the value, or refuses with
+ * the check's own sentence. That sentence is sent to the caller as it is, so
+ * it must be one the check's file wrote, never text taken from the request.
+ */
+const checkedBy = (check) => (value) => {
+  const checked = check(value);
+  return checked.error ? refuse(checked.error) : checked.value;
+};
+
 /** A calendar day, or null when sent empty. */
 const dayOrNull = (value, { key }) => {
   if (value === null || value === '') return null;
@@ -87,14 +99,27 @@ function validateWith(schema, body, { partial = false } = {}) {
   }
 }
 
-/** Every rule in schema order, on the fields the write touches; a rule refuses by throwing FieldError. */
+/**
+ * Every rule in schema order, on the fields the write touches; a rule refuses
+ * by throwing FieldError. A rule that answers `undefined` is saying "this
+ * field was not sent", and the field is left out (withoutUnsent).
+ */
 function cleanFields(schema, body, partial) {
   const out = {};
   for (const [key, rule] of Object.entries(schema.fields)) {
     const wanted = key in body || (rule.required && !partial);
     if (wanted) out[key] = rule.clean(body[key], { partial, key });
   }
-  return out;
+  return withoutUnsent(out);
+}
+
+/**
+ * The cleaned fields without any whose value is `undefined`. The store reads
+ * an `undefined` in an update as "delete this field", so no update built
+ * from a request carries one.
+ */
+function withoutUnsent(cleaned) {
+  return Object.fromEntries(Object.entries(cleaned).filter(([, value]) => value !== undefined));
 }
 
 // ── programs ──────────────────────────────────────────────────────────────────
@@ -245,6 +270,9 @@ const PROGRAM = {
     // The owner's to set: such a link is often private to the program's
     // members, so no seed carries one (programs.js).
     contributionTrackerUrl: field(optionalUrl('contributionTrackerUrl')),
+    // The technologies the program is about, from the site's provider list,
+    // by the same rules as a talk's (program-technologies.js says them).
+    technologies: field(checkedBy(checkProgramTechnologies)),
   },
 };
 
