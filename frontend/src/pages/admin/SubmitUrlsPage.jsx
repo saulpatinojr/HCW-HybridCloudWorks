@@ -15,7 +15,7 @@ import { useSubmitUrlsState } from '@/components/admin/submit-urls/useSubmitUrls
 const SUBMIT_HELP = [
   'What this page is: the start of the pipeline. Paste a source URL (or several) and the builder drafts, illustrates and saves a new content item.',
   'Stage 1 sets what the item will be: provider, content type, and its kind and idea origin (the classification downstream tools read).',
-  'Stage 2 drafts from the source, Stage 3 picks or generates images, Stage 4 checks readiness and saves. Nothing is published from here.',
+  'Stage 2 drafts from the source, Stage 3 picks or generates images, Stage 4 previews the page, checks readiness and saves. Nothing is published from here.',
   'Where it goes next: the saved item lands in the Review Queue as Inspected, where it is approved or rejected; Create and Open Editor jumps straight to it.',
 ];
 
@@ -134,7 +134,7 @@ export default function SubmitUrlsPage() {
   } = useSubmitUrlsState();
 
   return (
-    <div className="space-y-6 max-w-5xl">
+    <div className="space-y-6">
       <PageHeader icon={FilePlus2} help={SUBMIT_HELP}>
         <WorkflowHeader
           currentStep={currentStep}
@@ -144,144 +144,148 @@ export default function SubmitUrlsPage() {
         />
       </PageHeader>
 
-      <SelectionSummaryCard
-        provider={provider}
-        inferredProvider={inferredProvider}
-        contentType={contentType}
-        resolvedBlogLandingProvider={resolvedBlogLandingProvider}
-        publishedDate={publishedDate}
-      />
-
-      <form onSubmit={handlePreviewSave} className="space-y-6">
-        <StageOneCard
+      {/* Cards sit 16px apart (the admin's one gap between cards); the header
+          keeps the 24px every admin Page has under its title. */}
+      <div className="space-y-4">
+        <SelectionSummaryCard
           provider={provider}
-          setProvider={setProvider}
           inferredProvider={inferredProvider}
-          hasProviderMismatch={hasProviderMismatch}
           contentType={contentType}
-          setContentType={setContentType}
-          blogLandingProvider={blogLandingProvider}
-          setBlogLandingProvider={setBlogLandingProvider}
           resolvedBlogLandingProvider={resolvedBlogLandingProvider}
-          title={title}
-          setTitle={setTitle}
           publishedDate={publishedDate}
-          setPublishedDate={setPublishedDate}
-          kind={taxonomy.kind}
-          ideaOrigin={taxonomy.ideaOrigin}
-          setTaxonomy={setTaxonomy}
         />
 
-        <StageTwoCard
-          contentType={contentType}
-          draftInstructionPrompt={draftInstructionPrompt}
-          setDraftInstructionPrompt={setDraftInstructionPrompt}
-          supportingDocuments={supportingDocuments}
-          handleSupportingDocumentUpload={handleSupportingDocumentUpload}
-          removeSupportingDocument={removeSupportingDocument}
-          kbDocumentUrl={kbDocumentUrl}
-          setKbDocumentUrl={setKbDocumentUrl}
-          kbDocumentUrls={kbDocumentUrls}
-          addKbDocumentUrl={addKbDocumentUrl}
-          removeKbDocumentUrl={removeKbDocumentUrl}
-          sourceUrl={sourceUrl}
-          setSourceUrl={setSourceUrl}
-          kbArticleUrls={kbArticleUrls}
-          addKbArticleUrl={addKbArticleUrl}
-          removeKbArticleUrl={removeKbArticleUrl}
-          handleSubmitDraft={handleSubmitDraft}
-          submittingDraft={submittingDraft}
-          draftReady={draftReady}
-          frameworkSourceUrls={frameworkSourceUrls}
-          setFrameworkSourceUrls={setFrameworkSourceUrls}
-          frameworkKnowledgePrompt={frameworkKnowledgePrompt}
-          setFrameworkKnowledgePrompt={setFrameworkKnowledgePrompt}
-          frameworkDiagramPrompt={frameworkDiagramPrompt}
-          setFrameworkDiagramPrompt={setFrameworkDiagramPrompt}
-          frameworkImagePrompt={frameworkImagePrompt}
-          setFrameworkImagePrompt={setFrameworkImagePrompt}
-          frameworkConceptSeeds={frameworkConceptSeeds}
-          setFrameworkConceptSeeds={setFrameworkConceptSeeds}
-        />
+        <form onSubmit={handlePreviewSave} className="space-y-4">
+          <StageOneCard
+            provider={provider}
+            setProvider={setProvider}
+            inferredProvider={inferredProvider}
+            hasProviderMismatch={hasProviderMismatch}
+            contentType={contentType}
+            setContentType={setContentType}
+            blogLandingProvider={blogLandingProvider}
+            setBlogLandingProvider={setBlogLandingProvider}
+            resolvedBlogLandingProvider={resolvedBlogLandingProvider}
+            title={title}
+            setTitle={setTitle}
+            publishedDate={publishedDate}
+            setPublishedDate={setPublishedDate}
+            kind={taxonomy.kind}
+            ideaOrigin={taxonomy.ideaOrigin}
+            setTaxonomy={setTaxonomy}
+          />
 
-        <StageThreeCard
-          slotFiles={slotFiles}
-          setSlotFiles={setSlotFiles}
-          uploadSlotImage={uploadSlotImage}
-          uploadingSlot={uploadingSlot}
-          slotUrls={slotUrls}
-          selectedUploaded={selectedUploaded}
-          setSelectedUploaded={setSelectedUploaded}
-          aiTargets={aiTargets}
-          setAiTargets={setAiTargets}
-          promptSets={promptSets}
-          promptNames={promptNames}
-          selectedPromptSet={selectedPromptSet}
-          selectedPromptName={selectedPromptName}
-          handleSelectPromptSet={handleSelectPromptSet}
-          handleSelectPromptName={handleSelectPromptName}
-          promptLibraryLoading={promptLibraryLoading}
-          promptLibraryStatus={promptLibraryStatus}
-          promptLibraryError={promptLibraryError}
-          summaryPrompt={summaryPrompt}
-          setSummaryPrompt={setSummaryPrompt}
-          detailsPrompt={detailsPrompt}
-          setDetailsPrompt={setDetailsPrompt}
-          draftReady={draftReady}
-          handleGenerateImages={handleGenerateImages}
-          canGenerateImages={canGenerateImages}
-          generatingImages={generatingImages}
-          generationStatus={generationStatus}
-          generationError={generationError}
-          selectedAiTargets={selectedAiTargets}
-          generatedSlots={generatedSlots}
-          selectedGenerated={selectedGenerated}
-          setSelectedGenerated={setSelectedGenerated}
-          generatedImages={generatedImages}
-          removeGeneratedImage={removeGeneratedImage}
-          generationPromptLogs={generationPromptLogs}
-          galleryItems={galleryItems}
-          galleryLoading={galleryLoading}
-          galleryRefreshing={galleryRefreshing}
-          refreshGalleryItems={() => loadPreviewGalleryItems({ silent: true })}
-          deleteGalleryItem={deleteGalleryItem}
-        />
+          <StageTwoCard
+            contentType={contentType}
+            draftInstructionPrompt={draftInstructionPrompt}
+            setDraftInstructionPrompt={setDraftInstructionPrompt}
+            supportingDocuments={supportingDocuments}
+            handleSupportingDocumentUpload={handleSupportingDocumentUpload}
+            removeSupportingDocument={removeSupportingDocument}
+            kbDocumentUrl={kbDocumentUrl}
+            setKbDocumentUrl={setKbDocumentUrl}
+            kbDocumentUrls={kbDocumentUrls}
+            addKbDocumentUrl={addKbDocumentUrl}
+            removeKbDocumentUrl={removeKbDocumentUrl}
+            sourceUrl={sourceUrl}
+            setSourceUrl={setSourceUrl}
+            kbArticleUrls={kbArticleUrls}
+            addKbArticleUrl={addKbArticleUrl}
+            removeKbArticleUrl={removeKbArticleUrl}
+            handleSubmitDraft={handleSubmitDraft}
+            submittingDraft={submittingDraft}
+            draftReady={draftReady}
+            frameworkSourceUrls={frameworkSourceUrls}
+            setFrameworkSourceUrls={setFrameworkSourceUrls}
+            frameworkKnowledgePrompt={frameworkKnowledgePrompt}
+            setFrameworkKnowledgePrompt={setFrameworkKnowledgePrompt}
+            frameworkDiagramPrompt={frameworkDiagramPrompt}
+            setFrameworkDiagramPrompt={setFrameworkDiagramPrompt}
+            frameworkImagePrompt={frameworkImagePrompt}
+            setFrameworkImagePrompt={setFrameworkImagePrompt}
+            frameworkConceptSeeds={frameworkConceptSeeds}
+            setFrameworkConceptSeeds={setFrameworkConceptSeeds}
+          />
 
-        <StageFourCard
-          draftTitle={draftTitle}
-          setDraftTitle={setDraftTitle}
-          title={title}
-          draftSummary={draftSummary}
-          setDraftSummary={setDraftSummary}
-          sectionBlocks={sectionBlocks}
-          draftContent={draftContent}
-          setDraftContent={setDraftContent}
-          draftReady={draftReady}
-          insertSectionBlock={insertSectionBlock}
-          draftTopics={draftTopics}
-          draftTopic={draftTopic}
-          resolveSlotImage={resolveSlotImage}
-          previewPath={previewPath}
-          readinessChecks={readinessChecks}
-          savedContentId={savedContentId}
-          canPreview={canPreview}
-          readinessComplete={readinessComplete}
-          previewSaving={previewSaving}
-          createAndOpenSaving={createAndOpenSaving}
-          handleCreateAndOpenEditor={handleCreateAndOpenEditor}
-          saveLabel={`${getPublishTargetLabel(contentType)} Draft`}
-        />
-      </form>
+          <StageThreeCard
+            slotFiles={slotFiles}
+            setSlotFiles={setSlotFiles}
+            uploadSlotImage={uploadSlotImage}
+            uploadingSlot={uploadingSlot}
+            slotUrls={slotUrls}
+            selectedUploaded={selectedUploaded}
+            setSelectedUploaded={setSelectedUploaded}
+            aiTargets={aiTargets}
+            setAiTargets={setAiTargets}
+            promptSets={promptSets}
+            promptNames={promptNames}
+            selectedPromptSet={selectedPromptSet}
+            selectedPromptName={selectedPromptName}
+            handleSelectPromptSet={handleSelectPromptSet}
+            handleSelectPromptName={handleSelectPromptName}
+            promptLibraryLoading={promptLibraryLoading}
+            promptLibraryStatus={promptLibraryStatus}
+            promptLibraryError={promptLibraryError}
+            summaryPrompt={summaryPrompt}
+            setSummaryPrompt={setSummaryPrompt}
+            detailsPrompt={detailsPrompt}
+            setDetailsPrompt={setDetailsPrompt}
+            draftReady={draftReady}
+            handleGenerateImages={handleGenerateImages}
+            canGenerateImages={canGenerateImages}
+            generatingImages={generatingImages}
+            generationStatus={generationStatus}
+            generationError={generationError}
+            selectedAiTargets={selectedAiTargets}
+            generatedSlots={generatedSlots}
+            selectedGenerated={selectedGenerated}
+            setSelectedGenerated={setSelectedGenerated}
+            generatedImages={generatedImages}
+            removeGeneratedImage={removeGeneratedImage}
+            generationPromptLogs={generationPromptLogs}
+            galleryItems={galleryItems}
+            galleryLoading={galleryLoading}
+            galleryRefreshing={galleryRefreshing}
+            refreshGalleryItems={() => loadPreviewGalleryItems({ silent: true })}
+            deleteGalleryItem={deleteGalleryItem}
+          />
 
-      {result && (
-        <FeedbackCard
-          variant="success"
-          message={result.message || 'Operation complete.'}
-          contentId={result.contentId}
-        />
-      )}
+          <StageFourCard
+            draftTitle={draftTitle}
+            setDraftTitle={setDraftTitle}
+            title={title}
+            draftSummary={draftSummary}
+            setDraftSummary={setDraftSummary}
+            sectionBlocks={sectionBlocks}
+            draftContent={draftContent}
+            setDraftContent={setDraftContent}
+            draftReady={draftReady}
+            insertSectionBlock={insertSectionBlock}
+            draftTopics={draftTopics}
+            draftTopic={draftTopic}
+            resolveSlotImage={resolveSlotImage}
+            previewPath={previewPath}
+            readinessChecks={readinessChecks}
+            savedContentId={savedContentId}
+            canPreview={canPreview}
+            readinessComplete={readinessComplete}
+            previewSaving={previewSaving}
+            createAndOpenSaving={createAndOpenSaving}
+            handleCreateAndOpenEditor={handleCreateAndOpenEditor}
+            saveLabel={`${getPublishTargetLabel(contentType)} Draft`}
+          />
+        </form>
 
-      {error && <FeedbackCard variant="error" message={error} />}
+        {result && (
+          <FeedbackCard
+            variant="success"
+            message={result.message || 'Operation complete.'}
+            contentId={result.contentId}
+          />
+        )}
+
+        {error && <FeedbackCard variant="error" message={error} />}
+      </div>
     </div>
   );
 }

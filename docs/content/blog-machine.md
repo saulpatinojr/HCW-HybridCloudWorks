@@ -55,9 +55,10 @@ and feeds never select it.
 - **Back to Drafts** returns an article that came from Drafts and is still In
   Review (not approved, not live). **Delete** removes a draft, or one still In
   Review — one document, so both go — and refuses anything live.
-- **Paste or upload a markdown draft** (2026-10-25) brings whole `.md` files
-  straight in from the owner's private Obsidian vault, several at a time, one
-  request each, or one pasted draft: `POST cms/drafts/from-markdown`
+- **Paste or upload** (2026-10-25; the card was headed "Paste or upload a
+  markdown draft" until the admin's headings were shortened) brings whole
+  `.md` files straight in from the owner's private Obsidian vault, several at
+  a time, one request each, or one pasted draft: `POST cms/drafts/from-markdown`
   (`{ markdown, origin: 'vault' | 'paste' }`). It reads the file with the same
   parser the import uses, checks it with the same rules as a typed draft, and
   writes a `drafting` document under an id derived from the title, so sending

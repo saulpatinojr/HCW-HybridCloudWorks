@@ -100,8 +100,8 @@ export default function SourceField({
   };
 
   return (
-    <fieldset className="space-y-3 rounded-md border p-4">
-      <legend className="px-1 text-sm font-semibold">Where the interview comes from</legend>
+    <fieldset className="space-y-4 rounded-xl border p-4">
+      <legend className="mb-0 px-1 text-sm font-semibold">Where the interview comes from</legend>
       <div className="grid gap-2 md:grid-cols-3">
         {CHOICES.map(([value, label, hint]) => (
           <div
@@ -122,7 +122,7 @@ export default function SourceField({
               <label htmlFor={`${id}-choice-${value}`} className="block cursor-pointer font-medium">
                 {label}
               </label>
-              <p id={`${id}-choice-${value}-hint`} className="text-xs text-muted-foreground">
+              <p id={`${id}-choice-${value}-hint`} className="mb-0 text-xs text-muted-foreground">
                 {hint}
               </p>
             </div>
@@ -164,12 +164,12 @@ export default function SourceField({
             onChange={(event) => chooseFile(event.target.files?.[0] || null)}
           />
           {audio?.reading && (
-            <p role="status" className="text-xs text-muted-foreground">
+            <p role="status" className="last:mb-0 text-xs text-muted-foreground">
               Reading the recording’s length…
             </p>
           )}
           {audioReady(audio) && audio.durationSec && (
-            <p className="text-xs text-muted-foreground">
+            <p className="last:mb-0 text-xs text-muted-foreground">
               Length: {formatDuration(audio.durationSec)}. Size:{' '}
               {(audio.file.size / (1024 * 1024)).toFixed(1)} MB.
             </p>
@@ -178,12 +178,12 @@ export default function SourceField({
       )}
 
       {fileProblemShown && (
-        <p id={`${id}-file-problem`} className="text-sm text-bad">
+        <p id={`${id}-file-problem`} className="last:mb-0 text-sm text-bad">
           {audio.problem}
         </p>
       )}
       {problem && (
-        <p id={`${id}-source-problem`} className="text-sm text-bad">
+        <p id={`${id}-source-problem`} className="last:mb-0 text-sm text-bad">
           {problem}
         </p>
       )}

@@ -689,6 +689,37 @@ both themes.
 
 - **An 8px grid.** Card padding is `p-4` (16px) or `p-5`; gaps between cards
   are `gap-4`; the Page's own padding is `p-6` on a desktop.
+- **A paragraph adds no space of its own, on a Page that has had the spacing
+  pass.** The site's base style gives every paragraph (a `<p>`) 16px of space
+  underneath, which the public pages rely on. In the portal the gap between
+  two things should come from the box they sit in (`space-y-4`, `gap-4`), so
+  on a tidied Page a paragraph switches that 16px off. Which class does it
+  depends on the box:
+  - in a box that spaces its own children with a gap (a grid, or a row or a
+    column with `gap-*`), `mb-0`;
+  - in a `space-y-*` box, `last:mb-0`. There the gap between children is
+    itself a bottom margin, so a plain `mb-0` also takes away the box's own
+    gap after that paragraph. `last:mb-0` only removes the stray 16px when
+    the paragraph is the last thing in the box, which is what a box with
+    padding of its own wants;
+  - in a plain box with no gap of its own, switching the margin off leaves
+    nothing between the paragraph and what follows it. Give the box a gap
+    class, or keep a small margin on the paragraph (`mb-2`). "Loading
+    drafts…" above the Drafts list touched the first row until it was given
+    the 8px the list keeps between its rows.
+
+  Without the rule a hint under a field pushes the next field 16px further
+  away than a field with no hint, and a box that ends in a line of text has
+  16px more at the bottom than at the sides.
+
+  This was applied to the four Pipeline Pages tidied in
+  [#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951)
+  (New Content, Drafts, Interviews and Review Queue). Pages tidied before
+  them were not checked for it, so it is not yet true of the whole portal.
+  Three shared parts still add the 16px wherever they are drawn, and each
+  wants one change of its own: the kind and idea-origin pickers
+  (`TaxonomyPicker`), the hint under the address topic (`ArticleTopicSelect`)
+  and the shared empty box (`EmptyState`).
 - **Cards in a row are the same height.** The grid uses `auto-rows-fr` and
   each card fills its cell with `h-full`. A grid whose cards hold very
   different amounts uses `h-full` alone; the reason is under "A grid whose
@@ -718,7 +749,10 @@ both themes.
     Drafts preview, the Editor's preview panel, and the chart and diagram
     previews on the two review boards) asks for the public size with
     `<CardSize size="site">`, so a card in a preview looks as it will on
-    the public page. A new preview of public content does the same.
+    the public page. A new preview of public content does the same. The
+    preview in New Content's Stage 4 is wrapped too, as a guard: nothing in
+    it draws a card today, so the wrapper changes nothing on screen until
+    something does.
   - **A box that sits flush in a card follows its inner corner.** Three
     text boxes on the review boards fill their card edge to edge, so
     they are rounded by hand to 11px (`rounded-[11px]`): the card's 12px
@@ -794,7 +828,7 @@ second time.
 | What a Page is for (the registry's one sentence) | The question mark beside the Page's title, and the tooltip on the rail |
 | "How this works" steps for a first-time user | The same card, under the sentence |
 | A Dashboard section's hint | The question mark beside the section's heading |
-| A card's sentence, on the Pages that have had the spacing pass (the seven Pages of the Platform Blade so far) | The question mark beside the card's heading. [`CardHeading`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/CardHeading.jsx) draws the heading, the question mark and the card's one action |
+| A card's sentence, on the Pages that have had the spacing pass (which Pages those are is tracked on [#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951)) | The question mark beside the card's heading. [`CardHeading`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/CardHeading.jsx) draws the heading, the question mark and the card's one action |
 | What each Blade and Page is for, all at once | **Explore**, a button in the Dashboard's header that opens a card |
 | A form field's hint | A one-line hint stays under the field, because someone filling in a form needs it while typing. A longer explanation goes in the question mark beside the field's label |
 
