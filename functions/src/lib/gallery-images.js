@@ -40,7 +40,7 @@ import {
   buildContentImageRemovalUpdates,
   patchContentWithEtag,
 } from './gallery/propagate.js';
-import { ALL_REFERENCES_QUERY } from './gallery/usage.js';
+import { ALL_REFERENCES_QUERY, REPLACE_REFERENCES_QUERY } from './gallery/usage.js';
 import { errorResponse, errorFacts } from './http/error-response.js';
 import {
   saveContentImageOrderRoute,
@@ -253,7 +253,7 @@ export function createGalleryImageHandlers({
     fetchImage,
     now,
     uuid,
-    usageQuery: ALL_REFERENCES_QUERY,
+    replaceReferencesQuery: REPLACE_REFERENCES_QUERY,
     deleteOne: (target, context) => deleteOneRow({ store, storage }, target, context),
     deleteBlobIfUnshared: async ({ imageUrl, storagePath, excludeId }, context) => {
       const shared = await otherRowsSharing(store, imageUrl, excludeId);

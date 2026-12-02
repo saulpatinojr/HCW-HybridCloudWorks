@@ -2,98 +2,25 @@
  * Phase 3 Gallery transform & replace-in-place routes:
  *   POST /api/cms/images/{id}/transform
  *   POST /api/cms/images/{id}/replace
+ *
+ * Each makes the new bytes; `commitReplacedImage` (replace-commit.js) stores
+ * them and moves the row and the pages over in an order that can be resumed
+ * after a failure.
  */
 import { GALLERY_COLLECTIONS, json, refuse } from './shared.js';
 import { parseStorageRef } from './storage-ref.js';
 import { MAX_TRANSFORM_BYTES, transformImageBuffer } from './transform.js';
-import { buildContentImageReplaceUpdates, propagateImageUrl } from './propagate.js';
+import { buildContentImageReplaceUpdates } from './propagate.js';
+import { commitReplacedImage, requestKeyFor } from './replace-commit.js';
 
 export { buildContentImageReplaceUpdates };
 
-const actor = (user) => user.email || user.preferred_username || user.oid || 'admin';
 const readBody = async (request) => (await request.json().catch(() => null)) || {};
-
-function slugForBlob(value = '') {
-  return (
-    String(value || '')
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 48) || 'image'
-  );
-}
 
 function targetRefusal(id, collection) {
   if (!id) return refuse(400, 'id required');
   if (!GALLERY_COLLECTIONS.includes(collection)) return refuse(400, 'Invalid collection');
   return null;
-}
-
-/** Persist transformed/replaced bytes as a new immutable blob and update the row + references. */
-async function commitReplacedImage(
-  deps,
-  { collection, id, row, transformed, prefix, propagateToContent, user, context }
-) {
-  const { store, storage, now, uuid, deleteBlobIfUnshared, usageQuery } = deps;
-  const nowIso = now().toISOString();
-  const who = actor(user);
-  const stamp = nowIso.replace(/[-:.TZ]/g, '').slice(0, 14);
-  const slug = slugForBlob(row.title || id);
-  const blobPath = `image-gallery/${prefix}/${stamp}-${String(uuid()).slice(0, 8)}-${slug}.${transformed.ext}`;
-  const newUrl = `/api/public/media/covers/${blobPath}`;
-  const newStoragePath = `covers/${blobPath}`;
-  const oldUrl = String(row.imageUrl || '').trim();
-
-  await storage.uploadBlob('covers', blobPath, transformed.buffer, transformed.contentType, {
-    overwrite: false,
-  });
-
-  const patch = {
-    imageUrl: newUrl,
-    storagePath: newStoragePath,
-    width: transformed.width,
-    height: transformed.height,
-    bytes: transformed.bytes,
-    format: transformed.format,
-    sha256: transformed.sha256,
-    updatedAt: nowIso,
-    updatedBy: who,
-  };
-  try {
-    await store.patchDoc(collection, id, patch);
-  } catch (error) {
-    await storage.deleteBlob?.('covers', blobPath).catch(() => {});
-    throw error;
-  }
-
-  const shouldPropagate = propagateToContent !== false;
-  const propagatedCount =
-    shouldPropagate && oldUrl
-      ? await propagateImageUrl(store, usageQuery, oldUrl, newUrl, { nowIso, who })
-      : 0;
-
-  // Retain the old blob whenever propagation was disabled so opting-out pages stay live.
-  if (shouldPropagate && typeof deleteBlobIfUnshared === 'function' && oldUrl && oldUrl !== newUrl) {
-    await deleteBlobIfUnshared(
-      { imageUrl: oldUrl, storagePath: row.storagePath, excludeId: id },
-      context
-    );
-  }
-
-  return json(200, {
-    success: true,
-    id,
-    galleryCollection: collection,
-    imageUrl: newUrl,
-    storagePath: newStoragePath,
-    width: transformed.width,
-    height: transformed.height,
-    bytes: transformed.bytes,
-    format: transformed.format,
-    sha256: transformed.sha256,
-    propagatedCount,
-  });
 }
 
 async function loadTransformSource(deps, { id, collection }) {
@@ -129,14 +56,12 @@ export async function transformGalleryImageRoute(deps, { request, user, context 
   const source = await loadTransformSource(deps, { id, collection });
   if (!source.ok) return json(source.status, { error: source.error });
 
-  const transformed = await transformImageBuffer(source.buffer, body);
-  if (!transformed.ok) return json(transformed.status, { error: transformed.error });
-
   return commitReplacedImage(deps, {
     collection,
     id,
     row: source.row,
-    transformed,
+    requestKey: requestKeyFor({ prefix: 'edited', body }),
+    produce: () => transformImageBuffer(source.buffer, body),
     prefix: 'edited',
     propagateToContent: body.propagateToContent,
     user,
@@ -181,17 +106,16 @@ export async function replaceGalleryImageRoute(deps, { request, user, context })
   const input = await loadReplaceInput(deps, { id, collection, body });
   if (!input.ok) return json(input.status, { error: input.error });
 
-  const transformed = await transformImageBuffer(input.inputBuffer, {
-    ...body,
-    format: body.format || defaultFormatForContentType(body.contentType),
-  });
-  if (!transformed.ok) return json(transformed.status, { error: transformed.error });
-
   return commitReplacedImage(deps, {
     collection,
     id,
     row: input.row,
-    transformed,
+    requestKey: requestKeyFor({ prefix: 'replaced', body, inputBuffer: input.inputBuffer }),
+    produce: () =>
+      transformImageBuffer(input.inputBuffer, {
+        ...body,
+        format: body.format || defaultFormatForContentType(body.contentType),
+      }),
     prefix: 'replaced',
     propagateToContent: body.propagateToContent,
     user,

@@ -28,8 +28,21 @@ const USAGE_WHERE = `WHERE ${NOT_IN_TRASH} AND (${SHOWN_IMAGE_CLAUSE})`;
 /** Live content documents pointing at `@u` through any image field (capped for dialog display). */
 export const USAGE_QUERY = `SELECT TOP 100 ${CONTENT_USAGE_PROJECTION} FROM c ${USAGE_WHERE}`;
 
-/** Unbounded reference query used by destructive delete & replace propagation. */
+/** Unbounded reference query used by the destructive delete. */
 export const ALL_REFERENCES_QUERY = `SELECT ${CONTENT_USAGE_PROJECTION} FROM c ${USAGE_WHERE}`;
+
+const HISTORY_CLAUSE = ['hero', 'secondary1', 'secondary2', 'secondary3', 'content']
+  .map((slot) => `ARRAY_CONTAINS(c.aiImageHistory.${slot}, @u)`)
+  .join(' OR ');
+
+/**
+ * Every page that names `@u` at all, for replace-in-place (replace-commit.js).
+ * Wider than the usage queries on purpose, because the old file is deleted
+ * once this answers "none": it also reads pages in the trash (one can be
+ * restored, and would then show a deleted file) and each slot's history of
+ * earlier images (a page can go back to one).
+ */
+export const REPLACE_REFERENCES_QUERY = `SELECT c.id FROM c WHERE ${SHOWN_IMAGE_CLAUSE} OR ${HISTORY_CLAUSE}`;
 
 /** Other rows generated for the same content and slot. */
 const VARIANTS_QUERY =

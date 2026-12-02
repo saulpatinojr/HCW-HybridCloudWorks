@@ -2,7 +2,7 @@
  * Content-document image reference replacement & ETag-guarded patching:
  *   - `buildContentImageReplaceUpdates`: swap an old image URL for a new immutable URL.
  *   - `patchContentWithEtag`: read-decide-write with `_etag` `ifMatch` and 412 retry.
- *   - `propagateImageUrl`: apply replacement across every non-deleted referencing content doc.
+ *   - `propagateImageUrl`: apply replacement across every content doc the given query finds.
  */
 import { buildContentImageRemovalUpdates } from './content-removal.js';
 import { COVER_FIELDS, coverHasUrl, coverWithUrlReplaced } from './cover-field.js';
@@ -42,7 +42,8 @@ export function buildContentImageReplaceUpdates(contentData, oldUrl, newUrl) {
   return updates;
 }
 
-function isPreconditionFailed(error) {
+/** Whether a write was refused because the document changed since it was read (HTTP 412). */
+export function isPreconditionFailed(error) {
   return error?.code === 412 || error?.statusCode === 412 || error?.status === 412;
 }
 
@@ -69,7 +70,11 @@ export async function patchContentWithEtag(store, contentId, computePatch) {
   return false;
 }
 
-/** Propagate a replacement URL to every non-deleted content doc referencing `oldUrl` (fails closed). */
+/**
+ * Swap `oldUrl` for `newUrl` on every content doc `referenceQuery` finds
+ * (fails closed: a failed read or write throws). Safe to run again: a page
+ * already moved gives an empty patch and is not written.
+ */
 export async function propagateImageUrl(store, referenceQuery, oldUrl, newUrl, { nowIso, who }) {
   if (!oldUrl || !newUrl || oldUrl === newUrl || typeof store.queryDocs !== 'function') return 0;
   const referencing = await store.queryDocs('content', referenceQuery, [{ name: '@u', value: oldUrl }]);
