@@ -212,7 +212,11 @@ describe('PodcastVoices', () => {
     expect(rows).toHaveLength(3);
     for (const row of rows)
       expect(within(row).getByRole('button', { name: /^Play / })).toBeTruthy();
-    expect(screen.getByText(/not Voice Library voices/)).toBeTruthy();
+    // The plan's rule is one press away, behind the question mark (#1951).
+    fireEvent.click(screen.getByRole('button', { name: 'About Podcast voices' }));
+    expect(screen.getByRole('group', { name: 'About Podcast voices' }).textContent).toMatch(
+      /not Voice Library voices/
+    );
     expect(PODCAST_HOSTS).toEqual(['Maya', 'Elena']);
   });
 

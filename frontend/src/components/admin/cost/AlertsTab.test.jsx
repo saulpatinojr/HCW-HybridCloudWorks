@@ -98,6 +98,13 @@ describe('AlertsTab', () => {
   it('lists every rule in words and points Telegram at the reminders sheet', () => {
     renderTab();
     for (const rule of RULES) expect(screen.getByText(rule)).toBeInTheDocument();
+    for (const [name, says] of [
+      ['Rules', /The server applies these on every read/],
+      ['alert settings', /The numbers the rules read/],
+    ]) {
+      fireEvent.click(screen.getByRole('button', { name: `About ${name}` }));
+      expect(screen.getByRole('group', { name: `About ${name}` })).toHaveTextContent(says);
+    }
     expect(screen.getByRole('link', { name: 'Platform Settings, Reminders' })).toHaveAttribute(
       'href',
       REMINDERS_HREF

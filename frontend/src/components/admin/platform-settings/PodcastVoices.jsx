@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
 import { getJSON } from '@/lib/api';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { SELECT_CLASS, SaveRow, StoredState } from './settingShared';
 import { ELEVENLABS_VOICES_ROUTE, PlayButton, usePreviewPlayer } from './VoicePreview';
 
@@ -246,17 +247,19 @@ export default function PodcastVoices({ setting, configured, voiceList }) {
   return (
     <section
       aria-labelledby="podcast-voices-heading"
-      className="space-y-3 rounded-md border border-input p-3"
+      className="space-y-3 rounded-xl border border-border p-4"
     >
       <div className="space-y-1">
-        <p id="podcast-voices-heading" className="text-sm font-medium">
-          Podcast voices
-        </p>
-        <p className="text-xs text-muted-foreground">
+        <SectionHeading
+          as="h4"
+          id="podcast-voices-heading"
+          className="font-medium"
+          title="Podcast voices"
+        >
           Choose a voice for each host by ear, then Save. Episodes and the live check use the saved
           pair; there is no default. {voices.list?.rule ?? ''}
-        </p>
-        <p className="text-xs font-medium">
+        </SectionHeading>
+        <p className="mb-0 text-xs font-medium">
           Previews are ElevenLabs&apos;s samples and cost no credits.
         </p>
       </div>
@@ -287,7 +290,7 @@ export default function PodcastVoices({ setting, configured, voiceList }) {
           }}
         >
           <StoredState meta={setting.meta} />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             {PODCAST_HOSTS.map((host, index) => (
               <HostSelect
                 key={host}
@@ -318,7 +321,7 @@ export default function PodcastVoices({ setting, configured, voiceList }) {
           </p>
           <ul
             aria-label="ElevenLabs voices"
-            className="max-h-72 divide-y overflow-y-auto rounded-md border border-input px-3"
+            className="max-h-72 divide-y overflow-y-auto rounded-xl border border-border px-4"
           >
             {all.map((voice) => (
               <VoiceRow key={voice.voiceId} voice={voice} player={player} />

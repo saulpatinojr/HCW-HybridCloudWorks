@@ -744,11 +744,31 @@ second time.
 | What a Page is for (the registry's one sentence) | The question mark beside the Page's title, and the tooltip on the rail |
 | "How this works" steps for a first-time user | The same card, under the sentence |
 | A Dashboard section's hint | The question mark beside the section's heading |
+| A card's sentence, on the Pages that have had the spacing pass (Platform Settings, Agents and Cost so far) | The question mark beside the card's heading. [`CardHeading`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/CardHeading.jsx) draws the heading, the question mark and the card's one action |
 | What each Blade and Page is for, all at once | **Explore**, a button in the Dashboard's header that opens a card |
 | A form field's hint | A one-line hint stays under the field, because someone filling in a form needs it while typing. A longer explanation goes in the question mark beside the field's label |
 
 When you add a section, give it a heading and, if it needs explaining, an
 info card. Do not add a line of grey text under the heading.
+
+Two cases the rules above do not spell out, decided during the first spacing
+pass ([#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951)):
+
+- **A heading inside a card is not a card heading.** A list's own heading
+  inside a card or a tab ("Renewing in the next 30 days") may be longer than
+  three words when the shorter form would lose a fact. That one needs no
+  explaining and is plain text. A heading inside a card that does need
+  explaining still gets an info card: `SectionHeading`, in the same file as
+  `CardHeading`, draws the heading with its question mark.
+- **A card whose subject is a list keeps its list.** The Rules card on
+  Cost → Alerts lists the thresholds that raise an alert; that list is what
+  the card is for, so it stays and only its opening sentence moved. A card
+  that only explains what the Page's own question mark already says (the
+  Agents Page's "What an agent key is") becomes an info card beside the thing
+  it explains.
+
+A line that states a figure, a state or a cost stays on the card: "Stored ·
+updated 3 d ago", "2 items, $21.54 a month", "Replaying costs nothing".
 
 ## Motion
 
