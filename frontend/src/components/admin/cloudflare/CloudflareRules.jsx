@@ -26,6 +26,7 @@
 import React, { useCallback, useState } from 'react';
 import { Eye, Loader2, Pencil } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -131,7 +132,7 @@ function RulesView({ ruleset, lock, onEdit }) {
   const hidden = holdsHiddenValue(rules);
   return (
     <>
-      <pre className="max-h-96 overflow-auto rounded-md bg-muted p-3 text-xs">
+      <pre className="max-h-96 overflow-auto rounded-xl bg-muted p-4 text-xs">
         {JSON.stringify(rules, null, 2)}
       </pre>
       {!lock && hidden && <LockNote reason={HIDDEN_VALUE_NOTE} />}
@@ -249,16 +250,13 @@ function PhasePanel({ phase, lock, onClose, onReplaced }) {
 function EditableCard({ status, onOpen }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">What can be changed here</CardTitle>
-        <CardDescription>
-          Only these six kinds of rule can be replaced from this page. Every other kind can send or
-          store the site’s traffic elsewhere, so it is read-only here and changed in the Cloudflare
-          dashboard. These rules still apply to requests to the site’s API, so change them with
-          care.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+      <CardHeading title="Changeable rules">
+        What can be changed here. Only these six kinds of rule can be replaced from this page. Every
+        other kind can send or store the site’s traffic elsewhere, so it is read-only here and
+        changed in the Cloudflare dashboard. These rules still apply to requests to the site’s API,
+        so change them with care.
+      </CardHeading>
+      <CardContent className="pt-0">
         <ul className="space-y-2 text-sm">
           {editablePhaseList(status).map((item) => (
             <li
@@ -317,14 +315,11 @@ function RulesetRow({ ruleset, status, onOpen }) {
 function RulesetsCard({ entrypoints, status, onOpen }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">The zone’s rules, by phase</CardTitle>
-        <CardDescription>
-          A phase is the point in handling a request where its rules run. Open one to read its
-          rules; a phase that is not locked can have its rules replaced.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="overflow-x-auto">
+      <CardHeading title="Rules by phase">
+        The zone’s rules, by phase. A phase is the point in handling a request where its rules run.
+        Open one to read its rules; a phase that is not locked can have its rules replaced.
+      </CardHeading>
+      <CardContent className="overflow-x-auto pt-0">
         {entrypoints.length === 0 ? (
           <EmptyState compact title="The zone has no rules of its own yet" />
         ) : (
@@ -364,7 +359,7 @@ export default function CloudflareRules({ status = null }) {
 
   return (
     <ReadGate read={read} label="The rules" status={status}>
-      <div className="space-y-6">
+      <div className="space-y-4">
         <EditableCard status={status} onOpen={setOpen} />
         <RulesetsCard entrypoints={entrypoints} status={status} onOpen={setOpen} />
 
@@ -380,14 +375,11 @@ export default function CloudflareRules({ status = null }) {
 
         {managed.length > 0 && (
           <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Rulesets Cloudflare manages</CardTitle>
-              <CardDescription>
-                Cloudflare writes and updates these itself. They are listed so you know they are
-                there; they are not changed from here.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
+            <CardHeading title="Rulesets Cloudflare manages">
+              Cloudflare writes and updates these itself. They are listed so you know they are
+              there; they are not changed from here.
+            </CardHeading>
+            <CardContent className="pt-0">
               <ul className="space-y-1 text-sm">
                 {managed.map((ruleset) => (
                   <li key={ruleset.id}>

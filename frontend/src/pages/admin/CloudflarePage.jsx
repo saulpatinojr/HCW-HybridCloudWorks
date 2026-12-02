@@ -133,7 +133,7 @@ export default function CloudflarePage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="space-y-6">
       <PageHeader
         help={HELP}
         status={
@@ -149,7 +149,7 @@ export default function CloudflarePage() {
         label="Networking"
       >
         <CloudflareZone.Provider value={zone}>
-          <div className="pt-4" key={zone}>
+          <div key={zone}>
             {otherZone ? (
               <OtherZoneNote zone={zone} onBack={() => go({ zone: DEFAULT_ZONE })} />
             ) : (
