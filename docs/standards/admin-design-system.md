@@ -150,8 +150,9 @@ npm run a11y:contrast
 ```
 
 The scan opens 160 pages: 73 public pages and 7 admin Pages, each in both
-themes. On 2026-12-01 a full run took 4 minutes 43 seconds, measured once on
-one Windows computer; allow longer on a slower one. A clean run ends
+themes. On 2026-12-01 two full runs took 4 minutes 43 seconds and 4 minutes
+29 seconds, measured on one Windows computer; allow longer on a slower one.
+A clean run ends
 with `Contrast violation nodes: 0` and no line starting `FAIL` or
 `Route errors`. If the scan cannot reach the site it lists every page under
 `Route errors`; check that the first window is still serving. A page that
