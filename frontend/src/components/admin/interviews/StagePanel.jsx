@@ -69,25 +69,28 @@ function panelState(doc) {
 export default function StagePanel({ doc, busy, blocked = false, onTranscribe, onDraft }) {
   const { stage, working, detail, error, hasAudio, hasTranscript, hasQa } = panelState(doc);
   const locked = working || Boolean(busy) || blocked;
+  // The card is a column with a gap, not `space-y-*`: the row of buttons is
+  // hidden while it is empty, and a gap ignores a hidden child where
+  // `space-y-*` would still leave its 16px.
   return (
-    <Card role="region" aria-labelledby="interview-stage" className="space-y-4 p-4">
+    <Card role="region" aria-labelledby="interview-stage" className="flex flex-col gap-4 p-4">
       <SectionHeading as="h2" id="interview-stage" className="text-base" title="Progress" />
-      <p role="status" className="last:mb-0 flex items-center gap-2 text-sm font-medium">
+      <p role="status" className="mb-0 flex items-center gap-2 text-sm font-medium">
         {working && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
         <span data-testid="interview-stage">{STAGE_LABELS[stage] || stage}</span>
       </p>
-      {detail && <p className="last:mb-0 text-sm text-muted-foreground">{detail}</p>}
+      {detail && <p className="mb-0 text-sm text-muted-foreground">{detail}</p>}
       {stage === 'failed' && error && (
-        <p className="last:mb-0 rounded-md border border-bad-border bg-bad-soft p-3 text-sm text-bad">
+        <p className="mb-0 rounded-md border border-bad-border bg-bad-soft p-3 text-sm text-bad">
           {error}
         </p>
       )}
       {working && (
-        <p className="last:mb-0 text-xs text-muted-foreground">
+        <p className="mb-0 text-xs text-muted-foreground">
           This page checks again every few seconds. You can leave it and come back.
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 empty:hidden">
         {hasAudio && (
           <Button
             size="sm"
@@ -106,12 +109,12 @@ export default function StagePanel({ doc, busy, blocked = false, onTranscribe, o
         )}
       </div>
       {blocked && (hasAudio || hasTranscript) && (
-        <p className="last:mb-0 text-xs text-muted-foreground">
+        <p className="mb-0 text-xs text-muted-foreground">
           A step can run again once your changes are saved or undone, as it replaces them.
         </p>
       )}
       {hasTranscript && hasQa && (
-        <p className="last:mb-0 text-xs text-muted-foreground">
+        <p className="mb-0 text-xs text-muted-foreground">
           Draft again replaces the questions and answers below with a new draft.
         </p>
       )}

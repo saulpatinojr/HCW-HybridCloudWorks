@@ -131,7 +131,8 @@ export default function StatusPanel({
           Save or undo your changes first, so what is reviewed is what you see.
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      {/* Hidden while there is no move to offer, so it leaves no gap. */}
+      <div className="flex flex-wrap gap-2 empty:hidden">
         {actions.map((action) => (
           <RoleGate key={action.id} minRole={action.minRole}>
             <Button
