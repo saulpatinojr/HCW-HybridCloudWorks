@@ -58,7 +58,7 @@ export default function LiveItemRow({ item, onArchive, onUnpublish, actionId }) 
             >
               {type}
             </span>
-            <TaxonomyChips item={item} />
+            <TaxonomyChips item={item} className="max-w-full" />
             <span className="text-xs text-muted-foreground">
               {formatPostDate(item.blogPublishedAt)}
             </span>

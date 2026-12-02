@@ -65,7 +65,7 @@ function DraftItemRow({ item }) {
             {type}
           </span>
           <StatusBadge content={item} size="xs" />
-          <TaxonomyChips item={item} />
+          <TaxonomyChips item={item} className="max-w-full" />
           {updatedAt && (
             <span className="text-xs text-muted-foreground">
               Updated{' '}

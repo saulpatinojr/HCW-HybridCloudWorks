@@ -29,7 +29,7 @@ function EditorHeader() {
         blog ? (
           <>
             <StatusBadge content={blog} />
-            <TaxonomyChips item={blog} />
+            <TaxonomyChips item={blog} className="max-w-full" />
           </>
         ) : null
       }

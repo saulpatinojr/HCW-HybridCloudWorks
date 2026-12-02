@@ -98,7 +98,7 @@ export default function LivePageRow({ item, archiving, archiveBlockedReason, onA
           <StatusBadge content={item} />
           <Badge variant="outline">{getProvider(item)}</Badge>
           <Badge variant="secondary">{getTypeLabel(item)}</Badge>
-          <TaxonomyChips item={item} />
+          <TaxonomyChips item={item} className="max-w-full" />
         </div>
         <LiveAddress item={item} liveUrl={liveUrl} />
       </div>

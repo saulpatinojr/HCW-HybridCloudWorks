@@ -138,7 +138,7 @@ export function StagedRow({
               <Badge variant="secondary" className="text-xs">
                 {getItemTypeLabel(displayItem)}
               </Badge>
-              <TaxonomyChips item={displayItem} />
+              <TaxonomyChips item={displayItem} className="max-w-full" />
             </div>
             <PipelineStepper item={displayItem} className="mt-2" />
           </div>
@@ -198,7 +198,7 @@ export function PublishedRow({ blog, slugOpen, onToggleSlug, onSlugApplied, tran
               <Badge variant="outline" className="text-xs">
                 {getItemProvider(blog)}
               </Badge>
-              <TaxonomyChips item={blog} />
+              <TaxonomyChips item={blog} className="max-w-full" />
               <span className="text-xs text-muted-foreground">
                 {formatPostDate(blog.blogPublishedAt)}
               </span>
