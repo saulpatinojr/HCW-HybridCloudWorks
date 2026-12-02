@@ -84,7 +84,7 @@ export function scanResult(theme, route, url, axeResult) {
   return routeResult(theme, route, url, axeResult);
 }
 
-/** Contrast nodes on one row that axe could not decide (text over a picture or gradient). */
+/** Contrast nodes on one row that axe could not decide (text over a picture, say, or a lone letter). */
 function undecidedCount(result) {
   return result.incomplete.find((v) => v.id === 'color-contrast')?.nodeCount ?? 0;
 }

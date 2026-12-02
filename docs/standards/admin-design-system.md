@@ -231,12 +231,13 @@ Four limits to know about:
   alerts", so each Page is checked as the owner normally sees it, and the
   notice itself is not checked on any Page.
 - **"0 contrast problems" counts what the checker could decide.** Text that
-  sits over a picture or a gradient has no single background colour, so the
-  checker marks it "could not decide". It is not failed, and the scan prints
-  how many such pieces there were, for the admin Pages and for the public
-  pages. On the admin Pages they are five single letters on vendor marks
-  (the AI Engine's provider badges, so ten across the two themes). Those
-  were worked out by hand in both themes and pass; the lowest is 4.64 to 1.
+  sits over a picture or a gradient has no single background colour, and a
+  single letter is too short for the checker to be sure it is text. It marks
+  both "could not decide". Such text is not failed, and the scan prints how
+  many pieces there were, for the admin Pages and for the public pages. On
+  the admin Pages they are five single letters on vendor marks (the AI
+  Engine's provider badges, so ten across the two themes). Those were worked
+  out by hand in both themes and pass; the lowest is 4.64 to 1.
   The public pages have many more (7,376 in a run on 2026-12-01),
   and what to do about them is on
   [#2041](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2041).

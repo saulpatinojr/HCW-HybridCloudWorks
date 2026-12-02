@@ -107,8 +107,9 @@ async function scanTheme(browser, theme) {
 
 /**
  * Say how much text the checker could not judge. Text over a picture or a
- * gradient has no single background colour, so axe marks it "incomplete"
- * and neither passes nor fails it. "Contrast violation nodes: 0" therefore
+ * gradient has no single background colour, and a single letter is too
+ * short for axe to be sure it is text; axe marks both "incomplete" and
+ * neither passes nor fails them. "Contrast violation nodes: 0" therefore
  * counts only what axe could decide; these two numbers are the rest. They
  * are printed, not failed on (AXE_INCLUDE_INCOMPLETE=true fails the run on
  * any undecided result, of this rule or another).
