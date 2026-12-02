@@ -258,9 +258,34 @@ describe('SearchConsolePage with a report', () => {
     expect(within(table).getByText('https://hybridcloudworks.com/sitemap.xml')).toBeTruthy();
     expect(within(table).getByText('web: 4')).toBeTruthy();
     expect(within(table).getByText('Read without problems')).toBeTruthy();
-    expect(screen.getByText('Not available from Google’s API')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Not available' })).toBeTruthy();
     expect(screen.getByText(/no API for its Page indexing screen/)).toBeTruthy();
     expect(screen.getByText(/no API for its Links screen/)).toBeTruthy();
+  });
+
+  // The admin design system keeps explanations off the page (#1951): each
+  // section's sentence is behind the question mark beside its heading. One
+  // row per explanation, so one that goes missing fails here.
+  it.each([
+    ['performance', 'About these totals', /arrive two to three days late/],
+    ['performance', 'About clicks and impressions', /Clicks and impressions per day/],
+    ['performance', 'About Breakdown', /CTR is the share of impressions that became a click/],
+    ['indexing', 'About Over time', /Indexed and not indexed pages at each run/],
+    [
+      'indexing',
+      'About Inspected pages',
+      /a fix shows here only after Google crawls the page again/,
+    ],
+    ['indexing', 'About Not in sitemap', /Pages Google shows that are not in the sitemap/],
+    ['sitemaps', 'About Sitemaps Google knows', /Errors are problems with the sitemap file itself/],
+    ['sitemaps', 'About Not available', /Not available from Google.s API/],
+  ])('%s: keeps the explanation behind "%s"', async (tab, name, says) => {
+    renderAt(`/admin/search-insights?tab=${tab}`);
+    await loaded();
+    const button = screen.getByRole('button', { name });
+    expect(screen.queryByText(says)).toBeNull();
+    fireEvent.click(button);
+    expect(screen.getByRole('group', { name }).textContent).toMatch(says);
   });
 
   it('switches tabs without reading the report again, and sends a guessed tab where it belongs', async () => {

@@ -19,6 +19,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import HubTabs from '@/components/admin/HubTabs';
 import { Button } from '@/components/ui/button';
@@ -91,7 +92,7 @@ const last28 = (text) => `Last 28 days: ${text}`;
 
 function TotalsTiles({ totals, totals28d }) {
   return (
-    <div className="grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="grid auto-rows-fr grid-cols-2 gap-4 sm:grid-cols-4">
       <Tile
         testId="tile-clicks"
         label="Total clicks"
@@ -242,18 +243,23 @@ export default function PerformanceTab({ report }) {
       ? `${range.startDate} to ${range.endDate}`
       : 'the last 3 months';
   return (
-    <div className="space-y-4 pt-4">
-      <p className="text-xs text-muted-foreground">
-        Totals for {period}. Google&rsquo;s figures arrive two to three days late, so the newest
-        days can look low.
-      </p>
+    <div className="space-y-4">
+      {/* The period is the tab's state; why the newest days look low is one press away (#1951). */}
+      <SectionHeading as="h2" title={`Totals for ${period}`} about="these totals">
+        The four figures below are totals for the period shown. Google&rsquo;s figures arrive two to
+        three days late, so the newest days can look low.
+      </SectionHeading>
       <TotalsTiles totals={totals} totals28d={totals28d} />
-      <Section title="Clicks and impressions per day">
+      <Section
+        title="Clicks and impressions"
+        about="clicks and impressions"
+        info="Clicks and impressions per day, over the period above."
+      >
         <DailyChart daily={daily} />
       </Section>
       <Section
         title="Breakdown"
-        description="CTR is the share of impressions that became a click. Position is the average place in Google's results, where 1 is the top."
+        info="CTR is the share of impressions that became a click. Position is the average place in Google's results, where 1 is the top."
       >
         <HubTabs
           tabs={BREAKDOWNS}
