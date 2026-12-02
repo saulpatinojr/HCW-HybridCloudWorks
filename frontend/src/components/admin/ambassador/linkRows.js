@@ -13,13 +13,15 @@
  * The row does not point back at the record; it is the same row the owner
  * would have typed.
  */
-import { RECORD_SOURCES, recordLink, recordTitle } from '@/lib/recordSources';
+import { LINK_RECORD_SOURCE_IDS, recordLink, recordTitle } from '@/lib/recordSources';
 
 /**
- * The Pages a link can be picked from: every record source the picker has.
- * A source added to that list later is offered here with no change.
+ * The Pages a link can be picked from: every record source whose rows can
+ * carry a link. A source added to the picker's list later is offered here
+ * with no change, unless it says its rows have no link (a stored recording
+ * has none), in which case it is left out: nothing in it could be picked.
  */
-export const LINK_SOURCES = Object.freeze(RECORD_SOURCES.map((source) => source.id));
+export const LINK_SOURCES = LINK_RECORD_SOURCE_IDS;
 
 /**
  * The longest label the server keeps for a link; a longer one is cut there

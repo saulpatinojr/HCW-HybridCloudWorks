@@ -6,11 +6,15 @@
  * sections, the AI intro and the owner's note all arrive as plain text, so
  * nothing stored can place markup in someone's inbox.
  *
- * The footer carries what every commercial email must: why the reader is
- * receiving it, the sender's postal address (CAN-SPAM), and an unsubscribe
- * link. `{{{RESEND_UNSUBSCRIBE_URL}}}` is Resend's placeholder; Resend fills it
- * per recipient and handles the unsubscribe, which is why this renderer never
- * builds one of its own.
+ * The footer says why the reader is receiving the email and always carries an
+ * unsubscribe link. `{{{RESEND_UNSUBSCRIBE_URL}}}` is Resend's placeholder;
+ * Resend fills it per recipient and handles the unsubscribe, which is why this
+ * renderer never builds one of its own.
+ *
+ * The sender's postal address is optional (owner decision 2026-12-01, #2034,
+ * recorded in ADR 0030 §2b). When one is saved in Newsletter settings the
+ * footer shows it between those two lines; when the box is empty the footer
+ * has no address line at all, in the HTML and in the plain text.
  *
  * An issue's `preheader` is the inbox preview text: the standard hidden block
  * at the top of the body. The broadcast, the page's preview and the test send
@@ -110,7 +114,8 @@ function preheaderHtml(preheader) {
  * the built-in design would.
  *
  * @param {object} issue a stored weekly issue
- * @param {{ postalAddress: string, testSend?: boolean }} settings
+ * @param {{ postalAddress?: string, testSend?: boolean }} settings
+ *   `postalAddress` may be empty: the footer then has no address line.
  */
 export function renderIssueParts(issue, { postalAddress, testSend = false }) {
   const subject = issue.subject;
@@ -154,8 +159,7 @@ ${intro}${note}${sectionHtml}
 </table>`;
 
   const footerHtml = `You are receiving this because you subscribed at <a href="${SITE_ORIGIN}" style="color:${COLORS.muted}">hybridcloudworks.com</a>.<br>
-${addressHtml(postalAddress)}<br>
-<a href="${unsubscribe}" style="color:${COLORS.muted}">Unsubscribe</a>${testSend ? `<br>${escapeHtml(TEST_SEND_NOTE)}` : ''}`;
+${addressFooterLine(postalAddress)}<a href="${unsubscribe}" style="color:${COLORS.muted}">Unsubscribe</a>${testSend ? `<br>${escapeHtml(TEST_SEND_NOTE)}` : ''}`;
 
   return {
     subject,
@@ -174,10 +178,30 @@ export function addressHtml(postalAddress) {
   return escapeHtml(postalAddress).replace(/\n/g, '<br>');
 }
 
+/**
+ * Whether an address was entered. Nothing, `null`, an empty string and a
+ * string of only spaces or line breaks all count as "no address".
+ */
+export function hasPostalAddress(postalAddress) {
+  return String(postalAddress ?? '').trim() !== '';
+}
+
+/**
+ * The footer's address line, with the line break that ends it, or nothing at
+ * all when no address was entered, so an empty box leaves no blank line.
+ */
+function addressFooterLine(postalAddress) {
+  return hasPostalAddress(postalAddress) ? `${addressHtml(postalAddress)}<br>\n` : '';
+}
+
 /** The built-in footer's text colour, for the footer a template is given. */
 export const FOOTER_COLOR = COLORS.muted;
 
-/** The plain-text part. Every design sends this one: a template shapes only the HTML. */
+/**
+ * The plain-text part. Every design sends this one: a template shapes only the
+ * HTML. A part that is empty (no intro, no note, no postal address) is left
+ * out together with the blank line that would separate it.
+ */
 function renderIssueText(
   issue,
   { subject, range, sections, unsubscribe },
@@ -227,7 +251,7 @@ export function renderIssueContent(issue, settings) {
  * The issue in the built-in design.
  *
  * @param {object} issue a stored weekly issue
- * @param {{ postalAddress: string, testSend?: boolean }} settings
+ * @param {{ postalAddress?: string, testSend?: boolean }} settings
  *   `testSend` renders the one-off test email: `{{{RESEND_UNSUBSCRIBE_URL}}}`
  *   is only filled in for a broadcast, so it becomes a harmless `#` and the
  *   footer says so. The broadcast path never passes it.

@@ -98,6 +98,7 @@ export const emptyForm = Object.freeze({
   renewalRequirements: '',
   verifyUrl: '',
   learnUrl: '',
+  studyGuideUrl: '',
   imageUrl: '',
   description: '',
   evidence: [],

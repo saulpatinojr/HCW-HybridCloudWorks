@@ -11,10 +11,11 @@
  * The exam code can be picked instead of typed (#1984): the Pick button
  * beside it lists the certifications the Certifications Page holds, in the
  * shared picker (components/admin/shared/PickRecordButton.jsx). A pick fills
- * the exam code, the title and, when it can be told, the platform, and never
- * replaces what the owner typed or chose. The study guide link is not filled
- * yet: the next part of #1984 fills it from the study guide link a
- * certification can now store. generateForm.js has the rules.
+ * the exam code, the study guide link the certification stores, the title
+ * and, when it can be told, the platform, and never replaces what the owner
+ * typed or chose. The link lands in the Study guide link box, so the owner
+ * sees what will be fetched before starting the run. generateForm.js has the
+ * rules.
  */
 import React, { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -37,7 +38,7 @@ import {
 } from './generateForm';
 
 const PICK_DESCRIPTION =
-  'Press one to fill the exam code and the title from it. What you have typed is kept, and every box can still be typed in.';
+  'Press one to fill the exam code, the study guide link and the title from it. What you have typed is kept, and every box can still be typed in.';
 
 /** The id of the line under Exam code, which the Pick button is described by. */
 const PICK_NOTE_ID = 'generate-pick-note';
@@ -182,12 +183,12 @@ export default function GenerateTab({ hub }) {
               />
             </div>
             <label htmlFor="generate-guide" className="block space-y-1 text-xs font-medium">
-              <span>Study guide URL</span>
+              <span>Study guide link</span>
               <Input
                 id="generate-guide"
                 type="url"
                 value={form.studyGuideUrl}
-                onChange={(e) => setForm((f) => ({ ...f, studyGuideUrl: e.target.value }))}
+                onChange={(e) => own('studyGuideUrl')(e.target.value)}
                 placeholder="https://learn.microsoft.com/credentials/certifications/resources/study-guides/az-104"
                 required
               />

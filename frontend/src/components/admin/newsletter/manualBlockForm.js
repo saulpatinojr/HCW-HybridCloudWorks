@@ -32,7 +32,7 @@
  * never fails on it.
  */
 import { storedProviderLabel } from '@/config/admin';
-import { pickNoteWords, pickOutcome, textAfterPick, wroteAfterPick } from '@/lib/pickedText';
+import { pickIntoBoxes, pickNoteWords } from '@/lib/pickedText';
 import { recordField, recordLink, recordTitle } from '@/lib/recordSources';
 
 /** The longest title, summary and label a block keeps; the server cuts at the same lengths. */
@@ -53,8 +53,11 @@ export const EMPTY_BLOCK_FORM = Object.freeze({
   pick: null,
 });
 
-/** The boxes a pick may write, with the names the note calls them by. */
-const PICKED_BOXES = Object.freeze(['title', 'summary']);
+/** The boxes a pick may write: each one's name in the form, and the name the note calls it by. */
+const PICKED_BOXES = Object.freeze([
+  ['title', 'title'],
+  ['summary', 'summary'],
+]);
 
 const NOTHING_WRITTEN = Object.freeze({ title: '', summary: '' });
 
@@ -81,26 +84,18 @@ export function blockFormWithPickedPiece(form, row) {
     title: recordTitle(row).slice(0, BLOCK_LIMITS.title),
     summary: recordField(row, 'summary').slice(0, BLOCK_LIMITS.summary),
   };
-  // Each of these looks at one box: what it holds, what the last pick wrote, what this pick has.
-  const each = (rule) =>
-    Object.fromEntries(
-      PICKED_BOXES.map((name) => [name, rule(form[name], wrote[name], picked[name])])
-    );
-  const did = each(pickOutcome);
+  // Title and Summary each by the one rule; the link is always this piece's.
+  const boxes = pickIntoBoxes(form, wrote, picked, PICKED_BOXES);
   return {
     ...form,
     url,
-    ...each(textAfterPick),
+    ...boxes.patch,
     pick: {
       contentId: row.id,
       url,
       label: recordField(row, 'technology').slice(0, BLOCK_LIMITS.label),
-      wrote: each(wroteAfterPick),
-      note: pickNoteWords('a live piece', [
-        ['link', 'filled'],
-        ['title', did.title],
-        ['summary', did.summary],
-      ]),
+      wrote: boxes.wrote,
+      note: pickNoteWords('a live piece', [['link', 'filled'], ...boxes.outcomes]),
     },
   };
 }

@@ -6,6 +6,7 @@
  */
 import { isHttpUrl, toCalendarDate } from './model.js';
 import { pieceAddress } from '../cms/piece-address.js';
+import { namedTechnologies } from '../cms/stored-technologies.js';
 import {
   NEVER_PUBLIC_STATUSES,
   SQL_NOT_SOFT_DELETED,
@@ -143,14 +144,13 @@ export function isLiveContent(doc) {
  * (record-sources/readers.js) lists and filters talks by what this answers,
  * and the import below records the same list, so the two cannot disagree
  * about a talk that names its technologies.
+ *
+ * How the stored list is read (text only, trimmed, each once) is written
+ * once, in cms/stored-technologies.js, because a program's stored list is
+ * read the same way.
  */
 export function talkTechnologies(doc) {
-  const stored = Array.isArray(doc?.technologies) ? doc.technologies : [];
-  const named = stored
-    .filter((entry) => typeof entry === 'string')
-    .map((entry) => entry.trim())
-    .filter(Boolean);
-  return [...new Set(named)];
+  return namedTechnologies(doc);
 }
 
 function speakingToEvidence(doc) {

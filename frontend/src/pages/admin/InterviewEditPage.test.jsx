@@ -3,8 +3,9 @@
  * while one works), starts the next step only where nothing can be lost,
  * shows the drafted Q&A with the honesty flags, saves edits, moves the
  * status, publishes and unpublishes (publisher only), deletes the recording
- * after asking, takes a source when the interview has none, and holds the
- * status moves while there are unsaved edits.
+ * after asking, takes a source when the interview has none (typed, or
+ * filled from a picked recording, #1984), and holds the status moves while
+ * there are unsaved edits.
  *
  * The API is a small fake over one interview document, answering the way
  * functions/src/lib/interviews/admin.js and the content routes do.
@@ -579,6 +580,66 @@ describe('the rest of the page', () => {
         text: 'Speaker 1: Hi',
       })
     );
+  });
+
+  it('fills the source box from a picked recording, and sends it exactly as a typed transcript is sent', async () => {
+    install({
+      doc: baseDoc({ provenance: {}, transcription: undefined, interview: { stage: 'created' } }),
+    });
+    const transcript = 'Speaker 1: An example question?\nSpeaker 2: An example answer.';
+    // The interview's own read, as install() answers it, plus the two reads of a pick.
+    const readInterview = getJSON.getMockImplementation();
+    getJSON.mockImplementation(async (route) => {
+      if (route.startsWith('cms/records/recordings')) {
+        return {
+          success: true,
+          rows: [
+            {
+              id: 'rec-1',
+              title: 'Example Recording',
+              date: '2026-11-20',
+              url: null,
+              technology: '',
+            },
+          ],
+          total: 1,
+          technologies: [],
+        };
+      }
+      if (route === 'cms/recordings/rec-1') {
+        return {
+          success: true,
+          item: { id: 'rec-1', title: 'Example Recording', date: '2026-11-20', transcript },
+        };
+      }
+      return readInterview(route);
+    });
+    renderPage();
+    await screen.findByRole('heading', { name: 'Give the interview its source' });
+    const pick = screen.getByRole('button', { name: 'Pick a recording' });
+    expect(pick).toHaveTextContent('Pick a recording');
+
+    fireEvent.click(pick);
+    const list = within(await screen.findByRole('dialog', { name: 'Pick a recording' }));
+    fireEvent.click(await list.findByRole('button', { name: /^Example Recording/ }));
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'Transcript' })).toHaveValue(transcript)
+    );
+    // This box has no Title to fill: the interview's title is its own, saved elsewhere.
+    expect(screen.getByText('Filled from the recording: transcript.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Title')).toHaveValue('Landing zones in practice');
+    expect(postJSON).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() =>
+      expect(postJSON).toHaveBeenCalledWith('cms/interviews/int-1/transcript', { text: transcript })
+    );
+    // One request for the source, with the text and nothing else of the recording.
+    const sent = postJSON.mock.calls.filter(([route]) => route.endsWith('/transcript'));
+    expect(sent).toEqual([['cms/interviews/int-1/transcript', { text: transcript }]]);
+    expect(JSON.stringify(postJSON.mock.calls)).not.toContain('rec-1');
+    expect(sendJSON).not.toHaveBeenCalled();
+    expect(putBytes).not.toHaveBeenCalled();
   });
 
   it('saves the guest’s details', async () => {
