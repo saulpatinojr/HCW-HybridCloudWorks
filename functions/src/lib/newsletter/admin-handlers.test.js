@@ -52,6 +52,30 @@ const completeSettings = {
   timeZone: 'America/Chicago',
 };
 
+// ── The optional postal address (#2034) ─────────────────────────────────────
+const EXAMPLE_ADDRESS = '1 Example Street, Example Town';
+const exampleAddressSettings = { ...completeSettings, postalAddress: EXAMPLE_ADDRESS };
+/**
+ * Stored settings with no address entered: an empty box, a box of only spaces
+ * and line breaks, and a document saved without the field at all.
+ */
+const NO_ADDRESS_SETTINGS = [
+  { ...completeSettings, postalAddress: '' },
+  { ...completeSettings, postalAddress: '  \n ' },
+  (({ postalAddress: _left, ...rest }) => rest)(completeSettings),
+];
+/** The sentence the preview used to show in place of a missing address. */
+const PLACEHOLDER_WORDS = 'Postal address';
+/** An email with no address: no line for one, and nothing left where it would be. */
+function expectNoAddressLeftovers({ html, text }) {
+  expect(html).not.toContain(PLACEHOLDER_WORDS);
+  expect(text).not.toContain(PLACEHOLDER_WORDS);
+  expect(html).not.toContain(completeSettings.postalAddress);
+  expect(html).not.toMatch(/<br>\s*<br>/);
+  expect(text).not.toMatch(/\n\n\n/);
+  expect(html).toContain('You are receiving this because you subscribed at');
+}
+
 /** Cosmos with real ETag semantics on the newsletters container. */
 function makeStore({ issue = draftIssue(), settings = completeSettings } = {}) {
   const docs = new Map();
@@ -136,10 +160,37 @@ describe('get', () => {
     const res = await handlers.get(request(), context());
     const body = bodyOf(res);
     expect(res.status).toBe(200);
-    expect(body.preview.html).toContain('Postal address not set');
     expect(body.readyToSend).toBe(false);
-    expect(body.missingSettings).toEqual(['postal address', 'reply-to address']);
+    // The postal address is optional (#2034), so only the reply-to is missing.
+    expect(body.missingSettings).toEqual(['reply-to address']);
+    // No address is saved, so the preview shows none, and no sentence in its place.
+    expect(body.preview.html).not.toContain(PLACEHOLDER_WORDS);
+    expect(body.preview.text).not.toContain(PLACEHOLDER_WORDS);
     expect(body.sendPlan).toEqual({ sendNow: false, scheduledAt: '2026-09-15T14:00:00.000Z' });
+  });
+
+  it('is ready to send with no postal address, and previews the email with no address in it (#2034)', async () => {
+    for (const settings of NO_ADDRESS_SETTINGS) {
+      const { handlers } = build({ store: makeStore({ settings }) });
+      const body = bodyOf(await handlers.get(request(), context()));
+      expect(body.readyToSend).toBe(true);
+      expect(body.missingSettings).toEqual([]);
+      expectNoAddressLeftovers(body.preview);
+      expect(body.preview.html).toContain('{{{RESEND_UNSUBSCRIBE_URL}}}');
+    }
+  });
+
+  it('previews an address that is saved, exactly where it was before', async () => {
+    const withAddress = bodyOf(
+      await build({ store: makeStore({ settings: exampleAddressSettings }) }).handlers.get(request(), context())
+    );
+    const without = bodyOf(
+      await build({ store: makeStore({ settings: NO_ADDRESS_SETTINGS[0] }) }).handlers.get(request(), context())
+    );
+    expect(withAddress.preview.html).toContain(`${EXAMPLE_ADDRESS}<br>\n`);
+    // The two previews differ by the address line and nothing else.
+    expect(without.preview.html).toBe(withAddress.preview.html.replace(`${EXAMPLE_ADDRESS}<br>\n`, ''));
+    expect(without.preview.text).toBe(withAddress.preview.text.replace(`${EXAMPLE_ADDRESS}\n\n`, ''));
   });
 
   it('refuses an id that is not an issue id before reading Cosmos', async () => {
@@ -340,19 +391,51 @@ describe('approve', () => {
     expect(store.docs.get(`newsletters/${ID}`).status).toBe('rejected');
   });
 
-  it('refuses to send without the postal address and reply-to, and changes nothing', async () => {
-    const { handlers, store, resend } = build({
-      role: 'publisher',
-      store: makeStore({ settings: { ...completeSettings, postalAddress: '' } }),
-    });
-    const res = await handlers.approve(request(approveBody), context());
-    expect(res.status).toBe(409);
-    expect(bodyOf(res)).toMatchObject({
-      code: 'SETTINGS_INCOMPLETE',
-      missingSettings: ['postal address'],
-    });
-    expect(resend.fetch).not.toHaveBeenCalled();
-    expect(store.docs.get(`newsletters/${ID}`).status).toBe('draft');
+  it('sends with no postal address, and the email it sends has none (#2034)', async () => {
+    for (const settings of NO_ADDRESS_SETTINGS) {
+      const { handlers, store, resend } = build({ role: 'publisher', store: makeStore({ settings }) });
+      const res = await handlers.approve(request(approveBody), context());
+      expect(res.status).toBe(200);
+      expect(resend.broadcasts).toHaveLength(1);
+      const [broadcast] = resend.broadcasts;
+      expectNoAddressLeftovers(broadcast);
+      expect(broadcast.html).toContain('{{{RESEND_UNSUBSCRIBE_URL}}}');
+      expect(broadcast.text).toContain('Unsubscribe: {{{RESEND_UNSUBSCRIBE_URL}}}');
+      expect(store.docs.get(`newsletters/${ID}`).status).toBe('scheduled');
+      // What the page is shown afterwards is what was sent.
+      expect(bodyOf(res).preview.html).toBe(broadcast.html);
+    }
+  });
+
+  it('sends the same email with and without an address, apart from the address line', async () => {
+    const send = async (settings) => {
+      const { handlers, resend } = build({ role: 'publisher', store: makeStore({ settings }) });
+      await handlers.approve(request(approveBody), context());
+      return resend.broadcasts[0];
+    };
+    const withAddress = await send(exampleAddressSettings);
+    const without = await send(NO_ADDRESS_SETTINGS[0]);
+    expect(withAddress.html).toContain(`${EXAMPLE_ADDRESS}<br>\n`);
+    expect(without.html).toBe(withAddress.html.replace(`${EXAMPLE_ADDRESS}<br>\n`, ''));
+    expect(without.text).toBe(withAddress.text.replace(`${EXAMPLE_ADDRESS}\n\n`, ''));
+  });
+
+  it('refuses to send without the reply-to, whether or not there is an address, and changes nothing', async () => {
+    for (const postalAddress of [completeSettings.postalAddress, '']) {
+      const { handlers, store, resend } = build({
+        role: 'publisher',
+        store: makeStore({ settings: { ...completeSettings, postalAddress, replyTo: '' } }),
+      });
+      const res = await handlers.approve(request(approveBody), context());
+      expect(res.status).toBe(409);
+      expect(bodyOf(res)).toMatchObject({
+        code: 'SETTINGS_INCOMPLETE',
+        missingSettings: ['reply-to address'],
+        error: 'Add the reply-to address in Newsletter settings before approving.',
+      });
+      expect(resend.fetch).not.toHaveBeenCalled();
+      expect(store.docs.get(`newsletters/${ID}`).status).toBe('draft');
+    }
   });
 
   it("returns the issue to draft with Resend's status and error name, and clears the approval, when the broadcast is refused", async () => {
@@ -1127,15 +1210,6 @@ describe('test send', () => {
         409,
         'SETTINGS_INCOMPLETE',
       ],
-      [
-        build({
-          role: 'publisher',
-          store: makeStore({ settings: { ...completeSettings, postalAddress: '' } }),
-        }),
-        testBody(),
-        409,
-        'SETTINGS_INCOMPLETE',
-      ],
       [build({ role: 'publisher', env: {} }), testBody(), 503, undefined],
       [build({ role: 'publisher' }), request({ body: {} }), 400, 'ETAG_REQUIRED'],
       [build({ role: 'publisher' }), testBody({ etag: 'old' }), 409, 'ISSUE_CHANGED'],
@@ -1155,6 +1229,21 @@ describe('test send', () => {
       expect(bodyOf(res).code, String(status)).toBe(code);
       expect(resend.fetch).not.toHaveBeenCalled();
       expect(store.replaceDocIfMatch).not.toHaveBeenCalled();
+    }
+  });
+
+  it('sends a test with no postal address, and the test email has none (#2034)', async () => {
+    for (const settings of NO_ADDRESS_SETTINGS) {
+      const { handlers, resend } = build({ role: 'publisher', store: makeStore({ settings }) });
+      const res = await handlers.test(testBody(), context());
+      expect(res.status).toBe(200);
+      expect(resend.emails).toHaveLength(1);
+      const [email] = resend.emails;
+      expectNoAddressLeftovers(email);
+      // The test send's own footer is unchanged: an inert link and the note.
+      expect(email.html).toContain('href="#"');
+      expect(email.html).toContain('unsubscribe link is inactive');
+      expect(email.text).toContain('Unsubscribe: #');
     }
   });
 
@@ -1426,6 +1515,36 @@ describe('Resend template as the design (#557)', () => {
       // The answer's preview is the same design, from the cached copy.
       expect(bodyOf(res).preview.html).toBe(broadcast.html);
       expect(templatePaths(resend)).toHaveLength(1);
+    });
+
+    it('with no postal address adds nothing to a template that has the unsubscribe link (#2034)', async () => {
+      const resend = makeResend({ templates: { [TEMPLATE_ID]: published() } });
+      const store = makeStore({ settings: { ...withTemplate, postalAddress: '' } });
+      const { handlers } = build({ role: 'publisher', store, resend });
+      const res = await handlers.approve(request(approveBody), context());
+      expect(res.status).toBe(200);
+      const [broadcast] = resend.broadcasts;
+      // The template's own ending is the email's ending: no block was appended.
+      expect(
+        broadcast.html.endsWith(
+          '<footer><a href="{{{RESEND_UNSUBSCRIBE_URL}}}">Unsubscribe</a></footer></body></html>'
+        )
+      ).toBe(true);
+      expect(broadcast.html).not.toContain('<div style="padding:16px;');
+      expect(bodyOf(res).preview.html).toBe(broadcast.html);
+    });
+
+    it('with no postal address still adds the unsubscribe link to a template that has none (#2034)', async () => {
+      const noLink = `<!doctype html><html><body>${BRAND}{{{NEWSLETTER_BODY}}}</body></html>`;
+      const resend = makeResend({ templates: { [TEMPLATE_ID]: published(noLink) } });
+      const store = makeStore({ settings: { ...withTemplate, postalAddress: '' } });
+      const { handlers } = build({ role: 'publisher', store, resend });
+      const res = await handlers.approve(request(approveBody), context());
+      expect(res.status).toBe(200);
+      const [broadcast] = resend.broadcasts;
+      expect(broadcast.html).toContain('<a href="{{{RESEND_UNSUBSCRIBE_URL}}}"');
+      expect(broadcast.html).toContain('You are receiving this because you subscribed at');
+      expectNoAddressLeftovers(broadcast);
     });
   });
 });

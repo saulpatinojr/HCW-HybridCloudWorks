@@ -293,6 +293,29 @@ describe('cancel and reschedule', () => {
     });
   });
 
+  it('reschedule sends the issue again with no postal address when none is saved (#2034)', async () => {
+    const reschedule = async (postalAddress) => {
+      const store = makeStore();
+      store.docs.set('admin_config/newsletter_settings', { ...settings, postalAddress });
+      const { handlers, resend } = build({ store });
+      const res = await handlers.reschedule(
+        request({ body: { etag: 'e1', scheduledAt: '2026-10-07T14:00:00Z' } }),
+        context()
+      );
+      expect(res.status).toBe(200);
+      return resend.calls.find((c) => c.method === 'POST' && c.pathname === '/broadcasts').body;
+    };
+    const address = '1 Example Street, Example Town';
+    const withAddress = await reschedule(address);
+    const without = await reschedule('');
+    expect(without.html).toContain('{{{RESEND_UNSUBSCRIBE_URL}}}');
+    expect(without.html).not.toMatch(/<br>\s*<br>/);
+    expect(without.text).not.toMatch(/\n\n\n/);
+    // The same email as with an address, apart from the address line.
+    expect(without.html).toBe(withAddress.html.replace(`${address}<br>\n`, ''));
+    expect(without.text).toBe(withAddress.text.replace(`${address}\n\n`, ''));
+  });
+
   it('reschedule refuses the past, and when Resend refuses the new broadcast the issue says so as a draft', async () => {
     expect(
       (

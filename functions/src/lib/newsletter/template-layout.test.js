@@ -1,9 +1,11 @@
 /**
  * A weekly issue laid out in the owner's Resend template (#557). What matters:
  * the body lands where the marker is, nothing from an issue becomes markup,
- * every email still carries the postal address and the unsubscribe
- * placeholder, and an unusable template is reported rather than half-used.
+ * every email still carries the unsubscribe placeholder and, when one is
+ * saved, the postal address, and an unusable template is reported rather than
+ * half-used.
  */
+import { createHash } from 'node:crypto';
 import { describe, it, expect } from 'vitest';
 import {
   MAX_TEMPLATE_BYTES,
@@ -20,7 +22,7 @@ import {
   renderIssue,
   renderIssueContent,
 } from './render.js';
-import { FIXTURE_ADDRESS, FIXTURE_ISSUE } from './render-fixtures.test-helper.js';
+import { FIXTURE_ADDRESS, FIXTURE_ISSUE, MINIMAL_ISSUE } from './render-fixtures.test-helper.js';
 
 const SETTINGS = { postalAddress: FIXTURE_ADDRESS };
 
@@ -191,5 +193,128 @@ describe('renderIssueInTemplate', () => {
     const rendered = renderIssueInTemplate(FIXTURE_ISSUE, SETTINGS, page('no marker'));
     expect(rendered.html).toBe(renderIssue(FIXTURE_ISSUE, SETTINGS).html);
     expect(rendered.templateProblem).toMatchObject({ code: 'TEMPLATE_MARKER_MISSING' });
+  });
+});
+
+/**
+ * The postal address is optional (#2034). In the owner's own template that
+ * means: with no address nothing about an address is added (no line and no
+ * empty block), and every other safeguard behaves exactly as it did, above
+ * all the unsubscribe link, which is still always added when it is missing.
+ */
+describe('applyTemplateLayout: the optional postal address (#2034)', () => {
+  const EXAMPLE_ADDRESS = '1 Example Street, Example Town';
+  const EXAMPLE_ADDRESS_TWO_LINES = '1 Example Street\nExample Town';
+  const sha256 = (text) => createHash('sha256').update(text).digest('hex');
+  /** A page with no styling of its own, so the appended blocks are easy to see. */
+  const plainPage = (inner) =>
+    `<!doctype html><html><head><title>{{{NEWSLETTER_SUBJECT}}}</title></head><body><header>Brand</header>${inner}</body></html>`;
+  const OWN_LINK = `<a href="${UNSUBSCRIBE_PLACEHOLDER}">Leave</a>`;
+  /** The owner's template with no unsubscribe link, and with one but no address. */
+  const NO_LINK = plainPage(NEWSLETTER_BODY_MARKER);
+  const LINK_ONLY = plainPage(`${NEWSLETTER_BODY_MARKER}${OWN_LINK}`);
+  /** The opening of every block this module appends. */
+  const APPENDED_BLOCK = '<div style="padding:16px;';
+  const NO_ADDRESS = [
+    ['left out', undefined],
+    ['null', null],
+    ['an empty string', ''],
+    ['only spaces and line breaks', '  \n '],
+  ];
+  const mergeWith = (template, settings) => merge(template, MINIMAL_ISSUE, settings).html;
+
+  describe('an address that is entered is placed as it was before #2034', () => {
+    // Digests of the merged HTML from template-layout.js as it stood on main
+    // before the address became optional, for these templates and settings.
+    const BEFORE_2034 = [
+      ['no link in the template', NO_LINK, { postalAddress: EXAMPLE_ADDRESS }, '0924355a559e5c669d82f9ccb1649d456c7693dc3e931d6bd07722dfd4251106'],
+      ['no link, test send', NO_LINK, { postalAddress: EXAMPLE_ADDRESS, testSend: true }, '3ec7132aa518c97ad9227665ef724b06f8b7aa1e09cbea02f8f259c7db69dd62'],
+      ['no link, two-line address', NO_LINK, { postalAddress: EXAMPLE_ADDRESS_TWO_LINES }, '5f2a74767f89b552e4f42c6349514dca88d19cb3b889cf48ba969b5c43435fb9'],
+      ['link but no address', LINK_ONLY, { postalAddress: EXAMPLE_ADDRESS }, '06cfb12abc3c8b20af9462e676592bb5e24a5031923f156ec6cbeb7554af21f3'],
+      ['link but no address, test send', LINK_ONLY, { postalAddress: EXAMPLE_ADDRESS, testSend: true }, '07078d3d3966d58c9e19c1e8af4aaeab950333c06754f276e62a432544e9a907'],
+      ['link but no address, two-line address', LINK_ONLY, { postalAddress: EXAMPLE_ADDRESS_TWO_LINES }, '9e5272fefeb38ad292e00d8960e96e031d2ba4554faa8e72c4500d5cd5838302'],
+    ];
+    for (const [name, template, settings, digest] of BEFORE_2034) {
+      it(`byte for byte: ${name}`, () => {
+        expect(sha256(mergeWith(template, settings))).toBe(digest);
+      });
+    }
+
+    it('still appends the address, in one block, when the template has the link but not the address', () => {
+      const html = mergeWith(LINK_ONLY, { postalAddress: EXAMPLE_ADDRESS });
+      expect(html).toContain(`>${EXAMPLE_ADDRESS}</div></body></html>`);
+      expect(occurrences(html, APPENDED_BLOCK)).toBe(1);
+      expect(occurrences(html, UNSUBSCRIBE_PLACEHOLDER)).toBe(1);
+    });
+  });
+
+  for (const [name, postalAddress] of NO_ADDRESS) {
+    describe(`with no address (${name})`, () => {
+      it('still adds the unsubscribe link when the template has none, in a footer with no address line', () => {
+        const html = mergeWith(NO_LINK, { postalAddress });
+        const { parts } = renderIssueContent(MINIMAL_ISSUE, { postalAddress });
+        expect(occurrences(html, UNSUBSCRIBE_PLACEHOLDER)).toBe(1);
+        expect(html.endsWith(`${parts.footerHtml}</div></body></html>`)).toBe(true);
+        expect(parts.footerHtml).not.toMatch(/<br>\s*<br>/);
+        expect(occurrences(html, APPENDED_BLOCK)).toBe(1);
+      });
+
+      it('adds nothing at all to a template that already has the link: no address line and no empty block', () => {
+        const html = mergeWith(LINK_ONLY, { postalAddress });
+        expect(html.endsWith(`${OWN_LINK}</body></html>`)).toBe(true);
+        expect(html).not.toContain(APPENDED_BLOCK);
+        expect(occurrences(html, UNSUBSCRIBE_PLACEHOLDER)).toBe(1);
+      });
+
+      it('on a test send still makes the link inert and adds only the note', () => {
+        const html = mergeWith(LINK_ONLY, { postalAddress, testSend: true });
+        expect(html).not.toContain(UNSUBSCRIBE_PLACEHOLDER);
+        expect(html).toContain('<a href="#">Leave</a>');
+        expect(occurrences(html, APPENDED_BLOCK)).toBe(1);
+        expect(html.endsWith(`>${escapeHtml(TEST_SEND_NOTE)}</div></body></html>`)).toBe(true);
+      });
+    });
+  }
+
+  it('gives the same email as one with an address, minus exactly the address', () => {
+    for (const testSend of [false, true]) {
+      const withAddress = { postalAddress: EXAMPLE_ADDRESS, testSend };
+      const without = { postalAddress: '', testSend };
+      // No link in the template: the appended footer loses its address line.
+      expect(mergeWith(NO_LINK, without)).toBe(
+        mergeWith(NO_LINK, withAddress).replace(`${EXAMPLE_ADDRESS}<br>\n`, '')
+      );
+      // Link but no address: the appended address block is not added.
+      const addressBlock = new RegExp(`<div style="[^"]*">${EXAMPLE_ADDRESS}</div>`);
+      expect(mergeWith(LINK_ONLY, withAddress)).toMatch(addressBlock);
+      expect(mergeWith(LINK_ONLY, without)).toBe(mergeWith(LINK_ONLY, withAddress).replace(addressBlock, ''));
+    }
+  });
+
+  it('keeps every other safeguard the same with no address', () => {
+    const settings = { postalAddress: '' };
+    // The other spelling of the placeholder is still rewritten.
+    const alternate = mergeWith(plainPage(`${NEWSLETTER_BODY_MARKER}<a href="{{{UNSUBSCRIBE_URL}}}">Leave</a>`), settings);
+    expect(alternate).toContain(OWN_LINK);
+    expect(alternate).not.toContain('{{{UNSUBSCRIBE_URL}}}');
+    // The hidden preview text is still placed first in the body.
+    const { parts } = renderIssueContent(FIXTURE_ISSUE, settings);
+    const withPreheader = merge(plainPage(`${NEWSLETTER_BODY_MARKER}${OWN_LINK}`), FIXTURE_ISSUE, settings).html;
+    expect(withPreheader).toContain(`<body>${parts.preheaderHtml}<header>`);
+    // A subject is still escaped, and a template without the body marker is still refused.
+    expect(withPreheader).toContain(`<title>${escapeHtml(FIXTURE_ISSUE.subject)}</title>`);
+    expect(merge(plainPage(OWN_LINK), FIXTURE_ISSUE, settings)).toMatchObject({
+      ok: false,
+      code: 'TEMPLATE_MARKER_MISSING',
+    });
+  });
+
+  it('does not take an empty address for one the template already shows', () => {
+    // A template that shows an address of its own gets nothing added and
+    // nothing removed when the setting is empty.
+    const own = plainPage(`${NEWSLETTER_BODY_MARKER}<footer>${EXAMPLE_ADDRESS} ${OWN_LINK}</footer>`);
+    const html = mergeWith(own, { postalAddress: '' });
+    expect(html).toContain(`<footer>${EXAMPLE_ADDRESS} ${OWN_LINK}</footer></body></html>`);
+    expect(html).not.toContain(APPENDED_BLOCK);
   });
 });

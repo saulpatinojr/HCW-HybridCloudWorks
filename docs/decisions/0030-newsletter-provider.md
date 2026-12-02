@@ -1,6 +1,6 @@
 # ADR 0030: The newsletter provider is Resend, and the site owns the schedule
 
-**Status:** Accepted 2026-09-12; §3 amended 2026-09-13 (§3a); §2 amended 2026-09-13 (§2a)
+**Status:** Accepted 2026-09-12; §3 amended 2026-09-13 (§3a); §2 amended 2026-09-13 (§2a); §2a amended 2026-12-01 (§2b: the postal address is optional, #2034)
 **Decision date:** 2026-09-12
 **Owners:** Workload owner
 
@@ -163,6 +163,59 @@ ETag-conditional write before Resend is called, so a double click or a retry
 cannot create two broadcasts. A refused broadcast returns the issue to `draft`
 with the reason; a process that dies after claiming leaves `sending`, which is
 never retried automatically because a broadcast may exist.
+
+#### 2b. The postal address is optional — amended 2026-12-01
+
+**§2a above says a send requires "the postal address and reply-to". For the
+postal address that is history; for the reply-to it still holds.** §2a is kept
+as written so the earlier reasoning stays readable.
+
+**What was built first, and why.** Newsletter settings have a Postal address
+box. The server added that address to the foot of every issue and refused to
+send, or to send a test, while the box was empty. It was built that way because
+the United States rule for commercial email (the CAN-SPAM Act) says such a
+message must include the sender's valid physical postal address. The Federal
+Trade Commission's guide lists what counts: a street address, a post office box
+registered with the Postal Service, or a private mailbox registered with a
+commercial mail receiving agency
+([CAN-SPAM Act: A Compliance Guide for Business](https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business),
+point 4, "Tell recipients where you're located").
+
+**The decision.** Owner decision 2026-12-01
+([#2034](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2034),
+option 2): the address is optional, because the site and its newsletter are not
+a business. The ticket records the three options that were offered and the
+owner's choice.
+
+**What the code does now.**
+
+- **Of the two sender fields, a send needs only the reply-to.** Approval and a
+  test send go ahead with the address box empty (`missingForSending` in
+  `lib/newsletter/settings.js` no longer lists it). A reschedule never checked
+  that list; it now adds no blank line where the address would be. The other
+  checks on a send (the sending switch, the send day and time, a usable
+  template) are as they were.
+- **An empty box adds nothing to the issue.** The foot has no address line and
+  nothing left where one would be, in the HTML and in the plain text
+  (`render.js`). In the owner's own Resend template nothing about an address is
+  added (`template-layout.js`). The preview shows the same: it no longer puts a
+  "postal address not set" sentence where the address would go.
+- **An address that is entered is shown exactly as before.** Tests hold the
+  output to what the renderer produced before this change.
+- **The unsubscribe link is not part of this.** Every issue still carries it,
+  and it is still added to a template that lacks it.
+- **There is no separate "require an address" setting.** The box being empty or
+  filled is the whole switch, and nothing stored changed shape.
+
+**What this record does not decide.** Whether the rule above applies to this
+newsletter depends on what the newsletter is mainly for. That is the owner's
+judgement, and this record is not legal advice. The guide linked above is the
+place to start if the question comes up again.
+
+**Revisit if the newsletter ever promotes paid work or products.** An owner who
+later sends commercial email can fill the box in, with an address of one of the
+kinds the guide lists, and it is shown in every issue as before. No code change
+is needed for that.
 
 ### 3. `newsletterSubscribe` is implemented once, behind a provider-agnostic contract
 

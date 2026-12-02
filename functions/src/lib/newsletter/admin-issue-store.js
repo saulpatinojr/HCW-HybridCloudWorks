@@ -28,9 +28,6 @@ export const DELETABLE = new Set(['draft', 'rejected', 'failed']);
 /** A draft, or an issue stuck in `sending` once Resend's Broadcasts list has been checked. */
 export const REJECTABLE = new Set(['draft', 'sending']);
 
-/** What the preview footer shows before an address is set, so it is obvious. */
-export const ADDRESS_NOT_SET = '[Postal address not set — add it in Newsletter settings before approving]';
-
 /** Stored fields the page may see. The issue holds nothing private, but a list is a projection. */
 export const SUMMARY_FIELDS = [
   'id',
