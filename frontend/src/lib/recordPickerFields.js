@@ -18,7 +18,7 @@ const NO_NAMES = Object.freeze([]);
 export const FIELD_WORDS = Object.freeze({
   summary: 'summaries',
   examCode: 'exam codes',
-  studyGuideUrl: 'study guide links',
+  studyGuideUrl: 'guide links',
 });
 
 /**

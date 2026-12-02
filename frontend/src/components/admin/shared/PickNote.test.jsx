@@ -25,6 +25,14 @@ describe('PickNote', () => {
     expect(note).toHaveClass('text-xs', 'text-muted-foreground');
   });
 
+  it('has no gap under it, empty or not, so every form that uses it is spaced the same way', () => {
+    // The site puts a gap under every paragraph; `mb-0` takes it back here, once.
+    const { rerender } = render(<PickNote id="a-note">{''}</PickNote>);
+    expect(screen.getByRole('status')).toHaveClass('mb-0');
+    rerender(<PickNote id="a-note">Filled from a live piece: link.</PickNote>);
+    expect(screen.getByRole('status')).toHaveClass('mb-0');
+  });
+
   it('adds the form’s own spacing', () => {
     render(
       <PickNote id="a-note" className="mt-1 empty:mt-0">

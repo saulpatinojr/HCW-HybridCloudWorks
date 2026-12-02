@@ -1,15 +1,22 @@
 import { test, expect } from './fixtures/entra.js';
 
 /**
- * The Pick buttons inside a dialog (#1984): the newsletter's "Add a block"
- * and the Listen & Learn book dialog.
+ * The Pick buttons of three forms (#1984): the newsletter's "Add a block",
+ * the Listen & Learn book dialog, and the new-interview form.
  *
- * Both dialogs hold a form, and both open a second dialog over themselves: a
- * list of records, or the Image Gallery. The unit tests show the second
- * dialog is drawn outside the form. Only a real browser shows what a person
- * meets: that Enter in the gallery's search box sends nothing, that Escape
- * and a press outside close the dialog on top and leave the one under it
- * open with what was typed, and that focus comes back to the Pick button.
+ * The first two are dialogs that hold a form and open a second dialog over
+ * themselves: a list of records, or the Image Gallery. The unit tests show
+ * the second dialog is drawn outside the form. Only a real browser shows
+ * what a person meets: that Enter in the gallery's search box sends nothing,
+ * that Escape and a press outside close the dialog on top and leave the one
+ * under it open with what was typed, and that focus comes back to the Pick
+ * button.
+ *
+ * The interview form is a page, not a dialog. Its Pick button lists stored
+ * recordings and then reads the one picked, so the browser test is about
+ * that second step: the transcript arrives in the box, a transcript the
+ * owner pasted is kept on a later pick, and focus is on the button again
+ * while and after the recording is read.
  *
  * Signed in through the credential-free identity in fixtures/entra.js, with
  * the API answered at the network boundary. Every title here is made up.
@@ -80,18 +87,42 @@ const IMAGES = {
   ],
 };
 
+/** Two stored recordings as the picker lists them: a title and a day, no link, no technology. */
+const RECORDINGS = {
+  rows: [
+    { id: 'rec-1', title: 'Example recording one', date: '2026-11-20', url: null, technology: '' },
+    { id: 'rec-2', title: 'Example recording two', date: '2026-11-21', url: null, technology: '' },
+  ],
+  total: 2,
+  technologies: [],
+};
+
+const TRANSCRIPT_ONE =
+  'Speaker 1: Why did the example team start there?\nSpeaker 2: Because every example needed it first.';
+const TRANSCRIPT_TWO = 'Speaker 1: And what came next in the example?';
+
+/** One stored recording as the Recording Hub's own route answers it. */
+const recording = (id, title, transcript) => ({
+  success: true,
+  item: { id, title, date: '2026-11-20', transcript },
+});
+
 const PICTURE =
   '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#71717a"/></svg>';
 
 /**
  * Answer the gallery's picture, and keep a list of what the page asked the
- * records route for and of every request that would change something.
+ * records route for, of each single recording it read, and of every request
+ * that would change something.
  */
 async function watch(page) {
-  const seen = { records: [], writes: [] };
+  const seen = { records: [], recordings: [], writes: [] };
   page.on('request', (request) => {
     const url = new URL(request.url());
     if (url.pathname.startsWith('/api/cms/records/')) seen.records.push(url.pathname + url.search);
+    if (url.pathname.startsWith('/api/cms/recordings/')) {
+      seen.recordings.push(url.pathname + url.search);
+    }
     if (request.method() !== 'GET' && url.pathname.startsWith('/api/cms/')) {
       seen.writes.push(`${request.method()} ${url.pathname}`);
     }
@@ -270,5 +301,91 @@ test('book dialog: the cover gallery opens over the dialog, and neither closes i
   await expect(gallery).toHaveCount(0);
   await expect(pickCover).toBeFocused();
   await expect(book.getByRole('button', { name: /Remove cover/ })).toBeVisible();
+  expect(seen.writes).toEqual([]);
+});
+
+test('interview form: a picked recording fills the transcript, and a pasted transcript is kept on a second pick', async ({
+  page,
+  identity,
+  hasTouch,
+}) => {
+  const seen = await watch(page);
+  identity.answerApi('cms/calendar-alerts', { alerts: [], today: '2026-10-27' });
+  identity.answerApi('cms/records/recordings', RECORDINGS);
+  identity.answerApi(
+    'cms/recordings/rec-1',
+    recording('rec-1', 'Example recording one', TRANSCRIPT_ONE)
+  );
+  identity.answerApi(
+    'cms/recordings/rec-2',
+    recording('rec-2', 'Example recording two', TRANSCRIPT_TWO)
+  );
+  await identity.signIn('/admin/interviews/new');
+  await expect(page.getByRole('heading', { name: 'New interview', exact: true })).toBeVisible();
+
+  const source = page.getByRole('group', { name: 'Where the interview comes from' });
+  const title = page.getByRole('textbox', { name: 'Title', exact: true });
+  const transcript = source.getByRole('textbox', { name: 'Transcript' });
+  const pick = source.getByRole('button', { name: 'Pick a recording' });
+  const line = source.getByRole('status');
+  const list = page.getByRole('dialog', { name: 'Pick a recording' });
+  await title.fill('My own title');
+
+  // Fails if: the list is drawn inside the page's form (Enter in its search
+  // box would then create the interview), the recordings source asks for a
+  // link (every row would say "without a link"), or the picker draws an
+  // empty Technology pull-down for a source that names no technology.
+  await pick.click();
+  await expect(list.getByRole('status')).toHaveText('2 available');
+  await expect(list.getByRole('searchbox', { name: 'Search titles' })).toBeVisible();
+  await expect(list.getByRole('combobox')).toHaveCount(0);
+  await list.getByRole('searchbox').press('Enter');
+  await expect(list).toBeVisible();
+
+  // Fails if: a press outside the list changes the form under it, or
+  // PickDialogButton stops returning focus.
+  await pressOutside(page, list, hasTouch);
+  await expect(list).toHaveCount(0);
+  await expect(title).toHaveValue('My own title');
+  await expect(transcript).toHaveValue('');
+  await expect(pick).toBeFocused();
+
+  // Fails if: the form stops reading the picked recording by id
+  // (useRecordingPick.js), fills the box from the list's row (which has no
+  // transcript), replaces the typed title, or switches the button off while
+  // it reads (focus would then be lost).
+  await pick.click();
+  await list.getByRole('button', { name: /^Example recording one/ }).click();
+  await expect(list).toHaveCount(0);
+  await expect(transcript).toHaveValue(TRANSCRIPT_ONE);
+  await expect(pick).toBeFocused();
+  await expect(title).toHaveValue('My own title');
+  await expect(line).toHaveText(
+    'Filled from the recording: transcript. Left as you had it: title.'
+  );
+
+  // Fails if: a pick replaces a transcript the owner pasted or edited
+  // (textAfterPick in lib/pickedText.js), or the line stops saying how to
+  // replace it.
+  await transcript.fill('Speaker 1: My own pasted words.');
+  await pick.click();
+  await list.getByRole('button', { name: /^Example recording two/ }).click();
+  await expect(list).toHaveCount(0);
+  await expect(line).toHaveText(
+    'Nothing was filled from the recording. Left as you had it: transcript, title. To use the recording’s transcript, clear the Transcript box and pick again.'
+  );
+  await expect(transcript).toHaveValue('Speaker 1: My own pasted words.');
+  await expect(pick).toBeFocused();
+  await expect(pick).not.toHaveAttribute('aria-disabled', 'true');
+
+  // The list was read once each time it was opened, with no extra fields;
+  // each picked recording was read once, by its id.
+  expect(seen.records).toEqual([
+    '/api/cms/records/recordings?limit=50',
+    '/api/cms/records/recordings?limit=50',
+    '/api/cms/records/recordings?limit=50',
+  ]);
+  expect(seen.recordings).toEqual(['/api/cms/recordings/rec-1', '/api/cms/recordings/rec-2']);
+  // Nothing was saved along the way: no interview exists until Create is pressed.
   expect(seen.writes).toEqual([]);
 });

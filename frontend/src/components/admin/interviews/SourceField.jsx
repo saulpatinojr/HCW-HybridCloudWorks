@@ -4,17 +4,23 @@
  * server downloads. Choosing a file reads its length straight away, so a
  * recording longer than 9.5 hours (or one whose length cannot be read) is
  * refused here, before anything is created or sent.
+ *
+ * The transcript can also be filled from a stored recording (#1984): the
+ * "Pick a recording" button beside the Transcript box, in
+ * TranscriptField.jsx. `fillsTitle` says the form around this field has a
+ * Title box that such a pick may fill too (the new-interview page has one;
+ * the box on an interview's own page does not).
  */
 import React, { useId, useRef } from 'react';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import {
   audioFileProblem,
   durationProblem,
   formatDuration,
   readAudioDuration,
 } from '@/lib/interviewUpload';
-import { LIMITS } from './interviewModel';
+import TranscriptField from './TranscriptField';
+import { useRecordingPick } from './useRecordingPick';
 
 const CHOICES = [
   ['transcript', 'Paste a transcript', 'A transcript you already have, or a Plaud export.'],
@@ -24,12 +30,13 @@ const CHOICES = [
 
 /**
  * @param {object} props
- * @param {object} props.form - `source`, `transcript`, `url`
+ * @param {object} props.form - `source`, `transcript`, `url`, and `title` when `fillsTitle`
  * @param {(patch: object) => void} props.onChange
  * @param {{ file: File|null, durationSec: number|null, problem: string, reading: boolean }} props.audio
  * @param {(audio: object) => void} props.onAudio
  * @param {string} [props.problem]
  * @param {(file: Blob) => Promise<number>} [props.readDuration]
+ * @param {boolean} [props.fillsTitle] - the form has a Title box that a picked recording may fill
  */
 /** The recording's own problem, unless it repeats the source problem shown below it. */
 function shownFileProblem(form, audio, problem) {
@@ -56,8 +63,12 @@ export default function SourceField({
   onAudio,
   problem,
   readDuration = readAudioDuration,
+  fillsTitle = false,
 }) {
   const id = useId();
+  // Held here and not in the Transcript box, so what a pick wrote is still
+  // known after the owner looks at another choice and comes back.
+  const pick = useRecordingPick({ form, onChange, fillsTitle });
   // The recording's own problem, shown under the picker unless it is the
   // same sentence as the source problem below it.
   const fileProblemShown = shownFileProblem(form, audio, problem);
@@ -120,22 +131,7 @@ export default function SourceField({
       </div>
 
       {form.source === 'transcript' && (
-        <div className="space-y-1">
-          <label htmlFor={`${id}-transcript`} className="text-sm font-medium">
-            Transcript
-          </label>
-          <Textarea
-            id={`${id}-transcript`}
-            rows={10}
-            value={form.transcript || ''}
-            maxLength={LIMITS.MAX_TRANSCRIPT}
-            onChange={(event) => onChange({ transcript: event.target.value })}
-          />
-          <p className="text-xs text-muted-foreground">
-            Lines that start with a speaker&apos;s name and a colon (for example &quot;Speaker 1:
-            &quot;) are kept as that speaker.
-          </p>
-        </div>
+        <TranscriptField id={id} value={form.transcript} onChange={onChange} pick={pick} />
       )}
 
       {form.source === 'url' && (

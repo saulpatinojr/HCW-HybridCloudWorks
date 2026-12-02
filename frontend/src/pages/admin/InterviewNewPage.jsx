@@ -4,8 +4,10 @@
  *
  * The owner fills in the guest, ticks the consent box with the date the
  * guest agreed, optionally adds a photo, and gives exactly one source: a
- * pasted transcript, a recording file, or a link to one. On "Create
- * interview" the page:
+ * pasted transcript, a recording file, or a link to one. The transcript can
+ * be filled from a recording the Recording Hub already holds, with the
+ * "Pick a recording" button beside its box (#1984); it is then sent exactly
+ * as a pasted one is. On "Create interview" the page:
  *
  *   1. creates the interview (POST cms/interviews; the server records who
  *      confirmed the consent from the sign-in, never from the form);
@@ -182,6 +184,7 @@ export default function InterviewNewPage({ readDuration }) {
             onAudio={setAudio}
             problem={problems.source}
             readDuration={readDuration}
+            fillsTitle
           />
         </fieldset>
 

@@ -63,9 +63,7 @@ describe('searchLabel', () => {
   it('says what the search text is looked for in', () => {
     expect(searchLabel('')).toBe('Search titles');
     expect(searchLabel('summary')).toBe('Search titles and summaries');
-    expect(searchLabel('examCode,studyGuideUrl')).toBe(
-      'Search titles, exam codes and study guide links'
-    );
+    expect(searchLabel('examCode,studyGuideUrl')).toBe('Search titles, exam codes and guide links');
   });
 
   it('has words for every extra field a source lists', () => {

@@ -6,6 +6,7 @@
  * table, so a new field is one line and no rule hides inside another's branch.
  */
 import { isIsoDate } from '@/lib/certStatus';
+import { studyGuideLinkProblem } from '@/lib/studyGuideLink';
 
 const isHttpUrl = (value) => /^https?:\/\/\S+$/i.test(String(value || '').trim());
 const isImageRef = (value) => isHttpUrl(value) || /^\/\S+$/.test(String(value || '').trim());
@@ -67,12 +68,19 @@ const LINK_LISTS = ['evidence', 'relatedLearning'];
 /**
  * The editor's validation, as `{ field: message }` — empty when the form can
  * be saved.
+ *
+ * The study guide link has two things that can be wrong with it (it is not
+ * an https:// address, or it is too long), so its sentence comes from the
+ * link's own rule (lib/studyGuideLink.js, held to the server's) and not from
+ * the table above.
  */
 export function validateCertForm(form) {
   const errors = {};
   for (const rule of CERT_RULES) {
     if (!errors[rule.field] && rule.fails(form)) errors[rule.field] = rule.message;
   }
+  const guideProblem = studyGuideLinkProblem(form.studyGuideUrl);
+  if (guideProblem) errors.studyGuideUrl = guideProblem;
   for (const list of LINK_LISTS) {
     (form[list] || []).forEach((row, index) => {
       if (badUrl(row.url)) errors[`${list}.${index}`] = URL_MESSAGE;
