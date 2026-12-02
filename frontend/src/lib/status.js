@@ -32,7 +32,12 @@
  *   offline   it could not be reached at all (a network error, a timeout, a
  *             502, 503 or 504), or it has been silent past its heartbeat window
  *   unknown   never checked, or the last check is older than its freshness
- *             window: stale. The last value and its age are still shown.
+ *             window: stale (the last value and its age are still shown).
+ *             Also what a check that ran says when there is nothing to
+ *             judge: a scheduler that has written no run, no lab agent
+ *             registered, an agent key that was never made or was revoked
+ *             and is not being called (#2053). The word's hover sentence
+ *             below covers all three.
  *
  * Until 2026-10-08 critical was `misconfigured` and offline was `unavailable`.
  * `toSystemStatus` still reads both words (LEGACY_SYSTEM_IDS), so a stored
@@ -75,7 +80,11 @@ export const SYSTEM_STATUS = statusTable({
     'It answered, but said no: a setting or key is wrong or missing, or its check fails.',
   ],
   offline: ['Offline', 'down', 'Not reachable, or silent for longer than it should be.'],
-  unknown: ['Unknown', 'muted', 'Never checked, or the last check is too old to trust (stale).'],
+  unknown: [
+    'Unknown',
+    'muted',
+    'Not checked yet, the last check is too old to trust (stale), or there is nothing to judge.',
+  ],
 });
 
 /** The ids the model used until 2026-10-08, and the state each now means. */

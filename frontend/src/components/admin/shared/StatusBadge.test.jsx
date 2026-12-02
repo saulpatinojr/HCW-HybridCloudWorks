@@ -50,4 +50,14 @@ describe('StatusBadge', () => {
     expect(chip).toHaveAttribute('data-tone', 'bad');
     expect(chip).toHaveAttribute('title', expect.stringContaining('Declined'));
   });
+
+  it('says on hover that Unknown also covers "nothing to judge", not only "not checked" (#2053)', () => {
+    // True for every use of the word: a check never pressed, a stale result,
+    // and a state with nothing to judge, such as a key revoked on purpose.
+    render(<StatusBadge system="unknown" />);
+    expect(badge('Unknown')).toHaveAttribute(
+      'title',
+      'Not checked yet, the last check is too old to trust (stale), or there is nothing to judge.'
+    );
+  });
 });
