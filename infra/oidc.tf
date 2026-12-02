@@ -192,7 +192,8 @@ locals {
 # the pair (SEC-2). Environment credentials are the identity's only trust
 # now. Until #1617 that was the `production` pair; since then it is the
 # `production-backend` pair below, whose environment admits main only and
-# waits for a reviewer.
+# holds a run until a reviewer approves it, or until an administrator of the
+# repository starts it without an approval (#1989).
 
 # ---------------------------------------------------------------------------
 # environment:production-backend — the backend deploy's own reviewed

@@ -543,15 +543,23 @@ asks Azure to run one of three scripts on the host through **Azure Arc Run
 Command** (a preview Azure feature: the Arc agent on the host runs a script
 it is handed, as root, and sends back what it printed;
 [Microsoft's page](https://learn.microsoft.com/azure/azure-arc/servers/run-command)).
-You pick the script from a list; you cannot type a command. Each run waits
-for a reviewer of the workflow's own GitHub environment, `lab-host-arc`, to
-approve it.
+You pick the script from a list; you cannot type a command. Each run shows
+as **Waiting** until one of the two reviewers of the workflow's own GitHub
+environment, `lab-host-arc`, approves it, or until an administrator of the
+repository starts it without an approval (the **Start all waiting jobs**
+button,
+[GitHub's page on bypassing deployment protection rules](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments#bypassing-deployment-protection-rules)).
+That is allowed because the owner decided on 2026-12-01 to keep the
+administrator bypass on
+([#2032](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2032)).
+So the approval is a pause and a prompt, not a lock.
 
-**That environment is the lock.** The Azure identity the workflow signs in
-as trusts any GitHub job that runs in the `lab-host-arc` environment (Azure
-checks the environment's name in the job's sign-in token, not which
-workflow sent it), so the environment's reviewers and its `main`-only
-branch rule decide who can be root on the host. That is also why it is not
+**That environment is the control.** The Azure identity the workflow signs
+in as trusts any GitHub job that runs in the `lab-host-arc` environment
+(Azure checks the environment's name in the job's sign-in token, not which
+workflow sent it). So who can be root on the host is decided by the
+environment's two reviewers, by anyone acting as an administrator of the
+repository, and by its `main`-only branch rule. That is also why it is not
 `production`: the deploy jobs run there, and they install npm packages
 whose install scripts must never reach the host. A test fails if any other
 workflow names `lab-host-arc`.
@@ -732,11 +740,24 @@ handler in it and the host does not have it yet. That is expected, and step
    deployments** button. Click it, tick `lab-host-arc`, and click
    **Approve and deploy**
    ([GitHub's page on reviewing deployments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments)).
-   Step 1 left **Prevent self-review** unticked, so you can approve your
-   own run. If GitHub ever refuses that, a second reviewer would have to
-   approve it, and today there is none: read on 2026-12-01, `saulpatinojr`
-   is this environment's only reviewer, not the two that step 1 asks for
-   (the note at the end of that step).
+   **Prevent self-review** is not ticked, so you can approve your own run.
+   This line (PowerShell) reads the setting:
+
+   ```powershell
+   gh api repos/saulpatinojr/HCW-HybridCloudWorks/environments/lab-host-arc --jq '.protection_rules[] | select(.type=="required_reviewers") | .prevent_self_review'
+   ```
+
+   Success is `false`, which it answered on 2026-12-01: self-review is
+   allowed. If it answers `true`, or GitHub refuses your approval, sign in
+   as the other reviewer and approve the run there. `saulpatinojr` and
+   `hcw-architect` are both reviewers since 2026-12-01
+   ([#2032](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2032)),
+   and they are the owner's two accounts, so either one approves. The
+   approval is a pause and a prompt, not a lock: an administrator of the
+   repository can also start the waiting run without an approval, with the
+   **Start all waiting jobs** button, because the owner decided to keep
+   the administrator bypass on (the note at the end of step 1 of the
+   one-time setup).
 3. **Watch it run.** Open the job, then the step **Run the script on the
    host and report what it printed**. It does not sit silent while the
    script runs: it prints a line every 20 seconds, so you can always tell
@@ -1680,7 +1701,7 @@ The flags were read from Coder's reference pages for [`coder delete`](https://co
    **1b. The token has been seeded.** A listed name is not enough: until its secret exists, the setting holds the unresolved reference, and the code treats that as no token. Open the Keys page, <https://hybridcloudworks.com/admin/integrations?tab=keys> (it needs the admin sign-in), and find **Coder broker token** in the Labs group. By the page's code a green light means the reference resolves; grey means it was never seeded or does not resolve; amber means it was seeded after the copy of the app answering you started, so that copy may still hold the old value (it can stay amber until the app restarts, and the apply in step 5 restarts it). If it is not green, do "Seeding the broker token" below first. Green is not proof that Coder accepts the token: nothing in the app tries it, so before you arm, check that seeding step 2 (deciding and measuring what the token may do) was done, because a token Coder refuses makes every tick spend clean-up tries. Armed without the token, the timer is safe but pointless: it logs one Warning after each restart, sweeps nothing and spends no clean-up try. One more thing to know before you count on it: `infra/` does not declare `LABS_VISITOR_SESSIONS_ENABLED` yet, so until it does, nothing in Terraform can switch visitor sessions on (a copy set by hand would be removed by the next apply), and the timer only has records left from earlier sessions to end. Arming it now is a safety net ahead of that, not a change anyone will see.
 2. In the `hcw-azure` variables, <https://app.terraform.io/app/hcw/workspaces/hcw-azure/variables>, check that `schedulers_master_enabled` is `true`. If it is `false`, stop and ask the owner: setting it to `true` lets every timer that is in `enabled_timers` run, which is a separate decision.
 3. Edit `enabled_timers` (HCL) in the same place to add `"SWEEP_VISITOR_SESSIONS"` to the list, and save.
-4. Make sure the functions with the timer are deployed: <https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml> (**Run workflow** on `main`; the run then shows **Waiting** until `saulpatinojr` or `hcw-architect` approves it with **Review deployments**, because it runs in the reviewed `production-backend` environment since [#1617](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1617)). The deploy refuses to start while a Terraform run is going or is waiting for confirmation, because a deploy and an apply that overlap can overwrite each other's app settings ([#454](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/454)). After a merge HCP Terraform queues a run by itself, so there usually is one waiting. The order this repository uses is **apply, then deploy**: confirm that run, wait for it to finish, then deploy. The cost: `alert-timer-overdue` watches a timer the host is not running yet, so it pages until the deploy lands, then clears by itself. The other order (discard the waiting run, deploy, then start a new run, step 5) avoids the page, but only when that waiting plan holds nothing else the new code needs: if the deploy's closing check, `scripts/assert-live-app-settings.mjs`, finds a setting the code reads missing, it fails after the package is live, and the fix is to apply `infra/` and deploy again.
+4. Make sure the functions with the timer are deployed: <https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml> (**Run workflow** on `main`; the run then shows **Waiting** until `saulpatinojr` or `hcw-architect` approves it with **Review deployments**, or until an administrator of the repository starts it without an approval, because it runs in the reviewed `production-backend` environment since [#1617](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1617)). The deploy refuses to start while a Terraform run is going or is waiting for confirmation, because a deploy and an apply that overlap can overwrite each other's app settings ([#454](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/454)). After a merge HCP Terraform queues a run by itself, so there usually is one waiting. The order this repository uses is **apply, then deploy**: confirm that run, wait for it to finish, then deploy. The cost: `alert-timer-overdue` watches a timer the host is not running yet, so it pages until the deploy lands, then clears by itself. The other order (discard the waiting run, deploy, then start a new run, step 5) avoids the page, but only when that waiting plan holds nothing else the new code needs: if the deploy's closing check, `scripts/assert-live-app-settings.mjs`, finds a setting the code reads missing, it fails after the package is live, and the fix is to apply `infra/` and deploy again.
 5. Start a run at <https://app.terraform.io/app/hcw/workspaces/hcw-azure/runs> if none is waiting, read the plan, and confirm it. What the plan shows for this timer depends on what has applied: if the catalogue run from the merge has applied, the flag changes from `false` to `true`; if not (you discarded it, or it is this run), the flag appears as `true` from nothing and the alert's query gains the timer's row. Each of these is `DECLARED` in the plan check. Other changes that were merged earlier and have not applied yet can be in the same plan, each declared too; anything the plan check calls UNEXPECTED needs reading before you confirm.
 
 **Seeding the broker token (#1403).** `CODER-BROKER-TOKEN` is the Key Vault secret behind the app setting `CODER_BROKER_TOKEN`, the token the broker and this timer act in Coder with. `infra/` declares only the reference; a person makes the token and seeds its value, the way `docs/standards/variables-and-secrets.md` describes for every secret. The value is never written in the repository, a pull request, an issue or a chat. While the secret is missing nothing breaks: the broker is "not configured", a visitor session cannot start, and the timer logs its one Warning and calls nothing. One thing to expect after the merge: `scripts/assert-live-app-settings.mjs`, the closing check of a functions deploy, now requires the `CODER_BROKER_TOKEN` setting to exist on the live app, so a functions deploy fails its closing check (after the package is live) until the `hcw-azure` run that adds the setting has been confirmed and has finished, and the deploy refuses to start while that run waits. Confirm the run first, as arming step 4 says. Do these in order:

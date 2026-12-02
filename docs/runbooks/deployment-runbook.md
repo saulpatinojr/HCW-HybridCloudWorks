@@ -962,9 +962,11 @@ Kept as written, for a rebuild of the estate, which repeats them.
    session starts a server deploy only on the owner's word for that run,
    never approves one and never uses **Start all waiting jobs**) and the
    session's own safety check, which refused a session's start of this
-   deploy on 2026-11-30. The approval still does its everyday job: a run
-   started by hand stops at **Waiting** until one of the two accounts
-   approves it.
+   deploy on 2026-11-30. So the approval is a pause and a prompt, not a
+   lock: a run started by hand shows as **Waiting** until one of the two
+   reviewers approves it, or until an administrator of the repository
+   starts it without an approval, with the **Start all waiting jobs**
+   button.
 
    Do not go on to step 2 until both lines show success.
 2. **Confirm the HCP Terraform run that the merge of the first pull request
@@ -1058,10 +1060,12 @@ any apply:
   itself looks the same; nobody approves it, as since
   [#1613](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1613).
 - `deploy-functions.yml` names `production-backend`, so the next backend
-  deploy, started by hand as always, stops at **Waiting** until
+  deploy, started by hand as always, shows as **Waiting** until
   `saulpatinojr` or `hcw-architect` approves it (GitHub's
   [page on required reviewers](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/control-deployments#using-required-reviews-in-workflows)
-  shows the **Review deployments** button).
+  shows the **Review deployments** button), or until an administrator of
+  the repository starts it without an approval (Part 1, step 1, "What the
+  bypass means").
 - `infra/oidc.tf` no longer declares `github_deploy`'s two `production`
   credentials or its role on the site, so HCP Terraform queues a run that
   deletes them.

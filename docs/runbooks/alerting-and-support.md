@@ -242,8 +242,10 @@ are `GET /api/cms/alerts/recent` and `POST /api/cms/alerts/resend`
 
 A merge that changes `frontend/` deploys the site by itself
 ([#1613](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1613)).
-The Functions deploy is started by hand and waits for a reviewer, and Terraform
-is confirmed in HCP Terraform. So a merge can still leave production behind
+The Functions deploy is started by hand and waits for a reviewer to approve
+it, or for an administrator of the repository to start it without an
+approval, and Terraform is confirmed in HCP Terraform. So a merge can still
+leave production behind
 `main` without anything being broken. The GitHub check
 [Monitor delivery health](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/monitor-deploy-drift.yml)
 (`monitor-deploy-drift.yml`) is what notices. It runs every four hours and goes
@@ -985,9 +987,11 @@ cleanup would undo the other's access. So run it with no other fire test from
 this page in progress, by you or anyone using the same account, and not during
 a `deploy-functions.yml` run, which opens and closes the same firewall. Since
 [#1617](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1617) a
-deploy run first sits in **Waiting** until a reviewer approves it in the
-`production-backend` environment, and an approval can start it in the middle
-of this test, so check for a waiting run as well as a running one. Each line
+deploy run first shows as **Waiting** until a reviewer approves it in the
+`production-backend` environment, or until an administrator of the
+repository starts it without an approval, and either can start it in the
+middle of this test, so check for a waiting run as well as a running one.
+Each line
 prints nothing when there is none:
 
 ```powershell

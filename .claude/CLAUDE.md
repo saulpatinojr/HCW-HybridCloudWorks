@@ -986,7 +986,8 @@ so it is recorded here, where every session reads it.
   that is a manual run of
   [`deploy-functions.yml`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml),
   approved by the owner in the `production-backend` environment (a GitHub
-  setting that holds a run until a named person approves it). So for
+  setting that holds a run until a named person approves it, or until an
+  administrator of the repository starts it without an approval). So for
   minutes or days after a merge, the new website talks to the older
   server. #1964 added a route and changed a dialog to call it in one pull
   request; the live dialog then asked for a route the live server did not
