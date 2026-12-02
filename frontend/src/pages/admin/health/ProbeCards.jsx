@@ -104,7 +104,7 @@ export function ProbeCard({ probe, result, running, onRun, now }) {
           lighter strip and a stray line, so all three are switched off here
           and on the footer below. */}
       <header
-        className="flex items-start gap-3 border-b-0 bg-transparent [backdrop-filter:none]"
+        className="flex items-start gap-3 border-b-0 bg-transparent [-webkit-backdrop-filter:none] [backdrop-filter:none]"
         data-slot="header"
       >
         {/* What the probe covers is behind the question mark beside its name (#1951). */}
@@ -127,7 +127,7 @@ export function ProbeCard({ probe, result, running, onRun, now }) {
         ) : null}
       </div>
       <footer
-        className="mt-3 space-y-2 border-b-0 border-t border-border/60 bg-transparent pt-2 [backdrop-filter:none]"
+        className="mt-3 space-y-2 border-b-0 border-t border-border/60 bg-transparent pt-2 [-webkit-backdrop-filter:none] [backdrop-filter:none]"
         data-slot="footer"
       >
         <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
