@@ -111,7 +111,11 @@ function noUsableKeyRecord(key, label, extra) {
  * card and the Checks probe never disagree. No key is a fact, not a fault; a
  * key record the read could not reach is unknown, not "no key"; refusals
  * with a live key are worth a look; refusals the read could not count are
- * unknown, never zero.
+ * unknown, never zero. One difference on the card (#2053): this verdict still
+ * says healthy for a key that was never made or was revoked with no refusals,
+ * and the Overview card shows Unknown for those (agentCardStatus in
+ * ContentAgentCard.jsx). Changing the word here means changing the pulse's
+ * copy in the same pull request, or statusParity.test.js fails.
  */
 export function contentAgentVerdict(agent, now = Date.now()) {
   if (!agent) return result('unknown', 'This snapshot carries no content-agent block.');
