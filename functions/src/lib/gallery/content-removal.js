@@ -57,12 +57,17 @@ function scrubSlotEntry({ key, slot, historyMap, urlMap, imageUrl }) {
   };
 }
 
-export function buildContentImageRemovalUpdates(contentData, { slot, imageUrl }) {
+/**
+ * The slot part of a removal: the patch for the slots and their histories,
+ * and the earlier image that takes the deleted one's place as a cover (the
+ * hero's, or the row's own slot's), '' when there is none.
+ */
+function slotRemovalUpdates(contentData, { slot, imageUrl }) {
   const historyMap = contentData.aiImageHistory || {};
   const urlMap = contentData.aiImageUrls || {};
   const slots = new Set([slot, ...Object.keys(historyMap), ...Object.keys(urlMap)].filter(Boolean));
 
-  let heroFallback = '';
+  let coverFallback = '';
   const historyChanges = {};
   const urlChanges = {};
   for (const key of slots) {
@@ -70,23 +75,42 @@ export function buildContentImageRemovalUpdates(contentData, { slot, imageUrl })
     if (!scrubbed) continue;
     if (scrubbed.hasInHistory) historyChanges[key] = scrubbed.history;
     if (scrubbed.hasInUrl) urlChanges[key] = scrubbed.url;
-    if (!heroFallback && scrubbed.coverFallback) heroFallback = scrubbed.coverFallback;
+    if (!coverFallback && scrubbed.coverFallback) coverFallback = scrubbed.coverFallback;
   }
-  const updates = {
-    ...slotUpdates('aiImageHistory', historyMap, historyChanges),
-    ...slotUpdates('aiImageUrls', urlMap, urlChanges),
+  return {
+    coverFallback,
+    updates: {
+      ...slotUpdates('aiImageHistory', historyMap, historyChanges),
+      ...slotUpdates('aiImageUrls', urlMap, urlChanges),
+    },
   };
+}
 
+/** The cover fields that name the image, each cleared or given the fallback. */
+function coverRemovalUpdates(contentData, imageUrl, coverFallback) {
+  const updates = {};
   for (const field of COVER_FIELDS) {
     // A cover may be a plain address, one upload or a list of uploads.
     if (coverHasUrl(contentData[field], imageUrl)) {
-      updates[field] = coverWithUrlRemoved(contentData[field], imageUrl, heroFallback);
+      updates[field] = coverWithUrlRemoved(contentData[field], imageUrl, coverFallback);
     }
   }
-  const secondary = contentData.secondaryImageUrls;
-  if (Array.isArray(secondary) && secondary.includes(imageUrl)) {
-    const remaining = secondary.filter((url) => url !== imageUrl);
-    updates.secondaryImageUrls = remaining.length > 0 ? remaining : undefined;
-  }
   return updates;
+}
+
+/** The secondary images without the deleted one; the field is deleted when none is left. */
+function secondaryRemovalUpdates(contentData, imageUrl) {
+  const secondary = contentData.secondaryImageUrls;
+  if (!Array.isArray(secondary) || !secondary.includes(imageUrl)) return {};
+  const remaining = secondary.filter((url) => url !== imageUrl);
+  return { secondaryImageUrls: remaining.length > 0 ? remaining : undefined };
+}
+
+export function buildContentImageRemovalUpdates(contentData, { slot, imageUrl }) {
+  const slots = slotRemovalUpdates(contentData, { slot, imageUrl });
+  return {
+    ...slots.updates,
+    ...coverRemovalUpdates(contentData, imageUrl, slots.coverFallback),
+    ...secondaryRemovalUpdates(contentData, imageUrl),
+  };
 }

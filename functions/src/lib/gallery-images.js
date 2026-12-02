@@ -229,6 +229,61 @@ function inUseSentence(pageCount, olderRecord) {
 }
 
 /**
+ * Who uses the row's image right now: the live pages that name it, and
+ * whether an older record does (legacy-blogs.js). An older record counts as
+ * a use, so the owner is warned, but it is named only as "an older record"
+ * and is never changed.
+ */
+async function usageOfRow(store, row) {
+  const imageUrl = String(row.imageUrl || '').trim();
+  const referencingDocs = await findContentReferencing(store, imageUrl);
+  const pagesUsing = buildContentUsageIndex(referencingDocs).get(imageUrl) || [];
+  const olderRecord = await olderRecordUsesImage(store, {
+    imageUrl,
+    storagePath: row.storagePath,
+  });
+  const pageCount = new Set(pagesUsing.map((u) => u.id)).size;
+  return {
+    imageUrl,
+    pagesUsing,
+    olderRecord,
+    pageCount,
+    usageCount: pageCount + (olderRecord ? 1 : 0),
+    usedBy: olderRecord ? [...pagesUsing, OLDER_RECORD_USE] : pagesUsing,
+  };
+}
+
+/** The page a generated image was made for, and its slot; blank for a curated row. */
+function ownerOfRow(galleryCollection, row) {
+  if (galleryCollection !== 'generated_content_images') return { contentId: '', slot: '' };
+  return {
+    contentId: String(row.contentId || row.articleId || '').trim(),
+    slot: String(row.slot || 'hero').trim(),
+  };
+}
+
+/**
+ * Take the image off every live page that names it, and off the page it was
+ * made for. Counted by what was really written: the owning document is
+ * always looked at, but it is changed only if the image is still somewhere
+ * on it.
+ */
+async function scrubPages(store, { pagesUsing, contentId, slot, imageUrl }) {
+  const contentIdsToScrub = new Set(pagesUsing.map((u) => u.id));
+  if (contentId && contentId !== 'manual-upload') contentIdsToScrub.add(contentId);
+  let scrubbedCount = 0;
+  for (const cid of contentIdsToScrub) {
+    const scrubbed = await scrubOneContentDoc(store, {
+      contentId: cid,
+      slot: cid === contentId ? slot : '',
+      imageUrl,
+    });
+    if (scrubbed) scrubbedCount += 1;
+  }
+  return scrubbedCount;
+}
+
+/**
  * Permanent delete of one row:
  * - Refuses with 409 Conflict if any non-deleted `content` document still
  *   references `imageUrl`, unless `force === true`.
@@ -242,49 +297,28 @@ async function deleteOneRow({ store, storage }, { galleryCollection, id, force =
   // An unfinished file replacement is resumed from a marker on this row, and
   // pages may already show its new file: the row stays until that is done.
   if (hasPendingReplace(row)) return refuse(409, REPLACEMENT_NOT_FINISHED);
-  const imageUrl = String(row.imageUrl || '').trim();
 
-  const referencingDocs = await findContentReferencing(store, imageUrl);
-  const pagesUsing = buildContentUsageIndex(referencingDocs).get(imageUrl) || [];
-  // An older record (legacy-blogs.js) counts as a use, so the owner is
-  // warned, but it is named only as "an older record" and is never changed.
-  const olderRecord = await olderRecordUsesImage(store, {
-    imageUrl,
-    storagePath: row.storagePath,
-  });
-  const usedBy = olderRecord ? [...pagesUsing, OLDER_RECORD_USE] : pagesUsing;
-  const pageCount = new Set(pagesUsing.map((u) => u.id)).size;
-  const usageCount = pageCount + (olderRecord ? 1 : 0);
-
+  const usage = await usageOfRow(store, row);
+  const { imageUrl } = usage;
   // The API field that confirms is `force: true`; the sentence is for a person.
-  if (usageCount > 0 && force !== true) {
+  if (usage.usageCount > 0 && force !== true) {
     return {
       ok: false,
       status: 409,
-      error: inUseSentence(pageCount, olderRecord),
+      error: inUseSentence(usage.pageCount, usage.olderRecord),
       inUse: true,
-      usageCount,
-      usedBy,
+      usageCount: usage.usageCount,
+      usedBy: usage.usedBy,
     };
   }
 
-  const owned = galleryCollection === 'generated_content_images';
-  const contentId = owned ? String(row.contentId || row.articleId || '').trim() : '';
-  const slot = owned ? String(row.slot || 'hero').trim() : '';
-
-  const contentIdsToScrub = new Set(pagesUsing.map((u) => u.id));
-  if (owned && contentId && contentId !== 'manual-upload') contentIdsToScrub.add(contentId);
-  // Counted by what was really written: the owning document is always looked
-  // at, but it is changed only if the image is still somewhere on it.
-  let scrubbedCount = 0;
-  for (const cid of contentIdsToScrub) {
-    const scrubbed = await scrubOneContentDoc(store, {
-      contentId: cid,
-      slot: cid === contentId ? slot : '',
-      imageUrl,
-    });
-    if (scrubbed) scrubbedCount += 1;
-  }
+  const { contentId, slot } = ownerOfRow(galleryCollection, row);
+  const scrubbedCount = await scrubPages(store, {
+    pagesUsing: usage.pagesUsing,
+    contentId,
+    slot,
+    imageUrl,
+  });
 
   await store.deleteDoc(galleryCollection, id);
   const removed = await removeFileIfUnused(
