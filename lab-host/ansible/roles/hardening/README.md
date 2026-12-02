@@ -393,6 +393,10 @@ the admin Labs page's Setup tab used to ask the owner to do by hand.
    `ansible-playbook -i inventory/localhost.yml site.yml --check --diff` from
    the applied checkout (`/opt/hcw-src/lab-host/ansible`), before the Coder
    dump (03:30) and the idle reboot (04:30).
+   - The pre-flight apt-cache refresh runs only during a real apply. Its
+     one-hour expiry is housekeeping, not configuration drift (#1957).
+     Check mode still checks package installation and all managed settings;
+     real changes still fail the drift service and notify the alert.
    - It loads the same vault `bootstrap.sh` does, `/etc/hcw/ansible/vault.yml`
      with `/etc/hcw/ansible/vault-password` (#1631). Without it the play stops
      at the Coder role's secrets assertion, which every nightly run did from
@@ -410,7 +414,12 @@ the admin Labs page's Setup tab used to ask the owner to do by hand.
      into that body when the play fails early and the timing recap is short. The `[ERROR]:` line is the task's own message, so a `fail`
      or `assert` message here names keys, never values.
    - If changes would be applied, logs `playbook drift detected ...: <n> change(s) would be applied`
-     at `daemon.warning` under the tag `hcw-playbook-drift`, exiting 2.
+     at `daemon.warning` under the tag `hcw-playbook-drift`, exiting 2. Then,
+     also at `daemon.warning`, one `playbook drift: would change task [<role> : <task>]`
+     line per task that would change (at most 20), so the task is named in Log
+     Analytics and not only on the host (#1957). Only the task's name is kept:
+     never the `changed:` result line, whose loop item can hold a secret, and
+     never the diff.
    - If the playbook execution fails, logs `playbook check failed (rc=..., failed=...)`
      at `daemon.warning`, exiting 1.
    - Non-zero exits mark the unit as failed, triggering `OnFailure=hcw-unit-failed@%n.service`

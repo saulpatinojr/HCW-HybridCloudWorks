@@ -16,11 +16,12 @@
 # is present, every vendored child module is re-hashed against its pin, and
 # `terraform init -backend=false` plus `terraform validate` run with no
 # network against smoke/providers-only (azurerm and random) and one generated
-# root per builder module, calling it by relative path with its required
-# inputs. Each init must symlink its providers to the mirror and download no
-# module: the job sandbox is a read-only root with a 64 MB tmpfs, so a copy
-# of either would fail there (#675). Every check runs even after one fails,
-# and the exit code is non-zero if any did.
+# root per builder module, calling it by relative path with the inputs its
+# block in smoke/terraform-validate-payload passes. Each init must symlink
+# its providers to the mirror and download no module: the job sandbox is a
+# read-only root with a 64 MB tmpfs, so a copy of either would fail there
+# (#675). Every check runs even after one fails, and the exit code is
+# non-zero if any did.
 set -euo pipefail
 
 target="${1:-runner}"
@@ -231,26 +232,30 @@ if [ "$children" -gt 0 ]; then ok "$children vendored child modules pinned"; els
 # inputs it requires and nothing else. "no module was downloaded" on each is
 # the proof that no registry source survived the rewrite: a grep for
 # `source = "Azure/..."` would also match the worked example in avm-ptn-alz's
-# variables.tf, which Terraform never loads as a module block. A builder
-# module with no inputs listed below gets a root with none, so a new one that
-# requires an input fails `validate` loudly rather than being skipped.
-builder_inputs() {
-  case "$1" in
-    avm-ptn-alz)
-      printf '%s\n' 'architecture_name  = "alz"' 'location           = "centralus"' 'parent_resource_id = "root"' ;;
-    avm-ptn-alz-management)
-      printf '%s\n' 'location                = "centralus"' 'resource_group_name     = "rg-alz-management"' 'automation_account_name = "aa-alz-management"' ;;
-    avm-res-network-virtualnetwork)
-      printf '%s\n' 'location  = "centralus"' 'parent_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-smoke"' ;;
-  esac
-}
+# variables.tf, which Terraform never loads as a module block.
+#
+# The inputs are not listed here. They are the lines of the module's block in
+# smoke/terraform-validate-payload/main.tf, read by smoke/module-inputs.py,
+# so the payload is the one list of what each vendored release requires. The
+# weekly update adds a newly required input to that block
+# (AVM_REQUIRED_INPUTS in frontend/src/lib/landingZone/avmVersions.js), and
+# this root then passes it too. A second list here went stale: connectivity
+# 0.18.2 made `location` required, the payload gained it, and this root
+# failed the image build (#2005). A builder module with no block in the
+# payload fails here by name, and scripts/lab-image-avm-vendoring.test.mjs
+# fails on it before the image is built.
+payload_tf="$here/smoke/terraform-validate-payload/main.tf"
 avm_root() {
-  local builder="$1" root="$work/$1" rel
+  local builder="$1" root="$work/$1" rel inputs
   mkdir -p "$root"
   rel="$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "/opt/avm/${builder}" "$root")"
+  if ! inputs="$(python3 "$here/smoke/module-inputs.py" "$payload_tf" "${builder%@*}" 2>&1)"; then
+    bad "no inputs for ${builder%@*} from smoke/terraform-validate-payload/main.tf:"; printf '%s\n' "$inputs" | indent
+    return 0
+  fi
   {
     printf 'module "m" {\n  source = "%s"\n' "$rel"
-    builder_inputs "${builder%@*}" | sed 's/^/  /'
+    if [ -n "$inputs" ]; then printf '%s\n' "$inputs"; fi
     printf '}\n'
   } > "$root/main.tf"
   init_validate "${builder%@*}" "$root"

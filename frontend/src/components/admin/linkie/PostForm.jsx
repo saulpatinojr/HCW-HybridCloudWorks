@@ -12,7 +12,10 @@
  * not written one. The button is shared
  * (components/admin/shared/PickRecordButton.jsx).
  *
- * THE CAPTION RULE, in full (formWithPickedPiece):
+ * THE CAPTION RULE, in full (postFormWithPickedPiece). It is the one rule
+ * every form that fills a box from a pick follows, and lib/pickedText.js is
+ * where it is written (`textAfterPick`); this form adds only what a caption
+ * is:
  *
  *   - A caption the owner typed, or changed after a pick, is never replaced.
  *     Once the owner has typed in the field the caption is theirs, even if
@@ -41,6 +44,7 @@ import { Label } from '@/components/ui/label';
 import { Loader2, Plus } from 'lucide-react';
 import PickRecordButton, { PickRow } from '@/components/admin/shared/PickRecordButton';
 import { LINKIE_POST_TYPES, LINKIE_PROVIDERS } from '@/lib/linkie';
+import { textAfterPick, wroteAfterPick } from '@/lib/pickedText';
 import { recordLink } from '@/lib/recordSources';
 import PostImageField from './PostImageField';
 import { pickBlocker } from './linkieView';
@@ -73,12 +77,15 @@ export function captionFromPiece(row) {
  * @param {object} form the form as it is now
  * @param {object} row the picked row
  */
-export function formWithPickedPiece(form, row) {
-  const caption = String(form.text ?? '');
-  const ownWords = caption.trim() !== '' && caption !== (form.pickedCaption || '');
-  if (ownWords) return { ...form, url: recordLink(row), pickedCaption: '' };
-  const written = captionFromPiece(row);
-  return { ...form, url: recordLink(row), text: written, pickedCaption: written };
+export function postFormWithPickedPiece(form, row) {
+  const picked = captionFromPiece(row);
+  return {
+    ...form,
+    url: recordLink(row),
+    text: textAfterPick(form.text, form.pickedCaption, picked),
+    // Nothing when the owner's own words were kept: no pick's note stays with them.
+    pickedCaption: wroteAfterPick(form.text, form.pickedCaption, picked),
+  };
 }
 
 /**
@@ -160,7 +167,7 @@ export default function PostForm({
                     posts,
                   })
                 }
-                onPick={(row) => setForm((f) => formWithPickedPiece(f, row))}
+                onPick={(row) => setForm((f) => postFormWithPickedPiece(f, row))}
               />
             }
           >

@@ -34,7 +34,7 @@ import {
 } from '../credentials/google-roll.js';
 import { rollCloudflareToken, updateTfcVariable, verifyCloudflareToken } from '../credentials/cloudflare-roll.js';
 import { createAwsAccessKey, deleteAwsAccessKey, listAwsAccessKeys } from '../credentials/aws-roll.js';
-import { fetchStudyGuide } from '../listen-and-learn/studyguide.js';
+import { fetchStudyGuide, guardedPageFetcher } from '../listen-and-learn/studyguide.js';
 import { fetchPreviewAudio } from '../listen-and-learn/speech/elevenlabs-preview.js';
 import { scrapeArticle } from '../content/scrape.js';
 
@@ -256,8 +256,14 @@ const SITES = [
     'src/lib/listen-and-learn/studyguide.js',
     404,
     () => {
-      vi.stubGlobal('fetch', answers(404));
-      return fetchStudyGuide({ provider: 'microsoft', examCode: 'az-104', sourceUrl: 'https://learn.example/az-104' });
+      // The page is fetched through the guarded fetch (#2011), so the fake
+      // service is given to it, with a public address for the made-up name.
+      const fetchPage = guardedPageFetcher({
+        fetch: answers(404),
+        resolve: async () => ({ address: '93.184.216.34' }),
+        dispatcherFor: () => ({ close: async () => {} }),
+      });
+      return fetchStudyGuide({ provider: 'microsoft', examCode: 'az-104', sourceUrl: 'https://learn.example/az-104', fetchPage });
     },
     'Study guide fetch failed: HTTP 404 for https://learn.example/az-104',
   ],

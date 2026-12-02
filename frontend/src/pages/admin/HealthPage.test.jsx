@@ -275,7 +275,7 @@ const renderAt = (tab) => {
   searchParams = tab ? `tab=${tab}` : '';
   return render(<HealthPage />);
 };
-const hubTabs = () => within(screen.getByRole('tablist', { name: 'Health Hub' }));
+const hubTabs = () => within(screen.getByRole('tablist', { name: 'Health' }));
 const openTab = (label) => fireEvent.click(hubTabs().getByRole('tab', { name: label }));
 const selectedTab = () => hubTabs().getByRole('tab', { selected: true }).textContent;
 const copyButton = () => screen.getByText('Copy report').closest('button');

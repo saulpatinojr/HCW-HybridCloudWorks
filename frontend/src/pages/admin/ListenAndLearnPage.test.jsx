@@ -117,7 +117,7 @@ vi.mock('@/components/admin/ImageGalleryPicker', () => ({
 }));
 
 /** The hub's own tab bar, not any tablist a panel might render. */
-const hubTabs = () => within(screen.getByRole('tablist', { name: 'Listen & Learn Hub' }));
+const hubTabs = () => within(screen.getByRole('tablist', { name: 'Listen & Learn' }));
 const selectedTab = () =>
   hubTabs()
     .getAllByRole('tab')

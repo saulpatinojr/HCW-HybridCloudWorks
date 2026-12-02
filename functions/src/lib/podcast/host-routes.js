@@ -41,7 +41,8 @@ export async function getHostOverview(h, request, context) {
       store: h.store,
       now: h.now,
       refresh,
-      log: context.log,
+      // Called on the context: its log methods fail when taken off it (#1963).
+      log: (line) => context.log?.(line),
     });
     // Counts and codes only: the rows carry episode titles.
     context.log?.(
@@ -74,7 +75,8 @@ async function readStats(h, request, context, range) {
     range,
     now: h.now,
     refresh,
-    log: context.log,
+    // Called on the context: its log methods fail when taken off it (#1963).
+    log: (line) => context.log?.(line),
   });
   context.log?.(
     `getPodcastHostStats: ${range} ${stats.cached ? 'cached' : 'live'}, ` +

@@ -14,10 +14,10 @@ have read.
 
 ## What is in this build
 
-- **Management groups**: The tree of management groups every subscription is placed in. — \`Azure/avm-ptn-alz/azurerm\` 0.22.0
+- **Management groups**: The tree of management groups every subscription is placed in. — \`Azure/avm-ptn-alz/azurerm\` 0.23.0
 - **Policy baseline**: The Azure Policy assignments the alz architecture makes on each management group.
 - **Management**: The Log Analytics workspace and Automation account that collect every subscription’s telemetry. — \`Azure/avm-ptn-alz-management/azurerm\` 0.10.0
-- **Connectivity hub**: The hub virtual network, Bastion and DNS that every landing zone peers into. — \`Azure/avm-ptn-alz-connectivity-hub-and-spoke-vnet/azurerm\` 0.18.1
+- **Connectivity hub**: The hub virtual network, Bastion and DNS that every landing zone peers into. — \`Azure/avm-ptn-alz-connectivity-hub-and-spoke-vnet/azurerm\` 0.18.4
 - **Azure Firewall**: The firewall in the hub that every private spoke’s traffic is routed through.
 - **Identity**: The identity subscription, placed under the Identity group, with its own spoke. — \`Azure/avm-res-network-virtualnetwork/azurerm\` 0.23.0
 - **Corp landing zone (1)**: An application subscription for internal workloads, reached only through the hub. — \`Azure/avm-res-network-virtualnetwork/azurerm\` 0.23.0
@@ -61,11 +61,11 @@ selected; online spokes egress directly.
 
 ## Module versions
 
-Pinned to the versions the Terraform Registry listed on 2026-11-10:
+Pinned to the versions the Terraform Registry listed on 2026-12-01:
 
-- \`Azure/avm-ptn-alz/azurerm\` 0.22.0
+- \`Azure/avm-ptn-alz/azurerm\` 0.23.0
 - \`Azure/avm-ptn-alz-management/azurerm\` 0.10.0
-- \`Azure/avm-ptn-alz-connectivity-hub-and-spoke-vnet/azurerm\` 0.18.1
+- \`Azure/avm-ptn-alz-connectivity-hub-and-spoke-vnet/azurerm\` 0.18.4
 - \`Azure/avm-res-network-virtualnetwork/azurerm\` 0.23.0
 
 ## Upgrading a landing zone an earlier build deployed
@@ -98,7 +98,7 @@ data "azapi_client_config" "current" {}
 
 module "alz" {
   source  = "Azure/avm-ptn-alz/azurerm"
-  version = "0.22.0"
+  version = "0.23.0"
 
   # parent_resource_id is the parent management group NAME, not its resource id: the
   # module rejects a value containing "/" and prepends
@@ -180,11 +180,9 @@ module "alz" {
 
   # The tree and its policies are tenant-scoped, so every provider is the default one.
   providers = {
-    alz    = alz
-    azapi  = azapi
-    modtm  = modtm
-    random = random
-    time   = time
+    alz   = alz
+    azapi = azapi
+    time  = time
   }
 }
 
@@ -323,7 +321,9 @@ resource "azurerm_resource_group" "connectivity" {
 
 module "connectivity" {
   source  = "Azure/avm-ptn-alz-connectivity-hub-and-spoke-vnet/azurerm"
-  version = "0.18.1"
+  version = "0.18.4"
+
+  location = var.location
 
   enable_telemetry = var.enable_telemetry
 
@@ -785,7 +785,7 @@ have read.
 
 ## What is in this build
 
-- **Management groups**: The tree of management groups every subscription is placed in. — \`Azure/avm-ptn-alz/azurerm\` 0.22.0
+- **Management groups**: The tree of management groups every subscription is placed in. — \`Azure/avm-ptn-alz/azurerm\` 0.23.0
 
 ## Files
 
@@ -820,11 +820,11 @@ selected; online spokes egress directly.
 
 ## Module versions
 
-Pinned to the versions the Terraform Registry listed on 2026-11-10:
+Pinned to the versions the Terraform Registry listed on 2026-12-01:
 
-- \`Azure/avm-ptn-alz/azurerm\` 0.22.0
+- \`Azure/avm-ptn-alz/azurerm\` 0.23.0
 - \`Azure/avm-ptn-alz-management/azurerm\` 0.10.0
-- \`Azure/avm-ptn-alz-connectivity-hub-and-spoke-vnet/azurerm\` 0.18.1
+- \`Azure/avm-ptn-alz-connectivity-hub-and-spoke-vnet/azurerm\` 0.18.4
 - \`Azure/avm-res-network-virtualnetwork/azurerm\` 0.23.0
 
 ## Running it
@@ -853,7 +853,7 @@ data "azapi_client_config" "current" {}
 
 module "alz" {
   source  = "Azure/avm-ptn-alz/azurerm"
-  version = "0.22.0"
+  version = "0.23.0"
 
   # parent_resource_id is the parent management group NAME, not its resource id: the
   # module rejects a value containing "/" and prepends
@@ -1286,11 +1286,9 @@ module "alz" {
 
   # The tree and its policies are tenant-scoped, so every provider is the default one.
   providers = {
-    alz    = alz
-    azapi  = azapi
-    modtm  = modtm
-    random = random
-    time   = time
+    alz   = alz
+    azapi = azapi
+    time  = time
   }
 }
 
