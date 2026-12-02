@@ -21,8 +21,15 @@ import { toneClasses } from '@/lib/status';
 import { safeUrl } from '@/lib/safeUrl';
 import { GALLERY_ACCEPT } from '../uploadPanelModel';
 
+/**
+ * The statuses that are shown. `unknown` (storage could not be asked) and
+ * anything a newer server may add are not: nothing is claimed about the file,
+ * and Edit / Crop stays on.
+ */
+const SHOWN_STORAGE_STATUSES = new Set(['healthy', 'missing', 'external']);
+
 function StorageStatusBadge({ storageHealth }) {
-  if (!storageHealth) return null;
+  if (!storageHealth || !SHOWN_STORAGE_STATUSES.has(storageHealth.status)) return null;
   if (storageHealth.status === 'healthy') {
     return (
       <Badge variant="outline" className={`gap-1 text-xs ${toneClasses('good')}`}>
@@ -76,7 +83,7 @@ export default function ImageDetailsPreview({
           </div>
         )}
       </div>
-      {storageHealth && (
+      {storageHealth && SHOWN_STORAGE_STATUSES.has(storageHealth.status) && (
         <div className="flex items-center gap-2">
           <StorageStatusBadge storageHealth={storageHealth} />
         </div>

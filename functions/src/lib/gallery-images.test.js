@@ -818,7 +818,17 @@ describe('Phase 2 CRUD & storage integrity guards', () => {
         if (c === 'content') return contentDocs[id] || null;
         return null;
       }),
-      queryDocs: vi.fn(async (c) => (c === 'content' ? Object.values(contentDocs) : [])),
+      // The pages that name the image NOW: the file is deleted only after a
+      // fresh read finds none, so the answer has to follow the writes below.
+      queryDocs: vi.fn(async (c) =>
+        c === 'content'
+          ? Object.values(contentDocs).filter((d) => d.heroImageUrl === url || d.altCoverImage === url)
+          : []
+      ),
+      patchDoc: vi.fn(async (c, id, updates) => {
+        if (c === 'content') Object.assign(contentDocs[id], updates);
+        return { id, ...updates };
+      }),
     });
     const storage = okStorage();
     const h = createGalleryImageHandlers({ guard: guardAs('editor'), store, storage, ...fixed });

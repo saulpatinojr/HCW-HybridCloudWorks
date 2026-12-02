@@ -135,9 +135,15 @@ describe('permanent delete with the image held as a list of uploads', () => {
           ? page
           : { id: 'row-1', imageUrl: URL_A, storagePath: 'covers/example-a.webp' }
       ),
-      // The database's answer to the usage query: the page that holds the upload.
-      queryDocs: vi.fn(async (collection) => (collection === 'content' ? [page] : [])),
-      patchDoc: vi.fn(async () => ({})),
+      // The database's answer to the usage query: the page, while it holds the
+      // upload. The file is deleted only after a fresh read finds no page.
+      queryDocs: vi.fn(async (collection) =>
+        collection === 'content' && page['Cover Image'] ? [page] : []
+      ),
+      patchDoc: vi.fn(async (_collection, _id, updates) => {
+        Object.assign(page, updates);
+        return {};
+      }),
       deleteDoc: vi.fn(async () => {}),
     };
     const storage = { deleteBlob: vi.fn(async () => {}) };

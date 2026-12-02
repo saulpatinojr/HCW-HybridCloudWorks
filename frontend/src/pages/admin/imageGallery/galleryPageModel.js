@@ -33,6 +33,8 @@ export const HELP = [
 ];
 
 const OLDER_RECORD_KEPT_FILE = 'The file was kept because an older record still uses it.';
+const PAGE_KEPT_FILE =
+  'The file was kept because a page still uses it (the page may be in the trash).';
 
 /** What an edit or a replace of a stored image did, in one sentence or two. */
 export function replacedMessage(item, res, verb = 'updated') {
@@ -48,6 +50,9 @@ export function deletionMessage(item, res) {
   if (res.storageDeleted) return `"${item.title}" and its file were deleted.`;
   // The server keeps a file an older record still uses, and says so in a
   // fixed sentence; an older server never sends the field.
+  if (res.keptForPage) {
+    return `"${item.title}" was deleted. ${res.storageNote || PAGE_KEPT_FILE}`;
+  }
   if (res.keptForOlderRecord) {
     return `"${item.title}" was deleted. ${res.storageNote || OLDER_RECORD_KEPT_FILE}`;
   }

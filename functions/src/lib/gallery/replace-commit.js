@@ -37,8 +37,18 @@ const actor = (user) => user.email || user.preferred_username || user.oid || 'ad
 
 const STILL_REFERENCED =
   'Some pages still show the old image, so nothing was deleted and the gallery still shows the old image. Run the same action again to finish.';
+const STILL_REFERENCED_ROW_BUSY =
+  'The pages now show the new file, but the gallery image kept being changed by someone else and still shows the old one. Run the same action again to finish.';
 const ROW_CHANGED =
   'This image was changed by someone else while the request ran. Nothing was replaced. Reload the gallery and try again.';
+// The two below are said only after the pages have been moved to the new
+// file. In both the new file is kept: pages show it.
+const OLD_FILE_KEPT_FOR_PAGE =
+  'The old file was kept because a page still uses it (the page may be in the trash).';
+const ROW_GONE_AFTER_PAGES_MOVED =
+  'The gallery image was deleted while its file was being replaced. The pages that showed it now show the new file, which was kept. Nothing else was deleted.';
+const ROW_CHANGED_AFTER_PAGES_MOVED =
+  'The pages that showed this image now show the new file, which was kept, but the gallery image was changed by someone else and could not be updated. Reload the gallery and run the edit or replace again.';
 
 /** JSON with object keys in a fixed order, so equal requests give equal text. */
 function stableJson(value) {
@@ -134,12 +144,17 @@ async function flipRow(deps, { collection, id, pending, nowIso, who }) {
   const { store } = deps;
   for (let attempt = 0; attempt < ROW_WRITE_RETRIES; attempt += 1) {
     const fresh = await store.readDoc(collection, id, id);
-    if (!fresh) return { ok: false, status: 404, error: `${collection}/${id} not found` };
+    // Deleting a row that carries the marker is refused (gallery-images.js),
+    // so a missing row here is rare; the pages already show the new file, so
+    // it is never deleted on this path and the answer says what happened.
+    if (!fresh) {
+      return { ok: false, status: 409, error: ROW_GONE_AFTER_PAGES_MOVED, pagesMoved: true, rowMissing: true };
+    }
     if (fresh.pendingReplace?.newUrl !== pending.newUrl) {
       // Another request finished this replacement, or the row moved on.
       return fresh.imageUrl === pending.newUrl
         ? { ok: true }
-        : { ok: false, status: 409, error: ROW_CHANGED };
+        : { ok: false, status: 409, error: ROW_CHANGED_AFTER_PAGES_MOVED, pagesMoved: true };
     }
     try {
       await patchGuarded(
@@ -161,7 +176,8 @@ async function flipRow(deps, { collection, id, pending, nowIso, who }) {
       if (!isPreconditionFailed(error)) throw error;
     }
   }
-  return { ok: false, status: 409, error: ROW_CHANGED };
+  // The marker is still on the row, so running the request again resumes here.
+  return { ok: false, status: 409, error: STILL_REFERENCED_ROW_BUSY, pending: true, pagesMoved: true };
 }
 
 /**
@@ -203,15 +219,29 @@ async function finishPending(deps, { collection, id, pending, nowIso, who, conte
         facts: fileFacts(pending),
         propagatedCount: moved.propagatedCount,
       }),
-      ...(removed?.keptForOlderRecord
-        ? { oldFileKept: true, storageNote: OLD_FILE_KEPT_FOR_OLDER_RECORD }
-        : {}),
+      ...oldFileKeptFields(removed),
     },
   };
 }
 
+/** The fields that say the old file was kept, and why, when it was. */
+function oldFileKeptFields(removed) {
+  if (removed?.kept === 'older-record') {
+    return { oldFileKept: true, storageNote: OLD_FILE_KEPT_FOR_OLDER_RECORD };
+  }
+  if (removed?.kept === 'page') {
+    return { oldFileKept: true, storageNote: OLD_FILE_KEPT_FOR_PAGE };
+  }
+  return {};
+}
+
 const refusalJson = (result) =>
-  json(result.status, { error: result.error, ...(result.pending ? { pending: true } : {}) });
+  json(result.status, {
+    error: result.error,
+    ...(result.pending ? { pending: true } : {}),
+    ...(result.pagesMoved ? { pagesMoved: true } : {}),
+    ...(result.rowMissing ? { rowMissing: true } : {}),
+  });
 
 /** Upload the new file under a new, unique name; an existing name is never overwritten. */
 async function uploadNewFile(deps, { row, id, prefix, transformed, nowIso }) {

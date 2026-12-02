@@ -83,10 +83,27 @@ function coverFieldClause(field) {
 export const COVER_FIELDS_CLAUSE = COVER_FIELDS.map(coverFieldClause).join(' OR ');
 
 /**
- * The SQL that matches `@u` in every field a page shows an image through:
- * a cover field (any shape), an image slot, or the secondary images.
+ * The SQL that matches `@u` in an image slot of ANY name. A page's slots are
+ * an object keyed by slot name, and the names are not a fixed list (a page
+ * can ask for its own targets; stored data has `card`). OBJECTTOARRAY turns
+ * the object into `[{ k, v }]` so every value can be compared
+ * (https://learn.microsoft.com/cosmos-db/query/objecttoarray). The five
+ * usual names are also compared directly, which the index can serve.
  */
-export const SHOWN_IMAGE_CLAUSE =
-  `${COVER_FIELDS_CLAUSE} ` +
-  'OR c.aiImageUrls.hero = @u OR c.aiImageUrls.secondary1 = @u OR c.aiImageUrls.secondary2 = @u OR c.aiImageUrls.secondary3 = @u OR c.aiImageUrls.content = @u ' +
-  'OR ARRAY_CONTAINS(c.secondaryImageUrls, @u)';
+const ANY_SLOT_CLAUSE =
+  'c.aiImageUrls.hero = @u OR c.aiImageUrls.secondary1 = @u OR c.aiImageUrls.secondary2 = @u OR c.aiImageUrls.secondary3 = @u OR c.aiImageUrls.content = @u ' +
+  'OR EXISTS(SELECT VALUE s FROM s IN OBJECTTOARRAY(c.aiImageUrls) WHERE s.v = @u)';
+
+/**
+ * The SQL that matches `@u` in every field a page shows an image through:
+ * a cover field (any shape), an image slot of any name, or the secondary
+ * images.
+ */
+export const SHOWN_IMAGE_CLAUSE = `${COVER_FIELDS_CLAUSE} OR ${ANY_SLOT_CLAUSE} OR ARRAY_CONTAINS(c.secondaryImageUrls, @u)`;
+
+/** The SQL that matches `@u` in any slot's history of earlier images. */
+export const IMAGE_HISTORY_CLAUSE =
+  ['hero', 'secondary1', 'secondary2', 'secondary3', 'content']
+    .map((slot) => `ARRAY_CONTAINS(c.aiImageHistory.${slot}, @u)`)
+    .join(' OR ') +
+  ' OR EXISTS(SELECT VALUE s FROM s IN OBJECTTOARRAY(c.aiImageHistory) WHERE ARRAY_CONTAINS(s.v, @u))';

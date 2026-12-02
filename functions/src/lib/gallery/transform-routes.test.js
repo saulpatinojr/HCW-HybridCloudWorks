@@ -382,3 +382,61 @@ describe('replace while an older record still names the old file', () => {
     expect(world.storage.deleteBlob).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('two replace requests on one image at the same moment', () => {
+  it('lets one through and refuses the other, whose new file is removed', async () => {
+    const world = makeWorld({ pages: twoPages(), row: row() });
+    const first = replaceRequest({ dataBase64: await pngBase64(40, 20), contentType: 'image/png' });
+    const second = replaceRequest({ dataBase64: await pngBase64(30, 30), contentType: 'image/png' });
+
+    const answers = await Promise.all([
+      world.handlers.replaceGalleryImage(first, context),
+      world.handlers.replaceGalleryImage(second, context),
+    ]);
+
+    expect(answers.map((a) => a.status).sort()).toEqual([200, 409]);
+    const winner = JSON.parse(answers.find((a) => a.status === 200).body);
+    const stored = world.docs.generated_content_images['row-1'];
+    // The row and every page agree on the one file that won.
+    expect(stored.imageUrl).toBe(winner.imageUrl);
+    expect(stored).not.toHaveProperty('pendingReplace');
+    expect(world.docs.content['page-1'].heroImageUrl).toBe(winner.imageUrl);
+    expect(world.docs.content['page-2']['Cover Image'][0].downloadURL).toBe(winner.imageUrl);
+    // Two uploads; the loser's is removed, and so is the old file. The winner's stays.
+    const uploaded = world.storage.uploadBlob.mock.calls.map((call) => call[1]);
+    expect(uploaded).toHaveLength(2);
+    const loser = uploaded.find((path) => !winner.imageUrl.endsWith(path));
+    const deleted = world.storage.deleteBlob.mock.calls.map((call) => call[1]);
+    expect(deleted.sort()).toEqual([loser, 'image-gallery/uploads/example-old.png'].sort());
+  });
+});
+
+describe('the gallery row disappears after the pages were moved', () => {
+  it('keeps the new file the pages now show, and says what happened', async () => {
+    const world = makeWorld({ pages: twoPages(), row: row() });
+    // Someone removes the row by another path while the pages are being moved.
+    const realPatch = world.store.patchDoc.getMockImplementation();
+    world.store.patchDoc.mockImplementation(async (collection, id, updates, options) => {
+      const result = await realPatch(collection, id, updates, options);
+      if (collection === 'content' && id === 'page-2') {
+        delete world.docs.generated_content_images['row-1'];
+      }
+      return result;
+    });
+
+    const res = await world.handlers.replaceGalleryImage(
+      replaceRequest({ dataBase64: await pngBase64(), contentType: 'image/png' }),
+      context
+    );
+    expect(res.status).toBe(409);
+    const body = JSON.parse(res.body);
+    expect(body).toMatchObject({ pagesMoved: true, rowMissing: true });
+    expect(body.error).toBe(
+      'The gallery image was deleted while its file was being replaced. The pages that showed it now show the new file, which was kept. Nothing else was deleted.'
+    );
+    const newPath = world.storage.uploadBlob.mock.calls[0][1];
+    expect(world.docs.content['page-1'].heroImageUrl).toBe('/api/public/media/covers/' + newPath);
+    // Neither file is deleted: pages show the new one, and nothing was confirmed about the old.
+    expect(world.storage.deleteBlob).not.toHaveBeenCalled();
+  });
+});

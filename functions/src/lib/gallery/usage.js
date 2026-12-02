@@ -1,7 +1,8 @@
 /**
  * Per-image usage & storage health probe (GET /api/cms/images/{id}/usage).
  */
-import { SHOWN_IMAGE_CLAUSE } from './cover-field.js';
+import { SQL_NOT_SOFT_DELETED } from '../public-read-rules.js';
+import { IMAGE_HISTORY_CLAUSE, SHOWN_IMAGE_CLAUSE } from './cover-field.js';
 import { OLDER_RECORD_USE, olderRecordUsesImage } from './legacy-blogs.js';
 import { dateValue } from './filters.js';
 import {
@@ -12,28 +13,58 @@ import {
 import { GALLERY_COLLECTIONS, json, refuse } from './shared.js';
 import { parseStorageRef } from './storage-ref.js';
 
-const NOT_IN_TRASH = '(NOT IS_DEFINED(c.softDeletedAt) OR IS_NULL(c.softDeletedAt))';
+/**
+ * The pages a person would call "using" the image: every page that names it
+ * and is not in the trash. "Not in the trash" is the site's shared rule
+ * (public-read-rules.js): a page is in the trash when EITHER marker is set,
+ * `softDeletedAt` or `softDeleteExpiresAt`.
+ */
+const USAGE_WHERE = `WHERE ${SQL_NOT_SOFT_DELETED} AND (${SHOWN_IMAGE_CLAUSE})`;
 
-const USAGE_WHERE = `WHERE ${NOT_IN_TRASH} AND (${SHOWN_IMAGE_CLAUSE})`;
-
-/** Live content documents pointing at `@u` through any image field (capped for dialog display). */
+/** Live pages naming `@u`, for the "used by" list (capped for display). */
 export const USAGE_QUERY = `SELECT TOP 100 ${CONTENT_USAGE_PROJECTION} FROM c ${USAGE_WHERE}`;
 
-/** Unbounded reference query used by the destructive delete. */
+/**
+ * Live pages naming `@u`, all of them: the pages a delete is refused for
+ * (409) and, once confirmed, the pages the image is taken off. Pages in the
+ * trash are not listed and are not changed.
+ */
 export const ALL_REFERENCES_QUERY = `SELECT ${CONTENT_USAGE_PROJECTION} FROM c ${USAGE_WHERE}`;
 
-const HISTORY_CLAUSE = ['hero', 'secondary1', 'secondary2', 'secondary3', 'content']
-  .map((slot) => `ARRAY_CONTAINS(c.aiImageHistory.${slot}, @u)`)
-  .join(' OR ');
+/**
+ * Every page that names `@u` at all, for replace-in-place (replace-commit.js)
+ * to move over. Wider than the usage queries on purpose: it also reads pages
+ * in the trash (one can be restored, and must then show a file that exists)
+ * and each slot's history of earlier images (a page can go back to one).
+ */
+const NAMED_ANYWHERE = `${SHOWN_IMAGE_CLAUSE} OR ${IMAGE_HISTORY_CLAUSE}`;
+export const REPLACE_REFERENCES_QUERY = `SELECT c.id FROM c WHERE ${NAMED_ANYWHERE}`;
 
 /**
- * Every page that names `@u` at all, for replace-in-place (replace-commit.js).
- * Wider than the usage queries on purpose, because the old file is deleted
- * once this answers "none": it also reads pages in the trash (one can be
- * restored, and would then show a deleted file) and each slot's history of
- * earlier images (a page can go back to one).
+ * "May this file be deleted?" as far as pages go: one row is enough. The
+ * same wide reading as the replace query, trash included, so a page that can
+ * be restored keeps the file it shows.
  */
-export const REPLACE_REFERENCES_QUERY = `SELECT c.id FROM c WHERE ${SHOWN_IMAGE_CLAUSE} OR ${HISTORY_CLAUSE}`;
+export const FILE_STILL_NAMED_QUERY = `SELECT TOP 1 c.id FROM c WHERE ${NAMED_ANYWHERE}`;
+
+/**
+ * Whether any page, in the trash or not, still names `imageUrl`. Fails
+ * closed: a read that cannot be made or throws answers "yes", so the caller
+ * keeps the file.
+ */
+export async function pageStillNamesFile(store, imageUrl) {
+  const url = String(imageUrl || '').trim();
+  if (!url) return false;
+  if (typeof store?.queryDocs !== 'function') return true;
+  try {
+    const rows = await store.queryDocs('content', FILE_STILL_NAMED_QUERY, [
+      { name: '@u', value: url },
+    ]);
+    return Array.isArray(rows) && rows.length > 0;
+  } catch {
+    return true;
+  }
+}
 
 /** Other rows generated for the same content and slot. */
 const VARIANTS_QUERY =
@@ -45,11 +76,22 @@ function usageRefusal(id, collection) {
   return null;
 }
 
+/**
+ * Whether the image's file is in storage. `missing` is said only when
+ * storage answered that the file is not there. When storage could not be
+ * asked (an outage, a timeout, a refused sign-in) the answer is `unknown`:
+ * the admin screen then shows no status and leaves Edit / Crop enabled.
+ */
 async function probeStorageHealth(storage, item) {
   if (typeof storage?.headBlobForDelivery !== 'function') return null;
   const ref = parseStorageRef(item.storagePath) || parseStorageRef(item.imageUrl);
   if (!ref) return { status: 'external', bytes: null, contentType: null };
-  const head = await storage.headBlobForDelivery(ref.container, ref.blobName).catch(() => null);
+  let head;
+  try {
+    head = await storage.headBlobForDelivery(ref.container, ref.blobName);
+  } catch {
+    return { status: 'unknown', bytes: null, contentType: null };
+  }
   return head
     ? { status: 'healthy', bytes: head.contentLength ?? null, contentType: head.contentType ?? null }
     : { status: 'missing', bytes: null, contentType: null };

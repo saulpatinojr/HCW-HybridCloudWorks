@@ -47,6 +47,7 @@ import { createConfigCollectionHandlers } from './admin-integrations/config-coll
 import { createIntegrationSettingsHandlers } from './admin-integrations/integration-settings.js';
 import { createRecordingHandlers, dateValue } from './admin-integrations/recordings.js';
 import { errorFacts } from './http/error-response.js';
+import { SQL_NOT_SOFT_DELETED } from './public-read-rules.js';
 
 export {
   RECORDING_CREATE_FIELDS,
@@ -72,7 +73,7 @@ function contentUsageRows(ctx, params, context) {
   return ctx.store
     .queryDocs(
       'content',
-      `SELECT TOP 2000 ${CONTENT_USAGE_PROJECTION} FROM c WHERE NOT IS_DEFINED(c.softDeletedAt) AND (IS_DEFINED(c.heroImageUrl) OR IS_DEFINED(c.altCoverImage) OR IS_DEFINED(c.contentImageUrl) OR IS_DEFINED(c.coverImage) OR IS_DEFINED(c["Cover Image"]) OR IS_DEFINED(c.aiImageUrls) OR IS_DEFINED(c.secondaryImageUrls))`,
+      `SELECT TOP 2000 ${CONTENT_USAGE_PROJECTION} FROM c WHERE ${SQL_NOT_SOFT_DELETED} AND (IS_DEFINED(c.heroImageUrl) OR IS_DEFINED(c.altCoverImage) OR IS_DEFINED(c.contentImageUrl) OR IS_DEFINED(c.coverImage) OR IS_DEFINED(c["Cover Image"]) OR IS_DEFINED(c.aiImageUrls) OR IS_DEFINED(c.secondaryImageUrls))`,
       []
     )
     .catch((error) => {

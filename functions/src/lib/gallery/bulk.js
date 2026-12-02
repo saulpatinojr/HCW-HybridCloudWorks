@@ -3,7 +3,14 @@
  * patch each action writes against the item's OWN document (PR #841 split
  * of gallery-images.js).
  */
-import { GALLERY_COLLECTIONS, cleanFolder, cleanTagList, refuse } from './shared.js';
+import {
+  GALLERY_COLLECTIONS,
+  REPLACEMENT_NOT_FINISHED,
+  cleanFolder,
+  cleanTagList,
+  hasPendingReplace,
+  refuse,
+} from './shared.js';
 import { errorCode } from '../http/error-response.js';
 import { buildMetadataPatch, validateGalleryImageMetadataRequest } from './metadata.js';
 
@@ -92,6 +99,7 @@ export async function applyBulkAction(
             id: item.id,
             ok: true,
             storageDeleted: result.storageDeleted,
+            ...(result.keptForPage ? { keptForPage: true } : {}),
             ...(result.keptForOlderRecord ? { keptForOlderRecord: true } : {}),
           }
         : {
@@ -106,6 +114,12 @@ export async function applyBulkAction(
     }
     const existing = await store.readDoc(item.galleryCollection, item.id, item.id);
     if (!existing) return { id: item.id, ok: false, error: 'not found' };
+    // Moving a row to the trash while a file replacement on it is unfinished
+    // would hide the row that job is resumed from. Every other action is a
+    // partial patch, which leaves the marker and the file address alone.
+    if (action === 'trash' && hasPendingReplace(existing)) {
+      return { id: item.id, ok: false, status: 409, error: REPLACEMENT_NOT_FINISHED };
+    }
     const patch = buildBulkPatch(action, existing, body, {
       ...stamps,
       galleryCollection: item.galleryCollection,

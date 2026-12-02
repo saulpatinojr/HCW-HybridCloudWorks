@@ -4,24 +4,32 @@
  *   - `patchContentWithEtag`: read-decide-write with `_etag` `ifMatch` and 412 retry.
  *   - `propagateImageUrl`: apply replacement across every content doc the given query finds.
  */
-import { buildContentImageRemovalUpdates } from './content-removal.js';
+import { buildContentImageRemovalUpdates, slotUpdates } from './content-removal.js';
 import { COVER_FIELDS, coverHasUrl, coverWithUrlReplaced } from './cover-field.js';
 
 export { buildContentImageRemovalUpdates };
 
 const ETAG_RETRIES = 3;
 
+/** Swap `oldUrl` for `newUrl` in every slot and every slot's history, whatever the slot is called. */
 function replaceSlotEntries(contentData, oldUrl, newUrl) {
-  const updates = {};
-  for (const [slot, url] of Object.entries(contentData.aiImageUrls || {})) {
-    if (url === oldUrl) updates[`aiImageUrls.${slot}`] = newUrl;
+  const urlMap = contentData.aiImageUrls || {};
+  const historyMap = contentData.aiImageHistory || {};
+  const urlChanges = {};
+  for (const [slot, url] of Object.entries(urlMap)) {
+    if (url === oldUrl) urlChanges[slot] = newUrl;
   }
-  for (const [slot, list] of Object.entries(contentData.aiImageHistory || {})) {
+  const historyChanges = {};
+  for (const [slot, list] of Object.entries(historyMap)) {
     if (Array.isArray(list) && list.includes(oldUrl)) {
-      updates[`aiImageHistory.${slot}`] = list.map((u) => (u === oldUrl ? newUrl : u));
+      historyChanges[slot] = list.map((u) => (u === oldUrl ? newUrl : u));
     }
   }
-  return updates;
+  // slotUpdates never builds a patch path from a slot name that is not plain.
+  return {
+    ...slotUpdates('aiImageUrls', urlMap, urlChanges),
+    ...slotUpdates('aiImageHistory', historyMap, historyChanges),
+  };
 }
 
 /** Build a Cosmos patch replacing every reference to `oldUrl` with `newUrl`. */

@@ -120,6 +120,31 @@ describe('ImageDetailsDialog', () => {
     expect(props.onOpenContent).not.toHaveBeenCalled();
   });
 
+  it('shows no storage status and keeps Edit / Crop on when storage could not be asked', async () => {
+    fetchImageUsage.mockResolvedValue({
+      usedBy: [],
+      variants: [],
+      storageHealth: { status: 'unknown', bytes: null, contentType: null },
+    });
+    renderDialog();
+    await screen.findByText('Used by (0)');
+    expect(screen.queryByText('Missing blob in storage')).not.toBeInTheDocument();
+    expect(screen.queryByText('External URL')).not.toBeInTheDocument();
+    expect(screen.queryByText('Storage healthy')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Edit \/ Crop/ })).toBeEnabled();
+  });
+
+  it('says the file is missing, and turns Edit / Crop off, only when storage said so', async () => {
+    fetchImageUsage.mockResolvedValue({
+      usedBy: [],
+      variants: [],
+      storageHealth: { status: 'missing', bytes: null, contentType: null },
+    });
+    renderDialog();
+    expect(await screen.findByText('Missing blob in storage')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Edit \/ Crop/ })).toBeDisabled();
+  });
+
   it('links the image set and reveals the prompt on request', async () => {
     const props = renderDialog();
     fireEvent.click(screen.getByRole('button', { name: 'Azure Chibi' }));

@@ -33,14 +33,23 @@ import { randomUUID } from 'node:crypto';
 import { fetchImage as defaultFetchImage } from './triggers/fetch-image.js';
 import { measureImage, sha256Hex } from './gallery/measure.js';
 import { GALLERY_MAX_LIMIT, parseGalleryListParams } from './gallery/filters.js';
-import { GALLERY_COLLECTIONS, refuse } from './gallery/shared.js';
+import {
+  GALLERY_COLLECTIONS,
+  REPLACEMENT_NOT_FINISHED,
+  hasPendingReplace,
+  refuse,
+} from './gallery/shared.js';
 import { parseStorageRef } from './gallery/storage-ref.js';
 import { buildContentUsageIndex } from './gallery/listing.js';
 import {
   buildContentImageRemovalUpdates,
   patchContentWithEtag,
 } from './gallery/propagate.js';
-import { ALL_REFERENCES_QUERY, REPLACE_REFERENCES_QUERY } from './gallery/usage.js';
+import {
+  ALL_REFERENCES_QUERY,
+  REPLACE_REFERENCES_QUERY,
+  pageStillNamesFile,
+} from './gallery/usage.js';
 import {
   FILE_KEPT_FOR_OLDER_RECORD,
   OLDER_RECORD_USE,
@@ -169,22 +178,43 @@ async function findContentReferencing(store, imageUrl) {
   return Array.isArray(rows) ? rows : [];
 }
 
+const FILE_KEPT_FOR_PAGE =
+  'The file was kept because a page still uses it (the page may be in the trash).';
+
 /**
  * The one place a gallery file is deleted from storage (a brand-new upload
- * being rolled back is the only exception). The file is kept when another
- * gallery row shares it, and when an older record still names it
- * (legacy-blogs.js; a failed read there also keeps it). The older-record
- * read is made here, at the moment of the delete, never taken from earlier.
- * @returns {Promise<{ storageDeleted: boolean, sharedWith: number, keptForOlderRecord: boolean }>}
+ * being rolled back is the only exception). Every check is a fresh read made
+ * here, at the moment of the delete, never an answer taken from earlier in
+ * the request: a page can be saved with the image while the request runs.
+ * The file is kept when
+ *   - another gallery row shares it;
+ *   - any page names it, in the trash or not (usage.js `pageStillNamesFile`:
+ *     a page in the trash can be restored and must then show a file that
+ *     exists);
+ *   - an older record names it (legacy-blogs.js).
+ * A read that fails keeps the file.
+ * @returns {Promise<{ storageDeleted: boolean, sharedWith: number, kept: '' | 'page' | 'older-record' }>}
  */
 async function removeFileIfUnused({ store, storage }, { imageUrl, storagePath, excludeId }, context) {
   const sharedWith = await otherRowsSharing(store, imageUrl, excludeId);
-  if (sharedWith > 0) return { storageDeleted: false, sharedWith, keptForOlderRecord: false };
+  if (sharedWith > 0) return { storageDeleted: false, sharedWith, kept: '' };
+  if (await pageStillNamesFile(store, imageUrl)) {
+    return { storageDeleted: false, sharedWith, kept: 'page' };
+  }
   if (await olderRecordUsesImage(store, { imageUrl, storagePath })) {
-    return { storageDeleted: false, sharedWith, keptForOlderRecord: true };
+    return { storageDeleted: false, sharedWith, kept: 'older-record' };
   }
   const storageDeleted = await deleteBlobFor(storage, { imageUrl, storagePath }, context);
-  return { storageDeleted, sharedWith, keptForOlderRecord: false };
+  return { storageDeleted, sharedWith, kept: '' };
+}
+
+/** The fields that say why a deleted row's file was kept, when it was. */
+function keptFields(removed) {
+  if (removed.kept === 'page') return { keptForPage: true, storageNote: FILE_KEPT_FOR_PAGE };
+  if (removed.kept === 'older-record') {
+    return { keptForOlderRecord: true, storageNote: FILE_KEPT_FOR_OLDER_RECORD };
+  }
+  return {};
 }
 
 /** Why a delete is refused until it is confirmed, in words for a person. */
@@ -209,6 +239,9 @@ function inUseSentence(pageCount, olderRecord) {
 async function deleteOneRow({ store, storage }, { galleryCollection, id, force = false }, context) {
   const row = await store.readDoc(galleryCollection, id, id);
   if (!row) return refuse(404, `${galleryCollection}/${id} not found`);
+  // An unfinished file replacement is resumed from a marker on this row, and
+  // pages may already show its new file: the row stays until that is done.
+  if (hasPendingReplace(row)) return refuse(409, REPLACEMENT_NOT_FINISHED);
   const imageUrl = String(row.imageUrl || '').trim();
 
   const referencingDocs = await findContentReferencing(store, imageUrl);
@@ -268,9 +301,7 @@ async function deleteOneRow({ store, storage }, { galleryCollection, id, force =
     slot,
     storageDeleted: removed.storageDeleted,
     sharedWith: removed.sharedWith,
-    ...(removed.keptForOlderRecord
-      ? { keptForOlderRecord: true, storageNote: FILE_KEPT_FOR_OLDER_RECORD }
-      : {}),
+    ...keptFields(removed),
     scrubbedCount,
   };
 }

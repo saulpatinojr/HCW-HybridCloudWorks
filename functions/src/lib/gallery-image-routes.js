@@ -151,9 +151,12 @@ export async function createManualGalleryImageRecordRoute(deps, { request, user 
   return json(200, { success: true, imageId: doc.id });
 }
 
-/** The fields that say a file was kept for an older record (legacy-blogs.js), when it was. */
-const keptNote = (result) =>
-  result.keptForOlderRecord ? { keptForOlderRecord: true, storageNote: result.storageNote } : {};
+/** The fields that say a deleted row's file was kept, and why, when it was. */
+const keptNote = (result) => ({
+  ...(result.keptForPage ? { keptForPage: true } : {}),
+  ...(result.keptForOlderRecord ? { keptForOlderRecord: true } : {}),
+  ...(result.storageNote ? { storageNote: result.storageNote } : {}),
+});
 
 /** POST /api/deleteCuratedGeneratedImage — source :7095; editor. */
 export async function deleteCuratedGeneratedImageRoute(deps, { request, context }) {
