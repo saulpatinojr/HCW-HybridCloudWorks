@@ -92,7 +92,7 @@ const HELP = [
   'Alerts are the workflow alerts those timers raised. Acknowledge, resolve with a note, or reopen; each writes to the alert and re-reads the snapshot.',
   'Checks is where you ask. One card per dependency, every hub, each with the same five facts: what it covers, how it is doing, when that was checked, what breaks, what to do. Test all runs everything that spends and writes nothing.',
   'Code and Security reads Qlty once, when you open it. Report is the Markdown record of all of the above, ready to copy.',
-  'Every status is one of five words: Healthy, Degraded, Critical (it answered, but said no), Offline (it could not be reached, or went silent), and Unknown (not checked yet, checked too long ago to trust, or nothing to judge, such as a key that was revoked on purpose). They mean the same thing on the Integrations page.',
+  'Every status is one of five words: Healthy, Degraded, Critical (it answered, but said no), Offline (it could not be reached, or went silent), and Unknown (not checked yet, checked too long ago to trust, could not be read, or nothing to judge, such as a key that was revoked on purpose). They mean the same thing on the Integrations page.',
   'Results are kept on the server, so they survive a reload and a new sign-in. The pulse re-checks what the server can check on its own every five minutes; the line above the tabs says when it last did.',
 ];
 

@@ -57,7 +57,7 @@ describe('StatusBadge', () => {
     render(<StatusBadge system="unknown" />);
     expect(badge('Unknown')).toHaveAttribute(
       'title',
-      'Not checked yet, the last check is too old to trust (stale), or there is nothing to judge.'
+      'Not checked yet, checked too long ago to trust (stale), could not be read, or there is nothing to judge.'
     );
   });
 });

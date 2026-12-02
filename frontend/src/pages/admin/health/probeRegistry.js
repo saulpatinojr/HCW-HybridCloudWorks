@@ -38,7 +38,10 @@
  * runbook), and `settle(result)`, a last look at the result chosen for it
  * before that result is shown. One probe has a `settle`, and only for a
  * while: the Content agent check, until the server is deployed with its new
- * rule (olderServerAgentWord.js, #2053).
+ * rule (olderServerAgentWord.js, #2053). TEMPORARY (#2053): when that file is
+ * removed, the `settle` hook goes with it (this paragraph, the one above
+ * resolveProbe and the `settle` line in it), unless another check uses it
+ * by then.
  *
  * `safe` says whether Test all may press it. A probe that writes real data
  * (the smoke tests enqueue jobs and build digests; the Labs probe creates a

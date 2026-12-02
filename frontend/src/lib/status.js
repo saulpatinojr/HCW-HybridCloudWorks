@@ -36,8 +36,8 @@
  *             Also what a check that ran says when there is nothing to
  *             judge: a scheduler that has written no run, no lab agent
  *             registered, an agent key that was never made or was revoked
- *             and is not being called (#2053). The word's hover sentence
- *             below covers all three.
+ *             and is not being called (#2053). A check whose own read failed says unknown
+ *             too. The word's hover sentence below covers all four.
  *
  * Until 2026-10-08 critical was `misconfigured` and offline was `unavailable`.
  * `toSystemStatus` still reads both words (LEGACY_SYSTEM_IDS), so a stored
@@ -83,7 +83,7 @@ export const SYSTEM_STATUS = statusTable({
   unknown: [
     'Unknown',
     'muted',
-    'Not checked yet, the last check is too old to trust (stale), or there is nothing to judge.',
+    'Not checked yet, checked too long ago to trust (stale), could not be read, or there is nothing to judge.',
   ],
 });
 
