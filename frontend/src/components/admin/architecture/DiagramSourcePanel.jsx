@@ -135,6 +135,7 @@ export default function DiagramSourcePanel({
 
             {shapes.length > 8 && (
               <Input
+                aria-label="Filter shapes"
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
                 placeholder="Filter shapes…"

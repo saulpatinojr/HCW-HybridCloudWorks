@@ -121,12 +121,10 @@ function LinkField({ form, onChange, onPick }) {
           />
         }
       >
-        {/* Named here as well as by its label: the shared Input otherwise takes
-            its name from the placeholder, and would be read out as "https://". */}
+        {/* Named by the label above, through its id. */}
         <Input
           id="nl-block-url"
           type="url"
-          aria-label="Link"
           placeholder="https://"
           value={form.url}
           onChange={(event) => onChange(event.target.value)}

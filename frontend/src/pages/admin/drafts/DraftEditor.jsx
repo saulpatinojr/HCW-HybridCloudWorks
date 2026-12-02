@@ -173,8 +173,9 @@ export default function DraftEditor({
   const actions = draft.actions || {};
   const readOnly = !actions.edit;
   const previewBody = useDeferredValue(form.body);
+  // The id is written on each box rather than here, so the label check in
+  // inputs-have-names.test.js can see that it matches its Field's label.
   const input = (key) => ({
-    id: `draft-${key}`,
     value: form[key],
     onChange: (event) => onChange(key, event.target.value),
     disabled: readOnly,
@@ -225,19 +226,19 @@ export default function DraftEditor({
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Field id="draft-title" label="Title" hint="A claim or a number, not a topic.">
-              <Input {...input('title')} maxLength={300} required />
+              <Input id="draft-title" {...input('title')} maxLength={300} required />
             </Field>
           </div>
           <div className="sm:col-span-2">
             <Field id="draft-subtitle" label="Subtitle">
-              <Input {...input('subtitle')} maxLength={500} />
+              <Input id="draft-subtitle" {...input('subtitle')} maxLength={500} />
             </Field>
           </div>
           <Field id="draft-date" label="Date">
-            <Input {...input('date')} type="date" />
+            <Input id="draft-date" {...input('date')} type="date" />
           </Field>
           <Field id="draft-track" label="Track" hint="how-to or build-log">
-            <Input {...input('track')} list="draft-track-options" maxLength={40} />
+            <Input id="draft-track" {...input('track')} list="draft-track-options" maxLength={40} />
             <datalist id="draft-track-options">
               {TRACK_SUGGESTIONS.map((track) => (
                 <option key={track} value={track} />
@@ -245,14 +246,21 @@ export default function DraftEditor({
             </datalist>
           </Field>
           <Field id="draft-part" label="Part" hint="n of N">
-            <Input {...input('part')} maxLength={20} />
+            <Input id="draft-part" {...input('part')} maxLength={20} />
           </Field>
           <Field id="draft-reading" label="Reading (minutes)">
-            <Input {...input('reading')} type="number" min={1} max={999} step={1} />
+            <Input
+              id="draft-reading"
+              {...input('reading')}
+              type="number"
+              min={1}
+              max={999}
+              step={1}
+            />
           </Field>
           <div className="sm:col-span-2">
             <Field id="draft-tags" label="Tags" hint="Comma-separated: azure, terraform, docker">
-              <Input {...input('tags')} />
+              <Input id="draft-tags" {...input('tags')} />
             </Field>
           </div>
           {draft.originRef && (
@@ -281,6 +289,7 @@ export default function DraftEditor({
         <div className="grid gap-4 xl:grid-cols-2">
           <Field id="draft-body" label="Body (markdown)">
             <Textarea
+              id="draft-body"
               {...input('body')}
               rows={28}
               spellCheck

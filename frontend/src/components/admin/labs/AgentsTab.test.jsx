@@ -72,6 +72,11 @@ describe('Register agent', () => {
 
     expect(within(form()).getByLabelText('Agent id')).toHaveValue('');
     expect(within(form()).getByLabelText('Object id')).toHaveValue('');
+    // Each box is named by the label on screen alone (#1958).
+    for (const name of ['Agent id', 'Object id']) {
+      const box = within(form()).getByRole('textbox', { name });
+      expect(box, name).not.toHaveAttribute('aria-label');
+    }
     expect(screen.getAllByText('scripts/lab/Register-LabAgent.ps1').length).toBeGreaterThan(0);
     expect(screen.getByText(/prints both values/)).toBeInTheDocument();
     for (const { type } of JOB_TYPES) {

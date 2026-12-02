@@ -27,7 +27,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, Search, RefreshCw, Link } from 'lucide-react';
+import { Loader2, RefreshCw, Link } from 'lucide-react';
+import LabelledSearch from '@/components/admin/shared/LabelledSearch';
 import { postJSON, getJSON } from '@/lib/api';
 import { aiEngine } from '@/lib/aiEngine';
 import { SCRIPT_QUEUED_TOAST, fmtDate, fmtDuration, sourceLabel } from './recordingView';
@@ -190,21 +191,19 @@ async function listRecordings(state) {
 function LibraryFilters({ search, dateFrom, dateTo, loading, onSearch, onFrom, onTo, onRefresh }) {
   return (
     <div className="flex flex-wrap gap-2 items-end">
-      <div className="flex-1 min-w-40">
-        <Label className="text-xs">Search recordings</Label>
-        <div className="relative mt-1">
-          <Search className="absolute left-2.5 top-2 h-4 w-4 text-muted-foreground" />
-          <Input
-            className="pl-8 h-8 text-xs"
-            placeholder="Keyword…"
-            value={search}
-            onChange={(e) => onSearch(e.target.value)}
-          />
-        </div>
-      </div>
+      <LabelledSearch
+        id="recordings-search"
+        label="Search recordings"
+        placeholder="Keyword…"
+        value={search}
+        onChange={onSearch}
+      />
       <div>
-        <Label className="text-xs">From</Label>
+        <Label htmlFor="recordings-from" className="text-xs">
+          From
+        </Label>
         <Input
+          id="recordings-from"
           type="date"
           className="h-8 text-xs mt-1 w-36"
           value={dateFrom}
@@ -212,8 +211,11 @@ function LibraryFilters({ search, dateFrom, dateTo, loading, onSearch, onFrom, o
         />
       </div>
       <div>
-        <Label className="text-xs">To</Label>
+        <Label htmlFor="recordings-to" className="text-xs">
+          To
+        </Label>
         <Input
+          id="recordings-to"
           type="date"
           className="h-8 text-xs mt-1 w-36"
           value={dateTo}

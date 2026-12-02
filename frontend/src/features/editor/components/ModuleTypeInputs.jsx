@@ -22,10 +22,12 @@ function FieldTextarea({ field, form, setModuleFormField, className, placeholder
   );
 }
 
-// A one-line input bound to one form field.
-function FieldInput({ field, form, setModuleFormField, placeholder }) {
+// A one-line input bound to one form field. These boxes have no visible
+// label, so `label` is the name a screen reader says for the box.
+function FieldInput({ field, form, setModuleFormField, label, placeholder }) {
   return (
     <Input
+      aria-label={label}
       value={form[field]}
       onChange={(e) => setModuleFormField(field, e.target.value)}
       placeholder={placeholder}
@@ -133,6 +135,7 @@ function PictureInputs({ form, setModuleFormField, imageCandidates }) {
       <div className="space-y-1.5">
         <div className="flex gap-2">
           <Input
+            aria-label="Image URL"
             ref={imageUrlInputRef}
             value={imageUrl}
             onChange={(e) => applyImageUrlValue(e.target.value)}
@@ -164,6 +167,7 @@ function PictureInputs({ form, setModuleFormField, imageCandidates }) {
         field="caption"
         form={form}
         setModuleFormField={setModuleFormField}
+        label="Caption"
         placeholder="Caption (optional)"
       />
       {/* Quick-pick from image candidates */}
@@ -198,6 +202,7 @@ function VideoInputs({ form, setModuleFormField }) {
   return (
     <div className="space-y-2">
       <Input
+        aria-label="Video URL"
         value={form.videoUrl}
         onChange={(e) => setModuleFormField('videoUrl', String(e.target.value || '').trim())}
         placeholder="https://www.youtube.com/watch?v=..."
@@ -212,6 +217,7 @@ function VideoInputs({ form, setModuleFormField }) {
         field="caption"
         form={form}
         setModuleFormField={setModuleFormField}
+        label="Caption"
         placeholder="Caption (optional)"
       />
     </div>
@@ -246,7 +252,12 @@ function PullQuoteInputs(props) {
         className="min-h-[80px] text-sm"
         placeholder="The one sentence worth restating large..."
       />
-      <FieldInput field="attribution" {...props} placeholder="Attribution (optional)" />
+      <FieldInput
+        field="attribution"
+        {...props}
+        label="Attribution"
+        placeholder="Attribution (optional)"
+      />
     </div>
   );
 }
@@ -305,9 +316,10 @@ function CalloutInputs(props) {
       <FieldInput
         field="eyebrow"
         {...props}
+        label="Eyebrow label"
         placeholder="Eyebrow label (optional, e.g. Heads up)"
       />
-      <FieldInput field="title" {...props} placeholder="Title" />
+      <FieldInput field="title" {...props} label="Title" placeholder="Title" />
       <FieldTextarea
         field="content"
         {...props}
