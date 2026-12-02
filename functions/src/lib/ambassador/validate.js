@@ -27,7 +27,6 @@ import {
   MEMBERSHIP_STATUSES,
   EVIDENCE_SOURCES,
   QUESTION_KINDS,
-  SCORING_UNITS,
   UPKEEP_PERIODS,
   VERIFICATION_STATUSES,
   isHttpUrl,
@@ -35,6 +34,7 @@ import {
 } from './model.js';
 import { checkProgramTechnologies } from './program-technologies.js';
 import { checkedBy, withoutUnsent } from './rule-helpers.js';
+import { checkScoring } from './scoring-rule.js';
 
 /**
  * A field the API refuses. Every sentence is written below, or by a check a
@@ -194,29 +194,6 @@ function cleanApplicationQuestions(value) {
   });
 }
 
-/** The most tiers a scoring rule holds. */
-const TIERS_MAX = 50;
-
-/**
- * `{ unit: 'credits', tiers: [{ label, credits }] }`, or null for the usual
- * item counts. An entry that is not an object, or has no label, is left out.
- * More than TIERS_MAX of the rest is refused, not cut to the first
- * TIERS_MAX: a save that quietly dropped the rest would look complete, which
- * is why applicationQuestions and an application's responses refuse too
- * (#2051).
- */
-function cleanScoring(value) {
-  if (isBlank(value)) return null;
-  if (!isRecord(value)) refuse('scoring must be an object or null');
-  const unit = oneOf(SCORING_UNITS, 'scoring.unit')(value.unit);
-  const tiers = (Array.isArray(value.tiers) ? value.tiers : [])
-    .filter(isRecord)
-    .map((tier) => ({ label: str(tier.label, 200), credits: wholeNumber(tier.credits) }))
-    .filter((tier) => tier.label);
-  if (tiers.length > TIERS_MAX) refuse(`scoring.tiers must hold at most ${TIERS_MAX} tiers`);
-  return { unit, tiers };
-}
-
 /**
  * A held membership's activity requirement: `minCount` items of evidence filed
  * under the program in every `period` (a calendar quarter or year), of
@@ -258,7 +235,7 @@ const PROGRAM = {
     membershipStatus: field(oneOf(MEMBERSHIP_STATUSES, 'membershipStatus')),
     parentProgramId: field(bounded(200)),
     applicationQuestions: field(cleanApplicationQuestions),
-    scoring: field(cleanScoring),
+    scoring: field(checkedBy(checkScoring, refuse)),
     upkeep: field(cleanUpkeep),
     // Where the program wants contributions logged (a shared sheet, a form).
     // The owner's to set: such a link is often private to the program's
