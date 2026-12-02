@@ -246,14 +246,14 @@ export default function PerformanceTab({ report }) {
     <div className="space-y-4">
       {/* The period is the tab's state; why the newest days look low is one press away (#1951). */}
       <SectionHeading as="h2" title={`Totals for ${period}`} about="these totals">
-        The four figures below are totals for the period shown. Google&rsquo;s figures arrive two to
-        three days late, so the newest days can look low.
+        The four figures below cover the period shown. Google&rsquo;s figures arrive two to three
+        days late, so the newest days can look low.
       </SectionHeading>
       <TotalsTiles totals={totals} totals28d={totals28d} />
       <Section
         title="Clicks and impressions"
         about="clicks and impressions"
-        info="Clicks and impressions per day, over the period above."
+        info="Clicks and impressions per day. Clicks read on the left scale, impressions on the right."
       >
         <DailyChart daily={daily} />
       </Section>

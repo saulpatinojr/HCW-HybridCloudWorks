@@ -349,19 +349,21 @@ export default function IntegrationsCredentials() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         {/* What the register is and where its dates come from is one press away (#1951). */}
         <SectionHeading as="h2" className="text-lg" title="Credential register">
+          {/* Short on purpose: the card must fit a small phone without scrolling
+              inside itself. Where a date came from and which reminder a
+              credential has are on its own row, so they are not said twice. */}
           <p className="mb-2">
             Every credential the site, its workflows and the lab host use: where it lives, what uses
-            it, who issues it, how old it is, when it expires and whether anything renews it. Each
-            one only you can renew on a schedule gets a reminder on Telegram, through Platform
-            Settings → Reminders: to rotate it when its date is known, and to record that date until
-            it is.
+            it, who issues it, how old it is, when it expires and whether anything renews it.
+          </p>
+          <p className="mb-2">
+            Names and dates only: no value is read, stored or shown here. Each row says where its
+            date came from. For a credential the site cannot read, Record sets the date it was last
+            rotated.
           </p>
           <p className="mb-0">
-            Names and dates only: no value is read, stored or shown here. A Key Vault secret’s age
-            is its last write on the Keys tab; the Coder tokens’ dates are what the lab host
-            reports; for a credential the site cannot read, Record sets the date it was last
-            rotated, and its reminder turns from “record the date” into “rotate it” at the next due
-            date.
+            One that only you can renew on a schedule gets a reminder on Telegram, through Platform
+            Settings → Reminders. Its row says which reminder, and when it is due.
           </p>
         </SectionHeading>
         {/* `min-w-0` lets the pull-down shrink on a phone: its longest store

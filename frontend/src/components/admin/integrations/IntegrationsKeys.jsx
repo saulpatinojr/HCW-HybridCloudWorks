@@ -87,7 +87,8 @@ function OtherCredentials({ sections, onSubmit, busySecret }) {
  * What the Keys tab does with a value, where the names come from and what
  * "Not set" means. It is what the question mark beside the tab's heading
  * opens: until #1951 the first sentence opened the tab and the other two
- * closed it, in grey.
+ * closed it, in grey. Kept short on purpose: the card must fit a small
+ * phone (360 by 740) without scrolling inside itself.
  */
 function KeysExplanation() {
   return (
@@ -97,15 +98,12 @@ function KeysExplanation() {
         written to Terraform, and cannot be read back out here or anywhere else.
       </p>
       <p className="mb-2">
-        Terraform declares which credentials exist and how the app finds them; Key Vault holds the
-        values. This page only writes values, so nothing you paste here reaches Terraform state or a
-        plan. Names come from the Function App settings in <code>infra/functionapp.tf</code> — to
-        add a new one, add its reference there in the same change that teaches the code to read it.
+        Names come from the Function App settings in <code>infra/functionapp.tf</code>. To add one,
+        add its reference there in the same change that teaches the code to read it.
       </p>
       <p className="mb-0">
-        A credential showing <strong>Not set</strong> is either one nobody has seeded or one whose
-        Key Vault reference is not resolving — the two are indistinguishable from inside the worker,
-        which is why they share a light.
+        <strong>Not set</strong> means nobody has saved a value, or its Key Vault reference is not
+        resolving. The site cannot tell the two apart, so they share a light.
       </p>
     </>
   );

@@ -8,8 +8,9 @@
  *
  * Every card has the same three parts, in the same places (#1010):
  *
- *   header  the title and what it covers, and the status in the top-right
- *           slot (StatusSlot.jsx), which never wraps under a long sentence
+ *   header  the title, with what it covers behind the question mark beside
+ *           it (#1951), and the status in the top-right slot
+ *           (StatusSlot.jsx), which never wraps under a long title
  *   body    what the last check said; when that is older than its window,
  *           the value it had and that it is stale
  *   footer  when it was checked and by whom, what breaks, what to do, and
