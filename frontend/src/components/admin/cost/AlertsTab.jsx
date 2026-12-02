@@ -55,7 +55,7 @@ function Signal({ signal }) {
       <Link
         to={signal.href}
         data-tone={look.tone}
-        className={`flex items-start gap-2 rounded-md border p-3 text-sm hover:underline ${look.className}`}
+        className={`flex items-start gap-2 rounded-xl border p-4 text-sm hover:underline ${look.className}`}
       >
         <look.Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="min-w-0">
@@ -260,11 +260,11 @@ export function SettingsForm({ settings, onSaved, save = saveCostSettings }) {
 
 export default function AlertsTab({ summary, onRefresh }) {
   return (
-    <div className="space-y-6 pt-4">
+    <div className="space-y-4">
       <SignalsList signals={summary.signals} />
       <SectionCard
         title="Rules"
-        description="What raises an alert. The server applies these on every read; this page only shows the result."
+        info="What raises an alert. The server applies these on every read; this page only shows the result."
       >
         <ul className="list-disc space-y-1 pl-5 text-sm">
           {RULES.map((rule) => (
@@ -274,7 +274,8 @@ export default function AlertsTab({ summary, onRefresh }) {
       </SectionCard>
       <SectionCard
         title="Settings"
-        description="The numbers the rules read, and where the messages go."
+        about="alert settings"
+        info="The numbers the rules read, and where the messages go."
       >
         <SettingsForm
           key={JSON.stringify(summary.settings)}

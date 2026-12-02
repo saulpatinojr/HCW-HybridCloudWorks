@@ -19,6 +19,7 @@ import {
   CHART_TOOLTIP,
   CHART_TOOLTIP_ITEM,
 } from '@/components/admin/shared/chartTheme';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import { Button } from '@/components/ui/button';
 import { fmtUsd } from '@/lib/cost';
@@ -164,7 +165,7 @@ export function ScopeCard({ scope }) {
       {scope.error ? (
         <p
           role="alert"
-          className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft p-2 text-xs text-warn"
+          className="flex items-start gap-2 rounded-xl border border-warn-border bg-warn-soft p-2 text-xs text-warn"
         >
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>This scope could not be read: {scope.error}</span>
@@ -173,7 +174,7 @@ export function ScopeCard({ scope }) {
       {scope.note ? (
         <p
           role="status"
-          className="flex items-start gap-2 rounded-md border border-border bg-muted/40 p-2 text-xs text-muted-foreground"
+          className="flex items-start gap-2 rounded-xl border border-border bg-muted/40 p-2 text-xs text-muted-foreground"
         >
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{scope.note}</span>
@@ -183,7 +184,7 @@ export function ScopeCard({ scope }) {
       <Figures>
         <Figure label="Month to date" value={<Money value={scope.monthToDate} />} />
         <Figure
-          label="Forecast for the month"
+          label="Month forecast"
           value={<Money value={scope.forecast} />}
           note={forecastNote(scope.forecastMethod)}
         />
@@ -200,7 +201,7 @@ export default function AzureTab({ summary }) {
   const { azure, period } = summary;
   if (!azure.available) {
     return (
-      <div className="pt-4">
+      <div>
         <EmptyState
           icon={CloudOff}
           title="Azure costs are not available"
@@ -210,12 +211,20 @@ export default function AzureTab({ summary }) {
     );
   }
   return (
-    <div className="space-y-4 pt-4">
-      <p className="text-sm text-muted-foreground">
+    <div className="space-y-4">
+      {/* The period is the tab's state; why today is missing is one press away (#1951). */}
+      <SectionHeading
+        as="h2"
+        about="these figures"
+        title={
+          <>
+            <DateText value={period.start} /> to <DateText value={period.end} />
+          </>
+        }
+      >
         Azure cost data reaches Cost Management up to a day late, so today is usually missing; the
-        forecast on a budget is Azure&apos;s own. Figures are for <DateText value={period.start} />{' '}
-        to <DateText value={period.end} />.
-      </p>
+        forecast on a budget is Azure&apos;s own. Figures are for the period shown.
+      </SectionHeading>
       {azure.scopes.map((scope) => (
         <ScopeCard key={scope.id} scope={scope} />
       ))}

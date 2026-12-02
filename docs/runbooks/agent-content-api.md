@@ -29,7 +29,7 @@ Until a key exists, every call to the API is refused and nothing is on.
 3. In Muse, add a custom connector. There is no public address for that
    form: Muse opens it from its own custom-connector flow, which generates a
    connect link for you (the proposal of 2026-10-31 describes it that way),
-   so start it from inside Muse. The **Connect Muse to the site** card on the
+   so start it from inside Muse. The **Connect Muse** card on the
    tab lists every value the form asks for; the ones that matter are:
    - Provider host: `api-azure.hybridcloudworks.com`
    - Base URL: `https://api-azure.hybridcloudworks.com/api/agent-content/v1`
@@ -108,7 +108,7 @@ the key.
 
 ## 4. Switch off part of what Koda may do
 
-On the **What Koda may do** card, turn a switch off. The change applies to
+On the **Switches** card, turn a switch off. The change applies to
 Koda's next call: any endpoint in that group answers `403` with a sentence
 naming the switch. Turn it back on the same way. Both are written to the
 audit log. The first four switches are the agent API's own; the five below
@@ -210,8 +210,8 @@ rules that hold on every one of them:
   key's own `wrong-key`, `revoked-key`, `rate-limited`), never the key or
   the body.
 
-The full list, as the API reports it, is on the tab under **What Koda may do
-in the admin** and in `GET …/agent-content/v1/status` as `adminAccess`. In
+The full list, as the API reports it, is on the tab under **Admin routes**
+and in `GET …/agent-content/v1/status` as `adminAccess`. In
 short, by switch:
 
 | Switch | Pages | Koda may | Koda may not |

@@ -7,7 +7,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import TelegramReconnectPanel, {
   BOT_HANDLE,
@@ -113,7 +113,10 @@ describe('TelegramReconnectPanel', () => {
 
   it('says what Sent proves, account first, and links to where the id is changed', () => {
     render(<TelegramReconnectPanel />);
-    const note = screen.getByText(/TELEGRAM_CHAT_ID/);
+    // One press away, behind the question mark beside the heading (#1951).
+    expect(screen.queryByText(/TELEGRAM_CHAT_ID/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'About reconnecting' }));
+    const note = screen.getByRole('group', { name: 'About reconnecting' });
     expect(note.textContent).toMatch(
       /Test Telegram proves the bot can reach the chat id stored as TELEGRAM_CHAT_ID/
     );
