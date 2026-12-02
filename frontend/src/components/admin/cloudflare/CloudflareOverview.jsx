@@ -152,7 +152,7 @@ function RateLimitLine() {
   const check = read.data;
   return (
     <div className="mt-4 border-t border-border/60 pt-3 text-sm" data-testid="rate-limit-check">
-      <SectionHeading as="h4" className="font-medium" title="The API rate limit rule" />
+      <SectionHeading as="h4" className="font-medium" title="API rate limit" />
       {check ? (
         <p className="mt-1 flex flex-wrap items-center gap-2">
           <StatusBadge system={check.status} size="xs" />
@@ -239,7 +239,7 @@ function LockedCard({ status }) {
       <CardContent className="space-y-4 pt-0">
         <LockedNames status={status} />
         <div>
-          <SectionHeading as="h4" className="font-medium" title="Rule phases Terraform manages" />
+          <SectionHeading as="h4" className="font-medium" title="Phases Terraform manages" />
           <ul className="mt-1 space-y-1 text-sm" data-testid="locked-phases">
             {protectedPhaseList(status).map((item) => (
               <Reasoned key={item.phase} code={item.phase} reason={item.reason} />
@@ -255,10 +255,11 @@ function LockedCard({ status }) {
           <SectionHeading
             as="h4"
             className="font-medium"
-            title="Rule phases that can be changed here"
+            title="Changeable phases"
             about="the rule phases that can be changed"
           >
-            Only these. Every other phase is read-only: {READ_ONLY_PHASE_REASON}
+            Rule phases that can be changed here. Only these. Every other phase is read-only:{' '}
+            {READ_ONLY_PHASE_REASON}
           </SectionHeading>
           <ul className="mt-1 space-y-1 text-sm" data-testid="open-phases">
             {editablePhaseList(status).map((item) => (
@@ -267,9 +268,14 @@ function LockedCard({ status }) {
           </ul>
         </div>
         <div>
-          <SectionHeading as="h4" className="font-medium" title="Settings only you change">
-            An agent key is refused these; you, signed in as the owner, can change them on the
-            Settings tab.
+          <SectionHeading
+            as="h4"
+            className="font-medium"
+            title="Owner-only settings"
+            about="Settings only you change"
+          >
+            Settings only you change. An agent key is refused these; you, signed in as the owner,
+            can change them on the Settings tab.
           </SectionHeading>
           <ul className="mt-1 space-y-1 text-sm">
             {(status?.protected?.ownerOnlySettings ?? OWNER_ONLY_SETTINGS).map((item) => (
