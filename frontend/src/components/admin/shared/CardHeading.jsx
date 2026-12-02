@@ -43,6 +43,7 @@ function Explanation({ about, title, children }) {
  * @param {React.ReactNode} [props.actions] the card's one action, on the right
  * @param {string} [props.className] extra classes for the header row
  * @param {string} [props.iconClassName] extra classes for the icon
+ * @param {string} [props.titleClassName] extra classes for the title, such as its size
  * @param {React.ReactNode} [props.children] what the info card says
  */
 export default function CardHeading({
@@ -53,6 +54,7 @@ export default function CardHeading({
   actions,
   className,
   iconClassName,
+  titleClassName,
   children,
 }) {
   return (
@@ -63,7 +65,7 @@ export default function CardHeading({
       )}
     >
       <div className="flex min-w-0 items-center gap-2">
-        <CardTitle className="flex min-w-0 items-center gap-2 text-lg">
+        <CardTitle className={cn('flex min-w-0 items-center gap-2 text-lg', titleClassName)}>
           {Icon && <Icon className={cn('h-5 w-5 shrink-0', iconClassName)} aria-hidden="true" />}
           <span className="truncate" title={typeof title === 'string' ? title : undefined}>
             {title}

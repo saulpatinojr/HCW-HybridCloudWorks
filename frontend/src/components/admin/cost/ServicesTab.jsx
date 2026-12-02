@@ -157,10 +157,10 @@ export function ServiceForm({ initial, heading, submitLabel, saving, onSubmit, o
     <form
       onSubmit={submit}
       aria-label={heading}
-      className="space-y-3 rounded-md border border-border p-3"
+      className="space-y-3 rounded-xl border border-border p-4"
     >
       <p className="text-sm font-medium">{heading}</p>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field id={id('name')} label="Name" className="lg:col-span-2">
           <Input
             id={id('name')}
@@ -254,7 +254,8 @@ export function ServiceForm({ initial, heading, submitLabel, saving, onSubmit, o
             onChange={(e) => edit({ paymentMethod: e.target.value })}
           />
         </Field>
-        <div className="flex items-center gap-2 pt-5">
+        {/* Lined up with the middle of the fields beside it, which have a label above. */}
+        <div className="flex items-center gap-2 self-end pb-2">
           <Switch
             id={id('auto')}
             checked={draft.autoRenew}
@@ -346,7 +347,7 @@ function ServiceRow({ item, saving, onEdit, onRemove }) {
   }
   const overdue = Number.isFinite(item.daysUntilRenewal) && item.daysUntilRenewal < 0;
   return (
-    <li className="flex flex-wrap items-start gap-3 rounded-md border border-border p-3">
+    <li className="flex flex-wrap items-start gap-3 rounded-xl border border-border p-4">
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium">{item.name}</span>
@@ -469,7 +470,7 @@ export function ledgerFigures(items) {
 function LedgerTotals({ ledger, summary, figures }) {
   const { perMonth, next } = figures;
   return (
-    <Figures className="rounded-md border border-border p-3">
+    <Figures className="rounded-xl border border-border p-4">
       <Figure
         label="Per month"
         value={
@@ -532,7 +533,7 @@ export default function ServicesTab({ summary, onChanged }) {
 
   if (ledger.error) {
     return (
-      <div className="pt-4">
+      <div>
         <EmptyState
           variant="error"
           title="The services ledger could not be read"
@@ -544,7 +545,7 @@ export default function ServicesTab({ summary, onChanged }) {
   }
 
   return (
-    <div className="space-y-6 pt-4">
+    <div className="space-y-4">
       <LedgerTotals ledger={ledger} summary={summary} figures={figures} />
 
       {ledger.suggestions.length > 0 ? (
