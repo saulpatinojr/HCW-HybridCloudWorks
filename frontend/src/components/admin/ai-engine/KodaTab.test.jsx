@@ -271,9 +271,19 @@ describe('KodaTab', () => {
   it('says the key could not be read, and offers no Generate key, for an answer with no key record in it (#2053)', async () => {
     // The server always sends a key record, also when there is no key. An
     // answer without one (nothing at all, an empty one, two with no usable
-    // record) means the key's state is not known, so the tab must not offer
-    // to make a key over one that may exist.
-    for (const body of [null, {}, { ok: true }, { key: null }]) {
+    // record, and three whose record does not say true or false for both
+    // "present" and "active") means the key's state is not known, so the tab
+    // must not offer to make a key over one that may exist.
+    const bodies = [
+      null,
+      {},
+      { ok: true },
+      { key: null },
+      { key: {} },
+      { key: [] },
+      { key: { present: true } },
+    ];
+    for (const body of bodies) {
       readKodaKey.mockResolvedValue(body);
       const { unmount } = renderTab();
       expect(await screen.findByText('Koda’s key could not be read')).toBeInTheDocument();

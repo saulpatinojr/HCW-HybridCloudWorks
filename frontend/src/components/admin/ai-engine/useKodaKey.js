@@ -43,9 +43,16 @@ const describeError = (error) => error?.message || 'The agent key could not be r
  * asking; a failed read shows "could not be read" and Try again instead. An
  * empty answer used to crash the tab.
  */
+/**
+ * Does the answer say, in so many words, whether a key exists and whether it
+ * is active? Both are always sent as true or false. A record without them (an
+ * empty one, a list) would read as "no key", which is the mistake to avoid.
+ */
+const saysKeyState = (key) => typeof key?.present === 'boolean' && typeof key?.active === 'boolean';
+
 async function readKeyState(named) {
   const answer = await readKodaKey(...named);
-  if (!answer?.key || typeof answer.key !== 'object') {
+  if (!saysKeyState(answer?.key)) {
     throw new Error('The answer did not include the key’s state.');
   }
   return answer;
