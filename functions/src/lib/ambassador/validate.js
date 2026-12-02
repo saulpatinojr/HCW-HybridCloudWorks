@@ -34,10 +34,11 @@ import {
   toCalendarDate,
 } from './model.js';
 import { checkProgramTechnologies } from './program-technologies.js';
+import { checkedBy, withoutUnsent } from './rule-helpers.js';
 
 /**
  * A field the API refuses. Every sentence is written below, or by a check a
- * rule names with `checkedBy` (authored, #945).
+ * rule names with `checkedBy` from rule-helpers.js (authored, #945).
  */
 class FieldError extends AuthoredError {}
 
@@ -64,17 +65,6 @@ const optionalUrl = (name) => (value) => {
   const url = optionalStr(value, 2000);
   if (url && !isHttpUrl(url)) refuse(`${name} must be an http(s) URL`);
   return url;
-};
-
-/**
- * A check written outside this file, as a rule. The check answers
- * `{ value }` or `{ error }`; the rule answers the value, or refuses with
- * the check's own sentence. That sentence is sent to the caller as it is, so
- * it must be one the check's file wrote, never text taken from the request.
- */
-const checkedBy = (check) => (value) => {
-  const checked = check(value);
-  return checked.error ? refuse(checked.error) : checked.value;
 };
 
 /** A calendar day, or null when sent empty. */
@@ -114,15 +104,6 @@ function cleanFields(schema, body, partial) {
     if (wanted) out[key] = rule.clean(body[key], { partial, key });
   }
   return withoutUnsent(out);
-}
-
-/**
- * The cleaned fields without any whose value is `undefined`. The store reads
- * an `undefined` in an update as "delete this field", so no update built
- * from a request carries one.
- */
-function withoutUnsent(cleaned) {
-  return Object.fromEntries(Object.entries(cleaned).filter(([, value]) => value !== undefined));
 }
 
 // ── programs ──────────────────────────────────────────────────────────────────
@@ -275,7 +256,7 @@ const PROGRAM = {
     contributionTrackerUrl: field(optionalUrl('contributionTrackerUrl')),
     // The technologies the program is about, from the site's provider list,
     // by the same rules as a talk's (program-technologies.js says them).
-    technologies: field(checkedBy(checkProgramTechnologies)),
+    technologies: field(checkedBy(checkProgramTechnologies, refuse)),
   },
 };
 
