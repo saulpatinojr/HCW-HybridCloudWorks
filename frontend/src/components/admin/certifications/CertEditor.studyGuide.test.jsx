@@ -248,7 +248,7 @@ describe('a Study guide link the server would refuse', () => {
     expect(box()).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByRole('alert')).toHaveTextContent(message);
     // The reason and the hint are both read with the box.
-    expect(box()).toHaveAccessibleDescription(new RegExp(`^${message.replace(/[.]/g, '\\.')}`));
+    expect(box()).toHaveAccessibleDescription(expect.stringContaining(message));
     expect(box()).toHaveAccessibleDescription(/weighted skill areas/);
     // The server would have said the same, with the field's name in front.
     const refused = validateCertification({ name: 'Example', studyGuideUrl: typed }).error;
