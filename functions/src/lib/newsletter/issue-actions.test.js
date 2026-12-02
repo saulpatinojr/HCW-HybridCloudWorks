@@ -99,7 +99,13 @@ describe('createIssueActions', () => {
   const request = (body) => ({ params: { id: scheduled.id }, json: async () => body });
   const context = () => ({ log: vi.fn(), error: vi.fn(), warn: vi.fn(), invocationId: 'inv-1' });
 
-  function build({ issue = { ...scheduled, status: 'failed' }, role = 'publisher' } = {}) {
+  function build({
+    issue = { ...scheduled, status: 'failed' },
+    role = 'publisher',
+    sending = true,
+    settings = { postalAddress: 'PO Box 1', replyTo: 'owner@example.com' },
+    client = null,
+  } = {}) {
     const store = {
       replaceDocIfMatch: vi.fn(async (_c, doc) => ({ ...doc, _etag: 'e2' })),
     };
@@ -112,11 +118,12 @@ describe('createIssueActions', () => {
       store,
       now: () => new Date(AT),
       readIssue: vi.fn(async () => issue),
-      readSettings: vi.fn(async () => ({ postalAddress: 'PO Box 1' })),
+      readSettings: vi.fn(async () => settings),
       present: vi.fn(async (doc) => ({ ok: true, issue: doc })),
       renderChosenDesign: vi.fn(),
-      clientOrNull: vi.fn(() => null),
+      clientOrNull: vi.fn(() => client),
       fromAddress: vi.fn(),
+      sendingEnabled: vi.fn(() => sending),
     };
     return { actions: createIssueActions(deps), deps, store };
   }
@@ -184,5 +191,59 @@ describe('createIssueActions', () => {
       context()
     );
     expect(unconfigured.status).toBe(503);
+  });
+
+  // #2036: the two checks an approval makes, made before Resend is asked.
+  describe('reschedule, before Resend is asked for anything', () => {
+    const move = () => request({ etag: 'e1', scheduledAt: '2026-10-07T14:00:00Z' });
+    /** A Resend client that would accept everything, so a call would show. */
+    const acceptingClient = () => ({
+      deleteBroadcast: vi.fn(async () => ({ ok: true, status: 200, data: {} })),
+      createBroadcast: vi.fn(async () => ({ ok: true, status: 200, data: { id: 'bc-new' } })),
+    });
+    const expectResendUnasked = (client, store) => {
+      expect(client.deleteBroadcast).not.toHaveBeenCalled();
+      expect(client.createBroadcast).not.toHaveBeenCalled();
+      expect(store.replaceDocIfMatch).not.toHaveBeenCalled();
+    };
+
+    it('refuses with no reply-to address saved, without rendering, deleting or creating', async () => {
+      for (const replyTo of ['', '   ', undefined]) {
+        const client = acceptingClient();
+        const { actions, deps, store } = build({
+          issue: scheduled,
+          client,
+          settings: { postalAddress: 'PO Box 1', replyTo },
+        });
+        const res = await actions.reschedule(move(), context());
+        expect(res.status, JSON.stringify(replyTo)).toBe(409);
+        expect(bodyOf(res)).toMatchObject({
+          code: 'SETTINGS_INCOMPLETE',
+          missingSettings: ['reply-to address'],
+        });
+        expect(deps.renderChosenDesign).not.toHaveBeenCalled();
+        expectResendUnasked(client, store);
+      }
+    });
+
+    it('refuses with sending switched off, without reading the issue or the settings', async () => {
+      const client = acceptingClient();
+      const { actions, deps, store } = build({ issue: scheduled, client, sending: false });
+      const res = await actions.reschedule(move(), context());
+      expect(res.status).toBe(503);
+      expect(bodyOf(res).code).toBe('NEWSLETTER_SENDING_DISABLED');
+      expect(deps.readIssue).not.toHaveBeenCalled();
+      expect(deps.readSettings).not.toHaveBeenCalled();
+      expectResendUnasked(client, store);
+    });
+
+    it('cancel and retry are not gated: neither creates a send', async () => {
+      const client = acceptingClient();
+      const off = build({ issue: scheduled, client, sending: false, settings: { replyTo: '' } });
+      expect((await off.actions.cancel(request({ etag: 'e1' }), context())).status).toBe(200);
+      expect(client.deleteBroadcast).toHaveBeenCalledTimes(1);
+      const failed = build({ sending: false, settings: { replyTo: '' } });
+      expect((await failed.actions.retry(request({ etag: 'e1' }), context())).status).toBe(200);
+    });
   });
 });
