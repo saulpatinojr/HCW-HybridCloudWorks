@@ -64,16 +64,28 @@ export default function CardHeading({
         className
       )}
     >
-      <div className="flex min-w-0 items-center gap-2">
-        <CardTitle className={cn('flex min-w-0 items-center gap-2 text-lg', titleClassName)}>
-          {Icon && <Icon className={cn('h-5 w-5 shrink-0', iconClassName)} aria-hidden="true" />}
-          <span className="truncate" title={typeof title === 'string' ? title : undefined}>
-            {title}
-          </span>
-        </CardTitle>
-        <Explanation about={about} title={title}>
-          {children}
-        </Explanation>
+      {/* `min-h-6` is the question mark's height, so a heading with one and a
+          heading without sit on the same line in a row of cards. */}
+      <div className="flex min-h-6 min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        {/* The title and its question mark stay together on one line. On a
+            narrow screen the badge moves to a line of its own before the
+            title is cut. */}
+        <div className="flex min-w-0 items-center gap-2">
+          <CardTitle className={cn('flex min-w-0 items-center gap-2 text-lg', titleClassName)}>
+            {Icon && <Icon className={cn('h-5 w-5 shrink-0', iconClassName)} aria-hidden="true" />}
+            {/* The card title's own line height is 1, which with `truncate`
+                (it hides what overflows) cut the tails off g, p and y. */}
+            <span
+              className="truncate leading-normal"
+              title={typeof title === 'string' ? title : undefined}
+            >
+              {title}
+            </span>
+          </CardTitle>
+          <Explanation about={about} title={title}>
+            {children}
+          </Explanation>
+        </div>
         {badge}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}

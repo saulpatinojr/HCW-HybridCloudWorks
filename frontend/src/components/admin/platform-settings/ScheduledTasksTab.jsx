@@ -175,7 +175,7 @@ function GroupSection({ group, now }) {
         id={headingId}
         title={group.label}
         aside={
-          <span className="font-mono font-normal text-muted-foreground">
+          <span className="font-normal text-muted-foreground">
             {' '}
             ({rows.length} {rows.length === 1 ? 'task' : 'tasks'})
           </span>

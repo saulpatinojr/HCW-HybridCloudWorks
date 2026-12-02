@@ -139,7 +139,7 @@ export function NewsletterSettingsLinkCard() {
   return (
     <Card>
       <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
-        <p className="flex items-center gap-2 text-sm">
+        <p className="mb-0 flex items-center gap-2 text-sm">
           <Mail className="h-4 w-4 text-muted-foreground" />
           Newsletter settings live in Newsletter Hub → Settings.
         </p>

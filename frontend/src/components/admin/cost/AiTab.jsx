@@ -256,7 +256,7 @@ export default function AiTab({ summary }) {
       </Figures>
       {ai.budgetUsd ? <BudgetBar percent={pct} label="Monthly AI budget" /> : null}
 
-      <div className="grid auto-rows-fr gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         {ai.providers.map((provider) => (
           <ProviderCard key={provider.id} provider={provider} />
         ))}

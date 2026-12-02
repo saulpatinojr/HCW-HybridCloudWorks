@@ -155,7 +155,7 @@ export function ScopeCard({ scope }) {
       title={
         <span className="flex flex-wrap items-baseline gap-2">
           {scope.label}
-          <span className="font-mono text-xs font-normal text-muted-foreground">
+          <span className="text-xs font-normal text-muted-foreground">
             {KIND_WORDS[scope.kind] ?? scope.kind}
             {scope.name ? ` · ${scope.name}` : ''}
           </span>

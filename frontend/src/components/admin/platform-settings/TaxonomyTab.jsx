@@ -65,7 +65,7 @@ export function TaxonomyList({ field, title, icon: Icon, blurb, entries, onChang
         icon={Icon}
         title={title}
         badge={
-          <span className="whitespace-nowrap font-mono text-xs text-muted-foreground">
+          <span className="whitespace-nowrap text-xs text-muted-foreground">
             {enabledCount} of {entries.length} offered
           </span>
         }

@@ -156,7 +156,7 @@ function KeyCard({ data, busy, onGenerate, onRevoke, secret, onDismissSecret, wo
       </CardHeading>
       <CardContent className="space-y-4 pt-0">
         {/* The key's state in one line: which key, when it was rotated and last used. */}
-        <p className="mb-0 text-sm text-muted-foreground">{state.sentence}</p>
+        <p className="text-sm text-muted-foreground">{state.sentence}</p>
         {secret && <SecretReveal secret={secret} onDismiss={onDismissSecret} words={words} />}
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
           <div>

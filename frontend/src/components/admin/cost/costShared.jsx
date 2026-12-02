@@ -33,7 +33,11 @@ export const TEXT_CLASS = Object.freeze({
   muted: toneClasses('neutral').text,
 });
 
-/** A dollar figure, in the monospace face so columns of them line up. */
+/**
+ * A dollar figure that stands alone (a tile, a table cell), in the monospace
+ * face so columns of them line up. An amount inside a sentence is written
+ * with `fmtUsd` and keeps the sentence's own typeface.
+ */
 export function Money({ value, className = '' }) {
   return <span className={`font-mono tabular-nums ${className}`}>{fmtUsd(value)}</span>;
 }
@@ -149,9 +153,7 @@ export function SectionCard({
         {info}
       </CardHeading>
       <CardContent className="space-y-3">
-        {description ? (
-          <p className="mb-0 font-mono text-xs text-muted-foreground">{description}</p>
-        ) : null}
+        {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
         {children}
       </CardContent>
     </Card>

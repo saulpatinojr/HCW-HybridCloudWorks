@@ -363,7 +363,7 @@ function ServiceRow({ item, saving, onEdit, onRemove }) {
             ? 'amount unknown'
             : `${fmtUsd(item.amount)} ${cycleLabel(item.cycle).toLowerCase()}`}
           {' · '}
-          <Money value={item.monthlyEquivalent} /> a month
+          {fmtUsd(item.monthlyEquivalent)} a month
           {item.paymentMethod ? ` · ${item.paymentMethod}` : ''}
         </p>
         <p className={`text-xs ${overdue ? 'text-bad' : 'text-muted-foreground'}`}>
