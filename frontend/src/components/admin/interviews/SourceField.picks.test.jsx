@@ -29,6 +29,7 @@
  */
 import React, { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { inspect } from 'node:util';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 const getJSON = vi.fn();
@@ -436,7 +437,8 @@ describe('the interview form’s Pick a recording button', () => {
       for (const [route] of getJSON.mock.calls) expect(route).not.toContain('Speaker');
       // Nothing printed to the console holds any part of a transcript.
       for (const spy of consoles) {
-        const printed = JSON.stringify(spy.mock.calls.map((args) => args.map(String)));
+        // Everything printed, written out in full: text inside an object or an error too.
+        const printed = inspect(spy.mock.calls, { depth: null, maxStringLength: null });
         expect(printed).not.toContain('An example question');
         expect(printed).not.toContain('An example answer');
         expect(printed).not.toContain('Another example question');
