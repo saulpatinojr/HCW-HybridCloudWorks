@@ -35,18 +35,27 @@ export const EMPTY = Object.freeze({
 const describeError = (error) => error?.message || 'The agent key could not be read.';
 
 /**
- * The answer as the tab reads it (#2053). The tab reads the key record's own
- * fields (`data.key.active`), so an answer with no key record in it is shown
- * as "no key yet", the same as no answer at all. That covers an empty answer
- * (`{}`), which counts as "there is data" and used to crash the tab.
+ * Read the key's state, and treat an answer with no key record in it as a
+ * read that failed (#2053). The server always sends a key record, also when
+ * there is no key (`present: false`). So an answer without one (nothing at
+ * all, or an empty `{}`) means the key's state is not known. Showing that as
+ * "No key yet" would offer Generate key, which replaces a live key without
+ * asking; a failed read shows "could not be read" and Try again instead. An
+ * empty answer used to crash the tab.
  */
-const withKeyRecord = (data) => (data?.key && typeof data.key === 'object' ? data : EMPTY);
+async function readKeyState(named) {
+  const answer = await readKodaKey(...named);
+  if (!answer?.key || typeof answer.key !== 'object') {
+    throw new Error('The answer did not include the key’s state.');
+  }
+  return answer;
+}
 
 export default function useKodaKey(agent = 'koda') {
   const { authReady } = useAuthReady();
   // Koda's calls name no agent, so the route and the arguments are as before.
   const named = useMemo(() => (agent === 'koda' ? [] : [agent]), [agent]);
-  const load = useCallback(() => readKodaKey(...named), [named]);
+  const load = useCallback(() => readKeyState(named), [named]);
   const { data, loaded, error, refresh } = useGuardedLoad(load, {
     enabled: authReady,
     empty: EMPTY,
@@ -74,5 +83,5 @@ export default function useKodaKey(agent = 'koda') {
     return { answer, refreshed };
   }, [refresh, named]);
 
-  return { data: withKeyRecord(data), loaded, error, refresh, generate, setCapability, revoke };
+  return { data: data || EMPTY, loaded, error, refresh, generate, setCapability, revoke };
 }

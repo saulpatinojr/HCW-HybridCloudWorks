@@ -175,7 +175,8 @@ function ArchiveCardBody() {
   } else if (guarded.error || !status) {
     body = (
       <p className="text-sm text-bad">
-        The archive’s state could not be read: {guarded.error || 'no answer'}
+        The archive’s state could not be read:{' '}
+        {guarded.error || (guarded.data ? 'the answer was incomplete' : 'no answer')}
       </p>
     );
   } else {

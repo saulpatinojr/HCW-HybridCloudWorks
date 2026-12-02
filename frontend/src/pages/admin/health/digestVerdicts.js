@@ -1,8 +1,10 @@
 /**
  * The verdicts the Health page reads from the ops digest's timed blocks: the
  * scheduled publisher, the content agent's key and the nightly export. Each
- * is shared by a Checks probe (probeEvaluators.js) and an Overview card
- * (signals.jsx), so the two always agree; each also has a twin in the health
+ * is shared by a Checks probe (probeEvaluators.js) and an Overview card, so
+ * the two agree. One exception (#2053): an agent key's card
+ * (ContentAgentCard.jsx, agentCardStatus) shows Unknown where the verdict here
+ * says Healthy for a key that cannot be used. Each also has a twin in the health
  * pulse on the server, held equal by statusParity.test.js. Moved out of
  * probeEvaluators.js, which re-exports them, when that file grew too long.
  */

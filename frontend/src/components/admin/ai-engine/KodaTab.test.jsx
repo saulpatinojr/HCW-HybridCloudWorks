@@ -268,16 +268,19 @@ describe('KodaTab', () => {
     expect(await screen.findByText('No key yet')).toBeInTheDocument();
   });
 
-  it('shows "No key yet" for an answer with no key record in it, the same as for no answer (#2053)', async () => {
-    // No answer at all, an empty one, and two that carry no usable key record.
+  it('says the key could not be read, and offers no Generate key, for an answer with no key record in it (#2053)', async () => {
+    // The server always sends a key record, also when there is no key. An
+    // answer without one (nothing at all, an empty one, two with no usable
+    // record) means the key's state is not known, so the tab must not offer
+    // to make a key over one that may exist.
     for (const body of [null, {}, { ok: true }, { key: null }]) {
       readKodaKey.mockResolvedValue(body);
       const { unmount } = renderTab();
-      expect(await screen.findByText('No key yet')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /Generate key/ })).toBeInTheDocument();
+      expect(await screen.findByText('Koda’s key could not be read')).toBeInTheDocument();
+      expect(screen.getByText('The answer did not include the key’s state.')).toBeInTheDocument();
+      expect(screen.queryByText('No key yet')).toBeNull();
+      expect(screen.queryByRole('button', { name: /Generate key/ })).toBeNull();
       expect(screen.queryByRole('button', { name: /Revoke key/ })).toBeNull();
-      expect(screen.getByText('The switches apply once a key exists.')).toBeInTheDocument();
-      expect(screen.queryByText('Koda’s key could not be read')).toBeNull();
       unmount();
     }
   });
