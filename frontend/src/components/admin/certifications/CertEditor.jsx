@@ -31,6 +31,16 @@
  * unchanged: the upload stores a new 512 × 512 badge, the pick reuses a
  * picture the gallery already holds, as it is. A picked picture is not one
  * of this editor's uploads, so Cancel never deletes it.
+ *
+ * THE STUDY GUIDE LINK (#1984) is the address of the page that lists the
+ * exam's weighted skill areas. It is a third link, beside the verify link
+ * (proof the certification is held) and the provider's Learn page (about the
+ * certification), and it is the one a study guide run reads: the Listen &
+ * Learn form fills its own link box from it when this certification is
+ * picked there. It is kept in the admin record only and is never published.
+ * An empty box is saved as no link (`null`), and a link must be a whole
+ * `https://` address of 2,048 characters at most, the server's own rule
+ * (lib/studyGuideLink.js).
  */
 import React, { useRef, useState } from 'react';
 import { postJSON, sendJSON } from '@/lib/api';
@@ -93,6 +103,7 @@ export function initialForm(cert) {
     description: cert.description || '',
     imageUrl: cert.imageUrl || resolveImage(cert) || '',
     learnUrl: cert.learnUrl || '',
+    studyGuideUrl: typeof cert.studyGuideUrl === 'string' ? cert.studyGuideUrl : '',
     evidence: linkRows(cert.evidence),
     relatedLearning: linkRows(cert.relatedLearning),
   };
@@ -125,6 +136,9 @@ export function buildPayload(form) {
     renewalRequirements: s(form.renewalRequirements) || null,
     verifyUrl: s(form.verifyUrl) || null,
     learnUrl: s(form.learnUrl) || null,
+    // Empty is sent as null, which clears a stored link; never left out, so
+    // what is saved is what the box shows.
+    studyGuideUrl: s(form.studyGuideUrl) || null,
     imageUrl: s(form.imageUrl) || null,
     description: s(form.description) || null,
     evidence: cleanLinks(form.evidence),
@@ -256,7 +270,15 @@ function FieldError({ id, message }) {
   );
 }
 
-/** `action` is a button drawn beside the input, such as a Pick button (PickRow). */
+/** The ids of the lines that describe a box: its problem, when it has one, and its hint. */
+const describedBy = (id, error, hint) =>
+  [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ') || undefined;
+
+/**
+ * `action` is a button drawn beside the input, such as a Pick button
+ * (PickRow). `hint` is one line under the box that says what it is for; a
+ * screen reader reads it with the box.
+ */
 function TextField({
   id,
   label,
@@ -268,6 +290,7 @@ function TextField({
   error,
   min,
   action,
+  hint,
 }) {
   return (
     <div className={className}>
@@ -283,10 +306,15 @@ function TextField({
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           aria-invalid={Boolean(error) || undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
+          aria-describedby={describedBy(id, error, hint)}
         />
       </PickRow>
       <FieldError id={`${id}-error`} message={error} />
+      {hint && (
+        <p id={`${id}-hint`} className="mt-1 text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }
@@ -522,6 +550,16 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
               error={errors.verifyUrl}
             />
             <LearnUrlField form={form} set={set} toast={toast} error={errors.learnUrl} />
+            <TextField
+              id="cert-study-guide-url"
+              label="Study guide link"
+              type="url"
+              value={form.studyGuideUrl}
+              onChange={(v) => set('studyGuideUrl', v)}
+              placeholder="https://learn.microsoft.com/credentials/certifications/resources/study-guides/…"
+              error={errors.studyGuideUrl}
+              hint="The page that lists the exam’s weighted skill areas. A study guide run reads it."
+            />
             <BadgeImageField
               imageUrl={form.imageUrl}
               uploading={uploading}
