@@ -19,14 +19,13 @@ import {
 import { Badge } from '@/components/ui/badge';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
-import { getSourceLabel } from '@/lib/imageGallery';
+import { getSourceLabel, replaceGalleryImage } from '@/lib/imageGallery';
+import { publicImageFileProblem, readFileAsBase64 } from '@/lib/imageUpload';
 import { resolveMediaUrl } from '@/lib/functionsBase';
 import { tileState } from './GalleryTile';
-import {
-  deleteDescription,
-  fieldsToPatch,
-  lineageSentence,
-} from './imageDetails/imageDetailsFields';
+import { imageChangeFailure } from './imageChangeFailure';
+import ImageEditorModal from './ImageEditorModal';
+import { deletePromptFor, fieldsToPatch, lineageSentence } from './imageDetails/imageDetailsFields';
 import { useImageDetails } from './imageDetails/useImageDetails';
 import ImageDetailsPreview from './imageDetails/ImageDetailsPreview';
 import ImageDetailsFacts from './imageDetails/ImageDetailsFacts';
@@ -65,16 +64,45 @@ export default function ImageDetailsDialog({
   onOpenSet,
   onOpenContent,
   onOpenVariant,
+  onReplaced,
   copied,
   busy,
 }) {
   const details = useImageDetails(item);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [replacing, setReplacing] = useState(false);
+  const [replaceError, setReplaceError] = useState('');
 
   if (!item) return null;
   const state = tileState(item);
   const resolved = resolveMediaUrl(item.imageUrl);
   const { fields, usedBy, variants } = details;
+
+  const handleReplaceFile = async (file) => {
+    const problem = publicImageFileProblem(file);
+    if (problem) {
+      setReplaceError(problem);
+      return;
+    }
+    setReplacing(true);
+    setReplaceError('');
+    try {
+      const dataBase64 = await readFileAsBase64(file);
+      const res = await replaceGalleryImage(item, {
+        dataBase64,
+        contentType: file.type,
+        propagateToContent: true,
+      });
+      onReplaced?.(item, res, 'replaced');
+    } catch (err) {
+      setReplaceError(imageChangeFailure(err, 'Could not replace image file.'));
+    } finally {
+      setReplacing(false);
+    }
+  };
+
+  const deletePrompt = deletePromptFor(usedBy);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -89,9 +117,18 @@ export default function ImageDetailsDialog({
               resolved={resolved}
               altText={fields.altText}
               copied={copied}
+              storageHealth={details.usage?.storageHealth}
+              replacing={replacing}
               onCopy={onCopy}
               onReuse={onReuse}
+              onEdit={() => setEditorOpen(true)}
+              onReplaceFile={handleReplaceFile}
             />
+            {replaceError && (
+              <p role="alert" className="text-xs text-destructive">
+                {replaceError}
+              </p>
+            )}
             <ImageDetailsFacts
               item={item}
               onOpenSet={onOpenSet}
@@ -121,14 +158,23 @@ export default function ImageDetailsDialog({
           </div>
         </div>
 
+        <ImageEditorModal
+          open={editorOpen}
+          onOpenChange={setEditorOpen}
+          item={item}
+          onTransformed={(res) => onReplaced?.(item, res, 'edited')}
+        />
+
         <ConfirmModal
           open={confirmDelete}
-          title="Delete this image permanently?"
-          description={deleteDescription(usedBy.length)}
+          title={
+            usedBy.length > 0 ? 'Force delete in-use image?' : 'Delete this image permanently?'
+          }
+          description={deletePrompt}
           confirmLabel="Delete permanently"
           onConfirm={() => {
             setConfirmDelete(false);
-            onDelete(item);
+            onDelete(item, { force: usedBy.length > 0 });
           }}
           onCancel={() => setConfirmDelete(false)}
         />

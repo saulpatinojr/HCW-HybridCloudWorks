@@ -12,6 +12,7 @@ import {
   loadKeywordMatrix,
 } from '../cms/image-prompts.js';
 import { mediaUrlFor } from '../blob-paths.js';
+import { REPLACEMENT_NOT_FINISHED, hasPendingReplace } from '../gallery/shared.js';
 import { generationFailure, json, modelInfo, readNamedSet } from './shared.js';
 
 /** The curated news-grid prompt: the caller's base, themed by provider. */
@@ -82,6 +83,12 @@ export async function generateCuratedArticleImage(ctx, request, context) {
     const articleTitle = String(body.articleTitle || '').trim();
     const refusal = curatedRefusal(articleId, articleTitle, replicate.configured);
     if (refusal) return refusal;
+
+    // A regeneration writes the whole curated row again. If that row carries
+    // an unfinished file replacement, writing it would lose the marker that
+    // job is resumed from, so it waits (and nothing is generated or billed).
+    const current = await store.readDoc('curated_article_images', articleId, articleId);
+    if (hasPendingReplace(current)) return json(409, { error: REPLACEMENT_NOT_FINISHED });
 
     const articleSummary = String(body.articleSummary || '').trim();
     const keyword = await loadKeywordMatrix(store, context);

@@ -150,3 +150,33 @@ export function deleteDescription(usedByCount) {
   const noun = usedByCount === 1 ? 'content item' : 'content items';
   return `${usedByCount} ${noun} point at this image and will lose it. The file is removed unless another record shares it. This cannot be undone.`;
 }
+
+const CANNOT_BE_UNDONE = 'This cannot be undone.';
+
+/**
+ * The confirm text for a permanent delete, from the "used by" list.
+ *
+ * A page the site manages loses the image when the delete is confirmed. An
+ * older record (an entry with `olderRecord`) is different: the server never
+ * changes it, and keeps the file because of it. So the text promises only
+ * what will happen.
+ */
+export function deletePromptFor(usedBy = []) {
+  const pages = usedBy.filter((use) => !use.olderRecord);
+  const olderRecord = usedBy.some((use) => use.olderRecord);
+  if (pages.length === 0) {
+    return olderRecord
+      ? `An older record still uses this image. It is not changed, so the file is kept; only the gallery entry is removed. ${CANNOT_BE_UNDONE}`
+      : deleteDescription(0);
+  }
+  const one = pages.length === 1;
+  const titles = pages
+    .slice(0, 5)
+    .map((use) => use.title || use.id)
+    .join(', ');
+  const more = pages.length > 5 ? ', …' : '';
+  const file = olderRecord
+    ? 'An older record also uses this image. It is not changed, so the file is kept.'
+    : 'The file is removed unless another record shares it.';
+  return `${pages.length} ${one ? 'page shows' : 'pages show'} this image and will lose it: ${titles}${more}. Confirming takes the image off ${one ? 'that page' : 'those pages'}, then deletes it. ${file} ${CANNOT_BE_UNDONE}`;
+}

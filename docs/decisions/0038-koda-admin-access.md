@@ -232,6 +232,47 @@ Cost since [ADR 0039](0039-cost-page.md).
 The owner can trim any of this with the Platform switch on the Koda tab, or
 ask for a write to be opened through a pull request.
 
+## Amendment 2026-12-01: the Second Brain's switch covers everything the Second Brain indexes
+
+**Owner decision, 2026-12-01**
+([#2010](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2010)):
+the Second Brain's switch (`admin.brain`) covers everything the Second Brain
+indexes, stored recordings and their transcript text included, because an
+agent is meant to be able to read the Second Brain to combine drafts, ideas
+and the rest. Nothing in the code changes; this writes down what it already
+did.
+
+**Why it needed deciding.** Point 7 leaves every Amplify route off the
+list, recordings among them, and that still holds. But the Second Brain
+(the admin Page that searches the owner's notes and records) indexes stored
+recordings: `recordings` is one of its sources
+(`SOURCES` in `functions/src/lib/brain/sources.js`), and the item it makes
+from a recording carries the transcript text. So a key with the switch on
+can read that text through the Second Brain's own routes (point 2), without
+any recordings route. A pre-PR review found this on 2026-12-01, found
+nothing written that said it was meant, and asked the owner, who chose to
+leave it.
+
+**Every other way to a recording stays closed to an agent key:**
+
+- The record picker's `recordings` source names no switch
+  (`agentSection: null` in `functions/src/lib/record-sources/sources.js`),
+  so it is refused to every key.
+- `cms/recordings`, the Recording Hub's own routes, has no row in the key
+  table (`POLICY` in `functions/src/lib/agent-content/admin-access.js`).
+
+**What follows from it.** A key with the Second Brain switch on can read
+the text of the owner's recordings, and so can anyone who holds that key.
+The switch is per key, and the owner turns it off on that key's tab of the
+Agents page. In the code it starts on for Koda's key only
+(`switchesOnWhenMade` in `functions/src/lib/agent-content/agent-keys.js`);
+[ADR 0047](0047-cloudflare-admin-and-network-agent.md), point 5, is the
+rule that a switch starts off for a key until its row lists it.
+
+**Not checked:** what the live index holds, and which switches the live
+keys have on today. The lines above were read from the code on `main` on
+2026-12-01; nothing was run against the live site.
+
 ## Related decisions and references
 
 - [ADR 0037](0037-agent-content-api.md): the key, the v1 API and the lines kept.

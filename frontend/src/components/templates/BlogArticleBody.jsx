@@ -2,6 +2,7 @@ import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { markdownCodeComponents } from '@/components/shared/CodeBlock';
+import MediaImage from '@/components/shared/MediaImage';
 import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import { ModuleContainer } from '@/components/modules/InlineModules';
 import { parseModulesFromMarkdown } from '@/lib/moduleParser';
@@ -11,10 +12,19 @@ import { ARTICLE_PROSE_CLASS, HEADING_PROSE_CLASS } from '@/lib/articleStyles';
 // The article body of BlogDetailTemplate: text and inline modules in order,
 // with two side-by-side modules shown as a pair.
 
+function MarkdownMediaImage({ src, alt = '', ...rest }) {
+  return <MediaImage src={src} alt={alt} loading="lazy" {...rest} />;
+}
+
+const markdownComponents = {
+  ...markdownCodeComponents,
+  img: MarkdownMediaImage,
+};
+
 function MarkdownBlock({ className, children }) {
   return (
     <div className={className}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownCodeComponents}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
         {children}
       </ReactMarkdown>
     </div>

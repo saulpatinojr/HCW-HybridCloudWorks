@@ -11,8 +11,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import EmptyState from '@/components/admin/shared/EmptyState';
+import MediaImage from '@/components/shared/MediaImage';
 import { loadGalleryItems, getSourceLabel } from '@/lib/imageGallery';
-import { resolveMediaUrl } from '../../lib/functionsBase';
 
 /** The non-grid states, or null when the grid should render. */
 function pickerState({ error, loading, empty, filtered, retry }) {
@@ -152,11 +152,12 @@ export function ImageGalleryPicker({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-96 overflow-y-auto pr-1">
           {visible.map((item) => (
             <div key={item.id} className="rounded-md border border-border p-2 space-y-2">
-              <img
-                src={resolveMediaUrl(item.imageUrl)}
+              <MediaImage
+                src={item.imageUrl}
                 alt={item.altText || item.title || item.articleId}
                 loading="lazy"
                 className="h-28 w-full rounded object-cover"
+                showMissingBadge
               />
               <div className="flex flex-wrap gap-1">
                 <Badge variant="outline" className="text-xs">

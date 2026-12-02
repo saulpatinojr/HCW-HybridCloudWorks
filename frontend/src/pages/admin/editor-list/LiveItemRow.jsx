@@ -12,13 +12,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
-import { getCoverImageUrl, formatPostDate } from '@/lib/blogUtils';
+import { getResolvedCoverImageUrl, formatPostDate } from '@/lib/blogUtils';
 import { safeUrl } from '@/lib/safeUrl';
 import { TYPE_BADGE, getContentType, getProviderDisplay, getPublicUrl } from './editorItems';
 
 /** A live item, with its public link, Edit, and Unpublish and Archive, each of which the page confirms first. */
 export default function LiveItemRow({ item, onArchive, onUnpublish, actionId }) {
-  const coverUrl = getCoverImageUrl(item);
+  const coverUrl = getResolvedCoverImageUrl(item);
   const type = getContentType(item);
   const publicUrl = getPublicUrl(item);
   const provider = getProviderDisplay(item);

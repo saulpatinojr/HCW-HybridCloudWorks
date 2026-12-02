@@ -74,7 +74,9 @@ monitors, and manual release workflows — all on GitHub-hosted runners.
   points it back at `secrets.CLIENT_ID`, or grants that identity anything
   more, is blocking. `deploy-functions.yml` names its own reviewed
   environment, `production-backend` (#1617), so a backend deploy waits for an
-  approval: moving it back to `production`, naming `production-backend` in
+  approval, or for an administrator of the repository to start it without
+  one (a bypass the owner keeps on, #1989): moving it back to `production`,
+  naming `production-backend` in
   any other workflow, or anything that lets the backend deploy start by
   itself is blocking too. `scripts/oidc-subjects.test.mjs` fails on the
   environment names and the trust; the reviewer still reads the rest.

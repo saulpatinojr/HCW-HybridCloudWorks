@@ -12,7 +12,9 @@
  * starts a frontend deploy by itself, with no approval step (the owner
  * removed the `production` environment's required reviewers the same day).
  * The functions deploy is still started by hand, and since #1617 it waits for
- * a reviewer in the `production-backend` environment. This check reads the last
+ * a reviewer in the `production-backend` environment to approve it, or for an
+ * administrator of the repository to start it without an approval (the owner
+ * keeps that bypass on, #1989). This check reads the last
  * SUCCESSFUL run of each workflow, whatever started it, so a frontend run that
  * failed still shows here as drift. What it does not see is a change outside
  * `frontend/` that the site still needs (a repository variable, the deploy
@@ -163,7 +165,8 @@ export function formatReport(results, thresholdHours) {
       '',
       failed
         ? '**Deploy the service(s) marked ❌.** The Function App deploy is started by hand ' +
-          '(deploy-functions.yml) and waits for a reviewer to approve it (the ' +
+          '(deploy-functions.yml) and waits for a reviewer to approve it, or for an ' +
+          'administrator of the repository to start it without an approval (the ' +
           'production-backend environment). The Static Web App deploys by itself when a merge changes ' +
           'frontend/, so ❌ there means that run failed or did not finish: re-run it, or start ' +
           'deploy-azure-frontend.yml by hand. The Terraform Infrastructure apply is confirmed ' +

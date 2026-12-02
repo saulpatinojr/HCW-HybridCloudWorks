@@ -9,14 +9,20 @@
 import { httpRoute, httpRouteByMethod } from '../lib/auth/http-route.js';
 import { getDefaultGuard } from '../lib/auth/default-guard.js';
 import { queryDocs, readDoc, upsertDoc, patchDoc, deleteDoc } from '../lib/cosmos-client.js';
-import { deleteBlob, uploadBlob } from '../lib/blob-storage.js';
+import {
+  deleteBlob,
+  getBlobUrl,
+  headBlobForDelivery,
+  readBlobForDelivery,
+  uploadBlob,
+} from '../lib/blob-storage.js';
 import { createGalleryImageHandlers } from '../lib/gallery-images.js';
 
 const handlers = () =>
   createGalleryImageHandlers({
     guard: getDefaultGuard(),
     store: { queryDocs, readDoc, upsertDoc, patchDoc, deleteDoc },
-    storage: { deleteBlob, uploadBlob },
+    storage: { deleteBlob, getBlobUrl, headBlobForDelivery, readBlobForDelivery, uploadBlob },
   });
 
 for (const name of [
@@ -63,4 +69,18 @@ httpRoute('cmsGalleryImageUsage', {
   authLevel: 'anonymous',
   route: 'cms/images/{id}/usage',
   handler: (request, context) => handlers().getImageUsage(request, context),
+});
+
+httpRoute('cmsTransformGalleryImage', {
+  methods: ['POST'],
+  authLevel: 'anonymous',
+  route: 'cms/images/{id}/transform',
+  handler: (request, context) => handlers().transformGalleryImage(request, context),
+});
+
+httpRoute('cmsReplaceGalleryImage', {
+  methods: ['POST'],
+  authLevel: 'anonymous',
+  route: 'cms/images/{id}/replace',
+  handler: (request, context) => handlers().replaceGalleryImage(request, context),
 });
