@@ -58,7 +58,14 @@ You need, for the guest:
   `.wav`, up to 500 MB; strictly 500 MiB, a little over), a link to the
   recording on a public site, or the
   transcript as text (a Plaud export works: its `Speaker 1:` lines are kept
-  as speakers). A transcript skips the transcription step;
+  as speakers). A transcript skips the transcription step. The Transcript
+  box can also be filled for you: **Pick a recording**, beside the box,
+  lists the recordings the Recording Hub already holds that have a
+  transcript, and fills the box from the one you press. A transcript you
+  pasted or typed is never replaced by a pick; clear the box first if you
+  want the recording's. A transcript longer than 400,000 characters is
+  refused whole, not cut: the line under the box gives its length and the
+  limit, and the box is left as it was;
 - an optional **photo** of the guest (PNG, JPEG or WebP, up to 15 MB) with a
   short description of what it shows, which a screen reader says.
 

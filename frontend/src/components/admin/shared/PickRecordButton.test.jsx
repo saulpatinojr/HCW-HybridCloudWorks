@@ -127,6 +127,35 @@ describe('the button', () => {
     render(<PickRecordButton source="content" label={LABEL} onPick={vi.fn()} disabled />);
     expect(pickButton()).toBeDisabled();
   });
+
+  it('shows a longer word when the form gives one, and is still named by its label', () => {
+    render(<PickRecordButton source="content" label={LABEL} word={LABEL} onPick={vi.fn()} />);
+    expect(pickButton()).toHaveTextContent(LABEL);
+    expect(pickButton()).toHaveAccessibleName(LABEL);
+  });
+
+  it('while the form is busy with the last pick: keeps its focus, says it cannot be used, and opens nothing', async () => {
+    const example = (busy) => (
+      <PickRecordButton source="content" label={LABEL} busy={busy} onPick={vi.fn()} />
+    );
+    const { rerender } = render(example(true));
+    const button = pickButton();
+    // Not switched off: a switched-off button cannot hold the focus a
+    // closing dialog hands back, and its description would go unread.
+    expect(button).not.toBeDisabled();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    button.focus();
+    expect(button).toHaveFocus();
+    fireEvent.click(button);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(loadRecords).not.toHaveBeenCalled();
+
+    // Once the form is done, the same button opens the list again.
+    rerender(example(false));
+    expect(button).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(button);
+    expect(await screen.findByRole('dialog', { name: LABEL })).toBeInTheDocument();
+  });
 });
 
 describe('a pick', () => {

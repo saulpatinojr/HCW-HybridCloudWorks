@@ -4,8 +4,10 @@
  * decides what may be listed and by whom, and this build's copy, which the
  * picker shows. A source added to one and not the other fails here, as does
  * one whose Page has no nav entry, whose limits differ, or whose extra
- * fields (#1984) are not the ones the server lists. The one exception is
- * named below: a server source this build does not offer yet.
+ * fields (#1984) are not the ones the server lists. Two things are this
+ * build's own and named below: the list of server sources it does not offer
+ * yet (empty today), and `hasLink`, each source's note of whether its rows
+ * can carry a web address, which the server's list does not have.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
@@ -23,10 +25,12 @@ const getJSON = vi.fn();
 vi.mock('@/lib/api', () => ({ getJSON: (...args) => getJSON(...args) }));
 
 const {
+  LINK_RECORD_SOURCE_IDS,
   RECORD_LIMIT_DEFAULT,
   RECORD_LIMIT_MAX,
   RECORD_QUERY_MAX_CHARS,
   RECORD_SOURCES,
+  loadRecording,
   loadRecords,
   recordField,
   recordLink,
@@ -35,18 +39,25 @@ const {
 } = await import('./recordSources');
 
 /**
- * Server sources this build does not offer yet, each with the reason.
+ * Server sources this build does not offer yet, each with the reason. A
+ * source whose rows no screen here can use stays on the server only, so it
+ * is in no pull-down that is built from the whole browser list.
  *
- * `recordings` (#1984): the server lists the stored recordings that have a
- * transcript, for the interview form. The form's picker is a later, website
- * change. Until then the source stays off the browser's list, because a
- * links list offers every source on it
- * (components/admin/ambassador/linkRows.js LINK_SOURCES) and a recording has
- * no link, and because the server that is live when this build goes out
- * does not know the source yet. That change adds it to the list and takes
- * the name off here.
+ * None today. `recordings` (#1984) was here until the interview form gained
+ * its Pick button; it is on the list now, marked as a source with no link.
  */
-const NOT_OFFERED_YET = ['recordings'];
+const NOT_OFFERED_YET = [];
+
+/**
+ * What an entry here carries that the server's does not, each with the
+ * reason. Everything else in an entry is held to the server's list.
+ *
+ * `hasLink`: whether a row of the source can carry a web address. A list of
+ * sources for a link field is built from the ones that say yes
+ * (LINK_RECORD_SOURCE_IDS). The server has no use for it: it answers each
+ * row's link, or null, as the record has it.
+ */
+const BROWSER_ONLY_KEYS = ['hasLink'];
 
 /** The server's sources this build offers: all of them but the ones named above. */
 const OFFERED_SERVER_SOURCES = SERVER_SOURCES.filter(
@@ -81,13 +92,41 @@ describe('the record sources', () => {
   });
 
   it('carry nothing here that the server’s list does not have', () => {
+    const mirrored = ['fields', 'id', 'label', 'page'];
     for (const source of RECORD_SOURCES) {
-      expect(Object.keys(source).sort(), source.id).toEqual(['fields', 'id', 'label', 'page']);
+      expect(Object.keys(source).sort(), source.id).toEqual(
+        [...mirrored, ...BROWSER_ONLY_KEYS].sort()
+      );
     }
     for (const source of SERVER_SOURCES) {
-      for (const key of Object.keys(RECORD_SOURCES[0]))
-        expect(source, source.id).toHaveProperty(key);
+      for (const key of mirrored) expect(source, source.id).toHaveProperty(key);
+      // If the server's list ever gains one of these names, it is the
+      // server's to decide and no longer this build's own note.
+      for (const key of BROWSER_ONLY_KEYS) expect(source, source.id).not.toHaveProperty(key);
     }
+  });
+
+  it('each say whether their rows can carry a link, and only a stored recording cannot', () => {
+    for (const source of RECORD_SOURCES) expect(typeof source.hasLink, source.id).toBe('boolean');
+    expect(RECORD_SOURCES.filter((source) => !source.hasLink).map((source) => source.id)).toEqual([
+      'recordings',
+    ]);
+  });
+
+  it('offer a link field only the sources whose rows can carry a link, in the list’s order', () => {
+    expect(LINK_RECORD_SOURCE_IDS).toEqual(['speaking', 'certifications', 'content']);
+    expect(LINK_RECORD_SOURCE_IDS).not.toContain('recordings');
+    expect(Object.isFrozen(LINK_RECORD_SOURCE_IDS)).toBe(true);
+  });
+
+  it('list the stored recordings as the server does: no extra field, and a Page of their own', () => {
+    expect(recordSourceById('recordings')).toEqual({
+      id: 'recordings',
+      page: 'recording-hub',
+      label: 'Recordings',
+      fields: [],
+      hasLink: false,
+    });
   });
 
   it('each belong to a Page in the nav registry, and have a label of three words at most', () => {
@@ -198,6 +237,17 @@ describe('recordTitle, a row’s title as words a form could show', () => {
     }
   });
 
+  it('is empty for the name the server gives a stored recording that has none', () => {
+    // "Recording " and the id, from recordingSummary in
+    // functions/src/lib/admin-integrations/recording-picks.js. That file is
+    // not read here: it is not on the frontend row's list in
+    // .github/workflows/ci.yml, so the words are written out.
+    expect(recordTitle({ id: 'record-1', title: 'Recording record-1' })).toBe('');
+    expect(recordTitle({ id: 'record-1', title: 'Recording of an example call' })).toBe(
+      'Recording of an example call'
+    );
+  });
+
   it('keeps a real title that only starts like one of those names', () => {
     expect(recordTitle({ id: 'piece-1', title: 'Article 42' })).toBe('Article 42');
     expect(recordTitle({ id: 'piece-1', title: 'Certification paths compared' })).toBe(
@@ -290,5 +340,57 @@ describe('loadRecords', () => {
   it('lets a failed read reach the caller, which shows it', async () => {
     getJSON.mockRejectedValue(new Error('boom'));
     await expect(loadRecords('speaking')).rejects.toThrow('boom');
+  });
+});
+
+describe('loadRecording, the one recording a form reads after a pick', () => {
+  beforeEach(() => {
+    getJSON.mockReset();
+  });
+
+  it('asks the Recording Hub’s own route for the id, encoded, and for nothing else', async () => {
+    getJSON.mockResolvedValue({ success: true, item: { id: 'rec 1', transcript: 'Words.' } });
+    await loadRecording('rec 1');
+    expect(getJSON.mock.calls).toEqual([['cms/recordings/rec%201']]);
+  });
+
+  it('answers the title, the day and the whole transcript, as stored', async () => {
+    const transcript = `Speaker 1: An example question?\n${'Speaker 2: An example answer. '.repeat(40)}`;
+    getJSON.mockResolvedValue({
+      success: true,
+      item: { id: 'rec-1', title: 'Example Recording', date: '2026-11-20', transcript },
+    });
+    expect(await loadRecording('rec-1')).toEqual({
+      id: 'rec-1',
+      title: 'Example Recording',
+      date: '2026-11-20',
+      transcript,
+    });
+  });
+
+  it('answers empty text, never "undefined", for an answer that lacks a field', async () => {
+    for (const body of [
+      {},
+      null,
+      { success: true },
+      { item: null },
+      { item: { id: 'rec-1' } },
+      { item: { id: 'rec-1', title: 42, date: 7, transcript: null } },
+      { item: { id: 'rec-1', transcript: ['Words.'] } },
+    ]) {
+      getJSON.mockResolvedValue(body);
+      const answer = await loadRecording('rec-1');
+      expect(answer, JSON.stringify(body)).toEqual({
+        id: 'rec-1',
+        title: '',
+        date: null,
+        transcript: '',
+      });
+    }
+  });
+
+  it('lets a failed read reach the caller with its status, which says the recording is gone', async () => {
+    getJSON.mockRejectedValue(Object.assign(new Error('Recording not found'), { status: 404 }));
+    await expect(loadRecording('rec-1')).rejects.toMatchObject({ status: 404 });
   });
 });
