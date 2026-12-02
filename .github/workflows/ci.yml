@@ -402,8 +402,8 @@ jobs:
       # - aiEngine.test.js imports ai/router.js, ai/model-catalog.js,
       #   ai/usage.js and ai/mcp-policy.js, which load the rest of ai/, the
       #   Cosmos client (cosmos-client.js, cosmos-call-shape.js,
-      #   cosmos-precondition.js, job-context.js), the secrets code
-      #   (admin-secrets.js,
+      #   job-context.js), the helper that reads its refusals
+      #   (cosmos-precondition.js), the secrets code (admin-secrets.js,
       #   secret-catalog.js, secret-vault.js, secrets-health.js and the
       #   expected-unresolved.js it loads (#1512), key-verdict.js) and
       #   http/error-response.js.
@@ -614,7 +614,7 @@ jobs:
       # in scripts/: lab-job-types.test.mjs imports functions/src/lib/labs.js,
       # which loads the lab checks in labs/ and, through them, the
       # publishing code in cms/, the helpers in http/, cloud-tools/,
-      # timers/agent-health.js, triggers/fetch-image.js and single files
+      # timers/agent-health.js, triggers/fetch-image.js and some single files
       # in lib/ (cosmos-client.js, cosmos-precondition.js, secret-vault.js,
       # lab-agent.js ...);
       # roll-cloud-credentials.test.mjs reaches secret-vault.js and
