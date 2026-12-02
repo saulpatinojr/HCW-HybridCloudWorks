@@ -151,9 +151,9 @@ npm run a11y:contrast
 ```
 
 The scan opens 160 pages: 73 public pages and 7 admin Pages, each in both
-themes. On 2026-12-01 three full runs took 4 minutes 43 seconds, 4 minutes
-29 seconds and 4 minutes 36 seconds, measured on one Windows computer; allow
-longer on a slower one.
+themes. On 2026-12-01 four full runs took between 4 minutes 29 seconds and
+4 minutes 43 seconds, measured on one Windows computer; allow longer on a
+slower one.
 A clean run ends
 with `Contrast violation nodes: 0` and no line starting `FAIL` or
 `Route errors`. The line after it, `Contrast the checker could not decide`,
@@ -205,11 +205,11 @@ beside the pretend sign-in. Three things about it are worth knowing:
   meant to show one says how many, and none does today), and a scrolling
   area inside the Page that still hides some of its content. Any of these
   puts the Page under `Route errors`, with the reason in words. This was
-  tried on 2026-12-01, in the light theme: each answer the list gives was
-  made to fail in turn, 17 cases over the seven Pages, and every one put its
-  Page under `Route errors`. For the three Pages without records the scan
-  can only wait for the heading, so the first rule does not protect them;
-  the other three do.
+  tried on 2026-12-01: each answer the list gives was made to fail in turn,
+  17 cases over the seven Pages in each theme, and every one put its Page
+  under `Route errors`. For the three Pages without records the scan can
+  only wait for the heading, so the first rule does not protect them; the
+  other three do.
 - **The whole Page is checked, not just the first screen.** An admin Page
   scrolls inside a frame one window tall, and the checker skips text that is
   scrolled out of view. The scan makes its window as tall as the Page first.
