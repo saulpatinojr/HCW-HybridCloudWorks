@@ -698,6 +698,34 @@ both themes.
   `title`.
 - **Borders are 1px**, in the `border` token, with rounded corners
   (`rounded-xl` on cards).
+- **The shared card follows these rules by itself.** Inside the admin, the
+  shared card
+  ([`card.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/ui/card.jsx):
+  `Card`, `CardHeader`, `CardContent`, `CardFooter`) has a 12px corner
+  (`rounded-xl`) and 16px padding (`p-4`) without a Page asking for them
+  ([#2054](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2054)).
+  - **Where it is set.** The admin shell asks for the admin size once,
+    with `<CardSize size="admin">` in
+    [`AdminLayout.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/AdminLayout.jsx).
+    It reaches every Page and every dialog opened from one. The two sizes
+    are one short table at the top of `card.jsx`; change the admin's line
+    there and every admin card follows.
+  - **The public site is not touched.** It never goes through the admin
+    shell, so its cards keep their own 8px corner and 24px padding. A test
+    ([`card.test.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/ui/card.test.jsx))
+    holds the public classes letter for letter, and fails if anything but
+    the admin shell asks for the admin size.
+  - **Why 16px and not 20px.** The boxes the tidied Pages already draw
+    beside their cards (the strips at the top of Health, the figure tiles on
+    the Dashboard and Cost) have 16px inside. At 16px a card's text starts
+    on the same line as theirs; at 20px it sat 4px to the right on every
+    Page. About 40 cards also already asked for `p-4` by hand, and now
+    match the rest.
+  - **A class a Page passes still wins.** `pt-0`, `pb-3` or `p-0` on a part
+    of the card replaces that side, or all of the padding, exactly as
+    before. So a new card needs no padding or corner class at all, and a
+    card that passes `p-6`, `pt-6` or `rounded-lg` brings the old size back
+    for itself. A card with no header gets its top padding with `pt-4`.
 - **Numbers and ids are monospace** (`font-mono`, IBM Plex Mono), so digits
   line up from card to card.
 - **Content width.** The Page column is at most 1152px wide (`max-w-6xl`),
