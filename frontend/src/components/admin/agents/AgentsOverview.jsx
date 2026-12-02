@@ -124,10 +124,7 @@ function KeyCell({ summary }) {
 function AgentKeyExplanation() {
   return (
     <>
-      <p className="mb-2">
-        Every agent key the site can hold. Open an agent’s tab to make its key, change its switches,
-        or rotate or revoke it.
-      </p>
+      <p className="mb-2">Every agent key the site can hold, one row each.</p>
       <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
         What an agent key is
       </p>
@@ -138,9 +135,8 @@ function AgentKeyExplanation() {
       </p>
       <ul className="mb-2 list-disc space-y-1.5 pl-5">
         <li>
-          Each key has switches. A switch opens one group of the site’s routes (reading drafts, say,
-          or changing DNS records). A key reaches nothing that is switched off, and a new key starts
-          with only what its job needs.
+          Each key has switches. A switch opens one group of the site’s routes. A key reaches
+          nothing that is switched off, and a new key starts with only what its job needs.
         </li>
         <li>
           Each key has its own record, switches and audit trail: what one key may do never changes
