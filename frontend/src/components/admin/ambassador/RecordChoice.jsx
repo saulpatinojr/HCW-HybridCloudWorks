@@ -45,7 +45,7 @@ export function useRecordChoice(takenIds = NO_IDS) {
  * @param {{ chosen: string[], setChosen: Function }} props.choice from useRecordChoice
  * @param {string[]} props.takenIds rows shown ticked and switched off
  * @param {string} props.takenReason the words that mark them
- * @param {string} [props.preferredTechnology] a technology to start the filter on
+ * @param {string|string[]} [props.preferredTechnology] a technology to start the filter on, or several in order of preference (RecordPicker's `preferredTechnology`)
  * @param {number} [props.maxSelected] fewer ticks than one send takes, when the dialog has a tighter limit of its own
  * @param {(row: object) => string} [props.blockedReason] the dialog's own rule for a row that cannot be chosen (RecordPicker's `blockedReason`)
  */

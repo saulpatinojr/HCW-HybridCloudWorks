@@ -250,7 +250,7 @@ function SourcePicker({ sources, rule, preferredTechnology, fields, detailField,
  * @param {(row: object, source: string) => void} props.onPick called with the row that was pressed, `{ id, title, date, url, technology }`, and the id of the source it came from
  * @param {boolean} [props.needsLink] the field is a link: only a row with a link can be picked
  * @param {(row: object) => string} [props.blockedReason] a further rule of the form's own (RecordPicker's `blockedReason`): why a row cannot be picked, in a few words, or '' when it can. With `needsLink` it is asked only about rows that have a link
- * @param {string} [props.preferredTechnology] a technology to start the picker's filter on, when the source names exactly that one (RecordPicker's `preferredTechnology`)
+ * @param {string|string[]} [props.preferredTechnology] a technology to start the picker's filter on, or several in order of preference: the first one the chosen source names is used (RecordPicker's `preferredTechnology`)
  * @param {string[]} [props.fields] extra fields each row is to carry, by name (RecordPicker's `fields`); none when not given, and the request is then the one it always was
  * @param {string} [props.detailField] one extra field to show on each row under its title (RecordPicker's `detailField`); none when not given
  * @param {string} [props.description] one line under the dialog's heading

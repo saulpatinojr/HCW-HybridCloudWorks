@@ -19,6 +19,7 @@ import { ArrowDown, ArrowUp, Check, Loader2, Pencil, Plus, Trash2 } from 'lucide
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import SettingChip from '@/components/admin/shared/SettingChip';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
+import TechnologiesField from '@/components/admin/shared/TechnologiesField';
 import {
   AMBASSADOR_STATUS,
   APPLICATION_STATUSES,
@@ -203,7 +204,9 @@ export function ProgramEditor({ program, programs = [], onClose, onSave, saving 
 
   const submit = async (event) => {
     event.preventDefault();
-    const checked = programPayload(form);
+    // The program as it was opened goes too: its technologies are sent only
+    // when the boxes were changed (programFormModel.js says why).
+    const checked = programPayload(form, program);
     if (checked.error) {
       setError(checked.error);
       return;
@@ -243,6 +246,13 @@ export function ProgramEditor({ program, programs = [], onClose, onSave, saving 
               label="Provider"
               value={form.provider}
               onChange={set('provider')}
+            />
+            <TechnologiesField
+              value={form.technologies}
+              onChange={set('technologies')}
+              hint="Lists opened from this program's applications start on these."
+              className="min-w-0 space-y-2 md:col-span-2"
+              labelClassName="text-xs font-medium leading-none"
             />
             <TextField
               id="program-category"

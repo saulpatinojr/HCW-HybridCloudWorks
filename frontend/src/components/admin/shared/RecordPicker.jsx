@@ -71,15 +71,29 @@
  * chosen and says "could not be checked" (ruleWords, below, says why).
  *
  * `preferredTechnology` starts the Technology filter on one technology, for a
- * form that knows what it is about (an application to a program run by one
- * vendor, say). The picker first reads the list unfiltered, which also tells
- * it which technologies this source names. Only if the preferred one is among
- * them, spelled exactly the same, does it choose that filter and read again.
+ * form that knows what it is about (an application to a program, say). It is
+ * one name, or a list of names in order of preference (a program can name
+ * several technologies). The picker first reads the list unfiltered, which
+ * also tells it which technologies this source names. It then starts the
+ * filter on the first preferred name that is among them, and reads again.
  * So a preference the source does not know never leaves the list empty with
- * a filter the owner did not choose; it is simply not applied. It is looked
- * at once: after that the filter is the owner's, and "All technologies" is
- * one choice away. Nothing is matched loosely: 'Aws' and 'aws' are different
- * names here, as they are to the server's filter.
+ * a filter the owner did not choose; it is simply not applied, and the
+ * filter starts on "All technologies". It is looked at once for each source:
+ * after that the filter is the owner's, and "All technologies" is one choice
+ * away. Choosing another source (RecordSourceSwitch) starts the picker
+ * again, so the start is worked out again from what the new source names.
+ *
+ * HOW A TECHNOLOGY NAME IS SPELLED (#1985). Every name the server gives, in
+ * a row or in the list for the pull-down, is read in the portal's provider
+ * list's spelling when that list has the name, whatever its capitals. A
+ * certification stores its vendor in lower case ('azure') where a talk, a
+ * live piece and a program store 'Azure'; read this way they are one name,
+ * so the filter and a form's preference work across all three. A name the
+ * provider list does not have is left as it is, and must match a preference
+ * letter for letter: 'Example Cloud' and 'example cloud' are different
+ * names. The value sent to the server is the name as shown here; its filter
+ * ignores capitals, so it finds the same rows. lib/recordTechnology.js has
+ * both rules.
  *
  * `fields` asks the server for more about each row than its title, date,
  * link and technology (#1984): a live piece's `summary`, a certification's
@@ -126,6 +140,7 @@ import { Label } from '@/components/ui/label';
 import { TabError } from '@/components/admin/integrations/TabNotice';
 import { storedProviderLabel } from '@/config/admin';
 import { askedFields, readOptions, searchLabel } from '@/lib/recordPickerFields';
+import { hasPreference, inListSpelling, startTechnology } from '@/lib/recordTechnology';
 import {
   RECORD_LIMIT_DEFAULT,
   RECORD_QUERY_MAX_CHARS,
@@ -237,7 +252,7 @@ function useRecordRead(load) {
  *
  * A name from the portal's provider list is shown by its label, the way the
  * rest of the admin shows it ('Aws' as 'AWS'); any other text, such as a
- * certification's vendor, is shown as it is stored.
+ * certification's issuer typed by hand, is shown as it is stored.
  */
 function technologyWords(row) {
   const names = Array.isArray(row.technologies) ? row.technologies : [row.technology];
@@ -611,17 +626,19 @@ function PickerBody({
 
   const load = useMemo(() => {
     const options = readOptions({ q: query, technology, limit }, asked);
-    return () => loadRecords(source, options);
+    // Technology names are read in one spelling (the header says why).
+    return () => loadRecords(source, options).then(inListSpelling);
   }, [source, query, technology, limit, asked]);
   const read = useRecordRead(load);
   const { rows } = read;
 
   // The form's preferred technology is looked at once, when the first answer
   // says which technologies this source names (the header says why it waits).
-  const [preferenceSeen, setPreferenceSeen] = useState(!preferredTechnology);
+  // '' is "All technologies", for a preference this source does not name.
+  const [preferenceSeen, setPreferenceSeen] = useState(() => !hasPreference(preferredTechnology));
   if (!preferenceSeen && read.loaded) {
     setPreferenceSeen(true);
-    if (read.technologies.includes(preferredTechnology)) setTechnology(preferredTechnology);
+    setTechnology(startTechnology(preferredTechnology, read.technologies));
   }
 
   const choices = useChoices({
@@ -707,7 +724,7 @@ function PickerBody({
  * @param {string[]} [props.disabledIds] ids shown but not selectable
  * @param {string} [props.disabledReason] the words that mark such a row, "already used" when not given
  * @param {(row: object) => string} [props.blockedReason] the form's own rule: why a row cannot be chosen, in a few words, or '' when it can. It is run for every row each time the picker is drawn, so it should be quick and should not throw; a row it throws on is shown as "could not be checked" and cannot be chosen
- * @param {string} [props.preferredTechnology] a technology to start the filter on, used only when this source names exactly that technology (same letters, same capitals); otherwise the filter starts on "All technologies"
+ * @param {string|string[]} [props.preferredTechnology] a technology to start the filter on, or several in order of preference: the filter starts on the first one this source names, and on "All technologies" when it names none of them. A name on the portal's provider list matches whatever its capitals; any other name must match letter for letter
  * @param {string[]} [props.fields] extra fields to ask the server for on each row, by name (a live piece's `summary`, a certification's `examCode`); none when not given. Only the names the source has are sent, the search then also looks in them, and the form reads one with `recordField`
  * @param {string} [props.detailField] one extra field to show on each row, as one grey line under the title; none when not given. Naming it asks the server for it too
  * @param {number} [props.limit] how many rows to ask for (50 when not given, 200 at most)
