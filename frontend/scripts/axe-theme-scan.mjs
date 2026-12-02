@@ -2,8 +2,10 @@
 /**
  * Site-wide accessibility contrast scanner.
  *
- * Crawls every public route in both light and dark themes, runs axe-core
- * (WCAG 2.0/2.1 A + AA), and writes:
+ * Crawls every public route in both light and dark themes, then signs in to
+ * one admin Page from every Blade (a Blade is a group in the admin sidebar;
+ * the list and its made-up records are e2e/fixtures/contrast-pages.js), runs
+ * axe-core (WCAG 2.0/2.1 A + AA) on each, and writes:
  *   - documentation/reports/axe-theme-scan.json   (full violations payload)
  *   - documentation/reports/axe-theme-scan.md     (human-readable summary)
  *
@@ -26,6 +28,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { chromium } from '@playwright/test';
+import { SCANNED_ADMIN_PAGES, apiAnswersFor } from '../e2e/fixtures/contrast-pages.js';
 import { IdentityStub } from '../e2e/fixtures/entra.js';
 import { buildMarkdown, errorResult, scanResult } from './axe-theme-report.mjs';
 
@@ -40,9 +43,6 @@ const FAIL_ON = (process.env.AXE_FAIL_ON || 'color-contrast')
 const INCLUDE_INCOMPLETE = process.env.AXE_INCLUDE_INCOMPLETE === 'true';
 
 const PROVIDERS = ['aws', 'azure', 'gcp', 'github', 'terraform', 'finops'];
-
-// Authenticated admin routes covered for colour-contrast (AP-F9).
-const ADMIN_ROUTES = ['/admin', '/admin/review-queue', '/admin/health'];
 
 // All publicly reachable routes (no auth required).
 const ROUTES = [
@@ -136,19 +136,60 @@ async function scanPublicRoute(page, theme, route) {
  * clean admin pages it had never looked at (#1953). So wait for the Page's
  * heading inside the admin shell (`#admin-main`), then for the network to go
  * quiet, which is what the public routes wait for.
+ *
+ * A heading is on screen before the Page's records are. So a Page that is
+ * given records names something only they draw (`ready`: a table row, a
+ * card), and the scan waits for that too. A Page that never draws it (still
+ * loading, or an error where its content should be) times out here and is
+ * listed under "Route errors".
  */
-async function waitForAdminPage(page) {
+async function waitForAdminPage(page, ready) {
   await page.locator('#admin-main h1').first().waitFor({ state: 'visible' });
+  if (ready) await page.locator(`#admin-main ${ready}`).first().waitFor({ state: 'visible' });
   await page.waitForLoadState('networkidle');
 }
 
-/** One admin route, on a page of its own that is signed in first. */
-async function scanAdminRoute(context, theme, route) {
+/** How many pixels of the admin Page are below the bottom of the window. */
+function heightBelowWindow(page) {
+  return page.evaluate(() => {
+    const main = document.querySelector('#admin-main');
+    return main ? main.scrollHeight - main.clientHeight : 0;
+  });
+}
+
+/** What the report says about an admin Page that would not fit in the window. */
+const STILL_BELOW_WINDOW =
+  'part of the page stayed below the bottom of the window after it was made taller, so it could not all be checked';
+
+/**
+ * Make the browser window tall enough to show the whole admin Page.
+ *
+ * The admin shell is exactly one window tall and the Page scrolls inside it
+ * (`#admin-main`, AdminLayout.jsx). axe does not check text that a scrolling
+ * box hides, so until #1953 only the first screen of each admin Page was
+ * checked and the rest was passed over without a word. A public page scrolls
+ * the window itself, which axe does follow, so it needs none of this.
+ */
+async function showWholePage(page) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const below = await heightBelowWindow(page);
+    if (below <= 0) return;
+    const { width, height } = page.viewportSize();
+    await page.setViewportSize({ width, height: height + below });
+    await page.waitForLoadState('networkidle');
+  }
+  if ((await heightBelowWindow(page)) > 0) throw new Error(STILL_BELOW_WINDOW);
+}
+
+/** One admin Page, on a browser page of its own that is signed in first. */
+async function scanAdminRoute(context, theme, scanned) {
+  const { route, ready } = scanned;
   const url = `${BASE_URL}${route}`;
   const adminPage = await context.newPage();
   adminPage.setDefaultTimeout(20_000);
   try {
     const stub = new IdentityStub(adminPage, BASE_URL);
+    for (const [name, body] of Object.entries(apiAnswersFor(scanned))) stub.answerApi(name, body);
     await stub.install();
     try {
       await stub.signIn(route);
@@ -159,7 +200,8 @@ async function scanAdminRoute(context, theme, route) {
       throw err;
     }
     await waitForTheme(adminPage, theme);
-    await waitForAdminPage(adminPage);
+    await waitForAdminPage(adminPage, ready);
+    await showWholePage(adminPage);
     return scanResult(theme, route, url, await runAxeOnPage(adminPage));
   } catch (err) {
     return errorResult(theme, route, url, err);
@@ -194,7 +236,9 @@ async function scanTheme(browser, theme) {
   page.setDefaultTimeout(20_000);
 
   for (const route of ROUTES) results.push(await scanPublicRoute(page, theme, route));
-  for (const route of ADMIN_ROUTES) results.push(await scanAdminRoute(context, theme, route));
+  for (const scanned of SCANNED_ADMIN_PAGES) {
+    results.push(await scanAdminRoute(context, theme, scanned));
+  }
 
   await context.close();
   return results;
@@ -218,7 +262,7 @@ async function main() {
     JSON.stringify({ startedAt, baseUrl: BASE_URL, results }, null, 2)
   );
 
-  const allRoutesCount = ROUTES.length + ADMIN_ROUTES.length;
+  const allRoutesCount = ROUTES.length + SCANNED_ADMIN_PAGES.length;
   const { markdown, totalContrast, totalAll } = buildMarkdown(results, {
     startedAt,
     baseUrl: BASE_URL,
