@@ -4,7 +4,8 @@
  * with a title, and the table styling. Colour is never the only signal: every tone has a word.
  */
 import React from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { agoLabel } from '@/lib/cost';
 import { utcText } from '@/lib/searchConsole';
 
@@ -85,8 +86,10 @@ export function Breakable({ text }) {
  */
 export function Tile({ label, value, note = null, tone = null, testId }) {
   return (
-    <div className="flex min-w-0 flex-col rounded-xl border p-3.5 sm:p-4" data-testid={testId}>
-      <span className={`text-2xl font-bold leading-8 tabular-nums ${tone ? TONE_TEXT[tone] : ''}`}>
+    <div className="flex h-full min-w-0 flex-col rounded-xl border p-4" data-testid={testId}>
+      <span
+        className={`font-mono text-2xl font-bold leading-8 tabular-nums ${tone ? TONE_TEXT[tone] : ''}`}
+      >
         {value}
       </span>
       <span className="truncate text-xs font-medium text-muted-foreground" title={label}>
@@ -111,14 +114,14 @@ export function WhenText({ iso, fallback = '—', stacked = false }) {
 }
 
 /** The card each section sits in: a title, one optional sentence, then the content. */
-export function Section({ title, description = null, children }) {
+export function Section({ title, about, info = null, children }) {
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base">{title}</CardTitle>
-        {description ? <CardDescription>{description}</CardDescription> : null}
-      </CardHeader>
-      <CardContent className="space-y-3">{children}</CardContent>
+      {/* The section's sentence is behind the question mark beside its title (#1951). */}
+      <CardHeading title={title} about={about} className="pb-3" titleClassName="text-base">
+        {info}
+      </CardHeading>
+      <CardContent className="space-y-3 pt-0">{children}</CardContent>
     </Card>
   );
 }

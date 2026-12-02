@@ -20,6 +20,7 @@
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import InfoCard from '@/components/admin/shared/InfoCard';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { toneClasses, worstStatus } from '@/lib/status';
 import { AlertTriangle, Workflow } from 'lucide-react';
@@ -187,7 +188,14 @@ function UnresolvedRows({ readiness }) {
       {expected.length ? (
         <div className="space-y-1" data-testid="unresolved-expected">
           <div className="flex items-center justify-between gap-3">
-            <span>Unresolved on purpose</span>
+            <span className="flex items-center gap-2">
+              Unresolved on purpose
+              <InfoCard label="About Unresolved on purpose">
+                Each waits on the owner to create or buy it. The nightly monitor reads the same
+                list, and any name not on it shows above, in the{' '}
+                <strong>Unresolved, not expected</strong> row.
+              </InfoCard>
+            </span>
             <Badge variant="outline">{expected.length}</Badge>
           </div>
           <ul className="space-y-1 text-xs">
@@ -198,11 +206,6 @@ function UnresolvedRows({ readiness }) {
               </li>
             ))}
           </ul>
-          <p className="text-xs text-muted-foreground">
-            Each waits on the owner to create or buy it. The nightly monitor reads the same list,
-            and any name not on it shows above, in the <strong>Unresolved, not expected</strong>{' '}
-            row.
-          </p>
         </div>
       ) : null}
     </>
@@ -293,23 +296,23 @@ export function PublishingOpsCard({ publishingOps, publishingWatchdog, digestFor
           {verdict.summary}
         </p>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-3 border rounded-lg">
+          <div className="p-3 border rounded-xl">
             <p className="text-muted-foreground text-xs">Due</p>
             <p className="text-xl font-bold">{metrics.due}</p>
           </div>
-          <div className="p-3 border rounded-lg">
+          <div className="p-3 border rounded-xl">
             <p className="text-muted-foreground text-xs">Published</p>
             <p className={`text-xl font-bold ${countTone(metrics.published, 'ok')}`}>
               {metrics.published}
             </p>
           </div>
-          <div className="p-3 border rounded-lg">
+          <div className="p-3 border rounded-xl">
             <p className="text-muted-foreground text-xs">Skipped</p>
             <p className={`text-xl font-bold ${countTone(metrics.skipped, 'warn')}`}>
               {metrics.skipped}
             </p>
           </div>
-          <div className="p-3 border rounded-lg">
+          <div className="p-3 border rounded-xl">
             <p className="text-muted-foreground text-xs">Failed</p>
             <p className={`text-xl font-bold ${countTone(metrics.failed, 'bad')}`}>
               {metrics.failed}
@@ -371,7 +374,7 @@ function JobsStrip({ jobs }) {
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {tiles.map(([label, count, status]) => (
-          <div key={label} className="p-3 border rounded-lg">
+          <div key={label} className="p-3 border rounded-xl">
             <p className="text-muted-foreground text-xs">{label}</p>
             <p className="text-xl font-bold">{count || 0}</p>
             <StatusBadge system={status} size="xs" />
@@ -479,12 +482,12 @@ export function OperationalSignalsCard({ signals, backups = null }) {
       />
       <CardContent className="flex flex-1 flex-col gap-3 text-sm">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-3 border rounded-lg">
+          <div className="p-3 border rounded-xl">
             <p className="text-muted-foreground text-xs">Queue SLA Breaches</p>
             <p className="text-xl font-bold">{signals.queueBreachCount || 0}</p>
             <StatusBadge system={countStatus(signals.queueBreachCount)} size="xs" />
           </div>
-          <div className="p-3 border rounded-lg">
+          <div className="p-3 border rounded-xl">
             <p className="text-muted-foreground text-xs">Oldest Waiting to Go Live</p>
             <p className="text-xl font-bold" data-testid="oldest-staged-age">
               {signals.oldestStagedHours === null
@@ -498,7 +501,7 @@ export function OperationalSignalsCard({ signals, backups = null }) {
             ) : null}
             <StatusBadge system={stagedAgeStatus(signals.oldestStagedHours)} size="xs" />
           </div>
-          <div className="p-3 border rounded-lg">
+          <div className="p-3 border rounded-xl">
             <p className="text-muted-foreground text-xs">Open Alert Age</p>
             <p className="text-xl font-bold">{formatHours(signals.openAlertAgeHours)}</p>
             <StatusBadge
@@ -506,7 +509,7 @@ export function OperationalSignalsCard({ signals, backups = null }) {
               size="xs"
             />
           </div>
-          <div className="p-3 border rounded-lg">
+          <div className="p-3 border rounded-xl">
             <p className="text-muted-foreground text-xs">Orphaned Images</p>
             <p className="text-xl font-bold">{signals.orphanedGeneratedImages || 0}</p>
             <StatusBadge system={countStatus(signals.orphanedGeneratedImages)} size="xs" />

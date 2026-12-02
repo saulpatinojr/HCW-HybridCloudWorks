@@ -13,7 +13,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
 vi.mock('@/lib/api', () => ({ getJSON: vi.fn(), postJSON: vi.fn(), sendJSON: vi.fn() }));
 vi.mock('@/lib/adminSettings', () => ({
@@ -82,12 +82,19 @@ describe('a probe card', () => {
     const card = screen.getByRole('article', { name: 'Batch inspect job' });
     const slot = expectStatusTopRight(card);
     expect(within(slot).getByText('Critical')).toBeTruthy();
-    // The heading and its sentence are in the text block, not beside the badge.
+    // The heading and the question mark that holds its sentence are in the
+    // text block, not beside the badge. The sentence is one press away (#1951).
     const header = card.querySelector('[data-slot="header"]');
     expect(
       within(header.firstElementChild).getByRole('heading', { name: 'Batch inspect job' })
     ).toBeTruthy();
-    expect(within(header.firstElementChild).getByText(probe.covers)).toBeTruthy();
+    expect(screen.queryByText(probe.covers)).toBeNull();
+    fireEvent.click(
+      within(header.firstElementChild).getByRole('button', { name: 'About Batch inspect job' })
+    );
+    expect(screen.getByRole('group', { name: 'About Batch inspect job' }).textContent).toBe(
+      probe.covers
+    );
   });
 
   it('has the same three parts on every card: header, body, then a footer pinned last', () => {

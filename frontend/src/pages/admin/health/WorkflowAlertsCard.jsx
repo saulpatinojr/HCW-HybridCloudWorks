@@ -30,7 +30,7 @@ function AlertRow({
       key={alert.id}
       ref={ref}
       {...linkedProps}
-      className={`rounded-lg border p-3 ${linkedClassName}`}
+      className={`rounded-xl border p-4 ${linkedClassName}`}
     >
       <div className="flex items-center justify-between gap-3">
         <div>

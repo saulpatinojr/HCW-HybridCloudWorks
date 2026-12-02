@@ -306,7 +306,7 @@ off again afterwards if nothing else needs it.
 1. Open the Rules tab of the
    [Networking page](https://hybridcloudworks.com/admin/networking?tab=rules),
    signed in as yourself.
-2. In **What can be changed here**, press **Open** beside `http_ratelimit`.
+2. In **Changeable rules**, press **Open** beside `http_ratelimit`.
    You should see the phase with no rules yet (or the one rule it holds).
    If instead you see "Cloudflare refused the token for this (HTTP 403). It
    may be wrong, expired, or missing the permission for this kind of change;
@@ -361,7 +361,7 @@ first.
 Because the rule lives only in Cloudflare and not in Terraform, nothing else
 would notice it going. The **Cloudflare API rate limit** card on the Checks
 tab of the [Health page](https://hybridcloudworks.com/admin/health?tab=checks),
-and the line under "What the token can read" on the Networking page's
+and the line under "Token access" on the Networking page's
 [Overview](https://hybridcloudworks.com/admin/networking?tab=overview), read
 the `http_ratelimit` phase (it changes nothing) and say the same thing:
 
@@ -500,7 +500,7 @@ directly, for example the
 [lab zone's DNS records](https://hybridcloudworks.com/admin/networking?tab=dns&zone=hybridcloudinsights.com).
 Choose `hybridcloudworks.com` again to go back. What you should see: the
 Overview names the lab zone and says it is active on the Free plan. Under
-**What is locked, and why** it lists the zone's own address
+**What is locked** it lists the zone's own address
 (`hybridcloudinsights.com`), `lab.hybridcloudinsights.com` and
 `*.lab.hybridcloudinsights.com` (everything under `lab`), the `_…` line
 (every name starting with an underscore) and a line saying that in this
