@@ -239,23 +239,6 @@ never does on its own.
   ([`scripts/docs/check_redaction.py`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/docs/check_redaction.py))
   catches some of these in the docs and `MEMORY.md`, but not every file, so the
   rule is the session's to keep.
-- **Never put an email address in a public file.** Owner instruction
-  2026-12-01, given when a session found an address at the site's own domain
-  in a test file and asked whether it was a real mailbox: "it IS mine, I
-  prefer not to have any address honestly, its a virtual website." This
-  repository is public, so an address in any file is published. Tests,
-  fixtures and examples use a made-up address on `example.com`
-  (`someone@example.com`). Where a file seems to need a contact (a code of
-  conduct, a security policy, a page footer), it points to a page or a form,
-  and a session asks the owner if none exists. An address that code really
-  uses to send or receive mail is configuration: it lives in a setting, not
-  typed into a file. A session never prints one of the owner's addresses in
-  chat, a ticket, a commit or a pull request; it refers to it by file and
-  line. The redaction check
-  ([`scripts/docs/check_redaction.py`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/docs/check_redaction.py))
-  does not look for addresses today, so the rule is the session's to keep.
-  Addresses already in the repository's history stay there unless the owner
-  asks for the history to be rewritten.
 - **A tag that publishes an image cannot be taken back.** In a repository that
   publishes a Docker image (the four add-ons, for example), pushing a version
   tag such as `v0.1.1` starts the workflow that
