@@ -35,7 +35,10 @@ import {
 } from './model.js';
 import { checkProgramTechnologies } from './program-technologies.js';
 
-/** A field the API refuses; every sentence is written below (authored, #945). */
+/**
+ * A field the API refuses. Every sentence is written below, or by a check a
+ * rule names with `checkedBy` (authored, #945).
+ */
 class FieldError extends AuthoredError {}
 
 /** Refuse the value being cleaned with the sentence the API answers with. */

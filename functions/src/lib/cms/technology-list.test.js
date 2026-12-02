@@ -67,5 +67,8 @@ describe('namedTechnologies', () => {
     const source = readFileSync(new URL('./stored-technologies.js', import.meta.url), 'utf8');
     expect(source).not.toMatch(/^\s*import\s/m);
     expect(source).not.toMatch(/\bfrom\s+['"]/);
+    // The two other ways a file can load another one.
+    expect(source).not.toMatch(/\bimport\s*\(/);
+    expect(source).not.toMatch(/\brequire\s*\(/);
   });
 });
