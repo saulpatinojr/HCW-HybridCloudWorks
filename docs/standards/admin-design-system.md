@@ -59,7 +59,9 @@ open.
 
 - **A Page** is one row in `ITEMS` in `adminNav.js`. The rail, the drawer and
   the top bar pick it up.
-- **A Blade** is one row in `GROUPS`, with an icon for the rail.
+- **A Blade** is one row in `GROUPS`, with an icon for the rail. One of its
+  Pages also goes on the contrast scan's list (see [Contrast](#contrast)); a
+  test fails until it does.
 - **Tabs for a Page** are a `tabs.js` beside the Page's components that
   exports `TABS` and `resolveTab` (the shape the existing ones share), plus
   one line in `adminTabs.js`. Keep `tabs.js` free of heavy imports: the shell
@@ -126,8 +128,10 @@ in light at about 12.0 to 1 and `#A1A1AA` in dark at about 7.4 to 1). The
 current control's icon sits in a box filled with the rail's text colour.
 
 The automated check is a script that opens the built site in a browser in
-both themes and fails on any contrast problem. It also signs in to three admin
-Pages with the browser tests' pretend sign-in (a stand-in for the Microsoft
+both themes and fails on any contrast problem the checker can judge (the
+limits are listed below). It also signs in to seven admin
+Pages, at least one from every Blade (the table below lists them), with the
+browser tests' pretend sign-in (a stand-in for the Microsoft
 sign-in page that answers locally, so no real account or network is used). For
 that, the site has to be built with the tests' placeholder sign-in settings,
 which `npm run a11y:build` does; a plain `npm run build` has none, and the
@@ -146,20 +150,100 @@ run the scan:
 npm run a11y:contrast
 ```
 
-The scan opens about 150 pages, so allow several minutes. A clean run ends
+The scan opens 160 pages: 73 public pages and 7 admin Pages, each in both
+themes. On 2026-12-01 four full runs took between 4 minutes 29 seconds and
+4 minutes 43 seconds, measured on one Windows computer; allow longer on a
+slower one.
+A clean run ends
 with `Contrast violation nodes: 0` and no line starting `FAIL` or
-`Route errors`. If the scan cannot reach the site it lists every page under
+`Route errors`. The line after it, `Contrast the checker could not decide`,
+is a count and not a failure; the limits below say what it means. If the scan
+cannot reach the site it lists every page under
 `Route errors`; check that the first window is still serving. A page that
-shows no text when it is checked (blank, or still loading) is listed there
-too, so a page cannot pass without being looked at. This build is for checking
+shows no text at all when it is checked (blank, or still loading) is listed
+there too, so an empty page cannot pass. This build is for checking
 only: it points at no real sign-in or server, so do not deploy it, and run
 `npm run build` again before anything else uses `dist`.
 
-One limit to know about. The scan lists three admin Pages (the Dashboard, the
-Review Queue and Health), so a clean run does not prove every Page; the rest
-are checked by the browser tests and by hand. Whether to scan more is the
-last open point on
-[#1953](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1953).
+**Which admin Pages are scanned.** One from every Blade (owner decision
+2026-12-01,
+[#1953](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1953)):
+
+| Blade | Page scanned | What is on it when it is checked |
+|---|---|---|
+| Home | Dashboard | The figure cards and pipeline cards, all at zero |
+| Pipeline | Review Queue | The filters and the Forge form, with an empty list |
+| Enhanced | Labs | The catalogue table: every lab, its chips, links and buttons, under a header that says the lab agent is healthy |
+| Creative | AI Engine | The Priority list, the on/off switches, and a provider card in each state (connected, error, untested, switched off) |
+| Amplify | Calendar | The month with an item of every kind, one that failed and two that clash, the Unscheduled list and one alert card |
+| Spotlight | Certifications | The figures, the search and issuer filter, and a card of each kind (featured, expiring, expired, hidden) |
+| Platform | Health | The cards as they look with nothing stored |
+
+The list is in
+[`contrast-pages.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/e2e/fixtures/contrast-pages.js),
+beside the pretend sign-in. Three things about it are worth knowing:
+
+- **The records are made up.** The pretend sign-in answers every request
+  with nothing, so a Page that lists stored records would show only its
+  "nothing here yet" line. Labs, the AI Engine, the Calendar and
+  Certifications are given a few invented records in that file, enough to
+  draw each state. (The five AI providers keep their real names, because the
+  vendor badge beside each is looked up by the provider's own id. The Labs
+  table comes from a file in the repository; the made-up record there is the
+  lab agent.) The Dashboard, the Review Queue and Health are given none, so
+  they are checked as they look with nothing stored. On Health that includes
+  two lines the owner never sees ("Switch (undefined)" and "Archive of
+  undefined"). Records for those three are on
+  [#2041](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2041).
+- **The scan waits for every part of the Page, and refuses a Page that is
+  not as planned.** A Page makes several requests, and each fills a
+  different part of it. So each of the four Pages with records lists, for
+  every request it makes, something only that answer draws: a table row, a
+  card, a switch, a count in the header. The scan waits for all of them. It
+  then looks for three more things: a spinner still turning inside the Page,
+  a message nobody planned (an error box or a status line; a Page that is
+  meant to show one says how many, and none does today), and a scrolling
+  area inside the Page that still hides some of its content. Any of these
+  puts the Page under `Route errors`, with the reason in words. This was
+  tried on 2026-12-01: each answer the list gives was made to fail in turn,
+  17 cases over the seven Pages in each theme, and every one put its Page
+  under `Route errors`. For the three Pages without records the scan can
+  only wait for the heading, so the first rule does not protect them; the
+  other three do.
+- **The whole Page is checked, not just the first screen.** An admin Page
+  scrolls inside a frame one window tall, and the checker skips text that is
+  scrolled out of view. The scan makes its window as tall as the Page first.
+
+A test,
+[`axe-theme-scan.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/scripts/axe-theme-scan.test.js),
+reads the Blades from `adminNav.js` and fails when one has no Page on the
+list. A new Blade therefore needs a scanned Page before it can merge.
+
+Four limits to know about:
+
+- **One Page in each Blade, and only the Tab it opens on.** A clean run does
+  not prove every Page or every Tab; the rest are checked by the browser
+  tests and by hand.
+- **Only what is drawn.** A dialog, a hover colour or a message that appears
+  after a press is not opened. That includes the notice the admin frame
+  shows when the owner's calendar alerts cannot be read ("Calendar alerts
+  could not be loaded just now"). The scan answers that request with "no
+  alerts", so each Page is checked as the owner normally sees it, and the
+  notice itself is not checked on any Page.
+- **"0 contrast problems" counts what the checker could decide.** Text that
+  sits over a picture or a gradient has no single background colour, and a
+  single letter is too short for the checker to be sure it is text. It marks
+  both "could not decide". Such text is not failed, and the scan prints how
+  many pieces there were, for the admin Pages and for the public pages. On
+  the admin Pages they are five single letters on vendor marks (the AI
+  Engine's provider badges, so ten across the two themes). Those were worked
+  out by hand in both themes and pass; the lowest is 4.64 to 1.
+  The public pages have many more (7,376 in a run on 2026-12-01),
+  and what to do about them is on
+  [#2041](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2041).
+- **The public routes on the scan's list, not every public route.** Four
+  are not on it yet (`/docker`, `/docker/education`, `/vmware/education` and
+  `/ansible/education`); they are on #2041 too.
 
 ### Status colours
 

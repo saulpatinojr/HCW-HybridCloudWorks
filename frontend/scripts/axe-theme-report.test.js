@@ -20,6 +20,7 @@ import {
   errorResult,
   routeResult,
   scanResult,
+  undecidedContrast,
 } from './axe-theme-report.mjs';
 
 const node = (n, extra = {}) => ({
@@ -150,6 +151,32 @@ describe('scanResult', () => {
     expect(scanResult('light', '/', 'http://h/', axeAnswer)).toEqual(
       routeResult('light', '/', 'http://h/', axeAnswer)
     );
+  });
+});
+
+describe('undecidedContrast', () => {
+  const row = (route, incomplete) => ({ route, violations: [], incomplete });
+  const contrast = (nodeCount) => ({ id: 'color-contrast', impact: 'serious', nodeCount });
+
+  it('adds up the contrast nodes axe could not decide, admin Pages apart from the rest', () => {
+    const results = [
+      row('/', [contrast(4)]),
+      row('/about', [{ id: 'other-rule', impact: 'minor', nodeCount: 9 }, contrast(2)]),
+      row('/admin/health', [contrast(5)]),
+      row('/admin/health', [contrast(5)]),
+      row('/admin', []),
+    ];
+    expect(undecidedContrast(results, ['/admin', '/admin/health'])).toEqual({
+      admin: 10,
+      publicPages: 6,
+    });
+  });
+
+  it('is zero on both sides when axe decided everything', () => {
+    expect(undecidedContrast([row('/', []), row('/admin', [])], ['/admin'])).toEqual({
+      admin: 0,
+      publicPages: 0,
+    });
   });
 });
 
