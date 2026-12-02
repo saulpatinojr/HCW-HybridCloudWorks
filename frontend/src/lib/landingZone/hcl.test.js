@@ -170,6 +170,12 @@ describe('emitFiles', () => {
     // avm-res-network-virtualnetwork 0.23.0 requires azapi alone (it no
     // longer declares modtm or random), so the spoke passes only azapi.
     expect(app).toMatch(/providers = \{\n    azapi = azapi\.corp_1\n  \}/);
+    // avm-ptn-alz 0.23.0 declares alz, azapi and time alone. Passing it
+    // modtm, which 0.22.0 declared, stops `terraform init` with "Reference
+    // to undefined provider" (#2005).
+    expect(full['alz.tf']).toMatch(
+      /providers = \{\n    alz   = alz\n    azapi = azapi\n    time  = time\n  \}/
+    );
     expect(app).not.toContain('resource_group_name = "');
 
     const identity = full['identity.tf'];

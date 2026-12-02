@@ -131,15 +131,15 @@ arc_tags:
 # does not match.
 docker_release_pins:
   resolute:
-    engine: "5:29.10.0-1~ubuntu.26.04~resolute"
+    engine: "5:29.10.1-1~ubuntu.26.04~resolute"
     containerd: "2.4.2-4~ubuntu.26.04~resolute"
     buildx: "0.39.1-1~ubuntu.26.04~resolute"
-    compose: "5.8.0-1~ubuntu.26.04~resolute"
+    compose: "5.8.1-1~ubuntu.26.04~resolute"
   noble:
-    engine: "5:29.10.0-1~ubuntu.24.04~noble"
+    engine: "5:29.10.1-1~ubuntu.24.04~noble"
     containerd: "2.4.2-4~ubuntu.24.04~noble"
     buildx: "0.39.1-1~ubuntu.24.04~noble"
-    compose: "5.8.0-1~ubuntu.24.04~noble"
+    compose: "5.8.1-1~ubuntu.24.04~noble"
 docker_version: "{{ docker_release_pins[ansible_facts['distribution_release']].engine }}"
 docker_containerd_version: "{{ docker_release_pins[ansible_facts['distribution_release']].containerd }}"
 docker_buildx_version: "{{ docker_release_pins[ansible_facts['distribution_release']].buildx }}"
@@ -265,8 +265,8 @@ coder_max_workspaces: 5
 # coder:latest no longer matches the newest numbered tag (seen 2026-11-08), so
 # the pin follows the numbered releases, not latest.
 coder_image: ghcr.io/coder/coder
-coder_image_tag: v2.39.4
-coder_image_digest: sha256:2ce6b2ab5b78afe05da8b62184efc7950bb0e53a32dcefab4ef1c9b22c15631a
+coder_image_tag: v2.39.5
+coder_image_digest: sha256:40fade40473a8a143d762f8ba0be07c0239be9932651f22046c0c0b21800552d
 # PostgreSQL, a digest of the same kind. Read 2026-09-26: 18 is the newest major
 # (supported to November 2030), its newest numbered tag and postgres:18
 # resolved to the same index, and the registry's Docker-Content-Digest and the
@@ -277,7 +277,7 @@ coder_image_digest: sha256:2ce6b2ab5b78afe05da8b62184efc7950bb0e53a32dcefab4ef1c
 # /var/lib/postgresql.
 coder_postgres_image: postgres
 coder_postgres_image_tag: "18.7"
-coder_postgres_image_digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+coder_postgres_image_digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
 # The Docker socket proxy the coder server reaches the daemon through
 # (LAB-5, 2026-10-06): HAProxy with one allow rule per API section, written
 # in lab-host/coder/docker-proxy.haproxy.cfg. Until 2026-11-07 it was
@@ -336,7 +336,7 @@ labs_agent_repo_ref: "{{ lookup('ansible.builtin.pipe', 'git -C ' ~ (playbook_di
 # published that release yet, the pin stays and the weekly issue says so. The
 # line itself is labs_agent_node_apt_repository_url in the role defaults, so a
 # major bump moves both.
-labs_agent_node_version: "26.13.1-1nodesource1"
+labs_agent_node_version: "26.14.0-1nodesource1"
 # sha256sum of https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key, read
 # 2026-09-26 and checked with gpgv against node_26.x/dists/nodistro/InRelease;
 # the key that apt trusts for the pinned nodejs package.
@@ -386,8 +386,8 @@ portainer_image_digest: sha256:273e2d4ca3394c20cc6b2e2f3696ebe7dd4f6bb98e7fc15f1
 # cosign-linux-amd64 line of that release's cosign_checksums.txt. bootstrap.sh
 # installs the same release from its own COSIGN_VERSION and COSIGN_SHA256 lines,
 # and the weekly pin bump moves all four together.
-cosign_version: 3.1.5
-cosign_checksum: sha256:912502def4baf810eaf36b210a4f51e1da214f9f6d664e2a9a2154cfc67ee0d6
+cosign_version: 3.1.6
+cosign_checksum: sha256:318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6
 
 # Tool add-ons (ADR 0035): one container per row, by digest, on the loopback,
 # behind Caddy on <id>.lab.hybridcloudworks.com, framed by the site at

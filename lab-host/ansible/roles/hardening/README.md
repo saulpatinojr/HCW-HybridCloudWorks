@@ -414,7 +414,12 @@ the admin Labs page's Setup tab used to ask the owner to do by hand.
      into that body when the play fails early and the timing recap is short. The `[ERROR]:` line is the task's own message, so a `fail`
      or `assert` message here names keys, never values.
    - If changes would be applied, logs `playbook drift detected ...: <n> change(s) would be applied`
-     at `daemon.warning` under the tag `hcw-playbook-drift`, exiting 2.
+     at `daemon.warning` under the tag `hcw-playbook-drift`, exiting 2. Then,
+     also at `daemon.warning`, one `playbook drift: would change task [<role> : <task>]`
+     line per task that would change (at most 20), so the task is named in Log
+     Analytics and not only on the host (#1957). Only the task's name is kept:
+     never the `changed:` result line, whose loop item can hold a secret, and
+     never the diff.
    - If the playbook execution fails, logs `playbook check failed (rc=..., failed=...)`
      at `daemon.warning`, exiting 1.
    - Non-zero exits mark the unit as failed, triggering `OnFailure=hcw-unit-failed@%n.service`

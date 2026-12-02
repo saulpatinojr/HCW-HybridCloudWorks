@@ -178,6 +178,8 @@ describe('guardedFetch', () => {
     expect(fetch.mock.calls[1][1].dispatcher.pinnedTo).toBe('93.184.216.35');
     expect(resolve).toHaveBeenCalledTimes(2);
     expect(closed).toEqual([PUBLIC, '93.184.216.35']);
+    // The address the answer came from, so a caller can tell it was redirected.
+    expect(r.url).toBe('https://b.example/y');
   });
 
   it('refuses a redirect that lands on the private network', async () => {

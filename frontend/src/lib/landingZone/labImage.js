@@ -59,6 +59,7 @@ export const LAB_IMAGE_CHILD_AVM = Object.freeze([
   'avm-res-network-firewallpolicy@0.3.3',
   'avm-res-network-natgateway@0.3.2',
   'avm-res-network-privatednszone@0.4.3',
+  'avm-res-network-privatednszone@0.6.0',
   'avm-res-network-publicipaddress@0.2.0',
   'avm-res-network-routetable@0.3.1',
   'avm-res-network-routetable@0.5.0',
@@ -67,8 +68,10 @@ export const LAB_IMAGE_CHILD_AVM = Object.freeze([
   'avm-utl-interfaces@0.2.0',
   'avm-utl-interfaces@0.5.0',
   'avm-utl-interfaces@0.6.0',
+  'avm-utl-interfaces@0.9.0',
   'avm-utl-network-ip-addresses@0.1.0',
   'avm-utl-regions@0.12.0',
+  'avm-utl-regions@0.13.0',
 ]);
 
 /**

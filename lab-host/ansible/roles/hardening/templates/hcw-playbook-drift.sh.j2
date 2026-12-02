@@ -102,7 +102,18 @@ fi
 
 if [ "${changed_count:-0}" -gt 0 ]; then
   say warning "playbook drift detected on commit ${applied_commit}: ${changed_count} change(s) would be applied"
-  grep -E '^changed:[[:space:]]*\[' "${output_file}" >&2 || true
+  # Then one warning line per task that would change, so Log Analytics names
+  # it (#1957). Ansible prints the task's name on its TASK (or RUNNING
+  # HANDLER) header and only `changed: [localhost]` under it, so the header
+  # is what is kept. Never the result line or the diff: a looped result
+  # prints its item, and an item or a diff can hold a secret. At most 20
+  # lines, each cut to 200 characters.
+  awk '/^(TASK|RUNNING HANDLER) \[/ { task = $0; sub(/^(TASK|RUNNING HANDLER) \[/, "", task); sub(/\][[:space:]*]*$/, "", task); named = 0; next }
+       /^changed: \[/ && task != "" && !named { print task; named = 1 }' "${output_file}" \
+    | cut -c1-200 | head -n 20 | while IFS= read -r task; do
+        say warning "playbook drift: would change task [${task}]"
+        printf 'would change: %s\n' "${task}" >&2
+      done || true
   exit 2
 fi
 
