@@ -77,6 +77,7 @@
  * ADR 0039). Same reasoning as the delivery watch: the notifier is here and
  * this timer is armed, so no new timer and no new secret. Never fatal.
  */
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { refreshDriftRecord } from '../labs/drift.js';
 import { errorFacts } from '../http/error-response.js';
 import {
@@ -84,7 +85,6 @@ import {
   agentIdOf,
   BACK_ONLINE_SENT,
   isoOf,
-  isPreconditionFailed,
   msOf,
   offlineMessage,
   planAgentHealth,

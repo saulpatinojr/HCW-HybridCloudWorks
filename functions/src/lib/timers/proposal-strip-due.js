@@ -11,6 +11,7 @@ import {
   latestFinishedCycle,
   stripProposal,
 } from '../developer-api/proposal-cycle.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { CFS_CONTAINER } from '../developer-api/cfs.js';
 
 /** How many times one proposal is read and written before it is left for the next run. */
@@ -57,7 +58,7 @@ export async function stripOne({ store, nowMs, nowIso }, call, row) {
       return 'stripped';
     } catch (error) {
       if (error?.code === 404) return 'skipped';
-      if (error?.code !== 412) throw error;
+      if (!isPreconditionFailed(error)) throw error;
     }
   }
   return 'raced';

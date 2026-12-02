@@ -5,6 +5,7 @@
  */
 import { missingEtag, etagRequired, resendNotConfigured, json, staleView, changedElsewhere, invocationRef, errorMeta, describeForLog, describeForOwner } from './admin-responses.js';
 import { readKey } from '../ai/router.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { readForRoute, settingsIncomplete, isDraft, renderOr500 } from './admin-route-kit.js';
 import { missingForSending } from './settings.js';
 import { testRateLimit } from './admin-patch.js';
@@ -62,7 +63,7 @@ export async function claimTestSlot({ store }, issue, at, context) {
     });
     return { claimed };
   } catch (error) {
-    if (error?.code !== 412) {
+    if (!isPreconditionFailed(error)) {
       context.error?.(`testNewsletter claim failed ${invocationRef(context)}: ${errorMeta(error)}`);
       return { response: json(500, { ok: false, error: 'Failed to send the test email' }) };
     }

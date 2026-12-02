@@ -49,6 +49,7 @@
  * answer generateContent) and now carry `tts` through the enrichment table.
  */
 import { KNOWN_PROVIDERS as PROVIDERS } from './provider-order.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { authoredMessage, errorCode } from '../http/error-response.js';
 import { SETTINGS_CONTAINER } from './containers.js';
 import {
@@ -130,7 +131,7 @@ function rawProviderEntry(entry) {
 /** Attempts at an ETag-conditioned write before the conflict is reported. */
 export const WRITE_ATTEMPTS = 4;
 
-const isConflict = (error) => error?.code === 412 || error?.code === 409;
+const isConflict = (error) => isPreconditionFailed(error) || error?.code === 409;
 
 /**
  * Read the document, build the next version from it, and write it only if

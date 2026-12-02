@@ -4,6 +4,7 @@
  *   - `patchContentWithEtag`: read-decide-write with `_etag` `ifMatch` and 412 retry.
  *   - `propagateImageUrl`: apply replacement across every content doc the given query finds.
  */
+import { isPreconditionFailed as refusedByTheDatabase } from '../cosmos-precondition.js';
 import { buildContentImageRemovalUpdates, slotUpdates } from './content-removal.js';
 import { COVER_FIELDS, asMatcher, coverHasUrl, coverWithUrlReplaced } from './cover-field.js';
 import { queryEachAddress } from './file-addresses.js';
@@ -66,9 +67,15 @@ export function buildContentImageReplaceUpdates(contentData, oldUrl, newUrl, mat
   };
 }
 
-/** Whether a write was refused because the document changed since it was read (HTTP 412). */
+/**
+ * Whether a write was refused because the document changed since it was read
+ * (HTTP 412): the shared test (cosmos-precondition.js), and also the number
+ * under the name `status`, which this file has accepted since it was written
+ * (#1962). Nothing known sends it under that name; it is kept so that moving
+ * to the shared test narrowed nothing here (#2051).
+ */
 export function isPreconditionFailed(error) {
-  return error?.code === 412 || error?.statusCode === 412 || error?.status === 412;
+  return refusedByTheDatabase(error) || error?.status === 412;
 }
 
 /**

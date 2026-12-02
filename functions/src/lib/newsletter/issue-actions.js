@@ -41,6 +41,7 @@ import {
 } from './admin-responses.js';
 import { sendingSwitchedOff, settingsNotReady } from './send-checks.js';
 import { parseScheduledAt } from './validate.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { errorCode } from '../http/error-response.js';
 
 /** A scheduled issue Resend holds: the only kind a cancel or reschedule can act on. */
@@ -56,7 +57,7 @@ async function writeIfCurrent(store, next) {
     const written = await store.replaceDocIfMatch('newsletters', next);
     return { written: written ?? next };
   } catch (error) {
-    if (error?.code === 412) return { changed: true };
+    if (isPreconditionFailed(error)) return { changed: true };
     throw error;
   }
 }
