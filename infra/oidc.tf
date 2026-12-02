@@ -192,7 +192,8 @@ locals {
 # the pair (SEC-2). Environment credentials are the identity's only trust
 # now. Until #1617 that was the `production` pair; since then it is the
 # `production-backend` pair below, whose environment admits main only and
-# waits for a reviewer.
+# holds a run until a reviewer approves it, or until an administrator of the
+# repository starts it without an approval (#1989).
 
 # ---------------------------------------------------------------------------
 # environment:production-backend — the backend deploy's own reviewed
@@ -203,7 +204,10 @@ locals {
 # deploy, deploy-functions.yml, named the same environment, so it lost its
 # approval step too. #1617 gave it an environment of its own,
 # `production-backend`, which keeps a main-only branch rule AND required
-# reviewers (saulpatinojr and hcw-architect), with no administrator bypass.
+# reviewers (saulpatinojr and hcw-architect, the owner's two accounts; either
+# one approves). An administrator of the repository can skip the approval:
+# the owner decided on 2026-11-30 to leave that bypass on (#1989). Read from
+# GitHub on 2026-12-01: both reviewers, can_admins_bypass true, main only.
 # The owner created it in GitHub on 2026-11-09, before confirming the apply
 # that added this trust: GitHub makes a missing environment, with no
 # protection at all, the first time a job on any branch names it, and from

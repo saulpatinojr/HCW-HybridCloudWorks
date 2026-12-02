@@ -10,7 +10,9 @@
  *   action maps to one file under lab-host/arc-run/, and no `${{ }}`
  *   expression is written into a shell line (script injection).
  * - The job names its own environment, `lab-host-arc` (its required
- *   reviewers approve each run and its branch policy admits main only), and
+ *   reviewers approve each run, or an administrator of the repository
+ *   starts it without an approval, #2032, and its branch policy admits main
+ *   only), and
  *   signs in as github_arc_run (ARC_RUN_CLIENT_ID). The environment is the
  *   control: github_arc_run trusts that environment's subject, so
  *   oidc-subjects.test.mjs fails if any other workflow names it.

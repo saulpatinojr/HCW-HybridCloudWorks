@@ -9,7 +9,9 @@
 # starts a frontend deploy by itself, and nobody approves it (the owner removed
 # the `production` environment's required reviewers the same day). The
 # functions deploy is still started by hand, and since #1617 it waits for a
-# reviewer in the `production-backend` environment. This monitor reads the last
+# reviewer in the `production-backend` environment to approve it, or for an
+# administrator of the repository to start it without an approval (the owner
+# keeps that bypass on, #1989). This monitor reads the last
 # successful run whatever started it, so a frontend run that failed still
 # shows as drift. It does not see a change outside frontend/ that the site
 # needs (a repository variable, the deploy workflow itself): that starts no
