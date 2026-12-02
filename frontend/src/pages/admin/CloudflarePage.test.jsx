@@ -958,6 +958,15 @@ describe('the Settings tab', () => {
     expect(within(ipv6).getByText(/does not allow this one to be changed/)).toBeInTheDocument();
   });
 
+  it('shows a read-only setting’s text value as it is, without quote marks (#2053)', async () => {
+    renderAt('/admin/networking?tab=settings');
+    const ipv6 = await screen.findByTestId('setting-ipv6');
+    // The whole value, exactly: on, not "on".
+    expect(within(ipv6).getByText('on')).toBeInTheDocument();
+    expect(ipv6).not.toHaveTextContent('"on"');
+    expect(api.saveCloudflareSetting).not.toHaveBeenCalled();
+  });
+
   it('marks the settings only the owner changes, with the server’s reason', async () => {
     renderAt('/admin/networking?tab=settings');
     const row = await screen.findByTestId('setting-ssl');
