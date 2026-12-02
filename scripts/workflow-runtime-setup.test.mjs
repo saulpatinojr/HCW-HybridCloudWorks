@@ -3495,13 +3495,17 @@ describe('round two, Copilot round one: outputs, quoting, substitutions, option 
   });
 
   it('reads a minor line written with .x as its line', () => {
+    // The lines are read from version-floors.json, so the weekly floor move does not break this test (#2047): the
+    // floor's own minor line is not below it, and the minor line before it is.
+    const [nodeMajor, nodeMinor] = FLOORS.node;
+    const nodeLineBelow = nodeMinor > 0 ? `${nodeMajor}.${nodeMinor - 1}.x` : `${nodeMajor - 1}.x`;
     const cases = [
       // `N.M.x` names a line, like `N.M` (Copilot on HCW-HybridCloudWorks#1719).
-      ['3.15.x', 'python', false],
-      ['3.14.x', 'python', true],
-      ['26.11.x', 'node', false],
-      ['26.10.x', 'node', true],
-      ['3.15.x.1', 'python', null],
+      [`${FLOOR_LINE}.x`, 'python', false],
+      [`${EARLIER_LINE}.x`, 'python', true],
+      [`${nodeMajor}.${nodeMinor}.x`, 'node', false],
+      [nodeLineBelow, 'node', true],
+      [`${FLOOR_LINE}.x.1`, 'python', null],
     ];
     for (const [version, kind, below] of cases) expect(belowFloor(version, kind), `${version} / ${kind}`).toBe(below);
   });
