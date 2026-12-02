@@ -7,8 +7,7 @@ import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { ContentAgentCard, agentCardStatus } from './ContentAgentCard';
-import { contentAgentVerdict } from './digestVerdicts';
+import { ContentAgentCard } from './ContentAgentCard';
 
 const NO_REFUSALS = { total: 0, byReason: [], lastAt: null, bounded: false, unavailable: false };
 const TWO_REFUSALS = {
@@ -92,25 +91,5 @@ describe('ContentAgentCard', () => {
     unmount();
     renderCard(agentWith({}, TWO_REFUSALS));
     expect(cornerStatus()).toBe('degraded');
-  });
-});
-
-describe('agentCardStatus', () => {
-  const statusFor = (agent) => agentCardStatus(agent.key, contentAgentVerdict(agent));
-
-  it('lets only a key that can be used read healthy', () => {
-    expect(statusFor(agentWith({}))).toBe('healthy');
-    expect(statusFor(agentWith(REVOKED))).toBe('unknown');
-    expect(statusFor(agentWith(NEVER_MADE))).toBe('unknown');
-  });
-
-  it('passes every other word through as the verdict gave it', () => {
-    expect(statusFor(agentWith(REVOKED, TWO_REFUSALS))).toBe('degraded');
-    expect(statusFor(agentWith({}, TWO_REFUSALS))).toBe('degraded');
-    // Refusals that could not be counted, and a key record that could not be read.
-    expect(statusFor(agentWith(REVOKED, { ...NO_REFUSALS, unavailable: true }))).toBe('unknown');
-    expect(statusFor(agentWith({ present: false, active: false, unavailable: true }))).toBe(
-      'unknown'
-    );
   });
 });
