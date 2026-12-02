@@ -84,6 +84,26 @@ export function scanResult(theme, route, url, axeResult) {
   return routeResult(theme, route, url, axeResult);
 }
 
+/** Contrast nodes on one row that axe could not decide (text over a picture or gradient). */
+function undecidedCount(result) {
+  return result.incomplete.find((v) => v.id === 'color-contrast')?.nodeCount ?? 0;
+}
+
+/**
+ * How many pieces of text axe could not judge for contrast, split into the
+ * admin Pages (`adminRoutes`) and everything else. The scan prints both and
+ * fails on neither: "0 contrast problems" counts only what axe could decide,
+ * and these are what it could not.
+ */
+export function undecidedContrast(results, adminRoutes) {
+  const total = (rows) => rows.reduce((n, r) => n + undecidedCount(r), 0);
+  const isAdmin = (r) => adminRoutes.includes(r.route);
+  return {
+    admin: total(results.filter(isAdmin)),
+    publicPages: total(results.filter((r) => !isAdmin(r))),
+  };
+}
+
 /** Contrast failure nodes on one row (0 when the rule passed). */
 function contrastCount(result) {
   return result.violations.find((v) => v.id === 'color-contrast')?.nodeCount ?? 0;

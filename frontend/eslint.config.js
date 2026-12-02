@@ -233,7 +233,7 @@ export default [
   // to `page.evaluate` run inside the page, where `document` and `window`
   // exist. So they get both sets of names.
   {
-    files: ['e2e/**', 'scripts/audit-published-pages.mjs', 'scripts/axe-theme-scan.mjs'],
+    files: ['e2e/**', 'scripts/audit-published-pages.mjs', 'scripts/axe-theme-pages.mjs'],
     languageOptions: {
       globals: {
         ...globals.nodeBuiltin,

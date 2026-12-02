@@ -12,13 +12,29 @@
  * draws only its "nothing here yet" line. A scan of that line says little
  * about the Page. So a Page that needs records gets a few made-up ones here,
  * chosen to draw each state the Page can show (a failed item, an expired
- * one, a switched-off one). Every name is invented: no real person, program,
- * certificate, directory or address appears in this file.
+ * one, a switched-off one). The records are invented: no real person,
+ * program, certificate, directory or address appears in this file. The one
+ * exception is the five AI providers on the AI Engine, which carry their
+ * real ids and names, because the vendor badge beside each is drawn from
+ * the id and would not appear for a made-up one. This file is test code;
+ * no public page reads it.
  *
- * `ready` is something the Page draws only once its records are on screen
- * (a table row, a card). The scan waits for it, so a Page that is still
- * loading, or that shows an error in place of its content, is reported under
- * "Route errors" and not counted as clean.
+ * `ready` IS A LIST, ONE ENTRY FOR EACH REQUEST THE PAGE MAKES. Each entry
+ * is something the Page draws only when that request was answered: a table
+ * row, a card, a switch. The scan waits for every one of them. When one
+ * never appears (the Page is still loading, or shows an error where that
+ * part should be) the Page is reported under "Route errors" and not counted
+ * as clean. One entry is not enough for a Page that makes several requests:
+ * with a single entry, the AI Engine was counted clean while its switches
+ * had failed to load (found in review of #1953). An entry is a CSS selector
+ * looked for inside the Page (`#admin-main`), with Playwright's `:has-text()`
+ * where only the words tell one answer from another.
+ *
+ * `notices` is how many messages the Page is expected to show when it is
+ * checked: an error box (`role="alert"`) or a status line (`role="status"`).
+ * Leave it out for none, which is every Page today. A Page that shows a
+ * different number is reported under "Route errors", so an error box that
+ * was not planned cannot be scanned as if it were the Page.
  *
  * An answer may be a function: fixtures/entra.js calls it with the request,
  * which lets a date be worked out from today so the same states are drawn
@@ -38,13 +54,66 @@ const hoursAgo = (hours) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOS
 /**
  * The shell (the frame around every admin Page) asks for the owner's
  * calendar alerts on sign-in. An empty body is not the shape it expects, so
- * it showed a "could not be loaded" message over the bottom of every Page,
- * and whatever sat under that message was not checked. This is the answer
- * for "no alerts".
+ * it put a notice in the bottom left corner of every Page: "Calendar alerts
+ * could not be loaded just now", with two buttons, drawn over the last two
+ * buttons of the rail. The owner does not normally see that notice. This is
+ * the answer for "no alerts", so each Page is scanned as the owner sees it.
+ * Nothing under the notice was being skipped (each Page simply had three
+ * more pieces of text checked: the sentence and the two buttons). The price
+ * is that the notice itself is no longer checked on any Page.
  */
 const noAlerts = () => ({ today: dayFromNow(0), alerts: [] });
 
 const SHELL_API = Object.freeze({ 'cms/calendar-alerts': noAlerts });
+
+// ── Enhanced: Labs ───────────────────────────────────────────────────────────
+
+/** One kind of check the lab agent can run, as the snapshot lists it. */
+const jobType = (type) => ({
+  type,
+  description: `Example check: ${type}.`,
+  payloadEncodings: ['text'],
+});
+
+/** The same checks the Page offers when the snapshot names none (labsView.js). */
+const JOB_TYPES = [
+  'shell-echo',
+  'terraform-validate',
+  'ansible-check',
+  'helm-template',
+  'kubeconform',
+];
+
+/**
+ * The Labs snapshot: one agent that reported a moment ago, so the Page's
+ * header reads "Healthy". The catalogue table itself is a file in the
+ * repository and has rows whatever the API answers; the header's word is
+ * the one thing on this Tab that only this answer draws. With no agent (or
+ * a failed read) it reads "Offline".
+ */
+const labsSnapshot = () => ({
+  agents: [
+    {
+      agentId: 'example-agent',
+      hostname: 'example-host',
+      status: 'idle',
+      active: true,
+      capabilities: ['terraform-validate'],
+      lastSeenAt: new Date().toISOString(),
+    },
+  ],
+  jobs: [],
+  jobTypes: JOB_TYPES.map(jobType),
+});
+
+const LABS_PAGE = {
+  route: '/admin/labs',
+  ready: [
+    'tr[data-lab]', // the catalogue file
+    '[data-status="healthy"]', // getLabsSnapshot
+  ],
+  api: { getLabsSnapshot: labsSnapshot },
+};
 
 // ── Creative: AI Engine ──────────────────────────────────────────────────────
 
@@ -138,15 +207,26 @@ const AI_FEATURES = {
   catalogue: { drafting: feature('Drafting'), captions: feature('Captions') },
 };
 
-const AI_ENGINE_API = {
-  'cms/config/ai-providers': { items: PROVIDERS },
-  'cms/config/mcp-servers': {
-    items: [{ id: 'example-tools', name: 'Example tools', enabled: true, status: 'connected' }],
+const AI_ENGINE_PAGE = {
+  route: '/admin/ai-engine',
+  ready: [
+    '[data-brand="gemini"]', // cms/config/ai-providers: a provider card's vendor badge
+    'span:has-text("1 MCP server active")', // cms/config/mcp-servers: the header's count
+    '[role="switch"][aria-label="Drafting"]', // cms/ai-features
+    '[data-provider="openai"]', // cms/ai-routing: a row of the Priority list
+    '[data-testid="priority-will-use-gemini"]:has-text("example-fast-1")', // cms/ai-routing/effective
+    'button[aria-label="Models for Gemini"]', // cms/ai-model-catalog: a card's model list
+  ],
+  api: {
+    'cms/config/ai-providers': { items: PROVIDERS },
+    'cms/config/mcp-servers': {
+      items: [{ id: 'example-tools', name: 'Example tools', enabled: true, status: 'connected' }],
+    },
+    'cms/ai-features': AI_FEATURES,
+    'cms/ai-routing': ROUTING,
+    'cms/ai-routing/effective': EFFECTIVE_ROUTING,
+    'cms/ai-model-catalog': modelCatalog,
   },
-  'cms/ai-features': AI_FEATURES,
-  'cms/ai-routing': ROUTING,
-  'cms/ai-routing/effective': EFFECTIVE_ROUTING,
-  'cms/ai-model-catalog': modelCatalog,
 };
 
 // ── Amplify: Calendar ────────────────────────────────────────────────────────
@@ -221,8 +301,11 @@ const alert = (id, title, state, daysUntilDue, extra = {}) => ({
 });
 
 /**
- * None is due within a week, so the sign-in pop-up (which would cover the
- * Page) stays closed and the alerts are drawn in the panel under the grid.
+ * Three alerts, of which the panel under the grid draws one card: it opens
+ * on its "Open" filter, and the snoozed and finished ones are behind filter
+ * buttons the scan does not press (the buttons show their counts). None is
+ * due within a week, so the sign-in pop-up, which would cover the Page,
+ * stays closed.
  */
 const calendarAlerts = () => ({
   today: dayFromNow(0),
@@ -233,10 +316,18 @@ const calendarAlerts = () => ({
   ],
 });
 
-const CALENDAR_API = {
-  'cms/calendar': calendar,
-  'cms/content': unscheduledContent,
-  'cms/calendar-alerts': calendarAlerts,
+const CALENDAR_PAGE = {
+  route: '/admin/calendar',
+  ready: [
+    'button[data-kind="content"][data-status="failed"]', // cms/calendar: an item on the grid
+    'div[draggable="true"]:has-text("Example approved piece")', // cms/content: an Unscheduled card
+    'li[data-state="open"]:has-text("Example alert")', // cms/calendar-alerts: the alert's card
+  ],
+  api: {
+    'cms/calendar': calendar,
+    'cms/content': unscheduledContent,
+    'cms/calendar-alerts': calendarAlerts,
+  },
 };
 
 // ── Spotlight: Certifications ────────────────────────────────────────────────
@@ -271,25 +362,29 @@ const certifications = () => ({
   ],
 });
 
+const CERTIFICATIONS_PAGE = {
+  route: '/admin/certifications',
+  ready: ['[data-testid="cert-card"]'], // cms/certifications, the one request this Tab makes
+  api: { 'cms/certifications': certifications },
+};
+
 // ── The list ─────────────────────────────────────────────────────────────────
 
 /**
- * `{ route, ready?, api? }`, in the sidebar's order: Home, Pipeline,
- * Enhanced, Creative, Amplify, Spotlight, Platform. `route` is the Page's own
- * address in the nav registry. The Labs catalogue is a file in the
- * repository, so its table has rows without any answer from the API.
+ * `{ route, ready?, notices?, api? }`, in the sidebar's order: Home,
+ * Pipeline, Enhanced, Creative, Amplify, Spotlight, Platform. `route` is the
+ * Page's own address in the nav registry. The Dashboard, the Review Queue
+ * and Health are given no records, so they are scanned as they look with
+ * nothing stored and the scan waits only for their heading (records for
+ * them are ticket #2041).
  */
 export const SCANNED_ADMIN_PAGES = Object.freeze([
   { route: '/admin' },
   { route: '/admin/review-queue' },
-  { route: '/admin/labs', ready: 'tr[data-lab]' },
-  { route: '/admin/ai-engine', ready: '[data-provider]', api: AI_ENGINE_API },
-  { route: '/admin/calendar', ready: 'button[data-kind][data-status]', api: CALENDAR_API },
-  {
-    route: '/admin/certifications',
-    ready: '[data-testid="cert-card"]',
-    api: { 'cms/certifications': certifications },
-  },
+  LABS_PAGE,
+  AI_ENGINE_PAGE,
+  CALENDAR_PAGE,
+  CERTIFICATIONS_PAGE,
   { route: '/admin/health' },
 ]);
 
