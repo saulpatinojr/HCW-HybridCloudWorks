@@ -34,6 +34,14 @@ export const EMPTY = Object.freeze({
 
 const describeError = (error) => error?.message || 'The agent key could not be read.';
 
+/**
+ * The answer as the tab reads it (#2053). The tab reads the key record's own
+ * fields (`data.key.active`), so an answer with no key record in it is shown
+ * as "no key yet", the same as no answer at all. That covers an empty answer
+ * (`{}`), which counts as "there is data" and used to crash the tab.
+ */
+const withKeyRecord = (data) => (data?.key && typeof data.key === 'object' ? data : EMPTY);
+
 export default function useKodaKey(agent = 'koda') {
   const { authReady } = useAuthReady();
   // Koda's calls name no agent, so the route and the arguments are as before.
@@ -66,5 +74,5 @@ export default function useKodaKey(agent = 'koda') {
     return { answer, refreshed };
   }, [refresh, named]);
 
-  return { data: data || EMPTY, loaded, error, refresh, generate, setCapability, revoke };
+  return { data: withKeyRecord(data), loaded, error, refresh, generate, setCapability, revoke };
 }

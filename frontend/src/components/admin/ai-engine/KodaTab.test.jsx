@@ -267,6 +267,20 @@ describe('KodaTab', () => {
     fireEvent.click(screen.getByRole('button', { name: /Try again|Retry/ }));
     expect(await screen.findByText('No key yet')).toBeInTheDocument();
   });
+
+  it('shows "No key yet" for an answer with no key record in it, the same as for no answer (#2053)', async () => {
+    // No answer at all, an empty one, and two that carry no usable key record.
+    for (const body of [null, {}, { ok: true }, { key: null }]) {
+      readKodaKey.mockResolvedValue(body);
+      const { unmount } = renderTab();
+      expect(await screen.findByText('No key yet')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Generate key/ })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Revoke key/ })).toBeNull();
+      expect(screen.getByText('The switches apply once a key exists.')).toBeInTheDocument();
+      expect(screen.queryByText('Koda’s key could not be read')).toBeNull();
+      unmount();
+    }
+  });
 });
 
 describe('KodaTab for another agent key', () => {
