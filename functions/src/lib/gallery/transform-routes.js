@@ -15,7 +15,41 @@ import { commitReplacedImage, requestKeyFor } from './replace-commit.js';
 
 export { buildContentImageReplaceUpdates };
 
-const readBody = async (request) => (await request.json().catch(() => null)) || {};
+const INVALID_BODY = 'The request body must be a JSON object.';
+const NO_EDIT_ASKED =
+  'The request asks for no change to the image. Name at least one edit: a crop, a rotation, a flip, a size, a format or a quality.';
+
+/**
+ * The request body when it is a JSON object, else null. A body that is not
+ * JSON, is empty, or is a list, a string or a number is NOT read as `{}`:
+ * for an edit, `{}` would mean "every default", and the image would be
+ * re-encoded and replaced by a request that asked for nothing.
+ */
+async function readBody(request) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return null;
+  }
+  return body && typeof body === 'object' && !Array.isArray(body) ? body : null;
+}
+
+/** The fields that ask for an edit. The admin editor always sends a format and a quality. */
+const EDIT_FIELDS = Object.freeze([
+  'crop',
+  'rotate',
+  'flip',
+  'flop',
+  'maxWidth',
+  'maxHeight',
+  'format',
+  'quality',
+]);
+
+/** Whether an edit request names at least one edit. */
+const asksForAnEdit = (body) =>
+  EDIT_FIELDS.some((field) => body[field] !== undefined && body[field] !== null);
 
 /**
  * The longest base64 text that can decode to `MAX_TRANSFORM_BYTES`: four
@@ -61,6 +95,8 @@ async function loadTransformSource(deps, { id, collection }) {
 export async function transformGalleryImageRoute(deps, { request, user, context }) {
   const id = String(request.params.id || '').trim();
   const body = await readBody(request);
+  if (!body) return json(400, { error: INVALID_BODY });
+  if (!asksForAnEdit(body)) return json(400, { error: NO_EDIT_ASKED });
   const collection = String(body.collection || 'generated_content_images').trim();
 
   const source = await loadTransformSource(deps, { id, collection });
@@ -123,6 +159,7 @@ async function loadReplaceInput(deps, { id, collection, body }) {
 export async function replaceGalleryImageRoute(deps, { request, user, context }) {
   const id = String(request.params.id || '').trim();
   const body = await readBody(request);
+  if (!body) return json(400, { error: INVALID_BODY });
   const collection = String(body.collection || 'generated_content_images').trim();
 
   const input = await loadReplaceInput(deps, { id, collection, body });

@@ -2,6 +2,14 @@
  * Pure geometry and canvas-rendering helpers for ImageEditorModal.
  */
 
+/**
+ * How a file is read into pixels everywhere in the editor and the upload
+ * panel: turned the way its orientation tag says, as lib/imageUpload.js does
+ * when it removes camera details. Without it a phone photo is shown, cropped
+ * and saved sideways once the tag is gone.
+ */
+export const UPRIGHT = Object.freeze({ imageOrientation: 'from-image' });
+
 export const ASPECT_PRESETS = Object.freeze([
   { key: 'free', label: 'Free', ratio: null },
   { key: '16:9', label: '16:9 Hero', ratio: 16 / 9 },
@@ -69,7 +77,7 @@ export async function renderFileWithCanvas(
   { rotate, flip, flop, crop, width, height, format, quality }
 ) {
   const spec = FORMAT_OPTIONS.find((f) => f.value === format) || FORMAT_OPTIONS[0];
-  const bitmap = await createImageBitmap(file);
+  const bitmap = await createImageBitmap(file, UPRIGHT);
   try {
     const oriented = orientedDimensions(bitmap.width, bitmap.height, rotate);
     const stage = document.createElement('canvas');

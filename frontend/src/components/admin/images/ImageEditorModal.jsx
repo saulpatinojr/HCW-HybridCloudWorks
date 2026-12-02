@@ -25,6 +25,7 @@ import {
   ASPECT_PRESETS,
   FORMAT_OPTIONS,
   MAX_WIDTH_PRESETS,
+  UPRIGHT,
   computeCropForAspect,
   computeOutputDimensions,
   orientedDimensions,
@@ -52,7 +53,7 @@ function FilePreviewCanvas({ file, previewTransform, onLoaded }) {
   useEffect(() => {
     if (!file || typeof createImageBitmap !== 'function') return undefined;
     let cancelled = false;
-    createImageBitmap(file)
+    createImageBitmap(file, UPRIGHT)
       .then((bitmap) => {
         if (!cancelled) {
           onLoaded({ width: bitmap.width, height: bitmap.height });

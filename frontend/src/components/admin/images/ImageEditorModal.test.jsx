@@ -1,5 +1,6 @@
 import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { renderFileWithCanvas } from './imageEditorModel';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ImageEditorModal, {
   computeCropForAspect,
@@ -35,6 +36,34 @@ describe('ImageEditorModal math helpers', () => {
     expect(out.width).toBe(1280);
     expect(out.height).toBe(720);
     expect(out.crop).toEqual({ left: 111, top: 0, width: 1778, height: 1000 });
+  });
+});
+
+describe('a photo that carries a tag saying which way is up', () => {
+  const UPRIGHT = { imageOrientation: 'from-image' };
+  const photo = () => new File([new Uint8Array([1, 2, 3])], 'photo.jpg', { type: 'image/jpeg' });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('is read upright when the editor saves a file before upload', async () => {
+    const decode = vi.fn(async () => {
+      throw new Error('stop after the read');
+    });
+    vi.stubGlobal('createImageBitmap', decode);
+    const file = photo();
+    await renderFileWithCanvas(file, { rotate: 0, format: 'webp', quality: 85 }).catch(() => {});
+    expect(decode).toHaveBeenCalledWith(file, UPRIGHT);
+  });
+
+  it('is read upright for the editor\u2019s preview', async () => {
+    const decode = vi.fn(async () => ({ width: 20, height: 40, close: vi.fn() }));
+    vi.stubGlobal('createImageBitmap', decode);
+    const file = photo();
+    render(<ImageEditorModal open onOpenChange={vi.fn()} file={file} onApplyFile={vi.fn()} />);
+    await waitFor(() => expect(decode).toHaveBeenCalled());
+    expect(decode).toHaveBeenCalledWith(file, UPRIGHT);
   });
 });
 

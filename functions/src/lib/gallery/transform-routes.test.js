@@ -473,3 +473,60 @@ describe('replace: a file that is too large is refused before it is decoded', ()
     expect(res.status).toBe(200);
   });
 });
+
+describe('a request body that is not a JSON object', () => {
+  const INVALID = 'The request body must be a JSON object.';
+  const bodies = {
+    'text that is not JSON': async () => {
+      throw new SyntaxError('Unexpected token < in JSON: made-up-detail');
+    },
+    'an empty body': async () => null,
+    'a list': async () => [{ rotate: 90 }],
+    'a string': async () => 'rotate',
+    'a number': async () => 90,
+  };
+  const requestWith = (json) => ({ headers: { get: () => 'vitest' }, params: { id: 'row-1' }, json });
+
+  for (const [label, json] of Object.entries(bodies)) {
+    it(`is refused by edit and by replace, and nothing is read or written: ${label}`, async () => {
+      const world = makeWorld({ pages: twoPages(), row: row() });
+      world.storage.readBlobForDelivery.mockImplementation(async () => ({ body: Buffer.from('x') }));
+      for (const route of ['transformGalleryImage', 'replaceGalleryImage']) {
+        const res = await world.handlers[route](requestWith(json), context);
+        expect(res.status, route).toBe(400);
+        expect(JSON.parse(res.body).error).toBe(INVALID);
+        expect(res.body).not.toContain('made-up-detail');
+      }
+      expect(world.store.readDoc).not.toHaveBeenCalled();
+      expect(world.store.patchDoc).not.toHaveBeenCalled();
+      expect(world.storage.readBlobForDelivery).not.toHaveBeenCalled();
+      expect(world.storage.uploadBlob).not.toHaveBeenCalled();
+    });
+  }
+
+  it('an edit that asks for no change is refused, so nothing is re-encoded for nothing', async () => {
+    const world = makeWorld({ pages: twoPages(), row: row() });
+    world.storage.readBlobForDelivery.mockImplementation(async () => ({ body: Buffer.from('x') }));
+    for (const body of [{}, { collection: 'generated_content_images', propagateToContent: true }]) {
+      const res = await world.handlers.transformGalleryImage(replaceRequest(body), context);
+      expect(res.status).toBe(400);
+      expect(JSON.parse(res.body).error).toBe(
+        'The request asks for no change to the image. Name at least one edit: a crop, a rotation, a flip, a size, a format or a quality.'
+      );
+    }
+    expect(world.store.readDoc).not.toHaveBeenCalled();
+    expect(world.storage.uploadBlob).not.toHaveBeenCalled();
+  });
+
+  it('an edit that names only a format is still done (what the editor sends with no other change)', async () => {
+    const world = makeWorld({ pages: twoPages(), row: row() });
+    const source = Buffer.from(await pngBase64(60, 40), 'base64');
+    world.storage.readBlobForDelivery.mockImplementation(async () => ({ body: source }));
+    const res = await world.handlers.transformGalleryImage(
+      replaceRequest({ rotate: 0, flip: false, flop: false, format: 'webp', quality: 85 }),
+      context
+    );
+    expect(res.status).toBe(200);
+    expect(JSON.parse(res.body)).toMatchObject({ format: 'webp', width: 60, height: 40 });
+  });
+});

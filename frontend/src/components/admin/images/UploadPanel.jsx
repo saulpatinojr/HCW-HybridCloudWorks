@@ -22,6 +22,7 @@ import {
 } from '@/lib/imageGallery';
 import { normalizeContentProvider } from '@/lib/contentModel';
 import ImageEditorModal from './ImageEditorModal';
+import { UPRIGHT } from './imageEditorModel';
 import {
   DEFAULT_UPLOAD_OPTIONS,
   errorText,
@@ -68,7 +69,7 @@ function FileCanvasThumb({ file }) {
   useEffect(() => {
     if (!file || typeof createImageBitmap !== 'function') return undefined;
     let cancelled = false;
-    createImageBitmap(file)
+    createImageBitmap(file, UPRIGHT)
       .then((bitmap) => {
         const canvas = canvasRef.current;
         const ctx = !cancelled && canvas ? canvas.getContext?.('2d') : null;

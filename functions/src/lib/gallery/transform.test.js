@@ -48,3 +48,39 @@ describe('transformImageBuffer', () => {
     expect(out.status).toBe(400);
   });
 });
+
+describe('a photo that is stored sideways with a tag saying which way is up', () => {
+  // 40 wide, 20 high in the file, tagged "turn a quarter clockwise to view":
+  // a viewer shows it 20 wide, 40 high.
+  async function taggedSideways() {
+    return sharp({
+      create: { width: 40, height: 20, channels: 3, background: { r: 200, g: 30, b: 30 } },
+    })
+      .withMetadata({ orientation: 6 })
+      .jpeg()
+      .toBuffer();
+  }
+
+  it('is turned upright before anything else, and the tag is not kept', async () => {
+    const input = await taggedSideways();
+    expect((await sharp(input).metadata()).orientation).toBe(6);
+
+    const out = await transformImageBuffer(input, { format: 'jpeg' });
+    expect(out).toMatchObject({ ok: true, width: 20, height: 40 });
+    expect((await sharp(out.buffer).metadata()).orientation).toBeUndefined();
+  });
+
+  it('a rotation and a crop are measured on the upright picture', async () => {
+    const input = await taggedSideways();
+    const turned = await transformImageBuffer(input, { rotate: 90, format: 'png' });
+    expect(turned).toMatchObject({ ok: true, width: 40, height: 20 });
+
+    // Upright it is 20 x 40, so a crop 20 wide and 30 high fits; on the raw
+    // 40 x 20 pixels it would not.
+    const cropped = await transformImageBuffer(input, {
+      crop: { left: 0, top: 5, width: 20, height: 30 },
+      format: 'png',
+    });
+    expect(cropped).toMatchObject({ ok: true, width: 20, height: 30 });
+  });
+});
