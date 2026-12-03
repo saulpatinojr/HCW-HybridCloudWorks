@@ -67,7 +67,7 @@ describe('the Publish page’s Unpublish confirm step', () => {
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('Unpublish this item?');
     expect(dialog).toHaveTextContent(
-      'This takes it off the live site and moves it back to the Inspected stage. You will find it on the Review Queue.'
+      'This takes it off the live site and moves it back to the Inspected stage. You will find it on the Review Queue. A saved copy of the page can still be read until the site is next rebuilt from the daily list of published pages.'
     );
     expect(dialog).not.toHaveTextContent(/preview status/i);
   });

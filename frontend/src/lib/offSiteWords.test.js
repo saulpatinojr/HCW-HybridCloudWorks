@@ -21,13 +21,13 @@ import {
 describe('the words for taking a page off the site', () => {
   it('says on the Editor list that the piece goes back to Inspected and the Review Queue opens', () => {
     expect(UNPUBLISH_FROM_EDITOR).toBe(
-      'This takes it off the live site and moves it back to the Inspected stage. You are then taken to the Review Queue, where it can be approved again or rejected.'
+      'This takes it off the live site and moves it back to the Inspected stage. You are then taken to the Review Queue, where it can be sent to Publish again or rejected. A saved copy of the page can still be read until the site is next rebuilt from the daily list of published pages.'
     );
   });
 
   it('says on the Publish page that the piece goes back to Inspected and where to find it', () => {
     expect(UNPUBLISH_FROM_PUBLISH).toBe(
-      'This takes it off the live site and moves it back to the Inspected stage. You will find it on the Review Queue.'
+      'This takes it off the live site and moves it back to the Inspected stage. You will find it on the Review Queue. A saved copy of the page can still be read until the site is next rebuilt from the daily list of published pages.'
     );
   });
 
@@ -45,6 +45,20 @@ describe('the words for taking a page off the site', () => {
       expect(sentence).toContain(`the ${stage} stage`);
     }
     expect(UNPUBLISH_HINT).toContain(page);
+  });
+
+  it('names the Review Queue card’s own action, Send to Publish, with the Publish page’s name from the menu list', () => {
+    expect(UNPUBLISH_FROM_EDITOR).toContain(
+      `sent to ${navItemById('publish').label} again or rejected`
+    );
+    expect(UNPUBLISH_FROM_EDITOR).not.toMatch(/approved again/);
+  });
+
+  it('says on both Pages that a saved copy of the page stays readable until the next rebuild', () => {
+    const saved =
+      'A saved copy of the page can still be read until the site is next rebuilt from the daily list of published pages.';
+    expect(UNPUBLISH_FROM_EDITOR.endsWith(saved)).toBe(true);
+    expect(UNPUBLISH_FROM_PUBLISH.endsWith(saved)).toBe(true);
   });
 
   it('no longer names the Publish queue or a preview status', () => {

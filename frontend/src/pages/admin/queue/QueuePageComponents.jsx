@@ -208,6 +208,7 @@ export function BulkRejectPreview({ confirmTarget, items }) {
 export function QueueHeaderActions({
   statusFilter,
   totalCount,
+  loading,
   selectedIds,
   bulkDeletingRejected,
   forgingSelected,
@@ -221,6 +222,7 @@ export function QueueHeaderActions({
       <DeleteRejectedNow
         statusFilter={statusFilter}
         totalCount={totalCount}
+        loading={loading}
         busy={bulkDeletingRejected}
         onDelete={handleDeleteRejectedNow}
       />

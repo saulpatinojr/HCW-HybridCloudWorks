@@ -1,15 +1,22 @@
 /**
- * Review Queue's Delete Rejected Now button, with the reason beside it when
- * the filter is why it cannot be pressed (#2064).
+ * Review Queue's Delete Rejected Now button, with the reason under it when it
+ * cannot be used (#2064).
  *
  * The button deletes every rejected item, by status and not by selection, so
  * it works only while the Rejected filter is on: from any other filter it
- * would delete items the admin is not looking at. It was switched off there
- * with nothing to say why. Now a short line under it says what to do, and
- * the button names that line (`aria-describedby`), so a screen reader reads
- * the reason with the button.
+ * would delete items the admin is not looking at. It also has nothing to do
+ * when no item is rejected. In both cases it was switched off with nothing to
+ * say why. Now a short line under it gives the reason, and the button names
+ * that line (`aria-describedby`), so a screen reader reads the two together.
  *
- * What the button does, and its confirm step, are unchanged.
+ * In those two cases the button is marked `aria-disabled` and a press does
+ * nothing. It is not given the browser's own `disabled`, because a button
+ * with that cannot be reached with the Tab key, so its reason would never be
+ * read on focus (RoleGate.jsx takes the same view). While a delete is
+ * running it does get `disabled`: there is nothing to explain then.
+ *
+ * What the button does when it can be used, and its confirm step, are
+ * unchanged.
  */
 import React, { useId } from 'react';
 import { Loader2, Trash2 } from 'lucide-react';
@@ -17,6 +24,7 @@ import RoleGate from '@/components/admin/RoleGate';
 import { Button } from '@/components/ui/button';
 import { satisfiesRole } from '@/config/adminNav';
 import { useAdminRole } from '@/hooks/useAdminRole';
+import { cn } from '@/lib/utils';
 
 /** The role the server asks for to delete rejected content. */
 const DELETE_ROLE = 'publisher';
@@ -24,22 +32,41 @@ const DELETE_ROLE = 'publisher';
 /** What to do when the filter is why the button is off. */
 export const SWITCH_FILTER_HINT = 'Switch the status filter to Rejected first.';
 
+/** What is said on the Rejected filter when the list has loaded and is empty. */
+export const NOTHING_REJECTED_HINT = 'Nothing is rejected, so there is nothing to delete.';
+
+/**
+ * Why the button cannot be used, as the line to show; '' when it can, or
+ * when the Rejected list is still loading and its count is not known yet (so
+ * "nothing is rejected" never flashes over a list that is about to arrive).
+ */
+function reasonItIsOff({ statusFilter, totalCount, loading }) {
+  if (statusFilter !== 'rejected') return SWITCH_FILTER_HINT;
+  if (totalCount > 0 || loading) return '';
+  return NOTHING_REJECTED_HINT;
+}
+
+/** The press on a button that is off: nothing happens, so no confirm step opens. */
+const doNothing = (event) => event.preventDefault();
+
 /**
  * @param {{
  *   statusFilter: string,
  *   totalCount: number,
+ *   loading?: boolean,
  *   busy: boolean,
  *   onDelete: () => void,
  * }} props
  */
-export default function DeleteRejectedNow({ statusFilter, totalCount, busy, onDelete }) {
+export default function DeleteRejectedNow({ statusFilter, totalCount, loading, busy, onDelete }) {
   const role = useAdminRole();
   const hintId = useId();
+  const off = statusFilter !== 'rejected' || totalCount === 0;
   // Below the publisher role the gate already says why the button is off, and
-  // switching the filter would not change that, so the filter line is left
-  // out. A role that is not known is treated as the gate treats it: allowed.
+  // nothing here would change that, so this line is left out. A role that is
+  // not known is treated as the gate treats it: allowed.
   const mayDelete = role === null || satisfiesRole(role, DELETE_ROLE);
-  const hint = mayDelete && statusFilter !== 'rejected' ? SWITCH_FILTER_HINT : '';
+  const hint = mayDelete ? reasonItIsOff({ statusFilter, totalCount, loading }) : '';
 
   return (
     <div className="flex flex-col items-end gap-1">
@@ -47,10 +74,14 @@ export default function DeleteRejectedNow({ statusFilter, totalCount, busy, onDe
         <Button
           variant="outline"
           size="sm"
-          onClick={onDelete}
-          disabled={busy || statusFilter !== 'rejected' || totalCount === 0}
+          onClick={off ? doNothing : onDelete}
+          disabled={busy}
+          aria-disabled={off ? 'true' : undefined}
           aria-describedby={hint ? hintId : undefined}
-          className="gap-1 text-destructive hover:text-destructive"
+          className={cn(
+            'gap-1 text-destructive hover:text-destructive',
+            off && 'cursor-not-allowed opacity-50'
+          )}
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
           Delete Rejected Now

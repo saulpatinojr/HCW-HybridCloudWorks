@@ -13,6 +13,7 @@ import { AdminRoleProvider } from '@/hooks/useAdminRole';
 import DeleteRejectedNow from './DeleteRejectedNow';
 
 const HINT = 'Switch the status filter to Rejected first.';
+const NOTHING = 'Nothing is rejected, so there is nothing to delete.';
 const ROLE_REASON = 'Deleting rejected content needs the publisher role.';
 
 /** The button for someone signed in with `role`, on `statusFilter`, with `totalCount` items. */
@@ -20,6 +21,7 @@ function renderButton({
   role = 'publisher',
   statusFilter = 'needs_review',
   totalCount = 3,
+  loading = false,
   busy = false,
 } = {}) {
   const onDelete = vi.fn();
@@ -28,6 +30,7 @@ function renderButton({
       <DeleteRejectedNow
         statusFilter={statusFilter}
         totalCount={totalCount}
+        loading={loading}
         busy={busy}
         onDelete={onDelete}
       />
@@ -38,13 +41,17 @@ function renderButton({
 
 describe('Delete Rejected Now', () => {
   it.each(['needs_review', 'approved', 'published_live'])(
-    'on the %s filter, is switched off and says to switch to Rejected first',
+    'on the %s filter, can be reached with Tab, says to switch to Rejected first, and a press does nothing',
     (statusFilter) => {
       const { button, onDelete } = renderButton({ statusFilter });
-      expect(button).toBeDisabled();
+      // Off, but still in the Tab order: the browser's own `disabled` would
+      // take it out, and its reason would never be read on focus.
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+      expect(button).not.toBeDisabled();
+      button.focus();
+      expect(button).toHaveFocus();
       const hint = screen.getByText(HINT);
       expect(hint).toBeVisible();
-      // Tied to the button, so the reason is read with it.
       expect(button).toHaveAttribute('aria-describedby', hint.id);
       expect(button).toHaveAccessibleDescription(HINT);
       fireEvent.click(button);
@@ -52,23 +59,44 @@ describe('Delete Rejected Now', () => {
     }
   );
 
-  it('on the Rejected filter, works as before and shows no reason', () => {
+  it('on the Rejected filter with items, works as before and shows no reason', () => {
     const { button, onDelete } = renderButton({ statusFilter: 'rejected' });
     expect(button).toBeEnabled();
+    expect(button).not.toHaveAttribute('aria-disabled');
     expect(screen.queryByText(HINT)).not.toBeInTheDocument();
     expect(button).not.toHaveAttribute('aria-describedby');
     fireEvent.click(button);
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
 
-  it.each([
-    ['there is nothing to delete', { totalCount: 0 }],
-    ['a delete is running', { busy: true }],
-  ])('stays switched off on the Rejected filter while %s', (_, props) => {
-    const { button } = renderButton({ statusFilter: 'rejected', ...props });
-    expect(button).toBeDisabled();
-    // The filter is not the reason here, so the filter line is not shown.
+  it('on the Rejected filter with nothing rejected, says so once the list has loaded, and a press does nothing', () => {
+    const { button, onDelete } = renderButton({ statusFilter: 'rejected', totalCount: 0 });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).not.toBeDisabled();
+    expect(button).toHaveAccessibleDescription(NOTHING);
+    expect(screen.getByText(NOTHING)).toBeVisible();
     expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+    fireEvent.click(button);
+    expect(onDelete).not.toHaveBeenCalled();
+  });
+
+  it('does not say nothing is rejected while the Rejected list is still loading', () => {
+    const { button, onDelete } = renderButton({
+      statusFilter: 'rejected',
+      totalCount: 0,
+      loading: true,
+    });
+    expect(screen.queryByText(NOTHING)).not.toBeInTheDocument();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(button);
+    expect(onDelete).not.toHaveBeenCalled();
+  });
+
+  it('takes the browser’s own disabled while a delete is running', () => {
+    const { button } = renderButton({ statusFilter: 'rejected', busy: true });
+    expect(button).toBeDisabled();
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+    expect(screen.queryByText(NOTHING)).not.toBeInTheDocument();
   });
 
   it('below publisher, gives the role as the reason and leaves the filter line out', () => {
