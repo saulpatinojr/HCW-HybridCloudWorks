@@ -251,6 +251,35 @@ describe('the gallery list counts a page that names the file another way', () =>
   });
 });
 
+describe('a replace that leaves the pages alone leaves no file without a row', () => {
+  const OLD_KEPT_FOR_PAGE =
+    'The old file was kept because a page still uses it (the page may be in the trash).';
+
+  it('deletes the old file when no page and no other row names it', async () => {
+    const world = makeWorld({ pages: [{ id: 'page-1', Title: 'Other' }], rows: [rowA()] });
+    const res = await world.replace({ propagateToContent: false });
+    expect(res.status).toBe(200);
+    expect(JSON.parse(res.body).propagatedCount).toBe(0);
+    expect(world.storage.deleteBlob).toHaveBeenCalledWith('covers', 'example-a.webp');
+  });
+
+  it('keeps the old file, and says why, while a page still names it', async () => {
+    const page = { id: 'page-1', Title: 'Example One', heroImageUrl: URL_A };
+    const world = makeWorld({ pages: [page], rows: [rowA()] });
+    const res = await world.replace({ propagateToContent: false });
+    expect(JSON.parse(res.body)).toMatchObject({ oldFileKept: true, storageNote: OLD_KEPT_FOR_PAGE });
+    expect(world.docs.content['page-1'].heroImageUrl).toBe(URL_A);
+    expect(world.storage.deleteBlob).not.toHaveBeenCalled();
+  });
+
+  it('keeps the old file while another gallery row shares it', async () => {
+    const world = makeWorld({ rows: [rowA('row-1'), rowA('row-2')] });
+    const res = await world.replace({ propagateToContent: false });
+    expect(res.status).toBe(200);
+    expect(world.storage.deleteBlob).not.toHaveBeenCalled();
+  });
+});
+
 describe('a replace and the "last edited" stamp', () => {
   it('moves a page in the trash to the new file without changing who edited it last, or when', async () => {
     const stamp = { updatedAt: '2026-01-01T00:00:00.000Z', updatedBy: 'earlier-editor' };

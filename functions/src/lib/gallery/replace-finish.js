@@ -187,7 +187,7 @@ export async function finishPending(deps, { collection, id, pending, nowIso, who
 }
 
 /** The fields that say the old file was kept, and why, when it was. */
-function oldFileKeptFields(removed) {
+export function oldFileKeptFields(removed) {
   if (removed?.kept === 'older-record') {
     return { oldFileKept: true, storageNote: OLD_FILE_KEPT_FOR_OLDER_RECORD };
   }

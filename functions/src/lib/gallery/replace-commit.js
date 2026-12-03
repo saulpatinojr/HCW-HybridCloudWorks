@@ -26,7 +26,13 @@
 import { sha256Hex } from './measure.js';
 import { json } from './shared.js';
 import { isChangedSinceRead } from './propagate.js';
-import { fileFacts, finishPending, patchGuarded, successBody } from './replace-finish.js';
+import {
+  fileFacts,
+  finishPending,
+  oldFileKeptFields,
+  patchGuarded,
+  successBody,
+} from './replace-finish.js';
 
 const actor = (user) => user.email || user.preferred_username || user.oid || 'admin';
 
@@ -108,6 +114,38 @@ async function writeRowOrRollBack(deps, { collection, id, row, updates, blobPath
   }
 }
 
+/**
+ * A replace that leaves the pages alone: the row moves to the new file in
+ * one guarded write and nothing has to be resumed. The old file then goes
+ * the way any unused file goes (#2030): it is kept while a page, another
+ * gallery row or an older record still names it, so a page that keeps
+ * showing it is never broken, and deleted otherwise, so it is not left in
+ * storage with no row.
+ */
+async function replaceRowOnly(deps, { collection, id, row, uploaded, facts, nowIso, who, context }) {
+  const { newUrl, newStoragePath, blobPath } = uploaded;
+  const written = await writeRowOrRollBack(deps, {
+    collection,
+    id,
+    row,
+    blobPath,
+    updates: { imageUrl: newUrl, storagePath: newStoragePath, ...facts, updatedAt: nowIso, updatedBy: who },
+  });
+  if (!written.ok) return refusalJson(written);
+  const oldUrl = String(row.imageUrl || '').trim();
+  const removed =
+    oldUrl && oldUrl !== newUrl && typeof deps.deleteBlobIfUnshared === 'function'
+      ? await deps.deleteBlobIfUnshared(
+          { imageUrl: oldUrl, storagePath: row.storagePath, excludeId: id },
+          context
+        )
+      : null;
+  return json(200, {
+    ...successBody({ id, collection, imageUrl: newUrl, storagePath: newStoragePath, facts, propagatedCount: 0 }),
+    ...oldFileKeptFields(removed),
+  });
+}
+
 /** Steps 1 and 2, then the rest: a replacement of a row that has no marker. */
 async function startReplacement(deps, args) {
   const { collection, id, row, transformed, prefix, requestKey, nowIso, who, context } = args;
@@ -116,20 +154,7 @@ async function startReplacement(deps, args) {
   const facts = fileFacts(transformed);
 
   if (args.propagateToContent === false) {
-    // The pages keep the old file, so it is kept too and nothing has to be
-    // resumed: the row moves in one guarded write.
-    const written = await writeRowOrRollBack(deps, {
-      collection,
-      id,
-      row,
-      blobPath,
-      updates: { imageUrl: newUrl, storagePath: newStoragePath, ...facts, updatedAt: nowIso, updatedBy: who },
-    });
-    if (!written.ok) return refusalJson(written);
-    return json(
-      200,
-      successBody({ id, collection, imageUrl: newUrl, storagePath: newStoragePath, facts, propagatedCount: 0 })
-    );
+    return replaceRowOnly(deps, { collection, id, row, uploaded, facts, nowIso, who, context });
   }
 
   const pending = {
