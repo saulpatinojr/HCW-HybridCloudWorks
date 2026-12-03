@@ -574,6 +574,10 @@ workflow names `lab-host-arc`.
 print states, counts and names only. `bootstrap` keeps its full log on the
 host, readable by root alone, in `/var/log/hcw-arc-run/` (the ten newest
 runs), and prints only the play recap and the names of any failed tasks.
+When the failed task is the agent proxy check (the last check of the run),
+it also prints what that check saw: the exit codes and Docker's answers to
+one test job, cut to 1,500 bytes, so the reason can be read from the
+workflow's page without SSH (#2070).
 Azure itself keeps only the last 4 KB of what a script prints, so a long
 run shows its end.
 

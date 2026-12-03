@@ -7,6 +7,7 @@
 import { COVER_FIELDS, coverUrlsOf } from './cover-field.js';
 import { dateValue, matchesParams, sortItems } from './filters.js';
 import { cleanFolder, cleanTagList } from './shared.js';
+import { usageByStoredFile, usesOfRow } from './listing-usage.js';
 
 /** `sourceCollection` spellings → the gallery's source id. */
 const SOURCE_IDS = new Map([
@@ -211,8 +212,9 @@ export function buildGalleryListing({ generated = [], curated = [], content = []
     ...curated.map((row) => normalizeGalleryRow(row, 'curated_article_images')),
   ].filter((item) => item.id);
   const usage = buildContentUsageIndex(content);
+  const byFile = usageByStoredFile(usage);
   for (const item of all) {
-    const users = usage.get(item.imageUrl) || [];
+    const users = usesOfRow(usage, byFile, item);
     item.usedBy = users.slice(0, 20);
     // Distinct documents, not fields: a hero also listed in aiImageUrls.hero
     // is one use, not two.

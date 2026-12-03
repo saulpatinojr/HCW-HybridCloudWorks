@@ -19,11 +19,13 @@ function makeHandlers({
   doc,
   configured = true,
   fetchImage = vi.fn(async () => ({ buffer: Buffer.from('png'), contentType: 'image/png' })),
+  extraStore = {},
 } = {}) {
   const store = {
     readDoc: vi.fn(async () => doc ?? null),
     patchDoc: vi.fn(async () => ({})),
     upsertDoc: vi.fn(async (c, d) => d),
+    ...extraStore,
   };
   const storage = { uploadBlob: vi.fn(async () => 'ok') };
   const replicate = { configured, generate: vi.fn(async () => 'https://replicate/img.png') };
@@ -206,6 +208,71 @@ describe('generateCuratedArticleImage', () => {
     expect(replicate.generate).not.toHaveBeenCalled();
     expect(storage.uploadBlob).not.toHaveBeenCalled();
     expect(store.upsertDoc).not.toHaveBeenCalled();
+  });
+
+  describe('the write after generating is guarded by the version read before it (#2030)', () => {
+    const CHANGED =
+      'The curated image was changed by someone else while a new one was being made, so the gallery record was not updated. Reload the gallery and try again.';
+    const guarded = (doc, overrides = {}) =>
+      makeHandlers({
+        doc,
+        extraStore: {
+          replaceDocIfMatch: vi.fn(async (c, d) => d),
+          createDoc: vi.fn(async (c, d) => d),
+          ...overrides,
+        },
+      });
+    const generate = (handlers) =>
+      handlers.generateCuratedArticleImage(request({ articleId: 'a1', articleTitle: 'Title' }), context);
+
+    it('replaces an existing row only if it is still the version read', async () => {
+      const { handlers, store } = guarded({ id: 'a1', imageUrl: 'old.png', _etag: 'e1' });
+      expect((await generate(handlers)).status).toBe(200);
+      expect(store.replaceDocIfMatch).toHaveBeenCalledWith(
+        'curated_article_images',
+        expect.objectContaining({ id: 'a1', _etag: 'e1', imageUrl: '/api/public/media/covers/curated-a1.png' })
+      );
+      expect(store.upsertDoc).not.toHaveBeenCalled();
+    });
+
+    it('answers 409 with a fixed sentence when the row changed in the meantime', async () => {
+      const refused = vi.fn(async () => {
+        throw Object.assign(new Error('precondition failed'), { code: 412 });
+      });
+      const { handlers, store } = guarded({ id: 'a1', _etag: 'e1' }, { replaceDocIfMatch: refused });
+      const res = await generate(handlers);
+      expect(res.status).toBe(409);
+      expect(JSON.parse(res.body)).toEqual({ error: CHANGED });
+      expect(store.upsertDoc).not.toHaveBeenCalled();
+    });
+
+    it('answers 409 with the same sentence when the row was deleted in the meantime', async () => {
+      const gone = vi.fn(async () => {
+        throw Object.assign(new Error('not found'), { code: 404 });
+      });
+      const { handlers, store } = guarded({ id: 'a1', _etag: 'e1' }, { replaceDocIfMatch: gone });
+      const res = await generate(handlers);
+      expect(res.status).toBe(409);
+      expect(JSON.parse(res.body)).toEqual({ error: CHANGED });
+      expect(store.upsertDoc).not.toHaveBeenCalled();
+    });
+
+    it('creates a new row only if none was made in the meantime', async () => {
+      const taken = vi.fn(async () => {
+        throw Object.assign(new Error('conflict'), { code: 409 });
+      });
+      const first = guarded(undefined);
+      expect((await generate(first.handlers)).status).toBe(200);
+      expect(first.store.createDoc).toHaveBeenCalledWith(
+        'curated_article_images',
+        expect.objectContaining({ id: 'a1' })
+      );
+      const second = guarded(undefined, { createDoc: taken });
+      const res = await generate(second.handlers);
+      expect(res.status).toBe(409);
+      expect(JSON.parse(res.body)).toEqual({ error: CHANGED });
+      expect(second.store.upsertDoc).not.toHaveBeenCalled();
+    });
   });
 
   it('400s without an articleId or title', async () => {

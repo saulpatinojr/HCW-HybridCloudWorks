@@ -49,18 +49,46 @@ export const asMatcher = (target) =>
 /** Whether a cover field names the image. */
 export const coverHasUrl = (value, target) => coverUrlsOf(value).some(asMatcher(target));
 
-/** One entry with the image swapped for `newUrl`; anything else is returned as it is. */
-function replacedEntry(entry, same, newUrl) {
-  if (!same(entryUrl(entry))) return entry;
-  return isUpload(entry) ? { ...entry, downloadURL: newUrl } : newUrl;
+/**
+ * The keys of an upload that describe its file (image-mirror.js
+ * `rowyImageField` writes them). After a replace they would describe the old
+ * file, so they are dropped and, where the new file's are known, written
+ * again from those (#2030). Every reader of these fields reads only
+ * `downloadURL`; the shape (an object with its address there) is kept.
+ */
+const FILE_FACT_KEYS = Object.freeze(['name', 'type', 'size', 'ref']);
+
+/** The new file's facts that are known; an unknown one is left out, never blank. */
+const isKnown = (value) => value !== undefined && value !== null && value !== '';
+const knownFacts = (facts = {}) =>
+  Object.fromEntries(
+    FILE_FACT_KEYS.filter((key) => isKnown(facts[key])).map((key) => [key, facts[key]])
+  );
+
+/** An upload moved to `newUrl`: its own other keys, the new address and the new file's facts. */
+function movedUpload(entry, newUrl, facts) {
+  const others = Object.fromEntries(
+    Object.entries(entry).filter(([key]) => !FILE_FACT_KEYS.includes(key))
+  );
+  return { ...others, downloadURL: newUrl, ...knownFacts(facts) };
 }
 
-/** The field with the image swapped for `newUrl`, in the shape it was stored in. */
-export function coverWithUrlReplaced(value, target, newUrl) {
+/** One entry with the image swapped for `newUrl`; anything else is returned as it is. */
+function replacedEntry(entry, same, newUrl, facts) {
+  if (!same(entryUrl(entry))) return entry;
+  return isUpload(entry) ? movedUpload(entry, newUrl, facts) : newUrl;
+}
+
+/**
+ * The field with the image swapped for `newUrl`, in the shape it was stored
+ * in. An upload that named the image takes `facts` (`name`, `type`, `size`,
+ * `ref` of the new file, each optional) in place of its old ones.
+ */
+export function coverWithUrlReplaced(value, target, newUrl, facts) {
   const same = asMatcher(target);
   return Array.isArray(value)
-    ? value.map((entry) => replacedEntry(entry, same, newUrl))
-    : replacedEntry(value, same, newUrl);
+    ? value.map((entry) => replacedEntry(entry, same, newUrl, facts))
+    : replacedEntry(value, same, newUrl, facts);
 }
 
 /**

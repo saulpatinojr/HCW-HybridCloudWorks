@@ -264,6 +264,11 @@ describe('the pulse’s checks', () => {
       status: 'degraded',
       summary: "Koda's key is active, last used 40 min ago; 3 refusals in the last day. 1 switch off.",
     });
+    // Four switches off are 'switches', not 'switchs'; none says nothing (#2059).
+    const four = snapshot();
+    four.agent.sectionsOff = ['a', 'b', 'c', 'd'].map((id) => ({ id: `admin.${id}`, label: id }));
+    expect(checkContentAgent(four, nowMs).summary).toMatch(/ 4 switches off\.$/);
+    expect(checkContentAgent(base, nowMs).summary).not.toMatch(/switch/);
     // A revoked key that nothing calls cannot be used, so it is not healthy
     // and not a fault either: unknown, the word for nothing to judge (#2053).
     // One still being called is worth a look.

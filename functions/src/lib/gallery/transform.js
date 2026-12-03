@@ -10,6 +10,28 @@ import { refuse } from './shared.js';
 export const MAX_TRANSFORM_BYTES = 15 * 1024 * 1024;
 export const MAX_DIMENSION = 8192;
 
+/**
+ * The most pixels (width times height) the editor will open (#2030). A
+ * compressed file of a few kilobytes can open into a picture of hundreds of
+ * millions of pixels and take the memory of the whole function app, so the
+ * size is read from the file's header first and refused before anything is
+ * decoded. Fifty million is above a 48-megapixel phone photo (8064 x 6048)
+ * and about 200 MB once opened. sharp's own `limitInputPixels` is set to the
+ * same number as a second guard.
+ * https://sharp.pixelplumbing.com/api-constructor
+ */
+export const MAX_INPUT_PIXELS = 50_000_000;
+
+/**
+ * How every picture is opened. `failOn: 'none'` is kept on purpose: a photo
+ * with a small fault (a truncated end, a bad marker) still opens, as it did
+ * before; the pixel limit, not `failOn`, is what stops a picture too large.
+ */
+const SHARP_INPUT = Object.freeze({ failOn: 'none', limitInputPixels: MAX_INPUT_PIXELS });
+
+const TOO_MANY_PIXELS = `The picture is too large to edit: the editor opens pictures of up to ${MAX_INPUT_PIXELS} pixels (width times height).`;
+const NOT_A_PICTURE = 'The file is not a picture the editor can open.';
+
 export const TRANSFORM_FORMATS = Object.freeze({
   webp: { ext: 'webp', contentType: 'image/webp' },
   png: { ext: 'png', contentType: 'image/png' },
@@ -99,7 +121,7 @@ async function applyCropStage(stage, crop) {
       `crop (${crop.left},${crop.top} ${crop.width}x${crop.height}) exceeds image bounds (${imgW}x${imgH})`
     );
   }
-  return { ok: true, pipeline: sharp(oriented.data).extract(crop) };
+  return { ok: true, pipeline: sharp(oriented.data, SHARP_INPUT).extract(crop) };
 }
 
 function inputBufferProblem(inputBuffer) {
@@ -113,6 +135,24 @@ function inputBufferProblem(inputBuffer) {
 }
 
 /**
+ * Whether the picture may be opened, read from its header alone: 400 when it
+ * is not a picture sharp can read, 413 when it has more than
+ * `MAX_INPUT_PIXELS`; null when it may.
+ */
+async function pictureSizeProblem(inputBuffer) {
+  let meta;
+  try {
+    // Only the header is read here, so sharp's own limit is lifted for this
+    // one call: the number is compared below, with a sentence for a person.
+    meta = await sharp(inputBuffer, { failOn: 'none', limitInputPixels: false }).metadata();
+  } catch {
+    return refuse(400, NOT_A_PICTURE);
+  }
+  if (!meta.width || !meta.height) return refuse(400, NOT_A_PICTURE);
+  return meta.width * meta.height > MAX_INPUT_PIXELS ? refuse(413, TOO_MANY_PIXELS) : null;
+}
+
+/**
  * Apply orientation/EXIF strip, rotate/flip/flop, optional crop, optional
  * max-dimension resize, and format encoding to `inputBuffer`.
  */
@@ -120,8 +160,10 @@ export async function transformImageBuffer(inputBuffer, rawOptions = {}) {
   const precheck = inputBufferProblem(inputBuffer) || validateTransformOptions(rawOptions);
   if (precheck && precheck.ok === false) return precheck;
   const { crop, rotate, flip, flop, maxWidth, maxHeight, format, quality } = precheck.options;
+  const sizeProblem = await pictureSizeProblem(inputBuffer);
+  if (sizeProblem) return sizeProblem;
 
-  let stage = sharp(inputBuffer, { failOn: 'none' }).rotate();
+  let stage = sharp(inputBuffer, SHARP_INPUT).rotate();
   if (rotate) stage = stage.rotate(rotate);
   if (flip) stage = stage.flip();
   if (flop) stage = stage.flop();

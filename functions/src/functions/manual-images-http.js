@@ -9,7 +9,14 @@
  */
 import { httpRoute } from '../lib/auth/http-route.js';
 import { getDefaultGuard } from '../lib/auth/default-guard.js';
-import { queryDocs, readDoc, patchDoc, upsertDoc } from '../lib/cosmos-client.js';
+import {
+  createDoc,
+  queryDocs,
+  readDoc,
+  patchDoc,
+  replaceDocIfMatch,
+  upsertDoc,
+} from '../lib/cosmos-client.js';
 import { uploadBlob } from '../lib/blob-storage.js';
 import { modelForTask } from '../lib/ai/router.js';
 import { createReplicateClient } from '../lib/triggers/ai-cover.js';
@@ -18,7 +25,8 @@ import { createManualImageHandlers } from '../lib/manual-images.js';
 const handlers = () =>
   createManualImageHandlers({
     guard: getDefaultGuard(),
-    store: { queryDocs, readDoc, patchDoc, upsertDoc },
+    // createDoc and replaceDocIfMatch: the curated image's guarded write (#2030).
+    store: { queryDocs, readDoc, patchDoc, upsertDoc, createDoc, replaceDocIfMatch },
     storage: { uploadBlob },
     // modelForTask: the manualImages task's model (ADR 0034 slice 5, #860).
     replicate: createReplicateClient({ store: { queryDocs, upsertDoc }, modelForTask }),

@@ -41,13 +41,14 @@ import {
 } from './gallery/shared.js';
 import { parseStorageRef } from './gallery/storage-ref.js';
 import { buildContentUsageIndex, usesOfFile } from './gallery/listing.js';
-import { describeFile, queryEachAddress } from './gallery/file-addresses.js';
+import { describeFile, queryEachAddressUpTo } from './gallery/file-addresses.js';
 import {
   buildContentImageRemovalUpdates,
   patchContentWithEtag,
 } from './gallery/propagate.js';
 import {
   ALL_REFERENCES_QUERY,
+  REFERENCE_LIMIT,
   REPLACE_REFERENCES_QUERY,
   pageStillNamesFile,
 } from './gallery/usage.js';
@@ -136,18 +137,24 @@ const OTHER_ROWS_QUERY =
   'SELECT TOP 10 c.id FROM c WHERE (ARRAY_CONTAINS(@urls, c.imageUrl) OR ARRAY_CONTAINS(@paths, c.storagePath)) AND c.id != @id';
 
 /**
- * How many rows in either container, other than `excludeId`, name the file.
- * Fails closed: if a container query errors, returns 1 so callers retain the blob.
+ * How many rows in either container, other than the row being deleted or
+ * replaced, name the file. That row is `excludeId` in `excludeCollection`
+ * only: an id is unique within one container, not across both, so a row with
+ * the same id in the other container is another row and counts (#2076
+ * review). Without `excludeCollection` no row is left out, so the row itself
+ * counts and the file is kept (fails closed). A container query that errors
+ * also returns 1, so callers retain the blob.
  */
-async function otherRowsSharing(store, file, excludeId) {
+async function otherRowsSharing(store, file, excludeId, excludeCollection) {
   if (file.addresses.length === 0 || typeof store.queryDocs !== 'function') return 0;
   let count = 0;
   for (const collection of GALLERY_COLLECTIONS) {
+    const leaveOut = collection === excludeCollection ? excludeId || '' : '';
     try {
       const rows = await store.queryDocs(collection, OTHER_ROWS_QUERY, [
         { name: '@urls', value: file.addresses },
         { name: '@paths', value: file.storagePaths },
-        { name: '@id', value: excludeId || '' },
+        { name: '@id', value: leaveOut },
       ]);
       count += (rows || []).length;
     } catch {
@@ -188,13 +195,19 @@ async function scrubOneContentDoc(store, { contentId, slot, file }) {
 }
 
 /**
- * Every live `content` document that names the file, by any of its addresses
- * (unbounded, fails closed: a failed read throws).
+ * The live `content` documents that name the file, by any of its addresses,
+ * up to `REFERENCE_LIMIT` for each; `more` says an answer was cut there.
+ * Fails closed: a failed read throws.
+ * @returns {Promise<{ rows: object[], more: boolean }>}
  */
 async function findContentReferencing(store, file) {
-  if (file.addresses.length === 0 || typeof store.queryDocs !== 'function') return [];
-  return queryEachAddress(store, 'content', ALL_REFERENCES_QUERY, file.addresses);
+  if (file.addresses.length === 0 || typeof store.queryDocs !== 'function') {
+    return { rows: [], more: false };
+  }
+  return queryEachAddressUpTo(store, 'content', ALL_REFERENCES_QUERY, file.addresses, REFERENCE_LIMIT);
 }
+
+const TOO_MANY_PAGES = `This image is shown on more than ${REFERENCE_LIMIT} pages, too many to take off in one go. Nothing was changed.`;
 
 const FILE_KEPT_FOR_PAGE =
   'The file was kept because a page still uses it (the page may be in the trash).';
@@ -213,11 +226,11 @@ const FILE_KEPT_FOR_PAGE =
  * A read that fails keeps the file.
  * @returns {Promise<{ storageDeleted: boolean, sharedWith: number, kept: '' | 'page' | 'older-record' }>}
  */
-async function removeFileIfUnused({ store, storage }, { imageUrl, storagePath, excludeId }, context) {
+async function removeFileIfUnused({ store, storage }, { imageUrl, storagePath, excludeId, excludeCollection }, context) {
   // Every address the file goes by: something that names it another way
   // from this row is still using it (file-addresses.js).
   const file = describeFile({ imageUrl, storagePath }, storage);
-  const sharedWith = await otherRowsSharing(store, file, excludeId);
+  const sharedWith = await otherRowsSharing(store, file, excludeId, excludeCollection);
   if (sharedWith > 0) return { storageDeleted: false, sharedWith, kept: '' };
   if (await pageStillNamesFile(store, file.addresses)) {
     return { storageDeleted: false, sharedWith, kept: 'page' };
@@ -239,11 +252,12 @@ function keptFields(removed) {
 }
 
 /** Why a delete is refused until it is confirmed, in words for a person. */
-function inUseSentence(pageCount, olderRecord) {
+function inUseSentence({ pageCount, olderRecord, more }) {
   if (pageCount === 0) {
     return 'An older record still uses this image. Confirm the delete to remove it from the gallery; the file will be kept.';
   }
-  const pages = pageCount === 1 ? '1 page' : `${pageCount} pages`;
+  const counted = pageCount === 1 ? '1 page' : `${pageCount} pages`;
+  const pages = more ? `more than ${REFERENCE_LIMIT} pages` : counted;
   const those = pageCount === 1 ? 'that page' : 'those pages';
   const older = olderRecord ? ' An older record also uses it, so the file will be kept.' : '';
   return `This image is still shown on ${pages}. Confirm the delete to take it off ${those} first.${older}`;
@@ -257,8 +271,8 @@ function inUseSentence(pageCount, olderRecord) {
  */
 async function usageOfRow({ store, storage }, row) {
   const file = describeFile(row, storage);
-  const referencingDocs = await findContentReferencing(store, file);
-  const pagesUsing = usesOfFile(buildContentUsageIndex(referencingDocs), file.matches);
+  const referencing = await findContentReferencing(store, file);
+  const pagesUsing = usesOfFile(buildContentUsageIndex(referencing.rows), file.matches);
   const olderRecord = await olderRecordUsesImage(store, file.addresses);
   const pageCount = new Set(pagesUsing.map((u) => u.id)).size;
   return {
@@ -266,6 +280,7 @@ async function usageOfRow({ store, storage }, row) {
     pagesUsing,
     olderRecord,
     pageCount,
+    more: referencing.more,
     usageCount: pageCount + (olderRecord ? 1 : 0),
     usedBy: olderRecord ? [...pagesUsing, OLDER_RECORD_USE] : pagesUsing,
   };
@@ -307,7 +322,8 @@ async function scrubPages(store, { pagesUsing, contentId, slot, file }) {
  *   references `imageUrl`, unless `force === true`.
  * - When `force === true` (or unreferenced), scrubs every referencing content
  *   document (plus the row's own `contentId`) and deletes the gallery record
- *   FIRST, then deletes the blob only if unshared.
+ *   FIRST, then deletes the blob only if unshared. When another row shares
+ *   the file, the file is kept and no page is changed.
  */
 async function deleteOneRow({ store, storage }, { galleryCollection, id, force = false }, context) {
   const row = await store.readDoc(galleryCollection, id, id);
@@ -323,25 +339,30 @@ async function deleteOneRow({ store, storage }, { galleryCollection, id, force =
     return {
       ok: false,
       status: 409,
-      error: inUseSentence(usage.pageCount, usage.olderRecord),
+      error: inUseSentence(usage),
       inUse: true,
       usageCount: usage.usageCount,
       usedBy: usage.usedBy,
+      ...(usage.more ? { moreThan: REFERENCE_LIMIT } : {}),
     };
   }
+  // The pages to change were not all listed: refuse rather than leave some
+  // showing a picture whose gallery row is gone (#2030).
+  if (usage.more) return refuse(409, TOO_MANY_PAGES);
 
   const { contentId, slot } = ownerOfRow(galleryCollection, row);
-  const scrubbedCount = await scrubPages(store, {
-    pagesUsing: usage.pagesUsing,
-    contentId,
-    slot,
-    file,
-  });
+  // Another gallery row names the same file, so the file is kept and every
+  // page that shows it still shows a file that exists: the pages are left
+  // as they are (#2030). A failed read counts as shared (fails closed).
+  const fileStays = (await otherRowsSharing(store, file, id, galleryCollection)) > 0;
+  const scrubbedCount = fileStays
+    ? 0
+    : await scrubPages(store, { pagesUsing: usage.pagesUsing, contentId, slot, file });
 
   await store.deleteDoc(galleryCollection, id);
   const removed = await removeFileIfUnused(
     { store, storage },
-    { imageUrl: file.imageUrl, storagePath: row.storagePath, excludeId: id },
+    { imageUrl: file.imageUrl, storagePath: row.storagePath, excludeId: id, excludeCollection: galleryCollection },
     context
   );
 
