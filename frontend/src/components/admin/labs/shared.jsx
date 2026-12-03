@@ -182,7 +182,7 @@ export function AgentCard({ agent, now, actions = null, registry = false }) {
             )}
             <CertWarningBadge certDaysLeft={certDaysLeft} />
           </div>
-          <p className="mb-0 mt-1 break-all text-xs text-muted-foreground">
+          <p className="mb-0 mt-1 break-words text-xs text-muted-foreground">
             {agent.hostname || 'unknown host'} · last seen {formatTime(agent.lastSeenAt)}
             {online && agent.status ? ` · ${agent.status}` : ''}
           </p>
