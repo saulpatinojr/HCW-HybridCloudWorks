@@ -57,6 +57,12 @@ import {
   OLDER_RECORD_USE,
   olderRecordUsesImage,
 } from './gallery/legacy-blogs.js';
+import {
+  FILE_KEPT_FOR_OTHER_RECORD,
+  otherRecordUses,
+  storesNamingFile,
+} from './gallery/picked-image-stores.js';
+import { inUseSentence } from './gallery/in-use-sentence.js';
 import { errorResponse, errorFacts } from './http/error-response.js';
 import { isSoftDeleted } from './public-read-rules.js';
 import {
@@ -222,9 +228,12 @@ const FILE_KEPT_FOR_PAGE =
  *   - any page names it, in the trash or not (usage.js `pageStillNamesFile`:
  *     a page in the trash can be restored and must then show a file that
  *     exists);
- *   - an older record names it (legacy-blogs.js).
+ *   - an older record names it (legacy-blogs.js);
+ *   - a record another screen stored a picked gallery picture in names it
+ *     (a newsletter, a book cover, a certification, a talk, a setting:
+ *     picked-image-stores.js, #2077).
  * A read that fails keeps the file.
- * @returns {Promise<{ storageDeleted: boolean, sharedWith: number, kept: '' | 'page' | 'older-record' }>}
+ * @returns {Promise<{ storageDeleted: boolean, sharedWith: number, kept: '' | 'page' | 'older-record' | 'other-record' }>}
  */
 async function removeFileIfUnused({ store, storage }, { imageUrl, storagePath, excludeId, excludeCollection }, context) {
   // Every address the file goes by: something that names it another way
@@ -238,6 +247,9 @@ async function removeFileIfUnused({ store, storage }, { imageUrl, storagePath, e
   if (await olderRecordUsesImage(store, file.addresses)) {
     return { storageDeleted: false, sharedWith, kept: 'older-record' };
   }
+  if ((await storesNamingFile(store, file.addresses)).length > 0) {
+    return { storageDeleted: false, sharedWith, kept: 'other-record' };
+  }
   const storageDeleted = await deleteBlobFor(storage, { imageUrl, storagePath }, context);
   return { storageDeleted, sharedWith, kept: '' };
 }
@@ -248,41 +260,37 @@ function keptFields(removed) {
   if (removed.kept === 'older-record') {
     return { keptForOlderRecord: true, storageNote: FILE_KEPT_FOR_OLDER_RECORD };
   }
+  if (removed.kept === 'other-record') {
+    return { keptForOtherRecord: true, storageNote: FILE_KEPT_FOR_OTHER_RECORD };
+  }
   return {};
 }
 
-/** Why a delete is refused until it is confirmed, in words for a person. */
-function inUseSentence({ pageCount, olderRecord, more }) {
-  if (pageCount === 0) {
-    return 'An older record still uses this image. Confirm the delete to remove it from the gallery; the file will be kept.';
-  }
-  const counted = pageCount === 1 ? '1 page' : `${pageCount} pages`;
-  const pages = more ? `more than ${REFERENCE_LIMIT} pages` : counted;
-  const those = pageCount === 1 ? 'that page' : 'those pages';
-  const older = olderRecord ? ' An older record also uses it, so the file will be kept.' : '';
-  return `This image is still shown on ${pages}. Confirm the delete to take it off ${those} first.${older}`;
-}
-
 /**
- * Who uses the row's image right now: the live pages that name it, and
- * whether an older record does (legacy-blogs.js). An older record counts as
- * a use, so the owner is warned, but it is named only as "an older record"
- * and is never changed.
+ * Who uses the row's image right now: the live pages that name it, whether
+ * an older record does (legacy-blogs.js), and which kinds of record another
+ * screen stored the picture in (picked-image-stores.js). Those count as uses,
+ * so the owner is warned, but each is named only by its kind and is never
+ * changed.
  */
 async function usageOfRow({ store, storage }, row) {
   const file = describeFile(row, storage);
   const referencing = await findContentReferencing(store, file);
   const pagesUsing = usesOfFile(buildContentUsageIndex(referencing.rows), file.matches);
   const olderRecord = await olderRecordUsesImage(store, file.addresses);
+  // Records other screens stored a picked picture in (picked-image-stores.js):
+  // one entry per kind, never changed by the delete.
+  const otherUses = otherRecordUses(await storesNamingFile(store, file.addresses));
   const pageCount = new Set(pagesUsing.map((u) => u.id)).size;
   return {
     file,
     pagesUsing,
     olderRecord,
+    otherUses,
     pageCount,
     more: referencing.more,
-    usageCount: pageCount + (olderRecord ? 1 : 0),
-    usedBy: olderRecord ? [...pagesUsing, OLDER_RECORD_USE] : pagesUsing,
+    usageCount: pageCount + (olderRecord ? 1 : 0) + otherUses.length,
+    usedBy: [...pagesUsing, ...(olderRecord ? [OLDER_RECORD_USE] : []), ...otherUses],
   };
 }
 

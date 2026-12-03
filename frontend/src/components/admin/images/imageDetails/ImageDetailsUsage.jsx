@@ -6,16 +6,17 @@
 import React from 'react';
 import { Loader2 } from 'lucide-react';
 import { resolveMediaUrl } from '@/lib/functionsBase';
-import { formatDate } from './imageDetailsFields';
+import { formatDate, isKeptUse } from './imageDetailsFields';
 
 function UsageList({ usedBy, onOpenContent }) {
   return (
     <ul className="mt-1 space-y-1 text-xs">
       {usedBy.map((use) => (
         <li key={`${use.id}-${use.field}`} className="flex items-center justify-between gap-2">
-          {use.olderRecord ? (
-            // An older record the gallery does not manage: named, but there
-            // is no page of it to open from here.
+          {isKeptUse(use) ? (
+            // An older record, or another screen's record (a newsletter, a
+            // book cover…), the gallery does not manage: named by its kind,
+            // but there is no page of it to open from here.
             <span className="truncate text-foreground">{use.title}</span>
           ) : (
             <button

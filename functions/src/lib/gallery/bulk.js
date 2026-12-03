@@ -9,6 +9,7 @@ import {
   cleanFolder,
   cleanTagList,
   hasPendingReplace,
+  keptFlagsOf,
   refuse,
 } from './shared.js';
 import { errorCode } from '../http/error-response.js';
@@ -93,8 +94,7 @@ function bulkDeleteAnswer(item, result) {
       id: item.id,
       ok: true,
       storageDeleted: result.storageDeleted,
-      ...(result.keptForPage ? { keptForPage: true } : {}),
-      ...(result.keptForOlderRecord ? { keptForOlderRecord: true } : {}),
+      ...keptFlagsOf(result),
     };
   }
   return {

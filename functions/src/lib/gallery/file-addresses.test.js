@@ -66,6 +66,8 @@ function makeWorld({ pages = [], rows = [] } = {}) {
           .filter((doc) => !(skipTrash && doc.softDeletedAt) && pageHolds(doc, url))
           .map((doc) => structuredClone(doc));
       }
+      // A container this world does not hold (a newsletter, a book…): none.
+      if (!docs[collection]) return [];
       // Gallery rows: one address, or any of a list of addresses and paths.
       const urls = param(params, '@urls') || [param(params, '@url')];
       const paths = param(params, '@paths') || [];
