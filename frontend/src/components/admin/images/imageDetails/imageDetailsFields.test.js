@@ -197,6 +197,16 @@ describe('the confirm text for a permanent delete', () => {
     expect(deletePromptFor([1, 2, 3, 4, 5, 6].map(page))).toContain('Page 5, …. Confirming');
   });
 
+  it('counts and names a page once when two of its fields show the image (#2030)', () => {
+    const cover = { ...page(1), field: 'coverImage' };
+    expect(deletePromptFor([page(1), cover])).toBe(
+      '1 page shows this image and will lose it: Page 1. Confirming takes the image off that page, then deletes it. The file is removed unless another record shares it. This cannot be undone.'
+    );
+    expect(deletePromptFor([page(1), page(2), cover, older])).toMatch(
+      /^2 pages show this image and will lose it: Page 1, Page 2\. .*An older record also uses this image\./
+    );
+  });
+
   it('does not promise to change an older record, and says the file is kept because of it', () => {
     const both = deletePromptFor([page(1), older]);
     expect(both).toBe(
