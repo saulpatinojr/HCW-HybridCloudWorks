@@ -39,15 +39,32 @@ export const LIST_FAILED_HINT = 'The rejected list could not be read. Refresh th
 export const NOTHING_REJECTED_HINT = 'Nothing is rejected, so there is nothing to delete.';
 
 /**
+ * The button deletes every rejected item. `totalCount` counts by status
+ * only (the server applies Content Type, Kind and Idea origin to the list
+ * it fetched, not to the count: functions/src/lib/admin-snapshots.js,
+ * buildQueueSnapshot). So with one of those narrowed, what the owner sees
+ * is `shownCount`, the items on screen, and these two lines say what is
+ * true.
+ * The list shown is a window of the newest items, so a matching item older
+ * than the window is not in it: the empty line speaks of the list shown, and
+ * the button stays off until the other filters are set to All.
+ */
+export const NARROWED_EMPTY_HINT =
+  'No rejected item in the list shown matches these filters. Set the other filters to All to see and delete every rejected item.';
+export const NARROWED_SCOPE_HINT =
+  'This deletes every rejected item, not only the ones these filters show.';
+
+/**
  * Why the button cannot be used, as the line to show; '' when it can, or
  * when the Rejected list is still loading and its count is not known yet (so
  * "nothing is rejected" never flashes over a list that is about to arrive).
  */
-function reasonItIsOff({ statusFilter, totalCount, loading, listFailed }) {
+function reasonItIsOff({ statusFilter, count, loading, listFailed, narrowed }) {
   if (statusFilter !== 'rejected') return SWITCH_FILTER_HINT;
   if (listFailed) return LIST_FAILED_HINT;
-  if (totalCount > 0 || loading) return '';
-  return NOTHING_REJECTED_HINT;
+  if (loading) return '';
+  if (count > 0) return narrowed ? NARROWED_SCOPE_HINT : '';
+  return narrowed ? NARROWED_EMPTY_HINT : NOTHING_REJECTED_HINT;
 }
 
 /** The press on a button that is off: nothing happens, so no confirm step opens. */
@@ -59,6 +76,8 @@ const doNothing = (event) => event.preventDefault();
  *   totalCount: number,
  *   loading?: boolean,
  *   listFailed?: boolean,
+ *   narrowed?: boolean,
+ *   shownCount?: number,
  *   busy: boolean,
  *   onDelete: () => void,
  * }} props
@@ -68,21 +87,26 @@ export default function DeleteRejectedNow({
   totalCount,
   loading,
   listFailed,
+  narrowed,
+  shownCount = 0,
   busy,
   onDelete,
 }) {
+  // With other filters narrowed, judge by what is on screen (see above).
+  const count = narrowed ? shownCount : totalCount;
   const role = useAdminRole();
   const hintId = useId();
   // While the Rejected list is loading, or when it could not be read, the
   // count on hand may still be from before, so the button stays off until
   // the list for the filter on screen has arrived.
-  const off =
-    statusFilter !== 'rejected' || totalCount === 0 || Boolean(loading) || Boolean(listFailed);
+  const off = statusFilter !== 'rejected' || count === 0 || Boolean(loading) || Boolean(listFailed);
   // Below the publisher role the gate already says why the button is off, and
   // nothing here would change that, so this line is left out. A role that is
   // not known is treated as the gate treats it: allowed.
   const mayDelete = role === null || satisfiesRole(role, DELETE_ROLE);
-  const hint = mayDelete ? reasonItIsOff({ statusFilter, totalCount, loading, listFailed }) : '';
+  const hint = mayDelete
+    ? reasonItIsOff({ statusFilter, count, loading, listFailed, narrowed })
+    : '';
 
   return (
     <div className="flex flex-col items-end gap-1">
