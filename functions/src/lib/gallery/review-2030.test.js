@@ -208,3 +208,32 @@ describe('the "where is this used" searches have an upper limit', () => {
     expect(world.storage.deleteBlob).toHaveBeenCalledWith('covers', 'example-a.webp');
   });
 });
+
+describe('a replace and the "last edited" stamp', () => {
+  it('moves a page in the trash to the new file without changing who edited it last, or when', async () => {
+    const stamp = { updatedAt: '2026-01-01T00:00:00.000Z', updatedBy: 'earlier-editor' };
+    const pages = [
+      { id: 'page-1', Title: 'Live', heroImageUrl: URL_A, ...stamp },
+      { id: 'page-2', Title: 'Trashed', heroImageUrl: URL_A, softDeletedAt: '2026-02-01', ...stamp },
+      {
+        id: 'page-3',
+        Title: 'Expiring',
+        heroImageUrl: URL_A,
+        softDeleteExpiresAt: '2026-03-01',
+        ...stamp,
+      },
+    ];
+    const world = makeWorld({ pages, rows: [rowA()] });
+    const res = await world.replace();
+    expect(res.status).toBe(200);
+    const { imageUrl } = JSON.parse(res.body);
+    expect(world.docs.content['page-1']).toMatchObject({
+      heroImageUrl: imageUrl,
+      updatedAt: '2026-08-07T05:00:00.000Z',
+      updatedBy: 'u1',
+    });
+    for (const id of ['page-2', 'page-3']) {
+      expect(world.docs.content[id]).toMatchObject({ heroImageUrl: imageUrl, ...stamp });
+    }
+  });
+});

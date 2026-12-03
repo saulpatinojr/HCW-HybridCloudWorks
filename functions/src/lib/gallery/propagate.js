@@ -5,6 +5,7 @@
  *   - `propagateImageUrl`: apply replacement across every content doc the given query finds.
  */
 import { isPreconditionFailed } from '../cosmos-precondition.js';
+import { isSoftDeleted } from '../public-read-rules.js';
 import { buildContentImageRemovalUpdates, slotUpdates } from './content-removal.js';
 import { COVER_FIELDS, asMatcher, coverHasUrl, coverWithUrlReplaced } from './cover-field.js';
 import { queryEachAddress } from './file-addresses.js';
@@ -104,6 +105,15 @@ export async function patchContentWithEtag(store, contentId, computePatch) {
 }
 
 /**
+ * The stamp a moved page gets. A live page records who changed it and when,
+ * as before. A page in the trash (either marker, the site's shared rule) is
+ * moved too, so a restore shows a file that exists, but its "last edited"
+ * stamp is left alone: nobody edited it (#2030).
+ */
+const editStampFor = (doc, { nowIso, who }) =>
+  isSoftDeleted(doc) ? {} : { updatedAt: nowIso, updatedBy: who };
+
+/**
  * Move every page that names the old file over to `newUrl`.
  *
  * `old` is the file as file-addresses.js describes it: `referenceQuery` is
@@ -123,7 +133,9 @@ export async function propagateImageUrl(store, referenceQuery, old, newUrl, { no
   for (const stub of referencing) {
     const patched = await patchContentWithEtag(store, stub.id, (doc) => {
       const updates = buildContentImageReplaceUpdates(doc, old.imageUrl, newUrl, old.matches);
-      return Object.keys(updates).length > 0 ? { ...updates, updatedAt: nowIso, updatedBy: who } : {};
+      return Object.keys(updates).length > 0
+        ? { ...updates, ...editStampFor(doc, { nowIso, who }) }
+        : {};
     });
     if (patched) count += 1;
   }
