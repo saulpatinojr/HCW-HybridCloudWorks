@@ -164,8 +164,9 @@ export default function GenerateTab({ hub }) {
           <p>
             Makes one lesson for each scored area of a certification&apos;s study guide, each saved
             as a draft until it is approved. Lessons come from the official study guide and nothing
-            else. One the new guide no longer lists is marked &ldquo;Not in current guide&rdquo; in
-            the Library, not removed. Runs are read by Gemini TTS, never by ElevenLabs.
+            else. A lesson the new guide no longer lists is marked &ldquo;Not in current
+            guide&rdquo; in the Library, not removed. Runs are read by Gemini TTS, never by
+            ElevenLabs.
           </p>
           <p className="mb-0">{GITHUB_GENERATE_NOTE}</p>
         </CardHeading>
