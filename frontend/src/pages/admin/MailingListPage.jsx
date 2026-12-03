@@ -14,7 +14,8 @@
  *   Audience    the Newsletter segment in Resend: counts, the contacts a page
  *               at a time, search across the whole list, CSV export, adding a
  *               subscriber, and (publisher) unsubscribe, resubscribe, remove
- *   Settings    what every issue needs (postal address, reply-to, send slot),
+ *   Settings    what every issue needs (reply-to, send slot) and the
+ *               optional postal address shown at its foot when one is saved,
  *               the sender address, the Resend connection check, and Resend
  *               itself: sending domains (records, verify, tracking), recent
  *               emails and API logs
