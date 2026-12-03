@@ -153,6 +153,31 @@
   failed_when: false
   when: not ansible_check_mode
 
+# For a run started by lab-host/arc-run/bootstrap.sh, which prints this when
+# the assertion below fails (#2070): the public workflow log otherwise names
+# the failed task and nothing else. The wrapper names a new file for its own
+# run in its root-only log folder and passes the name in
+# HCW_PRIVILEGE_CHECK_RESULT, so two runs never share one. Only a name of that
+# exact shape is written; an SSH run sets none and writes nothing. The file
+# holds the check's exit status and what it printed: exit codes and Docker's
+# answers to one test job, no host data.
+- name: Keep what the agent proxy check saw, for the Arc run that asked
+  ansible.builtin.copy:
+    dest: "{{ privilege_checks_result_file }}"
+    content: >-
+      {{ {'rc': privilege_checks_agent_run.rc,
+          'stdout': privilege_checks_agent_run.stdout | default(''),
+          'stderr': privilege_checks_agent_run.stderr | default('')} | to_json }}
+    owner: root
+    group: root
+    mode: "0600"
+  vars:
+    privilege_checks_result_file: "{{ lookup('ansible.builtin.env', 'HCW_PRIVILEGE_CHECK_RESULT', default='') }}"
+  changed_when: false
+  when:
+    - not ansible_check_mode
+    - privilege_checks_result_file is match('^/var/log/hcw-arc-run/agent-proxy-check-[0-9]{8}T[0-9]{6}Z[.]json$')
+
 - name: Refuse a host where a job cannot run through the proxy, or the proxy lets the wrong call through
   ansible.builtin.assert:
     that:
