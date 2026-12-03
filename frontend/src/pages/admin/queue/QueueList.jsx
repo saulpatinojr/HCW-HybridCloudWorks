@@ -448,7 +448,11 @@ export function QueueItemCard({
           handleGenerateHero={handleGenerateHero}
         />
 
-        <div className="flex-1 space-y-2">
+        {/* `min-w-0`: from 640px up this column sits beside the picture, and
+            a column is at least as wide as the longest thing in it that
+            cannot wrap. With this it may be narrower than a long "sent from"
+            chip, so the chip is cut and stays in the card (#2064). */}
+        <div className="min-w-0 flex-1 space-y-2" data-testid="queue-item-body">
           <div className="flex items-start justify-between gap-2">
             <div>
               <h3 className="font-semibold text-base line-clamp-2">

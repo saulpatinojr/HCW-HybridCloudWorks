@@ -19,7 +19,10 @@
  * class and were measured in the browser.
  *
  * The Review Queue's card and the Drafts list were added for #2064. The
- * Queue's card passes the same limit on. Drafts differs: its "sent from"
+ * Queue's card passes the same limit on, and from 640 pixels up, where its
+ * text sits beside the picture, that column may also be narrower than its
+ * content (`min-w-0`); without it the chip ran 74 pixels past the card at 700
+ * wide. Drafts differs: its "sent from"
  * chip is drawn on its own under the row, and what let it widen the Page on
  * a phone was the list's card, which was as wide as its longest chip. So the
  * card is told it may be narrower than its content (`min-w-0`). Both were
@@ -112,6 +115,32 @@ describe('a Pipeline row keeps its chips inside itself', () => {
   ])('%s', (_, row) => {
     render(<MemoryRouter>{row}</MemoryRouter>);
     expect(screen.getByTestId('chips')).toHaveClass('max-w-full');
+  });
+});
+
+describe('the Review Queue’s card keeps a long “sent from” chip inside itself beside its picture', () => {
+  it('lets the column of text be narrower than its longest chip', () => {
+    render(
+      <MemoryRouter>
+        <QueueItemCard
+          item={{ ...item, contentStatus: 'inspected', Live: false }}
+          statusFilter="needs_review"
+          actionLoading={{}}
+          actionError={{}}
+          handleApprove={nothing}
+          handleReject={nothing}
+          handleReinspect={nothing}
+          handleRestore={nothing}
+          handlePermanentDelete={nothing}
+          navigate={nothing}
+          toggleSelected={nothing}
+        />
+      </MemoryRouter>
+    );
+    const column = screen.getByTestId('queue-item-body');
+    expect(column).toHaveClass('min-w-0');
+    // The chips are inside that column, so its limit is the one they get.
+    expect(column).toContainElement(screen.getByTestId('chips'));
   });
 });
 
