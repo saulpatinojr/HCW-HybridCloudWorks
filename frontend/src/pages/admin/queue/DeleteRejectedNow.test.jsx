@@ -40,6 +40,20 @@ function renderButton({
 }
 
 describe('Delete Rejected Now', () => {
+  it('stays off while the Rejected list is loading, even with a count from before (#2064)', () => {
+    const { button, onDelete } = renderButton({
+      statusFilter: 'rejected',
+      totalCount: 5,
+      loading: true,
+    });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(button);
+    expect(onDelete).not.toHaveBeenCalled();
+    // Nothing to explain while it loads; the list arrives in a moment.
+    expect(screen.queryByText(NOTHING)).toBeNull();
+    expect(screen.queryByText(HINT)).toBeNull();
+  });
+
   it.each(['needs_review', 'approved', 'published_live'])(
     'on the %s filter, can be reached with Tab, says to switch to Rejected first, and a press does nothing',
     (statusFilter) => {

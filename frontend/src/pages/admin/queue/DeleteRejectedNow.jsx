@@ -61,7 +61,9 @@ const doNothing = (event) => event.preventDefault();
 export default function DeleteRejectedNow({ statusFilter, totalCount, loading, busy, onDelete }) {
   const role = useAdminRole();
   const hintId = useId();
-  const off = statusFilter !== 'rejected' || totalCount === 0;
+  // While the Rejected list is loading, the count on hand may still be the
+  // previous filter's, so the button stays off until the list has arrived.
+  const off = statusFilter !== 'rejected' || totalCount === 0 || Boolean(loading);
   // Below the publisher role the gate already says why the button is off, and
   // nothing here would change that, so this line is left out. A role that is
   // not known is treated as the gate treats it: allowed.

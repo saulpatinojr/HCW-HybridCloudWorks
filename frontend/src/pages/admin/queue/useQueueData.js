@@ -11,6 +11,12 @@ import { forgedTodayFromStats, sortQueueItems } from './itemHelpers';
  * The items and total for the current filters, refetched whenever one
  * changes. Nothing is requested until auth is ready, because the snapshot
  * route is authenticated.
+ *
+ * Only the answer for the filters now on screen is kept. When a filter
+ * changes while an older request is still out, that older answer is
+ * dropped when it arrives, so it can never show the old filter's items or
+ * count under the new filter, nor end the new filter's loading early
+ * (#2064: Delete Rejected Now is enabled from that count).
  */
 export function useQueueSnapshot({
   authReady,
@@ -26,7 +32,8 @@ export function useQueueSnapshot({
   const [loadError, setLoadError] = useState(null);
 
   useEffect(() => {
-    if (!authReady) return;
+    if (!authReady) return undefined;
+    let current = true;
     async function loadItems() {
       setLoading(true);
       setLoadError(null);
@@ -38,16 +45,21 @@ export function useQueueSnapshot({
           ideaOriginFilter,
           itemLimit: pageSize,
         });
+        if (!current) return;
         setItems((result.items || []).sort(sortQueueItems));
         setTotalCount(result.totalCount || 0);
       } catch (err) {
+        if (!current) return;
         console.error('Error loading queue:', err);
         setLoadError(err.message || 'Failed to load queue items.');
       } finally {
-        setLoading(false);
+        if (current) setLoading(false);
       }
     }
     loadItems();
+    return () => {
+      current = false;
+    };
   }, [authReady, statusFilter, contentTypeFilter, kindFilter, ideaOriginFilter, pageSize]);
 
   return { items, setItems, totalCount, loading, loadError };
