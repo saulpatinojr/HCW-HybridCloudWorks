@@ -154,15 +154,30 @@ export function deleteDescription(usedByCount) {
 const CANNOT_BE_UNDONE = 'This cannot be undone.';
 
 /**
+ * The "used by" list has one entry for each field that shows the image, so a
+ * page that shows it twice (its hero and its cover, say) is there twice. The
+ * delete prompt counts and names pages, so it keeps the first entry of each.
+ */
+function onePerPage(uses) {
+  const seen = new Set();
+  return uses.filter((use) => {
+    if (seen.has(use.id)) return false;
+    seen.add(use.id);
+    return true;
+  });
+}
+
+/**
  * The confirm text for a permanent delete, from the "used by" list.
  *
  * A page the site manages loses the image when the delete is confirmed. An
  * older record (an entry with `olderRecord`) is different: the server never
  * changes it, and keeps the file because of it. So the text promises only
- * what will happen.
+ * what will happen. A page is counted and named once, however many of its
+ * fields show the image (#2030).
  */
 export function deletePromptFor(usedBy = []) {
-  const pages = usedBy.filter((use) => !use.olderRecord);
+  const pages = onePerPage(usedBy.filter((use) => !use.olderRecord));
   const olderRecord = usedBy.some((use) => use.olderRecord);
   if (pages.length === 0) {
     return olderRecord
