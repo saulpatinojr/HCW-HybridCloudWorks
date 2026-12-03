@@ -13,6 +13,7 @@ import {
 } from '../cms/image-prompts.js';
 import { mediaUrlFor } from '../blob-paths.js';
 import { REPLACEMENT_NOT_FINISHED, hasPendingReplace } from '../gallery/shared.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { generationFailure, json, modelInfo, readNamedSet } from './shared.js';
 
 /** The curated news-grid prompt: the caller's base, themed by provider. */
@@ -67,6 +68,41 @@ function curatedImageDoc({ articleId, articleTitle, body, imageUrl, nowIso, reco
   };
 }
 
+const CURATED_ROW_CHANGED =
+  'The curated image was changed by someone else while a new one was being made, so the gallery record was not updated. Reload the gallery and try again.';
+
+/** HTTP 409 from `createDoc`: a row with that id was made since the read. */
+const ALREADY_MADE = 409;
+/** HTTP 404 from `replaceDocIfMatch`: the row was deleted since the read. */
+const GONE_SINCE_READ = 404;
+
+/**
+ * Write the curated row, guarded by what was read before generating (#2030):
+ * an existing row is replaced only if it is still the version read (its
+ * `_etag`), so a file replacement marked on it in the meantime is never
+ * written over; a missing row is created only if none was made meanwhile.
+ * A store without the guarded writes (a test double) falls back to upsert.
+ * @returns {Promise<object|null>} the 409 reply when the row changed, else null
+ */
+async function saveCuratedRow(store, current, doc) {
+  const container = 'curated_article_images';
+  try {
+    if (current?._etag && typeof store.replaceDocIfMatch === 'function') {
+      await store.replaceDocIfMatch(container, { ...doc, _etag: current._etag });
+    } else if (!current && typeof store.createDoc === 'function') {
+      await store.createDoc(container, doc);
+    } else {
+      await store.upsertDoc(container, doc);
+    }
+    return null;
+  } catch (error) {
+    if (isPreconditionFailed(error) || error?.code === ALREADY_MADE || (current && error?.code === GONE_SINCE_READ)) {
+      return json(409, { error: CURATED_ROW_CHANGED });
+    }
+    throw error;
+  }
+}
+
 /**
  * POST /api/generateCuratedArticleImage — { articleId, articleTitle,
  * articleSummary, basePrompt, provider, articleUrl, promptSet?, promptName? }
@@ -87,6 +123,7 @@ export async function generateCuratedArticleImage(ctx, request, context) {
     // A regeneration writes the whole curated row again. If that row carries
     // an unfinished file replacement, writing it would lose the marker that
     // job is resumed from, so it waits (and nothing is generated or billed).
+    // A marker written after this read is caught by the guarded write below.
     const current = await store.readDoc('curated_article_images', articleId, articleId);
     if (hasPendingReplace(current)) return json(409, { error: REPLACEMENT_NOT_FINISHED });
 
@@ -123,8 +160,9 @@ export async function generateCuratedArticleImage(ctx, request, context) {
     const imageUrl = mediaUrlFor('covers', blobPath);
     const nowIso = now().toISOString();
 
-    await store.upsertDoc(
-      'curated_article_images',
+    const changed = await saveCuratedRow(
+      store,
+      current,
       curatedImageDoc({
         articleId,
         articleTitle,
@@ -146,7 +184,7 @@ export async function generateCuratedArticleImage(ctx, request, context) {
         }),
       })
     );
-    return json(200, { success: true, imageUrl, ...modelInfo(replicate) });
+    return changed || json(200, { success: true, imageUrl, ...modelInfo(replicate) });
   } catch (error) {
     return generationFailure(
       context,

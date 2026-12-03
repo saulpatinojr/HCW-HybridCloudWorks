@@ -5,6 +5,7 @@
  *   - `propagateImageUrl`: apply replacement across every content doc the given query finds.
  */
 import { isPreconditionFailed } from '../cosmos-precondition.js';
+import { isSoftDeleted } from '../public-read-rules.js';
 import { buildContentImageRemovalUpdates, slotUpdates } from './content-removal.js';
 import { COVER_FIELDS, asMatcher, coverHasUrl, coverWithUrlReplaced } from './cover-field.js';
 import { queryEachAddress } from './file-addresses.js';
@@ -34,14 +35,15 @@ function replaceSlotEntries(contentData, same, newUrl) {
   };
 }
 
-/** The cover fields and the secondary images with the old image swapped for `newUrl`. */
-function replaceCoverEntries(contentData, same, newUrl) {
+/** The cover fields and the secondary images with the old image swapped for the new file. */
+function replaceCoverEntries(contentData, same, { newUrl, facts }) {
   const updates = {};
   for (const field of COVER_FIELDS) {
     // A cover may be a plain address, one upload or a list of uploads; the
-    // address is swapped and the field keeps the shape it was stored in.
+    // address is swapped and the field keeps the shape it was stored in. An
+    // upload takes the new file's facts, never keeps the old one's.
     if (coverHasUrl(contentData[field], same)) {
-      updates[field] = coverWithUrlReplaced(contentData[field], same, newUrl);
+      updates[field] = coverWithUrlReplaced(contentData[field], same, newUrl, facts);
     }
   }
   const secondary = contentData.secondaryImageUrls;
@@ -58,12 +60,20 @@ function replaceCoverEntries(contentData, same, newUrl) {
  * `newUrl` is never touched, so a second pass over a page changes nothing.
  */
 export function buildContentImageReplaceUpdates(contentData, oldUrl, newUrl, matches) {
+  return replaceUpdatesFor(contentData, { oldUrl, newUrl, matches });
+}
+
+/**
+ * `buildContentImageReplaceUpdates`, with `facts` about the new file (its
+ * `name`, `type`, `size`) for the uploads in a cover field.
+ */
+function replaceUpdatesFor(contentData, { oldUrl, newUrl, matches, facts }) {
   if (!oldUrl || !newUrl || oldUrl === newUrl) return {};
   const isOld = asMatcher(matches || oldUrl);
   const same = (value) => value !== newUrl && isOld(value);
   return {
     ...replaceSlotEntries(contentData, same, newUrl),
-    ...replaceCoverEntries(contentData, same, newUrl),
+    ...replaceCoverEntries(contentData, same, { newUrl, facts }),
   };
 }
 
@@ -104,6 +114,15 @@ export async function patchContentWithEtag(store, contentId, computePatch) {
 }
 
 /**
+ * The stamp a moved page gets. A live page records who changed it and when,
+ * as before. A page in the trash (either marker, the site's shared rule) is
+ * moved too, so a restore shows a file that exists, but its "last edited"
+ * stamp is left alone: nobody edited it (#2030).
+ */
+const editStampFor = (doc, { nowIso, who }) =>
+  isSoftDeleted(doc) ? {} : { updatedAt: nowIso, updatedBy: who };
+
+/**
  * Move every page that names the old file over to `newUrl`.
  *
  * `old` is the file as file-addresses.js describes it: `referenceQuery` is
@@ -113,17 +132,26 @@ export async function patchContentWithEtag(store, contentId, computePatch) {
  * and is not written.
  *
  * @param {{ imageUrl: string, addresses: string[], matches: Function }} old
+ * @param {{ nowIso: string, who: string, facts?: object }} edit `facts` are the
+ *   new file's `name`, `type` and `size`, for an upload in a cover field
  * @returns {Promise<number>} the pages written
  */
-export async function propagateImageUrl(store, referenceQuery, old, newUrl, { nowIso, who }) {
+export async function propagateImageUrl(store, referenceQuery, old, newUrl, { nowIso, who, facts }) {
   if (!old?.imageUrl || !newUrl || old.imageUrl === newUrl) return 0;
   if (typeof store.queryDocs !== 'function') return 0;
   const referencing = await queryEachAddress(store, 'content', referenceQuery, old.addresses);
   let count = 0;
   for (const stub of referencing) {
     const patched = await patchContentWithEtag(store, stub.id, (doc) => {
-      const updates = buildContentImageReplaceUpdates(doc, old.imageUrl, newUrl, old.matches);
-      return Object.keys(updates).length > 0 ? { ...updates, updatedAt: nowIso, updatedBy: who } : {};
+      const updates = replaceUpdatesFor(doc, {
+        oldUrl: old.imageUrl,
+        newUrl,
+        matches: old.matches,
+        facts,
+      });
+      return Object.keys(updates).length > 0
+        ? { ...updates, ...editStampFor(doc, { nowIso, who }) }
+        : {};
     });
     if (patched) count += 1;
   }

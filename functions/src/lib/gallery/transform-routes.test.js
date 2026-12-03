@@ -151,8 +151,14 @@ describe('replace: a run with no failure', () => {
     expect(stored).not.toHaveProperty('pendingReplace');
     expect(world.docs.content['page-1'].heroImageUrl).toBe(body.imageUrl);
     expect(world.docs.content['page-1'].aiImageHistory.hero).toEqual([body.imageUrl]);
+    // The upload now describes the new file, not the old one (#2030).
     expect(world.docs.content['page-2']['Cover Image']).toEqual([
-      { downloadURL: body.imageUrl, name: 'cover.png', type: 'image/png', size: 9 },
+      {
+        downloadURL: body.imageUrl,
+        name: body.storagePath.split('/').pop(),
+        type: 'image/png',
+        size: body.bytes,
+      },
     ]);
     expect(body.propagatedCount).toBe(2);
     expect(world.storage.uploadBlob).toHaveBeenCalledTimes(1);

@@ -134,15 +134,37 @@ export function describeFile(file = {}, storage) {
  * answers, one row per document id. The query text is the same one that was
  * used for a single address; only the question is asked once per spelling.
  */
-export async function queryEachAddress(store, container, query, addresses) {
+export async function queryEachAddress(store, container, query, addresses, onAnswer) {
   const byId = new Map();
   for (const address of addresses) {
     const rows = await store.queryDocs(container, query, [{ name: '@u', value: address }]);
-    for (const row of Array.isArray(rows) ? rows : []) {
+    const answer = Array.isArray(rows) ? rows : [];
+    onAnswer?.(answer);
+    for (const row of answer) {
       if (row?.id !== undefined && !byId.has(row.id)) byId.set(row.id, row);
     }
   }
   return [...byId.values()];
+}
+
+/**
+ * `queryEachAddress` for a query that asks for one row more than `limit`
+ * (`SELECT TOP limit + 1`), so that "more than `limit`" is proven, never
+ * guessed: `more` is true when one address's answer held more than `limit`
+ * rows, or the answers joined (one row per document) did. Exactly `limit`
+ * documents is not "more" (#2076 review). The rows handed back are at most
+ * `limit`. A caller never reads a cut list as "these are all": it says
+ * "more than `limit`", or refuses, or asks again once the listed ones have
+ * moved.
+ *
+ * @returns {Promise<{ rows: object[], more: boolean }>}
+ */
+export async function queryEachAddressUpTo(store, container, query, addresses, limit) {
+  let cut = false;
+  const rows = await queryEachAddress(store, container, query, addresses, (answer) => {
+    if (answer.length > limit) cut = true;
+  });
+  return { rows: rows.slice(0, limit), more: cut || rows.length > limit };
 }
 
 /**

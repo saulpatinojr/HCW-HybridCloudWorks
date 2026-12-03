@@ -4,7 +4,7 @@
 import { SQL_NOT_SOFT_DELETED } from '../public-read-rules.js';
 import { IMAGE_HISTORY_CLAUSE, SHOWN_IMAGE_CLAUSE } from './cover-field.js';
 import { OLDER_RECORD_USE, olderRecordUsesImage } from './legacy-blogs.js';
-import { anyDocumentNames, describeFile, queryEachAddress } from './file-addresses.js';
+import { anyDocumentNames, describeFile, queryEachAddressUpTo } from './file-addresses.js';
 import { dateValue } from './filters.js';
 import {
   CONTENT_USAGE_PROJECTION,
@@ -23,24 +23,39 @@ import { parseStorageRef } from './storage-ref.js';
  */
 const USAGE_WHERE = `WHERE ${SQL_NOT_SOFT_DELETED} AND (${SHOWN_IMAGE_CLAUSE})`;
 
+/** How many pages the "used by" list shows (per address asked for). */
+export const USAGE_LIST_LIMIT = 100;
+
 /** Live pages naming `@u`, for the "used by" list (capped for display). */
-export const USAGE_QUERY = `SELECT TOP 100 ${CONTENT_USAGE_PROJECTION} FROM c ${USAGE_WHERE}`;
+export const USAGE_QUERY = `SELECT TOP ${USAGE_LIST_LIMIT + 1} ${CONTENT_USAGE_PROJECTION} FROM c ${USAGE_WHERE}`;
 
 /**
- * Live pages naming `@u`, all of them: the pages a delete is refused for
- * (409) and, once confirmed, the pages the image is taken off. Pages in the
- * trash are not listed and are not changed.
+ * The most pages one "which pages name this file?" question reads (#2030).
+ * A delete that would have to change more refuses instead (gallery-images.js);
+ * a replace moves them a batch at a time and asks again until none is left
+ * (replace-finish.js). "Too many to list" is never read as "unused": the
+ * question "may the file be deleted?" is a separate one-row check
+ * (`FILE_STILL_NAMED_QUERY`).
  */
-export const ALL_REFERENCES_QUERY = `SELECT ${CONTENT_USAGE_PROJECTION} FROM c ${USAGE_WHERE}`;
+export const REFERENCE_LIMIT = 500;
+
+/**
+ * Live pages naming `@u`, up to `REFERENCE_LIMIT`: the pages a delete is
+ * refused for (409) and, once confirmed, the pages the image is taken off.
+ * Pages in the trash are not listed and are not changed.
+ */
+export const ALL_REFERENCES_QUERY = `SELECT TOP ${REFERENCE_LIMIT + 1} ${CONTENT_USAGE_PROJECTION} FROM c ${USAGE_WHERE}`;
 
 /**
  * Every page that names `@u` at all, for replace-in-place (replace-commit.js)
  * to move over. Wider than the usage queries on purpose: it also reads pages
  * in the trash (one can be restored, and must then show a file that exists)
  * and each slot's history of earlier images (a page can go back to one).
+ * It reads `REFERENCE_LIMIT` pages at a time: a moved page no longer names
+ * the old file, so asking again finds the next ones (replace-finish.js).
  */
 const NAMED_ANYWHERE = `${SHOWN_IMAGE_CLAUSE} OR ${IMAGE_HISTORY_CLAUSE}`;
-export const REPLACE_REFERENCES_QUERY = `SELECT c.id FROM c WHERE ${NAMED_ANYWHERE}`;
+export const REPLACE_REFERENCES_QUERY = `SELECT TOP ${REFERENCE_LIMIT} c.id FROM c WHERE ${NAMED_ANYWHERE}`;
 
 /**
  * "May this file be deleted?" as far as pages go: one row is enough. The
@@ -109,8 +124,14 @@ export async function getImageUsageRoute(deps, { request }) {
   // The file under every address it goes by, so a page that names it another
   // way is listed too (file-addresses.js).
   const file = describeFile(item, storage);
-  const usedBy = await queryEachAddress(store, 'content', USAGE_QUERY, file.addresses);
-  const usage = usesOfFile(buildContentUsageIndex(usedBy), file.matches);
+  const usedBy = await queryEachAddressUpTo(
+    store,
+    'content',
+    USAGE_QUERY,
+    file.addresses,
+    USAGE_LIST_LIMIT
+  );
+  const usage = usesOfFile(buildContentUsageIndex(usedBy.rows), file.matches);
   // An older record that names the file is listed too, by no name of its
   // own, so the dialog warns before a delete (legacy-blogs.js).
   if (await olderRecordUsesImage(store, file.addresses)) usage.push(OLDER_RECORD_USE);
@@ -130,6 +151,8 @@ export async function getImageUsageRoute(deps, { request }) {
     imageUrl: item.imageUrl,
     usedBy: usage,
     usageCount: new Set(usage.map((u) => u.id)).size,
+    // The list was cut: the image is on more pages than it names.
+    ...(usedBy.more ? { usageMoreThan: USAGE_LIST_LIMIT } : {}),
     ...(storageHealth ? { storageHealth } : {}),
     variants: (variants || []).sort((a, b) => dateValue(b.createdAt) - dateValue(a.createdAt)),
   });
