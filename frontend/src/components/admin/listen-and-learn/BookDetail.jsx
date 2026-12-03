@@ -41,7 +41,9 @@ function PublishedList({ items }) {
   return (
     <ul className="mt-2 max-h-40 list-disc space-y-0.5 overflow-y-auto pl-5 text-xs">
       {items.map((item) => (
-        <li key={item.id}>{item.title}</li>
+        <li key={item.id} className="break-words">
+          {item.title}
+        </li>
       ))}
     </ul>
   );
