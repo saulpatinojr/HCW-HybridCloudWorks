@@ -64,10 +64,12 @@ export const REPLACE_REFERENCES_QUERY = `SELECT TOP ${REFERENCE_LIMIT} c.id FROM
  * be restored keeps the file it shows. It also reads the default picture a
  * blog source copied onto an article it brought in (`blogFallbackImageUrl`,
  * rss/feeds.js): that becomes the article's cover when it is published
- * without one, so the file is kept for it (#2077). A replace does not move
- * that field, so it is not in the replace query.
+ * without one, so the file is kept for it (#2077). The blog image defaults
+ * write it as a whole address on the API's host, so the site's media route
+ * is also matched as its ending (#2079 review). A replace does not move that
+ * field, so it is not in the replace query.
  */
-export const FILE_STILL_NAMED_QUERY = `SELECT TOP 1 c.id FROM c WHERE ${NAMED_ANYWHERE} OR c.blogFallbackImageUrl = @u`;
+export const FILE_STILL_NAMED_QUERY = `SELECT TOP 1 c.id FROM c WHERE ${NAMED_ANYWHERE} OR c.blogFallbackImageUrl = @u OR (STARTSWITH(@u, '/') AND ENDSWITH(c.blogFallbackImageUrl, @u))`;
 
 /**
  * Whether any page, in the trash or not, still names the file by any of its

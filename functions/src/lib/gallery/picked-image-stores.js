@@ -35,9 +35,22 @@ function valueTest(suffixCount) {
     `(${[`ARRAY_CONTAINS(@urls, ${value})`, ...suffixes.map((s) => `ENDSWITH(${value}, ${s})`)].join(' OR ')})`;
 }
 
-/** Any entry of the list `list` whose `field` names the file. */
-const anyEntry = (alias, list, field, test) =>
-  `EXISTS(SELECT VALUE ${alias} FROM ${alias} IN ${list} WHERE ${test(`${alias}.${field}`)})`;
+/**
+ * Any entry of the list `list` that names the file: the entry itself (a
+ * plain address) or any of its `fields`. One EXISTS, never one inside another.
+ */
+const anyEntry = (alias, list, fields, test) =>
+  `EXISTS(SELECT VALUE ${alias} FROM ${alias} IN ${list} WHERE ${[alias, ...fields.map((f) => `${alias}.${f}`)]
+    .map(test)
+    .join(' OR ')})`;
+
+/**
+ * A field that may hold an address, one upload object, or a list of either
+ * (the shapes the readers accept): the field itself, each key on it as an
+ * object, and each entry of it as a list (#2079 review).
+ */
+const anyShape = (field, keys, test, alias = 'm') =>
+  [test(field), ...keys.map((k) => test(`${field}.${k}`)), anyEntry(alias, field, keys, test)].join(' OR ');
 
 export const PICKED_IMAGE_STORES = Object.freeze([
   Object.freeze({
@@ -67,8 +80,10 @@ export const PICKED_IMAGE_STORES = Object.freeze([
     label: 'A certification',
     // CertEditor's Image URL, stored as picked; the image mirror copies only
     // an external address, and the editor shows `imageUrl` first, so the
-    // gallery file is the one shown. The mirror's own list is read as well.
-    where: (test) => `${test('c.imageUrl')} OR ${anyEntry('m', 'c.image', 'downloadURL', test)}`,
+    // gallery file is the one shown. The mirror's own `image` is read as well,
+    // in every shape it is written in: a list or one upload object, with the
+    // older `downloadUrl` spelling too (legacy-badge-url.js `firstUpload`).
+    where: (test) => `${test('c.imageUrl')} OR ${anyShape('c.image', ['downloadURL', 'downloadUrl'], test)}`,
   }),
   Object.freeze({
     key: 'speaking-event',
@@ -76,9 +91,10 @@ export const PICKED_IMAGE_STORES = Object.freeze([
     label: 'A speaking event',
     // EventForm's Event Image URL, a whole address (PickImageButton
     // `absolute`). The image mirror keeps that address in `images` for this
-    // private container, so the list is read too.
-    where: (test) =>
-      `${test('c.eventImageUrl')} OR ${anyEntry('m', 'c.images', 'downloadURL', test)}`,
+    // private container, so it is read too, in every shape the public reader
+    // accepts: an address, one object or a list, under `downloadURL`, `url`
+    // or `src` (sessionizeEvents.js `storedImageOf`).
+    where: (test) => `${test('c.eventImageUrl')} OR ${anyShape('c.images', ['downloadURL', 'url', 'src'], test)}`,
   }),
   Object.freeze({
     key: 'blog-source',

@@ -81,6 +81,30 @@ const KINDS = {
     doc: (url) => ({ id: 'event-2', name: 'Example Event', eventImageUrl: url }),
     stored: (url) => `https://api.example.com${url}`,
   },
+  'a certification, only in the mirror as one upload object (older spelling)': {
+    container: 'certifications',
+    label: 'A certification',
+    doc: (url) => ({ id: 'cert-2', title: 'Example Certification', image: { downloadUrl: url } }),
+    stored: (url) => url,
+  },
+  'a certification, only in the mirror list': {
+    container: 'certifications',
+    label: 'A certification',
+    doc: (url) => ({ id: 'cert-3', title: 'Example Certification', image: [{ downloadURL: url }] }),
+    stored: (url) => url,
+  },
+  'a speaking event, only in the mirror as one object under src': {
+    container: 'speakerevents',
+    label: 'A speaking event',
+    doc: (url) => ({ id: 'event-4', name: 'Example Event', images: { src: url } }),
+    stored: (url) => `https://hybridcloudworks.com${url}`,
+  },
+  'a speaking event, only in the mirror list under url': {
+    container: 'speakerevents',
+    label: 'A speaking event',
+    doc: (url) => ({ id: 'event-5', name: 'Example Event', images: [{ url }] }),
+    stored: (url) => `https://hybridcloudworks.com${url}`,
+  },
   'a speaking event, only in the mirror list': {
     container: 'speakerevents',
     label: 'A speaking event',
@@ -101,6 +125,12 @@ const KINDS = {
   },
 };
 
+/** A field holding an address, one object or a list of either: every address in it under `keys`. */
+function anyShapeValues(value, keys) {
+  const entries = Array.isArray(value) ? value : value === undefined ? [] : [value];
+  return entries.flatMap((entry) => (typeof entry === 'string' ? [entry] : keys.map((k) => entry?.[k])));
+}
+
 /** Every string value a record of this container shows a picture by: the test's own reading. */
 function shownValues(container, doc) {
   switch (container) {
@@ -109,9 +139,9 @@ function shownValues(container, doc) {
     case 'listen_and_learn':
       return [doc.coverImageUrl];
     case 'certifications':
-      return [doc.imageUrl, ...(doc.image || []).map((m) => m.downloadURL)];
+      return [doc.imageUrl, ...anyShapeValues(doc.image, ['downloadURL', 'downloadUrl'])];
     case 'speakerevents':
-      return [doc.eventImageUrl, ...(doc.images || []).map((m) => m.downloadURL)];
+      return [doc.eventImageUrl, ...anyShapeValues(doc.images, ['downloadURL', 'url', 'src'])];
     case 'admin_settings':
       return doc.settingKind === 'blog_source' ? [doc.fallbackImageUrl] : [];
     case 'admin_config':
@@ -309,6 +339,25 @@ describe('a file another screen stored a pick of', () => {
     expect(JSON.stringify(body)).not.toContain('book-1');
   });
 
+  it("matches a blog source's default picture held as a whole address on the API's host (#2079 review)", async () => {
+    const { FILE_STILL_NAMED_QUERY } = await import('./usage.js');
+    expect(FILE_STILL_NAMED_QUERY).toContain("(STARTSWITH(@u, '/') AND ENDSWITH(c.blogFallbackImageUrl, @u))");
+    const world = makeWorld({
+      records: { content: { 'article-2': { id: 'article-2', blogFallbackImageUrl: `https://api.example.com${URL_A}`, _etag: 'e1' } } },
+    });
+    const realQuery = world.store.queryDocs.getMockImplementation();
+    world.store.queryDocs.mockImplementation(async (collection, query, params) => {
+      if (collection !== 'content' || !query.includes('ENDSWITH(c.blogFallbackImageUrl, @u)')) return realQuery(collection, query, params);
+      const u = params.find((p) => p.name === '@u')?.value;
+      return Object.values(world.docs.content)
+        .filter((doc) => doc.blogFallbackImageUrl === u || (u.startsWith('/') && String(doc.blogFallbackImageUrl).endsWith(u)))
+        .map((doc) => ({ id: doc.id }));
+    });
+    const res = await world.handlers.deleteContentGeneratedImage(deleteRequest({ imageId: 'row-1', force: true }), context);
+    expect(JSON.parse(res.body)).toMatchObject({ storageDeleted: false, keptForPage: true });
+    expect(world.storage.deleteBlob).not.toHaveBeenCalled();
+  });
+
   it("keeps the file for an article that holds a blog source's default picture", async () => {
     const world = makeWorld({
       records: { content: { 'article-1': { id: 'article-1', blogFallbackImageUrl: URL_A, _etag: 'e1' } } },
@@ -389,6 +438,16 @@ describe('the questions the list asks', () => {
     expect(pickedImageQuery(entry, [URL_A]).query).toBe(
       'SELECT TOP 1 c.id FROM c JOIN s IN c.sections JOIN i IN s.items WHERE (ARRAY_CONTAINS(@urls, i.imageUrl) OR ENDSWITH(i.imageUrl, @s0))'
     );
+  });
+
+  it('asks for every shape and key the readers accept (#2079 review)', () => {
+    const queryOf = (container) => pickedImageQuery(PICKED_IMAGE_STORES.find((e) => e.container === container), [URL_A]).query;
+    for (const key of ['c.image.downloadURL', 'c.image.downloadUrl', 'm.downloadURL', 'm.downloadUrl', 'IN c.image']) {
+      expect(queryOf('certifications')).toContain(key);
+    }
+    for (const key of ['c.images.downloadURL', 'c.images.url', 'c.images.src', 'm.url', 'm.src', 'IN c.images', '(ARRAY_CONTAINS(@urls, m)']) {
+      expect(queryOf('speakerevents')).toContain(key);
+    }
   });
 
   it('never nests one EXISTS inside another, a shape the database documents no example of', () => {
