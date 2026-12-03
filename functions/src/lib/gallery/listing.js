@@ -7,6 +7,7 @@
 import { COVER_FIELDS, coverUrlsOf } from './cover-field.js';
 import { dateValue, matchesParams, sortItems } from './filters.js';
 import { cleanFolder, cleanTagList } from './shared.js';
+import { parseStorageRef } from './storage-ref.js';
 
 /** `sourceCollection` spellings → the gallery's source id. */
 const SOURCE_IDS = new Map([
@@ -159,6 +160,47 @@ export function usesOfFile(index, matches) {
   return uses;
 }
 
+/** The stored file (`container/blobName`) a value names, or '' when it names none. */
+function storedFileOf(value) {
+  const ref = parseStorageRef(value);
+  return ref ? `${ref.container}/${ref.blobName}` : '';
+}
+
+/**
+ * The usage index regrouped by stored file: every address that parses to the
+ * same file (file-addresses.js `sameFileMatcher` reads them the same way)
+ * under one key. Built once for the whole listing, so a row's uses are a few
+ * map reads, not a scan of the index per row (#2030).
+ */
+function usageByStoredFile(index) {
+  const byFile = new Map();
+  for (const [url, entries] of index) {
+    const key = storedFileOf(url);
+    if (!key) continue;
+    const list = byFile.get(key) || [];
+    list.push(...entries);
+    byFile.set(key, list);
+  }
+  return byFile;
+}
+
+/**
+ * The uses of one row's file: the pages naming its exact address, and every
+ * page naming the stored file its `imageUrl` or `storagePath` points at, by
+ * any spelling. The same answer `usesOfFile` gives the details dialog for the
+ * pages the list read; a page that names the file twice in one field is
+ * listed once.
+ */
+function usesOfRow(usage, byFile, item) {
+  const files = new Set([item.storagePath, item.imageUrl].map(storedFileOf).filter(Boolean));
+  const found = [usage.get(item.imageUrl.trim()) || [], ...[...files].map((f) => byFile.get(f) || [])];
+  const uses = [];
+  for (const entry of found.flat()) {
+    if (!uses.some((u) => u.id === entry.id && u.field === entry.field)) uses.push(entry);
+  }
+  return uses;
+}
+
 /** The keys a row may be a duplicate under: its bytes, its URL. */
 const duplicateKeysOf = (item) =>
   [item.sha256 ? `sha:${item.sha256}` : '', item.imageUrl ? `url:${item.imageUrl}` : ''].filter(
@@ -211,8 +253,9 @@ export function buildGalleryListing({ generated = [], curated = [], content = []
     ...curated.map((row) => normalizeGalleryRow(row, 'curated_article_images')),
   ].filter((item) => item.id);
   const usage = buildContentUsageIndex(content);
+  const byFile = usageByStoredFile(usage);
   for (const item of all) {
-    const users = usage.get(item.imageUrl) || [];
+    const users = usesOfRow(usage, byFile, item);
     item.usedBy = users.slice(0, 20);
     // Distinct documents, not fields: a hero also listed in aiImageUrls.hero
     // is one use, not two.

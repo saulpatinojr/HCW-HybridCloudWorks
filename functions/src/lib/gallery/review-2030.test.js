@@ -10,6 +10,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import sharp from 'sharp';
 import { createGalleryImageHandlers } from '../gallery-images.js';
+import { parseGalleryListParams } from './filters.js';
+import { buildGalleryListing } from './listing.js';
 
 const URL_A = '/api/public/media/covers/example-a.webp';
 const PATH_A = 'covers/example-a.webp';
@@ -206,6 +208,46 @@ describe('the "where is this used" searches have an upper limit', () => {
     const pages = Object.values(world.docs.content);
     expect(pages.every((p) => p.heroImageUrl === body.imageUrl)).toBe(true);
     expect(world.storage.deleteBlob).toHaveBeenCalledWith('covers', 'example-a.webp');
+  });
+});
+
+describe('the gallery list counts a page that names the file another way', () => {
+  const params = (sort) => parseGalleryListParams((key) => ({ sort, usage: '1' })[key] ?? null);
+  const listing = (sort) =>
+    buildGalleryListing(
+      {
+        generated: [
+          { id: 'row-1', imageUrl: URL_A, storagePath: PATH_A, createdAt: '2026-01-02' },
+          {
+            id: 'row-2',
+            imageUrl: '/api/public/media/covers/example-b.webp',
+            createdAt: '2026-01-01',
+          },
+        ],
+        content: [
+          { id: 'page-1', Title: 'Path', heroImageUrl: PATH_A },
+          { id: 'page-2', Title: 'Route', 'Cover Image': [{ downloadURL: URL_A }] },
+          {
+            id: 'page-3',
+            Title: 'Storage',
+            heroImageUrl: 'https://example.blob.core.windows.net/covers/example-a.webp',
+          },
+          { id: 'page-4', Title: 'Query', aiImageUrls: { card: `${URL_A}?v=2` } },
+          { id: 'page-5', Title: 'Other', heroImageUrl: '/api/public/media/covers/example-b.webp' },
+          { id: 'page-6', Title: 'Other', heroImageUrl: '/api/public/media/covers/example-b.webp' },
+        ],
+      },
+      params(sort)
+    ).items;
+
+  it('counts every page whose address names the same stored file, as the details dialog does', () => {
+    const row = listing('newest').find((item) => item.id === 'row-1');
+    expect(row.usageCount).toBe(4);
+    expect(row.usedBy.map((u) => u.id).sort()).toEqual(['page-1', 'page-2', 'page-3', 'page-4']);
+  });
+
+  it('sorts by that count under "most used"', () => {
+    expect(listing('most-used').map((item) => item.id)).toEqual(['row-1', 'row-2']);
   });
 });
 
