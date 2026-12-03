@@ -34,10 +34,32 @@ export const EMPTY = Object.freeze({
 
 const describeError = (error) => error?.message || 'The organizer keys could not be read.';
 
+/**
+ * Does the answer say which keys exist and what a key may do? The server
+ * always sends both as lists, `keys` (empty when no key was made) and
+ * `scopes` (the things a key can be allowed to do).
+ */
+const saysKeyList = (answer) => Array.isArray(answer?.keys) && Array.isArray(answer?.scopes);
+
+/**
+ * Read the key list, and treat an answer without one as a read that failed
+ * (#2059), as useKodaKey.js does. An answer with no list in it (nothing at
+ * all, or an empty `{}`) means the keys are not known. Showing that as "No
+ * organizer keys yet" would say something nobody checked, and could lead the
+ * owner to make a second key for an organizer who already has one. A failed
+ * read shows "could not be read" and Try again instead.
+ */
+async function readKeyList() {
+  const answer = await listDeveloperKeys();
+  if (!saysKeyList(answer)) {
+    throw new Error('The answer did not include the list of keys.');
+  }
+  return answer;
+}
+
 export default function useDeveloperKeys() {
   const { authReady } = useAuthReady();
-  const load = useCallback(() => listDeveloperKeys(), []);
-  const { data, loaded, error, refresh } = useGuardedLoad(load, {
+  const { data, loaded, error, refresh } = useGuardedLoad(readKeyList, {
     enabled: authReady,
     empty: EMPTY,
     describeError,
@@ -60,5 +82,7 @@ export default function useDeveloperKeys() {
   );
   const revoke = useCallback((keyId) => then(() => revokeDeveloperKey(keyId)), [then]);
 
-  return { data: data || EMPTY, loaded, error, refresh, create, rotate, update, revoke };
+  // `data` is the empty shape until a read lands, and a read lands only with
+  // a key list in it, so there is nothing to fall back to here.
+  return { data, loaded, error, refresh, create, rotate, update, revoke };
 }
