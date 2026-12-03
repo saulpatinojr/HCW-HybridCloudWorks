@@ -22,6 +22,8 @@ const upload = (downloadURL) => ({
   size: 1200,
   ref: 'example/images/cover.webp',
 });
+/** An upload after a replace that did not say what the new file is: only its address is left. */
+const moved = (downloadURL) => ({ downloadURL });
 
 describe('coverUrlsOf', () => {
   it('reads a plain address, one upload, a list of uploads and a list of addresses', () => {
@@ -39,14 +41,27 @@ describe('coverUrlsOf', () => {
 });
 
 describe('coverWithUrlReplaced keeps the shape it was given', () => {
-  it('swaps the address and leaves everything else as it was', () => {
+  it('swaps the address and leaves every other entry as it was', () => {
     expect(coverWithUrlReplaced(URL_A, URL_A, URL_B)).toBe(URL_B);
-    expect(coverWithUrlReplaced(upload(URL_A), URL_A, URL_B)).toEqual(upload(URL_B));
+    expect(coverWithUrlReplaced(upload(URL_A), URL_A, URL_B)).toEqual(moved(URL_B));
     expect(coverWithUrlReplaced([upload('other.png'), upload(URL_A)], URL_A, URL_B)).toEqual([
       upload('other.png'),
-      upload(URL_B),
+      moved(URL_B),
     ]);
     expect(coverWithUrlReplaced([URL_A, 'other.png'], URL_A, URL_B)).toEqual([URL_B, 'other.png']);
+  });
+
+  it("a replaced upload describes the new file, never the old one's name, type, size or place (#2030)", () => {
+    const newFile = { name: 'example-b.webp', type: 'image/webp', size: 345 };
+    const withExtra = { ...upload(URL_A), caption: 'kept' };
+    expect(coverWithUrlReplaced([withExtra], URL_A, URL_B, newFile)).toEqual([
+      { downloadURL: URL_B, caption: 'kept', ...newFile },
+    ]);
+    // A fact that is not known is left out, not written as blank.
+    expect(coverWithUrlReplaced(upload(URL_A), URL_A, URL_B, { name: 'example-b.webp' })).toEqual({
+      downloadURL: URL_B,
+      name: 'example-b.webp',
+    });
   });
 });
 
@@ -97,7 +112,7 @@ describe('the patches that rewrite or clear a cover field', () => {
       URL_A,
       URL_B
     );
-    expect(updates).toEqual({ 'Cover Image': [upload(URL_B)], coverImage: upload(URL_B) });
+    expect(updates).toEqual({ 'Cover Image': [moved(URL_B)], coverImage: moved(URL_B) });
   });
 
   it('remove: clears a list that held only the deleted image, and keeps the rest of a longer one', () => {

@@ -47,6 +47,20 @@ export const successBody = ({ id, collection, imageUrl, storagePath, facts, prop
   propagatedCount,
 });
 
+/** The content type of each format the editor writes (transform.js TRANSFORM_FORMATS). */
+const CONTENT_TYPES = Object.freeze({ webp: 'image/webp', png: 'image/png', jpeg: 'image/jpeg' });
+
+/**
+ * What a page's upload record says about the new file once it is moved
+ * there (cover-field.js): its name, type and size. An unknown one is left
+ * out, so the old file's is never kept in its place (#2030).
+ */
+const uploadFactsOf = (pending) => ({
+  name: String(pending.newStoragePath || '').split('/').pop(),
+  type: CONTENT_TYPES[pending.format],
+  size: Number.isFinite(pending.bytes) ? pending.bytes : undefined,
+});
+
 const ifMatchOf = (doc) => (doc?._etag ? { ifMatch: doc._etag } : undefined);
 
 /** `patchDoc`, guarded by the document's `_etag` when it has one. */
@@ -63,7 +77,7 @@ export function patchGuarded(store, collection, id, updates, doc) {
  * address while this runs.
  * @returns {Promise<{ propagatedCount: number, remaining: number }>}
  */
-async function movePages(deps, { old, newUrl, nowIso, who }) {
+async function movePages(deps, { old, newUrl, nowIso, who, facts }) {
   const { store, replaceReferencesQuery } = deps;
   let propagatedCount = 0;
   let remaining = 0;
@@ -71,6 +85,7 @@ async function movePages(deps, { old, newUrl, nowIso, who }) {
     propagatedCount += await propagateImageUrl(store, replaceReferencesQuery, old, newUrl, {
       nowIso,
       who,
+      facts,
     });
     const left = await queryEachAddress(store, 'content', replaceReferencesQuery, old.addresses);
     remaining = left.length;
@@ -136,7 +151,7 @@ export async function finishPending(deps, { collection, id, pending, nowIso, who
   // page that names it another way is moved too.
   const old = describeFile({ imageUrl: oldUrl, storagePath: pending.oldStoragePath }, deps.storage);
   const moved = moving
-    ? await movePages(deps, { old, newUrl, nowIso, who })
+    ? await movePages(deps, { old, newUrl, nowIso, who, facts: uploadFactsOf(pending) })
     : { propagatedCount: 0, remaining: 0 };
   if (moved.remaining > 0) {
     return { ok: false, status: 409, error: STILL_REFERENCED, pending: true };
