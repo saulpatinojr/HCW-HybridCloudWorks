@@ -351,10 +351,15 @@ function QualityAutomationCard({ form, setField }) {
     <Card>
       <CardHeading title="Quality & automation">
         A draft grading at or above the threshold stages as forge_ready; below it lands in editing.
-        0 means every draft stages. Auto-Forge is honoured by the scheduled forge timer; a daily
-        limit of 0 pauses it without switching it off.
+        0 means every draft stages.
       </CardHeading>
       <CardContent className="flex flex-wrap items-end gap-6">
+        {/* The timer forges, and spends, without anyone pressing a button, so
+            what Auto-Forge and the daily limit do stays in view (#1951). */}
+        <p className="mb-0 w-full text-sm text-muted-foreground">
+          Auto-Forge is honoured by the scheduled forge timer; a daily limit of 0 pauses it without
+          switching it off.
+        </p>
         <div className="space-y-2">
           <Label htmlFor="publish-threshold">Publish threshold (0–100)</Label>
           <Input

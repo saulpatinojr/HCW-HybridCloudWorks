@@ -136,8 +136,7 @@ function KeyCard({ data, busy, onGenerate, onRevoke, secret, onDismissSecret, wo
       >
         <p className="mb-2">{intro}</p>
         <p className="mb-0">
-          Rotating or revoking cuts the old key on its very next request; there is no cache in front
-          of it. Every refused call is written to the audit log without the key.{' '}
+          Every refused call is written to the audit log without the key.{' '}
           {words.writesDrafts ? (
             <>
               Drafts {words.name} writes appear on the{' '}
@@ -205,6 +204,11 @@ function KeyCard({ data, busy, onGenerate, onRevoke, secret, onDismissSecret, wo
             </RoleGate>
           )}
         </div>
+        {/* What Rotate and Revoke do, beside them, as on the Developer API tab (#1951). */}
+        <p className="text-xs text-muted-foreground last:mb-0">
+          Rotating or revoking cuts the old key on its very next request; there is no cache in front
+          of it.
+        </p>
       </CardContent>
       <ConfirmModal
         open={confirm === 'rotate'}

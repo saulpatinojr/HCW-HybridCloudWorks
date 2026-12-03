@@ -8,7 +8,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import ForgeStudioPage from './ForgeStudioPage';
+import ForgeStudioPage, { needsLoad } from './ForgeStudioPage';
 
 const getJSON = vi.fn();
 const postJSON = vi.fn();
@@ -745,35 +745,76 @@ describe('the spacing pass (#1951)', () => {
     ).toBeInTheDocument();
   });
 
-  it('Queue: the list explains behind its question mark', async () => {
+  it('Queue: the list explains behind its question mark; the forging line and what Save does stay', async () => {
     renderPage('/admin/forge-studio?tab=queue');
     await screen.findAllByTestId('queue-row');
+    expect(screen.getByText('1 forging now; the list refreshes on its own.')).toBeInTheDocument();
     expect(
       explanation('About Forge Studio Queue', /Select one entry to complete its fields/)
     ).toMatch(/the brief rides on the job/);
-  });
-
-  it('Draft: the AI actions card explains behind its question mark', async () => {
-    renderPage('/admin/forge-studio?tab=draft&contentId=c1');
-    await screen.findByLabelText('Body (markdown)');
-    expect(explanation('About AI actions', /One call each, through the AI Engine/)).toMatch(
-      /nothing is applied until you say so/
+    const boxes = screen.getAllByRole('checkbox', { name: /^Select / });
+    fireEvent.click(boxes[0]);
+    expect(screen.getByTestId('queue-save-note')).toHaveTextContent(
+      'Save starts the forge for this entry; Save for later only stores the fields.'
+    );
+    fireEvent.click(boxes[1]);
+    expect(screen.getByTestId('queue-save-note')).toHaveTextContent(
+      'Save starts the forge for every selected entry; Save for later only stores the fields.'
     );
   });
 
-  it('Voice & profile: the cards explain behind question marks; what accepting does stays', async () => {
+  it('Draft: what an AI action does stays in view; the route is behind the question mark', async () => {
+    renderPage('/admin/forge-studio?tab=draft&contentId=c1');
+    await screen.findByLabelText('Body (markdown)');
+    expect(
+      screen.getByText('Each action is one AI call; nothing is applied until you say so.')
+    ).toBeInTheDocument();
+    expect(explanation('About AI actions', /Forge Studio assist/)).toMatch(/editable/);
+  });
+
+  it('Voice & profile: the cards explain behind question marks; what accepting and Auto-Forge do stays', async () => {
     renderPage('/admin/forge-studio?tab=voice');
     await screen.findByRole('heading', { name: 'Voice profile' });
     expect(screen.getByText(/Accepting a chip saves the whole form/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Auto-Forge is honoured by the scheduled forge timer; a daily limit of 0 pauses it without switching it off.'
+      )
+    ).toBeInTheDocument();
     for (const [name, words] of [
       ['About Voice & profile', /the quality bar every forged post is held to/],
       ['About Voice calibration', /Reads your recent published posts/],
       ['About Voice profile', /Who the forge writes as/],
       ['About Master prompt & guardrails', /The instruction every forge run opens with/],
-      ['About Quality & automation', /a daily limit of 0 pauses it/],
+      ['About Quality & automation', /0 means every draft stages/],
       ['About Formats & scoreboard', /The rotation the forge draws from/],
     ]) {
       expect(explanation(name, words)).toMatch(words);
     }
+  });
+});
+
+describe('Open on a forged queue entry (#1951)', () => {
+  it('loads the document onto the Draft tab', async () => {
+    renderPage('/admin/forge-studio?tab=queue');
+    await screen.findAllByTestId('queue-row');
+    expect(getJSON).not.toHaveBeenCalledWith('cms/content/item?contentId=c1');
+    fireEvent.click(screen.getByRole('button', { name: /^Open/ }));
+    expect(selectedTab()).toBe('Draft');
+    expect(await screen.findByLabelText('Body (markdown)')).toHaveValue(DOC.content);
+    expect(getJSON).toHaveBeenCalledWith('cms/content/item?contentId=c1');
+  });
+
+  it('reads the document the address names when it changes, never over unsaved edits', () => {
+    const doc = { id: 'c1' };
+    expect(needsLoad({ addressId: '', contentId: '', doc: null, dirty: false })).toBe(false);
+    // Arrival, or a reload: the address names a document not yet read.
+    expect(needsLoad({ addressId: 'c1', contentId: 'c1', doc: null, dirty: false })).toBe(true);
+    expect(needsLoad({ addressId: 'c1', contentId: 'c1', doc, dirty: false })).toBe(false);
+    // Open, Back or Forward to another document.
+    expect(needsLoad({ addressId: 'c2', contentId: 'c1', doc, dirty: false })).toBe(true);
+    expect(needsLoad({ addressId: 'c2', contentId: '', doc: null, dirty: false })).toBe(true);
+    // Unsaved edits on screen are kept.
+    expect(needsLoad({ addressId: 'c2', contentId: 'c1', doc, dirty: true })).toBe(false);
   });
 });

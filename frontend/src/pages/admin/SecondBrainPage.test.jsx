@@ -382,6 +382,22 @@ describe('the spacing pass (#1951)', () => {
     }
   });
 
+  it('Ask says where your text goes with nothing pressed, and what Ask is behind its question mark', async () => {
+    mount();
+    await screen.findByText('Terraform state research');
+    fireEvent.click(screen.getByRole('button', { name: 'Ask', exact: true }));
+    expect(
+      await screen.findByText(
+        'Relevant excerpts go to your configured Foundry model only when you ask.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Develop ideas using your own notes/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'About Ask my brain' }));
+    expect(screen.getByRole('group', { name: 'About Ask my brain' })).toHaveTextContent(
+      /Develop ideas using your own notes/
+    );
+  });
+
   it('Library opens on its heading, with how the search works behind the question mark', async () => {
     mount();
     await screen.findByText('Terraform state research');

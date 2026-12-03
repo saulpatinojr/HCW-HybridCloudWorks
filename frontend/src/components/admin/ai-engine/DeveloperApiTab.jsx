@@ -13,13 +13,18 @@
  *   1. Make a key       organizer name, contact, scopes; Make (super_admin)
  *   2. Organizer keys   one row per key: state, scopes (switches), details,
  *                       Rotate / Revoke, or Make a new key once revoked
- *   3. Connect          the base URL and header an organizer needs, none
+ *   3. What to send     the base URL and header an organizer needs, none
  *                       secret, and the plain rule that no key publishes
- *   4. What a key can reach   the endpoints and who may call each
- *   5. Yearly clean-up of proposals   what the newest daily run did, counts
- *                       only; it ships switched off (ProposalCleanupCard.jsx)
- *   6. Erase a speaker's proposals   find one address's talk proposals and
- *                       delete them, for an erasure request (ProposalErasureCard.jsx)
+ *   4. Reachable endpoints   the endpoints and who may call each
+ *   5. Yearly clean-up  what the newest daily run did, counts only; it
+ *                       ships switched off (ProposalCleanupCard.jsx)
+ *   6. Erase proposals  find one address's talk proposals and delete them,
+ *                       for an erasure request (ProposalErasureCard.jsx)
+ *
+ * Cards 1, 3, 4, 5 and 6 had longer names until the spacing pass (#1951):
+ * "Make a key for an organizer", "What to send an organizer", "What a key
+ * can reach", "Yearly clean-up of proposals", "Erase a speaker's proposals".
+ * Their question marks keep the old names ("About What a key can reach").
  *
  * Role gating is RoleGate's: an editor sees the tab and the list, and the
  * controls say they need super_admin instead of answering with a 403.

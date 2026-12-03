@@ -52,6 +52,16 @@ const HELP = [
   'Voice & profile: the voice the forge writes in, its guardrails and the publish threshold.',
 ];
 
+/**
+ * Whether the document the address names has to be read: it is named, and
+ * it is not the one already on screen, and no unsaved edits would be lost.
+ */
+export function needsLoad({ addressId, contentId, doc, dirty }) {
+  if (!addressId) return false;
+  if (addressId === contentId) return !doc;
+  return !dirty;
+}
+
 /** The Voice & profile panel: the configuration read, its failure, or the form. */
 function VoicePanel({ config, configError, onRetry, onConfig }) {
   if (configError) {
@@ -135,14 +145,20 @@ export default function ForgeStudioPage() {
     loadConfig();
   }, [authReady, loadConfig]);
 
-  // A `?contentId=` on arrival (a bookmark, a reload) reopens that document.
-  const { contentId, doc, loading, loadDoc } = session;
+  // The document the address names is the one on screen: on arrival (a
+  // bookmark, a reload), and whenever `?contentId=` changes while the Page
+  // stays open (the Queue's Open, Back and Forward). Until #1951 only the
+  // first was true: the session read the address once, so Open changed the
+  // address and left the Draft tab empty. Unsaved edits are never dropped
+  // for an address change; that document stays until it is saved.
+  const { contentId, doc, loading, dirty, loadDoc } = session;
+  const addressId = searchParams.get('contentId') || '';
   useEffect(() => {
-    if (!authReady || !contentId || doc || loading) return;
-    loadDoc(contentId);
-    // loadDoc is stable per contentId; re-running on `doc`/`loading` would loop.
+    if (!authReady || loading) return;
+    if (needsLoad({ addressId, contentId, doc, dirty })) loadDoc(addressId);
+    // Keyed on the address only: re-running on `doc`/`loading` would loop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authReady, contentId]);
+  }, [authReady, addressId]);
 
   const setTab = (id) => {
     if (id === activeTab) return;

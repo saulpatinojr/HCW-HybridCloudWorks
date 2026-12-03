@@ -131,10 +131,14 @@ export function AssistPanel({
         titleClassName="text-base"
         iconClassName="h-4 w-4 text-primary"
       >
-        One call each, through the AI Engine&apos;s route for “Forge Studio assist”. Every result is
-        editable and nothing is applied until you say so.
+        Each action goes through the AI Engine&apos;s route for “Forge Studio assist”. Every result
+        is editable.
       </CardHeading>
       <CardContent className="space-y-3">
+        {/* What pressing an action does stays in view (#1951). */}
+        <p className="text-xs text-muted-foreground">
+          Each action is one AI call; nothing is applied until you say so.
+        </p>
         <div>
           <Label htmlFor="assist-instruction">Direction (optional)</Label>
           <Input
