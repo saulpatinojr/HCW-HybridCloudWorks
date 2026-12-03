@@ -704,3 +704,76 @@ describe('From a URL with many URLs, and the Forge Studio Queue (owner request 2
     expect(selectedTab()).toBe('Draft');
   });
 });
+
+// ── The spacing pass (#1951) ─────────────────────────────────────────────────
+
+/**
+ * Press a question mark and return what its card says, after checking the
+ * words were not on the page before it was pressed.
+ */
+function explanation(name, words) {
+  expect(screen.queryByText(words)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name }));
+  const said = screen.getByRole('group', { name }).textContent;
+  fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+  return said;
+}
+
+describe('the spacing pass (#1951)', () => {
+  it('fills the content column: the page sets no width of its own', async () => {
+    const { container } = renderPage();
+    await screen.findByText('Forge Studio');
+    expect(container.firstElementChild.className).not.toMatch(/max-w-|mx-auto/);
+  });
+
+  it('Start: each picker explains behind its question mark; what a pick copies stays', async () => {
+    renderPage();
+    await screen.findByText('Forge Studio');
+    fireEvent.click(screen.getByRole('button', { name: /From a URL/ }));
+    expect(screen.getByRole('heading', { name: 'From a URL' })).toBeInTheDocument();
+    expect(
+      explanation('About Forge from a URL', /Add all sends them to the Forge Studio Queue/)
+    ).toMatch(/One URL continues to the brief/);
+    fireEvent.click(screen.getByRole('button', { name: /From a template/ }));
+    expect(explanation('About Pick a format', /The forge rotates formats on its own/)).toMatch(
+      /guides the draft/
+    );
+    fireEvent.click(screen.getByRole('button', { name: /From existing content/ }));
+    expect(screen.getByRole('heading', { name: 'Pick a piece' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/Its text is copied into a new draft as source material/)
+    ).toBeInTheDocument();
+  });
+
+  it('Queue: the list explains behind its question mark', async () => {
+    renderPage('/admin/forge-studio?tab=queue');
+    await screen.findAllByTestId('queue-row');
+    expect(
+      explanation('About Forge Studio Queue', /Select one entry to complete its fields/)
+    ).toMatch(/the brief rides on the job/);
+  });
+
+  it('Draft: the AI actions card explains behind its question mark', async () => {
+    renderPage('/admin/forge-studio?tab=draft&contentId=c1');
+    await screen.findByLabelText('Body (markdown)');
+    expect(explanation('About AI actions', /One call each, through the AI Engine/)).toMatch(
+      /nothing is applied until you say so/
+    );
+  });
+
+  it('Voice & profile: the cards explain behind question marks; what accepting does stays', async () => {
+    renderPage('/admin/forge-studio?tab=voice');
+    await screen.findByRole('heading', { name: 'Voice profile' });
+    expect(screen.getByText(/Accepting a chip saves the whole form/)).toBeInTheDocument();
+    for (const [name, words] of [
+      ['About Voice & profile', /the quality bar every forged post is held to/],
+      ['About Voice calibration', /Reads your recent published posts/],
+      ['About Voice profile', /Who the forge writes as/],
+      ['About Master prompt & guardrails', /The instruction every forge run opens with/],
+      ['About Quality & automation', /a daily limit of 0 pauses it/],
+      ['About Formats & scoreboard', /The rotation the forge draws from/],
+    ]) {
+      expect(explanation(name, words)).toMatch(words);
+    }
+  });
+});

@@ -144,7 +144,7 @@ export default function NoteEditor({
   };
   const dismiss = onClose;
   return (
-    <section className="space-y-4 rounded-xl border bg-card p-5" aria-label="Note editor">
+    <section className="space-y-4 rounded-xl border bg-card p-4" aria-label="Note editor">
       <ConfirmModal
         open={leave.leaving}
         title="Leave this note?"
@@ -179,7 +179,7 @@ export default function NoteEditor({
         />
       </label>
       {/\[\[|%%|```(?:dataview|tasks|query)/i.test(form.body) && (
-        <p className="rounded-lg border p-3 text-sm text-muted-foreground">
+        <p className="rounded-xl border p-3 text-sm text-muted-foreground">
           Obsidian-specific markup is preserved. Use linked items below to navigate connections in
           HCW.
         </p>

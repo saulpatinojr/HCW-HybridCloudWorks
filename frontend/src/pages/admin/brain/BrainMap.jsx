@@ -31,7 +31,7 @@ function Connections({ model, focusId, onFocus }) {
                 <span className="mb-1 block text-[11px] text-muted-foreground">
                   {EDGE_TYPES[edge.kind].label}
                 </span>
-                <span className="text-sm">{other.title}</span>
+                <span className="break-words text-sm">{other.title}</span>
               </button>
             </li>
           );
@@ -62,7 +62,7 @@ function MapInspector({ model, focusId, onFocus, onSelect, colors }) {
               <X className="h-4 w-4" />
             </Button>
           </div>
-          <h3 className="text-lg font-semibold leading-snug">{nodeHeading(item)}</h3>
+          <h3 className="break-words text-lg font-semibold leading-snug">{nodeHeading(item)}</h3>
           {nodeHeading(item) !== item.title && (
             <p className="text-xs leading-relaxed text-muted-foreground">{item.title}</p>
           )}
@@ -111,7 +111,7 @@ function MapInspector({ model, focusId, onFocus, onSelect, colors }) {
                   onFocus(node.id);
                   onSelect(node.id);
                 }}
-                className="w-full rounded-lg p-2 text-left text-sm hover:bg-muted"
+                className="w-full break-words rounded-lg p-2 text-left text-sm hover:bg-muted"
               >
                 <span
                   className="mr-2 inline-block h-2 w-2 rounded-full"
@@ -129,7 +129,9 @@ function MapInspector({ model, focusId, onFocus, onSelect, colors }) {
 function mapGridClass(fullscreen, expanded) {
   if (fullscreen)
     return 'flex-1 auto-rows-max content-start overflow-auto lg:grid-cols-[minmax(0,1fr)_18rem]';
-  return expanded ? 'grid-cols-1' : 'items-start xl:grid-cols-[minmax(0,1fr)_19rem]';
+  // grid-cols-1 below xl: a grid with no columns of its own sizes its one
+  // column to its widest item, so a long title pushed the map off a phone (#1951).
+  return expanded ? 'grid-cols-1' : 'grid-cols-1 items-start xl:grid-cols-[minmax(0,1fr)_19rem]';
 }
 function mapHeight(fullscreen, expanded) {
   if (fullscreen) return 'calc(100dvh - 275px)';
@@ -242,7 +244,7 @@ export default function BrainMap({ nodes, edges, onSelect }) {
       </div>
       <div className={`grid min-h-0 gap-4 ${mapGridClass(fullscreen, expanded)}`}>
         <div
-          className="relative flex min-h-0 flex-col overflow-hidden rounded-2xl border shadow-inner"
+          className="relative flex min-h-0 flex-col overflow-hidden rounded-xl border shadow-inner"
           style={{
             background: `radial-gradient(circle at 50% 45%, ${theme.glow}, ${theme.background} 85%)`,
             borderColor: theme.border,

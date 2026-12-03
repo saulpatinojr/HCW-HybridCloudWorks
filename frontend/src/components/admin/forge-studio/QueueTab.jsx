@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -255,9 +256,9 @@ function QueueRow({ entry, selected, onToggle, onOpenDocument, onRemove, busy })
           </a>
           <StatusBadge size="xs" status={status} />
         </div>
-        <p className="truncate text-xs text-muted-foreground">{describeEntry(entry)}</p>
+        <p className="mb-0 truncate text-xs text-muted-foreground">{describeEntry(entry)}</p>
         {entry.status === 'failed' && entry.error && (
-          <p className="text-xs text-destructive">{entry.error}</p>
+          <p className="mb-0 break-words text-xs text-destructive">{entry.error}</p>
         )}
       </div>
       {entry.status === 'forged' && entry.contentId && (
@@ -369,17 +370,25 @@ function QueueList({ queue, selection, onOpenDocument }) {
   };
   return (
     <Card>
+      {/* The header keeps its own row (#1951): CardHeading's action slot does
+          not shrink, and four buttons in it would run off a phone's edge. */}
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <CardTitle className="text-base">
-              Forge Studio Queue · {items.length} of {queue.max}
-            </CardTitle>
-            <CardDescription>
+          <div className="min-w-0 space-y-1">
+            <SectionHeading
+              title={`Forge Studio Queue · ${items.length} of ${queue.max}`}
+              about="Forge Studio Queue"
+              className="text-base"
+            >
               Select one entry to complete its fields, or several to set the shared fields once.
               Save sends the selected entries into the forge; the brief rides on the job.
-              {forgingCount > 0 && ` ${forgingCount} forging now; the list refreshes on its own.`}
-            </CardDescription>
+            </SectionHeading>
+            {/* A state, so it stays in view while it is true. */}
+            {forgingCount > 0 && (
+              <p className="text-sm text-muted-foreground last:mb-0">
+                {forgingCount} forging now; the list refreshes on its own.
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -478,7 +487,7 @@ function QueueEditor({ queue, selection }) {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">
+        <CardTitle className="break-words text-base">
           {many
             ? `Shared fields for ${chosen.length} entries`
             : `Fields for ${shortUrl(chosen[0].url)}`}

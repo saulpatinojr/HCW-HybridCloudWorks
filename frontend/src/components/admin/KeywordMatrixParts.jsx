@@ -34,7 +34,7 @@ export function deleteCopy(pending) {
 
 export function LiveTester({ testInput, setTestInput, testResult }) {
   return (
-    <div className="p-4 rounded-lg bg-muted border border-border">
+    <div className="p-4 rounded-xl bg-muted border border-border">
       <p className="text-sm font-semibold mb-2">Live test</p>
       <textarea
         value={testInput}

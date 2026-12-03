@@ -357,3 +357,40 @@ describe('Second Brain owner workspace', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
+
+describe('the spacing pass (#1951)', () => {
+  it('opens on the shared Page header, with what the Page is for behind its question mark', async () => {
+    const { container } = mount();
+    await screen.findByText('Terraform state research');
+    expect(screen.getByRole('heading', { level: 1, name: /Second Brain/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Capture an idea' })).toBeInTheDocument();
+    // The old title band's slogan is gone, and the Page sets no width of its own.
+    expect(screen.queryByText(/Capture what matters/)).toBeNull();
+    expect(container.firstElementChild.className).not.toMatch(/max-w-|mx-auto/);
+    expect(screen.queryByText(/Only an account given access to it can open it/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'How this works: Second Brain' }));
+    expect(screen.getByRole('group', { name: 'How this works: Second Brain' })).toHaveTextContent(
+      /Only an account given access to it can open it/
+    );
+  });
+
+  it('labels each Home figure in three words at most', async () => {
+    mount();
+    await screen.findByText('Terraform state research');
+    for (const label of ['Inbox ideas loaded', 'Topics & projects loaded', 'Index status']) {
+      expect(screen.getByText(label)).toBeInTheDocument();
+    }
+  });
+
+  it('Library opens on its heading, with how the search works behind the question mark', async () => {
+    mount();
+    await screen.findByText('Terraform state research');
+    fireEvent.click(screen.getByRole('button', { name: 'Library', exact: true }));
+    expect(await screen.findByRole('heading', { name: 'Library' })).toBeInTheDocument();
+    expect(screen.queryByText(/Keyword search across indexed titles/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'About Library' }));
+    expect(screen.getByRole('group', { name: 'About Library' })).toHaveTextContent(
+      /Source records are checked before results are shown/
+    );
+  });
+});

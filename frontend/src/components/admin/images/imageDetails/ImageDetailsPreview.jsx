@@ -83,7 +83,7 @@ export default function ImageDetailsPreview({
   const markdownKey = `md-${item.id}`;
   return (
     <>
-      <div className="relative overflow-hidden rounded-lg border border-border bg-muted/30">
+      <div className="relative overflow-hidden rounded-xl border border-border bg-muted/30">
         {item.imageUrl ? (
           <MediaImage
             src={item.imageUrl}

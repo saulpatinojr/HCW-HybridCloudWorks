@@ -21,7 +21,8 @@ import React, { useState } from 'react';
 import { Loader2, Plus, Save, Sparkles, Trash2, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -180,14 +181,10 @@ function RowList({ rows, columns, onChange, onAdd, onRemove, addLabel }) {
 function VoiceProfileCard({ form, setField, setRows }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Voice profile</CardTitle>
-        <CardDescription>
-          Who the forge writes as. The word soup is woven into every draft and every grade; the
-          weighted interest areas decide what scores well. An empty interest-area list is kept
-          empty.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading title="Voice profile">
+        Who the forge writes as. The word soup is woven into every draft and every grade; the
+        weighted interest areas decide what scores well. An empty interest-area list is kept empty.
+      </CardHeading>
       <CardContent className="space-y-6">
         <div className="space-y-2">
           <Label htmlFor="word-soup">Word soup — perspective, themes, opinions, anchors</Label>
@@ -291,12 +288,9 @@ function VoiceProfileCard({ form, setField, setRows }) {
 function PromptsCard({ form, setField }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Master prompt &amp; guardrails</CardTitle>
-        <CardDescription>
-          The instruction every forge run opens with, and the tells it must never produce.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading title="Master prompt & guardrails">
+        The instruction every forge run opens with, and the tells it must never produce.
+      </CardHeading>
       <CardContent className="space-y-6">
         <div className="space-y-2">
           <Label htmlFor="master-prompt">Master prompt</Label>
@@ -355,14 +349,11 @@ function PromptsCard({ form, setField }) {
 function QualityAutomationCard({ form, setField }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Quality &amp; automation</CardTitle>
-        <CardDescription>
-          A draft grading at or above the threshold stages as forge_ready; below it lands in
-          editing. 0 means every draft stages. Auto-Forge is honoured by the scheduled forge timer;
-          a daily limit of 0 pauses it without switching it off.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading title="Quality & automation">
+        A draft grading at or above the threshold stages as forge_ready; below it lands in editing.
+        0 means every draft stages. Auto-Forge is honoured by the scheduled forge timer; a daily
+        limit of 0 pauses it without switching it off.
+      </CardHeading>
       <CardContent className="flex flex-wrap items-end gap-6">
         <div className="space-y-2">
           <Label htmlFor="publish-threshold">Publish threshold (0–100)</Label>
@@ -416,16 +407,15 @@ function CalibrationCard({
   const hasAny = additions.length + hints.length + phrases.length > 0;
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-primary" /> Voice calibration
-        </CardTitle>
-        <CardDescription>
-          Reads your recent published posts and suggests profile additions. Nothing is applied until
-          you accept it — each chip is your call. Accepting a chip saves the whole form.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading icon={Sparkles} title="Voice calibration" iconClassName="h-4 w-4 text-primary">
+        Reads your recent published posts and suggests profile additions.
+      </CardHeading>
       <CardContent className="space-y-4">
+        {/* What accepting a chip does stays beside the chips (#1951). */}
+        <p className="text-sm text-muted-foreground">
+          Nothing is applied until you accept it — each chip is your call. Accepting a chip saves
+          the whole form.
+        </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
@@ -529,13 +519,10 @@ function FormatsStatsCard({ formats, stats }) {
   const today = stats?.today;
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Formats &amp; scoreboard</CardTitle>
-        <CardDescription>
-          The rotation the forge draws from (read-only; it avoids the last five used) and what it
-          has produced so far.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading title="Formats & scoreboard">
+        The rotation the forge draws from (read-only; it avoids the last five used) and what it has
+        produced so far.
+      </CardHeading>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap gap-2">
           {formatEntries.map((format) => (
@@ -654,11 +641,12 @@ export default function VoiceProfileTab({ config, onConfig }) {
   const clearSuggestions = () => write({ ...toUpdatePayload(form), clearSuggestions: true });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
+        {/* The tab opened on a grey line; it opens on a heading (#1951). */}
+        <SectionHeading as="h2" title="Voice & profile" className="text-lg">
           Your voice, the guardrails, and the quality bar every forged post is held to.
-        </p>
+        </SectionHeading>
         <Button onClick={save} disabled={saving} className="gap-1">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           Save Changes
@@ -668,13 +656,13 @@ export default function VoiceProfileTab({ config, onConfig }) {
       {error && (
         <div
           role="alert"
-          className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+          className="rounded-xl border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive"
         >
           {error}
         </div>
       )}
       {notice && (
-        <div className="rounded-md border border-ok-border bg-ok-soft px-4 py-3 text-sm text-ok">
+        <div className="rounded-xl border border-ok-border bg-ok-soft px-4 py-3 text-sm text-ok">
           {notice}
         </div>
       )}

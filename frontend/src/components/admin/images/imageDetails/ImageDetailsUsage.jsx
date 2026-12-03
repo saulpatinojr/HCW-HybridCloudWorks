@@ -40,7 +40,7 @@ export function ImageDetailsUsage({ usage, usageError, usedBy, onOpenContent }) 
   const loading = !usage && !usageError;
   const empty = Boolean(usage) && usedBy.length === 0;
   return (
-    <section aria-labelledby="img-usage-heading" className="rounded-lg border border-border p-3">
+    <section aria-labelledby="img-usage-heading" className="rounded-xl border border-border p-3">
       <h3 id="img-usage-heading" className="text-xs font-semibold">
         Used by {usage ? `(${usedBy.length})` : ''}
       </h3>
@@ -63,7 +63,7 @@ export function ImageDetailsUsage({ usage, usageError, usedBy, onOpenContent }) 
 export function ImageDetailsVariants({ variants, onOpenVariant }) {
   if (variants.length === 0) return null;
   return (
-    <section aria-labelledby="img-variants-heading" className="rounded-lg border border-border p-3">
+    <section aria-labelledby="img-variants-heading" className="rounded-xl border border-border p-3">
       <h3 id="img-variants-heading" className="text-xs font-semibold">
         Other versions of this slot ({variants.length})
       </h3>

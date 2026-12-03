@@ -7,13 +7,21 @@
  */
 import React, { useState } from 'react';
 import { Link } from 'react-router';
-import { Brain, Plus, Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import PageHeader from '@/components/admin/shared/PageHeader';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { reauthenticateForApi } from '@/lib/entraAuth';
 import BrainMap from './BrainMap';
 import ErrorNote from './ErrorNote';
 import NoteEditor, { Markdown } from './NoteEditor';
 import { nodeHeading } from './mapPreferences';
+
+/** The "How this works" lines behind the question mark beside the Page's title. */
+const HELP = [
+  'A private workspace for your notes, ideas, topics and projects. Only an account given access to it can open it.',
+  'Inbox holds new ideas, Library searches everything indexed, Map shows how notes connect, and Ask answers from your notes with their sources.',
+];
 
 export function ItemList({
   items,
@@ -32,7 +40,7 @@ export function ItemList({
             <span className="block text-[11px] uppercase tracking-widest text-muted-foreground">
               {item.type} {item.status ? `· ${item.status}` : ''}
             </span>
-            <span className="mt-1 block font-medium">{nodeHeading(item)}</span>
+            <span className="mt-1 block break-words font-medium">{nodeHeading(item)}</span>
             {nodeHeading(item) !== item.title && (
               <span className="mt-1 line-clamp-1 block text-xs text-muted-foreground">
                 {item.title}
@@ -43,7 +51,7 @@ export function ItemList({
                 {item.excerpt}
               </span>
             )}
-            <span className="mt-2 block text-xs text-muted-foreground">
+            <span className="mt-2 block break-words text-xs text-muted-foreground">
               {(item.tags || []).join(' · ')}
             </span>
           </button>
@@ -60,9 +68,9 @@ export function ItemList({
 
 function ReferencePreview({ item, backlinks, onSelect, onClose, onCapture }) {
   return (
-    <section className="space-y-4 rounded-xl border p-5">
+    <section className="space-y-4 rounded-xl border p-4">
       <div className="flex justify-between gap-3">
-        <h2 className="text-lg font-semibold">{item.title}</h2>
+        <h2 className="min-w-0 break-words text-lg font-semibold">{item.title}</h2>
         <Button size="sm" variant="ghost" onClick={onClose}>
           Close
         </Button>
@@ -100,7 +108,7 @@ export function WorkspaceUnavailable({ access }) {
     }
   }
   return (
-    <div className="rounded-xl border p-8">
+    <div className="rounded-xl border p-4">
       <h1 className="text-2xl font-semibold">Second Brain</h1>
       <p className="mt-3">
         This private workspace is unavailable for this account or has not been enabled.
@@ -127,27 +135,23 @@ export function WorkspaceUnavailable({ access }) {
   );
 }
 
-/** The page's title band, with the "Capture an idea" button. */
+/**
+ * The page's title, with the "Capture an idea" button. It is the shared
+ * PageHeader since the spacing pass (#1951): it drew a title band of its own
+ * (a tinted box with a slogan under the title) and, unlike the other
+ * admin Pages, had no question mark saying what the Page is for.
+ */
 export function WorkspaceHeader({ onCapture }) {
   return (
-    <header className="rounded-2xl border bg-gradient-to-br from-primary/10 via-background to-muted/40 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="mb-2 flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">
-            <Brain className="h-4 w-4" aria-hidden="true" />
-            Your private creator workspace
-          </p>
-          <h1 className="text-3xl font-semibold tracking-tight">Second Brain</h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Capture what matters. Connect what you know. Create what comes next.
-          </p>
-        </div>
+    <PageHeader
+      help={HELP}
+      actions={
         <Button onClick={onCapture}>
           <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
           Capture an idea
         </Button>
-      </div>
-    </header>
+      }
+    />
   );
 }
 
@@ -215,6 +219,12 @@ export function CollectionsView({
 export function LibraryView({ query, onQuery, onSearch, busy, results, cursor, onSelect }) {
   return (
     <>
+      {/* The view opened on its search box with a grey line under it; it
+          opens on a heading, and the line is behind the question mark (#1951). */}
+      <SectionHeading as="h2" title="Library" className="text-lg">
+        Keyword search across indexed titles, text, and tags. Source records are checked before
+        results are shown.
+      </SectionHeading>
       <form
         className="flex gap-2"
         onSubmit={(e) => {
@@ -238,10 +248,6 @@ export function LibraryView({ query, onQuery, onSearch, busy, results, cursor, o
           Search
         </Button>
       </form>
-      <p className="text-xs text-muted-foreground">
-        Keyword search across indexed titles, text, and tags. Source records are checked before
-        results are shown.
-      </p>
       <ItemList
         items={results}
         onSelect={onSelect}

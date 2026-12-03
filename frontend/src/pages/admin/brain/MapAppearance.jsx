@@ -6,7 +6,7 @@ import { DEFAULT_APPEARANCE, PALETTES } from './mapPreferences';
 export default function MapAppearance({ value, onChange }) {
   const palette = PALETTES[value.palette];
   return (
-    <details className="rounded-lg border bg-card px-3 py-2 text-sm">
+    <details className="rounded-xl border bg-card px-3 py-2 text-sm">
       <summary className="flex cursor-pointer items-center gap-2 font-medium">
         <Palette className="h-4 w-4" />
         Appearance

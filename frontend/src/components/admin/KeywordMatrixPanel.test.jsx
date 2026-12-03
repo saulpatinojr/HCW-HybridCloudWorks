@@ -30,6 +30,25 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+describe('KeywordMatrixPanel after the spacing pass (#1951)', () => {
+  it('keeps what a saved change does in view and the rest behind the question marks', async () => {
+    render(<KeywordMatrixPanel />);
+    await screen.findByRole('button', { name: 'Delete augmentation Kiro' });
+    expect(screen.getByRole('heading', { name: 'Keyword Matrix' })).toBeInTheDocument();
+    expect(screen.getByText(/Saved changes apply to the next generation/)).toBeInTheDocument();
+    for (const [name, words] of [
+      ['About Keyword Matrix', /collapses messy article wording into canonical concepts/],
+      ['About Synonyms', /Collapse raw tags into one canonical word/],
+      ['About Scene Augmentations', /Add a scene directive to the prompt/],
+    ]) {
+      expect(screen.queryByText(words)).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name }));
+      expect(screen.getByRole('group', { name })).toHaveTextContent(words);
+      fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    }
+  });
+});
+
 describe('KeywordMatrixPanel deletes', () => {
   it('a synonym group: asks in the modal, sends nothing on Cancel, deletes once on confirm while busy', async () => {
     let settle;
