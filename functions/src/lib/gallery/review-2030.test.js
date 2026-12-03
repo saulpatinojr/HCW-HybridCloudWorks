@@ -309,6 +309,19 @@ describe('a replace of an image on more pages than one run moves (#2030 review)'
   });
 });
 
+describe('a row in the other gallery container with the same id is another row (#2076 review)', () => {
+  it('keeps the file, and leaves the pages alone, when a curated row with the same id still names it', async () => {
+    const page = { id: 'page-1', Title: 'Example One', heroImageUrl: URL_A };
+    const world = makeWorld({ pages: [page], rows: [rowA('row-1')] });
+    world.docs.curated_article_images['row-1'] = { ...rowA('row-1'), _etag: 'e1' };
+    const res = await world.remove({ force: true });
+    expect(res.status).toBe(200);
+    expect(world.docs.generated_content_images['row-1']).toBeUndefined();
+    expect(world.docs.content['page-1'].heroImageUrl).toBe(URL_A);
+    expect(world.storage.deleteBlob).not.toHaveBeenCalled();
+  });
+});
+
 describe('a replace and the "last edited" stamp', () => {
   it('moves a page in the trash to the new file without changing who edited it last, or when', async () => {
     const stamp = { updatedAt: '2026-01-01T00:00:00.000Z', updatedBy: 'earlier-editor' };

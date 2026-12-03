@@ -137,18 +137,24 @@ const OTHER_ROWS_QUERY =
   'SELECT TOP 10 c.id FROM c WHERE (ARRAY_CONTAINS(@urls, c.imageUrl) OR ARRAY_CONTAINS(@paths, c.storagePath)) AND c.id != @id';
 
 /**
- * How many rows in either container, other than `excludeId`, name the file.
- * Fails closed: if a container query errors, returns 1 so callers retain the blob.
+ * How many rows in either container, other than the row being deleted or
+ * replaced, name the file. That row is `excludeId` in `excludeCollection`
+ * only: an id is unique within one container, not across both, so a row with
+ * the same id in the other container is another row and counts (#2076
+ * review). Without `excludeCollection` no row is left out, so the row itself
+ * counts and the file is kept (fails closed). A container query that errors
+ * also returns 1, so callers retain the blob.
  */
-async function otherRowsSharing(store, file, excludeId) {
+async function otherRowsSharing(store, file, excludeId, excludeCollection) {
   if (file.addresses.length === 0 || typeof store.queryDocs !== 'function') return 0;
   let count = 0;
   for (const collection of GALLERY_COLLECTIONS) {
+    const leaveOut = collection === excludeCollection ? excludeId || '' : '';
     try {
       const rows = await store.queryDocs(collection, OTHER_ROWS_QUERY, [
         { name: '@urls', value: file.addresses },
         { name: '@paths', value: file.storagePaths },
-        { name: '@id', value: excludeId || '' },
+        { name: '@id', value: leaveOut },
       ]);
       count += (rows || []).length;
     } catch {
@@ -220,11 +226,11 @@ const FILE_KEPT_FOR_PAGE =
  * A read that fails keeps the file.
  * @returns {Promise<{ storageDeleted: boolean, sharedWith: number, kept: '' | 'page' | 'older-record' }>}
  */
-async function removeFileIfUnused({ store, storage }, { imageUrl, storagePath, excludeId }, context) {
+async function removeFileIfUnused({ store, storage }, { imageUrl, storagePath, excludeId, excludeCollection }, context) {
   // Every address the file goes by: something that names it another way
   // from this row is still using it (file-addresses.js).
   const file = describeFile({ imageUrl, storagePath }, storage);
-  const sharedWith = await otherRowsSharing(store, file, excludeId);
+  const sharedWith = await otherRowsSharing(store, file, excludeId, excludeCollection);
   if (sharedWith > 0) return { storageDeleted: false, sharedWith, kept: '' };
   if (await pageStillNamesFile(store, file.addresses)) {
     return { storageDeleted: false, sharedWith, kept: 'page' };
@@ -348,7 +354,7 @@ async function deleteOneRow({ store, storage }, { galleryCollection, id, force =
   // Another gallery row names the same file, so the file is kept and every
   // page that shows it still shows a file that exists: the pages are left
   // as they are (#2030). A failed read counts as shared (fails closed).
-  const fileStays = (await otherRowsSharing(store, file, id)) > 0;
+  const fileStays = (await otherRowsSharing(store, file, id, galleryCollection)) > 0;
   const scrubbedCount = fileStays
     ? 0
     : await scrubPages(store, { pagesUsing: usage.pagesUsing, contentId, slot, file });
@@ -356,7 +362,7 @@ async function deleteOneRow({ store, storage }, { galleryCollection, id, force =
   await store.deleteDoc(galleryCollection, id);
   const removed = await removeFileIfUnused(
     { store, storage },
-    { imageUrl: file.imageUrl, storagePath: row.storagePath, excludeId: id },
+    { imageUrl: file.imageUrl, storagePath: row.storagePath, excludeId: id, excludeCollection: galleryCollection },
     context
   );
 

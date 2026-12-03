@@ -187,7 +187,7 @@ export async function finishPending(deps, { collection, id, pending, nowIso, who
   const removed =
     moving && typeof deleteBlobIfUnshared === 'function'
       ? await deleteBlobIfUnshared(
-          { imageUrl: oldUrl, storagePath: pending.oldStoragePath, excludeId: id },
+          { imageUrl: oldUrl, storagePath: pending.oldStoragePath, excludeId: id, excludeCollection: collection },
           context
         )
       : null;
