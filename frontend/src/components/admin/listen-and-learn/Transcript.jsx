@@ -27,7 +27,7 @@ export default function Transcript({ transcript }) {
       {open && (
         <div className="mt-2 max-h-96 space-y-2 overflow-y-auto pr-2">
           {transcript.map((turn, i) => (
-            <p key={`${turn.speaker}-${i}`} className="text-xs text-muted-foreground">
+            <p key={`${turn.speaker}-${i}`} className="last:mb-0 text-xs text-muted-foreground">
               <span className="font-semibold text-foreground">{turn.speaker}: </span>
               {turn.text}
             </p>

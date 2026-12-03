@@ -50,6 +50,23 @@ describe('SourceGroundingPanel', () => {
     expect(button()).toBeEnabled();
   });
 
+  it('keeps what the button does on the page, and what the episode is behind the question mark', () => {
+    render(<SourceGroundingPanel platform="azure" examCode="AZ-104" />);
+    expect(screen.getByRole('heading', { name: 'Episode from sources' })).toBeInTheDocument();
+    // Beside the button, with no press.
+    expect(screen.getByText(/At most 20 pages and 10 videos/)).toHaveTextContent(
+      /Makes one episode for AZ-104 and saves it as a draft in that course/
+    );
+    // Behind the question mark, and not on the page before it is pressed.
+    expect(screen.queryByText(/Gemini reads the pages/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'About Episode from sources' }));
+    const said = screen.getByRole('group', { name: 'About Episode from sources' });
+    expect(said).toHaveTextContent(
+      /web pages and YouTube videos you choose, not from the study guide/
+    );
+    expect(said).toHaveTextContent(/Gemini reads the pages and watches the videos itself/);
+  });
+
   it('needs an exam code, which comes from the page form', () => {
     render(<SourceGroundingPanel platform="azure" examCode="" />);
     type('Episode title', 'T');

@@ -106,7 +106,7 @@ function ChapterTitle({ chapter, index, name, renaming, busy, onRename, onDone }
 
   if (!renaming) {
     return (
-      <p className="text-sm font-semibold">
+      <p className="break-words text-sm font-semibold">
         <span className="mr-2 font-mono text-xs text-muted-foreground">{index + 1}.</span>
         {name}
       </p>
@@ -263,7 +263,7 @@ export default function ChapterRow({ chapter, book, index, count, busy, progress
 
   return (
     <li
-      className={`rounded-lg border bg-card p-4 ${drag.dragging ? 'border-dashed border-foreground bg-muted' : 'border-border'}`}
+      className={`rounded-xl border bg-card p-4 ${drag.dragging ? 'border-dashed border-foreground bg-muted' : 'border-border'}`}
       onDragOver={(e) => {
         e.preventDefault();
         drag.onDragOver(index);
@@ -285,7 +285,9 @@ export default function ChapterRow({ chapter, book, index, count, busy, progress
 
         <div className="min-w-0 flex-1 space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0">
+            {/* The title and the line under it sit 4px apart; the row's own
+                gap, not the line's, is what follows them. */}
+            <div className="min-w-0 space-y-1">
               <ChapterTitle
                 chapter={chapter}
                 index={index}
@@ -295,7 +297,7 @@ export default function ChapterRow({ chapter, book, index, count, busy, progress
                 onRename={actions.rename}
                 onDone={() => setRenaming(false)}
               />
-              <p className="text-xs text-muted-foreground">{subtitle(chapter)}</p>
+              <p className="last:mb-0 text-xs text-muted-foreground">{subtitle(chapter)}</p>
             </div>
             <ChapterBadges chapter={chapter} />
           </div>

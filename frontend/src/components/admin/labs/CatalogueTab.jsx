@@ -19,6 +19,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { ExternalLink, Eye, EyeOff, Loader2, PlayCircle } from 'lucide-react';
 import SettingChip from '@/components/admin/shared/SettingChip';
 import EmptyState from '@/components/admin/shared/EmptyState';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { postJSON } from '@/lib/api';
 import { DIFFICULTY_LABELS, labPanePath, labs, primaryProvider } from '@/data/labs/catalogue';
 import { providerName } from '@/components/labs/labsWords';
@@ -89,9 +90,9 @@ export function LabRow({ lab, jobTypes, onWatchJob }) {
   const publicPath = labPanePath(primaryProvider(lab), lab.id);
   return (
     <tr className="border-b border-border/50 last:border-0 align-top" data-lab={lab.id}>
-      <td className="px-3 py-2">
+      <td className="space-y-0.5 px-3 py-2">
         <p className="font-semibold">{lab.title}</p>
-        <p className="font-mono text-xs text-muted-foreground">{lab.id}</p>
+        <p className="last:mb-0 font-mono text-xs text-muted-foreground">{lab.id}</p>
       </td>
       <td className="px-3 py-2">{lab.providers.map(providerName).join(', ')}</td>
       <td className="px-3 py-2">{DIFFICULTY_LABELS[lab.difficulty]}</td>
@@ -131,12 +132,18 @@ export default function CatalogueTab({ hub }) {
     );
   }
   return (
-    <div className="space-y-3">
-      <p className="text-xs text-muted-foreground">
-        Every lab the site offers, in catalogue order. The catalogue is a repository file, so a new
-        lab or a changed step is a pull request; Validate runs each lab&apos;s check on the runner
-        with its sample payload and opens the Console on the job.
-      </p>
+    <div className="space-y-4">
+      <div className="space-y-1">
+        <SectionHeading as="h2" title="Every lab">
+          Every lab the site offers, in catalogue order. The catalogue is a file in the repository,
+          so a new lab or a changed step is a pull request, not something this tab edits.
+        </SectionHeading>
+        {/* What the button does, so it stays on the page above the rows. */}
+        <p className="last:mb-0 text-xs text-muted-foreground">
+          Validate runs that lab&apos;s check on the lab host with its sample payload, then opens
+          the Console on the job.
+        </p>
+      </div>
       <Card className="overflow-x-auto">
         <table className="w-full text-xs">
           <thead>

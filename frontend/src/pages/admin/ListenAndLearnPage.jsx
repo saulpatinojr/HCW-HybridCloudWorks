@@ -60,10 +60,9 @@ const PANELS = {
 
 const HELP = [
   'A book or course is a set of audio chapters filed under a provider. A course is bound to a certification and its lessons come from the official study guide; a book is your own text, read as written.',
-  'A chapter (or lesson) is one audio track with a transcript. It is generated as a draft, approved on the Review tab to go live, and can be renamed, reordered, archived or deleted in the Library.',
+  'A chapter (or lesson) is one audio track with a transcript. It is made as a draft, approved on the Review tab to go live, and renamed, reordered, archived or deleted in the Library.',
   'A version is one take of a chapter’s audio. Regenerating adds a take and keeps the approval; the active take is what the site plays, and an earlier one can be made active again or deleted.',
-  'Every take is stored at its own stamped path, so regeneration never overwrites. Audio files are served by path, drafts included: the review gate is on the chapter, not on the bytes.',
-  'Economy (gemini-2.5-flash-preview-tts) reads when nothing chooses a model; the estimate beside each action is a ceiling, priced before the money goes.',
+  'The cost shown beside an action is the most it can cost, worked out before anything is spent.',
 ];
 
 /** The speech provider that would run today, as the header's status line. */
@@ -125,6 +124,10 @@ export default function ListenAndLearnPage() {
 
   return (
     <div className="space-y-6">
+      {/* How takes are stored and that an audio file can be fetched by its
+          address (Settings, "Where audio lives"), and which model reads
+          (Settings, "Voice and cost"), are said there once, so this card
+          fits a small phone without scrolling. */}
       <PageHeader
         icon={Headphones}
         status={speechStatus(hub.catalog)}

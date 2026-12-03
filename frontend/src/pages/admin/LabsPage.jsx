@@ -57,14 +57,20 @@ const PANELS = {
   coder: CoderTab,
 };
 
-/** The "How this works" lines a first-time operator reads. */
+/**
+ * The "How this works" lines a first-time operator reads. Kept short enough
+ * to fit a small phone without scrolling (#1951): the fuller words for the
+ * Agent, the Desktop and a Lab are behind the question marks on the
+ * Dashboard tab's three Concepts cards, what Validate does is said above
+ * the Catalogue's rows, and what the Workspaces tab is for is behind its
+ * card's question mark.
+ */
 const HELP = [
-  'A Lab is a catalogue row (frontend/src/data/labs/catalogue.js): providers, objectives, steps and the runner check that confirms the work. It is published under each provider’s Learn section, at /<provider>/education/labs.',
-  'The Desktop is the Coder workspace a learner opens from a lab’s page: VS Code in the browser, one container per learner per lab, GitHub sign-in, autostop after an hour. Its state is the public coder-status read.',
-  'The Agent is the job runner on the lab host (vps-agent). It claims jobs of the types it is registered for, runs one fixed sandboxed command per job, and reports the result; the Agents tab registers and diagnoses it.',
-  'Validate on the Catalogue tab enqueues a lab’s check with its sample payload and opens the Console on the job, so you see what a learner’s check would return.',
-  'Adding a lab is one catalogue row plus one entry in the workspace template and the launcher map: no new route or page.',
-  'Coder’s own pages open only inside the site. The Workspaces tab frames Coder’s dashboard, signed in as you, with its Workspaces, Templates, Your tokens, Users and audit log pages one click away; the status-token renewal starts on Your tokens.',
+  'A Lab is a catalogue row: its providers, objectives, steps and the check that confirms the work. It is published at /<provider>/education/labs.',
+  'The Desktop is the Coder workspace a learner opens from a lab’s page: VS Code in the browser, one container for each learner and lab.',
+  'The Agent is the job runner on the lab host. It claims jobs of the types it is registered for and runs one fixed command for each.',
+  'Adding a lab is one catalogue row, plus one entry in the workspace template and one in the launcher map.',
+  'Coder’s own pages open only inside the site: the Workspaces tab shows Coder’s dashboard, signed in as you.',
 ];
 
 export default function LabsPage() {

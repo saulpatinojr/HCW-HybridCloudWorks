@@ -123,6 +123,15 @@ const selectedTab = () =>
     .getAllByRole('tab')
     .find((t) => t.getAttribute('aria-selected') === 'true')?.textContent;
 
+/**
+ * What the question mark beside a heading says. The explanation is not on
+ * the page until its question mark is pressed, so a test opens it first.
+ */
+function explanationOf(heading) {
+  fireEvent.click(screen.getByRole('button', { name: `About ${heading}` }));
+  return screen.getByRole('group', { name: `About ${heading}` });
+}
+
 const resetMocks = () => {
   vi.clearAllMocks();
   searchParams = '';
@@ -258,7 +267,10 @@ describe('the header and tabs', () => {
         .getAllByRole('option')
         .map((o) => o.value)
     ).toEqual(['azure', 'aws']);
-    expect(screen.getByText('GitHub is not offered here.')).toBeInTheDocument();
+    // Why GitHub is not offered is an explanation, so it is behind the
+    // question mark beside the card's heading, and not on the page before.
+    expect(screen.queryByText('GitHub is not offered here.')).not.toBeInTheDocument();
+    expect(explanationOf('Generate a course')).toHaveTextContent('GitHub is not offered here.');
     fireEvent.change(examCode, { target: { value: 'AZ-104' } });
     fireEvent.change(form.getByPlaceholderText(/study-guides\/az-104/), {
       target: { value: 'https://learn.microsoft.com/az-104' },
@@ -355,6 +367,23 @@ describe('the Generate tab', () => {
     expect(call).not.toHaveProperty('ttsModel');
   });
 
+  it('keeps what the button does on the page, and what a run is behind the question mark', async () => {
+    render(<ListenAndLearnPage />);
+    await waitFor(() => expect(fetchSpeechOptions).toHaveBeenCalled());
+    const form = within(screen.getByPlaceholderText('AZ-104').closest('form'));
+    // Beside the button, with no press: how long a run takes and that a
+    // second run adds a take and keeps the approval.
+    expect(form.getByText(/A run takes several minutes/)).toHaveTextContent(
+      /adds a new take to each lesson and keeps its approval and your renames/
+    );
+    expect(screen.getByRole('heading', { name: 'Generate a course' })).toBeInTheDocument();
+    expect(screen.queryByText(/one lesson for each scored area/)).not.toBeInTheDocument();
+    const said = explanationOf('Generate a course');
+    expect(said).toHaveTextContent(/one lesson for each scored area/);
+    expect(said).toHaveTextContent(/official study guide and nothing else/);
+    expect(said).toHaveTextContent(/Not in current guide/);
+  });
+
   it('says so when the task has nothing eligible, and still lets the run be queued', async () => {
     fetchSpeechOptions.mockResolvedValue({
       ...CATALOG,
@@ -396,6 +425,23 @@ describe('the Generate tab', () => {
   });
 });
 
+describe('the Review tab', () => {
+  beforeEach(() => {
+    resetMocks();
+    searchParams = 'tab=review';
+  });
+
+  it('says what the tab lists behind the question mark beside its first heading', async () => {
+    render(<ListenAndLearnPage />);
+    await waitFor(() => expect(fetchSets).toHaveBeenCalled());
+    expect(screen.getByRole('heading', { name: 'Books and courses' })).toBeInTheDocument();
+    expect(screen.queryByText(/chapters that are not on the site/)).not.toBeInTheDocument();
+    expect(explanationOf('Books and courses')).toHaveTextContent(
+      /its chapters that are not on the site: drafts and failed ones/
+    );
+  });
+});
+
 describe('the Settings tab', () => {
   beforeEach(() => {
     resetMocks();
@@ -414,9 +460,31 @@ describe('the Settings tab', () => {
       'href',
       '/admin/ai-engine?tab=routing'
     );
-    fireEvent.click(screen.getByRole('button', { name: /Advanced — providers and fallback/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Providers and fallback' }));
     expect(screen.getByText('runs today')).toBeInTheDocument();
     expect(screen.getByText(/not for Listen & Learn — podcast only/)).toBeInTheDocument();
     expect(screen.getByText(/not configured — needs AZURE_SPEECH_KEY/)).toBeInTheDocument();
+  });
+
+  it('keeps the warning about audio addresses on the page, and each card’s explanation behind its question mark', async () => {
+    render(<ListenAndLearnPage />);
+    await screen.findByTestId('task-model-line');
+    // The warning is on the card with no press.
+    expect(screen.getByText(/Audio files are served anonymously by path/)).toHaveTextContent(
+      /Do not read anything into a chapter you would not want reachable/
+    );
+    // The explanations are not on the page until their question marks are pressed.
+    expect(screen.queryByText(/Every take is a file of its own/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/never by ElevenLabs/)).not.toBeInTheDocument();
+    expect(explanationOf('Where audio lives')).toHaveTextContent(/Every take is a file of its own/);
+    expect(explanationOf('Voice and cost')).toHaveTextContent(
+      /read by Gemini TTS, with Azure AI Speech as the fallback, and never by ElevenLabs/
+    );
+    expect(explanationOf('Voices')).toHaveTextContent(/Each book chooses its voices/);
+    expect(explanationOf('Providers and fallback')).toHaveTextContent(
+      /A pin that names a provider that is not set up makes a run fail/
+    );
+    // The card that only explained grounding is on the Generate tab's question marks now.
+    expect(screen.queryByText('Grounding sources')).not.toBeInTheDocument();
   });
 });
