@@ -163,10 +163,28 @@ describe('the "where is this used" searches have an upper limit', () => {
       heroImageUrl: URL_A,
     }));
 
-  it('reads at most 500 pages per address for a delete and a replace', async () => {
+  it('reads one page more than 500 for a delete, to prove "more than 500", and 500 a batch for a replace', async () => {
     const { ALL_REFERENCES_QUERY, REPLACE_REFERENCES_QUERY } = await import('./usage.js');
-    expect(ALL_REFERENCES_QUERY).toMatch(/^SELECT TOP 500 /);
+    expect(ALL_REFERENCES_QUERY).toMatch(/^SELECT TOP 501 /);
     expect(REPLACE_REFERENCES_QUERY).toMatch(/^SELECT TOP 500 /);
+  });
+
+  it('an image on exactly 500 pages is not "more than 500": a confirmed delete takes it off them (#2076 review)', async () => {
+    const world = makeWorld({ pages: manyPages(500), rows: [rowA()] });
+    const refused = JSON.parse((await world.remove()).body);
+    expect(refused).toMatchObject({ inUse: true, usageCount: 500 });
+    expect(refused.moreThan).toBeUndefined();
+    const res = await world.remove({ force: true });
+    expect(res.status).toBe(200);
+    expect(Object.values(world.docs.content).every((page) => page.heroImageUrl !== URL_A)).toBe(true);
+  });
+
+  it('counts pages found through two spellings of the address once each, and refuses past 500 in total (#2076 review)', async () => {
+    const byPath = Array.from({ length: 300 }, (_, i) => ({ id: `path-${i}`, Title: `Path ${i}`, heroImageUrl: 'covers/example-a.webp' }));
+    const world = makeWorld({ pages: [...manyPages(300), ...byPath], rows: [rowA()] });
+    const res = await world.remove({ force: true });
+    expect(res.status).toBe(409);
+    expect(world.storage.deleteBlob).not.toHaveBeenCalled();
   });
 
   it('a delete refused for use says "more than 500 pages" when the list was cut', async () => {

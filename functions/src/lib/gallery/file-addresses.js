@@ -148,20 +148,23 @@ export async function queryEachAddress(store, container, query, addresses, onAns
 }
 
 /**
- * `queryEachAddress` for a query that asks for at most `limit` rows
- * (`SELECT TOP limit`), saying whether any one answer was cut there: `more`
- * is true when some address may name more documents than were listed. A
- * caller never reads a cut list as "these are all": it says "more than
- * `limit`", or refuses, or asks again once the listed ones have moved.
+ * `queryEachAddress` for a query that asks for one row more than `limit`
+ * (`SELECT TOP limit + 1`), so that "more than `limit`" is proven, never
+ * guessed: `more` is true when one address's answer held more than `limit`
+ * rows, or the answers joined (one row per document) did. Exactly `limit`
+ * documents is not "more" (#2076 review). The rows handed back are at most
+ * `limit`. A caller never reads a cut list as "these are all": it says
+ * "more than `limit`", or refuses, or asks again once the listed ones have
+ * moved.
  *
  * @returns {Promise<{ rows: object[], more: boolean }>}
  */
 export async function queryEachAddressUpTo(store, container, query, addresses, limit) {
-  let more = false;
+  let cut = false;
   const rows = await queryEachAddress(store, container, query, addresses, (answer) => {
-    if (answer.length >= limit) more = true;
+    if (answer.length > limit) cut = true;
   });
-  return { rows, more };
+  return { rows: rows.slice(0, limit), more: cut || rows.length > limit };
 }
 
 /**

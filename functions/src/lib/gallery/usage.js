@@ -27,7 +27,7 @@ const USAGE_WHERE = `WHERE ${SQL_NOT_SOFT_DELETED} AND (${SHOWN_IMAGE_CLAUSE})`;
 export const USAGE_LIST_LIMIT = 100;
 
 /** Live pages naming `@u`, for the "used by" list (capped for display). */
-export const USAGE_QUERY = `SELECT TOP ${USAGE_LIST_LIMIT} ${CONTENT_USAGE_PROJECTION} FROM c ${USAGE_WHERE}`;
+export const USAGE_QUERY = `SELECT TOP ${USAGE_LIST_LIMIT + 1} ${CONTENT_USAGE_PROJECTION} FROM c ${USAGE_WHERE}`;
 
 /**
  * The most pages one "which pages name this file?" question reads (#2030).
@@ -44,7 +44,7 @@ export const REFERENCE_LIMIT = 500;
  * refused for (409) and, once confirmed, the pages the image is taken off.
  * Pages in the trash are not listed and are not changed.
  */
-export const ALL_REFERENCES_QUERY = `SELECT TOP ${REFERENCE_LIMIT} ${CONTENT_USAGE_PROJECTION} FROM c ${USAGE_WHERE}`;
+export const ALL_REFERENCES_QUERY = `SELECT TOP ${REFERENCE_LIMIT + 1} ${CONTENT_USAGE_PROJECTION} FROM c ${USAGE_WHERE}`;
 
 /**
  * Every page that names `@u` at all, for replace-in-place (replace-commit.js)
