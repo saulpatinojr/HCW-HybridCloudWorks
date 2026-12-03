@@ -30,7 +30,6 @@ import { isChangedSinceRead } from './propagate.js';
 import {
   fileFacts,
   finishPending,
-  oldFileKeptFields,
   patchGuarded,
   successBody,
 } from './replace-finish.js';
@@ -117,13 +116,15 @@ async function writeRowOrRollBack(deps, { collection, id, row, updates, blobPath
 
 /**
  * A replace that leaves the pages alone: the row moves to the new file in
- * one guarded write and nothing has to be resumed. The old file then goes
- * the way any unused file goes (#2030): it is kept while a page, another
- * gallery row or an older record still names it, so a page that keeps
- * showing it is never broken, and deleted otherwise, so it is not left in
- * storage with no row.
+ * one guarded write and nothing has to be resumed. The old file is always
+ * kept. The person chose not to move anything over to the new file, and the
+ * old one may still be shown by things the file check below does not read
+ * (a newsletter block, a book cover, a badge or an event picture chosen
+ * from the gallery), so deleting it here could break a picture already in
+ * use or already sent (#2030 review). A file left with no row costs only
+ * storage.
  */
-async function replaceRowOnly(deps, { collection, id, row, uploaded, facts, nowIso, who, context }) {
+async function replaceRowOnly(deps, { collection, id, row, uploaded, facts, nowIso, who }) {
   const { newUrl, newStoragePath, blobPath } = uploaded;
   const written = await writeRowOrRollBack(deps, {
     collection,
@@ -133,18 +134,10 @@ async function replaceRowOnly(deps, { collection, id, row, uploaded, facts, nowI
     updates: { imageUrl: newUrl, storagePath: newStoragePath, ...facts, updatedAt: nowIso, updatedBy: who },
   });
   if (!written.ok) return refusalJson(written);
-  const oldUrl = String(row.imageUrl || '').trim();
-  const removed =
-    oldUrl && oldUrl !== newUrl && typeof deps.deleteBlobIfUnshared === 'function'
-      ? await deps.deleteBlobIfUnshared(
-          { imageUrl: oldUrl, storagePath: row.storagePath, excludeId: id },
-          context
-        )
-      : null;
-  return json(200, {
-    ...successBody({ id, collection, imageUrl: newUrl, storagePath: newStoragePath, facts, propagatedCount: 0 }),
-    ...oldFileKeptFields(removed),
-  });
+  return json(
+    200,
+    successBody({ id, collection, imageUrl: newUrl, storagePath: newStoragePath, facts, propagatedCount: 0 })
+  );
 }
 
 /** Steps 1 and 2, then the rest: a replacement of a row that has no marker. */
@@ -155,7 +148,7 @@ async function startReplacement(deps, args) {
   const facts = fileFacts(transformed);
 
   if (args.propagateToContent === false) {
-    return replaceRowOnly(deps, { collection, id, row, uploaded, facts, nowIso, who, context });
+    return replaceRowOnly(deps, { collection, id, row, uploaded, facts, nowIso, who });
   }
 
   const pending = {

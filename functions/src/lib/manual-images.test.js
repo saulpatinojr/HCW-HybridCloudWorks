@@ -246,6 +246,17 @@ describe('generateCuratedArticleImage', () => {
       expect(store.upsertDoc).not.toHaveBeenCalled();
     });
 
+    it('answers 409 with the same sentence when the row was deleted in the meantime', async () => {
+      const gone = vi.fn(async () => {
+        throw Object.assign(new Error('not found'), { code: 404 });
+      });
+      const { handlers, store } = guarded({ id: 'a1', _etag: 'e1' }, { replaceDocIfMatch: gone });
+      const res = await generate(handlers);
+      expect(res.status).toBe(409);
+      expect(JSON.parse(res.body)).toEqual({ error: CHANGED });
+      expect(store.upsertDoc).not.toHaveBeenCalled();
+    });
+
     it('creates a new row only if none was made in the meantime', async () => {
       const taken = vi.fn(async () => {
         throw Object.assign(new Error('conflict'), { code: 409 });

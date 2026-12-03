@@ -17,6 +17,10 @@ const ROW_WRITE_RETRIES = 3;
 
 const STILL_REFERENCED =
   'Some pages still show the old image, so nothing was deleted and the gallery still shows the old image. Run the same action again to finish.';
+// Said instead when the image is on more pages than one request moves: each
+// request moves a batch, so running it again moves the next one (#2030 review).
+const STILL_REFERENCED_MANY =
+  'This image is on more pages than one run moves, so a batch was moved and the gallery still shows the old image. Run the same action again to move the next batch.';
 const STILL_REFERENCED_ROW_BUSY =
   'The pages now show the new file, but the gallery image kept being changed by someone else and still shows the old one. Run the same action again to finish.';
 // The two below are said only after the pages have been moved to the new
@@ -169,7 +173,8 @@ export async function finishPending(deps, { collection, id, pending, nowIso, who
     ? await movePages(deps, { old, newUrl, nowIso, who, facts: uploadFactsOf(pending) })
     : { propagatedCount: 0, remaining: 0 };
   if (moved.remaining > 0) {
-    return { ok: false, status: 409, error: STILL_REFERENCED, pending: true };
+    const error = moved.propagatedCount > 0 ? STILL_REFERENCED_MANY : STILL_REFERENCED;
+    return { ok: false, status: 409, error, pending: true };
   }
 
   const flipped = await flipRow(deps, { collection, id, pending, nowIso, who });

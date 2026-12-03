@@ -73,6 +73,8 @@ const CURATED_ROW_CHANGED =
 
 /** HTTP 409 from `createDoc`: a row with that id was made since the read. */
 const ALREADY_MADE = 409;
+/** HTTP 404 from `replaceDocIfMatch`: the row was deleted since the read. */
+const GONE_SINCE_READ = 404;
 
 /**
  * Write the curated row, guarded by what was read before generating (#2030):
@@ -94,7 +96,7 @@ async function saveCuratedRow(store, current, doc) {
     }
     return null;
   } catch (error) {
-    if (isPreconditionFailed(error) || error?.code === ALREADY_MADE) {
+    if (isPreconditionFailed(error) || error?.code === ALREADY_MADE || (current && error?.code === GONE_SINCE_READ)) {
       return json(409, { error: CURATED_ROW_CHANGED });
     }
     throw error;

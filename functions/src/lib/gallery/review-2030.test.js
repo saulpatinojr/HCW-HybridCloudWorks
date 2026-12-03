@@ -253,49 +253,41 @@ describe('the gallery list counts a page that names the file another way', () =>
   });
 });
 
-describe('a replace that leaves the pages alone leaves no file without a row', () => {
-  const OLD_KEPT_FOR_PAGE =
-    'The old file was kept because a page still uses it (the page may be in the trash).';
-
-  it('deletes the old file when no page and no other row names it', async () => {
+describe('a replace that leaves the pages alone always keeps the old file (#2030 review)', () => {
+  // A newsletter block, a book cover, a badge or an event picture can show a
+  // gallery file without any page naming it, and the file check does not
+  // read those, so this path never deletes the old file.
+  it('keeps the old file even when no page and no other row names it', async () => {
     const world = makeWorld({ pages: [{ id: 'page-1', Title: 'Other' }], rows: [rowA()] });
     const res = await world.replace({ propagateToContent: false });
     expect(res.status).toBe(200);
     expect(JSON.parse(res.body).propagatedCount).toBe(0);
-    expect(world.storage.deleteBlob).toHaveBeenCalledWith('covers', 'example-a.webp');
-  });
-
-  it('keeps the old file, and says why, while a page still names it', async () => {
-    const page = { id: 'page-1', Title: 'Example One', heroImageUrl: URL_A };
-    const world = makeWorld({ pages: [page], rows: [rowA()] });
-    const res = await world.replace({ propagateToContent: false });
-    expect(JSON.parse(res.body)).toMatchObject({ oldFileKept: true, storageNote: OLD_KEPT_FOR_PAGE });
-    expect(world.docs.content['page-1'].heroImageUrl).toBe(URL_A);
     expect(world.storage.deleteBlob).not.toHaveBeenCalled();
   });
 
-  it('keeps the old file while another gallery row shares it', async () => {
-    const world = makeWorld({ rows: [rowA('row-1'), rowA('row-2')] });
+  it('leaves a page that names the old file as it was', async () => {
+    const page = { id: 'page-1', Title: 'Example One', heroImageUrl: URL_A };
+    const world = makeWorld({ pages: [page], rows: [rowA()] });
     const res = await world.replace({ propagateToContent: false });
     expect(res.status).toBe(200);
+    expect(world.docs.content['page-1'].heroImageUrl).toBe(URL_A);
     expect(world.storage.deleteBlob).not.toHaveBeenCalled();
   });
 });
 
-describe('a page saved with the old address at the last moment of a replace', () => {
-  it('is moved to the new file once the row has moved, and the old file is then deleted', async () => {
-    const world = makeWorld({ pages: [{ id: 'page-1', Title: 'Example One' }], rows: [rowA()] });
-    // Between the last "does any page still name the old file?" read and the
-    // write that moves the row, an editor saves a page with the old address.
-    world.hooks.beforeRowWrite = (updates) => {
-      if (updates.imageUrl) world.docs.content['page-1'].heroImageUrl = URL_A;
-    };
-    const res = await world.replace();
-    expect(res.status).toBe(200);
-    const body = JSON.parse(res.body);
-    expect(world.docs.content['page-1'].heroImageUrl).toBe(body.imageUrl);
-    expect(body.propagatedCount).toBe(1);
-    expect(world.storage.deleteBlob).toHaveBeenCalledWith('covers', 'example-a.webp');
+describe('a replace of an image on more pages than one run moves (#2030 review)', () => {
+  it('moves a batch, keeps the old image in the gallery, and says to run it again for the next batch', async () => {
+    const pages = Array.from({ length: 1600 }, (_, i) => ({ id: `page-${i}`, Title: `Example ${i}`, heroImageUrl: URL_A }));
+    const world = makeWorld({ pages, rows: [rowA()] });
+    const first = await world.replace();
+    expect(first.status).toBe(409);
+    expect(JSON.parse(first.body).error).toBe(
+      'This image is on more pages than one run moves, so a batch was moved and the gallery still shows the old image. Run the same action again to move the next batch.'
+    );
+    expect(world.storage.deleteBlob).not.toHaveBeenCalled();
+    const second = await world.replace();
+    expect(second.status).toBe(200);
+    expect(Object.values(world.docs.content).every((page) => page.heroImageUrl !== URL_A)).toBe(true);
   });
 });
 
