@@ -256,9 +256,12 @@ export function useQueueActions({ items, setItems, statusFilter, contentTypeFilt
     if (result) setItems((prev) => prev.filter((item) => item.id !== contentId));
   };
 
+  // The delete is by status, not by selection, so it is offered only while
+  // the Rejected filter is on. The button is switched off on any other filter
+  // and says why beside itself (DeleteRejectedNow.jsx); this check is the
+  // second lock, so a call from another filter still opens nothing.
   const handleDeleteRejectedNow = () => {
     if (statusFilter === 'rejected') setConfirmTarget({ type: 'bulkDelete' });
-    else setBulkDeleteError('Switch the filter to Rejected to bulk delete those items.');
   };
 
   const doBulkDelete = async () => {

@@ -202,6 +202,89 @@ describe('QueuePage', () => {
     expect(screen.getByRole('button', { name: 'Delete Rejected Now' })).toBeInTheDocument();
   });
 
+  it('says beside Delete Rejected Now to switch to Rejected first, until that filter is on', async () => {
+    // The button works only on the Rejected filter. On any other it was
+    // switched off with nothing to say why (#2064).
+    postJSON.mockResolvedValue({ success: true, totalCount: 2, items: [] });
+
+    render(
+      <MemoryRouter initialEntries={['/admin/review-queue']}>
+        <QueuePage />
+      </MemoryRouter>
+    );
+
+    await screen.findByRole('link', { name: 'Open Drafts' });
+    const hint = 'Switch the status filter to Rejected first.';
+    const button = screen.getByRole('button', { name: 'Delete Rejected Now' });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    button.focus();
+    expect(button).toHaveFocus();
+    expect(button).toHaveAccessibleDescription(hint);
+    expect(screen.getByText(hint)).toBeVisible();
+    // A press on the switched-off button opens no confirm step.
+    fireEvent.click(button);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rejected' }));
+    await screen.findByText('Rejected items decay automatically.');
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Delete Rejected Now' })).not.toHaveAttribute(
+        'aria-disabled'
+      )
+    );
+  });
+
+  it('says nothing is rejected, under Delete Rejected Now, when the Rejected list comes back empty', async () => {
+    postJSON.mockResolvedValue({ success: true, totalCount: 0, items: [] });
+
+    render(
+      <MemoryRouter initialEntries={['/admin/review-queue']}>
+        <QueuePage />
+      </MemoryRouter>
+    );
+
+    await screen.findByRole('link', { name: 'Open Drafts' });
+    fireEvent.click(screen.getByRole('button', { name: 'Rejected' }));
+    const line = await screen.findByText('Nothing is rejected, so there is nothing to delete.');
+    const button = screen.getByRole('button', { name: 'Delete Rejected Now' });
+    expect(button).toHaveAttribute('aria-describedby', line.id);
+    fireEvent.click(button);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('waits for the Rejected list to load before saying nothing is rejected', async () => {
+    // The count on screen is the last filter's until the new list arrives.
+    // Without the Page's loading state the line would show at once, over a
+    // list that may be about to arrive with items in it.
+    const line = 'Nothing is rejected, so there is nothing to delete.';
+    let answerRejected;
+    postJSON.mockImplementation((endpoint, body) => {
+      if (endpoint === 'getQueueSnapshot' && body?.statusFilter === 'rejected') {
+        return new Promise((resolve) => {
+          answerRejected = resolve;
+        });
+      }
+      return Promise.resolve({ success: true, totalCount: 0, items: [] });
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/admin/review-queue']}>
+        <QueuePage />
+      </MemoryRouter>
+    );
+
+    await screen.findByRole('link', { name: 'Open Drafts' });
+    fireEvent.click(screen.getByRole('button', { name: 'Rejected' }));
+    // The filter is on (its warning box is drawn) and the list is on its way.
+    await screen.findByText('Rejected items decay automatically.');
+    await waitFor(() => expect(answerRejected).toBeTypeOf('function'));
+    expect(screen.queryByText(line)).not.toBeInTheDocument();
+
+    answerRejected({ success: true, totalCount: 0, items: [] });
+    expect(await screen.findByText(line)).toBeInTheDocument();
+  });
+
   it('rejects a non-http paste without calling the backend', async () => {
     postJSON.mockImplementation(async (endpoint) => {
       if (endpoint === 'getQueueSnapshot') return { success: true, totalCount: 0, items: [] };

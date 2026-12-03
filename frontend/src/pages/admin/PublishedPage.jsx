@@ -12,6 +12,7 @@ import PageHeader from '@/components/admin/shared/PageHeader';
 import { contentStatusInfo } from '@/lib/status';
 import { useToast } from '@/components/ui/use-toast';
 import { ADMIN_ROUTES } from '@/config/admin';
+import { UNPUBLISH_FROM_PUBLISH } from '@/lib/offSiteWords';
 import RehostImagesPanel from './RehostImagesPanel';
 
 import {
@@ -205,7 +206,7 @@ export default function PublishedPage() {
       <ConfirmModal
         open={Boolean(unpublishTarget)}
         title="Unpublish this item?"
-        description="The item will be returned to preview status and removed from the live site."
+        description={UNPUBLISH_FROM_PUBLISH}
         confirmLabel="Unpublish"
         onConfirm={() => {
           const item = unpublishTarget;
