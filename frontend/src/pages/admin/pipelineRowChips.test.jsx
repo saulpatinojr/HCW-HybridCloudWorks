@@ -61,6 +61,24 @@ const workflow = { publishingId: '', validatingId: '' };
 const transcript = { queuingTranscriptId: '' };
 const nothing = () => {};
 
+/** The Review Queue's card for the same made-up piece, waiting for review. */
+const queueCard = (
+  <QueueItemCard
+    key="row"
+    item={{ ...item, contentStatus: 'inspected', Live: false }}
+    statusFilter="needs_review"
+    actionLoading={{}}
+    actionError={{}}
+    handleApprove={nothing}
+    handleReject={nothing}
+    handleReinspect={nothing}
+    handleRestore={nothing}
+    handlePermanentDelete={nothing}
+    navigate={nothing}
+    toggleSelected={nothing}
+  />
+);
+
 describe('a Pipeline row keeps its chips inside itself', () => {
   it.each([
     [
@@ -95,23 +113,7 @@ describe('a Pipeline row keeps its chips inside itself', () => {
         transcript={transcript}
       />,
     ],
-    [
-      'the Review Queue’s card',
-      <QueueItemCard
-        key="row"
-        item={{ ...item, contentStatus: 'inspected', Live: false }}
-        statusFilter="needs_review"
-        actionLoading={{}}
-        actionError={{}}
-        handleApprove={nothing}
-        handleReject={nothing}
-        handleReinspect={nothing}
-        handleRestore={nothing}
-        handlePermanentDelete={nothing}
-        navigate={nothing}
-        toggleSelected={nothing}
-      />,
-    ],
+    ['the Review Queue’s card', queueCard],
   ])('%s', (_, row) => {
     render(<MemoryRouter>{row}</MemoryRouter>);
     expect(screen.getByTestId('chips')).toHaveClass('max-w-full');
@@ -120,23 +122,7 @@ describe('a Pipeline row keeps its chips inside itself', () => {
 
 describe('the Review Queue’s card keeps a long “sent from” chip inside itself beside its picture', () => {
   it('lets the column of text be narrower than its longest chip', () => {
-    render(
-      <MemoryRouter>
-        <QueueItemCard
-          item={{ ...item, contentStatus: 'inspected', Live: false }}
-          statusFilter="needs_review"
-          actionLoading={{}}
-          actionError={{}}
-          handleApprove={nothing}
-          handleReject={nothing}
-          handleReinspect={nothing}
-          handleRestore={nothing}
-          handlePermanentDelete={nothing}
-          navigate={nothing}
-          toggleSelected={nothing}
-        />
-      </MemoryRouter>
-    );
+    render(<MemoryRouter>{queueCard}</MemoryRouter>);
     const column = screen.getByTestId('queue-item-body');
     expect(column).toHaveClass('min-w-0');
     // The chips are inside that column, so its limit is the one they get.
