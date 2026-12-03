@@ -19,7 +19,8 @@
 import React, { useMemo } from 'react';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import ElevenLabsCard from './ElevenLabsCard';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Headphones, Podcast } from 'lucide-react';
@@ -58,19 +59,13 @@ export function PodcastFeedsCard({ value, onChange, onSave, saving, meta }) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <Podcast className="h-5 w-5" /> Podcast feeds
-        </CardTitle>
-        <CardDescription>
-          The main feed is the site&apos;s own show. Its episodes appear on every provider&apos;s
-          audio page, at the top, and its RSS button is what a reader gets on a provider with no
-          feed of its own. The per-provider feeds below are optional extras for a show that belongs
-          to one provider. All are fetched every two hours, all must be https; blank means no feed.
-          A feed that answers 410 Gone is reported in Ops Health and should be replaced or blanked
-          here.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading icon={Podcast} title="Podcast feeds">
+        The main feed is the site&apos;s own show. Its episodes appear on every provider&apos;s
+        audio page, at the top, and its RSS button is what a reader gets on a provider with no feed
+        of its own. The per-provider feeds below are optional extras for a show that belongs to one
+        provider. All are fetched every two hours, all must be https; blank means no feed. A feed
+        that answers 410 Gone is reported in Ops Health and should be replaced or blanked here.
+      </CardHeading>
       <CardContent className="space-y-4 pt-0">
         <StoredState meta={meta} />
         <form
@@ -80,7 +75,7 @@ export function PodcastFeedsCard({ value, onChange, onSave, saving, meta }) {
             onSave();
           }}
         >
-          <div className="space-y-1 rounded-lg border border-primary/40 bg-primary/5 p-3">
+          <div className="space-y-1 rounded-xl border border-primary/40 bg-primary/5 p-4">
             <Label htmlFor="feed-main" className="text-sm font-semibold">
               Main feed
             </Label>
@@ -102,7 +97,7 @@ export function PodcastFeedsCard({ value, onChange, onSave, saving, meta }) {
 
           <div className="space-y-2">
             <p className="text-sm font-medium">Per-provider feeds (optional)</p>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
               {providers.map((provider) => (
                 <div key={provider} className="space-y-1">
                   <Label htmlFor={`feed-${provider}`}>{provider}</Label>
@@ -138,23 +133,18 @@ export function PodcastFeedsCard({ value, onChange, onSave, saving, meta }) {
 export function ListenAndLearnVoiceCard() {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <Headphones className="h-5 w-5" /> Listen &amp; Learn voice
-        </CardTitle>
-        <CardDescription>
-          Listen &amp; Learn is always Gemini TTS (Azure AI Speech as the fallback); ElevenLabs is
-          the podcast voice and is never used here.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading icon={Headphones} title="Listen & Learn voice">
+        Listen &amp; Learn is always Gemini TTS (Azure AI Speech as the fallback); ElevenLabs is the
+        podcast voice and is never used here. Recommended is the Economy voice; Best is one Custom
+        step away.
+      </CardHeading>
       <CardContent className="pt-0 text-sm">
-        <p data-testid="listen-and-learn-voice-note">
+        <p className="mb-0" data-testid="listen-and-learn-voice-note">
           The model is chosen under{' '}
           <a href={tabHref('routing')} className="text-primary underline underline-offset-4">
             AI Engine → Tasks
           </a>
-          , on the Listen &amp; Learn speech row. Recommended is the Economy voice; Best is one
-          Custom step away.
+          , on the Listen &amp; Learn speech row.
         </p>
       </CardContent>
     </Card>
@@ -166,7 +156,7 @@ export default function AudioTab() {
   const podcasts = useSetting('podcast-feeds', authReady);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <SettingSection
         setting={podcasts}
         label={SETTING_LABELS['podcast-feeds']}

@@ -124,6 +124,12 @@ function renderAt(path = '/admin/networking', role = 'super_admin') {
   );
 }
 
+/** What the question mark with this name says, once pressed (#1951). */
+function explanationOf(name) {
+  fireEvent.click(screen.getByRole('button', { name }));
+  return screen.getByRole('group', { name }).textContent;
+}
+
 /** A promise the test settles, to hold a request in flight. */
 function deferred() {
   let resolve;
@@ -272,9 +278,40 @@ describe('the Networking page', () => {
     renderAt();
     await screen.findByText('Free Website');
     expect(screen.getByText('_acme-challenge…')).toBeInTheDocument();
-    expect(screen.getByText(/covers every name under it/)).toBeInTheDocument();
     expect(screen.getByText('http_request_dynamic_redirect')).toBeInTheDocument();
-    expect(screen.getByText(/No DNS record or ruleset can be deleted/)).toBeInTheDocument();
+    // The wildcard rule and the "nothing is deleted" sentence are one press
+    // away, behind the question mark beside the heading each explains (#1951).
+    expect(explanationOf('About locked DNS records')).toMatch(/covers every name under it/);
+    expect(explanationOf('About What is locked')).toMatch(
+      /No DNS record or ruleset can be deleted/
+    );
+  });
+
+  // The admin design system keeps explanations off the page (#1951): each
+  // card's sentence is behind the question mark beside its heading. One row
+  // per explanation, so one that goes missing fails here.
+  it.each([
+    ['overview', 'About The zone', /word for one domain and everything under it/],
+    ['overview', 'About Token access', /A cross means Cloudflare refused the token/],
+    [
+      'overview',
+      'About the rule phases that can be changed',
+      /Only these\. Every other phase is read-only/,
+    ],
+    ['overview', 'About Settings only you change', /An agent key is refused these/],
+    ['settings', 'About Zone settings', /each setting is saved on its own/],
+    ['dns', 'About DNS records', /No record can be deleted from this page/],
+    ['rules', 'About Changeable rules', /Only these six kinds of rule can be replaced/],
+    ['rules', 'About Rules by phase', /A phase is the point in handling a request/],
+    ['rules', 'About Rulesets Cloudflare manages', /Cloudflare writes and updates these itself/],
+    ['cache', 'About Whole cache', /Nothing on the site is deleted/],
+    ['cache', 'About Some addresses', /only the copies of the addresses you list/],
+  ])('%s: keeps the explanation behind "%s"', async (tab, name, says) => {
+    renderAt(`/admin/networking?tab=${tab}`);
+    const button = await screen.findByRole('button', { name });
+    expect(screen.queryByText(says)).toBeNull();
+    fireEvent.click(button);
+    expect(screen.getByRole('group', { name }).textContent).toMatch(says);
   });
 
   it('lands an old word on its tab', async () => {
@@ -919,6 +956,15 @@ describe('the Settings tab', () => {
     const ipv6 = screen.getByTestId('setting-ipv6');
     expect(within(ipv6).queryByRole('button')).toBeNull();
     expect(within(ipv6).getByText(/does not allow this one to be changed/)).toBeInTheDocument();
+  });
+
+  it('shows a read-only setting’s text value as it is, without quote marks (#2053)', async () => {
+    renderAt('/admin/networking?tab=settings');
+    const ipv6 = await screen.findByTestId('setting-ipv6');
+    // The whole value, exactly: on, not "on".
+    expect(within(ipv6).getByText('on')).toBeInTheDocument();
+    expect(ipv6).not.toHaveTextContent('"on"');
+    expect(api.saveCloudflareSetting).not.toHaveBeenCalled();
   });
 
   it('marks the settings only the owner changes, with the server’s reason', async () => {

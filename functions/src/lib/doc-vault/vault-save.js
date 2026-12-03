@@ -15,7 +15,7 @@ import {
   sameContent,
   vaultDocumentId,
 } from './model.js';
-import { DUPLICATE, PURGING, Refusal, isPreconditionFailure, refuseIf } from './refusals.js';
+import { DUPLICATE, PURGING, Refusal, isChangedOrGone, refuseIf } from './refusals.js';
 import { conflict, deleteQuietly, findByKey, patchUnderEtag, pruneVersions, readStored } from './vault-store.js';
 
 // ── saving ─────────────────────────────────────────────────────────────────
@@ -61,7 +61,7 @@ export async function addVersion(deps, { current, fields, source, adminId, resto
   try {
     stored = await deps.store.replaceDocIfMatch(CONTAINER, next);
   } catch (error) {
-    if (isPreconditionFailure(error)) {
+    if (isChangedOrGone(error)) {
       // The document may have been removed, or be mid-removal, since it was
       // read. Then the item just written belongs to nothing and nothing would
       // ever delete it: take it back before answering.

@@ -166,7 +166,7 @@ function QueueItemActions({
           onClick={() => navigate(ADMIN_ROUTES.PUBLISHED)}
           className="gap-1"
         >
-          Go to Publish→
+          Go to Publish →
         </Button>
       )}
 
@@ -475,7 +475,7 @@ export function QueueItemCard({
             handlePermanentDelete={handlePermanentDelete}
             navigate={navigate}
           />
-          {itemError && <p className="text-xs text-destructive mt-1">{itemError}</p>}
+          {itemError && <p className="mb-0 mt-1 text-xs text-destructive">{itemError}</p>}
         </div>
       </div>
     </Card>

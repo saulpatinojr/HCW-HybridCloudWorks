@@ -265,7 +265,7 @@ An idea can be promoted when all of these are true:
    notes, so this is yours to do.
 6. **Upload the file on Admin → Drafts.** Open
    <https://hybridcloudworks.com/admin/drafts>, find the box called **Paste or
-   upload a markdown draft**, and follow
+   upload**, and follow
    [Send a draft to Admin Drafts](#send-a-draft-to-admin-drafts) below. From
    then on the Drafts page, not the file, is the source of truth for the
    article. Nothing is published by uploading.
@@ -292,7 +292,8 @@ saved.
 
 1. Open the admin Drafts page and sign in if it asks:
    <https://hybridcloudworks.com/admin/drafts>. You should see a box called
-   **Paste or upload a markdown draft** near the top.
+   **Paste or upload** near the top. The question mark beside its name says
+   what a markdown draft has to look like.
 2. Under **Markdown files from my vault**, click **Choose files** (the button
    may say *Browse*) and pick your `.md` files. You can pick many at once: in
    the file window open your vault's `Drafts` folder, press `Ctrl` and `A` to

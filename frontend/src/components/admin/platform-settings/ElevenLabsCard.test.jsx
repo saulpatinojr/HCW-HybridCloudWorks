@@ -325,7 +325,11 @@ describe('ElevenLabsCard', () => {
     render(<ElevenLabsCard authReady />);
     const button = await renderButton();
     expect(button.textContent).toBe('Render a new sample (about 257 credits)');
-    expect(screen.getByText(/fixed two-turn sample of 257 characters/)).toBeTruthy();
+    // What the check does is one press away, behind the question mark (#1951).
+    fireEvent.click(screen.getByRole('button', { name: 'About Live check' }));
+    expect(screen.getByRole('group', { name: 'About Live check' }).textContent).toMatch(
+      /fixed two-turn sample of 257 characters/
+    );
 
     await confirmRender();
     expect(postJSON).toHaveBeenCalledTimes(1);

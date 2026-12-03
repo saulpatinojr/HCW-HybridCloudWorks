@@ -15,7 +15,8 @@ import { AlertCircle, CheckCircle, Link2, Loader2 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardSize } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -96,16 +97,21 @@ function LivePreview({
           <p className="text-sm text-muted-foreground">{draftSummary || 'No summary yet.'}</p>
           <TopicBadges topics={draftTopics} limit={6} />
           <div className="prose prose-sm dark:prose-invert max-w-none border-t border-border pt-3 max-h-105 overflow-y-auto">
-            <ReactMarkdown
-              remarkPlugins={[remarkGfm]}
-              components={{
-                img: ({ src, alt = '', ...rest }) => (
-                  <MediaImage src={src} alt={alt} loading="lazy" {...rest} />
-                ),
-              }}
-            >
-              {draftContent || '_Draft content preview appears here._'}
-            </ReactMarkdown>
+            {/* A guard, not a visible change: this renderer draws no shared
+                card today. If a later one draws a card inside the preview, the
+                card keeps the public site's size, not the admin's (#2054). */}
+            <CardSize size="site">
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                components={{
+                  img: ({ src, alt = '', ...rest }) => (
+                    <MediaImage src={src} alt={alt} loading="lazy" {...rest} />
+                  ),
+                }}
+              >
+                {draftContent || '_Draft content preview appears here._'}
+              </ReactMarkdown>
+            </CardSize>
           </div>
         </div>
       </CardContent>
@@ -127,8 +133,10 @@ function ReadinessRow({ check }) {
         <AlertCircle className="h-4 w-4 text-warn mt-0.5" />
       )}
       <div>
-        <p className={check.done ? 'text-foreground' : 'text-muted-foreground'}>{check.label}</p>
-        {!check.done && <p className="text-xs text-muted-foreground">{hint}</p>}
+        <p className={`mb-0 ${check.done ? 'text-foreground' : 'text-muted-foreground'}`}>
+          {check.label}
+        </p>
+        {!check.done && <p className="mb-0 text-xs text-muted-foreground">{hint}</p>}
       </div>
     </div>
   );
@@ -137,9 +145,7 @@ function ReadinessRow({ check }) {
 function ReadinessChecklist({ readinessChecks }) {
   return (
     <Card className="border-border/60">
-      <CardHeader>
-        <CardTitle className="text-sm">Publish Readiness Checklist</CardTitle>
-      </CardHeader>
+      <CardHeading title="Publish Readiness Checklist" titleClassName="text-sm" />
       <CardContent className="space-y-2">
         {readinessChecks.map((check) => (
           <ReadinessRow key={check.key} check={check} />
@@ -153,11 +159,11 @@ function ReadinessChecklist({ readinessChecks }) {
 function SaveStatusLines({ draftReady, canPreview, readinessComplete, savedContentId }) {
   return (
     <div className="text-xs text-muted-foreground space-y-1">
-      <p>Draft ready: {draftReady ? 'Yes' : 'No'}</p>
-      <p>Images selected/uploaded: {canPreview ? 'Yes' : 'No'}</p>
-      <p>Readiness complete: {readinessComplete ? 'Yes' : 'No'}</p>
+      <p className="last:mb-0">Draft ready: {draftReady ? 'Yes' : 'No'}</p>
+      <p className="last:mb-0">Images selected/uploaded: {canPreview ? 'Yes' : 'No'}</p>
+      <p className="last:mb-0">Readiness complete: {readinessComplete ? 'Yes' : 'No'}</p>
       {savedContentId && (
-        <p>
+        <p className="last:mb-0">
           Saved content:{' '}
           <a
             href={getQueueReviewPath(savedContentId)}
@@ -188,7 +194,7 @@ function SaveActions({
   const busy = previewSaving || createAndOpenSaving;
   const blocked = busy || !canPreview || !readinessComplete;
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center justify-end gap-2">
       <Button
         type="button"
         variant="outline"
@@ -241,12 +247,11 @@ export default function StageFourCard({
 }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Stage 4: Content Draft</CardTitle>
-        <CardDescription>
-          Edit content with schema blocks, validate readiness, and preview using live-style layout.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading title="Stage 4: Draft" titleClassName="text-base">
+        Content draft: edit the generated title, summary and text. The section buttons add the
+        headings this content type must have, the checklist shows what is still missing, and the
+        preview shows roughly how the page will look.
+      </CardHeading>
       <CardContent className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="stage-four-title" className="text-xs">
@@ -274,7 +279,7 @@ export default function StageFourCard({
 
         <div className="space-y-2">
           <Label className="text-xs">Schema Section Blocks</Label>
-          <p className="text-xs text-muted-foreground">
+          <p className="last:mb-0 text-xs text-muted-foreground">
             Use these buttons to insert the required sections named in the readiness checklist.
           </p>
           <SectionBlockButtons
@@ -287,7 +292,7 @@ export default function StageFourCard({
 
         <TopicBadges topics={draftTopics} />
         {draftTopic && (
-          <p className="text-xs text-muted-foreground">
+          <p className="last:mb-0 text-xs text-muted-foreground">
             Address topic: {draftTopic}. It can be changed on the review board before publishing.
           </p>
         )}
@@ -320,7 +325,7 @@ export default function StageFourCard({
 
         <ReadinessChecklist readinessChecks={readinessChecks} />
 
-        <div className="border-t border-border pt-4 flex items-center justify-between gap-3">
+        <div className="border-t border-border pt-4 flex flex-wrap items-center justify-between gap-4">
           <SaveStatusLines
             draftReady={draftReady}
             canPreview={canPreview}

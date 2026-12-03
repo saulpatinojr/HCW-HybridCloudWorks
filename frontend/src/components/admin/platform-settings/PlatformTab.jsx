@@ -9,7 +9,8 @@
  */
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import ConfirmModal from '@/components/admin/ConfirmModal';
@@ -244,32 +245,30 @@ export default function PlatformTab() {
   const modalProps = getModalProps(confirmTarget);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Card>
-        <CardHeader className="flex flex-row items-start justify-between pb-4">
-          <div>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Shield className="h-5 w-5 text-primary" aria-hidden="true" />
-              Administrators & Platform Access
-            </CardTitle>
-            <CardDescription className="mt-1">
-              Authoritative list of administrators configured for the platform. Role changes and
-              deactivations are protected by super-admin authorization and require explicit
-              confirmation.
-            </CardDescription>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={fetchAdmins}
-            disabled={loading}
-            aria-label="Refresh administrators"
-            className="flex items-center gap-1.5"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
-        </CardHeader>
+        <CardHeading
+          icon={Shield}
+          iconClassName="text-primary"
+          title="Administrators"
+          actions={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={fetchAdmins}
+              disabled={loading}
+              aria-label="Refresh administrators"
+              className="flex items-center gap-1.5"
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+          }
+        >
+          Every administrator set up for the admin portal, the role each one holds, and whether they
+          are active. Only a super admin can change a role or switch someone on or off, and each
+          change asks you to confirm it first.
+        </CardHeading>
         <CardContent>
           <ErrorBanner message={error} />
 

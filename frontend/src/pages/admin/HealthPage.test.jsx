@@ -363,6 +363,29 @@ describe('the hub', () => {
     await waitFor(() => expect(screen.getByText('Workflow Alerts')).toBeTruthy());
   });
 
+  // The admin design system keeps explanations off the page (#1951): what a
+  // tab or a card is for is behind the question mark beside its heading. One
+  // row per explanation, so one that goes missing fails here.
+  it.each([
+    [undefined, 'About this snapshot', /One read of the ops-health snapshot/],
+    ['alerts', 'About Alerts', /Alerts the workflows raised/],
+    ['alerts', 'About Sent to your phone', /The last 50 alerts sent to Telegram/],
+    ['checks', 'About Checks', /Nothing here is true until you press the button/],
+    ['checks', 'About Every dependency', /one word each: \d+ probes across \d+ hubs/],
+    ['checks', 'About Pipeline Smoke Tests', /They are checks, not simulations/],
+    ['checks', 'About Token claims', /or the token itself/],
+    ['checks', 'About Admin registry', /Identifiers are compared, not shown/],
+    ['checks', 'About Labs no-op probe', /cancels it so nothing is left queued/],
+    ['code', 'About Code and Security', /cached for ten minutes/],
+    ['report', 'About Report', /What Copy report puts on the clipboard/],
+  ])('%s: keeps the explanation behind "%s"', async (tab, name, says) => {
+    renderAt(tab);
+    const button = await screen.findByRole('button', { name });
+    expect(screen.queryByText(says)).toBeNull();
+    fireEvent.click(button);
+    expect(screen.getByRole('group', { name }).textContent).toMatch(says);
+  });
+
   it('lands the old Diagnostics id on Checks', async () => {
     renderAt('diagnostics');
     expect(selectedTab()).toBe('Checks');
@@ -627,6 +650,13 @@ describe('the hub', () => {
       within(expectedRow).getByText('fallback speech provider, not bought')
     ).toBeInTheDocument();
     expect(screen.getByTestId('unresolved-unexpected-count')).toHaveTextContent('0');
+    // What "on purpose" means is one press away, beside the row's label (#1951).
+    fireEvent.click(
+      within(expectedRow).getByRole('button', { name: 'About Unresolved on purpose' })
+    );
+    expect(screen.getByRole('group', { name: 'About Unresolved on purpose' })).toHaveTextContent(
+      /Each waits on the owner to create or buy it\. The nightly monitor reads the same list/
+    );
     // Not a fault: the card's own status is not Critical.
     const card = screen.getByRole('heading', { name: 'Pipeline Readiness' }).closest('.rounded-lg');
     expect(card.querySelector('[data-slot="status"] [data-status]')).toHaveAttribute(
@@ -1423,6 +1453,54 @@ describe('the probe registry on Checks', () => {
     await identityLoaded();
     await waitFor(() => expect(hub().getAttribute('data-status')).toBe('unknown'));
     expect(screen.getByTestId('pulse-line').textContent).toMatch(/has not reported yet/);
+  });
+
+  // TEMPORARY (#2053): delete with olderServerAgentWord.js, once a server deploy contains the new rule.
+  it('shows Unknown on Checks and in the report where the older server stored Healthy for a revoked key (#2053)', async () => {
+    const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+    const sentence = "Koda's key is revoked, last used 9 min ago; 0 refusals in the last day.";
+    postJSON.mockImplementation(async (name) =>
+      name === 'getOpsHealthSnapshot'
+        ? {
+            ...SNAPSHOT,
+            agent: {
+              ...SNAPSHOT.agent,
+              key: { ...SNAPSHOT.agent.key, active: false },
+              denials: { ...SNAPSHOT.agent.denials, total: 0, byReason: [], lastAt: null },
+            },
+          }
+        : {}
+    );
+    getJSON.mockImplementation(async (name) =>
+      name === 'cms/health/probe-results'
+        ? {
+            success: true,
+            results: {
+              // Newer than the page's own snapshot, so this is the result shown.
+              'content-agent': {
+                probeId: 'content-agent',
+                status: 'healthy',
+                summary: sentence,
+                checkedAt: twoMinutesAgo,
+                checkedBy: 'pulse',
+              },
+            },
+            pulse: { lastBeatAt: twoMinutesAgo, intervalMs: 300000, lateAfterMs: 900000 },
+          }
+        : EXPECTATIONS
+    );
+    renderAt('checks');
+    await identityLoaded();
+    await waitFor(() => expect(summaryOf('content-agent')).toBe(sentence));
+    expect(badgeOf('content-agent')).toBe('unknown');
+    expect(within(probeCard('content-agent')).getByTestId('probe-checked').textContent).toMatch(
+      /by the pulse$/
+    );
+    expect(within(probeCard('content-agent')).queryByText('Healthy')).toBeNull();
+    openTab('Report');
+    expect(reportText()).toContain(
+      `- Content agent (Koda): Unknown (${twoMinutesAgo}, by the pulse) — ${sentence}`
+    );
   });
 
   it('records the session checks it ran — the identity read — once per run', async () => {

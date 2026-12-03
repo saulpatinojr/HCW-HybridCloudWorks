@@ -44,7 +44,7 @@ export const AGENT_KEY_TABS = Object.freeze(
       switchesOnWhenMade: Object.freeze(['drafts.read', 'drafts.write']),
       job: 'A draft creator: it writes and edits drafts on the Drafts page, and a person publishes them.',
       description:
-        'Claude Publisher is a draft creator. It writes and edits drafts on the Drafts page through the key below. It cannot publish, schedule or delete, and it reaches nothing more unless you turn on another switch.',
+        'Claude Publisher is a draft creator. It writes and edits drafts on the Drafts page through the key on this card. It cannot publish, schedule or delete, and it reaches nothing more unless you turn on another switch.',
       secureField: 'the secure field Claude Publisher asks for',
     },
     {
@@ -53,7 +53,7 @@ export const AGENT_KEY_TABS = Object.freeze(
       switchesOnWhenMade: Object.freeze(['admin.cloudflare']),
       job: 'Looks after the site’s Cloudflare zone: it reads the settings, DNS records, rules and cache, and changes only what its switches allow.',
       description:
-        'Claude Network Guy looks after the site’s Cloudflare zone through the key below, using the same routes as the Networking page. A new key can only read; changing zone settings and the cache, DNS records, or rules is a separate switch each. It can never delete a DNS record, and the records and rules that keep the site running are locked against it.',
+        'Claude Network Guy looks after the site’s Cloudflare zone through the key on this card, using the same routes as the Networking page. A new key can only read; changing zone settings and the cache, DNS records, or rules is a separate switch each. It can never delete a DNS record, and the records and rules that keep the site running are locked against it.',
       secureField: 'the secure field Claude Network Guy asks for',
     },
   ].map(Object.freeze)

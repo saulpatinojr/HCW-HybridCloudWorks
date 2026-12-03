@@ -8,8 +8,9 @@
  *
  * Every card has the same three parts, in the same places (#1010):
  *
- *   header  the title and what it covers, and the status in the top-right
- *           slot (StatusSlot.jsx), which never wraps under a long sentence
+ *   header  the title, with what it covers behind the question mark beside
+ *           it (#1951), and the status in the top-right slot
+ *           (StatusSlot.jsx), which never wraps under a long title
  *   body    what the last check said; when that is older than its window,
  *           the value it had and that it is stale
  *   footer  when it was checked and by whom, what breaks, what to do, and
@@ -20,6 +21,7 @@
 import React from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { describeAge, describeWindow, toSystemStatus } from '@/lib/status';
 import { ArrowUpRight, FlaskConical, Loader2 } from 'lucide-react';
@@ -91,15 +93,25 @@ function ProbeActions({ probe, running, onRun }) {
 export function ProbeCard({ probe, result, running, onRun, now }) {
   return (
     <article
-      className="flex h-full flex-col rounded-lg border border-border p-3 text-sm"
+      className="flex h-full flex-col rounded-xl border border-border p-4 text-sm"
       data-probe={probe.id}
       aria-label={probe.label}
       aria-busy={running || undefined}
     >
-      <header className="flex items-start gap-3" data-slot="header">
+      {/* The site's stylesheet gives every <header> and <footer> a background,
+          a bottom line and a blur of what is behind it (index.css, for the
+          public site's own header and footer). Inside a card that drew a
+          lighter strip and a stray line, so all three are switched off here
+          and on the footer below. */}
+      <header
+        className="flex items-start gap-3 border-b-0 bg-transparent [-webkit-backdrop-filter:none] [backdrop-filter:none]"
+        data-slot="header"
+      >
+        {/* What the probe covers is behind the question mark beside its name (#1951). */}
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold leading-tight">{probe.label}</h3>
-          <p className="mt-0.5 text-xs text-muted-foreground">{probe.covers}</p>
+          <SectionHeading title={probe.label} className="leading-tight">
+            {probe.covers}
+          </SectionHeading>
         </div>
         <StatusSlot status={result?.status ?? 'unknown'} />
       </header>
@@ -114,7 +126,10 @@ export function ProbeCard({ probe, result, running, onRun, now }) {
           </pre>
         ) : null}
       </div>
-      <footer className="mt-3 space-y-2 border-t border-border/60 pt-2" data-slot="footer">
+      <footer
+        className="mt-3 space-y-2 border-b-0 border-t border-border/60 bg-transparent pt-2 [-webkit-backdrop-filter:none] [backdrop-filter:none]"
+        data-slot="footer"
+      >
         <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
           <dt>Checked</dt>
           <dd data-testid="probe-checked">{checkedLine(result, now)}</dd>
@@ -150,13 +165,13 @@ export default function ProbeGrid({ probes, resolve, running, runningAll, onRun,
     <section className="space-y-4" aria-label="Probe registry">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <h2 className="text-lg font-semibold">Every dependency, one word each</h2>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            {probes.length} probes across {groups.length} hubs. Test all runs the {safeCount} that
-            spend nothing and write nothing, in parallel; the rest run from their own button and say
-            why. Every result is kept on the server with its time, so it survives a reload or a new
-            sign-in; one older than its window shows as Unknown with its last value.
-          </p>
+          <SectionHeading as="h2" className="text-lg" title="Every dependency">
+            Every dependency, one word each: {probes.length} probes across {groups.length} hubs.
+            Test all runs the {safeCount} that spend nothing and write nothing, in parallel; the
+            rest run from their own button and say why. Every result is kept on the server with its
+            time, so it survives a reload or a new sign-in; one older than its window shows as
+            Unknown with its last value.
+          </SectionHeading>
           <p className="flex flex-wrap gap-2 text-xs" aria-label="Probe status counts">
             {COUNT_ORDER.filter((status) => counts[status] > 0).map((status) => (
               <span key={status} className="inline-flex items-center gap-1">
@@ -179,7 +194,7 @@ export default function ProbeGrid({ probes, resolve, running, runningAll, onRun,
           <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             {group.label}
           </h3>
-          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {group.probes.map((probe) => (
               <li key={probe.id} className="min-w-0">
                 <ProbeCard

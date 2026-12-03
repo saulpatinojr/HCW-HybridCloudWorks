@@ -12,7 +12,7 @@ import React, { useDeferredValue } from 'react';
 import { Link } from 'react-router';
 import { Loader2, Save, Send, Trash2, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardSize } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -40,7 +40,7 @@ const SAVE_STATE_CLASS = {
 function StageNote({ draft }) {
   if (draft.stage === 'in_review') {
     return (
-      <p className={`rounded-md border px-3 py-2 text-sm ${toneClasses('warn').box}`}>
+      <p className={`last:mb-0 rounded-md border px-3 py-2 text-sm ${toneClasses('warn').box}`}>
         In Review on the Review Queue, where the provider is set and it goes on to the Publish
         Queue. It is read-only here; use <strong>Back to Drafts</strong> to edit it again.{' '}
         <Link to={reviewPath(draft.id)} className="underline">
@@ -52,14 +52,14 @@ function StageNote({ draft }) {
   }
   if (draft.stage === 'live') {
     return (
-      <p className={`rounded-md border px-3 py-2 text-sm ${toneClasses('ok').box}`}>
+      <p className={`last:mb-0 rounded-md border px-3 py-2 text-sm ${toneClasses('ok').box}`}>
         Live on the site. A published article is never changed or deleted from Drafts.
       </p>
     );
   }
   if (draft.stage === 'past_review') {
     return (
-      <p className={`rounded-md border px-3 py-2 text-sm ${toneClasses('neutral').box}`}>
+      <p className={`last:mb-0 rounded-md border px-3 py-2 text-sm ${toneClasses('neutral').box}`}>
         Past review ({draft.contentStatus}). It is edited from the review board now, not here.
       </p>
     );
@@ -72,7 +72,7 @@ function Field({ id, label, hint, children }) {
     <div className="space-y-1">
       <Label htmlFor={id}>{label}</Label>
       {children}
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {hint && <p className="last:mb-0 text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -136,7 +136,7 @@ function ActionBar({ draft, dirty, busy, onSave, onSendToReview, onDelete, onBac
         )}
       </div>
       {canSend && dirty && (
-        <p className="text-xs text-muted-foreground">
+        <p className="last:mb-0 text-xs text-muted-foreground">
           Save your changes first; Send to In Review sends the saved version.
         </p>
       )}
@@ -183,7 +183,7 @@ export default function DraftEditor({
 
   return (
     <Card>
-      <CardContent className="space-y-4 pt-6">
+      <CardContent className="space-y-4 pt-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
             <StageBadge stage={draft.id ? draft.stage : 'new'} />
@@ -205,7 +205,7 @@ export default function DraftEditor({
 
         <StageNote draft={draft} />
         {draft.previewUrl ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="last:mb-0 text-sm text-muted-foreground">
             <a href={draft.previewUrl} target="_blank" rel="noreferrer" className="underline">
               Preview as the public page would show it
             </a>{' '}
@@ -264,7 +264,7 @@ export default function DraftEditor({
             </Field>
           </div>
           {draft.originRef && (
-            <p className="text-sm text-muted-foreground sm:col-span-2">
+            <p className="mb-0 text-sm text-muted-foreground sm:col-span-2">
               Started for <OriginChip originRef={draft.originRef} />
             </p>
           )}
@@ -297,14 +297,20 @@ export default function DraftEditor({
             />
           </Field>
           <section aria-label="Preview" className="space-y-1">
-            <p className="text-sm font-medium">Preview</p>
+            <p className="last:mb-0 text-sm font-medium">Preview</p>
             <div className="min-h-96 overflow-auto rounded-md border bg-background p-4">
               {form.title && <h1 className="mb-2 text-2xl font-bold">{form.title}</h1>}
               {form.subtitle && <p className="mb-4 text-muted-foreground">{form.subtitle}</p>}
               {previewBody.trim() ? (
-                <RichTextBody value={previewBody} className={ARTICLE_PROSE_CLASS} />
+                // The preview shows the public look, so a card inside it keeps
+                // the public site's size, not the admin's (#2054).
+                <CardSize size="site">
+                  <RichTextBody value={previewBody} className={ARTICLE_PROSE_CLASS} />
+                </CardSize>
               ) : (
-                <p className="text-sm text-muted-foreground">The rendered article appears here.</p>
+                <p className="last:mb-0 text-sm text-muted-foreground">
+                  The rendered article appears here.
+                </p>
               )}
             </div>
           </section>

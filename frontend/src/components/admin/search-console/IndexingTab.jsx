@@ -116,7 +116,7 @@ export function filterPages(pages, { verdict, coverage, host = 'all', query }) {
 /** The four totals. A figure takes its tone only when it is above zero. */
 export function IndexingTiles({ summary }) {
   return (
-    <div className="grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="grid auto-rows-fr grid-cols-2 gap-4 sm:grid-cols-4">
       <Tile
         testId="tile-indexed"
         label="Indexed"
@@ -486,23 +486,23 @@ function StraysTable({ strays }) {
 export default function IndexingTab({ report }) {
   const { summary, pages, strays, history } = report.indexing;
   return (
-    <div className="space-y-4 pt-4">
+    <div className="space-y-4">
       <IndexingTiles summary={summary} />
       <Section
         title="Over time"
-        description="Indexed and not indexed pages at each run, for the pages this page inspects."
+        info="Indexed and not indexed pages at each run, for the pages this page inspects."
       >
         <HistoryChart history={history} />
       </Section>
       <Section
         title="Inspected pages"
-        description="Google's answer for each page in the sitemap, and for up to 150 pages found in search that the sitemap does not list, on hybridcloudworks.com and its subdomains. This is Google's saved copy of the page, not a live test, so a fix shows here only after Google crawls the page again."
+        info="Google's answer for each page in the sitemap, and for up to 150 pages found in search that the sitemap does not list, on hybridcloudworks.com and its subdomains. This is Google's saved copy of the page, not a live test, so a fix shows here only after Google crawls the page again."
       >
         <PagesTable pages={pages} />
       </Section>
       <Section
-        title="Pages Google shows that are not in the sitemap"
-        description="Addresses on hybridcloudworks.com and its subdomains that appeared in Google results in the Performance tab’s period but are not listed in the sitemap. The 150 with the most impressions are inspected too, and appear above as Found in search."
+        title="Not in sitemap"
+        info="Pages Google shows that are not in the sitemap. Addresses on hybridcloudworks.com and its subdomains that appeared in Google results in the Performance tab’s period but are not listed in the sitemap. The 150 with the most impressions are inspected too, and appear above as Found in search."
       >
         <StraysTable strays={strays} />
       </Section>

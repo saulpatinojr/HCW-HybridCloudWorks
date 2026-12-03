@@ -133,6 +133,34 @@ describe('RehostImagesPanel', () => {
     expect(screen.getByRole('button', { name: 'Re-host selected (7)' })).toBeEnabled();
   });
 
+  // The admin design system keeps explanations off the page (#1951). What
+  // the panel is sits behind the question mark beside its title. What
+  // re-hosting does to an article is not an explanation: it is shown with
+  // the button that does it, before the button is pressed.
+  it('keeps what the panel is behind the question mark, and what re-hosting does beside its button', async () => {
+    getJSON.mockResolvedValue({ success: true, candidates: seven.slice(0, 2), scanned: 22 });
+    render(<RehostImagesPanel />);
+
+    const name = 'About Hotlinked images';
+    const says = /whose body still loads images from another site/;
+    const does = /Re-hosting copies each image to this site and rewrites the article/;
+    expect(screen.queryByText(says)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name }));
+    const card = screen.getByRole('group', { name });
+    expect(card.textContent).toMatch(says);
+    // The question mark changes nothing and reads nothing.
+    expect(getJSON).not.toHaveBeenCalled();
+    expect(card.textContent).not.toMatch(does);
+    expect(screen.queryByText(does)).toBeNull();
+
+    openPanel();
+    const run = await screen.findByRole('button', { name: 'Re-host selected (2)' });
+    const sentence = screen.getByText(does);
+    // On the page, not in the info card, and before the button in reading order.
+    expect(card.contains(sentence)).toBe(false);
+    expect(sentence.compareDocumentPosition(run) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('opening an article’s View link leaves its checkbox as it was', async () => {
     // The link sat inside the row's <label> once, so a click on it also
     // toggled the checkbox; a reviewer opening a page deselected it.

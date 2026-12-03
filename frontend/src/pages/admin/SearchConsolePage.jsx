@@ -43,7 +43,8 @@ import EmptyState from '@/components/admin/shared/EmptyState';
 import HubTabs from '@/components/admin/HubTabs';
 import RoleGate from '@/components/admin/RoleGate';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import IndexingTab from '@/components/admin/search-console/IndexingTab';
 import PerformanceTab from '@/components/admin/search-console/PerformanceTab';
 import SitemapsTab from '@/components/admin/search-console/SitemapsTab';
@@ -132,7 +133,7 @@ function RunMessage({ report }) {
     return (
       <p
         role="alert"
-        className={`flex items-start gap-2 rounded-md border p-3 text-sm ${toneClasses('warn').box}`}
+        className={`flex items-start gap-2 rounded-xl border p-4 text-sm ${toneClasses('warn').box}`}
       >
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <span>
@@ -147,7 +148,7 @@ function RunMessage({ report }) {
     <p
       role="status"
       data-testid="run-note"
-      className={`flex items-start gap-2 rounded-md border p-3 text-sm ${toneClasses('neutral').box}`}
+      className={`flex items-start gap-2 rounded-xl border p-4 text-sm ${toneClasses('neutral').box}`}
     >
       <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <span>Note from the last run: {report.run.message}</span>
@@ -159,10 +160,12 @@ function NotAvailableNote({ items }) {
   if (items.length === 0) return null;
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base">Not available from Google&rsquo;s API</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-2 text-sm">
+      {/* The list below is what the card is for, so it stays on the card. */}
+      <CardHeading title="Not shown here" className="pb-3" titleClassName="text-base">
+        Not available from Google&rsquo;s API: some Search Console screens have no API, so they
+        cannot be shown on this Page. Each line below says which.
+      </CardHeading>
+      <CardContent className="space-y-2 pt-0 text-sm">
         <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
           {items.map((item) => (
             <li key={item}>

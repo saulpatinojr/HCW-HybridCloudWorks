@@ -20,7 +20,8 @@
  */
 import React, { useState } from 'react';
 import { Loader2, Pencil, Plus } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -290,30 +291,28 @@ export default function CloudflareDns({ status = null }) {
   return (
     <ReadGate read={read} label="The DNS records" status={status}>
       <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-1.5">
-              <CardTitle className="text-lg">DNS records</CardTitle>
-              <CardDescription>
-                Where each name in the zone points. A locked record keeps the site running and is
-                changed only in Terraform. No record can be deleted from this page, and only A,
-                AAAA, CNAME, MX and TXT records can be added or changed.
-              </CardDescription>
-              {records.length > 0 && (
-                <p data-testid="dns-count" className="text-sm text-muted-foreground">
-                  {dnsCountText(list)}
-                </p>
-              )}
-            </div>
+        <CardHeading
+          title="DNS records"
+          actions={
             <RoleGate minRole="super_admin" reason={WRITE_REASON}>
               <Button size="sm" onClick={() => setDialog({ record: null })}>
                 <Plus className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
                 Add a record
               </Button>
             </RoleGate>
-          </div>
-        </CardHeader>
-        <CardContent className="overflow-x-auto">
+          }
+        >
+          Where each name in the zone points. A locked record keeps the site running and is changed
+          only in Terraform. No record can be deleted from this page, and only A, AAAA, CNAME, MX
+          and TXT records can be added or changed.
+        </CardHeading>
+        <CardContent className="overflow-x-auto pt-0">
+          {/* How many records the zone has: a figure, so it stays on the card. */}
+          {records.length > 0 && (
+            <p data-testid="dns-count" className="mb-2 text-sm text-muted-foreground">
+              {dnsCountText(list)}
+            </p>
+          )}
           {records.length === 0 ? (
             <EmptyState compact title="The zone has no DNS records yet" />
           ) : (

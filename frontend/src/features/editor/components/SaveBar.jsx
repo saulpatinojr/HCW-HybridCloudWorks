@@ -87,8 +87,9 @@ export function SaveBar({ navigate }) {
         </div>
       )}
 
-      {/* Main toolbar */}
-      <div className="flex items-center gap-3 px-4 py-2">
+      {/* Main toolbar. It wraps: in one line on a phone, Send to Publish was
+          off the side of the screen and could not be reached. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2">
         {/* Left: back + status */}
         <Button
           variant="ghost"
@@ -116,7 +117,7 @@ export function SaveBar({ navigate }) {
         </div>
 
         {/* Right: actions */}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <Button
             variant="outline"
             size="sm"

@@ -13,6 +13,8 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { LIMITS } from './interviewModel';
@@ -85,18 +87,21 @@ export default function QaEditor({ doc, saving, onSave, onDirty }) {
   const flagged = items.filter((item) => item.needsReview).length;
 
   return (
-    <section aria-labelledby="interview-qa" className="space-y-4 rounded-md border p-4">
+    <Card role="region" aria-labelledby="interview-qa" className="space-y-4 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="interview-qa" className="text-base font-semibold">
-          Questions and answers
-        </h2>
+        <SectionHeading
+          as="h2"
+          id="interview-qa"
+          className="text-base"
+          title="Questions and answers"
+        />
         {flagged > 0 && (
-          <p className="text-sm font-medium text-warn">{flagged} answer(s) to check</p>
+          <p className="mb-0 text-sm font-medium text-warn">{flagged} answer(s) to check</p>
         )}
       </div>
       <DraftNotes doc={doc} />
       {items.length === 0 && (
-        <p className="text-sm text-muted-foreground">
+        <p className="last:mb-0 text-sm text-muted-foreground">
           No questions yet. They appear here once the draft is ready, or add them yourself.
         </p>
       )}
@@ -107,7 +112,7 @@ export default function QaEditor({ doc, saving, onSave, onDirty }) {
             <li
               key={index}
               data-testid="qa-item"
-              className={`space-y-2 rounded-md border p-3 ${item.needsReview ? 'border-warn-border' : ''}`}
+              className={`space-y-2 rounded-xl border p-4 ${item.needsReview ? 'border-warn-border' : ''}`}
             >
               {item.needsReview && (
                 <div className="flex flex-wrap items-center gap-2 rounded bg-warn-soft p-2 text-sm text-warn">
@@ -218,6 +223,6 @@ export default function QaEditor({ doc, saving, onSave, onDirty }) {
           </Button>
         )}
       </div>
-    </section>
+    </Card>
   );
 }

@@ -40,7 +40,7 @@ const FUNCTION_TIMEOUT_MS = {
   // A batch of articles each fetching its body images (15 s per image, four
   // at a time) — sized with the Function host's 230 s cap, not the default.
   'cms/content/rehost-images': 200000,
-  // Paste or upload a markdown draft: one file of at most ~272 KB parsed and
+  // The Drafts page's Paste or upload card: one file of at most ~272 KB parsed and
   // written once, plus a title lookup and a published-title lookup. Above the
   // default so a slow store answers instead of timing out; not retried, as the
   // title-derived id makes a repeat harmless but an extra audit row.

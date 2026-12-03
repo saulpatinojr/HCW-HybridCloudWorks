@@ -31,6 +31,7 @@ import {
 } from './ListedCredential';
 import SessionizeSetting, { useSpeakerId } from './SessionizeSetting';
 import StreamYardOnAirPanel from './StreamYardOnAirPanel';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import useSecretStatus from './useSecretStatus';
 import { TabError, TabLoading } from './TabNotice';
 import { AGENT_KEY_TABS } from '@/components/admin/ai-engine/agentKeys';
@@ -146,10 +147,10 @@ export default function IntegrationsServices({ group, onGroupChange, onOpenKeys,
 
       {active ? (
         <section className="space-y-3" aria-label={active.title}>
-          <div>
-            <h2 className="text-lg font-semibold">{active.title}</h2>
-            <p className="text-sm text-muted-foreground">{active.blurb}</p>
-          </div>
+          {/* What the group holds is behind the question mark beside its name (#1951). */}
+          <SectionHeading as="h2" className="text-lg" title={active.title}>
+            {active.blurb}
+          </SectionHeading>
           {active.cards.map((service) => (
             <ServiceCard
               key={service.id}

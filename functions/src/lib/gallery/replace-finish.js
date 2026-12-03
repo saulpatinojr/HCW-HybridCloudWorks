@@ -8,7 +8,7 @@
  */
 import { OLD_FILE_KEPT_FOR_OLDER_RECORD } from './legacy-blogs.js';
 import { describeFile, queryEachAddress } from './file-addresses.js';
-import { isPreconditionFailed, propagateImageUrl } from './propagate.js';
+import { isChangedSinceRead, propagateImageUrl } from './propagate.js';
 
 /** How many times the pages are rewritten and counted again before giving up. */
 const PROPAGATE_PASSES = 3;
@@ -117,7 +117,7 @@ async function flipRow(deps, { collection, id, pending, nowIso, who }) {
       );
       return { ok: true };
     } catch (error) {
-      if (!isPreconditionFailed(error)) throw error;
+      if (!isChangedSinceRead(error)) throw error;
     }
   }
   // The marker is still on the row, so running the request again resumes here.

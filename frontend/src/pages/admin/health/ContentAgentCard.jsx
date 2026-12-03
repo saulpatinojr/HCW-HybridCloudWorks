@@ -106,7 +106,11 @@ function keyTab(agent) {
  * One agent key's card (Koda's, and one more per key the snapshot's
  * `agents` carries): its key, the switches that are off and the day's
  * refusals by reason, from its block in the snapshot (#1491). The same
- * verdict as the Content agent probe on Checks. Never the key or its hint:
+ * verdict as the Content agent probe on Checks (contentAgentVerdict), so the
+ * corner says Healthy only for a key that can be used: a key that was never
+ * made, or a revoked one nothing is calling, reads Unknown, and the Key badge
+ * and the sentence underneath say which of the two it is (#2053). Never the
+ * key or its hint:
  * that is the key's own tab's, behind super_admin. A snapshot without the block
  * (one written before this card existed) gets the verdict sentence and the
  * link only: rows of "none" and "0" would read as findings.

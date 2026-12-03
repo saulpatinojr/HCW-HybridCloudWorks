@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import { describe, it, expect } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 import AiTab, { USAGE_LEDGER_HREF } from './AiTab';
@@ -21,8 +21,12 @@ const renderTab = (summary = SUMMARY) =>
 describe('AiTab', () => {
   it('shows the month’s figures against the budget', () => {
     renderTab();
-    expect(screen.getByText('Estimated spend this month').closest('div')).toHaveTextContent(
-      '$4.23'
+    expect(screen.getByRole('heading', { name: 'This month' })).toBeInTheDocument();
+    expect(screen.getByText('Estimated spend').closest('div')).toHaveTextContent('$4.23');
+    // What an estimate is, is one press away (#1951).
+    fireEvent.click(screen.getByRole('button', { name: 'About these estimates' }));
+    expect(screen.getByRole('group', { name: 'About these estimates' })).toHaveTextContent(
+      /usage ledger, not a provider.s invoice/
     );
     expect(
       screen
@@ -54,6 +58,10 @@ describe('AiTab', () => {
     expect(credits).toHaveAttribute('aria-valuetext', '84% used');
     expect(screen.getByText('Credits left').closest('div')).toHaveTextContent('1,600');
     expect(screen.getByText('creator plan')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'About ElevenLabs' }));
+    expect(screen.getByRole('group', { name: 'About ElevenLabs' })).toHaveTextContent(
+      /Credits are what the plan includes each period/
+    );
     expect(
       screen.getByText('Resets').closest('div').querector?.('time') ??
         screen.getByTitle('2026-11-26T00:00:00.000Z')
@@ -86,6 +94,14 @@ describe('AiTab', () => {
     const anthropic = within(byProvider).getByText('anthropic').closest('tr');
     expect(anthropic).toHaveTextContent('$1.73');
     expect(anthropic).toHaveTextContent('+ 3 unpriced');
+    for (const [name, says] of [
+      ['By provider', /Who was paid this month/],
+      ['By task', /which task spent the money/],
+    ]) {
+      expect(screen.getByRole('heading', { name })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: `About ${name}` }));
+      expect(screen.getByRole('group', { name: `About ${name}` })).toHaveTextContent(says);
+    }
     const bySource = screen.getByRole('table', { name: 'This month by what spent it' });
     expect(within(bySource).getByText('Admin playground').closest('tr')).toHaveTextContent('108');
     expect(within(bySource).getByText('AI — articleDraft')).toBeInTheDocument();

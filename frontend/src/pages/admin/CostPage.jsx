@@ -56,7 +56,7 @@ export default function CostPage() {
   let body;
   if (error && !summary) {
     body = (
-      <div className="pt-4">
+      <div>
         <EmptyState
           variant="error"
           title="The cost figures could not be read"

@@ -10,7 +10,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAuthReady } from '@/hooks/useAuthReady';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import IntegrationBadge from '@/components/admin/shared/IntegrationBadge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,6 +19,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Plus, Share2, Trash2 } from 'lucide-react';
 import { postJSON } from '@/lib/api';
+import { cn } from '@/lib/utils';
 import {
   describePublerFailure,
   publerAccountsStatus,
@@ -76,7 +78,9 @@ function AccountRow({ row, index, saving, onEdit, onRemove }) {
       />
       <select
         aria-label={`Provider ${index + 1}`}
-        className={`${SELECT_CLASS} w-40`}
+        // `cn` drops the shared class's own full width, so the row stays on
+        // one line: the id, the network, the bin.
+        className={cn(SELECT_CLASS, 'w-40')}
         value={row.provider}
         disabled={saving}
         onChange={(event) => onEdit(index, { provider: event.target.value })}
@@ -150,17 +154,16 @@ export function SocialAutopostCard({
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <Share2 className="h-5 w-5" /> Social autoposting <IntegrationBadge id="publer" />
-        </CardTitle>
-        <CardDescription>
-          On a live publish, a caption is generated and one post per account is scheduled in Publer
-          after the delay — the undo window, during which the post can be cancelled from Publer or
-          the Social Hub. Account ids are the ones the Social Hub shows; they are identifiers, not
-          secrets.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading
+        icon={Share2}
+        title="Social autoposting"
+        badge={<IntegrationBadge id="publer" />}
+      >
+        On a live publish, a caption is generated and one post per account is scheduled in Publer
+        after the delay — the undo window, during which the post can be cancelled from Publer or the
+        Social Hub. Account ids are the ones the Social Hub shows; they are identifiers, not
+        secrets.
+      </CardHeading>
       <CardContent className="space-y-4 pt-0">
         <StoredState meta={meta} />
         <form
@@ -312,7 +315,7 @@ export default function SocialAutomationTab() {
   const publer = usePublerAccounts(authReady);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <SettingSection
         setting={autopost}
         label={SETTING_LABELS['social-autopost']}

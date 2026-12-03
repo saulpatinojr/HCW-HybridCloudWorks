@@ -36,9 +36,10 @@
  */
 
 import React, { useRef, useState } from 'react';
-import { BellRing, CalendarCheck, RefreshCw, ShieldCheck } from 'lucide-react';
+import { BellRing, CalendarCheck, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { sendJSON } from '@/lib/api';
 import { toneClasses } from '@/lib/status';
@@ -126,7 +127,7 @@ function useRegisterWrites(replace) {
 function Counts({ counts }) {
   return (
     <div
-      className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/30 px-4 py-3 text-sm"
+      className="flex flex-wrap items-center gap-3 rounded-xl border bg-muted/30 px-4 py-3 text-sm"
       data-testid="credential-counts"
     >
       {stateCounts(counts).map(({ state, count }) => (
@@ -274,7 +275,7 @@ function StoreGroup({ group, editingId, busy, setEditingId, record }) {
   return (
     <section className="space-y-2" aria-label={group.store.label}>
       <h2 className="text-lg font-semibold">{group.store.label}</h2>
-      <div className="overflow-x-auto rounded-md border border-border/60">
+      <div className="overflow-x-auto rounded-xl border border-border/60">
         <table className="w-full text-left text-xs">
           <thead className="bg-muted/30 text-muted-foreground">
             <tr>
@@ -310,7 +311,7 @@ function Unavailable({ sources }) {
   return (
     <div
       role="status"
-      className="rounded-lg border border-warn-border bg-warn-soft p-3 text-sm text-warn"
+      className="rounded-xl border border-warn-border bg-warn-soft p-4 text-sm text-warn"
     >
       Some dates could not be read: {sources.map((source) => source.label).join('; ')}. The
       credentials that depend on them show Unknown until a refresh reads them.
@@ -321,7 +322,7 @@ function Unavailable({ sources }) {
 function RemindersNotice({ count, busy, onSync }) {
   if (!count) return null;
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-warn-border bg-warn-soft p-3 text-sm text-warn">
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-warn-border bg-warn-soft p-4 text-sm text-warn">
       <BellRing className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="min-w-0 flex-1">
         {count === 1 ? '1 reminder is' : `${count} reminders are`} not on the reminders sheet yet.
@@ -344,17 +345,32 @@ export default function IntegrationsCredentials() {
   const groups = groupByStore(data?.credentials ?? [], stores, storeFilter);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Every credential the site, its workflows and the lab host use: where it lives, what uses
-          it, who issues it, how old it is, when it expires and whether anything renews it. Each one
-          only you can renew on a schedule gets a reminder on Telegram, through Platform Settings →
-          Reminders: to rotate it when its date is known, and to record that date until it is.
-        </p>
-        <div className="flex items-center gap-2">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        {/* What the register is and where its dates come from is one press away (#1951). */}
+        <SectionHeading as="h2" className="text-lg" title="Credential register">
+          {/* Short on purpose: the card must fit a small phone without scrolling
+              inside itself. Where a date came from and which reminder a
+              credential has are on its own row, so they are not said twice. */}
+          <p className="mb-2">
+            Every credential the site, its workflows and the lab host use: where it lives, what uses
+            it, who issues it, how old it is, when it expires and whether anything renews it.
+          </p>
+          <p className="mb-2">
+            Names and dates only: no value is read, stored or shown here. For a credential the site
+            cannot read, Record sets the date it was last rotated, and its reminder then becomes a
+            rotation reminder.
+          </p>
+          <p className="mb-0">
+            One that only you can renew on a schedule gets a reminder on Telegram, through Platform
+            Settings → Reminders.
+          </p>
+        </SectionHeading>
+        {/* `min-w-0` lets the pull-down shrink on a phone: its longest store
+            name is wider than the screen, and it pushed Refresh off the edge. */}
+        <div className="flex min-w-0 max-w-full items-center gap-2">
           <select
-            className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+            className="h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-xs"
             aria-label="Show credentials from"
             value={storeFilter}
             onChange={(event) => setStoreFilter(event.target.value)}
@@ -393,19 +409,6 @@ export default function IntegrationsCredentials() {
           record={record}
         />
       ))}
-
-      {data ? (
-        <p className="flex items-start gap-2 text-xs text-muted-foreground">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>
-            Names and dates only: no value is read, stored or shown here. A Key Vault secret’s age
-            is its last write on the Keys tab; the Coder tokens’ dates are what the lab host
-            reports; for a credential the site cannot read, Record sets the date it was last
-            rotated, and its reminder turns from “record the date” into “rotate it” at the next due
-            date.
-          </span>
-        </p>
-      ) : null}
     </div>
   );
 }

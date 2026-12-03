@@ -6,8 +6,9 @@ import { useAuthReady } from '@/hooks/useAuthReady';
 import { toDate } from '@/lib/dateUtils';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import ConfirmModal from '@/components/admin/ConfirmModal';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
@@ -49,9 +50,11 @@ function DraftItemRow({ item }) {
   const updatedAt = toDate(item.updatedAt) || toDate(item.blogEditedAt);
 
   return (
-    <div className="flex items-center gap-3 px-4 py-3 rounded-lg border bg-card hover:bg-muted/40 transition-colors">
+    <div className="flex items-center gap-3 px-4 py-3 rounded-xl border bg-card hover:bg-muted/40 transition-colors">
       <div className="flex-1 min-w-0">
-        <p className="font-medium text-sm truncate">{title}</p>
+        <p className="font-medium text-sm truncate" title={title}>
+          {title}
+        </p>
         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
           <Badge variant="outline" className="text-xs">
             {provider}
@@ -62,7 +65,7 @@ function DraftItemRow({ item }) {
             {type}
           </span>
           <StatusBadge content={item} size="xs" />
-          <TaxonomyChips item={item} />
+          <TaxonomyChips item={item} className="max-w-full" />
           {updatedAt && (
             <span className="text-xs text-muted-foreground">
               Updated{' '}
@@ -212,7 +215,7 @@ export default function EditorListPage() {
   /** The search and type filters, the error or truncation line, then the drafts and live rows. */
   function renderLiveBoardSection() {
     return (
-      <section className="space-y-3">
+      <section className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-50">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
@@ -243,12 +246,13 @@ export default function EditorListPage() {
 
         {!loading && filteredDrafts.length > 0 && (
           <Card className="border-border/70">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Clock3 className="h-4 w-4" />
-                Pre-Live Drafts
-              </CardTitle>
-            </CardHeader>
+            <CardHeading
+              icon={Clock3}
+              title="Pre-Live Drafts"
+              className="pb-3"
+              titleClassName="text-base"
+              iconClassName="h-4 w-4"
+            />
             <CardContent className="space-y-2">
               {filteredDrafts.map((item) => (
                 <DraftItemRow key={item.id} item={item} />
@@ -312,7 +316,7 @@ export default function EditorListPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         icon={PenTool}
         help={EDITOR_HELP}

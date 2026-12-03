@@ -435,9 +435,21 @@ describe('DraftsPage', () => {
       expect(picker).toHaveAttribute('multiple');
       expect(picker.getAttribute('accept')).toContain('.md');
       expect(within(panel).getByLabelText(/Or paste one draft/)).toBeInTheDocument();
+      // What pressing either button does stays on the card (#1951).
       expect(within(panel).getByText(/Nothing is published/)).toBeInTheDocument();
       expect(within(panel).getByRole('button', { name: 'Upload files' })).toBeDisabled();
       expect(within(panel).getByRole('button', { name: 'Add pasted draft' })).toBeDisabled();
+    });
+
+    it('has a three-word heading, with what a markdown draft is behind its question mark', async () => {
+      const panel = await renderPanel();
+      expect(within(panel).getByRole('heading', { name: 'Paste or upload' })).toBeInTheDocument();
+      const says = /one markdown file that starts with a block between two/;
+      expect(screen.queryByText(says)).toBeNull();
+      fireEvent.click(within(panel).getByRole('button', { name: 'About Paste or upload' }));
+      expect(screen.getByRole('group', { name: 'About Paste or upload' }).textContent).toMatch(
+        says
+      );
     });
 
     it('sends a mixed batch one request at a time, in order, and one bad file does not stop the rest', async () => {

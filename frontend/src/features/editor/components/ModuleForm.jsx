@@ -74,7 +74,7 @@ export function ModuleForm() {
   }
 
   return (
-    <div className="rounded-md border border-border p-3 space-y-3">
+    <div className="rounded-xl border border-border p-4 space-y-3">
       {/* Header */}
       <div className="flex items-center justify-between">
         <p className="text-xs uppercase tracking-wide text-muted-foreground">
@@ -93,7 +93,9 @@ export function ModuleForm() {
             type="button"
             variant={type === key ? 'default' : 'outline'}
             size="sm"
-            className="h-8 flex-col gap-0.5 text-xs px-1"
+            // Tall enough for the icon and the word under it: at 32px the
+            // word sat across the button's bottom edge.
+            className="h-10 flex-col gap-0.5 text-xs px-1"
             onClick={() => handleTypeSelect(key)}
           >
             <Icon className="h-3.5 w-3.5" />

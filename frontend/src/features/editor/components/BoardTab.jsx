@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { useEditor } from '../context/EditorContext';
 import { useDragDrop } from '../hooks/useDragDrop';
 import { buildBoardItems } from './boardModel';
@@ -73,7 +74,7 @@ function SectionBoardCard({
   return (
     <div
       {...dragProps}
-      className={`rounded-lg border-2 bg-background px-4 py-3 transition-all duration-150 cursor-grab ${border}`}
+      className={`rounded-xl border-2 bg-background px-4 py-3 transition-all duration-150 cursor-grab ${border}`}
     >
       <div className="flex items-center gap-2">
         <GripVertical className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -122,15 +123,16 @@ function ModuleBoardCard({
   return (
     <div
       {...dragProps}
-      className={`rounded-lg border ml-6 px-3 py-2.5 transition-all duration-150 cursor-grab ${border}`}
+      className={`rounded-xl border ml-6 px-3 py-2.5 transition-all duration-150 cursor-grab ${border}`}
     >
       <div className="flex items-start gap-2">
         <GripVertical className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
         <Icon className="h-4 w-4 shrink-0 mt-0.5 text-muted-foreground" />
 
         <div className="flex-1 min-w-0 space-y-1">
-          {/* Header row */}
-          <div className="flex items-center gap-1.5">
+          {/* Header row. It wraps: in one line on a phone the alignment
+              buttons ran under the pencil and the bin. */}
+          <div className="flex flex-wrap items-center gap-1.5">
             <Badge variant="outline" className="capitalize text-xs shrink-0">
               {item.module.type}
             </Badge>
@@ -231,7 +233,7 @@ export function BoardTab() {
 
   if (boardItems.length === 0) {
     return (
-      <div className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+      <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
         No content yet. Add sections and modules in the Content and Modules tabs.
       </div>
     );
@@ -239,14 +241,16 @@ export function BoardTab() {
 
   return (
     <div className="space-y-1.5 max-w-2xl mx-auto">
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-xs uppercase tracking-wide text-muted-foreground">
-          Board — {sections.length} section{sections.length !== 1 ? 's' : ''}, {moduleItems.length}{' '}
-          module{moduleItems.length !== 1 ? 's' : ''}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          Drag to reorder. Modules can move between sections.
-        </p>
+      {/* How the board is worked is behind the question mark (#1951). */}
+      <div className="mb-3">
+        <SectionHeading
+          title="Board"
+          aside={` — ${sections.length} section${sections.length !== 1 ? 's' : ''}, ${moduleItems.length} module${moduleItems.length !== 1 ? 's' : ''}`}
+          className="text-xs font-normal uppercase tracking-wide text-muted-foreground"
+        >
+          Every section and module of the article, in the order a reader meets them. Drag one to
+          move it. A module can be moved into another section.
+        </SectionHeading>
       </div>
 
       {boardItems.map((item, boardIndex) => {

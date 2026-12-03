@@ -54,6 +54,7 @@
  * recorded and logged at warn with its code only, never thrown.
  */
 import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { API_ORIGIN, API_PATH_PREFIX, REPO_REF } from '../cms/repo-draft.js';
 import {
   GITHUB_FETCH_TIMEOUT_MS,
@@ -295,7 +296,7 @@ async function writeRecord(d, current, next) {
     if (current) await d.store.replaceDocIfMatch(CONTAINER, { ...next, _etag: current._etag }, PK);
     else await d.store.createDoc(CONTAINER, next);
   } catch (error) {
-    if (error?.code === 412 || error?.code === 409) return false;
+    if (isPreconditionFailed(error) || error?.code === 409) return false;
     throw error;
   }
   return true;

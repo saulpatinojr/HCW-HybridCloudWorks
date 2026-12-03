@@ -18,18 +18,18 @@
     "node": {
       "rule": "The newest line the platform that runs it allows, among lines that are or will become LTS; within a line, no more than two minor releases behind that line's newest (N-2 minors), and a new line is adopted once its N-2 minor exists. A component whose platform caps the line is held exactly at that ceiling. A pin that names the line only (actions/setup-node '26') resolves to the newest release when it runs; an engines.node range's lowest admitted version must meet the floor and the range must admit the newest release. Owner direction 2026-09-25: the latest current release line.",
       "line": "26",
-      "newest": "26.13.1",
-      "floor": "26.11.0",
-      "checkedOn": "2026-11-18",
+      "newest": "26.14.0",
+      "floor": "26.12.0",
+      "checkedOn": "2026-12-02",
       "source": "https://endoflife.date/api/v1/products/nodejs/",
       "platformCeilings": {
         "functions": {
           "platform": "Azure Functions Flex Consumption",
           "rule": "Flex Consumption supports Node.js 22 and 24 (both GA) and offers 26 only as a preview, which is not for production, so functions/ runs the newest GA line, 24, until 26 is GA (the weekly job skips preview lines and moves this ceiling when the table drops the word), and every pin that builds, tests, deploys or runs its code names 24 (update-learn-catalogue.yml imports functions/src and resolves functions/node_modules).",
           "line": "24",
-          "newest": "24.22.3",
-          "floor": "24.20.0",
-          "checkedOn": "2026-11-18",
+          "newest": "24.23.0",
+          "floor": "24.21.0",
+          "checkedOn": "2026-12-02",
           "source": "https://learn.microsoft.com/azure/azure-functions/flex-consumption-plan#supported-language-stack-versions",
           "appliesTo": [
             "functions/.nvmrc",

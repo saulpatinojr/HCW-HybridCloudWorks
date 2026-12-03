@@ -10,8 +10,14 @@ import { ExternalLink } from 'lucide-react';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import RoleGate from '@/components/admin/RoleGate';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { STATUS_LABELS, isInFlight, livePagePath } from './interviewModel';
 import { statusActions } from './interviewQa';
+
+/** What the question mark beside "The recording" says while one is stored. */
+const RECORDING_KEPT =
+  'The recording is kept privately for the site’s records and is never published.';
 
 /**
  * Delete recording, for publishers. Held while a job is working, because the
@@ -24,11 +30,40 @@ function DeleteRecordingButton({ busy, working, onClick }) {
         Delete recording
       </Button>
       {working && (
-        <p className="text-xs text-muted-foreground">
+        <p className="mb-0 text-xs text-muted-foreground">
           The recording can be deleted once the step working on it has finished.
         </p>
       )}
     </RoleGate>
+  );
+}
+
+/**
+ * The recording's part of the panel. What the recording is kept for is
+ * behind the question mark beside its heading, drawn only while a recording
+ * is stored. Two things stay on the page beside the button: that the
+ * recording is deleted without anyone acting, and what Delete recording
+ * does.
+ */
+function RecordingSection({ stored, busy, working, onAskDelete }) {
+  if (!stored) {
+    return (
+      <div className="space-y-2 border-t pt-4">
+        <SectionHeading title="The recording" />
+        <p className="last:mb-0 text-sm text-muted-foreground">
+          No recording is stored for this interview.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-2 border-t pt-4">
+      <SectionHeading title="The recording">{RECORDING_KEPT}</SectionHeading>
+      <p className="last:mb-0 text-sm text-muted-foreground">
+        Deleted automatically after the retention period. Deleting it now keeps the transcript.
+      </p>
+      <DeleteRecordingButton busy={busy} working={working} onClick={onAskDelete} />
+    </div>
   );
 }
 
@@ -56,7 +91,6 @@ export default function StatusPanel({
   const live = doc?.Live === true;
   const hasQa = Array.isArray(doc?.qa) && doc.qa.length > 0;
   const actions = statusActions(status, { live, hasQa });
-  const audio = doc?.provenance?.audio;
   const path = livePagePath(doc?.curatedSubpagePath);
 
   const runAction = (action) => {
@@ -66,16 +100,19 @@ export default function StatusPanel({
   };
 
   return (
-    <section aria-labelledby="interview-status" className="space-y-3 rounded-md border p-4">
-      <h2 id="interview-status" className="text-base font-semibold">
-        Review and publish
-      </h2>
-      <p className="text-sm">
+    <Card role="region" aria-labelledby="interview-status" className="space-y-4 p-4">
+      <SectionHeading
+        as="h2"
+        id="interview-status"
+        className="text-base"
+        title="Review and publish"
+      />
+      <p className="last:mb-0 text-sm">
         Status: <strong data-testid="interview-status">{STATUS_LABELS[status] || status}</strong>
         {live ? ' (on the site)' : ''}
       </p>
       {live && path && (
-        <p className="text-sm">
+        <p className="last:mb-0 text-sm">
           <a
             href={path}
             target="_blank"
@@ -87,16 +124,17 @@ export default function StatusPanel({
         </p>
       )}
       {!hasQa && !live && (
-        <p className="text-sm text-muted-foreground">
+        <p className="last:mb-0 text-sm text-muted-foreground">
           The interview can go to review once it has questions and answers.
         </p>
       )}
       {blocked && actions.length > 0 && (
-        <p className="text-sm text-muted-foreground">
+        <p className="last:mb-0 text-sm text-muted-foreground">
           Save or undo your changes first, so what is reviewed is what you see.
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      {/* Hidden while there is no move to offer, so it leaves no gap. */}
+      <div className="flex flex-wrap gap-2 empty:hidden">
         {actions.map((action) => (
           <RoleGate key={action.id} minRole={action.minRole}>
             <Button
@@ -110,27 +148,12 @@ export default function StatusPanel({
           </RoleGate>
         ))}
       </div>
-      <div className="space-y-2 border-t pt-3">
-        <h3 className="text-sm font-semibold">The recording</h3>
-        {audio?.path ? (
-          <>
-            <p className="text-sm text-muted-foreground">
-              The recording is kept privately for the site&apos;s records and is never published. It
-              is deleted automatically after the retention period. Deleting it now keeps the
-              transcript.
-            </p>
-            <DeleteRecordingButton
-              busy={busy}
-              working={isInFlight(doc)}
-              onClick={() => setConfirmDelete(true)}
-            />
-          </>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            No recording is stored for this interview.
-          </p>
-        )}
-      </div>
+      <RecordingSection
+        stored={Boolean(doc?.provenance?.audio?.path)}
+        busy={busy}
+        working={isInFlight(doc)}
+        onAskDelete={() => setConfirmDelete(true)}
+      />
       <ConfirmModal
         open={confirmDelete}
         title="Delete the recording?"
@@ -143,6 +166,6 @@ export default function StatusPanel({
         }}
         onCancel={() => setConfirmDelete(false)}
       />
-    </section>
+    </Card>
   );
 }
