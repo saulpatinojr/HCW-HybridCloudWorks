@@ -57,7 +57,7 @@ function EpisodeAudio({ episode }) {
 
 function EpisodeBadges({ episode }) {
   return (
-    <div className="flex flex-wrap items-center justify-end gap-1.5">
+    <div className="flex flex-wrap items-center gap-1.5">
       <StatusBadge status={chapterStatus(episode.status)} />
       {episode.kind && (
         <Badge variant="outline" className="text-xs">
@@ -84,12 +84,13 @@ export default function EpisodeCard({ episode, busy, onReview, onRetry, onKeepCu
     <div
       ref={ref}
       {...linkedProps}
-      className={`space-y-3 rounded-lg border border-border p-4 ${linkedClassName}`}
+      className={`space-y-3 rounded-xl border border-border p-4 ${linkedClassName}`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold">{episode.title || episode.areaName}</p>
-          <p className="text-xs text-muted-foreground">
+      {/* The badges go under the title when the two do not fit on one line. */}
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 space-y-1">
+          <p className="break-words text-sm font-semibold">{episode.title || episode.areaName}</p>
+          <p className="last:mb-0 text-xs text-muted-foreground">
             {episode.areaName}
             {episode.weightLabel ? ` · ${episode.weightLabel} of exam` : ''}
           </p>
@@ -107,14 +108,14 @@ export default function EpisodeCard({ episode, busy, onReview, onRetry, onKeepCu
         onRetry={onRetry}
         onKeepCurrent={onKeepCurrent}
       />
-      {failedOnly && <p className="text-xs text-destructive">{episode.error}</p>}
+      {failedOnly && <p className="last:mb-0 text-xs text-destructive">{episode.error}</p>}
 
       <EpisodeAudio episode={episode} />
 
       <Transcript transcript={episode.transcript} />
 
       {episode.status !== 'failed' && (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Publisher only when the review publishes (speech-handlers.js). */}
           <RoleGate minRole={published ? 'editor' : 'publisher'}>
             <Button

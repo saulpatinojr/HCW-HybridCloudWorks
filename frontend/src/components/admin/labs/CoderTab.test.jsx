@@ -40,6 +40,19 @@ describe('the tab', () => {
     expect(screen.queryByTitle('Coder: Workspaces')).toBeNull();
   });
 
+  it('keeps what to press at a sign-in page beside the buttons, and what the tab is behind the question mark', () => {
+    render(<CoderTab />);
+    // On the card with no press: it names the two buttons beside it.
+    expect(screen.getByText(/If the frame shows Coder's sign-in page/)).toHaveTextContent(
+      /use Sign in with GitHub, which opens in a new tab, then Reload/
+    );
+    expect(screen.queryByText(/Its pages open only inside the site/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'About Coder' }));
+    expect(screen.getByRole('group', { name: 'About Coder' })).toHaveTextContent(
+      /Its pages open only inside the site/
+    );
+  });
+
   it('reloads by remounting the frame at the same address', () => {
     render(<CoderTab />);
     const before = screen.getByTitle('Coder: Workspaces');

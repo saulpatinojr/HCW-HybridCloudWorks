@@ -22,7 +22,8 @@
  */
 
 import React, { useState } from 'react';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { ExternalLink, LayoutDashboard, RefreshCw } from 'lucide-react';
 import { CODER_ORIGIN, coderSignInUrl } from '@/data/labs/catalogue';
@@ -77,18 +78,18 @@ export default function CoderTab() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <LayoutDashboard className="h-5 w-5" /> Coder
-        </CardTitle>
-        <CardDescription>
-          Coder&apos;s own dashboard, signed in as you. Its pages open only inside the site, so this
-          is where the runbooks&apos; Coder steps happen: renewing the status token starts on Your
-          tokens. If the frame shows Coder&apos;s sign-in page, use Sign in with GitHub, which opens
-          in a new tab, then Reload.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3 pt-0">
+      <CardHeading icon={LayoutDashboard} title="Coder">
+        Coder&apos;s own dashboard, signed in as you. Its pages open only inside the site, so this
+        is where the Coder steps of the runbooks are done: renewing the status token starts on Your
+        tokens.
+      </CardHeading>
+      <CardContent className="space-y-3">
+        {/* What to press when the frame asks for a sign-in, so it stays
+            beside the two buttons it names. */}
+        <p className="text-xs text-muted-foreground">
+          If the frame shows Coder&apos;s sign-in page, use Sign in with GitHub, which opens in a
+          new tab, then Reload.
+        </p>
         <div className="flex flex-wrap items-center gap-2">
           <div role="group" aria-label="Coder page" className="flex flex-wrap gap-1.5">
             {CODER_PAGES.map((candidate) => (

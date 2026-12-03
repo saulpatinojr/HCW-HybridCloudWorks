@@ -13,10 +13,15 @@
  * The public pages define the same three in a learner's words
  * (components/labs/HowLabsWork.jsx); this is the operator's version, with
  * the tools named and the status in the shared vocabulary (lib/status.js).
+ *
+ * A card shows the name, its state, one line of figures and its link. The
+ * sentence that defines it is behind the question mark beside the name
+ * (#1951).
  */
 import React from 'react';
 import { Card } from '@/components/ui/card';
 import { Bot, FlaskConical, Monitor } from 'lucide-react';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { workspaceStatusWord } from '@/components/labs/WorkspaceStatusBadge';
 import { availableLabs, labs } from '@/data/labs/catalogue';
@@ -31,15 +36,22 @@ export const DESKTOP_STATUS_KEY = 'labs:admin:coder-status';
 function Concept({ icon: Icon, title, body, status, detail, href, hrefLabel }) {
   return (
     <Card className="p-4 flex flex-col gap-2" data-concept={title.toLowerCase()}>
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-sm font-semibold">
-          <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
-          {title}
-        </h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <SectionHeading
+          about={title}
+          className="flex items-center gap-2"
+          title={
+            <>
+              <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
+              {title}
+            </>
+          }
+        >
+          {body}
+        </SectionHeading>
         {status}
       </div>
-      <p className="text-xs text-muted-foreground">{body}</p>
-      {detail ? <p className="text-xs">{detail}</p> : null}
+      {detail ? <p className="mb-0 text-xs">{detail}</p> : null}
       <a href={href} className="text-xs underline underline-offset-4 hover:text-primary self-start">
         {hrefLabel}
       </a>
@@ -71,7 +83,7 @@ export default function ConceptsPanel({ agents, now }) {
       <h2 id="labs-concepts-heading" className="text-sm font-semibold">
         Concepts
       </h2>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Concept
           icon={Bot}
           title="Agent"

@@ -835,7 +835,7 @@ second time.
 When you add a section, give it a heading and, if it needs explaining, an
 info card. Do not add a line of grey text under the heading.
 
-Five cases the rules above do not spell out, decided during the first spacing
+Six cases the rules above do not spell out, decided during the first spacing
 pass ([#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951)):
 
 - **A heading inside a card is not a card heading.** A list's own heading
@@ -844,6 +844,11 @@ pass ([#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951))
   explaining and is plain text. A heading inside a card that does need
   explaining still gets an info card: `SectionHeading`, in the same file as
   `CardHeading`, draws the heading with its question mark.
+- **Lines that define a figure quoted outside the site stay on its card.**
+  The "Lab sessions started" card on Labs → Dashboard keeps the day
+  counting began and what is and is not counted beside the figure, because
+  the figure is quoted in letters and has to be read with them. Only the
+  card's opening sentence moved behind its question mark.
 - **A card whose subject is a list keeps its list.** The Rules card on
   Cost → Alerts lists the thresholds that raise an alert; that list is what
   the card is for, so it stays and only its opening sentence moved. A card

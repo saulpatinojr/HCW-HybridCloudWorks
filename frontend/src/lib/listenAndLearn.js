@@ -50,7 +50,7 @@ export function isSupportedPlatform(platform) {
 export const GENERATE_PLATFORMS = ['azure', 'aws'];
 
 export const GITHUB_GENERATE_NOTE =
-  'GitHub study guides parse, but the site has no GitHub certification page to play a course on, so GitHub is not offered here. A GitHub book can still be created in the Library and heard on /github/audio.';
+  'GitHub is not offered here: the site has no GitHub certification page to play a course on. A GitHub book can still be made in the Library and heard on /github/audio.';
 
 /** The site providers a book may be filed under (its public audio page). */
 export const BOOK_PROVIDERS = [

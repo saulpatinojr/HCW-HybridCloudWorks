@@ -77,8 +77,14 @@ describe('Register agent', () => {
       const box = within(form()).getByRole('textbox', { name });
       expect(box, name).not.toHaveAttribute('aria-label');
     }
-    expect(screen.getAllByText('scripts/lab/Register-LabAgent.ps1').length).toBeGreaterThan(0);
-    expect(screen.getByText(/prints both values/)).toBeInTheDocument();
+    // Where the two values come from is behind the question mark beside the
+    // form's heading (#1951), and not on the page until it is pressed.
+    expect(screen.queryByText(/prints both values/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'About Register agent' }));
+    const said = screen.getByRole('group', { name: 'About Register agent' });
+    expect(said).toHaveTextContent('scripts/lab/Register-LabAgent.ps1 prints both values');
+    expect(said).toHaveTextContent(/The agent id is the name on the agent's certificate/);
+    expect(said).toHaveTextContent(/The object id is the id of its service principal/);
     for (const { type } of JOB_TYPES) {
       expect(within(form()).getByLabelText(type)).toBeChecked();
     }

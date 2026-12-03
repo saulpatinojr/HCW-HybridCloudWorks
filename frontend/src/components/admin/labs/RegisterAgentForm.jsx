@@ -19,7 +19,8 @@
  * list that arrives after the first render still arrives ticked.
  */
 import React, { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -120,13 +121,11 @@ export default function RegisterAgentForm({ jobTypes, onRegistered }) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Register agent</CardTitle>
-        <CardDescription>
-          <code>{REGISTER_SCRIPT}</code> prints both values: the agent id is its certificate CN, the
-          object id is its service principal&apos;s.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading title="Register agent" titleClassName="text-base">
+        <code className="break-all">{REGISTER_SCRIPT}</code> prints both values. The agent id is the
+        name on the agent&apos;s certificate (its CN). The object id is the id of its service
+        principal, the identity the agent signs in as.
+      </CardHeading>
       <CardContent>
         <form className="space-y-4" onSubmit={handleSubmit} noValidate aria-label="Register agent">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

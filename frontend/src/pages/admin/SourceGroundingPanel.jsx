@@ -19,7 +19,8 @@
  * form can be tested without the page's job polling.
  */
 import React, { useState } from 'react';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -133,17 +134,21 @@ export function SourceGroundingPanel({ platform, examCode, certTitle, onDone }) 
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Generate an episode from sources</CardTitle>
-      </CardHeader>
+      <CardHeading title="Episode from sources" titleClassName="text-base">
+        <p>
+          Generate one episode from web pages and YouTube videos you choose, not from the study
+          guide. It is a second kind of episode: the lessons made from the study guide are not
+          changed. It is marked &ldquo;Source-grounded&rdquo;, with its sources listed beside the
+          transcript.
+        </p>
+        <p className="mb-0">
+          Gemini reads the pages and watches the videos itself, so Gemini has to be switched on, on
+          the AI Engine Page. No other provider can do this, and a run stops with an error when
+          Gemini cannot be used; it does not fall back to another.
+        </p>
+      </CardHeading>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-3">
-          <p className="text-xs text-muted-foreground">
-            One episode for {examText || 'the exam code above'}, built from web pages and YouTube
-            videos you choose rather than the study guide. It is a second kind of episode — the
-            guide-grounded ones are unchanged — and it lands as a draft in the same set, marked as
-            source-grounded, with its sources listed beside the transcript.
-          </p>
           {error && (
             <div className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs text-destructive">
               {error}
@@ -178,7 +183,7 @@ export function SourceGroundingPanel({ platform, examCode, certTitle, onDone }) 
               ))}
             </ul>
           )}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" disabled={!ready}>
               {generating ? (
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -191,11 +196,11 @@ export function SourceGroundingPanel({ platform, examCode, certTitle, onDone }) 
               {progress || (lines.length > 0 ? sourceSummary(pages, videos, invalid.length) : null)}
             </span>
           </div>
-          <p className="text-xs text-muted-foreground">
-            Gemini reads the pages and watches the videos itself, so this needs Gemini enabled on
-            the AI Engine page; no other provider can, and the run refuses rather than falling back
-            to one. At most 20 pages and 10 videos. Re-running the same title adds a new take to the
-            same chapter and keeps its approval; the earlier take stays in its versions.
+          {/* What the button does, so it stays beside the button. */}
+          <p className="last:mb-0 text-xs text-muted-foreground">
+            Makes one episode for {examText || 'the exam code above'} and saves it as a draft in
+            that course. At most 20 pages and 10 videos. Running the same title again adds a new
+            take to the same chapter and keeps its approval; the earlier take stays in its versions.
           </p>
         </form>
       </CardContent>
@@ -214,7 +219,7 @@ export function EpisodeSources({ episode }) {
   const sources = Array.isArray(episode.sources) ? episode.sources : [];
   return (
     <div className="space-y-1">
-      <p className="text-xs font-medium flex items-center gap-1.5">
+      <p className="last:mb-0 text-xs font-medium flex flex-wrap items-center gap-1.5">
         <Badge variant="secondary" className="text-xs px-1 py-0">
           Source-grounded
         </Badge>

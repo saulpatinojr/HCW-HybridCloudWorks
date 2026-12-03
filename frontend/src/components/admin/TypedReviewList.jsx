@@ -22,7 +22,8 @@ import EmptyState from '@/components/admin/shared/EmptyState';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { getJSON } from '@/lib/api';
 import { byNewest } from '@/lib/dateUtils';
@@ -82,7 +83,9 @@ function ArticleSearch({ query, setQuery, setSearch, reload }) {
         setSearch(query.trim());
       }}
     >
-      <label className="flex-1 min-w-0 space-y-2 text-sm">
+      {/* Starts 16rem wide, so on a phone the two buttons go on the line
+          under it; beside it they left the box a few letters wide. */}
+      <label className="min-w-0 flex-[1_1_16rem] space-y-2 text-sm">
         Search article titles and summaries
         <Input
           aria-label="Search article titles and summaries"
@@ -105,7 +108,7 @@ function ArticleSearch({ query, setQuery, setSearch, reload }) {
       >
         Refresh / clear
       </Button>
-      <p className="w-full text-xs text-muted-foreground">
+      <p className="mb-0 w-full text-xs text-muted-foreground">
         Showing up to 200 articles in this status. Search checks the full collection before limiting
         results.
       </p>
@@ -231,7 +234,9 @@ export default function TypedReviewList({
   const reload = () => setReloadKey((n) => n + 1);
 
   return (
-    <div className="space-y-6 max-w-5xl">
+    // 24px under the Page's title, 16px between the cards under it. No width
+    // of its own: the list fills the Page's column like its neighbours.
+    <div className="space-y-6">
       {showHeader && (
         <PageHeader
           icon={icon}
@@ -244,57 +249,60 @@ export default function TypedReviewList({
         />
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm flex items-center gap-2">
-            <Filter className="h-4 w-4" /> Filter by status
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Status filter">
-            {TYPED_STATUS_FILTERS.map(({ value, label }) => (
-              <Button
-                key={value}
-                variant={statusFilter === value ? 'default' : 'outline'}
-                size="sm"
-                aria-pressed={statusFilter === value}
-                onClick={() => setStatusFilter(value)}
-              >
-                {label}
-              </Button>
-            ))}
+      <div className="space-y-4">
+        <Card>
+          <CardHeading
+            icon={Filter}
+            iconClassName="h-4 w-4"
+            title="Filter by status"
+            titleClassName="text-sm"
+          />
+          <CardContent>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Status filter">
+              {TYPED_STATUS_FILTERS.map(({ value, label }) => (
+                <Button
+                  key={value}
+                  variant={statusFilter === value ? 'default' : 'outline'}
+                  size="sm"
+                  aria-pressed={statusFilter === value}
+                  onClick={() => setStatusFilter(value)}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {enableSearch && (
+          <ArticleSearch query={query} setQuery={setQuery} setSearch={setSearch} reload={reload} />
+        )}
+
+        <ListState
+          loading={loading}
+          loadError={loadError}
+          search={search}
+          empty={items.length === 0}
+          nouns={nouns}
+          reload={reload}
+        />
+        {!loading && !loadError && items.length > 0 && (
+          <div className="space-y-4">
+            {items.map((item) =>
+              renderCard({
+                item,
+                statusFilter,
+                isLoading: transitions.loading[item.id],
+                itemError: transitions.errors[item.id],
+                navigate,
+                handleApprove,
+                handleReject,
+                handleRestore,
+              })
+            )}
           </div>
-        </CardContent>
-      </Card>
-
-      {enableSearch && (
-        <ArticleSearch query={query} setQuery={setQuery} setSearch={setSearch} reload={reload} />
-      )}
-
-      <ListState
-        loading={loading}
-        loadError={loadError}
-        search={search}
-        empty={items.length === 0}
-        nouns={nouns}
-        reload={reload}
-      />
-      {!loading && !loadError && items.length > 0 && (
-        <div className="space-y-4">
-          {items.map((item) =>
-            renderCard({
-              item,
-              statusFilter,
-              isLoading: transitions.loading[item.id],
-              itemError: transitions.errors[item.id],
-              navigate,
-              handleApprove,
-              handleReject,
-              handleRestore,
-            })
-          )}
-        </div>
-      )}
+        )}
+      </div>
 
       <ConfirmModal
         open={Boolean(confirmTarget)}

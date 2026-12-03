@@ -12,6 +12,7 @@
  */
 import React from 'react';
 import { Card } from '@/components/ui/card';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { tabHref } from './tabs';
 
 export const SETUP_STEPS = Object.freeze([
@@ -43,15 +44,22 @@ export const SETUP_STEPS = Object.freeze([
 
 export default function SettingsTab() {
   return (
-    <div className="space-y-6 max-w-3xl">
-      <p className="text-sm text-muted-foreground">
-        Provisioning a new agent, in order. On the lab host all of it is one run of
-        lab-host/bootstrap.sh; the one hand step is Register agent on{' '}
-        <a href={tabHref('agents')} className="underline">
-          the Agents tab
-        </a>
-        , which is also where a disconnected agent is diagnosed.
-      </p>
+    <div className="space-y-4">
+      <SectionHeading as="h2" title="Provisioning steps">
+        <p>
+          Setting up a new agent, in order. On the lab host all of it is one run of{' '}
+          <code>lab-host/bootstrap.sh</code>; the one step done by hand is Register agent on{' '}
+          <a href={tabHref('agents')} className="underline">
+            the Agents tab
+          </a>
+          , which is also where an agent that has stopped answering is looked into.
+        </p>
+        <p className="mb-0">
+          The agent&apos;s code is <code>vps-agent/</code> in the repository, and the role that
+          installs it is <code className="break-all">lab-host/ansible/roles/labs_agent/</code>. The
+          lab catalogue is <code className="break-all">frontend/src/data/labs/catalogue.js</code>.
+        </p>
+      </SectionHeading>
 
       <ol className="space-y-3 list-none p-0 m-0">
         {SETUP_STEPS.map((step, i) => (
@@ -65,24 +73,17 @@ export default function SettingsTab() {
                   {i + 1}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold">
+                  <p className="mb-0 text-sm font-semibold">
                     <span className="sr-only">Step {i + 1}: </span>
                     {step.title}
                   </p>
-                  <p className="text-xs text-muted-foreground mt-1">{step.body}</p>
+                  <p className="mb-0 mt-1 break-words text-xs text-muted-foreground">{step.body}</p>
                 </div>
               </div>
             </Card>
           </li>
         ))}
       </ol>
-
-      <p className="text-xs text-muted-foreground">
-        Agent source and the role that installs it: <code>vps-agent/</code> and{' '}
-        <code>lab-host/ansible/roles/labs_agent/</code> in the repository. The lab catalogue the
-        public pages and the Catalogue tab read is <code>frontend/src/data/labs/catalogue.js</code>;
-        a new lab is a row there plus one entry in the workspace template.
-      </p>
     </div>
   );
 }

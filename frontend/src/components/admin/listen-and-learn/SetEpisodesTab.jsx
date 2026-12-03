@@ -12,7 +12,8 @@
  * slice lives there.
  */
 import React from 'react';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { statusCounts } from './episodeView';
 import { SetPicker, EpisodeList, CountsLine } from './shared';
 
@@ -33,11 +34,13 @@ export function ReviewTab({ hub }) {
   const shown = episodes.filter(needsReview);
 
   return (
-    <div className="space-y-6 pt-6">
+    <div className="space-y-4">
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Books and courses</CardTitle>
-        </CardHeader>
+        <CardHeading title="Books and courses" titleClassName="text-base">
+          Pick a book or course to see its chapters that are not on the site: drafts and failed
+          ones, each with its transcript and a player. A chapter that is published or archived is in
+          the Library.
+        </CardHeading>
         <CardContent>
           <SetPicker sets={sets} selected={selected} onOpen={openSet} />
         </CardContent>
@@ -45,12 +48,13 @@ export function ReviewTab({ hub }) {
 
       {selected && (
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              {hub.book?.title || selected.examCode}
-              <CountsLine counts={statusCounts(episodes)} />
-            </CardTitle>
-          </CardHeader>
+          {/* The book's own title, cut on one line; its counts go on a line
+              of their own when the two do not fit. */}
+          <CardHeading
+            title={hub.book?.title || selected.examCode}
+            titleClassName="text-base"
+            badge={<CountsLine counts={statusCounts(episodes)} />}
+          />
           <CardContent>
             <EpisodeList
               loading={loading}

@@ -19,7 +19,7 @@ const field = 'h-9 rounded-md border border-input bg-background px-3 text-sm';
 function LibraryBody({ loaded, error, sets, books, onRetry, onCreate, onOpen }) {
   if (!loaded) {
     return (
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+      <p className="last:mb-0 flex items-center gap-2 text-sm text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Loading the library…
       </p>
     );
@@ -100,7 +100,7 @@ export default function LibraryTab({ hub }) {
   if (selected) return <BookDetail hub={hub} />;
 
   return (
-    <div className="space-y-4 pt-6">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <Input
           value={query}

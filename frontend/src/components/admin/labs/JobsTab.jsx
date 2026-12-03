@@ -13,6 +13,7 @@ import React, { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ChevronDown, ChevronRight } from 'lucide-react';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { isTerminalJobStatus } from '@/lib/labsPolling';
 import { StatusBadge } from './shared';
 import { formatDuration, formatTime } from './labsView';
@@ -69,7 +70,7 @@ export default function JobsTab({ hub }) {
 
   if (jobs.length === 0) {
     return (
-      <Card className="p-6 text-center text-sm text-muted-foreground">
+      <Card className="p-4 text-center text-sm text-muted-foreground">
         {error
           ? `Could not read the snapshot: ${error}`
           : 'No jobs yet. Submit a shell-echo smoke test from the Console tab.'}
@@ -78,16 +79,16 @@ export default function JobsTab({ hub }) {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {error && <p className="text-xs text-destructive">Live subscription error: {error}</p>}
-      <p className="text-xs text-muted-foreground">
-        Every run the snapshot carries, newest first. Expand one to see what it printed; a new run
-        starts on{' '}
+      <SectionHeading as="h2" title="Every run">
+        The recent runs the server reports, newest first. Open a row to see what the run printed. A
+        new run is started on{' '}
         <a href={tabHref('console')} className="underline">
           the Console tab
         </a>
         .
-      </p>
+      </SectionHeading>
       <Card className="overflow-x-auto">
         <table className="w-full text-xs">
           <thead>

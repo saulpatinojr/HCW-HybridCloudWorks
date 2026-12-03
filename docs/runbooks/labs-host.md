@@ -1809,7 +1809,7 @@ above.
 1. Open [the Labs hub Dashboard](https://hybridcloudworks.com/admin/labs?tab=dashboard).
    You should see the Labs hub with the **Dashboard** tab selected and, under
    three small boxes (agents online, jobs queued, jobs in flight), a card titled
-   **Lab sessions started through the website**. If you are signed out you are
+   **Lab sessions started**. If you are signed out you are
    sent to the sign-in page first; if your account is below editor level the card
    says it could not be read (see step 4).
 2. Read the four boxes (Today, Last 7 days, Last 30 days, Total), the table with

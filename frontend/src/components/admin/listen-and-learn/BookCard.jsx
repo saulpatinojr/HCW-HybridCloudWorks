@@ -13,7 +13,8 @@ export default function BookCard({ book, onOpen }) {
   const Icon = book.kind === 'course' ? GraduationCap : BookOpen;
   const counts = book.counts || {};
   return (
-    <li>
+    // `min-w-0` lets the grid cell be narrower than a long word in the title.
+    <li className="min-w-0">
       <button
         type="button"
         onClick={() => onOpen(book)}
@@ -51,10 +52,14 @@ export default function BookCard({ book, onOpen }) {
               </Badge>
             )}
           </div>
-          <p className="line-clamp-2 text-sm font-semibold">{book.title}</p>
-          {book.author && <p className="text-xs text-muted-foreground">{book.author}</p>}
-          <p className="mt-auto text-xs text-muted-foreground">{bookSummary(book)}</p>
-          {counts.failed > 0 && <p className="text-xs text-destructive">{counts.failed} failed</p>}
+          <p className="mb-0 line-clamp-2 break-words text-sm font-semibold" title={book.title}>
+            {book.title}
+          </p>
+          {book.author && <p className="mb-0 text-xs text-muted-foreground">{book.author}</p>}
+          <p className="mb-0 mt-auto text-xs text-muted-foreground">{bookSummary(book)}</p>
+          {counts.failed > 0 && (
+            <p className="mb-0 text-xs text-destructive">{counts.failed} failed</p>
+          )}
         </div>
       </button>
     </li>
