@@ -7,6 +7,7 @@
  * uses it. Split out of replace-commit.js so each file stays small.
  */
 import { OLD_FILE_KEPT_FOR_OLDER_RECORD } from './legacy-blogs.js';
+import { OLD_FILE_KEPT_FOR_OTHER_RECORD } from './picked-image-stores.js';
 import { describeFile, queryEachAddress } from './file-addresses.js';
 import { isChangedSinceRead, propagateImageUrl } from './propagate.js';
 
@@ -182,8 +183,9 @@ export async function finishPending(deps, { collection, id, pending, nowIso, who
   const lateMoves = moving ? await moveLatePages(deps, { old, pending, nowIso, who }) : 0;
 
   // Only now, with no page naming it and the row moved off it. The file is
-  // still kept when another gallery row shares it or an older record names
-  // it (legacy-blogs.js); the answer then says so.
+  // still kept when another gallery row shares it, an older record names it
+  // (legacy-blogs.js) or another screen's record does (picked-image-stores.js);
+  // the answer then says so.
   const removed =
     moving && typeof deleteBlobIfUnshared === 'function'
       ? await deleteBlobIfUnshared(
@@ -214,6 +216,9 @@ export function oldFileKeptFields(removed) {
   }
   if (removed?.kept === 'page') {
     return { oldFileKept: true, storageNote: OLD_FILE_KEPT_FOR_PAGE };
+  }
+  if (removed?.kept === 'other-record') {
+    return { oldFileKept: true, storageNote: OLD_FILE_KEPT_FOR_OTHER_RECORD };
   }
   return {};
 }

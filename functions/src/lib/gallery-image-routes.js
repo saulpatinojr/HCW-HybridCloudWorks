@@ -11,7 +11,7 @@ import { buildContentImageUpdates } from './content-workflow.js';
 import { requireImageExtension } from './triggers/fetch-image.js';
 import { sourceOf } from './cms/inline-images.js';
 import { sha256Hex } from './gallery/measure.js';
-import { cleanFolder, cleanTagList, json, optionalInt } from './gallery/shared.js';
+import { cleanFolder, cleanTagList, json, keptFlagsOf, optionalInt } from './gallery/shared.js';
 import { buildMetadataPatch, validateGalleryImageMetadataRequest } from './gallery/metadata.js';
 import { applyBulkAction, parseBulkRequest } from './gallery/bulk.js';
 import {
@@ -164,8 +164,7 @@ const inUseFields = (result) =>
 
 /** The fields that say a deleted row's file was kept, and why, when it was. */
 const keptNote = (result) => ({
-  ...(result.keptForPage ? { keptForPage: true } : {}),
-  ...(result.keptForOlderRecord ? { keptForOlderRecord: true } : {}),
+  ...keptFlagsOf(result),
   ...(result.storageNote ? { storageNote: result.storageNote } : {}),
 });
 

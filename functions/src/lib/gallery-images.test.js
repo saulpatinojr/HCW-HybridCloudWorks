@@ -11,6 +11,7 @@ import {
   parseStorageRef,
   validateGalleryImageMetadataRequest,
   buildContentImageRemovalUpdates,
+  GALLERY_COLLECTIONS,
 } from './gallery-images.js';
 
 const context = { log: vi.fn(), error: vi.fn(), warn: vi.fn() };
@@ -621,8 +622,8 @@ describe('bulkGalleryImages', () => {
           ? { id: 'a', imageUrl: '/api/public/media/covers/shared.png' }
           : null
       ),
-      // Another gallery row shares the file; no older record names it.
-      queryDocs: vi.fn(async (c) => (c === 'blogs' ? [] : [{ id: 'other' }])),
+      // Another gallery row shares the file; nothing else names it.
+      queryDocs: vi.fn(async (c) => (GALLERY_COLLECTIONS.includes(c) ? [{ id: 'other' }] : [])),
     });
     const storage = okStorage();
     const h = createGalleryImageHandlers({ guard: guardAs('editor'), store, storage, ...fixed });
@@ -766,10 +767,9 @@ describe('getImageUsage', () => {
     const store = makeStore({
       readDoc: vi.fn(async () => ({ id: 'g1', contentId: 'c1', slot: 'hero', imageUrl: '/u/1.png' })),
       queryDocs: vi.fn(async (c) => {
-        if (c === 'blogs') return [];
-        return c === 'content'
-          ? [{ id: 'p1', Title: 'Post', heroImageUrl: '/u/1.png' }]
-          : [{ id: 'g0', imageUrl: '/u/0.png', createdAt: T0 }];
+        if (c === 'content') return [{ id: 'p1', Title: 'Post', heroImageUrl: '/u/1.png' }];
+        // The sibling variants; no other container names the image.
+        return c === 'generated_content_images' ? [{ id: 'g0', imageUrl: '/u/0.png', createdAt: T0 }] : [];
       }),
     });
     const h = createGalleryImageHandlers({ guard: guardAs('editor'), store, storage: okStorage(), ...fixed });

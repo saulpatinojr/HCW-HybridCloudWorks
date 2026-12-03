@@ -219,4 +219,18 @@ describe('the confirm text for a permanent delete', () => {
       expect(text).not.toMatch(/all references|unless another record/);
     }
   });
+
+  it('names the records another screen stored the picture in, and says they keep the file (#2077)', () => {
+    const book = { id: 'other-record/book-cover', title: 'A book cover', otherRecord: true };
+    const letter = { id: 'other-record/newsletter', title: 'A newsletter', otherRecord: true };
+    expect(deletePromptFor([book])).toBe(
+      'A book cover still uses this image. It is not changed, so the file is kept; only the gallery entry is removed. This cannot be undone.'
+    );
+    expect(deletePromptFor([book, letter, older])).toBe(
+      'A book cover, a newsletter and an older record still use this image. They are not changed, so the file is kept; only the gallery entry is removed. This cannot be undone.'
+    );
+    expect(deletePromptFor([page(1), book])).toBe(
+      '1 page shows this image and will lose it: Page 1. Confirming takes the image off that page, then deletes it. A book cover also uses this image. It is not changed, so the file is kept. This cannot be undone.'
+    );
+  });
 });

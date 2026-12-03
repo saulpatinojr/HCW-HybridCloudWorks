@@ -82,6 +82,17 @@ describe('a file kept because an older record still uses it', () => {
     );
   });
 
+  it('a file kept because another screen still uses it is said after a delete (#2077)', () => {
+    const otherNote =
+      'The file was kept because a newsletter, book, certification, talk or setting still uses it.';
+    expect(deletionMessage(item, { keptForOtherRecord: true, storageNote: otherNote })).toBe(
+      `"Alpha" was deleted. ${otherNote}`
+    );
+    expect(deletionMessage(item, { keptForOtherRecord: true })).toBe(
+      `"Alpha" was deleted. ${otherNote}`
+    );
+  });
+
   it('a file kept because a page still uses it is said after a delete too', () => {
     const pageNote =
       'The file was kept because a page still uses it (the page may be in the trash).';

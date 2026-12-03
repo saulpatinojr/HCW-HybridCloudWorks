@@ -167,21 +167,43 @@ function onePerPage(uses) {
   });
 }
 
+/** A use the delete does not change: an older record, or another screen's record. */
+export const isKeptUse = (use) => Boolean(use?.olderRecord || use?.otherRecord);
+
+/** The records a delete leaves alone, named in plain words ("A book cover and a newsletter"), or ''. */
+function keptByWords(usedBy) {
+  const names = [...new Set(usedBy.filter(isKeptUse).map((use) => use.title))];
+  if (names.length === 0) return '';
+  const lower = names.map((name, i) =>
+    i === 0 ? name : name.charAt(0).toLowerCase() + name.slice(1)
+  );
+  return lower.length === 1 ? lower[0] : `${lower.slice(0, -1).join(', ')} and ${lower.at(-1)}`;
+}
+
+const keptCount = (usedBy) => new Set(usedBy.filter(isKeptUse).map((use) => use.title)).size;
+const keptVerb = (usedBy) => (keptCount(usedBy) === 1 ? 'uses' : 'use');
+const keptEnding = (usedBy) =>
+  keptCount(usedBy) === 1
+    ? 'It is not changed, so the file is kept'
+    : 'They are not changed, so the file is kept';
+
 /**
  * The confirm text for a permanent delete, from the "used by" list.
  *
  * A page the site manages loses the image when the delete is confirmed. An
  * older record (an entry with `olderRecord`) is different: the server never
- * changes it, and keeps the file because of it. So the text promises only
- * what will happen. A page is counted and named once, however many of its
- * fields show the image (#2030).
+ * changes it, and keeps the file because of it. So is a newsletter, book,
+ * certification, talk or setting that stored the picture from a Pick button
+ * (an entry with `otherRecord`, one per kind, #2077). So the text promises
+ * only what will happen. A page is counted and named once, however many of
+ * its fields show the image (#2030).
  */
 export function deletePromptFor(usedBy = []) {
-  const pages = onePerPage(usedBy.filter((use) => !use.olderRecord));
-  const olderRecord = usedBy.some((use) => use.olderRecord);
+  const pages = onePerPage(usedBy.filter((use) => !isKeptUse(use)));
+  const kept = keptByWords(usedBy);
   if (pages.length === 0) {
-    return olderRecord
-      ? `An older record still uses this image. It is not changed, so the file is kept; only the gallery entry is removed. ${CANNOT_BE_UNDONE}`
+    return kept
+      ? `${kept} still ${keptVerb(usedBy)} this image. ${keptEnding(usedBy)}; only the gallery entry is removed. ${CANNOT_BE_UNDONE}`
       : deleteDescription(0);
   }
   const one = pages.length === 1;
@@ -190,8 +212,8 @@ export function deletePromptFor(usedBy = []) {
     .map((use) => use.title || use.id)
     .join(', ');
   const more = pages.length > 5 ? ', …' : '';
-  const file = olderRecord
-    ? 'An older record also uses this image. It is not changed, so the file is kept.'
+  const file = kept
+    ? `${kept} also ${keptVerb(usedBy)} this image. ${keptEnding(usedBy)}.`
     : 'The file is removed unless another record shares it.';
   return `${pages.length} ${one ? 'page shows' : 'pages show'} this image and will lose it: ${titles}${more}. Confirming takes the image off ${one ? 'that page' : 'those pages'}, then deletes it. ${file} ${CANNOT_BE_UNDONE}`;
 }

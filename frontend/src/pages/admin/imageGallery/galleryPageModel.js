@@ -32,9 +32,19 @@ export const HELP = [
   'A "Duplicate" chip means the same bytes or URL already exist in an earlier record. "Used in N" counts the content documents whose cover or inline slots point at the image.',
 ];
 
-const OLDER_RECORD_KEPT_FILE = 'The file was kept because an older record still uses it.';
-const PAGE_KEPT_FILE =
-  'The file was kept because a page still uses it (the page may be in the trash).';
+/**
+ * Why the server kept a deleted image's file, one entry per flag it answers
+ * with, in the order it checks them, and the sentence to show when an older
+ * server sent the flag without its own sentence (`storageNote`).
+ */
+const KEPT_FILE_REASONS = Object.freeze([
+  ['keptForPage', 'The file was kept because a page still uses it (the page may be in the trash).'],
+  ['keptForOlderRecord', 'The file was kept because an older record still uses it.'],
+  [
+    'keptForOtherRecord',
+    'The file was kept because a newsletter, book, certification, talk or setting still uses it.',
+  ],
+]);
 
 /** What an edit or a replace of a stored image did, in one sentence or two. */
 export function replacedMessage(item, res, verb = 'updated') {
@@ -48,14 +58,10 @@ export function replacedMessage(item, res, verb = 'updated') {
 /** What a permanent delete did, in one sentence. */
 export function deletionMessage(item, res) {
   if (res.storageDeleted) return `"${item.title}" and its file were deleted.`;
-  // The server keeps a file an older record still uses, and says so in a
-  // fixed sentence; an older server never sends the field.
-  if (res.keptForPage) {
-    return `"${item.title}" was deleted. ${res.storageNote || PAGE_KEPT_FILE}`;
-  }
-  if (res.keptForOlderRecord) {
-    return `"${item.title}" was deleted. ${res.storageNote || OLDER_RECORD_KEPT_FILE}`;
-  }
+  // The server keeps a file something still uses, and says why in a fixed
+  // sentence; an older server never sends the field.
+  const kept = KEPT_FILE_REASONS.find(([flag]) => res[flag]);
+  if (kept) return `"${item.title}" was deleted. ${res.storageNote || kept[1]}`;
   if (res.sharedWith) {
     const others = `${res.sharedWith} other record${res.sharedWith === 1 ? '' : 's'}`;
     return `"${item.title}" was deleted; the file stays because ${others} use it.`;
