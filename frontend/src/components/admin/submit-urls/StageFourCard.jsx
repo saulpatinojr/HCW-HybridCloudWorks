@@ -21,7 +21,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import MediaImage from '@/components/shared/MediaImage';
-import { resolveMediaUrl } from '@/lib/functionsBase';
 
 import { getQueueReviewPath } from './persistStage';
 
@@ -88,9 +87,10 @@ function LivePreview({
   return (
     <Card className="overflow-hidden">
       <CardContent className="p-0">
-        {heroUrl && (
-          <img src={resolveMediaUrl(heroUrl)} alt="" className="w-full h-48 object-cover" />
-        )}
+        {/* Through MediaImage, like the pictures in the text below, so a
+            retired or broken address shows the "missing file" box rather than
+            a broken picture (#2030). */}
+        {heroUrl && <MediaImage src={heroUrl} alt="" className="w-full h-48 object-cover" />}
         <div className="p-4 space-y-3">
           <div className="text-xs text-muted-foreground">{previewPath}</div>
           <h3 className="text-xl font-bold">{draftTitle || title || 'Untitled content draft'}</h3>
