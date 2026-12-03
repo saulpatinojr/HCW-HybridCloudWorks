@@ -12,7 +12,12 @@ describe('ImageDetailsUsage', () => {
   it('names a kept record without a button, and keeps a page openable', () => {
     const usedBy = [
       { id: 'p1', title: 'Example Page', field: 'heroImageUrl', status: '' },
-      { id: 'other-record/book-cover', title: 'A book cover', field: 'not changed', otherRecord: true },
+      {
+        id: 'other-record/book-cover',
+        title: 'A book cover',
+        field: 'not changed',
+        otherRecord: true,
+      },
       { id: 'older-record', title: 'An older record', field: 'older record', olderRecord: true },
     ];
     render(

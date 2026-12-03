@@ -174,14 +174,18 @@ export const isKeptUse = (use) => Boolean(use?.olderRecord || use?.otherRecord);
 function keptByWords(usedBy) {
   const names = [...new Set(usedBy.filter(isKeptUse).map((use) => use.title))];
   if (names.length === 0) return '';
-  const lower = names.map((name, i) => (i === 0 ? name : name.charAt(0).toLowerCase() + name.slice(1)));
+  const lower = names.map((name, i) =>
+    i === 0 ? name : name.charAt(0).toLowerCase() + name.slice(1)
+  );
   return lower.length === 1 ? lower[0] : `${lower.slice(0, -1).join(', ')} and ${lower.at(-1)}`;
 }
 
 const keptCount = (usedBy) => new Set(usedBy.filter(isKeptUse).map((use) => use.title)).size;
 const keptVerb = (usedBy) => (keptCount(usedBy) === 1 ? 'uses' : 'use');
 const keptEnding = (usedBy) =>
-  keptCount(usedBy) === 1 ? 'It is not changed, so the file is kept' : 'They are not changed, so the file is kept';
+  keptCount(usedBy) === 1
+    ? 'It is not changed, so the file is kept'
+    : 'They are not changed, so the file is kept';
 
 /**
  * The confirm text for a permanent delete, from the "used by" list.

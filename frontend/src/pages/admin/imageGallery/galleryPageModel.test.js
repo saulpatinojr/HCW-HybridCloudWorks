@@ -88,7 +88,9 @@ describe('a file kept because an older record still uses it', () => {
     expect(deletionMessage(item, { keptForOtherRecord: true, storageNote: otherNote })).toBe(
       `"Alpha" was deleted. ${otherNote}`
     );
-    expect(deletionMessage(item, { keptForOtherRecord: true })).toBe(`"Alpha" was deleted. ${otherNote}`);
+    expect(deletionMessage(item, { keptForOtherRecord: true })).toBe(
+      `"Alpha" was deleted. ${otherNote}`
+    );
   });
 
   it('a file kept because a page still uses it is said after a delete too', () => {
