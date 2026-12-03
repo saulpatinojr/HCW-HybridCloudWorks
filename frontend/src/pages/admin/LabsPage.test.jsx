@@ -297,6 +297,7 @@ describe('what each tab is, behind the question mark beside its heading (#1951)'
       await screen.findByRole('heading', { level: 2, name: 'Provisioning steps' })
     ).toBeInTheDocument();
     expect(screen.queryByText(/one run of/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Setting up a new agent, in order/)).not.toBeInTheDocument();
     const said = explanationOf('Provisioning steps');
     expect(said).toHaveTextContent(/all of it is one run of lab-host\/bootstrap\.sh/);
     expect(said).toHaveTextContent(/lab-host\/ansible\/roles\/labs_agent\//);

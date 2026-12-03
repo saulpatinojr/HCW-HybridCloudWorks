@@ -146,6 +146,7 @@ it('keeps the source count and what pausing does on the page, and how to pause b
     'Pausing a source leaves the articles it already imported in review.'
   );
   expect(screen.queryByText(/clear Enabled for intake/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/A source is an RSS feed/)).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'About Every source' }));
   expect(screen.getByRole('group', { name: 'About Every source' })).toHaveTextContent(
     /To pause one, press Edit source and clear Enabled for intake/

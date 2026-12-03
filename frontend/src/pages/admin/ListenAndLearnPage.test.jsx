@@ -376,6 +376,10 @@ describe('the Generate tab', () => {
     expect(form.getByText(/A run takes several minutes/)).toHaveTextContent(
       /adds a new take to each lesson and keeps its approval and your renames/
     );
+    // And where the run's spend shows, also with no press.
+    expect(form.getByText(/A run takes several minutes/)).toHaveTextContent(
+      /expected spend is shown here/
+    );
     expect(screen.getByRole('heading', { name: 'Generate a course' })).toBeInTheDocument();
     expect(screen.queryByText(/one lesson for each scored area/)).not.toBeInTheDocument();
     const said = explanationOf('Generate a course');
