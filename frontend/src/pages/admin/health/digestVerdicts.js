@@ -147,7 +147,8 @@ export function contentAgentVerdict(agent, now = Date.now()) {
     );
   }
   const off = Array.isArray(agent.sectionsOff) ? agent.sectionsOff.length : 0;
-  const switches = off > 0 ? ` ${plural(off, 'switch')} off.` : '';
+  // 'switch' takes 'es' in the plural, which plural() does not know.
+  const switches = off > 0 ? ` ${off} ${off === 1 ? 'switch' : 'switches'} off.` : '';
   return result(
     refusedOr(denials, 'healthy'),
     `${label}'s key is active, ${used}; ${refusals}.${switches}`,

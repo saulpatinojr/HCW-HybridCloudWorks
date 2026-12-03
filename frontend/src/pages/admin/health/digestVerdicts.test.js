@@ -78,4 +78,14 @@ describe('contentAgentVerdict', () => {
     });
     expect(verdict(agentWith({}, uncounted)).status).toBe('unknown');
   });
+
+  it('counts switches that are off in plain English: one switch, four switches', () => {
+    const offs = (n) => ({
+      ...agentWith({}),
+      sectionsOff: Array.from({ length: n }, (_, i) => `section-${i}`),
+    });
+    expect(verdict(offs(1)).summary).toMatch(/ 1 switch off\.$/);
+    expect(verdict(offs(4)).summary).toMatch(/ 4 switches off\.$/);
+    expect(verdict(offs(0)).summary).not.toMatch(/switch/);
+  });
 });
