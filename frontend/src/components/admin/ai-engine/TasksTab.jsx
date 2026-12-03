@@ -15,7 +15,8 @@
 import React, { useState } from 'react';
 import { ListChecks, Loader2, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeading';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import { aiEngine } from '@/lib/aiEngine';
 import TaskChainEditor from './TaskChainEditor';
@@ -179,7 +180,7 @@ function TestResult({ result, providers }) {
 function PlannedTaskRow({ task, resolved }) {
   return (
     <div
-      className="min-w-0 space-y-2 rounded-xl border border-dashed border-border p-4 sm:p-5"
+      className="min-w-0 space-y-2 rounded-xl border border-dashed border-border p-4"
       data-task={task}
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -190,7 +191,7 @@ function PlannedTaskRow({ task, resolved }) {
       <p className="text-sm" data-testid={`effective-${task}`}>
         Not connected yet
       </p>
-      <p className="text-xs leading-relaxed text-muted-foreground">
+      <p className="text-xs leading-relaxed text-muted-foreground last:mb-0">
         This task has no connected implementation. Model routing and tests become available when it
         is connected.
       </p>
@@ -225,11 +226,11 @@ export function TaskRowHeader({ task, resolved, badges, rejection, providers }) 
         <div className="mt-0.5 text-xs text-muted-foreground">{resolved.description}</div>
       </div>
       <div className="min-w-0 space-y-1 break-words rounded-lg bg-muted/30 p-3 lg:text-right">
-        <p className="text-xs font-medium" data-testid={`effective-${task}`}>
+        <p className="text-xs font-medium last:mb-0" data-testid={`effective-${task}`}>
           {describeEffective(resolved, providers)}
         </p>
         {rejection && (
-          <p className="text-xs text-muted-foreground" data-testid={`rejected-${task}`}>
+          <p className="text-xs text-muted-foreground last:mb-0" data-testid={`rejected-${task}`}>
             {rejection}
           </p>
         )}
@@ -297,7 +298,7 @@ function TaskRow({ task, resolved, selection, providers, availability, catalog, 
 
   return (
     <div
-      className="min-w-0 space-y-4 rounded-xl border border-border bg-background p-4 sm:p-5"
+      className="min-w-0 space-y-4 rounded-xl border border-border bg-background p-4"
       data-task={task}
     >
       <TaskRowHeader
@@ -308,7 +309,7 @@ function TaskRow({ task, resolved, selection, providers, availability, catalog, 
         providers={providers}
       />
 
-      <div className="grid min-w-0 gap-5 xl:grid-cols-2">
+      <div className="grid min-w-0 gap-4 xl:grid-cols-2">
         <ModeRadios
           task={task}
           draft={draft}
@@ -459,15 +460,23 @@ export default function TasksTab({ providers = [], catalog = null, onOpenCatalog
   return (
     <div className="space-y-4">
       <div className="grid min-w-0 gap-3 lg:grid-cols-2">
-        <div>
-          <h2 className="flex items-center gap-2 text-lg font-semibold">
-            <ListChecks className="h-5 w-5 text-primary" aria-hidden="true" /> Tasks
-          </h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            {state.status === 'loading'
-              ? 'Reading the AI routing…'
-              : 'Choose a model for each task. Recommendations include their reason and review date; provider defaults can vary by operation.'}
-          </p>
+        <div className="min-w-0 space-y-1">
+          <SectionHeading
+            as="h2"
+            className="flex items-center gap-2 text-lg"
+            about="Tasks"
+            title={
+              <>
+                <ListChecks className="h-5 w-5 text-primary" aria-hidden="true" /> Tasks
+              </>
+            }
+          >
+            Choose a model for each task. A recommendation shows its reason and the date it was last
+            reviewed; a provider’s default model can differ from one kind of call to another.
+          </SectionHeading>
+          {state.status === 'loading' && (
+            <p className="text-sm text-muted-foreground last:mb-0">Reading the AI routing…</p>
+          )}
         </div>
         {onOpenCatalog && (
           <Button size="sm" variant="outline" onClick={onOpenCatalog}>
@@ -484,17 +493,15 @@ export default function TasksTab({ providers = [], catalog = null, onOpenCatalog
       )}
 
       <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">What serves each task</CardTitle>
-          <CardDescription>
-            Recommended uses the model the site recommends for the task when it is live and priced;
-            Global follows the Priority list; Custom names a chain of its own. A provider with no
-            key or switched off never serves, and the public tasks never reach a trial tier,
-            whatever the list says. The audio and image tasks are chosen here too: the Priority list
-            is a chat list, so they default to Recommended, and ElevenLabs and Replicate are
-            switched on by their key alone — they have no card.
-          </CardDescription>
-        </CardHeader>
+        {/* Was "What serves each task" (#1951: three words at most). */}
+        <CardHeading title="Task routing" titleClassName="text-base">
+          Recommended uses the model the site recommends for the task when it is live and priced;
+          Global follows the Priority list; Custom names a chain of its own. A provider with no key
+          or switched off never serves, and the public tasks never reach a trial tier, whatever the
+          list says. The audio and image tasks are chosen here too: the Priority list is a chat
+          list, so they default to Recommended, and ElevenLabs and Replicate are switched on by
+          their key alone — they have no card.
+        </CardHeading>
         <CardContent className="space-y-4">{rows}</CardContent>
       </Card>
     </div>

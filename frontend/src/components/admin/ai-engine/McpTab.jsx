@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,7 +16,6 @@ import {
   Trash2,
   RefreshCw,
   BookOpen,
-  Info,
 } from 'lucide-react';
 import { aiEngine } from '@/lib/aiEngine';
 import ConfirmModal from '@/components/admin/ConfirmModal';
@@ -72,7 +72,7 @@ export function McpServerCard({ server, onToggle, onSync, onRemove }) {
 
   return (
     <Card className={server.enabled ? '' : 'border-dashed bg-muted/50'}>
-      <CardContent className="p-4">
+      <CardContent className="pt-4">
         <div className="flex items-start gap-3">
           <div className="mt-0.5">
             <Server className="h-5 w-5 text-muted-foreground" />
@@ -93,9 +93,9 @@ export function McpServerCard({ server, onToggle, onSync, onRemove }) {
                 )
               )}
             </div>
-            <p className="text-xs text-muted-foreground mt-0.5 truncate">{server.url}</p>
+            <p className="mb-0 mt-0.5 truncate text-xs text-muted-foreground">{server.url}</p>
             {server.description && (
-              <p className="text-xs text-muted-foreground mt-0.5">{server.description}</p>
+              <p className="mb-0 mt-0.5 text-xs text-muted-foreground">{server.description}</p>
             )}
           </div>
           <div className="flex flex-col items-end gap-2 shrink-0">
@@ -168,7 +168,7 @@ export function McpServerCard({ server, onToggle, onSync, onRemove }) {
 
         {oauth && <McpOAuthPanel server={server} />}
         {server.notes && (
-          <p className="text-xs text-muted-foreground mt-2 italic">{server.notes}</p>
+          <p className="mb-0 mt-2 text-xs italic text-muted-foreground">{server.notes}</p>
         )}
         {showError && (
           <div className="mt-2 p-2 bg-bad-soft rounded text-xs text-bad">{server.lastError}</div>
@@ -208,12 +208,10 @@ export function AddServerForm({ onAdd }) {
         </Button>
       ) : (
         <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm">Add Custom MCP Server</CardTitle>
-            <CardDescription className="text-xs">
-              Any MCP-compatible server using Streamable HTTP transport.
-            </CardDescription>
-          </CardHeader>
+          {/* Was "Add Custom MCP Server" (#1951: three words at most). */}
+          <CardHeading title="Add MCP server" titleClassName="text-sm">
+            Any MCP-compatible server using Streamable HTTP transport.
+          </CardHeading>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -336,32 +334,27 @@ export default function McpTab({ servers }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="font-semibold text-lg">MCP Servers</h2>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            {enabledCount} enabled — all tool calls proxy through the Azure Functions API so
-            credentials never reach the browser
+      {/* The grey "Transport" box that sat under this heading is behind its
+          question mark now (#1951). */}
+      <div className="min-w-0 space-y-1">
+        <SectionHeading as="h2" title="MCP Servers" className="text-lg">
+          <p className="mb-2">
+            Every tool call goes through the site’s server (the Azure Functions API), so no key
+            reaches the browser. API keys come from the server’s settings or Key Vault; sign-in
+            tokens are kept in the database.
           </p>
-        </div>
+          <p className="mb-0">
+            A server that signs in with OAuth shows <em>Connect</em>: sign in at the provider once
+            and the server keeps and renews the token. <em>Sync Tools</em> fetches a server’s tool
+            list.
+          </p>
+        </SectionHeading>
+        <p className="text-sm text-muted-foreground last:mb-0">{enabledCount} enabled</p>
       </div>
 
       <McpOAuthResultBanner />
 
-      <div className="p-3 bg-muted border border-border rounded-lg text-xs text-foreground flex gap-2">
-        <Info className="h-4 w-4 shrink-0 mt-0.5" />
-        <div>
-          <strong>Transport:</strong> MCP requests go through the{' '}
-          <strong>Azure Functions API</strong>. Each server uses its configured transport
-          (Streamable HTTP or SSE). API keys come from Azure Function App settings / Key Vault
-          references, and OAuth tokens are stored in Cosmos DB — never exposed to the browser.
-          Servers that sign in with OAuth show <em>Connect</em>: sign in at the provider once, and
-          the API keeps and renews the token. Click <em>Sync Tools</em> to fetch the tool list
-          server-side.
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {servers.map((s) => (
           <McpServerCard
             key={s.id}

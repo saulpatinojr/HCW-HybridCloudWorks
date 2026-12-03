@@ -112,7 +112,7 @@ You need the `super_admin` role. An editor can see the list but not change it.
 
 1. Open the AI Engine's **Developer API** tab:
    <https://hybridcloudworks.com/admin/ai-engine?tab=developer-api>.
-2. On the **Make a key for an organizer** card, fill in the organizer's name
+2. On the **Make a key** card, fill in the organizer's name
    (it is what the audit log and the list show), optionally a contact (an
    email or a line of text, seen only in the admin), and switch on the
    scopes. For Phase 1 that is `cfs:manage`.
@@ -444,7 +444,7 @@ stripped at the first run.
 - A stripped proposal still shows in the organizer's list, with `null` in the
   four removed fields and the date in `strippedAt`. Its decision can no
   longer be changed (`409`, code `PROPOSAL_STRIPPED`); it can be deleted.
-- The **Erase a speaker's proposals** card no longer finds a stripped
+- The **Erase proposals** card no longer finds a stripped
   proposal, because the address is not on it any more. That is correct:
   nothing of the speaker is left on it to erase.
 
@@ -483,7 +483,7 @@ back for 30 days; after that nothing can.
 
 1. Read a dry-run count. Open
    <https://hybridcloudworks.com/admin/ai-engine?tab=developer-api> and
-   scroll to the card **Yearly clean-up of proposals**. You should see
+   scroll to the card **Yearly clean-up**. You should see
    "Switched off (dry run)" and a sentence such as "The last run, (date),
    changed nothing. Switched on, it would have stripped 0 proposals for
    cycles up to 2025." If it says "No run recorded yet" a day after the
@@ -531,7 +531,7 @@ from the organizer's list.
 
 1. Open the Developer API tab:
    <https://hybridcloudworks.com/admin/ai-engine?tab=developer-api>. Scroll to
-   the last card, **Erase a speaker's proposals**. You need the super_admin
+   the last card, **Erase proposals**. You need the super_admin
    role; without it the buttons are greyed out and say so.
 2. Type the speaker's email address and press **Find proposals**. You should
    see one line per proposal, with the event's id, its status and the date it
