@@ -91,11 +91,20 @@ export default function ConfirmModal({
         onPointerDownOutside={holdWhileBusy}
         onInteractOutside={holdWhileBusy}
       >
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
+        {/* A title or description that is one long word (a chapter or agent
+            named with no spaces) used to make the dialog's contents wider
+            than the dialog: the dialog lays its parts out in a grid, and a
+            grid cell is never narrower than its content unless told it may
+            be. So the box scrolled sideways and, on a phone, the confirm
+            button's label was off the screen. `min-w-0` lets each part be
+            narrower than its longest word, and `break-words` breaks only a
+            word that cannot fit, so the whole title is still read. (The
+            description already breaks long words: ui/dialog.jsx.) */}
+        <DialogHeader className="min-w-0">
+          <DialogTitle className="break-words">{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
-        {preview && <div className="mt-2">{preview}</div>}
+        {preview && <div className="mt-2 min-w-0">{preview}</div>}
         <DialogFooter className="gap-2 sm:gap-0">
           <Button variant="outline" onClick={onCancel} disabled={busy}>
             {cancelLabel}
