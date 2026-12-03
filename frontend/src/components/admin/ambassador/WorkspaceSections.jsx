@@ -252,8 +252,9 @@ function FileRow({ file, busy, onRemove, onDownload }) {
 /**
  * The image upload, the stored files, the links and the badge URL. A link
  * can be picked from the talks, certifications and published pieces the
- * portal holds (LinkList's Pick button); `technology` starts that picker's
- * filter on the program's technology when a source names it.
+ * portal holds (LinkList's Pick button); `technology` is the program's
+ * technologies, and that picker's filter starts on the first of them that
+ * the chosen source names.
  */
 export function FilesSection({ application, files, form, set, busy, technology }) {
   const uploadRef = useRef(null);

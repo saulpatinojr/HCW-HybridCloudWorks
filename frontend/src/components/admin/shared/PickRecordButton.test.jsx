@@ -749,6 +749,29 @@ describe('several sources', () => {
     );
     expect(dialog().getByRole('combobox', { name: 'Technology' })).toHaveValue('Example Cloud');
   });
+
+  it('takes several preferred technologies and works the start out again when another source is chosen (#1985)', async () => {
+    // Talks name the second of the form's two; live pieces name the first.
+    loadRecords.mockImplementation((source) =>
+      Promise.resolve(
+        source === 'speaking'
+          ? { rows: [TALK], total: 1, technologies: ['Example Cloud'] }
+          : { ...answer([WITH_LINK, NO_LINK]), technologies: ['Another Vendor', 'Example Cloud'] }
+      )
+    );
+    await openSeveral({ preferredTechnology: ['Another Vendor', 'Example Cloud'] });
+    const technology = () => dialog().getByRole('combobox', { name: 'Technology' });
+    await waitFor(() => expect(technology()).toHaveValue('Example Cloud'));
+    fireEvent.change(from(), { target: { value: 'content' } });
+    await waitFor(() =>
+      expect(loadRecords).toHaveBeenLastCalledWith('content', {
+        q: '',
+        technology: 'Another Vendor',
+        limit: 50,
+      })
+    );
+    expect(technology()).toHaveValue('Another Vendor');
+  });
 });
 
 describe('PickRow', () => {
