@@ -139,7 +139,7 @@ function AttachRecords({ application, evidence, technology, busy, onAttach, onDo
  * @param {object} props.application the application being filled in
  * @param {Array} props.evidence the Evidence tab's rows as the page holds them
  * @param {string} [props.programName] the application's program, for the dialog's one line
- * @param {string} [props.technology] a technology to start the picker's filter on, when the source names exactly that one
+ * @param {string[]} [props.technology] the technologies to start the picker's filter on, in order of preference: the first one the chosen source names is used, and it is worked out again when another source is chosen
  * @param {boolean} [props.busy] the application or an import is being saved by something else: nothing can be attached until it is done
  * @param {(source: string, ids: string[]) => Promise<boolean>} props.onAttach attaches the records chosen; true when it is done
  */

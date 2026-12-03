@@ -1,12 +1,29 @@
 /**
  * The Settings tab's program editor: a stored program as the form holds it,
  * and the form checked and turned back into what a save sends.
+ *
+ * TECHNOLOGIES (#1985). A program can say which technologies it is about, as
+ * tick boxes from the portal's provider list, the same boxes a talk has
+ * (lib/technologies.js). A list opened from one of its applications then
+ * starts on them (programTechnology.js). Three things to know:
+ *
+ *   - A program read from a server older than the field has no
+ *     `technologies`. It reads as none, here and everywhere else.
+ *   - A save sends `technologies` only when the boxes were changed
+ *     (`technologiesChange` says why): the server is put live separately
+ *     from the website, and one from before the field refuses a save that
+ *     names it. An untouched save is the request it always was.
+ *   - The small saves from the Settings table (the order, the membership,
+ *     enabled or disabled) are built in SettingsTab.jsx from one field each
+ *     and never come through here, so they never carry the list.
  */
+import { cleanTechnologies, technologiesChange } from '@/lib/technologies';
 import { EVIDENCE_SOURCES, MEMBERSHIP_STATUSES, UPKEEP_PERIODS } from './ambassadorModel';
 
 export const EMPTY_PROGRAM_FORM = Object.freeze({
   name: '',
   provider: '',
+  technologies: [],
   category: 'community-expert',
   description: '',
   applicationUrl: '',
@@ -55,6 +72,8 @@ export function programForm(program) {
     ...EMPTY_PROGRAM_FORM,
     name: textOf(program.name),
     provider: textOf(program.provider),
+    // None for a program that has no such field; nothing is guessed from its provider.
+    technologies: cleanTechnologies(program.technologies),
     category: textOf(program.category, EMPTY_PROGRAM_FORM.category),
     description: textOf(program.description),
     applicationUrl: textOf(program.applicationUrl),
@@ -149,8 +168,16 @@ function checkedProgramParts(form) {
   return { tracker, upkeep, requirements };
 }
 
-/** What a program save sends; `{ error }` names the first problem instead. */
-export function programPayload(form) {
+/**
+ * What a program save sends; `{ error }` names the first problem instead.
+ *
+ * @param {object} form the form as it is now
+ * @param {object|null} [program] the program as it was opened, or none for a
+ *   new one. It decides one thing: whether `technologies` is sent. The list
+ *   goes only when the boxes differ from what the program was opened with
+ *   (the header says why); every other field is sent as before.
+ */
+export function programPayload(form, program) {
   const checked = checkedProgramParts(form);
   if (checked.error) return { error: checked.error };
   const { tracker, upkeep, requirements } = checked;
@@ -158,6 +185,8 @@ export function programPayload(form) {
     value: {
       name: form.name.trim(),
       provider: form.provider.trim(),
+      // Only when the owner changed it (the header says why).
+      ...technologiesChange(form, program),
       category: form.category.trim(),
       membershipStatus: MEMBERSHIP_STATUSES.includes(form.membershipStatus)
         ? form.membershipStatus

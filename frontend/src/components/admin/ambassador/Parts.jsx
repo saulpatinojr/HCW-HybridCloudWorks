@@ -138,7 +138,8 @@ export function SelectField({ id, label, value, onChange, options, hint, error, 
  * (linkRows.js). A record whose link is already a row says "already added"
  * and cannot be picked twice. Every row can still be typed into, and the
  * list works the same when the picker cannot be read. `pickTechnology`
- * starts the picker on one technology when the source names it.
+ * is one technology, or several in order of preference: the picker starts
+ * on the first of them that the chosen source names.
  */
 export function LinkList({
   idPrefix,
