@@ -307,7 +307,8 @@ async function scrubPages(store, { pagesUsing, contentId, slot, file }) {
  *   references `imageUrl`, unless `force === true`.
  * - When `force === true` (or unreferenced), scrubs every referencing content
  *   document (plus the row's own `contentId`) and deletes the gallery record
- *   FIRST, then deletes the blob only if unshared.
+ *   FIRST, then deletes the blob only if unshared. When another row shares
+ *   the file, the file is kept and no page is changed.
  */
 async function deleteOneRow({ store, storage }, { galleryCollection, id, force = false }, context) {
   const row = await store.readDoc(galleryCollection, id, id);
@@ -331,12 +332,13 @@ async function deleteOneRow({ store, storage }, { galleryCollection, id, force =
   }
 
   const { contentId, slot } = ownerOfRow(galleryCollection, row);
-  const scrubbedCount = await scrubPages(store, {
-    pagesUsing: usage.pagesUsing,
-    contentId,
-    slot,
-    file,
-  });
+  // Another gallery row names the same file, so the file is kept and every
+  // page that shows it still shows a file that exists: the pages are left
+  // as they are (#2030). A failed read counts as shared (fails closed).
+  const fileStays = (await otherRowsSharing(store, file, id)) > 0;
+  const scrubbedCount = fileStays
+    ? 0
+    : await scrubPages(store, { pagesUsing: usage.pagesUsing, contentId, slot, file });
 
   await store.deleteDoc(galleryCollection, id);
   const removed = await removeFileIfUnused(
