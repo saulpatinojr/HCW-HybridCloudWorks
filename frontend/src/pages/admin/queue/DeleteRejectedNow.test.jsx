@@ -24,6 +24,7 @@ function renderButton({
   loading = false,
   listFailed = false,
   narrowed = false,
+  shownCount = 0,
   busy = false,
 } = {}) {
   const onDelete = vi.fn();
@@ -35,6 +36,7 @@ function renderButton({
         loading={loading}
         listFailed={listFailed}
         narrowed={narrowed}
+        shownCount={shownCount}
         busy={busy}
         onDelete={onDelete}
       />
@@ -45,7 +47,14 @@ function renderButton({
 
 describe('Delete Rejected Now', () => {
   it('with other filters narrowed and nothing matching, says so and not that nothing is rejected', () => {
-    const { button } = renderButton({ statusFilter: 'rejected', totalCount: 0, narrowed: true });
+    const { button } = renderButton({
+      statusFilter: 'rejected',
+      // Rejected items of other kinds exist (the count is by status only),
+      // but none matches the narrowed filters, so none is shown.
+      totalCount: 4,
+      shownCount: 0,
+      narrowed: true,
+    });
     expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(button).toHaveAccessibleDescription(
       'No rejected item matches these filters. Set the other filters to All to delete every rejected item.'
@@ -56,7 +65,8 @@ describe('Delete Rejected Now', () => {
   it('with other filters narrowed and items showing, can be pressed and says it deletes every rejected item', () => {
     const { button, onDelete } = renderButton({
       statusFilter: 'rejected',
-      totalCount: 2,
+      totalCount: 6,
+      shownCount: 2,
       narrowed: true,
     });
     expect(button).not.toHaveAttribute('aria-disabled');
