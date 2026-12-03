@@ -182,8 +182,7 @@ export async function generateCuratedArticleImage(ctx, request, context) {
         }),
       })
     );
-    if (changed) return changed;
-    return json(200, { success: true, imageUrl, ...modelInfo(replicate) });
+    return changed || json(200, { success: true, imageUrl, ...modelInfo(replicate) });
   } catch (error) {
     return generationFailure(
       context,

@@ -7,7 +7,7 @@
 import { COVER_FIELDS, coverUrlsOf } from './cover-field.js';
 import { dateValue, matchesParams, sortItems } from './filters.js';
 import { cleanFolder, cleanTagList } from './shared.js';
-import { parseStorageRef } from './storage-ref.js';
+import { usageByStoredFile, usesOfRow } from './listing-usage.js';
 
 /** `sourceCollection` spellings → the gallery's source id. */
 const SOURCE_IDS = new Map([
@@ -156,47 +156,6 @@ export function usesOfFile(index, matches) {
     for (const entry of entries) {
       if (!uses.some((u) => u.id === entry.id && u.field === entry.field)) uses.push(entry);
     }
-  }
-  return uses;
-}
-
-/** The stored file (`container/blobName`) a value names, or '' when it names none. */
-function storedFileOf(value) {
-  const ref = parseStorageRef(value);
-  return ref ? `${ref.container}/${ref.blobName}` : '';
-}
-
-/**
- * The usage index regrouped by stored file: every address that parses to the
- * same file (file-addresses.js `sameFileMatcher` reads them the same way)
- * under one key. Built once for the whole listing, so a row's uses are a few
- * map reads, not a scan of the index per row (#2030).
- */
-function usageByStoredFile(index) {
-  const byFile = new Map();
-  for (const [url, entries] of index) {
-    const key = storedFileOf(url);
-    if (!key) continue;
-    const list = byFile.get(key) || [];
-    list.push(...entries);
-    byFile.set(key, list);
-  }
-  return byFile;
-}
-
-/**
- * The uses of one row's file: the pages naming its exact address, and every
- * page naming the stored file its `imageUrl` or `storagePath` points at, by
- * any spelling. The same answer `usesOfFile` gives the details dialog for the
- * pages the list read; a page that names the file twice in one field is
- * listed once.
- */
-function usesOfRow(usage, byFile, item) {
-  const files = new Set([item.storagePath, item.imageUrl].map(storedFileOf).filter(Boolean));
-  const found = [usage.get(item.imageUrl.trim()) || [], ...[...files].map((f) => byFile.get(f) || [])];
-  const uses = [];
-  for (const entry of found.flat()) {
-    if (!uses.some((u) => u.id === entry.id && u.field === entry.field)) uses.push(entry);
   }
   return uses;
 }
