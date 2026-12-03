@@ -1,7 +1,8 @@
 /**
  * The hub's reads over a fake state bag: the generation guard drops a read
  * that was superseded, a failed read empties the list, and the archived
- * filter re-reads the grid under the new flag.
+ * filter re-reads the grid under the new flag. A study guide run fetches the
+ * link that was in the form's box, and no other.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -10,11 +11,12 @@ vi.mock('@/lib/listenAndLearn', () => ({
   fetchSetForReview: vi.fn(),
   fetchSpeechOptions: vi.fn(),
   fetchSpeechSettings: vi.fn(),
+  generateEpisodes: vi.fn(),
 }));
 
-const { fetchSets, fetchSetForReview } = await import('@/lib/listenAndLearn');
+const { fetchSets, fetchSetForReview, generateEpisodes } = await import('@/lib/listenAndLearn');
 const { outcome, readEpisodes, readSets, setArchivedFilter } = await import('./hubReads.js');
-const { runSummary } = await import('./hubBookWrites.js');
+const { runGenerate, runSummary } = await import('./hubBookWrites.js');
 
 function fakeState() {
   const names = [
@@ -135,5 +137,32 @@ describe('runSummary', () => {
       'Done — 4 drafted, 1 failed, 2 without audio'
     );
     expect(runSummary({ generated: 3 }, 'succeeded')).toBe('Done — 3 drafted');
+  });
+});
+
+describe('runGenerate', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    fetchSets.mockResolvedValue([]);
+    fetchSetForReview.mockResolvedValue({ episodes: [], set: null });
+    generateEpisodes.mockResolvedValue({ status: 'succeeded', result: { generated: 1 } });
+  });
+
+  it('asks the server to fetch the link the form showed, only trimmed of spaces at its ends (#2011)', async () => {
+    const state = { ...fakeState(), setGenerating: vi.fn(), setProgress: vi.fn() };
+    const shown = 'https://example.com/study-guides/ex-100';
+    await runGenerate(state, {
+      platform: 'aws',
+      examCode: 'EX-100',
+      studyGuideUrl: ` ${shown} `,
+      certTitle: 'Example Certification One',
+    });
+    expect(generateEpisodes).toHaveBeenCalledTimes(1);
+    expect(generateEpisodes.mock.calls[0][0]).toMatchObject({
+      platform: 'aws',
+      examCode: 'EX-100',
+      studyGuideUrl: shown,
+      certTitle: 'Example Certification One',
+    });
   });
 });
