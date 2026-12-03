@@ -210,6 +210,7 @@ export function QueueHeaderActions({
   totalCount,
   loading,
   listFailed,
+  narrowed,
   selectedIds,
   bulkDeletingRejected,
   forgingSelected,
@@ -225,6 +226,7 @@ export function QueueHeaderActions({
         totalCount={totalCount}
         loading={loading}
         listFailed={listFailed}
+        narrowed={narrowed}
         busy={bulkDeletingRejected}
         onDelete={handleDeleteRejectedNow}
       />

@@ -143,6 +143,7 @@ export default function QueuePage() {
             totalCount={totalCount}
             loading={loading}
             listFailed={Boolean(loadError)}
+            narrowed={[contentTypeFilter, kindFilter, ideaOriginFilter].some((f) => f !== 'all')}
             selectedIds={selectedIds}
             bulkDeletingRejected={bulkDeletingRejected}
             forgingSelected={forgingSelected}

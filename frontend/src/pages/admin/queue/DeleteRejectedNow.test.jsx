@@ -23,6 +23,7 @@ function renderButton({
   totalCount = 3,
   loading = false,
   listFailed = false,
+  narrowed = false,
   busy = false,
 } = {}) {
   const onDelete = vi.fn();
@@ -33,6 +34,7 @@ function renderButton({
         totalCount={totalCount}
         loading={loading}
         listFailed={listFailed}
+        narrowed={narrowed}
         busy={busy}
         onDelete={onDelete}
       />
@@ -42,6 +44,29 @@ function renderButton({
 }
 
 describe('Delete Rejected Now', () => {
+  it('with other filters narrowed and nothing matching, says so and not that nothing is rejected', () => {
+    const { button } = renderButton({ statusFilter: 'rejected', totalCount: 0, narrowed: true });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveAccessibleDescription(
+      'No rejected item matches these filters. Set the other filters to All to delete every rejected item.'
+    );
+    expect(screen.queryByText(NOTHING)).toBeNull();
+  });
+
+  it('with other filters narrowed and items showing, can be pressed and says it deletes every rejected item', () => {
+    const { button, onDelete } = renderButton({
+      statusFilter: 'rejected',
+      totalCount: 2,
+      narrowed: true,
+    });
+    expect(button).not.toHaveAttribute('aria-disabled');
+    expect(button).toHaveAccessibleDescription(
+      'This deletes every rejected item, not only the ones these filters show.'
+    );
+    fireEvent.click(button);
+    expect(onDelete).toHaveBeenCalledTimes(1);
+  });
+
   it('stays off and says why when the Rejected list could not be read, even with a count from before (#2064)', () => {
     const { button, onDelete } = renderButton({
       statusFilter: 'rejected',
