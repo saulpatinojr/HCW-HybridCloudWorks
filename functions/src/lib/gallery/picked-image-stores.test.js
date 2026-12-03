@@ -373,7 +373,7 @@ describe('the questions the list asks', () => {
     const addresses = [URL_A, PATH_A, 'https://account.example/covers/x.png'];
     for (const entry of PICKED_IMAGE_STORES) {
       const { query, parameters } = pickedImageQuery(entry, addresses);
-      expect(query).toMatch(/^SELECT TOP 1 c\.id FROM c WHERE /);
+      expect(query).toMatch(/^SELECT TOP 1 c\.id FROM c (JOIN \w+ IN [\w.]+ )*WHERE /);
       expect(query).toContain('ARRAY_CONTAINS(@urls, ');
       expect(query).toContain('ENDSWITH(');
       expect(query).not.toContain('@s1');
@@ -384,11 +384,18 @@ describe('the questions the list asks', () => {
     }
   });
 
-  it('reads nested newsletter blocks without a cross join', () => {
+  it('reads nested newsletter blocks with JOIN, not an EXISTS inside an EXISTS (#2079 review)', () => {
     const entry = PICKED_IMAGE_STORES.find((e) => e.container === 'newsletters');
     expect(pickedImageQuery(entry, [URL_A]).query).toBe(
-      'SELECT TOP 1 c.id FROM c WHERE EXISTS(SELECT VALUE s FROM s IN c.sections WHERE EXISTS(SELECT VALUE i FROM i IN s.items WHERE (ARRAY_CONTAINS(@urls, i.imageUrl) OR ENDSWITH(i.imageUrl, @s0))))'
+      'SELECT TOP 1 c.id FROM c JOIN s IN c.sections JOIN i IN s.items WHERE (ARRAY_CONTAINS(@urls, i.imageUrl) OR ENDSWITH(i.imageUrl, @s0))'
     );
+  });
+
+  it('never nests one EXISTS inside another, a shape the database documents no example of', () => {
+    for (const entry of PICKED_IMAGE_STORES) {
+      const { query } = pickedImageQuery(entry, [URL_A]);
+      expect(query.match(/EXISTS\(/g)?.length ?? 0, entry.key).toBeLessThanOrEqual(1);
+    }
   });
 
   it('asks nothing for a file with no address, and fails closed with no database', async () => {
@@ -400,7 +407,10 @@ describe('the questions the list asks', () => {
 // ── the guard: a screen that renders the picker is in this list ────────────
 
 const FRONTEND_SRC = join(import.meta.dirname, '../../../../frontend/src');
+// A screen is found by its import of the picker as well as by its tag, so a
+// picker imported under another name is not missed (#2079 review).
 const PICKER_TAG = /<(PickImageButton|ImageGalleryPicker)\b/;
+const PICKER_IMPORT = /from\s+['"][^'"]*\/(PickImageButton|ImageGalleryPicker)(\.jsx?)?['"]/;
 
 /**
  * Every screen that renders the image picker, and where what it picks is
@@ -431,7 +441,8 @@ function screensWithPicker(dir, out = []) {
     if (entry.isDirectory()) {
       if (entry.name !== 'node_modules' && entry.name !== '__tests__') screensWithPicker(path, out);
     } else if (/\.(jsx?|tsx?)$/.test(entry.name) && !/\.test\./.test(entry.name)) {
-      if (PICKER_TAG.test(readFileSync(path, 'utf8'))) out.push(relative(FRONTEND_SRC, path).split('\\').join('/'));
+      const text = readFileSync(path, 'utf8');
+      if (PICKER_TAG.test(text) || PICKER_IMPORT.test(text)) out.push(relative(FRONTEND_SRC, path).split('\\').join('/'));
     }
   }
   return out;

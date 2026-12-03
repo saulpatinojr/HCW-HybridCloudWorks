@@ -47,9 +47,12 @@ export const PICKED_IMAGE_STORES = Object.freeze([
     // A manual block's image (ManualBlockDialog), stored as a whole https
     // address (newsletter/section-edit.js `absoluteUrl`). Sent and scheduled
     // issues stay in the same container and are read too: a picture in an
-    // email already delivered must never break.
-    where: (test) =>
-      `EXISTS(SELECT VALUE s FROM s IN c.sections WHERE ${anyEntry('i', 's.items', 'imageUrl', test)})`,
+    // email already delivered must never break. Two levels of lists are read
+    // with JOIN, the documented way to reach into nested arrays, rather than
+    // an EXISTS inside an EXISTS (#2079 review); with TOP 1 the repeats a
+    // JOIN can give do not matter.
+    from: 'c JOIN s IN c.sections JOIN i IN s.items',
+    where: (test) => test('i.imageUrl'),
   }),
   Object.freeze({
     key: 'book-cover',
@@ -109,7 +112,7 @@ const suffixesOf = (addresses) => addresses.filter((a) => a.startsWith('/'));
 export function pickedImageQuery(entry, addresses) {
   const suffixes = suffixesOf(addresses);
   return {
-    query: `SELECT TOP 1 c.id FROM c WHERE ${entry.where(valueTest(suffixes.length))}`,
+    query: `SELECT TOP 1 c.id FROM ${entry.from || 'c'} WHERE ${entry.where(valueTest(suffixes.length))}`,
     parameters: [
       { name: '@urls', value: addresses },
       ...suffixes.map((value, i) => ({ name: `@s${i}`, value })),
