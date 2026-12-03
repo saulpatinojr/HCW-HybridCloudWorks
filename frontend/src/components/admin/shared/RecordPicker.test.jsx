@@ -938,7 +938,7 @@ describe('RecordPicker', () => {
   describe('a preferred technology', () => {
     const select = () => screen.getByRole('combobox', { name: 'Technology' });
 
-    it('starts the filter on it when the source names exactly that technology, and reads again filtered', async () => {
+    it('starts the filter on it when the source names exactly that technology (a name the provider list does not have), and reads again filtered', async () => {
       loadRecords.mockImplementation((_source, { technology }) =>
         Promise.resolve(technology ? answer([TALKS[1]]) : answer())
       );
@@ -967,7 +967,7 @@ describe('RecordPicker', () => {
       ).toEqual(['', 'Another Vendor', 'Example Cloud']);
     });
 
-    it('matches letter for letter: the same name in other capitals is another name', async () => {
+    it('matches a name the provider list does not have letter for letter: in other capitals it is another name', async () => {
       await renderPicker({ preferredTechnology: 'example cloud' });
       expect(loadRecords).toHaveBeenCalledTimes(1);
       expect(select()).toHaveValue('');

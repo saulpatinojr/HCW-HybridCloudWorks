@@ -14,6 +14,7 @@ import PageHeader from '@/components/admin/shared/PageHeader';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
 import { getJSON } from '@/lib/api';
+import { UNPUBLISH_FROM_EDITOR } from '@/lib/offSiteWords';
 import { useContentTransitions } from './queue/useContentTransitions';
 import ArchiveBoard from './editor-list/ArchiveBoard';
 import LiveItemRow from './editor-list/LiveItemRow';
@@ -346,7 +347,7 @@ export default function EditorListPage() {
       <ConfirmModal
         open={Boolean(unpublishTarget)}
         title="Unpublish this article?"
-        description="This removes it from the live site and sitemap, and returns it to the Publish queue where it can be edited or rejected."
+        description={UNPUBLISH_FROM_EDITOR}
         confirmLabel="Unpublish"
         onConfirm={() => {
           const item = unpublishTarget;

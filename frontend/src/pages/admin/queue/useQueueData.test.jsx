@@ -57,6 +57,32 @@ describe('useQueueSnapshot', () => {
     expect(result.current.loading).toBe(false);
   });
 
+  it("drops an older filter's answer that arrives after the filter changed (#2064)", async () => {
+    // The first request (Needs review) is still out when the filter changes
+    // to Rejected, and it answers last. Its items and count must not land.
+    let answerOld;
+    let answerNew;
+    postJSON
+      .mockImplementationOnce(() => new Promise((resolve) => (answerOld = resolve)))
+      .mockImplementationOnce(() => new Promise((resolve) => (answerNew = resolve)));
+    const { result, rerender } = renderHook(
+      ({ statusFilter }) => useQueueSnapshot({ authReady: true, ...FILTERS, statusFilter }),
+      { initialProps: { statusFilter: 'needs_review' } }
+    );
+    rerender({ statusFilter: 'rejected' });
+    await waitFor(() => expect(postJSON).toHaveBeenCalledTimes(2));
+
+    await act(async () => answerOld({ items: [{ id: 'old' }], totalCount: 9 }));
+    expect(result.current.loading).toBe(true);
+    expect(result.current.totalCount).toBe(0);
+    expect(result.current.items).toEqual([]);
+
+    await act(async () => answerNew({ items: [{ id: 'new' }], totalCount: 1 }));
+    expect(result.current.loading).toBe(false);
+    expect(result.current.totalCount).toBe(1);
+    expect(result.current.items).toEqual([{ id: 'new' }]);
+  });
+
   it('lets the page replace the items optimistically', async () => {
     postJSON.mockResolvedValue({ items: [{ id: 'a' }, { id: 'b' }], totalCount: 2 });
     const { result } = renderHook(() => useQueueSnapshot({ authReady: true, ...FILTERS }));

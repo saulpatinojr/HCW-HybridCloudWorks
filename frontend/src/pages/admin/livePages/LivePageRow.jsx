@@ -19,6 +19,7 @@ import { navItemById, satisfiesRole } from '@/config/adminNav';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { safeUrl } from '@/lib/safeUrl';
 import { getLiveUrl } from '@/lib/livePages';
+import { OFF_SITE_REASON, OFF_SITE_ROLE } from '@/lib/offSiteWords';
 import { editorTargetId, getProvider, getTitle, getTypeLabel } from './liveItems';
 
 /** What a row says in place of its address when the record has no web address. */
@@ -113,8 +114,9 @@ export default function LivePageRow({ item, archiving, archiveBlockedReason, onA
             edge to archived — has the button disabled, and its title says
             why. Taking a page off the site is a publisher's edge
             (lib/cms/content-update.js), so below that role the gate says
-            why first (AP-F4). */}
-        <RoleGate minRole="publisher" reason="Taking a page off the site needs the publisher role.">
+            why first (AP-F4). The role and the line are shared with the
+            Editor list's live rows (lib/offSiteWords.js). */}
+        <RoleGate minRole={OFF_SITE_ROLE} reason={OFF_SITE_REASON}>
           <Button
             size="sm"
             variant="outline"

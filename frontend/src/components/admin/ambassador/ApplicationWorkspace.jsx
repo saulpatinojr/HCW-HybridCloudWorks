@@ -18,8 +18,9 @@
  * certifications and published pieces as evidence (AttachRecordsButton.jsx:
  * a reference is kept, never a copy). The Links list has a Pick button that
  * fills a link row from the same three Pages (linkRows.js: the address, and
- * the title as its label). Both start their technology filter on the
- * program's `provider` when a source names exactly that technology.
+ * the title as its label). Both start their technology filter on the first
+ * of the program's technologies that the chosen source names
+ * (programTechnology.js), and on "All technologies" when it names none.
  *
  * The attach itself is useAttachRecords.js. An attached row that no
  * requirement lists is shown under the checklist as "Also attached"
@@ -244,7 +245,7 @@ function RequirementChecklist({ program, application, evidence, readiness, onTog
 /**
  * The readiness summary and the requirement checklist, or the note that the
  * program is gone. `attach` is what "Attach from Pages" needs: whether an
- * attach is under way, the technology to start its filter on, and the
+ * attach is under way, the technologies its filter may start on, and the
  * function that attaches the records chosen.
  */
 function ChecklistSection({ program, application, evidence, readiness, onToggle, busy, attach }) {

@@ -141,6 +141,8 @@ export default function QueuePage() {
           <QueueHeaderActions
             statusFilter={statusFilter}
             totalCount={totalCount}
+            loading={loading}
+            listFailed={Boolean(loadError)}
             selectedIds={selectedIds}
             bulkDeletingRejected={bulkDeletingRejected}
             forgingSelected={forgingSelected}

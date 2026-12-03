@@ -112,8 +112,9 @@ export default function NewsletterTemplateFields({ value, onChange }) {
       <legend className="px-1 text-sm font-semibold">Template</legend>
       <p className="text-sm text-muted-foreground">
         In Resend, create a template and put {'{{{NEWSLETTER_BODY}}}'} where the week&apos;s
-        articles should go. The postal address and unsubscribe link are added automatically if your
-        template doesn&apos;t include them.{' '}
+        articles should go. The unsubscribe link is added automatically if your template
+        doesn&apos;t include it. A postal address is added only when one is saved in the Postal
+        address box and your template doesn&apos;t already show it.{' '}
         <a
           href={RESEND_TEMPLATES_URL}
           target="_blank"

@@ -1455,54 +1455,6 @@ describe('the probe registry on Checks', () => {
     expect(screen.getByTestId('pulse-line').textContent).toMatch(/has not reported yet/);
   });
 
-  // TEMPORARY (#2053): delete with olderServerAgentWord.js, once a server deploy contains the new rule.
-  it('shows Unknown on Checks and in the report where the older server stored Healthy for a revoked key (#2053)', async () => {
-    const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
-    const sentence = "Koda's key is revoked, last used 9 min ago; 0 refusals in the last day.";
-    postJSON.mockImplementation(async (name) =>
-      name === 'getOpsHealthSnapshot'
-        ? {
-            ...SNAPSHOT,
-            agent: {
-              ...SNAPSHOT.agent,
-              key: { ...SNAPSHOT.agent.key, active: false },
-              denials: { ...SNAPSHOT.agent.denials, total: 0, byReason: [], lastAt: null },
-            },
-          }
-        : {}
-    );
-    getJSON.mockImplementation(async (name) =>
-      name === 'cms/health/probe-results'
-        ? {
-            success: true,
-            results: {
-              // Newer than the page's own snapshot, so this is the result shown.
-              'content-agent': {
-                probeId: 'content-agent',
-                status: 'healthy',
-                summary: sentence,
-                checkedAt: twoMinutesAgo,
-                checkedBy: 'pulse',
-              },
-            },
-            pulse: { lastBeatAt: twoMinutesAgo, intervalMs: 300000, lateAfterMs: 900000 },
-          }
-        : EXPECTATIONS
-    );
-    renderAt('checks');
-    await identityLoaded();
-    await waitFor(() => expect(summaryOf('content-agent')).toBe(sentence));
-    expect(badgeOf('content-agent')).toBe('unknown');
-    expect(within(probeCard('content-agent')).getByTestId('probe-checked').textContent).toMatch(
-      /by the pulse$/
-    );
-    expect(within(probeCard('content-agent')).queryByText('Healthy')).toBeNull();
-    openTab('Report');
-    expect(reportText()).toContain(
-      `- Content agent (Koda): Unknown (${twoMinutesAgo}, by the pulse) — ${sentence}`
-    );
-  });
-
   it('records the session checks it ran — the identity read — once per run', async () => {
     renderAt('checks');
     await identityLoaded();

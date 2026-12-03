@@ -263,8 +263,14 @@ export default function DraftEditor({
               <Input id="draft-tags" {...input('tags')} />
             </Field>
           </div>
+          {/* `min-w-0`: on a phone a long chip would otherwise make this form,
+              and the Page, wider than the screen; with it the chip is cut on
+              this line (#2064). */}
           {draft.originRef && (
-            <p className="mb-0 text-sm text-muted-foreground sm:col-span-2">
+            <p
+              className="mb-0 min-w-0 text-sm text-muted-foreground sm:col-span-2"
+              data-testid="draft-started-for"
+            >
               Started for <OriginChip originRef={draft.originRef} />
             </p>
           )}

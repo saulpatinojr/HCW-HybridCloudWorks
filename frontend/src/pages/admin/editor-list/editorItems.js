@@ -3,7 +3,7 @@
  * and the filters and sorts its boards apply. Shared by EditorListPage and
  * its Archive board (PR #841 split).
  */
-import { byNewest } from '@/lib/dateUtils';
+import { byNewest, toMillis } from '@/lib/dateUtils';
 import { getLiveUrl } from '@/lib/livePages';
 import { getCanonicalContentType } from '@/lib/contentModel';
 
@@ -77,21 +77,31 @@ export function filterAndSortDraftItems(items, typeFilter, searchText) {
   return [...bySearch].sort(sortByUpdatedDateDesc);
 }
 
-const ARCHIVE_SORT_COMPARE = {
-  // `archivedAt` and `updatedAt` were byte-identical before, so the two menu
-  // entries did the same thing even once the comparator worked. Kept distinct
-  // now, which is what the labels promise.
-  archivedAt: byNewest('archivedAt', 'updatedAt'),
+/**
+ * When a page was archived, as a number to sort on: its archived date, or its
+ * updated date for a page that has no archived date (one archived before that
+ * date was kept). The row shows its date by the same rule, so the order
+ * matches the dates that are read. It used to be the later of the two dates,
+ * so a page edited after it was archived moved to the top under a date the
+ * row did not show (#2064).
+ */
+const archivedMillis = (item = {}) => toMillis(item.archivedAt) || toMillis(item.updatedAt);
+
+// Each comparison here is written in the "desc" order: newest first for a
+// date, Z to A for the technology. compareArchivedItems turns it round for
+// "asc". The dates were turned round for "desc" before, so the board opened
+// oldest first under an arrow that pointed down (#2064).
+const ARCHIVE_SORT_DESC = {
+  archivedAt: (a, b) => archivedMillis(b) - archivedMillis(a),
   updatedAt: byNewest('updatedAt'),
   publishedAt: byNewest('blogPublishedAt'),
-  provider: (a, b) => getProviderDisplay(a).localeCompare(getProviderDisplay(b)),
+  provider: (a, b) => getProviderDisplay(b).localeCompare(getProviderDisplay(a)),
 };
 
 function compareArchivedItems(a, b, archiveSortField, archiveSortDir) {
-  const compare = ARCHIVE_SORT_COMPARE[archiveSortField];
+  const compare = ARCHIVE_SORT_DESC[archiveSortField];
   if (!compare) return 0;
-  const dir = archiveSortDir === 'asc' ? 1 : -1;
-  return compare(a, b) * dir;
+  return archiveSortDir === 'asc' ? compare(b, a) : compare(a, b);
 }
 
 export function filterAndSortArchivedItems(

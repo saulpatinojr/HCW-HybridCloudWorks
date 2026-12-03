@@ -19,22 +19,21 @@
  * pick from yet, so the Recording URL of a session is still typed.
  */
 
-import React, { useId } from 'react';
+import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Check, Loader2, Plus, Trash2, X } from 'lucide-react';
 import InfoCard from '@/components/admin/shared/InfoCard';
 import PickImageButton from '@/components/admin/shared/PickImageButton';
 import PickRecordButton, { PickRow } from '@/components/admin/shared/PickRecordButton';
+import SharedTechnologiesField from '@/components/admin/shared/TechnologiesField';
 import { recordLink } from '@/lib/recordSources';
 import {
   EMPTY_EVIDENCE,
   EMPTY_SESSION,
   SPEAKING_STATUSES,
-  TECHNOLOGY_OPTIONS,
   formatShortDate,
   speakingStatusInfo,
-  toggleTechnology,
 } from './eventModel';
 import TalkPipeline from './TalkPipeline';
 
@@ -148,26 +147,22 @@ function StatusField({ form, set }) {
 }
 
 /**
- * The technologies the talk is about: one tick box for each entry of the
- * portal's provider list (eventModel.js TECHNOLOGY_OPTIONS), any number of
- * them or none. Its explanation is longer than one line, so it is in the
+ * The technologies the talk is about. The tick boxes are the shared
+ * TechnologiesField (components/admin/shared), which a program's settings on
+ * the Ambassador Page draw too; this is the talk form's own wording around
+ * them. Its explanation is longer than one line, so it is in the
  * question-mark card beside the label and not under the field. That is the
  * rule for a form field in docs/standards/admin-design-system.md ("Where
  * the explanations are"): a one-line hint stays under the field, a longer
  * explanation goes in the card.
- *
- * The group is named by its label alone (`aria-labelledby`), so a screen
- * reader says "Technologies" and not the card button's name as well.
  */
 export function TechnologiesField({ value, onChange }) {
-  const id = useId();
-  const chosen = Array.isArray(value) ? value : [];
   return (
-    <div role="group" aria-labelledby={`${id}-label`} className="space-y-1 md:col-span-2">
-      <div className="flex items-center gap-1">
-        <span id={`${id}-label`} className="text-xs font-medium text-muted-foreground">
-          Technologies
-        </span>
+    <SharedTechnologiesField
+      value={value}
+      onChange={onChange}
+      className="space-y-1 md:col-span-2"
+      about={
         <InfoCard label="About technologies">
           <p className="mb-0">
             What this talk is about, picked from the same list a live piece is filed under. Pick any
@@ -178,21 +173,8 @@ export function TechnologiesField({ value, onChange }) {
             talk when it is filed as evidence. They are not shown on the public site.
           </p>
         </InfoCard>
-      </div>
-      <div className="flex flex-wrap gap-x-4 gap-y-2">
-        {TECHNOLOGY_OPTIONS.map((option) => (
-          <label key={option.value} className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="h-4 w-4"
-              checked={chosen.includes(option.value)}
-              onChange={(e) => onChange(toggleTechnology(chosen, option.value, e.target.checked))}
-            />
-            {option.label}
-          </label>
-        ))}
-      </div>
-    </div>
+      }
+    />
   );
 }
 
