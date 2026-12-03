@@ -35,13 +35,6 @@ argument_specs:
         required: false
         default: /var/lib/hcw-labs-agent/tmp
         description: The agent unit's TMPDIR, where the check job is staged.
-      privilege_checks_result_dir:
-        type: path
-        required: false
-        default: /var/lib/hcw-privilege-checks
-        description: >-
-          Root-only folder where the agent proxy check's result is kept, for the
-          Arc bootstrap wrapper to print when the check fails (#2070).
       privilege_checks_agent_socket:
         type: path
         required: false

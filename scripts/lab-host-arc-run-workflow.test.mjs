@@ -245,17 +245,22 @@ describe.skipIf(!findBashTools().ready)('bootstrap.sh under sh, against a stand-
 
 describe.skipIf(!findBashTools().ready)('bootstrap.sh prints what the agent proxy check saw, only when that check fails (#2070)', () => {
   const CHECK = "TASK [privilege_checks : Refuse a host where a job cannot run through the proxy, or the proxy lets the wrong call through] ***";
-  /** Runs the wrapper against a stand-in bootstrap that prints `lines` and, when `result` is set, writes it where the role keeps it. */
+  /**
+   * Runs the wrapper against a stand-in bootstrap that prints `lines` and,
+   * when `result` is set, writes it to the file the wrapper named in
+   * HCW_PRIVILEGE_CHECK_RESULT, as the role does. `stale` is an earlier run's
+   * result left in the log folder.
+   */
   function run({ lines, result, stale }) {
     const dir = mkdtempSync(join(tmpdir(), 'arc-check-'));
     try {
       mkdirSync(join(dir, 'src', 'lab-host'), { recursive: true });
-      mkdirSync(join(dir, 'state'), { recursive: true });
-      if (stale) writeFileSync(join(dir, 'state', 'agent-proxy-check.json'), stale);
+      mkdirSync(join(dir, 'log'), { recursive: true });
+      if (stale) writeFileSync(join(dir, 'log', 'agent-proxy-check-20260101T000000Z.json'), stale);
       const body = [
         '#!/bin/sh',
         ...lines.map((l) => `printf '%s\\n' '${l}'`),
-        result ? `printf '%s' '${result}' > "${dir}/state/agent-proxy-check.json"` : ':',
+        result ? `printf '%s' '${result}' > "$HCW_PRIVILEGE_CHECK_RESULT"` : ':',
         'echo "[bootstrap] done"',
         lines.some((l) => l.startsWith('fatal:')) ? 'exit 2' : 'exit 0',
       ].join('\n');
@@ -263,9 +268,10 @@ describe.skipIf(!findBashTools().ready)('bootstrap.sh prints what the agent prox
       const script = readFileSync(join(REPO, 'lab-host', 'arc-run', 'bootstrap.sh'), 'utf8')
         .replaceAll('/opt/hcw-src', `${dir}/src`)
         .replaceAll('/var/log/hcw-arc-run', `${dir}/log`)
-        .replaceAll('/var/lib/hcw-privilege-checks', `${dir}/state`)
         .replace('export HOME=/root', `export HOME=${dir}`);
-      return spawnSync('sh', ['-c', script], { encoding: 'utf8', env: { ...process.env } });
+      const r = spawnSync('sh', ['-c', script], { encoding: 'utf8', env: { ...process.env } });
+      r.left = readdirSync(join(dir, 'log')).filter((f) => f.startsWith('agent-proxy-check-'));
+      return r;
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -294,28 +300,41 @@ describe.skipIf(!findBashTools().ready)('bootstrap.sh prints what the agent prox
     expect(clean.stdout).not.toContain('agent proxy check saw');
   });
 
-  it('never prints an earlier run\'s result: the file is removed before the run', () => {
+  it('never prints another run\'s result: each run names its own file, and removes it once printed', () => {
     const r = run({ lines: [CHECK, 'fatal: [localhost]: FAILED! =>'], stale: '{"rc":1,"stdout":"FROM AN EARLIER RUN"}' });
     expect(r.stdout).not.toContain('FROM AN EARLIER RUN');
     expect(r.stdout).not.toContain('agent proxy check saw');
+    const mine = run({ lines: [CHECK, 'fatal: [localhost]: FAILED! =>'], result: '{"rc":1}' });
+    expect(mine.stdout).toContain('agent proxy check saw');
+    expect(mine.left).toEqual([]);
   });
 });
 
-describe('the privilege check keeps its result root-only, before it asserts (#2070)', () => {
+describe('the privilege check keeps its result only where the Arc run asked, root-only, before it asserts (#2070)', () => {
   const tasks = readFileSync(join(REPO, 'lab-host', 'ansible', 'roles', 'privilege_checks', 'tasks', 'main.yml'), 'utf8');
-  it('writes the agent proxy check\'s result to a root-only file between running the check and asserting on it', () => {
-    const keep = tasks.indexOf("- name: Keep what the agent proxy check saw");
+  const wrapper = readFileSync(join(REPO, 'lab-host', 'arc-run', 'bootstrap.sh'), 'utf8');
+  it('writes the result between running the check and asserting on it, to the file the wrapper names, and nowhere else', () => {
+    const keep = tasks.indexOf('- name: Keep what the agent proxy check saw, for the Arc run that asked');
     expect(keep, 'the task is missing').toBeGreaterThan(tasks.indexOf('- name: Run one job as the agent user through its proxy'));
     expect(keep).toBeLessThan(tasks.indexOf('- name: Refuse a host where a job cannot run through the proxy'));
     const task = tasks.slice(keep, tasks.indexOf('\n- name:', keep + 1));
-    expect(task).toContain('dest: "{{ privilege_checks_result_dir }}/agent-proxy-check.json"');
+    expect(task).toContain("lookup('ansible.builtin.env', 'HCW_PRIVILEGE_CHECK_RESULT', default='')");
     expect(task).toContain('mode: "0600"');
-    const dirTask = tasks.slice(tasks.indexOf("- name: Make the folder that keeps the agent proxy check's result"));
-    expect(dirTask.slice(0, dirTask.indexOf('\n- name:', 1))).toContain('mode: "0700"');
-    const wrapper = readFileSync(join(REPO, 'lab-host', 'arc-run', 'bootstrap.sh'), 'utf8');
+    expect(task).toContain('not ansible_check_mode');
+    const pattern = /is match\('(.+)'\)/.exec(task)?.[1];
+    expect(pattern, 'the name is not held to one shape').toBeTruthy();
+    const shape = new RegExp(pattern);
+    expect(shape.test('/var/log/hcw-arc-run/agent-proxy-check-20261203T044742Z.json')).toBe(true);
+    for (const other of ['', '/etc/passwd', '/var/log/hcw-arc-run/../../etc/x.json', '/tmp/agent-proxy-check-20261203T044742Z.json']) {
+      expect(shape.test(other), other).toBe(false);
+    }
+    expect(wrapper).toContain('check_result="$logdir/agent-proxy-check-$stamp.json"');
+    expect(wrapper).toContain('export HCW_PRIVILEGE_CHECK_RESULT="$check_result"');
+    expect(wrapper).toContain('logdir=/var/log/hcw-arc-run');
+  });
+  it('the role has no setting that could move the file away from where the wrapper reads it', () => {
     const defaults = readFileSync(join(REPO, 'lab-host', 'ansible', 'roles', 'privilege_checks', 'defaults', 'main.yml'), 'utf8');
-    const dir = /^privilege_checks_result_dir: (\S+)$/m.exec(defaults)?.[1];
-    expect(wrapper).toContain(`check_result=${dir}/agent-proxy-check.json`);
+    expect(defaults).not.toMatch(/privilege_checks_result/);
   });
 });
 

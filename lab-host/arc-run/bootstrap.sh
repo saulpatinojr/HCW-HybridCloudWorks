@@ -24,14 +24,16 @@ umask 022
 logdir=/var/log/hcw-arc-run
 (umask 077 && mkdir -p "$logdir")
 chmod 0700 "$logdir"
-log="$logdir/bootstrap-$(date -u +%Y%m%dT%H%M%SZ).log"
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+log="$logdir/bootstrap-$stamp.log"
 (umask 077 && : >"$log")
 ln -sfn "$log" "$logdir/latest.log"
 
-# The agent proxy check keeps its result here (roles/privilege_checks,
-# #2070); removed first, so what is printed below is this run's.
-check_result=/var/lib/hcw-privilege-checks/agent-proxy-check.json
-rm -f "$check_result"
+# The agent proxy check writes its result to this file, named for this run
+# alone, in this root-only folder (roles/privilege_checks, #2070), so another
+# run can never put its result here.
+check_result="$logdir/agent-proxy-check-$stamp.json"
+export HCW_PRIVILEGE_CHECK_RESULT="$check_result"
 
 /opt/hcw-src/lab-host/bootstrap.sh </dev/null >"$log" 2>&1
 rc=$?
@@ -53,6 +55,7 @@ if awk '/^TASK \[/ { task = $0 } /^(fatal|failed):/ { print task }' "$log" | gre
   head -c 1500 "$check_result"
   echo
 fi
+rm -f "$check_result"
 echo "== PLAY RECAP"
 sed -n '/^PLAY RECAP/,$p' "$log" | grep -E '^PLAY RECAP|ok=' | sed 's/^[^ ]* *: /host: /'
 # The last line bootstrap.sh itself prints (its own log() lines have no
