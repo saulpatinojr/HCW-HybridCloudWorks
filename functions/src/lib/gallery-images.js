@@ -41,13 +41,14 @@ import {
 } from './gallery/shared.js';
 import { parseStorageRef } from './gallery/storage-ref.js';
 import { buildContentUsageIndex, usesOfFile } from './gallery/listing.js';
-import { describeFile, queryEachAddress } from './gallery/file-addresses.js';
+import { describeFile, queryEachAddressUpTo } from './gallery/file-addresses.js';
 import {
   buildContentImageRemovalUpdates,
   patchContentWithEtag,
 } from './gallery/propagate.js';
 import {
   ALL_REFERENCES_QUERY,
+  REFERENCE_LIMIT,
   REPLACE_REFERENCES_QUERY,
   pageStillNamesFile,
 } from './gallery/usage.js';
@@ -188,13 +189,19 @@ async function scrubOneContentDoc(store, { contentId, slot, file }) {
 }
 
 /**
- * Every live `content` document that names the file, by any of its addresses
- * (unbounded, fails closed: a failed read throws).
+ * The live `content` documents that name the file, by any of its addresses,
+ * up to `REFERENCE_LIMIT` for each; `more` says an answer was cut there.
+ * Fails closed: a failed read throws.
+ * @returns {Promise<{ rows: object[], more: boolean }>}
  */
 async function findContentReferencing(store, file) {
-  if (file.addresses.length === 0 || typeof store.queryDocs !== 'function') return [];
-  return queryEachAddress(store, 'content', ALL_REFERENCES_QUERY, file.addresses);
+  if (file.addresses.length === 0 || typeof store.queryDocs !== 'function') {
+    return { rows: [], more: false };
+  }
+  return queryEachAddressUpTo(store, 'content', ALL_REFERENCES_QUERY, file.addresses, REFERENCE_LIMIT);
 }
+
+const TOO_MANY_PAGES = `This image is shown on more than ${REFERENCE_LIMIT} pages, too many to take off in one go. Nothing was changed.`;
 
 const FILE_KEPT_FOR_PAGE =
   'The file was kept because a page still uses it (the page may be in the trash).';
@@ -239,11 +246,12 @@ function keptFields(removed) {
 }
 
 /** Why a delete is refused until it is confirmed, in words for a person. */
-function inUseSentence(pageCount, olderRecord) {
+function inUseSentence({ pageCount, olderRecord, more }) {
   if (pageCount === 0) {
     return 'An older record still uses this image. Confirm the delete to remove it from the gallery; the file will be kept.';
   }
-  const pages = pageCount === 1 ? '1 page' : `${pageCount} pages`;
+  const counted = pageCount === 1 ? '1 page' : `${pageCount} pages`;
+  const pages = more ? `more than ${REFERENCE_LIMIT} pages` : counted;
   const those = pageCount === 1 ? 'that page' : 'those pages';
   const older = olderRecord ? ' An older record also uses it, so the file will be kept.' : '';
   return `This image is still shown on ${pages}. Confirm the delete to take it off ${those} first.${older}`;
@@ -257,8 +265,8 @@ function inUseSentence(pageCount, olderRecord) {
  */
 async function usageOfRow({ store, storage }, row) {
   const file = describeFile(row, storage);
-  const referencingDocs = await findContentReferencing(store, file);
-  const pagesUsing = usesOfFile(buildContentUsageIndex(referencingDocs), file.matches);
+  const referencing = await findContentReferencing(store, file);
+  const pagesUsing = usesOfFile(buildContentUsageIndex(referencing.rows), file.matches);
   const olderRecord = await olderRecordUsesImage(store, file.addresses);
   const pageCount = new Set(pagesUsing.map((u) => u.id)).size;
   return {
@@ -266,6 +274,7 @@ async function usageOfRow({ store, storage }, row) {
     pagesUsing,
     olderRecord,
     pageCount,
+    more: referencing.more,
     usageCount: pageCount + (olderRecord ? 1 : 0),
     usedBy: olderRecord ? [...pagesUsing, OLDER_RECORD_USE] : pagesUsing,
   };
@@ -324,12 +333,16 @@ async function deleteOneRow({ store, storage }, { galleryCollection, id, force =
     return {
       ok: false,
       status: 409,
-      error: inUseSentence(usage.pageCount, usage.olderRecord),
+      error: inUseSentence(usage),
       inUse: true,
       usageCount: usage.usageCount,
       usedBy: usage.usedBy,
+      ...(usage.more ? { moreThan: REFERENCE_LIMIT } : {}),
     };
   }
+  // The pages to change were not all listed: refuse rather than leave some
+  // showing a picture whose gallery row is gone (#2030).
+  if (usage.more) return refuse(409, TOO_MANY_PAGES);
 
   const { contentId, slot } = ownerOfRow(galleryCollection, row);
   // Another gallery row names the same file, so the file is kept and every

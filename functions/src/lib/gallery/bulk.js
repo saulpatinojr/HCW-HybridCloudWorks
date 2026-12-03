@@ -103,6 +103,7 @@ function bulkDeleteAnswer(item, result) {
     error: result.error,
     ...(result.status ? { status: result.status } : {}),
     ...(result.inUse ? { inUse: true, usageCount: result.usageCount, usedBy: result.usedBy } : {}),
+    ...(result.moreThan ? { moreThan: result.moreThan } : {}),
   };
 }
 

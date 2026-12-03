@@ -151,6 +151,17 @@ export async function createManualGalleryImageRecordRoute(deps, { request, user 
   return json(200, { success: true, imageId: doc.id });
 }
 
+/** The fields of a delete refused because the image is in use; none otherwise. */
+const inUseFields = (result) =>
+  result.inUse
+    ? {
+        inUse: true,
+        usageCount: result.usageCount,
+        usedBy: result.usedBy,
+        ...(result.moreThan ? { moreThan: result.moreThan } : {}),
+      }
+    : {};
+
 /** The fields that say a deleted row's file was kept, and why, when it was. */
 const keptNote = (result) => ({
   ...(result.keptForPage ? { keptForPage: true } : {}),
@@ -173,9 +184,7 @@ export async function deleteCuratedGeneratedImageRoute(deps, { request, context 
   if (!result.ok) {
     return json(result.status, {
       error: result.error,
-      ...(result.inUse
-        ? { inUse: true, usageCount: result.usageCount, usedBy: result.usedBy }
-        : {}),
+      ...inUseFields(result),
     });
   }
   return json(200, {
@@ -202,9 +211,7 @@ export async function deleteContentGeneratedImageRoute(deps, { request, context 
   if (!result.ok) {
     return json(result.status, {
       error: result.error,
-      ...(result.inUse
-        ? { inUse: true, usageCount: result.usageCount, usedBy: result.usedBy }
-        : {}),
+      ...inUseFields(result),
     });
   }
   return json(200, {

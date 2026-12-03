@@ -134,15 +134,34 @@ export function describeFile(file = {}, storage) {
  * answers, one row per document id. The query text is the same one that was
  * used for a single address; only the question is asked once per spelling.
  */
-export async function queryEachAddress(store, container, query, addresses) {
+export async function queryEachAddress(store, container, query, addresses, onAnswer) {
   const byId = new Map();
   for (const address of addresses) {
     const rows = await store.queryDocs(container, query, [{ name: '@u', value: address }]);
-    for (const row of Array.isArray(rows) ? rows : []) {
+    const answer = Array.isArray(rows) ? rows : [];
+    onAnswer?.(answer);
+    for (const row of answer) {
       if (row?.id !== undefined && !byId.has(row.id)) byId.set(row.id, row);
     }
   }
   return [...byId.values()];
+}
+
+/**
+ * `queryEachAddress` for a query that asks for at most `limit` rows
+ * (`SELECT TOP limit`), saying whether any one answer was cut there: `more`
+ * is true when some address may name more documents than were listed. A
+ * caller never reads a cut list as "these are all": it says "more than
+ * `limit`", or refuses, or asks again once the listed ones have moved.
+ *
+ * @returns {Promise<{ rows: object[], more: boolean }>}
+ */
+export async function queryEachAddressUpTo(store, container, query, addresses, limit) {
+  let more = false;
+  const rows = await queryEachAddress(store, container, query, addresses, (answer) => {
+    if (answer.length >= limit) more = true;
+  });
+  return { rows, more };
 }
 
 /**

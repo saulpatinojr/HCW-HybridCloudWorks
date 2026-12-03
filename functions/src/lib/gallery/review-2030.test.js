@@ -34,6 +34,7 @@ const topOf = (query) => Number(/\bTOP (\d+)\b/.exec(query)?.[1] ?? Infinity);
 const paramsOf = (params = []) => Object.fromEntries(params.map((p) => [p.name, p.value]));
 
 function galleryRowsNaming(rows, p) {
+  if (!p['@urls']) return [];
   return Object.values(rows).filter(
     (r) => (p['@urls'].includes(r.imageUrl) || p['@paths'].includes(r.storagePath)) && r.id !== p['@id']
   );
@@ -147,5 +148,63 @@ describe('a forced delete of a row whose file another row shares', () => {
     const res = await world.remove({ force: true });
     expect(JSON.parse(res.body)).toMatchObject({ storageDeleted: true });
     expect(world.docs.content['page-1'].heroImageUrl).toBeUndefined();
+  });
+});
+
+describe('the "where is this used" searches have an upper limit', () => {
+  const manyPages = (count) =>
+    Array.from({ length: count }, (_, i) => ({
+      id: `page-${i + 1}`,
+      Title: `Example ${i + 1}`,
+      heroImageUrl: URL_A,
+    }));
+
+  it('reads at most 500 pages per address for a delete and a replace', async () => {
+    const { ALL_REFERENCES_QUERY, REPLACE_REFERENCES_QUERY } = await import('./usage.js');
+    expect(ALL_REFERENCES_QUERY).toMatch(/^SELECT TOP 500 /);
+    expect(REPLACE_REFERENCES_QUERY).toMatch(/^SELECT TOP 500 /);
+  });
+
+  it('a delete refused for use says "more than 500 pages" when the list was cut', async () => {
+    const world = makeWorld({ pages: manyPages(501), rows: [rowA()] });
+    const res = await world.remove();
+    expect(res.status).toBe(409);
+    const body = JSON.parse(res.body);
+    expect(body).toMatchObject({ inUse: true, moreThan: 500 });
+    expect(body.error).toBe(
+      'This image is still shown on more than 500 pages. Confirm the delete to take it off those pages first.'
+    );
+  });
+
+  it('a confirmed delete of an image on more than 500 pages changes nothing', async () => {
+    const world = makeWorld({ pages: manyPages(501), rows: [rowA()] });
+    const res = await world.remove({ force: true });
+    expect(res.status).toBe(409);
+    expect(JSON.parse(res.body).error).toBe(
+      'This image is shown on more than 500 pages, too many to take off in one go. Nothing was changed.'
+    );
+    expect(world.store.patchDoc).not.toHaveBeenCalled();
+    expect(world.store.deleteDoc).not.toHaveBeenCalled();
+    expect(world.storage.deleteBlob).not.toHaveBeenCalled();
+  });
+
+  it('the usage list says when it holds only the first 100 pages', async () => {
+    const world = makeWorld({ pages: manyPages(101), rows: [rowA()] });
+    const res = await world.handlers.getImageUsage(
+      { headers: { get: () => 'vitest' }, params: { id: 'row-1' }, query: new URLSearchParams() },
+      context
+    );
+    expect(JSON.parse(res.body)).toMatchObject({ usageCount: 100, usageMoreThan: 100 });
+  });
+
+  it('a replace still moves every page when there are more than 500, a batch at a time', async () => {
+    const world = makeWorld({ pages: manyPages(501), rows: [rowA()] });
+    const res = await world.replace();
+    expect(res.status).toBe(200);
+    const body = JSON.parse(res.body);
+    expect(body.propagatedCount).toBe(501);
+    const pages = Object.values(world.docs.content);
+    expect(pages.every((p) => p.heroImageUrl === body.imageUrl)).toBe(true);
+    expect(world.storage.deleteBlob).toHaveBeenCalledWith('covers', 'example-a.webp');
   });
 });
