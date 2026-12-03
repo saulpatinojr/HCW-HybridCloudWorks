@@ -59,6 +59,7 @@ export function makeWorld({ pages = [], rows = [] } = {}) {
     blogs: {},
   };
   let etag = 1;
+  const hooks = { beforeRowWrite: null };
   const store = {
     readDoc: vi.fn(async (collection, id) => copy(docs[collection]?.[id]) ?? null),
     queryDocs: vi.fn(async (collection, query, params) => {
@@ -72,6 +73,7 @@ export function makeWorld({ pages = [], rows = [] } = {}) {
         .map(copy);
     }),
     patchDoc: vi.fn(async (collection, id, updates, options = {}) => {
+      if (collection !== 'content') hooks.beforeRowWrite?.(updates);
       const doc = docs[collection][id];
       if (options.ifMatch && options.ifMatch !== doc._etag) {
         throw Object.assign(new Error('precondition failed'), { code: 412 });
@@ -118,7 +120,7 @@ export function makeWorld({ pages = [], rows = [] } = {}) {
       context
     );
   };
-  return { docs, store, storage, handlers, remove, replace };
+  return { docs, hooks, store, storage, handlers, remove, replace };
 }
 
 const rowA = (id = 'row-1', extra = {}) => ({
@@ -277,6 +279,23 @@ describe('a replace that leaves the pages alone leaves no file without a row', (
     const res = await world.replace({ propagateToContent: false });
     expect(res.status).toBe(200);
     expect(world.storage.deleteBlob).not.toHaveBeenCalled();
+  });
+});
+
+describe('a page saved with the old address at the last moment of a replace', () => {
+  it('is moved to the new file once the row has moved, and the old file is then deleted', async () => {
+    const world = makeWorld({ pages: [{ id: 'page-1', Title: 'Example One' }], rows: [rowA()] });
+    // Between the last "does any page still name the old file?" read and the
+    // write that moves the row, an editor saves a page with the old address.
+    world.hooks.beforeRowWrite = (updates) => {
+      if (updates.imageUrl) world.docs.content['page-1'].heroImageUrl = URL_A;
+    };
+    const res = await world.replace();
+    expect(res.status).toBe(200);
+    const body = JSON.parse(res.body);
+    expect(world.docs.content['page-1'].heroImageUrl).toBe(body.imageUrl);
+    expect(body.propagatedCount).toBe(1);
+    expect(world.storage.deleteBlob).toHaveBeenCalledWith('covers', 'example-a.webp');
   });
 });
 

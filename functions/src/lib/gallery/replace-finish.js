@@ -140,6 +140,21 @@ async function flipRow(deps, { collection, id, pending, nowIso, who }) {
 }
 
 /**
+ * One more pass over the pages once the row has moved (#2030). A page saved
+ * with the old address after the last count and before the row moved would
+ * be found by no later retry, the marker being gone; this moves it. A page
+ * saved after this pass keeps the old file, which the delete check keeps.
+ * @returns {Promise<number>} the pages written
+ */
+function moveLatePages(deps, { old, pending, nowIso, who }) {
+  return propagateImageUrl(deps.store, deps.replaceReferencesQuery, old, pending.newUrl, {
+    nowIso,
+    who,
+    facts: uploadFactsOf(pending),
+  });
+}
+
+/**
  * Finish the replacement the row's marker describes: steps 3 to 5 of the
  * header. Safe to run any number of times.
  */
@@ -159,6 +174,7 @@ export async function finishPending(deps, { collection, id, pending, nowIso, who
 
   const flipped = await flipRow(deps, { collection, id, pending, nowIso, who });
   if (!flipped.ok) return flipped;
+  const lateMoves = moving ? await moveLatePages(deps, { old, pending, nowIso, who }) : 0;
 
   // Only now, with no page naming it and the row moved off it. The file is
   // still kept when another gallery row shares it or an older record names
@@ -179,7 +195,7 @@ export async function finishPending(deps, { collection, id, pending, nowIso, who
         imageUrl: newUrl,
         storagePath: pending.newStoragePath,
         facts: fileFacts(pending),
-        propagatedCount: moved.propagatedCount,
+        propagatedCount: moved.propagatedCount + lateMoves,
       }),
       ...oldFileKeptFields(removed),
     },

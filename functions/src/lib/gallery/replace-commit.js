@@ -14,7 +14,8 @@
  *      that page's `_etag`; a second pass over a page changes nothing).
  *   4. Ask the database again for pages naming the old address. Only when it
  *      answers "none" is the row pointed at the new file and the marker
- *      cleared, in one write.
+ *      cleared, in one write. One more pass then moves any page saved with
+ *      the old address between that read and the write.
  *   5. Delete the old file, unless another gallery row still uses it.
  *
  * A failure at 3 or 4 leaves the marker. The next transform or replace on
