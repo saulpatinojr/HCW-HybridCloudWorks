@@ -371,7 +371,10 @@ function QueueItemBadges({ item }) {
           {item.publishTarget}
         </Badge>
       )}
-      <TaxonomyChips item={item} />
+      {/* No wider than the row, so a long "sent from" chip ends in "…" inside
+          the card. Without the limit it ran past the card's edge on a phone
+          and was chopped off there (#2064). */}
+      <TaxonomyChips item={item} className="max-w-full" />
       {getForgeBadge(item)}
       {getDecayBadge(item)}
     </div>

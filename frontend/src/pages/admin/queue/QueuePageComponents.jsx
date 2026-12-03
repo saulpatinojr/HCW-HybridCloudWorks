@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
-import RoleGate from '@/components/admin/RoleGate';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { postJSON } from '@/lib/api';
 import TaxonomyPicker from '@/components/admin/shared/TaxonomyPicker';
+import DeleteRejectedNow from './DeleteRejectedNow';
 import { formatPublishedDate, getRootDomain } from './itemHelpers';
-import { Flame, Loader2, Trash2, XCircle } from 'lucide-react';
+import { Flame, Loader2, XCircle } from 'lucide-react';
 
 export function isValidHttpUrl(value = '') {
   try {
@@ -218,22 +218,12 @@ export function QueueHeaderActions({
 }) {
   return (
     <div className="flex flex-col items-end gap-2">
-      <RoleGate minRole="publisher" reason="Deleting rejected content needs the publisher role.">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleDeleteRejectedNow}
-          disabled={bulkDeletingRejected || statusFilter !== 'rejected' || totalCount === 0}
-          className="gap-1 text-destructive hover:text-destructive"
-        >
-          {bulkDeletingRejected ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Trash2 className="h-4 w-4" />
-          )}
-          Delete Rejected Now
-        </Button>
-      </RoleGate>
+      <DeleteRejectedNow
+        statusFilter={statusFilter}
+        totalCount={totalCount}
+        busy={bulkDeletingRejected}
+        onDelete={handleDeleteRejectedNow}
+      />
       {selectedIds.size > 0 && statusFilter !== 'rejected' && statusFilter !== 'published_live' && (
         <Button
           variant="outline"

@@ -10,13 +10,19 @@ import { Link } from 'react-router';
 import { Archive, ExternalLink, EyeOff, Loader2, PenLine } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import RoleGate from '@/components/admin/RoleGate';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
 import { getResolvedCoverImageUrl, formatPostDate } from '@/lib/blogUtils';
+import { OFF_SITE_REASON, OFF_SITE_ROLE, UNPUBLISH_HINT } from '@/lib/offSiteWords';
 import { safeUrl } from '@/lib/safeUrl';
 import { TYPE_BADGE, getContentType, getProviderDisplay, getPublicUrl } from './editorItems';
 
-/** A live item, with its public link, Edit, and Unpublish and Archive, each of which the page confirms first. */
+/**
+ * A live item, with its public link, Edit, and Unpublish and Archive, each of
+ * which the page confirms first. Unpublish and Archive need the publisher
+ * role; below it they are shown switched off with the reason under them.
+ */
 export default function LiveItemRow({ item, onArchive, onUnpublish, actionId }) {
   const coverUrl = getResolvedCoverImageUrl(item);
   const type = getContentType(item);
@@ -85,36 +91,45 @@ export default function LiveItemRow({ item, onArchive, onUnpublish, actionId }) 
           <PenLine className="h-3.5 w-3.5" />
           Edit
         </Link>
-        <Button
-          size="sm"
-          variant="outline"
-          className="gap-1 text-xs"
-          disabled={isActing}
-          onClick={() => onUnpublish(item)}
-          title="Unpublish — removes from live site and returns to Publish queue"
-        >
-          {isActing ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <EyeOff className="h-3.5 w-3.5" />
-          )}
-          Unpublish
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          className="gap-1 text-xs text-muted-foreground hover:text-foreground"
-          disabled={isActing}
-          onClick={() => onArchive(item)}
-          title="Archive — move to archive board"
-        >
-          {isActing ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <Archive className="h-3.5 w-3.5" />
-          )}
-          Archive
-        </Button>
+        {/* Both buttons take a page off the site, which the server allows
+            from the publisher role up: Unpublish is a publisher route, and
+            Archive is refused below publisher for a page that is on the
+            site. Below that role the row says so here, before the confirm
+            step, with the same line Live Pages uses (#2064). Below 1024px
+            the reason may be wider than the buttons, so it wraps inside the
+            row and does not push the Page sideways. */}
+        <RoleGate minRole={OFF_SITE_ROLE} reason={OFF_SITE_REASON} className="min-w-0 lg:shrink-0">
+          <Button
+            size="sm"
+            variant="outline"
+            className="gap-1 text-xs"
+            disabled={isActing}
+            onClick={() => onUnpublish(item)}
+            title={UNPUBLISH_HINT}
+          >
+            {isActing ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <EyeOff className="h-3.5 w-3.5" />
+            )}
+            Unpublish
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="gap-1 text-xs text-muted-foreground hover:text-foreground"
+            disabled={isActing}
+            onClick={() => onArchive(item)}
+            title="Archive — move to archive board"
+          >
+            {isActing ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Archive className="h-3.5 w-3.5" />
+            )}
+            Archive
+          </Button>
+        </RoleGate>
       </div>
     </div>
   );

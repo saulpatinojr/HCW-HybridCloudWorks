@@ -71,7 +71,7 @@ describe('ArchiveBoard', () => {
     renderOpen();
     expect(screen.getByRole('heading', { name: 'Archived pages' })).toBeInTheDocument();
     const sentence = screen.getByText(
-      'Restore to live puts a page back on the site as it was. Delete permanently removes it for good. Sorted by Archived Date.'
+      'Restore to live puts a page back on the site as it was. Delete permanently removes it for good. Sorted by Archived Date, newest first.'
     );
     // It is read before either button it describes: it comes ahead of the
     // first row's Restore to live and Delete permanently, not after the rows.
@@ -88,6 +88,76 @@ describe('ArchiveBoard', () => {
     expect(screen.queryByText(says)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name }));
     expect(screen.getByRole('group', { name }).textContent).toMatch(says);
+  });
+
+  /**
+   * The board's order, its arrow and its words agree (#2064). It used to open
+   * with the oldest page on top under an arrow that pointed down, and neither
+   * the "Sorted by" line nor the sort button said which way it ran.
+   */
+  describe('the sort', () => {
+    /** A made-up archived page with its own dates and technology. */
+    const page = (id, archivedAt, publishedAt, provider) => ({
+      ...archived(id),
+      title: `Page ${id}`,
+      archivedAt,
+      blogPublishedAt: publishedAt,
+      'Cloud Provider': provider,
+    });
+    // Given oldest first, so a board that only keeps the order it was handed
+    // does not pass by accident.
+    const PAGES = [
+      page('old', '2026-10-01T10:00:00.000Z', '2026-09-20T10:00:00.000Z', 'AWS'),
+      page('mid', '2026-10-10T10:00:00.000Z', '2026-09-01T10:00:00.000Z', 'GCP'),
+      page('new', '2026-10-20T10:00:00.000Z', '2026-09-10T10:00:00.000Z', 'Azure'),
+    ];
+    /** The row titles as drawn, top to bottom. */
+    const titles = () =>
+      screen
+        .getAllByTestId('archive-row')
+        .map((row) => within(row).getByText(/^Page /).textContent);
+
+    it('opens with the newest archived page on top, and says so', () => {
+      renderOpen(PAGES);
+      expect(titles()).toEqual(['Page new', 'Page mid', 'Page old']);
+      expect(screen.getByText(/Sorted by Archived Date, newest first\./)).toBeInTheDocument();
+      // The arrow is a picture, so the active button's name carries the
+      // direction for a screen reader.
+      expect(
+        screen.getByRole('button', { name: 'Archived Date, newest first' })
+      ).toBeInTheDocument();
+    });
+
+    it('turns round when the same sort is pressed again, and the words follow', () => {
+      renderOpen(PAGES);
+      fireEvent.click(screen.getByRole('button', { name: 'Archived Date, newest first' }));
+      expect(titles()).toEqual(['Page old', 'Page mid', 'Page new']);
+      expect(screen.getByText(/Sorted by Archived Date, oldest first\./)).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Archived Date, oldest first' })
+      ).toBeInTheDocument();
+    });
+
+    it('starts Published Date newest first, and names only the active sort’s direction', () => {
+      renderOpen(PAGES);
+      fireEvent.click(screen.getByRole('button', { name: 'Published Date' }));
+      expect(titles()).toEqual(['Page old', 'Page new', 'Page mid']);
+      expect(screen.getByText(/Sorted by Published Date, newest first\./)).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Published Date, newest first' })
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Archived Date' })).toBeInTheDocument();
+    });
+
+    it('says Z to A and A to Z for Technology, in the order it draws', () => {
+      renderOpen(PAGES);
+      fireEvent.click(screen.getByRole('button', { name: 'Technology' }));
+      expect(titles()).toEqual(['Page mid', 'Page new', 'Page old']);
+      expect(screen.getByText(/Sorted by Technology, Z to A\./)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Technology, Z to A' }));
+      expect(titles()).toEqual(['Page old', 'Page new', 'Page mid']);
+      expect(screen.getByText(/Sorted by Technology, A to Z\./)).toBeInTheDocument();
+    });
   });
 
   it('Restore to live is the transition back to published, and the row leaves', async () => {

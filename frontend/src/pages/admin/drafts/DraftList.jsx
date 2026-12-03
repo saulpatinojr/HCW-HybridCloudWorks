@@ -123,7 +123,12 @@ export default function DraftList({
 }) {
   const inDrafts = drafts.filter((draft) => draft.stage === 'draft').length;
   return (
-    <Card className="lg:sticky lg:top-4 self-start">
+    // `min-w-0`: on a phone the list is one column of the Page, and a column
+    // is as wide as the longest thing in it that cannot wrap. A long "sent
+    // from" chip made this card, and the Page, wider than the screen. With
+    // this the card stays the screen's width and the chip is cut inside its
+    // row, with its whole text on hover (#2064).
+    <Card className="min-w-0 lg:sticky lg:top-4 self-start" data-testid="draft-list-card">
       {/* The count is a figure, so it stays on the card, beside the title. */}
       <CardHeading
         title="Drafts"

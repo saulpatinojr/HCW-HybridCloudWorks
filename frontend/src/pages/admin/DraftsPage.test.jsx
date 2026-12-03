@@ -195,6 +195,27 @@ describe('DraftsPage', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Saved');
   });
 
+  it('keeps a long “Started for” chip on its own line of an open draft, cut and not widening the Page', async () => {
+    // On a phone this line is one column of the form, and a column is as
+    // wide as the longest thing in it that cannot wrap. `min-w-0` lets the
+    // line be narrower than its chip, so the chip is cut there; the width
+    // was measured in a browser at 360 pixels (#2064).
+    const originRef = {
+      page: 'ambassador',
+      id: 'program-example',
+      part: null,
+      label: 'Example Program with a made-up name that runs on and on so the chip is long',
+    };
+    respond({ drafts: [view({ originRef }), DOCKER] });
+    await openFirstDraft();
+    const line = screen.getByTestId('draft-started-for');
+    expect(line).toHaveTextContent(/^Started for/);
+    expect(line).toHaveClass('min-w-0');
+    expect(
+      within(line).getByRole('link', { name: /^Ambassador · Example Program/ })
+    ).toHaveAttribute('title', `Sent from Ambassador: ${originRef.label}`);
+  });
+
   it('opens the draft a ?draft= link names once the list has loaded, and shows its preview link', async () => {
     const linked = view({ previewUrl: 'https://hybridcloudworks.com/preview/d-1?t=1.sig' });
     respond({ drafts: [linked, DOCKER] });

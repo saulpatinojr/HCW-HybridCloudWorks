@@ -202,6 +202,32 @@ describe('QueuePage', () => {
     expect(screen.getByRole('button', { name: 'Delete Rejected Now' })).toBeInTheDocument();
   });
 
+  it('says beside Delete Rejected Now to switch to Rejected first, until that filter is on', async () => {
+    // The button works only on the Rejected filter. On any other it was
+    // switched off with nothing to say why (#2064).
+    postJSON.mockResolvedValue({ success: true, totalCount: 2, items: [] });
+
+    render(
+      <MemoryRouter initialEntries={['/admin/review-queue']}>
+        <QueuePage />
+      </MemoryRouter>
+    );
+
+    await screen.findByRole('link', { name: 'Open Drafts' });
+    const hint = 'Switch the status filter to Rejected first.';
+    const button = screen.getByRole('button', { name: 'Delete Rejected Now' });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAccessibleDescription(hint);
+    expect(screen.getByText(hint)).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rejected' }));
+    await screen.findByText('Rejected items decay automatically.');
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Delete Rejected Now' })).toBeEnabled()
+    );
+  });
+
   it('rejects a non-http paste without calling the backend', async () => {
     postJSON.mockImplementation(async (endpoint) => {
       if (endpoint === 'getQueueSnapshot') return { success: true, totalCount: 0, items: [] };

@@ -57,11 +57,20 @@ import {
 // Matched by substring of the stored value, so the label's lower case works.
 const PROVIDER_OPTIONS = ['All', ...ADMIN_PROVIDER_OPTIONS.map((option) => option.label)];
 
+// Each sort, and what its two directions mean in words. The card's "Sorted
+// by" line and the active sort button's name both say the direction, so they
+// agree with the arrow: down for `desc`, up for `asc`.
 const SORT_OPTIONS = [
-  { value: 'archivedAt', label: 'Archived Date' },
-  { value: 'publishedAt', label: 'Published Date' },
-  { value: 'provider', label: 'Technology' },
+  { value: 'archivedAt', label: 'Archived Date', desc: 'newest first', asc: 'oldest first' },
+  { value: 'publishedAt', label: 'Published Date', desc: 'newest first', asc: 'oldest first' },
+  { value: 'provider', label: 'Technology', desc: 'Z to A', asc: 'A to Z' },
 ];
+
+/** "Archived Date, newest first": the sort and its direction, in words. */
+const sortInWords = (field, dir) => {
+  const option = SORT_OPTIONS.find((o) => o.value === field);
+  return option ? `${option.label}, ${option[dir]}` : '';
+};
 
 // ── Archive board row ─────────────────────────────────────────────────────────
 
@@ -224,6 +233,9 @@ function ArchiveControls({
           <button
             key={opt.value}
             onClick={() => onToggleSort(opt.value)}
+            // The arrow is a picture only, so the active sort's name says
+            // the direction too.
+            aria-label={sortField === opt.value ? sortInWords(opt.value, sortDir) : undefined}
             className={`flex items-center gap-0.5 px-2 py-1 rounded-md text-xs font-medium transition-colors ${
               sortField === opt.value
                 ? 'bg-muted text-foreground'
@@ -356,7 +368,7 @@ export default function ArchiveBoard({ archivedList, loading, onRestored }) {
     );
   }, [listed, archiveSearch, archiveProviderFilter, archiveSortField, archiveSortDir]);
 
-  /** Sort by `field`: the same field again flips the direction, a new one starts newest first. */
+  /** Sort by `field`: the same field again flips the direction, a new one starts on `desc` (newest first for a date). */
   function toggleSort(field) {
     if (archiveSortField === field) {
       setArchiveSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
@@ -396,7 +408,7 @@ export default function ArchiveBoard({ archivedList, loading, onRestored }) {
           <CardContent className="space-y-3">
             <p className="text-xs text-muted-foreground">
               Restore to live puts a page back on the site as it was. Delete permanently removes it
-              for good. Sorted by {SORT_OPTIONS.find((o) => o.value === archiveSortField)?.label}.
+              for good. Sorted by {sortInWords(archiveSortField, archiveSortDir)}.
             </p>
             <ArchiveControls
               search={archiveSearch}

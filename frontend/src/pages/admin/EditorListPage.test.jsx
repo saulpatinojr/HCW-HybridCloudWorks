@@ -14,9 +14,10 @@
  * skipped, and every other test renders the real row.
  */
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { AdminRoleProvider } from '@/hooks/useAdminRole';
 import EditorListPage, { LIST_PAGE } from './EditorListPage';
 
 const getJSON = vi.fn();
@@ -31,12 +32,13 @@ vi.mock('@/hooks/useAuthReady', () => ({
 }));
 
 const transition = vi.fn();
+const recall = vi.fn();
 
 vi.mock('./queue/useContentTransitions', () => ({
   useContentTransitions: () => ({
     loading: {},
     errors: {},
-    recall: vi.fn(),
+    recall: (...args) => recall(...args),
     transition: (...args) => transition(...args),
   }),
 }));
@@ -81,6 +83,7 @@ describe('EditorListPage', () => {
     rows.standIn = false;
     getJSON.mockReset();
     transition.mockReset();
+    recall.mockReset();
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
@@ -135,6 +138,69 @@ describe('EditorListPage', () => {
 
     expect(await screen.findByText('Live item 1')).toBeInTheDocument();
     expect(screen.queryByText(/items of a board are shown/)).not.toBeInTheDocument();
+  });
+
+  /**
+   * Unpublish on a live row (#2064). The confirm step used to say the piece
+   * "returns to the Publish queue". It goes back to the Inspected stage and
+   * the screen moves to the Review Queue, and the confirm step now says so.
+   */
+  describe('Unpublish on a live row', () => {
+    /** The page for someone signed in with `role`, with a stand-in Review Queue to land on. */
+    function renderWithQueue(role) {
+      return render(
+        <MemoryRouter initialEntries={['/admin/editor']}>
+          <AdminRoleProvider value={role}>
+            <Routes>
+              <Route path="/admin/editor" element={<EditorListPage />} />
+              <Route path="/admin/review-queue" element={<p>The Review Queue page</p>} />
+            </Routes>
+          </AdminRoleProvider>
+        </MemoryRouter>
+      );
+    }
+
+    it('says where the piece goes before it is unpublished, and then goes there', async () => {
+      getJSON.mockImplementation(answerWith([liveItem(1)]));
+      recall.mockResolvedValue({ success: true });
+      renderWithQueue('publisher');
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Unpublish' }));
+      const dialog = await screen.findByRole('dialog');
+      expect(dialog).toHaveTextContent('Unpublish this article?');
+      expect(dialog).toHaveTextContent(
+        'This takes it off the live site and moves it back to the Inspected stage. You are then taken to the Review Queue, where it can be approved again or rejected.'
+      );
+      expect(dialog).not.toHaveTextContent(/Publish queue/i);
+      expect(recall).not.toHaveBeenCalled();
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Unpublish' }));
+      // What the words promised: the recall is asked for, and the Review
+      // Queue opens.
+      expect(await screen.findByText('The Review Queue page')).toBeInTheDocument();
+      expect(recall).toHaveBeenCalledTimes(1);
+      expect(recall).toHaveBeenCalledWith(
+        'live-1',
+        expect.objectContaining({ currentStatus: 'published' })
+      );
+    });
+
+    it('as editor, a press on Unpublish or Archive opens no confirm step and asks for nothing', async () => {
+      getJSON.mockImplementation(answerWith([liveItem(1)]));
+      renderWithQueue('editor');
+
+      const reason = await screen.findByText(
+        'Taking a page off the site needs the publisher role.'
+      );
+      for (const name of ['Unpublish', 'Archive']) {
+        const button = screen.getByRole('button', { name });
+        expect(button, name).toHaveAttribute('aria-describedby', reason.id);
+        fireEvent.click(button);
+      }
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(recall).not.toHaveBeenCalled();
+      expect(transition).not.toHaveBeenCalled();
+    });
   });
 
   /**
