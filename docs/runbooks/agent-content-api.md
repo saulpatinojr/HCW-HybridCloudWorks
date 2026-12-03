@@ -29,7 +29,7 @@ Until a key exists, every call to the API is refused and nothing is on.
 3. In Muse, add a custom connector. There is no public address for that
    form: Muse opens it from its own custom-connector flow, which generates a
    connect link for you (the proposal of 2026-10-31 describes it that way),
-   so start it from inside Muse. The **Connect Muse to the site** card on the
+   so start it from inside Muse. The **Connect Muse** card on the
    tab lists every value the form asks for; the ones that matter are:
    - Provider host: `api-azure.hybridcloudworks.com`
    - Base URL: `https://api-azure.hybridcloudworks.com/api/agent-content/v1`
@@ -108,7 +108,7 @@ the key.
 
 ## 4. Switch off part of what Koda may do
 
-On the **What Koda may do** card, turn a switch off. The change applies to
+On the **Switches** card, turn a switch off. The change applies to
 Koda's next call: any endpoint in that group answers `403` with a sentence
 naming the switch. Turn it back on the same way. Both are written to the
 audit log. The first four switches are the agent API's own; the five below
@@ -130,7 +130,12 @@ refused without a row (see "Refused calls" below), so a zero on the card does
 not mean no call was refused. The card says when it could not look (the key record or the audit
 rows could not be read) instead of showing "none" or a zero. The **Content
 agent** probe on its Checks tab gives the same verdict, and the five-minute
-pulse records it. The card counts refusals through the two fields the audit
+pulse records it. The verdict is one of the Health page's five words. It says
+**Healthy** only for a key that can be used and is not being refused. With no
+key yet, or a revoked key that nothing is calling, it says **Unknown**: there
+is nothing to judge, and that is not a fault. A revoked key that is still
+being called says **Degraded**, because a stale copy of it is in use, and so
+do refusals with an active key. The card counts refusals through the two fields the audit
 container indexes (`action` and `timestamp`, written on every denial row since
 this card existed), so refusals logged before that change are not in its
 count; the rows themselves are unchanged and still carry `kind` and `at`.
@@ -210,8 +215,8 @@ rules that hold on every one of them:
   key's own `wrong-key`, `revoked-key`, `rate-limited`), never the key or
   the body.
 
-The full list, as the API reports it, is on the tab under **What Koda may do
-in the admin** and in `GET …/agent-content/v1/status` as `adminAccess`. In
+The full list, as the API reports it, is on the tab under **Admin routes**
+and in `GET …/agent-content/v1/status` as `adminAccess`. In
 short, by switch:
 
 | Switch | Pages | Koda may | Koda may not |

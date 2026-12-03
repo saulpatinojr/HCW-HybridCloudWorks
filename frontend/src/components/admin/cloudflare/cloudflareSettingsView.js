@@ -72,8 +72,15 @@ export function settingControl(setting) {
   return 'json';
 }
 
-/** The text a control starts from. */
+/**
+ * The text a control starts from. The JSON editor gets JSON text, so a text
+ * value there keeps its quote marks: what is typed in the editor is read back
+ * as JSON when saved. A read-only row is never read back, so its text value
+ * is shown as it is (`on`, not `"on"`, #2053); an object or a list still gets
+ * the indented JSON form, which is the readable one for those.
+ */
 export function settingDraft(control, value) {
+  if (control === 'readonly' && typeof value === 'string') return value;
   if (control === 'json' || control === 'readonly') {
     return typeof value === 'string' ? JSON.stringify(value) : JSON.stringify(value, null, 2);
   }

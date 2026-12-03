@@ -28,6 +28,8 @@ import { RefreshCw } from 'lucide-react';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import SharedPageHeader from '@/components/admin/shared/PageHeader';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import {
@@ -87,11 +89,9 @@ function SourceBox({ id, onSent, readDuration }) {
   };
 
   return (
-    <section aria-labelledby="interview-source" className="space-y-3 rounded-md border p-4">
-      <h2 id="interview-source" className="text-base font-semibold">
-        Give the interview its source
-      </h2>
-      <p className="text-sm text-muted-foreground">
+    <Card role="region" aria-labelledby="interview-source" className="space-y-4 p-4">
+      <SectionHeading as="h2" id="interview-source" className="text-base" title="Add a source" />
+      <p className="last:mb-0 text-sm text-muted-foreground">
         This interview has no recording and no transcript yet.
       </p>
       <SourceField
@@ -104,7 +104,7 @@ function SourceBox({ id, onSent, readDuration }) {
       />
       {runner.running && <UploadProgress progress={runner.progress} />}
       {runner.error && (
-        <p role="alert" className={`text-sm ${BAD.text}`}>
+        <p role="alert" className={`last:mb-0 text-sm ${BAD.text}`}>
           {runner.error.message}
         </p>
       )}
@@ -115,7 +115,7 @@ function SourceBox({ id, onSent, readDuration }) {
       >
         {sendLabel(runner)}
       </Button>
-    </section>
+    </Card>
   );
 }
 
@@ -200,13 +200,16 @@ function DetailsBox({ doc, saving, onSave, onDirty }) {
   };
 
   return (
-    <section aria-labelledby="interview-details" className="space-y-4 rounded-md border p-4">
-      <h2 id="interview-details" className="text-base font-semibold">
-        The guest and the interview
-      </h2>
+    <Card role="region" aria-labelledby="interview-details" className="space-y-4 p-4">
+      <SectionHeading
+        as="h2"
+        id="interview-details"
+        className="text-base"
+        title="Guest and interview"
+      />
       <DetailsFields form={form} onChange={change} problems={problems} />
       {doc.image?.src && (
-        <p className="text-sm text-muted-foreground">
+        <p className="last:mb-0 text-sm text-muted-foreground">
           Current photo: <span className="break-all">{doc.image.src}</span>
         </p>
       )}
@@ -227,7 +230,7 @@ function DetailsBox({ doc, saving, onSave, onDirty }) {
           </Button>
         )}
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -235,13 +238,13 @@ function DetailsBox({ doc, saving, onSave, onDirty }) {
 function ConsentSummary({ consent }) {
   if (!consent?.confirmed) {
     return (
-      <p className={`rounded-md border p-3 text-sm ${BAD.box}`}>
+      <p className={`last:mb-0 rounded-md border p-3 text-sm ${BAD.box}`}>
         No consent record: this interview cannot be published.
       </p>
     );
   }
   return (
-    <p className="text-sm text-muted-foreground">
+    <p className="last:mb-0 text-sm text-muted-foreground">
       The guest agreed to publication on {consent.date} (wording {consent.wording}).
     </p>
   );
@@ -282,14 +285,14 @@ export default function InterviewEditPage({ readDuration, pollMs }) {
 
   if (!doc) {
     return (
-      <div className="max-w-5xl space-y-6">
+      <div className="space-y-6">
         {header}
         {view.loading ? (
-          <p role="status" className="text-sm text-muted-foreground">
+          <p role="status" className="last:mb-0 text-sm text-muted-foreground">
             Loading the interview…
           </p>
         ) : (
-          <p role="alert" className={`rounded-md border p-3 text-sm ${BAD.box}`}>
+          <p role="alert" className={`last:mb-0 rounded-md border p-3 text-sm ${BAD.box}`}>
             {view.loadError || 'No interview has that address.'}
           </p>
         )}
@@ -301,58 +304,61 @@ export default function InterviewEditPage({ readDuration, pollMs }) {
   const needsSource = !doc.provenance?.audio?.path && !hasTranscript && !isInFlight(doc);
 
   return (
-    <div className="max-w-5xl space-y-6">
+    <div className="space-y-6">
       {header}
-      {doc.guest?.name && (
-        <p className="text-sm">
-          With {doc.guest.name}
-          {doc.guest.role ? `, ${doc.guest.role}` : ''}.
-        </p>
-      )}
-      <ConsentSummary consent={doc.consent} />
-      {view.actionError && (
-        <div
-          role="alert"
-          className={`flex flex-wrap items-center gap-2 rounded-md border p-3 text-sm ${BAD.box}`}
-        >
-          <span>{view.actionError}</span>
-          <Button size="sm" variant="ghost" onClick={view.clearActionError}>
-            Dismiss
-          </Button>
+      {/* Cards sit 16px apart; the header keeps its 24px. */}
+      <div className="space-y-4">
+        {doc.guest?.name && (
+          <p className="last:mb-0 text-sm">
+            With {doc.guest.name}
+            {doc.guest.role ? `, ${doc.guest.role}` : ''}.
+          </p>
+        )}
+        <ConsentSummary consent={doc.consent} />
+        {view.actionError && (
+          <div
+            role="alert"
+            className={`flex flex-wrap items-center gap-2 rounded-md border p-3 text-sm ${BAD.box}`}
+          >
+            <span>{view.actionError}</span>
+            <Button size="sm" variant="ghost" onClick={view.clearActionError}>
+              Dismiss
+            </Button>
+          </div>
+        )}
+        <div className="grid gap-4 lg:grid-cols-2">
+          <StagePanel
+            doc={doc}
+            busy={view.busy}
+            blocked={dirty}
+            onTranscribe={view.transcribeAgain}
+            onDraft={view.draftAgain}
+          />
+          <StatusPanel
+            doc={doc}
+            busy={view.busy}
+            blocked={dirty}
+            onTransition={view.transition}
+            onPublish={view.publish}
+            onUnpublish={view.unpublish}
+            onDeleteAudio={view.deleteAudio}
+          />
         </div>
-      )}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <StagePanel
+        {needsSource && <SourceBox id={doc.id} onSent={view.reload} readDuration={readDuration} />}
+        <QaEditor
           doc={doc}
-          busy={view.busy}
-          blocked={dirty}
-          onTranscribe={view.transcribeAgain}
-          onDraft={view.draftAgain}
+          saving={view.busy === 'save'}
+          onSave={(qa) => view.saveUpdates({ qa }, 'Questions and answers saved')}
+          onDirty={onQaDirty}
         />
-        <StatusPanel
+        <DetailsBox
           doc={doc}
-          busy={view.busy}
-          blocked={dirty}
-          onTransition={view.transition}
-          onPublish={view.publish}
-          onUnpublish={view.unpublish}
-          onDeleteAudio={view.deleteAudio}
+          saving={view.busy === 'save'}
+          onSave={view.saveUpdates}
+          onDirty={onDetailsDirty}
         />
+        <TranscriptPanel transcript={data?.transcript} />
       </div>
-      {needsSource && <SourceBox id={doc.id} onSent={view.reload} readDuration={readDuration} />}
-      <QaEditor
-        doc={doc}
-        saving={view.busy === 'save'}
-        onSave={(qa) => view.saveUpdates({ qa }, 'Questions and answers saved')}
-        onDirty={onQaDirty}
-      />
-      <DetailsBox
-        doc={doc}
-        saving={view.busy === 'save'}
-        onSave={view.saveUpdates}
-        onDirty={onDetailsDirty}
-      />
-      <TranscriptPanel transcript={data?.transcript} />
       <ConfirmModal
         open={leave.leaving}
         title="Leave this page?"

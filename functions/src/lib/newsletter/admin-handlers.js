@@ -99,15 +99,17 @@
  */
 import { readKey } from '../ai/router.js';
 import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { presentSetting } from '../platform-settings.js';
 import { createResendClient } from './resend-client.js';
 import { resolveSegmentId } from './handlers.js';
 import { createIssueActions } from './issue-actions.js';
 import { changedElsewhere, describeForLog, describeForOwner, errorMeta, invocationRef, json, staleView } from './admin-responses.js';
 import { resolveFromAddress } from './sender.js';
-import { NEWSLETTER_SETTINGS_CONFIG_ID, missingForSending } from './settings.js';
+import { NEWSLETTER_SETTINGS_CONFIG_ID } from './settings.js';
+import { sendingSwitchedOff, settingsNotReady } from './send-checks.js';
 import { sharedTemplateCache } from './template-source.js';
-import { settingsIncomplete, isDraft, renderOr500, actorOf } from './admin-route-kit.js';
+import { isDraft, renderOr500, actorOf } from './admin-route-kit.js';
 import { planFor, NEWSLETTER_AI_BUDGET_MS, readIssueDoc } from './admin-issue-store.js';
 import { settleClaim, renderChosenDesign, presentIssue } from './admin-patch.js';
 import { openSend, test } from './admin-test-route.js';
@@ -136,28 +138,15 @@ export {
 export { parseIssuePatch } from './admin-patch.js';
 
 /**
- * The 503 while the owner's switch is off, or null. Judged before anything
- * is read, claimed or sent, whatever the issue or settings say.
- */
-const sendingSwitchedOff = (ctx) =>
-  ctx.sendingEnabled()
-    ? null
-    : json(503, {
-        ok: false,
-        code: 'NEWSLETTER_SENDING_DISABLED',
-        error:
-          'Sending is switched off. Set newsletter_sending_enabled to true in Terraform to allow approval.',
-      });
-
-/**
- * What an approval refuses once the issue is read: incomplete settings, an
+ * What an approval refuses once the issue is read: incomplete settings
+ * (settingsNotReady in send-checks.js, the check a reschedule shares), an
  * issue that is not a draft, and a stale view — approve what the approver
  * saw; an issue edited since they opened it is not sent with content they
  * never read. The response, or null.
  */
 function refuseApproval(settings, issue, body) {
-  const missing = missingForSending(settings);
-  if (missing.length) return settingsIncomplete(missing, 'approving');
+  const notReady = settingsNotReady(settings);
+  if (notReady) return notReady;
   if (!isDraft(issue.status)) {
     return json(409, {
       ok: false,
@@ -247,7 +236,7 @@ async function claimApproval({ store, now }, issue, auth, context) {
   try {
     await store.replaceDocIfMatch('newsletters', claimed);
   } catch (error) {
-    if (error?.code === 412) return { response: changedElsewhere() };
+    if (isPreconditionFailed(error)) return { response: changedElsewhere() };
     context.error?.(
       `approveNewsletter claim failed ${invocationRef(context)}: ${errorMeta(error)}`
     );
@@ -481,6 +470,7 @@ export function createNewsletterAdminHandlers({
     renderChosenDesign: render,
     clientOrNull,
     fromAddress,
+    sendingEnabled,
   });
 
   /**

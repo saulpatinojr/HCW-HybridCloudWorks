@@ -23,12 +23,12 @@ export function Field({ label, hint, problem, children }) {
       </label>
       {children({ id, describedBy: describedBy || undefined, invalid: Boolean(problem) })}
       {hint && (
-        <p id={hintId} className="text-xs text-muted-foreground">
+        <p id={hintId} className="last:mb-0 text-xs text-muted-foreground">
           {hint}
         </p>
       )}
       {problem && (
-        <p id={problemId} className="text-sm text-bad">
+        <p id={problemId} className="last:mb-0 text-sm text-bad">
           {problem}
         </p>
       )}
@@ -100,8 +100,8 @@ export function DetailsFields({ form, onChange, problems = {} }) {
 export function ConsentField({ form, onChange, problem }) {
   const id = useId();
   return (
-    <fieldset className="space-y-3 rounded-md border p-4">
-      <legend className="px-1 text-sm font-semibold">The guest’s agreement (required)</legend>
+    <fieldset className="space-y-4 rounded-xl border p-4">
+      <legend className="mb-0 px-1 text-sm font-semibold">The guest’s agreement (required)</legend>
       <div className="flex items-start gap-3">
         <input
           id={`${id}-box`}
@@ -130,11 +130,11 @@ export function ConsentField({ form, onChange, problem }) {
         />
       </div>
       {problem && (
-        <p id={`${id}-problem`} className="text-sm text-bad">
+        <p id={`${id}-problem`} className="last:mb-0 text-sm text-bad">
           {problem}
         </p>
       )}
-      <p className="text-xs text-muted-foreground">
+      <p className="last:mb-0 text-xs text-muted-foreground">
         Your name is recorded as the person who confirmed it. The record is never shown on the site.
       </p>
     </fieldset>
@@ -145,8 +145,8 @@ export function ConsentField({ form, onChange, problem }) {
 export function PhotoField({ form, onChange, photo, onPhoto, problems = {} }) {
   const id = useId();
   return (
-    <fieldset className="space-y-3 rounded-md border p-4">
-      <legend className="px-1 text-sm font-semibold">Guest photo (optional)</legend>
+    <fieldset className="space-y-4 rounded-xl border p-4">
+      <legend className="mb-0 px-1 text-sm font-semibold">Guest photo (optional)</legend>
       <div className="space-y-1">
         <label htmlFor={`${id}-file`} className="text-sm font-medium">
           Photo file
@@ -161,7 +161,7 @@ export function PhotoField({ form, onChange, photo, onPhoto, problems = {} }) {
           onChange={(event) => onPhoto(event.target.files?.[0] || null)}
         />
         {problems.photo && (
-          <p id={`${id}-photo-problem`} className="text-sm text-bad">
+          <p id={`${id}-photo-problem`} className="last:mb-0 text-sm text-bad">
             {problems.photo}
           </p>
         )}

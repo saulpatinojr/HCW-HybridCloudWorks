@@ -6,7 +6,7 @@
  */
 import React from 'react';
 import { describe, it, expect } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import ScheduledTasksTab from './ScheduledTasksTab';
 import { SCHEDULE_GROUPS, SCHEDULED_TASKS } from './scheduledTasks';
@@ -15,6 +15,15 @@ import { SCHEDULE_GROUPS, SCHEDULED_TASKS } from './scheduledTasks';
 const NOW = new Date(Date.UTC(2026, 10, 25, 12, 0));
 
 const renderTab = () => render(<ScheduledTasksTab now={NOW} />);
+
+/**
+ * What the question mark named `About <name>` says. An explanation is one
+ * press away, not on the page (#1951), so a test opens its card to read it.
+ */
+const explanationOf = (name) => {
+  fireEvent.click(screen.getByRole('button', { name: `About ${name}` }));
+  return screen.getByRole('group', { name: `About ${name}` }).textContent;
+};
 const tableOf = (label) =>
   screen.getByRole('table', { name: `Scheduled tasks that run in ${label}` });
 const rowOf = (table, name) => within(table).getByText(name).closest('tr');
@@ -34,11 +43,12 @@ describe('ScheduledTasksTab', () => {
       expect(rows, group.id).toHaveLength(
         SCHEDULED_TASKS.filter((t) => t.group === group.id).length
       );
-      expect(screen.getByText(group.explain)).toBeTruthy();
+      expect(screen.queryByText(group.explain)).toBeNull();
+      expect(explanationOf(group.label)).toBe(group.explain);
     }
-    expect(
-      screen.getByText(new RegExp(`${SCHEDULED_TASKS.length} tasks in 4 places`))
-    ).toBeTruthy();
+    expect(explanationOf('Scheduled tasks')).toContain(
+      `${SCHEDULED_TASKS.length} tasks in 4 places`
+    );
   });
 
   it('shows a workflow with its schedule in words, as written, its next run and what it leaves', () => {

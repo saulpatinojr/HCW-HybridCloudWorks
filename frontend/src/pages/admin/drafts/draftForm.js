@@ -169,7 +169,7 @@ export function deleteConfirmCopy(draft) {
   };
 }
 
-// ── Paste or upload a markdown draft (POST cms/drafts/from-markdown) ───────
+// ── The Paste or upload card (POST cms/drafts/from-markdown) ──────────────
 
 export const FROM_MARKDOWN_ROUTE = 'cms/drafts/from-markdown';
 

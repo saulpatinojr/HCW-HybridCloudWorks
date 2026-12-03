@@ -52,10 +52,10 @@ function StateCell({ sitemap }) {
 export default function SitemapsTab({ report }) {
   const { sitemaps } = report;
   return (
-    <div className="space-y-4 pt-4">
+    <div className="space-y-4">
       <Section
         title="Sitemaps Google knows"
-        description="Errors are problems with the sitemap file itself and stop Google reading it; warnings are usually about single addresses in it."
+        info="Errors are problems with the sitemap file itself and stop Google reading it; warnings are usually about single addresses in it."
       >
         {sitemaps.length === 0 ? (
           <EmptyState

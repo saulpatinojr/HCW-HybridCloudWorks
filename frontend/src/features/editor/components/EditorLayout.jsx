@@ -14,6 +14,12 @@ const PreviewPanel = lazy(() =>
   import('./PreviewPanel').then((m) => ({ default: m.PreviewPanel }))
 );
 
+// A tab's button. On a phone it has less padding and no icon: with both, the
+// four did not fit in one line, and Board was off the side of the screen.
+const TAB =
+  'h-8 px-2 text-xs data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-none rounded-md sm:px-3';
+const TAB_ICON = 'mr-1.5 hidden h-3.5 w-3.5 sm:inline';
+
 export function EditorLayout({ navigate }) {
   const { loading, loadError, activeTab, setActiveTab } = useEditor();
 
@@ -48,32 +54,20 @@ export function EditorLayout({ navigate }) {
           <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full flex flex-col">
             <div className="sticky top-0 z-10 bg-background border-b border-border px-4 pt-3 pb-0">
               <TabsList className="w-full justify-start h-9 bg-transparent p-0 gap-1">
-                <TabsTrigger
-                  value="content"
-                  className="h-8 px-3 text-xs data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-none rounded-md"
-                >
-                  <FileText className="h-3.5 w-3.5 mr-1.5" />
+                <TabsTrigger value="content" className={TAB}>
+                  <FileText className={TAB_ICON} />
                   Content
                 </TabsTrigger>
-                <TabsTrigger
-                  value="modules"
-                  className="h-8 px-3 text-xs data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-none rounded-md"
-                >
-                  <Puzzle className="h-3.5 w-3.5 mr-1.5" />
+                <TabsTrigger value="modules" className={TAB}>
+                  <Puzzle className={TAB_ICON} />
                   Modules
                 </TabsTrigger>
-                <TabsTrigger
-                  value="metadata"
-                  className="h-8 px-3 text-xs data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-none rounded-md"
-                >
-                  <Settings className="h-3.5 w-3.5 mr-1.5" />
+                <TabsTrigger value="metadata" className={TAB}>
+                  <Settings className={TAB_ICON} />
                   Metadata
                 </TabsTrigger>
-                <TabsTrigger
-                  value="board"
-                  className="h-8 px-3 text-xs data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-none rounded-md"
-                >
-                  <LayoutDashboard className="h-3.5 w-3.5 mr-1.5" />
+                <TabsTrigger value="board" className={TAB}>
+                  <LayoutDashboard className={TAB_ICON} />
                   Board
                 </TabsTrigger>
               </TabsList>

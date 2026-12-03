@@ -119,7 +119,3 @@ export const pendingPatch = (doc, jobId, at) => ({
 
 export const patchTranscript = (store, id, patch) =>
   store.patchDoc(TRANSCRIPT_CONTAINER, id, patch, { partitionKey: id });
-
-/** Cosmos's answer, and `patchDoc`'s own, when the document changed since it was read. */
-export const isPreconditionFailure = (err) => err?.code === 412;
-

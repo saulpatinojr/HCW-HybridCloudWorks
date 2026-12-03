@@ -1,6 +1,6 @@
 # ADR 0030: The newsletter provider is Resend, and the site owns the schedule
 
-**Status:** Accepted 2026-09-12; §3 amended 2026-09-13 (§3a); §2 amended 2026-09-13 (§2a); §2a amended 2026-12-01 (§2b: the postal address is optional, #2034)
+**Status:** Accepted 2026-09-12; §3 amended 2026-09-13 (§3a); §2 amended 2026-09-13 (§2a); §2a amended 2026-12-01 (§2b: the postal address is optional, #2034); §2b amended 2026-12-02 (§2c: a reschedule makes the checks an approval makes, #2036)
 **Decision date:** 2026-09-12
 **Owners:** Workload owner
 
@@ -216,6 +216,64 @@ place to start if the question comes up again.
 later sends commercial email can fill the box in, with an address of one of the
 kinds the guide lists, and it is shown in every issue as before. No code change
 is needed for that.
+
+#### 2c. Which checks each send path makes — amended 2026-12-02
+
+**§2b above says "A reschedule never checked that list". That is history:
+since [#2036](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2036)
+it does.** §2b is kept as written.
+
+**What was wrong.** Two routes hand an issue to Resend as a broadcast (Resend's
+word for one email to the whole list). Approving an issue checked two things
+first. Moving an approved issue to a new send time (a reschedule) checked
+neither, although it deletes the scheduled broadcast and creates a new one from
+the settings as they are at that moment. So a reschedule could create a send
+after sending had been switched off, or with an empty reply-to. It needs the
+settings to change between an approval and a reschedule, and the ticket records
+no case of that on the live site.
+
+**The decision.** The ticket's recommendation, recorded on #2036: a reschedule
+refuses in the same two cases as an approval, with the same status, code and
+sentence, before Resend is asked for anything. The scheduled broadcast and the
+issue then stay exactly as they were.
+
+**The two checks.** Both routes call the same two functions
+(`lib/newsletter/send-checks.js`), so they cannot drift apart.
+
+1. **Sending is switched on.** The switch is the Terraform variable
+   `newsletter_sending_enabled`; anything but `true` is off. Refusal: 503
+   `NEWSLETTER_SENDING_DISABLED`. It is judged right after the request's `etag`
+   is seen to be present, before anything is read.
+2. **A reply-to address is saved in Newsletter settings** (`missingForSending`
+   in `lib/newsletter/settings.js`). Refusal: 409 `SETTINGS_INCOMPLETE`.
+
+**Which path makes which check.**
+
+| Path | What it sends | Sending switched on | Reply-to saved |
+| --- | --- | --- | --- |
+| Approve | A broadcast to every subscriber | Checked | Checked |
+| Reschedule | A new broadcast to every subscriber, in place of the scheduled one | Checked (since #2036) | Checked (since #2036) |
+| Test email | One email, to the reply-to address only | Not checked, on purpose: it cannot reach a subscriber | Checked, in its own words ("before sending a test") |
+| Cancel, retry | Nothing: neither creates a send | Not checked | Not checked |
+| Sign-up confirmation | One confirmation link, to the person signing up | Not checked | Not checked: it uses no reply-to |
+
+The Monday build (the timer that prepares the week's draft) has no row because
+it sends nothing: it only builds a draft.
+
+The sign-up confirmation is not a send of an issue. It is the single email of
+§3a, sent from the public signup form, from "add a subscriber" on the Mailing
+List page and from a webinar registration, and it is listed here only so the
+table covers every place the code sends mail through Resend.
+
+**One sentence for both routes.** The two refusals name approval ("before
+approving", "to allow approval") because that is where the checks began. A
+refused reschedule gets the same words, as the decision on the ticket says, so
+one refusal reads the same wherever it comes from.
+
+**The other checks are as they were.** A send day and time that cannot make a
+slot still refuses an approval (409 `SETTINGS_INVALID`), a template that cannot
+be used still refuses both an approval and a reschedule (409
+`TEMPLATE_UNUSABLE`), and every route that talks to Resend still needs its key.
 
 ### 3. `newsletterSubscribe` is implemented once, behind a provider-agnostic contract
 

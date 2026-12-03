@@ -689,13 +689,97 @@ both themes.
 
 - **An 8px grid.** Card padding is `p-4` (16px) or `p-5`; gaps between cards
   are `gap-4`; the Page's own padding is `p-6` on a desktop.
+- **A paragraph adds no space of its own, on a Page that has had the spacing
+  pass.** The site's base style gives every paragraph (a `<p>`) 16px of space
+  underneath, which the public pages rely on. In the portal the gap between
+  two things should come from the box they sit in (`space-y-4`, `gap-4`), so
+  on a tidied Page a paragraph switches that 16px off. Which class does it
+  depends on the box:
+  - in a box that spaces its own children with a gap (a grid, or a row or a
+    column with `gap-*`), `mb-0`;
+  - in a `space-y-*` box, `last:mb-0`. There the gap between children is
+    itself a bottom margin, so a plain `mb-0` also takes away the box's own
+    gap after that paragraph. `last:mb-0` only removes the stray 16px when
+    the paragraph is the last thing in the box, which is what a box with
+    padding of its own wants;
+  - in a plain box with no gap of its own, switching the margin off leaves
+    nothing between the paragraph and what follows it. Give the box a gap
+    class, or keep a small margin on the paragraph (`mb-2`). "Loading
+    drafts…" above the Drafts list touched the first row until it was given
+    the 8px the list keeps between its rows.
+
+  Without the rule a hint under a field pushes the next field 16px further
+  away than a field with no hint, and a box that ends in a line of text has
+  16px more at the bottom than at the sides.
+
+  This was applied to the four Pipeline Pages tidied in
+  [#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951)
+  (New Content, Drafts, Interviews and Review Queue). Pages tidied before
+  them were not checked for it, so it is not yet true of the whole portal.
+  Three shared parts still add the 16px wherever they are drawn, and each
+  wants one change of its own: the kind and idea-origin pickers
+  (`TaxonomyPicker`), the hint under the address topic (`ArticleTopicSelect`)
+  and the shared empty box (`EmptyState`).
 - **Cards in a row are the same height.** The grid uses `auto-rows-fr` and
-  each card fills its cell with `h-full`.
+  each card fills its cell with `h-full`. A grid whose cards hold very
+  different amounts uses `h-full` alone; the reason is under "A grid whose
+  cards hold different amounts" further down this page.
 - **Text never breaks the layout.** A label that may be long is cut on one
   line (`truncate`) or two (`line-clamp-2`), with the whole text in its
   `title`.
 - **Borders are 1px**, in the `border` token, with rounded corners
   (`rounded-xl` on cards).
+- **The shared card follows these rules by itself.** Inside the admin, the
+  shared card
+  ([`card.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/ui/card.jsx):
+  `Card`, `CardHeader`, `CardContent`, `CardFooter`) has a 12px corner
+  (`rounded-xl`) and 16px padding (`p-4`) without a Page asking for them
+  ([#2054](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2054)).
+  - **Where it is set.** The admin shell asks for the admin size once,
+    with `<CardSize size="admin">` in
+    [`AdminLayout.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/AdminLayout.jsx).
+    It reaches every Page and every dialog opened from one. The two sizes
+    are one short table at the top of `card.jsx`; change the admin's line
+    there and every admin card follows.
+  - **Two kinds of card inside `/admin` keep the public size, on
+    purpose.** The cards drawn outside the shell (sign in, access denied,
+    and the error card shown when a Page fails) keep the public size; the
+    sign-in and access screens keep the public colours too. And a preview
+    of public content (the
+    Drafts preview, the Editor's preview panel, and the chart and diagram
+    previews on the two review boards) asks for the public size with
+    `<CardSize size="site">`, so a card in a preview looks as it will on
+    the public page. A new preview of public content does the same. The
+    preview in New Content's Stage 4 is wrapped too, as a guard: nothing in
+    it draws a card today, so the wrapper changes nothing on screen until
+    something does.
+  - **A box that sits flush in a card follows its inner corner.** Three
+    text boxes on the review boards fill their card edge to edge, so
+    they are rounded by hand to 11px (`rounded-[11px]`): the card's 12px
+    less its 1px border. They do not follow the table in `card.jsx`; if
+    the admin's corner changes, change them with it. The card is not
+    clipped (`overflow-hidden`) to do this, because that would cut off
+    the box's keyboard focus ring.
+  - **The public site is not touched.** It never goes through the admin
+    shell, so its cards keep their own 8px corner and 24px padding. A test
+    ([`card.test.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/ui/card.test.jsx))
+    holds the public classes letter for letter. It also reads the source
+    and fails when a file other than the admin shell does anything with
+    `CardSize` except ask for the public size. That check reads text, so
+    it catches the plain ways round the rule, not every possible one.
+  - **Why 16px and not 20px.** The boxes the tidied Pages already draw
+    beside their cards (the strips at the top of Health, the figure tiles on
+    the Dashboard and Cost) have 16px inside. At 16px a card's text starts
+    on the same line as theirs; at 20px it sat 4px to the right on every
+    Page. About 40 cards also already asked for `p-4` by hand, and now
+    match the rest.
+  - **A class a Page passes still wins.** `pt-0`, `pb-3` or `p-0` on a part
+    of the card replaces that side, or all of the padding, exactly as
+    before. So a new card needs no padding or corner class at all. A class
+    changes only the side it names: `p-6` or `rounded-lg` brings the old
+    padding or corner back for that card, while `pt-6` gives 24px above
+    and leaves the admin's 16px at the sides. A card with no header gets
+    its top padding with `pt-4`.
 - **Numbers and ids are monospace** (`font-mono`, IBM Plex Mono), so digits
   line up from card to card.
 - **Content width.** The Page column is at most 1152px wide (`max-w-6xl`),
@@ -744,11 +828,60 @@ second time.
 | What a Page is for (the registry's one sentence) | The question mark beside the Page's title, and the tooltip on the rail |
 | "How this works" steps for a first-time user | The same card, under the sentence |
 | A Dashboard section's hint | The question mark beside the section's heading |
+| A card's sentence, on the Pages that have had the spacing pass (which Pages those are is tracked on [#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951)) | The question mark beside the card's heading. [`CardHeading`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/CardHeading.jsx) draws the heading, the question mark and the card's one action |
 | What each Blade and Page is for, all at once | **Explore**, a button in the Dashboard's header that opens a card |
 | A form field's hint | A one-line hint stays under the field, because someone filling in a form needs it while typing. A longer explanation goes in the question mark beside the field's label |
 
 When you add a section, give it a heading and, if it needs explaining, an
 info card. Do not add a line of grey text under the heading.
+
+Five cases the rules above do not spell out, decided during the first spacing
+pass ([#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951)):
+
+- **A heading inside a card is not a card heading.** A list's own heading
+  inside a card or a tab ("Renewing in the next 30 days") may be longer than
+  three words when the shorter form would lose a fact. That one needs no
+  explaining and is plain text. A heading inside a card that does need
+  explaining still gets an info card: `SectionHeading`, in the same file as
+  `CardHeading`, draws the heading with its question mark.
+- **A card whose subject is a list keeps its list.** The Rules card on
+  Cost → Alerts lists the thresholds that raise an alert; that list is what
+  the card is for, so it stays and only its opening sentence moved. A card
+  that only explains what the Page's own question mark already says (the
+  Agents Page's "What an agent key is") becomes an info card beside the thing
+  it explains.
+- **A tab that opened on a paragraph opens on a heading.** Where a tab began
+  with a grey paragraph and had no heading of its own, it now begins with a
+  short heading (the tab's own name, or what the list is: "Every service",
+  "Credential register") and the paragraph is behind the question mark beside
+  it. Where the tab already began with a strip of figures, the question mark
+  sits at the end of the strip (Health → Overview). A line that reports a
+  state stays on the page while it is true ("Earlier results could not be
+  read this time" on Integrations → Overview).
+- **A grid whose cards hold different amounts is not forced to one height.**
+  `auto-rows-fr` makes every row as tall as the tallest card in the whole
+  grid. That suits a strip of like tiles. In a grid whose cards hold
+  different amounts (the Integrations Directory, the AI providers on Cost) it
+  left tall, mostly empty cards, so those grids use `h-full` on the card
+  alone: the cards in one row match, and a row is only as tall as it needs.
+- **An explanation fits its card on a small phone.** An info card scrolls
+  inside itself when it runs out of room, and an explanation that has to be
+  scrolled is too long. Check it on a small screen: the explanations on
+  Health, Integrations, Networking and Search Insights were each opened on
+  one 360 wide and 740 tall, and none scrolls. One that did was shortened by
+  leaving out what the Page already says elsewhere (on Integrations →
+  Credentials, each row says where its date came from and which reminder it
+  has).
+
+On Integrations, a service's card keeps the lines the credential checklist
+asks for (how it is tested or why it cannot be, what it costs, how its key is
+replaced, what the key can reach). Those are facts about the key, not
+explanations, and they stay on the card. The same goes for a check's card on
+Health → Checks: its result, when it was checked, its impact and its fix
+stay; only the sentence saying what the check covers moved.
+
+A line that states a figure, a state or a cost stays on the card: "Stored ·
+updated 3 d ago", "2 items, $21.54 a month", "Replaying costs nothing".
 
 ## Motion
 

@@ -31,6 +31,7 @@ import {
 // arrived expired unseen. This shell is the only place toasts are shown, and
 // leaving it strands none: a toast's clock is the store's (use-toast.js), so
 // one on screen when the shell unmounts still expires on time, unseen.
+import { CardSize } from '@/components/ui/card';
 import { Toaster } from '@/components/ui/toaster';
 // The sign-in pop-up for calendar alerts. A gate, not the pop-up: it loads the
 // pop-up lazily, only for an editor or above, and a failure to load it renders
@@ -159,7 +160,7 @@ function useAdminPalette() {
 // ── Main Layout ───────────────────────────────────────────────────────────────
 
 /** The shell every admin route renders inside: the menu, cut to the signed-in role so a page the server would refuse is never offered, the page, and the toasts it fires. */
-export default function AdminLayout() {
+function AdminShell() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   // The phone drawer. Every link in it closes it on click (onNavigate), so
@@ -362,5 +363,19 @@ export default function AdminLayout() {
       <Toaster />
       <CalendarAlertsGate />
     </div>
+  );
+}
+
+/**
+ * The admin shell, with every card inside it drawn at the admin's size: a
+ * 12px corner and 16px padding (docs/standards/admin-design-system.md,
+ * "Spacing and cards"). The sizes are in components/ui/card.jsx. The public
+ * site never renders this, so its cards keep their own size (#2054).
+ */
+export default function AdminLayout() {
+  return (
+    <CardSize size="admin">
+      <AdminShell />
+    </CardSize>
   );
 }

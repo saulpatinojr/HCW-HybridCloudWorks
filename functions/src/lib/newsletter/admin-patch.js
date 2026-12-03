@@ -8,6 +8,7 @@ import { BUILT_IN_TEMPLATE_ID, missingForSending } from './settings.js';
 import { renderIssue } from './render.js';
 import { loadTemplateHtml } from './template-source.js';
 import { readKey } from '../ai/router.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { renderIssueInTemplate } from './template-layout.js';
 import { reconcilable, reconcileIssue } from './reconcile.js';
 import { errorMeta, json } from './admin-responses.js';
@@ -225,7 +226,7 @@ export async function settleClaim(store, issueId, approvedAt, next) {
     });
     return { written: true, doc: doc ?? next };
   } catch (error) {
-    if (error?.code === 412) return { written: false, current: null };
+    if (isPreconditionFailed(error)) return { written: false, current: null };
     throw error;
   }
 }

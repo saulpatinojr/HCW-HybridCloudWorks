@@ -90,6 +90,15 @@ describe('the registry', () => {
     expect(safeProbes().map((probe) => probe.id)).not.toContain('youtube');
   });
 
+  it('says on the Content agent check what Healthy needs, and what no key or a revoked key means (#2053)', () => {
+    const probe = byId('content-agent');
+    // Refusals are not the only signal: a key that cannot be used is never Healthy.
+    expect(probe.covers).toMatch(/Healthy is kept for a key that can be used/);
+    expect(probe.covers).toMatch(/no key yet.*revoked.*Unknown/);
+    expect(probe.impact).toMatch(/No key, or a revoked key that nothing calls/);
+    expect(probe.action).toMatch(/generate a key/);
+  });
+
   it('answers unknown, never a guess, for a live probe that has not run', () => {
     expect(resolveProbe(byId('publer'), {}, {})).toMatchObject({
       status: 'unknown',

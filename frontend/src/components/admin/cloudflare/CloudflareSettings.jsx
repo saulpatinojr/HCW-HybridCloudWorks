@@ -14,7 +14,8 @@
  */
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Loader2, Lock, Save } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -241,17 +242,14 @@ export default function CloudflareSettings({ status = null }) {
   return (
     <ReadGate read={read} label="The zone settings" status={status}>
       <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Zone settings</CardTitle>
-          <CardDescription>
-            Every setting Cloudflare reports for the zone. Change one, then press its Save; each
-            setting is saved on its own, and a change reaches visitors within a minute or so. The
-            ones marked with a warning can lock visitors out, so they ask first; the ones marked
-            owner only are refused to an agent key. Each change is written to the audit log with its
-            old and new value.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+        <CardHeading title="Zone settings">
+          Every setting Cloudflare reports for the zone. Change one, then press its Save; each
+          setting is saved on its own, and a change reaches visitors within a minute or so. The ones
+          marked with a warning can lock visitors out, so they ask first; the ones marked owner only
+          are refused to an agent key. Each change is written to the audit log with its old and new
+          value.
+        </CardHeading>
+        <CardContent className="pt-0">
           <Input
             aria-label="Filter settings"
             placeholder="Filter, for example https or cache"

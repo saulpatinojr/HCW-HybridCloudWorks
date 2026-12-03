@@ -87,7 +87,7 @@ export default function TranscriptField({ id, value, onChange, pick }) {
         )}
         {pick.words}
       </PickNote>
-      <p id={hintId} className="mt-1 text-xs text-muted-foreground">
+      <p id={hintId} className="mb-0 mt-1 text-xs text-muted-foreground">
         Lines that start with a speaker&apos;s name and a colon (for example &quot;Speaker 1:
         &quot;) are kept as that speaker.
       </p>

@@ -449,6 +449,18 @@ describe('checkIfDue', () => {
     expect(outcome).toMatchObject({ checked: true, written: false });
   });
 
+  // HTTP 409 means a record with that id already exists: with no record
+  // yet, two instances can both try to create the first one.
+  it('leaves the record alone when another instance created it first (409)', async () => {
+    const store = memoryStore();
+    store.createDoc.mockRejectedValueOnce(Object.assign(new Error('exists'), { code: 409 }));
+    const outcome = await watch({ store, gh: github({ runs: [run(1300, 'success')] }) }).checkIfDue();
+    expect(outcome).toMatchObject({ checked: true, written: false });
+    expect(store.createDoc).toHaveBeenCalledTimes(1);
+    expect(store.replaceDocIfMatch).not.toHaveBeenCalled();
+    expect(store.doc).toBeNull();
+  });
+
   it('guards the write with the ETag it read', async () => {
     const store = memoryStore({ id: 'delivery_monitor_watch', lastAttemptAt: iso(NOW - 2 * 3_600_000) });
     await watch({ store, gh: github({ runs: [run(1300, 'success')] }) }).checkIfDue();

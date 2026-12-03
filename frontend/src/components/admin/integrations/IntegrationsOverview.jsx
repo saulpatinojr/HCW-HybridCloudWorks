@@ -20,6 +20,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { FlaskConical, Loader2, RefreshCw } from 'lucide-react';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { getSessionizeSpeakerId } from '@/lib/adminSettings';
 import { sortByStatus, SERVICE_STATUS } from './integrationView';
 import { SERVICES } from './serviceRegistry';
@@ -61,7 +62,7 @@ function StatusLine({ status, result, testing }) {
 function ServiceTile({ service, result, testing, onOpen }) {
   const Icon = service.icon;
   return (
-    <Card className="p-3" data-service={service.id}>
+    <Card className="h-full p-4" data-service={service.id}>
       <div className="flex items-start gap-2">
         <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="min-w-0 flex-1 space-y-1">
@@ -98,14 +99,12 @@ export default function IntegrationsOverview({ tests, onOpenGroup }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-2xl text-sm text-muted-foreground">
+        {/* What the list is and what Test all does is one press away (#1951). */}
+        <SectionHeading as="h2" className="text-lg" title="Every service">
           Every service, broken and not-configured first. Test all asks each of the{' '}
           {testable.length} testable services in turn, one at a time. Each result is recorded, so
           the last verdict is still here after a reload.
-          {tests.persistedState === 'failed'
-            ? ' Earlier results could not be read this time; what you see is this session alone.'
-            : ''}
-        </p>
+        </SectionHeading>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={reload}>
             <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" /> Refresh
@@ -125,6 +124,13 @@ export default function IntegrationsOverview({ tests, onOpenGroup }) {
         </div>
       </div>
 
+      {/* A state, not an explanation: it stays on the page while it is true. */}
+      {tests.persistedState === 'failed' ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          Earlier results could not be read this time; what you see is this session alone.
+        </p>
+      ) : null}
+
       <KeyStatusNotices
         loading={loading}
         data={data}
@@ -133,9 +139,9 @@ export default function IntegrationsOverview({ tests, onOpenGroup }) {
         fallback="a status with no recorded test may be incomplete"
       />
 
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Services">
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Services">
         {tiles.map((service) => (
-          <li key={service.id}>
+          <li key={service.id} className="min-w-0">
             <ServiceTile
               service={service}
               result={results[service.id]}

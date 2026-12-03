@@ -3,6 +3,7 @@
  * summarising, versioning and writing an issue document (admin-handlers.js
  * says what the routes do, and exports the limits again).
  */
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { resolveSendTime } from './schedule.js';
 import { parseFromAddress, checkSendingDomain } from './sender.js';
 import { json, errorMeta } from './admin-responses.js';
@@ -178,7 +179,7 @@ export async function replaceIssueIfMatch(store, doc) {
   try {
     return { doc: (await store.replaceDocIfMatch('newsletters', doc)) ?? doc };
   } catch (error) {
-    if (error?.code === 412) return { conflict: true };
+    if (isPreconditionFailed(error)) return { conflict: true };
     throw error;
   }
 }

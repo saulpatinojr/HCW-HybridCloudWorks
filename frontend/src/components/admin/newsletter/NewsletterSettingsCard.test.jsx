@@ -126,6 +126,61 @@ describe('NewsletterSettingsCard', () => {
     expect(onSaved).toHaveBeenCalled();
   });
 
+  describe('the postal address is optional (#2034)', () => {
+    it('says the address is optional and that the reply-to is what an approval needs', async () => {
+      await renderLoaded();
+      const address = screen.getByLabelText('Postal address');
+      expect(address).toHaveAccessibleDescription(
+        'Optional. If you add one, it is shown at the foot of every issue. If you leave this empty, no address is shown.'
+      );
+      expect(address).not.toBeRequired();
+      expect(address).not.toHaveAttribute('aria-required');
+      expect(
+        screen.getByText(/an issue cannot be approved until that address is saved/)
+      ).toHaveTextContent('the reply goes to the reply-to address below');
+      // The two sentences this card used to show.
+      expect(screen.queryByText(/required by law/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/until both are filled in/i)).not.toBeInTheDocument();
+      expect(screen.queryByPlaceholderText(/business/i)).not.toBeInTheDocument();
+    });
+
+    it('says in the template help that an address is added only when one is saved', async () => {
+      await renderLoaded();
+      const help = screen.getByText(/put \{\{\{NEWSLETTER_BODY\}\}\} where/);
+      expect(help).toHaveTextContent(
+        'A postal address is added only when one is saved in the Postal address box'
+      );
+      expect(help).not.toHaveTextContent(/postal address and unsubscribe link are added/i);
+    });
+
+    // The card sends the box as typed and shows what the server stored: the
+    // server keeps an empty box, or one of only spaces, as '' (#2034).
+    it.each([
+      ['emptied', ''],
+      ['left with only spaces', '   '],
+    ])('saves an address box %s, with no error', async (_how, typed) => {
+      await renderLoaded();
+      sendJSON.mockResolvedValue({ value: { ...STORED, postalAddress: '' }, options: OPTIONS });
+      fireEvent.change(screen.getByLabelText('Postal address'), { target: { value: typed } });
+      save();
+      await waitFor(() => expect(sendJSON).toHaveBeenCalledTimes(1));
+      expect(sendJSON).toHaveBeenCalledWith(ROUTE, 'PUT', { ...STORED, postalAddress: typed });
+      expect(await screen.findByText('Newsletter settings saved.')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Postal address')).toHaveValue('');
+    });
+
+    it('saves settings that never held an address, with no error', async () => {
+      const none = { ...STORED, postalAddress: '' };
+      await renderLoaded(none);
+      sendJSON.mockResolvedValue({ value: none, options: OPTIONS });
+      save();
+      await waitFor(() => expect(sendJSON).toHaveBeenCalledWith(ROUTE, 'PUT', none));
+      expect(await screen.findByText('Newsletter settings saved.')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+  });
+
   describe('names the version it read (#946)', () => {
     const OTHER = { ...STORED, replyTo: 'other@example.com' };
 

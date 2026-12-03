@@ -190,4 +190,40 @@ describe('the handlers', () => {
     expect(s.replaceDocIfMatch.mock.calls[1][1].services.publer.lastOkAt).toBe(NOW.toISOString());
     expect(s.replaceDocIfMatch.mock.calls[1][1].services.other.lastOkAt).toBe('prev');
   });
+
+  // Two shapes of the same refusal, each tried again from a fresh read: the
+  // number under `statusCode`, which the shared test (lib/cosmos-precondition.js)
+  // accepts, and an error that says so only in its message, which this file
+  // accepted before the shared test existed and still does (#2051).
+  it.each([
+    ['the number 412 under statusCode', { statusCode: 412 }, 'the write was refused'],
+    ['only its message text', {}, 'Precondition failed'],
+  ])('retries a lost race that carries %s', async (_name, fields, message) => {
+    let reads = 0;
+    const s = {
+      readDoc: vi.fn(async () => ({ id: 'integration-status', services: {}, _etag: `"etag-${++reads}"` })),
+      replaceDocIfMatch: vi
+        .fn()
+        .mockRejectedValueOnce(Object.assign(new Error(message), fields))
+        .mockImplementationOnce(async (_container, doc) => doc),
+    };
+    const h = createIntegrationStatusHandlers({ guard: allow, store: s, now: () => NOW });
+    const res = await h.putIntegrationStatus(req({ service: 'publer', ok: true }), context);
+    expect(res.status).toBe(200);
+    expect(s.replaceDocIfMatch).toHaveBeenCalledTimes(2);
+    expect(s.replaceDocIfMatch.mock.calls[1][1]._etag).toBe('"etag-2"');
+  });
+
+  it('does not retry a failure that is not a lost race', async () => {
+    const s = {
+      readDoc: vi.fn(async () => ({ id: 'integration-status', services: {}, _etag: '"etag-1"' })),
+      replaceDocIfMatch: vi.fn(async () => {
+        throw Object.assign(new Error('the database is busy'), { code: 503 });
+      }),
+    };
+    const h = createIntegrationStatusHandlers({ guard: allow, store: s, now: () => NOW });
+    const res = await h.putIntegrationStatus(req({ service: 'publer', ok: true }), context);
+    expect(res.status).toBe(500);
+    expect(s.replaceDocIfMatch).toHaveBeenCalledTimes(1);
+  });
 });

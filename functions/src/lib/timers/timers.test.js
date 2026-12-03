@@ -156,6 +156,24 @@ describe('workflow records', () => {
     ).rejects.toThrow(/kept changing; linkRot was not written/);
     expect(store.replaceDocIfMatch).toHaveBeenCalledTimes(3);
   });
+
+  // HTTP 409 means a record with that id already exists: another timer
+  // made the day's digest between this one's read and its own create.
+  it('merges into the digest another run created first (409), losing neither part', async () => {
+    const store = memStore({
+      workflow_digests: [{ id: '2026-08-23', digestDate: '2026-08-23', linkRot: { broken: 2 }, _etag: 'e1' }],
+    });
+    // This run read the day before the other run's digest was there.
+    store.readDoc.mockResolvedValueOnce(null);
+    await mergeDigest(store, '2026-08-23', { publishingOps: { status: 'success' } });
+    expect(store.createDoc).toHaveBeenCalledTimes(1);
+    expect(store.readDoc).toHaveBeenCalledTimes(2);
+    expect(store.replaceDocIfMatch).toHaveBeenCalledTimes(1);
+    expect(store.data.workflow_digests.get('2026-08-23')).toMatchObject({
+      linkRot: { broken: 2 },
+      publishingOps: { status: 'success' },
+    });
+  });
 });
 
 describe('reviewer digest', () => {
