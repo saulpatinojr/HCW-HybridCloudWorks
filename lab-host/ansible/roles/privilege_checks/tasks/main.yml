@@ -153,6 +153,31 @@
   failed_when: false
   when: not ansible_check_mode
 
+# Kept root-only for lab-host/arc-run/bootstrap.sh, which prints it when the
+# assertion below fails (#2070). It holds the check's exit status and what it
+# printed: exit codes and Docker's answers to one test job, no host data.
+- name: Make the folder that keeps the agent proxy check's result
+  ansible.builtin.file:
+    path: "{{ privilege_checks_result_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  when: not ansible_check_mode
+
+- name: Keep what the agent proxy check saw
+  ansible.builtin.copy:
+    dest: "{{ privilege_checks_result_dir }}/agent-proxy-check.json"
+    content: >-
+      {{ {'rc': privilege_checks_agent_run.rc,
+          'stdout': privilege_checks_agent_run.stdout | default(''),
+          'stderr': privilege_checks_agent_run.stderr | default('')} | to_json }}
+    owner: root
+    group: root
+    mode: "0600"
+  changed_when: false
+  when: not ansible_check_mode
+
 - name: Refuse a host where a job cannot run through the proxy, or the proxy lets the wrong call through
   ansible.builtin.assert:
     that:

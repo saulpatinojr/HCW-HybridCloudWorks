@@ -28,7 +28,10 @@ anything but the one script the role installs.
    directory and the proxy are the ones a real job meets, and checks it
    printed its payload. Then `docker ps` must be refused as a call, and a
    job-shaped `docker run --privileged` must be refused for its body. It
-   prints what it saw as JSON either way.
+   prints what it saw as JSON either way, and the role keeps that result,
+   with the exit status, in `/var/lib/hcw-privilege-checks/agent-proxy-check.json`
+   (root only, `privilege_checks_result_dir`), so the Arc bootstrap wrapper
+   can print it when this check fails (#2070).
 5. **While Coder is on, Coder's proxy carries the repository's allowlist
    and the sandbox daemon's socket**: the installed
    `/etc/hcw/coder/docker-proxy.haproxy.cfg` is byte for byte the

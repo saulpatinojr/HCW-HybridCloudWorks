@@ -42,7 +42,9 @@ name: Lab host - run a fixed command through Azure Arc
 # THE OUTPUT IS PUBLIC. This repository is public, so this run's log and
 # summary are readable by anyone. The scripts print states, counts and names;
 # bootstrap.sh keeps its full log on the host (/var/log/hcw-arc-run/) and
-# prints only the PLAY RECAP and failed task names. Run Command itself keeps
+# prints only the PLAY RECAP and failed task names, plus, when the agent
+# proxy check is the task that failed, that check's own result (exit codes
+# and Docker's answers to one test job, #2070). Run Command itself keeps
 # only the last 4 KB of output and of error (instanceView.output and .error).
 #
 # It cannot run until the owner's one-time steps are done

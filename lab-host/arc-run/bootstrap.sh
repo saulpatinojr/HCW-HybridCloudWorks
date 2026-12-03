@@ -6,7 +6,8 @@
 # Azure Arc Run Command hands back only the last 4 KB of output, and the
 # workflow's log is public (this repository is public), so the run's whole
 # log stays on the host, root-only, under /var/log/hcw-arc-run/, and this
-# prints only the Ansible PLAY RECAP and the names of tasks that failed. The
+# prints only the Ansible PLAY RECAP and the names of tasks that failed, and,
+# when the agent proxy check failed, that check's own result (below). The
 # newest full log is read over SSH:
 #   sudo tail -n 80 /var/log/hcw-arc-run/latest.log
 # The exit status is bootstrap.sh's own, so a failed run fails the workflow.
@@ -27,6 +28,11 @@ log="$logdir/bootstrap-$(date -u +%Y%m%dT%H%M%SZ).log"
 (umask 077 && : >"$log")
 ln -sfn "$log" "$logdir/latest.log"
 
+# The agent proxy check keeps its result here (roles/privilege_checks,
+# #2070); removed first, so what is printed below is this run's.
+check_result=/var/lib/hcw-privilege-checks/agent-proxy-check.json
+rm -f "$check_result"
+
 /opt/hcw-src/lab-host/bootstrap.sh </dev/null >"$log" 2>&1
 rc=$?
 
@@ -37,6 +43,16 @@ echo "== failed tasks"
 # can carry a module's message, so only the header is printed.
 awk '/^TASK \[/ { task = $0 } /^(fatal|failed):/ { print task }' "$log" | sort -u
 echo "(end of list)"
+
+# When the agent proxy check fails, its task name alone does not say why, and
+# the reason otherwise needs SSH to read (#2070). Its result is exit codes and
+# Docker's answers to one test job, so it is printed, cut to 1500 bytes to
+# stay inside the 4 KB Run Command hands back.
+if awk '/^TASK \[/ { task = $0 } /^(fatal|failed):/ { print task }' "$log" | grep -q 'privilege_checks : Refuse a host where a job cannot run' && [ -s "$check_result" ]; then
+  echo "== what the agent proxy check saw"
+  head -c 1500 "$check_result"
+  echo
+fi
 echo "== PLAY RECAP"
 sed -n '/^PLAY RECAP/,$p' "$log" | grep -E '^PLAY RECAP|ok=' | sed 's/^[^ ]* *: /host: /'
 # The last line bootstrap.sh itself prints (its own log() lines have no

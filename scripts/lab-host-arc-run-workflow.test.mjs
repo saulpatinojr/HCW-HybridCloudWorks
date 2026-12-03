@@ -243,6 +243,82 @@ describe.skipIf(!findBashTools().ready)('bootstrap.sh under sh, against a stand-
   });
 });
 
+describe.skipIf(!findBashTools().ready)('bootstrap.sh prints what the agent proxy check saw, only when that check fails (#2070)', () => {
+  const CHECK = "TASK [privilege_checks : Refuse a host where a job cannot run through the proxy, or the proxy lets the wrong call through] ***";
+  /** Runs the wrapper against a stand-in bootstrap that prints `lines` and, when `result` is set, writes it where the role keeps it. */
+  function run({ lines, result, stale }) {
+    const dir = mkdtempSync(join(tmpdir(), 'arc-check-'));
+    try {
+      mkdirSync(join(dir, 'src', 'lab-host'), { recursive: true });
+      mkdirSync(join(dir, 'state'), { recursive: true });
+      if (stale) writeFileSync(join(dir, 'state', 'agent-proxy-check.json'), stale);
+      const body = [
+        '#!/bin/sh',
+        ...lines.map((l) => `printf '%s\\n' '${l}'`),
+        result ? `printf '%s' '${result}' > "${dir}/state/agent-proxy-check.json"` : ':',
+        'echo "[bootstrap] done"',
+        lines.some((l) => l.startsWith('fatal:')) ? 'exit 2' : 'exit 0',
+      ].join('\n');
+      writeFileSync(join(dir, 'src', 'lab-host', 'bootstrap.sh'), `${body}\n`, { mode: 0o755 });
+      const script = readFileSync(join(REPO, 'lab-host', 'arc-run', 'bootstrap.sh'), 'utf8')
+        .replaceAll('/opt/hcw-src', `${dir}/src`)
+        .replaceAll('/var/log/hcw-arc-run', `${dir}/log`)
+        .replaceAll('/var/lib/hcw-privilege-checks', `${dir}/state`)
+        .replace('export HOME=/root', `export HOME=${dir}`);
+      return spawnSync('sh', ['-c', script], { encoding: 'utf8', env: { ...process.env } });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  it('prints the result when the agent proxy check is the task that failed', () => {
+    const r = run({
+      lines: [CHECK, 'fatal: [localhost]: FAILED! =>', 'PLAY RECAP ***', 'localhost : ok=1 changed=0 unreachable=0 failed=1'],
+      result: '{"rc":1,"stdout":"{\\"job\\":{\\"ok\\":false,\\"exitCode\\":125}}","stderr":""}',
+    });
+    expect(r.status).toBe(2);
+    expect(r.stdout).toContain('== what the agent proxy check saw');
+    expect(r.stdout).toContain('"exitCode');
+  });
+
+  it('cuts the result to 1500 bytes, so the summary fits in what Run Command hands back', () => {
+    const r = run({ lines: [CHECK, 'fatal: [localhost]: FAILED! =>'], result: `{"rc":1,"stdout":"${'x'.repeat(5000)}"}` });
+    const shown = r.stdout.split('== what the agent proxy check saw\n')[1].split('\n')[0];
+    expect(shown.length).toBe(1500);
+  });
+
+  it('prints nothing extra when another task failed, or none did', () => {
+    const other = run({ lines: ['TASK [docker : Install the pinned packages] ***', 'fatal: [localhost]: FAILED! =>'], result: '{"rc":0}' });
+    expect(other.stdout).not.toContain('agent proxy check saw');
+    const clean = run({ lines: [CHECK, 'ok: [localhost]'], result: '{"rc":0}' });
+    expect(clean.stdout).not.toContain('agent proxy check saw');
+  });
+
+  it('never prints an earlier run\'s result: the file is removed before the run', () => {
+    const r = run({ lines: [CHECK, 'fatal: [localhost]: FAILED! =>'], stale: '{"rc":1,"stdout":"FROM AN EARLIER RUN"}' });
+    expect(r.stdout).not.toContain('FROM AN EARLIER RUN');
+    expect(r.stdout).not.toContain('agent proxy check saw');
+  });
+});
+
+describe('the privilege check keeps its result root-only, before it asserts (#2070)', () => {
+  const tasks = readFileSync(join(REPO, 'lab-host', 'ansible', 'roles', 'privilege_checks', 'tasks', 'main.yml'), 'utf8');
+  it('writes the agent proxy check\'s result to a root-only file between running the check and asserting on it', () => {
+    const keep = tasks.indexOf("- name: Keep what the agent proxy check saw");
+    expect(keep, 'the task is missing').toBeGreaterThan(tasks.indexOf('- name: Run one job as the agent user through its proxy'));
+    expect(keep).toBeLessThan(tasks.indexOf('- name: Refuse a host where a job cannot run through the proxy'));
+    const task = tasks.slice(keep, tasks.indexOf('\n- name:', keep + 1));
+    expect(task).toContain('dest: "{{ privilege_checks_result_dir }}/agent-proxy-check.json"');
+    expect(task).toContain('mode: "0600"');
+    const dirTask = tasks.slice(tasks.indexOf("- name: Make the folder that keeps the agent proxy check's result"));
+    expect(dirTask.slice(0, dirTask.indexOf('\n- name:', 1))).toContain('mode: "0700"');
+    const wrapper = readFileSync(join(REPO, 'lab-host', 'arc-run', 'bootstrap.sh'), 'utf8');
+    const defaults = readFileSync(join(REPO, 'lab-host', 'ansible', 'roles', 'privilege_checks', 'defaults', 'main.yml'), 'utf8');
+    const dir = /^privilege_checks_result_dir: (\S+)$/m.exec(defaults)?.[1];
+    expect(wrapper).toContain(`check_result=${dir}/agent-proxy-check.json`);
+  });
+});
+
 const TOOLS = findBashTools();
 const SKIPPED = TOOLS.ready ? '' : ` (SKIPPED here: ${TOOLS.why}; they run on GitHub Actions)`;
 const forward = (path) => path.replace(/\\/g, '/');

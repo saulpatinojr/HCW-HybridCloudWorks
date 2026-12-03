@@ -9,6 +9,12 @@ privilege_checks_agent_tmp_dir: /var/lib/hcw-labs-agent/tmp
 privilege_checks_agent_socket: /run/hcw-labs-agent-docker/docker.sock
 privilege_checks_agent_proxy_container: hcw-labs-agent-docker-proxy
 
+# Where the agent proxy check's own result (its exit status and what it
+# printed) is kept, root-only, so lab-host/arc-run/bootstrap.sh can print it
+# when the check fails: the public workflow log otherwise names the failed
+# task and nothing else, and the host's own log needs SSH to read (#2070).
+privilege_checks_result_dir: /var/lib/hcw-privilege-checks
+
 # Whether the host daemon must report user-namespace remapping. Follows the
 # docker role's switch, so the deliberate way back (-e
 # docker_userns_remap=false) is reported as a warning, not a failure.
