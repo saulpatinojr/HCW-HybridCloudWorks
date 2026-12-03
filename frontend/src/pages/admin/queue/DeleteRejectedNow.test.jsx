@@ -22,6 +22,7 @@ function renderButton({
   statusFilter = 'needs_review',
   totalCount = 3,
   loading = false,
+  listFailed = false,
   busy = false,
 } = {}) {
   const onDelete = vi.fn();
@@ -31,6 +32,7 @@ function renderButton({
         statusFilter={statusFilter}
         totalCount={totalCount}
         loading={loading}
+        listFailed={listFailed}
         busy={busy}
         onDelete={onDelete}
       />
@@ -40,6 +42,20 @@ function renderButton({
 }
 
 describe('Delete Rejected Now', () => {
+  it('stays off and says why when the Rejected list could not be read, even with a count from before (#2064)', () => {
+    const { button, onDelete } = renderButton({
+      statusFilter: 'rejected',
+      totalCount: 5,
+      listFailed: true,
+    });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveAccessibleDescription(
+      'The rejected list could not be read. Refresh the page first.'
+    );
+    fireEvent.click(button);
+    expect(onDelete).not.toHaveBeenCalled();
+  });
+
   it('stays off while the Rejected list is loading, even with a count from before (#2064)', () => {
     const { button, onDelete } = renderButton({
       statusFilter: 'rejected',

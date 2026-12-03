@@ -32,6 +32,9 @@ const DELETE_ROLE = 'publisher';
 /** What to do when the filter is why the button is off. */
 export const SWITCH_FILTER_HINT = 'Switch the status filter to Rejected first.';
 
+/** What is said when the list for the filter on screen could not be read. */
+export const LIST_FAILED_HINT = 'The rejected list could not be read. Refresh the page first.';
+
 /** What is said on the Rejected filter when the list has loaded and is empty. */
 export const NOTHING_REJECTED_HINT = 'Nothing is rejected, so there is nothing to delete.';
 
@@ -40,8 +43,9 @@ export const NOTHING_REJECTED_HINT = 'Nothing is rejected, so there is nothing t
  * when the Rejected list is still loading and its count is not known yet (so
  * "nothing is rejected" never flashes over a list that is about to arrive).
  */
-function reasonItIsOff({ statusFilter, totalCount, loading }) {
+function reasonItIsOff({ statusFilter, totalCount, loading, listFailed }) {
   if (statusFilter !== 'rejected') return SWITCH_FILTER_HINT;
+  if (listFailed) return LIST_FAILED_HINT;
   if (totalCount > 0 || loading) return '';
   return NOTHING_REJECTED_HINT;
 }
@@ -54,21 +58,31 @@ const doNothing = (event) => event.preventDefault();
  *   statusFilter: string,
  *   totalCount: number,
  *   loading?: boolean,
+ *   listFailed?: boolean,
  *   busy: boolean,
  *   onDelete: () => void,
  * }} props
  */
-export default function DeleteRejectedNow({ statusFilter, totalCount, loading, busy, onDelete }) {
+export default function DeleteRejectedNow({
+  statusFilter,
+  totalCount,
+  loading,
+  listFailed,
+  busy,
+  onDelete,
+}) {
   const role = useAdminRole();
   const hintId = useId();
-  // While the Rejected list is loading, the count on hand may still be the
-  // previous filter's, so the button stays off until the list has arrived.
-  const off = statusFilter !== 'rejected' || totalCount === 0 || Boolean(loading);
+  // While the Rejected list is loading, or when it could not be read, the
+  // count on hand may still be from before, so the button stays off until
+  // the list for the filter on screen has arrived.
+  const off =
+    statusFilter !== 'rejected' || totalCount === 0 || Boolean(loading) || Boolean(listFailed);
   // Below the publisher role the gate already says why the button is off, and
   // nothing here would change that, so this line is left out. A role that is
   // not known is treated as the gate treats it: allowed.
   const mayDelete = role === null || satisfiesRole(role, DELETE_ROLE);
-  const hint = mayDelete ? reasonItIsOff({ statusFilter, totalCount, loading }) : '';
+  const hint = mayDelete ? reasonItIsOff({ statusFilter, totalCount, loading, listFailed }) : '';
 
   return (
     <div className="flex flex-col items-end gap-1">

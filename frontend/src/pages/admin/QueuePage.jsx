@@ -142,6 +142,7 @@ export default function QueuePage() {
             statusFilter={statusFilter}
             totalCount={totalCount}
             loading={loading}
+            listFailed={Boolean(loadError)}
             selectedIds={selectedIds}
             bulkDeletingRejected={bulkDeletingRejected}
             forgingSelected={forgingSelected}
