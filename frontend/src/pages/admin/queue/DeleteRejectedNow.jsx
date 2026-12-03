@@ -45,9 +45,12 @@ export const NOTHING_REJECTED_HINT = 'Nothing is rejected, so there is nothing t
  * buildQueueSnapshot). So with one of those narrowed, what the owner sees
  * is `shownCount`, the items on screen, and these two lines say what is
  * true.
+ * The list shown is a window of the newest items, so a matching item older
+ * than the window is not in it: the empty line speaks of the list shown, and
+ * the button stays off until the other filters are set to All.
  */
 export const NARROWED_EMPTY_HINT =
-  'No rejected item matches these filters. Set the other filters to All to delete every rejected item.';
+  'No rejected item in the list shown matches these filters. Set the other filters to All to see and delete every rejected item.';
 export const NARROWED_SCOPE_HINT =
   'This deletes every rejected item, not only the ones these filters show.';
 

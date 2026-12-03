@@ -57,7 +57,7 @@ describe('Delete Rejected Now', () => {
     });
     expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(button).toHaveAccessibleDescription(
-      'No rejected item matches these filters. Set the other filters to All to delete every rejected item.'
+      'No rejected item in the list shown matches these filters. Set the other filters to All to see and delete every rejected item.'
     );
     expect(screen.queryByText(NOTHING)).toBeNull();
   });
