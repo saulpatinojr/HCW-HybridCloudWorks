@@ -125,9 +125,14 @@ export function FrameworkCard({ item, itemError, ...actions }) {
             loading="lazy"
           />
         )}
-        <div className="flex-1 space-y-2">
+        {/* `min-w-0` lets the text column be narrower than a long word or a
+            long chip, so both are cut inside the card and not by its edge. */}
+        <div className="min-w-0 flex-1 space-y-2">
           <div>
-            <h3 className="font-semibold text-base line-clamp-2">
+            <h3
+              className="line-clamp-2 break-words text-base font-semibold"
+              title={item.Title || item.title || undefined}
+            >
               {item.Title || item.title || 'Untitled Framework'}
             </h3>
             <div className="flex flex-wrap items-center gap-2 mt-1">
@@ -136,7 +141,7 @@ export function FrameworkCard({ item, itemError, ...actions }) {
                 {item['Cloud Provider'] || item.cloudProvider || 'Unknown'}
               </Badge>
               {item.category && <Badge variant="secondary">{item.category}</Badge>}
-              <TaxonomyChips item={item} />
+              <TaxonomyChips item={item} className="max-w-full" />
             </div>
           </div>
 
@@ -156,7 +161,7 @@ export function FrameworkCard({ item, itemError, ...actions }) {
           )}
 
           <FrameworkActions item={item} {...actions} />
-          {itemError && <p className="text-xs text-destructive mt-1">{itemError}</p>}
+          {itemError && <p className="last:mb-0 mt-1 text-xs text-destructive">{itemError}</p>}
         </div>
       </div>
     </Card>

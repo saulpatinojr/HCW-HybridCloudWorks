@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Newspaper } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeading';
 import TypedReviewList from '@/components/admin/TypedReviewList';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import PageHeader from '@/components/admin/shared/PageHeader';
@@ -84,11 +85,11 @@ function SourceEditor({ source, onSaved, onCancel }) {
     }
   }
   return (
-    <Card className="p-4 sm:p-6 min-w-0 space-y-5">
-      <h2 className="font-semibold text-lg">
+    <Card className="p-4 min-w-0 space-y-4">
+      <h2 className="break-words font-semibold text-lg">
         {source ? `Edit ${source.name}` : 'Add blog source'}
       </h2>
-      <form onSubmit={save} className="space-y-5">
+      <form onSubmit={save} className="space-y-4">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="space-y-2 text-sm">
             Source name
@@ -231,7 +232,7 @@ const sourceMatches = (provider, query) => (source) =>
 /** One blog source: its settings, its last run, and Edit and Run now. */
 function SourceCard({ source, running, onEdit, onSync }) {
   return (
-    <Card className="p-4 sm:p-5 space-y-3 min-w-0">
+    <Card className="p-4 space-y-3 min-w-0">
       <div className="flex flex-wrap justify-between gap-2">
         <h2 className="font-semibold break-words min-w-0">{source.name}</h2>
         <span className="text-xs text-muted-foreground">
@@ -342,8 +343,15 @@ function Sources() {
   const filtered = sources.filter(sourceMatches(provider, query));
   return (
     <div className="space-y-4">
+      <SectionHeading as="h2" title="Every source">
+        A source is an RSS feed or a blog listing page that intake reads for new articles. To pause
+        one, press Edit source and clear Enabled for intake. Run now reads one source straight away,
+        whatever the timers are set to.
+      </SectionHeading>
       <div className="flex flex-wrap gap-3 items-end">
-        <label className="flex-1 min-w-0 space-y-2 text-sm">
+        {/* Starts 16rem wide, so on a phone the filter and the buttons go
+            on the lines under it; beside it the box was a few letters wide. */}
+        <label className="min-w-0 flex-[1_1_16rem] space-y-2 text-sm">
           Search sources
           <Input
             value={query}
@@ -376,10 +384,11 @@ function Sources() {
           Refresh sources
         </Button>
       </div>
+      {/* The count, and what pausing a source does not do: both stay on
+          the page. How to pause one is behind the question mark above. */}
       <p className="text-sm text-muted-foreground">
         {sources.length} sources · {sources.filter((source) => source.enabled).length} enabled.
-        Pause a source by editing it and clearing Enabled for intake. Previously imported articles
-        stay in review.
+        Pausing a source leaves the articles it already imported in review.
       </p>
       {error && (
         <p role="alert" className="text-destructive break-words">
@@ -411,7 +420,7 @@ function Sources() {
 export default function BlogsPage() {
   const [tab, setTab] = useState('articles');
   return (
-    <div className="space-y-6 max-w-6xl min-w-0">
+    <div className="space-y-6 min-w-0">
       <PageHeader icon={Newspaper} help={HELP} />
       <div role="group" aria-label="Blogs view" className="flex flex-wrap gap-2">
         <Button
@@ -449,38 +458,40 @@ export default function BlogsPage() {
       )}
       {tab === 'sources' && <Sources />}
       {tab === 'workflow' && (
-        <Card className="p-4 sm:p-6 space-y-4">
-          <h2 className="font-semibold">From source to published article</h2>
-          <ol className="list-decimal pl-5 space-y-3">
-            <li>
-              Discover articles from enabled RSS feeds and blog listings. Intake skips duplicates
-              and creates drafts.
-            </li>
-            <li>
-              Inspect the original page to extract content, classify it, and find images. A source
-              fallback is used when the article has no image.
-            </li>
-            <li>
-              Review source material and use ContentForge to develop your own article. Open the
-              editor to adjust writing, attribution, tags, and images.
-            </li>
-            <li>
-              Preview and approve. Publishing checks content quality, images, metadata, and the
-              destination URL before anything goes live.
-            </li>
-          </ol>
-          <p className="text-sm text-muted-foreground">
-            Pausing intake does not delete imported articles. Changing a source default affects
-            future intake; existing articles can be edited individually.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline">
-              <Link to="/admin/forge-studio">Open Forge Studio</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/admin/publish">Open Publish</Link>
-            </Button>
-          </div>
+        <Card>
+          <CardHeading title="Source to article" titleClassName="text-base">
+            From source to published article, in four steps. Pausing intake does not delete imported
+            articles. Changing a source&apos;s default affects future intake only; an article that
+            is already here is changed in the editor.
+          </CardHeading>
+          <CardContent className="space-y-4">
+            <ol className="list-decimal pl-5 space-y-3">
+              <li>
+                Discover articles from enabled RSS feeds and blog listings. Intake skips duplicates
+                and creates drafts.
+              </li>
+              <li>
+                Inspect the original page to extract content, classify it, and find images. A source
+                fallback is used when the article has no image.
+              </li>
+              <li>
+                Review source material and use ContentForge to develop your own article. Open the
+                editor to adjust writing, attribution, tags, and images.
+              </li>
+              <li>
+                Preview and approve. Publishing checks content quality, images, metadata, and the
+                destination URL before anything goes live.
+              </li>
+            </ol>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline">
+                <Link to="/admin/forge-studio">Open Forge Studio</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link to="/admin/publish">Open Publish</Link>
+              </Button>
+            </div>
+          </CardContent>
         </Card>
       )}
     </div>

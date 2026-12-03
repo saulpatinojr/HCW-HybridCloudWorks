@@ -73,7 +73,7 @@ function renderBreakdown(sidebarContent) {
   return (
     <div className="rounded-md border border-border bg-muted/30 px-3 py-2">
       <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1">Breakdown</p>
-      <p className="text-xs text-muted-foreground line-clamp-2">{sidebarContent}</p>
+      <p className="mb-0 text-xs text-muted-foreground line-clamp-2">{sidebarContent}</p>
     </div>
   );
 }
@@ -85,7 +85,9 @@ function CoderCornerHeader({ item, title, language, difficulty }) {
   return (
     <div className="flex items-start justify-between gap-2">
       <div className="flex-1 min-w-0">
-        <h3 className="font-semibold text-base line-clamp-2">{title}</h3>
+        <h3 className="line-clamp-2 break-words text-base font-semibold" title={title}>
+          {title}
+        </h3>
         <div className="flex flex-wrap items-center gap-2 mt-1.5">
           <StatusBadge content={item} />
           {provider && <Badge variant="outline">{provider}</Badge>}
@@ -101,7 +103,9 @@ function CoderCornerHeader({ item, title, language, difficulty }) {
               {difficulty.charAt(0).toUpperCase() + difficulty.slice(1)}
             </Badge>
           )}
-          <TaxonomyChips item={item} />
+          {/* A long "sent from" chip is cut inside the card, with its whole
+              text on hover; the card's edge cut it mid-letter before. */}
+          <TaxonomyChips item={item} className="max-w-full" />
         </div>
       </div>
     </div>
@@ -252,7 +256,7 @@ export function CoderCornerReviewBoard({
           handleRestore={handleRestore}
         />
 
-        {itemError && <p className="text-xs text-destructive">{itemError}</p>}
+        {itemError && <p className="last:mb-0 text-xs text-destructive">{itemError}</p>}
       </CardContent>
     </Card>
   );
