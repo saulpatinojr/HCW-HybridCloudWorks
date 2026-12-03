@@ -253,6 +253,38 @@ describe('QueuePage', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('waits for the Rejected list to load before saying nothing is rejected', async () => {
+    // The count on screen is the last filter's until the new list arrives.
+    // Without the Page's loading state the line would show at once, over a
+    // list that may be about to arrive with items in it.
+    const line = 'Nothing is rejected, so there is nothing to delete.';
+    let answerRejected;
+    postJSON.mockImplementation((endpoint, body) => {
+      if (endpoint === 'getQueueSnapshot' && body?.statusFilter === 'rejected') {
+        return new Promise((resolve) => {
+          answerRejected = resolve;
+        });
+      }
+      return Promise.resolve({ success: true, totalCount: 0, items: [] });
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/admin/review-queue']}>
+        <QueuePage />
+      </MemoryRouter>
+    );
+
+    await screen.findByRole('link', { name: 'Open Drafts' });
+    fireEvent.click(screen.getByRole('button', { name: 'Rejected' }));
+    // The filter is on (its warning box is drawn) and the list is on its way.
+    await screen.findByText('Rejected items decay automatically.');
+    await waitFor(() => expect(answerRejected).toBeTypeOf('function'));
+    expect(screen.queryByText(line)).not.toBeInTheDocument();
+
+    answerRejected({ success: true, totalCount: 0, items: [] });
+    expect(await screen.findByText(line)).toBeInTheDocument();
+  });
+
   it('rejects a non-http paste without calling the backend', async () => {
     postJSON.mockImplementation(async (endpoint) => {
       if (endpoint === 'getQueueSnapshot') return { success: true, totalCount: 0, items: [] };
