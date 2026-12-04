@@ -51,14 +51,17 @@ function quotedTags(value) {
 
 /**
  * The version a save names: `{ tags }` from an If-Match header or the body's
- * `ifMatch` (the header wins), `{ tags: null }` for `createOnly: true`, or null
+ * `ifMatch` (a header that is sent wins, even `*`, and the body is then not
+ * read), `{ tags: null }` for `createOnly: true`, or null
  * when the save names no version and is written as before. Only a quoted
  * entity-tag names a version (a stored `_etag` is always one); `*` names no
  * particular version, so it is read as no version at all, as the Ambassador
  * applications route reads it.
  */
 export function namedVersion(request, body) {
-  const tags = quotedTags(request.headers?.get?.('if-match')) || quotedTags(body.ifMatch);
+  const header = request.headers?.get?.('if-match');
+  const sent = typeof header === 'string' && header.trim() ? header : body.ifMatch;
+  const tags = quotedTags(sent);
   if (tags) return { tags };
   if (body.createOnly === true) return { tags: null };
   return null;

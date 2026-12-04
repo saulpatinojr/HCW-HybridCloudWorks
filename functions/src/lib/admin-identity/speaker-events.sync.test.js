@@ -489,6 +489,18 @@ describe('the talk form names the version it opened (#2016)', () => {
     expect(store.talks.get('event-42').audience).toBe('Example audience');
   });
 
+  it('lets a sent If-Match header win over the body, even a wildcard', async () => {
+    const store = memoryStore([SAVED_ELSEWHERE]);
+    const h = handlersOver(store);
+    const res = await h.upsertSpeakerEvent(
+      request({ docId: 'event-42', merge: true, ifMatch: '"older"', data: FORM }, { 'if-match': '*' }),
+      context
+    );
+
+    expect(res.status).toBe(200);
+    expect(store.patchDoc).toHaveBeenCalled();
+  });
+
   it('refuses with 412 when the talk changes between the check and the write', async () => {
     const store = memoryStore([SAVED_ELSEWHERE]);
     const opened = store.talks.get('event-42')._etag;
