@@ -16,6 +16,7 @@ import {
   cleanLinks,
   cleanPeriod,
   isBlank,
+  isLinkOrSitePath,
   isRecord,
   optionalStr,
   str,
@@ -277,9 +278,18 @@ function cleanResponses(value) {
     .filter((r) => r && r.questionId);
 }
 
+/** The most evidence rows one application keeps attached; more is refused, never cut (#1983). */
+export const EVIDENCE_IDS_MAX = 500;
+
+function cleanEvidenceIds(value) {
+  if (Array.isArray(value) && value.length > EVIDENCE_IDS_MAX)
+    refuse(`evidenceIds must hold at most ${EVIDENCE_IDS_MAX} ids (${value.length} sent)`);
+  return stringList(value, EVIDENCE_IDS_MAX);
+}
+
 function cleanBadgeUrl(value) {
   const url = optionalStr(value, 2000);
-  if (url && !isHttpUrl(url) && !url.startsWith('/'))
+  if (url && !isLinkOrSitePath(url))
     refuse('badgeImageUrl must be an http(s) URL or a site path');
   return url;
 }
@@ -312,7 +322,7 @@ const APPLICATION = {
     images: field(cleanFiles),
     links: field(cleanLinks),
     badgeImageUrl: field(cleanBadgeUrl),
-    evidenceIds: field(listOf(500)),
+    evidenceIds: field(cleanEvidenceIds),
     customValues: field(cleanCustomValues),
     private: field(flag),
   },

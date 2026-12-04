@@ -79,6 +79,8 @@ describe('ATTACH_WORDS', () => {
       full: 'This application already has 500 items attached, the most it can have. Detach one first.',
       fullAfter:
         "The items are on the Evidence tab, but this application's attached list is full (500). Detach one, then press Attach again.",
+      changed:
+        'This application was changed in another tab or window, so nothing was saved here. The page now shows what is stored: tick or attach again.',
     });
   });
 

@@ -91,10 +91,22 @@ const guardAs = (role) => ({
   }),
 });
 
-const makeRequest = ({ query = {}, params = {}, body } = {}) => ({
+/**
+ * A request as a route reads it. Headers are looked up by name, without
+ * case, as the host's are; the user agent is `vitest`, and a header not
+ * given is absent (null), so a route that reads If-Match sees none.
+ */
+const makeRequest = ({ query = {}, params = {}, body, headers = {} } = {}) => ({
   query: { get: (k) => query[k] ?? null },
   params,
-  headers: { get: () => 'vitest' },
+  headers: {
+    get: (name) => {
+      const key = String(name).toLowerCase();
+      const given = Object.entries(headers).find(([h]) => h.toLowerCase() === key);
+      if (given) return given[1];
+      return key === 'user-agent' ? 'vitest' : null;
+    },
+  },
   json: async () => {
     if (body === undefined) throw new SyntaxError('no body');
     return body;

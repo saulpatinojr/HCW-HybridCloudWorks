@@ -459,11 +459,14 @@ export default function ApplicationWorkspace({ application, program, evidence, h
   const changeStatus = async (body) => Boolean(await patch(body));
 
   // A tick attaches a row and an untick detaches it. A tick that would pass
-  // the most an application keeps attached is refused here, with the reason:
-  // the server would drop the row without saying so.
+  // the most an application keeps attached is refused here, with the reason.
+  // The save names the version of the application it was made from, so a
+  // tick in a tab holding an older copy cannot drop what another tab
+  // attached since (#1983).
   const toggleEvidence = async (evidenceId) => {
     const next = withToggled(application, evidenceId);
-    if (next) await patch({ evidenceIds: next }, { quiet: true });
+    const etag = application._etag || null;
+    if (next) await patch({ evidenceIds: next }, { quiet: true, etag });
     else {
       toast({
         title: ATTACH_WORDS.notRecorded,
