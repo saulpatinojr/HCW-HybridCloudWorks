@@ -64,6 +64,7 @@ export const LINK_PARAMS = Object.freeze({
   program: 'program',
   talk: 'talk',
   certification: 'certification',
+  recording: 'recording',
   zone: 'zone',
 });
 

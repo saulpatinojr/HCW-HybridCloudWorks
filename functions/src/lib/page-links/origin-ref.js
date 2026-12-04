@@ -34,6 +34,7 @@ import { AuthoredError } from "../http/error-response.js";
 import { ORIGIN_PAGES, ORIGIN_PAGE_IDS, trimmedLabel } from "./origin-pages.js";
 import { isAgentUser } from "../agent-content/keys.js";
 import { agentSwitchesOn } from "../agent-content/agent-switches.js";
+import { refusalFor, switchIsOn } from "./origin-switch.js";
 
 /** Record ids on the Pages below: uuids with a prefix, or fixed seed ids. */
 const REF_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
@@ -93,7 +94,7 @@ export class OriginRefForbiddenError extends AuthoredError {}
  */
 async function agentMayRead(store, user, page) {
   if (!isAgentUser(user)) return true;
-  return (await agentSwitchesOn(store, user.agent)).includes(page.agentSection);
+  return switchIsOn(page, await agentSwitchesOn(store, user.agent));
 }
 
 // The switches on one agent key's own record, failing closed: moved to
@@ -103,7 +104,7 @@ export { agentSwitchesOn };
 /**
  * The Pages whose references this caller may not see: none for a person,
  * and for an agent key every Page whose switch is off on that key's own
- * record (review of #1890).
+ * record (review of #1890), and every Page that names no switch.
  * A reference carries a record's name, so it is shown only to a caller that
  * could read that Page anyway. Read once per request.
  *
@@ -112,9 +113,7 @@ export { agentSwitchesOn };
 export async function hiddenOriginPages(store, user) {
   if (!isAgentUser(user)) return [];
   const on = await agentSwitchesOn(store, user.agent);
-  return ORIGIN_PAGE_IDS.filter(
-    (id) => !on.includes(ORIGIN_PAGES[id].agentSection),
-  );
+  return ORIGIN_PAGE_IDS.filter((id) => !switchIsOn(ORIGIN_PAGES[id], on));
 }
 
 /**
@@ -190,9 +189,7 @@ export async function resolveOriginRef(store, input, { user = null } = {}) {
   if (!ref) return null;
   const page = ORIGIN_PAGES[ref.page];
   if (!(await agentMayRead(store, user, page))) {
-    throw new OriginRefForbiddenError(
-      "This key may not send work for this Page: its switch for that section is off.",
-    );
+    throw new OriginRefForbiddenError(refusalFor(page));
   }
   const doc = await store.readDoc(page.container, ref.id, ref.id);
   const verdict = page.check(doc || null, ref.part);
