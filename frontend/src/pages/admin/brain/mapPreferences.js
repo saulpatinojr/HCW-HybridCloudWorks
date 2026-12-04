@@ -64,10 +64,20 @@ export const PALETTES = {
     },
   },
 };
-export const DEFAULT_APPEARANCE = { palette: 'cloud', fontSize: 11, colors: {} };
+/**
+ * The scheme the map uses while the owner has chosen none (`palette: null`):
+ * Night in the portal's dark theme, Cloud in the light one (#1987). A scheme
+ * the owner picks under Appearance is kept in both themes.
+ */
+export const THEME_PALETTES = Object.freeze({ light: 'cloud', dark: 'night' });
+export const DEFAULT_APPEARANCE = { palette: null, fontSize: 11, colors: {} };
 const KEY = 'hcw.brain.map.appearance.v1';
+/** The scheme to draw: the owner's choice, or the one for the theme in use. */
+export function paletteFor(appearance, dark) {
+  return appearance?.palette ?? THEME_PALETTES[dark ? 'dark' : 'light'];
+}
 export function normalizeAppearance(value) {
-  const palette = Object.hasOwn(PALETTES, value?.palette) ? value.palette : 'cloud';
+  const palette = Object.hasOwn(PALETTES, value?.palette) ? value.palette : null;
   const fontSize = Number.isFinite(value?.fontSize)
     ? Math.max(9, Math.min(14, value.fontSize))
     : 11;

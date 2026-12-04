@@ -5,7 +5,14 @@ import { Button } from '@/components/ui/button';
 import { graphModel, visibleGraph, NODE_TYPES, EDGE_TYPES } from './graphModel';
 import GraphCanvas from './GraphCanvas';
 import MapAppearance from './MapAppearance';
-import { PALETTES, loadAppearance, saveAppearance, nodeHeading } from './mapPreferences';
+import {
+  PALETTES,
+  loadAppearance,
+  saveAppearance,
+  nodeHeading,
+  paletteFor,
+} from './mapPreferences';
+import { useDarkTheme } from './useDarkTheme';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 
 function Connections({ model, focusId, onFocus }) {
@@ -147,7 +154,9 @@ export default function BrainMap({ nodes, edges, onSelect }) {
   const [fullscreen, setFullscreen] = useState(false);
   const [appearance, setAppearance] = useState(loadAppearance);
   const fullScreenButton = useRef(null);
-  const theme = PALETTES[appearance.palette];
+  // No scheme chosen: Night in the dark theme, Cloud in the light one (#1987).
+  const palette = paletteFor(appearance, useDarkTheme());
+  const theme = PALETTES[palette];
   const colors = { ...theme.nodes, ...appearance.colors };
   const edgeColors = { explicit: colors.note, membership: colors.topic, suggested: theme.edge };
   const changeAppearance = (next) => {
@@ -202,7 +211,7 @@ export default function BrainMap({ nodes, edges, onSelect }) {
           </Button>
         )}
       </div>
-      <MapAppearance value={appearance} onChange={changeAppearance} />
+      <MapAppearance value={appearance} palette={palette} onChange={changeAppearance} />
       <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
         {Object.entries(EDGE_TYPES).map(([kind, info]) => (
           <label key={kind} className="flex items-center gap-2">
@@ -242,6 +251,8 @@ export default function BrainMap({ nodes, edges, onSelect }) {
       </div>
       <div className={`grid min-h-0 gap-4 ${mapGridClass(fullscreen, expanded)}`}>
         <div
+          data-testid="map-canvas"
+          data-palette={palette}
           className="relative flex min-h-0 flex-col overflow-hidden rounded-2xl border shadow-inner"
           style={{
             background: `radial-gradient(circle at 50% 45%, ${theme.glow}, ${theme.background} 85%)`,
