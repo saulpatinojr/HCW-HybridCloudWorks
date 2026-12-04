@@ -116,6 +116,9 @@ export function normalizeGalleryItem(item, sourceCollection) {
     ...fileFactsOf(data),
     usedBy: Array.isArray(data.usedBy) ? data.usedBy : [],
     usageCount: Number(data.usageCount) || 0,
+    // The count is a minimum (a read for it was full or failed, #1977). Only
+    // `true` is kept; an older server never sends it.
+    ...(data.usageAtLeast === true ? { usageAtLeast: true } : {}),
     duplicateOf: orNull(data.duplicateOf),
   };
 }

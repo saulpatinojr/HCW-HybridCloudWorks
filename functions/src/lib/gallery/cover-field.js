@@ -73,10 +73,16 @@ function movedUpload(entry, newUrl, facts) {
   return { ...others, downloadURL: newUrl, ...knownFacts(facts) };
 }
 
-/** One entry with the image swapped for `newUrl`; anything else is returned as it is. */
+/**
+ * One entry with the image swapped for `newUrl`; anything else is returned
+ * as it is. `newUrl` may be a function of the old address, for a caller that
+ * keeps part of it (propagate.js keeps a query string, #2094 review).
+ */
 function replacedEntry(entry, same, newUrl, facts) {
-  if (!same(entryUrl(entry))) return entry;
-  return isUpload(entry) ? movedUpload(entry, newUrl, facts) : newUrl;
+  const oldUrl = entryUrl(entry);
+  if (!same(oldUrl)) return entry;
+  const next = typeof newUrl === 'function' ? newUrl(oldUrl) : newUrl;
+  return isUpload(entry) ? movedUpload(entry, next, facts) : next;
 }
 
 /**
@@ -107,18 +113,34 @@ export function coverWithUrlRemoved(value, target, fallback) {
   return fallback || undefined;
 }
 
+/**
+ * How one stored value is compared with `@u`. `exact`: equal. `queryString`:
+ * the value starts with `@u`, which the caller sets to an address followed by
+ * `?`, so a value that carries a query string after the address
+ * (`…/a.png?v=2`) is found too (#2030). When `@u` is a site path (it starts
+ * with `/`), it is also found inside a whole address on any host
+ * (`https://host/api/public/media/…/a.png?v=2`), as the delete check reads a
+ * blog source's default picture and the other records (#2094 review).
+ * STARTSWITH and CONTAINS on a value that is not a string are false, so the
+ * other shapes a field can hold are simply passed over.
+ */
+const COMPARE = Object.freeze({
+  exact: (value) => `${value} = @u`,
+  queryString: (value) => `(STARTSWITH(${value}, @u) OR (STARTSWITH(@u, '/') AND CONTAINS(${value}, @u)))`,
+});
+
 /** The SQL that matches `@u` in one cover field, in every shape it may hold. */
-function coverFieldClause(field) {
+function coverFieldClause(field, is) {
   const path = `c["${field}"]`;
-  if (!SHAPED_COVER_FIELDS.includes(field)) return `${path} = @u`;
+  if (!SHAPED_COVER_FIELDS.includes(field)) return is(path);
   return (
-    `${path} = @u OR ${path}.downloadURL = @u OR ` +
-    `EXISTS(SELECT VALUE e FROM e IN ${path} WHERE e = @u OR e.downloadURL = @u)`
+    `${is(path)} OR ${is(`${path}.downloadURL`)} OR ` +
+    `EXISTS(SELECT VALUE e FROM e IN ${path} WHERE ${is('e')} OR ${is('e.downloadURL')})`
   );
 }
 
 /** The SQL that matches `@u` in any cover field. */
-export const COVER_FIELDS_CLAUSE = COVER_FIELDS.map(coverFieldClause).join(' OR ');
+export const COVER_FIELDS_CLAUSE = COVER_FIELDS.map((field) => coverFieldClause(field, COMPARE.exact)).join(' OR ');
 
 /**
  * The SQL that matches `@u` in an image slot of ANY name. A page's slots are
@@ -139,9 +161,37 @@ const ANY_SLOT_CLAUSE =
  */
 export const SHOWN_IMAGE_CLAUSE = `${COVER_FIELDS_CLAUSE} OR ${ANY_SLOT_CLAUSE} OR ARRAY_CONTAINS(c.secondaryImageUrls, @u)`;
 
+/**
+ * The same fields as SHOWN_IMAGE_CLAUSE, each value read as STARTING WITH
+ * `@u`: asked with an address followed by `?`, it finds a page that names the
+ * file with a query string after the address (`?v=2`). The gallery list
+ * already counts such a page, because it reads the address in code
+ * (listing-usage.js); the details dialog, the delete check and the "which
+ * pages" list now find it in the database as well, so the counts agree (#2030).
+ */
+export const SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE = [
+  ...COVER_FIELDS.map((field) => coverFieldClause(field, COMPARE.queryString)),
+  `EXISTS(SELECT VALUE s FROM s IN OBJECTTOARRAY(c.aiImageUrls) WHERE ${COMPARE.queryString('s.v')})`,
+  `EXISTS(SELECT VALUE x FROM x IN c.secondaryImageUrls WHERE ${COMPARE.queryString('x')})`,
+].join(' OR ');
+
+/** The five usual slot names, which the history clauses read by name. */
+const HISTORY_SLOTS = Object.freeze(['hero', 'secondary1', 'secondary2', 'secondary3', 'content']);
+
 /** The SQL that matches `@u` in any slot's history of earlier images. */
 export const IMAGE_HISTORY_CLAUSE =
-  ['hero', 'secondary1', 'secondary2', 'secondary3', 'content']
-    .map((slot) => `ARRAY_CONTAINS(c.aiImageHistory.${slot}, @u)`)
-    .join(' OR ') +
+  HISTORY_SLOTS.map((slot) => `ARRAY_CONTAINS(c.aiImageHistory.${slot}, @u)`).join(' OR ') +
   ' OR EXISTS(SELECT VALUE s FROM s IN OBJECTTOARRAY(c.aiImageHistory) WHERE ARRAY_CONTAINS(s.v, @u))';
+
+/**
+ * A slot's history read as STARTING WITH `@u` (an address followed by `?`),
+ * for the replace and the "may the file be deleted?" questions (#2094
+ * review); the live "used by" list leaves history out, as its exact question
+ * does. Each history is a list inside an object, so a slot of any name could
+ * be read only with one EXISTS inside another, which this module never
+ * writes; the five usual slots, the ones the cover job writes a history for
+ * (triggers/ai-cover.js), are read by name, one EXISTS each.
+ */
+export const IMAGE_HISTORY_WITH_QUERY_STRING_CLAUSE = HISTORY_SLOTS.map(
+  (slot) => `EXISTS(SELECT VALUE h FROM h IN c.aiImageHistory.${slot} WHERE ${COMPARE.queryString('h')})`
+).join(' OR ');

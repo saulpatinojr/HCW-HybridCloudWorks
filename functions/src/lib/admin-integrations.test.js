@@ -282,6 +282,41 @@ describe('images', () => {
     expect(body.generated[0].id).toBe('generated_content_images-new');
   });
 
+  it('counts uses in every other kind of record, and says "at least" when a read was full or failed (#1977)', async () => {
+    const url = '/api/public/media/covers/image-gallery/uploads/example-a.png';
+    const row = { id: 'g1', imageUrl: url, storagePath: 'covers/image-gallery/uploads/example-a.png' };
+    const answer = (failing) =>
+      vi.fn(async (container) => {
+        if (container === 'generated_content_images') return [row];
+        if (container === 'listen_and_learn') return [url];
+        if (container === failing) throw new Error('database unavailable');
+        return [];
+      });
+    const listOnce = async (queryDocs) => {
+      const warn = vi.fn();
+      const h = createAdminIntegrationHandlers({ guard: allowGuard, store: makeStore({ queryDocs }), ...fixed });
+      const res = await h.listImages(makeRequest({ query: { usage: '1' } }), { ...context, warn });
+      return { body: JSON.parse(res.body), warn };
+    };
+
+    const exact = await listOnce(answer(null));
+    expect(exact.body.items[0]).toMatchObject({ usageCount: 1 });
+    expect(exact.body.items[0].usageAtLeast).toBeUndefined();
+
+    const failed = await listOnce(answer('ambassador'));
+    expect(failed.body.items[0]).toMatchObject({ usageCount: 1, usageAtLeast: true });
+    expect(failed.warn).toHaveBeenCalledTimes(1);
+
+    const pagesFull = await listOnce(
+      vi.fn(async (container) => {
+        if (container === 'generated_content_images') return [row];
+        if (container === 'content') return Array.from({ length: 2001 }, (_, i) => ({ id: `p${i}` }));
+        return [];
+      })
+    );
+    expect(pagesFull.body.items[0]).toMatchObject({ usageCount: 0, usageAtLeast: true });
+  });
+
   it('single curated lookup answers 200 with item:null when missing', async () => {
     const store = makeStore({
       readDoc: vi.fn(async (_c, id) => (id === 'hit' ? { id: 'hit', imageUrl: 'u' } : null)),
