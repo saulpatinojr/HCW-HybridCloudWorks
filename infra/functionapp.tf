@@ -693,8 +693,9 @@ resource "azurerm_function_app_flex_consumption" "hcw" {
     # so monitor-unresolved-secrets.yml never sees it unresolved.
     "RESEND_API_KEY" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/RESEND-API-KEY)"
 
-    # Whether an approval may send (variables.tf). "false" until an owner sets
-    # newsletter_sending_enabled, so approving refuses before Resend is called.
+    # Whether an approval or a reschedule may send (variables.tf). "false"
+    # until an owner sets newsletter_sending_enabled, so approving, and moving
+    # an approved issue to a new send time, refuse before Resend is called.
     "NEWSLETTER_SENDING_ENABLED" = var.newsletter_sending_enabled ? "true" : "false"
 
     # Podcast publishing to Podbean (#437, ADR 0029 §1b, §1c — the show moved
