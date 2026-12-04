@@ -5,6 +5,7 @@
  * publish.js, whose header describes the pipeline.
  */
 import { resolvePublishContext } from './publish-steps.js';
+import { pieceAddress } from './piece-address.js';
 
 /**
  * Lowercase words joined by single hyphens, at most 80 characters. Runs of
@@ -125,13 +126,33 @@ export function resolveSlug({ candidate = '', contentId = '', reuse = false, hol
  * one whose last segment was replaced: a stored relative path echoed back
  * unchanged mis-infers exactly the same way.
  */
+/**
+ * The stored curated path as a path. A whole web address
+ * (`https://hybridcloudworks.com/azure/blog/x`) has been seen in the field;
+ * read as a path it became `/https://hybridcloudworks.com/azure/blog/x`, and
+ * the publish write and set-slug then wrote that, and the site's address in
+ * front of it, back to all four address fields (#1991). So a whole address
+ * gives its path on the site, and one that cannot be read gives '' (the path
+ * is then made from the provider, section and slug, as for a piece with none).
+ */
+function storedPath(stored) {
+  const text = String(stored || '').trim();
+  if (!/^https?:\/\//i.test(text)) return text;
+  try {
+    const { pathname } = new URL(text);
+    return pathname === '/' ? '' : pathname;
+  } catch {
+    return '';
+  }
+}
+
 export function resolveCuratedSubpagePath({
   stored = '',
   provider = '',
   section = '',
   slug = '',
 } = {}) {
-  const raw = String(stored || '').replace(/\/+$/, '');
+  const raw = storedPath(stored).replace(/\/+$/, '');
   if (!raw) {
     return provider && slug ? `/${String(provider).toLowerCase()}/${section}/${slug}` : null;
   }
@@ -307,18 +328,22 @@ export function buildSlugPublishUpdate({ contentData = {}, slug = '' }) {
 
 export function toPublicUrl(pathValue) {
   if (!pathValue) return null;
+  // A whole address is never joined to the site's address again (#1991).
+  if (/^https?:\/\//i.test(String(pathValue))) return String(pathValue);
   const path = String(pathValue).startsWith('/') ? String(pathValue) : `/${String(pathValue)}`;
   return `https://hybridcloudworks.com${path}`;
 }
 
 /**
- * The public URL a content document already carries, in the precedence the
- * Social Hub uses. '' when the document has none (never guessed). Shared by
- * the social-caption trigger and the related-posts interlinker.
+ * Where a content document lives: the one rule for a live piece's address
+ * (cms/piece-address.js pieceAddress, #1976), a whole web address or '' when
+ * it has none. Read by the newsletter, the social caption, related posts,
+ * the image re-host report, the podcast's episode notes and the republish
+ * answers (#1991). Until #1991 it had its own order (publishedUrl first),
+ * read `slugPageUrl` as a path, and joined the site's address to a
+ * `slugPageUrl` that already held a whole one. A query whose rows reach it
+ * selects ADDRESS_SELECT, so a row answers as the whole document would.
  */
 export function publicUrlOf(data = {}) {
-  if (data.publishedUrl) return data.publishedUrl;
-  if (data.publicUrl) return data.publicUrl;
-  const path = data.curatedSubpagePath || data.slugPageUrl || '';
-  return path ? toPublicUrl(path) : '';
+  return pieceAddress(data);
 }

@@ -616,7 +616,10 @@ describe('Attach from Pages', () => {
     expect(dialog.getByText(/· 2026-07-01 · Example Cloud · already attached/)).toBeInTheDocument();
     // Nothing chosen yet: nothing to attach.
     expect(attachButton(dialog)).toBeDisabled();
-    fireEvent.click(dialog.getByRole('button', { name: 'Select all available' }));
+    // "Select all" waits until the program's technology has been applied (#2035).
+    const selectAll = dialog.getByRole('button', { name: 'Select all available' });
+    await waitFor(() => expect(selectAll).not.toHaveAttribute('aria-disabled'));
+    fireEvent.click(selectAll);
     fireEvent.click(attachButton(dialog));
     await waitFor(() => expect(calls.record).toHaveBeenCalledTimes(1));
     expect(calls.record.mock.calls[0][1]).toEqual(['event-2', 'event-3']);

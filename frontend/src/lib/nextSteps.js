@@ -13,7 +13,10 @@
  * otherwise. The link is the same one the "sent from" chip uses
  * (ORIGIN_RECORD_PATHS), so it is written once.
  */
+import { isLiveRecord } from '@/lib/livePages';
 import { originLink } from '@/lib/pageLinks';
+
+export { PUBLIC_STATUSES } from '@/lib/livePages';
 
 /**
  * What each sending Page offers once a piece from it is live, by nav id.
@@ -42,32 +45,16 @@ export const NO_NEXT_STEP = Object.freeze({
     'Nothing is left to do on the certification once its piece is live; the "sent from" chip already links back to it.',
 });
 
-/** The published statuses the public site admits (functions/src/lib/public-read-rules.js PUBLIC_STATUSES). */
-export const PUBLIC_STATUSES = new Set([
-  'published',
-  'published_blog',
-  'published_news',
-  'published_both',
-]);
-
 /**
  * Whether a piece is live: the public site's own rule
  * (functions/src/lib/public-read-rules.js isPublicDocument), which the
  * server's evidence import also uses (import-readers.js isLiveContent), so a
  * piece is live here exactly when a visitor can open it and when it can be
- * recorded as evidence (#1897). `Live` is set, or the older `Status` is
- * "Live", or the status is a published one; a draft never is; and the piece
- * is not deleted. liveRuleMirror.test.js holds the three together.
+ * recorded as evidence (#1897). Since #1992 it is the same function Live
+ * Pages and the hubs list by (lib/livePages.js isLiveRecord), so the three
+ * cannot drift; liveRuleMirror.test.js holds them to the server's rule.
  */
-export function isLivePiece(piece) {
-  if (!piece || piece.softDeletedAt || piece.softDeleteExpiresAt) return false;
-  if (String(piece.contentStatus || '') === 'drafting') return false;
-  return (
-    piece.Live === true ||
-    piece.Status === 'Live' ||
-    PUBLIC_STATUSES.has(String(piece.contentStatus || ''))
-  );
-}
+export const isLivePiece = isLiveRecord;
 
 /**
  * The next step for one content item, or null when it is not live, no Page

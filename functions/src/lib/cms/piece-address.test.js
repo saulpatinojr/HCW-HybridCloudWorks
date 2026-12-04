@@ -8,10 +8,12 @@ import { describe, it, expect } from 'vitest';
 import {
   ADDRESS_FIELDS,
   ADDRESS_READS,
+  ADDRESS_SELECT,
   PROVIDER_TOKENS,
   SECTION_BY_KIND,
   SITE_ORIGIN,
   canonicalProvider,
+  isSiteProvider,
   pieceAddress,
   publicSection,
   siteAddress,
@@ -231,5 +233,50 @@ describe('the fields the rule reads', () => {
     expect([...asked].filter((name) => !ADDRESS_READS.includes(name))).toEqual([]);
     // And the list holds nothing the rule does not read.
     expect(ADDRESS_READS.filter((name) => !asked.has(name))).toEqual([]);
+  });
+});
+
+describe('a value that is already a whole address is never joined to the site (#1991)', () => {
+  const WHOLE_CURATED = `${SITE_ORIGIN}/azure/blog/example-curated`;
+
+  it('takes a curated path that holds a whole address as it is', () => {
+    expect(siteAddress(WHOLE_CURATED)).toBe(WHOLE_CURATED);
+    expect(siteAddress(`  ${WHOLE_CURATED}  `)).toBe(WHOLE_CURATED);
+    expect(pieceAddress({ curatedSubpagePath: WHOLE_CURATED })).toBe(WHOLE_CURATED);
+    expect(pieceAddress({ curatedSubpagePath: WHOLE_CURATED })).not.toContain('https://hybridcloudworks.com/https');
+  });
+
+  it('passes over a curated value that starts like an address but is not one', () => {
+    expect(siteAddress('https://two words')).toBe('');
+    expect(
+      pieceAddress({ curatedSubpagePath: 'https://', cloudProvider: 'Azure', slug: 's' }),
+    ).toBe(`${SITE_ORIGIN}/azure/blog/s`);
+  });
+});
+
+describe('a provider the site has no pages for gives no address (#1991)', () => {
+  it('gives the provider-and-slug step nothing, so the piece has no address', () => {
+    expect(isSiteProvider('examplecloud')).toBe(false);
+    expect(pieceAddress({ provider: 'Example Cloud', slug: 'example-slug' })).toBe('');
+    // A stored address or a curated path is still read.
+    expect(
+      pieceAddress({ provider: 'Example Cloud', slug: 'x', curatedSubpagePath: '/x/blog/y' }),
+    ).toBe(`${SITE_ORIGIN}/x/blog/y`);
+  });
+
+  it('every provider on the list still gives one', () => {
+    for (const [provider] of PROVIDER_TOKENS) {
+      expect(isSiteProvider(provider), provider).toBe(true);
+      expect(pieceAddress({ provider, slug: 'example-slug' })).toBe(
+        `${SITE_ORIGIN}/${provider}/blog/example-slug`,
+      );
+    }
+  });
+});
+
+describe('ADDRESS_SELECT, the projection of every field the rule reads', () => {
+  it('names each of ADDRESS_READS once, bracketed', () => {
+    const named = [...ADDRESS_SELECT.matchAll(/c\["([^"]+)"\]/g)].map(([, field]) => field);
+    expect(named).toEqual([...ADDRESS_READS]);
   });
 });

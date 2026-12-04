@@ -348,6 +348,36 @@ const sqlNotTruthy = (field) =>
 export const SQL_NOT_SOFT_DELETED = `${sqlNotTruthy('softDeletedAt')} AND ${sqlNotTruthy('softDeleteExpiresAt')}`;
 
 /**
+ * isPublicDocument's "never public" statuses, in SQL, so a list held to the
+ * public rule returns no draft the rule would refuse. The same shape as
+ * public-content-manifest.js SQL_NOT_OFF_SITE: `NOT IS_STRING` first (IN on a
+ * missing field is undefined in Cosmos), then `NOT (… IN …)`.
+ */
+export const SQL_NOT_NEVER_PUBLIC =
+  '(NOT IS_STRING(c.contentStatus) OR NOT (c.contentStatus IN ' +
+  `(${[...NEVER_PUBLIC_STATUSES].map((s) => `"${s}"`).join(', ')})))`;
+
+/**
+ * The whole of isPublicDocument in SQL, written wide as SQL_PUBLIC_CLAUSE
+ * says: what a visitor can open, and never less. The evidence import's list
+ * (ambassador/import-readers.js) and the admin list's `?public=true`
+ * (cms-content.js, Live Pages, #1992) read it, and each holds every row to
+ * isPublicDocument afterwards, so the answer is the rule's and the SQL only
+ * decides which rows reach it.
+ *
+ * Where SQL and the rule could disagree, the SQL lets the row through:
+ *  - a `contentStatus` that is an array. The rule reads it as text, and
+ *    `String(['published'])` is "published", so the rule calls it public
+ *    while `IN` never matches an array. Every array is let through.
+ *  - a never-public status inside an array (`['drafting']` beside `Status:
+ *    'Live'`). SQL_NOT_NEVER_PUBLIC passes anything that is not a string, and
+ *    the rule refuses it.
+ * Kept apart from SQL_PUBLIC_CLAUSE, which the section counts read without a
+ * rule pass after it.
+ */
+export const SQL_PUBLIC_DOCUMENT = `(${SQL_PUBLIC_CLAUSE} OR IS_ARRAY(c.contentStatus)) AND ${SQL_NOT_SOFT_DELETED} AND ${SQL_NOT_NEVER_PUBLIC}`;
+
+/**
  * What the public LIST endpoint returns per document (T-206).
  *
  * This replaces `SELECT *`, which transferred whole documents — body fields

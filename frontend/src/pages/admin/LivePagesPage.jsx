@@ -10,26 +10,26 @@ import CardHeading from '@/components/admin/shared/CardHeading';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import InfoCard from '@/components/admin/shared/InfoCard';
 import PageHeader from '@/components/admin/shared/PageHeader';
-import { getJSON } from '@/lib/api';
+import { fetchPublicPieces } from '@/lib/publicPieces';
 import { liveRecordKey, selectLiveItems } from './livePages/liveItems';
 import LivePageRow from './livePages/LivePageRow';
 import { useLivePageArchive } from './livePages/useLivePageArchive';
 
 const LIVE_PAGES_HELP = [
-  'What is here: the records whose Live flag is set, with the URL the site serves them at.',
+  'What is here: every page a visitor can open on the site, with the URL the site serves it at.',
   'Nothing is drafted or approved here; this is the end of the pipeline. Open Editor to change a page, Open Live Page to see it as a visitor does.',
   'Archive takes the page off the site at once and lists it on the Editor page’s Archive board; the toast offers Undo for ten seconds. After that, Restore to live and Delete permanently are on the Archive board. Archive, Undo and Restore need the publisher role. Archive works on a published or rejected page; a live page in another status, such as Editing, is moved on from the Editor first.',
   'Older, read-only legacy pages can be added with the checkbox.',
 ];
 
 /**
- * The newest live pages, ordered on the server (ADR 0033 §1). The list route
- * used to answer 500 arbitrary documents of every status that were then
- * filtered here, so a live page could be missing while a hundred rejected
- * items were fetched for nothing. `live=true` filters and `sort=publishedAt`
- * orders newest first: every published document carries publishedAt.
+ * The live pages: every page a visitor can open (#1992), read through
+ * fetchPublicPieces (lib/publicPieces.js), which the Link Hub shares. It asks
+ * the server for the public site's own rule ordered by `_ts`, and against a
+ * server from before #1992 falls back to the Live flag and the published
+ * statuses together. The page orders the rows newest first itself
+ * (getRecencyScore), and holds each to isLiveRecord again (selectLiveItems).
  */
-export const LIVE_PAGES_QUERY = 'cms/content?live=true&limit=500&sort=publishedAt';
 
 /**
  * The Live Pages page: every page the site serves, newest first, each with Open
@@ -45,10 +45,7 @@ export default function LivePagesPage() {
     data: contentItems,
     loading: contentLoading,
     error: contentError,
-  } = usePublicData(
-    () => getJSON(LIVE_PAGES_QUERY).then((res) => res.items || []),
-    authReady ? `live-pages:content:${attempt}` : ''
-  );
+  } = usePublicData(() => fetchPublicPieces(), authReady ? `live-pages:content:${attempt}` : '');
 
   // Legacy blogs via the public list — this page only renders live records,
   // which is exactly the server-side public filter.

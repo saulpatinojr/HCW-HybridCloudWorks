@@ -91,10 +91,15 @@ export function selectLivePages(merged, limit = 50) {
   return live.slice(0, limit);
 }
 
+/**
+ * The address of the piece chosen in the composer: the one rule for a live
+ * piece's address (getLiveUrl, #1991), so the caption links the page Live
+ * Pages and the pickers name. It used to join the site's address to the
+ * curated path or `slugPageUrl` with no slash between, which doubled a
+ * `slugPageUrl` that already held a whole address.
+ */
 export function getSelectedContentUrl(selectedContent) {
-  if (!selectedContent) return '';
-  const path = selectedContent.curatedSubpagePath || selectedContent.slugPageUrl || '';
-  return path ? `https://hybridcloudworks.com${path}` : '';
+  return getLiveUrl(selectedContent);
 }
 
 export function getScheduleValidationError({ ready, caption, selectedAccountIds }) {
