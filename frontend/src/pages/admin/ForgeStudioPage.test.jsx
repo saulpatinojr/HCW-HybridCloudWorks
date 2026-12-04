@@ -8,7 +8,7 @@ import React from 'react';
 import { fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import ForgeStudioPage, { needsLoad, useAddressedDocument } from './ForgeStudioPage';
+import ForgeStudioPage, { mayMirror, needsLoad, useAddressedDocument } from './ForgeStudioPage';
 
 const getJSON = vi.fn();
 const postJSON = vi.fn();
@@ -824,6 +824,34 @@ describe('Open on a forged queue entry (#1951)', () => {
     rerender({ authReady: true, addressId: 'c2', session: sessionFor(false) });
     expect(loadDoc).toHaveBeenCalledTimes(1);
     expect(loadDoc).toHaveBeenCalledWith('c2');
+  });
+
+  it('asks once for an address whose read failed, and again only when the address changes', async () => {
+    // A failed read leaves the session as it was and loading false, so a
+    // look that ignored what it had asked for would ask again forever.
+    const loadDoc = vi.fn().mockResolvedValue(null);
+    const empty = (loading) => ({ contentId: '', doc: null, loading, dirty: false, loadDoc });
+    const { rerender } = renderHook((props) => useAddressedDocument(props), {
+      initialProps: { authReady: true, addressId: 'gone', session: empty(false) },
+    });
+    expect(loadDoc).toHaveBeenCalledTimes(1);
+    rerender({ authReady: true, addressId: 'gone', session: empty(true) });
+    rerender({ authReady: true, addressId: 'gone', session: empty(false) });
+    rerender({ authReady: true, addressId: 'gone', session: empty(false) });
+    expect(loadDoc).toHaveBeenCalledTimes(1);
+    rerender({ authReady: true, addressId: 'c3', session: empty(false) });
+    expect(loadDoc).toHaveBeenCalledTimes(2);
+    expect(loadDoc).toHaveBeenLastCalledWith('c3');
+  });
+
+  it('never lets a read the owner has navigated away from write its id back into the address', () => {
+    // Open c2, then Back/Forward to c3 while c2 is still being read: c2 must
+    // not be written over c3. A save or a new document still writes.
+    const read = { asked: 'c2', inFlight: true, address: 'c3' };
+    expect(mayMirror(read, 'c2')).toBe(false);
+    expect(mayMirror({ ...read, address: 'c2' }, 'c2')).toBe(true);
+    expect(mayMirror({ ...read, inFlight: false }, 'c2')).toBe(true);
+    expect(mayMirror(read, 'new-doc')).toBe(true);
   });
 
   it('reads the document the address names when it changes, never over unsaved edits', () => {

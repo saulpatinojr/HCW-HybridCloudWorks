@@ -20,7 +20,7 @@
  * back to it. The configuration is loaded once for the formats Start offers
  * and the Voice tab edits.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { toneClasses } from '@/lib/status';
 import { useSearchParams } from 'react-router';
 import { Flame, Loader2 } from 'lucide-react';
@@ -63,22 +63,49 @@ export function needsLoad({ addressId, contentId, doc, dirty }) {
 }
 
 /**
+ * Whether the session may write `id` into the address. It may not while a
+ * read this Page started is still running for an address the owner has
+ * since left (Back or Forward during the read): that read must not move the
+ * address back. Every other write (a save, a new document) goes through.
+ */
+export function mayMirror(read, id) {
+  return !(read.inFlight && id === read.asked && read.address !== read.asked);
+}
+
+/**
  * Reads the document the address names, by `needsLoad`. It looks again
  * whenever the address changes, and also when a read finishes or unsaved
  * edits are saved: an address change that had to wait for either (edit one
- * document, Open another, then save) is then acted on, not lost. `needsLoad`
- * compares the address with the document on screen, so looking again never
- * reads the same document twice.
+ * document, Open another, then save) is then acted on, not lost.
+ *
+ * It asks once per address: a read that failed (a deleted or wrong
+ * `?contentId=`) leaves its error on the page and is not asked again until
+ * the address changes, so a failure cannot turn into a loop of requests.
+ *
+ * It returns a ref to what it asked for and the address now, which the
+ * Page's `onContentId` reads through `mayMirror` when a read writes back.
  */
 export function useAddressedDocument({ authReady, addressId, session }) {
   const { contentId, doc, loading, dirty, loadDoc } = session;
+  const readRef = useRef({ asked: '', inFlight: false, address: '' });
+  // Before the read below, and before any write-back a read makes.
+  useLayoutEffect(() => {
+    readRef.current.address = addressId;
+  }, [addressId]);
   useEffect(() => {
-    if (!authReady || loading) return;
-    if (needsLoad({ addressId, contentId, doc, dirty })) loadDoc(addressId);
+    const read = readRef.current;
+    if (!authReady || loading || addressId === read.asked) return;
+    if (!needsLoad({ addressId, contentId, doc, dirty })) return;
+    read.asked = addressId;
+    read.inFlight = true;
+    Promise.resolve(loadDoc(addressId)).finally(() => {
+      read.inFlight = false;
+    });
     // `doc` and `contentId` change only through a read, which `loading`
     // already covers; `loadDoc` is the session's own and stable.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authReady, addressId, loading, dirty]);
+  return readRef;
 }
 
 /** The Voice & profile panel: the configuration read, its failure, or the form. */
@@ -144,9 +171,15 @@ export default function ForgeStudioPage() {
     [searchParams, setSearchParams]
   );
 
+  // Filled in below by useAddressedDocument; read only when a document is
+  // written back, after this render.
+  const addressRead = useRef(null);
   const session = useForgeSession({
     initialContentId: searchParams.get('contentId') || '',
-    onContentId: (id) => setParams({ contentId: id || '' }),
+    onContentId: (id) => {
+      const read = addressRead.current?.current;
+      if (!read || mayMirror(read, id)) setParams({ contentId: id || '' });
+    },
   });
   const queue = useForgeQueue({ enabled: authReady });
 
@@ -170,7 +203,14 @@ export default function ForgeStudioPage() {
   // first was true: the session read the address once, so Open changed the
   // address and left the Draft tab empty. Unsaved edits are never dropped
   // for an address change; that document stays until it is saved.
-  useAddressedDocument({ authReady, addressId: searchParams.get('contentId') || '', session });
+  const readRef = useAddressedDocument({
+    authReady,
+    addressId: searchParams.get('contentId') || '',
+    session,
+  });
+  useLayoutEffect(() => {
+    addressRead.current = readRef;
+  }, [readRef]);
 
   const setTab = (id) => {
     if (id === activeTab) return;
