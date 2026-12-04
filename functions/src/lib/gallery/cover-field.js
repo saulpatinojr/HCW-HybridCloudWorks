@@ -114,19 +114,41 @@ export function coverWithUrlRemoved(value, target, fallback) {
 }
 
 /**
+ * Whether `@u`, a site path (it starts with `/`), is the PATH of a whole
+ * address `value` on any host: the first `/` after the scheme's `://` is
+ * where `@u` first appears. So `https://any.host/api/public/media/a.png?v=2`
+ * is matched by `/api/public/media/a.png?`, and a value whose own query
+ * string merely holds the path (`https://other.host/x?u=/api/public/media/a.png?`)
+ * is not (#2094 review). Written with INDEX_OF and its start position
+ * (https://learn.microsoft.com/cosmos-db/query/index-of), since Cosmos SQL
+ * has no way to read an address's parts; on a value that is not a string
+ * every INDEX_OF is undefined, and so is the whole test, which a WHERE reads
+ * as false. `param` names the parameter, `@u` unless said.
+ */
+export const pathOnAnyHost = (value, param = '@u') =>
+  `(INDEX_OF(${value}, '://') > 0 AND INDEX_OF(${value}, ${param}) > INDEX_OF(${value}, '://') AND ` +
+  `INDEX_OF(${value}, ${param}) = INDEX_OF(${value}, '/', INDEX_OF(${value}, '://') + 3))`;
+
+/**
  * How one stored value is compared with `@u`. `exact`: equal. `queryString`:
  * the value starts with `@u`, which the caller sets to an address followed by
- * `?`, so a value that carries a query string after the address
- * (`…/a.png?v=2`) is found too (#2030). When `@u` is a site path (it starts
- * with `/`), it is also found inside a whole address on any host
- * (`https://host/api/public/media/…/a.png?v=2`), as the delete check reads a
- * blog source's default picture and the other records (#2094 review).
- * STARTSWITH and CONTAINS on a value that is not a string are false, so the
- * other shapes a field can hold are simply passed over.
+ * `?` or `#`, so a value that carries a query string or a fragment after the
+ * address (`…/a.png?v=2`, `…/a.png#x`) is found too (#2030, #1977). When `@u`
+ * is a site path (it starts with `/`), it is also found as the path of a
+ * whole address on any host (`https://host/api/public/media/…/a.png?v=2`,
+ * `pathOnAnyHost`), as the delete check reads a blog source's default
+ * picture and the other records (#2094 review). `onAnyHost`: `@u`, a site
+ * path, is the whole path of an address on any host, with nothing after it;
+ * the gallery list counts such an address as a use, whatever its host
+ * (storage-ref.js reads the media route on any host), so the "may the file
+ * be deleted?" questions keep the file for it too (#1977). STARTSWITH,
+ * ENDSWITH and INDEX_OF on a value that is not a string are false or
+ * undefined, so the other shapes a field can hold are simply passed over.
  */
-const COMPARE = Object.freeze({
+export const COMPARE = Object.freeze({
   exact: (value) => `${value} = @u`,
-  queryString: (value) => `(STARTSWITH(${value}, @u) OR (STARTSWITH(@u, '/') AND CONTAINS(${value}, @u)))`,
+  queryString: (value) => `(STARTSWITH(${value}, @u) OR (STARTSWITH(@u, '/') AND ${pathOnAnyHost(value)}))`,
+  onAnyHost: (value) => `(STARTSWITH(@u, '/') AND ENDSWITH(${value}, @u) AND ${pathOnAnyHost(value)})`,
 });
 
 /** The SQL that matches `@u` in one cover field, in every shape it may hold. */
@@ -162,18 +184,35 @@ const ANY_SLOT_CLAUSE =
 export const SHOWN_IMAGE_CLAUSE = `${COVER_FIELDS_CLAUSE} OR ${ANY_SLOT_CLAUSE} OR ARRAY_CONTAINS(c.secondaryImageUrls, @u)`;
 
 /**
- * The same fields as SHOWN_IMAGE_CLAUSE, each value read as STARTING WITH
- * `@u`: asked with an address followed by `?`, it finds a page that names the
- * file with a query string after the address (`?v=2`). The gallery list
- * already counts such a page, because it reads the address in code
- * (listing-usage.js); the details dialog, the delete check and the "which
- * pages" list now find it in the database as well, so the counts agree (#2030).
+ * The fields SHOWN_IMAGE_CLAUSE reads, each value compared with `is`: every
+ * cover field in every shape, an image slot of any name, and the secondary
+ * images.
  */
-export const SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE = [
-  ...COVER_FIELDS.map((field) => coverFieldClause(field, COMPARE.queryString)),
-  `EXISTS(SELECT VALUE s FROM s IN OBJECTTOARRAY(c.aiImageUrls) WHERE ${COMPARE.queryString('s.v')})`,
-  `EXISTS(SELECT VALUE x FROM x IN c.secondaryImageUrls WHERE ${COMPARE.queryString('x')})`,
-].join(' OR ');
+const shownImageClauseWith = (is) =>
+  [
+    ...COVER_FIELDS.map((field) => coverFieldClause(field, is)),
+    `EXISTS(SELECT VALUE s FROM s IN OBJECTTOARRAY(c.aiImageUrls) WHERE ${is('s.v')})`,
+    `EXISTS(SELECT VALUE x FROM x IN c.secondaryImageUrls WHERE ${is('x')})`,
+  ].join(' OR ');
+
+/**
+ * The same fields as SHOWN_IMAGE_CLAUSE, each value read as STARTING WITH
+ * `@u`: asked with an address followed by `?` or `#`, it finds a page that
+ * names the file with a query string or a fragment after the address
+ * (`?v=2`). The gallery list already counts such a page, because it reads
+ * the address in code (listing-usage.js); the details dialog, the delete
+ * check and the "which pages" list now find it in the database as well, so
+ * the counts agree (#2030).
+ */
+export const SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE = shownImageClauseWith(COMPARE.queryString);
+
+/**
+ * The same fields as SHOWN_IMAGE_CLAUSE, each value read as a whole address
+ * on ANY host whose path is `@u` (a site path): what the gallery list counts
+ * as a use and the exact question cannot list, since hosts are not known.
+ * For the "may the file be deleted?" questions only (#1977).
+ */
+export const SHOWN_IMAGE_ON_ANY_HOST_CLAUSE = shownImageClauseWith(COMPARE.onAnyHost);
 
 /** The five usual slot names, which the history clauses read by name. */
 const HISTORY_SLOTS = Object.freeze(['hero', 'secondary1', 'secondary2', 'secondary3', 'content']);
@@ -184,14 +223,24 @@ export const IMAGE_HISTORY_CLAUSE =
   ' OR EXISTS(SELECT VALUE s FROM s IN OBJECTTOARRAY(c.aiImageHistory) WHERE ARRAY_CONTAINS(s.v, @u))';
 
 /**
- * A slot's history read as STARTING WITH `@u` (an address followed by `?`),
- * for the replace and the "may the file be deleted?" questions (#2094
- * review); the live "used by" list leaves history out, as its exact question
- * does. Each history is a list inside an object, so a slot of any name could
- * be read only with one EXISTS inside another, which this module never
- * writes; the five usual slots, the ones the cover job writes a history for
- * (triggers/ai-cover.js), are read by name, one EXISTS each.
+ * A slot's history, each value compared with `is`. Each history is a list
+ * inside an object, so a slot of any name could be read only with one EXISTS
+ * inside another, which this module never writes; the five usual slots, the
+ * ones the cover job writes a history for (triggers/ai-cover.js), are read
+ * by name, one EXISTS each.
  */
-export const IMAGE_HISTORY_WITH_QUERY_STRING_CLAUSE = HISTORY_SLOTS.map(
-  (slot) => `EXISTS(SELECT VALUE h FROM h IN c.aiImageHistory.${slot} WHERE ${COMPARE.queryString('h')})`
-).join(' OR ');
+const historyClauseWith = (is) =>
+  HISTORY_SLOTS.map((slot) => `EXISTS(SELECT VALUE h FROM h IN c.aiImageHistory.${slot} WHERE ${is('h')})`).join(
+    ' OR '
+  );
+
+/**
+ * A slot's history read as STARTING WITH `@u` (an address followed by `?`
+ * or `#`), for the replace and the "may the file be deleted?" questions
+ * (#2094 review); the live "used by" list leaves history out, as its exact
+ * question does.
+ */
+export const IMAGE_HISTORY_WITH_QUERY_STRING_CLAUSE = historyClauseWith(COMPARE.queryString);
+
+/** A slot's history read as a whole address on any host whose path is `@u` (#1977). */
+export const IMAGE_HISTORY_ON_ANY_HOST_CLAUSE = historyClauseWith(COMPARE.onAnyHost);

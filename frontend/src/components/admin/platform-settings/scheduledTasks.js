@@ -357,6 +357,15 @@ export const SCHEDULED_TASKS = Object.freeze([
   ),
   timer(
     [
+      'cleanupUnusedMirrorImages',
+      'Clean unused talk and blog images',
+      '0 15 5 * * *',
+      'schedulers.js',
+    ],
+    'Deletes talk and older blog pictures that were downloaded and that no record uses any more, once they are a week old. Only counts until its delete switch is on.'
+  ),
+  timer(
+    [
       'ambassadorAudienceMonthly',
       'Ambassador audience figures',
       '0 45 6 * * *',

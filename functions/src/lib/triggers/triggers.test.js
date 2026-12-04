@@ -18,7 +18,7 @@ import {
   validateFetchUrl,
 } from './fetch-image.js';
 import { buildCoverSvg, wrapText, brandingFor } from './cover-svg.js';
-import { createImageMirror, downloadUrlFor } from './image-mirror.js';
+import { createImageMirror, downloadUrlFor, mirrorBlobPath } from './image-mirror.js';
 import {
   classifyContentBucket,
   buildDashboardStatsDeltas,
@@ -321,9 +321,11 @@ describe('cover svg + image mirror', () => {
       mirrored: true,
       reason: 'mirrored',
     });
+    const coverPath = mirrorBlobPath('b1', 'cover', 'https://cdn.test/c.jpg', 'jpg');
+    expect(coverPath).toMatch(/^b1\/images\/cover-[0-9a-f]{12}\.jpg$/);
     expect(storage.uploadBlob).toHaveBeenCalledWith(
       'blogs',
-      'b1/images/cover.jpg',
+      coverPath,
       expect.any(Buffer),
       'image/jpeg',
       { metadata: { sourceUrl: 'https://cdn.test/c.jpg' } }
@@ -332,11 +334,11 @@ describe('cover svg + image mirror', () => {
       contentImageSourceUrl: 'https://cdn.test/c.jpg',
       'Cover Image': [
         {
-          downloadURL: '/api/public/media/blogs/b1/images/cover.jpg',
-          name: 'cover.jpg',
+          downloadURL: `/api/public/media/blogs/${coverPath}`,
+          name: coverPath.split('/').pop(),
           type: 'image/jpeg',
           size: 3,
-          ref: 'b1/images/cover.jpg',
+          ref: coverPath,
         },
       ],
     });
@@ -349,7 +351,7 @@ describe('cover svg + image mirror', () => {
     await mirror.mirror('speakerevents', store.data.speakerevents.get('s1'));
     expect(store.data.speakerevents.get('s1').images[0]).toMatchObject({
       downloadURL: 'https://cdn.test/e.svg',
-      ref: 's1/images/event-image.svg',
+      ref: mirrorBlobPath('s1', 'event-image', 'https://cdn.test/e.svg', 'svg'),
     });
     expect(downloadUrlFor('certifications', 'c/images/b.png', 'https://src')).toBe(
       '/api/public/media/certifications/c/images/b.png'

@@ -326,6 +326,7 @@
     "cleanupSoftDeletedContent",
     "cleanupTempStorage",
     "cleanupUnusedCertImages",
+    "cleanupUnusedMirrorImages",
     "cosmosExportScheduler",
     "fetchBlogListings",
     "fetchPodcastFeeds",

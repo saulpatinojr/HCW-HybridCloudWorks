@@ -20,6 +20,7 @@ import {
   IMAGE_HISTORY_WITH_QUERY_STRING_CLAUSE,
   SHOWN_IMAGE_CLAUSE,
   SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE,
+  pathOnAnyHost,
 } from './cover-field.js';
 import {
   describeFile,
@@ -55,6 +56,16 @@ import {
   REPLACE_REFERENCES_QUERY_STRING_QUERY,
   pageStillNamesFile,
 } from './usage.js';
+
+/**
+ * What cover-field.js `pathOnAnyHost` asks the database, in code: `u` starts
+ * where the path of the whole address `value` starts (Cosmos INDEX_OF).
+ */
+function pathStartsWith(value, u) {
+  const scheme = value.indexOf('://');
+  const at = value.indexOf(u);
+  return scheme > 0 && at > scheme && at === value.indexOf('/', scheme + 3);
+}
 
 const URL_A = '/api/public/media/covers/image-gallery/uploads/example-a.png';
 const PATH_A = 'covers/image-gallery/uploads/example-a.png';
@@ -140,14 +151,14 @@ describe('a page that names the file with a query string after it (#2030)', () =
 
   it("keeps the file while a blog source's default picture names it with a query string (#2094 review)", async () => {
     expect(FILE_STILL_NAMED_QUERY_STRING_QUERY).toContain('STARTSWITH(c.blogFallbackImageUrl, @u)');
-    expect(FILE_STILL_NAMED_QUERY_STRING_QUERY).toContain("(STARTSWITH(@u, '/') AND CONTAINS(c.blogFallbackImageUrl, @u))");
+    expect(FILE_STILL_NAMED_QUERY_STRING_QUERY).toContain(`(STARTSWITH(@u, '/') AND ${pathOnAnyHost('c.blogFallbackImageUrl')})`);
     const stored = [`${URL_A}?v=2`, `https://api.example.com${URL_A}?v=2`];
     for (const value of stored) {
       const store = {
         queryDocs: vi.fn(async (_c, query, params) => {
           const u = paramsOf(params)['@u'];
           if (query !== FILE_STILL_NAMED_QUERY_STRING_QUERY) return [];
-          const named = value.startsWith(u) || (u.startsWith('/') && value.includes(u));
+          const named = value.startsWith(u) || (u.startsWith('/') && pathStartsWith(value, u));
           return named ? [{ id: 'article-3' }] : [];
         }),
       };
@@ -155,15 +166,15 @@ describe('a page that names the file with a query string after it (#2030)', () =
     }
   });
 
-  it('asks with each address followed by "?", and never for one that already has a query string', () => {
-    expect(withQueryStringStart([URL_A, `${URL_A}?x=1`, ''])).toEqual([`${URL_A}?`]);
+  it('asks with each address followed by "?" and by "#", and never for one that already has either', () => {
+    expect(withQueryStringStart([URL_A, `${URL_A}?x=1`, `${URL_A}#x`, ''])).toEqual([`${URL_A}?`, `${URL_A}#`]);
   });
 
   it('reads the same fields as the exact question, without an EXISTS inside another', () => {
     for (const field of ['heroImageUrl', 'altCoverImage', 'contentImageUrl', 'coverImage', 'Cover Image']) {
       expect(SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE).toContain(`STARTSWITH(c["${field}"], @u)`);
       // A site path is also found inside a whole address on any host (#2094 review).
-      expect(SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE).toContain(`(STARTSWITH(@u, '/') AND CONTAINS(c["${field}"], @u))`);
+      expect(SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE).toContain(`(STARTSWITH(@u, '/') AND ${pathOnAnyHost(`c["${field}"]`)})`);
       expect(SHOWN_IMAGE_CLAUSE).toContain(`c["${field}"] = @u`);
     }
     expect(SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE).toContain('OBJECTTOARRAY(c.aiImageUrls)');
@@ -416,6 +427,7 @@ describe('an older record that names the file with a query string keeps it (#209
     expect(OLDER_RECORD_QUERY_STRING_QUERY).toContain(SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE);
     for (const field of ['imageUrl', 'ImageUrl', 'thumbnail', 'coverImageUrl']) {
       expect(OLDER_RECORD_QUERY_STRING_QUERY).toContain(`STARTSWITH(c.${field}, @u)`);
+      expect(OLDER_RECORD_QUERY_STRING_QUERY).toContain(pathOnAnyHost(`c.${field}`));
     }
   });
 
@@ -440,7 +452,7 @@ describe("a slot's history that names the file with a query string (#2094 review
   it('is read by the replace and the delete questions, and left out of the live "used by" list', () => {
     for (const slot of ['hero', 'secondary1', 'secondary2', 'secondary3', 'content']) {
       expect(IMAGE_HISTORY_WITH_QUERY_STRING_CLAUSE).toContain(
-        `IN c.aiImageHistory.${slot} WHERE (STARTSWITH(h, @u) OR (STARTSWITH(@u, '/') AND CONTAINS(h, @u)))`
+        `IN c.aiImageHistory.${slot} WHERE (STARTSWITH(h, @u) OR (STARTSWITH(@u, '/') AND ${pathOnAnyHost('h')}))`
       );
     }
     expect(IMAGE_HISTORY_WITH_QUERY_STRING_CLAUSE).not.toMatch(/EXISTS\([^)]*EXISTS\(/);
@@ -476,7 +488,7 @@ describe("a slot's history that names the file with a query string (#2094 review
 
 describe('a page that names the file with a query string on a whole address (#2094 review)', () => {
   it('reads the slots, the secondary images and the history the same way', () => {
-    const inside = (value) => `(STARTSWITH(@u, '/') AND CONTAINS(${value}, @u))`;
+    const inside = (value) => `(STARTSWITH(@u, '/') AND ${pathOnAnyHost(value)})`;
     expect(SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE).toContain(inside('s.v'));
     expect(SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE).toContain(inside('x'));
     expect(IMAGE_HISTORY_WITH_QUERY_STRING_CLAUSE).toContain(inside('h'));
@@ -490,10 +502,10 @@ describe('a page that names the file with a query string on a whole address (#20
         const u = paramsOf(params)['@u'];
         if (query !== FILE_STILL_NAMED_QUERY_STRING_QUERY) return [];
         // The clause as the database reads it, for this one stored value.
-        return stored.startsWith(u) || (u.startsWith('/') && stored.includes(u)) ? [{ id: 'page-7' }] : [];
+        return stored.startsWith(u) || (u.startsWith('/') && pathStartsWith(stored, u)) ? [{ id: 'page-7' }] : [];
       }),
     };
-    expect(FILE_STILL_NAMED_QUERY_STRING_QUERY).toContain(`(STARTSWITH(@u, '/') AND CONTAINS(c["heroImageUrl"], @u))`);
+    expect(FILE_STILL_NAMED_QUERY_STRING_QUERY).toContain(`(STARTSWITH(@u, '/') AND ${pathOnAnyHost('c["heroImageUrl"]')})`);
     expect(await pageStillNamesFile(store, [URL_A])).toBe(true);
   });
 });

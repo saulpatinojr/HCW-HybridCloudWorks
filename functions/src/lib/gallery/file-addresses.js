@@ -235,18 +235,29 @@ export async function anyDocumentNames(store, container, query, addresses) {
 }
 
 /**
- * The addresses with a `?` after each, for a query that reads a stored value
- * as STARTING WITH `@u` (cover-field.js `SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE`):
- * a page that names the file with a query string after it (`?v=2`). An
- * address that already carries one is left out.
+ * The characters that may follow a file's address in a stored value and
+ * still name the same file: a query string (`?v=2`) or a fragment (`#x`).
+ * storage-ref.js `parseStorageRef` reads both as the same file, so every
+ * "starts with" question asks for both (#1977).
  */
-export const withQueryStringStart = (addresses) =>
-  (Array.isArray(addresses) ? addresses : []).filter((a) => a && !a.includes('?')).map((a) => `${a}?`);
+export const ADDRESS_SUFFIX_STARTS = Object.freeze(['?', '#']);
+
+/**
+ * The addresses with a `?` after each, and again with a `#` after each, for
+ * a query that reads a stored value as STARTING WITH `@u` (cover-field.js
+ * `SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE`): a page that names the file with a
+ * query string (`?v=2`) or a fragment (`#x`) after it. An address that
+ * already carries either is left out.
+ */
+export const withQueryStringStart = (addresses) => {
+  const plain = (Array.isArray(addresses) ? addresses : []).filter((a) => a && !/[?#]/.test(a));
+  return ADDRESS_SUFFIX_STARTS.flatMap((mark) => plain.map((a) => `${a}${mark}`));
+};
 
 /**
  * `queryEachAddressUpTo` twice, joined: once with `exactQuery` for every
- * address, once with `queryStringQuery` for every address followed by `?`
- * (#2030). One row per document; "more than `limit`" is proven by either
+ * address, once with `queryStringQuery` for every address followed by `?` or `#`
+ * (#2030, #1977). One row per document; "more than `limit`" is proven by either
  * answer, or by the two joined.
  *
  * @returns {Promise<{ rows: object[], more: boolean }>}
