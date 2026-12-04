@@ -731,7 +731,7 @@ describe('Attach from Pages', () => {
       expect(calls.patch).toHaveBeenCalledWith(
         'application-1',
         { evidenceIds: ['evidence-1', 'evidence-2'] },
-        { quiet: true }
+        { quiet: true, etag: null }
       )
     );
   });
