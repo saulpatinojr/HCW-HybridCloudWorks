@@ -5,7 +5,15 @@
  */
 import { useCallback, useState } from 'react';
 import { getJSON } from '@/lib/api';
-import { EMPTY_FORM, NEW_DRAFT_ACTIONS, draftRoute, fromDraft, isDirty } from './draftForm';
+import {
+  DRAFT_UNREADABLE,
+  EMPTY_FORM,
+  NEW_DRAFT_ACTIONS,
+  answeredDraft,
+  draftRoute,
+  fromDraft,
+  isDirty,
+} from './draftForm';
 
 export const NEW_DRAFT = Object.freeze({ id: null, stage: 'draft', actions: NEW_DRAFT_ACTIONS });
 
@@ -31,9 +39,14 @@ export function useOpenDraft(onLoaded) {
     async (id) => {
       setOpening(true);
       try {
-        const result = await getJSON(draftRoute(id));
-        show(result.draft);
-        onLoaded(result.draft);
+        const draft = answeredDraft(await getJSON(draftRoute(id)));
+        if (!draft) {
+          // What was on screen stays; the list is untouched.
+          setOpenError(DRAFT_UNREADABLE);
+          return;
+        }
+        show(draft);
+        onLoaded(draft);
       } catch (err) {
         setOpenError(err.message || 'Failed to open the draft.');
       } finally {

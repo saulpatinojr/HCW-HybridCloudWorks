@@ -9,6 +9,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { AdminRoleProvider } from '@/hooks/useAdminRole';
 import ArchiveCard, {
   ARCHIVE_DRY_RUN_ROUTE,
+  dryRunStartedSentence,
   ARCHIVE_STATUS_ROUTE,
   blockerSentence,
   isFlagged,
@@ -545,6 +546,31 @@ describe('ArchiveCard', () => {
       expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Dry run started' }))
     );
     await waitFor(() => expect(getJSON).toHaveBeenCalledTimes(2));
+  });
+
+  it('says the dry run started in plain words when its answer is partial, never "undefined" (#1978)', async () => {
+    expect(dryRunStartedSentence({ sourceBackup: '2027-02-07', queued: 61 })).toBe(
+      'Reading the weekly backup of 2027-02-07: 61 containers. The report appears here in a few minutes.'
+    );
+    for (const answer of [undefined, null, {}, { queued: 'x' }, { sourceBackup: { runId: 1 } }]) {
+      const sentence = dryRunStartedSentence(answer);
+      expect(sentence).toBe(
+        'Reading the latest weekly backup. The report appears here in a few minutes.'
+      );
+      expect(sentence).not.toMatch(/undefined|null|object/);
+    }
+    postJSON.mockResolvedValue({ ok: true });
+    renderAs('super_admin');
+    fireEvent.click(await screen.findByRole('button', { name: 'Dry run' }));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Dry run started',
+          description:
+            'Reading the latest weekly backup. The report appears here in a few minutes.',
+        })
+      )
+    );
   });
 
   it('gives the server’s own sentence when the dry run is refused', async () => {

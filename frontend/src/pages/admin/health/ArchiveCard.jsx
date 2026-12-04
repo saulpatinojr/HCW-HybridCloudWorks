@@ -121,6 +121,19 @@ function ArchiveStatus({ status, starting, onDryRun }) {
   );
 }
 
+/**
+ * What the toast says once a dry run started. A part the answer left out is
+ * left out of the sentence, never printed as "undefined" (#1978).
+ */
+export function dryRunStartedSentence(answer) {
+  const backup =
+    typeof answer?.sourceBackup === 'string' && answer.sourceBackup
+      ? `the weekly backup of ${answer.sourceBackup}`
+      : 'the latest weekly backup';
+  const queued = Number.isFinite(answer?.queued) ? `: ${answer.queued} containers` : '';
+  return `Reading ${backup}${queued}. The report appears here in a few minutes.`;
+}
+
 /** The status, as read; a module-level read, as useGuardedLoad needs a stable one. */
 const loadStatus = () => getJSON(ARCHIVE_STATUS_ROUTE);
 
@@ -151,7 +164,7 @@ function ArchiveCardBody() {
       const answer = await postJSON(ARCHIVE_DRY_RUN_ROUTE, {});
       toast({
         title: 'Dry run started',
-        description: `Reading the weekly backup of ${answer?.sourceBackup}: ${answer?.queued} containers. The report appears here in a few minutes.`,
+        description: dryRunStartedSentence(answer),
       });
       await refresh();
     } catch (error) {

@@ -7,7 +7,14 @@
  */
 import { useCallback, useState } from 'react';
 import { postJSON, sendJSON } from '@/lib/api';
-import { DRAFTS_ROUTE, deleteRefusalMessage, draftRoute, toPayload } from './draftForm';
+import {
+  DRAFTS_ROUTE,
+  WRITE_ANSWER_INCOMPLETE,
+  answeredDraft,
+  deleteRefusalMessage,
+  draftRoute,
+  toPayload,
+} from './draftForm';
 
 const isConflict = (err) => err?.status === 412 || err?.code === 'CONFLICT';
 
@@ -47,13 +54,16 @@ export function useDraftWrites({ editor, list, toast }) {
   };
 
   /** A write that answers `{ draft }`: show it as saved and put it in the list. */
-  const showAnswer =
-    (message) =>
-    ({ draft }) => {
-      editor.show(draft);
-      list.upsert(draft);
-      if (message) toast(message);
-    };
+  const showAnswer = (message) => (result) => {
+    const draft = answeredDraft(result);
+    if (!draft) {
+      setActionError(WRITE_ANSWER_INCOMPLETE);
+      return;
+    }
+    editor.show(draft);
+    list.upsert(draft);
+    if (message) toast(message);
+  };
 
   const save = () => {
     const fields = toPayload(form);
@@ -107,13 +117,13 @@ export function useDraftWrites({ editor, list, toast }) {
     runWrite(
       'delete',
       () => sendJSON(draftRoute(id), 'DELETE', { etag }),
-      ({ stage }) => {
+      (result) => {
         list.remove(id);
         editor.close();
         toast({
           title: 'Deleted',
           description:
-            stage === 'in_review'
+            result?.stage === 'in_review'
               ? 'The draft and its In Review item are gone.'
               : 'The draft is gone.',
         });
