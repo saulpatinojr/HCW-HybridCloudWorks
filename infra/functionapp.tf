@@ -79,10 +79,13 @@ locals {
     # D12: the live writer of social_posts. Turning this on before the cutover
     # delta import means importing over rows this timer is actively rewriting.
     SYNC_SOCIAL_CALENDAR = "syncSocialCalendarScheduled — Publer calendar sync, every 5 minutes. NOT before the delta import"
-    # T-302: both stay dry-run until their matching *_DELETE setting is true.
+    # T-302: all three stay dry-run until their matching *_DELETE setting is true.
     CLEANUP_TEMP_STORAGE       = "cleanupTempStorage — daily 00:00 UTC, deletes temp blobs (dry-run unless TEMP_STORAGE_CLEANUP_DELETE)"
     CLEANUP_UNUSED_CERT_IMAGES = "cleanupUnusedCertImages — daily 05:00 UTC, deletes unused cert images (dry-run unless CERT_IMAGE_CLEANUP_DELETE)"
-    PLATFORM_JOB_SWEEPER       = "platformJobSweeper — re-enqueues jobs left queued by a failed output binding (T-322)"
+    # #1977: talk and older-blog pictures the image mirror downloaded that no
+    # record names any more; dry-run until MIRROR_IMAGE_CLEANUP_DELETE.
+    CLEANUP_UNUSED_MIRROR_IMAGES = "cleanupUnusedMirrorImages — daily 05:15 UTC, deletes unused talk and older-blog mirror images (dry-run unless MIRROR_IMAGE_CLEANUP_DELETE)"
+    PLATFORM_JOB_SWEEPER         = "platformJobSweeper — re-enqueues jobs left queued by a failed output binding (T-322)"
     # #613: enqueues the refresh-tool-pricing job; the worker reads three
     # public price lists and rewrites tool_service_cache. Azure needs no key;
     # AWS and GCP rows fall back to baseline or go absent until their Key
@@ -972,6 +975,7 @@ resource "azurerm_function_app_flex_consumption" "hcw" {
     # the live witness for the classification, due a week after its mark.
     "TEMP_STORAGE_CLEANUP_DELETE" = "false"
     "CERT_IMAGE_CLEANUP_DELETE"   = "false"
+    "MIRROR_IMAGE_CLEANUP_DELETE" = "false"
     "CONTENT_HARD_DELETE"         = "true"
 
     # #1777, owner decision 2026-11-24: the yearly clean-up of talk proposals

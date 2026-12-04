@@ -1523,7 +1523,8 @@ describe('DECLARED', () => {
     // deleted on 2026-11-01. It left it again for #1612's one row
     // (syncSearchConsole, applied and folded in by #1918) and #1918's
     // (checkCloudflareRateLimit, applied and folded in on 2026-11-27), and is
-    // back. Take it out again while a later row is declared.
+    // back. It left it again for #1977's one row (cleanupUnusedMirrorImages);
+    // put it back here once that row has applied and been folded in.
     const addresses = DECLARED.map((entry) => entry.address);
     for (const name of [
       'lab_hybrid_backup_missing_coder',
@@ -1531,7 +1532,6 @@ describe('DECLARED', () => {
       'lab_hybrid_disk_used',
       'logs_daily_cap',
       'export_window_latency',
-      'timer_overdue',
     ]) {
       expect(addresses, name).not.toContain(`azurerm_monitor_scheduled_query_rules_alert_v2.${name}`);
     }
@@ -2105,6 +2105,16 @@ describe('DECLARED', () => {
       'cloudflare_dns_record.site_apex modified_on: (known after apply)',
       `${FUNCTION_APP} app_settings.FEATURE_FLAG_SWEEP_VISITOR_SESSIONS: false -> true`,
       `${FUNCTION_APP} app_settings.FEATURE_FLAG_SYNC_SEARCH_CONSOLE: false -> true`,
+      // #1977's catalogue plan (the row, the disarmed flag and the delete
+      // switch off) and its arming plan; the catalogue entries go once applied.
+      'azurerm_monitor_scheduled_query_rules_alert_v2.timer_overdue criteria[0].query: ' +
+        `${overdueQuery(TIMER_SCHEDULES_APPLIED)} -> ${overdueQuery([
+          ...TIMER_SCHEDULES_APPLIED,
+          ['cleanupUnusedMirrorImages', '1d', '2026-01-01 05:15'],
+        ])}`,
+      `${FUNCTION_APP} app_settings.FEATURE_FLAG_CLEANUP_UNUSED_MIRROR_IMAGES: undefined -> false`,
+      `${FUNCTION_APP} app_settings.MIRROR_IMAGE_CLEANUP_DELETE: undefined -> false`,
+      `${FUNCTION_APP} app_settings.FEATURE_FLAG_CLEANUP_UNUSED_MIRROR_IMAGES: false -> true`,
     ]);
     // The two pruned role assignments are still in infra/, counted on their workspace variable, so the prune
     // hides no destroy. The default in the tree stays false (a fresh workspace plans nothing until the owner

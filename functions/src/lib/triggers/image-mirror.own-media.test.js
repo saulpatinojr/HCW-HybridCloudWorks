@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   createImageMirror,
   isLinkedField,
+  mirrorBlobPath,
   isOwnMediaAddress,
   linkedImageField,
   ownMediaKind,
@@ -71,9 +72,10 @@ describe('a picture the site already holds is linked, never copied (#1977)', () 
       reason: 'mirrored',
     });
     expect(t.fetchImage).toHaveBeenCalledWith(outside);
+    const path = mirrorBlobPath('c8', 'badge-image', outside, 'png');
     expect(t.store.data.certifications.get('c8').image[0]).toMatchObject({
-      downloadURL: '/api/public/media/certifications/c8/images/badge-image.png',
-      ref: 'c8/images/badge-image.png',
+      downloadURL: `/api/public/media/certifications/${path}`,
+      ref: path,
     });
   });
 
@@ -139,7 +141,7 @@ describe('a picture the site already holds is linked, never copied (#1977)', () 
     expect(result).toEqual({ mirrored: true, reason: 'mirrored' });
     expect(t.fetchImage).toHaveBeenCalledWith('https://cdn.example.com/new-badge.png');
     expect(resolveImageUrl(t.store.data.certifications.get('c2'))).toBe(
-      '/api/public/media/certifications/c2/images/badge-image.png'
+      `/api/public/media/certifications/${mirrorBlobPath('c2', 'badge-image', 'https://cdn.example.com/new-badge.png', 'png')}`
     );
   });
 
@@ -292,3 +294,78 @@ describe('an address with a user name or password is never linked (#2094 review)
   });
 });
 
+
+describe('each outside source gets its own file (#1977)', () => {
+  it('names the file after a short hash of the source, the same for the same source', () => {
+    const a = mirrorBlobPath('s1', 'event-image', 'https://cdn.example.com/a.png', 'png');
+    const b = mirrorBlobPath('s1', 'event-image', 'https://cdn.example.com/b.png', 'png');
+    expect(a).toMatch(/^s1\/images\/event-image-[0-9a-f]{12}\.png$/);
+    expect(b).not.toBe(a);
+    expect(mirrorBlobPath('s1', 'event-image', 'https://cdn.example.com/a.png', 'png')).toBe(a);
+  });
+
+  it('an older download that finishes last writes its own file, not the newer picture', async () => {
+    const older = 'https://cdn.example.com/older.png';
+    const newer = 'https://cdn.example.com/newer.png';
+    const t = setup({ speakerevents: [{ id: 's20', eventImageUrl: older }] });
+    const olderDelivery = t.store.data.speakerevents.get('s20');
+    // The newer source is saved and mirrored first.
+    t.store.data.speakerevents.set('s20', { ...olderDelivery, eventImageUrl: newer, _etag: 'e2' });
+    expect((await t.mirror.mirror('speakerevents', t.store.data.speakerevents.get('s20'))).reason).toBe('mirrored');
+    // The older download then finishes: its upload goes to its own file, and
+    // the guarded write leaves the record on the newer picture.
+    expect((await t.mirror.mirror('speakerevents', olderDelivery)).reason).toBe('changed_since_read');
+    const paths = t.storage.uploadBlob.mock.calls.map((call) => call[1]);
+    expect(paths).toEqual([
+      mirrorBlobPath('s20', 'event-image', newer, 'png'),
+      mirrorBlobPath('s20', 'event-image', older, 'png'),
+    ]);
+    expect(t.store.data.speakerevents.get('s20').images[0].ref).toBe(paths[0]);
+  });
+});
+
+describe('an existing downloaded copy of a gallery picture is relinked (#1977)', () => {
+  const copy = (id) => [
+    { downloadURL: `/api/public/media/certifications/${id}/images/badge-image.png`, ref: `${id}/images/badge-image.png` },
+  ];
+
+  it('links a record whose marker already names the gallery address but whose field holds a copy', async () => {
+    const t = setup({ certifications: [{ id: 'c30', imageUrl: GALLERY, imageSourceUrl: GALLERY, image: copy('c30') }] });
+    expect(await t.mirror.mirror('certifications', t.store.data.certifications.get('c30'))).toEqual({
+      mirrored: false,
+      linked: true,
+      reason: 'linked_own_media',
+    });
+    expect(t.store.data.certifications.get('c30').image).toEqual(linkedImageField(GALLERY));
+    expect(t.fetchImage).not.toHaveBeenCalled();
+    // Linked once: the next delivery changes nothing.
+    expect((await t.mirror.mirror('certifications', t.store.data.certifications.get('c30'))).reason).toBe(
+      'unchanged_in_event'
+    );
+    expect(t.store.patchDoc).toHaveBeenCalledTimes(1);
+  });
+
+  it('does the same for a talk', async () => {
+    const t = setup({
+      speakerevents: [{ id: 's30', eventImageUrl: GALLERY, eventImageSourceUrl: GALLERY, images: [{ downloadURL: GALLERY, ref: 's30/images/event-image.png' }] }],
+    });
+    expect((await t.mirror.mirror('speakerevents', t.store.data.speakerevents.get('s30'))).reason).toBe('linked_own_media');
+    expect(t.store.data.speakerevents.get('s30').images).toEqual(linkedImageField(GALLERY));
+  });
+
+  it('a stale delivery changes nothing', async () => {
+    const t = setup({ certifications: [{ id: 'c31', imageUrl: GALLERY, imageSourceUrl: GALLERY, image: copy('c31') }] });
+    const delivered = { ...t.store.data.certifications.get('c31'), _etag: 'older' };
+    expect((await t.mirror.mirror('certifications', delivered)).reason).toBe('changed_since_read');
+    expect(t.store.data.certifications.get('c31').image).toEqual(copy('c31'));
+  });
+
+  it('an outside picture whose marker matches is not downloaded again', async () => {
+    const outside = 'https://cdn.example.com/badge.png';
+    const t = setup({ certifications: [{ id: 'c32', imageUrl: outside, imageSourceUrl: outside, image: copy('c32') }] });
+    expect((await t.mirror.mirror('certifications', t.store.data.certifications.get('c32'))).reason).toBe(
+      'unchanged_in_event'
+    );
+    expect(t.fetchImage).not.toHaveBeenCalled();
+  });
+});

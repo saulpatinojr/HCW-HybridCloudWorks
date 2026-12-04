@@ -25,14 +25,26 @@
  * suffix match finds those on any host without listing hosts here. A match
  * that is too wide only ever keeps a file, never deletes one.
  *
- * A stored value may also carry a query string after the address (`?v=2`),
- * which the gallery list counts as the same file (#2094 review). So each
- * address followed by `?` (`@q0`, `@q1` …) is matched too: as the START of
- * the stored value, or, for a media-route address, ANYWHERE in it, which
- * finds it after any host.
+ * A stored value may also carry a query string or a fragment after the
+ * address (`?v=2`, `#x`), which the gallery list counts as the same file
+ * (#2094 review, #1977). So each address followed by `?` or `#` (`@q0`,
+ * `@q1` …) is matched too: as the START of the stored value, or, for a
+ * media-route address, as the start of the PATH of a whole address on any
+ * host (`pathOnAnyHost`), never merely somewhere inside it.
  *
  * Imports nothing, so a test (or the browser) can read the list on its own.
  */
+
+/**
+ * Whether the parameter, a site path, is the PATH of a whole address `value`
+ * on any host: the first `/` after `://` is where it first appears, so a
+ * value whose own query string merely holds the path is not matched (#1977).
+ * The same test as cover-field.js `pathOnAnyHost`, written here because this
+ * module imports nothing; a test holds the two together.
+ */
+export const pathOnAnyHost = (value, param) =>
+  `(INDEX_OF(${value}, '://') > 0 AND INDEX_OF(${value}, ${param}) > INDEX_OF(${value}, '://') AND ` +
+  `INDEX_OF(${value}, ${param}) = INDEX_OF(${value}, '/', INDEX_OF(${value}, '://') + 3))`;
 
 /**
  * One stored value names the file: exactly, ending in its media address, or
@@ -44,7 +56,7 @@ function valueTest(suffixCount, queryStarts = []) {
   const suffixes = Array.from({ length: suffixCount }, (_, i) => `@s${i}`);
   return (value) => {
     const withQuery = queryStarts.map((isPath, i) =>
-      isPath ? `CONTAINS(${value}, @q${i})` : `STARTSWITH(${value}, @q${i})`
+      isPath ? pathOnAnyHost(value, `@q${i}`) : `STARTSWITH(${value}, @q${i})`
     );
     const tests = [
       `ARRAY_CONTAINS(@urls, ${value})`,
@@ -159,8 +171,17 @@ export const PICKED_IMAGE_STORES = Object.freeze([
 /** The addresses matched as the end of a stored value: the media-route ones. */
 const suffixesOf = (addresses) => addresses.filter((a) => a.startsWith('/'));
 
-/** Each address followed by `?`, for a stored value with a query string; one that has one already is left out. */
-const queryStartsOf = (addresses) => addresses.filter((a) => !a.includes('?')).map((a) => `${a}?`);
+/**
+ * Each address followed by `?`, then each followed by `#`, for a stored value
+ * with a query string or a fragment after the address (storage-ref.js reads
+ * both as the same file, #1977); one that has either already is left out.
+ * The same list as file-addresses.js `withQueryStringStart`, written here
+ * because this module imports nothing; a test holds the two together.
+ */
+const queryStartsOf = (addresses) => {
+  const plain = addresses.filter((a) => !/[?#]/.test(a));
+  return ['?', '#'].flatMap((mark) => plain.map((a) => `${a}${mark}`));
+};
 
 /**
  * The one-row question for one entry, and its parameters.
@@ -202,7 +223,8 @@ export async function storesNamingFile(store, addresses) {
     const { query, parameters } = pickedImageQuery(entry, list);
     try {
       const rows = await store.queryDocs(entry.container, query, parameters);
-      if (Array.isArray(rows) && rows.length > 0) found.push(entry);
+      // An answer that is not a list could not be read: counted as a use.
+      if (!Array.isArray(rows) || rows.length > 0) found.push(entry);
     } catch {
       found.push(entry);
     }

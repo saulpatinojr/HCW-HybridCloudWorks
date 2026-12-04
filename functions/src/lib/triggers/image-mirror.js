@@ -6,8 +6,16 @@
  * `downloadBlogCoverImage`, `generateBlogCoverImage` (index.js, 088f458).
  * Each mirrors a URL field into a blob and writes the Rowy-shaped image array
  * the frontend reads first, plus the value marker that stops the next
- * delivery. The blob path keeps the upstream scheme
- * (`{docId}/images/<name>.<ext>` inside the collection's own container).
+ * delivery. The blob path keeps the upstream folder
+ * (`{docId}/images/` inside the collection's own container), and the file
+ * name carries a short hash of the source address
+ * (`<name>-<12 hex>.<ext>`, `mirrorBlobPath`), so two downloads of different
+ * sources for one record never write the same file: an older download that
+ * finishes last cannot replace the newer picture (#1977). A file a record no
+ * longer names is removed by a clean-up timer, never here:
+ * `cleanupUnusedCertImages` for certifications and
+ * `cleanupUnusedMirrorImages` (timers/mirror-image-cleanup.js) for talks and
+ * older blogs.
  *
  * `downloadURL` is the site-relative media route for the public containers
  * (blogs, certifications — blob-paths.js mediaUrlFor). `speakerevents` is
@@ -29,6 +37,7 @@
  * page, and an emptied link field takes a linked picture off it
  * (`clearLink`). The older `blogs` store is left as it was.
  */
+import { createHash } from 'node:crypto';
 import { PUBLIC_MEDIA_CONTAINERS, mediaUrlFor } from '../blob-paths.js';
 import { isDatabasePreconditionFailed } from '../cosmos-precondition.js';
 import { parseStorageRef } from '../gallery/storage-ref.js';
@@ -72,6 +81,23 @@ export const MIRRORS = Object.freeze({
 /** The Rowy-compatible image array entry. */
 export function rowyImageField({ downloadURL, blobPath, contentType, size }) {
   return [{ downloadURL, name: blobPath.split('/').pop(), type: contentType, size, ref: blobPath }];
+}
+
+/** How many hex characters of the source address's hash a mirrored file's name carries. */
+export const SOURCE_HASH_LENGTH = 12;
+
+/** A short, stable hash of a source address: the same source always gives the same name. */
+export function sourceHashOf(sourceUrl) {
+  return createHash('sha256').update(String(sourceUrl)).digest('hex').slice(0, SOURCE_HASH_LENGTH);
+}
+
+/**
+ * Where a download of `sourceUrl` is stored for one record:
+ * `{id}/images/<name>-<hash>.<ext>`. One file per source, so two downloads
+ * that run at once for different sources write different files (#1977).
+ */
+export function mirrorBlobPath(docId, blobName, sourceUrl, ext) {
+  return `${docId}/images/${blobName}-${sourceHashOf(sourceUrl)}.${ext}`;
 }
 
 export function downloadUrlFor(container, blobPath, sourceUrl) {
@@ -222,7 +248,7 @@ async function storeMirror({ store, storage, fetchImage, log }, container, doc, 
   }
   const { buffer, contentType } = fetched;
   const ext = requireImageExtension(contentType);
-  const blobPath = `${doc.id}/images/${spec.blobName}.${ext}`;
+  const blobPath = mirrorBlobPath(doc.id, spec.blobName, newUrl, ext);
   await storage.uploadBlob(container, blobPath, buffer, contentType, { metadata: { sourceUrl: newUrl } });
   const field = rowyImageField({
     downloadURL: downloadUrlFor(container, blobPath, newUrl),
@@ -240,9 +266,10 @@ async function storeMirror({ store, storage, fetchImage, log }, container, doc, 
   // The write is guarded by the delivery's version (#2094 review). When the
   // record was saved again meanwhile, the copy just uploaded is not made its
   // picture: that save brings its own delivery, which decides again. The
-  // uploaded file is left where it is, not deleted: it sits at the record's
-  // one fixed path, which the record's current picture may already name, and
-  // a file no record names is removed by the existing clean-up.
+  // uploaded file is left where it is, not deleted here: the same source
+  // gives the same file name, so the record's current picture may already
+  // name it, and a file no record names is removed by the clean-up timer
+  // (cert-image-cleanup.js, mirror-image-cleanup.js).
   const skipped = await guardedPatch(store, container, doc, {
     [spec.targetField]: field,
     [spec.markerField]: newUrl,
@@ -298,6 +325,15 @@ async function mirror(d, container, doc) {
   const route = routeOf(spec, newUrl, d.origins);
   if (route.answer) return route.answer;
   const { ownMedia } = route;
+  // A record whose marker already names this gallery address, but whose
+  // picture field still holds a downloaded copy (a `ref`, from before the
+  // site's own pictures were linked), is linked now, on this delivery, not
+  // only when its address next changes (#1977). The marker alone would say
+  // "already done", so the field is read as well. The write is guarded by
+  // the delivery's version, so a stale snapshot changes nothing.
+  if (ownMedia && !isLinkedField(doc[spec.targetField], newUrl)) {
+    return reportingFailure(d, container, () => linkOwnMedia(d, container, doc, newUrl));
+  }
   const decision = await shouldProcessValue({
     value: newUrl,
     snapshotMarker: doc[spec.markerField],

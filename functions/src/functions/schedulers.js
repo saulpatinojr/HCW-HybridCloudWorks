@@ -23,8 +23,9 @@
  * `refreshToolServiceCacheScheduled`, demoted with Cloud Tools (T-322) and
  * returned as `refreshToolServiceCache` in cloud-tools-jobs.js (#613), where
  * it enqueues the refresh as a platform job rather than running it inline.
- * Two delete blobs — `cleanupTempStorage`, `cleanupUnusedCertImages` — and
- * both are dry-run until their own `*_DELETE=true` setting (T-302).
+ * Three delete blobs — `cleanupTempStorage`, `cleanupUnusedCertImages`,
+ * `cleanupUnusedMirrorImages` — and each is dry-run until its own
+ * `*_DELETE=true` setting (T-302).
  *
  * Every handler builds its dependencies per invocation, not at module load:
  * this file is imported by index.js on every cold start, including for
@@ -46,6 +47,7 @@ import { createPublishingWatchdog } from '../lib/timers/publishing-watchdog.js';
 import { createLinkCheck } from '../lib/timers/link-check.js';
 import { createCertReverify } from '../lib/timers/cert-reverify.js';
 import { createCertImageCleanup } from '../lib/timers/cert-image-cleanup.js';
+import { createMirrorImageCleanup, mirrorCleanupStorage } from '../lib/timers/mirror-image-cleanup.js';
 import { createSkillsHubScrape } from '../lib/timers/skills-hub.js';
 import { createMcpTokenRefresh } from '../lib/timers/mcp-token-refresh.js';
 import { createAgentHealthCheck } from '../lib/timers/agent-health.js';
@@ -227,6 +229,15 @@ timer('cleanupTempStorage', 'CLEANUP_TEMP_STORAGE', '0 0 0 * * *', (context) =>
 timer('cleanupUnusedCertImages', 'CLEANUP_UNUSED_CERT_IMAGES', '0 0 5 * * *', (context) =>
   // Dry-run until CERT_IMAGE_CLEANUP_DELETE=true.
   createCertImageCleanup({ store, storage: storage(), log: context }).run()
+);
+
+timer('cleanupUnusedMirrorImages', 'CLEANUP_UNUSED_MIRROR_IMAGES', '0 15 5 * * *', (context) =>
+  // #1977: talk and older-blog pictures the image mirror downloaded that no
+  // record names any more. Dry-run until MIRROR_IMAGE_CLEANUP_DELETE=true.
+  // Its own storage object: it needs the head read and the conditional
+  // delete (a file rewritten since the list is kept) and the account
+  // address, which the shared storage() above does not carry.
+  createMirrorImageCleanup({ store, storage: mirrorCleanupStorage(blobStorage), log: context }).run()
 );
 
 // ── Certifications ───────────────────────────────────────────────────────────

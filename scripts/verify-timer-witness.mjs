@@ -123,6 +123,7 @@ export const WITNESSES = {
   buildWeeklyNewsletter: { none: 'writes a draft newsletter issue and pings Telegram; drafts are not public, and it never sends' },
   reVerifyCertifications: { none: 'updates certifications; the verification field is not projected publicly' },
   cleanupUnusedCertImages: { none: 'dry-run until CERT_IMAGE_CLEANUP_DELETE; blobs are private' },
+  cleanupUnusedMirrorImages: { none: 'dry-run until MIRROR_IMAGE_CLEANUP_DELETE; deletes only files no record names' },
   cleanupSoftDeletedContent: { none: 'deletes soft-deleted documents, which were never public' },
   cleanupRejectedContent: {
     none: 'deletes rejected documents, which were never public; its second step counts or strips talk proposals (#1777), which are never public either',

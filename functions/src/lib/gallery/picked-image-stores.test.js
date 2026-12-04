@@ -14,9 +14,12 @@ import sharp from 'sharp';
 import { createGalleryImageHandlers } from '../gallery-images.js';
 import {
   PICKED_IMAGE_STORES,
+  pathOnAnyHost,
   pickedImageQuery,
   storesNamingFile,
 } from './picked-image-stores.js';
+import { pathOnAnyHost as coverFieldPathOnAnyHost } from './cover-field.js';
+import { withQueryStringStart } from './file-addresses.js';
 
 const URL_A = '/api/public/media/covers/image-gallery/uploads/example-a.png';
 const PATH_A = 'covers/image-gallery/uploads/example-a.png';
@@ -441,6 +444,20 @@ describe('a file another screen stored a pick of', () => {
   });
 });
 
+describe('the two copies of the shared rules agree (#1977)', () => {
+  it('match a path on any host the same way as cover-field.js', () => {
+    expect(pathOnAnyHost('x', '@q0')).toBe(coverFieldPathOnAnyHost('x', '@q0'));
+  });
+
+  it('ask with the same "?" and "#" starts as file-addresses.js', () => {
+    const addresses = [URL_A, PATH_A, `${URL_A}?v=1`, `${URL_A}#x`];
+    const starts = pickedImageQuery(PICKED_IMAGE_STORES[0], addresses)
+      .parameters.filter((p) => p.name.startsWith('@q'))
+      .map((p) => p.value);
+    expect(starts).toEqual(withQueryStringStart(addresses));
+  });
+});
+
 describe('the questions the list asks', () => {
   it('asks each container for one row, with every address and the media-route ones as endings', () => {
     const addresses = [URL_A, PATH_A, 'https://account.example/covers/x.png'];
@@ -456,8 +473,14 @@ describe('the questions the list asks', () => {
         { name: '@q0', value: `${URL_A}?` },
         { name: '@q1', value: `${PATH_A}?` },
         { name: '@q2', value: 'https://account.example/covers/x.png?' },
+        { name: '@q3', value: `${URL_A}#` },
+        { name: '@q4', value: `${PATH_A}#` },
+        { name: '@q5', value: 'https://account.example/covers/x.png#' },
       ]);
-      expect(query).toContain('CONTAINS(');
+      // A media-route address is matched as the path of a whole address on
+      // any host, never merely somewhere inside the value (#1977).
+      expect(query).toContain("INDEX_OF(");
+      expect(query).not.toMatch(/(^|[^_])CONTAINS\(/);
       expect(query).toContain('STARTSWITH(');
     }
   });
@@ -465,7 +488,8 @@ describe('the questions the list asks', () => {
   it('reads nested newsletter blocks with JOIN, not an EXISTS inside an EXISTS (#2079 review)', () => {
     const entry = PICKED_IMAGE_STORES.find((e) => e.container === 'newsletters');
     expect(pickedImageQuery(entry, [URL_A]).query).toBe(
-      'SELECT TOP 1 c.id FROM c JOIN s IN c.sections JOIN i IN s.items WHERE (ARRAY_CONTAINS(@urls, i.imageUrl) OR ENDSWITH(i.imageUrl, @s0) OR CONTAINS(i.imageUrl, @q0))'
+      'SELECT TOP 1 c.id FROM c JOIN s IN c.sections JOIN i IN s.items WHERE (ARRAY_CONTAINS(@urls, i.imageUrl) OR ENDSWITH(i.imageUrl, @s0) OR ' +
+        `${pathOnAnyHost('i.imageUrl', '@q0')} OR ${pathOnAnyHost('i.imageUrl', '@q1')})`
     );
   });
 

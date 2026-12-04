@@ -759,9 +759,10 @@ describe("property 3 — every route evaluates CORS", () => {
 
 describe("non-HTTP triggers", () => {
   it("the scheduler timers stay behind one feature flag", () => {
-    // Not an authorization surface, but they are registrations, and two of
-    // them delete blobs (cleanupTempStorage and cleanupUnusedCertImages, both
-    // dry-run until their own *_DELETE setting, T-302). The
+    // Not an authorization surface, but they are registrations, and three of
+    // them delete blobs (cleanupTempStorage, cleanupUnusedCertImages and
+    // cleanupUnusedMirrorImages, each dry-run until its own *_DELETE setting,
+    // T-302). The
     // nineteen are the timers in schedulers.js — the seventeen from T-323 plus
     // buildWeeklyNewsletter (#504) and probeAiProviders (#701); the twentieth
     // is platformJobSweeper (jobs-sweeper.js), behind its own flag; the
@@ -785,8 +786,11 @@ describe("non-HTTP triggers", () => {
     // syncSearchConsole (schedulers.js, #1612), behind
     // FEATURE_FLAG_SYNC_SEARCH_CONSOLE; the thirty-first is
     // checkCloudflareRateLimit (schedulers.js, #1918), behind
-    // FEATURE_FLAG_CHECK_CLOUDFLARE_RATE_LIMIT.
-    expect(timerRegistrations.size).toBe(31);
+    // FEATURE_FLAG_CHECK_CLOUDFLARE_RATE_LIMIT; the thirty-second is
+    // cleanupUnusedMirrorImages (schedulers.js, #1977), behind
+    // FEATURE_FLAG_CLEANUP_UNUSED_MIRROR_IMAGES.
+    expect(timerRegistrations.size).toBe(32);
+    expect(timerRegistrations.has("cleanupUnusedMirrorImages")).toBe(true);
     expect(timerRegistrations.has("checkCloudflareRateLimit")).toBe(true);
     expect(timerRegistrations.has("syncSearchConsole")).toBe(true);
     expect(timerRegistrations.has("sweepVisitorSessions")).toBe(true);
@@ -800,9 +804,10 @@ describe("non-HTTP triggers", () => {
     expect(timerRegistrations.has("labsWeeklyRollup")).toBe(true);
     expect(timerRegistrations.has("buildWeeklyNewsletter")).toBe(true);
     expect(timerRegistrations.has("probeAiProviders")).toBe(true);
-    for (const name of ["cleanupTempStorage", "cleanupUnusedCertImages"]) {
-      // The two that delete blobs: registered, and their handlers are the
-      // dry-run-by-default factories (lib/timers/temp-storage.js, cert-image-cleanup.js).
+    for (const name of ["cleanupTempStorage", "cleanupUnusedCertImages", "cleanupUnusedMirrorImages"]) {
+      // The three that delete blobs: registered, and their handlers are the
+      // dry-run-by-default factories (lib/timers/temp-storage.js,
+      // cert-image-cleanup.js, mirror-image-cleanup.js).
       expect(timerRegistrations.has(name)).toBe(true);
     }
   });

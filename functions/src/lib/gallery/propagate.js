@@ -20,14 +20,14 @@ const ETAG_RETRIES = 3;
 
 /**
  * The new address for one stored value of the old file: `newUrl`, followed
- * by the query string the stored value had (`?v=2`), so only the base
- * address is replaced (#2094 review). A `newUrl` that has its own query
- * string is written as it is.
+ * by the query string or fragment the stored value had (`?v=2`, `#x`), so
+ * only the base address is replaced (#2094 review, #1977). A `newUrl` that
+ * has its own query string or fragment is written as it is.
  */
 export function newAddressFor(stored, newUrl) {
   const text = typeof stored === 'string' ? stored.trim() : '';
-  const at = text.indexOf('?');
-  if (at < 0 || newUrl.includes('?')) return newUrl;
+  const at = text.search(/[?#]/);
+  if (at < 0 || /[?#]/.test(newUrl)) return newUrl;
   return `${newUrl}${text.slice(at)}`;
 }
 

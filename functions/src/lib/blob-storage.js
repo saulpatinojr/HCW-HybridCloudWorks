@@ -40,6 +40,7 @@ import {
 import { DefaultAzureCredential, ManagedIdentityCredential } from '@azure/identity';
 import { createHash } from 'node:crypto';
 import { refuseWriteAfterJobAbort } from './job-context.js';
+import { isPreconditionFailed } from './cosmos-precondition.js';
 
 let blobServiceClient = null;
 
@@ -419,6 +420,34 @@ export async function deleteBlob(containerName, blobName) {
   const containerClient = getContainerClient(containerName);
   const blobClient = containerClient.getBlobClient(blobName);
   await blobClient.deleteIfExists();
+}
+
+/**
+ * Delete a blob only while it is still the version `etag` names (#1977).
+ * Storage refuses the delete with 412 when the blob was written since that
+ * version was read, and `deleteIfExists` answers "not deleted" when it is
+ * already gone; both come back as `'kept'`, so a caller that decided from an
+ * earlier read never removes a newer file. An empty `etag` is refused here,
+ * before any request: an unconditional delete is what this exists to avoid.
+ * https://learn.microsoft.com/rest/api/storageservices/specifying-conditional-headers-for-blob-service-operations
+ *
+ * @param {string} containerName
+ * @param {string} blobName
+ * @param {string} etag - the version read from a list or a head
+ * @returns {Promise<'deleted' | 'kept'>}
+ */
+export async function deleteBlobIfMatch(containerName, blobName, etag) {
+  if (typeof etag !== 'string' || !etag) return 'kept';
+  refuseWriteAfterJobAbort();
+  const containerClient = getContainerClient(containerName);
+  const blobClient = containerClient.getBlobClient(blobName);
+  try {
+    const response = await blobClient.deleteIfExists({ conditions: { ifMatch: etag } });
+    return response?.succeeded === false ? 'kept' : 'deleted';
+  } catch (error) {
+    if (isPreconditionFailed(error) || error?.code === 'ConditionNotMet' || isNotFound(error)) return 'kept';
+    throw error;
+  }
 }
 
 /**

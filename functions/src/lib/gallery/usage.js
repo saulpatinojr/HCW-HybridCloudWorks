@@ -3,9 +3,12 @@
  */
 import { SQL_NOT_SOFT_DELETED } from '../public-read-rules.js';
 import {
+  COMPARE,
   IMAGE_HISTORY_CLAUSE,
+  IMAGE_HISTORY_ON_ANY_HOST_CLAUSE,
   IMAGE_HISTORY_WITH_QUERY_STRING_CLAUSE,
   SHOWN_IMAGE_CLAUSE,
+  SHOWN_IMAGE_ON_ANY_HOST_CLAUSE,
   SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE,
 } from './cover-field.js';
 import { OLDER_RECORD_USE, olderRecordUsesImage } from './legacy-blogs.js';
@@ -41,8 +44,9 @@ export const USAGE_LIST_LIMIT = 100;
 export const USAGE_QUERY = `SELECT TOP ${USAGE_LIST_LIMIT + 1} ${CONTENT_USAGE_PROJECTION} FROM c ${USAGE_WHERE}`;
 
 /**
- * The same, for a page that names the file with a query string after the
- * address (`?v=2`): `@u` is an address followed by `?` (#2030).
+ * The same, for a page that names the file with a query string or a
+ * fragment after the address (`?v=2`, `#x`): `@u` is an address followed by
+ * `?` or `#` (#2030, #1977).
  */
 const USAGE_WITH_QUERY_STRING_WHERE = `WHERE ${SQL_NOT_SOFT_DELETED} AND (${SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE})`;
 export const USAGE_QUERY_STRING_QUERY = `SELECT TOP ${USAGE_LIST_LIMIT + 1} ${CONTENT_USAGE_PROJECTION} FROM c ${USAGE_WITH_QUERY_STRING_WHERE}`;
@@ -104,18 +108,26 @@ export const REPLACE_REFERENCES_QUERIES = Object.freeze({
  * write it as a whole address on the API's host, so the site's media route
  * is also matched as its ending (#2079 review). A replace does not move that
  * field, so it is not in the replace query.
+ *
+ * A whole address on ANY host whose path is the file's media route is a use
+ * too (cover-field.js `COMPARE.onAnyHost`): the gallery list counts it
+ * (storage-ref.js reads the media route on any host), so the file is kept
+ * for it, whatever the host (#1977).
  */
-export const FILE_STILL_NAMED_QUERY = `SELECT TOP 1 c.id FROM c WHERE ${NAMED_ANYWHERE} OR c.blogFallbackImageUrl = @u OR (STARTSWITH(@u, '/') AND ENDSWITH(c.blogFallbackImageUrl, @u))`;
+export const FILE_STILL_NAMED_QUERY =
+  `SELECT TOP 1 c.id FROM c WHERE ${NAMED_ANYWHERE} OR c.blogFallbackImageUrl = @u OR (STARTSWITH(@u, '/') AND ENDSWITH(c.blogFallbackImageUrl, @u)) OR ` +
+  `${SHOWN_IMAGE_ON_ANY_HOST_CLAUSE} OR ${IMAGE_HISTORY_ON_ANY_HOST_CLAUSE}`;
 
 /**
  * The same one-row question for a page whose shown image, or the blog
  * source's default picture copied onto it (`blogFallbackImageUrl`), names the
- * file with a query string after the address (`?v=2`): `@u` is an address
- * followed by `?`. Trash included, like the question above (#2030). A site
- * path is also matched inside a whole address, as the question above matches
- * it as the ending (#2094 review).
+ * file with a query string or a fragment after the address (`?v=2`, `#x`):
+ * `@u` is an address followed by `?` or `#`. Trash included, like the
+ * question above (#2030). A site path is also matched as the path of a whole
+ * address on any host, as the question above matches it as the ending
+ * (#2094 review, #1977).
  */
-export const FILE_STILL_NAMED_QUERY_STRING_QUERY = `SELECT TOP 1 c.id FROM c WHERE ${NAMED_ANYWHERE_WITH_QUERY_STRING} OR STARTSWITH(c.blogFallbackImageUrl, @u) OR (STARTSWITH(@u, '/') AND CONTAINS(c.blogFallbackImageUrl, @u))`;
+export const FILE_STILL_NAMED_QUERY_STRING_QUERY = `SELECT TOP 1 c.id FROM c WHERE ${NAMED_ANYWHERE_WITH_QUERY_STRING} OR ${COMPARE.queryString('c.blogFallbackImageUrl')}`;
 
 /**
  * Whether any page, in the trash or not, still names the file by any of its
