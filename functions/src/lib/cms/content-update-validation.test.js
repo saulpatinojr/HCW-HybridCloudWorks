@@ -10,7 +10,12 @@ import {
   normalizeStatusForBlogOnly,
   normalizeCurrentStatusForBlogOnly,
   normalizeProviderName,
+  PIECE_ADDRESS_FIELDS,
 } from './content-update-validation.js';
+import { ADDRESS_FIELDS } from './piece-address.js';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 describe('validateAndNormalizeUpdateContentItemUpdates', () => {
   it('rejects non-objects, empty updates, and >80 fields', () => {
@@ -338,5 +343,57 @@ describe("protected fields cannot be reached through a dotted name (review of #1
     expect(() =>
       validateAndNormalizeUpdateContentItemUpdates({ originRef: { page: "ambassador" } }),
     ).toThrow(/protected field: originRef/);
+  });
+});
+
+describe("a piece's address fields have no writer on this route (#1993)", () => {
+  it.each(["slugPageUrl", "publishedUrl", "publicUrl", "blogUrl", "curatedSubpagePath"])(
+    "refuses an ordinary save that names %s, with a plain sentence",
+    (field) => {
+      expect(PIECE_ADDRESS_FIELDS).toContain(field);
+      expect(FORBIDDEN_CONTENT_UPDATE_KEYS.has(field)).toBe(true);
+      expect(() =>
+        validateAndNormalizeUpdateContentItemUpdates({
+          title: "Fine",
+          [field]: "https://elsewhere.example/page",
+        }),
+      ).toThrow(
+        `updates cannot modify protected field: ${field}. A piece's address is set only when it is published or by the Slug control, not by a save.`,
+      );
+    },
+  );
+
+  it("covers every field the address rule reads as an address", () => {
+    expect([...PIECE_ADDRESS_FIELDS].sort()).toEqual(
+      [...ADDRESS_FIELDS, "curatedSubpagePath"].sort(),
+    );
+  });
+
+  it("an empty value or a null is refused too, so a save cannot clear an address", () => {
+    expect(() => validateAndNormalizeUpdateContentItemUpdates({ slugPageUrl: "" })).toThrow(
+      /protected field: slugPageUrl/,
+    );
+    expect(() =>
+      validateAndNormalizeUpdateContentItemUpdates({ curatedSubpagePath: null }),
+    ).toThrow(/protected field: curatedSubpagePath/);
+  });
+
+  it("the fields' own writers patch the document directly and never call this validator", () => {
+    // The publish step, the Slug control, the republish that follows a new
+    // slug, and the feed trigger that files a curated page. Were one of them
+    // to route through updateContentItem, the refusal above would stop it.
+    const here = dirname(fileURLToPath(import.meta.url));
+    const writers = [
+      ["publish-pipeline.js", "slugPageUrl"],
+      ["publish-slugs.js", "slugPageUrl"],
+      ["set-slug.js", "curatedSubpagePath"],
+      ["publish-republish.js", "curatedSubpagePath"],
+      ["../triggers/handlers.js", "curatedSubpagePath"],
+    ];
+    for (const [file, field] of writers) {
+      const source = readFileSync(join(here, file), "utf8");
+      expect(source, file).toContain(field);
+      expect(source, file).not.toMatch(/validateAndNormalizeUpdateContentItemUpdates|postJSON\(["']updateContentItem/);
+    }
   });
 });
