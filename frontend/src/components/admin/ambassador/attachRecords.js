@@ -39,11 +39,11 @@ export const ATTACH_SOURCES = IMPORT_SOURCES;
 export const ALREADY_ATTACHED = 'already attached';
 
 /**
- * The most rows one application keeps attached. The server keeps this many
- * ids and drops any after them without saying so
- * (functions/src/lib/ambassador/validate.js, the `evidenceIds` rule), so
- * the page refuses before a save that would pass it: an item is never shown
- * as attached and then lost.
+ * The most rows one application keeps attached. The server refuses a save
+ * with more (functions/src/lib/ambassador/validate.js, the `evidenceIds`
+ * rule; until #1983 it dropped the rest without saying so), and the page
+ * refuses before such a save, so an item is never shown as attached and
+ * then lost.
  */
 export const ATTACHED_MAX = 500;
 
@@ -67,6 +67,8 @@ const listOf = (value) => (Array.isArray(value) ? value : []);
  *   saving       step 2 could not start, because the application is being saved
  *   full         the application has ATTACHED_MAX rows attached: nothing more can be
  *   fullAfter    the same, found only after the items were recorded (step 2 is not sent)
+ *   changed      a save of the attached list was refused: the application was saved
+ *                in another tab or window since this page read it (#1983)
  */
 export const ATTACH_WORDS = Object.freeze({
   finished: 'Attach finished',
@@ -77,7 +79,15 @@ export const ATTACH_WORDS = Object.freeze({
     'The application is being saved, so the items were not attached. They are on the Evidence tab. Press Attach again in a moment.',
   full: `This application already has ${ATTACHED_MAX} items attached, the most it can have. Detach one first.`,
   fullAfter: `The items are on the Evidence tab, but this application's attached list is full (${ATTACHED_MAX}). Detach one, then press Attach again.`,
+  changed:
+    'This application was changed in another tab or window, so nothing was saved here. The page now shows what is stored: tick or attach again.',
 });
+
+/**
+ * Whether a save was refused because the page's copy of the application is
+ * older than the stored one: the server's 409 with code CONFLICT.
+ */
+export const isStaleCopy = (err) => err?.status === 409 && err?.code === 'CONFLICT';
 
 /**
  * What to do when the items are recorded and not attached, with the
@@ -95,9 +105,23 @@ export function attachedSourceIds(application, evidence, source) {
   return importedSourceIds(evidenceForApplication(application, evidence), source);
 }
 
+/**
+ * The application's attached ids as the server keeps them: text, trimmed,
+ * no blanks, each once (validate.js cleanEvidenceIds counts after the same
+ * cleaning). An older application that holds a repeat or a blank is then
+ * never taken as fuller than the server would count it.
+ */
+export const attachedIds = (application) => [
+  ...new Set(
+    listOf(application?.evidenceIds)
+      .map((id) => (typeof id === 'string' ? id.trim() : ''))
+      .filter(Boolean)
+  ),
+];
+
 /** How many more rows this application can have attached. */
 export const attachRoom = (application) =>
-  Math.max(0, ATTACHED_MAX - listOf(application?.evidenceIds).length);
+  Math.max(0, ATTACHED_MAX - attachedIds(application).length);
 
 const moreItems = (count) => `${count} more ${count === 1 ? 'item' : 'items'}`;
 
@@ -181,7 +205,7 @@ export function evidenceToAttach(result, program) {
 
 /** The application's attached ids with these added, each once, the earlier ones first. */
 export function withAttached(application, ids) {
-  return [...new Set([...(application?.evidenceIds || []), ...ids])];
+  return [...new Set([...attachedIds(application), ...ids])];
 }
 
 /**
@@ -197,7 +221,7 @@ export const overRoom = (application, ids) => withAttached(application, ids).len
  * ATTACHED_MAX; unticking is always allowed.
  */
 export function withToggled(application, id) {
-  const current = listOf(application?.evidenceIds);
+  const current = attachedIds(application);
   if (current.includes(id)) return current.filter((attached) => attached !== id);
   return current.length < ATTACHED_MAX ? [...current, id] : null;
 }

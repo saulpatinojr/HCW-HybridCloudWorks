@@ -38,6 +38,7 @@ import {
   groupEvidence,
   groupStateKey,
   guideRows,
+  importMatchParts,
   importSummary,
   importedSourceIds,
   readCollapsedGroups,
@@ -330,6 +331,7 @@ export default function EvidenceTab({ hub }) {
         `${result.existing?.length || 0} already in`,
       ];
       if (result.skipped) parts.push(`${result.skipped} skipped`);
+      parts.push(...importMatchParts(result));
       toast({ title: 'Import finished', description: parts.join(' · ') });
     }
     return Boolean(result);
