@@ -157,6 +157,117 @@ describe('NewsletterPublished', () => {
     expect(await screen.findByText(/Moved — it now sends/)).toBeInTheDocument();
   });
 
+  // #2049: a refused move is read where the owner is looking, in the dialog.
+  describe('a refused reschedule', () => {
+    const refusedWith = (status, code, message) =>
+      postJSON.mockRejectedValue(Object.assign(new Error(message), { status, code }));
+    const moveTo = async (value) => {
+      await openIssue('Identity');
+      fireEvent.click(screen.getByRole('button', { name: /Reschedule/ }));
+      const dialog = await screen.findByRole('dialog');
+      fireEvent.change(within(dialog).getByLabelText(/Sends at/), { target: { value } });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Move' }));
+      return dialog;
+    };
+    const detailReads = () =>
+      getJSON.mock.calls.filter(([route]) => route === `cms/newsletters/${SCHEDULED}`).length;
+
+    it('shows the refusal inside the dialog as an alert and keeps the time picked', async () => {
+      refusedWith(
+        502,
+        'CANCEL_REFUSED',
+        'Resend did not release the current broadcast, so nothing moved: HTTP 403.'
+      );
+      const dialog = await moveTo('2099-10-07T09:00');
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        'Resend did not release the current broadcast, so nothing moved: HTTP 403.'
+      );
+      expect(screen.getByRole('dialog')).toBe(dialog);
+      expect(within(dialog).getByLabelText(/Sends at/)).toHaveValue('2099-10-07T09:00');
+      // Not as a red line on the panel behind the dialog.
+      expect(screen.getAllByText(/nothing moved/)).toHaveLength(1);
+    });
+
+    it('speaks of the move, not an approval, when sending is switched off', async () => {
+      refusedWith(
+        503,
+        'NEWSLETTER_SENDING_DISABLED',
+        'Sending is switched off. Set newsletter_sending_enabled to true in Terraform to allow approval.'
+      );
+      const dialog = await moveTo('2099-10-07T09:00');
+      const alert = await within(dialog).findByRole('alert');
+      expect(alert).toHaveTextContent(/the send was not moved/);
+      expect(alert).toHaveTextContent(/still goes out at its current time unless you cancel it/);
+      expect(alert).not.toHaveTextContent(/approv/i);
+    });
+
+    it('links Newsletter settings for a missing reply-to and does not reload the issue', async () => {
+      refusedWith(
+        409,
+        'SETTINGS_INCOMPLETE',
+        'Add the reply-to address in Newsletter settings before approving.'
+      );
+      const dialog = await moveTo('2099-10-07T09:00');
+      const alert = await within(dialog).findByRole('alert');
+      expect(alert).toHaveTextContent(/no reply-to address/);
+      expect(alert).not.toHaveTextContent(/approv/i);
+      expect(within(alert).getByRole('link', { name: 'Open Newsletter settings' })).toHaveAttribute(
+        'href',
+        '/admin/newsletter-hub?tab=settings'
+      );
+      expect(detailReads()).toBe(1);
+      expect(screen.getByTitle('Published newsletter')).toBeInTheDocument();
+    });
+
+    it('still reloads the issue when it changed elsewhere', async () => {
+      refusedWith(
+        409,
+        'ISSUE_CHANGED',
+        'This issue changed since you opened it. Reload it and try again.'
+      );
+      const dialog = await moveTo('2099-10-07T09:00');
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        /changed since you opened it/
+      );
+      await waitFor(() => expect(detailReads()).toBe(2));
+    });
+
+    it('clears the refusal once the time is checked again', async () => {
+      refusedWith(503, 'NEWSLETTER_SENDING_DISABLED', 'off');
+      const dialog = await moveTo('2099-10-07T09:00');
+      await within(dialog).findByText(/the send was not moved/);
+      fireEvent.change(within(dialog).getByLabelText(/Sends at/), {
+        target: { value: '2020-01-01T09:00' },
+      });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Move' }));
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(/at least a minute ahead/);
+    });
+  });
+
+  it('with sending switched off, offers no Reschedule, says why, and says the send still stands', async () => {
+    getJSON.mockImplementation(async (route) => {
+      if (route.startsWith('cms/calendar?')) return { ok: true, items, warnings: [] };
+      return { ...detailFor(route.split('/').pop()), sendingEnabled: false };
+    });
+    await openIssue('Identity');
+    const reschedule = screen.getByRole('button', { name: /Reschedule/ });
+    expect(reschedule).toBeDisabled();
+    const reason = document.getElementById(reschedule.getAttribute('aria-describedby'));
+    expect(reason).toHaveTextContent(/Sending is switched off/);
+    expect(reason).toHaveTextContent(/still scheduled for .* unless you cancel it/);
+    expect(screen.getByRole('button', { name: /Cancel send/ })).toBeEnabled();
+  });
+
+  it('with sending switched on, Reschedule is offered and nothing says it is off', async () => {
+    getJSON.mockImplementation(async (route) => {
+      if (route.startsWith('cms/calendar?')) return { ok: true, items, warnings: [] };
+      return { ...detailFor(route.split('/').pop()), sendingEnabled: true };
+    });
+    await openIssue('Identity');
+    expect(screen.getByRole('button', { name: /Reschedule/ })).toBeEnabled();
+    expect(screen.queryByText(/Sending is switched off/)).not.toBeInTheDocument();
+  });
+
   it('a failed issue shows its reason and retries as a draft; any issue duplicates', async () => {
     postJSON.mockImplementation(async (route) =>
       route.endsWith('/duplicate')
