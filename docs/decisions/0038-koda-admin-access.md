@@ -260,6 +260,14 @@ leave it.
   so it is refused to every key.
 - `cms/recordings`, the Recording Hub's own routes, has no row in the key
   table (`POLICY` in `functions/src/lib/agent-content/admin-access.js`).
+- The Recording Hub's origin reference (`recording-hub` in
+  `functions/src/lib/page-links/origin-pages.js`, added for #1951) names no
+  switch either (`agentSection: null`), so it is refused to every key and
+  left out of every answer a key reads. An older gap stays open: a draft
+  the AI made from a recording also stores the recording's id in
+  `sourceRecordingId`, and usually takes its title, and a key with the
+  Pipeline switch can read both on the draft. The decision is tracked on
+  [#2096](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2096).
 
 **What follows from it.** A key with the Second Brain switch on can read
 the text of the owner's recordings, and so can anyone who holds that key.

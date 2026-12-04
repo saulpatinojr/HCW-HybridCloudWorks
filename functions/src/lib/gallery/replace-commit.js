@@ -178,7 +178,7 @@ async function startReplacement(deps, args) {
  * Replace a gallery row's file with the result of `produce()`.
  *
  * @param {object} deps the gallery deps (store, storage, now, uuid,
- *   deleteBlobIfUnshared, replaceReferencesQuery)
+ *   deleteBlobIfUnshared, replaceReferencesQueries)
  * @param {object} args
  * @param {object} args.row the gallery row as just read
  * @param {string} args.requestKey from `requestKeyFor`

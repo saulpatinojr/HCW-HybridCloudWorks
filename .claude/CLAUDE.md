@@ -585,7 +585,7 @@ and Tab labels are in the
 | Telegram alerts | `createNotifier().notifyTelegram` with a `source` per thing, so its 15-minute cooldown is per thing | `functions/src/lib/notify.js` |
 | Background work | A job type through `registerJobType` | `functions/src/lib/job-model.js` |
 | Telegram commands | One entry in `COMMANDS` | `functions/src/lib/telegram/commands.js` |
-| Agent keys (Koda's, Claude Publisher's and Claude Network Guy's, one list) | Nothing: an agent key uses the same routes, through its own key, switches and allow-list. Each key is a row in `AGENT_KEYS` with its own record, switches, tab on the Agents page and audit rows; a check on an agent key reads that key's own record (`agentSwitchesOn(store, user.agent)`), never another's. Owner decision 2026-12-01 ([#2010](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2010)): the Second Brain's switch covers everything the Second Brain indexes, stored recordings and their transcript text included, because an agent is meant to be able to read the Second Brain to combine drafts, ideas and the rest. Every other way to a recording stays closed to an agent key: the record picker's `recordings` source names no switch and is refused to every key, and `cms/recordings` has no row in the key table (ADR 0038, the amendment of 2026-12-01); the Recording Hub's `ORIGIN_PAGES` entry names no switch either (`agentSection: null`), so a key can neither send nor see the `originRef` of a piece written from a recording (an AI draft from a recording still carries the recording's id in its older `sourceRecordingId` field, which a key with the Pipeline switch can read; open for the owner). A new capability starts off for every key, Koda's included, until its row's `switchesOnWhenMade` lists it (ADR 0047) | `functions/src/lib/agent-content/agent-keys.js`, `functions/src/lib/agent-content/admin-access.js` |
+| Agent keys (Koda's, Claude Publisher's and Claude Network Guy's, one list) | Nothing: an agent key uses the same routes, through its own key, switches and allow-list. Each key is a row in `AGENT_KEYS` with its own record, switches, tab on the Agents page and audit rows; a check on an agent key reads that key's own record (`agentSwitchesOn(store, user.agent)`), never another's. Owner decision 2026-12-01 ([#2010](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2010)): the Second Brain's switch covers everything the Second Brain indexes, stored recordings and their transcript text included, because an agent is meant to be able to read the Second Brain to combine drafts, ideas and the rest. Every other way to a recording stays closed to an agent key: the record picker's `recordings` source names no switch and is refused to every key, and `cms/recordings` has no row in the key table (ADR 0038, the amendment of 2026-12-01); the Recording Hub's `ORIGIN_PAGES` entry names no switch either (`agentSection: null`), so a key can neither send nor see the `originRef` of a piece written from a recording (an AI draft from a recording still carries the recording's id in its older `sourceRecordingId` field, which a key with the Pipeline switch can read; open for the owner on [#2096](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2096)). A new capability starts off for every key, Koda's included, until its row's `switchesOnWhenMade` lists it (ADR 0047) | `functions/src/lib/agent-content/agent-keys.js`, `functions/src/lib/agent-content/admin-access.js` |
 
 **Built so far, and still to come.** Phase 1 of #1886 built the Pipeline
 hand-off with Ambassador as its first Page: "Draft a piece" on a held
@@ -597,35 +597,34 @@ times), the Calendar (each item opening its application) and Telegram
 (through the list of reminder-row providers, with the credential register as
 the first). Phase 3 joined Speaking and Certifications to the Pipeline
 hand-off: an "In the pipeline" box (`RecordPipeline`, the shared box for a
-Page that adds nothing of its own to a piece) under a stored talk's edit form
-and under a saved certification's editor, with "Draft a piece" and the
-record's pieces; both Pages are in `ORIGIN_PAGES` behind the Spotlight switch,
-and `?talk=` and `?certification=` open the record the chip links back to.
-Phase 4 built the next step: once a piece another Page sent is live, a link
-beside its "sent from" chip offers that Page's follow-up ("Open the
-program" for Ambassador, which opens the program's details where the piece is
-recorded as evidence), from one list (`NEXT_STEPS`) and one live rule
-(`isLivePiece`). Speaking and Certifications are in `NO_NEXT_STEP`: once
-their piece is live nothing is left to do on the record, and a link to the
-same place as the "sent from" chip would save nothing. The second way, related items, is met by what
-already exists: each Page lists its pieces, each piece names the Page and
-record it came from, and Ambassador's evidence links published pieces to
-programs. No separate "related" panels were added, because they would save
-the owner no step ("Join only where it helps the owner"). Phase 4 of
-#1951 adds the Recording Hub as a sending Page, in two pull requests
-because the website deploys on merge and the server does not. The server
-half put the Recording Hub in `ORIGIN_PAGES` (a stored recording,
+Page that adds nothing of its own to a piece) under a stored talk's edit
+form and under a saved certification's editor, with "Draft a piece" and the
+record's pieces; both Pages are in `ORIGIN_PAGES` behind the Spotlight
+switch, and `?talk=` and `?certification=` open the record the chip links
+back to. Phase 4 built the next step: once a piece another Page sent is
+live, a link beside its "sent from" chip offers that Page's follow-up ("Open
+the program" for Ambassador, which opens the program's details where the
+piece is recorded as evidence), from one list (`NEXT_STEPS`) and one live
+rule (`isLivePiece`). Speaking and Certifications are in `NO_NEXT_STEP`:
+once their piece is live nothing is left to do on the record, and a link to
+the same place as the "sent from" chip would save nothing. The second way,
+related items, is met by what already exists: each Page lists its pieces,
+each piece names the Page and record it came from, and Ambassador's evidence
+links published pieces to programs. No separate "related" panels were added,
+because they would save the owner no step ("Join only where it helps the
+owner"). Phase 4 of #1951 adds the Recording Hub as a sending Page, in two
+pull requests because the website deploys on merge and the server does not.
+The server half put the Recording Hub in `ORIGIN_PAGES` (a stored recording,
 labelled by its title and never its transcript, closed to every agent key),
 and the AI's "draft from the recording" route writes `originRef` instead of
 marking the recording `routed`. The website half gives each card under
 Stored recordings an "In the pipeline" box (`RecordPipeline` with the
 recording's reference, plus "Draft with AI" in its `actions` slot, so both
-ways to start a piece land in one list), opens a recording at
-`?recording=` (read from the router, because Create Content sets it while
-the Page is open), and replaces the old full-screen routing box. The
-Recording Hub is in `NO_NEXT_STEP`. Still to come, in later phases of #1886: hand-offs from the other
-Pages. Until a phase is
-merged, do not describe its part as working.
+ways to start a piece land in one list), opens a recording at `?recording=`
+(read from the router, because Create Content sets it while the Page is
+open), and replaces the old full-screen routing box. The Recording Hub is in
+`NO_NEXT_STEP`. Still to come, in later phases of #1886: hand-offs from the
+other Pages. Until a phase is merged, do not describe its part as working.
 
 **Checklist: adding a Page, program or request type to the flow.** Go down
 it in the pull request and say for each line *done* (with the file), *already

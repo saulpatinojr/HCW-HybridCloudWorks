@@ -308,8 +308,8 @@ describe('cover svg + image mirror', () => {
 
   it('mirrors a new external URL once, writes the Rowy field + marker, keeps speakerevents private', async () => {
     const store = memStore({
-      blogs: [{ id: 'b1', contentImageUrl: 'https://cdn.test/c.jpg' }],
-      speakerevents: [{ id: 's1', eventImageUrl: 'https://cdn.test/e.svg' }],
+      blogs: [{ id: 'b1', contentImageUrl: 'https://cdn.test/c.jpg', _etag: 'e' }],
+      speakerevents: [{ id: 's1', eventImageUrl: 'https://cdn.test/e.svg', _etag: 'e' }],
     });
     const storage = { uploadBlob: vi.fn(async () => 'https://blob/x') };
     const fetchImage = vi.fn(async (url) => ({
@@ -356,7 +356,7 @@ describe('cover svg + image mirror', () => {
     );
     fetchImage.mockRejectedValueOnce(Object.assign(new Error('refused by the origin'), { status: 403 }));
     expect(
-      (await mirror.mirror('blogs', { id: 'b2', contentImageUrl: 'https://cdn.test/z.png' })).reason
+      (await mirror.mirror('blogs', { id: 'b2', contentImageUrl: 'https://cdn.test/z.png', _etag: 'e' })).reason
     ).toBe('error: HTTP_403');
     expect(store.data.blogs.get('b2')).toBeUndefined(); // no marker on failure
   });
@@ -364,7 +364,7 @@ describe('cover svg + image mirror', () => {
   it('refuses a cover the fetcher says is not an image, storing no blob and no marker (#415)', async () => {
     // The #413 path on this side: the curated feed put a real 5.3 MB
     // `video/mp4` in `contentImageUrl` once already.
-    const store = memStore({ blogs: [{ id: 'b1', contentImageUrl: 'https://cdn.test/clip.mp4' }] });
+    const store = memStore({ blogs: [{ id: 'b1', contentImageUrl: 'https://cdn.test/clip.mp4', _etag: 'e' }] });
     const storage = { uploadBlob: vi.fn(async () => 'https://blob/x') };
     const fetchImage = vi.fn(async () => ({
       refused: 'not-an-image',
