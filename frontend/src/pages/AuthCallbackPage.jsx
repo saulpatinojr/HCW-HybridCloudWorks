@@ -203,7 +203,7 @@ export default function AuthCallbackPage() {
         </>
       ) : (
         <>
-          <div className="h-10 w-10 animate-spin rounded-full border-t-2 border-b-2 border-slate-blue" />
+          <div className="h-10 w-10 animate-spin rounded-full border-t-2 border-b-2" />
           <p className="text-sm text-muted-foreground">Completing sign-in…</p>
         </>
       )}
