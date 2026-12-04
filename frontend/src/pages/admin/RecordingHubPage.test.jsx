@@ -1097,3 +1097,103 @@ describe('a stored recording in the Pipeline (#1951 phase 4)', () => {
     expect(sendJSON).not.toHaveBeenCalled();
   });
 });
+
+describe('a recording drafted before its list existed (#1951 phase 4, review W-1)', () => {
+  const ROUTED = {
+    id: 'stored-1',
+    title: 'Example stored recording',
+    source: 'plaud_mcp',
+    status: 'routed',
+    contentId: 'c-old',
+    createdAt: '2026-11-02T10:00:00.000Z',
+  };
+  const renderAt = (search) =>
+    render(
+      <MemoryRouter initialEntries={[`/admin/recording-hub?${search}`]}>
+        <RecordingHubPage />
+      </MemoryRouter>
+    );
+
+  it('keeps a link to the draft when the list does not hold it', async () => {
+    routeGets({ connected: false, stored: [ROUTED], pieces: [] });
+    renderAt('tab=recordings&recording=stored-1');
+    const note = await screen.findByTestId('earlier-draft');
+    expect(note).toHaveTextContent('Drafted before this list existed:');
+    expect(within(note).getByRole('link', { name: 'Open in the Editor' })).toHaveAttribute(
+      'href',
+      '/admin/editor/c-old'
+    );
+  });
+
+  it('keeps the link when the list could not be read (the server live today refuses it)', async () => {
+    routeGets({
+      connected: false,
+      stored: [ROUTED],
+      pieces: new Error('originPage must be one of: ambassador, speaking, certifications'),
+    });
+    renderAt('tab=recordings&recording=stored-1');
+    expect(await screen.findByText(/Could not read the pipeline/)).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('earlier-draft')).getByRole('link', { name: 'Open in the Editor' })
+    ).toHaveAttribute('href', '/admin/editor/c-old');
+  });
+
+  it('shows no second link when the list already holds that draft', async () => {
+    const piece = {
+      id: 'c-old',
+      title: 'Example earlier draft',
+      contentStatus: 'draft',
+      originRef: { page: 'recording-hub', id: 'stored-1', part: null, label: 'x' },
+    };
+    routeGets({ connected: false, stored: [ROUTED], pieces: [piece] });
+    renderAt('tab=recordings&recording=stored-1');
+    expect(await screen.findByText('Example earlier draft')).toBeInTheDocument();
+    expect(screen.queryByTestId('earlier-draft')).toBeNull();
+  });
+});
+
+describe('Create Content pressed twice before the list is read again (review W-2)', () => {
+  it('stores one copy and opens it both times', async () => {
+    let reads = 0;
+    routeGets({ connected: true, pieces: [] });
+    const base = getJSON.getMockImplementation();
+    getJSON.mockImplementation(async (route) => {
+      if (route.startsWith('cms/recordings')) {
+        reads += 1;
+        // The first read answers; every later one never does, so the second
+        // press happens before the list has been read again.
+        if (reads === 1) return { success: true, items: [] };
+        return new Promise(() => {});
+      }
+      return base(route);
+    });
+    mcpTool.mockImplementation(async (_server, tool) => {
+      if (tool === 'get_transcript') return { ok: true, result: 'Made-up transcript words.' };
+      return {
+        ok: true,
+        result: JSON.stringify([{ id: 'rec-1', name: 'Landing zone review', duration: 93010 }]),
+      };
+    });
+    postJSON.mockImplementation(async (route) =>
+      route === 'cms/recordings' ? { success: true, id: 'stored-9' } : { ok: true }
+    );
+    render(
+      <MemoryRouter initialEntries={['/admin/recording-hub?tab=recordings']}>
+        <RecordingHubPage />
+      </MemoryRouter>
+    );
+    const create = await screen.findByRole('button', { name: /Create Content/ });
+    fireEvent.click(create);
+    await waitFor(() =>
+      expect(postJSON.mock.calls.filter(([route]) => route === 'cms/recordings')).toHaveLength(1)
+    );
+    await waitFor(() => expect(create).not.toBeDisabled());
+    expect(reads).toBe(2);
+    fireEvent.click(create);
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
+    // Let the second press finish; it must not have stored another copy.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(postJSON.mock.calls.filter(([route]) => route === 'cms/recordings')).toHaveLength(1);
+    expect(mcpTool.mock.calls.filter(([, tool]) => tool === 'get_transcript')).toHaveLength(1);
+  });
+});

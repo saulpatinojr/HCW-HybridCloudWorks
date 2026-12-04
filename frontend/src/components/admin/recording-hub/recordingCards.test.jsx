@@ -48,7 +48,7 @@ const draw = (props = {}) =>
   );
 
 describe('PlaudRecordingCard: Create Content', () => {
-  it('stores a copy with the transcript and hands back only its id', async () => {
+  it('stores a copy with the transcript and hands back its id and the Plaud id', async () => {
     mcpTool.mockResolvedValue({ ok: true, result: 'Made-up transcript words.' });
     postJSON.mockResolvedValue({ success: true, id: 'stored-7' });
     const onCreateContent = vi.fn();
@@ -56,7 +56,9 @@ describe('PlaudRecordingCard: Create Content', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Create Content/ }));
 
-    await waitFor(() => expect(onCreateContent).toHaveBeenCalledWith({ id: 'stored-7' }));
+    await waitFor(() =>
+      expect(onCreateContent).toHaveBeenCalledWith({ id: 'stored-7', plaudId: 'plaud-1' })
+    );
     expect(postJSON).toHaveBeenCalledTimes(1);
     expect(postJSON).toHaveBeenCalledWith(
       'cms/recordings',

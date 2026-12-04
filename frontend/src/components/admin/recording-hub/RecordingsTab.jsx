@@ -250,7 +250,7 @@ function LibraryTab({ isConnected, reloadKey, onStored, findStoredCopy, onStored
                     // Open the stored copy where its pieces are started and
                     // listed; the list re-reads so the new copy is in it.
                     setSearchParams({ tab: 'recordings', [LINK_PARAMS.recording]: stored.id });
-                    onStored();
+                    onStored(stored);
                   }}
                   onScriptThis={scriptThis}
                   scripting={scripting}
@@ -299,11 +299,19 @@ function LibraryTab({ isConnected, reloadKey, onStored, findStoredCopy, onStored
  */
 export default function RecordingsTab({ hub }) {
   const [reloadKey, setReloadKey] = useState(0);
-  const onStored = () => setReloadKey((k) => k + 1);
   // The stored list as last read, so Create Content can open the copy a Plaud
   // recording already has instead of storing a second one. Read only when the
   // button is pressed, never while rendering, so a ref is enough.
   const stored = useRef([]);
+  // `copy` is the stored copy Create Content just made or reused. It is
+  // remembered at once, so a second press before the list has been read
+  // again opens it instead of storing another (review of #1951 phase 4).
+  const onStored = (copy) => {
+    if (copy?.id && copy?.plaudId && !storedCopyOf(stored.current, copy.plaudId)) {
+      stored.current = [{ id: copy.id, plaudId: copy.plaudId }, ...stored.current];
+    }
+    setReloadKey((k) => k + 1);
+  };
   const onStoredLoaded = (items) => {
     stored.current = items;
   };

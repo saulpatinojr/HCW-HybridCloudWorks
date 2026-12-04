@@ -103,7 +103,7 @@ async function createContent(state, recording, onCreateContent, findStoredCopy) 
       title: 'Stored',
       description: 'Its In the pipeline box is open under Stored recordings.',
     });
-    onCreateContent({ id: created.id });
+    onCreateContent({ id: created.id, plaudId: recording.id });
   } catch (err) {
     state.toast({ title: 'Error', description: err.message, variant: 'destructive' });
   } finally {

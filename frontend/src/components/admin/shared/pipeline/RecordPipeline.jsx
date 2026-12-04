@@ -11,7 +11,9 @@
  * `actions` adds a Page's own way to start a piece beside "Draft a piece"
  * (the Recording Hub's "Draft with AI", which also lands in the Pipeline
  * with the same reference), so the box stays the one place a record's
- * pieces are started and listed.
+ * pieces are started and listed. `renderNote(pieces)` adds a line of the
+ * Page's own above the list, given what the list read (the Recording Hub's
+ * link to a draft made before the list existed).
  */
 import React from 'react';
 import PipelinePieces, { usePipelinePieces } from './PipelinePieces';
@@ -24,9 +26,17 @@ import SendToPipelineButton from './SendToPipelineButton';
  *   intro: string,
  *   emptyText: string,
  *   actions?: React.ReactNode,
+ *   renderNote?: (pieces: ReturnType<typeof usePipelinePieces>) => React.ReactNode,
  * }} props
  */
-export default function RecordPipeline({ originRef, recordLabel, intro, emptyText, actions }) {
+export default function RecordPipeline({
+  originRef,
+  recordLabel,
+  intro,
+  emptyText,
+  actions,
+  renderNote,
+}) {
   const pieces = usePipelinePieces(originRef);
   return (
     <section
@@ -48,6 +58,7 @@ export default function RecordPipeline({ originRef, recordLabel, intro, emptyTex
         </div>
       </div>
       <p className="mb-2 text-xs text-muted-foreground">{intro}</p>
+      {renderNote?.(pieces)}
       <PipelinePieces pieces={pieces} emptyText={emptyText} />
     </section>
   );
