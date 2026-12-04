@@ -9,10 +9,7 @@ import { errorResponse } from '../http/error-response.js';
 import { checkSpeakerEventUpsert, syncFillFor } from './speaker-event-rules.js';
 import { recordMutationAudit } from '../audit.js';
 import { isLostWriteRace } from '../cosmos-precondition.js';
-import { parseIfMatch, satisfiesIfMatch } from '../platform-setting-versions.js';
-
-/** True when the store refused a write because the record is gone (404). */
-const isGone = (error) => error?.code === 404 || error?.statusCode === 404;
+import { isGone, namedVersion, writeGuardedSpeakerEvent } from './speaker-event-versions.js';
 
 /**
  * The write itself. `merge === false` is `set(..., {merge:false})` — a full
@@ -33,62 +30,6 @@ async function writeSpeakerEvent(store, { docId, payload, merge, created }) {
   }
   await store.upsertDoc('speakerevents', { id: docId, ...payload, ...created });
   return { existing: null, isNew: true };
-}
-
-/**
- * A save that names the version of the talk it was made from (#2016): the
- * talk form sends the `_etag` of the record it opened (`ifMatch` in the body,
- * or an If-Match header), or `createOnly: true` when it opened a talk that
- * was not stored yet. Then the save is written only if the stored record is
- * still that version (or still missing), so empty boxes on a form opened
- * before another tab or a sync saved the talk never replace what was saved.
- * Answers the same shape as writeSpeakerEvent, with `outcome: 'changed'` and
- * nothing written when the talk is no longer the version the form opened.
- */
-async function writeGuardedSpeakerEvent(store, { docId, payload, merge, created, tags }) {
-  try {
-    if (!tags) {
-      await store.createDoc('speakerevents', { id: docId, ...payload, ...created });
-      return { existing: null, isNew: true };
-    }
-    const existing = await store.readDoc('speakerevents', docId, docId);
-    if (!satisfiesIfMatch(tags, existing)) return { existing, isNew: false, outcome: 'changed' };
-    if (merge === false) {
-      await store.replaceDocIfMatch('speakerevents', { id: docId, ...payload, ...created, _etag: existing._etag });
-    } else {
-      await store.patchDoc('speakerevents', docId, payload, { ifMatch: existing._etag });
-    }
-    return { existing, isNew: false };
-  } catch (error) {
-    // Created (409), changed (412) or deleted (404) since the form opened it.
-    if (isLostWriteRace(error) || isGone(error)) {
-      return { existing: null, isNew: false, outcome: 'changed' };
-    }
-    throw error;
-  }
-}
-
-/** The entity-tags in an If-Match value that are quoted, as a stored `_etag` is; null for none. */
-function quotedTags(value) {
-  const tags = (parseIfMatch(typeof value === 'string' ? value : null) || []).filter(
-    (tag) => tag.length > 2 && tag.startsWith('"') && tag.endsWith('"')
-  );
-  return tags.length ? tags : null;
-}
-
-/**
- * The version a save names: `{ tags }` from an If-Match header or the body's
- * `ifMatch` (the header wins), `{ tags: null }` for `createOnly: true`, or null
- * when the save names no version and is written as before. Only a quoted
- * entity-tag names a version (a stored `_etag` is always one); `*` names no
- * particular version, so it is read as no version at all, as the Ambassador
- * applications route reads it.
- */
-function namedVersion(request, body) {
-  const tags = quotedTags(request.headers?.get?.('if-match')) || quotedTags(body.ifMatch);
-  if (tags) return { tags };
-  if (body.createOnly === true) return { tags: null };
-  return null;
 }
 
 /** How many times a sync reads and tries again when another save got there first. */
@@ -131,29 +72,38 @@ const REFUSALS = {
  * nothing was written: there was nothing to fill (`unchanged`), the record
  * changed under every try (`conflict`), or it was deleted (`gone`).
  */
-async function writeSyncedSpeakerEvent(store, { docId, sent, stamps, created, mayCreate }) {
+async function writeSyncedSpeakerEvent(store, spec) {
   for (let attempt = 0; attempt < SYNC_WRITE_ATTEMPTS; attempt += 1) {
-    const existing = await store.readDoc('speakerevents', docId, docId);
-    if (!existing && !mayCreate) {
-      return { existing: null, isNew: false, written: null, outcome: 'unchanged' };
-    }
-    try {
-      if (!existing) {
-        await store.createDoc('speakerevents', { id: docId, ...sent, ...stamps, ...created });
-        return { existing: null, isNew: true, written: sent, outcome: 'created' };
-      }
-      const fill = syncFillFor(existing, sent);
-      if (Object.keys(fill).length === 0) {
-        return { existing, isNew: false, written: null, outcome: 'unchanged' };
-      }
-      await store.patchDoc('speakerevents', docId, { ...fill, ...stamps }, { ifMatch: existing._etag });
-      return { existing, isNew: false, written: fill, outcome: 'filled' };
-    } catch (error) {
-      if (isGone(error)) return { existing, isNew: false, written: null, outcome: 'gone' };
-      if (!isLostWriteRace(error)) throw error;
-    }
+    const result = await trySyncWrite(store, spec);
+    if (result) return result;
   }
   return { existing: null, isNew: false, written: null, outcome: 'conflict' };
+}
+
+/** One read and one write of a sync; null when another save got there first and it should try again. */
+async function trySyncWrite(store, { docId, sent, stamps, created, mayCreate }) {
+  const existing = await store.readDoc('speakerevents', docId, docId);
+  const nothing = { existing, isNew: false, written: null };
+  if (!existing && !mayCreate) return { ...nothing, outcome: 'unchanged' };
+  try {
+    return await writeSyncAttempt(store, { docId, sent, stamps, created, existing });
+  } catch (error) {
+    if (isGone(error)) return { ...nothing, outcome: 'gone' };
+    if (isLostWriteRace(error)) return null;
+    throw error;
+  }
+}
+
+/** The write a sync attempt makes: create a missing record, or fill the empty fields of a stored one. */
+async function writeSyncAttempt(store, { docId, sent, stamps, created, existing }) {
+  if (!existing) {
+    await store.createDoc('speakerevents', { id: docId, ...sent, ...stamps, ...created });
+    return { existing: null, isNew: true, written: sent, outcome: 'created' };
+  }
+  const fill = syncFillFor(existing, sent);
+  if (Object.keys(fill).length === 0) return { existing, isNew: false, written: null, outcome: 'unchanged' };
+  await store.patchDoc('speakerevents', docId, { ...fill, ...stamps }, { ifMatch: existing._etag });
+  return { existing, isNew: false, written: fill, outcome: 'filled' };
 }
 
 /**
