@@ -1,4 +1,4 @@
-# Future Events: the Community Days list on the Speaking hub
+# Future Events: the Community Days list on the Speaking page
 
 > **Status: built, waiting for the key.** Owner request of 2026-11-24, ticket
 > [#1823](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1823);
@@ -7,7 +7,7 @@
 > key is not set** and calls nothing.
 
 **Scope:** what the **Future Events** tab of the admin
-[Speaking hub](https://hybridcloudworks.com/admin/speaking?tab=apply) shows,
+[Speaking page](https://hybridcloudworks.com/admin/speaking?tab=apply) shows,
 how its acceptance estimate works and what it cannot tell you, how to set,
 replace and revoke the key, and what each error means.
 
@@ -45,7 +45,7 @@ Beside the list is a **small month calendar**. It marks:
   however many there are. Choose the day to see how many and the first few
   names;
 - a diamond on the day of each of **your own talks** that is sent or accepted
-  (from the hub's Upcoming and Past tabs: Speaking hub status *Proposed* or
+  (from the Speaking page's Upcoming and Past tabs: Speaking page status *Proposed* or
   *Accepted*);
 - a ring on the day a call for speakers closes;
 - a warning sign, and a red frame, on a **clash** day (the rule is below).
@@ -115,7 +115,7 @@ The request holds:
 - the event's title, tagline, kind, place, dates, the day its call closes,
   and the plain text of its page (cut to 2,500 characters);
 - your talk topics, gathered from what the site already has: the topic and
-  session titles on your Speaking hub events, your speaker profile's bio
+  session titles on your Speaking page events, your speaker profile's bio
   (Speaking → Settings), and the titles of your talks as Community Days
   lists them.
 

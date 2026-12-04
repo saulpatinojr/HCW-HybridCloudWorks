@@ -38,6 +38,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Bot, Loader2, RefreshCw, AlertTriangle, X } from 'lucide-react';
 import { withCatalogModels } from '@/lib/aiEngine/catalog';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import TasksTab from '@/components/admin/ai-engine/TasksTab';
@@ -254,7 +255,7 @@ function AIEngineHub() {
         active={activeTab}
         onSelect={setTab}
         idPrefix="ai-engine"
-        label="AI Engine"
+        label={navItemById('ai-engine').label}
       >
         <div className="pt-4">
           <SeedGate seed={seed} onRetry={retrySeed} panel={PANELS[activeTab]} />

@@ -362,7 +362,7 @@ export const SCHEDULED_TASKS = Object.freeze([
       '0 45 6 * * *',
       'ambassador-audience.js',
     ],
-    'Records last month’s page views (Cloudflare) and podcast downloads (Podbean) as evidence in the Ambassador hub. Daily, but only the first run of a month does any work.',
+    'Records last month’s page views (Cloudflare) and podcast downloads (Podbean) as evidence on the Ambassador page. Daily, but only the first run of a month does any work.',
     'One evidence row per programme each month.'
   ),
   timer(

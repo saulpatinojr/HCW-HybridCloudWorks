@@ -44,6 +44,7 @@ import {
 import PageHeader from '@/components/admin/shared/PageHeader';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 import RoleGate from '@/components/admin/RoleGate';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -263,7 +264,7 @@ export default function SearchConsolePage() {
           active={activeTab}
           onSelect={setTab}
           idPrefix="search-console"
-          label="Search Insights"
+          label={navItemById('search-insights').label}
         >
           <ActivePanel report={report} />
         </HubTabs>

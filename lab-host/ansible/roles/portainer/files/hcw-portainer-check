@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Read Portainer on the lab host and report it to the site's Health Hub.
+"""Read Portainer on the lab host and report it to the site's Health page.
 
 Installed by the portainer role as /usr/local/libexec/hcw-portainer-check,
 root:root 0750, and run as root by hcw-portainer-check.service, every 15

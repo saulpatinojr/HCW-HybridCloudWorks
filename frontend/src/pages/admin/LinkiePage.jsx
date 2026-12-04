@@ -35,6 +35,7 @@ import { Label } from '@/components/ui/label';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 import LinksTab from '@/components/admin/linkie/LinksTab';
 import AnalyticsTab from '@/components/admin/linkie/AnalyticsTab';
 import SettingsTab from '@/components/admin/linkie/SettingsTab';
@@ -139,7 +140,7 @@ export default function LinkiePage() {
         active={activeTab}
         onSelect={(id) => updateParams({ tab: id })}
         idPrefix="linkie"
-        label="Link Hub"
+        label={navItemById('link-hub').label}
       >
         <ActivePanel
           recentContent={hub.recentContent}

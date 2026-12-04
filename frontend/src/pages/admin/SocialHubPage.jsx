@@ -38,6 +38,7 @@ import { useAuthReady } from '@/hooks/useAuthReady';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 import ComposeTab from '@/components/admin/social/ComposeTab';
 import QueueTab from '@/components/admin/social/QueueTab';
 import PublishedTab from '@/components/admin/social/PublishedTab';
@@ -110,7 +111,7 @@ export default function SocialHubPage() {
         active={activeTab}
         onSelect={setTab}
         idPrefix="social"
-        label="Social Hub"
+        label={navItemById('social-hub').label}
       >
         <ActivePanel ready={authReady} contentId={searchParams.get('contentId') || ''} />
       </HubTabs>

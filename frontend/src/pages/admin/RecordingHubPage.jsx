@@ -41,6 +41,7 @@ import { Button } from '@/components/ui/button';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 import RecordingsTab from '@/components/admin/recording-hub/RecordingsTab';
 import TranscriptsTab from '@/components/admin/recording-hub/TranscriptsTab';
 import EpisodesTab from '@/components/admin/recording-hub/EpisodesTab';
@@ -135,7 +136,7 @@ export default function RecordingHubPage() {
         active={activeTab}
         onSelect={setTab}
         idPrefix="recording-hub"
-        label="Recording Hub"
+        label={navItemById('recording-hub').label}
       >
         <ActivePanel hub={hub} />
       </HubTabs>

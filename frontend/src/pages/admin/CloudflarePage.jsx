@@ -45,6 +45,7 @@ import React, { useCallback } from 'react';
 import { useSearchParams } from 'react-router';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 import { readCloudflareStatus } from '@/lib/cloudflare';
 import { LINK_PARAMS } from '@/lib/itemLinks';
 import EmptyState from '@/components/admin/shared/EmptyState';
@@ -146,7 +147,7 @@ export default function CloudflarePage() {
         active={activeTab}
         onSelect={setTab}
         idPrefix="cloudflare"
-        label="Networking"
+        label={navItemById('networking').label}
       >
         <CloudflareZone.Provider value={zone}>
           <div key={zone}>

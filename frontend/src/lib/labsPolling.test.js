@@ -157,7 +157,7 @@ describe('isAgentOnline', () => {
   });
 });
 
-describe('the Labs Hub uses the shared rules', () => {
+describe('the Labs page uses the shared rules', () => {
   // Read the WHOLE hub, not one file.
   //
   // These guards used to read `pages/admin/LabsPage.jsx` alone. #577 moved the

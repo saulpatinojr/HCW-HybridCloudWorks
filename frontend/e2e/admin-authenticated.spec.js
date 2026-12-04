@@ -243,7 +243,7 @@ test.describe('the drill-down rail on a desktop', () => {
   });
 });
 
-test.describe('the Health Hub status slot (#1010)', () => {
+test.describe('the Health page status slot (#1010)', () => {
   test.skip(({ isMobile }) => isMobile, 'measured at both widths from the desktop project');
 
   /** Five stored results, one per word, so the badges differ in width. */

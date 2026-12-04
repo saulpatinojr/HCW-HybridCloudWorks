@@ -329,7 +329,7 @@ describe('documents into private containers (owner request 2026-10-05)', () => {
     dataBase64: Buffer.from('%PDF-1.7 fake').toString('base64'),
   });
 
-  it('accepts a PDF into speakerevents (private, where the Ambassador hub archives documents)', async () => {
+  it('accepts a PDF into speakerevents (private, where the Ambassador page archives documents)', async () => {
     const storage = { uploadBlob: vi.fn(async () => 'https://acct.blob/x/y.pdf') };
     const h = createAdminUploadHandlers({ guard: allowGuard(), storage });
     const res = await h.uploadFile(makeRequest({ container: 'speakerevents', body: pdfBody() }), context);

@@ -26,7 +26,7 @@ export const MANUAL_BADGE = {
   id: 'manual',
   label: 'Added by you',
   tone: 'muted',
-  help: 'A speaking event you entered on the Speaking hub, with the status Idea.',
+  help: 'A speaking event you entered on the Speaking page, with the status Idea.',
 };
 export const MANUAL_NO_ESTIMATE =
   'Not available for an event you added yourself: the estimate reads the directory’s copy of an event.';
@@ -112,7 +112,7 @@ export function AddEventButton({ editor }) {
     <Button
       size="sm"
       onClick={editor.openNewIdea}
-      title="An event you found yourself: saved on the Speaking hub with the status Idea"
+      title="An event you found yourself: saved on the Speaking page with the status Idea"
     >
       <Plus className="mr-1 h-4 w-4" /> Add an event
     </Button>

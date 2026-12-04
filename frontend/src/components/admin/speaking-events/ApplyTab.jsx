@@ -377,7 +377,7 @@ function RowActions({ event, busy, estimating, canEstimate, onEdit, onEstimate }
         title={
           canEstimate
             ? 'Asks a model once, for this event only'
-            : 'Add talk topics on the Speaking hub first'
+            : 'Add talk topics on the Speaking page first'
         }
       >
         {estimating ? (
