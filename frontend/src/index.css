@@ -245,8 +245,12 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
 
-  /* Container defaults — v4 needs these explicitly via --container-* */
-  --container-2xl: 1400px;
+  /* No `--container-*` sizes are set here, on purpose. Tailwind 4 reads
+     them for the `max-w-*` classes and the `@*` container queries, so
+     `--container-2xl: 1400px` (left over from the old page-container
+     setting) made `max-w-2xl` 1400px instead of 672px (#1975). The page
+     container below takes its widths from the breakpoints, not from these.
+     `index-css-container.test.js` keeps them out. */
 }
 
 /* Container plugin replacement (v4 dropped the `container` core plugin). */

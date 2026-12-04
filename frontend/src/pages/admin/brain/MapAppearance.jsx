@@ -2,9 +2,16 @@ import React from 'react';
 import { Palette } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { NODE_TYPES } from './graphModel';
-import { DEFAULT_APPEARANCE, PALETTES } from './mapPreferences';
-export default function MapAppearance({ value, onChange }) {
-  const palette = PALETTES[value.palette];
+import { DEFAULT_APPEARANCE, PALETTES, THEME_PALETTES } from './mapPreferences';
+/**
+ * The map's Appearance settings. `palette` is the scheme the map draws now:
+ * the owner's choice, or, under Automatic (no choice, `value.palette` null),
+ * the one for the portal's theme (#1987).
+ */
+export default function MapAppearance({ value, palette: drawn, onChange }) {
+  const palette = PALETTES[drawn];
+  const automatic = PALETTES[THEME_PALETTES.light];
+  const automaticDark = PALETTES[THEME_PALETTES.dark];
   return (
     <details className="rounded-xl border bg-card px-3 py-2 text-sm">
       <summary className="flex cursor-pointer items-center gap-2 font-medium">
@@ -15,6 +22,16 @@ export default function MapAppearance({ value, onChange }) {
         <fieldset>
           <legend className="mb-2 text-xs font-medium">Canvas palette</legend>
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              aria-pressed={value.palette === null}
+              aria-describedby="map-palette-automatic"
+              onClick={() => onChange({ ...value, palette: null, colors: {} })}
+              className="rounded-md border px-3 py-2 text-xs aria-pressed:ring-2 aria-pressed:ring-primary"
+              style={{ background: palette.background, color: palette.text }}
+            >
+              Automatic
+            </button>
             {Object.entries(PALETTES).map(([key, theme]) => (
               <button
                 type="button"
@@ -28,6 +45,10 @@ export default function MapAppearance({ value, onChange }) {
               </button>
             ))}
           </div>
+          <p id="map-palette-automatic" className="mt-2 text-xs text-muted-foreground">
+            Automatic follows the portal: {automaticDark.label} in the dark theme, {automatic.label}{' '}
+            in the light one. A scheme you pick stays in both.
+          </p>
         </fieldset>
         <label className="space-y-2 text-xs font-medium">
           Label size · {value.fontSize} px
