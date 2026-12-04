@@ -10,8 +10,12 @@ const logAdminAction = vi.fn();
 const unpublishToInspected = vi.fn();
 const toast = vi.fn();
 
+// One function for every render, as the real hook gives (its `toast` is a
+// module export). A new one each render can make a callback that lists it
+// change every render; on the Recording Hub's test that looped (#2098).
+const stableToast = (...args) => toast(...args);
 vi.mock('@/components/ui/use-toast', () => ({
-  useToast: () => ({ toast: (...args) => toast(...args) }),
+  useToast: () => ({ toast: stableToast }),
 }));
 
 vi.mock('@/hooks/useAuthReady', () => ({
