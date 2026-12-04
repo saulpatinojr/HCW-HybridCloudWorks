@@ -1086,7 +1086,11 @@ describe('a stored recording in the Pipeline (#1951 phase 4)', () => {
     renderAt('tab=recordings');
     fireEvent.click(await screen.findByRole('button', { name: /Create Content/ }));
     const toggle = await toggleOf('Landing zone review');
-    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'true'));
+    // Transcript, store and a second list read come first; with coverage on
+    // (CI) that took longer than waitFor's default second.
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'true'), {
+      timeout: 8000,
+    });
     await waitFor(() =>
       expect(getJSON).toHaveBeenCalledWith(
         'cms/content?originPage=recording-hub&originId=stored-9&sort=updatedAt&limit=500'
