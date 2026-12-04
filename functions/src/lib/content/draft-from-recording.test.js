@@ -439,6 +439,17 @@ describe('createContentFromRecording', () => {
     expect(res).toMatchObject({ status: 403, body: { code: 'ORIGIN_FORBIDDEN' } });
     expect(drafter.generateDraft).not.toHaveBeenCalled();
     expect(store.data.content?.size ?? 0).toBe(0);
+    // Refused before the recording is read, so the answer says nothing about it.
+    expect(store.readDoc.mock.calls.some(([container]) => container === 'recordings')).toBe(false);
+  });
+
+  it('answers a recording marked deleted as not found, before the model runs', async () => {
+    const deleted = { ...recording, softDeletedAt: '2026-11-01T00:00:00.000Z' };
+    const { drafter, handler, store } = build({ store: memStore({ recordings: [deleted] }) });
+    const res = parse(await handler(request({ recordingId: 'rec-1', contentType: 'blog_post' }), ctx));
+    expect(res).toMatchObject({ status: 404, body: { code: 'RECORDING_NOT_FOUND' } });
+    expect(drafter.generateDraft).not.toHaveBeenCalled();
+    expect(store.data.content?.size ?? 0).toBe(0);
   });
 
   it('logs the status and code of a failure, never the message', async () => {

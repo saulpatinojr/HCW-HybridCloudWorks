@@ -46,6 +46,7 @@ import {
   OriginRefForbiddenError,
   resolveOriginRef,
 } from '../page-links/origin-ref.js';
+import { isAgentUser } from '../agent-content/keys.js';
 
 /** The Recording Hub's nav id: the Page a recording's draft names in `originRef`. */
 export const RECORDING_ORIGIN_PAGE = 'recording-hub';
@@ -208,8 +209,17 @@ async function draftFromRecording({ drafter, store, persist, now, uuid, log }, b
   const budgetLeft = startBudgetClock(budgetMs);
   const input = parseRecordingRequest(body);
 
+  // An agent key is refused before anything about the recording is read, so
+  // the answer cannot say whether it exists or how long its transcript is.
+  // The route is not open to a key today (admin-access.js POLICY); this keeps
+  // it closed if it ever is.
+  if (isAgentUser(user)) {
+    throw coded('ORIGIN_FORBIDDEN', 'This caller may not start a piece from a recording.');
+  }
   const recording = await store.readDoc('recordings', input.recordingId, input.recordingId);
-  if (!recording) {
+  // A recording marked deleted is not found here either, as the originRef
+  // check treats it, so a draft never loses its link to one silently.
+  if (!recording || ![undefined, null, '', false].includes(recording.softDeletedAt)) {
     throw coded('RECORDING_NOT_FOUND', `recording ${input.recordingId} not found`);
   }
 

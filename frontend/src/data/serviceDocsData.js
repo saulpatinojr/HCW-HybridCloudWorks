@@ -305,7 +305,7 @@ export const SERVICE_DOCS = {
       {
         feature: 'createContentFromRecording',
         usage:
-          'Turns a Plaud transcript into a ContentForge draft through the shared drafter and the createContentItem write path, then marks the recording routed (issue #180).',
+          'Turns a Plaud transcript into a ContentForge draft through the shared drafter and the createContentItem write path, with the originRef of the draft naming the stored recording it came from (issue #180, #1951).',
         files: [
           'functions/src/lib/content/draft-from-recording.js',
           'frontend/src/components/admin/recording-hub/RecordingsTab.jsx',
@@ -378,7 +378,7 @@ export const SERVICE_DOCS = {
           },
           {
             heading: 'Route a recording',
-            body: 'Pick a content type and send. The transcript goes through the same drafter as Generate Article Draft, with instructions for the chosen type; the draft lands in the editor as a recording-sourced item and the recording is marked routed with its content id. The provider shown in the request is a hint only: the AI router picks by configured order and the draft records which provider ran.',
+            body: 'Pick a content type and send. The transcript goes through the same drafter as Generate Article Draft, with instructions for the chosen type; the draft lands in the editor as a recording-sourced item that names the recording it came from, and the Pipeline shows where it was sent from. The provider shown in the request is a hint only: the AI router picks by configured order and the draft records which provider ran.',
             codes: [],
           },
         ],
