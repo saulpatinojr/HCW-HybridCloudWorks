@@ -41,8 +41,11 @@ export default function StageOneCard({
       </CardHeading>
       <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <Label className="text-xs">Cloud Provider</Label>
+          <Label htmlFor="stage-one-provider" className="text-xs">
+            Cloud Provider
+          </Label>
           <select
+            id="stage-one-provider"
             value={provider}
             onChange={(e) => setProvider(e.target.value)}
             className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -66,8 +69,11 @@ export default function StageOneCard({
         </div>
 
         <div>
-          <Label className="text-xs">Content Type</Label>
+          <Label htmlFor="stage-one-content-type" className="text-xs">
+            Content Type
+          </Label>
           <select
+            id="stage-one-content-type"
             value={contentType}
             onChange={(e) => setContentType(e.target.value)}
             className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -92,8 +98,11 @@ export default function StageOneCard({
         </div>
 
         <div>
-          <Label className="text-xs">Blog Landing Zone</Label>
+          <Label htmlFor="stage-one-landing-zone" className="text-xs">
+            Blog Landing Zone
+          </Label>
           <select
+            id="stage-one-landing-zone"
             value={blogLandingProvider}
             onChange={(e) => setBlogLandingProvider(e.target.value)}
             disabled={contentType !== 'blog'}

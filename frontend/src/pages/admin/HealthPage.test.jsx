@@ -938,7 +938,7 @@ describe('the Alerts tab', () => {
     fireEvent.click(await screen.findByText('Resolve'));
     expect(await screen.findByText('Resolution note required')).toBeTruthy();
     // The alert is still listed: a refused action does not blank the card.
-    expect(screen.getByText('publish_failure')).toBeTruthy();
+    expect(screen.getByText('Publish failure')).toBeTruthy();
   });
 });
 

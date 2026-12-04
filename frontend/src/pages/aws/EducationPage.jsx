@@ -348,7 +348,14 @@ export default function AWSEducationPage() {
                 </span>
                 All Certifications
               </h3>
-              <div className="space-y-1 overflow-y-auto pr-1" style={{ maxHeight: '260px' }}>
+              {/* Scrolls and holds nothing focusable, so it takes Tab itself (#2029). */}
+              <div
+                role="region"
+                aria-label="All certifications"
+                tabIndex={0}
+                className="space-y-1 overflow-y-auto pr-1"
+                style={{ maxHeight: '260px' }}
+              >
                 {certifications.map((cert) => (
                   <div
                     key={cert.id}
@@ -608,6 +615,7 @@ export default function AWSEducationPage() {
             </h3>
             <div className="relative">
               <select
+                aria-label="Learning path"
                 value={selectedPathId}
                 onChange={(e) => setSelectedPathId(Number(e.target.value))}
                 className="appearance-none bg-card/40 backdrop-blur-md border border-card/50 text-foreground text-sm rounded-xl px-4 pr-10 h-10 hover:border-amber-400/50 focus:outline-none focus:border-amber-400 transition-colors cursor-pointer"

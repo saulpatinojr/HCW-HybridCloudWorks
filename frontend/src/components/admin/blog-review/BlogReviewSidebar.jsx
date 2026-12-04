@@ -148,6 +148,7 @@ function ReviewNotesCard({ notes, onChange }) {
       </CardHeader>
       <CardContent>
         <Textarea
+          aria-label="Review notes"
           value={notes}
           onChange={(e) => onChange(e.target.value)}
           placeholder="Optional notes about this content..."

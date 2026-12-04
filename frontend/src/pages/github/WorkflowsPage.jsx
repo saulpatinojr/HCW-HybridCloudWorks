@@ -178,7 +178,13 @@ export default function GitHubWorkflowsPage() {
                     </button>
                   </div>
                   <div className="bg-gh-code-bg border border-gh-border rounded-lg p-3 overflow-hidden relative group-hover:border-gh-blue/30 transition-colors">
-                    <pre className="font-mono text-[11px] leading-5 overflow-x-auto">
+                    {/* Scrolls sideways, so it takes Tab itself (#2029). */}
+                    <pre
+                      role="region"
+                      aria-label="Example workflow file"
+                      tabIndex={0}
+                      className="font-mono text-[11px] leading-5 overflow-x-auto"
+                    >
                       <code>
                         <span className="token-key">name:</span>{' '}
                         <span className="token-val">Node CI</span>

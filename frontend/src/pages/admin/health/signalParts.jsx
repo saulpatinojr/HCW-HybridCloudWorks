@@ -81,6 +81,18 @@ export function getAlertActionLabel(action) {
   return 'Updated';
 }
 
+/**
+ * An alert's name in words: its type is a code (`link_rot_detected`), which a
+ * screen reader would spell out, so it is written as "Link rot detected", the
+ * way the Dashboard's list already writes it (#2029).
+ */
+export function getAlertName(alert) {
+  const words = String(alert?.alertType || '')
+    .replace(/_/g, ' ')
+    .trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : 'Workflow alert';
+}
+
 export function getAlertStatus(alert) {
   return alert.status || (alert.active === false ? 'resolved' : 'open');
 }

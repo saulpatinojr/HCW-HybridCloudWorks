@@ -223,6 +223,7 @@ export function MetadataTab() {
         <Textarea
           value={summary}
           onChange={(e) => setField('summary', e.target.value)}
+          aria-label="Summary"
           className="min-h-[80px] text-sm"
           placeholder="One to three sentences summarizing the article..."
         />
@@ -236,6 +237,7 @@ export function MetadataTab() {
         <Textarea
           value={sidebarContent}
           onChange={(e) => setField('sidebarContent', e.target.value)}
+          aria-label="Sidebar content"
           className="min-h-[80px] text-sm font-mono"
           placeholder="## Related\n- [Link](url)"
         />

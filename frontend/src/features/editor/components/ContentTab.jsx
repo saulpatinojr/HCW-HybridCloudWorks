@@ -34,6 +34,7 @@ function renderEditingSurface({
         <Textarea
           value={fields.draft}
           onChange={(e) => setField('draft', e.target.value)}
+          aria-label="Full raw draft"
           className="min-h-[400px] text-sm font-mono resize-y"
           placeholder="Full markdown draft..."
         />
@@ -57,6 +58,7 @@ function renderEditingSurface({
         <Textarea
           value={selectedSection.content}
           onChange={(e) => updateSelectedSection(e.target.value)}
+          aria-label={`Content of section ${selectedSectionIndex + 1}: ${selectedSection.title}`}
           className="min-h-[320px] text-sm font-mono resize-y"
           placeholder="Write section content in Markdown..."
         />

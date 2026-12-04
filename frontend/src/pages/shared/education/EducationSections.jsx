@@ -120,6 +120,7 @@ function PathPicker({ paths, value, onChange, tone }) {
       </h3>
       <div className="relative">
         <select
+          aria-label="Learning path"
           value={value}
           onChange={(e) => onChange(Number(e.target.value))}
           className={`appearance-none bg-card/40 backdrop-blur-md border border-card/50 text-foreground text-sm rounded-xl px-4 pr-10 h-10 ${tone.select} transition-colors cursor-pointer`}

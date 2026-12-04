@@ -68,8 +68,11 @@ function FrameworkFields({
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <div className="space-y-2 md:col-span-2">
-        <Label className="text-xs">Official Framework Source URLs</Label>
+        <Label htmlFor="stage-two-framework-urls" className="text-xs">
+          Official Framework Source URLs
+        </Label>
         <Textarea
+          id="stage-two-framework-urls"
           value={frameworkSourceUrls}
           onChange={(e) => setFrameworkSourceUrls(e.target.value)}
           placeholder="https://learn.microsoft.com/...&#10;https://docs.aws.amazon.com/..."
@@ -81,8 +84,11 @@ function FrameworkFields({
       </div>
 
       <div className="space-y-2">
-        <Label className="text-xs">Knowledge Prompt</Label>
+        <Label htmlFor="stage-two-knowledge-prompt" className="text-xs">
+          Knowledge Prompt
+        </Label>
         <Textarea
+          id="stage-two-knowledge-prompt"
           value={frameworkKnowledgePrompt}
           onChange={(e) => setFrameworkKnowledgePrompt(e.target.value)}
           placeholder="Extract principles, controls, implementation guidance, and measurable outcomes."
@@ -91,8 +97,11 @@ function FrameworkFields({
       </div>
 
       <div className="space-y-2">
-        <Label className="text-xs">Diagram Prompt</Label>
+        <Label htmlFor="stage-two-diagram-prompt" className="text-xs">
+          Diagram Prompt
+        </Label>
         <Textarea
+          id="stage-two-diagram-prompt"
           value={frameworkDiagramPrompt}
           onChange={(e) => setFrameworkDiagramPrompt(e.target.value)}
           placeholder="Generate node relationships for an interactive framework map."
@@ -101,8 +110,11 @@ function FrameworkFields({
       </div>
 
       <div className="space-y-2">
-        <Label className="text-xs">Image Prompt</Label>
+        <Label htmlFor="stage-two-image-prompt" className="text-xs">
+          Image Prompt
+        </Label>
         <Textarea
+          id="stage-two-image-prompt"
           value={frameworkImagePrompt}
           onChange={(e) => setFrameworkImagePrompt(e.target.value)}
           placeholder="Visual style prompt for framework hero/diagram imagery."
@@ -111,8 +123,11 @@ function FrameworkFields({
       </div>
 
       <div className="space-y-2">
-        <Label className="text-xs">Concept Seeds</Label>
+        <Label htmlFor="stage-two-concept-seeds" className="text-xs">
+          Concept Seeds
+        </Label>
         <Textarea
+          id="stage-two-concept-seeds"
           value={frameworkConceptSeeds}
           onChange={(e) => setFrameworkConceptSeeds(e.target.value)}
           placeholder="Security posture&#10;Reliability guardrails&#10;Cost governance"
@@ -184,8 +199,11 @@ export default function StageTwoCard({
             }
           >
             <div className="space-y-2">
-              <Label className="text-xs">Optional Tailoring Prompt</Label>
+              <Label htmlFor="stage-two-tailoring-prompt" className="text-xs">
+                Optional Tailoring Prompt
+              </Label>
               <Textarea
+                id="stage-two-tailoring-prompt"
                 value={draftInstructionPrompt}
                 onChange={(e) => setDraftInstructionPrompt(e.target.value)}
                 placeholder="Adjust how the AI should generate the draft."

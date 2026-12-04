@@ -149,6 +149,7 @@ function KeyTopicsCard({
           value={newTopic}
           onChange={(e) => onNewTopicChange(e.target.value)}
           onKeyDown={onAdd}
+          aria-label="Add a key topic"
           placeholder="Add topic and press Enter"
           className="w-full px-3 py-2 text-sm border rounded-md bg-background"
         />

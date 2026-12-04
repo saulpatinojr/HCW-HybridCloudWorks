@@ -123,10 +123,12 @@ export function AccessibleField({
         </p>
       )}
 
-      {type === 'textarea' && <textarea {...commonProps} rows={4} />}
-      {type === 'select' && <select {...commonProps} />}
+      {/* `id` is in commonProps too; it is written on each box as well so the
+          naming test (inputs-have-names.test.js) can see it matches the label. */}
+      {type === 'textarea' && <textarea {...commonProps} id={id} rows={4} />}
+      {type === 'select' && <select {...commonProps} id={id} />}
       {type !== 'textarea' && type !== 'select' && (
-        <input type={type} {...commonProps} required={required} />
+        <input type={type} {...commonProps} id={id} required={required} />
       )}
 
       {error && (

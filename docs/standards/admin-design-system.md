@@ -365,6 +365,14 @@ and the tone's own soft background. Two more are checked by the same test:
   (a day outside the month on the calendar): 5.99 at worst in light, 5.94 in
   dark.
 
+One place uses a status colour outside the admin shell: the sign-in cards
+(the sign-in card and the "access denied" card), which are drawn before the
+shell turns the admin colours on, so they sit on the public site's card and
+canvas. A failed sign-in, and a refused attempt to set up the first
+administrator, are `bad`; a granted one is `ok`.
+[`admin-colour.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/admin-colour.test.js)
+holds both colours to 4.5 to 1 on those two public surfaces in both themes.
+
 These ratios come from the WCAG formula, worked out from the values in
 `index.css`:
 
