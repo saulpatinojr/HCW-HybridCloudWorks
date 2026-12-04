@@ -62,15 +62,22 @@ const elementName = (node) => node.openingElement.name.name;
 /** The boxes that need a name: shared components and plain elements. */
 const CONTROLS = new Set(['Input', 'Textarea', 'SelectTrigger', 'input', 'textarea', 'select']);
 // An input that is a button takes its name from an attribute, not a label:
-// submit and reset fall back to the browser's own word when `value` is
-// missing, a plain button has no name without `value`, and an image button
-// is named by `alt`.
+// submit and reset fall back to the browser's own word only when `value` is
+// left out (an empty `value=""` leaves them unnamed), a plain button has no
+// name without `value`, and an image button is named by `alt`.
 const NAME_SOURCE_BY_TYPE = new Map([
-  ['"submit"', null],
-  ['"reset"', null],
-  ['"button"', 'value'],
-  ['"image"', 'alt'],
+  ['"submit"', { attribute: 'value', optional: true }],
+  ['"reset"', { attribute: 'value', optional: true }],
+  ['"button"', { attribute: 'value', optional: false }],
+  ['"image"', { attribute: 'alt', optional: false }],
 ]);
+// A class list that hides the box at every size: `hidden`, and no breakpoint
+// or state class (`md:block`, `peer-checked:flex`) that shows it again.
+const ALWAYS_HIDDEN = (classes) =>
+  /(^|\s)hidden(\s|$)/.test(classes) &&
+  !/(^|\s)[\w-]+:(block|inline|inline-block|flex|inline-flex|grid|inline-grid|table|contents|flow-root|list-item)(\s|$)/.test(
+    classes
+  );
 
 /** Every box in one file's text that has no name, as `line` numbers. */
 function unnamedInputs(text) {
@@ -119,10 +126,10 @@ function unnamedInputs(text) {
   // A button-like input named by its own attribute (see NAME_SOURCE_BY_TYPE).
   const namedByOwnAttribute = (node, type) => {
     if (!NAME_SOURCE_BY_TYPE.has(type)) return false;
-    const source = NAME_SOURCE_BY_TYPE.get(type);
-    if (!source) return true;
-    const own = attribute(node, source);
-    return Boolean(own) && written(own.value) !== '""';
+    const { attribute: name, optional } = NAME_SOURCE_BY_TYPE.get(type);
+    const own = attribute(node, name);
+    if (!own) return optional;
+    return written(own.value) !== '""';
   };
 
   const isNamed = ({ node, ancestors }) => {
@@ -131,7 +138,7 @@ function unnamedInputs(text) {
     if (type === '"hidden"') return true;
     if (elementName(node) === 'input' && namedByOwnAttribute(node, type)) return true;
     const className = attribute(node, 'className')?.value;
-    if (className?.type === 'Literal' && /(^|\s)hidden(\s|$)/.test(className.value)) return true;
+    if (className?.type === 'Literal' && ALWAYS_HIDDEN(className.value)) return true;
     if (
       written(attribute(node, 'aria-hidden')?.value) === '"true"' &&
       written(attribute(node, 'tabIndex')?.value) === '-1'
@@ -185,6 +192,7 @@ describe('the boxes a visitor types into or picks from', () => {
       '<textarea aria-labelledby="h" />',
       '<input type="submit" value="Send" />',
       '<input type="submit" />',
+      '<input type="reset" />',
       '<input type="button" value="Add row" />',
       '<input type="image" src="/go.png" alt="Go" />',
       '<input type="file" className="hidden" />',
@@ -215,6 +223,11 @@ describe('the boxes a visitor types into or picks from', () => {
       '<input type="button" />',
       '<input type="button" value="" />',
       '<input type="image" src="/go.png" />',
+      // Submit and reset have the browser's word only when value is left out.
+      '<input type="submit" value="" />',
+      '<input type="reset" value="" />',
+      // Hidden on a phone but shown from the md breakpoint needs a name there.
+      '<input type="text" className="hidden md:block" />',
     ]) {
       expect(unnamedInputs(`const A = () => ${jsx};`), jsx).toEqual([1]);
     }
