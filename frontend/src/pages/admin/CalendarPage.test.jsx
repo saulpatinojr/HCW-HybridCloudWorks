@@ -176,9 +176,11 @@ describe("CalendarPage and the owner's alerts", () => {
     expect(seen.reloadAlerts).not.toHaveBeenCalled();
   });
 
-  it('explains alerts in the page help', () => {
+  it('names alerts in the page help; the Calendar alerts card explains them (#1951)', () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: /How this works/ }));
-    expect(screen.getByText(/Your own alerts \(orange, with a bell/)).toBeInTheDocument();
+    expect(screen.getByText(/your own alerts \(orange\)/)).toBeInTheDocument();
+    // What an alert is and when it pops up moved to the alerts card's question mark.
+    expect(screen.queryByText(/pop up when you sign in/)).not.toBeInTheDocument();
   });
 });

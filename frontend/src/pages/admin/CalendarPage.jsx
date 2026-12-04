@@ -32,13 +32,14 @@ import { useAuthReady } from '@/hooks/useAuthReady';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { satisfiesRole } from '@/config/adminNav';
 
+// Kept short enough to open without scrolling on a 360 by 740 phone (#1951).
+// What an alert is, and when one pops up, is in the question mark on the
+// Calendar alerts card.
 const HELP = [
-  'Every item with a date in ContentForge is here: content publishes (sky), newsletter sends (violet), social posts (pink), talks and CFP deadlines (amber), certification expirations and renewals (green), Ambassador deadlines (indigo) and audio releases (teal). The icon and the word travel with the colour.',
-  'Drag an Unscheduled card onto a day to schedule it at 09:00, or press its Schedule… button to pick the day and time. Drag a scheduled publish to another day to move it; its Reschedule button does the same from the keyboard.',
-  'Open any item for its actions: edit, open its record, reschedule, unschedule, share to social, or retry a failed publish. Newsletter issues are canceled or moved on the Newsletter Hub, beside their preview.',
-  'A dashed border with a warning mark is a publish that did not happen. An amber mark means two items share the same 15-minute slot; you can still keep them there.',
-  'Times are shown in your browser’s time zone, named on the toolbar. The server stores UTC.',
-  'Your own alerts (orange, with a bell and the word Alert) are notes to yourself with a day on them. Press one for Done, Snooze, Edit or Delete, or use the Calendar alerts panel under the grid to add and manage them. Any that are overdue or due within 7 days also pop up when you sign in, at most once per session and per day. They are private to signed-in editors and above, and are never scheduled, published or posted.',
+  'Every dated item is here, each with its own colour, icon and word: publishes, newsletter sends, social posts, talks and CFP deadlines, certification dates, Ambassador deadlines, audio releases and your own alerts (orange).',
+  'Drag an Unscheduled card onto a day to schedule it at 09:00, or press its Schedule… button. Drag a scheduled publish to another day, or use its Reschedule button, to move it.',
+  'Open any item for its actions; newsletter issues are canceled or moved on the Newsletter Hub. Times are in your browser’s time zone, named on the toolbar.',
+  'A dashed border with a warning mark is a failed publish; an amber mark, two items in one 15-minute slot.',
 ];
 
 /**
@@ -96,8 +97,8 @@ export default function CalendarPage() {
     <div className="space-y-6">
       <PageHeader icon={Calendar} help={HELP} />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
-        <div className="lg:col-span-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
+        <div className="min-w-0 lg:col-span-3">
           <SharedCalendar
             enabled={authReady}
             unscheduled={unscheduled.data}

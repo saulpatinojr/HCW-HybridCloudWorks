@@ -80,7 +80,7 @@ function ChangesSince({ certs, snapshot }) {
     return <p className="mb-0 text-sm">The public snapshot matches the collection.</p>;
   }
   return (
-    <div className="space-y-3" aria-label="Changes since the last publish">
+    <div className="space-y-3">
       <ChangeList
         title="Not yet public"
         rows={diff.added.map((cert) => ({ key: cert._docId, cert }))}

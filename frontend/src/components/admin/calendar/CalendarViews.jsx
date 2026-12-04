@@ -185,14 +185,16 @@ export function AgendaView({ cursor, days, conflicts, onSelect }) {
     <ol className="space-y-3" aria-label="Agenda">
       {list.map(({ day, items }) => (
         <li key={dayKeyOf(day)} className="grid gap-2 sm:grid-cols-[10rem_1fr]">
-          <p className="text-sm font-medium">
+          <p className="mb-0 text-sm font-medium">
             {new Intl.DateTimeFormat('en-US', {
               weekday: 'short',
               month: 'short',
               day: 'numeric',
             }).format(day)}
           </p>
-          <div className="space-y-1">
+          {/* `min-w-0`: a grid column is otherwise as wide as its longest
+              title, which pushed the agenda 645px past a phone's edge (#1951). */}
+          <div className="min-w-0 space-y-1">
             {items.map((item) => (
               <CalendarItemChip
                 key={item.id}

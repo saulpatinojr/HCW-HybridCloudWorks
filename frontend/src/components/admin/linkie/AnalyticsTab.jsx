@@ -77,7 +77,7 @@ function ReadFailed({ error, onRetry }) {
   return (
     <div className="flex flex-col items-center py-8 gap-3">
       <AlertCircle className="h-6 w-6 text-destructive" />
-      <p className="text-sm text-destructive">{error}</p>
+      <p className="mb-0 text-sm text-destructive">{error}</p>
       <Button variant="outline" size="sm" onClick={onRetry}>
         Retry
       </Button>
@@ -89,18 +89,18 @@ function ReadFailed({ error, onRetry }) {
 function StatCards({ stats }) {
   if (stats.length === 0) {
     return (
-      <Card className="p-6 text-center text-sm text-muted-foreground">
+      <Card className="p-4 text-center text-sm text-muted-foreground">
         <BarChart3 className="h-6 w-6 mx-auto mb-2 opacity-60" />
         Analytics connected, but no summary metrics were returned.
       </Card>
     );
   }
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
       {stats.map(({ label, value }) => (
         <Card key={label} className="p-4 text-center">
-          <p className="text-2xl font-bold">{value}</p>
-          <p className="text-xs text-muted-foreground mt-1">{label}</p>
+          <p className="mb-0 text-2xl font-bold">{value}</p>
+          <p className="mb-0 text-xs text-muted-foreground mt-1">{label}</p>
         </Card>
       ))}
     </div>
@@ -109,7 +109,7 @@ function StatCards({ stats }) {
 
 function TrafficReport({ analytics }) {
   return (
-    <div className="space-y-4 max-w-3xl">
+    <div className="space-y-4">
       <StatCards stats={trafficStatCards(extractTrafficStats(analytics))} />
       <details className="text-xs text-muted-foreground">
         <summary className="cursor-pointer">Raw analytics response</summary>

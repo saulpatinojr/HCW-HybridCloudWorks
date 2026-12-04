@@ -16,8 +16,8 @@ import { formatCount } from './resendFormat';
 function Tile({ label, value }) {
   return (
     <Card className="p-4">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-2xl font-semibold tabular-nums">{formatCount(value)}</p>
+      <p className="mb-1 text-xs text-muted-foreground">{label}</p>
+      <p className="mb-0 text-2xl font-semibold tabular-nums">{formatCount(value)}</p>
     </Card>
   );
 }
@@ -34,7 +34,7 @@ export default function AudienceSummary({ summary, error }) {
   if (!summary) return null;
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Tile label="Subscribers" value={summary.subscribed} />
         <Tile label="Unsubscribed" value={summary.unsubscribed} />
         <Tile label="Total" value={summary.total} />

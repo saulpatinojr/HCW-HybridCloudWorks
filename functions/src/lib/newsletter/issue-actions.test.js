@@ -224,6 +224,7 @@ describe('createIssueActions', () => {
         expect(bodyOf(res)).toMatchObject({
           code: 'SETTINGS_INCOMPLETE',
           missingSettings: ['reply-to address'],
+          error: 'Add the reply-to address in Newsletter settings before rescheduling.',
         });
         expect(deps.renderChosenDesign).not.toHaveBeenCalled();
         expectResendUnasked(client, store);
@@ -236,6 +237,10 @@ describe('createIssueActions', () => {
       const res = await actions.reschedule(move(), context());
       expect(res.status).toBe(503);
       expect(bodyOf(res).code).toBe('NEWSLETTER_SENDING_DISABLED');
+      // The sentence speaks of the move, not an approval (#2049).
+      expect(bodyOf(res).error).toMatch(/send was not moved/);
+      expect(bodyOf(res).error).toMatch(/allow rescheduling\.$/);
+      expect(bodyOf(res).error).not.toMatch(/approv/);
       expect(deps.readIssue).not.toHaveBeenCalled();
       expect(deps.readSettings).not.toHaveBeenCalled();
       expectResendUnasked(client, store);

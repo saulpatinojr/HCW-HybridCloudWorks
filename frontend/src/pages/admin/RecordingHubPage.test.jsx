@@ -786,7 +786,7 @@ describe('the duty tabs (#576)', () => {
     renderPage('connect');
     expect(await screen.findByText('How to connect')).toBeInTheDocument();
     // And the Settings-only section that came with the move.
-    expect(screen.getByText('Where the rest is set')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Set elsewhere' })).toBeInTheDocument();
   });
 
   it('shows Transcripts for an unknown tab rather than a header with nothing under it', async () => {

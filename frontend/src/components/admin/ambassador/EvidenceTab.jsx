@@ -233,7 +233,7 @@ function GuideProgram({ program, refreshKey, onAdd }) {
   );
 }
 
-/** "What each program still needs": one entry per enabled program, from the readiness arithmetic. */
+/** "Needs by program": one entry per enabled program, from the readiness arithmetic. */
 function NeedsGuide({ programs, refreshKey, onAdd }) {
   const [open, setOpen] = useState(true);
   const enabled = programs.filter((p) => p.enabled !== false);

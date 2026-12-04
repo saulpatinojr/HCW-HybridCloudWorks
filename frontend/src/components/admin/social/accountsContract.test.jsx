@@ -154,9 +154,9 @@ describe('the Accounts tab', () => {
 
     expect(await screen.findByText('HCW on LinkedIn')).toBeTruthy();
     expect(screen.getByText('HCW on X')).toBeTruthy();
-    // Supported Platforms is derived from the accounts, so it only appears once
+    // Supported platforms is derived from the accounts, so it only appears once
     // the list is actually read.
-    expect(screen.getByText('Supported Platforms')).toBeTruthy();
+    expect(screen.getByText('Supported platforms')).toBeTruthy();
   });
 
   it('reports an unseeded key as unconfigured, naming the setting the server named', async () => {
@@ -185,8 +185,8 @@ describe('the Accounts tab', () => {
 
     expect(await screen.findByText(/Publer accounts could not be loaded/)).toBeTruthy();
     expect(screen.queryByText(/No accounts found/)).toBeNull();
-    // A rejected key is not an absent one; Supported Platforms stays away too.
-    expect(screen.queryByText('Supported Platforms')).toBeNull();
+    // A rejected key is not an absent one; Supported platforms stays away too.
+    expect(screen.queryByText('Supported platforms')).toBeNull();
     expect(screen.queryByText(/Publer is not connected/)).toBeNull();
   });
 });
