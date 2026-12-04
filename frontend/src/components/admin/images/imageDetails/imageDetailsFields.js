@@ -153,6 +153,34 @@ export function deleteDescription(usedByCount) {
 
 const CANNOT_BE_UNDONE = 'This cannot be undone.';
 
+const COUNT_IS_MINIMUM = 'Some records could not all be read, so this is a minimum.';
+
+/**
+ * The gallery tile's use count and its tooltip. When the server says a read
+ * for the count failed or was full (`usageAtLeast`, #1977), the number is a
+ * minimum, so it says "at least", and never "Unused". An older server never
+ * sends the flag, and the words are as before.
+ */
+export function usageWords(item = {}) {
+  const count = Number(item.usageCount) || 0;
+  if (item.usageAtLeast) {
+    return {
+      text: count ? `Used in at least ${count}` : 'Use not fully counted',
+      title: COUNT_IS_MINIMUM,
+    };
+  }
+  return count
+    ? { text: `Used in ${count}`, title: 'Content using this image' }
+    : { text: 'Unused', title: 'Not used by any content' };
+}
+
+/** The count in the bulk-action preview ("used in 3"), or '' for none. */
+export function bulkUsageWords(item = {}) {
+  const count = Number(item.usageCount) || 0;
+  if (!count) return '';
+  return item.usageAtLeast ? `used in at least ${count}` : `used in ${count}`;
+}
+
 /**
  * The count beside "Used by": the entries listed, or "more than N" when the
  * server listed only the first N pages (`usageMoreThan`, #2030). Empty

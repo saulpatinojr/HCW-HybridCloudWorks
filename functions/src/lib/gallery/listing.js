@@ -204,12 +204,17 @@ function facetsOf(all) {
  * The gallery listing from raw rows: normalise, attach usage, mark
  * duplicates, filter, sort, page. Pure — the handler does the reads.
  *
- * @param {{ generated?: object[], curated?: object[], content?: object[], otherRecords?: { key: string, docs: object[] }[] }} rows
- *   `otherRecords`: the talks and certifications read for the count
- *   (listing-other-records.js `readOtherRecords`, #1977)
+ * @param {{ generated?: object[], curated?: object[], content?: object[], otherRecords?: { key: string, docs: unknown[] }[], usageIncomplete?: boolean }} rows
+ *   `otherRecords`: the other records read for the count
+ *   (listing-other-records.js `readOtherRecords`, #1977); `usageIncomplete`:
+ *   a read for the count failed or was full, so every count is a minimum and
+ *   each row says so (`usageAtLeast`)
  * @param {ReturnType<typeof import('./filters.js').parseGalleryListParams>} params
  */
-export function buildGalleryListing({ generated = [], curated = [], content = [], otherRecords = [] }, params) {
+export function buildGalleryListing(
+  { generated = [], curated = [], content = [], otherRecords = [], usageIncomplete = false },
+  params
+) {
   const all = [
     ...generated.map((row) => normalizeGalleryRow(row, 'generated_content_images')),
     ...curated.map((row) => normalizeGalleryRow(row, 'curated_article_images')),
@@ -218,13 +223,15 @@ export function buildGalleryListing({ generated = [], curated = [], content = []
   const byFile = usageByStoredFile(usage);
   const others = buildOtherRecordIndex(otherRecords);
   for (const item of all) {
-    // The pages first, then one entry per kind of other record (a talk, a
-    // certification), as the details dialog lists them (#1977).
+    // The pages first, then the other records, one entry per kind, as the
+    // details dialog lists them (#1977).
     const users = [...usesOfRow(usage, byFile, item), ...otherUsesOfRow(others, item)];
     item.usedBy = users.slice(0, 20);
     // Distinct documents, not fields: a hero also listed in aiImageUrls.hero
     // is one use, not two.
     item.usageCount = new Set(users.map((u) => u.id)).size;
+    // A read for the count failed or was full: the count is a minimum.
+    if (usageIncomplete) item.usageAtLeast = true;
   }
   markDuplicates(all);
   const facets = facetsOf(all);

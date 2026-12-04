@@ -14,7 +14,9 @@ import {
   fieldsToPatch,
   lineageSentence,
   selectOptions,
+  bulkUsageWords,
   usedByCountLabel,
+  usageWords,
 } from './imageDetailsFields';
 
 const ITEM = {
@@ -252,5 +254,28 @@ describe('when the server listed only some of the pages (#2030)', () => {
     );
     expect(deletePromptFor([page(1)], 100)).toMatch(/^More than 100 pages show this image/);
     expect(deletePromptFor(pages)).toMatch(/^100 pages show this image/);
+  });
+});
+
+describe("the gallery tile's use count (#1977)", () => {
+  it('reads as before when the count is exact, or the server sends no flag', () => {
+    expect(usageWords({ usageCount: 2 })).toEqual({
+      text: 'Used in 2',
+      title: 'Content using this image',
+    });
+    expect(usageWords({ usageCount: 0 })).toEqual({
+      text: 'Unused',
+      title: 'Not used by any content',
+    });
+    expect(usageWords({})).toEqual({ text: 'Unused', title: 'Not used by any content' });
+    expect(bulkUsageWords({ usageCount: 3 })).toBe('used in 3');
+    expect(bulkUsageWords({ usageCount: 0 })).toBe('');
+  });
+
+  it('says "at least", and never "Unused", when the count is a minimum', () => {
+    expect(usageWords({ usageCount: 2, usageAtLeast: true }).text).toBe('Used in at least 2');
+    expect(usageWords({ usageCount: 0, usageAtLeast: true }).text).toBe('Use not fully counted');
+    expect(usageWords({ usageCount: 0, usageAtLeast: true }).title).toMatch(/minimum/);
+    expect(bulkUsageWords({ usageCount: 3, usageAtLeast: true })).toBe('used in at least 3');
   });
 });

@@ -5,10 +5,17 @@
  * picture on the public page (#1977).
  */
 import { describe, expect, it, vi } from 'vitest';
-import { createImageMirror, isOwnMediaAddress, linkedImageField } from './image-mirror.js';
+import {
+  createImageMirror,
+  isLinkedField,
+  isOwnMediaAddress,
+  linkedImageField,
+  ownSiteOrigins,
+} from './image-mirror.js';
 import { resolveImageUrl } from '../../../../frontend/src/pages/shared/about/certifications.js';
 
 const GALLERY = '/api/public/media/covers/image-gallery/uploads/example-a.png';
+const ENV = { PUBLIC_API_ORIGIN: 'https://api.example.com' };
 
 function memStore(containers = {}) {
   const data = Object.fromEntries(
@@ -30,23 +37,54 @@ function memStore(containers = {}) {
   };
 }
 
-const setup = (containers) => {
+const setup = (containers, env = ENV) => {
   const store = memStore(containers);
   const storage = { uploadBlob: vi.fn(async () => 'https://blob/x') };
   const fetchImage = vi.fn(async () => ({ buffer: Buffer.from('img'), contentType: 'image/png' }));
   const log = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
-  return { store, storage, fetchImage, log, mirror: createImageMirror({ store, storage, fetchImage, log }) };
+  return { store, storage, fetchImage, log, mirror: createImageMirror({ store, storage, fetchImage, log, env }) };
 };
 
 describe('a picture the site already holds is linked, never copied (#1977)', () => {
-  it('recognises the media route, relative or on any host, and nothing else', () => {
-    expect(isOwnMediaAddress(GALLERY)).toBe(true);
-    expect(isOwnMediaAddress(`https://hybridcloudworks.com${GALLERY}`)).toBe(true);
-    expect(isOwnMediaAddress(`https://api.example.com${GALLERY}?v=2`)).toBe(true);
-    expect(isOwnMediaAddress('https://cdn.example.com/badge.png')).toBe(false);
-    expect(isOwnMediaAddress('/api/public/media/not-a-container/x.png')).toBe(false);
-    expect(isOwnMediaAddress('ftp://example.com/api/public/media/covers/x.png')).toBe(false);
-    expect(isOwnMediaAddress(null)).toBe(false);
+  it("recognises the media route as a site path or on the site's own origins, and nothing else", () => {
+    const origins = ownSiteOrigins(ENV);
+    expect(origins).toEqual(['https://api.example.com', 'https://hybridcloudworks.com', 'https://www.hybridcloudworks.com']);
+    expect(isOwnMediaAddress(GALLERY, origins)).toBe(true);
+    expect(isOwnMediaAddress(`https://hybridcloudworks.com${GALLERY}`, origins)).toBe(true);
+    expect(isOwnMediaAddress(`https://api.example.com${GALLERY}?v=2`, origins)).toBe(true);
+    // Another host with the same path is someone else's picture (#1977 review).
+    expect(isOwnMediaAddress(`https://other.example${GALLERY}`, origins)).toBe(false);
+    expect(isOwnMediaAddress(`https://api.example.com${GALLERY}`, ownSiteOrigins({}))).toBe(false);
+    expect(isOwnMediaAddress(`//other.example${GALLERY}`, origins)).toBe(false);
+    expect(isOwnMediaAddress('https://cdn.example.com/badge.png', origins)).toBe(false);
+    expect(isOwnMediaAddress('/api/public/media/not-a-container/x.png', origins)).toBe(false);
+    expect(isOwnMediaAddress('ftp://example.com/api/public/media/covers/x.png', origins)).toBe(false);
+    expect(isOwnMediaAddress(null, origins)).toBe(false);
+  });
+
+  it("downloads a picture on another host whose path looks like the site's media route", async () => {
+    const outside = `https://other.example${GALLERY}`;
+    const t = setup({ certifications: [{ id: 'c8', imageUrl: outside }] });
+    expect(await t.mirror.mirror('certifications', t.store.data.certifications.get('c8'))).toEqual({
+      mirrored: true,
+      reason: 'mirrored',
+    });
+    expect(t.fetchImage).toHaveBeenCalledWith(outside);
+    expect(t.store.data.certifications.get('c8').image[0]).toMatchObject({
+      downloadURL: '/api/public/media/certifications/c8/images/badge-image.png',
+      ref: 'c8/images/badge-image.png',
+    });
+  });
+
+  it("links a picture on the API's own origin and a site path", async () => {
+    const onApi = `https://api.example.com${GALLERY}`;
+    const t = setup({
+      speakerevents: [{ id: 's7', eventImageUrl: onApi }],
+      certifications: [{ id: 'c7', imageUrl: GALLERY }],
+    });
+    expect((await t.mirror.mirror('speakerevents', t.store.data.speakerevents.get('s7'))).reason).toBe('linked_own_media');
+    expect((await t.mirror.mirror('certifications', t.store.data.certifications.get('c7'))).reason).toBe('linked_own_media');
+    expect(t.fetchImage).not.toHaveBeenCalled();
   });
 
   it('a talk stores a link to the gallery picture, with no download and no upload', async () => {
@@ -112,6 +150,42 @@ describe('a picture the site already holds is linked, never copied (#1977)', () 
       reason: 'changed_since_read',
     });
     expect(t.store.data.certifications.get('c3').image).toBeUndefined();
+  });
+
+  it('an emptied link field takes a linked picture off the public page, and deletes no file', async () => {
+    const t = setup({ certifications: [{ id: 'c4', imageUrl: GALLERY }] });
+    await t.mirror.mirror('certifications', t.store.data.certifications.get('c4'));
+    const linked = t.store.data.certifications.get('c4');
+    expect(isLinkedField(linked.image, linked.imageSourceUrl)).toBe(true);
+
+    t.store.data.certifications.set('c4', { ...linked, imageUrl: '' });
+    expect(await t.mirror.mirror('certifications', t.store.data.certifications.get('c4'))).toEqual({
+      mirrored: false,
+      reason: 'cleared_link',
+    });
+    const cleared = t.store.data.certifications.get('c4');
+    expect(cleared.image).toBeUndefined();
+    expect(cleared.imageSourceUrl).toBeUndefined();
+    expect(resolveImageUrl(cleared)).toBeUndefined();
+    // Nothing more to clear on the next delivery.
+    expect((await t.mirror.mirror('certifications', cleared)).reason).toBe('not_external_url');
+  });
+
+  it('an emptied link field leaves a downloaded copy as it was', async () => {
+    const mirrored = [{ downloadURL: '/api/public/media/certifications/c5/images/badge-image.png', ref: 'c5/images/badge-image.png' }];
+    const t = setup({
+      certifications: [{ id: 'c5', imageUrl: '', imageSourceUrl: 'https://cdn.example.com/b.png', image: mirrored }],
+    });
+    expect((await t.mirror.mirror('certifications', t.store.data.certifications.get('c5'))).reason).toBe('not_external_url');
+    expect(t.store.patchDoc).not.toHaveBeenCalled();
+    expect(isLinkedField(mirrored, 'https://cdn.example.com/b.png')).toBe(false);
+  });
+
+  it('writes nothing for a delivery that carries no version', async () => {
+    const t = setup({ certifications: [{ id: 'c6', imageUrl: GALLERY }] });
+    const { _etag: _ignored, ...noVersion } = t.store.data.certifications.get('c6');
+    expect(await t.mirror.mirror('certifications', noVersion)).toEqual({ mirrored: false, reason: 'no_version' });
+    expect(t.store.patchDoc).not.toHaveBeenCalled();
   });
 
   it('the older blogs store is left as it was: a site path there is not linked', async () => {

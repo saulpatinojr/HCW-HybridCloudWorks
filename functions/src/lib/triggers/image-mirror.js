@@ -19,17 +19,21 @@
  * A PICTURE THE SITE ALREADY HOLDS IS LINKED, NEVER COPIED (#1977). A talk
  * or a certification may name a picture from the portal's own Image Gallery
  * (or an upload), by the site's media route, relative or as a whole address
- * on any host. Downloading that would store a second copy of a file the site
- * already has. For the two containers marked `linkOwnMedia`, the image field
+ * on one of the site's own origins (`ownSiteOrigins`). Downloading that would
+ * store a second copy of a file the site already has; an address on any
+ * other host is downloaded as before, whatever its path. For the two containers marked `linkOwnMedia`, the image field
  * the public pages read first is pointed at that same address instead, with
  * no download and no `ref` (the file belongs to the gallery, not to this
  * record, so nothing that tidies this record's own files may name it). That
- * also makes a new link replace an older mirrored picture on the public page.
- * The older `blogs` store is left as it was.
+ * also makes a new link replace an older mirrored picture on the public
+ * page, and an emptied link field takes a linked picture off it
+ * (`clearLink`). The older `blogs` store is left as it was.
  */
 import { PUBLIC_MEDIA_CONTAINERS, mediaUrlFor } from '../blob-paths.js';
 import { isDatabasePreconditionFailed } from '../cosmos-precondition.js';
 import { parseStorageRef } from '../gallery/storage-ref.js';
+import { siteOriginsFrom } from '../gallery/file-addresses.js';
+import { PRODUCTION_ORIGINS } from '../auth/cors.js';
 import {
   isExternalUrlString,
   requireImageExtension,
@@ -76,25 +80,45 @@ export function downloadUrlFor(container, blobPath, sourceUrl) {
 
 const MEDIA_ROUTE_PREFIX = '/api/public/media/';
 
-/** The path of an address, or '' when it is not a whole http(s) address or a site path. */
-function pathOf(value) {
-  if (value.startsWith('/')) return value;
+/** The origin of an address, or '' when it is not an http(s) address. */
+function originOf(value) {
   try {
     const parsed = new URL(value);
-    return ['http:', 'https:'].includes(parsed.protocol) ? parsed.pathname : '';
+    return ['http:', 'https:'].includes(parsed.protocol) ? parsed.origin : '';
   } catch {
     return '';
   }
 }
 
 /**
- * Whether a value names a file through the site's own media route, relative
- * (`/api/public/media/covers/a.png`) or as a whole address on any host, and
- * that route names a file in this site's storage.
+ * The origins a whole address must be on to count as the site's own: the
+ * API's public origin (`PUBLIC_API_ORIGIN`, file-addresses.js
+ * `siteOriginsFrom`) and the site's production origins (auth/cors.js). An
+ * address on any other host is someone else's, however its path reads, and
+ * is downloaded as before (#1977 review).
  */
-export function isOwnMediaAddress(value) {
+export function ownSiteOrigins(env = process.env) {
+  return [...new Set([...siteOriginsFrom(env), ...PRODUCTION_ORIGINS].map(originOf).filter(Boolean))];
+}
+
+/** The path of a site path, or of a whole address on one of `origins`; '' otherwise. */
+function ownPathOf(value, origins) {
+  if (value.startsWith('/')) return value.startsWith('//') ? '' : value;
+  if (!origins.includes(originOf(value))) return '';
+  return new URL(value).pathname;
+}
+
+/**
+ * Whether a value names a file through the site's own media route: a site
+ * path (`/api/public/media/covers/a.png`) or a whole address on one of the
+ * site's own origins, and that route names a file in this site's storage.
+ *
+ * @param {unknown} value
+ * @param {string[]} [origins] from `ownSiteOrigins`
+ */
+export function isOwnMediaAddress(value, origins = ownSiteOrigins()) {
   const text = typeof value === 'string' ? value.trim() : '';
-  if (!text || !pathOf(text).startsWith(MEDIA_ROUTE_PREFIX)) return false;
+  if (!text || !ownPathOf(text, origins).startsWith(MEDIA_ROUTE_PREFIX)) return false;
   return parseStorageRef(text) !== null;
 }
 
@@ -105,28 +129,65 @@ export function linkedImageField(address) {
 }
 
 /**
- * Point the image field at the site's own file and write the marker, in one
- * patch guarded by the version the feed delivered (when it carried one). A
- * record saved again since then is left alone: that save brings its own
- * delivery, which decides again.
+ * Whether the image field is one this module LINKED (never one it
+ * downloaded): one entry, no `ref`, naming exactly the marker's address.
  */
-async function linkOwnMedia({ store, log }, container, doc, address) {
-  const spec = MIRRORS[container];
-  const options = doc._etag ? { ifMatch: doc._etag } : {};
+export function isLinkedField(field, marker) {
+  if (!Array.isArray(field) || field.length !== 1 || !marker) return false;
+  const [entry] = field;
+  return Boolean(entry) && typeof entry === 'object' && !('ref' in entry) && entry.downloadURL === marker;
+}
+
+/**
+ * One patch, guarded by the version the feed delivered. A record with no
+ * version is not written (the write would be unguarded); a record saved
+ * again since the delivery is left alone, because that save brings its own
+ * delivery, which decides again.
+ * @returns {Promise<string>} '' when written, otherwise the reason it was not
+ */
+async function guardedPatch(store, container, doc, updates) {
+  if (!doc._etag) return 'no_version';
   try {
-    await store.patchDoc(
-      container,
-      doc.id,
-      { [spec.targetField]: linkedImageField(address), [spec.markerField]: address },
-      options
-    );
+    await store.patchDoc(container, doc.id, updates, { ifMatch: doc._etag });
+    return '';
   } catch (err) {
-    if (isDatabasePreconditionFailed(err)) return { mirrored: false, reason: 'changed_since_read' };
+    if (isDatabasePreconditionFailed(err)) return 'changed_since_read';
     throw err;
   }
+}
+
+/** Point the image field at the site's own file and write the marker. */
+async function linkOwnMedia({ store, log }, container, doc, address) {
+  const spec = MIRRORS[container];
+  const skipped = await guardedPatch(store, container, doc, {
+    [spec.targetField]: linkedImageField(address),
+    [spec.markerField]: address,
+  });
+  if (skipped) return { mirrored: false, reason: skipped };
   log.log?.(`[${spec.tag}] Linked a site picture for a ${container} document`);
   return { mirrored: false, linked: true, reason: 'linked_own_media' };
 }
+
+/**
+ * The link field was emptied: a picture this module linked is taken off too,
+ * so the public page stops showing it. A downloaded copy (it has a `ref`) is
+ * left as it was, and no file is deleted here.
+ * @returns {Promise<{ mirrored: boolean, reason: string } | null>} null when there is nothing to clear
+ */
+async function clearLink({ store, log }, container, doc) {
+  const spec = MIRRORS[container];
+  if (!isLinkedField(doc[spec.targetField], doc[spec.markerField])) return null;
+  const skipped = await guardedPatch(store, container, doc, {
+    [spec.targetField]: undefined,
+    [spec.markerField]: undefined,
+  });
+  if (skipped) return { mirrored: false, reason: skipped };
+  log.log?.(`[${spec.tag}] Cleared a linked site picture for a ${container} document`);
+  return { mirrored: false, reason: 'cleared_link' };
+}
+
+const isBlank = (value) =>
+  value === undefined || value === null || (typeof value === 'string' && !value.trim());
 
 /** Fetch the image and store it with its marker. The result `mirror` reports. */
 async function storeMirror({ store, storage, fetchImage, log }, container, doc, newUrl) {
@@ -152,13 +213,30 @@ async function storeMirror({ store, storage, fetchImage, log }, container, doc, 
     contentType,
     size: buffer.length,
   });
-  // Marker written in the same patch, after the upload succeeded.
+  // Marker written in the same patch, after the upload succeeded. A file
+  // an earlier mirror of this record wrote, which the field named before
+  // this write or before a link replaced it, is no longer named by the
+  // record; for a certification the daily `cleanupUnusedCertImages`
+  // (timers/cert-image-cleanup.js) is what removes such a file. Nothing
+  // here deletes one.
   await store.patchDoc(container, doc.id, {
     [spec.targetField]: field,
     [spec.markerField]: newUrl,
   });
   log.log?.(`[${spec.tag}] Stored an image for a ${container} document`);
   return { mirrored: true, reason: 'mirrored' };
+}
+
+const NOT_EXTERNAL = Object.freeze({ mirrored: false, reason: 'not_external_url' });
+
+/** Run one write step; a failure is logged and reported, never thrown. */
+async function reportingFailure(d, container, step) {
+  try {
+    return await step();
+  } catch (err) {
+    d.log.error?.(`[${MIRRORS[container].tag}] Failed for a ${container} document: ${errorFacts(err)}`);
+    return { mirrored: false, reason: `error: ${errorCode(err)}` };
+  }
 }
 
 /**
@@ -170,8 +248,11 @@ async function storeMirror({ store, storage, fetchImage, log }, container, doc, 
 async function mirror(d, container, doc) {
   const spec = MIRRORS[container];
   const newUrl = doc?.[spec.urlField];
-  const ownMedia = spec.linkOwnMedia === true && isOwnMediaAddress(newUrl);
-  if (!ownMedia && !isExternalUrlString(newUrl)) return { mirrored: false, reason: 'not_external_url' };
+  if (spec.linkOwnMedia === true && isBlank(newUrl)) {
+    return reportingFailure(d, container, async () => (await clearLink(d, container, doc)) || { ...NOT_EXTERNAL });
+  }
+  const ownMedia = spec.linkOwnMedia === true && isOwnMediaAddress(newUrl, d.origins);
+  if (!ownMedia && !isExternalUrlString(newUrl)) return { ...NOT_EXTERNAL };
   const decision = await shouldProcessValue({
     value: newUrl,
     snapshotMarker: doc[spec.markerField],
@@ -180,13 +261,9 @@ async function mirror(d, container, doc) {
   });
   if (!decision.process) return { mirrored: false, reason: decision.reason };
 
-  try {
-    if (ownMedia) return await linkOwnMedia(d, container, doc, newUrl);
-    return await storeMirror(d, container, doc, newUrl);
-  } catch (err) {
-    d.log.error?.(`[${spec.tag}] Failed for a ${container} document: ${errorFacts(err)}`);
-    return { mirrored: false, reason: `error: ${errorCode(err)}` };
-  }
+  return reportingFailure(d, container, () =>
+    ownMedia ? linkOwnMedia(d, container, doc, newUrl) : storeMirror(d, container, doc, newUrl)
+  );
 }
 
 /** Whether a blog already has a cover: a non-empty image array, or an image object with an address. */
@@ -246,9 +323,16 @@ async function generateTemplateCover(d, doc) {
  * @param {{ uploadBlob: Function }} deps.storage - uploadBlob(container, blobName, content, contentType, { metadata })
  * @param {(url: string) => Promise<{buffer?: Buffer, contentType: string, refused?: string, reason?: string}>} [deps.fetchImage]
  * @param {{ log?: Function, warn?: Function, error?: Function }} [deps.log]
+ * @param {Record<string, string | undefined>} [deps.env] where `PUBLIC_API_ORIGIN` is read
  */
-export function createImageMirror({ store, storage, fetchImage = defaultFetchImage, log = {} }) {
-  const d = { store, storage, fetchImage, log };
+export function createImageMirror({
+  store,
+  storage,
+  fetchImage = defaultFetchImage,
+  log = {},
+  env = process.env,
+}) {
+  const d = { store, storage, fetchImage, log, origins: ownSiteOrigins(env) };
   return {
     mirror: (container, doc) => mirror(d, container, doc),
     generateTemplateCover: (doc) => generateTemplateCover(d, doc),

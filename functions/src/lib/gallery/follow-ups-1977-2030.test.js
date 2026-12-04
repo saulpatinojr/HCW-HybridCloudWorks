@@ -1,14 +1,14 @@
 /**
  * The last follow-ups on the image gallery (#2030) and the "used by" count
- * for talks and certifications (#1977):
+ * for the other records (#1977):
  *   - a page that names the file with a query string after the address
  *     (`?v=2`) is found by the details dialog and the delete check, so the
  *     count there agrees with the gallery list's;
  *   - a cover the blog image defaults wrote on the API's own host is found;
  *   - a file name `new URL` encodes differently from `encodeURIComponent` is
  *     still found in a newsletter;
- *   - the list's "Used in" counts a talk and a certification, the same way
- *     the details dialog lists them;
+ *   - the list's "Used in" counts every kind of record the details dialog
+ *     lists, the same way, and says "at least" when a read was full or failed;
  *   - one replace pass moves one batch of pages, however many spellings.
  *
  * The in-memory database reads each query's own text for what these tests
@@ -28,11 +28,13 @@ import { parseGalleryListParams } from './filters.js';
 import { buildGalleryListing } from './listing.js';
 import {
   LISTED_OTHER_RECORDS,
+  OTHER_RECORD_READ_LIMIT,
   buildOtherRecordIndex,
   otherUsesOfRow,
   readOtherRecords,
 } from './listing-other-records.js';
-import { PICKED_IMAGE_STORES, storesNamingFile } from './picked-image-stores.js';
+import { OLDER_RECORD_USE } from './legacy-blogs.js';
+import { PICKED_IMAGE_STORES, otherRecordUses, storesNamingFile } from './picked-image-stores.js';
 import { PROPAGATE_BATCH, propagateImageUrl } from './propagate.js';
 import { FILE_STILL_NAMED_QUERY_STRING_QUERY, pageStillNamesFile } from './usage.js';
 
@@ -197,7 +199,7 @@ describe('a file name `new URL` encodes differently from `encodeURIComponent` (#
   });
 });
 
-describe("the gallery list's \"Used in\" counts talks and certifications (#1977)", () => {
+describe("the gallery list's \"Used in\" counts every other kind of record (#1977)", () => {
   const row = { id: 'row-1', title: 'Example image', imageUrl: URL_A, storagePath: PATH_A };
   const readings = [
     { key: 'speaking-event', docs: [{ eventImageUrl: `https://hybridcloudworks.com${URL_A}` }] },
@@ -236,28 +238,58 @@ describe("the gallery list's \"Used in\" counts talks and certifications (#1977)
     expect(otherUsesOfRow(new Map(), row)).toEqual([]);
   });
 
-  it('reads both containers once, and leaves out one that cannot be read', async () => {
+  it('reads each kind once, and marks one that failed or was full as a minimum', async () => {
     const onError = vi.fn();
+    const full = Array.from({ length: OTHER_RECORD_READ_LIMIT + 1 }, () => URL_A);
     const store = {
       queryDocs: vi.fn(async (container) => {
         if (container === 'certifications') throw new Error('database unavailable');
-        return [{ eventImageUrl: URL_A }];
+        if (container === 'listen_and_learn') return full;
+        if (container === 'speakerevents') return [{ eventImageUrl: URL_A }];
+        return [];
       }),
     };
-    expect(await readOtherRecords(store, onError)).toEqual([
-      { key: 'speaking-event', docs: [{ eventImageUrl: URL_A }] },
-      { key: 'certification', docs: [] },
-    ]);
+    const readings = await readOtherRecords(store, onError);
+    expect(readings.map((r) => r.key)).toEqual(LISTED_OTHER_RECORDS.map((entry) => entry.key));
+    const byKey = Object.fromEntries(readings.map((r) => [r.key, r]));
+    expect(byKey['speaking-event']).toEqual({ key: 'speaking-event', docs: [{ eventImageUrl: URL_A }], incomplete: false });
+    expect(byKey.certification).toEqual({ key: 'certification', docs: [], incomplete: true });
+    expect(byKey['book-cover'].docs).toHaveLength(OTHER_RECORD_READ_LIMIT);
+    expect(byKey['book-cover'].incomplete).toBe(true);
     expect(onError).toHaveBeenCalledTimes(1);
-    expect(store.queryDocs.mock.calls.map((call) => call[0])).toEqual(['speakerevents', 'certifications']);
+    expect(store.queryDocs).toHaveBeenCalledTimes(LISTED_OTHER_RECORDS.length);
   });
 
-  it('names only kinds the file check also asks about', () => {
-    const keys = new Set(PICKED_IMAGE_STORES.map((entry) => entry.key));
+  it('lists every kind the details dialog lists, asking one more row than it keeps', () => {
+    const listed = LISTED_OTHER_RECORDS.map((entry) => entry.key);
+    expect(listed).toEqual(['older-record', ...PICKED_IMAGE_STORES.map((entry) => entry.key)]);
     for (const entry of LISTED_OTHER_RECORDS) {
-      expect(keys.has(entry.key), entry.key).toBe(true);
-      expect(entry.query).toMatch(/^SELECT TOP \d+ /);
+      expect(entry.query, entry.key).toMatch(new RegExp(`^SELECT TOP ${OTHER_RECORD_READ_LIMIT + 1} `));
     }
+  });
+
+  it('counts each other kind of record, in the order the details dialog lists them', () => {
+    const own = `https://hybridcloudworks.com${URL_A}`;
+    const index = buildOtherRecordIndex([
+      { key: 'older-record', docs: [{ heroImageUrl: URL_A }] },
+      { key: 'newsletter', docs: [own] },
+      { key: 'book-cover', docs: [URL_A] },
+      { key: 'ambassador-badge', docs: [URL_A] },
+      { key: 'speaker-headshot', docs: [URL_A] },
+      { key: 'blog-source', docs: [URL_A] },
+      { key: 'default-hero', docs: [{ technology: URL_A }] },
+    ]);
+    const uses = otherUsesOfRow(index, row);
+    expect(uses[0]).toEqual(OLDER_RECORD_USE);
+    const expected = PICKED_IMAGE_STORES.filter((entry) => !['certification', 'speaking-event'].includes(entry.key));
+    expect(uses.slice(1)).toEqual(otherRecordUses(expected));
+  });
+
+  it('marks every count "at least" when a read for it failed or was full', () => {
+    const listing = buildGalleryListing({ generated: [row], usageIncomplete: true }, listParams());
+    expect(listedRow(listing)).toMatchObject({ usageCount: 0, usageAtLeast: true });
+    const exact = buildGalleryListing({ generated: [row] }, listParams());
+    expect(listedRow(exact).usageAtLeast).toBeUndefined();
   });
 });
 
