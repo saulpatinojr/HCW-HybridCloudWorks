@@ -5,8 +5,9 @@
  * nothing at all when GitHub could not be read.
  *
  * The GitHub answers are shaped like the real runs and commits endpoints
- * (workflow_runs[].id / conclusion / head_sha / head_commit.timestamp;
- * commits[].sha / commit.committer.date). Nothing reaches the network.
+ * (workflow_runs[].id / status / conclusion / head_sha /
+ * head_commit.timestamp; one run by id; commits[].sha /
+ * commit.committer.date). Nothing reaches the network.
  */
 import { describe, it, expect, vi } from 'vitest';
 import {
@@ -21,7 +22,8 @@ import {
   RUNS_PER_READ,
   WATCH_INTERVAL_MS,
   createServerDeployWatch,
-  lastDeploy,
+  candidateRunIds,
+  deployOf,
   pendingCommits,
 } from './watch.js';
 import {
@@ -46,6 +48,7 @@ const DEPLOYED_AT = '2026-12-03T10:00:00Z';
 
 const deployRun = (over = {}) => ({
   id: 5001,
+  status: 'completed',
   conclusion: 'success',
   head_sha: DEPLOYED,
   head_commit: { id: DEPLOYED, timestamp: DEPLOYED_AT },
@@ -53,16 +56,26 @@ const deployRun = (over = {}) => ({
 });
 const commit = (n, date) => ({ sha: sha(n), commit: { committer: { date } } });
 
-/** A fake fetch answering the two endpoints the watch reads. */
-function github({ runs = [deployRun()], commits = [], runsStatus = 200, commitsStatus = 200 } = {}) {
+/**
+ * A fake fetch answering the three endpoints the watch reads: the run list,
+ * one run by id, and the commits. `byId` holds what a run's own record says
+ * when it differs from its row in the list (the list lags, #1564); a run
+ * not in `byId` reads back as its listed row.
+ */
+function github({ runs = [deployRun()], byId = {}, commits = [], runsStatus = 200, commitsStatus = 200 } = {}) {
   const urls = [];
   const fetch = vi.fn(async (url) => {
     urls.push(String(url));
-    const isRuns = /\/actions\/workflows\//.test(String(url));
-    return new Response(JSON.stringify(isRuns ? { workflow_runs: runs } : commits), {
-      status: isRuns ? runsStatus : commitsStatus,
-      headers: { 'content-type': 'application/json' },
-    });
+    const text = String(url);
+    const json = (body, status) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+    if (/\/actions\/workflows\//.test(text)) return json({ workflow_runs: runs }, runsStatus);
+    const one = text.match(/\/actions\/runs\/(\d+)$/);
+    if (one) {
+      const id = Number(one[1]);
+      const run = byId[id] ?? runs.find((row) => row.id === id);
+      return run ? json(run, 200) : json({ message: 'Not Found' }, 404);
+    }
+    return json(commits, commitsStatus);
   });
   return { fetch, urls };
 }
@@ -138,23 +151,37 @@ describe('serverDeployAttention', () => {
 
 describe('reading GitHub', () => {
   it('asks for few enough runs that the answer stays well under the fetch cap', () => {
-    expect(RUNS_PER_READ).toBe(5);
+    expect(RUNS_PER_READ).toBe(10);
   });
 
-  it('takes the newest successful run, past failed and cancelled ones', () => {
-    const rows = [deployRun({ id: 7, conclusion: 'failure' }), deployRun({ id: 6, conclusion: 'cancelled' }), deployRun()];
-    expect(lastDeploy(rows)).toEqual({ runId: 5001, sha: DEPLOYED, atMs: Date.parse(DEPLOYED_AT) });
-    expect(lastDeploy([deployRun({ conclusion: 'failure' })])).toBeNull();
-    expect(lastDeploy(null)).toBeNull();
+  it('takes a run as a deploy only when its own record says completed and success', () => {
+    expect(deployOf(deployRun())).toEqual({ runId: 5001, sha: DEPLOYED, atMs: Date.parse(DEPLOYED_AT) });
+    expect(deployOf(deployRun({ conclusion: 'failure' }))).toBeNull();
+    expect(deployOf(deployRun({ status: 'in_progress', conclusion: null }))).toBeNull();
+    expect(deployOf(deployRun({ status: 'queued', conclusion: 'success' }))).toBeNull();
+    expect(deployOf(null)).toBeNull();
   });
 
   it('refuses a successful run without its commit, rather than guess', () => {
-    expect(() => lastDeploy([deployRun({ head_sha: '../x' })])).toThrow(expect.objectContaining({ code: 'UPSTREAM_SHAPE' }));
-    expect(() => lastDeploy([deployRun({ head_commit: null })])).toThrow(expect.objectContaining({ code: 'UPSTREAM_SHAPE' }));
+    expect(() => deployOf(deployRun({ head_sha: '../x' }))).toThrow(expect.objectContaining({ code: 'UPSTREAM_SHAPE' }));
+    expect(() => deployOf(deployRun({ head_commit: null }))).toThrow(expect.objectContaining({ code: 'UPSTREAM_SHAPE' }));
+  });
+
+  it('reads every listed run by id except one the list already shows finished without success', () => {
+    const rows = [
+      deployRun({ id: 9, status: 'in_progress', conclusion: null }),
+      deployRun({ id: 8, status: 'completed', conclusion: 'failure' }),
+      deployRun({ id: 7, status: 'queued', conclusion: null }),
+      deployRun({ id: 6, status: 'completed', conclusion: 'cancelled' }),
+      deployRun({ id: 5 }),
+      { id: 'x' },
+    ];
+    expect(candidateRunIds(rows)).toEqual([9, 7, 5]);
+    expect(() => candidateRunIds(null)).toThrow(expect.objectContaining({ code: 'UPSTREAM_SHAPE' }));
   });
 
   it('counts the server commits after the deployed one, leaving the deployed one out', () => {
-    const deploy = lastDeploy([deployRun()]);
+    const deploy = deployOf(deployRun());
     const rows = [commit(3, '2026-12-04T11:00:00Z'), commit(2, '2026-12-04T09:30:00Z'), commit(1, DEPLOYED_AT)];
     expect(pendingCommits(rows, deploy)).toEqual({
       count: 2,
@@ -179,9 +206,11 @@ describe('createServerDeployWatch', () => {
     const outcome = await watch(store, gh, { syncReminders }).checkIfDue();
     expect(outcome).toMatchObject({ checked: true, ok: true, pending: 1, written: true, synced: true });
     expect(gh.urls[0]).toBe(
-      'https://api.github.com/repos/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml/runs?branch=main&status=success&per_page=5'
+      'https://api.github.com/repos/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml/runs?branch=main&per_page=10'
     );
-    expect(gh.urls[1]).toContain('/commits?sha=main&path=functions&since=2026-12-03T10%3A00%3A00.000Z');
+    expect(gh.urls[1]).toBe('https://api.github.com/repos/saulpatinojr/HCW-HybridCloudWorks/actions/runs/5001');
+    expect(gh.urls[2]).toContain('/commits?sha=main&path=functions&since=2026-12-03T10%3A00%3A00.000Z');
+    expect(gh.urls).toHaveLength(3);
     expect(store.docs.get(SERVER_DEPLOY_WATCH_DOC_ID)).toMatchObject({
       deployedSha: DEPLOYED,
       deployRunId: 5001,
@@ -216,10 +245,48 @@ describe('createServerDeployWatch', () => {
     expect(warn.mock.calls[0][0]).not.toMatch(/github|http/i);
   });
 
+  it('takes a newer run the list still shows as running when its own record says it succeeded', async () => {
+    const NEWER = sha(2);
+    const NEWER_AT = '2026-12-04T12:00:00Z';
+    const finished = deployRun({ id: 5002, head_sha: NEWER, head_commit: { id: NEWER, timestamp: NEWER_AT } });
+    const store = memoryStore();
+    const gh = github({
+      runs: [{ ...finished, status: 'in_progress', conclusion: null }, deployRun()],
+      byId: { 5002: finished },
+      commits: [commit(2, NEWER_AT)],
+    });
+    const outcome = await watch(store, gh).checkIfDue();
+    expect(outcome).toMatchObject({ ok: true, pending: 0 });
+    expect(store.docs.get(SERVER_DEPLOY_WATCH_DOC_ID)).toMatchObject({ deployedSha: NEWER, deployRunId: 5002 });
+    // It stopped at the first success: the older run was never read.
+    expect(gh.urls.filter((url) => /\/actions\/runs\//.test(url))).toEqual([
+      'https://api.github.com/repos/saulpatinojr/HCW-HybridCloudWorks/actions/runs/5002',
+    ]);
+  });
+
+  it('reads past a run that is still running and skips listed failures without reading them', async () => {
+    const store = memoryStore();
+    const gh = github({
+      runs: [
+        deployRun({ id: 5004, status: 'in_progress', conclusion: null }),
+        deployRun({ id: 5003, conclusion: 'failure' }),
+        deployRun(),
+      ],
+      commits: [commit(1, DEPLOYED_AT)],
+    });
+    const outcome = await watch(store, gh).checkIfDue();
+    expect(outcome).toMatchObject({ ok: true, pending: 0 });
+    expect(store.docs.get(SERVER_DEPLOY_WATCH_DOC_ID).deployRunId).toBe(5001);
+    expect(gh.urls.filter((url) => /\/actions\/runs\//.test(url)).map((url) => url.split('/').pop())).toEqual(['5004', '5001']);
+  });
+
   it('says nothing when no deploy in the list succeeded', async () => {
     const store = memoryStore();
-    const outcome = await watch(store, github({ runs: [deployRun({ conclusion: 'failure' })] })).checkIfDue();
+    const gh = github({ runs: [deployRun({ conclusion: 'failure' }), deployRun({ id: 5000, status: 'queued', conclusion: null })] });
+    const outcome = await watch(store, gh).checkIfDue();
     expect(outcome.ok).toBe(false);
+    // One read by id (the queued run), no paging past the list, and no commits read.
+    expect(gh.urls).toHaveLength(2);
     expect(store.docs.get(SERVER_DEPLOY_WATCH_DOC_ID).lastError).toMatch(/^NO_DEPLOY_FOUND: /);
     expect(serverDeployAttention(store.docs.get(SERVER_DEPLOY_WATCH_DOC_ID), NOW.getTime())).toEqual([]);
   });

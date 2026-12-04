@@ -7,13 +7,26 @@
  * (labs/drift.js) already read this public repository, through the same
  * pinned, redirect-refusing, size-capped fetch:
  *
- *   1. actions/workflows/deploy-functions.yml/runs?branch=main&status=success&per_page=5
- *      The newest run that succeeded: the commit it deployed and that
- *      commit's time. Only runs on main count (the workflow's environment
- *      refuses every other branch anyway). Five rows, success only: a run
- *      row is about 14 KB, and thirty of every status came to about 410 KB,
- *      too near the fetch's 512 KB cap. `lastDeploy` still checks each
- *      row's conclusion, in case the filter ever lets another through.
+ *   1. actions/workflows/deploy-functions.yml/runs?branch=main&per_page=10
+ *      The ten newest runs on main, with no status filter. Then each
+ *      candidate is read by its id (actions/runs/:id), newest first, and the
+ *      first whose own record says completed and success is the deploy: the
+ *      commit it deployed and that commit's time. Only runs on main count
+ *      (the workflow's environment refuses every other branch anyway).
+ *      WHY NOT `status=success`: that filter is answered from a search index
+ *      that lags, and has named the previous deploy for a while after a newer
+ *      one finished (CHANGELOG, #1205 and #1564); scripts/lib/
+ *      deploy-drift-github.mjs stopped asking it for the same reason. The
+ *      unfiltered listing can be stale too, so a row it shows as a success,
+ *      queued or in progress is read by id; a row it already shows as
+ *      finished without success is passed over. The reads stop at the first
+ *      success, so a usual hour costs three calls (list, one run, commits)
+ *      against the 60-an-hour anonymous limit; ten runs read one by one is
+ *      the worst case. No success among the ten means "no deploy found",
+ *      said quietly, with no paging.
+ *      SIZE: a run row is about 14 KB, so ten are about 140 KB and one run
+ *      read by id about 14 KB, well under the fetch's 512 KB cap (thirty
+ *      rows came to about 410 KB, which is why the list is kept short).
  *   2. commits?sha=main&path=functions&since=<that time>
  *      The commits on main under functions/ from then on, less the deployed
  *      commit itself.
@@ -26,7 +39,7 @@
  *     commits are in merge order and "since the deployed commit's time" is
  *     "after it". A merge commit or a rebase that kept old dates would break
  *     this, and none is used on main.
- *   - The deploy taken is the newest-created successful run. A re-run of an
+ *   - The deploy taken is the newest-listed successful run. A re-run of an
  *     older run (a rollback to an earlier commit) is created earlier, so it
  *     is not seen: the watch goes on believing the newer commit is live, and
  *     says nothing about server code the rollback took away.
@@ -78,8 +91,8 @@ const SHA = /^[0-9a-f]{40}$/;
 
 /** A little under an hour, so a five-minute timer that starts late does not slip to sixty-five. */
 export const WATCH_INTERVAL_MS = 55 * MINUTE_MS;
-/** Successful runs asked for (only the newest is used; the rest are spare rows). */
-export const RUNS_PER_READ = 5;
+/** Runs listed, of any status; the newest successful one among them is the deploy. */
+export const RUNS_PER_READ = 10;
 /** Commits asked for. More than this waiting is said as "30 or more". */
 export const COMMITS_PER_READ = 30;
 
@@ -97,19 +110,39 @@ async function getJson(fetchImpl, path, timeoutMs) {
 }
 
 /**
- * The newest successful run in GitHub's list (newest first) as
- * `{ runId, sha, atMs }`, or null when none of them succeeded.
+ * One run read by id as `{ runId, sha, atMs }` when its own record says it
+ * completed with success, or null when it did not (yet).
  */
-export function lastDeploy(rows) {
-  for (const row of Array.isArray(rows) ? rows : []) {
-    if (row?.conclusion !== 'success') continue;
-    const runId = row?.id;
-    const sha = row?.head_sha;
-    const atMs = msOf(row?.head_commit?.timestamp);
-    if (!Number.isSafeInteger(runId) || runId <= 0 || !SHA.test(String(sha)) || !Number.isFinite(atMs)) {
-      throw new RepoSourceError('A successful deploy run is missing its commit.', { code: 'UPSTREAM_SHAPE' });
-    }
-    return { runId, sha, atMs };
+export function deployOf(run) {
+  if (run?.status !== 'completed' || run?.conclusion !== 'success') return null;
+  const runId = run?.id;
+  const sha = run?.head_sha;
+  const atMs = msOf(run?.head_commit?.timestamp);
+  if (!Number.isSafeInteger(runId) || runId <= 0 || !SHA.test(String(sha)) || !Number.isFinite(atMs)) {
+    throw new RepoSourceError('A successful deploy run is missing its commit.', { code: 'UPSTREAM_SHAPE' });
+  }
+  return { runId, sha, atMs };
+}
+
+/**
+ * The ids worth reading from the listing (newest first, as GitHub lists
+ * them): every row except one the listing already shows as finished without
+ * success. A listed success, queued or in-progress row is read by id,
+ * because the listing can lag behind the run's own record.
+ */
+export function candidateRunIds(rows) {
+  if (!Array.isArray(rows)) throw new RepoSourceError('The run list is not a list.', { code: 'UPSTREAM_SHAPE' });
+  return rows
+    .filter((row) => !(row?.status === 'completed' && row?.conclusion !== 'success'))
+    .map((row) => row?.id)
+    .filter((id) => Number.isSafeInteger(id) && id > 0);
+}
+
+/** The newest successful deploy among the listed runs, each read by id; null when none. */
+async function findDeploy(d, rows) {
+  for (const id of candidateRunIds(rows)) {
+    const deploy = deployOf(await getJson(d.fetchImpl, `actions/runs/${id}`, d.timeoutMs));
+    if (deploy) return deploy;
   }
   return null;
 }
@@ -139,16 +172,13 @@ export function pendingCommits(rows, deploy, perRead = COMMITS_PER_READ) {
 
 /** The fields one good read stores. */
 async function readGitHub(d) {
-  const runQuery = new URLSearchParams({ branch: REPO_REF, status: 'success', per_page: String(RUNS_PER_READ) });
+  const runQuery = new URLSearchParams({ branch: REPO_REF, per_page: String(RUNS_PER_READ) });
   const runs = await getJson(d.fetchImpl, `actions/workflows/${DEPLOY_WORKFLOW}/runs?${runQuery}`, d.timeoutMs);
-  if (!Array.isArray(runs?.workflow_runs)) {
-    throw new RepoSourceError('The run list is not a list.', { code: 'UPSTREAM_SHAPE' });
-  }
-  const deploy = lastDeploy(runs.workflow_runs);
+  const deploy = await findDeploy(d, runs?.workflow_runs);
   if (!deploy) {
     // No success in the list: what "deployed" means is not known, so nothing
     // is said rather than counting all of main as waiting.
-    throw new RepoSourceError('No successful deploy is in the run list.', { code: 'NO_DEPLOY_FOUND' });
+    throw new RepoSourceError('No successful deploy is among the newest runs.', { code: 'NO_DEPLOY_FOUND' });
   }
   const commitQuery = new URLSearchParams({
     sha: REPO_REF,
