@@ -29,7 +29,7 @@ Community Days rows, so one list holds every event worth applying to:
 
 - **Create manual entries from the admin UI.** An add/edit affordance
   (placement following existing Speaking page patterns — in the Future
-  Events tab or the hub's event editing flow) that writes through the
+  Events tab or the Speaking page's event editing flow) that writes through the
   existing `upsertSpeakerEvent` path: name, date, location, event URL,
   CFP deadline, description, status `idea` by default. The owner must be
   able to add an opportunity by hand without touching the API.

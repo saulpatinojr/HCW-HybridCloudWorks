@@ -45,7 +45,7 @@ Beside the list is a **small month calendar**. It marks:
   however many there are. Choose the day to see how many and the first few
   names;
 - a diamond on the day of each of **your own talks** that is sent or accepted
-  (from the hub's Upcoming and Past tabs: Speaking page status *Proposed* or
+  (from the Speaking page's Upcoming and Past tabs: Speaking page status *Proposed* or
   *Accepted*);
 - a ring on the day a call for speakers closes;
 - a warning sign, and a red frame, on a **clash** day (the rule is below).

@@ -137,6 +137,14 @@ describe('each admin Page’s tab bar', () => {
   });
 
   it.each(withTabs)('%s takes its name from the nav registry', (name, source) => {
+    // Every tab bar is counted, so one that loses its label fails too (#2099 review).
+    const bars = source.match(/<HubTabs\b/g) ?? [];
+    const named =
+      source.match(/<HubTabs\b[\s\S]*?\slabel=\{navItemById\('[a-z-]+'\)\.label\}/g) ?? [];
+    expect(
+      named.length,
+      `${name}: every <HubTabs> needs label={navItemById('<page id>').label}`
+    ).toBe(bars.length);
     for (const [block] of source.matchAll(/<HubTabs\b[\s\S]*?\slabel=(?:"[^"]*"|\{[^}]*\})/g)) {
       const id = /label=\{navItemById\('([a-z-]+)'\)\.label\}$/.exec(block)?.[1];
       expect(id, `${name}: label={navItemById('<page id>').label}`).toBeTruthy();

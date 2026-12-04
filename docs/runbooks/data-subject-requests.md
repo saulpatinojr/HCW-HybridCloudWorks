@@ -106,7 +106,7 @@ curl -sSf -X DELETE "https://api.resend.com/audiences/<AUDIENCE_ID>/contacts/<CO
 
 ### Step 2: Redact matches in the `ambassador` container
 For each match Step 2 of section 3 found, remove the requester's details. The record itself is the owner's and stays: never delete the document.
-- **In a text field:** Edit the record on the Admin Ambassador page (<https://hybridcloudworks.com/admin/ambassador>) to delete or redact the requester's text. Hub edits go through the Function App with optimistic concurrency ETags (`functions/src/lib/ambassador/applications.js`), ensuring concurrent edits are safely coordinated.
+- **In a text field:** Edit the record on the Admin Ambassador page (<https://hybridcloudworks.com/admin/ambassador>) to delete or redact the requester's text. Page edits go through the Function App with optimistic concurrency ETags (`functions/src/lib/ambassador/applications.js`), ensuring concurrent edits are safely coordinated.
 - **A file or image stored in the estate** (a blob path):
   1. Remove its entry from `files` or `images` on the Ambassador page.
   2. Delete the blob itself from storage account `stsiteprodcus01` (resource group `rg-stor-site-prod-cus`), in the entry's container (`speakerevents` by default) at `path`:
