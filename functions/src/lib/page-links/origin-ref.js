@@ -34,6 +34,7 @@ import { AuthoredError } from "../http/error-response.js";
 import { ORIGIN_PAGES, ORIGIN_PAGE_IDS, trimmedLabel } from "./origin-pages.js";
 import { isAgentUser } from "../agent-content/keys.js";
 import { agentSwitchesOn } from "../agent-content/agent-switches.js";
+import { refusalFor, switchIsOn } from "./origin-switch.js";
 
 /** Record ids on the Pages below: uuids with a prefix, or fixed seed ids. */
 const REF_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
@@ -95,16 +96,6 @@ async function agentMayRead(store, user, page) {
   if (!isAgentUser(user)) return true;
   return switchIsOn(page, await agentSwitchesOn(store, user.agent));
 }
-
-/**
- * Whether one Page's switch is among `on`. A Page that names no switch
- * (`agentSection: null`, the Recording Hub) is never open to a key, whatever
- * switches it has on, so the answer for it is always false.
- */
-const switchIsOn = (page, on) =>
-  typeof page.agentSection === "string" &&
-  page.agentSection !== "" &&
-  on.includes(page.agentSection);
 
 // The switches on one agent key's own record, failing closed: moved to
 // agent-content/agent-switches.js, re-exported here for older importers.
@@ -198,13 +189,7 @@ export async function resolveOriginRef(store, input, { user = null } = {}) {
   if (!ref) return null;
   const page = ORIGIN_PAGES[ref.page];
   if (!(await agentMayRead(store, user, page))) {
-    // A Page that names no switch (the Recording Hub) is closed to every
-    // key; saying "its switch is off" would suggest one could be turned on.
-    throw new OriginRefForbiddenError(
-      page.agentSection
-        ? "This key may not send work for this Page: its switch for that section is off."
-        : "This key may not send work for this Page: no agent key may send work for it.",
-    );
+    throw new OriginRefForbiddenError(refusalFor(page));
   }
   const doc = await store.readDoc(page.container, ref.id, ref.id);
   const verdict = page.check(doc || null, ref.part);
