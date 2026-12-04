@@ -263,11 +263,23 @@ leave it.
 - The Recording Hub's origin reference (`recording-hub` in
   `functions/src/lib/page-links/origin-pages.js`, added for #1951) names no
   switch either (`agentSection: null`), so it is refused to every key and
-  left out of every answer a key reads. An older gap stays open: a draft
-  the AI made from a recording also stores the recording's id in
-  `sourceRecordingId`, and usually takes its title, and a key with the
-  Pipeline switch can read both on the draft. The decision is tracked on
-  [#2096](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2096).
+  left out of every answer a key reads.
+- A draft the AI made from a recording also stores the recording's id in
+  an older field, `sourceRecordingId`, and its title is often the
+  recording's own (the model gave none, or gave the same words back).
+  Until 2026-12-04 a key with the Pipeline switch could read both on the
+  draft. The owner decided on 2026-12-04 to hide them
+  ([#2096](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2096)),
+  and they are now hidden the same way as the reference, in the same
+  clean-up every answer to a key goes through
+  (`withoutHiddenOrigins` in `functions/src/lib/page-links/origin-ref.js`):
+  `sourceRecordingId` is left out, and while the draft's title is still
+  the recording's a key sees "Untitled draft" in its place. The draft keeps
+  a copy of that title (`recordingTitle`) so the clean-up can tell; once a
+  person changes the title, the key sees the new one. A person sees every
+  draft as before. Drafts made before this change have no copy, so a key
+  still sees their title if it is the recording's; `sourceRecordingId` is
+  hidden on those too.
 
 **What follows from it.** A key with the Second Brain switch on can read
 the text of the owner's recordings, and so can anyone who holds that key.

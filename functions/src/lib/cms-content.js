@@ -39,6 +39,22 @@ import {
   mayFilterByOrigin,
   originFilterClause,
 } from './page-links/origin-ref.js';
+import { isAgentUser } from './agent-content/keys.js';
+
+/**
+ * For an agent key, the piece's copy of a recording's title (#2096) as
+ * `{ recordingTitle }`, to sit at the top of a versions answer: a version
+ * row keeps the title the piece had when it was saved, and carries no copy
+ * of its own, so the clean-up (page-links/origin-ref.js,
+ * withoutHiddenOrigins) reads this one for every row under it and then
+ * drops it. Nothing for a person, whose answer is not cleaned, so no read.
+ */
+async function copiedTitleForKey(store, user, contentId) {
+  if (!isAgentUser(user)) return {};
+  const piece = await store.readDoc("content", contentId, contentId);
+  const copy = piece?.recordingTitle;
+  return typeof copy === "string" && copy ? { recordingTitle: copy } : {};
+}
 
 /**
  * Ported verbatim from Site-Main cms-functions.js:2211
@@ -124,6 +140,10 @@ export const ADMIN_CONTENT_SNAPSHOT_FIELDS = [
   "ideaOrigin",
   // The admin Page that sent it into the Pipeline (#1886, page-links/origin-ref.js).
   "originRef",
+  // A title an AI draft copied from a recording (#2096): listed so the
+  // answer to an agent key can show a neutral title in its place
+  // (page-links/origin-ref.js, withoutHiddenOrigins, which then drops it).
+  "recordingTitle",
 ];
 
 export const LIST_DEFAULT_LIMIT = 25;
@@ -458,7 +478,7 @@ export function createCmsContentHandlers({
         name: "listContentVersions",
         failure: "Failed to list content versions",
       },
-      async (request) => {
+      async (request, context, auth) => {
         const contentId = request.params?.id;
         if (!contentId) return json(400, { error: "id required" });
         const versions = await store.queryDocs(
@@ -471,6 +491,7 @@ export function createCmsContentHandlers({
           contentId,
           versions,
           limit: VERSIONS_LIST_LIMIT,
+          ...(await copiedTitleForKey(store, auth.user, contentId)),
         });
       },
     ),
@@ -478,7 +499,7 @@ export function createCmsContentHandlers({
     /** GET /api/cms/content/{id}/versions/{versionId} — one version, body included. */
     getVersion: guardedHere(
       { name: "getContentVersion", failure: "Failed to read content version" },
-      async (request) => {
+      async (request, context, auth) => {
         const contentId = request.params?.id;
         const versionId = request.params?.versionId;
         if (!contentId || !versionId)
@@ -492,7 +513,11 @@ export function createCmsContentHandlers({
         if (!version || version.contentId !== contentId) {
           return json(404, { error: `version ${versionId} not found` });
         }
-        return json(200, { success: true, version });
+        return json(200, {
+          success: true,
+          version,
+          ...(await copiedTitleForKey(store, auth.user, contentId)),
+        });
       },
     ),
 

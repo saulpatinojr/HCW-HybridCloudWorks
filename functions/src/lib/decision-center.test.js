@@ -4,6 +4,7 @@
  * role each source needs, and the bounded, ordered read every source makes.
  */
 import { describe, it, expect, vi } from 'vitest';
+import { AGENT_USER } from './agent-content/keys.js';
 import { SOURCES, collectDecisions, createDecisionCenterHandlers } from './decision-center.js';
 import { byNewest, countByCategory, decisionItem } from './decision-center/items.js';
 import { CANONICAL_TYPE_SQL } from './decision-center/content-sources.js';
@@ -372,6 +373,51 @@ describe('getDecisionCenter', () => {
     expect(body).toMatchObject({ success: true, generatedAt: NOW.toISOString(), errors: [] });
     expect(body.items.length).toBe(body.counts.all);
     expect(body.sources).toHaveLength(SOURCES.length);
+  });
+});
+
+describe('getDecisionCenter — a draft titled from a recording (#2096)', () => {
+  const data = {
+    ...FULL,
+    content: [
+      ...FULL.content,
+      {
+        id: 'rec-draft',
+        contentStatus: 'draft',
+        type: 'coder_corner',
+        Title: 'Example Recording',
+        recordingTitle: 'Example Recording',
+        fetchedAt: '2026-10-05T00:00:00Z',
+      },
+      {
+        id: 'retitled',
+        contentStatus: 'draft',
+        type: 'coder_corner',
+        Title: 'A person chose this',
+        recordingTitle: 'Example Recording',
+        fetchedAt: '2026-10-05T00:00:00Z',
+      },
+    ],
+  };
+  const itemOf = (body, id) => body.items.find((item) => item.id === `content:${id}`);
+
+  it('shows an agent key a neutral title while the title is still the recording’s', async () => {
+    const guard = { requireRole: vi.fn(async () => ({ user: AGENT_USER, role: 'editor', error: null })) };
+    const res = await createDecisionCenterHandlers({ guard, store: fakeStore(data), now, env: ENV }).getDecisionCenter(
+      request,
+      context
+    );
+    const body = JSON.parse(res.body);
+    expect(itemOf(body, 'rec-draft').title).toBe('Untitled draft');
+    expect(itemOf(body, 'retitled').title).toBe('A person chose this');
+    expect(res.body).not.toContain('Example Recording');
+  });
+
+  it('shows a person the stored title', async () => {
+    const h = createDecisionCenterHandlers({ guard: guardAs('editor'), store: fakeStore(data), now, env: ENV });
+    const body = JSON.parse((await h.getDecisionCenter(request, context)).body);
+    expect(itemOf(body, 'rec-draft').title).toBe('Example Recording');
+    expect(itemOf(body, 'retitled')).not.toHaveProperty('recordingTitle');
   });
 });
 

@@ -249,6 +249,57 @@ describe('createContentFromRecording', () => {
     expect(drafter.generateDraft.mock.calls[0][0].scrapedTitle).toBe('Landing zones, live');
   });
 
+  describe("keeps a copy of the recording's title only when the draft's title is the recording's (#2096)", () => {
+    const untitledModel = { generateDraft: vi.fn(async () => ({ ...goodDraft, title: '' })) };
+
+    it('copies the title into recordingTitle when the model gave none and the request named none', async () => {
+      const { store, handler } = build({ drafter: untitledModel });
+      const res = parse(await handler(request({ recordingId: 'rec-1', contentType: 'blog_post' }), ctx));
+      expect(res.status).toBe(200);
+      const doc = store.data.content.get('content-uuid-1');
+      expect(doc).toMatchObject({
+        Title: 'Landing zones, live',
+        title: 'Landing zones, live',
+        recordingTitle: 'Landing zones, live',
+      });
+    });
+
+    it("keeps a copy when the model gave the recording's title back as its own", async () => {
+      const echo = { generateDraft: vi.fn(async () => ({ ...goodDraft, title: 'Landing zones, live' })) };
+      const { store, handler } = build({ drafter: echo });
+      await handler(request({ recordingId: 'rec-1', contentType: 'blog_post' }), ctx);
+      expect(store.data.content.get('content-uuid-1').recordingTitle).toBe('Landing zones, live');
+    });
+
+    it('keeps no copy when the model gave a title of its own', async () => {
+      const { store, handler } = build();
+      await handler(request({ recordingId: 'rec-1', contentType: 'blog_post' }), ctx);
+      const doc = store.data.content.get('content-uuid-1');
+      expect(doc.Title).toBe('Why hub and spoke still wins');
+      expect(doc).not.toHaveProperty('recordingTitle');
+    });
+
+    it('keeps no copy when the title is the one the request typed', async () => {
+      const { store, handler } = build({ drafter: untitledModel });
+      await handler(request({ recordingId: 'rec-1', contentType: 'blog_post', title: 'Typed title' }), ctx);
+      const doc = store.data.content.get('content-uuid-1');
+      expect(doc.Title).toBe('Typed title');
+      expect(doc).not.toHaveProperty('recordingTitle');
+    });
+
+    it('keeps no copy when the recording has no title either', async () => {
+      const untitled = { id: 'rec-2', transcript: TRANSCRIPT, status: 'new' };
+      const { store, handler } = build({
+        store: memStore({ recordings: [untitled] }),
+        drafter: untitledModel,
+      });
+      await handler(request({ recordingId: 'rec-2', contentType: 'blog_post' }), ctx);
+      const doc = store.data.content.get('content-uuid-1');
+      expect(doc.Title).toBe('Untitled recording');
+      expect(doc).not.toHaveProperty('recordingTitle');
+    });
+  });
+
   it('refuses without the editor role, before reading the body', async () => {
     const drafter = { generateDraft: vi.fn() };
     const handler = createContentFromRecordingHandler({

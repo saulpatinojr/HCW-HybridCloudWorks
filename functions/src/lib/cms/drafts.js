@@ -392,6 +392,11 @@ export function toDraftSummary(doc = {}) {
     live: doc.Live === true,
     origin: doc.draftOrigin || (doc.repoPath ? DRAFT_ORIGINS.repo : null),
     originRef: originRefOf(doc),
+    // A title copied from a recording (#2096), only when there is one: the
+    // answer to an agent key shows a neutral title in its place and drops
+    // this (page-links/origin-ref.js, withoutHiddenOrigins).
+    ...(typeof doc.recordingTitle === "string" &&
+      doc.recordingTitle && { recordingTitle: doc.recordingTitle }),
     kind: resolveKind(doc),
     ideaOrigin: resolveIdeaOrigin(doc),
     repoPath: doc.repoPath || null,

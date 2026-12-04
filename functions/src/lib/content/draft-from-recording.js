@@ -226,7 +226,8 @@ async function draftFromRecording({ drafter, store, persist, now, uuid, log }, b
   const transcript = checkedTranscript(input, recording);
   const originRef = await recordingOriginRef(store, input.recordingId, user, log);
 
-  const title = input.title || String(recording.title || '').trim() || 'Untitled recording';
+  const recordingTitle = String(recording.title || '').trim();
+  const title = input.title || recordingTitle || 'Untitled recording';
   const type = RECORDING_CONTENT_TYPES[input.contentType];
   const cloudProvider = inferProviderFromRecording({
     cloudProvider: input.cloudProvider,
@@ -260,7 +261,7 @@ async function draftFromRecording({ drafter, store, persist, now, uuid, log }, b
     // The critique is the editor's call at review time, as it is for the
     // forge; running it here would double the model cost of every routing.
     runEditorialCritique: false,
-    data: recordingDraftData({ parsed, title, postContent, cloudProvider, input, stamp, type }),
+    data: recordingDraftData({ parsed, title, recordingTitle, postContent, cloudProvider, input, stamp, type }),
     // Written with the draft in one create, so there is no second write to
     // lose and the draft never exists without its link.
     originRef,
@@ -325,13 +326,27 @@ async function recordingOriginRef(store, recordingId, user, log) {
   }
 }
 
-/** The content document a recording draft is created as. */
-function recordingDraftData({ parsed, title, postContent, cloudProvider, input, stamp, type }) {
+/**
+ * The content document a recording draft is created as.
+ *
+ * `recordingTitle` is written only when the draft's title is the
+ * recording's own (#2096): the model gave none and the recording's was
+ * used, or the model, which is shown the recording's title, gave the same
+ * words back. It is a copy of the title, kept so an answer to an agent key
+ * can show a neutral title while the draft's title is still the
+ * recording's (page-links/origin-ref.js, `copiedTitleField`). A person sees
+ * the draft as before.
+ */
+function recordingDraftData({ parsed, title, recordingTitle, postContent, cloudProvider, input, stamp, type }) {
   const keyTopics = () => (Array.isArray(parsed.keyTopics) ? parsed.keyTopics.slice(0, 12).map(String) : []);
+  const draftTitle = String(parsed.title || title).slice(0, MAX_TITLE_CHARS);
+  const isRecordings =
+    Boolean(recordingTitle) && draftTitle.trim() === recordingTitle.slice(0, MAX_TITLE_CHARS).trim();
   return {
     type: type.publishType,
-    Title: String(parsed.title || title).slice(0, MAX_TITLE_CHARS),
-    title: String(parsed.title || title).slice(0, MAX_TITLE_CHARS),
+    Title: draftTitle,
+    title: draftTitle,
+    ...(isRecordings && { recordingTitle: draftTitle }),
     Summary: String(parsed.summary || ''),
     summary: String(parsed.summary || ''),
     Content: postContent,

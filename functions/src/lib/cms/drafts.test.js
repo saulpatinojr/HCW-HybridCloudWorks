@@ -4,6 +4,7 @@
  * condition — that no draft can reach a public read.
  */
 import { describe, it, expect } from "vitest";
+import { withoutHiddenOrigins } from "../page-links/origin-ref.js";
 import { readFileSync } from "node:fs";
 import {
   DRAFTS_STAGE_STATUS,
@@ -716,6 +717,18 @@ describe("toDraftSummary", () => {
     });
     expect(summary).not.toHaveProperty("fields");
     expect(JSON.stringify(summary)).not.toContain("Text.");
+  });
+
+  it("carries a title copied from a recording only when there is one (#2096)", () => {
+    expect(toDraftSummary(newDraft())).not.toHaveProperty("recordingTitle");
+    const doc = { ...newDraft(), Title: "Example Recording", recordingTitle: "Example Recording" };
+    expect(toDraftSummary(doc).recordingTitle).toBe("Example Recording");
+    // The open draft's editor fields sit under it, so the clean-up for an
+    // agent key reaches their title too (page-links/origin-ref.js).
+    const view = withoutHiddenOrigins(toDraftView(doc), ["recording-hub"]);
+    expect(view.title).toBe("Untitled draft");
+    expect(view.fields.title).toBe("Untitled draft");
+    expect(view).not.toHaveProperty("recordingTitle");
   });
 });
 
