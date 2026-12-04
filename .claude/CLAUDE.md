@@ -210,9 +210,11 @@ trips. The session is the orchestrator of a team of agents and does the work.
     why it could not wait.
   - **Report the count.** Say how many issues were open when the work
     started, how many the session closed, how many it opened, and how many
-    are open now, across the site and the add-on repositories, with each
-    ticket linked. Count other sessions' tickets too, so the number the owner
-    sees is the real one.
+    are open now, across every repository on the work board above (the
+    site, the four add-ons and the four App repositories), with each ticket
+    linked. Count other sessions' tickets too, so the number the owner sees
+    is the real one. A repository the session cannot read is named as not
+    counted, never left out quietly.
   - **A ticket whose remaining lines are only the owner's decisions** is not
     left open to hold them: ask the owner the question in one line with a
     recommendation, record the answer on the ticket, and close it.
