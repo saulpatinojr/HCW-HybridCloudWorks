@@ -386,7 +386,7 @@ describe('the study guide form’s Pick button', () => {
     const hub = renderTab();
     await openCertifications();
     expect(await picker().findByRole('alert')).toHaveTextContent(
-      'Could not read the list: the service is busy'
+      'Could not read the list: could not reach the server.'
     );
     fireEvent.click(picker().getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

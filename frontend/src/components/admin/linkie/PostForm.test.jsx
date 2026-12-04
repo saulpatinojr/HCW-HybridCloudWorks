@@ -196,7 +196,7 @@ describe('the post’s address, picked from the live pieces', () => {
     render(<Harness onSubmit={onSubmit} />);
     const { button, dialog } = await openPicker();
     expect(await dialog.findByRole('alert')).toHaveTextContent(
-      'Could not read the list: the service is not there yet'
+      'Could not read the list: could not reach the server.'
     );
     fireEvent.click(dialog.getByRole('button', { name: 'Close' }));
     await closed();
