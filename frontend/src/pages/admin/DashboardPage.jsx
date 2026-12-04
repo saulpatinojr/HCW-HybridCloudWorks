@@ -124,8 +124,7 @@ function DashboardStats({ counts }) {
       hint="Each type's total across every stage. A tile opens that type's review list, and its note says how many are waiting there."
     >
       {/* Sized by the card, like the pipeline: five from 48rem (the 926 px
-          card at xl), three from 32rem, two below. Not `@2xl`: index.css
-          sets `--container-2xl` to 1400px, so `@2xl` would never apply. */}
+          card at xl), three from 32rem, two below. */}
       <div className="@container">
         <div className="grid auto-rows-fr grid-cols-2 gap-3 @lg:grid-cols-3 @3xl:grid-cols-5">
           {tiles.map(({ label, ...tile }) => (

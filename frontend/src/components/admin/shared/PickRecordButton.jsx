@@ -107,9 +107,8 @@ const DESCRIPTION = 'Press one to use it. You can still type or paste into the f
 /**
  * The dialog's box: the screen's width less a margin on a phone, 36rem
  * (576px) at most on anything wider, and never taller than the screen (it
- * scrolls inside itself). `max-w-xl` and not the `max-w-2xl` other dialogs
- * use: this site's theme sets that one to 1400px (`--container-2xl` in
- * index.css), which is the whole width of a desktop screen.
+ * scrolls inside itself). A list of rows reads better a little narrower than
+ * the 42rem (`max-w-2xl`) the other dialogs use.
  */
 const DIALOG = 'w-[calc(100%-2rem)] min-w-0 [&>*]:min-w-0 max-h-[90vh] overflow-y-auto sm:max-w-xl';
 
