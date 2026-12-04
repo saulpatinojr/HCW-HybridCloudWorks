@@ -29,7 +29,7 @@ function RecordsTable({ records }) {
     return <p className="text-sm text-muted-foreground">Resend returned no DNS records.</p>;
   }
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
+    <div className="overflow-x-auto rounded-xl border border-border">
       <table className="w-full min-w-[44rem] text-left text-sm">
         <thead>
           <tr className="border-b border-border text-xs text-muted-foreground">
@@ -88,7 +88,7 @@ function TrackingSwitch({ id, label, checked, busy, onChange }) {
 
 export function TrackingControls({ domain, busy, onToggle }) {
   return (
-    <div className="space-y-2 rounded-lg border border-border p-3">
+    <div className="space-y-2 rounded-xl border border-border p-4">
       <p className="text-sm font-medium">Tracking</p>
       <div className="flex flex-wrap gap-6">
         <TrackingSwitch
@@ -107,7 +107,7 @@ export function TrackingControls({ domain, busy, onToggle }) {
         />
       </div>
       {/* Always shown, whatever the switches are set to: advice, not a state. */}
-      <p className="flex items-start gap-2 text-xs text-muted-foreground">
+      <p className="flex items-start gap-2 text-xs text-muted-foreground last:mb-0">
         <Info className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
         <span>
           Open tracking needs the tracking subdomain CNAME

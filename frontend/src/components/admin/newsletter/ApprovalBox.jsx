@@ -17,7 +17,7 @@ export default function ApprovalBox({ detail, dirty, busy, onApprove }) {
   // so the page says so instead of offering a button that cannot work.
   if (!detail.sendingEnabled) {
     return (
-      <p role="status" className="text-sm text-muted-foreground">
+      <p role="status" className="mb-0 text-sm text-muted-foreground">
         Sending is switched off, so this issue cannot be approved yet. It is turned on in Terraform
         (newsletter_sending_enabled).
       </p>
@@ -25,7 +25,7 @@ export default function ApprovalBox({ detail, dirty, busy, onApprove }) {
   }
   if (detail.templateProblem) {
     return (
-      <p role="alert" className="text-sm text-destructive">
+      <p role="alert" className="mb-0 text-sm text-destructive">
         The chosen template cannot be used yet. {detail.templateProblem.message} Fix it in
         Newsletter settings or choose the built-in design before approving.
       </p>
@@ -33,7 +33,7 @@ export default function ApprovalBox({ detail, dirty, busy, onApprove }) {
   }
   if (!detail.readyToSend) {
     return (
-      <p role="alert" className="text-sm text-destructive">
+      <p role="alert" className="mb-0 text-sm text-destructive">
         Add the {detail.missingSettings.join(' and ')} in Newsletter settings before approving.
       </p>
     );
@@ -42,7 +42,7 @@ export default function ApprovalBox({ detail, dirty, busy, onApprove }) {
   // settings, and it would refuse approval (SETTINGS_INVALID).
   if (!detail.sendPlan) {
     return (
-      <p role="alert" className="text-sm text-destructive">
+      <p role="alert" className="mb-0 text-sm text-destructive">
         The send day, time or time zone in Newsletter settings is not valid. Save them again before
         approving.
       </p>

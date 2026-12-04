@@ -30,13 +30,13 @@ export function recipientsRoute(broadcastId, type, after) {
 function RecipientList({ rows }) {
   if (rows.length === 0) return <p className="text-sm text-muted-foreground">Nobody yet.</p>;
   return (
-    <ul className="divide-y divide-border rounded-lg border border-border text-sm">
+    <ul className="divide-y divide-border rounded-xl border border-border text-sm">
       {rows.map((row, index) => (
         <li
           key={`${row.email}-${index}`}
           className="flex flex-wrap justify-between gap-2 px-3 py-2"
         >
-          <span className="break-all">{row.email || '—'}</span>
+          <span className="min-w-0 break-words">{row.email || '—'}</span>
           <span className="text-xs text-muted-foreground">
             {[row.count ? `${row.count}×` : null, row.bounce_type].filter(Boolean).join(' · ')}
           </span>

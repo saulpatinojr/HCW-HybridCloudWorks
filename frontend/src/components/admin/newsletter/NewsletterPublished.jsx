@@ -31,6 +31,7 @@ import {
 } from '@/components/ui/dialog';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import RoleGate from '@/components/admin/RoleGate';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import {
@@ -132,7 +133,7 @@ function IssuePanel({ detail, busy, notice, onCancel, onReschedule, onRetry, onD
     <Card className="space-y-3 p-4">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <StatusBadge status={itemStatus({ status: issue.status })} />
-        <span className="font-medium">{issue.subject}</span>
+        <span className="min-w-0 break-words font-medium">{issue.subject}</span>
         <span className="text-muted-foreground">{when}</span>
         {issue.broadcastStatus === 'queued' && (
           <span className="text-xs text-muted-foreground">Resend is delivering it now.</span>
@@ -390,13 +391,11 @@ export default function NewsletterPublished({ initialIssueId = null, today }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="text-sm font-semibold">Published</h3>
-          <p className="text-xs text-muted-foreground">
-            Sent, scheduled and failed issues, on the shared calendar. Choose one to see the email
-            and its numbers.
-          </p>
-        </div>
+        <SectionHeading title="Published">
+          Sent, scheduled and failed issues, on the shared calendar. Choose one to see the email and
+          its numbers. Check Resend now asks Resend for the state of every scheduled issue and
+          updates any that changed there.
+        </SectionHeading>
         <Button
           variant="outline"
           size="sm"

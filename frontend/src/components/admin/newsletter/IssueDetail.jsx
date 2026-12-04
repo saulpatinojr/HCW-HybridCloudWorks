@@ -169,7 +169,7 @@ function VersionHistory({ versions }) {
   const [open, setOpen] = useState(false);
   if (!versions?.length) return null;
   return (
-    <div className="rounded-lg border border-border/60">
+    <div className="rounded-xl border border-border/60">
       <button
         type="button"
         onClick={() => setOpen(!open)}
@@ -187,7 +187,10 @@ function VersionHistory({ versions }) {
           {versions.map((version) => (
             <li key={version.at} className="flex flex-wrap gap-x-2 text-muted-foreground">
               <span className="whitespace-nowrap">{formatWhen(version.at)}</span>
-              <span className="truncate font-medium text-foreground">
+              <span
+                className="min-w-0 max-w-full truncate font-medium text-foreground"
+                title={version.subject || undefined}
+              >
                 {version.subject || '(no subject)'}
               </span>
               <span>
@@ -364,7 +367,7 @@ function SendTimeField({ value, onChange, plan }) {
           </Button>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">{sendTimeHint(value, plan, zone)}</p>
+      <p className="mb-0 text-xs text-muted-foreground">{sendTimeHint(value, plan, zone)}</p>
     </div>
   );
 }
@@ -396,7 +399,7 @@ export function TemplateProblem({ problem }) {
 
 function Preview({ detail }) {
   return (
-    <div className="space-y-2">
+    <div className="min-w-0 space-y-2">
       <TemplateProblem problem={detail.templateProblem} />
       <EmailFrame title="Email preview" html={detail.preview.html} />
     </div>
@@ -454,7 +457,7 @@ function DraftEditor({
         <SendTimeField value={edits.sendAt} onChange={edits.setSendAt} plan={detail.sendPlan} />
         <ActionBar view={view} edits={edits} busy={busy} secondsLeft={secondsLeft} {...actions} />
         {edits.dirty && (
-          <p className="text-xs text-muted-foreground">
+          <p className="mb-0 text-xs text-muted-foreground">
             Unsaved changes. The preview shows the saved version until you save.
           </p>
         )}
@@ -462,13 +465,16 @@ function DraftEditor({
       </div>
 
       {view === 'drafts' && (
-        <div className="rounded-lg border p-3">
+        <div className="rounded-xl border p-4">
           <ApprovalBox detail={detail} dirty={edits.dirty} busy={busy} onApprove={onApprove} />
         </div>
       )}
 
+      {/* `min-w-0` on both columns: a grid column is otherwise as wide as its
+          longest line, and a long section or item name pushed the Page 924px
+          past a phone's edge (#1951). */}
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="space-y-2">
+        <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="text-sm font-semibold">
               Sections{' '}

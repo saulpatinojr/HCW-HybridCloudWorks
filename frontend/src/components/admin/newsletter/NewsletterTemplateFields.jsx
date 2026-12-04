@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { ExternalLink, RefreshCw } from 'lucide-react';
 import { getJSON } from '@/lib/api';
+import InfoCard from '@/components/admin/shared/InfoCard';
 import { describeResendError } from './resendFormat';
 
 export const TEMPLATES_ROUTE = 'cms/mailing-list/templates?limit=100';
@@ -108,22 +109,26 @@ export default function NewsletterTemplateFields({ value, onChange }) {
   const templateId = value.templateId ?? '';
   const hasUnpublished = list.templates.some((template) => !template.published);
   return (
-    <fieldset className="space-y-4 rounded-md border p-4">
-      <legend className="px-1 text-sm font-semibold">Template</legend>
-      <p className="text-sm text-muted-foreground">
-        In Resend, create a template and put {'{{{NEWSLETTER_BODY}}}'} where the week&apos;s
-        articles should go. The unsubscribe link is added automatically if your template
-        doesn&apos;t include it. A postal address is added only when one is saved in the Postal
-        address box and your template doesn&apos;t already show it.{' '}
-        <a
-          href={RESEND_TEMPLATES_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 underline"
-        >
-          Open Resend templates <ExternalLink className="h-3 w-3" aria-hidden="true" />
-        </a>
-      </p>
+    <fieldset className="min-w-0 space-y-4 rounded-xl border p-4">
+      <legend className="px-1 text-sm font-semibold">
+        <span className="flex items-center gap-2">
+          Template
+          <InfoCard label="About Template">
+            In Resend, create a template and put {'{{{NEWSLETTER_BODY}}}'} where the week&apos;s
+            articles should go. The unsubscribe link is added if your template doesn&apos;t have
+            one. A postal address is added only when one is saved in the Postal address box and your
+            template doesn&apos;t already show it.
+          </InfoCard>
+        </span>
+      </legend>
+      <a
+        href={RESEND_TEMPLATES_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1 text-sm underline"
+      >
+        Open Resend templates <ExternalLink className="h-3 w-3" aria-hidden="true" />
+      </a>
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-0 flex-1 space-y-1.5 md:max-w-md">
           <Label htmlFor="nl-template">Email design</Label>
@@ -141,15 +146,15 @@ export default function NewsletterTemplateFields({ value, onChange }) {
         </Button>
       </div>
       {list.loading && (
-        <p className="text-xs text-muted-foreground">Loading your Resend templates…</p>
+        <p className="text-xs text-muted-foreground last:mb-0">Loading your Resend templates…</p>
       )}
       {list.error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-destructive last:mb-0">
           Your Resend templates could not be loaded, so the saved choice is kept: {list.error}
         </p>
       )}
       {hasUnpublished && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground last:mb-0">
           Templates that are not published cannot be chosen. Publish them in Resend, then reload.
         </p>
       )}
