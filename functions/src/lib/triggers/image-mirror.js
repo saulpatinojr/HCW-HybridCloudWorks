@@ -84,6 +84,9 @@ const MEDIA_ROUTE_PREFIX = '/api/public/media/';
 function originOf(value) {
   try {
     const parsed = new URL(value);
+    // An address carrying a user name or password is never the site's own:
+    // the origin leaves them out, and a link would keep them (#2094 review).
+    if (parsed.username || parsed.password) return '';
     return ['http:', 'https:'].includes(parsed.protocol) ? parsed.origin : '';
   } catch {
     return '';

@@ -15,6 +15,7 @@ import {
   lineageSentence,
   selectOptions,
   bulkUsageWords,
+  inUseBadgeWords,
   usedByCountLabel,
   usageWords,
 } from './imageDetailsFields';
@@ -277,5 +278,20 @@ describe("the gallery tile's use count (#1977)", () => {
     expect(usageWords({ usageCount: 0, usageAtLeast: true }).text).toBe('Use not fully counted');
     expect(usageWords({ usageCount: 0, usageAtLeast: true }).title).toMatch(/minimum/);
     expect(bulkUsageWords({ usageCount: 3, usageAtLeast: true })).toBe('used in at least 3');
+  });
+});
+
+describe('a count that is a minimum of 0 still says so (#2094 review)', () => {
+  it('in the bulk-action preview', () => {
+    expect(bulkUsageWords({ usageCount: 0, usageAtLeast: true })).toBe('use not fully counted');
+    expect(bulkUsageWords({ usageCount: 0 })).toBe('');
+  });
+
+  it("in the image-set editor's In use badge", () => {
+    expect(inUseBadgeWords({ usageCount: 3 })).toBe('In use (3)');
+    expect(inUseBadgeWords({ usageCount: 3, usageAtLeast: true })).toBe('In use (at least 3)');
+    expect(inUseBadgeWords({ usageCount: 0, usageAtLeast: true })).toBe('Use not fully counted');
+    expect(inUseBadgeWords({ usageCount: 0 })).toBe('');
+    expect(inUseBadgeWords({})).toBe('');
   });
 });

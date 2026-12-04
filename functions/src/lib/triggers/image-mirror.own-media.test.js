@@ -272,3 +272,23 @@ describe('a link to a private container of the site is left as it is (#2094 revi
     }
   });
 });
+
+describe('an address with a user name or password is never linked (#2094 review)', () => {
+  const withCredentials = `https://example-user:example-pass@api.example.com${GALLERY}`;
+
+  it('is not the site\'s own media', () => {
+    const origins = ownSiteOrigins(ENV);
+    expect(isOwnMediaAddress(withCredentials, origins)).toBe(false);
+    expect(ownMediaKind(withCredentials, origins)).toBe('');
+    expect(isOwnMediaAddress('https://example-user@api.example.com' + GALLERY, origins)).toBe(false);
+  });
+
+  it('is not linked, so the credentials are never copied into the picture field', async () => {
+    const t = setup({ certifications: [{ id: 'c30', imageUrl: withCredentials }] });
+    const answer = await t.mirror.mirror('certifications', t.store.data.certifications.get('c30'));
+    expect(answer.reason).not.toBe('linked_own_media');
+    const image = t.store.data.certifications.get('c30').image || [];
+    expect(JSON.stringify(image)).not.toContain('example-pass');
+  });
+});
+

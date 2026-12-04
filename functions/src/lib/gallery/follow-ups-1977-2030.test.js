@@ -29,6 +29,7 @@ import {
   withQueryStringStart,
 } from './file-addresses.js';
 import { parseGalleryListParams } from './filters.js';
+import { parseStorageRef } from './storage-ref.js';
 import { buildGalleryListing } from './listing.js';
 import {
   LISTED_OTHER_RECORDS,
@@ -161,6 +162,8 @@ describe('a page that names the file with a query string after it (#2030)', () =
   it('reads the same fields as the exact question, without an EXISTS inside another', () => {
     for (const field of ['heroImageUrl', 'altCoverImage', 'contentImageUrl', 'coverImage', 'Cover Image']) {
       expect(SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE).toContain(`STARTSWITH(c["${field}"], @u)`);
+      // A site path is also found inside a whole address on any host (#2094 review).
+      expect(SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE).toContain(`(STARTSWITH(@u, '/') AND CONTAINS(c["${field}"], @u))`);
       expect(SHOWN_IMAGE_CLAUSE).toContain(`c["${field}"] = @u`);
     }
     expect(SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE).toContain('OBJECTTOARRAY(c.aiImageUrls)');
@@ -426,7 +429,9 @@ describe("a slot's history that names the file with a query string (#2094 review
 
   it('is read by the replace and the delete questions, and left out of the live "used by" list', () => {
     for (const slot of ['hero', 'secondary1', 'secondary2', 'secondary3', 'content']) {
-      expect(IMAGE_HISTORY_WITH_QUERY_STRING_CLAUSE).toContain(`IN c.aiImageHistory.${slot} WHERE STARTSWITH(h, @u)`);
+      expect(IMAGE_HISTORY_WITH_QUERY_STRING_CLAUSE).toContain(
+        `IN c.aiImageHistory.${slot} WHERE (STARTSWITH(h, @u) OR (STARTSWITH(@u, '/') AND CONTAINS(h, @u)))`
+      );
     }
     expect(IMAGE_HISTORY_WITH_QUERY_STRING_CLAUSE).not.toMatch(/EXISTS\([^)]*EXISTS\(/);
     expect(REPLACE_REFERENCES_QUERIES.queryStringQuery).toContain(IMAGE_HISTORY_WITH_QUERY_STRING_CLAUSE);
@@ -456,6 +461,46 @@ describe("a slot's history that names the file with a query string (#2094 review
       old.matches
     );
     expect(updates['aiImageHistory.hero']).toEqual(['/api/public/media/covers/older.png', `${NEW}?v=2`, NEW]);
+  });
+});
+
+describe('a page that names the file with a query string on a whole address (#2094 review)', () => {
+  it('reads the slots, the secondary images and the history the same way', () => {
+    const inside = (value) => `(STARTSWITH(@u, '/') AND CONTAINS(${value}, @u))`;
+    expect(SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE).toContain(inside('s.v'));
+    expect(SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE).toContain(inside('x'));
+    expect(IMAGE_HISTORY_WITH_QUERY_STRING_CLAUSE).toContain(inside('h'));
+    expect(SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE).not.toMatch(/EXISTS\([^)]*EXISTS\(/);
+  });
+
+  it('keeps the file while a page names it as a whole address with a query string', async () => {
+    const stored = `https://hybridcloudworks.com${URL_A}?v=2`;
+    const store = {
+      queryDocs: vi.fn(async (_c, query, params) => {
+        const u = paramsOf(params)['@u'];
+        if (query !== FILE_STILL_NAMED_QUERY_STRING_QUERY) return [];
+        // The clause as the database reads it, for this one stored value.
+        return stored.startsWith(u) || (u.startsWith('/') && stored.includes(u)) ? [{ id: 'page-7' }] : [];
+      }),
+    };
+    expect(FILE_STILL_NAMED_QUERY_STRING_QUERY).toContain(`(STARTSWITH(@u, '/') AND CONTAINS(c["heroImageUrl"], @u))`);
+    expect(await pageStillNamesFile(store, [URL_A])).toBe(true);
+  });
+});
+
+describe('a relative storage path with a query string names the same file (#2094 review)', () => {
+  const row = { id: 'row-1', title: 'Example image', imageUrl: URL_A, storagePath: PATH_A };
+
+  it('reads the blob name without the query string or fragment', () => {
+    const expected = { container: 'covers', blobName: 'image-gallery/uploads/example-a.png' };
+    expect(parseStorageRef(`${PATH_A}?v=2`)).toEqual(expected);
+    expect(parseStorageRef(`${PATH_A}#top`)).toEqual(expected);
+    expect(parseStorageRef(PATH_A)).toEqual(expected);
+  });
+
+  it('is counted by the gallery list as a use of the same file', () => {
+    const index = buildOtherRecordIndex([{ key: 'certification', docs: [{ imageUrl: `${PATH_A}?v=2` }] }]);
+    expect(otherUsesOfRow(index, row).map((use) => use.title)).toEqual(['A certification']);
   });
 });
 

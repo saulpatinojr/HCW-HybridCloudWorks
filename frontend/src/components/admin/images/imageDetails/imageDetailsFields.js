@@ -174,11 +174,25 @@ export function usageWords(item = {}) {
     : { text: 'Unused', title: 'Not used by any content' };
 }
 
-/** The count in the bulk-action preview ("used in 3"), or '' for none. */
+/**
+ * The count in the bulk-action preview ("used in 3"), or '' for none. A
+ * count that is a minimum says so, even at 0, as the tile does (#2094 review).
+ */
 export function bulkUsageWords(item = {}) {
   const count = Number(item.usageCount) || 0;
-  if (!count) return '';
+  if (!count) return item.usageAtLeast ? 'use not fully counted' : '';
   return item.usageAtLeast ? `used in at least ${count}` : `used in ${count}`;
+}
+
+/**
+ * The "In use" badge in the image-set editor's Images tab, or '' for none:
+ * "In use (3)", "In use (at least 3)", or the tile's "Use not fully counted"
+ * when the count is a minimum of 0 (#2094 review).
+ */
+export function inUseBadgeWords(item = {}) {
+  const count = Number(item.usageCount) || 0;
+  if (item.usageAtLeast) return count ? `In use (at least ${count})` : usageWords(item).text;
+  return count ? `In use (${count})` : '';
 }
 
 /**

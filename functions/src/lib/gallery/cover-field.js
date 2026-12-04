@@ -117,12 +117,16 @@ export function coverWithUrlRemoved(value, target, fallback) {
  * How one stored value is compared with `@u`. `exact`: equal. `queryString`:
  * the value starts with `@u`, which the caller sets to an address followed by
  * `?`, so a value that carries a query string after the address
- * (`…/a.png?v=2`) is found too (#2030). STARTSWITH on a value that is not a
- * string is false, so the other shapes a field can hold are simply passed over.
+ * (`…/a.png?v=2`) is found too (#2030). When `@u` is a site path (it starts
+ * with `/`), it is also found inside a whole address on any host
+ * (`https://host/api/public/media/…/a.png?v=2`), as the delete check reads a
+ * blog source's default picture and the other records (#2094 review).
+ * STARTSWITH and CONTAINS on a value that is not a string are false, so the
+ * other shapes a field can hold are simply passed over.
  */
 const COMPARE = Object.freeze({
   exact: (value) => `${value} = @u`,
-  queryString: (value) => `STARTSWITH(${value}, @u)`,
+  queryString: (value) => `(STARTSWITH(${value}, @u) OR (STARTSWITH(@u, '/') AND CONTAINS(${value}, @u)))`,
 });
 
 /** The SQL that matches `@u` in one cover field, in every shape it may hold. */
