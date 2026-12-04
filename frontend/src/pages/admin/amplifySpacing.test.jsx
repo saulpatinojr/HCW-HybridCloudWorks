@@ -62,7 +62,7 @@ import { AudioUploadForm } from '@/components/admin/recording-hub/uploadForms';
 import StatsTab from '@/components/admin/recording-hub/StatsTab';
 import UnscheduledPanel from '@/components/admin/calendar/UnscheduledPanel';
 import QueueTab from '@/components/admin/social/QueueTab';
-import { RouteModal } from '@/components/admin/recording-hub/recordingCards';
+import DraftFromRecordingButton from '@/components/admin/recording-hub/DraftFromRecordingButton';
 import ApprovalBox from '@/components/admin/newsletter/ApprovalBox';
 import IssueDetail from '@/components/admin/newsletter/IssueDetail';
 
@@ -287,17 +287,18 @@ describe('lines kept beside the button they describe (#1951, review)', () => {
     ).toBeInTheDocument();
   });
 
-  it('Recording: the route box says a new draft is made, to review in the Editor', () => {
+  it('Recording: Draft with AI says a new draft is made, opened in the Editor', () => {
     draw(
-      <RouteModal
-        recording={{ id: 'rec-1', title: 'Example recording', transcript: 'Example words.' }}
-        onClose={vi.fn()}
-        onRouted={vi.fn()}
+      <DraftFromRecordingButton
+        recording={{ id: 'rec-1', title: 'Example recording' }}
+        recordLabel="Example recording"
       />
     );
+    fireEvent.click(screen.getByRole('button', { name: 'Draft with AI from Example recording' }));
     expect(
-      screen.getByText(/into a\s+new draft\. You.ll review it in the Editor/)
+      screen.getByText(/writes a new draft from this recording.s transcript/)
     ).toBeInTheDocument();
+    expect(screen.getByText(/It opens in the Editor/)).toBeInTheDocument();
   });
 
   it('Recording: Also on Podbean is explained one press away', () => {
