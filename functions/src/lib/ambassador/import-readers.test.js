@@ -129,7 +129,7 @@ describe('a live piece’s link (#1976)', () => {
       ...piece,
       body: 'Example words that the list never reads.',
       blogUrl: 'https://example.com/c',
-      provider: 'Example Cloud',
+      provider: 'Google Cloud',
       Slug: 'example-slug',
       publishTarget: 'framework',
       contentType: 'framework',
@@ -140,8 +140,12 @@ describe('a live piece’s link (#1976)', () => {
     }
     expect(reader.toEvidence(asQueried(whole)).url).toBe('https://example.com/c');
     expect(reader.toEvidence(asQueried({ ...whole, blogUrl: '' })).url).toBe(
-      `${SITE}/examplecloud/frameworks/example-slug`,
+      `${SITE}/gcp/frameworks/example-slug`,
     );
+    // A provider the site has no pages for gives no address (#1991).
+    expect(
+      reader.toEvidence(asQueried({ ...whole, blogUrl: '', provider: 'Example Cloud' })).url,
+    ).toBe(null);
   });
 
   it('still lists and files only what visitors can open', () => {

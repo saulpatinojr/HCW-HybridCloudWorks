@@ -5,6 +5,7 @@
  * publish.js, whose header describes the pipeline.
  */
 import { resolvePublishContext } from './publish-steps.js';
+import { pieceAddress } from './piece-address.js';
 
 /**
  * Lowercase words joined by single hyphens, at most 80 characters. Runs of
@@ -312,13 +313,15 @@ export function toPublicUrl(pathValue) {
 }
 
 /**
- * The public URL a content document already carries, in the precedence the
- * Social Hub uses. '' when the document has none (never guessed). Shared by
- * the social-caption trigger and the related-posts interlinker.
+ * Where a content document lives: the one rule for a live piece's address
+ * (cms/piece-address.js pieceAddress, #1976), a whole web address or '' when
+ * it has none. Read by the newsletter, the social caption, related posts,
+ * the image re-host report, the podcast's episode notes and the republish
+ * answers (#1991). Until #1991 it had its own order (publishedUrl first),
+ * read `slugPageUrl` as a path, and joined the site's address to a
+ * `slugPageUrl` that already held a whole one. A query whose rows reach it
+ * selects ADDRESS_SELECT, so a row answers as the whole document would.
  */
 export function publicUrlOf(data = {}) {
-  if (data.publishedUrl) return data.publishedUrl;
-  if (data.publicUrl) return data.publicUrl;
-  const path = data.curatedSubpagePath || data.slugPageUrl || '';
-  return path ? toPublicUrl(path) : '';
+  return pieceAddress(data);
 }

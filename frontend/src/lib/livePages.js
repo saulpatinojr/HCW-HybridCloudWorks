@@ -36,6 +36,7 @@
  * passed over for the next field.
  */
 import { getContentPublicPath } from './contentModel.js';
+import { canonicalizeProvider, isCanonicalProvider } from './providers.js';
 
 /** The fields that may already hold the whole address, in the order they are trusted. */
 export const LIVE_URL_FIELDS = Object.freeze([
@@ -69,12 +70,28 @@ export function wholeAddress(value) {
 /**
  * A path on the site (with or without its leading slash) as a whole web
  * address; '' for no path. The curated path is read with this, and so is the
- * path a piece's provider and slug give.
+ * path a piece's provider and slug give. A value that is already a whole web
+ * address is taken as it is and never joined to the site's address (#1991),
+ * as the server's `siteAddress` does.
  */
 export function curatedUrl(path) {
   const text = path ? String(path).trim() : '';
   if (!text) return '';
+  if (/^https?:\/\//i.test(text)) return wholeAddress(text);
   return wholeAddress(`${SITE_ORIGIN}${text.startsWith('/') ? text : `/${text}`}`);
+}
+
+/**
+ * The path a record's provider, kind and slug give, only for a provider the
+ * site has pages for (#1991): `/examplecloud/blog/<slug>` is served by no
+ * route, so a record filed under an unknown provider gets no address from
+ * this step. The server's `derivedPath` (piece-address.js) does the same.
+ */
+function sitePublicPath(item) {
+  const provider = canonicalizeProvider(
+    item['Cloud Provider'] || item.cloudProvider || item.provider || ''
+  );
+  return isCanonicalProvider(provider) ? getContentPublicPath(item) : '';
 }
 
 /**
@@ -147,7 +164,7 @@ export function getLiveUrl(item) {
   const candidates = [
     ...LIVE_URL_FIELDS.map((field) => storedAddress(item[field])),
     curatedUrl(item.curatedSubpagePath),
-    curatedUrl(getContentPublicPath(item)),
+    curatedUrl(sitePublicPath(item)),
   ];
   return candidates.find(Boolean) || '';
 }

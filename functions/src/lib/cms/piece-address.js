@@ -16,9 +16,11 @@
  *   1. the four fields that may already hold the address, in this order:
  *      `slugPageUrl`, `publishedUrl`, `blogUrl`, `publicUrl`
  *   2. the curated path (`curatedSubpagePath`, the path a publish stores),
- *      on the site
+ *      on the site; one that already holds a whole web address is taken as
+ *      it is, never joined to the site's address (#1991)
  *   3. the path the piece's provider, kind and slug give
- *      (`/<provider>/<section>/<slug>`), on the site
+ *      (`/<provider>/<section>/<slug>`), on the site, only for a provider
+ *      the site has pages for (PROVIDER_TOKENS, #1991)
  *
  * A whole web address starts with http:// or https://, has no space in it
  * and can be read as an address. The answer is one of those or '': nothing
@@ -76,6 +78,13 @@ export const ADDRESS_READS = Object.freeze([
   'type',
 ]);
 
+/**
+ * ADDRESS_READS as a Cosmos projection (`c["slugPageUrl"], ...`), for a query
+ * whose rows are handed to `pieceAddress`. A query that uses it lists none of
+ * these fields again: Cosmos refuses a projection that names one twice.
+ */
+export const ADDRESS_SELECT = ADDRESS_READS.map((field) => `c["${field}"]`).join(', ');
+
 /** Whether text can be read as an address at all. */
 function parses(text) {
   try {
@@ -95,10 +104,17 @@ export function wholeAddress(value) {
   return /^https?:\/\/\S+$/i.test(text) && parses(text) ? text : '';
 }
 
-/** A path on the site, with or without its leading slash, as a whole web address; '' for no path. */
+/**
+ * A path on the site, with or without its leading slash, as a whole web
+ * address; '' for no path. A value that is already a whole web address is
+ * taken as it is and never joined to the site's address (#1991): a curated
+ * path that holds `https://hybridcloudworks.com/azure/blog/x` used to come
+ * back as `https://hybridcloudworks.com/https://hybridcloudworks.com/...`.
+ */
 export function siteAddress(path) {
   const text = path ? String(path).trim() : '';
   if (!text) return '';
+  if (/^https?:\/\//i.test(text)) return wholeAddress(text);
   return wholeAddress(`${SITE_ORIGIN}${text.startsWith('/') ? text : `/${text}`}`);
 }
 
@@ -169,11 +185,20 @@ export function publicSection(doc) {
   return Object.hasOwn(SECTION_BY_KIND, kind) ? SECTION_BY_KIND[kind] : 'blog';
 }
 
-/** Step 3: the path a piece's provider, kind and slug give, or '' when it has no provider or no slug. */
+/** Whether the site has pages for a provider, as canonicalProvider names it. */
+export function isSiteProvider(provider) {
+  return PROVIDER_TOKENS.some(([known]) => known === provider);
+}
+
+/**
+ * Step 3: the path a piece's provider, kind and slug give, or '' when it has
+ * no slug or no provider the site has pages for. A provider not on the list
+ * gives no path (#1991): `/examplecloud/blog/<slug>` is served by no route.
+ */
 function derivedPath(doc) {
   const provider = canonicalProvider(doc['Cloud Provider'] || doc.cloudProvider || doc.provider || '');
   const slug = doc.slug || doc.Slug || '';
-  return provider && slug ? `/${provider}/${publicSection(doc)}/${slug}` : '';
+  return isSiteProvider(provider) && slug ? `/${provider}/${publicSection(doc)}/${slug}` : '';
 }
 
 /**
