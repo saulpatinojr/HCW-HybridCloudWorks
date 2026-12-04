@@ -1190,7 +1190,12 @@ describe('Create Content pressed twice before the list is read again (review W-2
     await waitFor(() => expect(create).not.toBeDisabled());
     expect(reads).toBe(2);
     fireEvent.click(create);
-    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
+    // The second press says it opened the copy already stored.
+    await waitFor(() =>
+      expect(toast).toHaveBeenLastCalledWith(
+        expect.objectContaining({ title: 'Opened the stored copy' })
+      )
+    );
     // Let the second press finish; it must not have stored another copy.
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(postJSON.mock.calls.filter(([route]) => route === 'cms/recordings')).toHaveLength(1);

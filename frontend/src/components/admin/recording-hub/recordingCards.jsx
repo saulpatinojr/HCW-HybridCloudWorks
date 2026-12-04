@@ -82,6 +82,12 @@ async function createContent(state, recording, onCreateContent, findStoredCopy) 
   const existing = findStoredCopy?.(recording.id);
   if (existing) {
     onCreateContent({ id: existing.id });
+    // Said every time, because the link may already name this copy, and then
+    // nothing else on the screen changes (pre-PR review of #1951 phase 4).
+    state.toast({
+      title: 'Opened the stored copy',
+      description: 'This recording is already stored; its copy is under Stored recordings.',
+    });
     return;
   }
   state.setRouting(true);

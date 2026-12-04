@@ -110,4 +110,18 @@ describe('DraftFromRecordingButton', () => {
     expect(screen.queryByText('Editor page')).toBeNull();
     expect(screen.getByRole('button', { name: 'Create draft' })).not.toBeDisabled();
   });
+
+  it('cannot be closed while the draft is being written', async () => {
+    postJSON.mockReturnValue(new Promise(() => {}));
+    draw();
+    openDialog();
+    fireEvent.click(screen.getByRole('button', { name: 'Create draft' }));
+    await waitFor(() => expect(postJSON).toHaveBeenCalledTimes(1));
+    const dialog = screen.getByRole('dialog', { name: 'Draft with AI from Example recording' });
+    fireEvent.keyDown(dialog, { key: 'Escape', code: 'Escape' });
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    expect(
+      screen.getByRole('dialog', { name: 'Draft with AI from Example recording' })
+    ).toBeInTheDocument();
+  });
 });

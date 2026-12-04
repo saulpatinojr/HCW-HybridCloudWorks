@@ -85,6 +85,10 @@ describe('PlaudRecordingCard: Create Content', () => {
     expect(findStoredCopy).toHaveBeenCalledWith('plaud-1');
     expect(postJSON).not.toHaveBeenCalled();
     expect(mcpTool).not.toHaveBeenCalled();
+    // Said on screen, since a link that already names the copy changes nothing else.
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Opened the stored copy' })
+    );
   });
 
   it('reports a refused store and hands nothing back', async () => {
