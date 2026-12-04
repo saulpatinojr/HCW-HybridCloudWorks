@@ -105,9 +105,23 @@ export function attachedSourceIds(application, evidence, source) {
   return importedSourceIds(evidenceForApplication(application, evidence), source);
 }
 
+/**
+ * The application's attached ids as the server keeps them: text, trimmed,
+ * no blanks, each once (validate.js cleanEvidenceIds counts after the same
+ * cleaning). An older application that holds a repeat or a blank is then
+ * never taken as fuller than the server would count it.
+ */
+export const attachedIds = (application) => [
+  ...new Set(
+    listOf(application?.evidenceIds)
+      .map((id) => (typeof id === 'string' ? id.trim() : ''))
+      .filter(Boolean)
+  ),
+];
+
 /** How many more rows this application can have attached. */
 export const attachRoom = (application) =>
-  Math.max(0, ATTACHED_MAX - listOf(application?.evidenceIds).length);
+  Math.max(0, ATTACHED_MAX - attachedIds(application).length);
 
 const moreItems = (count) => `${count} more ${count === 1 ? 'item' : 'items'}`;
 
@@ -191,7 +205,7 @@ export function evidenceToAttach(result, program) {
 
 /** The application's attached ids with these added, each once, the earlier ones first. */
 export function withAttached(application, ids) {
-  return [...new Set([...(application?.evidenceIds || []), ...ids])];
+  return [...new Set([...attachedIds(application), ...ids])];
 }
 
 /**
@@ -207,7 +221,7 @@ export const overRoom = (application, ids) => withAttached(application, ids).len
  * ATTACHED_MAX; unticking is always allowed.
  */
 export function withToggled(application, id) {
-  const current = listOf(application?.evidenceIds);
+  const current = attachedIds(application);
   if (current.includes(id)) return current.filter((attached) => attached !== id);
   return current.length < ATTACHED_MAX ? [...current, id] : null;
 }

@@ -292,6 +292,16 @@ describe('the most an application keeps attached', () => {
     expect(attachRoom(null)).toBe(500);
   });
 
+  it('counts the ids as the server keeps them: repeats and blanks take no room', () => {
+    const full = attachedTo(500);
+    const withRepeats = { ...full, evidenceIds: [...full.evidenceIds, 'evidence-1', '', '  '] };
+    expect(attachRoom(withRepeats)).toBe(0);
+    const older = { id: 'application-3', evidenceIds: ['a', 'a', ' a ', '', 'b'] };
+    expect(attachRoom(older)).toBe(498);
+    expect(withToggled(older, 'c')).toEqual(['a', 'b', 'c']);
+    expect(withAttached(older, ['b', 'd'])).toEqual(['a', 'b', 'd']);
+  });
+
   it('allows 2 chosen with 498 attached, and refuses 2 with 499 and 1 with 500, saying why', () => {
     expect(roomRefusal(attachRoom(attachedTo(498)), 2)).toBe('');
     expect(roomRefusal(attachRoom(attachedTo(499)), 2)).toBe(
