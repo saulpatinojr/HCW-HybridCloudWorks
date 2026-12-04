@@ -118,7 +118,7 @@ export function UrlsField({ urls, onChange }) {
 /** The topics and projects this note belongs to, as checkboxes. */
 export function CollectionsField({ collections, itemId, chosen, onChange }) {
   return (
-    <fieldset className="space-y-2 rounded-lg border p-3">
+    <fieldset className="space-y-2 rounded-xl border p-3">
       <legend className="px-1 text-sm">Topics & projects</legend>
       {collections
         .filter((c) => c.id !== itemId && !c.archived)
@@ -217,7 +217,7 @@ export function HistoryList({ history, before, onOlder, onLoad }) {
         </Button>
       )}
       {history.map((entry) => (
-        <details className="rounded-lg border p-3" key={entry.id}>
+        <details className="rounded-xl border p-3" key={entry.id}>
           <summary className="cursor-pointer text-sm">
             Version {entry.result.version} · {new Date(entry.result.updatedAt).toLocaleString()}
           </summary>

@@ -82,7 +82,7 @@ export default function PagesTab({
       )}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
         {groups.map((group) => (
-          <div key={group.provider} className="rounded-lg border border-border">
+          <div key={group.provider} className="rounded-xl border border-border">
             <p className="border-b border-border px-3 py-1.5 text-xs font-semibold">
               {group.label}
             </p>

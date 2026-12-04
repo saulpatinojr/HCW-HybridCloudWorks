@@ -13,7 +13,7 @@ export default function MapAppearance({ value, palette: drawn, onChange }) {
   const automatic = PALETTES[THEME_PALETTES.light];
   const automaticDark = PALETTES[THEME_PALETTES.dark];
   return (
-    <details className="rounded-lg border bg-card px-3 py-2 text-sm">
+    <details className="rounded-xl border bg-card px-3 py-2 text-sm">
       <summary className="flex cursor-pointer items-center gap-2 font-medium">
         <Palette className="h-4 w-4" />
         Appearance

@@ -29,7 +29,7 @@ function Action({ icon: Icon, title, description, children }) {
         <CardTitle className="flex items-center gap-2 text-sm">
           <Icon className="h-4 w-4 text-primary" aria-hidden="true" /> {title}
         </CardTitle>
-        <CardDescription className="text-xs">{description}</CardDescription>
+        <CardDescription className="text-xs last:mb-0">{description}</CardDescription>
       </CardHeader>
       <CardContent>{children}</CardContent>
     </Card>
@@ -63,12 +63,14 @@ export default function FinishTab({ session, onDraft, onStart }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-sm font-medium">{doc.Title || doc.title || 'Untitled'}</span>
+        <span className="min-w-0 break-words text-sm font-medium">
+          {doc.Title || doc.title || 'Untitled'}
+        </span>
         <StatusBadge content={doc} />
         {dirty && <span className="text-xs text-warn">Unsaved edits on the Draft tab</span>}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Action
           icon={Save}
           title="Save as draft"

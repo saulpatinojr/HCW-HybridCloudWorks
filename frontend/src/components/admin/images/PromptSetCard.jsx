@@ -36,16 +36,20 @@ export default function PromptSetCard({ set, selected, onOpen }) {
           </div>
         )}
       </div>
-      <div className="flex flex-1 flex-col gap-1.5 p-3">
+      <div className="flex flex-1 flex-col gap-1.5 p-4">
         <div className="flex items-start justify-between gap-2">
           <h3 className="truncate text-sm font-semibold" title={set.name}>
             {set.name}
           </h3>
           <span className="shrink-0 text-xs text-muted-foreground">v{set.version}</span>
         </div>
-        {set.purpose && <p className="line-clamp-2 text-xs text-muted-foreground">{set.purpose}</p>}
+        {set.purpose && (
+          <p className="mb-0 line-clamp-2 text-xs text-muted-foreground">{set.purpose}</p>
+        )}
         {set.theme && (
-          <p className="line-clamp-1 text-xs italic text-muted-foreground">Theme: {set.theme}</p>
+          <p className="mb-0 line-clamp-1 text-xs italic text-muted-foreground">
+            Theme: {set.theme}
+          </p>
         )}
         <div className="flex flex-wrap gap-1 text-xs">
           {set.archivedAt && (
@@ -70,7 +74,7 @@ export default function PromptSetCard({ set, selected, onOpen }) {
             </Badge>
           ))}
         </div>
-        <p className="mt-auto pt-1 text-xs text-muted-foreground">
+        <p className="mb-0 mt-auto pt-1 text-xs text-muted-foreground">
           {set.prompts.length} prompt{set.prompts.length === 1 ? '' : 's'} · {live} image
           {live === 1 ? '' : 's'} · {set.pages.length} page{set.pages.length === 1 ? '' : 's'}
         </p>

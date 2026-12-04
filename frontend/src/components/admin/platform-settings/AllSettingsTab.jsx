@@ -122,7 +122,7 @@ export const SETTINGS_INDEX = Object.freeze([
     id: 'ai-features',
     label: 'AI feature switches',
     storedAt: 'admin_settings/ai_features',
-    editedIn: 'AI Engine → AI Services (Where AI is used)',
+    editedIn: 'AI Engine → AI Services (AI features)',
     readBy: 'Every generator: which features may call a model.',
     href: '/admin/ai-engine',
     history: false,

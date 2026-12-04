@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { toneClasses } from '@/lib/status';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { Loader2, Activity, Zap, DollarSign } from 'lucide-react';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import { aiEngine } from '@/lib/aiEngine';
@@ -168,15 +169,12 @@ export default function AIEngineUsageTab() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="font-semibold text-lg">Usage & Cost</h2>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          Estimates for the last 200 recorded calls, not a provider invoice. Unknown costs are
-          excluded from subtotals.
-        </p>
-      </div>
+      <SectionHeading as="h2" title="Usage & Cost" className="text-lg">
+        Estimates for the last 200 recorded calls, not a provider invoice. Unknown costs are
+        excluded from subtotals.
+      </SectionHeading>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3">
         {[
           { label: 'Total Calls', value: totalCalls.toLocaleString(), icon: Activity },
           { label: 'Total Tokens', value: fmtTokens(totalTokens), icon: Zap },
@@ -191,12 +189,12 @@ export default function AIEngineUsageTab() {
           },
         ].map(({ label, value, icon: Icon, note }) => (
           <Card key={label}>
-            <CardContent className="p-4 flex items-center gap-3">
+            <CardContent className="flex items-center gap-3 pt-4">
               <Icon className="h-5 w-5 text-muted-foreground shrink-0" aria-hidden="true" />
               <div>
-                <p className="text-xs text-muted-foreground">{label}</p>
-                <p className="text-lg font-bold">{value}</p>
-                {note && <p className={`text-xs ${WARN.text}`}>{note}</p>}
+                <p className="mb-0 text-xs text-muted-foreground">{label}</p>
+                <p className="mb-0 text-lg font-bold">{value}</p>
+                {note && <p className={`mb-0 mt-1 text-xs ${WARN.text}`}>{note}</p>}
               </div>
             </CardContent>
           </Card>
@@ -205,9 +203,7 @@ export default function AIEngineUsageTab() {
 
       {chartData.length > 0 && (
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Tokens by Provider</CardTitle>
-          </CardHeader>
+          <CardHeading title="Tokens by Provider" titleClassName="text-sm" />
           <CardContent>
             <ResponsiveContainer width="100%" height={180}>
               <BarChart data={chartData} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
@@ -236,9 +232,7 @@ export default function AIEngineUsageTab() {
 
       {chartData.length > 0 && (
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Breakdown by Provider</CardTitle>
-          </CardHeader>
+          <CardHeading title="Breakdown by Provider" titleClassName="text-sm" />
           <CardContent>
             <table className="w-full text-xs">
               <thead>
@@ -271,14 +265,11 @@ export default function AIEngineUsageTab() {
 
       {sourceRows.length > 0 && (
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Breakdown by Task</CardTitle>
-            <p className="text-xs text-muted-foreground">
-              What spent the money, rather than who was paid. Listen &amp; Learn audio is priced on
-              an output rate an order of magnitude above text, so a run&apos;s cost sits almost
-              entirely in one row.
-            </p>
-          </CardHeader>
+          <CardHeading title="Breakdown by Task" titleClassName="text-sm">
+            What spent the money, rather than who was paid. Listen &amp; Learn audio is priced on an
+            output rate an order of magnitude above text, so a run&apos;s cost sits almost entirely
+            in one row.
+          </CardHeading>
           <CardContent>
             <table className="w-full text-xs">
               <thead>
@@ -328,9 +319,7 @@ export default function AIEngineUsageTab() {
 
       {records.length > 0 && (
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Recent Calls</CardTitle>
-          </CardHeader>
+          <CardHeading title="Recent Calls" titleClassName="text-sm" />
           <CardContent className="p-0">
             <div className="overflow-x-auto">
               <table className="w-full text-xs">

@@ -14,7 +14,8 @@
  * not done here; the steps are in docs/runbooks/developer-api.md.
  */
 import React from 'react';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { CalendarClock } from 'lucide-react';
 import { whenText } from './developerApiView';
 
@@ -60,23 +61,22 @@ export default function ProposalCleanupCard({ run }) {
   const { label, sentence } = cleanupSummary(run);
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg flex items-center gap-2">
-          <CalendarClock className="h-5 w-5" aria-hidden="true" />
-          Yearly clean-up of proposals
-        </CardTitle>
-        <CardDescription>
-          A proposal’s cycle is the calendar year its call closed in. On 1 February of the next
-          year, a proposal that was not accepted is stripped: the speaker’s name, email and bio and
-          the review note are removed for good, and the talk’s title and abstract are kept. Accepted
-          proposals are never stripped.
-        </CardDescription>
-      </CardHeader>
+      {/* Was "Yearly clean-up of proposals" (#1951: three words at most). */}
+      <CardHeading icon={CalendarClock} title="Yearly clean-up">
+        A proposal’s cycle is the calendar year its call closed in. The clean-up runs once a day.
+      </CardHeading>
       <CardContent className="space-y-2 text-sm">
+        {/* What is removed, and that it is removed for good, stays in view:
+            the clean-up removes it without anyone pressing a button. */}
+        <p className="text-muted-foreground">
+          On 1 February of the next year, a proposal that was not accepted is stripped: the
+          speaker’s name, email and bio and the review note are removed for good, and the talk’s
+          title and abstract are kept. Accepted proposals are never stripped.
+        </p>
         <p>
           <span className="font-medium">{label}.</span> {sentence}
         </p>
-        <p className="text-muted-foreground">
+        <p className="text-muted-foreground last:mb-0">
           Stripping cannot be undone, so it stays switched off until you ask for it. The steps are
           in the{' '}
           <a className="underline" href={RUNBOOK} target="_blank" rel="noreferrer">

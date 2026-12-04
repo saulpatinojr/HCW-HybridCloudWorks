@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { brainApi } from '@/lib/brainApi';
 import ErrorNote from './ErrorNote';
 
 function AskContext({ context, unsaved }) {
   return (
     <>
-      {context && <p className="mt-2 text-sm font-medium">Starting with: {context.title}</p>}
+      {context && (
+        <p className="mt-2 break-words text-sm font-medium">Starting with: {context.title}</p>
+      )}
       {!context && (
         <p className="mt-2 text-sm font-medium">
           Searching across your workspace. Open an idea in Library first to develop that specific
@@ -58,17 +61,19 @@ export default function AskPanel({ enabled, onSaveNote, context }) {
     links: answer.sources.map((s) => s.id),
   });
   return (
-    <div className="max-w-4xl space-y-5">
+    <div className="space-y-4">
       <div>
-        <h2 className="text-xl font-semibold">Ask my brain</h2>
+        <SectionHeading as="h2" title="Ask my brain" className="text-xl">
+          Develop ideas using your own notes and creator content.
+        </SectionHeading>
         <AskContext context={context} unsaved={unsavedContext} />
-        <p className="mt-2 text-sm text-muted-foreground">
-          Develop ideas using your own notes and creator content. Relevant excerpts go to your
-          configured Foundry model only when you ask.
+        {/* Where your text goes stays in view (#1951). */}
+        <p className="mb-0 mt-2 text-sm text-muted-foreground">
+          Relevant excerpts go to your configured Foundry model only when you ask.
         </p>
       </div>
       {!enabled && (
-        <p role="status" className="rounded-lg border p-4 text-sm">
+        <p role="status" className="rounded-xl border p-4 text-sm">
           AI is not enabled for this workspace. Notes, search, and your map remain available.
         </p>
       )}
@@ -110,7 +115,7 @@ export default function AskPanel({ enabled, onSaveNote, context }) {
       </form>
       {error && <ErrorNote>{error}</ErrorNote>}
       {answer && (
-        <div aria-live="polite" className="space-y-5 rounded-xl border p-5">
+        <div aria-live="polite" className="space-y-4 rounded-xl border p-4">
           {answer.insufficientEvidence && (
             <p>
               {answer.needsContext
