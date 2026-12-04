@@ -14,6 +14,7 @@ import { Link } from 'react-router';
 import { Pencil, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ORIGIN_RECORD_PATHS } from '@/lib/pageLinks';
+import TechnologyChips from '@/components/admin/shared/TechnologyChips';
 import EventForm from './EventForm';
 import { Dismissible } from './TabParts';
 import { CLOSE_TONES, Overlap, RowHeader } from './ApplyRowParts';
@@ -67,6 +68,8 @@ export function ManualRow({ event, overlap, today, onEdit }) {
   return (
     <li className="space-y-2 rounded-xl border border-border p-4" data-event={event.id}>
       <RowHeader event={event} badge={MANUAL_BADGE} />
+      {/* The talk’s technologies, under its name as in the hub’s tables (#1967); the row’s own spacing sets the gap. */}
+      <TechnologyChips values={event.technologies} className="" />
       <dl className="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-[8rem_1fr]">
         <dt className="text-muted-foreground">Where</dt>
         <dd>{locationLine(event)}</dd>

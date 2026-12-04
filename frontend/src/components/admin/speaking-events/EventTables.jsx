@@ -3,12 +3,15 @@
  * events with their stored override, and manual (stored-only) entries. Each
  * tab passes the rows it owns; Past adds a column of slide and event links.
  * Every row shows its status through the shared StatusBadge (ADR 0033 §2).
+ * A talk's technologies are chips under its name, not a column of their own
+ * (owner decision 2026-12-04, #1967): the tables were already wide.
  */
 
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
+import TechnologyChips from '@/components/admin/shared/TechnologyChips';
 import {
   Check,
   ExternalLink,
@@ -165,6 +168,7 @@ function SessionizeRow({ ev, editor, showLinks }) {
         {fd?.description && (
           <div className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{fd.description}</div>
         )}
+        <TechnologyChips values={fd?.technologies} />
       </td>
       <td className="px-4 py-3">
         <StatusBadge size="xs" status={speakingStatusInfo(sessionizeRowStatus(ev))} />
@@ -244,6 +248,7 @@ function ManualRow({ fd, editor, showLinks }) {
             CFP closes {formatShortDate(fd.cfpDeadline)}
           </div>
         )}
+        <TechnologyChips values={fd.technologies} />
       </td>
       <td className="px-4 py-3">
         <StatusBadge size="xs" status={speakingStatusInfo(manualRowStatus(fd))} />
