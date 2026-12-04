@@ -25,14 +25,34 @@
  * suffix match finds those on any host without listing hosts here. A match
  * that is too wide only ever keeps a file, never deletes one.
  *
+ * A stored value may also carry a query string after the address (`?v=2`),
+ * which the gallery list counts as the same file (#2094 review). So each
+ * address followed by `?` (`@q0`, `@q1` …) is matched too: as the START of
+ * the stored value, or, for a media-route address, ANYWHERE in it, which
+ * finds it after any host.
+ *
  * Imports nothing, so a test (or the browser) can read the list on its own.
  */
 
-/** One stored value names the file: exactly, or ending in its media address. */
-function valueTest(suffixCount) {
+/**
+ * One stored value names the file: exactly, ending in its media address, or
+ * as an address followed by a query string. `queryStarts` says, for each
+ * `@q` parameter, whether it is a media-route address (matched anywhere) or
+ * a whole one (matched as the start).
+ */
+function valueTest(suffixCount, queryStarts = []) {
   const suffixes = Array.from({ length: suffixCount }, (_, i) => `@s${i}`);
-  return (value) =>
-    `(${[`ARRAY_CONTAINS(@urls, ${value})`, ...suffixes.map((s) => `ENDSWITH(${value}, ${s})`)].join(' OR ')})`;
+  return (value) => {
+    const withQuery = queryStarts.map((isPath, i) =>
+      isPath ? `CONTAINS(${value}, @q${i})` : `STARTSWITH(${value}, @q${i})`
+    );
+    const tests = [
+      `ARRAY_CONTAINS(@urls, ${value})`,
+      ...suffixes.map((s) => `ENDSWITH(${value}, ${s})`),
+      ...withQuery,
+    ];
+    return `(${tests.join(' OR ')})`;
+  };
 }
 
 /**
@@ -139,6 +159,9 @@ export const PICKED_IMAGE_STORES = Object.freeze([
 /** The addresses matched as the end of a stored value: the media-route ones. */
 const suffixesOf = (addresses) => addresses.filter((a) => a.startsWith('/'));
 
+/** Each address followed by `?`, for a stored value with a query string; one that has one already is left out. */
+const queryStartsOf = (addresses) => addresses.filter((a) => !a.includes('?')).map((a) => `${a}?`);
+
 /**
  * The one-row question for one entry, and its parameters.
  * @param {{ where: Function }} entry
@@ -146,11 +169,17 @@ const suffixesOf = (addresses) => addresses.filter((a) => a.startsWith('/'));
  */
 export function pickedImageQuery(entry, addresses) {
   const suffixes = suffixesOf(addresses);
+  const queryStarts = queryStartsOf(addresses);
+  const test = valueTest(
+    suffixes.length,
+    queryStarts.map((start) => start.startsWith('/'))
+  );
   return {
-    query: `SELECT TOP 1 c.id FROM ${entry.from || 'c'} WHERE ${entry.where(valueTest(suffixes.length))}`,
+    query: `SELECT TOP 1 c.id FROM ${entry.from || 'c'} WHERE ${entry.where(test)}`,
     parameters: [
       { name: '@urls', value: addresses },
       ...suffixes.map((value, i) => ({ name: `@s${i}`, value })),
+      ...queryStarts.map((value, i) => ({ name: `@q${i}`, value })),
     ],
   };
 }

@@ -171,9 +171,23 @@ export const SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE = [
   `EXISTS(SELECT VALUE x FROM x IN c.secondaryImageUrls WHERE ${COMPARE.queryString('x')})`,
 ].join(' OR ');
 
+/** The five usual slot names, which the history clauses read by name. */
+const HISTORY_SLOTS = Object.freeze(['hero', 'secondary1', 'secondary2', 'secondary3', 'content']);
+
 /** The SQL that matches `@u` in any slot's history of earlier images. */
 export const IMAGE_HISTORY_CLAUSE =
-  ['hero', 'secondary1', 'secondary2', 'secondary3', 'content']
-    .map((slot) => `ARRAY_CONTAINS(c.aiImageHistory.${slot}, @u)`)
-    .join(' OR ') +
+  HISTORY_SLOTS.map((slot) => `ARRAY_CONTAINS(c.aiImageHistory.${slot}, @u)`).join(' OR ') +
   ' OR EXISTS(SELECT VALUE s FROM s IN OBJECTTOARRAY(c.aiImageHistory) WHERE ARRAY_CONTAINS(s.v, @u))';
+
+/**
+ * A slot's history read as STARTING WITH `@u` (an address followed by `?`),
+ * for the replace and the "may the file be deleted?" questions (#2094
+ * review); the live "used by" list leaves history out, as its exact question
+ * does. Each history is a list inside an object, so a slot of any name could
+ * be read only with one EXISTS inside another, which this module never
+ * writes; the five usual slots, the ones the cover job writes a history for
+ * (triggers/ai-cover.js), are read by name, one EXISTS each.
+ */
+export const IMAGE_HISTORY_WITH_QUERY_STRING_CLAUSE = HISTORY_SLOTS.map(
+  (slot) => `EXISTS(SELECT VALUE h FROM h IN c.aiImageHistory.${slot} WHERE ${COMPARE.queryString('h')})`
+).join(' OR ');

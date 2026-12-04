@@ -109,17 +109,28 @@ function ownPathOf(value, origins) {
 }
 
 /**
- * Whether a value names a file through the site's own media route: a site
- * path (`/api/public/media/covers/a.png`) or a whole address on one of the
- * site's own origins, and that route names a file in this site's storage.
+ * What a value names through the site's own media route (a site path such
+ * as `/api/public/media/covers/a.png`, or a whole address on one of the
+ * site's own origins): 'public' for a file in a container the anonymous
+ * route serves (blob-paths.js `PUBLIC_MEDIA_CONTAINERS`), 'private' for a
+ * file in any other container, which that route answers 404 for, and ''
+ * when it names no file through the route (#2094 review).
  *
  * @param {unknown} value
  * @param {string[]} [origins] from `ownSiteOrigins`
+ * @returns {'public' | 'private' | ''}
  */
-export function isOwnMediaAddress(value, origins = ownSiteOrigins()) {
+export function ownMediaKind(value, origins = ownSiteOrigins()) {
   const text = typeof value === 'string' ? value.trim() : '';
-  if (!text || !ownPathOf(text, origins).startsWith(MEDIA_ROUTE_PREFIX)) return false;
-  return parseStorageRef(text) !== null;
+  if (!text || !ownPathOf(text, origins).startsWith(MEDIA_ROUTE_PREFIX)) return '';
+  const ref = parseStorageRef(text);
+  if (!ref) return '';
+  return PUBLIC_MEDIA_CONTAINERS.has(ref.container) ? 'public' : 'private';
+}
+
+/** Whether a value names a file the site serves publicly through its own media route. */
+export function isOwnMediaAddress(value, origins = ownSiteOrigins()) {
+  return ownMediaKind(value, origins) === 'public';
 }
 
 /** The image field for a picture the site already holds: its address, no copy, no `ref`. */
@@ -259,14 +270,31 @@ async function reportingFailure(d, container, step) {
  * write retries.
  * @returns {Promise<{ mirrored: boolean, reason: string }>}
  */
+/**
+ * The first decision about a link: what kind of own-media address it is,
+ * or the answer when there is nothing to do. A file in a private container
+ * of the site (`speakerevents`) is left as it is, neither linked nor
+ * downloaded: the public media route answers 404 for it, so a link would
+ * show a broken picture and a download from the site's own route could
+ * never succeed (#2094 review).
+ * @returns {{ ownMedia: boolean } | { answer: { mirrored: boolean, reason: string } }}
+ */
+function routeOf(spec, newUrl, origins) {
+  const kind = spec.linkOwnMedia === true ? ownMediaKind(newUrl, origins) : '';
+  if (kind === 'private') return { answer: { mirrored: false, reason: 'private_media' } };
+  if (kind === 'public') return { ownMedia: true };
+  return isExternalUrlString(newUrl) ? { ownMedia: false } : { answer: { ...NOT_EXTERNAL } };
+}
+
 async function mirror(d, container, doc) {
   const spec = MIRRORS[container];
   const newUrl = doc?.[spec.urlField];
   if (spec.linkOwnMedia === true && isBlank(newUrl)) {
     return reportingFailure(d, container, async () => (await clearLink(d, container, doc)) || { ...NOT_EXTERNAL });
   }
-  const ownMedia = spec.linkOwnMedia === true && isOwnMediaAddress(newUrl, d.origins);
-  if (!ownMedia && !isExternalUrlString(newUrl)) return { ...NOT_EXTERNAL };
+  const route = routeOf(spec, newUrl, d.origins);
+  if (route.answer) return route.answer;
+  const { ownMedia } = route;
   const decision = await shouldProcessValue({
     value: newUrl,
     snapshotMarker: doc[spec.markerField],

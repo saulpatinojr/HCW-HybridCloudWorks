@@ -4,6 +4,7 @@
 import { SQL_NOT_SOFT_DELETED } from '../public-read-rules.js';
 import {
   IMAGE_HISTORY_CLAUSE,
+  IMAGE_HISTORY_WITH_QUERY_STRING_CLAUSE,
   SHOWN_IMAGE_CLAUSE,
   SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE,
 } from './cover-field.js';
@@ -75,16 +76,17 @@ export const ALL_REFERENCES_QUERY_STRING_QUERY = `SELECT TOP ${REFERENCE_LIMIT +
  * the old file, so asking again finds the next ones (replace-finish.js).
  */
 const NAMED_ANYWHERE = `${SHOWN_IMAGE_CLAUSE} OR ${IMAGE_HISTORY_CLAUSE}`;
+/** `NAMED_ANYWHERE` for an address followed by `?`: the shown images and a slot's history (#2094 review). */
+const NAMED_ANYWHERE_WITH_QUERY_STRING = `${SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE} OR ${IMAGE_HISTORY_WITH_QUERY_STRING_CLAUSE}`;
 export const REPLACE_REFERENCES_QUERY = `SELECT TOP ${REFERENCE_LIMIT} c.id FROM c WHERE ${NAMED_ANYWHERE}`;
 
 /**
  * The replace's question for a page that shows the file with a query string
  * after the address (`?v=2`): `@u` is an address followed by `?`, the same
  * matching the usage and delete questions use (#2094 review). Trash
- * included, like the exact question. A slot's history is compared exactly
- * only, as the usage questions do.
+ * included, like the exact question, and a slot's history is read too.
  */
-export const REPLACE_REFERENCES_QUERY_STRING_QUERY = `SELECT TOP ${REFERENCE_LIMIT} c.id FROM c WHERE ${SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE}`;
+export const REPLACE_REFERENCES_QUERY_STRING_QUERY = `SELECT TOP ${REFERENCE_LIMIT} c.id FROM c WHERE ${NAMED_ANYWHERE_WITH_QUERY_STRING}`;
 
 /** Both replace questions, as `queryEachSpellingUpTo` takes them. */
 export const REPLACE_REFERENCES_QUERIES = Object.freeze({
@@ -113,7 +115,7 @@ export const FILE_STILL_NAMED_QUERY = `SELECT TOP 1 c.id FROM c WHERE ${NAMED_AN
  * path is also matched inside a whole address, as the question above matches
  * it as the ending (#2094 review).
  */
-export const FILE_STILL_NAMED_QUERY_STRING_QUERY = `SELECT TOP 1 c.id FROM c WHERE ${SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE} OR STARTSWITH(c.blogFallbackImageUrl, @u) OR (STARTSWITH(@u, '/') AND CONTAINS(c.blogFallbackImageUrl, @u))`;
+export const FILE_STILL_NAMED_QUERY_STRING_QUERY = `SELECT TOP 1 c.id FROM c WHERE ${NAMED_ANYWHERE_WITH_QUERY_STRING} OR STARTSWITH(c.blogFallbackImageUrl, @u) OR (STARTSWITH(@u, '/') AND CONTAINS(c.blogFallbackImageUrl, @u))`;
 
 /**
  * Whether any page, in the trash or not, still names the file by any of its

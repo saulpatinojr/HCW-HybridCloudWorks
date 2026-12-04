@@ -453,14 +453,19 @@ describe('the questions the list asks', () => {
       expect(parameters).toEqual([
         { name: '@urls', value: addresses },
         { name: '@s0', value: URL_A },
+        { name: '@q0', value: `${URL_A}?` },
+        { name: '@q1', value: `${PATH_A}?` },
+        { name: '@q2', value: 'https://account.example/covers/x.png?' },
       ]);
+      expect(query).toContain('CONTAINS(');
+      expect(query).toContain('STARTSWITH(');
     }
   });
 
   it('reads nested newsletter blocks with JOIN, not an EXISTS inside an EXISTS (#2079 review)', () => {
     const entry = PICKED_IMAGE_STORES.find((e) => e.container === 'newsletters');
     expect(pickedImageQuery(entry, [URL_A]).query).toBe(
-      'SELECT TOP 1 c.id FROM c JOIN s IN c.sections JOIN i IN s.items WHERE (ARRAY_CONTAINS(@urls, i.imageUrl) OR ENDSWITH(i.imageUrl, @s0))'
+      'SELECT TOP 1 c.id FROM c JOIN s IN c.sections JOIN i IN s.items WHERE (ARRAY_CONTAINS(@urls, i.imageUrl) OR ENDSWITH(i.imageUrl, @s0) OR CONTAINS(i.imageUrl, @q0))'
     );
   });
 
@@ -479,6 +484,37 @@ describe('the questions the list asks', () => {
       const { query } = pickedImageQuery(entry, [URL_A]);
       expect(query.match(/EXISTS\(/g)?.length ?? 0, entry.key).toBeLessThanOrEqual(1);
     }
+  });
+
+  it('finds a certification and a talk that name the file with a query string after it (#2094 review)', async () => {
+    /** The stored value against one question's parameters, the way the SQL asks it. */
+    const names = (value, parameters) => {
+      const p = Object.fromEntries(parameters.map((x) => [x.name, x.value]));
+      const qs = Object.entries(p).filter(([k]) => /^@q\d+$/.test(k)).map(([, v]) => v);
+      const ss = Object.entries(p).filter(([k]) => /^@s\d+$/.test(k)).map(([, v]) => v);
+      return (
+        p['@urls'].includes(value) ||
+        ss.some((x) => value.endsWith(x)) ||
+        qs.some((q) => (q.startsWith('/') ? value.includes(q) : value.startsWith(q)))
+      );
+    };
+    const records = {
+      certifications: [{ imageUrl: `${URL_A}?v=2` }],
+      speakerevents: [{ eventImageUrl: `https://hybridcloudworks.com${URL_A}?v=3` }],
+    };
+    const store = {
+      queryDocs: vi.fn(async (container, _query, parameters) =>
+        (records[container] || [])
+          .filter((doc) => Object.values(doc).some((value) => names(value, parameters)))
+          .map(() => ({ id: 'found' }))
+      ),
+    };
+    const found = await storesNamingFile(store, [URL_A, PATH_A]);
+    expect(found.map((entry) => entry.key)).toEqual(['certification', 'speaking-event']);
+    // A different file whose name only starts the same is not matched.
+    records.certifications = [{ imageUrl: `${URL_A.replace('.png', '-2.png')}?v=2` }];
+    records.speakerevents = [];
+    expect(await storesNamingFile(store, [URL_A, PATH_A])).toEqual([]);
   });
 
   it('asks nothing for a file with no address, and fails closed with no database', async () => {

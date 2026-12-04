@@ -16,7 +16,11 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { createGalleryImageHandlers } from '../gallery-images.js';
-import { SHOWN_IMAGE_CLAUSE, SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE } from './cover-field.js';
+import {
+  IMAGE_HISTORY_WITH_QUERY_STRING_CLAUSE,
+  SHOWN_IMAGE_CLAUSE,
+  SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE,
+} from './cover-field.js';
 import {
   describeFile,
   fileAddressesOf,
@@ -33,7 +37,7 @@ import {
   otherUsesOfRow,
   readOtherRecords,
 } from './listing-other-records.js';
-import { OLDER_RECORD_USE } from './legacy-blogs.js';
+import { OLDER_RECORD_QUERY_STRING_QUERY, OLDER_RECORD_USE, olderRecordUsesImage } from './legacy-blogs.js';
 import { PICKED_IMAGE_STORES, otherRecordUses, storesNamingFile } from './picked-image-stores.js';
 import {
   PROPAGATE_BATCH,
@@ -43,8 +47,10 @@ import {
   propagateImageUrl,
 } from './propagate.js';
 import {
+  ALL_REFERENCES_QUERY_STRING_QUERY,
   FILE_STILL_NAMED_QUERY_STRING_QUERY,
   REPLACE_REFERENCES_QUERIES,
+  USAGE_QUERY_STRING_QUERY,
   REPLACE_REFERENCES_QUERY_STRING_QUERY,
   pageStillNamesFile,
 } from './usage.js';
@@ -389,6 +395,67 @@ describe('a replace moves a page that names the old file with a query string, an
     expect(world.docs.content['page-1'].heroImageUrl).toBe(`${NEW}?v=2`);
     expect(await pagesNamingFile(world.store, REPLACE_REFERENCES_QUERIES, old.addresses)).toEqual([]);
     expect(await propagateImageUrl(world.store, REPLACE_REFERENCES_QUERIES, old, NEW, edit)).toBe(0);
+  });
+});
+
+describe('an older record that names the file with a query string keeps it (#2094 review)', () => {
+  it('asks the shown-image fields and the plain address fields, as the start of the stored value', () => {
+    expect(OLDER_RECORD_QUERY_STRING_QUERY).toContain(SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE);
+    for (const field of ['imageUrl', 'ImageUrl', 'thumbnail', 'coverImageUrl']) {
+      expect(OLDER_RECORD_QUERY_STRING_QUERY).toContain(`STARTSWITH(c.${field}, @u)`);
+    }
+  });
+
+  it('is found, and an older record naming another file is not', async () => {
+    const storeWith = (stored) => ({
+      queryDocs: vi.fn(async (container, query, params) => {
+        const u = paramsOf(params)['@u'];
+        if (container !== 'blogs') return [];
+        const named = query === OLDER_RECORD_QUERY_STRING_QUERY ? stored.startsWith(u) : stored === u;
+        return named ? [{ id: 'blog-1' }] : [];
+      }),
+    });
+    expect(await olderRecordUsesImage(storeWith(`${URL_A}?v=2`), [URL_A])).toBe(true);
+    expect(await olderRecordUsesImage(storeWith(URL_A), [URL_A])).toBe(true);
+    expect(await olderRecordUsesImage(storeWith('/api/public/media/covers/other.png?v=2'), [URL_A])).toBe(false);
+  });
+});
+
+describe("a slot's history that names the file with a query string (#2094 review)", () => {
+  const NEW = '/api/public/media/covers/image-gallery/uploads/example-b.png';
+
+  it('is read by the replace and the delete questions, and left out of the live "used by" list', () => {
+    for (const slot of ['hero', 'secondary1', 'secondary2', 'secondary3', 'content']) {
+      expect(IMAGE_HISTORY_WITH_QUERY_STRING_CLAUSE).toContain(`IN c.aiImageHistory.${slot} WHERE STARTSWITH(h, @u)`);
+    }
+    expect(IMAGE_HISTORY_WITH_QUERY_STRING_CLAUSE).not.toMatch(/EXISTS\([^)]*EXISTS\(/);
+    expect(REPLACE_REFERENCES_QUERIES.queryStringQuery).toContain(IMAGE_HISTORY_WITH_QUERY_STRING_CLAUSE);
+    expect(FILE_STILL_NAMED_QUERY_STRING_QUERY).toContain(IMAGE_HISTORY_WITH_QUERY_STRING_CLAUSE);
+    expect(USAGE_QUERY_STRING_QUERY).not.toContain('aiImageHistory');
+    expect(ALL_REFERENCES_QUERY_STRING_QUERY).not.toContain('aiImageHistory');
+  });
+
+  it('keeps the file for a page in the trash', async () => {
+    const page = { id: 'page-9', softDeletedAt: '2026-12-01T00:00:00.000Z', aiImageHistory: { hero: [`${URL_A}?v=2`] } };
+    const store = {
+      queryDocs: vi.fn(async (_c, query, params) => {
+        const u = paramsOf(params)['@u'];
+        if (query !== FILE_STILL_NAMED_QUERY_STRING_QUERY) return [];
+        return page.aiImageHistory.hero.some((h) => h.startsWith(u)) ? [{ id: page.id }] : [];
+      }),
+    };
+    expect(await pageStillNamesFile(store, [URL_A])).toBe(true);
+  });
+
+  it('is rewritten by a replace, keeping its query string, as the exact path rewrites history', () => {
+    const old = describeFile({ imageUrl: URL_A, storagePath: PATH_A });
+    const updates = buildContentImageReplaceUpdates(
+      { aiImageHistory: { hero: ['/api/public/media/covers/older.png', `${URL_A}?v=2`, URL_A] } },
+      URL_A,
+      NEW,
+      old.matches
+    );
+    expect(updates['aiImageHistory.hero']).toEqual(['/api/public/media/covers/older.png', `${NEW}?v=2`, NEW]);
   });
 });
 

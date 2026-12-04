@@ -10,6 +10,7 @@ import {
   isLinkedField,
   isOwnMediaAddress,
   linkedImageField,
+  ownMediaKind,
   ownSiteOrigins,
 } from './image-mirror.js';
 import { resolveImageUrl } from '../../../../frontend/src/pages/shared/about/certifications.js';
@@ -244,5 +245,30 @@ describe('a downloaded copy is written only on the version that was delivered (#
     expect(warned).toContain('changed after this delivery');
     expect(warned).not.toContain('c12');
     expect(warned).not.toContain('cdn.example.com');
+  });
+});
+
+describe('a link to a private container of the site is left as it is (#2094 review)', () => {
+  const PRIVATE = '/api/public/media/speakerevents/s1/images/event-image.png';
+
+  it('tells a public file from a private one', () => {
+    const origins = ownSiteOrigins(ENV);
+    expect(ownMediaKind(GALLERY, origins)).toBe('public');
+    expect(ownMediaKind(PRIVATE, origins)).toBe('private');
+    expect(ownMediaKind(`https://api.example.com${PRIVATE}`, origins)).toBe('private');
+    expect(isOwnMediaAddress(PRIVATE, origins)).toBe(false);
+    expect(ownMediaKind('https://cdn.example.com/x.png', origins)).toBe('');
+  });
+
+  it('neither links nor downloads it, as a site path or a whole address', async () => {
+    for (const value of [PRIVATE, `https://api.example.com${PRIVATE}`]) {
+      const t = setup({ certifications: [{ id: 'c20', imageUrl: value }] });
+      expect(await t.mirror.mirror('certifications', t.store.data.certifications.get('c20'))).toEqual({
+        mirrored: false,
+        reason: 'private_media',
+      });
+      expect(t.fetchImage).not.toHaveBeenCalled();
+      expect(t.store.patchDoc).not.toHaveBeenCalled();
+    }
   });
 });
