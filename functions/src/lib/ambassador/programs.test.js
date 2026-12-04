@@ -38,8 +38,12 @@ const NOMINATED = seedWith('with a nomination section', (p) =>
 const SPONSORSHIP = seedWith('with images and activity', (p) => has(p, 'images') && has(p, 'activity'));
 /** The seed with mentorship, events and feedback asks. */
 const MENTORSHIP = seedWith('with mentorship', (p) => has(p, 'mentorship'));
-/** The seed that counts chats and people helped apart. */
-const CHATS = seedWith('with chats', (p) => has(p, 'chats'));
+/**
+ * The year-long seed that counts chats and people helped apart. A rolling
+ * seed from the same provider mirrors its requirement set as a starting
+ * point (#2080), so the yearly renewal is what tells the two apart.
+ */
+const CHATS = seedWith('with chats, renewed yearly', (p) => has(p, 'chats') && p.renewalCadence === 'annual');
 /** The seed with a quarterly upkeep rule. */
 const QUARTERLY = seedWith('with upkeep', (p) => p.upkeep);
 /** The seed with a frequency grid among its questions (the child's scale aside). */
