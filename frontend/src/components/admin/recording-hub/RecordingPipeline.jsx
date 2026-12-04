@@ -38,7 +38,9 @@ export const recordingLabel = (recording) =>
 export function earlierDraftId(recording, pieces) {
   const id = typeof recording?.contentId === 'string' ? recording.contentId.trim() : '';
   if (!id || pieces?.loading) return null;
-  if (!pieces?.error && (pieces?.data || []).some((piece) => piece?.id === id)) return null;
+  // A soft-deleted piece is hidden by the list, so it does not count as shown.
+  const shown = (pieces?.data || []).some((piece) => piece?.id === id && !piece.softDeletedAt);
+  if (!pieces?.error && shown) return null;
   return id;
 }
 
