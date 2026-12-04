@@ -1,21 +1,21 @@
 /**
- * One Plaud recording as a card, and the modal that routes it into the
- * ContentForge pipeline (#576 split this out of RecordingsTab, which Qlty put
- * at file-complexity 73 once Library and Upload became one file).
+ * One Plaud recording as a card (#576 split this out of RecordingsTab, which
+ * Qlty put at file-complexity 73 once Library and Upload became one file).
  *
- * The routing itself is unchanged: "Script this" queues a job whose transcript
- * appears on the Transcripts tab.
+ * "Script this" queues a job whose transcript appears on the Transcripts tab.
+ * "Create Content" stores a copy of the recording and hands its id back; the
+ * tab then opens that copy under Stored recordings, whose "In the pipeline"
+ * box starts a piece (#1951 phase 4). The routing box that used to open from
+ * here, and its PATCH marking the recording `routed`, are gone.
  */
 import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, Sparkles, Clock, Zap, Mic, CalendarDays } from 'lucide-react';
-// Both imports were missing until 2026-10-03: `sendJSON` crashed "Create
-// Draft" after the content existed, so the recording was never marked routed,
-// and `aiEngine` crashed the transcript button (ADR 0033 §1 Amplify).
-import { postJSON, sendJSON } from '@/lib/api';
+import { Loader2, Clock, Zap, Mic, CalendarDays } from 'lucide-react';
+// `aiEngine` was missing until 2026-10-03 and crashed the transcript button
+// (ADR 0033 §1 Amplify).
+import { postJSON } from '@/lib/api';
 import { aiEngine } from '@/lib/aiEngine';
 import { fmtDate, fmtDuration } from './recordingView';
 import { ScriptThisButton, TranscriptToggleIcon } from './shared';
@@ -65,7 +65,7 @@ async function loadNote(state, recording) {
   }
 }
 
-/** The transcript this recording will be routed with, fetching it if needed. */
+/** The transcript the stored copy is made with, fetching it if needed. */
 async function ensureTranscript(state, recording) {
   if (state.transcript) return state.transcript;
   const res = await aiEngine.mcpTool('plaud', 'get_transcript', { file_id: recording.id });
@@ -74,12 +74,21 @@ async function ensureTranscript(state, recording) {
   return res.result;
 }
 
-async function createContent(state, recording, onCreateContent) {
+async function createContent(state, recording, onCreateContent, findStoredCopy) {
+  // A copy stored earlier is opened, not stored again, so every piece written
+  // from this recording stays under one copy (review of #1951 phase 4). Only
+  // the newest stored recordings are on the list; an older copy is not found
+  // and a new one is made, as before.
+  const existing = findStoredCopy?.(recording.id);
+  if (existing) {
+    onCreateContent({ id: existing.id });
+    return;
+  }
   state.setRouting(true);
   try {
     const tx = await ensureTranscript(state, recording);
-    // Save to the recordings container then route to pipeline (the server
-    // stamps createdAt).
+    // Store a copy in the recordings container (the server stamps createdAt);
+    // the copy is the record a piece names as where it came from.
     const created = await postJSON('cms/recordings', {
       title: recording.name,
       transcript: tx,
@@ -89,7 +98,12 @@ async function createContent(state, recording, onCreateContent) {
       plaudId: recording.id,
       status: 'new',
     });
-    onCreateContent({ id: created.id, title: recording.name, transcript: tx });
+    if (!created?.id) throw new Error(created?.error || 'The recording was not stored.');
+    state.toast({
+      title: 'Stored',
+      description: 'Its In the pipeline box is open under Stored recordings.',
+    });
+    onCreateContent({ id: created.id });
   } catch (err) {
     state.toast({ title: 'Error', description: err.message, variant: 'destructive' });
   } finally {
@@ -97,7 +111,13 @@ async function createContent(state, recording, onCreateContent) {
   }
 }
 
-export function PlaudRecordingCard({ recording, onCreateContent, onScriptThis, scripting }) {
+export function PlaudRecordingCard({
+  recording,
+  onCreateContent,
+  onScriptThis,
+  scripting,
+  findStoredCopy,
+}) {
   const [expanded, setExpanded] = useState(false);
   const [transcript, setTranscript] = useState(null);
   const [note, setNote] = useState(null);
@@ -122,7 +142,8 @@ export function PlaudRecordingCard({ recording, onCreateContent, onScriptThis, s
   };
   const fetchTranscript = () => loadTranscript(state, recording);
   const fetchNote = () => loadNote(state, recording);
-  const handleCreateContent = () => createContent(state, recording, onCreateContent);
+  const handleCreateContent = () =>
+    createContent(state, recording, onCreateContent, findStoredCopy);
 
   const busy = scripting === `plaud:${recording.id}`;
 
@@ -227,101 +248,5 @@ export function PlaudRecordingCard({ recording, onCreateContent, onScriptThis, s
         )}
       </CardContent>
     </Card>
-  );
-}
-
-// ─── Route to Pipeline Modal ──────────────────────────────────────────────────
-
-export function RouteModal({ recording, onClose, onRouted }) {
-  const [contentType, setContentType] = useState('blog_post');
-  const [routing, setRouting] = useState(false);
-  const { toast } = useToast();
-
-  const CONTENT_TYPES = [
-    { value: 'blog_post', label: 'Blog Post' },
-    { value: 'technical_guide', label: 'Technical Guide' },
-    { value: 'linkedin_post', label: 'LinkedIn Post' },
-    { value: 'podcast_notes', label: 'Podcast Show Notes' },
-    { value: 'meeting_summary', label: 'Meeting Summary' },
-  ];
-
-  const handleRoute = async () => {
-    setRouting(true);
-    try {
-      // No `provider`: the AI router's configured order decides, so a routing
-      // change on the AI Engine page applies here too (ADR 0033 §4).
-      const result = await postJSON('createContentFromRecording', {
-        recordingId: recording.id,
-        transcript: recording.transcript,
-        title: recording.title,
-        contentType,
-      });
-      if (result?.contentId) {
-        await sendJSON(`cms/recordings/${recording.id}`, 'PATCH', {
-          status: 'routed',
-          contentId: result.contentId,
-        });
-        toast({ title: 'Sent to pipeline ✓', description: `Content ID: ${result.contentId}` });
-        onRouted(result.contentId);
-      } else {
-        throw new Error(result?.error || 'No contentId returned');
-      }
-    } catch (err) {
-      toast({ title: 'Error routing recording', description: err.message, variant: 'destructive' });
-    } finally {
-      setRouting(false);
-    }
-  };
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4"
-      role="button"
-      tabIndex={0}
-      onClick={onClose}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') onClose();
-      }}
-      aria-label="Close route modal"
-    >
-      <Card className="w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-        <CardHeader>
-          <CardTitle className="text-base">Route to ContentForge Pipeline</CardTitle>
-          <CardDescription className="break-words text-xs">
-            {recording.title ? `“${recording.title}”` : 'Untitled recording'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <Label className="text-xs">Content Type</Label>
-            <select
-              className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-              value={contentType}
-              onChange={(e) => setContentType(e.target.value)}
-            >
-              {CONTENT_TYPES.map((ct) => (
-                <option key={ct.value} value={ct.value}>
-                  {ct.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            The AI Engine&apos;s default provider summarizes and structures the transcript into a
-            new draft. You&apos;ll review it in the Editor.
-          </p>
-          <div className="flex gap-2">
-            <Button className="flex-1" onClick={handleRoute} disabled={routing}>
-              {routing && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              <Sparkles className="h-4 w-4 mr-2" />
-              Create Draft
-            </Button>
-            <Button variant="outline" onClick={onClose}>
-              Cancel
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
   );
 }

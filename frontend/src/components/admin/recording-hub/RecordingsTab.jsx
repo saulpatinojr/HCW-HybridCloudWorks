@@ -15,26 +15,31 @@
  * tab still lists the stored recordings and says where to connect, rather than
  * rendering empty — connecting is a Settings job now.
  *
- * The card, the routing modal and the two upload forms live beside this file
- * (recordingCards.jsx, uploadForms.jsx): together they put one module at
- * Qlty's file-complexity limit.
+ * The card, the stored list and the two upload forms live beside this file
+ * (recordingCards.jsx, StoredRecordings.jsx, uploadForms.jsx): together they
+ * put one module at Qlty's file-complexity limit.
+ *
+ * Create Content on a Plaud recording stores a copy and opens that copy
+ * under Stored recordings (`?recording=<id>`), where its "In the pipeline"
+ * box starts a piece through the Pipeline hand-off (#1951 phase 4). The
+ * full-screen routing box that used to open here is gone.
  */
-import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
-import { Card, CardContent } from '@/components/ui/card';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, RefreshCw, Link } from 'lucide-react';
-import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import LabelledSearch from '@/components/admin/shared/LabelledSearch';
-import { postJSON, getJSON } from '@/lib/api';
+import { postJSON } from '@/lib/api';
 import { aiEngine } from '@/lib/aiEngine';
-import { SCRIPT_QUEUED_TOAST, fmtDate, fmtDuration, sourceLabel } from './recordingView';
-import { PlaudRecordingCard, RouteModal } from './recordingCards';
-import { ScriptThisButton } from './shared';
+import { LINK_PARAMS } from '@/lib/itemLinks';
+import { SCRIPT_QUEUED_TOAST } from './recordingView';
+import { PlaudRecordingCard } from './recordingCards';
+import { StoredRecordings, storedCopyOf } from './StoredRecordings';
+
+export { StoredRecordings };
 
 /**
  * `list_files` answers JSON text that is either the array itself or an object
@@ -72,77 +77,6 @@ function useScriptThis() {
     }
   };
   return { scripting, scriptThis };
-}
-
-// ─── Recording Card ───────────────────────────────────────────────────────────
-
-export function StoredRecordings({ onScriptThis, scripting, reloadKey }) {
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    // No setLoading(true) here: the initial state is loading, and a reload
-    // keeps the stale list on screen rather than flashing empty.
-    (async () => {
-      try {
-        const res = await getJSON('cms/recordings?limit=50');
-        if (!cancelled) setItems(Array.isArray(res?.items) ? res.items : []);
-      } catch {
-        if (!cancelled) setItems([]);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [reloadKey]);
-
-  return (
-    <div className="space-y-2">
-      <SectionHeading title="Stored recordings">
-        Transcripts kept in this site&apos;s own store: pasted ones, copies made by Create Content,
-        and uploads Plaud Embedded transcribed. Each can be scripted the same way.
-      </SectionHeading>
-      {loading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
-      {!loading && items.length === 0 && (
-        <p className="text-xs text-muted-foreground">Nothing stored yet.</p>
-      )}
-      <div className="space-y-2">
-        {items.map((rec) => {
-          const busy = scripting === `stored:${rec.id}`;
-          return (
-            <Card key={rec.id}>
-              <CardContent className="p-3 flex flex-col gap-3 lg:flex-row lg:items-center">
-                <div className="flex-1 min-w-0">
-                  <p className="mb-0 text-sm font-medium truncate" title={rec.title || rec.id}>
-                    {rec.title || rec.id}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                    <Badge variant="secondary">{sourceLabel(rec.source)}</Badge>
-                    {rec.status && <span>{rec.status}</span>}
-                    {(rec.durationMs || rec.duration) > 0 && (
-                      <span>{fmtDuration(rec.durationMs || rec.duration)}</span>
-                    )}
-                    <span>{fmtDate(rec.createdAt)}</span>
-                  </div>
-                </div>
-                <ScriptThisButton
-                  label={rec.title || rec.id}
-                  payload={{ storedRecordingId: rec.id }}
-                  busyKey={`stored:${rec.id}`}
-                  busy={busy}
-                  onScriptThis={onScriptThis}
-                  className="self-start lg:shrink-0"
-                />
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
-    </div>
-  );
 }
 
 /** The `list_files` arguments for one filter state. Paging only when unfiltered. */
@@ -240,7 +174,7 @@ function LibraryFilters({ search, dateFrom, dateTo, loading, onSearch, onFrom, o
 
 // ─── Library sub-tab (Live Plaud MCP) ────────────────────────────────────────
 
-function LibraryTab({ isConnected, reloadKey }) {
+function LibraryTab({ isConnected, reloadKey, onStored, findStoredCopy, onStoredLoaded }) {
   const [recordings, setRecordings] = useState([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
@@ -249,9 +183,8 @@ function LibraryTab({ isConnected, reloadKey }) {
   const [page, setPage] = useState(1);
   // No filter set, so a full page means there is probably a next one.
   const unfiltered = !search && !dateFrom && !dateTo;
-  const [routingRec, setRoutingRec] = useState(null);
   const { toast } = useToast();
-  const navigate = useNavigate();
+  const [, setSearchParams] = useSearchParams();
   const { scripting, scriptThis } = useScriptThis();
 
   const fetchRecordings = useCallback(
@@ -312,7 +245,13 @@ function LibraryTab({ isConnected, reloadKey }) {
                 <PlaudRecordingCard
                   key={r.id}
                   recording={r}
-                  onCreateContent={(rec) => setRoutingRec(rec)}
+                  findStoredCopy={findStoredCopy}
+                  onCreateContent={(stored) => {
+                    // Open the stored copy where its pieces are started and
+                    // listed; the list re-reads so the new copy is in it.
+                    setSearchParams({ tab: 'recordings', [LINK_PARAMS.recording]: stored.id });
+                    onStored();
+                  }}
                   onScriptThis={scriptThis}
                   scripting={scripting}
                 />
@@ -337,22 +276,15 @@ function LibraryTab({ isConnected, reloadKey }) {
               </Button>
             </div>
           )}
-
-          {routingRec && (
-            <RouteModal
-              recording={routingRec}
-              onClose={() => setRoutingRec(null)}
-              onRouted={(contentId) => {
-                setRoutingRec(null);
-                // The editor route is /admin/editor/:blogId (App.jsx); `?id=` opened the list.
-                navigate(`/admin/editor/${encodeURIComponent(contentId)}`);
-              }}
-            />
-          )}
         </div>
       )}
 
-      <StoredRecordings onScriptThis={scriptThis} scripting={scripting} reloadKey={reloadKey} />
+      <StoredRecordings
+        onScriptThis={scriptThis}
+        scripting={scripting}
+        reloadKey={reloadKey}
+        onLoaded={onStoredLoaded}
+      />
     </div>
   );
 }
@@ -368,10 +300,24 @@ function LibraryTab({ isConnected, reloadKey }) {
 export default function RecordingsTab({ hub }) {
   const [reloadKey, setReloadKey] = useState(0);
   const onStored = () => setReloadKey((k) => k + 1);
+  // The stored list as last read, so Create Content can open the copy a Plaud
+  // recording already has instead of storing a second one. Read only when the
+  // button is pressed, never while rendering, so a ref is enough.
+  const stored = useRef([]);
+  const onStoredLoaded = (items) => {
+    stored.current = items;
+  };
+  const findStoredCopy = (plaudId) => storedCopyOf(stored.current, plaudId);
 
   return (
     <div className="space-y-8">
-      <LibraryTab isConnected={hub.connection === 'connected'} reloadKey={reloadKey} />
+      <LibraryTab
+        isConnected={hub.connection === 'connected'}
+        reloadKey={reloadKey}
+        onStored={onStored}
+        findStoredCopy={findStoredCopy}
+        onStoredLoaded={onStoredLoaded}
+      />
       <hr className="border-border" />
       <AudioUploadForm onQueued={onStored} />
       <hr className="border-border" />

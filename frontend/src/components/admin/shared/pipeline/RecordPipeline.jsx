@@ -7,6 +7,11 @@
  *
  * Render it outside any <form>: the button's dialog has a form of its own,
  * and React passes a submit up through the component tree, portal or not.
+ *
+ * `actions` adds a Page's own way to start a piece beside "Draft a piece"
+ * (the Recording Hub's "Draft with AI", which also lands in the Pipeline
+ * with the same reference), so the box stays the one place a record's
+ * pieces are started and listed.
  */
 import React from 'react';
 import PipelinePieces, { usePipelinePieces } from './PipelinePieces';
@@ -18,9 +23,10 @@ import SendToPipelineButton from './SendToPipelineButton';
  *   recordLabel: string,
  *   intro: string,
  *   emptyText: string,
+ *   actions?: React.ReactNode,
  * }} props
  */
-export default function RecordPipeline({ originRef, recordLabel, intro, emptyText }) {
+export default function RecordPipeline({ originRef, recordLabel, intro, emptyText, actions }) {
   const pieces = usePipelinePieces(originRef);
   return (
     <section
@@ -32,11 +38,14 @@ export default function RecordPipeline({ originRef, recordLabel, intro, emptyTex
         <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           In the pipeline
         </h4>
-        <SendToPipelineButton
-          originRef={originRef}
-          recordLabel={recordLabel}
-          ariaLabel={`Draft a piece for ${recordLabel}`}
-        />
+        <div className="flex flex-wrap gap-2">
+          <SendToPipelineButton
+            originRef={originRef}
+            recordLabel={recordLabel}
+            ariaLabel={`Draft a piece for ${recordLabel}`}
+          />
+          {actions}
+        </div>
       </div>
       <p className="mb-2 text-xs text-muted-foreground">{intro}</p>
       <PipelinePieces pieces={pieces} emptyText={emptyText} />

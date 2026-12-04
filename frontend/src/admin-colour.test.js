@@ -645,9 +645,10 @@ describe('the scrim behind a hand-made overlay dims the page in both themes', ()
     }
   });
 
-  it('is what the three overlays use, and none uses the rail colour for it', () => {
+  // The Recording Hub's routing box was the third; it became a real dialog
+  // (DraftFromRecordingButton.jsx) in #1951 phase 4.
+  it('is what the two overlays use, and none uses the rail colour for it', () => {
     const overlays = [
-      'components/admin/recording-hub/recordingCards.jsx',
       'components/admin/certifications/shared.jsx',
       'components/admin/blog-review/BlogReviewContent.jsx',
     ];

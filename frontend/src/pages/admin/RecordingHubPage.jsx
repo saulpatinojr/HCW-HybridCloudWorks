@@ -77,7 +77,7 @@ const HEADER_STATE = Object.freeze({
 
 // Kept short enough to open without scrolling on a 360 by 740 phone (#1951).
 const HELP = [
-  'Recordings: the live Plaud library, what this site stores, and two ways to add audio by hand. Script this queues a podcast script; Create Content drafts an article from the transcript and opens it in the Editor.',
+  'Recordings: the live Plaud library, what this site stores, and two ways to add audio by hand. Script this queues a podcast script; Create Content stores a copy, whose In the pipeline box starts a piece, blank or drafted by AI.',
   'Transcripts: what the pipeline produced. Approving one publishes it to Podbean.',
   'Episodes: what is live on the show, read from the public feed.',
   'Distribution: every send to Podbean, failures first with Retry, and each published episode’s downloads.',
