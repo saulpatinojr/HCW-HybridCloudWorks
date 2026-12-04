@@ -17,7 +17,7 @@ import {
   sessionsOf,
   writeProvenance,
 } from './upload-sessions.js';
-import { isPreconditionFailed } from '../cosmos-precondition.js';
+import { isDatabasePreconditionFailed, isPreconditionFailed } from '../cosmos-precondition.js';
 
 /**
  * A mismatch deletes this session's blob and nothing else: the
@@ -186,7 +186,9 @@ export async function completeUpload(deps, request, context) {
     const mismatch = commit.refusal ?? (await mismatchRefusal(deps, completion, commit.committed));
     return mismatch ?? (await publishUpload(deps, completion));
   } catch (error) {
-    if (isPreconditionFailed(error)) return json(409, { error: 'The interview changed while the upload was completed; try again' });
+    // The database's 412 only: this catch also covers the storage commit,
+    // whose own 412 (a lease or condition fault) takes the 500 path below.
+    if (isDatabasePreconditionFailed(error)) return json(409, { error: 'The interview changed while the upload was completed; try again' });
     // Code or status only: a Storage or Cosmos message carries the request URL, which names the blob.
     context.error(`interviewUploadComplete failed (${error?.code ?? error?.statusCode ?? 'n/a'})`);
     return json(500, { error: 'Failed to complete the upload' });

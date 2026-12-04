@@ -57,6 +57,20 @@ export function isPreconditionFailed(error) {
 }
 
 /**
+ * The same 412, read only where the database puts it (`code`). For a catch
+ * that also covers a call to file storage: storage carries its own 412 (a
+ * missing lease, a failed condition) in `statusCode`, with a word in `code`,
+ * and that is a storage fault, not a record that changed. Database callers
+ * whose catch covers nothing else ask isPreconditionFailed.
+ *
+ * @param {unknown} error what the write threw
+ * @returns {boolean}
+ */
+export function isDatabasePreconditionFailed(error) {
+  return error?.code === PRECONDITION_FAILED;
+}
+
+/**
  * True when `error` is the database refusing a create because a record with
  * that id is already there (HTTP 409). A create cannot be refused with 412,
  * so a caller that only creates asks this and stays exactly as narrow as it

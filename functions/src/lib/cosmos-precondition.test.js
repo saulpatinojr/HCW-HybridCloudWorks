@@ -36,7 +36,7 @@ describe('isPreconditionFailed', () => {
   });
 
   it('isAlreadyExists and isLostWriteRace are all the file exports, so no other file can compare with a number by name', () => {
-    expect(Object.keys(shared).sort()).toEqual(['isAlreadyExists', 'isLostWriteRace', 'isPreconditionFailed']);
+    expect(Object.keys(shared).sort()).toEqual(['isAlreadyExists', 'isDatabasePreconditionFailed', 'isLostWriteRace', 'isPreconditionFailed']);
   });
 
   it('is true for 412 in `statusCode`, the name the other Azure libraries use', () => {
@@ -63,6 +63,16 @@ describe('isPreconditionFailed', () => {
     for (const value of [null, undefined, '', 0, 412, 'precondition failed', {}]) {
       expect(isPreconditionFailed(value)).toBe(false);
     }
+  });
+});
+
+describe('isDatabasePreconditionFailed', () => {
+  it("is true for the database's 412 in `code` only, not file storage's 412 in `statusCode`", () => {
+    expect(shared.isDatabasePreconditionFailed(errorWith({ code: 412 }))).toBe(true);
+    expect(shared.isDatabasePreconditionFailed(errorWith({ code: 'LeaseIdMissing', statusCode: 412 }))).toBe(false);
+    expect(shared.isDatabasePreconditionFailed(errorWith({ statusCode: 412 }))).toBe(false);
+    expect(shared.isDatabasePreconditionFailed(errorWith({ code: 409 }))).toBe(false);
+    expect(shared.isDatabasePreconditionFailed(undefined)).toBe(false);
   });
 });
 
