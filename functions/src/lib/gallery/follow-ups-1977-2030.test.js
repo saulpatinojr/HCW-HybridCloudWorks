@@ -205,10 +205,20 @@ describe("a cover written on the API's own host by the blog image defaults (#203
     expect(await pageStillNamesFile(world.store, file.addresses)).toBe(true);
   });
 
+  it('keeps the file while a page names it on a production origin (#2094 review)', async () => {
+    for (const origin of ['https://hybridcloudworks.com', 'https://www.hybridcloudworks.com']) {
+      const world = makeWorld({ pages: [{ id: 'page-3', heroImageUrl: `${origin}${URL_A}` }] });
+      const file = describeFile({ imageUrl: URL_A, storagePath: PATH_A }, undefined, { env: {} });
+      expect(file.addresses).toContain(`${origin}${URL_A}`);
+      expect(await pageStillNamesFile(world.store, file.addresses)).toBe(true);
+    }
+  });
+
   it('reads only an https origin, and none when it is not set', () => {
-    expect(siteOriginsFrom(env)).toEqual(['https://api.example.com']);
-    expect(siteOriginsFrom({ PUBLIC_API_ORIGIN: 'http://api.example.com' })).toEqual([]);
-    expect(siteOriginsFrom({})).toEqual([]);
+    const production = ['https://hybridcloudworks.com', 'https://www.hybridcloudworks.com'];
+    expect(siteOriginsFrom(env)).toEqual(['https://api.example.com', ...production]);
+    expect(siteOriginsFrom({ PUBLIC_API_ORIGIN: 'http://api.example.com' })).toEqual(production);
+    expect(siteOriginsFrom({})).toEqual(production);
   });
 });
 

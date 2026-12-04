@@ -170,8 +170,8 @@ export function usageWords(item = {}) {
     };
   }
   return count
-    ? { text: `Used in ${count}`, title: 'Content using this image' }
-    : { text: 'Unused', title: 'Not used by any content' };
+    ? { text: `Used in ${count}`, title: 'Records using this image' }
+    : { text: 'Unused', title: 'Not used by any record' };
 }
 
 /**

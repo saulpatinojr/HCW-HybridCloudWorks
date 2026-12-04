@@ -34,6 +34,7 @@
  */
 import { mediaUrlFor } from '../blob-paths.js';
 import { parseStorageRef } from './storage-ref.js';
+import { PRODUCTION_ORIGINS } from '../auth/cors.js';
 
 const MEDIA_ROUTE_PREFIX = '/api/public/media/';
 const refKey = (ref) => `${ref.container}/${ref.blobName}`;
@@ -78,13 +79,17 @@ function pathAsUrlWrites(path) {
 }
 
 /**
- * The site's https origins a stored value may carry before the media route.
- * Today one: the API's public origin, which the blog image defaults write in
- * front of a gallery path (rss/source-config.js `blogImageDefaults`, #2030).
+ * The site's https origins a stored value may carry before the media route:
+ * the API's public origin, which the blog image defaults write in front of a
+ * gallery path (rss/source-config.js `blogImageDefaults`, #2030), and the
+ * site's production origins (auth/cors.js), which the image mirror keeps as
+ * a link when a record names a gallery file on one of them (#2094 review).
+ * The mirror's `ownSiteOrigins` reads this list, so the two agree.
  */
 export function siteOriginsFrom(env = process.env) {
   const origin = trimmed(env?.PUBLIC_API_ORIGIN);
-  return origin.startsWith('https://') ? [origin] : [];
+  const api = origin.startsWith('https://') ? [origin] : [];
+  return [...new Set([...api, ...PRODUCTION_ORIGINS])];
 }
 
 /**

@@ -262,13 +262,13 @@ describe("the gallery tile's use count (#1977)", () => {
   it('reads as before when the count is exact, or the server sends no flag', () => {
     expect(usageWords({ usageCount: 2 })).toEqual({
       text: 'Used in 2',
-      title: 'Content using this image',
+      title: 'Records using this image',
     });
     expect(usageWords({ usageCount: 0 })).toEqual({
       text: 'Unused',
-      title: 'Not used by any content',
+      title: 'Not used by any record',
     });
-    expect(usageWords({})).toEqual({ text: 'Unused', title: 'Not used by any content' });
+    expect(usageWords({})).toEqual({ text: 'Unused', title: 'Not used by any record' });
     expect(bulkUsageWords({ usageCount: 3 })).toBe('used in 3');
     expect(bulkUsageWords({ usageCount: 0 })).toBe('');
   });
