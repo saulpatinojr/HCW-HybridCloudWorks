@@ -2,10 +2,19 @@
  * Per-image usage & storage health probe (GET /api/cms/images/{id}/usage).
  */
 import { SQL_NOT_SOFT_DELETED } from '../public-read-rules.js';
-import { IMAGE_HISTORY_CLAUSE, SHOWN_IMAGE_CLAUSE } from './cover-field.js';
+import {
+  IMAGE_HISTORY_CLAUSE,
+  SHOWN_IMAGE_CLAUSE,
+  SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE,
+} from './cover-field.js';
 import { OLDER_RECORD_USE, olderRecordUsesImage } from './legacy-blogs.js';
 import { otherRecordUses, storesNamingFile } from './picked-image-stores.js';
-import { anyDocumentNames, describeFile, queryEachAddressUpTo } from './file-addresses.js';
+import {
+  anyDocumentNames,
+  describeFile,
+  queryEachSpellingUpTo,
+  withQueryStringStart,
+} from './file-addresses.js';
 import { dateValue } from './filters.js';
 import {
   CONTENT_USAGE_PROJECTION,
@@ -31,6 +40,13 @@ export const USAGE_LIST_LIMIT = 100;
 export const USAGE_QUERY = `SELECT TOP ${USAGE_LIST_LIMIT + 1} ${CONTENT_USAGE_PROJECTION} FROM c ${USAGE_WHERE}`;
 
 /**
+ * The same, for a page that names the file with a query string after the
+ * address (`?v=2`): `@u` is an address followed by `?` (#2030).
+ */
+const USAGE_WITH_QUERY_STRING_WHERE = `WHERE ${SQL_NOT_SOFT_DELETED} AND (${SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE})`;
+export const USAGE_QUERY_STRING_QUERY = `SELECT TOP ${USAGE_LIST_LIMIT + 1} ${CONTENT_USAGE_PROJECTION} FROM c ${USAGE_WITH_QUERY_STRING_WHERE}`;
+
+/**
  * The most pages one "which pages name this file?" question reads (#2030).
  * A delete that would have to change more refuses instead (gallery-images.js);
  * a replace moves them a batch at a time and asks again until none is left
@@ -46,6 +62,9 @@ export const REFERENCE_LIMIT = 500;
  * Pages in the trash are not listed and are not changed.
  */
 export const ALL_REFERENCES_QUERY = `SELECT TOP ${REFERENCE_LIMIT + 1} ${CONTENT_USAGE_PROJECTION} FROM c ${USAGE_WHERE}`;
+
+/** `ALL_REFERENCES_QUERY` for an address followed by a query string (#2030). */
+export const ALL_REFERENCES_QUERY_STRING_QUERY = `SELECT TOP ${REFERENCE_LIMIT + 1} ${CONTENT_USAGE_PROJECTION} FROM c ${USAGE_WITH_QUERY_STRING_WHERE}`;
 
 /**
  * Every page that names `@u` at all, for replace-in-place (replace-commit.js)
@@ -72,15 +91,37 @@ export const REPLACE_REFERENCES_QUERY = `SELECT TOP ${REFERENCE_LIMIT} c.id FROM
 export const FILE_STILL_NAMED_QUERY = `SELECT TOP 1 c.id FROM c WHERE ${NAMED_ANYWHERE} OR c.blogFallbackImageUrl = @u OR (STARTSWITH(@u, '/') AND ENDSWITH(c.blogFallbackImageUrl, @u))`;
 
 /**
+ * The same one-row question for a page whose shown image names the file with
+ * a query string after the address (`?v=2`): `@u` is an address followed by
+ * `?`. Trash included, like the question above (#2030).
+ */
+export const FILE_STILL_NAMED_QUERY_STRING_QUERY = `SELECT TOP 1 c.id FROM c WHERE ${SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE}`;
+
+/**
  * Whether any page, in the trash or not, still names the file by any of its
- * addresses (file-addresses.js lists them). Fails closed: a read that cannot
- * be made or throws answers "yes", so the caller keeps the file.
+ * addresses (file-addresses.js lists them), exactly or with a query string
+ * after the address. Fails closed: a read that cannot be made or throws
+ * answers "yes", so the caller keeps the file.
  *
  * @param {{ queryDocs: Function }} store
  * @param {string[]} addresses
  */
-export function pageStillNamesFile(store, addresses) {
-  return anyDocumentNames(store, 'content', FILE_STILL_NAMED_QUERY, addresses);
+export async function pageStillNamesFile(store, addresses) {
+  if (await anyDocumentNames(store, 'content', FILE_STILL_NAMED_QUERY, addresses)) return true;
+  return anyDocumentNames(store, 'content', FILE_STILL_NAMED_QUERY_STRING_QUERY, withQueryStringStart(addresses));
+}
+
+/**
+ * Live pages naming the file by any of its addresses, exactly or with a query
+ * string after one, up to `limit` (#2030): the queries of the "used by" list
+ * or of the delete's list of pages.
+ */
+export function livePagesNaming(store, addresses, { forDelete = false } = {}) {
+  const queries = forDelete
+    ? { exactQuery: ALL_REFERENCES_QUERY, queryStringQuery: ALL_REFERENCES_QUERY_STRING_QUERY }
+    : { exactQuery: USAGE_QUERY, queryStringQuery: USAGE_QUERY_STRING_QUERY };
+  const limit = forDelete ? REFERENCE_LIMIT : USAGE_LIST_LIMIT;
+  return queryEachSpellingUpTo(store, 'content', queries, addresses, limit);
 }
 
 /** Other rows generated for the same content and slot. */
@@ -131,13 +172,7 @@ export async function getImageUsageRoute(deps, { request }) {
   // The file under every address it goes by, so a page that names it another
   // way is listed too (file-addresses.js).
   const file = describeFile(item, storage);
-  const usedBy = await queryEachAddressUpTo(
-    store,
-    'content',
-    USAGE_QUERY,
-    file.addresses,
-    USAGE_LIST_LIMIT
-  );
+  const usedBy = await livePagesNaming(store, file.addresses);
   const usage = usesOfFile(buildContentUsageIndex(usedBy.rows), file.matches);
   // An older record that names the file is listed too, by no name of its
   // own, so the dialog warns before a delete (legacy-blogs.js).

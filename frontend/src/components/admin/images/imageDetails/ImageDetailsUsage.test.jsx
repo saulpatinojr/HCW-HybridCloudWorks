@@ -28,4 +28,17 @@ describe('ImageDetailsUsage', () => {
     expect(screen.queryByRole('button', { name: 'A book cover' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'An older record' })).toBeNull();
   });
+
+  it('says "more than" beside the heading when the server listed only some pages (#2030)', () => {
+    const usedBy = [{ id: 'p1', title: 'Example Page', field: 'heroImageUrl', status: '' }];
+    render(
+      <ImageDetailsUsage
+        usage={{ usedBy, usageMoreThan: 100 }}
+        usageError=""
+        usedBy={usedBy}
+        onOpenContent={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('heading', { name: 'Used by (more than 100)' })).toBeTruthy();
+  });
 });

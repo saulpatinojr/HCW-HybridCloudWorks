@@ -14,6 +14,7 @@ import {
   fieldsToPatch,
   lineageSentence,
   selectOptions,
+  usedByCountLabel,
 } from './imageDetailsFields';
 
 const ITEM = {
@@ -232,5 +233,24 @@ describe('the confirm text for a permanent delete', () => {
     expect(deletePromptFor([page(1), book])).toBe(
       '1 page shows this image and will lose it: Page 1. Confirming takes the image off that page, then deletes it. A book cover also uses this image. It is not changed, so the file is kept. This cannot be undone.'
     );
+  });
+});
+
+describe('when the server listed only some of the pages (#2030)', () => {
+  const page = (n) => ({ id: `p${n}`, title: `Page ${n}`, field: 'heroImageUrl' });
+  const pages = Array.from({ length: 100 }, (_, i) => page(i + 1));
+
+  it('the count beside "Used by" says "more than"', () => {
+    expect(usedByCountLabel({ usageMoreThan: 100 }, pages)).toBe('(more than 100)');
+    expect(usedByCountLabel({}, pages)).toBe('(100)');
+    expect(usedByCountLabel(null, pages)).toBe('');
+  });
+
+  it('the delete prompt says "More than" in place of the number listed', () => {
+    expect(deletePromptFor(pages, 100)).toMatch(
+      /^More than 100 pages show this image and will lose it: Page 1, Page 2, Page 3, Page 4, Page 5, …\. Confirming takes the image off those pages/
+    );
+    expect(deletePromptFor([page(1)], 100)).toMatch(/^More than 100 pages show this image/);
+    expect(deletePromptFor(pages)).toMatch(/^100 pages show this image/);
   });
 });

@@ -8,6 +8,7 @@ import { COVER_FIELDS, coverUrlsOf } from './cover-field.js';
 import { dateValue, matchesParams, sortItems } from './filters.js';
 import { cleanFolder, cleanTagList } from './shared.js';
 import { usageByStoredFile, usesOfRow } from './listing-usage.js';
+import { buildOtherRecordIndex, otherUsesOfRow } from './listing-other-records.js';
 
 /** `sourceCollection` spellings → the gallery's source id. */
 const SOURCE_IDS = new Map([
@@ -203,18 +204,23 @@ function facetsOf(all) {
  * The gallery listing from raw rows: normalise, attach usage, mark
  * duplicates, filter, sort, page. Pure — the handler does the reads.
  *
- * @param {{ generated?: object[], curated?: object[], content?: object[] }} rows
+ * @param {{ generated?: object[], curated?: object[], content?: object[], otherRecords?: { key: string, docs: object[] }[] }} rows
+ *   `otherRecords`: the talks and certifications read for the count
+ *   (listing-other-records.js `readOtherRecords`, #1977)
  * @param {ReturnType<typeof import('./filters.js').parseGalleryListParams>} params
  */
-export function buildGalleryListing({ generated = [], curated = [], content = [] }, params) {
+export function buildGalleryListing({ generated = [], curated = [], content = [], otherRecords = [] }, params) {
   const all = [
     ...generated.map((row) => normalizeGalleryRow(row, 'generated_content_images')),
     ...curated.map((row) => normalizeGalleryRow(row, 'curated_article_images')),
   ].filter((item) => item.id);
   const usage = buildContentUsageIndex(content);
   const byFile = usageByStoredFile(usage);
+  const others = buildOtherRecordIndex(otherRecords);
   for (const item of all) {
-    const users = usesOfRow(usage, byFile, item);
+    // The pages first, then one entry per kind of other record (a talk, a
+    // certification), as the details dialog lists them (#1977).
+    const users = [...usesOfRow(usage, byFile, item), ...otherUsesOfRow(others, item)];
     item.usedBy = users.slice(0, 20);
     // Distinct documents, not fields: a hero also listed in aiImageUrls.hero
     // is one use, not two.

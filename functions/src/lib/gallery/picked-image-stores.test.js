@@ -21,9 +21,9 @@ import {
 const URL_A = '/api/public/media/covers/image-gallery/uploads/example-a.png';
 const PATH_A = 'covers/image-gallery/uploads/example-a.png';
 const OTHER = '/api/public/media/covers/image-gallery/uploads/example-other.png';
-const KEPT = 'The file was kept because a newsletter, book, certification, talk or setting still uses it.';
+const KEPT = 'The file was kept because a newsletter, book, certification, talk, badge or setting still uses it.';
 const OLD_KEPT =
-  'The old file was kept because a newsletter, book, certification, talk or setting still uses it.';
+  'The old file was kept because a newsletter, book, certification, talk, badge or setting still uses it.';
 const context = { log: vi.fn(), error: vi.fn(), warn: vi.fn() };
 const guard = {
   requireRole: vi.fn(async () => ({ user: { oid: 'u1' }, role: 'editor', error: null })),
@@ -117,6 +117,24 @@ const KINDS = {
     doc: (url) => ({ id: 'blog-source-1', settingKind: 'blog_source', fallbackImageUrl: url }),
     stored: (url) => url,
   },
+  'an application badge, typed as a site path (#2030)': {
+    container: 'ambassador',
+    label: 'A badge',
+    doc: (url) => ({ id: 'application-1', title: 'Example Program application', badgeImageUrl: url }),
+    stored: (url) => url,
+  },
+  'an application badge, typed as a whole address (#2030)': {
+    container: 'ambassador',
+    label: 'A badge',
+    doc: (url) => ({ id: 'application-2', title: 'Example Program application', badgeImageUrl: url }),
+    stored: (url) => `https://hybridcloudworks.com${url}`,
+  },
+  'the speaker profile headshot (#2030)': {
+    container: 'admin_settings',
+    label: 'The speaker profile',
+    doc: (url) => ({ id: 'integrations', speakerProfile: { name: 'Example Speaker', headshotUrl: url } }),
+    stored: (url) => `https://api.example.com${url}`,
+  },
   'a default cover': {
     container: 'admin_config',
     label: 'A default cover',
@@ -132,8 +150,10 @@ function anyShapeValues(value, keys) {
 }
 
 /** Every string value a record of this container shows a picture by: the test's own reading. */
-function shownValues(container, doc) {
+function shownValues(container, doc, query = '') {
   switch (container) {
+    case 'ambassador':
+      return [doc.badgeImageUrl];
     case 'newsletters':
       return (doc.sections || []).flatMap((s) => (s.items || []).map((i) => i.imageUrl));
     case 'listen_and_learn':
@@ -143,6 +163,10 @@ function shownValues(container, doc) {
     case 'speakerevents':
       return [doc.eventImageUrl, ...anyShapeValues(doc.images, ['downloadURL', 'url', 'src'])];
     case 'admin_settings':
+      // Two entries read this container; each asks about its own records.
+      if (query.includes("c.id = 'integrations'")) {
+        return doc.id === 'integrations' ? [doc.speakerProfile?.headshotUrl] : [];
+      }
       return doc.settingKind === 'blog_source' ? [doc.fallbackImageUrl] : [];
     case 'admin_config':
       return doc.id === 'default_heroes' ? Object.values(doc.heroes || {}) : [];
@@ -177,7 +201,7 @@ function makeWorld({ records = {}, failing = [] } = {}) {
   let etag = 1;
   const store = {
     readDoc: vi.fn(async (collection, id) => copy(docs[collection]?.[id]) ?? null),
-    queryDocs: vi.fn(async (collection, _query, params = []) => {
+    queryDocs: vi.fn(async (collection, query, params = []) => {
       if (failing.includes(collection)) throw new Error('database unavailable');
       if (collection === 'content') {
         const url = params.find((p) => p.name === '@u')?.value;
@@ -185,7 +209,7 @@ function makeWorld({ records = {}, failing = [] } = {}) {
       }
       if (collection === 'blogs' || collection.endsWith('_images')) return [];
       return Object.values(docs[collection] || {})
-        .filter((doc) => shownValues(collection, doc).some((v) => valueNames(v, params)))
+        .filter((doc) => shownValues(collection, doc, query).some((v) => valueNames(v, params)))
         .map((doc) => ({ id: doc.id }));
     }),
     patchDoc: vi.fn(async (collection, id, updates, options = {}) => {

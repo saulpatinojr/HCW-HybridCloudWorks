@@ -6,7 +6,7 @@
 import React from 'react';
 import { Loader2 } from 'lucide-react';
 import { resolveMediaUrl } from '@/lib/functionsBase';
-import { formatDate, isKeptUse } from './imageDetailsFields';
+import { formatDate, isKeptUse, usedByCountLabel } from './imageDetailsFields';
 
 function UsageList({ usedBy, onOpenContent }) {
   return (
@@ -43,7 +43,7 @@ export function ImageDetailsUsage({ usage, usageError, usedBy, onOpenContent }) 
   return (
     <section aria-labelledby="img-usage-heading" className="rounded-xl border border-border p-3">
       <h3 id="img-usage-heading" className="text-xs font-semibold">
-        Used by {usage ? `(${usedBy.length})` : ''}
+        Used by {usedByCountLabel(usage, usedBy)}
       </h3>
       {usageError && <p className="mt-1 text-xs text-destructive">{usageError}</p>}
       {loading && (

@@ -41,15 +41,15 @@ import {
 } from './gallery/shared.js';
 import { parseStorageRef } from './gallery/storage-ref.js';
 import { buildContentUsageIndex, usesOfFile } from './gallery/listing.js';
-import { describeFile, queryEachAddressUpTo } from './gallery/file-addresses.js';
+import { describeFile } from './gallery/file-addresses.js';
 import {
   buildContentImageRemovalUpdates,
   patchContentWithEtag,
 } from './gallery/propagate.js';
 import {
-  ALL_REFERENCES_QUERY,
   REFERENCE_LIMIT,
   REPLACE_REFERENCES_QUERY,
+  livePagesNaming,
   pageStillNamesFile,
 } from './gallery/usage.js';
 import {
@@ -210,7 +210,7 @@ async function findContentReferencing(store, file) {
   if (file.addresses.length === 0 || typeof store.queryDocs !== 'function') {
     return { rows: [], more: false };
   }
-  return queryEachAddressUpTo(store, 'content', ALL_REFERENCES_QUERY, file.addresses, REFERENCE_LIMIT);
+  return livePagesNaming(store, file.addresses, { forDelete: true });
 }
 
 const TOO_MANY_PAGES = `This image is shown on more than ${REFERENCE_LIMIT} pages, too many to take off in one go. Nothing was changed.`;

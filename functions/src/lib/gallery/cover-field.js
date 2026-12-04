@@ -107,18 +107,30 @@ export function coverWithUrlRemoved(value, target, fallback) {
   return fallback || undefined;
 }
 
+/**
+ * How one stored value is compared with `@u`. `exact`: equal. `queryString`:
+ * the value starts with `@u`, which the caller sets to an address followed by
+ * `?`, so a value that carries a query string after the address
+ * (`…/a.png?v=2`) is found too (#2030). STARTSWITH on a value that is not a
+ * string is false, so the other shapes a field can hold are simply passed over.
+ */
+const COMPARE = Object.freeze({
+  exact: (value) => `${value} = @u`,
+  queryString: (value) => `STARTSWITH(${value}, @u)`,
+});
+
 /** The SQL that matches `@u` in one cover field, in every shape it may hold. */
-function coverFieldClause(field) {
+function coverFieldClause(field, is) {
   const path = `c["${field}"]`;
-  if (!SHAPED_COVER_FIELDS.includes(field)) return `${path} = @u`;
+  if (!SHAPED_COVER_FIELDS.includes(field)) return is(path);
   return (
-    `${path} = @u OR ${path}.downloadURL = @u OR ` +
-    `EXISTS(SELECT VALUE e FROM e IN ${path} WHERE e = @u OR e.downloadURL = @u)`
+    `${is(path)} OR ${is(`${path}.downloadURL`)} OR ` +
+    `EXISTS(SELECT VALUE e FROM e IN ${path} WHERE ${is('e')} OR ${is('e.downloadURL')})`
   );
 }
 
 /** The SQL that matches `@u` in any cover field. */
-export const COVER_FIELDS_CLAUSE = COVER_FIELDS.map(coverFieldClause).join(' OR ');
+export const COVER_FIELDS_CLAUSE = COVER_FIELDS.map((field) => coverFieldClause(field, COMPARE.exact)).join(' OR ');
 
 /**
  * The SQL that matches `@u` in an image slot of ANY name. A page's slots are
@@ -138,6 +150,20 @@ const ANY_SLOT_CLAUSE =
  * images.
  */
 export const SHOWN_IMAGE_CLAUSE = `${COVER_FIELDS_CLAUSE} OR ${ANY_SLOT_CLAUSE} OR ARRAY_CONTAINS(c.secondaryImageUrls, @u)`;
+
+/**
+ * The same fields as SHOWN_IMAGE_CLAUSE, each value read as STARTING WITH
+ * `@u`: asked with an address followed by `?`, it finds a page that names the
+ * file with a query string after the address (`?v=2`). The gallery list
+ * already counts such a page, because it reads the address in code
+ * (listing-usage.js); the details dialog, the delete check and the "which
+ * pages" list now find it in the database as well, so the counts agree (#2030).
+ */
+export const SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE = [
+  ...COVER_FIELDS.map((field) => coverFieldClause(field, COMPARE.queryString)),
+  `EXISTS(SELECT VALUE s FROM s IN OBJECTTOARRAY(c.aiImageUrls) WHERE ${COMPARE.queryString('s.v')})`,
+  `EXISTS(SELECT VALUE x FROM x IN c.secondaryImageUrls WHERE ${COMPARE.queryString('x')})`,
+].join(' OR ');
 
 /** The SQL that matches `@u` in any slot's history of earlier images. */
 export const IMAGE_HISTORY_CLAUSE =

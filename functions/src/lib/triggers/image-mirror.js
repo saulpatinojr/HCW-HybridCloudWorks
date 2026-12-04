@@ -15,8 +15,21 @@
  * mirror keeps the blob as the archive copy and leaves `downloadURL` on the
  * source URL the page already shows — making that container public is a
  * disclosure decision, not a trigger's.
+ *
+ * A PICTURE THE SITE ALREADY HOLDS IS LINKED, NEVER COPIED (#1977). A talk
+ * or a certification may name a picture from the portal's own Image Gallery
+ * (or an upload), by the site's media route, relative or as a whole address
+ * on any host. Downloading that would store a second copy of a file the site
+ * already has. For the two containers marked `linkOwnMedia`, the image field
+ * the public pages read first is pointed at that same address instead, with
+ * no download and no `ref` (the file belongs to the gallery, not to this
+ * record, so nothing that tidies this record's own files may name it). That
+ * also makes a new link replace an older mirrored picture on the public page.
+ * The older `blogs` store is left as it was.
  */
 import { PUBLIC_MEDIA_CONTAINERS, mediaUrlFor } from '../blob-paths.js';
+import { isDatabasePreconditionFailed } from '../cosmos-precondition.js';
+import { parseStorageRef } from '../gallery/storage-ref.js';
 import {
   isExternalUrlString,
   requireImageExtension,
@@ -33,6 +46,7 @@ export const MIRRORS = Object.freeze({
     targetField: 'images',
     blobName: 'event-image',
     tag: 'speakerEventImage',
+    linkOwnMedia: true,
   },
   certifications: {
     urlField: 'imageUrl',
@@ -40,6 +54,7 @@ export const MIRRORS = Object.freeze({
     targetField: 'image',
     blobName: 'badge-image',
     tag: 'certBadgeImage',
+    linkOwnMedia: true,
   },
   blogs: {
     urlField: 'contentImageUrl',
@@ -57,6 +72,60 @@ export function rowyImageField({ downloadURL, blobPath, contentType, size }) {
 
 export function downloadUrlFor(container, blobPath, sourceUrl) {
   return PUBLIC_MEDIA_CONTAINERS.has(container) ? mediaUrlFor(container, blobPath) : sourceUrl;
+}
+
+const MEDIA_ROUTE_PREFIX = '/api/public/media/';
+
+/** The path of an address, or '' when it is not a whole http(s) address or a site path. */
+function pathOf(value) {
+  if (value.startsWith('/')) return value;
+  try {
+    const parsed = new URL(value);
+    return ['http:', 'https:'].includes(parsed.protocol) ? parsed.pathname : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Whether a value names a file through the site's own media route, relative
+ * (`/api/public/media/covers/a.png`) or as a whole address on any host, and
+ * that route names a file in this site's storage.
+ */
+export function isOwnMediaAddress(value) {
+  const text = typeof value === 'string' ? value.trim() : '';
+  if (!text || !pathOf(text).startsWith(MEDIA_ROUTE_PREFIX)) return false;
+  return parseStorageRef(text) !== null;
+}
+
+/** The image field for a picture the site already holds: its address, no copy, no `ref`. */
+export function linkedImageField(address) {
+  const name = (parseStorageRef(address)?.blobName || '').split('/').pop();
+  return [{ downloadURL: address, name }];
+}
+
+/**
+ * Point the image field at the site's own file and write the marker, in one
+ * patch guarded by the version the feed delivered (when it carried one). A
+ * record saved again since then is left alone: that save brings its own
+ * delivery, which decides again.
+ */
+async function linkOwnMedia({ store, log }, container, doc, address) {
+  const spec = MIRRORS[container];
+  const options = doc._etag ? { ifMatch: doc._etag } : {};
+  try {
+    await store.patchDoc(
+      container,
+      doc.id,
+      { [spec.targetField]: linkedImageField(address), [spec.markerField]: address },
+      options
+    );
+  } catch (err) {
+    if (isDatabasePreconditionFailed(err)) return { mirrored: false, reason: 'changed_since_read' };
+    throw err;
+  }
+  log.log?.(`[${spec.tag}] Linked a site picture for a ${container} document`);
+  return { mirrored: false, linked: true, reason: 'linked_own_media' };
 }
 
 /** Fetch the image and store it with its marker. The result `mirror` reports. */
@@ -101,7 +170,8 @@ async function storeMirror({ store, storage, fetchImage, log }, container, doc, 
 async function mirror(d, container, doc) {
   const spec = MIRRORS[container];
   const newUrl = doc?.[spec.urlField];
-  if (!isExternalUrlString(newUrl)) return { mirrored: false, reason: 'not_external_url' };
+  const ownMedia = spec.linkOwnMedia === true && isOwnMediaAddress(newUrl);
+  if (!ownMedia && !isExternalUrlString(newUrl)) return { mirrored: false, reason: 'not_external_url' };
   const decision = await shouldProcessValue({
     value: newUrl,
     snapshotMarker: doc[spec.markerField],
@@ -111,6 +181,7 @@ async function mirror(d, container, doc) {
   if (!decision.process) return { mirrored: false, reason: decision.reason };
 
   try {
+    if (ownMedia) return await linkOwnMedia(d, container, doc, newUrl);
     return await storeMirror(d, container, doc, newUrl);
   } catch (err) {
     d.log.error?.(`[${spec.tag}] Failed for a ${container} document: ${errorFacts(err)}`);

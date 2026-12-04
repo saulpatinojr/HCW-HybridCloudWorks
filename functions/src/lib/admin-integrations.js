@@ -40,6 +40,7 @@ import {
   parseGalleryListParams,
 } from './gallery-images.js';
 import { json, LIST_WINDOW, listAllHandler } from './http/admin-handler.js';
+import { readOtherRecords } from './gallery/listing-other-records.js';
 import { createAiFeatureHandlers } from './admin-integrations/ai-features.js';
 import { createAiRoutingHandlers } from './admin-integrations/ai-routing.js';
 import { createAiTaskHandlers } from './admin-integrations/ai-tasks.js';
@@ -83,6 +84,18 @@ function contentUsageRows(ctx, params, context) {
 }
 
 /**
+ * The talks and certifications that show a picture, for the "Used in" count
+ * (#1977), when usage was asked for; a container that cannot be read is left
+ * out, so the count is lower, and the delete check still asks afresh.
+ */
+function otherRecordUsageRows(ctx, params, context) {
+  if (!params.usage) return Promise.resolve([]);
+  return readOtherRecords(ctx.store, (error) => {
+    context.warn?.('listImages other-record usage read failed:', errorFacts(error));
+  });
+}
+
+/**
  * GET /api/cms/images — the media library listing (ADR 0033). Query:
  * q, folder, source, provider, slot, tag, set, contentId, articleId,
  * state (active|archived|trash|all), sort (newest|oldest|title|most-used),
@@ -106,16 +119,17 @@ async function listImages(ctx, request, context) {
     const where = params.articleId ? ' WHERE c.articleId = @articleId' : '';
     const parameters = params.articleId ? [{ name: '@articleId', value: params.articleId }] : [];
     const query = `SELECT TOP ${LIST_WINDOW} * FROM c${where} ORDER BY c._ts DESC`;
-    const [curated, generated, content] = await Promise.all([
+    const [curated, generated, content, otherRecords] = await Promise.all([
       ctx.store.queryDocs('curated_article_images', query, parameters),
       ctx.store.queryDocs('generated_content_images', query, parameters),
       contentUsageRows(ctx, params, context),
+      otherRecordUsageRows(ctx, params, context),
     ]);
-    const listing = buildGalleryListing({ curated, generated, content }, params);
+    const listing = buildGalleryListing({ curated, generated, content, otherRecords }, params);
     // The compatibility arrays: every matching row of each collection,
     // newest first, capped at `limit`.
     const matching = buildGalleryListing(
-      { curated, generated, content },
+      { curated, generated, content, otherRecords },
       { ...params, offset: 0, limit: GALLERY_MAX_LIMIT * 5 }
     ).items;
     return json(200, {

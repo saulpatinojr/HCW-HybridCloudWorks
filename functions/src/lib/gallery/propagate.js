@@ -9,6 +9,10 @@ import { isSoftDeleted } from '../public-read-rules.js';
 import { buildContentImageRemovalUpdates, slotUpdates } from './content-removal.js';
 import { COVER_FIELDS, asMatcher, coverHasUrl, coverWithUrlReplaced } from './cover-field.js';
 import { queryEachAddress } from './file-addresses.js';
+import { REFERENCE_LIMIT } from './usage.js';
+
+/** The most pages one call moves (#2030): the size of one reference read. */
+export const PROPAGATE_BATCH = REFERENCE_LIMIT;
 
 export { buildContentImageRemovalUpdates };
 
@@ -139,7 +143,13 @@ const editStampFor = (doc, { nowIso, who }) =>
 export async function propagateImageUrl(store, referenceQuery, old, newUrl, { nowIso, who, facts }) {
   if (!old?.imageUrl || !newUrl || old.imageUrl === newUrl) return 0;
   if (typeof store.queryDocs !== 'function') return 0;
-  const referencing = await queryEachAddress(store, 'content', referenceQuery, old.addresses);
+  // One batch per call, however many spellings the file has: each spelling
+  // is asked for up to `REFERENCE_LIMIT` pages, and the pages found are
+  // joined, so without the cut one call could move several batches. A page
+  // left over still names the old file, so the caller's next pass finds it
+  // (#2030).
+  const found = await queryEachAddress(store, 'content', referenceQuery, old.addresses);
+  const referencing = found.slice(0, PROPAGATE_BATCH);
   let count = 0;
   for (const stub of referencing) {
     const patched = await patchContentWithEtag(store, stub.id, (doc) => {

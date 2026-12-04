@@ -79,8 +79,9 @@ export const PICKED_IMAGE_STORES = Object.freeze([
     container: 'certifications',
     label: 'A certification',
     // CertEditor's Image URL, stored as picked; the image mirror copies only
-    // an external address, and the editor shows `imageUrl` first, so the
-    // gallery file is the one shown. The mirror's own `image` is read as well,
+    // an outside address, and points `image` at a site address without
+    // copying it (image-mirror.js, #1977), so the gallery file is the one
+    // shown. The mirror's own `image` is read as well,
     // in every shape it is written in: a list or one upload object, with the
     // older `downloadUrl` spelling too (legacy-badge-url.js `firstUpload`).
     where: (test) => `${test('c.imageUrl')} OR ${anyShape('c.image', ['downloadURL', 'downloadUrl'], test)}`,
@@ -95,6 +96,24 @@ export const PICKED_IMAGE_STORES = Object.freeze([
     // accepts: an address, one object or a list, under `downloadURL`, `url`
     // or `src` (sessionizeEvents.js `storedImageOf`).
     where: (test) => `${test('c.eventImageUrl')} OR ${anyShape('c.images', ['downloadURL', 'url', 'src'], test)}`,
+  }),
+  Object.freeze({
+    key: 'ambassador-badge',
+    container: 'ambassador',
+    label: 'A badge',
+    // An application's badge picture, typed as an http(s) address or a site
+    // path (ambassador/validate.js `cleanBadgeUrl`), so a gallery address
+    // pasted there is read too (#2030).
+    where: (test) => test('c.badgeImageUrl'),
+  }),
+  Object.freeze({
+    key: 'speaker-headshot',
+    container: 'admin_settings',
+    label: 'The speaker profile',
+    // The speaker profile's headshot on the integrations settings, typed as an
+    // http(s) address (integration-settings.js `cleanHeadshotUrl`); a gallery
+    // picture there is a whole address, matched by its ending (#2030).
+    where: (test) => `c.id = 'integrations' AND ${test('c.speakerProfile.headshotUrl')}`,
   }),
   Object.freeze({
     key: 'blog-source',
@@ -164,11 +183,11 @@ export async function storesNamingFile(store, addresses) {
 
 /** Said after a delete that kept the file. Fixed text: no id, no address. */
 export const FILE_KEPT_FOR_OTHER_RECORD =
-  'The file was kept because a newsletter, book, certification, talk or setting still uses it.';
+  'The file was kept because a newsletter, book, certification, talk, badge or setting still uses it.';
 
 /** Said after an edit or replace that kept the old file. */
 export const OLD_FILE_KEPT_FOR_OTHER_RECORD =
-  'The old file was kept because a newsletter, book, certification, talk or setting still uses it.';
+  'The old file was kept because a newsletter, book, certification, talk, badge or setting still uses it.';
 
 /**
  * How the found entries appear in a "used by" list: one entry per kind, by
