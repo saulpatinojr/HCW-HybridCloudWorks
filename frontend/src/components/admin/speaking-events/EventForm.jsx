@@ -373,7 +373,7 @@ export default function EventForm({ editor }) {
 
   return (
     <Card className="border-2 border-border">
-      <CardContent className="pt-5">
+      <CardContent className="pt-4">
         <form
           className="space-y-4"
           aria-label={formTitle(editingId, editingEvent)}

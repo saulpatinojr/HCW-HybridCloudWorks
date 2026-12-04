@@ -16,6 +16,7 @@ import { ChevronDown, ChevronRight, Download, FileUp, Plus } from 'lucide-react'
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import {
   CSV_IMPORTS,
   EVIDENCE_SOURCES,
@@ -113,7 +114,7 @@ function EvidenceGrid({ rows, filtered, byId, hub, onEdit, onDelete }) {
     );
   }
   return (
-    <div className="grid gap-3 md:grid-cols-2">
+    <div className="grid gap-4 md:grid-cols-2">
       {rows.map((item) => (
         <EvidenceCard
           key={item.id}
@@ -191,8 +192,8 @@ function GuideProgram({ program, refreshKey, onAdd }) {
   const rows = guideRows(program, readiness.data);
   const state = guideState(readiness, rows);
   return (
-    <li className="space-y-1" data-testid="guide-program">
-      <p className="text-sm font-medium">
+    <li className="min-w-0 space-y-1" data-testid="guide-program">
+      <p className="break-words text-sm font-medium">
         {program.name}
         {state && <span className="text-xs font-normal text-muted-foreground"> · {state}</span>}
       </p>
@@ -211,7 +212,7 @@ function GuideProgram({ program, refreshKey, onAdd }) {
                 }}
               />
               <span>{row.label}</span>
-              {row.hint && <span className="text-muted-foreground">— {row.hint}</span>}
+              {row.hint && <span className="min-w-0 text-muted-foreground">— {row.hint}</span>}
               {!row.met && (
                 <Button
                   type="button"
@@ -239,7 +240,7 @@ function NeedsGuide({ programs, refreshKey, onAdd }) {
   return (
     <section
       aria-labelledby="evidence-guide-heading"
-      className="rounded-md border border-border p-3"
+      className="rounded-xl border border-border p-4"
       data-testid="evidence-guide"
     >
       <h3 id="evidence-guide-heading" className="text-sm font-semibold">
@@ -250,16 +251,17 @@ function NeedsGuide({ programs, refreshKey, onAdd }) {
           onClick={() => setOpen((v) => !v)}
         >
           {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-          What each program still needs
+          {/* Was "What each program still needs" (#1951: three words at most). */}
+          Needs by program
         </button>
       </h3>
       {open &&
         (enabled.length === 0 ? (
-          <p className="mt-2 text-xs text-muted-foreground">
+          <p className="mb-0 mt-2 text-xs text-muted-foreground">
             No enabled program; enable one on Settings.
           </p>
         ) : (
-          <ul className="mt-2 grid gap-3 md:grid-cols-2">
+          <ul className="mt-2 grid gap-4 md:grid-cols-2">
             {enabled.map((program) => (
               <GuideProgram
                 key={program.id}
@@ -344,12 +346,12 @@ export default function EvidenceTab({ hub }) {
   };
 
   return (
-    <div className="space-y-4 pt-4">
-      <p className="text-sm text-muted-foreground">
+    <div className="space-y-4">
+      <SectionHeading as="h2" className="text-base" title="Evidence">
         Everything that can be shown to a program: talks, certifications, articles, episodes, labs.
-        Import from the hubs that already hold them, or add by hand; attach items to an application
+        Import from the Pages that already hold them, or add by hand; attach items to an application
         from its checklist.
-      </p>
+      </SectionHeading>
       <ReadsStatus reads={reads} label="evidence" />
       {allLanded(reads) && (
         <>

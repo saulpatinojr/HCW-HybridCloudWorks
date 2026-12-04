@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Loader2, Play } from 'lucide-react';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import {
   MEMBERSHIP_STATUS,
   PURSUING_STATUSES,
@@ -250,15 +251,23 @@ export default function ProgramsTab({ hub, nav }) {
   };
 
   return (
-    <div className="space-y-4 pt-4">
-      <p className="text-sm text-muted-foreground">
-        The programs worth pursuing, seeded from the published program rules and edited on Settings;
-        a seed added later joins the catalogue on the next read. Every requirement is a starting
-        point until you match it to the program&apos;s current published rules.
-      </p>
+    <div className="space-y-4">
+      {/* The tab opens on its heading, with what the list is behind the
+          question mark (#1951). The caution about requirements stays on
+          the page, where the cards are read. */}
+      <div className="space-y-1">
+        <SectionHeading as="h2" className="text-base" title="Programs">
+          The programs worth pursuing, seeded from the published program rules and edited on
+          Settings; a seed added later joins the catalogue on the next read.
+        </SectionHeading>
+        <p className="text-sm text-muted-foreground last:mb-0" data-testid="requirements-caution">
+          Every requirement is a starting point until you match it to the program&apos;s current
+          published rules.
+        </p>
+      </div>
       <ReadsStatus reads={reads} label="programs" />
       {linkedMissing && (
-        <p className="text-sm text-muted-foreground" role="status">
+        <p className="mb-0 text-sm text-muted-foreground" role="status">
           The program that link names is no longer in the catalogue.
         </p>
       )}

@@ -46,12 +46,16 @@ import { useDocForm } from './docVault/useDocForm';
 import { useDocUploads } from './docVault/useDocUploads';
 import { useDocVault } from './docVault/useDocVault';
 
+/**
+ * The "How this works" lines. Kept short enough to fit a small phone without
+ * scrolling (#1951). That nothing here is published is said by the private
+ * line under the title, which stays on the page.
+ */
 const HELP = [
-  'What goes here: your own templates, applications you have written out, letters and notes. Anything you want to keep, find again and copy from.',
-  'What does not: proof of a contribution to a programme (a talk, a certification, an article) belongs in Ambassador, on its Evidence tab. This is separate from that.',
+  'What goes here: your own templates, applications you have written out, letters and notes, to keep, find again and copy from.',
+  'What does not: proof of a contribution to a program (a talk, a certification, an article). That belongs on the Evidence tab of the Ambassador Page.',
   `Adding a document with the same title and category as one already here does not make a copy: it becomes the newest version. The newest ${KEPT_VERSIONS} versions are kept, and any of them can be restored.`,
   `Deleting moves a document to Trash for ${TRASH_DAYS} days. Put it back, or delete it for good, from the Trash list.`,
-  'Nothing in the vault is ever published or shown on the public site.',
 ];
 
 /** The three questions the page asks before it acts, by name. */
@@ -80,7 +84,10 @@ const QUESTIONS = {
 
 function PageActions({ onPaste, onUpload, onRefresh, loading }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    // The shared header does not let its actions shrink, so on a phone the
+    // three buttons stayed on one line and Refresh ran 14px past the edge.
+    // Capped at the phone's width less its two 16px gutters, they wrap (#1951).
+    <div className="flex max-w-[calc(100vw-2rem)] flex-wrap items-center gap-2">
       <Button size="sm" onClick={onPaste} className="gap-1">
         <FilePlus className="h-4 w-4" aria-hidden="true" /> Paste a document
       </Button>
@@ -179,7 +186,8 @@ function DocVaultDesk() {
   });
 
   return (
-    <div className="max-w-7xl space-y-6">
+    // No width of its own: the Page fills the admin's content column (#1951).
+    <div className="space-y-6">
       <SharedPageHeader
         help={HELP}
         actions={
@@ -209,7 +217,7 @@ function DocVaultDesk() {
               </Button>
             </Alert>
           )}
-          <div className="grid gap-6 lg:grid-cols-[minmax(18rem,22rem)_1fr]">
+          <div className="grid gap-4 lg:grid-cols-[minmax(18rem,22rem)_1fr]">
             <DocList
               view={vault.view}
               onView={changeView}
@@ -279,7 +287,8 @@ export default function DocVaultPage() {
   const allowed = role === null || satisfiesRole(role, DOC_VAULT_MIN_ROLE);
   if (allowed) return <DocVaultDesk />;
   return (
-    <div className="max-w-7xl space-y-6">
+    // No width of its own: the Page fills the admin's content column (#1951).
+    <div className="space-y-6">
       <SharedPageHeader help={HELP} />
       <PrivateBanner />
       <NeedsPublisher />

@@ -16,7 +16,8 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { TabError, TabLoading } from '@/components/admin/integrations/TabNotice';
 import usePublicSnapshot from './usePublicSnapshot';
 import { CertListNotice, TabIntro } from './shared';
@@ -34,7 +35,7 @@ function SnapshotSummary({ published }) {
     return <TabError message={published.error} onRetry={published.refresh} />;
   }
   if (published.snapshot === null) {
-    return <p className="text-sm">No snapshot has been published yet.</p>;
+    return <p className="mb-0 text-sm">No snapshot has been published yet.</p>;
   }
   const { generatedAt, items } = published.snapshot;
   return (
@@ -51,12 +52,14 @@ function ChangeList({ title, rows, describe }) {
   if (rows.length === 0) return null;
   return (
     <div>
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <p className="mb-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         {title} ({rows.length})
       </p>
       <ul className="mt-1 space-y-0.5 text-sm">
         {rows.map((row) => (
-          <li key={row.key}>{describe(row)}</li>
+          <li key={row.key} className="break-words">
+            {describe(row)}
+          </li>
         ))}
       </ul>
     </div>
@@ -74,7 +77,7 @@ function ChangesSince({ certs, snapshot }) {
   );
   if (!certs.loaded) return <CertListNotice certs={certs} />;
   if (diff.total === 0) {
-    return <p className="text-sm">The public snapshot matches the collection.</p>;
+    return <p className="mb-0 text-sm">The public snapshot matches the collection.</p>;
   }
   return (
     <div className="space-y-3" aria-label="Changes since the last publish">
@@ -108,7 +111,7 @@ function ChangesUnavailable({ published }) {
   if (published.error) {
     return (
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        <p className="min-w-0 flex-1 wrap-break-word">
+        <p className="mb-0 min-w-0 flex-1 wrap-break-word">
           Can&apos;t compare until the public snapshot is read: {published.error}
         </p>
         <Button variant="outline" size="sm" onClick={published.refresh}>
@@ -117,7 +120,7 @@ function ChangesUnavailable({ published }) {
       </div>
     );
   }
-  return <p className="text-sm text-muted-foreground">Needs the public snapshot.</p>;
+  return <p className="mb-0 text-sm text-muted-foreground">Needs the public snapshot.</p>;
 }
 
 export default function PublishingTab({ certs, publishCount = 0 }) {
@@ -134,30 +137,30 @@ export default function PublishingTab({ certs, publishCount = 0 }) {
   }, [publishCount, refresh]);
   return (
     <div className="space-y-4">
-      <TabIntro>
-        The About page reads a published snapshot, not the collection, and renders whichever is
-        newer — this snapshot or the JSON baked into the last deploy — so a publish shows to
-        visitors right away. Edits appear there after the next Update Cert Catalog (the button in
-        the page header), or when the re-verify timer changes a cert.
+      <TabIntro title="Publishing">
+        The About page reads a published snapshot, not the collection, and shows whichever is newer:
+        this snapshot or the copy built into the last deploy.
       </TabIntro>
+      {/* What the header's button does, and what changes the public page with
+          no press at all, stay on the page (#1951). */}
+      <p className="text-sm text-muted-foreground" data-testid="publish-line">
+        Edits reach visitors as soon as Update Cert Catalog (the button in the page header) runs, or
+        when the re-verify timer changes a cert.
+      </p>
       <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Public snapshot</CardTitle>
-          <CardDescription>
-            Update Cert Catalog also refreshes the speaking-events snapshot.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+        <CardHeading title="Public snapshot" />
+        <CardContent className="space-y-2">
           <SnapshotSummary published={published} />
+          <p className="text-xs text-muted-foreground last:mb-0" data-testid="also-speaking">
+            Update Cert Catalog also refreshes the speaking-events snapshot.
+          </p>
         </CardContent>
       </Card>
       <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Changes since the last publish</CardTitle>
-          <CardDescription>
-            Shown certifications compared with the snapshot, field by public field.
-          </CardDescription>
-        </CardHeader>
+        {/* Was "Changes since the last publish" (#1951: three words at most). */}
+        <CardHeading title="Unpublished changes">
+          Shown certifications compared with the published snapshot, field by public field.
+        </CardHeading>
         <CardContent>
           {published.loaded ? (
             <ChangesSince certs={certs} snapshot={published.snapshot} />

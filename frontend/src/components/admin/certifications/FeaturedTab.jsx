@@ -12,7 +12,7 @@ export default function FeaturedTab({ certs, nowMs, actions }) {
   const featured = useMemo(() => featuredCerts(certs.items), [certs.items]);
   return (
     <div className="space-y-4">
-      <TabIntro>
+      <TabIntro title="Featured">
         Certifications featured in Spotlight, in display order. Edit a card to change its order; the
         star removes it from this list.
       </TabIntro>

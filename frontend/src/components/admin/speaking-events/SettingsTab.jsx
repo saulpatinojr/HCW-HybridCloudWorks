@@ -22,6 +22,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { useToast } from '@/components/ui/use-toast';
 import { ExternalLink, Loader2, Plus, Save, Trash2 } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
@@ -66,7 +67,7 @@ function SpeakerProfile() {
   const { speakerId, loading } = useSpeakerId();
   return (
     <Card>
-      <CardContent className="pt-5 space-y-3">
+      <CardContent className="pt-4 space-y-3">
         <h3 className="font-semibold text-sm">Sessionize profile</h3>
         {loading ? (
           <TabLoading>Loading the speaker ID…</TabLoading>
@@ -82,7 +83,7 @@ function SpeakerProfile() {
             </dd>
           </dl>
         )}
-        <p className="text-sm">
+        <p className="text-sm last:mb-0">
           Change or test it on the{' '}
           <Link to={SESSIONIZE_CARD_HREF} className="underline">
             Sessionize card in the Integrations Hub
@@ -154,13 +155,12 @@ function PublicProfileCard() {
 
   return (
     <Card className="md:col-span-2">
-      <CardContent className="pt-5 space-y-3">
-        <h3 className="font-semibold text-sm">Speaker profile</h3>
-        <p className="text-sm text-muted-foreground">
+      <CardContent className="pt-4 space-y-3">
+        <SectionHeading title="Speaker profile">
           Reused by every event: the bio, headshot and links the public speaking section shows and
-          the Ambassador hub quotes in applications. Saved beside the speaker ID; a publish copies
-          it into the public snapshot.
-        </p>
+          the Ambassador Page quotes in applications. It is saved beside the speaker ID, and a
+          publish copies it into the public snapshot.
+        </SectionHeading>
         {loading ? (
           <TabLoading>Loading the speaker profile…</TabLoading>
         ) : (
@@ -288,8 +288,9 @@ function PublicProfileCard() {
 function DisplayRules() {
   return (
     <Card>
-      <CardContent className="pt-5 space-y-2 text-sm">
-        <h3 className="font-semibold">Display rules for the public page</h3>
+      <CardContent className="pt-4 space-y-2 text-sm">
+        {/* Was "Display rules for the public page" (#1951: three words at most). */}
+        <h3 className="font-semibold">Display rules</h3>
         <ul className="list-disc space-y-1 pl-5">
           <li>
             Sessionize is fetched live — ID, name, and date are always taken from the API and saved
@@ -316,7 +317,7 @@ function DisplayRules() {
 
 export default function SettingsTab() {
   return (
-    <div className="grid gap-4 pt-4 md:grid-cols-2">
+    <div className="grid gap-4 md:grid-cols-2">
       <SpeakerProfile />
       <DisplayRules />
       <PublicProfileCard />

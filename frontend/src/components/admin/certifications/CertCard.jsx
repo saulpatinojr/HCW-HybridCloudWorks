@@ -201,8 +201,10 @@ export default function CertCard({ cert, nowMs, busy = false, actions, children 
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="font-semibold text-sm truncate">{cert.name || '(untitled)'}</p>
-              <p className="text-xs text-muted-foreground truncate flex items-center gap-1.5">
+              <p className="mb-0 font-semibold text-sm truncate" title={cert.name || undefined}>
+                {cert.name || '(untitled)'}
+              </p>
+              <p className="mb-0 text-xs text-muted-foreground truncate flex items-center gap-1.5">
                 <span
                   className={`inline-block px-1.5 py-0.5 rounded text-xs font-semibold ${ISSUER_CHIP}`}
                 >
@@ -214,7 +216,7 @@ export default function CertCard({ cert, nowMs, busy = false, actions, children 
               <CertStatusBadges cert={cert} isExpired={isExpired} isExpiringSoon={isExpiringSoon} />
             </div>
           </div>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="mb-0 text-xs text-muted-foreground mt-1">
             {certDateValue(cert)}
             {cert.display_order !== null && cert.display_order !== undefined && (
               <> · order {cert.display_order}</>
@@ -234,7 +236,7 @@ export function CertGrid({ certs, nowMs, busyIds, actions, empty, renderExtra })
     return <div className="text-center py-12 text-sm text-muted-foreground">{empty}</div>;
   }
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       {certs.map((cert) => (
         <CertCard
           key={cert._docId || cert.id}
