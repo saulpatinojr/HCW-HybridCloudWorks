@@ -13,7 +13,8 @@
  */
 import React from 'react';
 import { Link } from 'react-router';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { ExternalLink } from 'lucide-react';
 import usePublerAccounts from './usePublerAccounts';
 import { tabHref } from './tabs';
@@ -38,23 +39,20 @@ export default function SettingsTab() {
   const connection = PUBLER_CONNECTION[status] ?? PUBLER_CONNECTION.loading;
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="space-y-4">
       {/* API Connection status */}
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Publer API Connection</CardTitle>
-          <CardDescription>
-            The API key and workspace id live in Key Vault and are injected by the publerProxy
-            function; the browser never sees them, so this card reports whether the proxy could use
-            them rather than what they are.
-          </CardDescription>
-        </CardHeader>
+        <CardHeading title="Publer connection" titleClassName="text-base">
+          The API key and workspace id live in Key Vault and are added by the publerProxy function
+          on the server. The browser never sees them, so this card says whether the server could use
+          them, not what they are.
+        </CardHeading>
         <CardContent className="space-y-4">
-          <div className="flex items-center gap-3 p-3 rounded-lg border bg-muted/30">
+          <div className="flex items-center gap-3 p-3 rounded-xl border bg-muted/30">
             <div className={`h-2.5 w-2.5 rounded-full ${connection.dot}`} />
             <div>
-              <p className="text-xs font-semibold">Credentials</p>
-              <p className="text-xs text-muted-foreground">
+              <p className="mb-0 text-xs font-semibold">Credentials</p>
+              <p className="mb-0 text-xs text-muted-foreground">
                 {connection.detail}
                 {status === 'error' ? ` — ${error || 'no reason given'}.` : ''}
                 {status === 'not_configured' && reason ? ` ${reason}.` : ''}
@@ -75,13 +73,10 @@ export default function SettingsTab() {
 
       {/* Where the rest of it is set */}
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Where the rest is set</CardTitle>
-          <CardDescription>
-            Nothing on this tab is stored by the hub. The credentials are function-app settings, and
-            the profiles a post can reach are a Publer workspace.
-          </CardDescription>
-        </CardHeader>
+        <CardHeading title="Set elsewhere" titleClassName="text-base">
+          Nothing on this tab is stored by the hub. The credentials are function-app settings, and
+          the profiles a post can reach are a Publer workspace.
+        </CardHeading>
         <CardContent className="space-y-2 text-sm">
           <p className="text-muted-foreground">
             <strong className="text-foreground">Credentials</strong> — PUBLER_API_KEY and
@@ -98,7 +93,7 @@ export default function SettingsTab() {
             </Link>
             , which reads them from the Publer workspace.
           </p>
-          <p className="text-muted-foreground">
+          <p className="text-muted-foreground last:mb-0">
             <strong className="text-foreground">Scheduling defaults</strong> — Publer&apos;s own
             workspace settings. This hub sends an explicit time, or none at all for an immediate
             post, and never a default of its own.

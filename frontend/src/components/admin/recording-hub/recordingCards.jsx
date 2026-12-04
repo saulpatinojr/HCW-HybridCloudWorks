@@ -129,30 +129,37 @@ export function PlaudRecordingCard({ recording, onCreateContent, onScriptThis, s
   return (
     <Card className="transition-all hover:shadow-sm">
       <CardContent className="p-4">
-        <div className="flex items-start gap-3">
-          <div className="rounded-full bg-muted p-2 mt-0.5 shrink-0">
-            <Mic className="h-4 w-4 text-muted-foreground" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="font-semibold text-sm truncate">
-              {recording.name || 'Untitled Recording'}
-            </p>
-            <div className="flex flex-wrap items-center gap-2 mt-0.5">
-              {recording.start_at && (
-                <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <CalendarDays className="h-3 w-3" />
-                  {fmtDate(recording.start_at || recording.created_at)}
-                </span>
-              )}
-              {recording.duration > 0 && (
-                <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <Clock className="h-3 w-3" />
-                  {fmtDuration(recording.duration)}
-                </span>
-              )}
+        {/* Below 1024px wide the buttons go on a line of their own under the
+            title, so they never run off a phone's edge (#1951). */}
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <div className="rounded-full bg-muted p-2 mt-0.5 shrink-0">
+              <Mic className="h-4 w-4 text-muted-foreground" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p
+                className="mb-0 font-semibold text-sm truncate"
+                title={recording.name || undefined}
+              >
+                {recording.name || 'Untitled Recording'}
+              </p>
+              <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                {recording.start_at && (
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <CalendarDays className="h-3 w-3" />
+                    {fmtDate(recording.start_at || recording.created_at)}
+                  </span>
+                )}
+                {recording.duration > 0 && (
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <Clock className="h-3 w-3" />
+                    {fmtDuration(recording.duration)}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
-          <div className="flex gap-1.5 shrink-0 flex-wrap justify-end">
+          <div className="flex flex-wrap gap-1.5 lg:shrink-0 lg:justify-end">
             <Button
               size="sm"
               variant="outline"
@@ -280,7 +287,7 @@ export function RouteModal({ recording, onClose, onRouted }) {
       <Card className="w-full max-w-md" onClick={(e) => e.stopPropagation()}>
         <CardHeader>
           <CardTitle className="text-base">Route to ContentForge Pipeline</CardTitle>
-          <CardDescription className="text-xs">
+          <CardDescription className="break-words text-xs">
             {recording.title ? `“${recording.title}”` : 'Untitled recording'}
           </CardDescription>
         </CardHeader>

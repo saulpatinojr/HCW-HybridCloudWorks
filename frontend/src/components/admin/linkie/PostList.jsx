@@ -99,8 +99,12 @@ function PostSummary({ post }) {
         />
       )}
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium truncate">{post.text || post.provider}</p>
-        <p className="text-xs text-muted-foreground truncate">{post.url}</p>
+        <p className="mb-0 text-sm font-medium truncate" title={post.text || post.provider}>
+          {post.text || post.provider}
+        </p>
+        <p className="mb-0 text-xs text-muted-foreground truncate" title={post.url}>
+          {post.url}
+        </p>
         <Badge variant="outline" className="text-xs mt-1">
           {post.provider} · {post.post_type}
         </Badge>

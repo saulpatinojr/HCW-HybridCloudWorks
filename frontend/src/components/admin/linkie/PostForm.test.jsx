@@ -690,3 +690,14 @@ describe('formWithTypedCaption', () => {
     expect(picked).toEqual(before);
   });
 });
+
+describe('what a Linkie post is, one press away (#1951)', () => {
+  it('opens on its heading; why the caption holds the headline is behind its question mark', () => {
+    render(<Harness />);
+    expect(screen.queryByText(/A Linkie post has no title/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'About Add a Post' }));
+    expect(screen.getByRole('group', { name: 'About Add a Post' })).toHaveTextContent(
+      /A Linkie post has no title\. Its caption is the nearest field/
+    );
+  });
+});

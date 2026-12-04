@@ -6,7 +6,8 @@
 import React from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { CalendarPlus, Clock, Loader2 } from 'lucide-react';
@@ -23,15 +24,17 @@ const MAX_SHOWN = 12;
 export default function UnscheduledPanel({ items, loading, error, onRetry, onSchedule }) {
   return (
     <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2 text-sm">
-          <Clock className="h-4 w-4" aria-hidden="true" />
-          Unscheduled ({items.length})
-        </CardTitle>
-        <p className="text-xs text-muted-foreground">
-          Approved content with no publish time. Drag a card onto a day, or press Schedule.
-        </p>
-      </CardHeader>
+      <CardHeading
+        icon={Clock}
+        title={`Unscheduled (${items.length})`}
+        about="Unscheduled"
+        className="pb-2"
+        titleClassName="text-sm"
+        iconClassName="h-4 w-4"
+      >
+        Approved content with no publish time. Drag a card onto a day, or press its Schedule… button
+        to pick the day and time.
+      </CardHeading>
       <CardContent className="space-y-2">
         {loading && (
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -74,9 +77,9 @@ export default function UnscheduledPanel({ items, loading, error, onRetry, onSch
               );
               event.dataTransfer.effectAllowed = 'move';
             }}
-            className="cursor-grab rounded-lg border border-border p-2 hover:bg-muted/40"
+            className="cursor-grab rounded-xl border border-border p-2 hover:bg-muted/40"
           >
-            <p className="truncate text-xs font-medium" title={item.Title || item.title}>
+            <p className="mb-0 truncate text-xs font-medium" title={item.Title || item.title}>
               {item.Title || item.title || 'Untitled'}
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
