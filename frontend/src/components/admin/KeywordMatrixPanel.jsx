@@ -211,7 +211,11 @@ export default function KeywordMatrixPanel() {
               placeholder="patterns, comma-separated (aurora, mysql, postgres)"
               className="px-3 py-2 rounded-lg border border-border bg-card text-sm"
             />
-            <Button onClick={handleSaveSyn} size="sm">
+            <Button
+              onClick={handleSaveSyn}
+              size="sm"
+              aria-label={synDraft.id ? 'Save synonym group' : 'Add synonym group'}
+            >
               {synDraft.id ? <Save className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
             </Button>
             <Button
@@ -284,7 +288,11 @@ export default function KeywordMatrixPanel() {
               className="px-3 py-2 rounded-lg border border-border bg-card text-sm"
             />
             <div className="flex flex-col gap-1">
-              <Button onClick={handleSaveAug} size="sm">
+              <Button
+                onClick={handleSaveAug}
+                size="sm"
+                aria-label={augDraft.id ? 'Save augmentation' : 'Add augmentation'}
+              >
                 {augDraft.id ? <Save className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
               </Button>
               <Button
