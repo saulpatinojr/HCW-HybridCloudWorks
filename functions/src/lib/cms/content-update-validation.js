@@ -35,6 +35,7 @@ import {
 import { PROVIDER_ALIASES } from "../public-reads.js";
 import { normalizePublishTarget } from "./publish-targets.js";
 import { ARTICLE_TOPICS, isArticleTopic } from "./article-topics.js";
+import { ADDRESS_FIELDS } from "./piece-address.js";
 
 // The field checks every validator here uses are in content-field-checks.js,
 // re-exported so callers keep importing them from this file.
@@ -93,6 +94,16 @@ export function normalizeProviderName(value) {
   return key ? STORED_PROVIDER_VALUES[key] : "";
 }
 
+/**
+ * The fields that hold where a live piece is: the four the address rule
+ * trusts (cms/piece-address.js ADDRESS_FIELDS) and the curated path. Only
+ * the publish step and the Slug control write them (#1993).
+ */
+export const PIECE_ADDRESS_FIELDS = Object.freeze([
+  ...ADDRESS_FIELDS,
+  "curatedSubpagePath",
+]);
+
 export const FORBIDDEN_CONTENT_UPDATE_KEYS = new Set([
   // Workflow/state machine is authoritative via transition handlers.
   "contentStatus",
@@ -126,6 +137,18 @@ export const FORBIDDEN_CONTENT_UPDATE_KEYS = new Set([
   // unaffected — it never passes through this validator.
   "slug",
   "Slug",
+  // The piece's address has the same two writers as the slug (#1993): the
+  // publish step (publish-pipeline.js urlFields, publish-slugs.js) and the
+  // Slug control, POST cms/content/slug (set-slug.js). Both patch the
+  // document directly and never pass through this validator. Since #1976 one
+  // rule reads these fields for every screen that shows or posts a live
+  // piece's address (cms/piece-address.js, `slugPageUrl` first), so a save
+  // that could set them could point Live Pages, the pickers, the evidence
+  // import and the Link Hub at any address on any site. What this holds is
+  // the stored address fields only: a piece with none stored still has an
+  // address worked out from its provider, section and slug, and a save that
+  // changes the provider still moves that one, by design.
+  ...PIECE_ADDRESS_FIELDS,
   // Where the piece came from (page-links/origin-ref.js, #1886) is written
   // once, checked against the record it names, when the draft is created.
   // A later save cannot move a piece to another program or invent a Page.
@@ -399,6 +422,29 @@ export function validateAndNormalizeUpdateContentItemUpdates(updates = {}) {
   return normalized;
 }
 
+/** The sentence a save that names a protected field is refused with. */
+/** Why an address field is refused, on a save and on a create alike (#1993). */
+export const PIECE_ADDRESS_REASON =
+  "A piece's address is set only when it is published or by the Slug control, not by a save.";
+
+function protectedFieldMessage(field) {
+  const base = `updates cannot modify protected field: ${field}`;
+  return PIECE_ADDRESS_FIELDS.includes(field)
+    ? `${base}. ${PIECE_ADDRESS_REASON}`
+    : base;
+}
+
+/**
+ * The first address field a new piece's data names, or null. A create may
+ * not set one either (#1993): the publish step and the Slug control are the
+ * only writers, so a piece cannot be created already holding an address.
+ */
+export function addressFieldNamedIn(data = {}) {
+  return (
+    PIECE_ADDRESS_FIELDS.find((field) => Object.hasOwn(data, field)) || null
+  );
+}
+
 /**
  * One update entry onto `normalized`: the name checked against the length
  * ceiling and the denylist, an undefined value skipped, a null kept as a
@@ -411,7 +457,7 @@ function normalizeEntry(normalized, field, value) {
     );
   }
   if (FORBIDDEN_CONTENT_UPDATE_KEYS.has(field)) {
-    throw new ContentValidationError(`updates cannot modify protected field: ${field}`);
+    throw new ContentValidationError(protectedFieldMessage(field));
   }
   // patchDoc reads a dot as a path into an object, so "originRef.label" or
   // "slug.x" would rewrite part of a protected field that the whole-name

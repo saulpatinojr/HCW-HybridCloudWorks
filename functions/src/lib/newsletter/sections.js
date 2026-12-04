@@ -27,6 +27,7 @@
  * that the site itself would not render.
  */
 import { publicUrlOf } from '../cms/publish.js';
+import { ADDRESS_SELECT } from '../cms/piece-address.js';
 import { errorCode } from '../http/error-response.js';
 // history.js, not refresh.js: the document id and container name without
 // the three provider SDKs behind the refresh.
@@ -60,8 +61,7 @@ export const articlesSection = Object.freeze({
   async collect({ store, since, until }) {
     const rows = await store.queryDocs(
       'content',
-      `SELECT TOP 50 c.Title, c.title, c.Summary, c.summary, c["Cloud Provider"], c.cloudProvider,
-              c.publishedAt, c.publishedUrl, c.publicUrl, c.curatedSubpagePath, c.slugPageUrl
+      `SELECT TOP 50 c.Title, c.title, c.Summary, c.summary, c.publishedAt, ${ADDRESS_SELECT}
          FROM c WHERE c.Live = true AND c.publishedAt >= @since AND c.publishedAt < @until
          ORDER BY c.publishedAt DESC`,
       [

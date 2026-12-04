@@ -50,7 +50,7 @@ import {
   hasAnyAddressValue,
   wholeAddress,
 } from '@/lib/livePages';
-import { PROVIDER_ALIASES, canonicalizeProvider } from '@/lib/providers';
+import { PROVIDER_ALIASES, canonicalizeProvider, isCanonicalProvider } from '@/lib/providers';
 import { recordLink } from '@/lib/recordSources';
 import { isPosted, pickBlocker, pushBlocker } from '@/components/admin/linkie/linkieView';
 
@@ -83,11 +83,15 @@ const fieldChoices = (field) => [
   { kind: 'odd', value: 42 },
 ];
 
+/** A curated path that holds a whole address, which the rule must not join to the site (#1991). */
+const WHOLE_CURATED = 'https://hybridcloudworks.com/azure/blog/example-curated-whole';
+
 const CURATED_CHOICES = [
   { kind: 'absent' },
   { kind: 'well', value: '/azure/blog/example-curated' },
   { kind: 'well', value: 'azure/blog/example-curated-no-slash' },
   { kind: 'odd', value: '/azure/blog/two words' },
+  { kind: 'odd', value: WHOLE_CURATED },
 ];
 
 /** What the provider, kind and slug of a piece may be; `well` when they are absent or give a usable path. */
@@ -169,10 +173,10 @@ describe('the lists the two halves are built from', () => {
 
 describe('the server and the browser give a live piece the same address', () => {
   it('over every combination of what the fields may hold', () => {
-    // Eight choices for each of the four address fields, four for the
-    // curated path and four for the provider and slug: 8 x 8 x 8 x 8 x 4 x 4.
-    expect(TABLE.length).toBe(8 ** 4 * 4 * 4);
-    expect(TABLE.length).toBe(65536);
+    // Eight choices for each of the four address fields, five for the
+    // curated path and four for the provider and slug: 8 x 8 x 8 x 8 x 5 x 4.
+    expect(TABLE.length).toBe(8 ** 4 * 5 * 4);
+    expect(TABLE.length).toBe(81920);
     const differing = TABLE.filter(({ piece }) => getLiveUrl(piece) !== pieceAddress(piece));
     expect(differing.slice(0, 5).map(({ piece }) => show(piece))).toEqual([]);
   });
@@ -224,8 +228,13 @@ describe('the server and the browser give a live piece the same address', () => 
       kindChoices.map((contentType) => ({ contentType })),
       kindChoices.map((type) => ({ type })),
     ]).map((parts) => Object.assign({}, ...parts));
+    // Only a provider the site has pages for gives a path (#1991).
+    const onSite = (piece) =>
+      isCanonicalProvider(
+        canonicalizeProvider(piece['Cloud Provider'] || piece.cloudProvider || piece.provider || '')
+      );
     const differing = pieces.filter((piece) => {
-      const path = getContentPublicPath(piece);
+      const path = onSite(piece) ? getContentPublicPath(piece) : '';
       const expected = path ? `${SITE_ORIGIN}${path}` : '';
       const sectionsAgree =
         publicSection(piece) === getPublicSectionForTarget(getPublishTargetForItem(piece));
@@ -278,6 +287,8 @@ function liveUrlBefore1976(item) {
 
 describe('the address Live Pages and the Link Hub show, before and after', () => {
   const isWhole = (value) => value !== '' && wholeAddress(value) === value;
+  /** The site's address joined to a whole address: `https://site/https://...`. */
+  const isDoubled = (value) => /^https?:\/\/[^/]+\/https?:/i.test(String(value));
 
   it('is the same for every piece whose fields are well kept', () => {
     const wellKept = TABLE.filter((row) => row.wellKept);
@@ -286,12 +297,30 @@ describe('the address Live Pages and the Link Hub show, before and after', () =>
     expect(changed.slice(0, 5).map(({ piece }) => show(piece))).toEqual([]);
   });
 
-  it('is the same whenever the earlier answer was a whole web address or nothing', () => {
+  it('is the same whenever the earlier answer was a whole web address or nothing, but a doubled one', () => {
     const changed = TABLE.filter(({ piece }) => {
       const before = liveUrlBefore1976(piece);
-      return (before === '' || isWhole(before)) && getLiveUrl(piece) !== before;
+      return (
+        (before === '' || isWhole(before)) && !isDoubled(before) && getLiveUrl(piece) !== before
+      );
     });
     expect(changed.slice(0, 5).map(({ piece }) => show(piece))).toEqual([]);
+  });
+
+  it('never joins the site to a value that is already a whole address (#1991)', () => {
+    // The earlier rule did, for a curated path holding a whole address.
+    expect(TABLE.some(({ piece }) => isDoubled(liveUrlBefore1976(piece)))).toBe(true);
+    const doubledNow = TABLE.filter(({ piece }) => isDoubled(getLiveUrl(piece)));
+    expect(doubledNow.slice(0, 5).map(({ piece }) => show(piece))).toEqual([]);
+    expect(getLiveUrl({ curatedSubpagePath: WHOLE_CURATED })).toBe(WHOLE_CURATED);
+    expect(pieceAddress({ curatedSubpagePath: WHOLE_CURATED })).toBe(WHOLE_CURATED);
+  });
+
+  it('gives a piece filed under a provider the site has no pages for no address from its slug (#1991)', () => {
+    const piece = { provider: 'Example Cloud', slug: 'example-slug' };
+    expect(liveUrlBefore1976(piece)).toBe(`${SITE_ORIGIN}/examplecloud/blog/example-slug`);
+    expect(getLiveUrl(piece)).toBe('');
+    expect(pieceAddress(piece)).toBe('');
   });
 
   it('is now always a whole web address or nothing, which it was not before', () => {
