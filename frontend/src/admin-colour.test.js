@@ -227,8 +227,10 @@ const COLOUR_UTILITY =
  * comment. A sentence in a comment ("a form's one text-field component") is
  * not a class.
  */
+// A line comment starts at `//` that opens a line or follows a space, so
+// the `//` of an address (`https://`, after a colon) is kept.
 const withoutComments = (source) =>
-  source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
 
 /**
  * Every colour class in `source` whose colour name the stylesheet does not
@@ -451,6 +453,9 @@ describe('undefinedColourClasses (#1979)', () => {
   it('reads classes, not comments', () => {
     const source = "// a text-field component\n/* bg-ink */\nconst x = cn('text-slate-blue');";
     expect(undefinedColourClasses(source)).toEqual(['text-slate-blue']);
+    const inline =
+      "const y = cn('bg-glow'); // was text-slate-blue\nconst u = 'https://example.com/text-ink';";
+    expect(undefinedColourClasses(inline)).toEqual(['bg-glow', 'text-ink']);
   });
 });
 
