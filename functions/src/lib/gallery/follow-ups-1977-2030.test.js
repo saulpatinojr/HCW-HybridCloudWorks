@@ -35,8 +35,19 @@ import {
 } from './listing-other-records.js';
 import { OLDER_RECORD_USE } from './legacy-blogs.js';
 import { PICKED_IMAGE_STORES, otherRecordUses, storesNamingFile } from './picked-image-stores.js';
-import { PROPAGATE_BATCH, propagateImageUrl } from './propagate.js';
-import { FILE_STILL_NAMED_QUERY_STRING_QUERY, pageStillNamesFile } from './usage.js';
+import {
+  PROPAGATE_BATCH,
+  buildContentImageReplaceUpdates,
+  newAddressFor,
+  pagesNamingFile,
+  propagateImageUrl,
+} from './propagate.js';
+import {
+  FILE_STILL_NAMED_QUERY_STRING_QUERY,
+  REPLACE_REFERENCES_QUERIES,
+  REPLACE_REFERENCES_QUERY_STRING_QUERY,
+  pageStillNamesFile,
+} from './usage.js';
 
 const URL_A = '/api/public/media/covers/image-gallery/uploads/example-a.png';
 const PATH_A = 'covers/image-gallery/uploads/example-a.png';
@@ -118,6 +129,23 @@ describe('a page that names the file with a query string after it (#2030)', () =
     const world = makeWorld({ pages: [trashed] });
     expect(await pageStillNamesFile(world.store, [URL_A])).toBe(true);
     expect(FILE_STILL_NAMED_QUERY_STRING_QUERY).not.toContain('softDeletedAt');
+  });
+
+  it("keeps the file while a blog source's default picture names it with a query string (#2094 review)", async () => {
+    expect(FILE_STILL_NAMED_QUERY_STRING_QUERY).toContain('STARTSWITH(c.blogFallbackImageUrl, @u)');
+    expect(FILE_STILL_NAMED_QUERY_STRING_QUERY).toContain("(STARTSWITH(@u, '/') AND CONTAINS(c.blogFallbackImageUrl, @u))");
+    const stored = [`${URL_A}?v=2`, `https://api.example.com${URL_A}?v=2`];
+    for (const value of stored) {
+      const store = {
+        queryDocs: vi.fn(async (_c, query, params) => {
+          const u = paramsOf(params)['@u'];
+          if (query !== FILE_STILL_NAMED_QUERY_STRING_QUERY) return [];
+          const named = value.startsWith(u) || (u.startsWith('/') && value.includes(u));
+          return named ? [{ id: 'article-3' }] : [];
+        }),
+      };
+      expect(await pageStillNamesFile(store, [URL_A]), value).toBe(true);
+    }
   });
 
   it('asks with each address followed by "?", and never for one that already has a query string', () => {
@@ -310,3 +338,57 @@ describe('one replace pass moves at most one batch of pages (#2030)', () => {
     expect(store.patchDoc).toHaveBeenCalledTimes(PROPAGATE_BATCH);
   });
 });
+
+describe('a replace moves a page that names the old file with a query string, and keeps it (#2094 review)', () => {
+  const NEW = '/api/public/media/covers/image-gallery/uploads/example-b.png';
+  const edit = { nowIso: '2026-12-04T00:00:00.000Z', who: 'editor' };
+
+  it('asks the query-string question too, with the same fields as the usage questions, trash included', () => {
+    expect(REPLACE_REFERENCES_QUERIES.queryStringQuery).toBe(REPLACE_REFERENCES_QUERY_STRING_QUERY);
+    expect(REPLACE_REFERENCES_QUERY_STRING_QUERY).toContain(SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE);
+    expect(REPLACE_REFERENCES_QUERY_STRING_QUERY).toMatch(new RegExp(`^SELECT TOP ${PROPAGATE_BATCH} c\\.id FROM c WHERE `));
+    expect(REPLACE_REFERENCES_QUERY_STRING_QUERY).not.toContain('softDeletedAt');
+  });
+
+  it('replaces only the base address, and keeps the query string', () => {
+    expect(newAddressFor(`${URL_A}?v=2`, NEW)).toBe(`${NEW}?v=2`);
+    expect(newAddressFor(URL_A, NEW)).toBe(NEW);
+    expect(newAddressFor(`${URL_A}?v=2`, `${NEW}?w=1`)).toBe(`${NEW}?w=1`);
+    const old = describeFile({ imageUrl: URL_A, storagePath: PATH_A });
+    const updates = buildContentImageReplaceUpdates(
+      {
+        heroImageUrl: `${URL_A}?v=2`,
+        secondaryImageUrls: [URL_A, `${URL_A}?v=3`],
+        aiImageUrls: { hero: `${URL_A}?v=4` },
+        'Cover Image': [{ downloadURL: `${URL_A}?v=5`, name: 'example-a.png' }],
+      },
+      URL_A,
+      NEW,
+      old.matches
+    );
+    expect(updates.heroImageUrl).toBe(`${NEW}?v=2`);
+    expect(updates.secondaryImageUrls).toEqual([NEW, `${NEW}?v=3`]);
+    expect(updates['aiImageUrls.hero']).toBe(`${NEW}?v=4`);
+    expect(updates['Cover Image'][0].downloadURL).toBe(`${NEW}?v=5`);
+  });
+
+  it('moves such a page, then counts nothing left, and a second pass writes nothing', async () => {
+    const world = makeWorld({ pages: [{ id: 'page-1', title: 'Example page', heroImageUrl: `${URL_A}?v=2` }] });
+    world.store.patchDoc = vi.fn(async (_c, id, updates) => {
+      world.docs.content[id] = { ...world.docs.content[id], ...updates };
+    });
+    const old = describeFile({ imageUrl: URL_A, storagePath: PATH_A });
+
+    // The exact question alone misses the page; both questions find it.
+    expect(await pagesNamingFile(world.store, REPLACE_REFERENCES_QUERIES.exactQuery, old.addresses)).toEqual([]);
+    expect((await pagesNamingFile(world.store, REPLACE_REFERENCES_QUERIES, old.addresses)).map((p) => p.id)).toEqual([
+      'page-1',
+    ]);
+
+    expect(await propagateImageUrl(world.store, REPLACE_REFERENCES_QUERIES, old, NEW, edit)).toBe(1);
+    expect(world.docs.content['page-1'].heroImageUrl).toBe(`${NEW}?v=2`);
+    expect(await pagesNamingFile(world.store, REPLACE_REFERENCES_QUERIES, old.addresses)).toEqual([]);
+    expect(await propagateImageUrl(world.store, REPLACE_REFERENCES_QUERIES, old, NEW, edit)).toBe(0);
+  });
+});
+

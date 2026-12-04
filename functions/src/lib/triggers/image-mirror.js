@@ -192,6 +192,9 @@ const isBlank = (value) =>
 /** Fetch the image and store it with its marker. The result `mirror` reports. */
 async function storeMirror({ store, storage, fetchImage, log }, container, doc, newUrl) {
   const spec = MIRRORS[container];
+  // A delivery with no version could only be written unguarded, so nothing
+  // is downloaded or written for it (#2094 review).
+  if (!doc._etag) return { mirrored: false, reason: 'no_version' };
   log.log?.(`[${spec.tag}] Downloading for a ${container} document`);
   const fetched = await fetchImage(newUrl);
   // Not an image, so not a mirror (#415). The marker is deliberately not
@@ -219,10 +222,21 @@ async function storeMirror({ store, storage, fetchImage, log }, container, doc, 
   // record; for a certification the daily `cleanupUnusedCertImages`
   // (timers/cert-image-cleanup.js) is what removes such a file. Nothing
   // here deletes one.
-  await store.patchDoc(container, doc.id, {
+  //
+  // The write is guarded by the delivery's version (#2094 review). When the
+  // record was saved again meanwhile, the copy just uploaded is not made its
+  // picture: that save brings its own delivery, which decides again. The
+  // uploaded file is left where it is, not deleted: it sits at the record's
+  // one fixed path, which the record's current picture may already name, and
+  // a file no record names is removed by the existing clean-up.
+  const skipped = await guardedPatch(store, container, doc, {
     [spec.targetField]: field,
     [spec.markerField]: newUrl,
   });
+  if (skipped) {
+    log.warn?.(`[${spec.tag}] A ${container} document changed after this delivery; its picture was not updated`);
+    return { mirrored: false, reason: skipped };
+  }
   log.log?.(`[${spec.tag}] Stored an image for a ${container} document`);
   return { mirrored: true, reason: 'mirrored' };
 }

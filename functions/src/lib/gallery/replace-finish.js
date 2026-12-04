@@ -8,8 +8,8 @@
  */
 import { OLD_FILE_KEPT_FOR_OLDER_RECORD } from './legacy-blogs.js';
 import { OLD_FILE_KEPT_FOR_OTHER_RECORD } from './picked-image-stores.js';
-import { describeFile, queryEachAddress } from './file-addresses.js';
-import { isChangedSinceRead, propagateImageUrl } from './propagate.js';
+import { describeFile } from './file-addresses.js';
+import { isChangedSinceRead, pagesNamingFile, propagateImageUrl } from './propagate.js';
 
 /** How many times the pages are rewritten and counted again before giving up. */
 const PROPAGATE_PASSES = 3;
@@ -83,16 +83,18 @@ export function patchGuarded(store, collection, id, updates, doc) {
  * @returns {Promise<{ propagatedCount: number, remaining: number }>}
  */
 async function movePages(deps, { old, newUrl, nowIso, who, facts }) {
-  const { store, replaceReferencesQuery } = deps;
+  const { store, replaceReferencesQueries } = deps;
   let propagatedCount = 0;
   let remaining = 0;
   for (let pass = 0; pass < PROPAGATE_PASSES; pass += 1) {
-    propagatedCount += await propagateImageUrl(store, replaceReferencesQuery, old, newUrl, {
+    propagatedCount += await propagateImageUrl(store, replaceReferencesQueries, old, newUrl, {
       nowIso,
       who,
       facts,
     });
-    const left = await queryEachAddress(store, 'content', replaceReferencesQuery, old.addresses);
+    // The same questions as the move, so a page that names the old file
+    // with a query string is counted too (#2094 review).
+    const left = await pagesNamingFile(store, replaceReferencesQueries, old.addresses);
     remaining = left.length;
     if (remaining === 0) break;
   }
@@ -152,7 +154,7 @@ async function flipRow(deps, { collection, id, pending, nowIso, who }) {
  * @returns {Promise<number>} the pages written
  */
 function moveLatePages(deps, { old, pending, nowIso, who }) {
-  return propagateImageUrl(deps.store, deps.replaceReferencesQuery, old, pending.newUrl, {
+  return propagateImageUrl(deps.store, deps.replaceReferencesQueries, old, pending.newUrl, {
     nowIso,
     who,
     facts: uploadFactsOf(pending),

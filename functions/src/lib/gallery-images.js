@@ -48,7 +48,7 @@ import {
 } from './gallery/propagate.js';
 import {
   REFERENCE_LIMIT,
-  REPLACE_REFERENCES_QUERY,
+  REPLACE_REFERENCES_QUERIES,
   livePagesNaming,
   pageStillNamesFile,
 } from './gallery/usage.js';
@@ -411,7 +411,7 @@ export function createGalleryImageHandlers({
     fetchImage,
     now,
     uuid,
-    replaceReferencesQuery: REPLACE_REFERENCES_QUERY,
+    replaceReferencesQueries: REPLACE_REFERENCES_QUERIES,
     deleteOne: (target, context) => deleteOneRow({ store, storage }, target, context),
     deleteBlobIfUnshared: (file, context) => removeFileIfUnused({ store, storage }, file, context),
   };

@@ -73,10 +73,16 @@ function movedUpload(entry, newUrl, facts) {
   return { ...others, downloadURL: newUrl, ...knownFacts(facts) };
 }
 
-/** One entry with the image swapped for `newUrl`; anything else is returned as it is. */
+/**
+ * One entry with the image swapped for `newUrl`; anything else is returned
+ * as it is. `newUrl` may be a function of the old address, for a caller that
+ * keeps part of it (propagate.js keeps a query string, #2094 review).
+ */
 function replacedEntry(entry, same, newUrl, facts) {
-  if (!same(entryUrl(entry))) return entry;
-  return isUpload(entry) ? movedUpload(entry, newUrl, facts) : newUrl;
+  const oldUrl = entryUrl(entry);
+  if (!same(oldUrl)) return entry;
+  const next = typeof newUrl === 'function' ? newUrl(oldUrl) : newUrl;
+  return isUpload(entry) ? movedUpload(entry, next, facts) : next;
 }
 
 /**

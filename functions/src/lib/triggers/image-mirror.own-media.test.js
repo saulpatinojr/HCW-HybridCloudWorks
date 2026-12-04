@@ -210,3 +210,39 @@ describe('a picture the site already holds is linked, never copied (#1977)', () 
     expect(lines.join(' ')).not.toContain('example-a');
   });
 });
+
+describe('a downloaded copy is written only on the version that was delivered (#2094 review)', () => {
+  const OUTSIDE = 'https://cdn.example.com/badge.png';
+
+  it('downloads and writes nothing for a delivery that carries no version', async () => {
+    const t = setup({ certifications: [{ id: 'c10', imageUrl: OUTSIDE }] });
+    const { _etag: _ignored, ...noVersion } = t.store.data.certifications.get('c10');
+    expect(await t.mirror.mirror('certifications', noVersion)).toEqual({ mirrored: false, reason: 'no_version' });
+    expect(t.fetchImage).not.toHaveBeenCalled();
+    expect(t.storage.uploadBlob).not.toHaveBeenCalled();
+    expect(t.store.patchDoc).not.toHaveBeenCalled();
+  });
+
+  it('writes with the delivered version', async () => {
+    const t = setup({ certifications: [{ id: 'c11', imageUrl: OUTSIDE }] });
+    expect((await t.mirror.mirror('certifications', t.store.data.certifications.get('c11'))).reason).toBe('mirrored');
+    expect(t.store.patchDoc.mock.calls[0][3]).toEqual({ ifMatch: 'e1' });
+  });
+
+  it('leaves a record saved again meanwhile as the newer save left it, and keeps the uploaded file', async () => {
+    const t = setup({ certifications: [{ id: 'c12', imageUrl: OUTSIDE }] });
+    const delivered = t.store.data.certifications.get('c12');
+    const newer = { ...delivered, imageUrl: 'https://cdn.example.com/newer.png', _etag: 'e2' };
+    t.store.data.certifications.set('c12', newer);
+    t.storage.deleteBlob = vi.fn();
+
+    expect(await t.mirror.mirror('certifications', delivered)).toEqual({ mirrored: false, reason: 'changed_since_read' });
+    expect(t.storage.uploadBlob).toHaveBeenCalledTimes(1);
+    expect(t.storage.deleteBlob).not.toHaveBeenCalled();
+    expect(t.store.data.certifications.get('c12')).toEqual(newer);
+    const warned = t.log.warn.mock.calls.flat().join(' ');
+    expect(warned).toContain('changed after this delivery');
+    expect(warned).not.toContain('c12');
+    expect(warned).not.toContain('cdn.example.com');
+  });
+});
