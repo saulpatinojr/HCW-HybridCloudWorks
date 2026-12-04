@@ -198,8 +198,12 @@ export async function resolveOriginRef(store, input, { user = null } = {}) {
   if (!ref) return null;
   const page = ORIGIN_PAGES[ref.page];
   if (!(await agentMayRead(store, user, page))) {
+    // A Page that names no switch (the Recording Hub) is closed to every
+    // key; saying "its switch is off" would suggest one could be turned on.
     throw new OriginRefForbiddenError(
-      "This key may not send work for this Page: its switch for that section is off.",
+      page.agentSection
+        ? "This key may not send work for this Page: its switch for that section is off."
+        : "This key may not send work for this Page: no agent key may send work for it.",
     );
   }
   const doc = await store.readDoc(page.container, ref.id, ref.id);

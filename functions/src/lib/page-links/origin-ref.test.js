@@ -291,7 +291,7 @@ describe("resolveOriginRef: the Recording Hub entry (#1951 phase 4)", () => {
       const store = await everySwitchOn();
       await expect(
         resolveOriginRef(store, { page, id: RECORDING.id }, { user: AGENT_USER }),
-      ).rejects.toThrow(/switch for that section is off/);
+      ).rejects.toThrow(/no agent key may send work for it/);
       expect(store.readDoc.mock.calls.some(([container]) => container === "recordings")).toBe(false);
     });
 
