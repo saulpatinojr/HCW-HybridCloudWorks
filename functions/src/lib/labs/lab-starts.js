@@ -65,6 +65,7 @@
  * Pure apart from the three functions that take a `store`.
  */
 import { utcDay } from '../cloud-tools/history.js';
+import { isAlreadyExists, isLostWriteRace } from '../cosmos-precondition.js';
 
 /** The container both documents live in (partition key `/id`, no TTL). */
 export const LAB_STARTS_CONTAINER = 'system';
@@ -154,7 +155,6 @@ export function applyLabStart(existing, { day, labId }) {
   return doc;
 }
 
-const conflict = (error, code) => error?.code === code;
 
 /**
  * What may be written to a log about a store fault: a number from 100 to 599
@@ -185,7 +185,7 @@ export async function ensureSince(store, { day }) {
     });
     return day;
   } catch (error) {
-    if (!conflict(error, 409)) throw error;
+    if (!isAlreadyExists(error)) throw error;
     const winner = await store.readDoc(LAB_STARTS_CONTAINER, LAB_STARTS_META_ID, LAB_STARTS_META_ID);
     return isDay(winner?.since) ? winner.since : day;
   }
@@ -223,7 +223,7 @@ export async function recordLabStart(store, { labId, nowMs = Date.now() }) {
     } catch (error) {
       // 409: another instance made the day's document first. 412: it changed
       // since this read. Either way read again and add to what is there now.
-      if (!conflict(error, 409) && !conflict(error, 412)) throw error;
+      if (!isLostWriteRace(error)) throw error;
     }
   }
   return { counted: false, reason: 'contention', day };

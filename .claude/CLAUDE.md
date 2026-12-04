@@ -194,6 +194,30 @@ trips. The session is the orchestrator of a team of agents and does the work.
   the top: P1 now, then P2 next, then P3 later; "Gated" items wait only for the
   named gate. Close a ticket when its acceptance lines are met and say how you
   checked, linking the evidence.
+- **The open-issue count is the measure, and a session lowers it.** Owner
+  instruction 2026-12-04. A session asked to work the backlog opened with 33
+  open issues and, days later, left 37: it spent its time on pull requests,
+  scheduled-job output and reviews, and opened follow-up tickets for what the
+  reviews found, while other sessions added more. The owner's ask was fewer
+  issues. So:
+  - **Close tickets before anything else** when the owner asks for the
+    backlog to come down. Pull requests, Dependabot alerts and scheduled-job
+    output are worked too, but they do not count as progress on that ask.
+  - **Do not open a new ticket for a small point a review finds.** Fix it in
+    the same pull request, or add it as a line to a ticket that is already
+    open for that area. Open a new ticket only for a real defect or data risk
+    that cannot be fixed in the work at hand, and say in the closing summary
+    why it could not wait.
+  - **Report the count.** Say how many issues were open when the work
+    started, how many the session closed, how many it opened, and how many
+    are open now, across every repository on the work board above (the
+    site, the four add-ons and the four App repositories), with each ticket
+    linked. Count other sessions' tickets too, so the number the owner sees
+    is the real one. A repository the session cannot read is named as not
+    counted, never left out quietly.
+  - **A ticket whose remaining lines are only the owner's decisions** is not
+    left open to hold them: ask the owner the question in one line with a
+    recommendation, record the answer on the ticket, and close it.
 - **Anything that recurs runs on a schedule, and its output is finished by
   one.** Owner instruction 2026-11-25. A weekly or monthly task is never
   left for someone to remember: it is a scheduled GitHub Actions job, and

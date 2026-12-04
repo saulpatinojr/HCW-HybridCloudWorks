@@ -40,6 +40,7 @@ import {
   presentKeyRecord,
 } from './keys.js';
 import { ENDPOINTS, LIMITS } from './handlers.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
 export const READ_ROLE = 'editor';
 export const WRITE_ROLE = 'super_admin';
@@ -135,7 +136,7 @@ async function write(store, key, build) {
     try {
       return await writeOnce(store, current, next);
     } catch (error) {
-      if (error?.code !== 409 && error?.code !== 412) throw error;
+      if (!isLostWriteRace(error)) throw error;
       lastError = error;
     }
   }

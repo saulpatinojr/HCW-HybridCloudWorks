@@ -418,12 +418,16 @@ describe('getLabsSnapshot', () => {
     // frontend's statusParity.test.js imports pulse-checks.js under jsdom; the
     // checks bring the Cosmos and Key Vault clients, which cannot load there.
     // The door (http/error-response.js, for the correlation id, #945) imports
-    // node:crypto and nothing else, which the second expectation holds.
-    const source = readFileSync(new URL('./labs.js', import.meta.url), 'utf8');
-    const staticImports = [...source.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
-    expect(staticImports).toEqual(['node:crypto', './http/error-response.js']);
-    const door = readFileSync(new URL('./http/error-response.js', import.meta.url), 'utf8');
-    expect([...door.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1])).toEqual(['node:crypto']);
+    // node:crypto and nothing else, which the second expectation holds. The
+    // refused-write test (cosmos-precondition.js, #2051) imports nothing at
+    // all, which the third holds.
+    const importsOf = (file) =>
+      [...readFileSync(new URL(file, import.meta.url), 'utf8').matchAll(/^import .* from '([^']+)';$/gm)].map(
+        (m) => m[1]
+      );
+    expect(importsOf('./labs.js')).toEqual(['node:crypto', './http/error-response.js', './cosmos-precondition.js']);
+    expect(importsOf('./http/error-response.js')).toEqual(['node:crypto']);
+    expect(importsOf('./cosmos-precondition.js')).toEqual([]);
   });
 });
 

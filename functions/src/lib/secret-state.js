@@ -8,6 +8,7 @@
 import { ADMIN_CONFIG_PARTITION } from './cosmos-client.js';
 import { isUnresolvedReference } from './secrets-health.js';
 import { findBySecretName, isGeneratable } from './secret-catalog.js';
+import { isLostWriteRace } from './cosmos-precondition.js';
 
 /** The single `admin_config` document holding per-secret state. */
 export const SECRET_STATE_DOC_ID = 'secret_state';
@@ -135,7 +136,7 @@ export async function updateSecretRecord(
     } catch (error) {
       // 412: replaced since our read. 409: created since our read found
       // nothing. Either way, read again and change again.
-      if (error?.code !== 412 && error?.code !== 409) throw error;
+      if (!isLostWriteRace(error)) throw error;
     }
   }
   throw Object.assign(new Error('The secret state kept changing while it was written'), {

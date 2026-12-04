@@ -11,6 +11,7 @@ import { ADMIN_ROLES } from './auth/roles.js';
 import { json } from './http/admin-handler.js';
 import { errorResponse } from './http/error-response.js';
 import { recordMutationAudit } from './audit.js';
+import { isPreconditionFailed } from './cosmos-precondition.js';
 
 /** Verbatim from Site-Main lib/admin-auth.js — the frontend gates UI on these. */
 export function getPermissionsForRole(role) {
@@ -127,7 +128,7 @@ async function patchUnlessChanged(store, targetId, patchedFields, etag) {
     await store.patchDoc('admins', targetId, patchedFields, { ifMatch: etag });
     return null;
   } catch (error) {
-    if (error?.code !== 412) throw error;
+    if (!isPreconditionFailed(error)) throw error;
     return json(409, {
       error: 'The admin record changed since it was read; nothing was saved. Reload and try again.',
     });

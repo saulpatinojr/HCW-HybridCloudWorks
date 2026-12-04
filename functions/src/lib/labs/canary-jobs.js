@@ -19,6 +19,7 @@ import {
   judgeJob,
   msOf,
 } from './canary-model.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 
 /** Delete a job under the ETag it was read with. True when it is gone. */
 export async function remove(deps, job) {
@@ -27,7 +28,7 @@ export async function remove(deps, job) {
     return true;
   } catch (error) {
     if (error?.code === 404) return true;
-    if (error?.code === 412) return false;
+    if (isPreconditionFailed(error)) return false;
     throw error;
   }
 }

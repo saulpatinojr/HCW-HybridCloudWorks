@@ -13,6 +13,8 @@
  * read, evaluate, replace-if-match, retry on 412.
  */
 
+import { isPreconditionFailed } from '../cosmos-precondition.js';
+
 /** A claim older than this is abandoned and taken over. Must outlast the longest claiming run. */
 export const DEFAULT_CLAIM_TIMEOUT_MS = 15 * 60 * 1000;
 
@@ -100,7 +102,7 @@ export async function claimRisingEdge(store, containerName, id, spec) {
       const stored = await store.replaceDocIfMatch(containerName, claimed);
       return { claim: true, reason: decision.reason, data: stored || claimed };
     } catch (err) {
-      if (err?.code !== 412 && err?.statusCode !== 412) throw err;
+      if (!isPreconditionFailed(err)) throw err;
       // Someone else wrote between read and replace; re-read and re-evaluate.
     }
   }

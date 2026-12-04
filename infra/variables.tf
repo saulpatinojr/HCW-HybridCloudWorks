@@ -1362,17 +1362,19 @@ variable "schedulers_master_enabled" {
 }
 
 # The newsletter's send switch (ADR 0030 §2a). Default false, so deploying the
-# approval code emails nobody: approving is refused until an owner turns this
-# on in a confirmed Terraform run.
+# approval code emails nobody: approving, and moving an approved issue to a
+# new send time, are refused until an owner turns this on in a confirmed
+# Terraform run.
 variable "newsletter_sending_enabled" {
   description = <<-EOT
     Lets a publisher's approval on the Mailing List page send a weekly issue
     to the Newsletter segment through Resend (NEWSLETTER_SENDING_ENABLED).
 
-    False refuses every approval with 503 NEWSLETTER_SENDING_DISABLED before
-    Resend is called; building, previewing, editing and rejecting issues all
-    still work. The page says sending is switched off instead of offering
-    Approve.
+    False refuses every approval, and every reschedule (moving an approved
+    issue to a new send time, #2036), with 503 NEWSLETTER_SENDING_DISABLED
+    before Resend is called; building, previewing, editing and rejecting
+    issues all still work. The page says sending is switched off instead of
+    offering Approve.
 
     True is the owner's decision that the send path is ready. Before setting
     it, save the reply-to in Newsletter settings (the postal address there is

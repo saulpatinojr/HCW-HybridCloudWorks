@@ -28,6 +28,7 @@ import { CONSENT_WORDING_V1, ConsentError, attributeConsent, validateConsent } f
 import { checkInterviewFields } from './sibling-modules.js';
 import { deleteInterviewAssets, readTranscript } from './interview-assets.js';
 import { recordingInUse } from './enqueue.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 
 export { deleteBlobWithVersions, deleteInterviewAssets, ownedRecordingPaths } from './interview-assets.js';
 
@@ -314,7 +315,7 @@ async function deleteAudio(deps, { request, context }) {
     );
     return json(200, { ok: true, id, deleted: deleted.outcome.deleted }, PRIVATE);
   } catch (error) {
-    if (error?.code === 412) {
+    if (isPreconditionFailed(error)) {
       return refused(409, 'CONFLICT', 'This interview changed since it was read; reload and try again.');
     }
     return errorResponse(context, 'Failed to delete the recording', error, 500, request);

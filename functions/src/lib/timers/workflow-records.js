@@ -17,7 +17,7 @@
  * merges onto the winner's document.
  */
 import { randomUUID } from 'node:crypto';
-import { isPreconditionFailed } from '../cosmos-precondition.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
 /** YYYY-MM-DD of `date` in UTC — the digest document id. */
 export function digestDateOf(date) {
@@ -46,7 +46,7 @@ export async function mergeDigest(store, digestDate, patch, { attempts = DIGEST_
       }
       return doc;
     } catch (error) {
-      if (!isPreconditionFailed(error) && error?.code !== 409) throw error;
+      if (!isLostWriteRace(error)) throw error;
     }
   }
   throw new Error(

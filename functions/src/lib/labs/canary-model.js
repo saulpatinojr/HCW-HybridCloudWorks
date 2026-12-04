@@ -5,6 +5,7 @@
  * what callers use.
  */
 import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
 export const LAB_CANARY_DOC_ID = 'lab_canary';
 export const LAB_CANARY_DOC_TYPE = 'lab_canary';
@@ -34,7 +35,7 @@ export const UNREACHED_OUTCOMES = Object.freeze(['no-agent', 'not-claimed']);
 
 export const TERMINAL = Object.freeze(['succeeded', 'failed', 'timeout', 'cancelled']);
 export const PK = { partitionKey: ADMIN_CONFIG_PARTITION };
-export const isRace = (error) => error?.code === 412 || error?.code === 409 || error?.code === 404;
+export const isRace = (error) => isLostWriteRace(error) || error?.code === 404;
 export const msOf = (value) => {
   const ms = Date.parse(String(value ?? ''));
   return Number.isFinite(ms) ? ms : null;

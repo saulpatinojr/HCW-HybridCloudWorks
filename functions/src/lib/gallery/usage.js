@@ -4,6 +4,7 @@
 import { SQL_NOT_SOFT_DELETED } from '../public-read-rules.js';
 import { IMAGE_HISTORY_CLAUSE, SHOWN_IMAGE_CLAUSE } from './cover-field.js';
 import { OLDER_RECORD_USE, olderRecordUsesImage } from './legacy-blogs.js';
+import { otherRecordUses, storesNamingFile } from './picked-image-stores.js';
 import { anyDocumentNames, describeFile, queryEachAddressUpTo } from './file-addresses.js';
 import { dateValue } from './filters.js';
 import {
@@ -60,9 +61,15 @@ export const REPLACE_REFERENCES_QUERY = `SELECT TOP ${REFERENCE_LIMIT} c.id FROM
 /**
  * "May this file be deleted?" as far as pages go: one row is enough. The
  * same wide reading as the replace query, trash included, so a page that can
- * be restored keeps the file it shows.
+ * be restored keeps the file it shows. It also reads the default picture a
+ * blog source copied onto an article it brought in (`blogFallbackImageUrl`,
+ * rss/feeds.js): that becomes the article's cover when it is published
+ * without one, so the file is kept for it (#2077). The blog image defaults
+ * write it as a whole address on the API's host, so the site's media route
+ * is also matched as its ending (#2079 review). A replace does not move that
+ * field, so it is not in the replace query.
  */
-export const FILE_STILL_NAMED_QUERY = `SELECT TOP 1 c.id FROM c WHERE ${NAMED_ANYWHERE}`;
+export const FILE_STILL_NAMED_QUERY = `SELECT TOP 1 c.id FROM c WHERE ${NAMED_ANYWHERE} OR c.blogFallbackImageUrl = @u OR (STARTSWITH(@u, '/') AND ENDSWITH(c.blogFallbackImageUrl, @u))`;
 
 /**
  * Whether any page, in the trash or not, still names the file by any of its
@@ -135,6 +142,9 @@ export async function getImageUsageRoute(deps, { request }) {
   // An older record that names the file is listed too, by no name of its
   // own, so the dialog warns before a delete (legacy-blogs.js).
   if (await olderRecordUsesImage(store, file.addresses)) usage.push(OLDER_RECORD_USE);
+  // So is a newsletter, book, certification, talk or setting that stored the
+  // picture from a Pick button (picked-image-stores.js), one entry per kind.
+  usage.push(...otherRecordUses(await storesNamingFile(store, file.addresses)));
   const variants =
     item.contentId && item.slot
       ? await store.queryDocs('generated_content_images', VARIANTS_QUERY, [

@@ -25,6 +25,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { logFailure, errorFacts } from './http/error-response.js';
+import { isPreconditionFailed } from './cosmos-precondition.js';
 
 /**
  * This module's failure answer: the safe sentence and the correlation id,
@@ -499,7 +500,7 @@ async function cancelLabJob({ guard, store, now }, request, context) {
   } catch (error) {
     // 412: the job changed between the read and the write, so nothing was
     // written. Answered 409 like the agent's side (completeLabJob).
-    return error?.code === 412
+    return isPreconditionFailed(error)
       ? json(409, { error: 'Job changed while it was being cancelled; nothing was cancelled' })
       : errorResponse(context, 'Cancel failed', error, 500, request);
   }

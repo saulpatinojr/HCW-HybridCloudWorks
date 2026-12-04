@@ -25,7 +25,7 @@
  * `read` itself may throw, and what it throws is the caller's.
  */
 import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
-import { isPreconditionFailed } from '../cosmos-precondition.js';
+import { isAlreadyExists, isPreconditionFailed } from '../cosmos-precondition.js';
 
 /**
  * Whether a cached answer still stands: the same account, and a parseable,
@@ -142,8 +142,7 @@ async function writeCache({ store, id, fields, live, label, log }) {
     }
     await store.upsertDoc('admin_config', document);
   } catch (error) {
-    const status = error?.code ?? error?.statusCode;
-    const code = isPreconditionFailed(error) ? 'CHANGED' : status === 409 ? 'CONFLICT' : error?.code || 'UNEXPECTED';
+    const code = isPreconditionFailed(error) ? 'CHANGED' : isAlreadyExists(error) ? 'CONFLICT' : error?.code || 'UNEXPECTED';
     log?.(`${label}: cache write failed (${code}); serving live`);
   }
 }

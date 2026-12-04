@@ -5,6 +5,7 @@
  * lease.js says what the lease is for, and exports all of this again.
  */
 import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
 export const CONTAINER = 'admin_config';
 export const LEASE_DOC_ID = 'search_console_lease';
@@ -57,10 +58,7 @@ export function usedToday(lease, now) {
   return Number.isFinite(used) && used > 0 ? used : 0;
 }
 
-export const isWriteConflict = (failure) => {
-  const status = failure?.code ?? failure?.statusCode;
-  return status === 412 || status === 409;
-};
+export const isWriteConflict = (failure) => isLostWriteRace(failure);
 
 /**
  * Make one conditional write. True when it was made; false when another

@@ -9,6 +9,7 @@
  */
 import { ADMIN_CONFIG_PARTITION } from '../../cosmos-client.js';
 import { normalizeSuggestions } from './config.js';
+import { isLostWriteRace } from '../../cosmos-precondition.js';
 
 const CALIBRATION_PROMPT = `You are analysing a set of published articles by one author to help them tune an AI writing profile that must sound exactly like them. Study the writing itself: sentence rhythm, vocabulary, recurring analogies, opinions they keep returning to, how they open and close, what they never say.
 
@@ -55,7 +56,7 @@ export async function writeSuggestions(store, suggestions) {
         suggestions,
       });
     } catch (error) {
-      if (error?.code !== 412 && error?.code !== 409) throw error;
+      if (!isLostWriteRace(error)) throw error;
     }
   }
   throw new Error('Could not write calibration suggestions: the profile kept changing.');
