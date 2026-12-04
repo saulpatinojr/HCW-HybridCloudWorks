@@ -212,6 +212,14 @@ const REVIEWED_READS = [
   { file: 'frontend/src/lib/msal-not-on-public-routes.test.js', expression: "readFileSync(file, 'utf8')", reason: WALKS_IMPORTS },
   { file: 'frontend/src/lib/msal-not-on-public-routes.test.js', expression: 'existsSync(candidate)', reason: WALKS_IMPORTS },
   { file: 'frontend/src/lib/msal-not-on-public-routes.test.js', expression: 'readFileSync(candidate)', reason: WALKS_IMPORTS },
+  ...["readFileSync(path, 'utf8')", 'require(id)'].map((expression) => ({
+    file: 'frontend/src/index-css-container.test.js',
+    expression,
+    reason:
+      "Hands Tailwind's compiler the two loaders it asks for when it compiles src/index.css. They open what the stylesheet " +
+      'imports: a relative path from a stylesheet in src/, or a package in node_modules (tailwindcss, tw-animate-css and ' +
+      'the plugins index.css names), all inside the frontend package, which the frontend filter already matches.',
+  })),
   {
     file: 'frontend/scripts/study-guide-files.mjs',
     expression: 'import(href)',
