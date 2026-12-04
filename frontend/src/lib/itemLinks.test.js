@@ -103,7 +103,7 @@ describe('the API’s deep links name a tab and a parameter each page reads', ()
     expect(params.get(LINK_PARAMS.transcript)).toBe('t 1');
   });
 
-  it('alert → Health Hub, Alerts; unresolved secrets → Overview', () => {
+  it('alert → Health, Alerts; unresolved secrets → Overview', () => {
     const { path, tab, params } = parse(api.alertHref('a1'));
     expect(path).toBe('/admin/health');
     expect(tab).toBe('alerts');
@@ -138,14 +138,14 @@ describe('the API’s deep links name a tab and a parameter each page reads', ()
     expect(params.get(LINK_PARAMS.chapter)).toBe('storage');
   });
 
-  it('application → Ambassador Hub, Applications', () => {
+  it('application → Ambassador, Applications', () => {
     const { path, tab, params } = parse(api.ambassadorHref('app1'));
     expect(path).toBe('/admin/ambassador');
     expect(ids(AMBASSADOR_TABS)).toContain(tab);
     expect(params.get(LINK_PARAMS.application)).toBe('app1');
   });
 
-  it('program → Ambassador Hub, Programs, with its details open (#1886)', () => {
+  it('program → Ambassador, Programs, with its details open (#1886)', () => {
     const { path, tab, params } = parse(api.ambassadorProgramHref('program-example'));
     expect(path).toBe('/admin/ambassador');
     expect(ids(AMBASSADOR_TABS)).toContain(tab);

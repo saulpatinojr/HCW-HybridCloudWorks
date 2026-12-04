@@ -398,7 +398,7 @@ export default function EventForm({ editor }) {
             <ListEditor
               idPrefix="speaking-evidence"
               title="Evidence"
-              hint="Links that prove the engagement — the Ambassador hub imports them."
+              hint="Links that prove the engagement — the Ambassador page imports them."
               rows={form.evidence}
               empty={EMPTY_EVIDENCE}
               fields={EVIDENCE_FIELDS}

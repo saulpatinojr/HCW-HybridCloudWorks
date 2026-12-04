@@ -101,17 +101,17 @@ locals {
     # overdue until marked done. Reads one admin_config document and writes
     # its stamps back; nothing else.
     SEND_REMINDERS = "sendReminders — daily 13:00 UTC, says each due reminder from Platform Settings → Reminders on Telegram"
-    # #1010: the Health Hub's pulse. Builds the ops snapshot and reads the lab
+    # #1010: the Health page's pulse. Builds the ops snapshot and reads the lab
     # agents, AI providers and MCP servers, then writes one admin_config
     # result document per probe and its own heartbeat. No third-party call.
-    # Until it is armed the hub says the pulse has never reported.
-    HEALTH_PULSE = "healthPulse — every 5 minutes at 2 past, records the Health Hub's server-side checks and the pulse heartbeat"
+    # Until it is armed the page says the pulse has never reported.
+    HEALTH_PULSE = "healthPulse — every 5 minutes at 2 past, records the Health page's server-side checks and the pulse heartbeat"
     # #1009: one real lab job an hour, end to end. Writes one lab_jobs
     # document, waits up to 150 s for the agent to run it, deletes it, and
     # writes admin_config/lab_canary; also reads the labs status once through
     # its minute cache. A job on the owner's host every hour, so it stays off
     # until the owner adds LAB_CANARY.
-    LAB_CANARY = "labCanary — hourly at 20 past, runs one shell-echo lab job end to end for the Health Hub and deletes it"
+    LAB_CANARY = "labCanary — hourly at 20 past, runs one shell-echo lab job end to end for the Health page and deletes it"
     # #1302: the monthly audience figure. Reads the previous month's page-view
     # totals from Cloudflare Web Analytics with CLOUDFLARE_ANALYTICS_TOKEN and
     # records one number per month; nothing is shown to visitors. Runs daily
@@ -720,7 +720,7 @@ resource "azurerm_function_app_flex_consumption" "hcw" {
     "STREAMYARD_API_KEY" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/STREAMYARD-API-KEY)"
 
     # Qlty (#569): read-only access to this repository's open findings and
-    # metrics for the Health Hub's Code and Security tab
+    # metrics for the Health page's Code and Security tab
     # (lib/code-quality/qlty-summary.js). A personal access token from
     # https://qlty.sh/user/settings/tokens. Seed QLTY-API-TOKEN on the
     # Integrations Keys tab BEFORE this reference is applied, so

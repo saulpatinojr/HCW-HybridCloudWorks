@@ -5,7 +5,7 @@ Status: Implemented 2026-11-26 (#1898)
 
 ## Context
 
-The Speaking hub's "Future Events" tab
+The Speaking page's "Future Events" tab
 ([#1823](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1823);
 decision record [ADR 0045](../decisions/0045-community-days-events.md)) reads exactly one
 route, `cms/community-days/events`, and shows the Community Days developer
@@ -28,7 +28,7 @@ Make manual entries first-class in the Future Events tab, alongside the
 Community Days rows, so one list holds every event worth applying to:
 
 - **Create manual entries from the admin UI.** An add/edit affordance
-  (placement following existing Speaking hub patterns — in the Future
+  (placement following existing Speaking page patterns — in the Future
   Events tab or the hub's event editing flow) that writes through the
   existing `upsertSpeakerEvent` path: name, date, location, event URL,
   CFP deadline, description, status `idea` by default. The owner must be
@@ -72,7 +72,7 @@ Community Days rows, so one list holds every event worth applying to:
 
 ## What was built (2026-11-26)
 
-**The choice: neither a server merge nor a second read.** The Speaking hub
+**The choice: neither a server merge nor a second read.** The Speaking page
 already reads every stored speaker event once for the whole page
 (`cms/speakerevents`, in `useSpeakingData.js`) and passes the tab the ones
 Sessionize does not list (`rows.manualEntries`). The tab now uses that copy.
@@ -115,7 +115,7 @@ a route that caches and paces an outside service, for no gain.
   **Show on site off**, so a new idea is not public until the owner ticks it.
   It saves through the existing `upsertSpeakerEvent` write and the row
   appears as soon as the hub re-reads its stored events. No new route or
-  role: the same editor role as the rest of the Speaking hub.
+  role: the same editor role as the rest of the Speaking page.
 - **Order.** Directory rows keep the server's order (soonest first); each
   manual row is slotted in before the first directory row that starts later.
 - **Without the Community Days key, or when its read fails,** the tab still

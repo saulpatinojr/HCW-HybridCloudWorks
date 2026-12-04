@@ -132,7 +132,7 @@ describe('saveNote', () => {
 });
 
 describe('saveEstimate', () => {
-  const estimate = { percent: 40, reasons: ['One.', 'Two.'], madeAt: NOW().toISOString(), topicsFrom: ['Speaking hub sessions and topics'] };
+  const estimate = { percent: 40, reasons: ['One.', 'Two.'], madeAt: NOW().toISOString(), topicsFrom: ['Speaking page sessions and topics'] };
 
   it('creates a note that holds only the estimate when none exists', async () => {
     const store = fakeStore();

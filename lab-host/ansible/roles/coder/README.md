@@ -417,7 +417,7 @@ directory. Until the credential exists the unit is skipped by
    helper's own words, never Coder's or the CLI's. `templateDigest` is the
    SHA-256 `push-template` recorded for its last publish (below), and
    `templateSourceDigest` the same digest of `/opt/hcw-src` as it is now,
-   the commit the host converged from; the site's Health Hub raises a pair
+   the commit the host converged from; the site's Health page raises a pair
    that differs as **Coder template published**, critical: Coder serves a
    template the host's last `bootstrap.sh` run did not publish (#1009,
    finding 8).

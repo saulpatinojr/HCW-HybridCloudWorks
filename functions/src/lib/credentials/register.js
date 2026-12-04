@@ -251,7 +251,7 @@ const KEY_VAULT_METADATA = Object.freeze({
   "COMMUNITY-DAYS-API-KEY": {
     issuer: "Community Days (developers page, Your keys)",
     consumer:
-      "Speaking hub, Future Events: reads the list of events with an open call for speakers, and the owner’s talks",
+      "Speaking page, Future Events: reads the list of events with an open call for speakers, and the owner’s talks",
     lifetimeDays: 180,
     rotate:
       "Make a new key on the Community Days developers page (Your keys), paste it on Integrations → Keys, press Test on the Community Days card, then delete the old key on that page. The key can change your events there, so delete the old one the same day.",
@@ -297,7 +297,7 @@ const KEY_VAULT_METADATA = Object.freeze({
   },
   "QLTY-API-TOKEN": {
     issuer: "Qlty",
-    consumer: "Health Hub Code and Security tab",
+    consumer: "Code and Security tab on the Health page",
   },
   "CF-ORIGIN-SECRET": {
     issuer: "This estate, shared with Cloudflare",
@@ -355,7 +355,7 @@ const KEY_VAULT_METADATA = Object.freeze({
   // register.test.js, and a read-only analytics token is not one of them.
   "CLOUDFLARE-ANALYTICS-TOKEN": {
     issuer: "Cloudflare user API tokens",
-    consumer: "Ambassador hub monthly audience figure (page views)",
+    consumer: "Ambassador page monthly audience figure (page views)",
     rotate:
       "Mint a new read-only token (Account Analytics: Read) under My Profile → API Tokens in the Cloudflare dashboard, paste it on Integrations → Keys, then revoke the old one.",
   },

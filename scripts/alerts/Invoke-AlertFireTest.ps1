@@ -284,7 +284,7 @@ function Get-AlertTestDefinition {
         }
         'timer-overdue' {
             return [pscustomobject]@{ Test = $Test; Required = [string[]]@('alert-timer-overdue'); Optional = $none; TimeoutMinutes = 90; Tools = [string[]]@('az'); RecoverTools = [string[]]@('az')
-                Summary = 'Disables the healthPulse timer, which only refreshes the Health Hub, until the alert names it (45 minutes of grace, then a 15-minute evaluation), then puts the setting back exactly as recorded. Each write restarts the app once.'
+                Summary = 'Disables the healthPulse timer, which only refreshes the Health page, until the alert names it (45 minutes of grace, then a 15-minute evaluation), then puts the setting back exactly as recorded. Each write restarts the app once.'
                 Success = 'alert-timer-overdue-prod-cus naming healthPulse within about 75 minutes, the setting as it was, and the strip intact. The Resolved mail follows the first good run.' }
         }
     }

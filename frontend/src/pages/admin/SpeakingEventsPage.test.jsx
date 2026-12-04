@@ -576,7 +576,7 @@ describe('Publishing and Settings', () => {
     expect(await panel().findByRole('form', { name: 'Speaker profile' })).toBeTruthy();
     expect(
       panel()
-        .getByRole('link', { name: /Sessionize card in the Integrations Hub/ })
+        .getByRole('link', { name: /Integrations page’s Sessionize card/ })
         .getAttribute('href')
     ).toBe('/admin/integrations?tab=services&group=content');
   });

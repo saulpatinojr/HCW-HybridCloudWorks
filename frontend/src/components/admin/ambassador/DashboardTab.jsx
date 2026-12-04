@@ -144,7 +144,7 @@ export default function DashboardTab({ hub, nav }) {
 
   return (
     <div className="space-y-4">
-      <ReadsStatus reads={reads} label="the Ambassador hub" />
+      <ReadsStatus reads={reads} label="the Ambassador page" />
       {allLanded(reads) && (
         <>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4" role="group" aria-label="Overview">

@@ -39,6 +39,7 @@ import CardHeading from '@/components/admin/shared/CardHeading';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 import { Mail, Loader2, RefreshCw, CheckCircle, AlertCircle, ExternalLink } from 'lucide-react';
 import { postJSON } from '@/lib/api';
 import { LINK_PARAMS } from '@/lib/itemLinks';
@@ -250,7 +251,7 @@ export default function MailingListPage() {
         active={activeTab}
         onSelect={setTab}
         idPrefix="newsletter"
-        label="Newsletter Hub"
+        label={navItemById('newsletter-hub').label}
       >
         {activeTab === 'newsletter' && (
           <NewsletterIssues view="review" linkedIssueId={issueParam} />

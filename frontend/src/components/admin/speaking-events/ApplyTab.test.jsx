@@ -77,7 +77,7 @@ const answer = (over = {}) => ({
   topics: {
     count: 3,
     hasBio: true,
-    from: ['Speaking hub sessions and topics', 'Speaker profile bio'],
+    from: ['Speaking page sessions and topics', 'Speaker profile bio'],
   },
   ...over,
 });
@@ -552,7 +552,7 @@ describe('the estimate', () => {
   it('says what an estimate is compared with, and that it is a rough estimate', async () => {
     await show();
     expect(await screen.findByTestId('topics-line')).toHaveTextContent(
-      'An estimate compares an event’s page with your 3 talk topics and your bio (from: Speaking hub sessions and topics; Speaker profile bio). Rough estimate, not a measurement; it is made only when you press Estimate.'
+      'An estimate compares an event’s page with your 3 talk topics and your bio (from: Speaking page sessions and topics; Speaker profile bio). Rough estimate, not a measurement; it is made only when you press Estimate.'
     );
   });
 

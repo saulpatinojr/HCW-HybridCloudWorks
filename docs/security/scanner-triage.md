@@ -67,7 +67,7 @@ Verdicts:
 ## 2026-11-24: rules by kind, and a pull request check
 
 Qlty Cloud's Security grade read **F** on the admin
-[Health Hub's Code and Security tab](https://hybridcloudworks.com/admin/health),
+[Health page's Code and Security tab](https://hybridcloudworks.com/admin/health),
 while its Maintainability badge read A. The F came from about 120 high and
 medium security findings, and none was a real secret or vulnerability:
 

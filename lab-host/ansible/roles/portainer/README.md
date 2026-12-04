@@ -89,7 +89,7 @@ and a 32-character one accepted.
 
 Since 2026-10-19 (#1282) the role also installs a read-only check of
 Portainer itself, so the owner's container UI for the lab host cannot be
-down, unlicensed or drifting without anyone seeing it. The site's Health Hub
+down, unlicensed or drifting without anyone seeing it. The site's Health page
 shows it as the **Portainer** card on the Enhanced hub, beside the other
 lab-host probes; the card goes critical when no report has arrived for 45
 minutes, so a timer that stops is seen too.
@@ -121,7 +121,7 @@ cannot be carried somewhere it would matter.
 `imagesChecked`, `imagesOutdated` and `error`: counts, states, a version and
 dates, never a container's name, an image's name or a digest. The site
 refuses a report holding anything else (`functions/src/lib/labs/host-checks.js`),
-which is what lets the Health Hub show it to an admin without showing what
+which is what lets the Health page show it to an admin without showing what
 runs on the host. With no container running, zero images were checked and
 zero are outdated; `null` in those two fields means the containers could not
 be read at all. The journal gets one summary line in the same terms

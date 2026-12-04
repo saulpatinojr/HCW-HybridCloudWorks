@@ -26,6 +26,7 @@ import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { useToast } from '@/components/ui/use-toast';
 import { ExternalLink, Loader2, Plus, Save, Trash2 } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
+import { navItemById } from '@/config/adminNav';
 import { getIntegrationSettings, saveIntegrationSettings } from '@/lib/adminSettings';
 import { useSpeakerId } from '@/components/admin/integrations/SessionizeSetting';
 import { tabHref as integrationsTabHref } from '@/components/admin/integrations/tabs';
@@ -86,7 +87,7 @@ function SpeakerProfile() {
         <p className="text-sm last:mb-0">
           Change or test it on the{' '}
           <Link to={SESSIONIZE_CARD_HREF} className="underline">
-            Sessionize card in the Integrations Hub
+            {navItemById('integrations').label} page’s Sessionize card
           </Link>
           , the one place it is saved.{' '}
           <a

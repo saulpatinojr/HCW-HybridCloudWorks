@@ -185,7 +185,7 @@ describe('readEstimate', () => {
 });
 
 describe('gatherTopics', () => {
-  it('reads topics from the Speaking hub, the talks and the bio, each once, and says where they came from', () => {
+  it('reads topics from the Speaking page, the talks and the bio, each once, and says where they came from', () => {
     const result = gatherTopics({
       speakerEvents: [
         { topic: 'Landing zones', sessions: [{ title: 'Landing zones in practice' }, { title: 'landing ZONES' }, { title: '' }] },
@@ -197,7 +197,7 @@ describe('gatherTopics', () => {
     });
     expect(result.topics).toEqual(['Landing zones', 'Landing zones in practice', 'Cost control for small teams']);
     expect(result.bio).toBe('Writes about cloud platforms.');
-    expect(result.from).toEqual(['Speaking hub sessions and topics', 'Talks listed on Community Days', 'Speaker profile bio']);
+    expect(result.from).toEqual(['Speaking page sessions and topics', 'Talks listed on Community Days', 'Speaker profile bio']);
   });
 
   it('is empty, and says so, when the site holds nothing', () => {

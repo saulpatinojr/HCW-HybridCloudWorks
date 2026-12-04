@@ -874,7 +874,7 @@ things back; record the date in the *[Fire record](#fire-record)* below. All are
 PowerShell, from any directory, signed in with `az login` as the owner.
 
 **`alert-timer-overdue`**: stop one harmless timer for an hour.
-`healthPulse` only refreshes the Health Hub, which shows the pulse as stale
+`healthPulse` only refreshes the Health page, which shows the pulse as stale
 meanwhile. Disabling a function is an app setting, so this restarts the app
 once on the way in and once on the way out. The test records the setting's
 prior state in a file first, and puts back exactly that.
@@ -1776,7 +1776,7 @@ Remove-Item -LiteralPath (Join-Path $HOME 'plat4-roledef-test.json')
   read are the rest of the assessment's security-observability item (PLAT-8),
   not this change.
 - **The Coder status token's refusal and the lab canary (#1009).** Both are
-  raised by the health pulse (the Health Hub's **Coder status token** and
+  raised by the health pulse (the Health page's **Coder status token** and
   **Lab job canary** cards) and each writes a content-free warning line, but
   no rule pages on either yet. A follow-up rule, scoped like
   `alert-timer-overdue` (the component, classic schema), would read:

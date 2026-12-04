@@ -1,4 +1,4 @@
-"""Read Portainer on the lab host and report it to the site's Health Hub.
+"""Read Portainer on the lab host and report it to the site's Health page.
 
 The command line and the run. /usr/local/libexec/hcw-portainer-check calls
 main() once it has checked these modules; its docstring has the design.

@@ -27,6 +27,7 @@ import { Flame, Loader2 } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { getJSON } from '@/lib/api';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
@@ -248,7 +249,7 @@ export default function ForgeStudioPage() {
         active={activeTab}
         onSelect={setTab}
         idPrefix="forge-studio"
-        label="Forge Studio"
+        label={navItemById('forge-studio').label}
       >
         <div className="pt-4">{panel}</div>
       </HubTabs>

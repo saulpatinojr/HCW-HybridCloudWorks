@@ -103,7 +103,7 @@ describe('the Key Vault part is the catalogue, whole', () => {
     });
     expect(entry.source).toEqual({ secret: 'COMMUNITY-DAYS-API-KEY' });
     expect(entry.issuer).toMatch(/Community Days/);
-    expect(entry.consumer).toMatch(/Speaking hub/);
+    expect(entry.consumer).toMatch(/Speaking page/);
     // The rotation sentence says where to paste, to test, and to delete the old key.
     expect(entry.rotate).toMatch(/Integrations → Keys/);
     expect(entry.rotate).toMatch(/Test/);

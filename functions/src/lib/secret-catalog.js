@@ -464,7 +464,7 @@ export const SECRET_CATALOG = Object.freeze([
     help:
       "Read-only API token, from the Cloudflare dashboard (My Profile, API Tokens, with the " +
       "Account Analytics Read permission only). Lets the site read its own monthly page-view " +
-      "count for the Ambassador hub. Until it is set, no monthly audience figure is recorded.",
+      "count for the Ambassador page. Until it is set, no monthly audience figure is recorded.",
     probe: null,
   },
   {

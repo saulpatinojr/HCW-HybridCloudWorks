@@ -610,7 +610,7 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
             <LinkListField
               idPrefix="evidence"
               title="Evidence"
-              hint="Transcript, badge page, exam result — the Ambassador hub imports these."
+              hint="Transcript, badge page, exam result — the Ambassador page imports these."
               rows={form.evidence}
               onChange={(rows) => set('evidence', rows)}
               errors={errors}
