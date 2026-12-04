@@ -12,7 +12,7 @@
  *   sent       Duplicate
  *
  * A scheduled issue becomes sent by asking Resend, which the server does on
- * each read of it; Check Resend now asks for every scheduled issue at once.
+ * each read of it; Check Resend now asks for every scheduled or sending issue at once.
  * The preview iframe has an EMPTY sandbox, as on the review panel.
  */
 import React, { useCallback, useEffect, useState } from 'react';
@@ -376,8 +376,8 @@ export default function NewsletterPublished({ initialIssueId = null, today }) {
       const res = await postJSON('cms/newsletter-reconcile', {});
       setCheckNotice(
         res.reconciled === 0
-          ? 'Nothing is scheduled, so there was nothing to check.'
-          : `Checked ${res.reconciled} scheduled issue(s); ${res.changed.length} changed.${res.warnings.length ? ` ${res.warnings.join('; ')}` : ''}`
+          ? 'Nothing is scheduled or sending, so there was nothing to check.'
+          : `Checked ${res.reconciled} scheduled or sending issue(s); ${res.changed.length} changed.${res.warnings.length ? ` ${res.warnings.join('; ')}` : ''}`
       );
       setCalendarKey((k) => k + 1);
       if (selectedId) await loadDetail(selectedId);

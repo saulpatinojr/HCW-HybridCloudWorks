@@ -177,13 +177,13 @@ describe('NewsletterPublished', () => {
     expect(await screen.findByText(/Duplicated as issue-2026-10-03/)).toBeInTheDocument();
   });
 
-  it('Check Resend now asks the server to reconcile every scheduled issue', async () => {
+  it('Check Resend now asks the server to reconcile every scheduled or sending issue', async () => {
     postJSON.mockResolvedValue({ ok: true, reconciled: 2, changed: [SCHEDULED], warnings: [] });
     render(<NewsletterPublished today={TODAY} />);
     fireEvent.click(await screen.findByRole('button', { name: /Check Resend now/ }));
     await waitFor(() => expect(postJSON).toHaveBeenCalledWith('cms/newsletter-reconcile', {}));
     expect(
-      await screen.findByText(/Checked 2 scheduled issue\(s\); 1 changed/)
+      await screen.findByText(/Checked 2 scheduled or sending issue\(s\); 1 changed/)
     ).toBeInTheDocument();
   });
 });
