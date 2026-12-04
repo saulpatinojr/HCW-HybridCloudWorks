@@ -459,8 +459,7 @@ after the merge.
 and changes nothing. Each day it writes one row to the audit log (the
 `admin_audit_logs` container), with the action
 `cron_stripped_unaccepted_proposals` and these numbers and no names,
-addresses or ids. The newest row is what the card **Yearly clean-up of
-proposals** shows on
+addresses or ids. The newest row is what the card **Yearly clean-up** shows on
 <https://hybridcloudworks.com/admin/ai-engine?tab=developer-api>:
 
 | Field | Meaning |

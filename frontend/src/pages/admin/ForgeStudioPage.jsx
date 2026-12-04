@@ -86,7 +86,9 @@ export function mayMirror(read, id) {
  * Page's `onContentId` reads through `mayMirror` when a read writes back.
  */
 export function useAddressedDocument({ authReady, addressId, session }) {
-  const { contentId, doc, loading, dirty, loadDoc } = session;
+  const { contentId, doc, loading, loadDoc } = session;
+  // Unsaved document edits, or a new brief the owner has typed into.
+  const dirty = session.unsaved ?? session.dirty;
   const readRef = useRef({ asked: '', inFlight: false, address: '' });
   // Before the read below, and before any write-back a read makes.
   useLayoutEffect(() => {

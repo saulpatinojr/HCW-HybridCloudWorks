@@ -5,7 +5,13 @@
  */
 import { describe, expect, it } from 'vitest';
 import { EMPTY_BRIEF } from './brief';
-import { INITIAL, forgeSessionReducer, initialState, isDirty } from './forgeSessionReducer';
+import {
+  INITIAL,
+  forgeSessionReducer,
+  hasUnsavedWork,
+  initialState,
+  isDirty,
+} from './forgeSessionReducer';
 
 const reduce = (state, ...actions) => actions.reduce(forgeSessionReducer, state);
 
@@ -85,5 +91,33 @@ describe('forgeSessionReducer', () => {
 
   it('ignores an action it does not know', () => {
     expect(forgeSessionReducer(INITIAL, { type: 'nope' })).toBe(INITIAL);
+  });
+});
+
+describe('hasUnsavedWork', () => {
+  it('counts a typed title or brief field before any document exists, not a bare start', () => {
+    const started = reduce(
+      { ...INITIAL },
+      { type: 'start', mode: 'idea', title: '', briefExtras: {} }
+    );
+    expect(hasUnsavedWork(started)).toBe(false);
+    expect(hasUnsavedWork({ ...started, title: 'An example draft' })).toBe(true);
+    expect(
+      hasUnsavedWork({ ...started, brief: { ...started.brief, objective: 'Explain one thing' } })
+    ).toBe(true);
+    expect(
+      hasUnsavedWork({
+        ...started,
+        brief: { ...started.brief, sourceUrl: 'https://example.com/a' },
+      })
+    ).toBe(false);
+  });
+
+  it('follows isDirty once a document is on screen', () => {
+    const doc = { id: 'c1', Title: 'T', Summary: 'S', Body: 'B' };
+    const shown = reduce({ ...INITIAL }, { type: 'showDoc', doc });
+    expect(hasUnsavedWork(shown)).toBe(isDirty(shown));
+    const edited = reduce(shown, { type: 'setText', field: 'body', value: 'B2' });
+    expect(hasUnsavedWork(edited)).toBe(true);
   });
 });
