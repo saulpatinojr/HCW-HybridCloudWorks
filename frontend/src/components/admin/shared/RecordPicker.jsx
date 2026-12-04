@@ -125,6 +125,15 @@
  * a status region (`role="status"`), so a screen reader is told when it
  * changes. A failed read is an alert instead, with a Try again button.
  *
+ * "Select all available" acts only on the list that was asked for (#2035).
+ * While a newer answer is on its way, or typing has not been sent yet, the
+ * rows on screen are the last answer's, which may hold rows the new search
+ * or filter will hide. Above all just after a list opens with a starting
+ * technology: the whole list is drawn first, then the filtered one is asked
+ * for. So until the answer to what is asked has landed, the button is held
+ * back (`aria-disabled`, so the keyboard still reaches it) and a press does
+ * nothing.
+ *
  * Typing waits a quarter of a second before asking the server, so a word is
  * one request and not one per letter. Rows on screen stay there while the
  * next answer is on its way, and an older answer never replaces a newer one
@@ -156,7 +165,34 @@ export const SEARCH_DELAY_MS = 250;
 const NO_IDS = Object.freeze([]);
 const NOTHING = Object.freeze({ rows: NO_IDS, total: 0, technologies: NO_IDS });
 
-const describeError = (err) => `Could not read the list: ${err?.message}`;
+/**
+ * What the picker says when the list could not be read (#2035). Never the
+ * error's own text, which can be the server's sentence or a timeout message
+ * with the request's address in it: only the status code is looked at, the
+ * way the read of one recording does it (interviews/recordingPick.js).
+ */
+export const LIST_WORDS = Object.freeze({
+  notFound: 'Could not read the list: the server did not find it.',
+  notAllowed: 'Could not read the list: this sign-in is not allowed to see it.',
+  unreachable: 'Could not read the list: could not reach the server.',
+  failed: 'Could not read the list: the server could not answer just now.',
+});
+
+/**
+ * The fixed words for a failed list read, chosen from the status code alone.
+ * No status at all means the request never got an answer (no network, or it
+ * timed out).
+ *
+ * @param {{ status?: number }|null|undefined} err what the read threw
+ * @returns {string}
+ */
+export function describeError(err) {
+  const status = err?.status;
+  if (status === 404) return LIST_WORDS.notFound;
+  if (status === 401 || status === 403) return LIST_WORDS.notAllowed;
+  if (!Number.isInteger(status) || status <= 0) return LIST_WORDS.unreachable;
+  return LIST_WORDS.failed;
+}
 
 // `block`, so the pull-down starts a line of its own under its label at every
 // width, the way the search box sits under "Search titles".
@@ -641,6 +677,10 @@ function PickerBody({
     setTechnology(startTechnology(preferredTechnology, read.technologies));
   }
 
+  // The rows on screen are not yet the answer to what is asked: a read is
+  // under way, or typing has not been sent. "Select all available" waits.
+  const settling = read.reading || search.trim() !== query;
+
   const choices = useChoices({
     rows,
     selected,
@@ -688,8 +728,14 @@ function PickerBody({
         {multiple && rows.length > 0 && (
           <button
             type="button"
-            className={cn('rounded underline', FOCUS)}
-            onClick={choices.selectAll}
+            aria-disabled={settling || undefined}
+            className={cn(
+              'rounded underline aria-disabled:cursor-not-allowed aria-disabled:opacity-60',
+              FOCUS
+            )}
+            onClick={() => {
+              if (!settling) choices.selectAll();
+            }}
           >
             Select all available
           </button>

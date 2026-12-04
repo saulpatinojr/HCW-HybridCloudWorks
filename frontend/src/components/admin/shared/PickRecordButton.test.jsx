@@ -253,7 +253,7 @@ describe('a list that cannot be read', () => {
     loadRecords.mockRejectedValue(new Error('the service is not there yet'));
     const { button, onPick } = await openPicker();
     const alert = await dialog().findByRole('alert');
-    expect(alert).toHaveTextContent('Could not read the list: the service is not there yet');
+    expect(alert).toHaveTextContent('Could not read the list: could not reach the server.');
     expect(dialog().queryByRole('listitem')).not.toBeInTheDocument();
 
     fireEvent.click(within(alert).getByRole('button', { name: /Try again/ }));

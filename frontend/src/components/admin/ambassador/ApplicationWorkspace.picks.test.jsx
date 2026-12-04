@@ -360,7 +360,7 @@ describe('a link picked from another Page', () => {
     render(<Harness />);
     const { button, dialog } = await open('Pick a link');
     expect(await dialog.findByRole('alert')).toHaveTextContent(
-      'Could not read the list: the service is not there yet'
+      'Could not read the list: could not reach the server.'
     );
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     await closed();
@@ -812,8 +812,11 @@ describe('the most an application keeps attached', () => {
       dialog.getByText('This application has room for 1 more item: it can have 500 attached.')
     ).toBeInTheDocument();
     await box(dialog, 'Second Example Talk');
+    // "Select all" waits until the program's technology has been applied (#2035).
+    const selectAll = dialog.getByRole('button', { name: 'Select all available' });
+    await waitFor(() => expect(selectAll).not.toHaveAttribute('aria-disabled'));
     // Two could be chosen; "Select all" takes the one there is room for.
-    fireEvent.click(dialog.getByRole('button', { name: 'Select all available' }));
+    fireEvent.click(selectAll);
     expect(attachButton(dialog)).toHaveTextContent('Attach 1 item');
     expect(dialog.getByRole('status')).toHaveTextContent('1 chosen, the most at one time');
     expect(await box(dialog, 'Third Example Talk')).toBeDisabled();
