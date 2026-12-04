@@ -224,6 +224,11 @@ function attachRefusalHints(error, errData) {
     error.retryAfterSeconds = errData.retryAfterSeconds;
   }
   if (typeof errData?.code === 'string') error.code = errData.code;
+  // Why a chosen newsletter template cannot be used (TEMPLATE_UNUSABLE): the
+  // refusal's sentence points at this field instead of repeating it (#2049).
+  if (typeof errData?.templateProblem?.message === 'string') {
+    error.templateProblem = { message: errData.templateProblem.message };
+  }
 }
 
 /** A correlation id in a shape that cannot carry a sentence: an invocation id, a UUID, a traceparent. */

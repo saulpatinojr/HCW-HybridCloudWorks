@@ -265,10 +265,15 @@ The sign-up confirmation is not a send of an issue. It is the single email of
 List page and from a webinar registration, and it is listed here only so the
 table covers every place the code sends mail through Resend.
 
-**One sentence for both routes.** The two refusals name approval ("before
-approving", "to allow approval") because that is where the checks began. A
-refused reschedule gets the same words, as the decision on the ticket says, so
-one refusal reads the same wherever it comes from.
+**One status and code for both routes; the sentence names the action.** A
+refused reschedule answers with the same status, code and list of missing
+settings as a refused approval. Its sentence first used the approval's words
+too ("before approving", "to allow approval"), as the decision on #2036 said.
+Since #2049 (2026-12-04) the sentence speaks of the action the owner pressed:
+"before rescheduling", and with sending switched off it also says the send was
+not moved and still goes out at its current time unless it is canceled. A
+caller that needs to tell the refusals apart reads the code, never the
+sentence.
 
 **The other checks are as they were.** A send day and time that cannot make a
 slot still refuses an approval (409 `SETTINGS_INVALID`), a template that cannot

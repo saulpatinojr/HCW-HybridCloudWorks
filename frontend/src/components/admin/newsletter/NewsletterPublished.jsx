@@ -6,8 +6,9 @@
  * actions an approved issue has from here:
  *
  *   scheduled  Cancel (the broadcast is deleted in Resend; the issue returns
- *              to Drafts) · Reschedule (a new time; Resend's refusal is shown
- *              in its own words when it refuses) · Duplicate
+ *              to Drafts) · Reschedule (a new time; a refusal is shown inside
+ *              the dialog, with the time kept, #2049; offered only while
+ *              sending is switched on) · Duplicate
  *   failed     Retry (back to a draft for a fresh approval) · Duplicate
  *   sent       Duplicate
  *
@@ -50,6 +51,46 @@ import NewsletterMetrics from './NewsletterMetrics';
 import { formatWhen } from './issueFormat';
 
 const ISSUE_ROUTE = (id) => `cms/newsletters/${encodeURIComponent(id)}`;
+/** The Newsletter settings tab of this hub (the same address ContentDefaultsTab links). */
+const SETTINGS_PATH = '/admin/newsletter-hub?tab=settings';
+
+/**
+ * Refusals about Newsletter settings, not about the issue: reloading the
+ * issue would change nothing, so a 409 with one of these codes is not read as
+ * "changed elsewhere" (#2049).
+ */
+const SETTINGS_REFUSALS = new Set(['SETTINGS_INCOMPLETE', 'TEMPLATE_UNUSABLE']);
+
+/**
+ * A refused reschedule in words about the move, chosen by the refusal's code
+ * so they read the same whichever server version answered (#2049). Any other
+ * refusal keeps the sentence the server wrote.
+ */
+function rescheduleRefusal(err) {
+  if (err?.code === 'NEWSLETTER_SENDING_DISABLED') {
+    return {
+      message:
+        'Sending is switched off, so the send was not moved. It still goes out at its current time unless you cancel it.',
+    };
+  }
+  if (err?.code === 'SETTINGS_INCOMPLETE') {
+    return {
+      message:
+        'The send was not moved: Newsletter settings have no reply-to address. Add one, then move the send again.',
+      link: { to: SETTINGS_PATH, label: 'Open Newsletter settings' },
+    };
+  }
+  if (err?.code === 'TEMPLATE_UNUSABLE') {
+    const reason = err.templateProblem?.message;
+    return {
+      message: `The send was not moved: the template chosen in Newsletter settings cannot be used.${
+        reason ? ` ${reason}` : ''
+      } Fix it or choose another, then move the send again.`,
+      link: { to: SETTINGS_PATH, label: 'Open Newsletter settings' },
+    };
+  }
+  return { message: err?.message || 'The send was not moved. Try again.' };
+}
 
 function localInputValue(iso) {
   const date = new Date(iso);
@@ -58,7 +99,12 @@ function localInputValue(iso) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-function RescheduleDialog({ issue, busy, onSubmit, onClose }) {
+/**
+ * The time a send moves to. Its one error line shows the browser's check of
+ * the time, or the server's refusal of the move (`refusal`, set by the panel),
+ * so the owner reads it where they are looking and the time stays as picked.
+ */
+function RescheduleDialog({ issue, busy, refusal, onSubmit, onClose }) {
   const [when, setWhen] = useState(localInputValue(issue.scheduledAt));
   const [error, setError] = useState('');
   const submit = (event) => {
@@ -71,6 +117,7 @@ function RescheduleDialog({ issue, busy, onSubmit, onClose }) {
     setError('');
     onSubmit(date.toISOString());
   };
+  const shown = error ? { message: error } : refusal;
   return (
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent className="sm:max-w-md">
@@ -94,9 +141,17 @@ function RescheduleDialog({ issue, busy, onSubmit, onClose }) {
               required
             />
           </div>
-          {error && (
+          {shown && (
             <p role="alert" className="text-sm text-destructive">
-              {error}
+              {shown.message}
+              {shown.link && (
+                <>
+                  {' '}
+                  <Link className="underline" to={shown.link.to}>
+                    {shown.link.label}
+                  </Link>
+                </>
+              )}
             </p>
           )}
           <DialogFooter className="gap-2 sm:gap-0">
@@ -127,6 +182,11 @@ function IssuePanel({ detail, busy, notice, onCancel, onReschedule, onRetry, onD
   const { issue } = detail;
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [moving, setMoving] = useState(false);
+  // The server's refusal of the last Move, shown in the dialog (#2049).
+  const [moveRefusal, setMoveRefusal] = useState(null);
+  // Terraform's newsletter_sending_enabled: off, the server refuses a move, so
+  // Reschedule is not offered; the send still goes out unless it is canceled.
+  const sendingOff = detail.sendingEnabled === false;
   const when = describeWhen(issue);
   return (
     <Card className="space-y-3 p-4">
@@ -162,8 +222,12 @@ function IssuePanel({ detail, busy, notice, onCancel, onReschedule, onRetry, onD
               variant="outline"
               size="sm"
               className="gap-1.5"
-              onClick={() => setMoving(true)}
-              disabled={Boolean(busy)}
+              onClick={() => {
+                setMoveRefusal(null);
+                setMoving(true);
+              }}
+              disabled={Boolean(busy) || sendingOff}
+              aria-describedby={sendingOff ? 'nl-reschedule-off' : undefined}
             >
               <CalendarClock className="h-3.5 w-3.5" /> Reschedule
             </Button>
@@ -205,6 +269,13 @@ function IssuePanel({ detail, busy, notice, onCancel, onReschedule, onRetry, onD
           Duplicate
         </Button>
       </div>
+      {issue.status === 'scheduled' && sendingOff && (
+        <p id="nl-reschedule-off" role="status" className="text-sm text-muted-foreground">
+          Sending is switched off in Terraform (newsletter_sending_enabled), so this send cannot be
+          moved. It is still scheduled for {formatWhen(issue.scheduledAt)} and goes out then unless
+          you cancel it.
+        </p>
+      )}
       {notice && (
         <p
           role={notice.ok ? 'status' : 'alert'}
@@ -238,10 +309,13 @@ function IssuePanel({ detail, busy, notice, onCancel, onReschedule, onRetry, onD
         <RescheduleDialog
           issue={issue}
           busy={busy === 'reschedule'}
+          refusal={moveRefusal}
           onClose={() => setMoving(false)}
           onSubmit={async (scheduledAt) => {
-            const ok = await onReschedule(scheduledAt);
-            if (ok) setMoving(false);
+            setMoveRefusal(null);
+            const outcome = await onReschedule(scheduledAt);
+            if (outcome.ok) setMoving(false);
+            else setMoveRefusal(outcome.refusal);
           }}
         />
       )}
@@ -290,18 +364,27 @@ export default function NewsletterPublished({ initialIssueId = null, today }) {
     };
   }, [selectedId]);
 
-  const act = async (label, call, after) => {
+  /**
+   * Run one action. `{ ok: true }`, or `{ ok: false, refusal }` where the
+   * refusal is shown on the panel unless `refusalOf` is given, in which case
+   * the caller shows it (a reschedule shows it in its dialog). A 409 reloads
+   * the issue, unless it is about Newsletter settings (SETTINGS_REFUSALS).
+   */
+  const act = async (label, call, after, refusalOf = null) => {
     setBusy(label);
     setNotice(null);
     try {
       const res = await call();
       after?.(res);
       setCalendarKey((k) => k + 1);
-      return true;
+      return { ok: true };
     } catch (err) {
-      setNotice({ ok: false, message: err.message });
-      if (err?.status === 409 && selectedId) await loadDetail(selectedId);
-      return false;
+      const refusal = refusalOf ? refusalOf(err) : { message: err.message };
+      if (!refusalOf) setNotice({ ok: false, ...refusal });
+      if (err?.status === 409 && !SETTINGS_REFUSALS.has(err.code) && selectedId) {
+        await loadDetail(selectedId);
+      }
+      return { ok: false, refusal };
     } finally {
       setBusy('');
     }
@@ -335,7 +418,8 @@ export default function NewsletterPublished({ initialIssueId = null, today }) {
           ok: true,
           message: `Moved — it now sends ${formatWhen(res.issue.scheduledAt)}.`,
         });
-      }
+      },
+      rescheduleRefusal
     );
   /**
    * Send a failed issue back to Drafts as a draft, under the detail's ETag, to
