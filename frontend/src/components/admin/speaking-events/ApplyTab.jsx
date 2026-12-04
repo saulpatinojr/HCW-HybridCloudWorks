@@ -54,7 +54,7 @@ import { tabHref as integrationsTabHref } from '@/components/admin/integrations/
 import { tabHref as aiEngineTabHref } from '@/components/admin/ai-engine/tabs';
 import ApplyCalendar from './ApplyCalendar';
 import { Dismissible, ReadsStatus, RefreshButton } from './TabParts';
-import { SectionHeading } from './EventTables';
+import { SectionHeading as InfoHeading } from '@/components/admin/shared/CardHeading';
 import { httpUrl } from './eventModel';
 import useApplyEvents from './useApplyEvents';
 import { manualOpportunities, withManualRows } from './manualOpportunities';
@@ -105,7 +105,7 @@ function NoKey() {
   return (
     <div
       role="status"
-      className="flex flex-wrap items-start gap-3 rounded-lg border border-warn-border bg-warn-soft p-4 text-sm"
+      className="flex flex-wrap items-start gap-3 rounded-xl border border-warn-border bg-warn-soft p-4 text-sm"
     >
       <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
       <div className="min-w-0 flex-1 space-y-1">
@@ -113,7 +113,7 @@ function NoKey() {
           The Community Days key is not set yet, so there are no Community Days events to show.
           Events you added yourself are still listed.
         </p>
-        <p className="text-muted-foreground">
+        <p className="text-muted-foreground last:mb-0">
           Community Days has to approve API access for your account first. When it has, make a key
           on its developers page, paste it on{' '}
           <Link to={KEYS_HREF} className="underline">
@@ -431,13 +431,19 @@ function EventRow({ event, overlap, today, apply, canEstimate, editing, setEditi
 function SavedList({ saved, overlaps, apply, editing, setEditing, askClear }) {
   if (saved.length === 0) return null;
   return (
-    <section>
-      <SectionHeading>Saved, no longer listed ({saved.length})</SectionHeading>
-      <p className="mb-2 text-xs text-muted-foreground">
+    <section className="space-y-2">
+      {/* A list's own heading, kept at four words: "Saved" alone loses that
+          the directory no longer lists them (#1951). */}
+      <InfoHeading
+        as="h2"
+        className="uppercase tracking-wide text-muted-foreground"
+        title="Saved, no longer listed"
+        aside={` (${saved.length})`}
+      >
         These events are not in the directory’s list any more (their call for speakers closed, or
         the event was withdrawn). What you saved is kept, can still be changed, and still counts on
         the calendar.
-      </p>
+      </InfoHeading>
       <ul className="space-y-2" aria-label="Saved events that are no longer listed">
         {saved.map((note) => (
           <SavedRow
@@ -463,7 +469,7 @@ function SavedRow({ note, overlap, apply, editing, setEditing, askClear }) {
   return (
     <li className="space-y-1 rounded-xl border border-border p-3 text-xs" data-event={note.eventId}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-medium">
+        <span className="min-w-0 break-words text-sm font-medium">
           {page ? (
             <a href={page} target="_blank" rel="noopener noreferrer" className="underline">
               {title}
@@ -525,7 +531,7 @@ function ListNotices({ list }) {
       {list.error && (
         <div
           role="alert"
-          className="rounded-lg border border-warn-border bg-warn-soft px-4 py-2 text-sm"
+          className="rounded-xl border border-warn-border bg-warn-soft px-4 py-2 text-sm"
         >
           {list.status === 'stale' ? 'Showing the last copy that was read. ' : ''}
           {list.error}
@@ -622,18 +628,21 @@ function EventList({ list, shown, children }) {
   );
 }
 
-/** The sentence above the list, with when the copy was read. */
+/**
+ * The tab's heading, with what the list is behind its question mark (#1951),
+ * and when the copy was read, which is a state and stays on the page.
+ */
 function Intro({ fetchedAt }) {
   return (
-    <div className="max-w-2xl space-y-1 text-sm text-muted-foreground">
-      <p>
+    <div className="min-w-0 space-y-1 text-sm text-muted-foreground">
+      <InfoHeading as="h2" className="text-base text-foreground" title="Future Events">
         Community events with an open call for speakers, read from the Community Days directory.
         Record a status, your costs and notes for each, and see where its dates meet talks you
         already have. Speaking events you added yourself with the status Idea are listed here too,
         marked “Added by you”.
-      </p>
+      </InfoHeading>
       {fetchedAt && (
-        <p className="text-xs">
+        <p className="text-xs last:mb-0">
           <CalendarClock className="mr-1 inline h-3 w-3" aria-hidden="true" />
           List read {new Date(fetchedAt).toLocaleString()}. It is read again when it is six hours
           old, or when you press Refresh.
@@ -697,7 +706,7 @@ export default function ApplyTab({ data, editor = null }) {
   };
 
   return (
-    <div className="space-y-6 pt-4">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <Intro fetchedAt={list.fetchedAt} />
         <div className="flex flex-wrap gap-2">
@@ -728,8 +737,11 @@ export default function ApplyTab({ data, editor = null }) {
       {read.loaded && <ListNotices list={list} />}
 
       {showList && (
-        <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-          <div className="order-2 space-y-4 lg:order-1">
+        <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
+          {/* `min-w-0` on both columns: without it a title that is one long
+              word sized the column and the Page ran 225px past a phone's
+              edge (#1951). */}
+          <div className="order-2 min-w-0 space-y-4 lg:order-1">
             {(list.keySet || manual.length > 0) && (
               <>
                 <Filters
@@ -777,7 +789,7 @@ export default function ApplyTab({ data, editor = null }) {
             />
           </div>
 
-          <div className="order-1 space-y-2 lg:order-2">
+          <div className="order-1 min-w-0 space-y-2 lg:order-2">
             <ApplyCalendar month={shownMonth} onMonth={setMonth} marks={marks} today={today} />
             {talksNotReady(data) && (
               <p role="status" className="text-xs text-muted-foreground">

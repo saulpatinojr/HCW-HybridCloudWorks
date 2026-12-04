@@ -19,6 +19,7 @@ import { ArrowDown, ArrowUp, Check, Loader2, Pencil, Plus, Trash2 } from 'lucide
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import SettingChip from '@/components/admin/shared/SettingChip';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import TechnologiesField from '@/components/admin/shared/TechnologiesField';
 import {
   AMBASSADOR_STATUS,
@@ -677,22 +678,30 @@ export default function SettingsTab({ hub }) {
   };
 
   return (
-    <div className="space-y-4 pt-4">
-      <p className="text-sm text-muted-foreground">
-        The catalogue, its requirements and evidence types, reminder lead times and custom fields.
+    <div className="space-y-4">
+      {/* The tab opens on its heading (#1951). What the catalogue holds and
+          what Membership means are behind its question mark; what the
+          Disable switch and the Application state list do stays on the page,
+          beside the table that has them. */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <SectionHeading as="h2" className="text-base" title="Program catalogue">
+          The catalogue, its requirements and evidence types, reminder lead times and custom fields.
+          Membership is where you stand with the program.
+        </SectionHeading>
+        {allLanded([programs, applications]) && (
+          <Button size="sm" onClick={() => setEditing({})}>
+            <Plus className="mr-1 h-3.5 w-3.5" /> Add program
+          </Button>
+        )}
+      </div>
+      <p className="text-sm text-muted-foreground" data-testid="settings-consequences">
         Disabling a program hides it from new applications and keeps its history; nothing here
-        deletes an application. Membership is where you stand with the program; Application state
-        sets the latest application directly, outside the funnel, and the record says it was set
-        here.
+        deletes an application. Application state sets the latest application directly, outside the
+        funnel, and the record says it was set here.
       </p>
       <ReadsStatus reads={[programs, applications]} label="programs and applications" />
       {allLanded([programs, applications]) && (
         <>
-          <div className="flex justify-end">
-            <Button size="sm" onClick={() => setEditing({})}>
-              <Plus className="mr-1 h-3.5 w-3.5" /> Add program
-            </Button>
-          </div>
           <DataTable columns={COLUMNS}>
             {ordered.map((program, index) => (
               <ProgramSettingsRow

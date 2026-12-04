@@ -217,7 +217,7 @@ export default function DocViewer({
         <CardHeader className="space-y-2 pb-3">
           <CardTitle id="doc-title" className="flex items-start gap-2 text-xl leading-snug">
             <FileText className="mt-1 h-5 w-5 shrink-0" aria-hidden="true" />
-            <span className="break-words">{shown.title}</span>
+            <span className="min-w-0 break-words">{shown.title}</span>
           </CardTitle>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full border px-2 py-0.5 text-xs font-medium">

@@ -38,7 +38,9 @@ export function RowHeader({ event, badge }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div className="min-w-0">
-        <h3 className="text-sm font-semibold">
+        {/* `break-words`: a title that is one long word ran 225px past a
+            phone's edge (#1951). */}
+        <h3 className="break-words text-sm font-semibold">
           {page ? (
             <a
               href={page}
@@ -54,7 +56,7 @@ export function RowHeader({ event, badge }) {
             event.title
           )}
         </h3>
-        {event.tagline && <p className="text-xs text-muted-foreground">{event.tagline}</p>}
+        {event.tagline && <p className="mb-0 text-xs text-muted-foreground">{event.tagline}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         {event.cancelled && <StatusBadge status={CANCELLED} />}

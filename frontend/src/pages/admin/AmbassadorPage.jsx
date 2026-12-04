@@ -44,12 +44,16 @@ const PANELS = {
   settings: SettingsTab,
 };
 
+/**
+ * The "How this works" lines. Kept short enough to fit a small phone without
+ * scrolling (#1951); each tab says the rest behind its own question mark.
+ */
 const HELP = [
-  'Everything here exists to culminate in a credible application: a program, the evidence that meets its requirements, and the written responses, submitted inside its window.',
-  'Programs are seeded from the published rules, and a seed added later joins on the next read; edit their requirements on Settings to match the current published rules. A program with official application questions turns the workspace’s Responses into a guided form with Copy on every answer.',
-  'Evidence is imported from Speaking, Certifications and Published content, or added by hand; attach it to an application from the requirement checklist.',
-  'Readiness is computed from your own evidence and says how; acceptance is the program’s decision and this hub never promises it.',
-  'Applications are private: nothing here is published. The packet view prints and the export downloads a JSON file you keep.',
+  'Everything here leads to a credible application: a program, the evidence that meets its requirements, and the written responses, sent inside its window.',
+  'Match each program’s requirements to its current published rules on Settings. A program with official questions turns Responses into a guided form.',
+  'Evidence is imported from Speaking, Certifications and Published content, or added by hand, and attached to an application from its checklist.',
+  'Readiness is worked out from your own evidence; acceptance is the program’s decision, and this Page never promises it.',
+  'Applications are private: nothing here is published. The packet prints, and the export downloads a JSON file you keep.',
 ];
 
 /**

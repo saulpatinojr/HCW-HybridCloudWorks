@@ -17,9 +17,9 @@ import { computeStats, filterCatalog, issuerList } from './certView';
 function Stat({ label, className = 'text-2xl font-bold', children }) {
   return (
     <Card>
-      <CardContent className="p-3">
-        <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
-        <p className={className}>{children}</p>
+      <CardContent className="pt-4">
+        <p className="mb-0 text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
+        <p className={`mb-0 ${className}`}>{children}</p>
       </CardContent>
     </Card>
   );
@@ -28,7 +28,7 @@ function Stat({ label, className = 'text-2xl font-bold', children }) {
 export function StatsStrip({ items, nowMs }) {
   const stats = useMemo(() => computeStats(items, nowMs), [items, nowMs]);
   return (
-    <div className="grid grid-cols-2 md:grid-cols-5 gap-3" role="group" aria-label="Catalog stats">
+    <div className="grid grid-cols-2 md:grid-cols-5 gap-4" role="group" aria-label="Catalog stats">
       <Stat label="Total">{stats.total}</Stat>
       {/* Showing and Featured are counts of a kind, not a state: plain ink.
           Expiring is a state, and a count takes a colour only above zero. */}
@@ -97,7 +97,7 @@ export default function CatalogTab({ certs, nowMs, actions, onNew }) {
 
   return (
     <div className="space-y-4">
-      <TabIntro>
+      <TabIntro title="Catalog">
         Every certification in the collection. Add one, edit it, show or hide it on the About page,
         or feature it.
       </TabIntro>

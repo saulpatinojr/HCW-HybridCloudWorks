@@ -207,7 +207,7 @@ function SessionizeRow({ ev, editor, showLinks }) {
 
 export function SessionizeEventsTable({ rows, editor, showLinks = false }) {
   return (
-    <div className="rounded-lg border border-border overflow-x-auto">
+    <div className="rounded-xl border border-border overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="bg-muted/50">
           <tr>
@@ -279,7 +279,7 @@ function ManualRow({ fd, editor, showLinks }) {
 
 export function ManualEntriesTable({ rows, editor, showLinks = false }) {
   return (
-    <div className="rounded-lg border border-border overflow-x-auto">
+    <div className="rounded-xl border border-border overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="bg-muted/50">
           <tr>

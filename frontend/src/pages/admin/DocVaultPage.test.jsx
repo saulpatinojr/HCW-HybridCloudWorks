@@ -245,7 +245,7 @@ describe('the page', () => {
   it('keeps the Ambassador Evidence tab out of it, in words', async () => {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: /How this works/ }));
-    expect(screen.getByText(/belongs in Ambassador, on its Evidence tab/)).toBeTruthy();
+    expect(screen.getByText(/belongs on the Evidence tab of the Ambassador Page/)).toBeTruthy();
   });
 });
 
