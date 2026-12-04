@@ -29,9 +29,16 @@
  *      names it by any of its addresses (the gallery's own checks,
  *      gallery/usage.js, legacy-blogs.js, picked-image-stores.js). These fail
  *      closed: a read that cannot be made keeps the file;
- *   5. storage still holds the same version of it (its etag) just before the
- *      delete, so a download that rewrote it since the list is kept.
- * At most `MAX_CHECKED` files are checked per run; the rest wait a day.
+ *   5. storage still holds the same version of it (its etag): a head read
+ *      just before the delete must give the etag the list gave, and the
+ *      delete itself is conditional on that etag (blob-storage.js
+ *      `deleteBlobIfMatch`), so a download that rewrote the file since the
+ *      list is kept. A storage object without a head read, a conditional
+ *      delete, or a listed etag deletes nothing (fails closed).
+ * At most `MAX_CHECKED` files of each container are checked per run. The
+ * run starts at a different place in the list each day (`rotated`), so files
+ * kept for another record cannot use up every run's checks and leave the
+ * files after them, or the next container, never reached.
  *
  * DRY-RUN BY DEFAULT: it reports what it would delete and deletes nothing
  * until `MIRROR_IMAGE_CLEANUP_DELETE=true`, the rule for anything that
@@ -48,8 +55,35 @@ const TAG = '[cleanupUnusedMirrorImages]';
 export const MIN_AGE_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** The most files one run checks against the other records; the rest wait for the next run. */
+/** The most files of one container a run checks against the other records; the rest wait for a later run. */
 export const MAX_CHECKED = 50;
+
+/**
+ * The storage functions this job needs, taken from blob-storage.js (or a
+ * stand-in with the same names): the list, the head read and the
+ * conditional delete for the etag check, and the account address so the
+ * other records are asked about the storage account's own address too.
+ * schedulers.js builds the job's storage with this.
+ */
+export function mirrorCleanupStorage(blobStorage) {
+  return {
+    listBlobs: blobStorage.listBlobs,
+    headBlobForDelivery: blobStorage.headBlobForDelivery,
+    deleteBlobIfMatch: blobStorage.deleteBlobIfMatch,
+    getBlobUrl: blobStorage.getBlobUrl,
+  };
+}
+
+/**
+ * `list` starting at a place that moves by `budget` each day (wrapping
+ * round), so a run that stops after `budget` files picks up where the
+ * previous day's stopped.
+ */
+export function rotated(list, budget, dayNumber) {
+  if (list.length <= budget) return list;
+  const start = (dayNumber * budget) % list.length;
+  return [...list.slice(start), ...list.slice(0, start)];
+}
 
 /** The mirror's files that are old enough and named by no record of their own container. */
 function pickCandidates(container, blobs, named, cutoff) {
@@ -66,9 +100,18 @@ function pickCandidates(container, blobs, named, cutoff) {
   return { candidates, skipped };
 }
 
-/** Whether storage still holds the version of the file the list saw; fails closed. */
+/**
+ * Whether storage still holds the version of the file the list saw. Fails
+ * closed: no head read, no conditional delete, no listed etag, a missing
+ * file or a failed read all answer "no".
+ */
 async function unchangedSinceList(storage, container, blob) {
-  if (typeof storage.headBlobForDelivery !== 'function' || !blob.etag) return true;
+  const usable =
+    typeof storage.headBlobForDelivery === 'function' &&
+    typeof storage.deleteBlobIfMatch === 'function' &&
+    typeof blob.etag === 'string' &&
+    blob.etag !== '';
+  if (!usable) return false;
   try {
     const head = await storage.headBlobForDelivery(container, blob.name);
     return Boolean(head) && head.etag === blob.etag;
@@ -77,11 +120,18 @@ async function unchangedSinceList(storage, container, blob) {
   }
 }
 
-/** Delete one file; a failure is logged and the run goes on. */
+/** Delete one file, only while it is the version listed; a failure is logged and the run goes on. */
 async function deleteOne(d, container, blob) {
-  if (!(await unchangedSinceList(d.storage, container, blob))) return false;
+  if (!(await unchangedSinceList(d.storage, container, blob))) {
+    d.log.log?.(`${TAG} Kept a mirrored image in ${container}: its version could not be confirmed`);
+    return false;
+  }
   try {
-    await d.storage.deleteBlob(container, blob.name);
+    const outcome = await d.storage.deleteBlobIfMatch(container, blob.name, blob.etag);
+    if (outcome !== 'deleted') {
+      d.log.log?.(`${TAG} Kept a mirrored image in ${container}: it changed or went before the delete`);
+      return false;
+    }
     d.log.log?.(`${TAG} Deleted an unused mirrored image in ${container}`);
     return true;
   } catch (err) {
@@ -90,16 +140,19 @@ async function deleteOne(d, container, blob) {
   }
 }
 
-/** One container swept, within the run's remaining check budget. */
-async function sweepContainer(d, container, cutoff, budget) {
+/** One container swept, checking at most `MAX_CHECKED` of its candidates. */
+async function sweepContainer(d, container, cutoff, dayNumber) {
   const docs = await d.store.queryDocs(container, 'SELECT * FROM c', []);
+  // Anything but a list is not "no records": nothing could be read, so
+  // nothing may be deleted.
+  if (!Array.isArray(docs)) throw new Error('The records read for the clean-up were not a list');
   const named = collectNamedBlobs(container, docs);
   const blobs = ((await d.storage.listBlobs(container, '')) || []).filter((blob) =>
     isMirrorBlobName(container, blob.name)
   );
   const { candidates, skipped } = pickCandidates(container, blobs, named, cutoff);
   const result = { examined: blobs.length, skipped, checked: 0, keptForOtherRecord: 0, candidates: 0, deleted: 0 };
-  for (const blob of candidates.slice(0, budget)) {
+  for (const blob of rotated(candidates, MAX_CHECKED, dayNumber).slice(0, MAX_CHECKED)) {
     result.checked += 1;
     if (await namedElsewhere(d, container, blob.name)) {
       result.keptForOtherRecord += 1;
@@ -115,17 +168,20 @@ async function sweepContainer(d, container, cutoff, budget) {
 /**
  * @param {object} deps
  * @param {{ queryDocs: Function }} deps.store
- * @param {{ listBlobs: Function, deleteBlob: Function, headBlobForDelivery?: Function, getBlobUrl?: Function }} deps.storage
+ * @param {{ listBlobs: Function, deleteBlobIfMatch: Function, headBlobForDelivery: Function, getBlobUrl?: Function }} deps.storage
+ *   from `mirrorCleanupStorage`
  * @param {Record<string,string|undefined>} [deps.env]
  */
 export function createMirrorImageCleanup({ store, storage, env = process.env, now = () => new Date(), log = {} }) {
   async function run() {
     const deleteEnabled = env.MIRROR_IMAGE_CLEANUP_DELETE === 'true';
     const d = { store, storage, env, log, deleteEnabled };
-    const cutoff = now().getTime() - MIN_AGE_DAYS * DAY_MS;
+    const nowMs = now().getTime();
+    const cutoff = nowMs - MIN_AGE_DAYS * DAY_MS;
+    const dayNumber = Math.floor(nowMs / DAY_MS);
     const totals = { examined: 0, skipped: 0, checked: 0, keptForOtherRecord: 0, candidates: 0, deleted: 0, deferred: 0 };
     for (const container of SWEPT_CONTAINERS) {
-      const result = await sweepContainer(d, container, cutoff, MAX_CHECKED - totals.checked);
+      const result = await sweepContainer(d, container, cutoff, dayNumber);
       for (const key of Object.keys(totals)) totals[key] += result[key];
     }
     log.log?.(

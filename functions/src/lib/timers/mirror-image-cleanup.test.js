@@ -8,7 +8,11 @@ import {
   collectNamedBlobs,
   createMirrorImageCleanup,
   isMirrorBlobName,
+  mirrorCleanupStorage,
+  rotated,
 } from './mirror-image-cleanup.js';
+import { GALLERY_ROW_QUERY_STRING_QUERY, galleryRowNames } from './mirror-image-names.js';
+import * as blobStorage from '../blob-storage.js';
 import { createImageMirror, mirrorBlobPath } from '../triggers/image-mirror.js';
 
 const NOW = new Date('2026-12-04T12:00:00.000Z');
@@ -34,7 +38,7 @@ function world({ speakerevents = [], blogs = [], blobs = {}, namedElsewhere = ()
   };
   const storage = {
     listBlobs: vi.fn(async (container) => blobs[container] || []),
-    deleteBlob: vi.fn(async () => {}),
+    deleteBlobIfMatch: vi.fn(async () => 'deleted'),
     headBlobForDelivery: vi.fn(async (container, name) => {
       const found = (blobs[container] || []).find((b) => b.name === name);
       return found ? { etag: found.etag } : null;
@@ -71,6 +75,62 @@ describe('which files are the mirror’s own', () => {
     expect(names.has('s2/images/event-image.png')).toBe(true);
     expect(names.has('s3/images/event-image.png')).toBe(true);
   });
+
+  it('finds a mirror name inside a longer text, as often as it appears', () => {
+    const names = collectNamedBlobs('blogs', [
+      {
+        id: 'b1',
+        content:
+          '<p>Intro</p><img src="https://account.example/blogs/b1/images/cover-0123456789ab.png?v=1"> and ' +
+          '(/api/public/media/blogs/b2/images/cover.jpg) then b3/images/cover-aaaaaaaaaaaa.webp.',
+      },
+    ]);
+    expect(names.has('b1/images/cover-0123456789ab.png')).toBe(true);
+    expect(names.has('b2/images/cover.jpg')).toBe(true);
+    expect(names.has('b3/images/cover-aaaaaaaaaaaa.webp')).toBe(true);
+  });
+});
+
+describe('the storage the timer is given', () => {
+  it('takes the list, the head read, the conditional delete and the address from blob-storage.js', () => {
+    const storage = mirrorCleanupStorage(blobStorage);
+    for (const name of ['listBlobs', 'headBlobForDelivery', 'deleteBlobIfMatch', 'getBlobUrl']) {
+      expect(typeof storage[name], name).toBe('function');
+      expect(storage[name], name).toBe(blobStorage[name]);
+    }
+    expect(storage).not.toHaveProperty('deleteBlob');
+  });
+
+  it('is what schedulers.js gives the timer', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const source = await readFile(new URL('../../functions/schedulers.js', import.meta.url), 'utf8');
+    expect(source).toMatch(/createMirrorImageCleanup\(\{[^}]*storage: mirrorCleanupStorage\(blobStorage\)/);
+  });
+});
+
+describe('a gallery row that names the file with a suffix', () => {
+  it('asks once per address and path followed by ? or #, and keeps the file when one answers', async () => {
+    const asked = [];
+    const store = {
+      queryDocs: vi.fn(async (_c, query, params) => {
+        if (query !== GALLERY_ROW_QUERY_STRING_QUERY) return [];
+        asked.push(params[0].value);
+        return params[0].value === 'blogs/b1/images/cover.png#' ? [{ id: 'g' }] : [];
+      }),
+    };
+    expect(await galleryRowNames(store, ['/api/public/media/blogs/b1/images/cover.png'], ['blogs/b1/images/cover.png'])).toBe(true);
+    expect(asked).toContain('/api/public/media/blogs/b1/images/cover.png?');
+    expect(asked).toContain('/api/public/media/blogs/b1/images/cover.png#');
+    expect(GALLERY_ROW_QUERY_STRING_QUERY).toContain('STARTSWITH(c.imageUrl, @u)');
+    expect(GALLERY_ROW_QUERY_STRING_QUERY).toContain('STARTSWITH(c.storagePath, @u)');
+  });
+
+  it('answers "no" only when every question was asked and found nothing', async () => {
+    const store = { queryDocs: vi.fn(async () => []) };
+    expect(await galleryRowNames(store, ['/a/b1/images/cover.png'], ['blogs/b1/images/cover.png'])).toBe(false);
+    store.queryDocs.mockResolvedValue({ rows: [] });
+    expect(await galleryRowNames(store, ['/a/b1/images/cover.png'], [])).toBe(true);
+  });
 });
 
 describe('the clean-up run', () => {
@@ -93,7 +153,7 @@ describe('the clean-up run', () => {
     const w = base();
     const result = await run(w);
     expect(result).toMatchObject({ dryRun: true, examined: 3, candidates: 1, deleted: 0, skipped: 2 });
-    expect(w.storage.deleteBlob).not.toHaveBeenCalled();
+    expect(w.storage.deleteBlobIfMatch).not.toHaveBeenCalled();
     expect(w.storage.listBlobs).toHaveBeenCalledWith('speakerevents', '');
     expect(w.storage.listBlobs).toHaveBeenCalledWith('blogs', '');
   });
@@ -102,14 +162,14 @@ describe('the clean-up run', () => {
     const w = base();
     const result = await run(w, { MIRROR_IMAGE_CLEANUP_DELETE: 'true' });
     expect(result).toMatchObject({ dryRun: false, deleted: 1 });
-    expect(w.storage.deleteBlob).toHaveBeenCalledTimes(1);
-    expect(w.storage.deleteBlob).toHaveBeenCalledWith('speakerevents', orphan);
+    expect(w.storage.deleteBlobIfMatch).toHaveBeenCalledTimes(1);
+    expect(w.storage.deleteBlobIfMatch).toHaveBeenCalledWith('speakerevents', orphan, `"${orphan}"`);
   });
 
   it('any other value of the switch is still a dry run', async () => {
     const w = base();
     expect((await run(w, { MIRROR_IMAGE_CLEANUP_DELETE: 'yes' })).dryRun).toBe(true);
-    expect(w.storage.deleteBlob).not.toHaveBeenCalled();
+    expect(w.storage.deleteBlobIfMatch).not.toHaveBeenCalled();
   });
 
   it('keeps a file a page, an older record, a Pick store or a gallery row names', async () => {
@@ -122,7 +182,7 @@ describe('the clean-up run', () => {
       const result = await run(w, { MIRROR_IMAGE_CLEANUP_DELETE: 'true' });
       expect(result.deleted, container).toBe(0);
       expect(result.keptForOtherRecord, container).toBeGreaterThan(0);
-      expect(w.storage.deleteBlob, container).not.toHaveBeenCalled();
+      expect(w.storage.deleteBlobIfMatch, container).not.toHaveBeenCalled();
     }
   });
 
@@ -133,29 +193,98 @@ describe('the clean-up run', () => {
       throw new Error('unavailable');
     });
     expect((await run(w, { MIRROR_IMAGE_CLEANUP_DELETE: 'true' })).deleted).toBe(0);
-    expect(w.storage.deleteBlob).not.toHaveBeenCalled();
+    expect(w.storage.deleteBlobIfMatch).not.toHaveBeenCalled();
   });
 
   it('deletes nothing when its own records cannot be read', async () => {
     const w = base();
     w.store.queryDocs.mockRejectedValue(new Error('unavailable'));
     await expect(run(w, { MIRROR_IMAGE_CLEANUP_DELETE: 'true' })).rejects.toThrow();
-    expect(w.storage.deleteBlob).not.toHaveBeenCalled();
+    expect(w.storage.deleteBlobIfMatch).not.toHaveBeenCalled();
   });
 
   it('keeps a file that was written again since the list', async () => {
     const w = base();
     w.storage.headBlobForDelivery.mockResolvedValue({ etag: '"rewritten"' });
     expect((await run(w, { MIRROR_IMAGE_CLEANUP_DELETE: 'true' })).deleted).toBe(0);
-    expect(w.storage.deleteBlob).not.toHaveBeenCalled();
+    expect(w.storage.deleteBlobIfMatch).not.toHaveBeenCalled();
   });
 
-  it(`checks at most ${MAX_CHECKED} files a run and leaves the rest for the next`, async () => {
+  it(`checks at most ${MAX_CHECKED} files of each container a run and leaves the rest for a later one`, async () => {
     const many = Array.from({ length: MAX_CHECKED + 5 }, (_, i) => blob(`s${i}/images/event-image.png`));
     const w = world({ blobs: { speakerevents: many, blogs: [blob('b1/images/cover.png')] } });
     const result = await run(w);
-    expect(result.checked).toBe(MAX_CHECKED);
-    expect(result.deferred).toBe(6);
+    // The talks' full budget does not starve the blogs container.
+    expect(result.checked).toBe(MAX_CHECKED + 1);
+    expect(result.deferred).toBe(5);
+    expect(w.store.queryDocs.mock.calls.some(([, , params]) => JSON.stringify(params || []).includes('b1/images'))).toBe(true);
+  });
+
+  it('reaches an orphan behind more than a run’s worth of kept files within a few days', async () => {
+    const kept = Array.from({ length: MAX_CHECKED + 5 }, (_, i) => `k${String(i).padStart(3, '0')}/images/event-image.png`);
+    const orphanName = 'z1/images/event-image.png';
+    const blobs = { speakerevents: [...kept.map((name) => blob(name)), blob(orphanName)] };
+    // Another record names every kept file, so each check of one uses up the budget.
+    const keptElsewhere = (_c, params) => kept.some((name) => JSON.stringify(params || []).includes(name));
+    const reached = [];
+    for (let day = 0; day < 3; day += 1) {
+      const w = world({ blobs, namedElsewhere: keptElsewhere });
+      const at = new Date(NOW.getTime() + day * DAY);
+      const result = await createMirrorImageCleanup({
+        ...w,
+        env: { MIRROR_IMAGE_CLEANUP_DELETE: 'true' },
+        now: () => at,
+      }).run();
+      expect(result.checked).toBe(MAX_CHECKED);
+      if (result.deleted > 0) {
+        expect(w.storage.deleteBlobIfMatch).toHaveBeenCalledWith('speakerevents', orphanName, `"${orphanName}"`);
+        reached.push(day);
+      }
+    }
+    expect(reached.length).toBeGreaterThan(0);
+  });
+
+  it('starts each day at a different place in the list, wrapping round', () => {
+    const list = Array.from({ length: 7 }, (_, i) => i);
+    expect(rotated(list, 3, 0)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(rotated(list, 3, 1)).toEqual([3, 4, 5, 6, 0, 1, 2]);
+    expect(rotated(list, 3, 2)).toEqual([6, 0, 1, 2, 3, 4, 5]);
+    expect(rotated([1, 2], 3, 5)).toEqual([1, 2]);
+  });
+
+  it('deletes nothing when the records read back are not a list', async () => {
+    const w = base();
+    w.store.queryDocs.mockImplementation(async (_c, query) => (query === 'SELECT * FROM c' ? { rows: [] } : []));
+    await expect(run(w, { MIRROR_IMAGE_CLEANUP_DELETE: 'true' })).rejects.toThrow(/not a list/);
+    expect(w.storage.deleteBlobIfMatch).not.toHaveBeenCalled();
+  });
+
+  it('deletes nothing without a head read, a conditional delete or a listed etag (fails closed)', async () => {
+    const cases = [
+      (w) => delete w.storage.headBlobForDelivery,
+      (w) => delete w.storage.deleteBlobIfMatch,
+      (w) => w.storage.listBlobs.mockImplementation(async (c) => (c === 'speakerevents' ? [{ ...blob(orphan), etag: '' }] : [])),
+      (w) => w.storage.listBlobs.mockImplementation(async (c) => (c === 'speakerevents' ? [{ name: orphan, lastModified: old }] : [])),
+    ];
+    for (const [index, breakIt] of cases.entries()) {
+      const w = base();
+      const deleteSpy = w.storage.deleteBlobIfMatch;
+      breakIt(w);
+      const result = await run(w, { MIRROR_IMAGE_CLEANUP_DELETE: 'true' });
+      expect(result.deleted, `case ${index}`).toBe(0);
+      expect(deleteSpy, `case ${index}`).not.toHaveBeenCalled();
+    }
+  });
+
+  it('counts a file the conditional delete kept (changed or gone since) as not deleted', async () => {
+    const w = base();
+    w.storage.deleteBlobIfMatch.mockResolvedValue('kept');
+    const result = await run(w, { MIRROR_IMAGE_CLEANUP_DELETE: 'true' });
+    expect(result.deleted).toBe(0);
+    expect(w.storage.deleteBlobIfMatch).toHaveBeenCalledWith('speakerevents', orphan, `"${orphan}"`);
+    const lines = w.log.log.mock.calls.flat().join(' ');
+    expect(lines).toContain('changed or went before the delete');
+    expect(lines).not.toContain('event-image');
   });
 
   it('writes content-free log lines', async () => {
@@ -191,7 +320,8 @@ describe('talk pictures the mirror leaves behind are cleaned up (#1977)', () => 
       listBlobs: vi.fn(async (container) =>
         container === 'speakerevents' ? uploaded.map((name) => blob(name)) : []
       ),
-      deleteBlob: vi.fn(async () => {}),
+      headBlobForDelivery: vi.fn(async (_c, name) => (uploaded.includes(name) ? { etag: `"${name}"` } : null)),
+      deleteBlobIfMatch: vi.fn(async () => 'deleted'),
     };
     const fetchImage = vi.fn(async () => ({ buffer: Buffer.from('img'), contentType: 'image/png' }));
     const mirror = createImageMirror({ store, storage, fetchImage, env: {} });
@@ -214,10 +344,12 @@ describe('talk pictures the mirror leaves behind are cleaned up (#1977)', () => 
       now: () => NOW,
     }).run();
     expect(result.deleted).toBe(1);
-    expect(w.storage.deleteBlob).toHaveBeenCalledWith('speakerevents', mirrorBlobPath('s1', 'event-image', older, 'png'));
-    expect(w.storage.deleteBlob).not.toHaveBeenCalledWith(
+    const olderName = mirrorBlobPath('s1', 'event-image', older, 'png');
+    expect(w.storage.deleteBlobIfMatch).toHaveBeenCalledWith('speakerevents', olderName, `"${olderName}"`);
+    expect(w.storage.deleteBlobIfMatch).not.toHaveBeenCalledWith(
       'speakerevents',
-      mirrorBlobPath('s1', 'event-image', newer, 'png')
+      mirrorBlobPath('s1', 'event-image', newer, 'png'),
+      expect.anything()
     );
   });
 
@@ -235,9 +367,7 @@ describe('talk pictures the mirror leaves behind are cleaned up (#1977)', () => 
       now: () => NOW,
     }).run();
     expect(result.deleted).toBe(1);
-    expect(w.storage.deleteBlob).toHaveBeenCalledWith(
-      'speakerevents',
-      mirrorBlobPath('s2', 'event-image', outside, 'png')
-    );
+    const outsideName = mirrorBlobPath('s2', 'event-image', outside, 'png');
+    expect(w.storage.deleteBlobIfMatch).toHaveBeenCalledWith('speakerevents', outsideName, `"${outsideName}"`);
   });
 });

@@ -9,7 +9,8 @@
  */
 import { MIRRORS, SOURCE_HASH_LENGTH } from '../triggers/image-mirror.js';
 import { parseStorageRef } from '../gallery/storage-ref.js';
-import { fileAddressesOf, siteOriginsFrom, storagePathsOf } from '../gallery/file-addresses.js';
+import { fileAddressesOf, siteOriginsFrom, storagePathsOf, withQueryStringStart } from '../gallery/file-addresses.js';
+import { COMPARE } from '../gallery/cover-field.js';
 import { pageStillNamesFile } from '../gallery/usage.js';
 import { olderRecordUsesImage } from '../gallery/legacy-blogs.js';
 import { storesNamingFile } from '../gallery/picked-image-stores.js';
@@ -35,7 +36,19 @@ export function isMirrorBlobName(container, name) {
   return SWEPT_CONTAINERS.includes(container) && mirrorNamePattern(container).test(String(name || ''));
 }
 
-/** Add every blob name in `container` that one string can name. */
+/**
+ * The mirror's file name wherever it sits inside a longer text (a page's
+ * body, an HTML snippet, a list of links in one string), found anywhere and
+ * as often as it appears. The id is the path segment just before `/images/`.
+ * A match can be wider than the real name (it then keeps nothing more), but
+ * every real name in the text is matched.
+ */
+function embeddedMirrorNames(container) {
+  const name = escapeRegex(MIRRORS[container].blobName);
+  return new RegExp(`[^/\\s"'<>()?#]+/images/${name}(?:-[0-9a-f]{${SOURCE_HASH_LENGTH}})?\\.[a-z0-9]+`, 'g');
+}
+
+/** Add every blob name in `container` that one string can name, whole or inside a longer text. */
 function addNamesOfString(names, container, value) {
   const text = value.trim();
   if (!text) return;
@@ -43,6 +56,8 @@ function addNamesOfString(names, container, value) {
   if (text.startsWith(`${container}/`)) names.add(text.slice(container.length + 1));
   const ref = parseStorageRef(text);
   if (ref && ref.container === container) names.add(ref.blobName);
+  if (!SWEPT_CONTAINERS.includes(container) || !text.includes('/images/')) return;
+  for (const match of text.matchAll(embeddedMirrorNames(container))) names.add(match[0]);
 }
 
 /**
@@ -62,20 +77,39 @@ export function collectNamedBlobs(container, docs) {
   return names;
 }
 
-/** A gallery row naming the file by its address or its storage path; fails closed. */
-const GALLERY_ROW_QUERY =
+/** A gallery row naming the file by its address or its storage path, exactly. */
+export const GALLERY_ROW_QUERY =
   'SELECT TOP 1 c.id FROM c WHERE ARRAY_CONTAINS(@urls, c.imageUrl) OR ARRAY_CONTAINS(@paths, c.storagePath)';
 
-async function galleryRowNames(store, addresses, paths) {
+/**
+ * The same question for a row that names the file with a query string or a
+ * fragment after it (`…/a.png?v=2`, `…/a.png#x`): `@u` is one address or
+ * storage path followed by `?` or `#`, compared as the other "may the file
+ * be deleted?" questions compare it (cover-field.js `COMPARE.queryString`).
+ */
+export const GALLERY_ROW_QUERY_STRING_QUERY = `SELECT TOP 1 c.id FROM c WHERE ${COMPARE.queryString('c.imageUrl')} OR ${COMPARE.queryString('c.storagePath')}`;
+
+/** Whether one query finds a row; a failed or odd read answers "yes" (fails closed). */
+async function anyRow(store, collection, query, parameters) {
+  try {
+    const rows = await store.queryDocs(collection, query, parameters);
+    return !Array.isArray(rows) || rows.length > 0;
+  } catch {
+    return true;
+  }
+}
+
+/** Whether a gallery row names the file, exactly or with a suffix; fails closed. */
+export async function galleryRowNames(store, addresses, paths) {
+  const suffixed = withQueryStringStart([...addresses, ...paths]);
   for (const collection of GALLERY_COLLECTIONS) {
-    try {
-      const rows = await store.queryDocs(collection, GALLERY_ROW_QUERY, [
-        { name: '@urls', value: addresses },
-        { name: '@paths', value: paths },
-      ]);
-      if (Array.isArray(rows) && rows.length > 0) return true;
-    } catch {
-      return true;
+    const exact = [
+      { name: '@urls', value: addresses },
+      { name: '@paths', value: paths },
+    ];
+    if (await anyRow(store, collection, GALLERY_ROW_QUERY, exact)) return true;
+    for (const start of suffixed) {
+      if (await anyRow(store, collection, GALLERY_ROW_QUERY_STRING_QUERY, [{ name: '@u', value: start }])) return true;
     }
   }
   return false;
