@@ -93,8 +93,9 @@ async function saveEvent(ctx) {
   } catch (err) {
     if (err?.status === 412) {
       ctx.setError(TALK_CHANGED_NOTICE);
-      await ctx.stored.refresh();
-      ctx.setReread(true);
+      // The stored list names the newer version only when the read landed; a
+      // failed read leaves the list empty, which must not read as "deleted".
+      if (await ctx.stored.refresh()) ctx.setReread(true);
     } else {
       ctx.setError(`Save failed: ${err?.message}`);
     }

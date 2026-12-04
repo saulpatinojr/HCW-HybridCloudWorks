@@ -5,13 +5,21 @@
  */
 import { httpRoute, httpRouteByMethod } from '../lib/auth/http-route.js';
 import { getDefaultGuard } from '../lib/auth/default-guard.js';
-import { queryDocs, readDoc, upsertDoc, createDoc, patchDoc, deleteDoc } from '../lib/cosmos-client.js';
+import {
+  queryDocs,
+  readDoc,
+  upsertDoc,
+  createDoc,
+  patchDoc,
+  replaceDocIfMatch,
+  deleteDoc,
+} from '../lib/cosmos-client.js';
 import { createAdminIdentityHandlers } from '../lib/admin-identity.js';
 
 const handlers = () =>
   createAdminIdentityHandlers({
     guard: getDefaultGuard(),
-    store: { queryDocs, readDoc, upsertDoc, createDoc, patchDoc, deleteDoc },
+    store: { queryDocs, readDoc, upsertDoc, createDoc, patchDoc, replaceDocIfMatch, deleteDoc },
   });
 
 httpRoute('getCurrentAdminStatus', {

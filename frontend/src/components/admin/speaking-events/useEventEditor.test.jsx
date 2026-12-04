@@ -160,6 +160,18 @@ describe('useEventEditor', () => {
       expect(postJSON.mock.calls[1][1]).toMatchObject({ docId: 'event-9', ifMatch: '"synced"' });
     });
 
+    it('when the read after a 412 fails, the next save still names the version the form opened', async () => {
+      postJSON.mockRejectedValueOnce(changedElsewhere());
+      const { result } = renderHook(() => useEventEditor(stored));
+      act(() => result.current.openEnrich({ ...SESSIONIZE_EVENT, _storedDoc: STORED }));
+      stored.refresh.mockResolvedValueOnce(false);
+      await act(() => result.current.save());
+      expect(result.current.error).toBe(TALK_CHANGED_NOTICE);
+      await act(() => result.current.save());
+      expect(postJSON.mock.calls[1][1]).toMatchObject({ docId: 'event-9', ifMatch: '"v1"' });
+      expect(postJSON.mock.calls[1][1]).not.toHaveProperty('createOnly');
+    });
+
     it('a talk deleted elsewhere is saved again only as a new one', async () => {
       postJSON.mockRejectedValueOnce(changedElsewhere());
       const { result } = renderHook(() => useEventEditor(stored));
