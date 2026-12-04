@@ -153,6 +153,7 @@ describe('who sets the card size', () => {
   const PUBLIC_PREVIEWS = [
     'components/admin/ArchitectureReviewBoard.jsx',
     'components/admin/FrameworkReviewBoard.jsx',
+    'components/admin/newsletter/NewsletterSignupFields.jsx',
     'components/admin/submit-urls/StageFourCard.jsx',
     'features/editor/components/PreviewPanel.jsx',
     'pages/admin/drafts/DraftEditor.jsx',

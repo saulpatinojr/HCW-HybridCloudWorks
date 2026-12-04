@@ -90,11 +90,11 @@ function SectionBlock({ section, index, count, totalItems, disabled, onChange })
   const setItems = (next) => onChange({ type: 'items', index, items: next });
 
   return (
-    <li className="rounded-lg border">
+    <li className="rounded-xl border">
       <div className="flex items-center gap-1 px-2 py-1.5">
         <button
           type="button"
-          className="flex flex-1 items-center gap-1.5 text-left text-sm font-medium"
+          className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-sm font-medium"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
@@ -103,7 +103,9 @@ function SectionBlock({ section, index, count, totalItems, disabled, onChange })
           ) : (
             <ChevronRight className="h-3.5 w-3.5 shrink-0" />
           )}
-          <span className="truncate">{name}</span>
+          <span className="truncate" title={name}>
+            {name}
+          </span>
           <span className="text-xs font-normal text-muted-foreground">({items.length})</span>
         </button>
         <IconButton
@@ -139,7 +141,8 @@ function SectionBlock({ section, index, count, totalItems, disabled, onChange })
                   href={item.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 truncate underline-offset-2 hover:underline"
+                  className="min-w-0 flex-1 truncate underline-offset-2 hover:underline"
+                  title={label}
                 >
                   {label}
                 </a>
@@ -196,7 +199,7 @@ export default function SectionEditor({ sections, disabled, onChange }) {
   };
 
   if (!sections.length) {
-    return <p className="text-sm text-muted-foreground">This issue has no sections.</p>;
+    return <p className="mb-0 text-sm text-muted-foreground">This issue has no sections.</p>;
   }
   return (
     <ul className="space-y-2" aria-label="Sections">

@@ -37,7 +37,8 @@
  * list under this form shows the failure and has Refresh to read again.
  */
 import React from 'react';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -141,13 +142,10 @@ export default function PostForm({
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Add a Post</CardTitle>
-        <CardDescription className="text-xs">
-          A Linkie post has no title. Its caption is the nearest field, so that is where an article
-          headline goes.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading title="Add a Post" titleClassName="text-base">
+        A Linkie post has no title. Its caption is the nearest field, so that is where an article
+        headline goes.
+      </CardHeading>
       <CardContent className="space-y-3">
         <div>
           <Label className="text-xs" htmlFor="linkie-post-url">
@@ -214,7 +212,11 @@ export default function PostForm({
             value={form.text}
             onChange={(e) => setForm((f) => formWithTypedCaption(f, e.target.value))}
             placeholder="My latest article"
+            aria-describedby="linkie-post-text-hint"
           />
+          <p id="linkie-post-text-hint" className="mb-0 mt-1 text-xs text-muted-foreground">
+            Put the article headline here; a Linkie post has no title.
+          </p>
         </div>
         <PostImageField
           imageUrl={form.imageUrl}

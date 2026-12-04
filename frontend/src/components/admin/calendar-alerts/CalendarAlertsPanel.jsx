@@ -21,7 +21,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { BellRing, CheckCircle2, Download, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import InfoCard from '@/components/admin/shared/InfoCard';
 import { useToast } from '@/components/ui/use-toast';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import EmptyState from '@/components/admin/shared/EmptyState';
@@ -46,7 +47,7 @@ function loadErrorText(error) {
 function AlertRow({ alert, busy, actions }) {
   const done = alert.state === 'done';
   return (
-    <li className="space-y-3 rounded-lg border border-border bg-card p-4" data-state={alert.state}>
+    <li className="space-y-3 rounded-xl border border-border bg-card p-4" data-state={alert.state}>
       <AlertBody alert={alert} titleAs="h3" />
       <div className="flex flex-wrap items-center gap-2">
         {done ? (
@@ -280,17 +281,17 @@ export default function CalendarAlertsPanel({ state }) {
     <section id="alerts" aria-labelledby="calendar-alerts-heading" className="scroll-mt-4">
       <Card>
         <CardHeader className="gap-3 sm:flex-row sm:items-start sm:justify-between sm:space-y-0">
-          <div className="space-y-1">
+          <div className="flex min-w-0 items-center gap-2">
             <CardTitle id="calendar-alerts-heading" className="flex items-center gap-2 text-base">
               <BellRing className="h-4 w-4" aria-hidden="true" />
               Calendar alerts
             </CardTitle>
-            <CardDescription>
+            <InfoCard label="About Calendar alerts">
               Notes to yourself with a day on them. They show on the calendar above as Alert, and
               any that are overdue or due within 7 days pop up when you sign in (at most once per
               session and per day). Days and times are UTC. Alerts are private to signed-in editors
               and above; nothing here is published.
-            </CardDescription>
+            </InfoCard>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Button

@@ -13,7 +13,8 @@
  * exactly the kind of value that must not be rendered here.
  */
 import React, { useEffect, useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { ChevronDown, ChevronRight, RefreshCw } from 'lucide-react';
 import { getJSON } from '@/lib/api';
@@ -140,18 +141,18 @@ export default function ResendLogs() {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 space-y-0">
-        <div className="space-y-1.5">
-          <CardTitle className="text-base">API logs</CardTitle>
-          <CardDescription>
-            Calls made to Resend with this site&apos;s key. Open an endpoint to see its request and
-            response bodies (publisher).
-          </CardDescription>
-        </div>
-        <Button variant="outline" size="sm" className="gap-2" onClick={list.reload}>
-          <RefreshCw className="h-4 w-4" /> Refresh
-        </Button>
-      </CardHeader>
+      <CardHeading
+        title="API logs"
+        titleClassName="text-base"
+        actions={
+          <Button variant="outline" size="sm" className="gap-2" onClick={list.reload}>
+            <RefreshCw className="h-4 w-4" /> Refresh
+          </Button>
+        }
+      >
+        Calls made to Resend with this site&apos;s key. Open an endpoint to see its request and
+        response bodies (publisher).
+      </CardHeading>
       <CardContent className="space-y-3">
         {list.error && <Notice>{list.error}</Notice>}
         {list.loading && <Loading>Loading logs…</Loading>}
@@ -159,7 +160,7 @@ export default function ResendLogs() {
           <p className="text-sm text-muted-foreground">No API calls logged yet.</p>
         )}
         {!list.loading && list.rows.length > 0 && (
-          <div className="overflow-x-auto rounded-lg border border-border">
+          <div className="overflow-x-auto rounded-xl border border-border">
             <table className="w-full min-w-[36rem] text-left text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-muted-foreground">

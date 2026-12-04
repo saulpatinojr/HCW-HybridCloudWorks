@@ -28,6 +28,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, RefreshCw, Link } from 'lucide-react';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import LabelledSearch from '@/components/admin/shared/LabelledSearch';
 import { postJSON, getJSON } from '@/lib/api';
 import { aiEngine } from '@/lib/aiEngine';
@@ -100,11 +101,10 @@ export function StoredRecordings({ onScriptThis, scripting, reloadKey }) {
 
   return (
     <div className="space-y-2">
-      <h3 className="font-semibold text-sm">Stored recordings</h3>
-      <p className="text-xs text-muted-foreground">
+      <SectionHeading title="Stored recordings">
         Transcripts kept in this site&apos;s own store: pasted ones, copies made by Create Content,
         and uploads Plaud Embedded transcribed. Each can be scripted the same way.
-      </p>
+      </SectionHeading>
       {loading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
       {!loading && items.length === 0 && (
         <p className="text-xs text-muted-foreground">Nothing stored yet.</p>
@@ -114,9 +114,11 @@ export function StoredRecordings({ onScriptThis, scripting, reloadKey }) {
           const busy = scripting === `stored:${rec.id}`;
           return (
             <Card key={rec.id}>
-              <CardContent className="p-3 flex items-center gap-3">
+              <CardContent className="p-3 flex flex-col gap-3 lg:flex-row lg:items-center">
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">{rec.title || rec.id}</p>
+                  <p className="mb-0 text-sm font-medium truncate" title={rec.title || rec.id}>
+                    {rec.title || rec.id}
+                  </p>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     <Badge variant="secondary">{sourceLabel(rec.source)}</Badge>
                     {rec.status && <span>{rec.status}</span>}
@@ -132,7 +134,7 @@ export function StoredRecordings({ onScriptThis, scripting, reloadKey }) {
                   busyKey={`stored:${rec.id}`}
                   busy={busy}
                   onScriptThis={onScriptThis}
-                  className="shrink-0"
+                  className="self-start lg:shrink-0"
                 />
               </CardContent>
             </Card>

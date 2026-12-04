@@ -92,7 +92,7 @@ export function IssueCard({ row, selected, busy, onSelect, onDelete }) {
         // whichever issue had been selected in the meantime.
         disabled={busy}
         aria-pressed={selected}
-        className={`rounded-lg border px-3 py-2 text-left text-sm ${selected ? 'border-primary ring-1 ring-primary' : 'border-border'}`}
+        className={`rounded-xl border px-3 py-2 text-left text-sm ${selected ? 'border-primary ring-1 ring-primary' : 'border-border'}`}
       >
         <span className="block font-medium">{label}</span>
         <Badge variant="secondary" className="mt-1 text-xs">

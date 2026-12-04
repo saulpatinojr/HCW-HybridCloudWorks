@@ -13,7 +13,7 @@
  *   sent       Duplicate
  *
  * A scheduled issue becomes sent by asking Resend, which the server does on
- * each read of it; Check Resend now asks for every scheduled issue at once.
+ * each read of it; Check Resend now asks for every scheduled or sending issue at once.
  * The preview iframe has an EMPTY sandbox, as on the review panel.
  */
 import React, { useCallback, useEffect, useState } from 'react';
@@ -32,6 +32,7 @@ import {
 } from '@/components/ui/dialog';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import RoleGate from '@/components/admin/RoleGate';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import {
@@ -192,7 +193,7 @@ function IssuePanel({ detail, busy, notice, onCancel, onReschedule, onRetry, onD
     <Card className="space-y-3 p-4">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <StatusBadge status={itemStatus({ status: issue.status })} />
-        <span className="font-medium">{issue.subject}</span>
+        <span className="min-w-0 break-words font-medium">{issue.subject}</span>
         <span className="text-muted-foreground">{when}</span>
         {issue.broadcastStatus === 'queued' && (
           <span className="text-xs text-muted-foreground">Resend is delivering it now.</span>
@@ -459,8 +460,8 @@ export default function NewsletterPublished({ initialIssueId = null, today }) {
       const res = await postJSON('cms/newsletter-reconcile', {});
       setCheckNotice(
         res.reconciled === 0
-          ? 'Nothing is scheduled, so there was nothing to check.'
-          : `Checked ${res.reconciled} scheduled issue(s); ${res.changed.length} changed.${res.warnings.length ? ` ${res.warnings.join('; ')}` : ''}`
+          ? 'Nothing is scheduled or sending, so there was nothing to check.'
+          : `Checked ${res.reconciled} scheduled or sending issue(s); ${res.changed.length} changed.${res.warnings.length ? ` ${res.warnings.join('; ')}` : ''}`
       );
       setCalendarKey((k) => k + 1);
       if (selectedId) await loadDetail(selectedId);
@@ -474,13 +475,11 @@ export default function NewsletterPublished({ initialIssueId = null, today }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="text-sm font-semibold">Published</h3>
-          <p className="text-xs text-muted-foreground">
-            Sent, scheduled and failed issues, on the shared calendar. Choose one to see the email
-            and its numbers.
-          </p>
-        </div>
+        <SectionHeading title="Published">
+          Sent, scheduled and failed issues, on the shared calendar. Choose one to see the email and
+          its numbers. Check Resend now asks Resend for the state of every issue that is scheduled
+          or sending, and updates any that changed there.
+        </SectionHeading>
         <Button
           variant="outline"
           size="sm"
