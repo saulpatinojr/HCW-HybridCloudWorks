@@ -12,8 +12,13 @@ const sendJSON = vi.fn();
 const mcpTool = vi.fn();
 const toast = vi.fn();
 
+// One function for every render, as the real hook gives (its `toast` is a
+// module export). A new one each render changed the Library's fetch callback
+// every render, so it fetched and redrew without end, and under load the
+// router's address change never got a turn (#1951 phase 4).
+const stableToast = (...args) => toast(...args);
 vi.mock('@/components/ui/use-toast', () => ({
-  useToast: () => ({ toast: (...args) => toast(...args) }),
+  useToast: () => ({ toast: stableToast }),
 }));
 
 // Mutable so one test can drive the not-ready → ready sequence.
@@ -1086,11 +1091,7 @@ describe('a stored recording in the Pipeline (#1951 phase 4)', () => {
     renderAt('tab=recordings');
     fireEvent.click(await screen.findByRole('button', { name: /Create Content/ }));
     const toggle = await toggleOf('Landing zone review');
-    // Transcript, store and a second list read come first; with coverage on
-    // (CI) that took longer than waitFor's default second.
-    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'true'), {
-      timeout: 8000,
-    });
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'true'));
     await waitFor(() =>
       expect(getJSON).toHaveBeenCalledWith(
         'cms/content?originPage=recording-hub&originId=stored-9&sort=updatedAt&limit=500'
