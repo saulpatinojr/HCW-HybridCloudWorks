@@ -10,6 +10,11 @@ import {
   LIST_SORT_FIELDS,
   VERSIONS_LIST_LIMIT,
 } from "./cms-content.js";
+import {
+  SQL_NOT_SOFT_DELETED,
+  SQL_PUBLIC_CLAUSE,
+  SQL_PUBLIC_DOCUMENT,
+} from "./public-read-rules.js";
 
 const context = { log: vi.fn(), error: vi.fn() };
 
@@ -523,5 +528,30 @@ describe("cms content list for the agent key with that Page's switch off (review
     );
     expect(res.status).toBe(403);
     expect(store.queryDocs).not.toHaveBeenCalled();
+  });
+});
+
+describe("cms content list ?public=true, what a visitor can open (#1992)", () => {
+  it("filters by the public site's own rule in SQL, in place of the Live flag", async () => {
+    const store = makeStore();
+    const h = createCmsContentHandlers({ guard: allowGuard, store });
+
+    await h.list(makeRequest({ query: { live: "true", public: "true", limit: "500" } }), context);
+    const [, query] = store.queryDocs.mock.calls[0];
+    expect(query).toContain(`WHERE (${SQL_PUBLIC_DOCUMENT})`);
+    expect(query).not.toContain("c.Live = true AND");
+    expect(query).not.toContain("ORDER BY");
+
+    // Without `public`, `live=true` is still the Live flag (the Editor's live board).
+    await h.list(makeRequest({ query: { live: "true" } }), context);
+    expect(store.queryDocs.mock.calls[1][1]).toMatch(/WHERE c\.Live = true$/);
+  });
+
+  it("every public row the clause admits passes isPublicDocument's three parts", () => {
+    // The SQL is the public list's clause, the soft-delete clause and the
+    // never-public statuses, the three questions isPublicDocument asks.
+    expect(SQL_PUBLIC_DOCUMENT).toContain(SQL_PUBLIC_CLAUSE);
+    expect(SQL_PUBLIC_DOCUMENT).toContain(SQL_NOT_SOFT_DELETED);
+    expect(SQL_PUBLIC_DOCUMENT).toContain('"drafting"');
   });
 });

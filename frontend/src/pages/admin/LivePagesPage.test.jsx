@@ -141,6 +141,30 @@ describe('LivePagesPage', () => {
     expect(screen.queryByText(/The first 500 items are shown/)).not.toBeInTheDocument();
   });
 
+  it("asks for what a visitor can open, with no order, and lists by the public site's rule (#1992)", async () => {
+    getJSON.mockResolvedValue({
+      items: [
+        // Served by the public site whatever its flag says, and no publish date.
+        { ...liveItem(1), Live: false, publishedAt: undefined },
+        // Marked live, but a draft: the public site does not serve it.
+        { ...liveItem(2), contentStatus: 'drafting' },
+        // An unknown published status without the flag: not served either.
+        { ...liveItem(3), Live: false, contentStatus: 'published_live' },
+      ],
+    });
+    renderPage();
+
+    expect(await screen.findByText('Live Page 1')).toBeInTheDocument();
+    expect(screen.queryByText('Live Page 2')).not.toBeInTheDocument();
+    expect(screen.queryByText('Live Page 3')).not.toBeInTheDocument();
+    const [[path]] = getJSON.mock.calls;
+    expect(path).toContain('public=true');
+    // `live=true` too, so a server from before #1992 still answers the Live flag.
+    expect(path).toContain('live=true');
+    // No ORDER BY: it left out a live page with no publish date.
+    expect(path).not.toContain('sort=');
+  });
+
   it('does not display truncation banner when items are under 500', async () => {
     getJSON.mockResolvedValue({ items: [liveItem(1), liveItem(2)] });
     renderPage();

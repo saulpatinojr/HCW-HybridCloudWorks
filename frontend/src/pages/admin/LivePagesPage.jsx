@@ -16,20 +16,26 @@ import LivePageRow from './livePages/LivePageRow';
 import { useLivePageArchive } from './livePages/useLivePageArchive';
 
 const LIVE_PAGES_HELP = [
-  'What is here: the records whose Live flag is set, with the URL the site serves them at.',
+  'What is here: every page a visitor can open on the site, with the URL the site serves it at.',
   'Nothing is drafted or approved here; this is the end of the pipeline. Open Editor to change a page, Open Live Page to see it as a visitor does.',
   'Archive takes the page off the site at once and lists it on the Editor page’s Archive board; the toast offers Undo for ten seconds. After that, Restore to live and Delete permanently are on the Archive board. Archive, Undo and Restore need the publisher role. Archive works on a published or rejected page; a live page in another status, such as Editing, is moved on from the Editor first.',
   'Older, read-only legacy pages can be added with the checkbox.',
 ];
 
 /**
- * The newest live pages, ordered on the server (ADR 0033 §1). The list route
- * used to answer 500 arbitrary documents of every status that were then
- * filtered here, so a live page could be missing while a hundred rejected
- * items were fetched for nothing. `live=true` filters and `sort=publishedAt`
- * orders newest first: every published document carries publishedAt.
+ * The live pages: every page a visitor can open (#1992). `public=true` is the
+ * public site's own rule on the server, and the page holds each row to the
+ * same rule again (isLiveRecord). `live=true` is sent beside it for a server
+ * from before #1992, which ignores `public` and answers the Live flag as it
+ * always did, so the page works against either server.
+ *
+ * No `sort`. It used to ask for `sort=publishedAt`, and Cosmos leaves a
+ * document without that field out of an ORDER BY, so a live page with no
+ * publish date (an older one) was never listed. The 500 the filter admits
+ * come back in no promised order, and the page orders them newest first
+ * itself (getRecencyScore). The site has far fewer live pages than 500.
  */
-export const LIVE_PAGES_QUERY = 'cms/content?live=true&limit=500&sort=publishedAt';
+export const LIVE_PAGES_QUERY = 'cms/content?live=true&public=true&limit=500';
 
 /**
  * The Live Pages page: every page the site serves, newest first, each with Open

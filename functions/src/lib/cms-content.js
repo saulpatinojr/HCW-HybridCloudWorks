@@ -5,9 +5,9 @@
  *   - list: optional contentStatus filter, limit clamped to 100 (default 25),
  *     NO ordering by default — the source query has no orderBy, and adding
  *     one would change which items appear under the limit. `?sort=` opts a
- *     caller in (LIST_SORT_FIELDS): Live Pages asks for `publishedAt`, which
- *     every published document carries, so the 500 newest live pages come
- *     back rather than 500 arbitrary documents (ADR 0033 §1).
+ *     caller in (LIST_SORT_FIELDS). Live Pages asked for `publishedAt` (ADR
+ *     0033 §1) until #1992; it now asks for `public=true` (liveClause) and
+ *     no order, because an ORDER BY leaves out a page with no publish date.
  *   - `?kind=` and `?ideaOrigin=` (ADR 0033 §4) match the stored field OR,
  *     for a record that predates the taxonomy, the value its `type` /
  *     `source` derives to — so the filter agrees with the chip the list shows.
@@ -31,6 +31,7 @@ import {
   derivedOriginSources,
 } from "./cms/taxonomy-fields.js";
 import { errorFacts } from './http/error-response.js';
+import { SQL_PUBLIC_DOCUMENT } from './public-read-rules.js';
 import {
   answerWithoutHiddenOrigins,
   mayFilterByOrigin,
@@ -273,6 +274,19 @@ function searchClause(search, parameters) {
 }
 
 /**
+ * `?live=true` lists the documents whose Live flag is set (the Editor's live
+ * board reads that). `?public=true` lists what a visitor can open instead,
+ * the public site's own rule in SQL (SQL_PUBLIC_DOCUMENT, #1992), and takes
+ * the place of `live=true` when both are sent. Live Pages sends both: a
+ * server from before #1992 ignores `public` and answers the Live flag, as it
+ * always did, so the page works against either server.
+ */
+function liveClause(query) {
+  if (query.get("public") === "true") return `(${SQL_PUBLIC_DOCUMENT})`;
+  return query.get("live") === "true" ? "c.Live = true" : null;
+}
+
+/**
  * GET /api/cms/content's query string as the Cosmos query and its
  * parameters, or `{ error }` for a sort field the list does not offer or
  * a search term outside LIST_SEARCH_MIN_CHARS..LIST_SEARCH_MAX_CHARS.
@@ -313,7 +327,7 @@ export function buildListQuery(query) {
   // order they are pushed in does not matter.
   const clauses = [
     statusClause(queryText(query, "status"), parameters),
-    query.get("live") === "true" ? "c.Live = true" : null,
+    liveClause(query),
     typeClause(queryLower(query, "type"), parameters),
     kind ? kindFilterClause(kind, parameters) : null,
     ideaOrigin ? ideaOriginFilterClause(ideaOrigin, parameters) : null,
@@ -374,7 +388,8 @@ export function createCmsContentHandlers({
     /**
      * GET /api/cms/content — source: listContentItems.
      * status accepts a comma-separated list (the workflow pages query
-     * multi-status windows); live=true filters to c.Live = true; type
+     * multi-status windows); live=true filters to c.Live = true, and
+     * public=true to what a visitor can open (liveClause); type
      * filters case-insensitively (Frameworks/CoderCorner boards); kind and
      * ideaOrigin filter on the taxonomy (stored or derived); sort orders by
      * one of LIST_SORT_FIELDS, newest first; search (or q) finds a title or
