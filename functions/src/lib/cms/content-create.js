@@ -349,7 +349,10 @@ export function createContentCreateHandler({
       // writer (content/draft-from-recording.js), which calls
       // createContentDocument itself. A caller of this route, an agent key
       // above all, may not plant one (#2096); no screen sends it.
-      const { sourceRecordingId: _notFromCaller, ...data } = sent;
+      // In any capitals (review of #2103).
+      const data = Object.fromEntries(
+        Object.entries(sent).filter(([key]) => key.toLowerCase() !== "sourcerecordingid"),
+      );
 
       const refusal = refuseCreate(data, auth.role);
       if (refusal) return refusal;

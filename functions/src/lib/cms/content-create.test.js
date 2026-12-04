@@ -454,13 +454,19 @@ describe("createContentItem document shape", () => {
     const handler = createContentCreateHandler({ guard: allowGuard, store, ...fixed });
     const res = await handler(
       makeRequest({
-        data: { Title: "A Real Title", postContent: "Body text.", sourceRecordingId: "rec-example" },
+        data: {
+          Title: "A Real Title",
+          postContent: "Body text.",
+          sourceRecordingId: "rec-example",
+          SourceRecordingId: "rec-example",
+          SOURCERECORDINGID: "rec-example",
+        },
       }),
       context,
     );
     expect(res.status).toBe(200);
     const [, doc] = store.upsertDoc.mock.calls[0];
-    expect(doc).not.toHaveProperty("sourceRecordingId");
+    expect(Object.keys(doc).filter((key) => key.toLowerCase() === "sourcerecordingid")).toEqual([]);
   });
 });
 

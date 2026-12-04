@@ -573,6 +573,11 @@ describe("a draft's recording id, hidden from every agent key (#2096)", () => {
     expect(withoutHiddenOrigins(fromRecording, ["recording-hub"])).toEqual(withoutId);
   });
 
+  it("drops the same name in other capitals too (review of #2103)", () => {
+    const planted = { id: "c9", SourceRecordingId: "x", SOURCERECORDINGID: "y", title: "T" };
+    expect(withoutHiddenOrigins(planted, ["recording-hub"])).toEqual({ id: "c9", title: "T" });
+  });
+
   it("drops it however deep it sits: a list, a snapshot, one draft", () => {
     const value = {
       items: [fromRecording, { id: "c2", title: "U" }],

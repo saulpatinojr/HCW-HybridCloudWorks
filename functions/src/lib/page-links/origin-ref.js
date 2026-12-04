@@ -122,7 +122,11 @@ export async function hiddenOriginPages(store, user) {
  * draft names its recording in (#2096). Worked out once per answer.
  */
 function hiddenFieldsOf(hidden) {
-  return new Set(hidden.flatMap((page) => ORIGIN_PAGES[page]?.hiddenFields || []));
+  // Compared without regard to capitals, so the same name in another case
+  // (`SourceRecordingId`) is left out too (review of #2103).
+  return new Set(
+    hidden.flatMap((page) => ORIGIN_PAGES[page]?.hiddenFields || []).map((name) => name.toLowerCase()),
+  );
 }
 
 function withoutHiddenIn(value, hidden, dropped) {
@@ -132,7 +136,7 @@ function withoutHiddenIn(value, hidden, dropped) {
   const out = {};
   for (const [key, entry] of Object.entries(value)) {
     if (key === "originRef" && hidden.includes(entry?.page)) continue;
-    if (dropped.has(key)) continue;
+    if (dropped.has(key.toLowerCase())) continue;
     out[key] = withoutHiddenIn(entry, hidden, dropped);
   }
   return out;

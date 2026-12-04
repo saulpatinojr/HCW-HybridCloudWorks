@@ -350,6 +350,14 @@ describe("protected fields cannot be reached through a dotted name (review of #1
       validateAndNormalizeUpdateContentItemUpdates({ sourceRecordingId: "rec-example" }),
     ).toThrow(/protected field: sourceRecordingId/);
   });
+
+  it("refuses the recording id in other capitals too (review of #2103)", () => {
+    for (const field of ["SourceRecordingId", "SOURCERECORDINGID", "sourcerecordingid"]) {
+      expect(() => validateAndNormalizeUpdateContentItemUpdates({ [field]: "rec-example" })).toThrow(
+        /protected field/,
+      );
+    }
+  });
 });
 
 describe("a piece's address fields have no writer on this route (#1993)", () => {

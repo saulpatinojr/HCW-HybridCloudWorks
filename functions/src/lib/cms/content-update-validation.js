@@ -461,7 +461,12 @@ function normalizeEntry(normalized, field, value) {
       `updates contains a field name that exceeds 120 characters`,
     );
   }
-  if (FORBIDDEN_CONTENT_UPDATE_KEYS.has(field)) {
+  // The recording id is refused in any capitals (review of #2103): the
+  // agent-key clean-up drops it in any capitals, and no save may set it.
+  if (
+    FORBIDDEN_CONTENT_UPDATE_KEYS.has(field) ||
+    field.toLowerCase() === "sourcerecordingid"
+  ) {
     throw new ContentValidationError(protectedFieldMessage(field));
   }
   // patchDoc reads a dot as a path into an object, so "originRef.label" or
