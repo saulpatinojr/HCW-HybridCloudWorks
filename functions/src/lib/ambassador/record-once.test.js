@@ -11,6 +11,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { createAmbassadorHandlers, importedEvidenceId } from '../ambassador.js';
+import { AGENT_USER, defaultCapabilities } from '../agent-content/keys.js';
 import { CSV_READERS } from './import-readers.js';
 
 const NOW = new Date('2026-12-04T12:00:00.000Z');
@@ -248,12 +249,15 @@ describe('a row entered by hand is recognised by an import of the same work (#19
 });
 
 describe('an imported row that was deleted can be imported again (#1983, line 2)', () => {
-  it('brings the row back under its own id, from what the source says now', async () => {
+  it('brings the row back under its own id, from what the source says now, for a publisher', async () => {
     const store = versionedStore({ speakerevents: [TALK] });
-    const h = handlers(store);
+    const h = handlers(store, 'publisher');
     const id = importedEvidenceId('speaking', 'talk-1');
     await importFrom(h, 'speaking', ['talk-1']);
-    await h.patchEvidence(makeRequest({ params: { id }, body: { notes: 'before the delete' } }), context);
+    await h.patchEvidence(
+      makeRequest({ params: { id }, body: { notes: 'before the delete', requirementId: 'req-old' } }),
+      context
+    );
     expect(
       (await handlers(store, 'publisher').deleteEvidence(makeRequest({ params: { id } }), context))
         .status
@@ -275,6 +279,8 @@ describe('an imported row that was deleted can be imported again (#1983, line 2)
       title: 'Example Conference 2026',
       programIds: ['program-example'],
       notes: '',
+      // The requirement it was filed against belonged to its old filing.
+      requirementId: null,
       createdAt: NOW.toISOString(),
     });
     expect(rowsFor(store, () => true)).toHaveLength(1);
@@ -285,7 +291,7 @@ describe('an imported row that was deleted can be imported again (#1983, line 2)
 
   it('two imports racing to bring it back leave one live row', async () => {
     const store = versionedStore({ speakerevents: [TALK] });
-    const h = handlers(store);
+    const h = handlers(store, 'publisher');
     const id = importedEvidenceId('speaking', 'talk-1');
     await importFrom(h, 'speaking', ['talk-1']);
     await handlers(store, 'publisher').deleteEvidence(makeRequest({ params: { id } }), context);
@@ -306,6 +312,72 @@ describe('an imported row that was deleted can be imported again (#1983, line 2)
     expect(result.restored).toEqual([]);
     expect(result.existing).toEqual([id]);
     expect(rowsFor(store, () => true)).toHaveLength(1);
+  });
+});
+
+describe('only a caller who may delete a row can bring it back by importing it (#1983 review)', () => {
+  const deletedImport = async () => {
+    const store = versionedStore({ speakerevents: [TALK] });
+    const id = importedEvidenceId('speaking', 'talk-1');
+    await importFrom(handlers(store), 'speaking', ['talk-1']);
+    await handlers(store, 'publisher').deleteEvidence(makeRequest({ params: { id } }), context);
+    store.patchDoc.mockClear();
+    return { store, id };
+  };
+
+  it('an editor import answers the deleted row as already recorded and writes nothing', async () => {
+    const { store, id } = await deletedImport();
+    const result = await importFrom(handlers(store, 'editor'), 'speaking', ['talk-1']);
+    expect(result).toMatchObject({ created: [], existing: [id], restored: [] });
+    expect(store.patchDoc).not.toHaveBeenCalled();
+    expect(store.data.get('ambassador').get(id).softDeletedAt).toBeTruthy();
+  });
+
+  it('an import through a key that is not a person writes nothing, whatever its role', async () => {
+    const { store, id } = await deletedImport();
+    // Every switch on, so the key may read the source and only the delete rule is left to refuse.
+    const allOn = Object.fromEntries(Object.keys(defaultCapabilities()).map((k) => [k, true]));
+    store.data.set(
+      'admin_config',
+      new Map([['agent_content_key:koda', { id: 'agent_content_key:koda', capabilities: allOn }]])
+    );
+    const guard = { requireRole: vi.fn(async () => ({ user: AGENT_USER, role: 'super_admin', error: null })) };
+    const h = createAmbassadorHandlers({ guard, store, ...fixed });
+    const result = await importFrom(h, 'speaking', ['talk-1']);
+    expect(result).toMatchObject({ created: [], existing: [id], restored: [] });
+    expect(store.patchDoc).not.toHaveBeenCalled();
+    expect(store.data.get('ambassador').get(id).softDeletedAt).toBeTruthy();
+  });
+
+  it('a publisher import brings it back', async () => {
+    const { store, id } = await deletedImport();
+    const result = await importFrom(handlers(store, 'publisher'), 'speaking', ['talk-1']);
+    expect(result.restored).toEqual([id]);
+    expect(store.data.get('ambassador').get(id).softDeletedAt).toBeNull();
+  });
+});
+
+describe('a linked hand-made row is filed under the programs of the import (#1983 review)', () => {
+  it('adds them after its own, each once', async () => {
+    const store = versionedStore({
+      speakerevents: [TALK],
+      ambassador: [handMadeTalk({ programIds: ['program-example', 'program-other'] })],
+    });
+    await importFrom(handlers(store), 'speaking', ['talk-1'], ['program-second', 'program-example']);
+    expect(store.data.get('ambassador').get('evidence-hand-1').programIds).toEqual([
+      'program-example',
+      'program-other',
+      'program-second',
+    ]);
+  });
+
+  it('leaves a row filed under no program as it is, since it already counts for every program', async () => {
+    const store = versionedStore({
+      speakerevents: [TALK],
+      ambassador: [handMadeTalk({ programIds: [] })],
+    });
+    await importFrom(handlers(store), 'speaking', ['talk-1'], ['program-second']);
+    expect(store.data.get('ambassador').get('evidence-hand-1').programIds).toEqual([]);
   });
 });
 
@@ -374,6 +446,16 @@ describe("an application's attached list (#1983, line 3)", () => {
     expect(res.status).toBe(400);
     expect(parse(res).error).toBe('evidenceIds must hold at most 500 ids (501 sent)');
     expect(store.data.get('ambassador').get('application-1').evidenceIds).toEqual(['e1']);
+    // Blanks and repeats are dropped before counting: 500 ids sent twice are 500.
+    const repeated = await h.patchApplication(
+      makeRequest({
+        params: { id: 'application-1' },
+        body: { evidenceIds: [...ids.slice(0, 500), ...ids.slice(0, 500), '', '  '] },
+      }),
+      context
+    );
+    expect(repeated.status).toBe(200);
+    expect(parse(repeated).item.evidenceIds).toEqual(ids.slice(0, 500));
     const full = await h.patchApplication(
       makeRequest({ params: { id: 'application-1' }, body: { evidenceIds: ids.slice(0, 500) } }),
       context

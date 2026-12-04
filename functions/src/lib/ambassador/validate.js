@@ -281,10 +281,12 @@ function cleanResponses(value) {
 /** The most evidence rows one application keeps attached; more is refused, never cut (#1983). */
 export const EVIDENCE_IDS_MAX = 500;
 
+/** The ids as stored: blanks dropped, each once, in order; counted after that, so a repeat never pushes a list over the limit. */
 function cleanEvidenceIds(value) {
-  if (Array.isArray(value) && value.length > EVIDENCE_IDS_MAX)
-    refuse(`evidenceIds must hold at most ${EVIDENCE_IDS_MAX} ids (${value.length} sent)`);
-  return stringList(value, EVIDENCE_IDS_MAX);
+  const ids = [...new Set(stringList(value, Infinity))];
+  if (ids.length > EVIDENCE_IDS_MAX)
+    refuse(`evidenceIds must hold at most ${EVIDENCE_IDS_MAX} ids (${ids.length} sent)`);
+  return ids;
 }
 
 function cleanBadgeUrl(value) {
