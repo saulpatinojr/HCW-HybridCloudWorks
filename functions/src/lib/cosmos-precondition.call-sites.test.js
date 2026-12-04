@@ -1,15 +1,17 @@
 /**
- * The areas that moved to the shared test stay on it (#2051).
+ * Every file of lib/ asks the shared test (#2051).
  *
  * "Did the database refuse this guarded write?" (HTTP 412, "precondition
  * failed": the record changed since it was read) is asked through
- * `isPreconditionFailed` in cosmos-precondition.js. Eight folders of lib/ had
- * ten private spellings of that question between them and were moved to the
- * one. This test reads their source and fails when a file in one of them
- * compares something with 412 itself again.
+ * `isPreconditionFailed` in cosmos-precondition.js, and "did another write
+ * get there first?" (412, or 409 when a record was created since a read that
+ * found none) through `isLostWriteRace` beside it. lib/ had some seventy
+ * private spellings of those questions; eight folders moved to the shared
+ * file first (#2063), and the rest of lib/ after them. This test reads the
+ * source and fails when a file compares something with 412 itself again.
  *
- * WHAT IT CATCHES. It reads every `.js` file that is not a test, in the
- * folders in AREAS, line by line. Outside a comment, a line is a finding
+ * WHAT IT CATCHES. It reads every `.js` file under lib/ that is not a test
+ * or a test helper, line by line. Outside a comment, a line is a finding
  * when it has the number 412 written in one of these ways:
  *
  *   - beside `===`, `!==`, `==` or `!=`, on either side;
@@ -31,13 +33,9 @@
  *   - a comparison split over two lines, or with a number written another
  *     way (`4.12e2`, `0x19c`);
  *   - a check of the error's text, such as its message or the word
- *     `PreconditionFailed`;
- *   - the rest of lib/, where many older checks still compare with 412
- *     themselves, often together with 409 (a record with that id already
- *     exists) or 404 (the record is gone). Moving a folder over means adding
- *     its name to AREAS and making this test pass.
+ *     `PreconditionFailed`.
  *
- * So a green run means none of these spellings is in the eight folders.
+ * So a green run means none of these spellings is in lib/ outside KEPT.
  * It does not prove no private check exists; a reviewer still looks.
  *
  * THE KEPT LIST. A line that must compare with 412 itself is listed in KEPT
@@ -50,8 +48,11 @@ import { join } from 'node:path';
 
 const LIB = import.meta.dirname;
 
-/** The folders of lib/ that ask through the shared test. */
-const AREAS = [
+/**
+ * Folders the first move (#2063) covered. Kept so the "reads real files"
+ * test below still proves each of them is read; the scan itself is lib/.
+ */
+const FIRST_AREAS = [
   'ai',
   'ambassador',
   'doc-vault',
@@ -68,6 +69,32 @@ const KEPT = [
     file: 'gallery/propagate.js',
     line: 'return isPreconditionFailed(error) || error?.status === 412;',
     why: 'adds the name `status` to the shared test, which this file accepted before #2051; kept so nothing was narrowed',
+  },
+  {
+    file: 'brain/indexing.js',
+    line: 'if ([409, 412].includes(Number(error.code))) return null;',
+    why: 'Number() also accepts the code written as text ("412"); kept so nothing was narrowed until the Second Brain store is shown never to send it',
+  },
+  {
+    file: 'brain/indexing.js',
+    line: 'if (Number(error.code) === 412) return null;',
+    why: 'Number() also accepts the code written as text ("412"); kept for the same reason as the line above',
+  },
+  {
+    file: 'brain/repository.js',
+    line: 'if (![409, 412, 424].includes(Number(error.code))) throw error;',
+    why: 'a transactional batch also answers 424 (another operation in the batch failed), which the shared helpers do not name',
+  },
+];
+
+/**
+ * Files left out of the scan, each with its reason. Leaving a whole file out
+ * is for a file whose 412 is not the database's answer at all.
+ */
+const NOT_SCANNED = [
+  {
+    file: 'backup/cosmos-export-edges.js',
+    why: "its 412 is file storage's answer to a create-only upload, not the database's",
   },
 ];
 
@@ -92,19 +119,23 @@ function privateChecksIn(text) {
     .map((line) => line.trim());
 }
 
-/** Every non-test `.js` file under a folder of lib/, as `folder/file.js`. */
+/** Every non-test `.js` file under a folder of lib/ ('.' for all of lib/), as a path from lib/. */
 function sourceFilesOf(area) {
   return readdirSync(join(LIB, area), { recursive: true })
     .map((name) => String(name).replaceAll('\\', '/'))
     .filter((name) => name.endsWith('.js') && !/\.test(-helper)?\.js$/.test(name))
-    .map((name) => `${area}/${name}`);
+    .map((name) => (area === '.' ? name : `${area}/${name}`));
 }
 
-/** Each finding in the listed folders, as `{ file, line }`. */
+const isScanned = (file) => !NOT_SCANNED.some((skipped) => skipped.file === file);
+
+/** Each finding in lib/, as `{ file, line }`. */
 function findings() {
-  return AREAS.flatMap(sourceFilesOf).flatMap((file) =>
-    privateChecksIn(readFileSync(join(LIB, file), 'utf8')).map((line) => ({ file, line }))
-  );
+  return sourceFilesOf('.')
+    .filter(isScanned)
+    .flatMap((file) =>
+      privateChecksIn(readFileSync(join(LIB, file), 'utf8')).map((line) => ({ file, line }))
+    );
 }
 
 const isKept = (found) => KEPT.some((kept) => kept.file === found.file && kept.line === found.line);
@@ -138,18 +169,29 @@ describe('how the reader tells a check from an answer', () => {
   });
 });
 
-describe('the folders that ask through isPreconditionFailed', () => {
-  it('reads real files in every listed folder', () => {
-    for (const area of AREAS) expect(sourceFilesOf(area).length, area).toBeGreaterThan(0);
+describe('lib/ asks through isPreconditionFailed and isLostWriteRace', () => {
+  it('reads real files, at the top of lib/ and in every folder the first move covered', () => {
+    const all = sourceFilesOf('.');
+    expect(all).toContain('cosmos-client.js');
+    for (const area of FIRST_AREAS) expect(sourceFilesOf(area).length, area).toBeGreaterThan(0);
+    for (const area of FIRST_AREAS) expect(all.some((file) => file.startsWith(`${area}/`)), area).toBe(true);
   });
 
-  it('have no check of their own for 412 outside the kept list', () => {
+  it('leaves out only files that exist, each with a reason', () => {
+    const all = sourceFilesOf('.');
+    for (const skipped of NOT_SCANNED) {
+      expect(all, skipped.file).toContain(skipped.file);
+      expect(skipped.why, skipped.file).toBeTruthy();
+    }
+  });
+
+  it('has no check of its own for 412 outside the kept list', () => {
     const unlisted = findings()
       .filter((found) => !isKept(found))
       .map((found) => `${found.file}: ${found.line}`);
     expect(
       unlisted,
-      'ask isPreconditionFailed(error) from lib/cosmos-precondition.js instead of comparing with 412:\n' +
+      'ask isPreconditionFailed(error) or isLostWriteRace(error) from lib/cosmos-precondition.js instead of comparing with 412:\n' +
         unlisted.join('\n')
     ).toEqual([]);
   });

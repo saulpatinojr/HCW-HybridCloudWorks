@@ -8,6 +8,7 @@ import { json } from '../http/admin-handler.js';
 import { errorResponse } from '../http/error-response.js';
 import { checkSpeakerEventUpsert, syncFillFor } from './speaker-event-rules.js';
 import { recordMutationAudit } from '../audit.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
 /**
  * The write itself. `merge === false` is `set(..., {merge:false})` — a full
@@ -59,7 +60,7 @@ async function writeSyncedSpeakerEvent(store, { docId, sent, stamps, created }) 
       await store.patchDoc('speakerevents', docId, { ...fill, ...stamps }, { ifMatch: existing._etag });
       return { existing, isNew: false, written: fill, outcome: 'filled' };
     } catch (error) {
-      if (error?.code !== 409 && error?.code !== 412) throw error;
+      if (!isLostWriteRace(error)) throw error;
     }
   }
   return { existing: null, isNew: false, written: null, outcome: 'conflict' };

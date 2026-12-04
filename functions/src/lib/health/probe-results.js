@@ -48,6 +48,7 @@ import { satisfiesRole } from '../auth/roles.js';
 import { healthProbe } from './probe-catalogue.js';
 import { normalizeStatus } from './status-model.js';
 import { presentPulse, presentResult, text } from './probe-presenters.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
 export { presentPulse, presentResult } from './probe-presenters.js';
 
@@ -178,7 +179,7 @@ export async function recordProbeResult(
     } catch (error) {
       // 412: someone replaced it since our read. 409: someone created it
       // since our read found nothing. Either way, read again and decide again.
-      if (error?.code !== 412 && error?.code !== 409) throw error;
+      if (!isLostWriteRace(error)) throw error;
     }
   }
   throw new AuthoredError(

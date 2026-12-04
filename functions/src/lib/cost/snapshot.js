@@ -36,6 +36,7 @@ import {
 } from './model.js';
 import { presentItem, isStoredItem, summarizeServices } from './services.js';
 import { computeSignals } from './signals.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
 export const CONTAINER = 'admin_config';
 export const SNAPSHOT_DOC_ID = 'cost_snapshot';
@@ -44,10 +45,7 @@ export const SNAPSHOT_DOC_TYPE = 'cost_snapshot';
 export const MIN_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 export const WRITE_ATTEMPTS = 3;
 
-const isWriteConflict = (error) => {
-  const status = error?.code ?? error?.statusCode;
-  return status === 412 || status === 409;
-};
+const isWriteConflict = (error) => isLostWriteRace(error);
 
 export async function readSnapshot(store) {
   return store.readDoc(CONTAINER, SNAPSHOT_DOC_ID, ADMIN_CONFIG_PARTITION);

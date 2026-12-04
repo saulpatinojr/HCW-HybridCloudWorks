@@ -51,6 +51,7 @@ import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
 import { parseDateOnly } from '../reminders/calendar.js';
 import { REMINDERS_CONFIG_ID } from '../reminders/settings.js';
 import { CREDENTIAL_REGISTER } from './register.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
 export const CREDENTIAL_REGISTER_DOC_ID = 'credential_register';
 export const CREDENTIAL_REGISTER_DOC_TYPE = 'credential_register';
@@ -363,7 +364,7 @@ export async function recordRotation(
     } catch (error) {
       // 412: replaced since our read. 409: created since our read found
       // nothing. Either way, read again and change again.
-      if (error?.code !== 412 && error?.code !== 409) throw error;
+      if (!isLostWriteRace(error)) throw error;
     }
   }
   throw Object.assign(new Error('The credential register kept changing while it was written'), {

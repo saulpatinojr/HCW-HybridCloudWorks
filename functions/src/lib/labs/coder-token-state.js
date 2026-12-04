@@ -16,6 +16,7 @@ import {
   coderGet,
   tokenKeyId,
 } from './coder-api.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
 const isPast = (iso, nowMs, ageMs) => {
   const ms = Date.parse(String(iso ?? ''));
@@ -158,7 +159,7 @@ export async function recordTokenAnswer({
     } catch (error) {
       // 412: replaced since our read. 409: created since our read found
       // nothing. Either way, read again and merge again.
-      if (error?.code === 412 || error?.code === 409) continue;
+      if (isLostWriteRace(error)) continue;
       context?.warn?.(`coder-status: Coder's answer to the status token could not be recorded (${error?.code ?? 'error'})`);
       return false;
     }

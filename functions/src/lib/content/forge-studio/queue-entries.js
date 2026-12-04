@@ -6,6 +6,7 @@
 import { createHash } from 'node:crypto';
 import { ADMIN_CONFIG_PARTITION } from '../../cosmos-client.js';
 import { normalizeBrief, text } from './brief.js';
+import { isPreconditionFailed } from '../../cosmos-precondition.js';
 
 export const QUEUE_DOC_TYPE = 'forge_queue_item';
 export const QUEUE_ID_PREFIX = 'forge_queue_item:';
@@ -140,7 +141,7 @@ export async function updateEntry(
     try {
       return await store.patchDoc(CONTAINER, id, patch, { ...PK, ifMatch: current._etag });
     } catch (error) {
-      if (error?.code !== 412) throw error;
+      if (!isPreconditionFailed(error)) throw error;
     }
   }
   throw new Error('A queue entry kept changing; nothing was written. Try again.');

@@ -14,6 +14,8 @@
  * pass.
  */
 
+import { isPreconditionFailed } from './cosmos-precondition.js';
+
 /**
  * Take one of today's `limit`, or say no.
  *
@@ -48,7 +50,7 @@ async function increment(store, container, id, limit) {
     });
     return true;
   } catch (error) {
-    if (error?.code === 412) return false;
+    if (isPreconditionFailed(error)) return false;
     if (error?.code === 404) return 'missing';
     throw error;
   }

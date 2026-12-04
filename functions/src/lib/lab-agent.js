@@ -40,6 +40,7 @@ import { createCoderAutomationReporter } from './labs/coder-automation.js';
 import { createHostCheckRecorder } from './labs/host-checks.js';
 import { errorFacts } from './http/error-response.js';
 import { recordHeartbeat } from './lab-agent-heartbeat.js';
+import { isPreconditionFailed } from './cosmos-precondition.js';
 
 export { parseAppliedRecord } from './lab-agent-heartbeat.js';
 
@@ -153,7 +154,7 @@ async function claimFirstAvailable({ store, now, uuid = randomUUID }, context, a
     } catch (err) {
       // 412: someone else claimed it between our read and our write. Try the
       // next candidate rather than failing the poll.
-      if (err?.code === 412) continue;
+      if (isPreconditionFailed(err)) continue;
       context.error('claimLabJob write failed:', errorFacts(err));
       return json(500, { ok: false, error: 'Failed to claim job' });
     }
@@ -272,7 +273,7 @@ async function tryRecordResult(store, { jobId, claimId, agent, result }, context
     await store.replaceDocIfMatch('lab_jobs', { ...job, ...result }, { partitionKey: jobId });
     return json(200, { ok: true });
   } catch (err) {
-    if (err?.code === 412) return null;
+    if (isPreconditionFailed(err)) return null;
     context.error('completeLabJob failed:', errorFacts(err));
     return json(500, { ok: false, error: 'Failed to record result' });
   }

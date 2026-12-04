@@ -28,6 +28,7 @@ import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
 import { AuthoredError } from '../http/error-response.js';
 import { dayOf, httpUrl, isEventId, text } from './events.js';
 import { COST_FIELDS, NOTES_MAX, NOTE_STATUSES } from './note-fields.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
 // The owner's fields and their check are in note-fields.js.
 export {
@@ -62,10 +63,7 @@ export class NoteNotFoundError extends AuthoredError {
 
 export const noteDocId = (eventId) => `${NOTE_ID_PREFIX}${eventId}`;
 
-const isConflict = (error) => {
-  const status = error?.code ?? error?.statusCode;
-  return status === 412 || status === 409;
-};
+const isConflict = (error) => isLostWriteRace(error);
 const isMissing = (error) => (error?.code ?? error?.statusCode) === 404;
 
 /** The small copy of an event a note keeps, from a cached event or an earlier copy; null when neither is usable. */

@@ -65,6 +65,7 @@
  * Pure apart from the three functions that take a `store`.
  */
 import { utcDay } from '../cloud-tools/history.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
 /** The container both documents live in (partition key `/id`, no TTL). */
 export const LAB_STARTS_CONTAINER = 'system';
@@ -223,7 +224,7 @@ export async function recordLabStart(store, { labId, nowMs = Date.now() }) {
     } catch (error) {
       // 409: another instance made the day's document first. 412: it changed
       // since this read. Either way read again and add to what is there now.
-      if (!conflict(error, 409) && !conflict(error, 412)) throw error;
+      if (!isLostWriteRace(error)) throw error;
     }
   }
   return { counted: false, reason: 'contention', day };

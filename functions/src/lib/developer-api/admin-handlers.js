@@ -54,6 +54,7 @@ import {
 } from './keys.js';
 import { Answer, WRITE_ATTEMPTS, actorOf, audit, json } from './admin-shared.js';
 import { eraseProposal, findProposals, lastProposalCleanup } from './proposal-erasure.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
 export { MAX_PROPOSALS_FOUND } from './proposal-erasure.js';
 
@@ -96,7 +97,7 @@ async function rewrite(store, keyId, build) {
         )) || next
       );
     } catch (error) {
-      if (error?.code !== 409 && error?.code !== 412) throw error;
+      if (!isLostWriteRace(error)) throw error;
       lastError = error;
     }
   }

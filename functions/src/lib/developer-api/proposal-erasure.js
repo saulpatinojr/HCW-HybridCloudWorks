@@ -9,6 +9,7 @@ import { DeveloperApiInputError } from './keys.js';
 import { CFS_CONTAINER, isSubmissionId, normalizeSpeakerEmail } from './cfs.js';
 import { AUDIT_ACTION as PROPOSAL_CLEANUP_ACTION } from '../timers/proposal-strip.js';
 import { WRITE_ATTEMPTS, audit, json } from './admin-shared.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 
 /** The most proposals one erasure search answers. One speaker has a handful; past this the answer says so. */
 export const MAX_PROPOSALS_FOUND = 200;
@@ -117,7 +118,7 @@ async function deleteFound(store, submissionId, found) {
     return 'deleted';
   } catch (error) {
     if (error?.code === 404) return 'gone';
-    if (error?.code === 412) return 'changed';
+    if (isPreconditionFailed(error)) return 'changed';
     throw error;
   }
 }

@@ -24,6 +24,7 @@ import {
   DASHBOARD_STATS_DOC_ID,
 } from '../admin-snapshots.js';
 import { REVIEW_DECISION_STATUSES } from '../cms/content-status.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 
 export const MARKERS_CONTAINER = 'content_stats_markers';
 export const ABSENT_POSITION = Object.freeze({ exists: false, bucket: null, type: null });
@@ -113,7 +114,6 @@ const MARKER_WRITE_BATCH = 10;
 
 const hasStatus = (code) => (err) => err?.code === code || err?.statusCode === code;
 const isConflict = hasStatus(409);
-const isPreconditionFailed = hasStatus(412);
 
 /** The write that brings one marker to `position`, or null when it is there already. */
 function markerWrite(store, { id, marker, position, stamp }) {
@@ -205,7 +205,7 @@ async function writeMarker({ store, now, log }, contentId, marker, afterPosition
     await store.replaceDocIfMatch(MARKERS_CONTAINER, next);
     return true;
   } catch (err) {
-    if (err?.code === 412 || err?.statusCode === 412) {
+    if (isPreconditionFailed(err)) {
       log.log?.('[dashboard-stats] a marker advanced concurrently; no-op');
       return false;
     }

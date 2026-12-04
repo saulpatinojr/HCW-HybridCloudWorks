@@ -10,6 +10,7 @@ import { applyPublishTimeCoverTrigger } from '../cms/publish.js';
 import { errorFacts } from '../http/error-response.js';
 import { isArticleTopic } from '../cms/article-topics.js';
 import { actorName } from './forge-artifacts.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 
 /** Apply dotted-path increments ('totals.forged': 1) to a plain object, in place. */
 export function applyIncrements(target, increments = {}) {
@@ -93,7 +94,7 @@ async function saveSuggestedTopic({ store, log }, contentId, topic) {
     if (!fresh || isArticleTopic(fresh.topic)) return;
     await store.patchDoc('content', contentId, { topic }, { ifMatch: fresh._etag });
   } catch (err) {
-    if (err?.code !== 412 && err?.code !== 404) {
+    if (!isPreconditionFailed(err) && err?.code !== 404) {
       log.warn?.('forge: the suggested address topic was not saved');
     }
   }

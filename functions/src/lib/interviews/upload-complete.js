@@ -17,6 +17,7 @@ import {
   sessionsOf,
   writeProvenance,
 } from './upload-sessions.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 
 /**
  * A mismatch deletes this session's blob and nothing else: the
@@ -41,7 +42,7 @@ async function refuseCompletion(deps, { doc, session, uploadId, context }, sente
   try {
     await writeProvenance(deps, doc, { ...(doc.provenance?.audio ?? {}), uploads: fenced });
   } catch (error) {
-    if (error?.code !== 412 || !(await deletedSinceRead(deps, doc))) throw error;
+    if (!isPreconditionFailed(error) || !(await deletedSinceRead(deps, doc))) throw error;
     await discardBlob(deps, session.path, context, 'interviewUploadComplete', 'after the interview was deleted');
     context.warn?.("interviewUploadComplete: refused; the interview's deletion started meanwhile");
     return interviewDeleted();
@@ -143,7 +144,7 @@ async function publishUpload(deps, completion) {
     // started after this completion read the document, the blob just
     // committed is deleted here, since the delete hook may already have
     // listed the prefix; any other writer leaves it for the retry.
-    if (error?.code === 412 && (await deletedSinceRead(deps, doc))) {
+    if (isPreconditionFailed(error) && (await deletedSinceRead(deps, doc))) {
       await discardBlob(deps, session.path, context, 'interviewUploadComplete', 'after the interview was deleted');
       context.warn?.("interviewUploadComplete: committed; the interview's deletion started meanwhile, blob removed");
       return interviewDeleted();
@@ -185,7 +186,7 @@ export async function completeUpload(deps, request, context) {
     const mismatch = commit.refusal ?? (await mismatchRefusal(deps, completion, commit.committed));
     return mismatch ?? (await publishUpload(deps, completion));
   } catch (error) {
-    if (error?.code === 412) return json(409, { error: 'The interview changed while the upload was completed; try again' });
+    if (isPreconditionFailed(error)) return json(409, { error: 'The interview changed while the upload was completed; try again' });
     // Code or status only: a Storage or Cosmos message carries the request URL, which names the blob.
     context.error(`interviewUploadComplete failed (${error?.code ?? error?.statusCode ?? 'n/a'})`);
     return json(500, { error: 'Failed to complete the upload' });

@@ -26,6 +26,7 @@ import {
   applySeeds,
   readState,
 } from './model.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
 const CONTAINER = 'admin_config';
 
@@ -43,10 +44,7 @@ export class CalendarAlertsConflictError extends AuthoredError {
 }
 
 /** 412: replaced since the read. 409: created since a read that found nothing. */
-const isWriteConflict = (error) => {
-  const status = error?.code ?? error?.statusCode;
-  return status === 412 || status === 409;
-};
+const isWriteConflict = (error) => isLostWriteRace(error);
 
 /** The stored list and the record of seeds, as `{ alerts, seeded }`. */
 export async function readAlertsState(store) {

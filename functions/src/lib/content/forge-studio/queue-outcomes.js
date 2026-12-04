@@ -20,6 +20,7 @@ import {
   normalizeQueueUrl,
   updateEntry,
 } from './queue-entries.js';
+import { isPreconditionFailed } from '../../cosmos-precondition.js';
 
 /**
  * What a job's onComplete records on the entry it was started for: the
@@ -148,7 +149,7 @@ export async function migrateLegacyQueue(ctx) {
       PK
     );
   } catch (error) {
-    if (error?.code !== 412) throw error;
+    if (!isPreconditionFailed(error)) throw error;
   }
   return moved;
 }

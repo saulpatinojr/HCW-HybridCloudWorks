@@ -38,6 +38,7 @@ import {
   recordSent,
   releaseClaim,
 } from './notify-store.js';
+import { isPreconditionFailed } from './cosmos-precondition.js';
 
 export {
   COOLDOWN_MS,
@@ -284,7 +285,7 @@ async function writeResendClaim(store, doc, entries) {
     );
     return true;
   } catch (error) {
-    if (error?.code !== 412) throw error;
+    if (!isPreconditionFailed(error)) throw error;
     await jitter();
     return false;
   }
