@@ -283,9 +283,11 @@ function searchClause(search, parameters) {
  * `?live=true` lists the documents whose Live flag is set (the Editor's live
  * board reads that). `?public=true` lists what a visitor can open instead,
  * the public site's own rule in SQL (SQL_PUBLIC_DOCUMENT, #1992), and takes
- * the place of `live=true` when both are sent. Live Pages sends both: a
- * server from before #1992 ignores `public` and answers the Live flag, as it
- * always did, so the page works against either server.
+ * the place of `live=true` when both are sent. Live Pages and the Link Hub
+ * send `public=true&sort=_ts` (publicPieces.js). A server from before #1992
+ * refuses `sort=_ts` with 400, and the browser then reads `live=true` and the
+ * published statuses separately and merges them, so the pages work against
+ * either server.
  */
 function isPublicQuery(query) {
   return query.get("public") === "true";
