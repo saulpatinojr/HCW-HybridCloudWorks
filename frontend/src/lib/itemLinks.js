@@ -73,9 +73,23 @@ export const isAdminPath = (href) =>
   typeof href === 'string' && /^\/admin(?:[/?#]|$)/.test(href) && !/[\s\\]/.test(href);
 
 /**
+ * The one page outside the admin a Decision Center item may open: the server
+ * deploy workflow on GitHub, where the owner starts and approves the deploy
+ * the "Server changes are waiting for a deploy" item asks for (#1971). The
+ * server's copy is functions/src/lib/server-deploy/attention.js
+ * (DEPLOY_WORKFLOW_URL); itemLinks.test.js holds the two together.
+ */
+export const DEPLOY_WORKFLOW_URL =
+  'https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml';
+
+/** An address outside the admin that a Decision Center item may open: exactly the list above. */
+export const isAllowedOutsideLink = (href) => href === DEPLOY_WORKFLOW_URL;
+
+/**
  * Where a Decision Center item opens. A content item's link is built here
  * from its status, so it follows lib/status.js; every other kind's is the
- * one the API sent, provided it stays inside the admin.
+ * one the API sent, provided it stays inside the admin or is one of the
+ * outside pages named above.
  */
 export function decisionHref(item) {
   if (item?.source?.collection === 'content') {
@@ -85,5 +99,6 @@ export function decisionHref(item) {
       Live: item.source.Live === true,
     });
   }
+  if (isAllowedOutsideLink(item?.href)) return item.href;
   return isAdminPath(item?.href) ? item.href : '/admin';
 }

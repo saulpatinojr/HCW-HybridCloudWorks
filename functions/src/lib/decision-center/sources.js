@@ -13,6 +13,8 @@
  *   unresolved-secrets   governance  Key Vault references that did not resolve
  *   cost                 governance  cost warnings: a budget past 75 %, credits
  *                                    running out, a renewal due (lib/cost)
+ *   server-deploy        governance  server code on main not deployed yet
+ *                                    (server-deploy/attention.js, #1971)
  *   reminders            other       reminders due today or overdue
  *   ambassador           other       application deadlines within two weeks
  *                                    or past, on an application still open
@@ -41,6 +43,8 @@ import { decisionItem, fromTs, text } from './items.js';
 import { readLedger } from '../cost/ledger-store.js';
 import { buildSummary, readSnapshot } from '../cost/snapshot.js';
 import { notable } from '../cost/signals.js';
+import { SERVER_DEPLOY_WATCH_DOC_ID, serverDeployAttention } from '../server-deploy/attention.js';
+import { readServerDeployRecord } from '../server-deploy/reminder-rows.js';
 import { COST_ALERTS_HREF } from './links.js';
 import {
   FORGE_QUEUE_HREF,
@@ -393,6 +397,43 @@ const cost = Object.freeze({
   },
 });
 
+// ── server deploy ────────────────────────────────────────────────────────────
+
+/**
+ * Server code on main that the last successful server deploy did not include
+ * (#1971), from the one list the Telegram reminder also reads
+ * (server-deploy/attention.js): one point read of the hourly read's record,
+ * nothing live. Shown from the moment the merge is seen, where the Telegram
+ * row is said the next morning. Its link is the deploy workflow's page on
+ * GitHub, where the owner starts and approves the deploy; the Dashboard
+ * opens that one outside address (frontend/src/lib/itemLinks.js).
+ */
+const serverDeploy = Object.freeze({
+  id: 'server-deploy',
+  label: 'Server deploy waiting',
+  category: 'governance',
+  role: 'editor',
+  async collect({ store, now }) {
+    const record = await readServerDeployRecord(store);
+    const items = serverDeployAttention(record, now().getTime()).map((item) =>
+      decisionItem({
+        id: `server_deploy:${item.key}`,
+        category: 'governance',
+        kind: 'server_deploy',
+        title: item.title,
+        stage: 'deploy',
+        status: 'pending',
+        waitingSince: item.since,
+        priority: item.high ? 'high' : 'normal',
+        href: item.href,
+        source: { collection: 'admin_config', id: SERVER_DEPLOY_WATCH_DOC_ID },
+        detail: item.detail,
+      })
+    );
+    return { items, truncated: false };
+  },
+});
+
 // ── reminders ────────────────────────────────────────────────────────────────
 
 const OWN_SOURCE_PREFIXES = PROVIDED_ROWS.filter((p) => p.ownDashboardSource).map((p) => p.prefix);
@@ -489,6 +530,7 @@ export const OTHER_SOURCES = Object.freeze([
   workflowAlerts,
   unresolvedSecrets,
   cost,
+  serverDeploy,
   reminders,
   ambassador,
 ]);

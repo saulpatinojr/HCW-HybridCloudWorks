@@ -51,7 +51,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { postJSON } from '@/lib/api';
-import { LINK_PARAMS } from '@/lib/itemLinks';
+import { DEPLOY_WORKFLOW_URL, LINK_PARAMS } from '@/lib/itemLinks';
 import useLinkedItem from '@/hooks/useLinkedItem';
 import IntegrationBadge from '@/components/admin/shared/IntegrationBadge';
 import TelegramReconnectPanel from './TelegramReconnectPanel';
@@ -294,6 +294,14 @@ export const ROW_KEEPERS = Object.freeze([
     label: 'Ambassador',
     href: '/admin/ambassador',
     how: 'It moves with the deadline, and goes once the application moves on or the period’s activity requirement is met',
+  }),
+  // One row while server code on main waits for a deploy (#1971). The
+  // deploy is run on GitHub, so the link goes there.
+  Object.freeze({
+    prefix: 'server-deploy-',
+    label: 'the server deploy check',
+    href: DEPLOY_WORKFLOW_URL,
+    how: 'It goes once a run of Deploy Functions on main succeeds',
   }),
 ]);
 

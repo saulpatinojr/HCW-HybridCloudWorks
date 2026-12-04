@@ -184,6 +184,27 @@ describe('DecisionCenter', () => {
     ]);
   });
 
+  it('opens a waiting server deploy on GitHub in a new tab, and says so (#1971)', async () => {
+    const deploy = item({
+      id: 'server_deploy:server-deploy',
+      category: 'governance',
+      kind: 'server_deploy',
+      title: 'Server changes are waiting for a deploy',
+      stage: 'deploy',
+      status: 'pending',
+      href: 'https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml',
+      source: { collection: 'admin_config', id: 'server_deploy_watch' },
+    });
+    postJSON.mockResolvedValue({ ...ANSWER, items: [deploy] });
+    renderAt();
+    const link = (await screen.findByText(deploy.title)).closest('a');
+    expect(link).toHaveAttribute('href', deploy.href);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(link).toHaveTextContent('Server deploy · Run the deploy');
+    expect(link).toHaveAccessibleName(/opens GitHub in a new tab/);
+  });
+
   it('keeps the selected tab in the address, and Back from an item returns to it', async () => {
     renderAt();
     await screen.findByText('Sent from Drafts');

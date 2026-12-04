@@ -71,6 +71,11 @@
  * public API and tells the owner on Telegram when it goes red, and when it is
  * green again (delivery-monitor-watch.js). Never fatal, like the others.
  *
+ * AND THE SERVER DEPLOY WATCH, ONCE AN HOUR (#1971). `deployWatch` reads
+ * from GitHub's public API whether server code on main is waiting for a
+ * deploy, for the Dashboard and the Telegram reminder
+ * (server-deploy/watch.js). Same reasoning again; never fatal.
+ *
  * AND THE COST WATCH. Last, `costWatch` keeps the Cost page's snapshot fresh
  * (every few hours, as its settings say) and tells the owner on Telegram when
  * a budget, a credit balance or a renewal turns into a warning (cost/watch.js,
@@ -183,6 +188,22 @@ async function watchDelivery(d) {
 }
 
 /**
+ * The hourly read of the server deploy state: 'pending', 'level', 'unread',
+ * 'not due' or 'failed'. Never throws; the run's own work is done.
+ */
+async function watchServerDeploy(d) {
+  try {
+    const outcome = await d.deployWatch.checkIfDue();
+    if (!outcome?.checked) return 'not due';
+    if (!outcome.ok) return 'unread';
+    return outcome.pending > 0 ? 'pending' : 'level';
+  } catch (error) {
+    d.log.warn?.(`[checkAgentHealth] the server deploy watch failed (${error?.code ?? 'error'})`);
+    return 'failed';
+  }
+}
+
+/**
  * The cost watch: 'refreshed', 'checked', 'not due' or 'failed'. Never
  * throws; cost/watch.js already catches its own failures.
  */
@@ -253,6 +274,7 @@ async function runSideJobs(d, summary, agents, atMs) {
   if (d.driftReader) summary.mainRead = await readMain(d, agents, atMs);
   if (d.coderTokenCheck) summary.tokenCheck = await checkToken(d);
   if (d.deliveryWatch) summary.deliveryWatch = await watchDelivery(d);
+  if (d.deployWatch) summary.deployWatch = await watchServerDeploy(d);
   if (d.costWatch) summary.costWatch = await watchCosts(d);
 }
 
@@ -286,6 +308,9 @@ async function run(d) {
  *   checkTokenIfDue); null skips it
  * @param {{ checkIfDue: Function }|null} [deps.deliveryWatch] the hourly read
  *   of the delivery monitor's runs (delivery-monitor-watch.js); null skips it
+ * @param {{ checkIfDue: Function }|null} [deps.deployWatch] the hourly read
+ *   of whether server code waits for a deploy (server-deploy/watch.js); null
+ *   skips it
  * @param {{ checkIfDue: Function }|null} [deps.costWatch] the Cost page's
  *   snapshot refresh and Telegram signals (cost/watch.js); null skips it
  */
@@ -297,8 +322,9 @@ export function createAgentHealthCheck({
   driftReader = null,
   coderTokenCheck = null,
   deliveryWatch = null,
+  deployWatch = null,
   costWatch = null,
 }) {
-  const d = { store, notifier, now, log, driftReader, coderTokenCheck, deliveryWatch, costWatch };
+  const d = { store, notifier, now, log, driftReader, coderTokenCheck, deliveryWatch, deployWatch, costWatch };
   return { run: () => run(d) };
 }

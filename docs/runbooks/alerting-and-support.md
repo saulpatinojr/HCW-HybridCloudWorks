@@ -292,6 +292,29 @@ Azure is down only GitHub's email arrives; nothing here replaces that email.
 And the watcher only exists once the Functions app has been deployed with it,
 which is itself a manual deploy.
 
+### Server changes waiting for a deploy
+
+The drift check above catches a server deploy forgotten for hours. A shorter
+gap matters too: a merge deploys the website at once, but the server code
+under `functions/` goes live only when the owner runs
+[Deploy Functions](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml)
+and approves it, and until then the live website can ask for server code that
+is not there
+([#1971](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1971)).
+So the same hourly read in `checkAgentHealth`
+(`functions/src/lib/server-deploy/watch.js`) also asks GitHub's public API for
+the newest successful Deploy Functions run on `main` and the commits on `main`
+under `functions/` since the commit it deployed. While any are waiting:
+
+| Where | What the owner sees | When it goes |
+| --- | --- | --- |
+| Dashboard, Decision Center, Governance | **Server changes are waiting for a deploy**, with how many merges and since when; high priority after a day. The row opens Deploy Functions on GitHub in a new tab | At the next hourly read after a successful run of Deploy Functions on `main` |
+| Telegram, through the reminders sheet | **Due today: Server changes are waiting for a deploy**, the morning after the oldest waiting merge, then **Overdue: …** weekly. The row on Platform Settings, Reminders is kept by "the server deploy check" and cannot be edited there | The same, and the row leaves the sheet |
+
+When GitHub cannot be read for three hours, or no successful deploy is in the
+newest 30 runs, both stay silent rather than show a reminder that may be false.
+This needs the Functions app deployed with it, like the watcher above.
+
 ## The rules
 
 | Rule | Sev | Fires when | What it usually means | Look at first |
