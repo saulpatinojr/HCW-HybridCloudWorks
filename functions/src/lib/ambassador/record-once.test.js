@@ -66,8 +66,21 @@ function versionedStore(seed = {}) {
     data,
     rows: (name) => [...table(name).values()],
     queryDocs: vi.fn(async (name, _query, params) => {
-      const docType = params?.find((p) => p.name === '@docType')?.value;
+      const param = (key) => params?.find((p) => p.name === key)?.value;
+      const docType = param('@docType');
       const rows = [...table(name).values()].map((r) => ({ ...r }));
+      // The import's look for a deleted row recorded from the same record (record-once.js deletedFrom).
+      if (param('@sourceModule') !== undefined) {
+        return rows
+          .filter(
+            (r) =>
+              r.docType === param('@evidence') &&
+              r.sourceModule === param('@sourceModule') &&
+              r.sourceId === param('@sourceId') &&
+              r.softDeletedAt
+          )
+          .slice(0, 1);
+      }
       return docType ? rows.filter((r) => r.docType === docType && !r.softDeletedAt) : rows;
     }),
     readDoc: vi.fn(async (name, id) => {
@@ -234,6 +247,20 @@ describe('a row entered by hand is recognised by an import of the same work (#19
     expect(rowsFor(store, () => true)).toHaveLength(1);
   });
 
+  it('leaves no second row when every link is refused because other writes keep getting in first', async () => {
+    const store = versionedStore({ speakerevents: [TALK], ambassador: [handMadeTalk()] });
+    const realPatch = store.patchDoc.getMockImplementation();
+    store.patchDoc.mockImplementation(async (name, id, updates, options = {}) => {
+      if (options.ifMatch) throw Object.assign(new Error('Precondition failed'), { code: 412 });
+      return realPatch(name, id, updates, options);
+    });
+    const result = await importFrom(handlers(store), 'speaking', ['talk-1']);
+    expect(result).toMatchObject({ created: [], existing: ['evidence-hand-1'], linked: [] });
+    expect(store.createDoc).not.toHaveBeenCalled();
+    expect(rowsFor(store, () => true)).toHaveLength(1);
+    expect(store.data.get('ambassador').get('evidence-hand-1').sourceId).toBeNull();
+  });
+
   it('records a new row when the hand-made row was deleted while the import ran', async () => {
     const store = versionedStore({ speakerevents: [TALK], ambassador: [handMadeTalk()] });
     const h = handlers(store);
@@ -296,16 +323,16 @@ describe('an imported row that was deleted can be imported again (#1983, line 2)
     await importFrom(h, 'speaking', ['talk-1']);
     await handlers(store, 'publisher').deleteEvidence(makeRequest({ params: { id } }), context);
     // The other import brings it back between this one's read and its write.
-    const realRead = store.readDoc.getMockImplementation();
-    let raced = false;
-    store.readDoc.mockImplementation(async (name, docId) => {
-      const read = await realRead(name, docId);
-      if (name === 'ambassador' && !raced) {
-        raced = true;
+    const realQuery = store.queryDocs.getMockImplementation();
+    store.queryDocs.mockImplementation(async (name, query, params) => {
+      const found = await realQuery(name, query, params);
+      if (params?.some((p) => p.name === '@sourceModule')) {
         const rows = store.data.get('ambassador');
-        rows.set(docId, { ...rows.get(docId), softDeletedAt: null, _etag: '"other"' });
+        for (const row of found) {
+          rows.set(row.id, { ...rows.get(row.id), softDeletedAt: null, _etag: '"other"' });
+        }
       }
-      return read;
+      return found;
     });
     const result = await importFrom(h, 'speaking', ['talk-1']);
     expect(result.created).toEqual([]);
@@ -354,6 +381,46 @@ describe('only a caller who may delete a row can bring it back by importing it (
     const result = await importFrom(handlers(store, 'publisher'), 'speaking', ['talk-1']);
     expect(result.restored).toEqual([id]);
     expect(store.data.get('ambassador').get(id).softDeletedAt).toBeNull();
+  });
+});
+
+describe('a linked hand-made row that was deleted is not recorded a second time (#1983 review)', () => {
+  const deletedLinkedRow = async () => {
+    const store = versionedStore({ speakerevents: [TALK], ambassador: [handMadeTalk()] });
+    await importFrom(handlers(store), 'speaking', ['talk-1'], ['program-example']);
+    expect(store.data.get('ambassador').get('evidence-hand-1').sourceId).toBe('talk-1');
+    await handlers(store, 'publisher').deleteEvidence(
+      makeRequest({ params: { id: 'evidence-hand-1' } }),
+      context
+    );
+    store.patchDoc.mockClear();
+    store.createDoc.mockClear();
+    return store;
+  };
+
+  it('an editor import answers the deleted row as already recorded and writes nothing', async () => {
+    const store = await deletedLinkedRow();
+    const result = await importFrom(handlers(store, 'editor'), 'speaking', ['talk-1']);
+    expect(result).toMatchObject({ created: [], existing: ['evidence-hand-1'], restored: [] });
+    expect(store.patchDoc).not.toHaveBeenCalled();
+    expect(store.createDoc).not.toHaveBeenCalled();
+    expect(store.data.get('ambassador').get('evidence-hand-1').softDeletedAt).toBeTruthy();
+    expect(store.data.get('ambassador').has(importedEvidenceId('speaking', 'talk-1'))).toBe(false);
+  });
+
+  it('a publisher import brings back the same row, under its own id', async () => {
+    const store = await deletedLinkedRow();
+    const result = await importFrom(handlers(store, 'publisher'), 'speaking', ['talk-1']);
+    expect(result.restored).toEqual(['evidence-hand-1']);
+    expect(result.created.map((e) => e.id)).toEqual(['evidence-hand-1']);
+    expect(store.createDoc).not.toHaveBeenCalled();
+    expect(store.data.get('ambassador').get('evidence-hand-1')).toMatchObject({
+      softDeletedAt: null,
+      requirementId: null,
+      sourceId: 'talk-1',
+    });
+    expect(store.data.get('ambassador').has(importedEvidenceId('speaking', 'talk-1'))).toBe(false);
+    expect(rowsFor(store, () => true)).toHaveLength(1);
   });
 });
 

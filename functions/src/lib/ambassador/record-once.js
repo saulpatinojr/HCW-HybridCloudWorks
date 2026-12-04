@@ -83,8 +83,10 @@ function programIdsAfterLink(row, programIds) {
  * got in first the row is read again and, if it is still the same hand-made
  * row, linked then. Answers `{ linked }`, the row as linked now;
  * `{ already }`, when another import linked it to this record in the
- * meantime; or null when the row is no longer a match (deleted, or edited
- * to another piece of work).
+ * meantime; `{ busy }`, when every try lost to another write and the row is
+ * still the same hand-made row, so it is left unlinked and nothing new is
+ * made for the same work; or null when the row is no longer a match
+ * (deleted, or edited to another piece of work).
  */
 async function linkHandRow(ctx, hand, { key, seed, sourceId, stamp, programIds }) {
   let row = hand;
@@ -102,7 +104,7 @@ async function linkHandRow(ctx, hand, { key, seed, sourceId, stamp, programIds }
     if (row && !row.softDeletedAt && String(row.sourceId) === sourceId) return { already: row };
     if (!stillHandMade(row, key)) return null;
   }
-  return null;
+  return { busy: row };
 }
 
 /**
@@ -125,7 +127,7 @@ const mayUndoDelete = (auth) =>
  * it back first, or it was never deleted), or null when it cannot be read.
  */
 async function restoreDeleted(ctx, stored, doc) {
-  const { id, createdAt: _createdAt, createdBy: _createdBy, ...fresh } = doc;
+  const { id: _id, createdAt: _createdAt, createdBy: _createdBy, ...fresh } = doc;
   const updates = Object.fromEntries(
     Object.entries({ ...fresh, requirementId: null, softDeletedAt: null }).filter(
       ([, value]) => value !== undefined
@@ -140,9 +142,42 @@ async function restoreDeleted(ctx, stored, doc) {
     } catch (error) {
       if (!isPreconditionFailed(error)) throw error;
     }
-    row = await readAgain(ctx, id);
+    row = await readAgain(ctx, stored.id);
   }
   return null;
+}
+
+/**
+ * A deleted row recorded from the same record, under any id: a row imported
+ * under the id derived from (sourceModule, sourceId), one imported before
+ * that under a UUID, or a row typed by hand and later linked to the record,
+ * which keeps its own id. Null when there is none.
+ */
+async function deletedFrom(ctx, { sourceModule, sourceId }) {
+  const [row] = await ctx.store.queryDocs(
+    CONTAINER,
+    'SELECT TOP 1 * FROM c WHERE c.docType = @evidence AND c.sourceModule = @sourceModule ' +
+      'AND c.sourceId = @sourceId AND IS_DEFINED(c.softDeletedAt) AND NOT IS_NULL(c.softDeletedAt)',
+    [
+      { name: '@evidence', value: KINDS.evidence.docType },
+      { name: '@sourceModule', value: sourceModule },
+      { name: '@sourceId', value: sourceId },
+    ]
+  );
+  return row || null;
+}
+
+/**
+ * A record that was recorded before and deleted is brought back, never
+ * recorded a second time: the deleted row itself is restored (restoreDeleted)
+ * when the caller may undo a delete (mayUndoDelete), and otherwise answered
+ * as already recorded with nothing written. Null when no deleted row exists.
+ */
+async function bringBack(ctx, doc, auth) {
+  const gone = await deletedFrom(ctx, doc);
+  if (!gone) return null;
+  const back = mayUndoDelete(auth) ? await restoreDeleted(ctx, gone, doc) : null;
+  return back || { existing: { id: gone.id } };
 }
 
 /**
@@ -172,8 +207,11 @@ async function createImported(ctx, doc, auth) {
  *   1. already recorded from this source: `existing`, nothing written;
  *   2. entered by hand under the same source, with the same date and title,
  *      and no source id: that row is linked to the record (`linked`, and
- *      also in `existing`, since the row was already there);
- *   3. recorded before and deleted: brought back (`restored`, and also in
+ *      also in `existing`, since the row was already there); when other
+ *      writes kept it busy through every try, it is left unlinked and is
+ *      only in `existing`, and no second row is made;
+ *   3. recorded before and deleted, under any id (a linked hand-made row
+ *      keeps its own): that row is brought back (`restored`, and also in
  *      `created`, since it is on the Evidence tab again) when the caller may
  *      delete rows; for anyone else, `existing` with nothing written;
  *   4. otherwise: a new row (`created`).
@@ -183,24 +221,10 @@ async function createImported(ctx, doc, auth) {
  * the earlier ones.
  */
 export async function recordOne(ctx, { recorded, outcome }, item, auth) {
-  const before = recorded.bySource.get(item.sourceId);
-  if (before) {
-    outcome.existing.push(before.id);
-    return;
-  }
-  const { linked, already } = (await linkByWork(ctx, recorded, item)) || {};
-  const found = linked || already;
-  if (found) {
-    recorded.bySource.set(item.sourceId, found);
-    outcome.existing.push(found.id);
-    if (linked) outcome.linked.push(found.id);
-    return;
-  }
-  const { created, restored, existing } = await createImported(
-    ctx,
-    importedEvidence(ctx, item, auth),
-    auth
-  );
+  if (await recordedAlready(ctx, { recorded, outcome }, item)) return;
+  const doc = importedEvidence(ctx, item, auth);
+  const { created, restored, existing } =
+    (await bringBack(ctx, doc, auth)) || (await createImported(ctx, doc, auth));
   const stored = created || restored;
   if (!stored) {
     outcome.existing.push(existing.id);
@@ -209,6 +233,26 @@ export async function recordOne(ctx, { recorded, outcome }, item, auth) {
   recorded.bySource.set(item.sourceId, stored);
   outcome.created.push(stored);
   if (restored) outcome.restored.push(stored.id);
+}
+
+/**
+ * Steps 1 and 2 of recordOne: true when the work is already on the Evidence
+ * tab, recorded from this source or typed by hand (linked to the record, or
+ * left as it is when other writes kept it busy), with the outcome noted.
+ */
+async function recordedAlready(ctx, { recorded, outcome }, item) {
+  const before = recorded.bySource.get(item.sourceId);
+  if (before) {
+    outcome.existing.push(before.id);
+    return true;
+  }
+  const { linked, already, busy } = (await linkByWork(ctx, recorded, item)) || {};
+  const found = linked || already || busy;
+  if (!found) return false;
+  recorded.bySource.set(item.sourceId, found);
+  outcome.existing.push(found.id);
+  if (linked) outcome.linked.push(found.id);
+  return true;
 }
 
 /** The hand-made row for the same work, linked to the record (linkHandRow), or null when there is none. */

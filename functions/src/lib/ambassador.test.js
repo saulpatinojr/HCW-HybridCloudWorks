@@ -126,7 +126,20 @@ function memStore(seed = {}) {
     data,
     queryDocs: vi.fn(async (name, query, params) => {
       const rows = [...table(name).values()];
-      const docType = params?.find((p) => p.name === '@docType')?.value;
+      const param = (key) => params?.find((p) => p.name === key)?.value;
+      // The import's look for a deleted row recorded from the same record (record-once.js).
+      if (param('@sourceModule') !== undefined) {
+        return rows
+          .filter(
+            (r) =>
+              r.docType === param('@evidence') &&
+              r.sourceModule === param('@sourceModule') &&
+              r.sourceId === param('@sourceId') &&
+              r.softDeletedAt
+          )
+          .slice(0, 1);
+      }
+      const docType = param('@docType');
       return docType ? rows.filter((r) => r.docType === docType && !r.softDeletedAt) : rows;
     }),
     readDoc: vi.fn(async (name, id) => table(name).get(id) || null),
