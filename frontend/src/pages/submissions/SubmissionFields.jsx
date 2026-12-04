@@ -161,6 +161,7 @@ export function OverviewTab({ value, onChange, placeholder }) {
   return (
     <TabsContent value="overview">
       <Textarea
+        aria-label="Overview (HTML)"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="min-h-[200px] font-mono text-sm"

@@ -1,5 +1,8 @@
 /**
- * Every shared text box (`<Input>`) under src has a spoken name (#1958).
+ * Every box a visitor types into or picks from under src has a spoken name
+ * (#1958, #2029): the shared text box (`<Input>`), the shared multi-line box
+ * (`<Textarea>`), the shared pull-down (named on its `<SelectTrigger>`, the
+ * button that opens it), and the plain `<input>`, `<textarea>` and `<select>`.
  *
  * The spoken name is what a screen reader says for a control. Until #1958 the
  * shared box made one from its placeholder (the grey example text), which
@@ -15,7 +18,15 @@
  * - an `id` shared with a wrapper declared in the same file that renders
  *   `htmlFor={id}` (the `<Field id="x" label="…">` pattern).
  *
- * A `type="hidden"` box is never shown or read, so it needs no name.
+ * A `type="hidden"` box is never shown or read, so it needs no name; nor does
+ * a plain button-like `<input>` (`type="submit"`, `"button"`, `"reset"` or
+ * `"image"`, which take their name from their own value), nor a box written
+ * with the class `hidden` (it is not drawn, so it is not read either; a file
+ * box opened by a named button is written this way), nor a trap box for
+ * robots that is written `aria-hidden="true"` with `tabIndex={-1}` (no one
+ * can reach it, and it must not be read). The two shared boxes' own files
+ * (`components/ui/input.jsx` and `textarea.jsx`) are not read: each passes on
+ * the name its caller gives it.
  *
  * This reads the code, not the page, so an id or label that arrives only
  * through a `{...spread}` cannot be seen: write it on the box.
@@ -29,6 +40,8 @@ const SRC = import.meta.dirname;
 const SOURCE = /\.(js|jsx|ts|tsx)$/;
 const TEST = /\.test\.(js|jsx|ts|tsx)$/;
 const SKIP_DIRS = new Set(['__tests__', 'node_modules']);
+/** The shared boxes themselves, which pass on whatever name their caller gives. */
+const WRAPPERS = new Set(['components/ui/input.jsx', 'components/ui/textarea.jsx']);
 
 /** Every non-test source file under a directory, so a new file is read without being listed. */
 function sourceFiles(dir, out = []) {
@@ -46,7 +59,11 @@ function sourceFiles(dir, out = []) {
 
 const elementName = (node) => node.openingElement.name.name;
 
-/** Every `<Input>` in one file's text that has no name, as `line` numbers. */
+/** The boxes that need a name: shared components and plain elements. */
+const CONTROLS = new Set(['Input', 'Textarea', 'SelectTrigger', 'input', 'textarea', 'select']);
+const NAMED_BY_VALUE = new Set(['"submit"', '"button"', '"reset"', '"image"']);
+
+/** Every box in one file's text that has no name, as `line` numbers. */
 function unnamedInputs(text) {
   const ast = parse(text, {
     ecmaFeatures: { jsx: true },
@@ -75,7 +92,7 @@ function unnamedInputs(text) {
     }
     let next = ancestors;
     if (node.type === 'JSXElement') {
-      if (elementName(node) === 'Input') inputs.push({ node, ancestors });
+      if (CONTROLS.has(elementName(node))) inputs.push({ node, ancestors });
       next = [...ancestors, node];
     }
     for (const key of Object.keys(node)) {
@@ -92,7 +109,17 @@ function unnamedInputs(text) {
 
   const isNamed = ({ node, ancestors }) => {
     if (attribute(node, 'aria-label') || attribute(node, 'aria-labelledby')) return true;
-    if (written(attribute(node, 'type')?.value) === '"hidden"') return true;
+    const type = written(attribute(node, 'type')?.value);
+    if (type === '"hidden"') return true;
+    if (elementName(node) === 'input' && NAMED_BY_VALUE.has(type)) return true;
+    const className = attribute(node, 'className')?.value;
+    if (className?.type === 'Literal' && /(^|\s)hidden(\s|$)/.test(className.value)) return true;
+    if (
+      written(attribute(node, 'aria-hidden')?.value) === '"true"' &&
+      written(attribute(node, 'tabIndex')?.value) === '-1'
+    ) {
+      return true;
+    }
     if (ancestors.some((a) => ['label', 'Label'].includes(elementName(a)))) return true;
     const id = written(attribute(node, 'id')?.value);
     if (!id) return false;
@@ -105,15 +132,16 @@ function unnamedInputs(text) {
   return inputs.filter((input) => !isNamed(input)).map(({ node }) => node.loc.start.line);
 }
 
-describe('the shared text box', () => {
-  it('has a spoken name everywhere it is used under src', () => {
+describe('the boxes a visitor types into or picks from', () => {
+  it('have a spoken name everywhere they are used under src', () => {
     const files = sourceFiles(SRC);
     expect(files.length).toBeGreaterThan(100);
     let checked = 0;
     const offenders = [];
     for (const file of files) {
+      if (WRAPPERS.has(relative(SRC, file).replace(/\\/g, '/'))) continue;
       const text = readFileSync(file, 'utf8');
-      if (!text.includes('<Input')) continue;
+      if (!/<(Input|Textarea|SelectTrigger|input|textarea|select)\b/.test(text)) continue;
       checked += 1;
       for (const line of unnamedInputs(text)) {
         offenders.push(`${relative(SRC, file).replace(/\\/g, '/')}:${line}`);
@@ -121,7 +149,9 @@ describe('the shared text box', () => {
     }
     expect(checked).toBeGreaterThan(50);
     expect(offenders).toEqual([]);
-  });
+    // It parses every file that holds a box, which takes several seconds when
+    // the whole suite is running beside it.
+  }, 60_000);
 
   it('accepts each way of naming a box, and refuses a placeholder alone', () => {
     const named = [
@@ -131,6 +161,13 @@ describe('the shared text box', () => {
       '<><Label htmlFor="s">Search</Label><Input id="s" /></>',
       '<><label htmlFor={id}>Search</label><Input id={id} /></>',
       '<Input type="hidden" name="token" />',
+      '<Textarea aria-label="Notes" />',
+      '<><Label htmlFor={id}>Model</Label><Select><SelectTrigger id={id} /></Select></>',
+      '<label>Pick <select><option>a</option></select></label>',
+      '<textarea aria-labelledby="h" />',
+      '<input type="submit" value="Send" />',
+      '<input type="file" className="hidden" />',
+      '<input type="text" aria-hidden="true" tabIndex={-1} />',
     ];
     for (const jsx of named) {
       expect(unnamedInputs(`const A = () => ${jsx};`), jsx).toEqual([]);
@@ -142,6 +179,20 @@ describe('the shared text box', () => {
     expect(unnamedInputs(wrapper)).toEqual([]);
 
     expect(unnamedInputs('const A = () => <Input placeholder="Keyword…" />;')).toEqual([1]);
+    // The other boxes are read too, with the same rules.
+    for (const jsx of [
+      '<Textarea placeholder="Notes…" />',
+      '<select><option>a</option></select>',
+      '<textarea rows={2} />',
+      '<input type="text" />',
+      '<Select><SelectTrigger><SelectValue placeholder="Pick" /></SelectTrigger></Select>',
+      // Hidden from a screen reader but still reached by Tab is not a trap box.
+      '<input type="text" aria-hidden="true" />',
+      // A class that only contains the word is not the class `hidden`.
+      '<input type="file" className="overflow-hidden" />',
+    ]) {
+      expect(unnamedInputs(`const A = () => ${jsx};`), jsx).toEqual([1]);
+    }
     // A label that is not tied to the box does not name it.
     expect(
       unnamedInputs('const A = () => <div><Label>Title</Label><Input placeholder="x" /></div>;')

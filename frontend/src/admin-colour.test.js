@@ -847,7 +847,9 @@ describe('the status colours pass WCAG AA in both themes', () => {
 // drawn before the admin shell puts `data-admin` on the page, so they sit on
 // the public site's card, where `destructive` is the public red: 1.9 to 1 on
 // the dark card (#1968). They use the bad status colour instead, which is set
-// for the whole page in both themes. This holds both halves of that.
+// for the whole page in both themes. This holds both halves of that. The
+// "access denied" card's bootstrap message is `bad` when it was refused and
+// `ok` when it was granted (#2029), so `ok` is checked on the same surfaces.
 
 /** The declarations of a block nested one level inside `@layer base`. */
 function nestedDeclarations(marker) {
@@ -878,12 +880,24 @@ describe('the sign-in cards show their error in a red that can be read', () => {
     expect(guard).toMatch(/<p[^>]*className="[^"]*\btext-bad\b[^"]*"[^>]*>\s*\{error\}\s*<\/p>/);
   });
 
+  it('shows the bootstrap message in bad when refused and ok when granted (#2029)', () => {
+    expect(guard).toMatch(
+      /role="alert" className="[^"]*\btext-bad\b[^"]*">\s*\{bootstrapMessage\}/
+    );
+    expect(guard).toMatch(
+      /role="status" className="[^"]*\btext-ok\b[^"]*">\s*\{bootstrapMessage\}/
+    );
+  });
+
   for (const [theme, { site, status }] of Object.entries(PUBLIC)) {
-    it(`${theme}: the bad colour reads on the public card and canvas`, () => {
+    it(`${theme}: the bad and ok colours read on the public card and canvas`, () => {
       for (const [name, surface] of Object.entries({ card: site.card, canvas: site.background })) {
-        expect(contrast(status['status-bad'], surface), `bad on ${name}`).toBeGreaterThanOrEqual(
-          AA_TEXT
-        );
+        for (const tone of ['bad', 'ok']) {
+          expect(
+            contrast(status[`status-${tone}`], surface),
+            `${tone} on ${name}`
+          ).toBeGreaterThanOrEqual(AA_TEXT);
+        }
       }
     });
   }

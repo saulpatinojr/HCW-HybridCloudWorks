@@ -81,11 +81,14 @@ export async function runPlaygroundCall(input) {
 
 /** A small labelled select, used for provider, model, server and tool. */
 function PickerSelect({ label, value, onChange, placeholder, children }) {
+  const id = React.useId();
   return (
     <div>
-      <Label className="text-xs">{label}</Label>
+      <Label htmlFor={id} className="text-xs">
+        {label}
+      </Label>
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger className="h-8 text-xs mt-1">
+        <SelectTrigger id={id} className="h-8 text-xs mt-1">
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>{children}</SelectContent>
@@ -95,10 +98,14 @@ function PickerSelect({ label, value, onChange, placeholder, children }) {
 }
 
 function PromptArea({ label, rows, placeholder, value, onChange, className }) {
+  const id = React.useId();
   return (
     <div>
-      <Label className="text-xs">{label}</Label>
+      <Label htmlFor={id} className="text-xs">
+        {label}
+      </Label>
       <Textarea
+        id={id}
         className={className}
         rows={rows}
         placeholder={placeholder}

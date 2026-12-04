@@ -380,7 +380,9 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
         {/* Step 3 — Caption */}
         <div>
           <div className="flex items-center justify-between mb-2">
-            <Label className="text-sm font-semibold">3. Write your caption</Label>
+            <Label htmlFor="compose-caption" className="text-sm font-semibold">
+              3. Write your caption
+            </Label>
             <Button
               type="button"
               variant="ghost"
@@ -398,6 +400,7 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
             </Button>
           </div>
           <Textarea
+            id="compose-caption"
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
             placeholder="Write your post caption here…"

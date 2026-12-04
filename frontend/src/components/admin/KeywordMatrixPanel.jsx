@@ -199,6 +199,7 @@ export default function KeywordMatrixPanel() {
               type="text"
               value={synDraft.canonical}
               onChange={(e) => setSynDraft((d) => ({ ...d, canonical: e.target.value }))}
+              aria-label="Canonical word"
               placeholder="Canonical (e.g., Database)"
               className="px-3 py-2 rounded-lg border border-border bg-card text-sm"
             />
@@ -206,6 +207,7 @@ export default function KeywordMatrixPanel() {
               type="text"
               value={synDraft.patternsCsv}
               onChange={(e) => setSynDraft((d) => ({ ...d, patternsCsv: e.target.value }))}
+              aria-label="Synonym patterns, comma-separated"
               placeholder="patterns, comma-separated (aurora, mysql, postgres)"
               className="px-3 py-2 rounded-lg border border-border bg-card text-sm"
             />
@@ -261,6 +263,7 @@ export default function KeywordMatrixPanel() {
               type="text"
               value={augDraft.label}
               onChange={(e) => setAugDraft((d) => ({ ...d, label: e.target.value }))}
+              aria-label="Augmentation label"
               placeholder="Label (e.g., kiro)"
               className="px-3 py-2 rounded-lg border border-border bg-card text-sm"
             />
@@ -268,12 +271,14 @@ export default function KeywordMatrixPanel() {
               type="text"
               value={augDraft.patternsCsv}
               onChange={(e) => setAugDraft((d) => ({ ...d, patternsCsv: e.target.value }))}
+              aria-label="Augmentation patterns, comma-separated"
               placeholder="patterns (kiro, aws kiro)"
               className="px-3 py-2 rounded-lg border border-border bg-card text-sm"
             />
             <textarea
               value={augDraft.directive}
               onChange={(e) => setAugDraft((d) => ({ ...d, directive: e.target.value }))}
+              aria-label="Scene directive"
               placeholder="Directive: Include the Kiro icon prominently..."
               rows={2}
               className="px-3 py-2 rounded-lg border border-border bg-card text-sm"

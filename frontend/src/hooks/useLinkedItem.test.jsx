@@ -92,7 +92,7 @@ describe('each linked page focuses its item', () => {
     );
     const rows = linkedRows(container);
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toHaveTextContent('scheduled_publish_failures');
+    expect(rows[0]).toHaveTextContent('Scheduled publish failures');
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
   });
 

@@ -191,9 +191,12 @@ export function ManualPaste({ onSaved }) {
       </div>
 
       <div>
-        <Label className="text-xs">Transcript</Label>
+        <Label htmlFor="paste-recording-transcript" className="text-xs">
+          Transcript
+        </Label>
         <div className="mt-1 flex gap-2">
           <Textarea
+            id="paste-recording-transcript"
             className="text-xs font-mono leading-relaxed"
             rows={12}
             placeholder="Paste your transcript here, or use the button to upload a .txt / .md file…"

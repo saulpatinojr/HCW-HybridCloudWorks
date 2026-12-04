@@ -198,10 +198,16 @@ function PromptLogs({ generationPromptLogs }) {
           <div className="space-y-4">
             {Object.entries(generationPromptLogs).map(([slot, info]) => (
               <div key={slot} className="space-y-1">
-                <Label className="text-xs">
+                <Label htmlFor={`stage-three-prompt-log-${slot}`} className="text-xs">
                   {info.slotLabel || slot} · template {info.templateVersion || 'v1'}
                 </Label>
-                <Textarea value={info.prompt || ''} readOnly rows={5} className="text-xs" />
+                <Textarea
+                  id={`stage-three-prompt-log-${slot}`}
+                  value={info.prompt || ''}
+                  readOnly
+                  rows={5}
+                  className="text-xs"
+                />
               </div>
             ))}
           </div>
@@ -254,6 +260,7 @@ function PromptLibraryPicker({
       <Label className="text-xs">Prompt Library</Label>
       <div className="grid grid-cols-1 gap-2 mt-1">
         <select
+          aria-label="Prompt set"
           value={selectedPromptSet}
           onChange={(e) => handleSelectPromptSet(e.target.value)}
           disabled={promptLibraryLoading}
@@ -267,6 +274,7 @@ function PromptLibraryPicker({
           ))}
         </select>
         <select
+          aria-label="Prompt name"
           value={selectedPromptName}
           onChange={(e) => handleSelectPromptName(e.target.value)}
           disabled={promptLibraryLoading || !selectedPromptSet}
@@ -421,8 +429,11 @@ export default function StageThreeCard({
             />
 
             <div>
-              <Label className="text-xs">Summary Prompt</Label>
+              <Label htmlFor="stage-three-summary-prompt" className="text-xs">
+                Summary Prompt
+              </Label>
               <Textarea
+                id="stage-three-summary-prompt"
                 value={summaryPrompt}
                 onChange={(e) => setSummaryPrompt(e.target.value)}
                 placeholder="Define environment, scenario, and overall theme..."
@@ -432,8 +443,11 @@ export default function StageThreeCard({
             </div>
 
             <div>
-              <Label className="text-xs">Details Prompt</Label>
+              <Label htmlFor="stage-three-details-prompt" className="text-xs">
+                Details Prompt
+              </Label>
               <Textarea
+                id="stage-three-details-prompt"
                 value={detailsPrompt}
                 onChange={(e) => setDetailsPrompt(e.target.value)}
                 placeholder="Detailed visual specifics for this article..."
