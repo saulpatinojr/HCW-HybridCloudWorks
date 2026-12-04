@@ -98,6 +98,23 @@ function unnamedInputs(text) {
   };
   const attribute = (node, name) =>
     node.openingElement.attributes.find((a) => a.type === 'JSXAttribute' && a.name.name === name);
+  // An attribute written with an empty or blank text, as "" or {''} or {``}.
+  const isBlank = (value) => {
+    const inner = value?.type === 'JSXExpressionContainer' ? value.expression : value;
+    if (inner?.type === 'Literal') return typeof inner.value === 'string' && !inner.value.trim();
+    if (inner?.type === 'TemplateLiteral' && inner.expressions.length === 0) {
+      return !inner.quasis
+        .map((q) => q.value.cooked)
+        .join('')
+        .trim();
+    }
+    return false;
+  };
+  // Present and not blank: a name a screen reader can say.
+  const hasText = (node, name) => {
+    const own = attribute(node, name);
+    return Boolean(own) && Boolean(own.value) && !isBlank(own.value);
+  };
 
   const labelTargets = new Set();
   const inputs = [];
@@ -127,13 +144,12 @@ function unnamedInputs(text) {
   const namedByOwnAttribute = (node, type) => {
     if (!NAME_SOURCE_BY_TYPE.has(type)) return false;
     const { attribute: name, optional } = NAME_SOURCE_BY_TYPE.get(type);
-    const own = attribute(node, name);
-    if (!own) return optional;
-    return written(own.value) !== '""';
+    if (!attribute(node, name)) return optional;
+    return hasText(node, name);
   };
 
   const isNamed = ({ node, ancestors }) => {
-    if (attribute(node, 'aria-label') || attribute(node, 'aria-labelledby')) return true;
+    if (hasText(node, 'aria-label') || hasText(node, 'aria-labelledby')) return true;
     const type = written(attribute(node, 'type')?.value);
     if (type === '"hidden"') return true;
     if (elementName(node) === 'input' && namedByOwnAttribute(node, type)) return true;
@@ -189,7 +205,7 @@ describe('the boxes a visitor types into or picks from', () => {
       '<Textarea aria-label="Notes" />',
       '<><Label htmlFor={id}>Model</Label><Select><SelectTrigger id={id} /></Select></>',
       '<label>Pick <select><option>a</option></select></label>',
-      '<textarea aria-labelledby="h" />',
+      '<><h2 id="h">Notes</h2><textarea aria-labelledby="h" /></>',
       '<input type="submit" value="Send" />',
       '<input type="submit" />',
       '<input type="reset" />',
@@ -226,6 +242,13 @@ describe('the boxes a visitor types into or picks from', () => {
       // Submit and reset have the browser's word only when value is left out.
       '<input type="submit" value="" />',
       '<input type="reset" value="" />',
+      // Blank names written in braces are still blank.
+      '<input type="button" value={\'\'} />',
+      '<input type="image" src="/go.png" alt={\'\'} />',
+      '<input type="submit" value={``} />',
+      '<Input aria-label="" />',
+      "<Textarea aria-label={' '} />",
+      '<textarea aria-labelledby="" />',
       // Hidden on a phone but shown from the md breakpoint needs a name there.
       '<input type="text" className="hidden md:block" />',
     ]) {
