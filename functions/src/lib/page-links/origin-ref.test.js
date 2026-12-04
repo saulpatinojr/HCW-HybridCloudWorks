@@ -231,6 +231,93 @@ describe.each([
   });
 });
 
+describe("resolveOriginRef: the Recording Hub entry (#1951 phase 4)", () => {
+  const page = "recording-hub";
+  const RECORDING = Object.freeze({
+    id: "rec-example",
+    title: "  Example Recording  ",
+    transcript: "Made-up transcript text that must never become a label. ".repeat(10),
+  });
+
+  it("reads the stored recording and labels it with its trimmed title", async () => {
+    const store = storeIn("recordings", RECORDING);
+    expect(await resolveOriginRef(store, { page, id: RECORDING.id })).toEqual({
+      page,
+      id: RECORDING.id,
+      part: null,
+      label: "Example Recording",
+    });
+    expect(store.readDoc).toHaveBeenCalledWith("recordings", RECORDING.id, RECORDING.id);
+  });
+
+  it("labels an untitled recording with its id, never with its transcript", async () => {
+    const untitled = { id: RECORDING.id, title: "   ", transcript: RECORDING.transcript };
+    const ref = await resolveOriginRef(storeIn("recordings", untitled), { page, id: RECORDING.id });
+    expect(ref.label).toBe(RECORDING.id);
+    expect(JSON.stringify(ref)).not.toContain("transcript text");
+  });
+
+  it("refuses a missing recording, a deleted one and any part", async () => {
+    await expect(
+      resolveOriginRef(storeIn("recordings"), { page, id: RECORDING.id }),
+    ).rejects.toThrow("No stored recording has that id.");
+    const deleted = { ...RECORDING, softDeletedAt: "2026-11-01T00:00:00.000Z" };
+    await expect(
+      resolveOriginRef(storeIn("recordings", deleted), { page, id: RECORDING.id }),
+    ).rejects.toThrow("No stored recording has that id.");
+    await expect(
+      resolveOriginRef(storeIn("recordings", RECORDING), { page, id: RECORDING.id, part: "x" }),
+    ).rejects.toThrow("A recording has no parts to name.");
+  });
+
+  it("gets the taxonomy's Recording idea origin", () => {
+    expect(defaultIdeaOriginFor({ page })).toBe("recording");
+  });
+
+  describe("closed to every agent key, whatever switches it has on", () => {
+    const everySwitchOn = async () => {
+      const { CAPABILITY_IDS } = await import("../agent-content/keys.js");
+      const capabilities = Object.fromEntries(CAPABILITY_IDS.map((id) => [id, true]));
+      return {
+        readDoc: vi.fn(async (container) =>
+          container === "recordings"
+            ? structuredClone(RECORDING)
+            : { id: KEY_RECORD_ID, capabilities },
+        ),
+      };
+    };
+
+    it("refuses the reference before the recording is read", async () => {
+      const store = await everySwitchOn();
+      await expect(
+        resolveOriginRef(store, { page, id: RECORDING.id }, { user: AGENT_USER }),
+      ).rejects.toThrow(/switch for that section is off/);
+      expect(store.readDoc.mock.calls.some(([container]) => container === "recordings")).toBe(false);
+    });
+
+    it("leaves the reference out of every answer the key reads, and refuses the filter", async () => {
+      const store = await everySwitchOn();
+      expect(await hiddenOriginPages(store, AGENT_USER)).toEqual(["recording-hub"]);
+      const ref = { page, id: RECORDING.id, part: null, label: "Example Recording" };
+      const response = {
+        status: 200,
+        headers: {},
+        body: JSON.stringify({ items: [{ id: "c1", originRef: ref }] }),
+      };
+      const answer = await answerWithoutHiddenOrigins(store, AGENT_USER, response);
+      expect(JSON.parse(answer.body)).toEqual({ items: [{ id: "c1" }] });
+      expect(await mayFilterByOrigin(store, AGENT_USER, page)).toBe(false);
+    });
+
+    it("is still open to a person with the editor role", async () => {
+      const store = storeIn("recordings", RECORDING);
+      const ref = await resolveOriginRef(store, { page, id: RECORDING.id }, { user: { oid: "u1" } });
+      expect(ref.label).toBe("Example Recording");
+      expect(await mayFilterByOrigin(store, { oid: "u1" }, page)).toBe(true);
+    });
+  });
+});
+
 describe("resolveOriginRef: a talk's name", () => {
   it("uses `name` when a stored talk has no `eventName`", async () => {
     const store = storeIn("speakerevents", { id: "manual-1", name: "Example Meetup" });
@@ -238,6 +325,14 @@ describe("resolveOriginRef: a talk's name", () => {
     expect(ref.label).toBe("Example Meetup");
   });
 });
+
+/**
+ * The Pages no agent switch opens (`agentSection: null`). Only the Recording
+ * Hub: recordings are private, and ADR 0038's amendment of 2026-12-01 keeps
+ * every way to one other than the Second Brain closed to every key. A Page
+ * added here is a decision to write down there first.
+ */
+const CLOSED_TO_EVERY_KEY = Object.freeze(["recording-hub"]);
 
 describe("every Page on the list", () => {
   it("names the switch the agent key's own allow-list uses for the Page's container", async () => {
@@ -254,10 +349,14 @@ describe("every Page on the list", () => {
     }
   });
 
-  it("names the switch on the agent key that guards it", async () => {
+  it("names the switch on the agent key that guards it, or none only where no key may read the Page", async () => {
     const { CAPABILITY_IDS } = await import("../agent-content/keys.js");
     for (const id of ORIGIN_PAGE_IDS) {
-      expect(CAPABILITY_IDS, id).toContain(ORIGIN_PAGES[id].agentSection);
+      if (CLOSED_TO_EVERY_KEY.includes(id)) {
+        expect(ORIGIN_PAGES[id].agentSection, id).toBeNull();
+      } else {
+        expect(CAPABILITY_IDS, id).toContain(ORIGIN_PAGES[id].agentSection);
+      }
     }
   });
 
@@ -359,8 +458,12 @@ describe("what the agent key sees (review of #1890)", () => {
       "ambassador",
       "speaking",
       "certifications",
+      "recording-hub",
     ]);
-    expect(await hiddenOriginPages(storeWithKey(true), AGENT)).toEqual([]);
+    // The Recording Hub names no switch, so it stays hidden whatever is on.
+    expect(await hiddenOriginPages(storeWithKey(true), AGENT)).toEqual([
+      "recording-hub",
+    ]);
     const store = storeWithKey(false);
     expect(await hiddenOriginPages(store, { oid: "u1" })).toEqual([]);
     expect(store.readDoc).not.toHaveBeenCalled();

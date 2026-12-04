@@ -43,6 +43,8 @@ export const NO_NEXT_STEP = Object.freeze({
     'Nothing is left to do on the talk once its piece is live; the "sent from" chip already links back to it.',
   certifications:
     'Nothing is left to do on the certification once its piece is live; the "sent from" chip already links back to it.',
+  'recording-hub':
+    'Nothing is left to do on the recording once its piece is live; the "sent from" chip already links back to it.',
 });
 
 /**

@@ -561,7 +561,10 @@ and Tab labels are in the
   (`agentSection`). While that switch is off, the key's reference is refused,
   every answer it reads leaves the reference out
   (`answerWithoutHiddenOrigins`, applied where the content, Drafts and
-  snapshot routes answer), and a list filtered by that Page is refused. A new
+  snapshot routes answer), and a list filtered by that Page is refused. A
+  Page that no switch may open names `null` (the Recording Hub, because
+  recordings are private): its reference is refused to every key and left
+  out of every answer, whatever switches the key has on. A new
   route that returns content to an agent key goes through the same helper.
 - **An action that files or imports by id checks the id itself.** A list
   that offers only some records (live content, say) is not a check: the
@@ -582,7 +585,7 @@ and Tab labels are in the
 | Telegram alerts | `createNotifier().notifyTelegram` with a `source` per thing, so its 15-minute cooldown is per thing | `functions/src/lib/notify.js` |
 | Background work | A job type through `registerJobType` | `functions/src/lib/job-model.js` |
 | Telegram commands | One entry in `COMMANDS` | `functions/src/lib/telegram/commands.js` |
-| Agent keys (Koda's, Claude Publisher's and Claude Network Guy's, one list) | Nothing: an agent key uses the same routes, through its own key, switches and allow-list. Each key is a row in `AGENT_KEYS` with its own record, switches, tab on the Agents page and audit rows; a check on an agent key reads that key's own record (`agentSwitchesOn(store, user.agent)`), never another's. Owner decision 2026-12-01 ([#2010](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2010)): the Second Brain's switch covers everything the Second Brain indexes, stored recordings and their transcript text included, because an agent is meant to be able to read the Second Brain to combine drafts, ideas and the rest. Every other way to a recording stays closed to an agent key: the record picker's `recordings` source names no switch and is refused to every key, and `cms/recordings` has no row in the key table (ADR 0038, the amendment of 2026-12-01). A new capability starts off for every key, Koda's included, until its row's `switchesOnWhenMade` lists it (ADR 0047) | `functions/src/lib/agent-content/agent-keys.js`, `functions/src/lib/agent-content/admin-access.js` |
+| Agent keys (Koda's, Claude Publisher's and Claude Network Guy's, one list) | Nothing: an agent key uses the same routes, through its own key, switches and allow-list. Each key is a row in `AGENT_KEYS` with its own record, switches, tab on the Agents page and audit rows; a check on an agent key reads that key's own record (`agentSwitchesOn(store, user.agent)`), never another's. Owner decision 2026-12-01 ([#2010](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2010)): the Second Brain's switch covers everything the Second Brain indexes, stored recordings and their transcript text included, because an agent is meant to be able to read the Second Brain to combine drafts, ideas and the rest. Every other way to a recording stays closed to an agent key: the record picker's `recordings` source names no switch and is refused to every key, and `cms/recordings` has no row in the key table (ADR 0038, the amendment of 2026-12-01); the Recording Hub's `ORIGIN_PAGES` entry names no switch either (`agentSection: null`), so a key can neither send nor see a reference to a recording. A new capability starts off for every key, Koda's included, until its row's `switchesOnWhenMade` lists it (ADR 0047) | `functions/src/lib/agent-content/agent-keys.js`, `functions/src/lib/agent-content/admin-access.js` |
 
 **Built so far, and still to come.** Phase 1 of #1886 built the Pipeline
 hand-off with Ambassador as its first Page: "Draft a piece" on a held
@@ -608,8 +611,15 @@ same place as the "sent from" chip would save nothing. The second way, related i
 already exists: each Page lists its pieces, each piece names the Page and
 record it came from, and Ambassador's evidence links published pieces to
 programs. No separate "related" panels were added, because they would save
-the owner no step ("Join only where it helps the owner"). Still to come, in
-later phases of #1886: hand-offs from the other Pages. Until a phase is
+the owner no step ("Join only where it helps the owner"). Phase 4 of
+#1951 adds the Recording Hub as a sending Page, in two pull requests
+because the website deploys on merge and the server does not. The server
+half is in: the Recording Hub is in `ORIGIN_PAGES` (a stored recording,
+labelled by its title and never its transcript, closed to every agent key),
+and the AI's "draft from the recording" route writes `originRef` instead of
+marking the recording `routed`. The Page's own box is the second pull
+request. Still to come, in later phases of #1886: hand-offs from the other
+Pages. Until a phase is
 merged, do not describe its part as working.
 
 **Checklist: adding a Page, program or request type to the flow.** Go down
@@ -626,7 +636,8 @@ above does.
    parameter when it closes (so a reload does not open it again).
 3. **If it needs content written:** it is in `ORIGIN_PAGES` with a `check`
    that refuses a missing or deleted record, an `ideaOrigin` the taxonomy
-   ships and the `agentSection` switch that guards it for an agent key, and in
+   ships and the `agentSection` switch that guards it for an agent key (or
+   `null` when no key may read the Page), and in
    `ORIGIN_RECORD_PATHS`; it uses `SendToPipelineButton` and
    `PipelinePieces`, not its own draft or publish code.
 4. **If a piece from this Page has a natural follow-up once live:** an

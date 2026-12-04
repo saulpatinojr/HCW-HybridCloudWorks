@@ -93,8 +93,18 @@ export class OriginRefForbiddenError extends AuthoredError {}
  */
 async function agentMayRead(store, user, page) {
   if (!isAgentUser(user)) return true;
-  return (await agentSwitchesOn(store, user.agent)).includes(page.agentSection);
+  return switchIsOn(page, await agentSwitchesOn(store, user.agent));
 }
+
+/**
+ * Whether one Page's switch is among `on`. A Page that names no switch
+ * (`agentSection: null`, the Recording Hub) is never open to a key, whatever
+ * switches it has on, so the answer for it is always false.
+ */
+const switchIsOn = (page, on) =>
+  typeof page.agentSection === "string" &&
+  page.agentSection !== "" &&
+  on.includes(page.agentSection);
 
 // The switches on one agent key's own record, failing closed: moved to
 // agent-content/agent-switches.js, re-exported here for older importers.
@@ -103,7 +113,7 @@ export { agentSwitchesOn };
 /**
  * The Pages whose references this caller may not see: none for a person,
  * and for an agent key every Page whose switch is off on that key's own
- * record (review of #1890).
+ * record (review of #1890), and every Page that names no switch.
  * A reference carries a record's name, so it is shown only to a caller that
  * could read that Page anyway. Read once per request.
  *
@@ -112,9 +122,7 @@ export { agentSwitchesOn };
 export async function hiddenOriginPages(store, user) {
   if (!isAgentUser(user)) return [];
   const on = await agentSwitchesOn(store, user.agent);
-  return ORIGIN_PAGE_IDS.filter(
-    (id) => !on.includes(ORIGIN_PAGES[id].agentSection),
-  );
+  return ORIGIN_PAGE_IDS.filter((id) => !switchIsOn(ORIGIN_PAGES[id], on));
 }
 
 /**

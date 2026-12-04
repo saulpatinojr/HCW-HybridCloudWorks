@@ -14,9 +14,18 @@
  *     indistinguishable to the editor and the pipeline from any other.
  *
  * What it adds: the input contract (a recording that exists, a transcript
- * within limits, a known content type), the link back (`recordings/{id}` is
- * patched to `routed` with the contentId, so the state survives a client that
- * dies between the two calls RecordingsPage makes), and the error mapping.
+ * within limits, a known content type), the link back, and the error mapping.
+ *
+ * The link back is the draft's `originRef` (#1951 phase 4), the same checked
+ * field every Page that sends work into the Pipeline writes
+ * (page-links/origin-ref.js): the draft names the stored recording, the
+ * Pipeline shows a "sent from" chip, and the Recording Hub lists the
+ * recording's pieces by reading the content records. Until then the
+ * recording itself was patched to `routed` with one `contentId`: a stored
+ * copy of the draft's state that only ever held the latest draft and went
+ * stale when the draft moved on. That write is gone; the status stays an
+ * allowed value (recording-rules.js) for the records that carry it and for
+ * an older website that still sends it.
  *
  * Runs inside the HTTP budget like generateArticleDraft: one model call over
  * at most MAX_TRANSCRIPT_CHARS of text, under the client's 90 s timeout. A
@@ -32,6 +41,14 @@ import { AuthoredError, authoredDetails, failureFields } from '../http/error-res
 import { inferProviderFromUrl } from './draft-from-url.js';
 import { AFTER_MODEL_MARGIN_MS, startBudgetClock } from '../ai/time-budget.js';
 import { isArticleTopic } from '../cms/article-topics.js';
+import {
+  OriginRefError,
+  OriginRefForbiddenError,
+  resolveOriginRef,
+} from '../page-links/origin-ref.js';
+
+/** The Recording Hub's nav id: the Page a recording's draft names in `originRef`. */
+export const RECORDING_ORIGIN_PAGE = 'recording-hub';
 
 /** Below this the model has nothing to work with; the UI has a transcript box. */
 export const MIN_TRANSCRIPT_CHARS = 200;
@@ -89,6 +106,7 @@ export const RECORDING_CONTENT_TYPES = Object.freeze({
 const STATUS_BY_CODE = Object.freeze({
   BAD_INPUT: 400,
   RECORDING_NOT_FOUND: 404,
+  ORIGIN_FORBIDDEN: 403,
   TRANSCRIPT_TOO_SHORT: 422,
   TRANSCRIPT_TOO_LONG: 413,
   PERSIST_REJECTED: null, // carries its own status
@@ -99,7 +117,7 @@ const STATUS_BY_CODE = Object.freeze({
 });
 
 /** Same ceiling as generateArticleDraft: the client aborts at 90 s. Less
- * AFTER_MODEL_MARGIN_MS (the content write and the link-back), it is also the
+ * AFTER_MODEL_MARGIN_MS (the content write), it is also the
  * AI router's budget, so a slow first provider fails over inside it
  * (router.js header, SYNCHRONOUS CALLS HAVE A TIME BUDGET). */
 export const RECORDING_DRAFT_HTTP_BUDGET_MS = 75000;
@@ -196,6 +214,7 @@ async function draftFromRecording({ drafter, store, persist, now, uuid, log }, b
   }
 
   const transcript = checkedTranscript(input, recording);
+  const originRef = await recordingOriginRef(store, input.recordingId, user, log);
 
   const title = input.title || String(recording.title || '').trim() || 'Untitled recording';
   const type = RECORDING_CONTENT_TYPES[input.contentType];
@@ -232,6 +251,9 @@ async function draftFromRecording({ drafter, store, persist, now, uuid, log }, b
     // forge; running it here would double the model cost of every routing.
     runEditorialCritique: false,
     data: recordingDraftData({ parsed, title, postContent, cloudProvider, input, stamp, type }),
+    // Written with the draft in one create, so there is no second write to
+    // lose and the draft never exists without its link.
+    originRef,
   });
   if (result.status !== 200) {
     throw coded('PERSIST_REJECTED', result.body?.error || 'Content was not created', {
@@ -241,26 +263,6 @@ async function draftFromRecording({ drafter, store, persist, now, uuid, log }, b
   }
   const contentId = result.body.contentId;
 
-  // The link back, best-effort. RecordingsPage PATCHes the same fields after
-  // the response, so this write is belt-and-braces for a client that dies in
-  // between — and a failure here must not turn a created draft into a 5xx,
-  // which would invite a retry and a duplicate. The response says whether
-  // the link landed.
-  let linked = true;
-  try {
-    await store.patchDoc('recordings', input.recordingId, {
-      status: 'routed',
-      contentId,
-      routedAt: stamp,
-      routedContentType: input.contentType,
-    });
-  } catch (error) {
-    linked = false;
-    log.warn?.(
-      `[createContentFromRecording] draft created but the recording link-back failed (${error?.code || error?.name || 'error'}); the client PATCH will set it`
-    );
-  }
-
   // Content-free: type and provider only. Identifiers stay out of the trace,
   // as everywhere else in this package.
   log.log?.(
@@ -268,7 +270,10 @@ async function draftFromRecording({ drafter, store, persist, now, uuid, log }, b
   );
   return {
     contentId,
-    linked,
+    // Whether the draft carries its link to the recording (`originRef`).
+    // The name is kept from when it reported the recording patch; no
+    // website reads it.
+    linked: Boolean(originRef),
     draft: {
       title: parsed.title || title,
       summary: parsed.summary || '',
@@ -277,6 +282,37 @@ async function draftFromRecording({ drafter, store, persist, now, uuid, log }, b
       cloudProvider,
     },
   };
+}
+
+/**
+ * The draft's link to the recording, checked the way every Page's reference
+ * is (page-links/origin-ref.js), before the model is called so a refusal
+ * costs nothing. The label is the recording's title, never its transcript.
+ *
+ * The recording was read a moment ago, so the check passes for every
+ * recording this site stores (their ids are uuids). An id the reference
+ * cannot hold (one with a dot or a colon, which this route accepts and no
+ * writer here makes) gets the draft without its link, as before this field
+ * existed, and a content-free warning. A caller that may not name the Page
+ * (an agent key; the route is not open to one today) is refused outright.
+ */
+async function recordingOriginRef(store, recordingId, user, log) {
+  try {
+    return await resolveOriginRef(
+      store,
+      { page: RECORDING_ORIGIN_PAGE, id: recordingId },
+      { user }
+    );
+  } catch (error) {
+    if (error instanceof OriginRefForbiddenError) {
+      throw coded('ORIGIN_FORBIDDEN', 'This caller may not start a piece from a recording.');
+    }
+    if (!(error instanceof OriginRefError)) throw error;
+    log.warn?.(
+      '[createContentFromRecording] the recording cannot be named as the draft origin; drafting without the link'
+    );
+    return null;
+  }
 }
 
 /** The content document a recording draft is created as. */
