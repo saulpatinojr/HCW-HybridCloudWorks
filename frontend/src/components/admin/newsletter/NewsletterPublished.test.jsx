@@ -219,6 +219,25 @@ describe('NewsletterPublished', () => {
       expect(screen.getByTitle('Published newsletter')).toBeInTheDocument();
     });
 
+    it('says why the template cannot be used, links settings and does not reload', async () => {
+      postJSON.mockRejectedValue(
+        Object.assign(new Error('The template chosen in Newsletter settings cannot be used.'), {
+          status: 409,
+          code: 'TEMPLATE_UNUSABLE',
+          templateProblem: { message: 'The template has no {{content}} slot.' },
+        })
+      );
+      const dialog = await moveTo('2099-10-07T09:00');
+      const alert = await within(dialog).findByRole('alert');
+      expect(alert).toHaveTextContent(/send was not moved/);
+      expect(alert).toHaveTextContent('The template has no {{content}} slot.');
+      expect(within(alert).getByRole('link', { name: 'Open Newsletter settings' })).toHaveAttribute(
+        'href',
+        '/admin/newsletter-hub?tab=settings'
+      );
+      expect(detailReads()).toBe(1);
+    });
+
     it('still reloads the issue when it changed elsewhere', async () => {
       refusedWith(
         409,

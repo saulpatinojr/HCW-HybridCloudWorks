@@ -80,6 +80,15 @@ function rescheduleRefusal(err) {
       link: { to: SETTINGS_PATH, label: 'Open Newsletter settings' },
     };
   }
+  if (err?.code === 'TEMPLATE_UNUSABLE') {
+    const reason = err.templateProblem?.message;
+    return {
+      message: `The send was not moved: the template chosen in Newsletter settings cannot be used.${
+        reason ? ` ${reason}` : ''
+      } Fix it or choose another, then move the send again.`,
+      link: { to: SETTINGS_PATH, label: 'Open Newsletter settings' },
+    };
+  }
   return { message: err?.message || 'The send was not moved. Try again.' };
 }
 
