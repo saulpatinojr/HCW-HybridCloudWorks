@@ -15,6 +15,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import LivePagesPage from './LivePagesPage';
+import { PUBLIC_PIECES_OLD_SERVER_QUERIES, PUBLIC_PIECES_QUERY } from '@/lib/publicPieces';
 import { AdminRoleProvider } from '@/hooks/useAdminRole';
 
 const getJSON = vi.fn();
@@ -141,7 +142,7 @@ describe('LivePagesPage', () => {
     expect(screen.queryByText(/The first 500 items are shown/)).not.toBeInTheDocument();
   });
 
-  it("asks for what a visitor can open, with no order, and lists by the public site's rule (#1992)", async () => {
+  it("asks for what a visitor can open, ordered by _ts, and lists by the public site's rule (#1992)", async () => {
     getJSON.mockResolvedValue({
       items: [
         // Served by the public site whatever its flag says, and no publish date.
@@ -158,11 +159,33 @@ describe('LivePagesPage', () => {
     expect(screen.queryByText('Live Page 2')).not.toBeInTheDocument();
     expect(screen.queryByText('Live Page 3')).not.toBeInTheDocument();
     const [[path]] = getJSON.mock.calls;
-    expect(path).toContain('public=true');
-    // `live=true` too, so a server from before #1992 still answers the Live flag.
-    expect(path).toContain('live=true');
-    // No ORDER BY: it left out a live page with no publish date.
-    expect(path).not.toContain('sort=');
+    expect(path).toBe(PUBLIC_PIECES_QUERY);
+    // Not `live=true`: a server from before #1992 ignores `public` and would
+    // narrow to the Live flag, leaving out a piece published without it.
+    expect(path).not.toContain('live=true');
+    // `_ts`, which every document carries, never `publishedAt`, which an
+    // ORDER BY leaves out when a page has none.
+    expect(path).toContain('sort=_ts');
+  });
+
+  it('against a server from before #1992, reads the Live flag and the published statuses (#1992)', async () => {
+    getJSON.mockImplementation((path) => {
+      if (path === PUBLIC_PIECES_QUERY) {
+        return Promise.reject(Object.assign(new Error('sort must be one of'), { status: 400 }));
+      }
+      if (path.includes('live=true')) return Promise.resolve({ items: [liveItem(1)] });
+      // Published without "mark live": the old `live=true` read left it out.
+      return Promise.resolve({ items: [liveItem(1), { ...liveItem(2), Live: false }] });
+    });
+    renderPage();
+
+    expect(await screen.findByText('Live Page 1')).toBeInTheDocument();
+    expect(await screen.findByText('Live Page 2')).toBeInTheDocument();
+    expect(screen.getAllByTestId('live-page-row')).toHaveLength(2);
+    expect(getJSON.mock.calls.map(([path]) => path)).toEqual([
+      PUBLIC_PIECES_QUERY,
+      ...PUBLIC_PIECES_OLD_SERVER_QUERIES,
+    ]);
   });
 
   it('does not display truncation banner when items are under 500', async () => {

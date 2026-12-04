@@ -192,7 +192,7 @@ export function roleLabel(role) {
  *                                 Delete permanently (deleteContentItem, content-workflow.js) are publisher, gated
  *   Publish            publisher  publishContent (cms/publish.js), unpublishContentToInspected (content-workflow.js),
  *                                 cms/content/slug (cms/set-slug.js), cms/content/rehost-images POST (cms/rehost-images.js)
- *   Live Pages         editor     cms/content?live=true&public=true (cms-content.js); Archive (published → archived through
+ *   Live Pages         editor     cms/content?public=true&sort=_ts (cms-content.js, lib/publicPieces.js); Archive (published → archived through
  *                                 transitionContentStatus, cms/content-update.js) is publisher, gated, so the Undo
  *                                 its toast offers reaches only the publisher who archived
  *   Listen & Learn     editor     cms/listen-and-learn (listen-and-learn/book-handlers.js); approving a chapter with

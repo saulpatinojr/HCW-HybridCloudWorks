@@ -144,7 +144,10 @@ export const FORBIDDEN_CONTENT_UPDATE_KEYS = new Set([
   // rule reads these fields for every screen that shows or posts a live
   // piece's address (cms/piece-address.js, `slugPageUrl` first), so a save
   // that could set them could point Live Pages, the pickers, the evidence
-  // import and the Link Hub at any address on any site.
+  // import and the Link Hub at any address on any site. What this holds is
+  // the stored address fields only: a piece with none stored still has an
+  // address worked out from its provider, section and slug, and a save that
+  // changes the provider still moves that one, by design.
   ...PIECE_ADDRESS_FIELDS,
   // Where the piece came from (page-links/origin-ref.js, #1886) is written
   // once, checked against the record it names, when the draft is created.
@@ -420,11 +423,26 @@ export function validateAndNormalizeUpdateContentItemUpdates(updates = {}) {
 }
 
 /** The sentence a save that names a protected field is refused with. */
+/** Why an address field is refused, on a save and on a create alike (#1993). */
+export const PIECE_ADDRESS_REASON =
+  "A piece's address is set only when it is published or by the Slug control, not by a save.";
+
 function protectedFieldMessage(field) {
   const base = `updates cannot modify protected field: ${field}`;
   return PIECE_ADDRESS_FIELDS.includes(field)
-    ? `${base}. A piece's address is set only when it is published or by the Slug control, not by a save.`
+    ? `${base}. ${PIECE_ADDRESS_REASON}`
     : base;
+}
+
+/**
+ * The first address field a new piece's data names, or null. A create may
+ * not set one either (#1993): the publish step and the Slug control are the
+ * only writers, so a piece cannot be created already holding an address.
+ */
+export function addressFieldNamedIn(data = {}) {
+  return (
+    PIECE_ADDRESS_FIELDS.find((field) => Object.hasOwn(data, field)) || null
+  );
 }
 
 /**

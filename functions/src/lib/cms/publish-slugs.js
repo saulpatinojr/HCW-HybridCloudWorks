@@ -126,13 +126,33 @@ export function resolveSlug({ candidate = '', contentId = '', reuse = false, hol
  * one whose last segment was replaced: a stored relative path echoed back
  * unchanged mis-infers exactly the same way.
  */
+/**
+ * The stored curated path as a path. A whole web address
+ * (`https://hybridcloudworks.com/azure/blog/x`) has been seen in the field;
+ * read as a path it became `/https://hybridcloudworks.com/azure/blog/x`, and
+ * the publish write and set-slug then wrote that, and the site's address in
+ * front of it, back to all four address fields (#1991). So a whole address
+ * gives its path on the site, and one that cannot be read gives '' (the path
+ * is then made from the provider, section and slug, as for a piece with none).
+ */
+function storedPath(stored) {
+  const text = String(stored || '').trim();
+  if (!/^https?:\/\//i.test(text)) return text;
+  try {
+    const { pathname } = new URL(text);
+    return pathname === '/' ? '' : pathname;
+  } catch {
+    return '';
+  }
+}
+
 export function resolveCuratedSubpagePath({
   stored = '',
   provider = '',
   section = '',
   slug = '',
 } = {}) {
-  const raw = String(stored || '').replace(/\/+$/, '');
+  const raw = storedPath(stored).replace(/\/+$/, '');
   if (!raw) {
     return provider && slug ? `/${String(provider).toLowerCase()}/${section}/${slug}` : null;
   }
@@ -308,6 +328,8 @@ export function buildSlugPublishUpdate({ contentData = {}, slug = '' }) {
 
 export function toPublicUrl(pathValue) {
   if (!pathValue) return null;
+  // A whole address is never joined to the site's address again (#1991).
+  if (/^https?:\/\//i.test(String(pathValue))) return String(pathValue);
   const path = String(pathValue).startsWith('/') ? String(pathValue) : `/${String(pathValue)}`;
   return `https://hybridcloudworks.com${path}`;
 }

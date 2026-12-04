@@ -359,12 +359,23 @@ export const SQL_NOT_NEVER_PUBLIC =
 
 /**
  * The whole of isPublicDocument in SQL, written wide as SQL_PUBLIC_CLAUSE
- * says: what a visitor can open. The evidence import's list
+ * says: what a visitor can open, and never less. The evidence import's list
  * (ambassador/import-readers.js) and the admin list's `?public=true`
- * (cms-content.js, Live Pages, #1992) read it, and each still holds every
- * row to isPublicDocument (or its browser copy) afterwards.
+ * (cms-content.js, Live Pages, #1992) read it, and each holds every row to
+ * isPublicDocument afterwards, so the answer is the rule's and the SQL only
+ * decides which rows reach it.
+ *
+ * Where SQL and the rule could disagree, the SQL lets the row through:
+ *  - a `contentStatus` that is an array. The rule reads it as text, and
+ *    `String(['published'])` is "published", so the rule calls it public
+ *    while `IN` never matches an array. Every array is let through.
+ *  - a never-public status inside an array (`['drafting']` beside `Status:
+ *    'Live'`). SQL_NOT_NEVER_PUBLIC passes anything that is not a string, and
+ *    the rule refuses it.
+ * Kept apart from SQL_PUBLIC_CLAUSE, which the section counts read without a
+ * rule pass after it.
  */
-export const SQL_PUBLIC_DOCUMENT = `${SQL_PUBLIC_CLAUSE} AND ${SQL_NOT_SOFT_DELETED} AND ${SQL_NOT_NEVER_PUBLIC}`;
+export const SQL_PUBLIC_DOCUMENT = `(${SQL_PUBLIC_CLAUSE} OR IS_ARRAY(c.contentStatus)) AND ${SQL_NOT_SOFT_DELETED} AND ${SQL_NOT_NEVER_PUBLIC}`;
 
 /**
  * What the public LIST endpoint returns per document (T-206).

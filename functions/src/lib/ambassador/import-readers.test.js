@@ -21,14 +21,14 @@ import {
 // check (record-sources/agent-access.js), which loads the database client,
 // and that load must not count against one test's time limit.
 import { listImportSources } from './evidence.js';
-import { SQL_NOT_SOFT_DELETED, SQL_PUBLIC_CLAUSE, isPublicDocument } from '../public-read-rules.js';
+import { SQL_PUBLIC_DOCUMENT, isPublicDocument } from '../public-read-rules.js';
 import { ADDRESS_READS, pieceAddress } from '../cms/piece-address.js';
 
 describe('the content reader', () => {
   const reader = IMPORT_READERS.content;
 
   it('lists live content with the public site clauses', () => {
-    expect(reader.listQuery).toContain(`WHERE ${SQL_PUBLIC_CLAUSE} AND ${SQL_NOT_SOFT_DELETED}`);
+    expect(reader.listQuery).toContain(`WHERE ${SQL_PUBLIC_DOCUMENT}`);
     // A draft is never public, so the picker does not list one the import would refuse.
     expect(reader.listQuery).toContain(
       '(NOT IS_STRING(c.contentStatus) OR NOT (c.contentStatus IN ("drafting")))',
@@ -150,7 +150,7 @@ describe('a live piece’s link (#1976)', () => {
 
   it('still lists and files only what visitors can open', () => {
     expect(reader.accepts).toBe(isLiveContent);
-    expect(reader.listQuery).toContain(`WHERE ${SQL_PUBLIC_CLAUSE} AND ${SQL_NOT_SOFT_DELETED}`);
+    expect(reader.listQuery).toContain(`WHERE ${SQL_PUBLIC_DOCUMENT}`);
   });
 });
 

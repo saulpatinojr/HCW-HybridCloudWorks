@@ -10,7 +10,7 @@ import CardHeading from '@/components/admin/shared/CardHeading';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import InfoCard from '@/components/admin/shared/InfoCard';
 import PageHeader from '@/components/admin/shared/PageHeader';
-import { getJSON } from '@/lib/api';
+import { fetchPublicPieces } from '@/lib/publicPieces';
 import { liveRecordKey, selectLiveItems } from './livePages/liveItems';
 import LivePageRow from './livePages/LivePageRow';
 import { useLivePageArchive } from './livePages/useLivePageArchive';
@@ -23,19 +23,13 @@ const LIVE_PAGES_HELP = [
 ];
 
 /**
- * The live pages: every page a visitor can open (#1992). `public=true` is the
- * public site's own rule on the server, and the page holds each row to the
- * same rule again (isLiveRecord). `live=true` is sent beside it for a server
- * from before #1992, which ignores `public` and answers the Live flag as it
- * always did, so the page works against either server.
- *
- * No `sort`. It used to ask for `sort=publishedAt`, and Cosmos leaves a
- * document without that field out of an ORDER BY, so a live page with no
- * publish date (an older one) was never listed. The 500 the filter admits
- * come back in no promised order, and the page orders them newest first
- * itself (getRecencyScore). The site has far fewer live pages than 500.
+ * The live pages: every page a visitor can open (#1992), read through
+ * fetchPublicPieces (lib/publicPieces.js), which the Link Hub shares. It asks
+ * the server for the public site's own rule ordered by `_ts`, and against a
+ * server from before #1992 falls back to the Live flag and the published
+ * statuses together. The page orders the rows newest first itself
+ * (getRecencyScore), and holds each to isLiveRecord again (selectLiveItems).
  */
-export const LIVE_PAGES_QUERY = 'cms/content?live=true&public=true&limit=500';
 
 /**
  * The Live Pages page: every page the site serves, newest first, each with Open
@@ -51,10 +45,7 @@ export default function LivePagesPage() {
     data: contentItems,
     loading: contentLoading,
     error: contentError,
-  } = usePublicData(
-    () => getJSON(LIVE_PAGES_QUERY).then((res) => res.items || []),
-    authReady ? `live-pages:content:${attempt}` : ''
-  );
+  } = usePublicData(() => fetchPublicPieces(), authReady ? `live-pages:content:${attempt}` : '');
 
   // Legacy blogs via the public list — this page only renders live records,
   // which is exactly the server-side public filter.

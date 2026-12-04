@@ -554,4 +554,55 @@ describe("cms content list ?public=true, what a visitor can open (#1992)", () =>
     expect(SQL_PUBLIC_DOCUMENT).toContain(SQL_NOT_SOFT_DELETED);
     expect(SQL_PUBLIC_DOCUMENT).toContain('"drafting"');
   });
+
+  it("the SQL lets every array status through, and the rule decides it (C2)", () => {
+    // `String(['published'])` is "published", so the rule calls the row
+    // public, while `IN` never matches an array: the SQL must not drop it.
+    expect(SQL_PUBLIC_DOCUMENT).toContain(
+      `(${SQL_PUBLIC_CLAUSE} OR IS_ARRAY(c.contentStatus))`,
+    );
+    // A never-public status is refused only as a string, so an array of it
+    // reaches the rule, which refuses it.
+    expect(SQL_PUBLIC_DOCUMENT).toContain("NOT IS_STRING(c.contentStatus) OR");
+  });
+
+  it("answers public=true by isPublicDocument, so the rows are the rule's (C2)", async () => {
+    const rows = [
+      { id: "array-published", contentStatus: ["published"] },
+      { id: "array-drafting", contentStatus: ["drafting"], Status: "Live" },
+      { id: "plain-published", contentStatus: "published", Live: false },
+      { id: "draft", contentStatus: "drafting", Live: true },
+      { id: "flag", Live: true },
+      { id: "deleted", Live: true, softDeletedAt: "2026-01-01T00:00:00Z" },
+    ];
+    const store = makeStore({ queryDocs: vi.fn(async () => rows) });
+    const h = createCmsContentHandlers({ guard: allowGuard, store });
+
+    const res = await h.list(
+      makeRequest({ query: { public: "true", limit: "500" } }),
+      context,
+    );
+    const body = JSON.parse(res.body);
+    expect(body.items.map((r) => r.id)).toEqual([
+      "array-published",
+      "plain-published",
+      "flag",
+    ]);
+    expect(body.total).toBe(3);
+
+    // Without `public` the rows are answered as the query returned them.
+    const plain = await h.list(makeRequest({ query: { live: "true" } }), context);
+    expect(JSON.parse(plain.body).items).toHaveLength(rows.length);
+  });
+
+  it("orders by _ts, which every document carries (R4)", async () => {
+    const store = makeStore();
+    const h = createCmsContentHandlers({ guard: allowGuard, store });
+    expect(LIST_SORT_FIELDS).toContain("_ts");
+    await h.list(
+      makeRequest({ query: { public: "true", sort: "_ts", limit: "500" } }),
+      context,
+    );
+    expect(store.queryDocs.mock.calls[0][1]).toMatch(/ORDER BY c\["_ts"\] DESC$/);
+  });
 });

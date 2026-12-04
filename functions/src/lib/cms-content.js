@@ -2,12 +2,14 @@
  * Content CRUD handler logic, ported from Site-Main cms-functions.js.
  *
  * Source semantics preserved (listContentItems :6622, getContentItem :3278):
- *   - list: optional contentStatus filter, limit clamped to 100 (default 25),
- *     NO ordering by default — the source query has no orderBy, and adding
- *     one would change which items appear under the limit. `?sort=` opts a
- *     caller in (LIST_SORT_FIELDS). Live Pages asked for `publishedAt` (ADR
- *     0033 §1) until #1992; it now asks for `public=true` (liveClause) and
- *     no order, because an ORDER BY leaves out a page with no publish date.
+ *   - list: optional contentStatus filter, limit clamped to LIST_MAX_LIMIT
+ *     (500; default 25), NO ordering by default — the source query has no
+ *     orderBy, and adding one would change which items appear under the
+ *     limit. `?sort=` opts a caller in (LIST_SORT_FIELDS). Live Pages asked
+ *     for `publishedAt` (ADR 0033 §1) until #1992; it now asks for
+ *     `public=true` (liveClause, held to isPublicDocument after the query)
+ *     ordered by `_ts`, which every document carries, because an ORDER BY
+ *     on `publishedAt` leaves out a page with no publish date.
  *   - `?kind=` and `?ideaOrigin=` (ADR 0033 §4) match the stored field OR,
  *     for a record that predates the taxonomy, the value its `type` /
  *     `source` derives to — so the filter agrees with the chip the list shows.
@@ -31,7 +33,7 @@ import {
   derivedOriginSources,
 } from "./cms/taxonomy-fields.js";
 import { errorFacts } from './http/error-response.js';
-import { SQL_PUBLIC_DOCUMENT } from './public-read-rules.js';
+import { isPublicDocument, SQL_PUBLIC_DOCUMENT } from './public-read-rules.js';
 import {
   answerWithoutHiddenOrigins,
   mayFilterByOrigin,
@@ -147,6 +149,10 @@ export const LIST_SORT_FIELDS = Object.freeze([
   "updatedAt",
   "fetchedAt",
   "createdAt",
+  // The time Cosmos last wrote the document. Cosmos sets it on every
+  // document and the container's `/*` index covers it, so ordering by it
+  // leaves nothing out; Live Pages and the Link Hub ask for it (#1992).
+  "_ts",
 ]);
 
 /**
@@ -281,8 +287,12 @@ function searchClause(search, parameters) {
  * server from before #1992 ignores `public` and answers the Live flag, as it
  * always did, so the page works against either server.
  */
+function isPublicQuery(query) {
+  return query.get("public") === "true";
+}
+
 function liveClause(query) {
-  if (query.get("public") === "true") return `(${SQL_PUBLIC_DOCUMENT})`;
+  if (isPublicQuery(query)) return `(${SQL_PUBLIC_DOCUMENT})`;
   return query.get("live") === "true" ? "c.Live = true" : null;
 }
 
@@ -407,11 +417,17 @@ export function createCmsContentHandlers({
         if (!(await mayFilterByOrigin(store, auth.user, originPage))) {
           return json(403, { error: "This key may not list by that Page." });
         }
-        const items = await store.queryDocs(
+        const rows = await store.queryDocs(
           "content",
           built.query,
           built.parameters,
         );
+        // `public=true` is answered by the rule itself: the SQL is a wide
+        // first pass (SQL_PUBLIC_DOCUMENT), so a page may hold fewer rows than
+        // `limit` after this, and a short page does not mean the list ended.
+        const items = isPublicQuery(request.query)
+          ? rows.filter(isPublicDocument)
+          : rows;
         return json(200, { success: true, items, total: items.length });
       },
     ),
