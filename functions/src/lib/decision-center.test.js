@@ -329,6 +329,7 @@ describe('collectDecisions — roles', () => {
       'social',
       'forge-queue',
       'cost',
+      'server-deploy',
       'reminders',
       'ambassador',
     ]);

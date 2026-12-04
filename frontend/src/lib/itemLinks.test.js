@@ -9,8 +9,10 @@ import {
   CONTENT_STAGE_PATHS,
   LINK_PARAMS,
   contentItemHref,
+  DEPLOY_WORKFLOW_URL,
   decisionHref,
   isAdminPath,
+  isAllowedOutsideLink,
 } from './itemLinks';
 import { CONTENT_STATUS, contentStatusInfo } from './status';
 import { statusParamFor } from '@/components/admin/TypedReviewList';
@@ -22,6 +24,7 @@ import { TABS as SOCIAL_TABS } from '@/components/admin/social/tabs';
 import { TABS as FORGE_TABS } from '@/components/admin/forge-studio/tabs';
 import * as api from '../../../functions/src/lib/decision-center/links.js';
 import { REVIEW_DECISION_STATUSES } from '../../../functions/src/lib/cms/content-status.js';
+import { DEPLOY_WORKFLOW_URL as SERVER_DEPLOY_WORKFLOW_URL } from '../../../functions/src/lib/server-deploy/attention.js';
 
 describe('contentItemHref — one place maps a stage to its page', () => {
   it('opens each stage where it is worked', () => {
@@ -85,6 +88,19 @@ describe('decisionHref', () => {
     expect(at('/administrator')).toBe('/admin');
     expect(at(undefined)).toBe('/admin');
     expect(isAdminPath('/admin/review-queue\\x')).toBe(false);
+  });
+
+  it('opens the server deploy workflow on GitHub, and no other outside page (#1971)', () => {
+    const at = (href) => decisionHref({ href, source: { collection: 'admin_config' } });
+    expect(at(DEPLOY_WORKFLOW_URL)).toBe(DEPLOY_WORKFLOW_URL);
+    expect(isAllowedOutsideLink(DEPLOY_WORKFLOW_URL)).toBe(true);
+    expect(at(`${DEPLOY_WORKFLOW_URL}/x`)).toBe('/admin');
+    expect(at('https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions')).toBe('/admin');
+    expect(isAllowedOutsideLink('/admin')).toBe(false);
+  });
+
+  it('allows the very address the server sends for that item', () => {
+    expect(DEPLOY_WORKFLOW_URL).toBe(SERVER_DEPLOY_WORKFLOW_URL);
   });
 });
 

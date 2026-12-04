@@ -292,6 +292,39 @@ Azure is down only GitHub's email arrives; nothing here replaces that email.
 And the watcher only exists once the Functions app has been deployed with it,
 which is itself a manual deploy.
 
+### Server changes waiting for a deploy
+
+The drift check above catches a server deploy forgotten for hours. A shorter
+gap matters too: a merge deploys the website at once, but the server code
+under `functions/` goes live only when the owner runs
+[Deploy Functions](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml)
+and approves it, and until then the live website can ask for server code that
+is not there
+([#1971](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1971)).
+So the same hourly read in `checkAgentHealth`
+(`functions/src/lib/server-deploy/watch.js`) also asks GitHub's public API for
+the newest successful Deploy Functions run on `main` and the commits on `main`
+under `functions/` since the commit it deployed. It lists the newest 10 runs
+on `main` with no status filter and reads each one by its id, newest first,
+until one says it finished successfully. GitHub's own "successful runs only"
+filter is not used, because it is answered from a search index that can lag a
+finished run (the same reason the deploy drift check reads runs by id). While
+any are waiting:
+
+| Where | What the owner sees | When it goes |
+| --- | --- | --- |
+| Dashboard, Decision Center, Governance | **Server changes are waiting for a deploy**, with how many merges and since when; high priority after a day. The row opens Deploy Functions on GitHub in a new tab | At the next hourly read after a successful run of Deploy Functions on `main` |
+| Telegram, through the reminders sheet | **Due today: Server changes are waiting for a deploy**, the morning after the oldest waiting merge (when 30 or more are waiting, the first page GitHub gives does not reach the oldest, so the morning after the last deploy), then **Overdue: …** weekly. The row on Platform Settings, Reminders is kept by "the server deploy check" and cannot be edited there | The same, and the row leaves the sheet |
+
+When no successful deploy is among the newest 10 runs on `main`,
+both stay silent rather than show a reminder that may be false. When GitHub
+cannot be read, the Dashboard item goes after three hours, but the Telegram
+row is left as it is for a day, so it is not said again when GitHub answers;
+after a day without a good read the row goes too. The watch takes the newest
+listed run that succeeded as the one that is live, so a re-run of an older run (a
+rollback) is not seen.
+This needs the Functions app deployed with it, like the watcher above.
+
 ## The rules
 
 | Rule | Sev | Fires when | What it usually means | Look at first |

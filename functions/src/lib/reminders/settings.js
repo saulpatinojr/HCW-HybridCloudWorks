@@ -39,10 +39,11 @@ export {
 
 export const REMINDERS_CONFIG_ID = 'reminders';
 /**
- * 220 since #1886: 180 rows for the owner (unchanged) and 20 for each row
- * provider below.
+ * 221 since #1971: 180 rows for the owner (unchanged since #1886), 20 each
+ * for the credential register and Ambassador, and 1 for the server deploy
+ * check (PROVIDED_ROWS below).
  */
-export const MAX_REMINDERS = 220;
+export const MAX_REMINDERS = 221;
 /**
  * Rows kept for the credential register's own reminders, which an editor's
  * save of the sheet cannot use (review of #1039): without the reserve, a
@@ -179,6 +180,16 @@ export const PROVIDED_ROWS = Object.freeze([
     agentSection: 'admin.spotlight',
     ownDashboardSource: true,
   }),
+  // One row while server code on main waits for a deploy (#1971,
+  // server-deploy/reminder-rows.js). The Dashboard lists it from its own
+  // source (decision-center/sources.js), so the reminders source skips it.
+  Object.freeze({
+    prefix: 'server-deploy-',
+    reserved: 1,
+    keeper: 'the server deploy check',
+    agentSection: 'admin.platform',
+    ownDashboardSource: true,
+  }),
 ]);
 
 /*
@@ -272,7 +283,7 @@ export function mergeStoredStamps(value, storedDoc) {
   const ownLimit = MAX_REMINDERS - PROVIDED_RESERVED_ROWS;
   if (ownRows.length > ownLimit) {
     fail(
-      `reminders may hold at most ${ownLimit} of your own entries; ${PROVIDED_RESERVED_ROWS} are kept for the credential register and Ambassador`
+      `reminders may hold at most ${ownLimit} of your own entries; ${PROVIDED_RESERVED_ROWS} are kept for the rows other parts of the platform keep`
     );
   }
   const reminders = [...ownRows, ...storedProvidedRows(storedDoc)];
