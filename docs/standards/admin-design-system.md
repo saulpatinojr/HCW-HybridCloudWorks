@@ -525,6 +525,12 @@ on:
   start of a string or further inside one, as in `'1px solid #e5e7eb'`),
   `rgb()` and the like given numbers, or a colour given by its name to
   something that takes a colour (`fill="red"`, `color: 'white'`);
+- a colour class whose colour name the stylesheet does not define, such as
+  `text-slate-blue`: a `text-`, `bg-`, `border-`, `ring-`, `fill-` or
+  `stroke-` class is accepted only when its name is a `--color-*` line in
+  `index.css` or one of Tailwind's words that are not colours (`text-sm`,
+  `border-dashed`, `bg-cover`). Such a class colours nothing today, and
+  would bring colour back the day someone defined it (#1979);
 - a picture character (an emoji).
 
 **The count is zero.** By the test's own count the admin folders hold no
