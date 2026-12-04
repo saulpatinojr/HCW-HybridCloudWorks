@@ -8,6 +8,7 @@ import { randomBytes } from 'node:crypto';
 import { resolvedSetting } from '../auth/client-identity.js';
 import { LOCK_CODES } from './public-lock.js';
 import { readCoderConfig } from './coder-status.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 
 export const VISITOR_SESSION_SWITCH = 'LABS_VISITOR_SESSIONS_ENABLED';
 export const VISITOR_MAX_CONCURRENT_SWITCH = 'LABS_VISITOR_MAX_CONCURRENT';
@@ -290,7 +291,7 @@ export const FINISH_ATTEMPTS = 3;
 
 /** A write that lost to another writer: the record changed (412) or is gone (404). */
 export const lostRace = (error) =>
-  [412, 404].some((code) => error?.code === code || error?.statusCode === code);
+  isPreconditionFailed(error) || error?.code === 404 || error?.statusCode === 404;
 
 
 /**

@@ -150,7 +150,11 @@ foreach ($directory in $actualDirectories) {
   }
 }
 
+# In a worktree (a second working folder of the same clone) `.git` is a file
+# that points at the clone, not a folder, so it is left out here as well as
+# from the folders above (#2051).
 $actualRootFiles = Get-ChildItem -LiteralPath $repositoryRoot -File -Force |
+  Where-Object Name -ne '.git' |
   Select-Object -ExpandProperty Name
 foreach ($file in $actualRootFiles) {
   if ($file -notin $allowedRootFiles) {

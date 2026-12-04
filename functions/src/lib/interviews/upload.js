@@ -86,6 +86,7 @@ import {
   writeProvenance,
 } from './upload-sessions.js';
 import { completeUpload } from './upload-complete.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 
 export {
   CONTENT_CONTAINER,
@@ -173,7 +174,7 @@ async function openUpload(deps, request, context) {
     context.log?.(`interviewUploadOpen: opened (${session.bytes} B, ${session.blockCount} blocks)`);
     return json(201, { uploadId: session.uploadId, blockSize: BLOCK_SIZE, blockCount: session.blockCount });
   } catch (error) {
-    if (error?.code === 412) return json(409, { error: 'The interview changed while the upload was opened; try again' });
+    if (isPreconditionFailed(error)) return json(409, { error: 'The interview changed while the upload was opened; try again' });
     // Code or status only: a Storage or Cosmos message carries the request URL, which names the blob.
     context.error(`interviewUploadOpen failed (${error?.code ?? error?.statusCode ?? 'n/a'})`);
     return json(500, { error: 'Failed to open the upload' });

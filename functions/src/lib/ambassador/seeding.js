@@ -8,6 +8,7 @@
 import { CONTAINER } from './model.js';
 import { DEFAULT_PROGRAMS, SUPERSEDED_SEED_VALUES, currentSeedRevision } from './programs.js';
 import { fillInSeed } from './seed-fill.js';
+import { isAlreadyExists } from '../cosmos-precondition.js';
 
 /** One seed as the stored document: enabled, ordered, stamped. */
 function seededDoc(ctx, program, order) {
@@ -66,7 +67,7 @@ async function insertSeed(ctx, doc) {
   try {
     return (await ctx.store.createDoc(CONTAINER, doc)) || doc;
   } catch (error) {
-    if (error?.code !== 409) throw error;
+    if (!isAlreadyExists(error)) throw error;
     const stored = await ctx.store.readDoc(CONTAINER, doc.id, doc.id);
     return stored && !stored.softDeletedAt ? stored : null;
   }

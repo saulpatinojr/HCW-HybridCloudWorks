@@ -62,6 +62,7 @@ import {
 } from '../cms/repo-draft-source.js';
 import { isAuthoredError, storedFailure } from '../http/error-response.js';
 import { msOf } from './drift-verdict.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
 const MINUTE_MS = 60 * 1000;
 
@@ -265,7 +266,7 @@ async function writeDriftRecord(store, current, next) {
     else await store.createDoc(CONTAINER, next);
     return true;
   } catch (error) {
-    if (error?.code === 412 || error?.code === 409) return false;
+    if (isLostWriteRace(error)) return false;
     throw error;
   }
 }

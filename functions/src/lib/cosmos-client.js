@@ -21,6 +21,7 @@ import { CosmosClient } from '@azure/cosmos';
 import { DefaultAzureCredential, ManagedIdentityCredential } from '@azure/identity';
 import { assertReplaceDocIfMatchCall } from './cosmos-call-shape.js';
 import { refuseWriteAfterJobAbort } from './job-context.js';
+import { isPreconditionFailed } from './cosmos-precondition.js';
 
 let client = null;
 let database = null;
@@ -494,7 +495,7 @@ async function readModifyWrite(target, entries, { attempt = 0, ifMatch = null } 
       .replace(next, { accessCondition: { type: 'IfMatch', condition: current._etag } });
     return resource;
   } catch (err) {
-    if (err.code === 412 && attempt === 0) {
+    if (isPreconditionFailed(err) && attempt === 0) {
       return readModifyWrite(target, entries, { attempt: attempt + 1, ifMatch });
     }
     throw err;

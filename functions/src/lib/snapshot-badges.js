@@ -6,6 +6,7 @@
  */
 import { errorFacts } from './http/error-response.js';
 import { legacyBadgePathsOf, repointAll } from './legacy-badge-url.js';
+import { isPreconditionFailed } from './cosmos-precondition.js';
 
 /**
  * Re-point the certifications whose badge still names the decommissioned
@@ -94,7 +95,7 @@ async function persistRepoint(patch, row, changes, log) {
     await patch(row.id, changes, row._etag);
     return 'written';
   } catch (error) {
-    if (error?.code === 412 || error?.statusCode === 412) return 'conflict';
+    if (isPreconditionFailed(error)) return 'conflict';
     log?.warn?.(
       `[publishSnapshot] could not persist a re-pointed badge: ${errorFacts(error)}`
     );
