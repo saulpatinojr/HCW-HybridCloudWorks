@@ -126,16 +126,41 @@ export async function galleryRowNames(store, addresses, paths) {
 }
 
 /**
+ * The path a storage address has on ANY storage account,
+ * `/{container}/{name}`, as written and as `new URL` encodes it.
+ * storage-ref.js reads every `*.blob.core.windows.net` address as the same
+ * file, so the gallery counts such an address as a use whatever the account.
+ * A site path (it starts with `/`) is asked as the whole path of an address
+ * on any host by the any-host questions (`COMPARE.onAnyHost`, and with a
+ * `?` or `#` after it by `COMPARE.queryString`), so another account's address
+ * keeps the file too. Any other host with the same path keeps it as well,
+ * which only keeps more (#1977 review).
+ */
+export function storageAccountPathsOf(container, name) {
+  const path = `/${container}/${name}`;
+  let encoded = path;
+  try {
+    encoded = new URL(path, 'https://account.invalid').pathname;
+  } catch {
+    // keep the path as written
+  }
+  return [...new Set([path, encoded])];
+}
+
+/**
  * Whether anything outside the file's own container names it: a page, an
  * older record, a gallery row or a record a Pick button writes to. Each
  * check fails closed, so "yes" also means "could not tell".
  */
 export async function namedElsewhere(d, container, name) {
   const file = { storagePath: `${container}/${name}` };
-  const addresses = fileAddressesOf(file, {
-    blobUrlFor: d.storage.getBlobUrl,
-    siteOrigins: siteOriginsFrom(d.env),
-  });
+  const addresses = [
+    ...fileAddressesOf(file, {
+      blobUrlFor: d.storage.getBlobUrl,
+      siteOrigins: siteOriginsFrom(d.env),
+    }),
+    ...storageAccountPathsOf(container, name),
+  ];
   if (await pageStillNamesFile(d.store, addresses)) return true;
   if (await olderRecordUsesImage(d.store, addresses)) return true;
   if ((await storesNamingFile(d.store, addresses)).length > 0) return true;

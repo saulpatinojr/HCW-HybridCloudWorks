@@ -13,7 +13,13 @@ import {
   mirrorCleanupStorage,
   rotated,
 } from './mirror-image-cleanup.js';
-import { GALLERY_ROW_ANY_HOST_QUERY, GALLERY_ROW_QUERY_STRING_QUERY, galleryRowNames } from './mirror-image-names.js';
+import {
+  GALLERY_ROW_ANY_HOST_QUERY,
+  GALLERY_ROW_QUERY_STRING_QUERY,
+  galleryRowNames,
+  namedElsewhere,
+  storageAccountPathsOf,
+} from './mirror-image-names.js';
 import { anyDocumentNames } from '../gallery/file-addresses.js';
 import { storesNamingFile } from '../gallery/picked-image-stores.js';
 import * as blobStorage from '../blob-storage.js';
@@ -150,6 +156,25 @@ describe('a gallery row that names the file with a suffix', () => {
     // Only a site path is asked this way; a whole address is asked exactly.
     expect(asked).toEqual([path]);
     expect(GALLERY_ROW_ANY_HOST_QUERY).toContain('ENDSWITH(c.imageUrl, @u)');
+  });
+});
+
+describe('a storage address on another account', () => {
+  it('is asked for by the path such an address has, on any host', async () => {
+    expect(storageAccountPathsOf('blogs', 'b1/images/cover.png')).toEqual(['/blogs/b1/images/cover.png']);
+    const asked = [];
+    const store = {
+      queryDocs: vi.fn(async (_c, query, params) => {
+        if (query === GALLERY_ROW_ANY_HOST_QUERY) asked.push(params[0].value);
+        // A gallery row holding https://otheraccount.blob.core.windows.net/blogs/b1/images/cover.png
+        return query === GALLERY_ROW_ANY_HOST_QUERY && params[0].value === '/blogs/b1/images/cover.png'
+          ? [{ id: 'g' }]
+          : [];
+      }),
+    };
+    const d = { store, storage: { getBlobUrl: (c, n) => `https://account.example/${c}/${n}` }, env: {} };
+    expect(await namedElsewhere(d, 'blogs', 'b1/images/cover.png')).toBe(true);
+    expect(asked).toContain('/blogs/b1/images/cover.png');
   });
 });
 
