@@ -61,7 +61,16 @@ const elementName = (node) => node.openingElement.name.name;
 
 /** The boxes that need a name: shared components and plain elements. */
 const CONTROLS = new Set(['Input', 'Textarea', 'SelectTrigger', 'input', 'textarea', 'select']);
-const NAMED_BY_VALUE = new Set(['"submit"', '"button"', '"reset"', '"image"']);
+// An input that is a button takes its name from an attribute, not a label:
+// submit and reset fall back to the browser's own word when `value` is
+// missing, a plain button has no name without `value`, and an image button
+// is named by `alt`.
+const NAME_SOURCE_BY_TYPE = new Map([
+  ['"submit"', null],
+  ['"reset"', null],
+  ['"button"', 'value'],
+  ['"image"', 'alt'],
+]);
 
 /** Every box in one file's text that has no name, as `line` numbers. */
 function unnamedInputs(text) {
@@ -107,11 +116,20 @@ function unnamedInputs(text) {
   const labelsItsId = (name) =>
     new RegExp(`function ${name}\\s*\\(\\s*\\{[^}]*\\bid\\b[\\s\\S]*?htmlFor=\\{id\\}`).test(text);
 
+  // A button-like input named by its own attribute (see NAME_SOURCE_BY_TYPE).
+  const namedByOwnAttribute = (node, type) => {
+    if (!NAME_SOURCE_BY_TYPE.has(type)) return false;
+    const source = NAME_SOURCE_BY_TYPE.get(type);
+    if (!source) return true;
+    const own = attribute(node, source);
+    return Boolean(own) && written(own.value) !== '""';
+  };
+
   const isNamed = ({ node, ancestors }) => {
     if (attribute(node, 'aria-label') || attribute(node, 'aria-labelledby')) return true;
     const type = written(attribute(node, 'type')?.value);
     if (type === '"hidden"') return true;
-    if (elementName(node) === 'input' && NAMED_BY_VALUE.has(type)) return true;
+    if (elementName(node) === 'input' && namedByOwnAttribute(node, type)) return true;
     const className = attribute(node, 'className')?.value;
     if (className?.type === 'Literal' && /(^|\s)hidden(\s|$)/.test(className.value)) return true;
     if (
@@ -166,6 +184,9 @@ describe('the boxes a visitor types into or picks from', () => {
       '<label>Pick <select><option>a</option></select></label>',
       '<textarea aria-labelledby="h" />',
       '<input type="submit" value="Send" />',
+      '<input type="submit" />',
+      '<input type="button" value="Add row" />',
+      '<input type="image" src="/go.png" alt="Go" />',
       '<input type="file" className="hidden" />',
       '<input type="text" aria-hidden="true" tabIndex={-1} />',
     ];
@@ -190,6 +211,10 @@ describe('the boxes a visitor types into or picks from', () => {
       '<input type="text" aria-hidden="true" />',
       // A class that only contains the word is not the class `hidden`.
       '<input type="file" className="overflow-hidden" />',
+      // A plain button input needs `value`, and an image button needs `alt`.
+      '<input type="button" />',
+      '<input type="button" value="" />',
+      '<input type="image" src="/go.png" />',
     ]) {
       expect(unnamedInputs(`const A = () => ${jsx};`), jsx).toEqual([1]);
     }
