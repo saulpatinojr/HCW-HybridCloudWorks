@@ -535,74 +535,22 @@ describe("a draft from a recording, read by an agent key (#2096)", () => {
   const agentGuard = {
     requireRole: vi.fn(async () => ({ user: AGENT_USER, role: "editor", error: null })),
   };
-  const piece = {
-    id: "c1",
-    Title: "Example Recording",
-    title: "Example Recording",
-    normalizedTitle: "example recording",
-    recordingTitle: "Example Recording",
-    sourceRecordingId: "rec-example",
-    source: "recording",
-  };
-  // The key's own record (every switch on: the Recording Hub names none),
-  // and the piece; a version row lives in its own container.
-  const readDoc = vi.fn(async (container) => {
-    if (container === "content") return piece;
-    if (container === "content_versions") {
-      return { id: "v1", contentId: "c1", title: "Example Recording", draft: "body" };
-    }
-    return { id: KEY_RECORD_ID, capabilities: { "admin.pipeline": true, "admin.spotlight": true } };
-  });
+  const piece = { id: "c1", Title: "Model title", sourceRecordingId: "rec-example", source: "recording" };
+  const readDoc = async (container) =>
+    container === "content"
+      ? piece
+      : { id: KEY_RECORD_ID, capabilities: { "admin.pipeline": true, "admin.spotlight": true } };
 
-  it("answers one piece without the recording's id or its title", async () => {
-    const h = createCmsContentHandlers({ guard: agentGuard, store: makeStore({ readDoc }) });
-    const res = await h.get(makeRequest({ query: { contentId: "c1" } }), context);
+  it("answers the piece without the recording's id, and a person with it", async () => {
+    const key = createCmsContentHandlers({ guard: agentGuard, store: makeStore({ readDoc: vi.fn(readDoc) }) });
+    const res = await key.get(makeRequest({ query: { contentId: "c1" } }), context);
     expect(res.status).toBe(200);
-    const { item } = JSON.parse(res.body);
-    expect(item).not.toHaveProperty("sourceRecordingId");
-    expect(item).not.toHaveProperty("recordingTitle");
-    expect(item).not.toHaveProperty("normalizedTitle");
-    expect(item.Title).toBe("Untitled draft");
+    expect(JSON.parse(res.body).item).toEqual({ id: "c1", Title: "Model title", source: "recording" });
     expect(res.body).not.toContain("rec-example");
-    expect(res.body).not.toContain("Example Recording");
-  });
 
-  it("answers the same piece to a person as it is stored", async () => {
-    const h = createCmsContentHandlers({ guard: allowGuard, store: makeStore({ readDoc }) });
-    const res = await h.get(makeRequest({ query: { contentId: "c1" } }), context);
-    expect(JSON.parse(res.body).item).toEqual(piece);
-  });
-
-  it("lists the piece the same way, and projects the copy for it", async () => {
-    expect(ADMIN_CONTENT_SNAPSHOT_FIELDS).toContain("recordingTitle");
-    const store = makeStore({ readDoc, queryDocs: vi.fn(async () => [piece]) });
-    const res = await createCmsContentHandlers({ guard: agentGuard, store }).list(makeRequest(), context);
-    expect(JSON.parse(res.body).items).toEqual([
-      { id: "c1", Title: "Untitled draft", title: "Untitled draft", source: "recording" },
-    ]);
-  });
-
-  it("hides the title on the piece's versions too, and reads the piece only for a key", async () => {
-    const rows = [{ id: "v1", title: "Example Recording" }, { id: "v2", title: "A person's title" }];
-    const store = makeStore({ readDoc, queryDocs: vi.fn(async () => rows) });
-    const key = createCmsContentHandlers({ guard: agentGuard, store });
-    const listed = JSON.parse((await key.listVersions(makeRequest({ params: { id: "c1" } }), context)).body);
-    expect(listed.versions.map((row) => row.title)).toEqual(["Untitled draft", "A person's title"]);
-    expect(listed).not.toHaveProperty("recordingTitle");
-    const one = JSON.parse(
-      (await key.getVersion(makeRequest({ params: { id: "c1", versionId: "v1" } }), context)).body,
-    );
-    expect(one.version.title).toBe("Untitled draft");
-    expect(one).not.toHaveProperty("recordingTitle");
-
-    const personStore = makeStore({ readDoc: vi.fn(async () => piece), queryDocs: vi.fn(async () => rows) });
-    const person = createCmsContentHandlers({ guard: allowGuard, store: personStore });
-    const personListed = JSON.parse(
-      (await person.listVersions(makeRequest({ params: { id: "c1" } }), context)).body,
-    );
-    expect(personListed.versions).toEqual(rows);
-    expect(personListed).not.toHaveProperty("recordingTitle");
-    expect(personStore.readDoc).not.toHaveBeenCalled();
+    const person = createCmsContentHandlers({ guard: allowGuard, store: makeStore({ readDoc: vi.fn(readDoc) }) });
+    const mine = await person.get(makeRequest({ query: { contentId: "c1" } }), context);
+    expect(JSON.parse(mine.body).item).toEqual(piece);
   });
 });
 

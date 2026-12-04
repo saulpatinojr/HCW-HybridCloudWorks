@@ -338,13 +338,18 @@ export function createContentCreateHandler({
 
     try {
       const body = await request.json().catch(() => null);
-      const data =
+      const sent =
         body &&
         typeof body.data === "object" &&
         body.data !== null &&
         !Array.isArray(body.data)
           ? body.data
           : {};
+      // Which recording an AI draft was written from is set only by that
+      // writer (content/draft-from-recording.js), which calls
+      // createContentDocument itself. A caller of this route, an agent key
+      // above all, may not plant one (#2096); no screen sends it.
+      const { sourceRecordingId: _notFromCaller, ...data } = sent;
 
       const refusal = refuseCreate(data, auth.role);
       if (refusal) return refusal;

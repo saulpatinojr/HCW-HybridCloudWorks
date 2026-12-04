@@ -117,89 +117,33 @@ export async function hiddenOriginPages(store, user) {
 }
 
 /**
- * The title a caller sees in place of one copied from a record on a Page
- * hidden from it (`copiedTitleField` in origin-pages.js, #2096).
- */
-export const HIDDEN_TITLE = "Untitled draft";
-
-/** The title fields a content document carries, in both spellings. */
-const TITLE_FIELDS = Object.freeze(["title", "Title"]);
-
-/**
- * What the hidden Pages take out of one object, besides the reference: the
- * fields that name their records (`hiddenFields`) and the fields that keep a
- * copied title (`copiedTitleField`). Worked out once per answer.
+ * The fields the hidden Pages take out of an answer besides the reference:
+ * each one's `hiddenFields` (origin-pages.js), such as the older field an AI
+ * draft names its recording in (#2096). Worked out once per answer.
  */
 function hiddenFieldsOf(hidden) {
-  const dropped = new Set();
-  const copiedTitleFields = [];
-  for (const page of hidden) {
-    const entry = ORIGIN_PAGES[page];
-    for (const field of entry?.hiddenFields || []) dropped.add(field);
-    if (entry?.copiedTitleField) {
-      dropped.add(entry.copiedTitleField);
-      copiedTitleFields.push(entry.copiedTitleField);
-    }
-  }
-  return { dropped, copiedTitleFields };
+  return new Set(hidden.flatMap((page) => ORIGIN_PAGES[page]?.hiddenFields || []));
 }
 
-/** The copied titles `source` keeps, trimmed, added to those it sits under. */
-function copiesIn(source, copiedTitleFields, inherited) {
-  const own = copiedTitleFields
-    .map((field) => source[field])
-    .filter((copy) => typeof copy === "string" && copy.trim() !== "")
-    .map((copy) => copy.trim());
-  return own.length ? [...inherited, ...own] : inherited;
-}
-
-/**
- * `out` (a copy of `source` already cleaned) with a title still equal to a
- * copied one replaced by HIDDEN_TITLE. The dedup copy of the title
- * (`normalizedTitle`, cms/content-dedup.js) goes too, since it is the same
- * words in lower case. A title a person has changed since no longer equals
- * the copy, and is left as it is.
- */
-function withCopiedTitlesHidden(source, out, copies) {
-  if (!copies.length) return out;
-  let replaced = false;
-  for (const field of TITLE_FIELDS) {
-    const value = source[field];
-    if (typeof value === "string" && copies.includes(value.trim())) {
-      out[field] = HIDDEN_TITLE;
-      replaced = true;
-    }
+function withoutHiddenIn(value, hidden, dropped) {
+  if (value === null || typeof value !== "object") return value;
+  if (Array.isArray(value))
+    return value.map((entry) => withoutHiddenIn(entry, hidden, dropped));
+  const out = {};
+  for (const [key, entry] of Object.entries(value)) {
+    if (key === "originRef" && hidden.includes(entry?.page)) continue;
+    if (dropped.has(key)) continue;
+    out[key] = withoutHiddenIn(entry, hidden, dropped);
   }
-  if (replaced) delete out.normalizedTitle;
   return out;
 }
 
 /**
- * The walk. A copy kept on an object also covers the objects inside it (a
- * draft's editor `fields`, or the version rows of an answer that names the
- * piece's copy once at the top), because they describe the same piece.
- */
-function withoutHiddenIn(value, hidden, fields, inherited = []) {
-  if (value === null || typeof value !== "object") return value;
-  if (Array.isArray(value))
-    return value.map((entry) => withoutHiddenIn(entry, hidden, fields, inherited));
-  const copies = copiesIn(value, fields.copiedTitleFields, inherited);
-  const out = {};
-  for (const [key, entry] of Object.entries(value)) {
-    if (key === "originRef" && hidden.includes(entry?.page)) continue;
-    if (fields.dropped.has(key)) continue;
-    out[key] = withoutHiddenIn(entry, hidden, fields, copies);
-  }
-  return withCopiedTitlesHidden(value, out, copies);
-}
-
-/**
  * `value` with every `originRef` that names a hidden Page removed, however
- * deep it sits (a list, a snapshot, one draft), and with the other traces
- * of a hidden Page's records that its entry in origin-pages.js lists: the
- * fields that name a record (`hiddenFields`) left out, and a title copied
- * from one (`copiedTitleField`) shown as HIDDEN_TITLE. The same value when
- * nothing is hidden. Plain JSON data only, as every answer here is.
+ * deep it sits (a list, a snapshot, one draft), and with the other fields
+ * that name a hidden Page's records (`hiddenFields` in origin-pages.js) left
+ * out the same way. The same value when nothing is hidden. Plain JSON data
+ * only, as every answer here is.
  */
 export function withoutHiddenOrigins(value, hidden) {
   if (!hidden.length || value === null || typeof value !== "object")

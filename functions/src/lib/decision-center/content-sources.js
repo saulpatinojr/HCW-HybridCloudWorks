@@ -54,8 +54,6 @@ const FIELDS = [
   'link',
   'Cloud Provider',
   'cloudProvider',
-  // A title an AI draft copied from a recording (#2096); see contentDecision.
-  'recordingTitle',
   '_ts',
 ];
 const PROJECTION = FIELDS.map((field) => `c["${field}"]`).join(', ');
@@ -124,7 +122,7 @@ function contentPriority(status, waitingSince, nowMs) {
 function contentDecision(row, category, nowMs) {
   const status = String(row.contentStatus || 'ingested');
   const waitingSince = waitingSinceOf(row);
-  return withCopiedTitle(row, decisionItem({
+  return decisionItem({
     id: `content:${row.id}`,
     category,
     kind: getCanonicalContentTypeForAdmin(row),
@@ -136,21 +134,7 @@ function contentDecision(row, category, nowMs) {
     href: contentHref(row),
     source: { collection: 'content', id: row.id, Live: row.Live === true },
     detail: row['Cloud Provider'] || row.cloudProvider || '',
-  }));
-}
-
-/**
- * The item, carrying `recordingTitle` when its title is still the one an AI
- * draft copied from a recording (#2096). The item's title has been through
- * decisionItem's clean-up, so the copy is set to that, not to the stored
- * one: the answer to an agent key then shows a neutral title in its place
- * and drops the copy (page-links/origin-ref.js, withoutHiddenOrigins).
- */
-function withCopiedTitle(row, item) {
-  const copy = typeof row.recordingTitle === 'string' ? row.recordingTitle.trim() : '';
-  const stored = String(row.Title || row.title || '').trim();
-  if (!copy || stored !== copy) return item;
-  return { ...item, recordingTitle: item.title };
+  });
 }
 
 /** A content source: one window, the rows it keeps, and the category its items land in. */

@@ -153,11 +153,11 @@ export const FORBIDDEN_CONTENT_UPDATE_KEYS = new Set([
   // once, checked against the record it names, when the draft is created.
   // A later save cannot move a piece to another program or invent a Page.
   "originRef",
-  // The copy of a recording's title an AI draft took when the model gave
-  // none (content/draft-from-recording.js, #2096). An agent key is shown a
-  // neutral title while the draft's title still equals it; a save that
-  // could change the copy could make the recording's title show again.
-  "recordingTitle",
+  // The recording an AI draft was written from (content/draft-from-recording.js)
+  // is written once, at the create. An agent key never sees it (#2096,
+  // page-links/origin-pages.js `hiddenFields`), so a save must not let a key
+  // plant one on a piece or change one it cannot see.
+  "sourceRecordingId",
   // An interview's private blocks (ADR 0040, D9 and D10) have one writer
   // each on the server: the consent record is written by POST cms/interviews
   // from the token, the recording's provenance by the upload and fetch

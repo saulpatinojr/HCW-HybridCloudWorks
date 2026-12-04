@@ -376,48 +376,39 @@ describe('getDecisionCenter', () => {
   });
 });
 
-describe('getDecisionCenter — a draft titled from a recording (#2096)', () => {
-  const data = {
-    ...FULL,
-    content: [
-      ...FULL.content,
-      {
-        id: 'rec-draft',
-        contentStatus: 'draft',
-        type: 'coder_corner',
-        Title: 'Example Recording',
-        recordingTitle: 'Example Recording',
-        fetchedAt: '2026-10-05T00:00:00Z',
-      },
-      {
-        id: 'retitled',
-        contentStatus: 'draft',
-        type: 'coder_corner',
-        Title: 'A person chose this',
-        recordingTitle: 'Example Recording',
-        fetchedAt: '2026-10-05T00:00:00Z',
-      },
-    ],
-  };
-  const itemOf = (body, id) => body.items.find((item) => item.id === `content:${id}`);
+describe('getDecisionCenter — what an agent key may not see (#2096)', () => {
+  // A source whose item names a recording, the way a content row could:
+  // the answer goes through the same clean-up as the content routes.
+  const naming = [
+    {
+      id: 'example-source',
+      label: 'Example source',
+      category: 'review',
+      collect: async () => ({
+        items: [
+          {
+            id: 'x1',
+            title: 'Example item',
+            sourceRecordingId: 'rec-example',
+            originRef: { page: 'recording-hub', id: 'rec-example', part: null, label: 'Example' },
+          },
+        ],
+      }),
+    },
+  ];
+  const answerFor = async (guard) =>
+    JSON.parse((await createDecisionCenterHandlers({ guard, store: fakeStore(FULL), now, env: ENV, sources: naming }).getDecisionCenter(request, context)).body);
 
-  it('shows an agent key a neutral title while the title is still the recording’s', async () => {
+  it('leaves the recording out of an agent key’s answer', async () => {
     const guard = { requireRole: vi.fn(async () => ({ user: AGENT_USER, role: 'editor', error: null })) };
-    const res = await createDecisionCenterHandlers({ guard, store: fakeStore(data), now, env: ENV }).getDecisionCenter(
-      request,
-      context
-    );
-    const body = JSON.parse(res.body);
-    expect(itemOf(body, 'rec-draft').title).toBe('Untitled draft');
-    expect(itemOf(body, 'retitled').title).toBe('A person chose this');
-    expect(res.body).not.toContain('Example Recording');
+    const body = await answerFor(guard);
+    expect(body.items).toEqual([{ id: 'x1', title: 'Example item' }]);
   });
 
-  it('shows a person the stored title', async () => {
-    const h = createDecisionCenterHandlers({ guard: guardAs('editor'), store: fakeStore(data), now, env: ENV });
-    const body = JSON.parse((await h.getDecisionCenter(request, context)).body);
-    expect(itemOf(body, 'rec-draft').title).toBe('Example Recording');
-    expect(itemOf(body, 'retitled')).not.toHaveProperty('recordingTitle');
+  it('shows a person the item as it is', async () => {
+    const body = await answerFor(guardAs('editor'));
+    expect(body.items[0].sourceRecordingId).toBe('rec-example');
+    expect(body.items[0].originRef.page).toBe('recording-hub');
   });
 });
 

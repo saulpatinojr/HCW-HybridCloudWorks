@@ -265,21 +265,25 @@ leave it.
   switch either (`agentSection: null`), so it is refused to every key and
   left out of every answer a key reads.
 - A draft the AI made from a recording also stores the recording's id in
-  an older field, `sourceRecordingId`, and its title is often the
-  recording's own (the model gave none, or gave the same words back).
-  Until 2026-12-04 a key with the Pipeline switch could read both on the
-  draft. The owner decided on 2026-12-04 to hide them
-  ([#2096](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2096)),
-  and they are now hidden the same way as the reference, in the same
-  clean-up every answer to a key goes through
-  (`withoutHiddenOrigins` in `functions/src/lib/page-links/origin-ref.js`):
-  `sourceRecordingId` is left out, and while the draft's title is still
-  the recording's a key sees "Untitled draft" in its place. The draft keeps
-  a copy of that title (`recordingTitle`) so the clean-up can tell; once a
-  person changes the title, the key sees the new one. A person sees every
-  draft as before. Drafts made before this change have no copy, so a key
-  still sees their title if it is the recording's; `sourceRecordingId` is
-  hidden on those too.
+  an older field, `sourceRecordingId`. Until 2026-12-04 a key with the
+  Pipeline switch could read it on the draft, and the draft's title was
+  often the recording's own title. The owner decided on 2026-12-04 to close
+  this ([#2096](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2096)):
+  - The recording's id is left out of the answers a key reads on the
+    content, Drafts, snapshot and Decision Center routes, by the same
+    clean-up that leaves out the reference (`withoutHiddenOrigins` in
+    `functions/src/lib/page-links/origin-ref.js`, reading `hiddenFields` on
+    the Recording Hub's entry). No save may set or change the field, and
+    the create route ignores one a caller sends.
+  - A new AI draft no longer takes the recording's title. When the model
+    gives no title, or gives back the recording's title, the draft is
+    called "Untitled draft"; a title a person typed in is kept. A title
+    the AI writes is, like the body text, the draft's own content, which
+    the Pipeline switch covers.
+  - Drafts made before this change may still carry their recording's
+    title. They are not back-filled; that is the owner's call.
+  - `source: "recording"` and `recordingContentType` stay visible. They
+    say only that a draft came from a recording, not which one.
 
 **What follows from it.** A key with the Second Brain switch on can read
 the text of the owner's recordings, and so can anyone who holds that key.

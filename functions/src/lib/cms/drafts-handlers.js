@@ -126,7 +126,6 @@ const LIST_PROJECTION = [
   "c.Live",
   "c.draftOrigin",
   "c.originRef",
-  "c.recordingTitle",
   "c.kind",
   "c.ideaOrigin",
   "c.type",

@@ -9,6 +9,9 @@ import {
   MAX_TRANSCRIPT_CHARS,
   RECORDING_DRAFT_HTTP_BUDGET_MS,
   RECORDING_ORIGIN_PAGE,
+  UNTITLED_DRAFT,
+  MAX_TITLE_CHARS,
+  draftTitleOf,
 } from './draft-from-recording.js';
 import { AGENT_USER } from '../agent-content/keys.js';
 import { createContentDocument } from '../cms/content-create.js';
@@ -249,54 +252,48 @@ describe('createContentFromRecording', () => {
     expect(drafter.generateDraft.mock.calls[0][0].scrapedTitle).toBe('Landing zones, live');
   });
 
-  describe("keeps a copy of the recording's title only when the draft's title is the recording's (#2096)", () => {
-    const untitledModel = { generateDraft: vi.fn(async () => ({ ...goodDraft, title: '' })) };
-
-    it('copies the title into recordingTitle when the model gave none and the request named none', async () => {
-      const { store, handler } = build({ drafter: untitledModel });
-      const res = parse(await handler(request({ recordingId: 'rec-1', contentType: 'blog_post' }), ctx));
+  describe("the draft's title never borrows the recording's (#2096)", () => {
+    const withTitle = (title) => ({ generateDraft: vi.fn(async () => ({ ...goodDraft, title })) });
+    const titleAfter = async (drafter, body = {}) => {
+      const { store, handler } = build({ drafter });
+      const res = parse(await handler(request({ recordingId: 'rec-1', contentType: 'blog_post', ...body }), ctx));
       expect(res.status).toBe(200);
       const doc = store.data.content.get('content-uuid-1');
-      expect(doc).toMatchObject({
-        Title: 'Landing zones, live',
-        title: 'Landing zones, live',
-        recordingTitle: 'Landing zones, live',
-      });
+      // The answer names the title that was stored, in both spellings.
+      expect(res.body.draft.title).toBe(doc.Title);
+      expect(doc.title).toBe(doc.Title);
+      return doc.Title;
+    };
+
+    it('uses "Untitled draft" when the model gives no title, still telling the model the recording title', async () => {
+      const drafter = withTitle('  ');
+      expect(await titleAfter(drafter)).toBe(UNTITLED_DRAFT);
+      expect(drafter.generateDraft.mock.calls[0][0].scrapedTitle).toBe('Landing zones, live');
     });
 
-    it("keeps a copy when the model gave the recording's title back as its own", async () => {
-      const echo = { generateDraft: vi.fn(async () => ({ ...goodDraft, title: 'Landing zones, live' })) };
-      const { store, handler } = build({ drafter: echo });
+    it('uses "Untitled draft" when the model gives the recording title back, whatever its capitals or spaces', async () => {
+      expect(await titleAfter(withTitle(' LANDING ZONES, LIVE '))).toBe(UNTITLED_DRAFT);
+    });
+
+    it("keeps the model's own title", async () => {
+      expect(await titleAfter(withTitle('Why hub and spoke still wins'))).toBe('Why hub and spoke still wins');
+    });
+
+    it('keeps the title the request typed in when the model gives none or echoes the recording', async () => {
+      expect(await titleAfter(withTitle(''), { title: 'Typed title' })).toBe('Typed title');
+      expect(await titleAfter(withTitle('Landing zones, live'), { title: 'Typed title' })).toBe('Typed title');
+    });
+
+    it('stores no copy of the recording title anywhere but the link label', async () => {
+      const { store, handler } = build({ drafter: withTitle('') });
       await handler(request({ recordingId: 'rec-1', contentType: 'blog_post' }), ctx);
-      expect(store.data.content.get('content-uuid-1').recordingTitle).toBe('Landing zones, live');
+      const { originRef, ...rest } = store.data.content.get('content-uuid-1');
+      expect(originRef.label).toBe('Landing zones, live');
+      expect(JSON.stringify(rest).toLowerCase()).not.toContain('landing zones, live');
     });
 
-    it('keeps no copy when the model gave a title of its own', async () => {
-      const { store, handler } = build();
-      await handler(request({ recordingId: 'rec-1', contentType: 'blog_post' }), ctx);
-      const doc = store.data.content.get('content-uuid-1');
-      expect(doc.Title).toBe('Why hub and spoke still wins');
-      expect(doc).not.toHaveProperty('recordingTitle');
-    });
-
-    it('keeps no copy when the title is the one the request typed', async () => {
-      const { store, handler } = build({ drafter: untitledModel });
-      await handler(request({ recordingId: 'rec-1', contentType: 'blog_post', title: 'Typed title' }), ctx);
-      const doc = store.data.content.get('content-uuid-1');
-      expect(doc.Title).toBe('Typed title');
-      expect(doc).not.toHaveProperty('recordingTitle');
-    });
-
-    it('keeps no copy when the recording has no title either', async () => {
-      const untitled = { id: 'rec-2', transcript: TRANSCRIPT, status: 'new' };
-      const { store, handler } = build({
-        store: memStore({ recordings: [untitled] }),
-        drafter: untitledModel,
-      });
-      await handler(request({ recordingId: 'rec-2', contentType: 'blog_post' }), ctx);
-      const doc = store.data.content.get('content-uuid-1');
-      expect(doc.Title).toBe('Untitled recording');
-      expect(doc).not.toHaveProperty('recordingTitle');
+    it('caps the title at the stored length', () => {
+      expect(draftTitleOf({ title: 'x'.repeat(400) }, {}, 'Rec')).toHaveLength(MAX_TITLE_CHARS);
     });
   });
 

@@ -344,6 +344,12 @@ describe("protected fields cannot be reached through a dotted name (review of #1
       validateAndNormalizeUpdateContentItemUpdates({ originRef: { page: "ambassador" } }),
     ).toThrow(/protected field: originRef/);
   });
+
+  it("refuses the recording an AI draft was written from, so a save cannot plant or change it (#2096)", () => {
+    expect(() =>
+      validateAndNormalizeUpdateContentItemUpdates({ sourceRecordingId: "rec-example" }),
+    ).toThrow(/protected field: sourceRecordingId/);
+  });
 });
 
 describe("a piece's address fields have no writer on this route (#1993)", () => {

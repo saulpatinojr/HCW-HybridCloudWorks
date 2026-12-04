@@ -19,7 +19,6 @@ import {
   withoutHiddenOrigins,
   answerWithoutHiddenOrigins,
   mayFilterByOrigin,
-  HIDDEN_TITLE,
 } from "./origin-ref.js";
 import { FORBIDDEN_CONTENT_UPDATE_KEYS } from "../cms/content-update-validation.js";
 import { DEFAULT_IDEA_ORIGINS } from "../cms/taxonomy.js";
@@ -547,7 +546,7 @@ describe("what the agent key sees (review of #1890)", () => {
   });
 });
 
-describe("a draft's recording, hidden from every agent key (#2096)", () => {
+describe("a draft's recording id, hidden from every agent key (#2096)", () => {
   // Any switches at all: the Recording Hub names none, so it is hidden.
   const keyStore = () => ({
     readDoc: vi.fn(async () => ({
@@ -558,78 +557,40 @@ describe("a draft's recording, hidden from every agent key (#2096)", () => {
   const PERSON = { oid: "u1" };
   const fromRecording = {
     id: "c1",
-    Title: "Example Talk Recording",
-    title: "Example Talk Recording",
-    normalizedTitle: "example talk recording",
-    recordingTitle: "Example Talk Recording",
+    title: "Model title",
     sourceRecordingId: "rec-example",
     recordingContentType: "blog_post",
     source: "recording",
   };
+  const { sourceRecordingId, ...withoutId } = fromRecording;
 
-  it("lists what the Page hides on its entry, so a new field is one line", () => {
+  it("lists the field on the Page's entry, so another one is one line", () => {
     expect(ORIGIN_PAGES["recording-hub"].hiddenFields).toEqual(["sourceRecordingId"]);
-    expect(ORIGIN_PAGES["recording-hub"].copiedTitleField).toBe("recordingTitle");
+    expect(sourceRecordingId).toBe("rec-example");
   });
 
-  it("drops the recording's id and shows a neutral title while the title is still the recording's", () => {
-    expect(withoutHiddenOrigins(fromRecording, ["recording-hub"])).toEqual({
-      id: "c1",
-      Title: HIDDEN_TITLE,
-      title: HIDDEN_TITLE,
-      recordingContentType: "blog_post",
-      source: "recording",
-    });
+  it("drops the id, and keeps that the draft came from a recording and its own title", () => {
+    expect(withoutHiddenOrigins(fromRecording, ["recording-hub"])).toEqual(withoutId);
   });
 
-  it("shows a title a person has changed since, and still drops the id and the copy", () => {
-    const retitled = { ...fromRecording, Title: "A person's title", title: "A person's title" };
-    expect(withoutHiddenOrigins(retitled, ["recording-hub"])).toEqual({
-      id: "c1",
-      Title: "A person's title",
-      title: "A person's title",
-      normalizedTitle: "example talk recording",
-      recordingContentType: "blog_post",
-      source: "recording",
-    });
-  });
-
-  it("drops the id on a draft with no copy (the model titled it, or it predates the copy)", () => {
-    const { recordingTitle, ...older } = fromRecording;
-    expect(recordingTitle).toBeTruthy();
-    const out = withoutHiddenOrigins({ ...older, title: "Model title", Title: "Model title" }, ["recording-hub"]);
-    expect(out).not.toHaveProperty("sourceRecordingId");
-    expect(out.title).toBe("Model title");
-  });
-
-  it("works however deep the piece sits, and a copy covers what is inside its own piece only", () => {
+  it("drops it however deep it sits: a list, a snapshot, one draft", () => {
     const value = {
-      items: [fromRecording, { id: "c2", title: "Example Talk Recording" }],
+      items: [fromRecording, { id: "c2", title: "U" }],
       snapshot: { queue: [{ ...fromRecording, id: "c3" }] },
-      // A versions answer names the copy once at the top, for every row.
-      recordingTitle: "Example Talk Recording",
-      versions: [{ id: "v1", title: "Example Talk Recording " }, { id: "v2", title: "Later" }],
-      draft: { id: "d1", title: "x", recordingTitle: "x", fields: { title: "x" } },
+      draft: { item: fromRecording },
     };
     const out = withoutHiddenOrigins(value, ["recording-hub"]);
-    expect(out.items[0].title).toBe(HIDDEN_TITLE);
-    expect(out.items[0]).not.toHaveProperty("sourceRecordingId");
-    expect(out.snapshot.queue[0].Title).toBe(HIDDEN_TITLE);
-    expect(out.versions.map((row) => row.title)).toEqual([HIDDEN_TITLE, "Later"]);
-    expect(out.draft.fields.title).toBe(HIDDEN_TITLE);
-    expect(out).not.toHaveProperty("recordingTitle");
+    expect(out.items).toEqual([withoutId, { id: "c2", title: "U" }]);
+    expect(out.snapshot.queue[0]).toEqual({ ...withoutId, id: "c3" });
+    expect(out.draft.item).toEqual(withoutId);
     expect(JSON.stringify(out)).not.toContain("rec-example");
-    expect(JSON.stringify(out)).not.toContain("recordingTitle");
   });
 
-  it("does not touch a sibling that only shares the title, when the copy sits on another row", () => {
-    const out = withoutHiddenOrigins({ items: [fromRecording, { id: "c2", title: "Example Talk Recording" }] }, [
-      "recording-hub",
-    ]);
-    expect(out.items[1].title).toBe("Example Talk Recording");
+  it("leaves a piece without the field as it is", () => {
+    expect(withoutHiddenOrigins({ id: "c2", title: "U" }, ["recording-hub"])).toEqual({ id: "c2", title: "U" });
   });
 
-  it("leaves everything as it is when the Recording Hub is not hidden", () => {
+  it("keeps the id when the Recording Hub is not hidden", () => {
     expect(withoutHiddenOrigins(fromRecording, [])).toBe(fromRecording);
     expect(withoutHiddenOrigins(fromRecording, ["ambassador"])).toEqual(fromRecording);
   });
@@ -637,14 +598,11 @@ describe("a draft's recording, hidden from every agent key (#2096)", () => {
   it("rewrites the answer for an agent key, whatever its switches, and leaves a person's untouched", async () => {
     const response = { status: 200, headers: {}, body: JSON.stringify({ item: fromRecording }) };
     const forKey = await answerWithoutHiddenOrigins(keyStore(), AGENT_USER, response);
-    const item = JSON.parse(forKey.body).item;
-    expect(item).not.toHaveProperty("sourceRecordingId");
-    expect(item).not.toHaveProperty("recordingTitle");
-    expect(item.Title).toBe(HIDDEN_TITLE);
+    expect(JSON.parse(forKey.body).item).toEqual(withoutId);
     expect(await answerWithoutHiddenOrigins(keyStore(), PERSON, response)).toBe(response);
   });
 
-  it("keeps the copy out of reach of a later save", () => {
-    expect(FORBIDDEN_CONTENT_UPDATE_KEYS.has("recordingTitle")).toBe(true);
+  it("cannot be set or changed by a later save", () => {
+    expect(FORBIDDEN_CONTENT_UPDATE_KEYS.has("sourceRecordingId")).toBe(true);
   });
 });
