@@ -38,32 +38,13 @@ export const SEARCH_CONSOLE_API_REFERENCE_URL =
 export const URL_INSPECTION_RESULT_URL =
   'https://developers.google.com/webmaster-tools/v1/urlInspection.index/UrlInspectionResult';
 
-/** The page's tabs. Deep links are `?tab=`. */
-export const TABS = Object.freeze([
-  { id: 'performance', label: 'Performance' },
-  { id: 'indexing', label: 'Indexing' },
-  { id: 'sitemaps', label: 'Sitemaps' },
-]);
-
-export const DEFAULT_TAB = 'performance';
-
-const TAB_IDS = new Set(TABS.map((tab) => tab.id));
-
-/** Words someone might type or bookmark, sent to the tab that holds them. */
-export const MOVED_TABS = Object.freeze({
-  pages: 'indexing',
-  coverage: 'indexing',
-  inspection: 'indexing',
-  traffic: 'performance',
-  queries: 'performance',
-  sitemap: 'sitemaps',
-});
-
-/** The tab to show for a `?tab=` value: its own, where it moved, or Performance. */
-export function resolveTab(requested) {
-  const id = Object.hasOwn(MOVED_TABS, requested ?? '') ? MOVED_TABS[requested] : requested;
-  return TAB_IDS.has(id) ? id : DEFAULT_TAB;
-}
+/**
+ * The page's tabs and where a `?tab=` value lands. They live in
+ * components/admin/search-console/tabs.js, which the admin shell's Tabs
+ * sidebar reads without loading this file (#1951), and are passed on here
+ * so the page and its tests read them from one place as before.
+ */
+export { DEFAULT_TAB, MOVED_TABS, TABS, resolveTab } from '@/components/admin/search-console/tabs';
 
 /**
  * Google's verdict on a page, in the words Search Console itself uses.

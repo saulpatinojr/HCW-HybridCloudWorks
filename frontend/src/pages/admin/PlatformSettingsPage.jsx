@@ -18,7 +18,10 @@
  * Each tab mounts only while it is open and loads its own settings, with its
  * own loading and error states, so a failure in one never blanks another.
  * Tabs deep-link with `?tab=`; an id this page does not know lands on the
- * index rather than on a blank page.
+ * index rather than on a blank page. The tab list and that rule are in
+ * platform-settings/tabs.js, which the admin shell's Tabs sidebar reads too
+ * (#1951): while the sidebar is on screen the tab bar below is hidden at the
+ * same width, and on a phone the tab bar stays.
  *
  * Settings stay where the thing they configure is seen working — the Audio
  * tab, the Newsletter Hub, AI Engine, Integrations — and the index is the map.
@@ -40,19 +43,24 @@ import RemindersTab from '@/components/admin/platform-settings/RemindersTab';
 import TaxonomyTab from '@/components/admin/platform-settings/TaxonomyTab';
 import ScheduledTasksTab from '@/components/admin/platform-settings/ScheduledTasksTab';
 import HubTabs from '@/components/admin/HubTabs';
+import { TABS, resolveTab } from '@/components/admin/platform-settings/tabs';
 import { navItemById } from '@/config/adminNav';
 
-export const TABS = Object.freeze([
-  { id: 'index', label: 'All settings', Component: AllSettingsTab },
-  { id: 'platform', label: 'Platform', Component: PlatformTab },
-  { id: 'content', label: 'Content defaults', Component: ContentDefaultsTab },
-  { id: 'taxonomy', label: 'Content types & origins', Component: TaxonomyTab },
-  { id: 'social', label: 'Social automation', Component: SocialAutomationTab },
-  { id: 'audio', label: 'Audio', Component: AudioTab },
-  { id: 'reminders', label: 'Reminders', Component: RemindersTab },
-  { id: 'schedules', label: 'Scheduled tasks', Component: ScheduledTasksTab },
-  { id: 'history', label: 'Change history', Component: ChangeHistoryTab },
-]);
+/**
+ * Each tab's panel, by id. With TABS in platform-settings/tabs.js this is
+ * the whole of adding a tab.
+ */
+const PANELS = Object.freeze({
+  index: AllSettingsTab,
+  platform: PlatformTab,
+  content: ContentDefaultsTab,
+  taxonomy: TaxonomyTab,
+  social: SocialAutomationTab,
+  audio: AudioTab,
+  reminders: RemindersTab,
+  schedules: ScheduledTasksTab,
+  history: ChangeHistoryTab,
+});
 
 const HELP = [
   'All settings is the map: every configuration document the platform reads, where it is stored, where it is edited, and a link. Nothing is edited on that tab.',
@@ -62,15 +70,10 @@ const HELP = [
   'Change history lists every save with who made it and what it recorded (counts and choices, never contents), including the Sessionize speaker id saved on Integrations.',
 ];
 
-/** The tab a `?tab=` value opens: a known id, else the index. */
-export function resolveTab(requested) {
-  return TABS.find((tab) => tab.id === requested) ?? TABS[0];
-}
-
 export default function PlatformSettingsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const active = resolveTab(searchParams.get('tab'));
-  const ActiveTab = active.Component;
+  const ActiveTab = PANELS[active];
   return (
     <div className="space-y-6">
       <PageHeader
@@ -81,12 +84,12 @@ export default function PlatformSettingsPage() {
 
       <HubTabs
         tabs={TABS}
-        active={active.id}
+        active={active}
         onSelect={(id) => setSearchParams({ tab: id })}
         idPrefix="platform"
         label={navItemById('platform-settings').label}
       >
-        <ActiveTab key={active.id} />
+        <ActiveTab key={active} />
       </HubTabs>
     </div>
   );

@@ -11,6 +11,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter } from 'react-router';
 
 import SearchConsolePage from './SearchConsolePage';
+import { SidebarTabsContext } from '@/components/admin/shell/TabSidebar';
+import { tabsForPage } from '@/config/adminTabs';
 import { REPORT } from '@/components/admin/search-console/fixture';
 import {
   POLL_EVERY_MS,
@@ -576,5 +578,46 @@ describe('Run now', () => {
     await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
     expect(toast.mock.calls[0][0].title).toBe('The run could not be started');
     expect(toast.mock.calls[0][0].description).toMatch(/^The run could not be queued\./);
+  });
+});
+
+describe('inside the admin shell (#1951)', () => {
+  /** The page as the shell draws it on a desktop, with its Tabs sidebar listing this Page. */
+  const renderInShell = (url) => {
+    const held = { current: null };
+    const value = {
+      tabs: tabsForPage('search-insights'),
+      registerSelect: (onSelect) => {
+        held.current = onSelect;
+        return () => {
+          if (held.current === onSelect) held.current = null;
+        };
+      },
+    };
+    render(
+      <MemoryRouter initialEntries={[url]}>
+        <SidebarTabsContext.Provider value={value}>
+          <SearchConsolePage />
+        </SidebarTabsContext.Provider>
+      </MemoryRouter>
+    );
+    return held;
+  };
+
+  it('hides its own tab bar from md up, because the sidebar lists the same tabs', async () => {
+    renderInShell(INDEXING);
+    await loaded();
+    const pageBar = screen
+      .getAllByRole('tablist')
+      .find((list) => list.getAttribute('aria-label') === 'Search Insights');
+    expect(pageBar.className).toMatch(/(^|\s)md:hidden(\s|$)/);
+  });
+
+  it('changes the tab the same way when the sidebar chooses one', async () => {
+    const held = renderInShell('/admin/search-insights?tab=coverage');
+    await loaded();
+    expect(screen.getByRole('tab', { name: 'Indexing' })).toHaveAttribute('aria-selected', 'true');
+    act(() => held.current('sitemaps'));
+    expect(screen.getByRole('tab', { name: 'Sitemaps' })).toHaveAttribute('aria-selected', 'true');
   });
 });

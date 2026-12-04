@@ -24,7 +24,10 @@
  * that setup the report says `not_configured` and the page says what to do.
  *
  * Deep links are `?tab=`; an unknown or guessed id lands where its content is
- * (lib/searchConsole.js resolveTab).
+ * (components/admin/search-console/tabs.js, resolveTab). The admin shell's
+ * Tabs sidebar lists the same tabs from that file (#1951); while it is on
+ * screen the tab bar below is hidden at the same width, and on a phone the
+ * tab bar stays.
  */
 import React from 'react';
 import { toneClasses } from '@/lib/status';
@@ -55,10 +58,9 @@ import {
   SEARCH_CONSOLE_API_REFERENCE_URL,
   SEARCH_CONSOLE_RUNBOOK_URL,
   SEARCH_CONSOLE_URL,
-  TABS,
   fmtCount,
-  resolveTab,
 } from '@/lib/searchConsole';
+import { TABS, resolveTab } from '@/components/admin/search-console/tabs';
 
 const HELP = [
   'This page shows what Google Search knows about the public site, hybridcloudworks.com and every subdomain (such as docs. and api-azure.): how people find the site in Google, which pages Google has indexed, and the sitemaps Google has read.',
