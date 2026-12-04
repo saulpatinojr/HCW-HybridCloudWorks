@@ -62,6 +62,25 @@ export function needsLoad({ addressId, contentId, doc, dirty }) {
   return !dirty;
 }
 
+/**
+ * Reads the document the address names, by `needsLoad`. It looks again
+ * whenever the address changes, and also when a read finishes or unsaved
+ * edits are saved: an address change that had to wait for either (edit one
+ * document, Open another, then save) is then acted on, not lost. `needsLoad`
+ * compares the address with the document on screen, so looking again never
+ * reads the same document twice.
+ */
+export function useAddressedDocument({ authReady, addressId, session }) {
+  const { contentId, doc, loading, dirty, loadDoc } = session;
+  useEffect(() => {
+    if (!authReady || loading) return;
+    if (needsLoad({ addressId, contentId, doc, dirty })) loadDoc(addressId);
+    // `doc` and `contentId` change only through a read, which `loading`
+    // already covers; `loadDoc` is the session's own and stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authReady, addressId, loading, dirty]);
+}
+
 /** The Voice & profile panel: the configuration read, its failure, or the form. */
 function VoicePanel({ config, configError, onRetry, onConfig }) {
   if (configError) {
@@ -151,14 +170,7 @@ export default function ForgeStudioPage() {
   // first was true: the session read the address once, so Open changed the
   // address and left the Draft tab empty. Unsaved edits are never dropped
   // for an address change; that document stays until it is saved.
-  const { contentId, doc, loading, dirty, loadDoc } = session;
-  const addressId = searchParams.get('contentId') || '';
-  useEffect(() => {
-    if (!authReady || loading) return;
-    if (needsLoad({ addressId, contentId, doc, dirty })) loadDoc(addressId);
-    // Keyed on the address only: re-running on `doc`/`loading` would loop.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authReady, addressId]);
+  useAddressedDocument({ authReady, addressId: searchParams.get('contentId') || '', session });
 
   const setTab = (id) => {
     if (id === activeTab) return;

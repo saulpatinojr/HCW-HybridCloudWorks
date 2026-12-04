@@ -5,10 +5,10 @@
  * while saving, today's count shown).
  */
 import React from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import ForgeStudioPage, { needsLoad } from './ForgeStudioPage';
+import ForgeStudioPage, { needsLoad, useAddressedDocument } from './ForgeStudioPage';
 
 const getJSON = vi.fn();
 const postJSON = vi.fn();
@@ -803,6 +803,27 @@ describe('Open on a forged queue entry (#1951)', () => {
     expect(selectedTab()).toBe('Draft');
     expect(await screen.findByLabelText('Body (markdown)')).toHaveValue(DOC.content);
     expect(getJSON).toHaveBeenCalledWith('cms/content/item?contentId=c1');
+  });
+
+  it('opens the document it was sent to once unsaved edits are saved', () => {
+    // Edit c1, Open c2: c1 stays while it has unsaved edits. Saving it must
+    // then read c2, not leave c1 on screen with c2 in the address.
+    const loadDoc = vi.fn();
+    const sessionFor = (dirty) => ({
+      contentId: 'c1',
+      doc: { id: 'c1' },
+      loading: false,
+      dirty,
+      loadDoc,
+    });
+    const { rerender } = renderHook((props) => useAddressedDocument(props), {
+      initialProps: { authReady: true, addressId: 'c1', session: sessionFor(true) },
+    });
+    rerender({ authReady: true, addressId: 'c2', session: sessionFor(true) });
+    expect(loadDoc).not.toHaveBeenCalled();
+    rerender({ authReady: true, addressId: 'c2', session: sessionFor(false) });
+    expect(loadDoc).toHaveBeenCalledTimes(1);
+    expect(loadDoc).toHaveBeenCalledWith('c2');
   });
 
   it('reads the document the address names when it changes, never over unsaved edits', () => {
