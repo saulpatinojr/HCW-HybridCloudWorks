@@ -21,8 +21,9 @@
  * message text, which is written for people and can change, and not a 404
  * ("the record is gone") or a 409 ("a record with that id already exists"),
  * which are different answers. A caller that treats one of those the same way
- * says so beside its own call, except for the common "412 or 409" pair, which
- * has its own name below (isLostWriteRace).
+ * says so beside its own call, except for the 409 on its own and the common
+ * "412 or 409" pair, which have their own names below (isAlreadyExists and
+ * isLostWriteRace).
  *
  * This file imports nothing, on purpose, like cosmos-call-shape.js: any file
  * can use it without loading the database library.
@@ -56,6 +57,19 @@ export function isPreconditionFailed(error) {
 }
 
 /**
+ * True when `error` is the database refusing a create because a record with
+ * that id is already there (HTTP 409). A create cannot be refused with 412,
+ * so a caller that only creates asks this and stays exactly as narrow as it
+ * was.
+ *
+ * @param {unknown} error what the write threw
+ * @returns {boolean}
+ */
+export function isAlreadyExists(error) {
+  return hasStatus(error, CONFLICT);
+}
+
+/**
  * True when `error` means another write got there first: the record changed
  * since it was read (412), or a record was created since a read that found
  * none (409). Many read-change-write loops treat the two alike: read again
@@ -66,5 +80,5 @@ export function isPreconditionFailed(error) {
  * @returns {boolean}
  */
 export function isLostWriteRace(error) {
-  return isPreconditionFailed(error) || hasStatus(error, CONFLICT);
+  return isPreconditionFailed(error) || isAlreadyExists(error);
 }

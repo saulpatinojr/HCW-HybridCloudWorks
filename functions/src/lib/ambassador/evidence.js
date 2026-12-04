@@ -16,6 +16,7 @@ import { KINDS, byDateDesc, json, loadCreate, stamped } from './steps.js';
 import { str, stringList } from './fields.js';
 import { SOURCE_REFUSED, agentKeyIsRefused } from '../record-sources/agent-access.js';
 import { readRecordRows } from '../record-sources/list.js';
+import { isAlreadyExists } from '../cosmos-precondition.js';
 
 /** `?key=` filters on the evidence list: the query key, its length cap, the predicate it makes. */
 const EVIDENCE_FILTERS = [
@@ -115,7 +116,7 @@ async function createImported(ctx, doc) {
   try {
     return (await ctx.store.createDoc(CONTAINER, doc)) || doc;
   } catch (error) {
-    if (error?.code !== 409) throw error;
+    if (!isAlreadyExists(error)) throw error;
     return null;
   }
 }

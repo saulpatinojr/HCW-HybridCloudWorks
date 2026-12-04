@@ -20,7 +20,7 @@ import {
   normalizeQueueUrl,
   updateEntry,
 } from './queue-entries.js';
-import { isPreconditionFailed } from '../../cosmos-precondition.js';
+import { isAlreadyExists, isPreconditionFailed } from '../../cosmos-precondition.js';
 
 /**
  * What a job's onComplete records on the entry it was started for: the
@@ -119,7 +119,7 @@ export async function createUnlessPresent(store, entry) {
   try {
     return await store.createDoc(CONTAINER, entry);
   } catch (error) {
-    if (error?.code === 409) return null;
+    if (isAlreadyExists(error)) return null;
     throw error;
   }
 }

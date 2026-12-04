@@ -65,7 +65,7 @@
  * Pure apart from the three functions that take a `store`.
  */
 import { utcDay } from '../cloud-tools/history.js';
-import { isLostWriteRace } from '../cosmos-precondition.js';
+import { isAlreadyExists, isLostWriteRace } from '../cosmos-precondition.js';
 
 /** The container both documents live in (partition key `/id`, no TTL). */
 export const LAB_STARTS_CONTAINER = 'system';
@@ -155,7 +155,6 @@ export function applyLabStart(existing, { day, labId }) {
   return doc;
 }
 
-const conflict = (error, code) => error?.code === code;
 
 /**
  * What may be written to a log about a store fault: a number from 100 to 599
@@ -186,7 +185,7 @@ export async function ensureSince(store, { day }) {
     });
     return day;
   } catch (error) {
-    if (!conflict(error, 409)) throw error;
+    if (!isAlreadyExists(error)) throw error;
     const winner = await store.readDoc(LAB_STARTS_CONTAINER, LAB_STARTS_META_ID, LAB_STARTS_META_ID);
     return isDay(winner?.since) ? winner.since : day;
   }

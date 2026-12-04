@@ -14,7 +14,7 @@
  * pass.
  */
 
-import { isPreconditionFailed } from './cosmos-precondition.js';
+import { isAlreadyExists, isPreconditionFailed } from './cosmos-precondition.js';
 
 /**
  * Take one of today's `limit`, or say no.
@@ -69,7 +69,7 @@ async function create(store, container, { id, kind, day, nowIso, ttlSeconds }) {
     });
     return true;
   } catch (error) {
-    if (error?.code !== 409) throw error;
+    if (!isAlreadyExists(error)) throw error;
     return false;
   }
 }

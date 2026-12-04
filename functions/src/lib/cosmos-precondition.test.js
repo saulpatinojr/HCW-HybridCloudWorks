@@ -25,7 +25,7 @@ vi.mock('@azure/identity', () => ({ DefaultAzureCredential: class {} }));
 
 const { patchDoc } = await import('./cosmos-client.js');
 const shared = await import('./cosmos-precondition.js');
-const { isLostWriteRace, isPreconditionFailed } = shared;
+const { isAlreadyExists, isLostWriteRace, isPreconditionFailed } = shared;
 
 /** An error carrying the given fields, as a library would throw it. */
 const errorWith = (fields) => Object.assign(new Error('the write was refused'), fields);
@@ -35,8 +35,8 @@ describe('isPreconditionFailed', () => {
     expect(isPreconditionFailed(errorWith({ code: 412 }))).toBe(true);
   });
 
-  it('and isLostWriteRace are all the file exports, so no other file can compare with a number by name', () => {
-    expect(Object.keys(shared).sort()).toEqual(['isLostWriteRace', 'isPreconditionFailed']);
+  it('isAlreadyExists and isLostWriteRace are all the file exports, so no other file can compare with a number by name', () => {
+    expect(Object.keys(shared).sort()).toEqual(['isAlreadyExists', 'isLostWriteRace', 'isPreconditionFailed']);
   });
 
   it('is true for 412 in `statusCode`, the name the other Azure libraries use', () => {
@@ -63,6 +63,22 @@ describe('isPreconditionFailed', () => {
     for (const value of [null, undefined, '', 0, 412, 'precondition failed', {}]) {
       expect(isPreconditionFailed(value)).toBe(false);
     }
+  });
+});
+
+describe('isAlreadyExists', () => {
+  it('is true for 409 in `code` or `statusCode`, and for nothing else', () => {
+    expect(isAlreadyExists(errorWith({ code: 409 }))).toBe(true);
+    expect(isAlreadyExists(errorWith({ statusCode: 409 }))).toBe(true);
+    // 412 is not "already there": a create-only caller stays as narrow as it was.
+    for (const code of [412, 404, 500, 0, '409']) expect(isAlreadyExists(errorWith({ code })), String(code)).toBe(false);
+    for (const value of [null, undefined, 409, {}]) expect(isAlreadyExists(value)).toBe(false);
+  });
+
+  it("recognises the tests' shared store refusing a create whose id is already taken", async () => {
+    const store = memoryStore({ 'content/record-1': { id: 'record-1', title: 'first' } });
+    const taken = await store.createDoc('content', { id: 'record-1', title: 'second' }).catch((error) => error);
+    expect(isAlreadyExists(taken)).toBe(true);
   });
 });
 

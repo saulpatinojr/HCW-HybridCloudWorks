@@ -24,7 +24,7 @@ import {
   DASHBOARD_STATS_DOC_ID,
 } from '../admin-snapshots.js';
 import { REVIEW_DECISION_STATUSES } from '../cms/content-status.js';
-import { isPreconditionFailed } from '../cosmos-precondition.js';
+import { isAlreadyExists, isPreconditionFailed } from '../cosmos-precondition.js';
 
 export const MARKERS_CONTAINER = 'content_stats_markers';
 export const ABSENT_POSITION = Object.freeze({ exists: false, bucket: null, type: null });
@@ -112,8 +112,7 @@ export const MARKER_SCAN_TOP = 5000;
 /** Marker writes a Recount keeps in flight at once. */
 const MARKER_WRITE_BATCH = 10;
 
-const hasStatus = (code) => (err) => err?.code === code || err?.statusCode === code;
-const isConflict = hasStatus(409);
+const isConflict = isAlreadyExists;
 
 /** The write that brings one marker to `position`, or null when it is there already. */
 function markerWrite(store, { id, marker, position, stamp }) {

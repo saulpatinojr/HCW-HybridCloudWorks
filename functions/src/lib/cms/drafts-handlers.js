@@ -76,7 +76,7 @@ import {
   stripHiddenOrigins,
   resolveOriginRef,
 } from "../page-links/origin-ref.js";
-import { isPreconditionFailed } from "../cosmos-precondition.js";
+import { isAlreadyExists, isPreconditionFailed } from "../cosmos-precondition.js";
 
 /** Who to record as the editor: the first identity the sign-in carries. */
 export const editorOf = (user = {}) =>
@@ -611,7 +611,7 @@ async function createFromMarkdown(deps, { request, user }) {
   const created = await deps.store.createDoc("content", doc).then(
     (stored) => stored || doc,
     (error) => {
-      if (error?.code === 409) return null;
+      if (isAlreadyExists(error)) return null;
       throw error;
     },
   );

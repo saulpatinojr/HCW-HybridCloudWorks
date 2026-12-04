@@ -4,6 +4,7 @@
  * session.js has the header that explains them).
  */
 import { lostRace, mayHoldLab, PROVISION_LEASE_MS, SESSION_CONTAINER } from './visitor-model.js';
+import { isAlreadyExists } from '../cosmos-precondition.js';
 
 /**
  * The documents that make a start atomic (#1464 review, finding A). They live
@@ -30,7 +31,7 @@ export const QUOTA_CONTAINER = 'submission_quota';
 export const START_LOCK_PREFIX = 'visitor-start:';
 export const SLOT_PREFIX = 'visitor-slot:';
 
-export const isConflict = (error) => error?.code === 409 || error?.statusCode === 409;
+export const isConflict = (error) => isAlreadyExists(error);
 
 /** Take the visitor's start lock, or null when another start of theirs holds it. Store faults are thrown. */
 export async function takeStartLock(store, clientHash, sessionId, nowMs) {

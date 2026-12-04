@@ -102,7 +102,7 @@ import { CONTAINER } from '../ambassador/model.js';
 import { importedEvidenceId } from '../ambassador/evidence.js';
 import { DEFAULT_PROGRAMS } from '../ambassador/programs.js';
 import { SITE_ZONE } from '../cloudflare/protected.js';
-import { isPreconditionFailed } from '../cosmos-precondition.js';
+import { isAlreadyExists, isPreconditionFailed } from '../cosmos-precondition.js';
 import { guardedFetch } from '../http/guarded-fetch.js';
 import { readSetting } from '../http/read-setting.js';
 import { sumCounts } from '../podcast/host-stats.js';
@@ -433,7 +433,7 @@ async function writeRow(store, doc) {
       await store.createDoc(CONTAINER, doc);
       return 'created';
     } catch (error) {
-      if (error?.code !== 409) throw error;
+      if (!isAlreadyExists(error)) throw error;
       // Lost the race to another run of the same month; fall through to patch.
     }
   }
