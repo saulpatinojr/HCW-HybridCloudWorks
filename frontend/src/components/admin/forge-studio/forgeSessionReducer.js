@@ -44,34 +44,6 @@ export function isDirty(state) {
   );
 }
 
-/** The brief's fields the owner types; the rest are seeded by a start. */
-const TYPED_BRIEF_FIELDS = Object.freeze([
-  'objective',
-  'audience',
-  'tone',
-  'readingLevel',
-  'targetLength',
-  'keyMessage',
-  'requiredTopics',
-  'prohibitedTopics',
-  'callsToAction',
-  'sources',
-  'campaign',
-  'seoKeywords',
-]);
-
-/**
- * Would replacing the session lose something the owner typed? Unsaved edits
- * to a document (isDirty), or, before any document exists, a title or a
- * typed brief field. Opening another document waits while this is true.
- */
-export function hasUnsavedWork(state) {
-  if (isDirty(state)) return true;
-  if (state.doc) return false;
-  if (String(state.title || '').trim()) return true;
-  return TYPED_BRIEF_FIELDS.some((field) => String(state.brief?.[field] || '').trim());
-}
-
 /** A fresh brief seeded for a start mode; the idea origin follows the mode. */
 const seededBrief = (mode, extras) => ({
   ...EMPTY_BRIEF,

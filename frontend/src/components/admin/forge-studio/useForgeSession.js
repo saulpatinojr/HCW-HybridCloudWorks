@@ -15,7 +15,7 @@
  */
 import { useCallback, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
 import * as ops from './forgeSessionActions';
-import { forgeSessionReducer, hasUnsavedWork, initialState, isDirty } from './forgeSessionReducer';
+import { forgeSessionReducer, initialState, isDirty } from './forgeSessionReducer';
 
 export { FORGE_JOB_MAX_WAIT_MS, describeJob } from './forgeJobs';
 export { textOf } from './forgeSessionReducer';
@@ -69,7 +69,6 @@ export function useForgeSession({ initialContentId = '', onContentId } = {}) {
   return {
     ...state,
     dirty: isDirty(state),
-    unsaved: hasUnsavedWork(state),
     start,
     setTitle,
     setBrief,

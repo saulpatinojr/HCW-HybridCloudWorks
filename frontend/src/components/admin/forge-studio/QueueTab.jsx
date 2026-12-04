@@ -540,7 +540,7 @@ function QueueEditor({ queue, selection }) {
         {/* What the two buttons do, beside them (#1951): Save spends AI calls. */}
         <p className="text-xs text-muted-foreground last:mb-0" data-testid="queue-save-note">
           {many
-            ? 'Save starts the forge for every selected entry; Save for later only stores the fields.'
+            ? 'Save starts the forge for every selected entry not already forging; Save for later only stores the fields.'
             : 'Save starts the forge for this entry; Save for later only stores the fields.'}
         </p>
       </CardContent>

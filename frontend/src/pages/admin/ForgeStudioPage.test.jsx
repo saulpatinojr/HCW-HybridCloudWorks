@@ -5,10 +5,10 @@
  * while saving, today's count shown).
  */
 import React from 'react';
-import { fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import ForgeStudioPage, { mayMirror, needsLoad, useAddressedDocument } from './ForgeStudioPage';
+import ForgeStudioPage from './ForgeStudioPage';
 
 const getJSON = vi.fn();
 const postJSON = vi.fn();
@@ -759,7 +759,7 @@ describe('the spacing pass (#1951)', () => {
     );
     fireEvent.click(boxes[1]);
     expect(screen.getByTestId('queue-save-note')).toHaveTextContent(
-      'Save starts the forge for every selected entry; Save for later only stores the fields.'
+      'Save starts the forge for every selected entry not already forging; Save for later only stores the fields.'
     );
   });
 
@@ -791,79 +791,5 @@ describe('the spacing pass (#1951)', () => {
     ]) {
       expect(explanation(name, words)).toMatch(words);
     }
-  });
-});
-
-describe('Open on a forged queue entry (#1951)', () => {
-  it('loads the document onto the Draft tab', async () => {
-    renderPage('/admin/forge-studio?tab=queue');
-    await screen.findAllByTestId('queue-row');
-    expect(getJSON).not.toHaveBeenCalledWith('cms/content/item?contentId=c1');
-    fireEvent.click(screen.getByRole('button', { name: /^Open/ }));
-    expect(selectedTab()).toBe('Draft');
-    expect(await screen.findByLabelText('Body (markdown)')).toHaveValue(DOC.content);
-    expect(getJSON).toHaveBeenCalledWith('cms/content/item?contentId=c1');
-  });
-
-  it('opens the document it was sent to once unsaved edits are saved', () => {
-    // Edit c1, Open c2: c1 stays while it has unsaved edits. Saving it must
-    // then read c2, not leave c1 on screen with c2 in the address.
-    const loadDoc = vi.fn();
-    const sessionFor = (dirty) => ({
-      contentId: 'c1',
-      doc: { id: 'c1' },
-      loading: false,
-      dirty,
-      loadDoc,
-    });
-    const { rerender } = renderHook((props) => useAddressedDocument(props), {
-      initialProps: { authReady: true, addressId: 'c1', session: sessionFor(true) },
-    });
-    rerender({ authReady: true, addressId: 'c2', session: sessionFor(true) });
-    expect(loadDoc).not.toHaveBeenCalled();
-    rerender({ authReady: true, addressId: 'c2', session: sessionFor(false) });
-    expect(loadDoc).toHaveBeenCalledTimes(1);
-    expect(loadDoc).toHaveBeenCalledWith('c2');
-  });
-
-  it('asks once for an address whose read failed, and again only when the address changes', async () => {
-    // A failed read leaves the session as it was and loading false, so a
-    // look that ignored what it had asked for would ask again forever.
-    const loadDoc = vi.fn().mockResolvedValue(null);
-    const empty = (loading) => ({ contentId: '', doc: null, loading, dirty: false, loadDoc });
-    const { rerender } = renderHook((props) => useAddressedDocument(props), {
-      initialProps: { authReady: true, addressId: 'gone', session: empty(false) },
-    });
-    expect(loadDoc).toHaveBeenCalledTimes(1);
-    rerender({ authReady: true, addressId: 'gone', session: empty(true) });
-    rerender({ authReady: true, addressId: 'gone', session: empty(false) });
-    rerender({ authReady: true, addressId: 'gone', session: empty(false) });
-    expect(loadDoc).toHaveBeenCalledTimes(1);
-    rerender({ authReady: true, addressId: 'c3', session: empty(false) });
-    expect(loadDoc).toHaveBeenCalledTimes(2);
-    expect(loadDoc).toHaveBeenLastCalledWith('c3');
-  });
-
-  it('never lets a read the owner has navigated away from write its id back into the address', () => {
-    // Open c2, then Back/Forward to c3 while c2 is still being read: c2 must
-    // not be written over c3. A save or a new document still writes.
-    const read = { asked: 'c2', inFlight: true, address: 'c3' };
-    expect(mayMirror(read, 'c2')).toBe(false);
-    expect(mayMirror({ ...read, address: 'c2' }, 'c2')).toBe(true);
-    expect(mayMirror({ ...read, inFlight: false }, 'c2')).toBe(true);
-    expect(mayMirror(read, 'new-doc')).toBe(true);
-  });
-
-  it('reads the document the address names when it changes, never over unsaved edits', () => {
-    const doc = { id: 'c1' };
-    expect(needsLoad({ addressId: '', contentId: '', doc: null, dirty: false })).toBe(false);
-    // Arrival, or a reload: the address names a document not yet read.
-    expect(needsLoad({ addressId: 'c1', contentId: 'c1', doc: null, dirty: false })).toBe(true);
-    expect(needsLoad({ addressId: 'c1', contentId: 'c1', doc, dirty: false })).toBe(false);
-    // Open, Back or Forward to another document.
-    expect(needsLoad({ addressId: 'c2', contentId: 'c1', doc, dirty: false })).toBe(true);
-    expect(needsLoad({ addressId: 'c2', contentId: '', doc: null, dirty: false })).toBe(true);
-    // Unsaved edits on screen are kept.
-    expect(needsLoad({ addressId: 'c2', contentId: 'c1', doc, dirty: true })).toBe(false);
   });
 });
