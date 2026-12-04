@@ -393,8 +393,8 @@ export default function NewsletterPublished({ initialIssueId = null, today }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SectionHeading title="Published">
           Sent, scheduled and failed issues, on the shared calendar. Choose one to see the email and
-          its numbers. Check Resend now asks Resend for the state of every scheduled issue and
-          updates any that changed there.
+          its numbers. Check Resend now asks Resend for the state of every issue that is scheduled
+          or sending, and updates any that changed there.
         </SectionHeading>
         <Button
           variant="outline"

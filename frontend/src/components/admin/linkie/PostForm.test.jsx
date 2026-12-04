@@ -701,3 +701,12 @@ describe('what a Linkie post is, one press away (#1951)', () => {
     );
   });
 });
+
+describe('the caption hint stays under its field (#1951, review)', () => {
+  it('says the headline goes in the caption, with no press', () => {
+    render(<Harness />);
+    expect(captionField()).toHaveAccessibleDescription(
+      'Put the article headline here; a Linkie post has no title.'
+    );
+  });
+});

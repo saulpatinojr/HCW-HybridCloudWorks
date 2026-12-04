@@ -186,10 +186,14 @@ export default function NewsletterContentFields({ value, options, onChange }) {
   return (
     // `min-w-0`: a fieldset is as wide as its widest line by default, which
     // pushed the Settings tab 400px past a phone's edge (#1951).
-    <fieldset className="min-w-0 space-y-4 rounded-xl border p-4">
+    <fieldset
+      aria-labelledby="nl-content-legend"
+      className="min-w-0 space-y-4 rounded-xl border p-4"
+    >
       <legend className="px-1 text-sm font-semibold">
         <span className="flex items-center gap-2">
-          Content
+          {/* The group is named by this text alone, not by the question mark beside it. */}
+          <span id="nl-content-legend">Content</span>
           <InfoCard label="About Content">
             What goes into each issue. The Build button and the Monday automatic build both use
             these choices.

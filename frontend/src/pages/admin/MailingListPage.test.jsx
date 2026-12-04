@@ -288,3 +288,15 @@ describe('The newsletter tab', () => {
     );
   });
 });
+
+describe('the Resend connection card (#1951)', () => {
+  it('keeps what the key is behind its question mark', () => {
+    postJSON.mockResolvedValue(envelope(true, 200, domains([])));
+    render(<MailingListPage />);
+    expect(screen.queryByText(/must be made with Full access/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'About Resend connection' }));
+    expect(screen.getByRole('group', { name: 'About Resend connection' })).toHaveTextContent(
+      /kept in Azure Key Vault .* must be made with Full access/
+    );
+  });
+});

@@ -212,7 +212,11 @@ export default function PostForm({
             value={form.text}
             onChange={(e) => setForm((f) => formWithTypedCaption(f, e.target.value))}
             placeholder="My latest article"
+            aria-describedby="linkie-post-text-hint"
           />
+          <p id="linkie-post-text-hint" className="mb-0 mt-1 text-xs text-muted-foreground">
+            Put the article headline here; a Linkie post has no title.
+          </p>
         </div>
         <PostImageField
           imageUrl={form.imageUrl}

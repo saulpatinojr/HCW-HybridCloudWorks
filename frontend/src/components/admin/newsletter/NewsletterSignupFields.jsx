@@ -44,10 +44,14 @@ export default function NewsletterSignupFields({ value, onChange }) {
   const blurb = value.signupBlurb ?? '';
   const hidden = value.signupPlacement === 'none';
   return (
-    <fieldset className="min-w-0 space-y-4 rounded-xl border p-4">
+    <fieldset
+      aria-labelledby="nl-signup-legend"
+      className="min-w-0 space-y-4 rounded-xl border p-4"
+    >
       <legend className="px-1 text-sm font-semibold">
         <span className="flex items-center gap-2">
-          Signup form
+          {/* The group is named by this text alone, not by the question mark beside it. */}
+          <span id="nl-signup-legend">Signup form</span>
           <InfoCard label="About Signup form">
             The newsletter signup box on the public site: where it appears and what it says. Plain
             text only.

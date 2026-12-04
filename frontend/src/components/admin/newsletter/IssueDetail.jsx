@@ -456,6 +456,10 @@ function DraftEditor({
         </div>
         <SendTimeField value={edits.sendAt} onChange={edits.setSendAt} plan={detail.sendPlan} />
         <ActionBar view={view} edits={edits} busy={busy} secondsLeft={secondsLeft} {...actions} />
+        {/* Where a test goes stays beside the button that sends it (#1951). */}
+        <p className="mb-0 text-xs text-muted-foreground">
+          Send test to me sends one [TEST] copy to the reply-to address in Newsletter settings.
+        </p>
         {edits.dirty && (
           <p className="mb-0 text-xs text-muted-foreground">
             Unsaved changes. The preview shows the saved version until you save.

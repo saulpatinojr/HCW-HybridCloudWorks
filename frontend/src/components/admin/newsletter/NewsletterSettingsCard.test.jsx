@@ -586,3 +586,13 @@ describe('the groups of the form, explained one press away (#1951)', () => {
     );
   });
 });
+
+describe('the three groups are named for a screen reader (#1951, review)', () => {
+  it.each(['Content', 'Signup form', 'Template'])('%s', async (name) => {
+    await renderLoaded();
+    // Named by the plain title through aria-labelledby, not by whatever the
+    // legend holds, so the question mark's name never joins it.
+    const group = screen.getByRole('group', { name });
+    expect(document.getElementById(group.getAttribute('aria-labelledby'))).toHaveTextContent(name);
+  });
+});

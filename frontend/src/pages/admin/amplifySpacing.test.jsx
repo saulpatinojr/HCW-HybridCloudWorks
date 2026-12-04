@@ -41,6 +41,8 @@ vi.mock('@/components/admin/social/usePublerAccounts', () => ({
   }),
 }));
 vi.mock('recharts', () => ({}));
+let socialQueue = {};
+vi.mock('@/components/admin/social/useSocialQueue', () => ({ default: () => socialQueue }));
 
 import SenderCard from '@/components/admin/newsletter/settings/SenderCard';
 import ResendDomains from '@/components/admin/newsletter/settings/ResendDomains';
@@ -59,6 +61,10 @@ import { StoredRecordings } from '@/components/admin/recording-hub/RecordingsTab
 import { AudioUploadForm } from '@/components/admin/recording-hub/uploadForms';
 import StatsTab from '@/components/admin/recording-hub/StatsTab';
 import UnscheduledPanel from '@/components/admin/calendar/UnscheduledPanel';
+import QueueTab from '@/components/admin/social/QueueTab';
+import { RouteModal } from '@/components/admin/recording-hub/recordingCards';
+import ApprovalBox from '@/components/admin/newsletter/ApprovalBox';
+import IssueDetail from '@/components/admin/newsletter/IssueDetail';
 
 beforeEach(() => {
   getJSON.mockImplementation(waiting);
@@ -133,7 +139,7 @@ describe('Newsletter Hub: what each card is, one press away', () => {
     expect(screen.getByRole('heading', { name: 'Published' })).toBeInTheDocument();
     movedBehind('Published', /Sent, scheduled and failed issues, on the shared calendar/);
     expect(screen.getByRole('group', { name: 'About Published' })).toHaveTextContent(
-      /Check Resend now asks Resend for the state of every scheduled issue/
+      /Check Resend now asks Resend for the state of every issue that is scheduled or sending/
     );
   });
 });
@@ -226,5 +232,82 @@ describe('Calendar', () => {
     );
     expect(screen.getByRole('heading', { name: /Unscheduled \(0\)/ })).toBeInTheDocument();
     movedBehind('Unscheduled', /Approved content with no publish time/);
+  });
+});
+
+describe('lines kept beside the button they describe (#1951, review)', () => {
+  it('Newsletter: where Send test to me sends the test', () => {
+    const detail = {
+      issue: { id: 'issue-2026-12-01', status: 'draft', itemCount: 1, sections: [] },
+      preview: { html: '' },
+      sendingEnabled: false,
+    };
+    draw(<IssueDetail view="review" detail={detail} busy="" onSave={vi.fn()} />);
+    expect(
+      screen.getByText(
+        'Send test to me sends one [TEST] copy to the reply-to address in Newsletter settings.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('Newsletter: who an approval sends to, and when', () => {
+    const detail = {
+      sendingEnabled: true,
+      templateProblem: null,
+      readyToSend: true,
+      missingSettings: [],
+      sendPlan: { sendNow: true },
+    };
+    draw(<ApprovalBox detail={detail} dirty={false} busy="" onApprove={vi.fn()} />);
+    expect(
+      screen.getByText(/Approving sends this to every confirmed subscriber/)
+    ).toHaveTextContent('immediately');
+  });
+
+  it('Social: editing a post says the change goes to Publer', () => {
+    const post = { id: 'p1', caption: 'Example caption', status: 'scheduled', platforms: [] };
+    socialQueue = {
+      publerPosts: [],
+      publerNotice: '',
+      localPosts: [post],
+      loading: false,
+      error: '',
+      deletingId: null,
+      pendingDelete: null,
+      setPendingDelete: vi.fn(),
+      editing: post,
+      setEditing: vi.fn(),
+      refresh: vi.fn(),
+      confirmDelete: vi.fn(),
+      applyEdit: vi.fn(),
+    };
+    draw(<QueueTab />);
+    expect(
+      screen.getByText('The change is pushed to Publer for every account this post went to.')
+    ).toBeInTheDocument();
+  });
+
+  it('Recording: the route box says a new draft is made, to review in the Editor', () => {
+    draw(
+      <RouteModal
+        recording={{ id: 'rec-1', title: 'Example recording', transcript: 'Example words.' }}
+        onClose={vi.fn()}
+        onRouted={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByText(/into a\s+new draft\. You.ll review it in the Editor/)
+    ).toBeInTheDocument();
+  });
+
+  it('Recording: Also on Podbean is explained one press away', () => {
+    const overview = {
+      data: { episodes: [{ episodeId: 'ep-1', title: 'Example episode', transcriptId: null }] },
+      loading: false,
+      error: '',
+    };
+    draw(<DistributionTab hub={hub({ hostOverview: overview })} />);
+    expect(screen.getByText('Example episode')).toBeInTheDocument();
+    movedBehind('Also on Podbean', /Episodes the show has that were not sent from this hub/);
   });
 });

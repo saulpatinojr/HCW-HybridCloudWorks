@@ -109,10 +109,14 @@ export default function NewsletterTemplateFields({ value, onChange }) {
   const templateId = value.templateId ?? '';
   const hasUnpublished = list.templates.some((template) => !template.published);
   return (
-    <fieldset className="min-w-0 space-y-4 rounded-xl border p-4">
+    <fieldset
+      aria-labelledby="nl-template-legend"
+      className="min-w-0 space-y-4 rounded-xl border p-4"
+    >
       <legend className="px-1 text-sm font-semibold">
         <span className="flex items-center gap-2">
-          Template
+          {/* The group is named by this text alone, not by the question mark beside it. */}
+          <span id="nl-template-legend">Template</span>
           <InfoCard label="About Template">
             In Resend, create a template and put {'{{{NEWSLETTER_BODY}}}'} where the week&apos;s
             articles should go. The unsubscribe link is added if your template doesn&apos;t have
