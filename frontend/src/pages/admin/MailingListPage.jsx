@@ -20,6 +20,11 @@
  *               itself: sending domains (records, verify, tracking), recent
  *               emails and API logs
  *
+ * The tab list, and where an old `?tab=` value lands, are in
+ * components/admin/newsletter/tabs.js, which the admin shell's Tabs sidebar
+ * reads too (#1951): while the sidebar is on screen the tab bar below is
+ * hidden at the same width, and on a phone the tab bar stays.
+ *
  * The test posts a NAME to `connectionProbe` and the server builds the call,
  * so `RESEND_API_KEY` never reaches the browser.
  */
@@ -46,17 +51,7 @@ import SenderCard from '@/components/admin/newsletter/settings/SenderCard';
 import ResendDomains from '@/components/admin/newsletter/settings/ResendDomains';
 import ResendEmails from '@/components/admin/newsletter/settings/ResendEmails';
 import ResendLogs from '@/components/admin/newsletter/settings/ResendLogs';
-
-const TABS = [
-  { id: 'newsletter', label: 'Newsletter' },
-  { id: 'drafts', label: 'Drafts' },
-  { id: 'published', label: 'Published' },
-  { id: 'audience', label: 'Audience' },
-  { id: 'settings', label: 'Settings' },
-];
-const TAB_IDS = new Set(TABS.map((tab) => tab.id));
-/** Tabs that moved: a bookmark to one lands where its content went. */
-const MOVED_TABS = { connection: 'settings' };
+import { TABS, resolveTab } from '@/components/admin/newsletter/tabs';
 
 /** The words this hub uses, once (ADR 0033): Resend's and this page's. */
 // Kept short enough to open without scrolling on a 360 by 740 phone (#1951).
@@ -218,9 +213,8 @@ export default function MailingListPage() {
   const { authReady } = useAuthReady();
   const [searchParams, setSearchParams] = useSearchParams();
   // A bookmark to a tab that no longer exists (`lists`, `campaigns`) lands on
-  // the newsletter rather than on a blank page.
-  const requested = MOVED_TABS[searchParams.get('tab')] ?? searchParams.get('tab');
-  const activeTab = TAB_IDS.has(requested) ? requested : 'newsletter';
+  // the newsletter rather than on a blank page (newsletter/tabs.js).
+  const activeTab = resolveTab(searchParams.get('tab'));
   // The Calendar links an issue as `?tab=published&issue=<id>`; the
   // dashboard's Decision Center as `?tab=newsletter` or `?tab=drafts`.
   const issueParam = searchParams.get(LINK_PARAMS.issue) || null;

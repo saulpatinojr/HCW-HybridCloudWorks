@@ -67,10 +67,11 @@ open.
   one line in `adminTabs.js`. Keep `tabs.js` free of heavy imports: the shell
   loads it on every admin Page.
 
-Three Pages still keep their tab list inside the page file (Platform
-Settings, Newsletter Hub, Search Insights). They keep their in-page tab bar
-and have no Tabs sidebar until their lists move into a `tabs.js`. A test,
-`adminTabs.test.js`, names them.
+Every Page with Tabs now has its list in a `tabs.js` and a Tabs sidebar.
+Platform Settings, Newsletter Hub and Search Insights were the last three
+to move. A test, `adminTabs.test.js`, fails if a page file draws a tab bar
+and its Page is missing from `adminTabs.js`, so a new one cannot be left
+out by accident.
 
 ## Colour
 
