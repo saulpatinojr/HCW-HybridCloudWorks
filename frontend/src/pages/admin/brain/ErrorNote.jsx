@@ -11,7 +11,7 @@ export default function ErrorNote({ children }) {
   return (
     <p
       role="alert"
-      className={`flex items-start gap-2 rounded-lg border p-3 text-sm ${toneClasses('bad').box}`}
+      className={`flex items-start gap-2 rounded-xl border p-3 text-sm ${toneClasses('bad').box}`}
     >
       <XCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <span>{children}</span>

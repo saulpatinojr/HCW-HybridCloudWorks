@@ -159,7 +159,7 @@ function FileDropZone({ inputRef, onFiles }) {
         setDragging(false);
         onFiles(e.dataTransfer?.files);
       }}
-      className={`rounded-lg border-2 border-dashed p-3 transition-colors ${
+      className={`rounded-xl border-2 border-dashed p-3 transition-colors ${
         dragging ? 'border-primary bg-primary/5' : 'border-border bg-muted/20'
       }`}
     >

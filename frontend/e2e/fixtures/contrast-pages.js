@@ -195,7 +195,7 @@ const EFFECTIVE_ROUTING = {
   },
 };
 
-/** One row under "Where AI is used". */
+/** One row under "AI features" (called "Where AI is used" until #1951). */
 const feature = (label) => ({
   label,
   description: `Example: what ${label.toLowerCase()} asks a model for.`,

@@ -168,8 +168,7 @@ export default function ProviderStrip() {
 function ProviderGuideFrame({ active }) {
   const label = active ? websiteLinkLabel(active) : null;
   return (
-    // max-w-[42rem], not max-w-2xl: this theme redefines --container-2xl as
-    // 1400px. The paragraphs set m-0 and leading-6 over the `p` default in
+    // max-w-[42rem] is the same 672px as max-w-2xl. The paragraphs set m-0 and leading-6 over the `p` default in
     // index.css, which sits in @layer base so a plain utility wins over it.
     <div
       data-testid="provider-guide"

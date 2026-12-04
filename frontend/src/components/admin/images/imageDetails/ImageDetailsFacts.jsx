@@ -53,7 +53,7 @@ function FactValue({ row, item, onOpenSet }) {
 
 function PromptReveal({ prompt, open, onToggle }) {
   return (
-    <div className="rounded-lg border border-border p-3">
+    <div className="rounded-xl border border-border p-3">
       <button
         type="button"
         className="text-xs font-medium hover:underline"
@@ -74,7 +74,7 @@ function PromptReveal({ prompt, open, onToggle }) {
 export default function ImageDetailsFacts({ item, onOpenSet, showPrompt, onTogglePrompt }) {
   return (
     <>
-      <dl className="rounded-lg border border-border p-3">
+      <dl className="rounded-xl border border-border p-3">
         {factRows(item).map((row) => (
           <Fact key={row.label} label={row.label}>
             <FactValue row={row} item={item} onOpenSet={onOpenSet} />

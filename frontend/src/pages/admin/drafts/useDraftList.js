@@ -12,8 +12,13 @@ async function readDrafts() {
   return Array.isArray(result?.drafts) ? result.drafts : [];
 }
 
-/** The list row for a draft view the API answered: the view without its fields. */
+/**
+ * The list row for a draft view the API answered: the view without its
+ * fields. Not a draft (a partial answer) is no row, so updating the list
+ * never takes a missing draft apart while the page draws (#1978).
+ */
 export const toRow = (draft) => {
+  if (!draft || typeof draft !== 'object' || !draft.id) return null;
   const { fields: _fields, ...row } = draft;
   return row;
 };
@@ -56,7 +61,8 @@ export function useDraftList(authReady) {
 
   /** Put a draft view the API just answered at the top of the list. */
   const upsert = useCallback((draft) => {
-    setDrafts((rows) => [toRow(draft), ...rows.filter((row) => row.id !== draft.id)]);
+    const added = toRow(draft);
+    if (added) setDrafts((rows) => [added, ...rows.filter((row) => row.id !== added.id)]);
   }, []);
 
   const remove = useCallback((id) => {

@@ -253,7 +253,7 @@ describe('a list that cannot be read', () => {
     loadRecords.mockRejectedValue(new Error('the service is not there yet'));
     const { button, onPick } = await openPicker();
     const alert = await dialog().findByRole('alert');
-    expect(alert).toHaveTextContent('Could not read the list: the service is not there yet');
+    expect(alert).toHaveTextContent('Could not read the list: could not reach the server.');
     expect(dialog().queryByRole('listitem')).not.toBeInTheDocument();
 
     fireEvent.click(within(alert).getByRole('button', { name: /Try again/ }));
@@ -598,13 +598,11 @@ describe('PickDialogButton', () => {
     expect(opened).toHaveClass('w-[calc(100%-2rem)]', 'min-w-0', 'max-h-[90vh]', 'overflow-y-auto');
   });
 
-  it('caps the dialog at 36rem on a wider screen, not at the width this site gives `max-w-2xl`', async () => {
+  it('caps the dialog at 36rem on a wider screen', async () => {
     render(<PickDialogButton label="Pick an example">{() => <p>Something</p>}</PickDialogButton>);
     fireEvent.click(screen.getByRole('button', { name: 'Pick an example' }));
     const opened = await screen.findByRole('dialog', { name: 'Pick an example' });
     expect(opened).toHaveClass('sm:max-w-xl');
-    // In this site's theme `max-w-2xl` is 1400px (index.css), a whole desktop screen.
-    expect(opened).not.toHaveClass('sm:max-w-2xl');
   });
 
   it('shows the word it is given in place of "Pick", and is named by its label', () => {

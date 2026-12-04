@@ -412,10 +412,16 @@ describe('KodaTab for a key whose job is not drafts', () => {
     );
     // The Drafts link lives in the key card's explanation, which is drawn
     // only while it is open, so the card is opened before looking for it.
+    // What Rotate and Revoke do is on the page beside them, with nothing
+    // pressed (#1951), and not repeated in the key card's explanation.
+    expect(
+      screen.getByText(/Rotating or revoking cuts the old key on its very next request/)
+    ).toBeInTheDocument();
     const aboutKey = screen.getByRole('button', { name: 'About Claude Network Guy’s key' });
     fireEvent.click(aboutKey);
     const keyCard = screen.getByRole('group', { name: 'About Claude Network Guy’s key' });
-    expect(keyCard).toHaveTextContent('Rotating or revoking');
+    expect(keyCard).toHaveTextContent('written to the audit log without the key');
+    expect(keyCard).not.toHaveTextContent('Rotating or revoking');
     expect(within(keyCard).queryByRole('link', { name: 'Drafts page' })).toBeNull();
     fireEvent.click(aboutKey);
     const said = everythingSaid(container);

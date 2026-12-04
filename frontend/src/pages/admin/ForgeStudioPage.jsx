@@ -40,13 +40,16 @@ import { TABS, resolveTab } from '@/components/admin/forge-studio/tabs';
 import { useForgeQueue } from '@/components/admin/forge-studio/useForgeQueue';
 import { useForgeSession } from '@/components/admin/forge-studio/useForgeSession';
 
+/**
+ * The "How this works" lines. Kept short enough to fit a small phone without
+ * scrolling (#1951); each tab's own cards say the rest behind their question
+ * marks.
+ */
 const HELP = [
-  'Start: pick how the piece begins. An idea, one of the forge’s formats, a piece already in the pipeline, a URL to scrape, or nothing at all.',
-  'Brief: say what it is for, who reads it, what it becomes (kind) and how it started (idea origin), plus tone, length, topics, sources and the channel it publishes to.',
-  'Draft: the document is created on the Drafts page first (Drafting), the brief is saved on it, then the forge writes, scrubs and grades the first draft. Edit the text; each AI action is one call to the router and is recorded on the document.',
-  'Finish: send it to review, open it in the Editor, schedule it on Publish, or hand it to the Social Hub, Image Prompts or Listen & Learn with its id.',
-  'Queue: several URLs at once. Paste them or import .html files under From a URL; each becomes an entry whose fields you complete one at a time or together, and Save sends the selected entries into the forge with their brief.',
-  'Voice & profile: the voice the forge writes in, the guardrails, the publish threshold and Auto-Forge. Calibration only suggests; you accept each chip.',
+  'Start: pick how a piece begins. An idea, a format, a piece already in the pipeline, a URL, or nothing at all.',
+  'Brief: say what it is for and who reads it. Draft: the document is made on the Drafts page, then the forge writes and grades the first draft.',
+  'Finish: send it to review or hand it to another Page. Queue: forge several URLs at once.',
+  'Voice & profile: the voice the forge writes in, its guardrails and the publish threshold.',
 ];
 
 /** The Voice & profile panel: the configuration read, its failure, or the form. */
@@ -219,13 +222,14 @@ export default function ForgeStudioPage() {
   const headerStatus = session.doc || session.title ? <SessionStatus session={session} /> : null;
 
   return (
-    <div className="max-w-6xl space-y-6">
+    // No width of its own: the Page fills the admin's content column (#1951).
+    <div className="space-y-6">
       <PageHeader icon={Flame} status={headerStatus} help={HELP} />
 
       {session.error && (
         <div
           role="alert"
-          className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+          className="rounded-xl border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive"
         >
           {session.error}
         </div>
@@ -233,7 +237,7 @@ export default function ForgeStudioPage() {
       {session.notice && (
         <div
           role="status"
-          className={`rounded-md border px-4 py-3 text-sm ${toneClasses('ok').box}`}
+          className={`rounded-xl border px-4 py-3 text-sm ${toneClasses('ok').box}`}
         >
           {session.notice}
         </div>

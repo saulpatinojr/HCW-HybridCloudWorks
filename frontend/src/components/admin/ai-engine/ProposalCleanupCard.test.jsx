@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import ProposalCleanupCard, { cleanupSummary } from './ProposalCleanupCard';
 
 const RUN = {
@@ -47,8 +47,16 @@ describe('cleanupSummary', () => {
 describe('ProposalCleanupCard', () => {
   it('shows the rule, the last run and the link to the steps', () => {
     render(<ProposalCleanupCard run={RUN} />);
-    expect(screen.getByText('Yearly clean-up of proposals')).toBeInTheDocument();
+    // The heading is three words at most (#1951); what a cycle is moved behind
+    // its question mark, and what the clean-up removes for good stays in view.
+    expect(screen.getByRole('heading', { name: 'Yearly clean-up' })).toBeInTheDocument();
     expect(screen.getByText(/Accepted proposals are never stripped/)).toBeInTheDocument();
+    expect(screen.getByText(/are removed for good/)).toBeInTheDocument();
+    expect(screen.queryByText(/the calendar year its call closed in/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'About Yearly clean-up' }));
+    expect(screen.getByRole('group', { name: 'About Yearly clean-up' })).toHaveTextContent(
+      'A proposal’s cycle is the calendar year its call closed in.'
+    );
     expect(screen.getByText('Switched off (dry run).')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Developer API runbook' })).toHaveAttribute(
       'href',

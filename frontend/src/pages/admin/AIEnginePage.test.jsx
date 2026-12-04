@@ -1,5 +1,6 @@
 /**
- * "Where AI is used" — the feature switches, and the provider card.
+ * "AI features" (called "Where AI is used" until #1951) — the feature
+ * switches, and the provider card.
  *
  * The switches render from the API's catalogue, never from a list of their
  * own. The per-feature placement selects that sat under each switch (#701)
@@ -56,6 +57,22 @@ describe('FeatureSwitches', () => {
     expect(screen.getByText('1 of 3 switched off.')).toBeTruthy();
     expect(document.querySelector('select')).toBeNull();
     expect(screen.queryByText(/not used here/)).toBeNull();
+  });
+
+  it('keeps what a switch does in view and what the card is behind its question mark (#1951)', async () => {
+    getAiFeatures.mockResolvedValue({
+      features: { forgeDrafting: true, telegram: true, pricingExplain: true },
+      catalogue,
+    });
+    render(<FeatureSwitches />);
+    expect(await screen.findByRole('heading', { name: 'AI features' })).toBeTruthy();
+    // What pressing a switch does stays beside the switches.
+    expect(screen.getByText(/Switching one off stops those calls immediately/)).toBeTruthy();
+    expect(screen.queryByText(/the Tasks tab decides which provider serves it/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'About AI features' }));
+    expect(screen.getByRole('group', { name: 'About AI features' }).textContent).toMatch(
+      /the Tasks tab decides which provider serves it/
+    );
   });
 
   it('saves a switch and reconciles with what the API stored', async () => {

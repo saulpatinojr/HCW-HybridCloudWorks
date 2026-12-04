@@ -30,12 +30,15 @@ import {
   usePromptLibrary,
 } from './imagePrompts/libraryState';
 
+/**
+ * The "How this works" lines, kept short enough to fit a small phone without
+ * scrolling (#1951). What each tab of an open set does is said on that tab.
+ */
 const HELP = [
-  'An image set is a creative brief: a shared primary prompt, style rules, what to avoid, an aspect ratio and tags. Everything generated from it looks like it belongs together.',
-  'Prompts are named variations inside a set — extra parameters plus a template per image slot. The hero template is what the AI cover uses from the review queue and the change feed; the secondary templates feed the Submit URLs previews.',
-  'Assign a set to a site page (every provider section, including VMware and Ansible) and the covers for content on that page generate from it. Choose the prompt, then press Assign — the dropdown alone saves nothing.',
-  'Every image generated from a set appears under it with its status and where it is used, and every image in the gallery links back to its set. Generate tries the set on a subject right here.',
-  'Changing a primary prompt bumps the version and keeps the old text; images record the version they came from. Archive hides a set from generators without losing it; rename moves prompts, pages and images with it.',
+  'An image set is a creative brief: a shared primary prompt, style rules, what to avoid, an aspect ratio and tags, so everything made from it looks alike.',
+  'Prompts are named variations inside a set. The hero template is what the AI cover uses.',
+  'Assign a set to a page and the covers for that page are made from it. Choose the prompt, then press Assign: the dropdown alone saves nothing.',
+  'Changing a primary prompt bumps the version and keeps the old text. Archive hides a set from generators without losing it.',
 ];
 
 /** The five states of the page body, first match wins (PR #841: one return). */
@@ -238,7 +241,7 @@ export default function ImagePromptsPage() {
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader
         icon={ImageIcon}
         help={HELP}

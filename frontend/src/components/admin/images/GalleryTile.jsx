@@ -119,8 +119,8 @@ function TileActions({
 function TileFooter({ item, url, resolved }) {
   const dims = formatDimensions(item);
   return (
-    <div className="flex flex-1 flex-col gap-1.5 p-3">
-      <p className="truncate text-sm font-medium" title={item.title}>
+    <div className="flex flex-1 flex-col gap-1.5 p-4">
+      <p className="mb-0 truncate text-sm font-medium" title={item.title}>
         {item.title}
       </p>
       <div className="flex flex-wrap items-center gap-1 text-xs">

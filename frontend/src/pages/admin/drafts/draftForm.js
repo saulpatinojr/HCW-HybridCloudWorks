@@ -69,6 +69,25 @@ export const NEW_DRAFT_ACTIONS = Object.freeze({
   delete: true,
 });
 
+/**
+ * The draft in a read or write answer, when it is one: an object with an id.
+ * An answer without it (a partial answer from the server) is null, so the
+ * page says the draft could not be read instead of taking a missing draft
+ * apart while it draws (#1978).
+ */
+export const answeredDraft = (answer) => {
+  const draft = answer?.draft;
+  return draft && typeof draft === 'object' && draft.id ? draft : null;
+};
+
+/** What the page says when a read answers without its draft. */
+export const DRAFT_UNREADABLE =
+  'The draft could not be read: the answer was incomplete. Try again.';
+
+/** What the page says when a write answers without its draft. */
+export const WRITE_ANSWER_INCOMPLETE =
+  'The server answered without the draft, so the editor cannot show the result. Refresh the list to see where it is now.';
+
 /** An API draft view → the form. */
 export function fromDraft(draft) {
   const fields = draft?.fields || {};

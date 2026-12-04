@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { Plus, Save, RotateCcw } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
@@ -162,20 +163,25 @@ export default function KeywordMatrixPanel() {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-lg">Keyword Matrix</CardTitle>
-        <Button variant="outline" size="sm" onClick={reload}>
-          <RotateCcw className="h-3.5 w-3.5 mr-1.5" /> Reload
-        </Button>
-      </CardHeader>
+      <CardHeading
+        title="Keyword Matrix"
+        actions={
+          <Button variant="outline" size="sm" onClick={reload}>
+            <RotateCcw className="h-3.5 w-3.5 mr-1.5" /> Reload
+          </Button>
+        }
+      >
+        The matrix collapses messy article wording into canonical concepts and adds a scene
+        directive when a keyword appears. It is applied, case-insensitively, to the title and
+        summary of whatever is being illustrated, by every generator: the AI cover from the review
+        queue and the change feed, the Submit URLs preview slots, curated news images, and a set
+        sample from this page.
+      </CardHeading>
       <CardContent className="space-y-8">
+        {/* What saving a change does stays in view (#1951). */}
         <p className="text-sm text-muted-foreground">
-          The matrix collapses messy article wording into canonical concepts and adds a scene
-          directive when a keyword appears. It is applied, case-insensitively, to the title and
-          summary of whatever is being illustrated, by every generator: the AI cover from the review
-          queue and the change feed, the Submit URLs preview slots, curated news images, and a set
-          sample from this page. Saved changes apply to the next generation; images already made
-          keep the prompt they were made with (shown on each image in the gallery).
+          Saved changes apply to the next generation; images already made keep the prompt they were
+          made with (shown on each image in the gallery).
         </p>
 
         {/* Live tester */}
@@ -183,12 +189,11 @@ export default function KeywordMatrixPanel() {
 
         {/* Synonyms */}
         <section>
-          <h3 className="font-semibold mb-3">
-            Synonyms{' '}
-            <span className="text-xs font-normal text-muted-foreground">
-              (collapse raw tags to canonical)
-            </span>
-          </h3>
+          <div className="mb-3">
+            <SectionHeading title="Synonyms" className="text-base">
+              Collapse raw tags into one canonical word.
+            </SectionHeading>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-[200px_minmax(0,1fr)_auto_auto] gap-2 mb-3">
             <input
               type="text"
@@ -246,12 +251,11 @@ export default function KeywordMatrixPanel() {
 
         {/* Augmentations */}
         <section>
-          <h3 className="font-semibold mb-3">
-            Scene Augmentations{' '}
-            <span className="text-xs font-normal text-muted-foreground">
-              (inject directive when keyword appears)
-            </span>
-          </h3>
+          <div className="mb-3">
+            <SectionHeading title="Scene Augmentations" className="text-base">
+              Add a scene directive to the prompt when a keyword appears.
+            </SectionHeading>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-[160px_minmax(0,1fr)_minmax(0,1.5fr)_auto] gap-2 mb-3">
             <input
               type="text"

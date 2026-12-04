@@ -69,11 +69,13 @@ export default function EditorHeader({
   const saved = !isNew && !set.legacy;
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <Button type="button" variant="ghost" size="sm" className="gap-1" onClick={onBack}>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> All sets
         </Button>
-        <h2 className="text-lg font-semibold">{isNew ? 'New image set' : set.name}</h2>
+        <h2 className="min-w-0 break-words text-lg font-semibold">
+          {isNew ? 'New image set' : set.name}
+        </h2>
         {!isNew && <Badge variant="outline">v{set.version}</Badge>}
         {set?.archivedAt && <StatusBadge status={ARCHIVED_STATUS} size="xs" />}
         {set?.legacy && <Badge variant="outline">Legacy</Badge>}
