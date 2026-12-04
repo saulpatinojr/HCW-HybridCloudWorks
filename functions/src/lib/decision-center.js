@@ -117,8 +117,9 @@ export function createDecisionCenterHandlers({
           sources,
           log: context,
         });
-        // An agent key is not shown a title an AI draft copied from a
-        // recording (#2096), as the content routes do not show it either.
+        // An agent key is not shown which recording a draft came from
+        // (`originRef` or `sourceRecordingId`, #2096), as the content routes
+        // do not show it either.
         return await answerWithoutHiddenOrigins(
           store,
           auth.user,
