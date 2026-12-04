@@ -58,6 +58,9 @@ const merges = (count, truncated) => {
   return count === 1 && !truncated ? '1 merge' : `${number} merges`;
 };
 
+/** A time as `YYYY-MM-DD HH:MM`, in UTC. */
+const utcMinute = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
+
 /**
  * The items waiting on the owner: none, or one.
  *
@@ -85,7 +88,7 @@ export function serverDeployAttention(record, nowMs) {
       title: SERVER_DEPLOY_TITLE,
       detail:
         `${merges(count, truncated)} to main changed server code (${SERVER_PATH}/) since the last successful server deploy, ` +
-        `the oldest at ${new Date(sinceMs).toISOString().slice(0, 16).replace('T', ' ')} UTC. ` +
+        `${truncated ? 'waiting since the deploy at' : 'the oldest at'} ${utcMinute(sinceMs)} UTC. ` +
         'Run Deploy Functions on main and approve it; this goes once that run succeeds.',
       since: new Date(sinceMs).toISOString(),
       due: dateOnly(sinceMs + DAY_MS),

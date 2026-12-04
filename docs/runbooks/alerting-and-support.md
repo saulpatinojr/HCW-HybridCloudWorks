@@ -314,7 +314,7 @@ any are waiting:
 | Where | What the owner sees | When it goes |
 | --- | --- | --- |
 | Dashboard, Decision Center, Governance | **Server changes are waiting for a deploy**, with how many merges and since when; high priority after a day. The row opens Deploy Functions on GitHub in a new tab | At the next hourly read after a successful run of Deploy Functions on `main` |
-| Telegram, through the reminders sheet | **Due today: Server changes are waiting for a deploy**, the morning after the oldest waiting merge, then **Overdue: …** weekly. The row on Platform Settings, Reminders is kept by "the server deploy check" and cannot be edited there | The same, and the row leaves the sheet |
+| Telegram, through the reminders sheet | **Due today: Server changes are waiting for a deploy**, the morning after the oldest waiting merge (when 30 or more are waiting, the first page GitHub gives does not reach the oldest, so the morning after the last deploy), then **Overdue: …** weekly. The row on Platform Settings, Reminders is kept by "the server deploy check" and cannot be edited there | The same, and the row leaves the sheet |
 
 When no successful deploy is among the newest 10 runs on `main`,
 both stay silent rather than show a reminder that may be false. When GitHub

@@ -149,7 +149,8 @@ async function findDeploy(d, rows) {
 
 /**
  * The server commits on main after the deployed one, from GitHub's list
- * (newest first): `{ count, truncated, oldestMs, newestMs }`.
+ * (newest first): `{ count, truncated, oldestMs, newestMs }`. When the page
+ * is full, `oldestMs` is the deploy's time, the earliest a waiting merge can be.
  */
 export function pendingCommits(rows, deploy, perRead = COMMITS_PER_READ) {
   if (!Array.isArray(rows)) throw new RepoSourceError('The commit list is not a list.', { code: 'UPSTREAM_SHAPE' });
@@ -162,10 +163,16 @@ export function pendingCommits(rows, deploy, perRead = COMMITS_PER_READ) {
     }
     if (sha !== deploy.sha && atMs >= deploy.atMs) times.push(atMs);
   }
+  // GitHub lists newest first, so a full page may not reach the oldest
+  // waiting merge. Then the deploy's own time stands in for it: every
+  // waiting merge came after it, so the reminder is never later than it
+  // should be.
+  const truncated = rows.length >= perRead;
+  const oldestSeen = times.length ? Math.min(...times) : null;
   return {
     count: times.length,
-    truncated: rows.length >= perRead,
-    oldestMs: times.length ? Math.min(...times) : null,
+    truncated,
+    oldestMs: truncated && times.length ? deploy.atMs : oldestSeen,
     newestMs: times.length ? Math.max(...times) : null,
   };
 }

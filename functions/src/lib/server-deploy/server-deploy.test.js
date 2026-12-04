@@ -132,6 +132,7 @@ describe('serverDeployAttention', () => {
       NOW.getTime()
     );
     expect(item.detail).toContain('30 or more merges');
+    expect(item.detail).toContain('waiting since the deploy at 2026-12-02 09:00 UTC');
     expect(item.high).toBe(true);
     const [one] = serverDeployAttention(record({ pendingCount: 1 }), NOW.getTime());
     expect(one.detail).toContain('1 merge to main');
@@ -192,6 +193,9 @@ describe('reading GitHub', () => {
     expect(pendingCommits([commit(1, DEPLOYED_AT)], deploy).count).toBe(0);
     const full = Array.from({ length: COMMITS_PER_READ }, (_, i) => commit(100 + i, '2026-12-04T11:00:00Z'));
     expect(pendingCommits(full, deploy).truncated).toBe(true);
+    // A full page may not reach the oldest waiting merge: the deploy's own
+    // time stands in for it, so the reminder is never late.
+    expect(pendingCommits(full, deploy).oldestMs).toBe(deploy.atMs);
   });
 });
 
