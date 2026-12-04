@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import { COMMON_PROVIDERS, SLOT_OPTIONS, tagToggleIntent, uniqueTags } from '@/lib/imageGallery';
+import { bulkUsageWords } from './imageDetails/imageDetailsFields';
 
 const selectClass =
   'rounded-md border border-input bg-background px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring';
@@ -57,8 +58,8 @@ export default function BulkActionsBar({
       {selectedItems.map((item) => (
         <li key={item.id} className="truncate">
           {item.title}
-          {item.usageCount ? (
-            <span className="text-muted-foreground"> — used in {item.usageCount}</span>
+          {bulkUsageWords(item) ? (
+            <span className="text-muted-foreground"> — {bulkUsageWords(item)}</span>
           ) : null}
         </li>
       ))}

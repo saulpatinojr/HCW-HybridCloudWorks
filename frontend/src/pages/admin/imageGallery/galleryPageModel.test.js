@@ -84,7 +84,7 @@ describe('a file kept because an older record still uses it', () => {
 
   it('a file kept because another screen still uses it is said after a delete (#2077)', () => {
     const otherNote =
-      'The file was kept because a newsletter, book, certification, talk or setting still uses it.';
+      'The file was kept because a newsletter, book, certification, talk, badge or setting still uses it.';
     expect(deletionMessage(item, { keptForOtherRecord: true, storageNote: otherNote })).toBe(
       `"Alpha" was deleted. ${otherNote}`
     );

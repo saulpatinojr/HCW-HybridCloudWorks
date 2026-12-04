@@ -102,7 +102,7 @@ export default function ImageDetailsDialog({
     }
   };
 
-  const deletePrompt = deletePromptFor(usedBy);
+  const deletePrompt = deletePromptFor(usedBy, details.usage?.usageMoreThan);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>

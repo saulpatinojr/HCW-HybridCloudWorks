@@ -35,6 +35,24 @@ describe('getSourceLabel', () => {
 });
 
 describe('normalizeGalleryItem', () => {
+  it('keeps the server\'s "at least" mark on the count, and only when it is true (#1977)', () => {
+    expect(
+      normalizeGalleryItem(
+        { id: 'a', usageCount: 2, usageAtLeast: true },
+        'generated_content_images'
+      )
+    ).toMatchObject({
+      usageCount: 2,
+      usageAtLeast: true,
+    });
+    expect(
+      normalizeGalleryItem({ id: 'b', usageCount: 2 }, 'generated_content_images')
+    ).not.toHaveProperty('usageAtLeast');
+    expect(
+      normalizeGalleryItem({ id: 'c', usageAtLeast: 'yes' }, 'generated_content_images')
+    ).not.toHaveProperty('usageAtLeast');
+  });
+
   it('keeps a stamped source and derives one otherwise', () => {
     expect(normalizeGalleryItem({ id: 'a', source: 'import' }, 'manual_upload').source).toBe(
       'import'

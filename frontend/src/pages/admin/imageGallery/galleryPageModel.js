@@ -46,7 +46,7 @@ const KEPT_FILE_REASONS = Object.freeze([
   ['keptForOlderRecord', 'The file was kept because an older record still uses it.'],
   [
     'keptForOtherRecord',
-    'The file was kept because a newsletter, book, certification, talk or setting still uses it.',
+    'The file was kept because a newsletter, book, certification, talk, badge or setting still uses it.',
   ],
 ]);
 
