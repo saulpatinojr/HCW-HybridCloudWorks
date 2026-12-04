@@ -17,7 +17,12 @@
 import { MAX_NOTES_LENGTH, PROVIDED_ROWS } from '../reminders/settings.js';
 import { readReminderDoc, syncProvidedRows } from '../reminders/provided-rows.js';
 import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
-import { SERVER_DEPLOY_WATCH_DOC_ID, serverDeployAttention } from './attention.js';
+import {
+  SERVER_DEPLOY_WATCH_DOC_ID,
+  STALE_AFTER_MS,
+  msOf,
+  serverDeployAttention,
+} from './attention.js';
 
 const PROVIDER = PROVIDED_ROWS.find(({ keeper }) => keeper === 'the server deploy check');
 export const SERVER_DEPLOY_ROW_PREFIX = PROVIDER.prefix;
@@ -44,6 +49,23 @@ export function wantedServerDeployRows(items) {
   }));
 }
 
+/**
+ * How long a row is left as it is while GitHub cannot be read. Removing the
+ * row as soon as the read goes stale (three hours) would drop the timer's
+ * stamps, and the row would be said again on the day GitHub answers. So for
+ * the first day without a good read the sheet is left alone; after that the
+ * row goes, as the Dashboard item already has, rather than stand on old facts.
+ */
+export const KEEP_WHILE_UNREAD_MS = 24 * 60 * 60 * 1000;
+
+/** True when the last good read is stale for the Dashboard but under a day old. */
+export function unreadButRecent(record, nowMs) {
+  const readMs = msOf(record?.lastSuccessAt);
+  if (!Number.isFinite(readMs)) return false;
+  const age = nowMs - readMs;
+  return age > STALE_AFTER_MS && age <= KEEP_WHILE_UNREAD_MS;
+}
+
 /** The stored record of the hourly read. */
 export const readServerDeployRecord = (store) =>
   store.readDoc('admin_config', SERVER_DEPLOY_WATCH_DOC_ID, ADMIN_CONFIG_PARTITION);
@@ -56,8 +78,12 @@ export const readServerDeployRecord = (store) =>
 export async function syncServerDeployReminders({ store, now = () => new Date(), log = {}, attempts, sleep }) {
   const plan = async () => {
     const [reminderDoc, record] = await Promise.all([readReminderDoc(store), readServerDeployRecord(store)]);
-    // A missing or stale record wants no row: no reminder rather than a false one (attention.js).
-    return { reminderDoc, wanted: wantedServerDeployRows(serverDeployAttention(record, now().getTime())) };
+    const nowMs = now().getTime();
+    // GitHub unread for a few hours: leave the row and its stamps as they are.
+    if (unreadButRecent(record, nowMs)) return { skip: 'unread' };
+    // A missing record, or one unread for over a day, wants no row: no
+    // reminder rather than a false one (attention.js).
+    return { reminderDoc, wanted: wantedServerDeployRows(serverDeployAttention(record, nowMs)) };
   };
   return syncProvidedRows({
     store,

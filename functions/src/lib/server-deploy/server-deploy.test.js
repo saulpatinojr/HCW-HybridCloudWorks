@@ -18,14 +18,17 @@ import {
 } from './attention.js';
 import {
   COMMITS_PER_READ,
+  RUNS_PER_READ,
   WATCH_INTERVAL_MS,
   createServerDeployWatch,
   lastDeploy,
   pendingCommits,
 } from './watch.js';
 import {
+  KEEP_WHILE_UNREAD_MS,
   SERVER_DEPLOY_ROW_ID,
   syncServerDeployReminders,
+  unreadButRecent,
   wantedServerDeployRows,
 } from './reminder-rows.js';
 import { OTHER_SOURCES } from '../decision-center/sources.js';
@@ -134,6 +137,10 @@ describe('serverDeployAttention', () => {
 });
 
 describe('reading GitHub', () => {
+  it('asks for few enough runs that the answer stays well under the fetch cap', () => {
+    expect(RUNS_PER_READ).toBe(5);
+  });
+
   it('takes the newest successful run, past failed and cancelled ones', () => {
     const rows = [deployRun({ id: 7, conclusion: 'failure' }), deployRun({ id: 6, conclusion: 'cancelled' }), deployRun()];
     expect(lastDeploy(rows)).toEqual({ runId: 5001, sha: DEPLOYED, atMs: Date.parse(DEPLOYED_AT) });
@@ -172,7 +179,7 @@ describe('createServerDeployWatch', () => {
     const outcome = await watch(store, gh, { syncReminders }).checkIfDue();
     expect(outcome).toMatchObject({ checked: true, ok: true, pending: 1, written: true, synced: true });
     expect(gh.urls[0]).toBe(
-      'https://api.github.com/repos/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml/runs?branch=main&status=completed&per_page=30'
+      'https://api.github.com/repos/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml/runs?branch=main&status=success&per_page=5'
     );
     expect(gh.urls[1]).toContain('/commits?sha=main&path=functions&since=2026-12-03T10%3A00%3A00.000Z');
     expect(store.docs.get(SERVER_DEPLOY_WATCH_DOC_ID)).toMatchObject({
@@ -291,13 +298,33 @@ describe('the reminder row', () => {
     expect(store.docs.get(REMINDERS_CONFIG_ID).reminders.map((row) => row.id)).toEqual(['my-own']);
   });
 
-  it('takes the row away when GitHub has not been read for a while, rather than keep a false reminder', async () => {
-    const store = memoryStore({
-      [SERVER_DEPLOY_WATCH_DOC_ID]: record({ lastSuccessAt: iso(NOW.getTime() - STALE_AFTER_MS - HOUR) }),
-      [REMINDERS_CONFIG_ID]: { reminders: wantedServerDeployRows(serverDeployAttention(record(), NOW.getTime())) },
-    });
-    await syncServerDeployReminders({ store, now: () => NOW });
-    expect(store.docs.get(REMINDERS_CONFIG_ID).reminders).toEqual([]);
+  it('leaves the row and its stamps alone for the first day GitHub cannot be read, then takes it away', async () => {
+    const said = wantedServerDeployRows(serverDeployAttention(record(), NOW.getTime())).map((row) => ({
+      ...row,
+      notified: { due: '2026-12-04T13:00:00.000Z' },
+    }));
+    const unreadFor = (ms) =>
+      memoryStore({
+        [SERVER_DEPLOY_WATCH_DOC_ID]: record({ lastSuccessAt: iso(NOW.getTime() - ms) }),
+        [REMINDERS_CONFIG_ID]: { reminders: said },
+      });
+
+    const hours = unreadFor(STALE_AFTER_MS + HOUR);
+    expect(unreadButRecent(hours.docs.get(SERVER_DEPLOY_WATCH_DOC_ID), NOW.getTime())).toBe(true);
+    expect(await syncServerDeployReminders({ store: hours, now: () => NOW })).toEqual({ synced: false, reason: 'unread' });
+    expect(hours.docs.get(REMINDERS_CONFIG_ID).reminders[0].notified).toEqual({ due: '2026-12-04T13:00:00.000Z' });
+    expect(hours.replaceDocIfMatch).not.toHaveBeenCalled();
+
+    const days = unreadFor(KEEP_WHILE_UNREAD_MS + HOUR);
+    expect(unreadButRecent(days.docs.get(SERVER_DEPLOY_WATCH_DOC_ID), NOW.getTime())).toBe(false);
+    await syncServerDeployReminders({ store: days, now: () => NOW });
+    expect(days.docs.get(REMINDERS_CONFIG_ID).reminders).toEqual([]);
+  });
+
+  it('counts only a stale read as unread: a fresh one, or none at all, is not', () => {
+    expect(unreadButRecent(record(), NOW.getTime())).toBe(false);
+    expect(unreadButRecent(null, NOW.getTime())).toBe(false);
+    expect(unreadButRecent(record({ lastSuccessAt: null }), NOW.getTime())).toBe(false);
   });
 
   it('is a provider of the reminders sheet, kept from the Dashboard’s reminders source and shown to a key only with the Platform switch', () => {

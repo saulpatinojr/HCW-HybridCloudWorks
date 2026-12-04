@@ -7,14 +7,29 @@
  * (labs/drift.js) already read this public repository, through the same
  * pinned, redirect-refusing, size-capped fetch:
  *
- *   1. actions/workflows/deploy-functions.yml/runs?branch=main&status=completed
+ *   1. actions/workflows/deploy-functions.yml/runs?branch=main&status=success&per_page=5
  *      The newest run that succeeded: the commit it deployed and that
  *      commit's time. Only runs on main count (the workflow's environment
- *      refuses every other branch anyway).
+ *      refuses every other branch anyway). Five rows, success only: a run
+ *      row is about 14 KB, and thirty of every status came to about 410 KB,
+ *      too near the fetch's 512 KB cap. `lastDeploy` still checks each
+ *      row's conclusion, in case the filter ever lets another through.
  *   2. commits?sha=main&path=functions&since=<that time>
  *      The commits on main under functions/ from then on, less the deployed
- *      commit itself. Main is squash-merged, so its commits are in merge
- *      order and "since the deployed commit's time" is "after it".
+ *      commit itself.
+ *
+ * TWO ASSUMPTIONS, said plainly.
+ *   - Main is squash-merged. `since` filters on the committer date, and the
+ *     comparison below uses the committer date too; the deploy run's
+ *     `head_commit.timestamp` is the same instant on a squash merge (GitHub
+ *     writes the commit at merge time, as author and committer). So main's
+ *     commits are in merge order and "since the deployed commit's time" is
+ *     "after it". A merge commit or a rebase that kept old dates would break
+ *     this, and none is used on main.
+ *   - The deploy taken is the newest-created successful run. A re-run of an
+ *     older run (a rollback to an earlier commit) is created earlier, so it
+ *     is not seen: the watch goes on believing the newer commit is live, and
+ *     says nothing about server code the rollback took away.
  *
  * The answer is stored in admin_config/server_deploy_watch; the Dashboard
  * and the Telegram reminder both read it through server-deploy/attention.js.
@@ -63,8 +78,8 @@ const SHA = /^[0-9a-f]{40}$/;
 
 /** A little under an hour, so a five-minute timer that starts late does not slip to sixty-five. */
 export const WATCH_INTERVAL_MS = 55 * MINUTE_MS;
-/** Runs asked for: enough to get past failed, cancelled and waiting ones to the last success. */
-export const RUNS_PER_READ = 30;
+/** Successful runs asked for (only the newest is used; the rest are spare rows). */
+export const RUNS_PER_READ = 5;
 /** Commits asked for. More than this waiting is said as "30 or more". */
 export const COMMITS_PER_READ = 30;
 
@@ -124,7 +139,7 @@ export function pendingCommits(rows, deploy, perRead = COMMITS_PER_READ) {
 
 /** The fields one good read stores. */
 async function readGitHub(d) {
-  const runQuery = new URLSearchParams({ branch: REPO_REF, status: 'completed', per_page: String(RUNS_PER_READ) });
+  const runQuery = new URLSearchParams({ branch: REPO_REF, status: 'success', per_page: String(RUNS_PER_READ) });
   const runs = await getJson(d.fetchImpl, `actions/workflows/${DEPLOY_WORKFLOW}/runs?${runQuery}`, d.timeoutMs);
   if (!Array.isArray(runs?.workflow_runs)) {
     throw new RepoSourceError('The run list is not a list.', { code: 'UPSTREAM_SHAPE' });
