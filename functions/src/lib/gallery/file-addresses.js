@@ -226,7 +226,9 @@ export async function anyDocumentNames(store, container, query, addresses) {
   try {
     for (const address of list) {
       const rows = await store.queryDocs(container, query, [{ name: '@u', value: address }]);
-      if (Array.isArray(rows) && rows.length > 0) return true;
+      // An answer that is not a list could not be read, so it counts as
+      // "named": the callers ask whether a file may be deleted (#1977).
+      if (!Array.isArray(rows) || rows.length > 0) return true;
     }
     return false;
   } catch {

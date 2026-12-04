@@ -223,7 +223,8 @@ export async function storesNamingFile(store, addresses) {
     const { query, parameters } = pickedImageQuery(entry, list);
     try {
       const rows = await store.queryDocs(entry.container, query, parameters);
-      if (Array.isArray(rows) && rows.length > 0) found.push(entry);
+      // An answer that is not a list could not be read: counted as a use.
+      if (!Array.isArray(rows) || rows.length > 0) found.push(entry);
     } catch {
       found.push(entry);
     }

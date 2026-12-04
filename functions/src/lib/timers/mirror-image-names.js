@@ -89,6 +89,13 @@ export const GALLERY_ROW_QUERY =
  */
 export const GALLERY_ROW_QUERY_STRING_QUERY = `SELECT TOP 1 c.id FROM c WHERE ${COMPARE.queryString('c.imageUrl')} OR ${COMPARE.queryString('c.storagePath')}`;
 
+/**
+ * A row naming the file by a site path (`/api/public/media/…`) as the whole
+ * path of an address on any host, the shape the gallery list counts as a use
+ * whatever the host (`COMPARE.onAnyHost`, #1977).
+ */
+export const GALLERY_ROW_ANY_HOST_QUERY = `SELECT TOP 1 c.id FROM c WHERE ${COMPARE.onAnyHost('c.imageUrl')}`;
+
 /** Whether one query finds a row; a failed or odd read answers "yes" (fails closed). */
 async function anyRow(store, collection, query, parameters) {
   try {
@@ -108,6 +115,9 @@ export async function galleryRowNames(store, addresses, paths) {
       { name: '@paths', value: paths },
     ];
     if (await anyRow(store, collection, GALLERY_ROW_QUERY, exact)) return true;
+    for (const path of addresses.filter((address) => address.startsWith('/'))) {
+      if (await anyRow(store, collection, GALLERY_ROW_ANY_HOST_QUERY, [{ name: '@u', value: path }])) return true;
+    }
     for (const start of suffixed) {
       if (await anyRow(store, collection, GALLERY_ROW_QUERY_STRING_QUERY, [{ name: '@u', value: start }])) return true;
     }

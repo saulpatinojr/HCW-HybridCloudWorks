@@ -35,7 +35,13 @@
  *      `deleteBlobIfMatch`), so a download that rewrote the file since the
  *      list is kept. A storage object without a head read, a conditional
  *      delete, or a listed etag deletes nothing (fails closed).
- * At most `MAX_CHECKED` files of each container are checked per run. The
+ * Just before the delete, the record the file belongs to (the id before
+ * `/images/`) is read again and the file is kept if it names it now, so a
+ * record saved since the run's first read is seen. A reference the image
+ * mirror makes cannot slip past the etag either: it uploads the file (a new
+ * etag) before it writes the record.
+ * At most `MAX_CHECKED` files of each container are checked per run, and a
+ * run stops checking once it has run `MAX_RUN_MS`; what is left waits. The
  * run starts at a different place in the list each day (`rotated`), so files
  * kept for another record cannot use up every run's checks and leave the
  * files after them, or the next container, never reached.
@@ -57,6 +63,25 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The most files of one container a run checks against the other records; the rest wait for a later run. */
 export const MAX_CHECKED = 50;
+
+/** A run stops checking files after this long, so one large container cannot hold it past its time. */
+export const MAX_RUN_MS = 4 * 60 * 1000;
+
+/** The query that reads one record again just before its file is deleted. */
+export const OWNER_QUERY = 'SELECT * FROM c WHERE c.id = @id';
+
+/**
+ * Whether the record the file belongs to names it now. Fails closed: a
+ * failed read or an answer that is not a list counts as "named".
+ */
+async function ownerNamesNow(d, container, name) {
+  try {
+    const docs = await d.store.queryDocs(container, OWNER_QUERY, [{ name: '@id', value: name.split('/')[0] }]);
+    return !Array.isArray(docs) || collectNamedBlobs(container, docs).has(name);
+  } catch {
+    return true;
+  }
+}
 
 /**
  * The storage functions this job needs, taken from blob-storage.js (or a
@@ -122,6 +147,10 @@ async function unchangedSinceList(storage, container, blob) {
 
 /** Delete one file, only while it is the version listed; a failure is logged and the run goes on. */
 async function deleteOne(d, container, blob) {
+  if (await ownerNamesNow(d, container, blob.name)) {
+    d.log.log?.(`${TAG} Kept a mirrored image in ${container}: its record names it now`);
+    return false;
+  }
   if (!(await unchangedSinceList(d.storage, container, blob))) {
     d.log.log?.(`${TAG} Kept a mirrored image in ${container}: its version could not be confirmed`);
     return false;
@@ -141,7 +170,7 @@ async function deleteOne(d, container, blob) {
 }
 
 /** One container swept, checking at most `MAX_CHECKED` of its candidates. */
-async function sweepContainer(d, container, cutoff, dayNumber) {
+async function sweepContainer(d, container, cutoff, dayNumber, deadline) {
   const docs = await d.store.queryDocs(container, 'SELECT * FROM c', []);
   // Anything but a list is not "no records": nothing could be read, so
   // nothing may be deleted.
@@ -153,6 +182,7 @@ async function sweepContainer(d, container, cutoff, dayNumber) {
   const { candidates, skipped } = pickCandidates(container, blobs, named, cutoff);
   const result = { examined: blobs.length, skipped, checked: 0, keptForOtherRecord: 0, candidates: 0, deleted: 0 };
   for (const blob of rotated(candidates, MAX_CHECKED, dayNumber).slice(0, MAX_CHECKED)) {
+    if (d.now().getTime() > deadline) break;
     result.checked += 1;
     if (await namedElsewhere(d, container, blob.name)) {
       result.keptForOtherRecord += 1;
@@ -175,13 +205,14 @@ async function sweepContainer(d, container, cutoff, dayNumber) {
 export function createMirrorImageCleanup({ store, storage, env = process.env, now = () => new Date(), log = {} }) {
   async function run() {
     const deleteEnabled = env.MIRROR_IMAGE_CLEANUP_DELETE === 'true';
-    const d = { store, storage, env, log, deleteEnabled };
+    const d = { store, storage, env, log, deleteEnabled, now };
     const nowMs = now().getTime();
+    const deadline = nowMs + MAX_RUN_MS;
     const cutoff = nowMs - MIN_AGE_DAYS * DAY_MS;
     const dayNumber = Math.floor(nowMs / DAY_MS);
     const totals = { examined: 0, skipped: 0, checked: 0, keptForOtherRecord: 0, candidates: 0, deleted: 0, deferred: 0 };
     for (const container of SWEPT_CONTAINERS) {
-      const result = await sweepContainer(d, container, cutoff, dayNumber);
+      const result = await sweepContainer(d, container, cutoff, dayNumber, deadline);
       for (const key of Object.keys(totals)) totals[key] += result[key];
     }
     log.log?.(

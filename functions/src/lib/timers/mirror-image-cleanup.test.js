@@ -5,13 +5,17 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   MAX_CHECKED,
+  MAX_RUN_MS,
+  OWNER_QUERY,
   collectNamedBlobs,
   createMirrorImageCleanup,
   isMirrorBlobName,
   mirrorCleanupStorage,
   rotated,
 } from './mirror-image-cleanup.js';
-import { GALLERY_ROW_QUERY_STRING_QUERY, galleryRowNames } from './mirror-image-names.js';
+import { GALLERY_ROW_ANY_HOST_QUERY, GALLERY_ROW_QUERY_STRING_QUERY, galleryRowNames } from './mirror-image-names.js';
+import { anyDocumentNames } from '../gallery/file-addresses.js';
+import { storesNamingFile } from '../gallery/picked-image-stores.js';
 import * as blobStorage from '../blob-storage.js';
 import { createImageMirror, mirrorBlobPath } from '../triggers/image-mirror.js';
 
@@ -131,6 +135,35 @@ describe('a gallery row that names the file with a suffix', () => {
     store.queryDocs.mockResolvedValue({ rows: [] });
     expect(await galleryRowNames(store, ['/a/b1/images/cover.png'], [])).toBe(true);
   });
+
+  it('keeps the file for a row naming its site path on any host, with nothing after it', async () => {
+    const asked = [];
+    const store = {
+      queryDocs: vi.fn(async (_c, query, params) => {
+        if (query !== GALLERY_ROW_ANY_HOST_QUERY) return [];
+        asked.push(params[0].value);
+        return [{ id: 'g' }];
+      }),
+    };
+    const path = '/api/public/media/blogs/b1/images/cover.png';
+    expect(await galleryRowNames(store, [path, 'https://account.example/blogs/b1/images/cover.png'], [])).toBe(true);
+    // Only a site path is asked this way; a whole address is asked exactly.
+    expect(asked).toEqual([path]);
+    expect(GALLERY_ROW_ANY_HOST_QUERY).toContain('ENDSWITH(c.imageUrl, @u)');
+  });
+});
+
+describe('the shared "is it still named?" reads fail closed on an answer that is not a list', () => {
+  it('counts it as named for pages and older records, and as a use for the Pick stores', async () => {
+    const store = { queryDocs: vi.fn(async () => ({ rows: [] })) };
+    expect(await anyDocumentNames(store, 'content', 'SELECT 1', ['/a.png'])).toBe(true);
+    expect((await storesNamingFile(store, ['/a.png'])).length).toBeGreaterThan(0);
+    store.queryDocs.mockResolvedValue(undefined);
+    expect(await anyDocumentNames(store, 'content', 'SELECT 1', ['/a.png'])).toBe(true);
+    store.queryDocs.mockResolvedValue([]);
+    expect(await anyDocumentNames(store, 'content', 'SELECT 1', ['/a.png'])).toBe(false);
+    expect(await storesNamingFile(store, ['/a.png'])).toEqual([]);
+  });
 });
 
 describe('the clean-up run', () => {
@@ -164,6 +197,43 @@ describe('the clean-up run', () => {
     expect(result).toMatchObject({ dryRun: false, deleted: 1 });
     expect(w.storage.deleteBlobIfMatch).toHaveBeenCalledTimes(1);
     expect(w.storage.deleteBlobIfMatch).toHaveBeenCalledWith('speakerevents', orphan, `"${orphan}"`);
+  });
+
+  it('reads the file’s record again just before the delete and keeps it if the record names it now', async () => {
+    const w = base();
+    const first = w.store.queryDocs.getMockImplementation();
+    w.store.queryDocs.mockImplementation(async (container, query, params) => {
+      if (query === OWNER_QUERY) return [{ id: params[0].value, images: [{ ref: orphan }] }];
+      return first(container, query, params);
+    });
+    const result = await run(w, { MIRROR_IMAGE_CLEANUP_DELETE: 'true' });
+    expect(result).toMatchObject({ candidates: 1, deleted: 0 });
+    expect(w.store.queryDocs).toHaveBeenCalledWith('speakerevents', OWNER_QUERY, [{ name: '@id', value: 's1' }]);
+    expect(w.storage.deleteBlobIfMatch).not.toHaveBeenCalled();
+  });
+
+  it('keeps the file when its record cannot be read again (fails closed)', async () => {
+    for (const answer of [() => Promise.reject(new Error('down')), async () => ({ rows: [] })]) {
+      const w = base();
+      const first = w.store.queryDocs.getMockImplementation();
+      w.store.queryDocs.mockImplementation(async (container, query, params) =>
+        query === OWNER_QUERY ? answer() : first(container, query, params)
+      );
+      expect(await run(w, { MIRROR_IMAGE_CLEANUP_DELETE: 'true' })).toMatchObject({ deleted: 0 });
+      expect(w.storage.deleteBlobIfMatch).not.toHaveBeenCalled();
+    }
+  });
+
+  it(`stops checking once the run has taken ${MAX_RUN_MS / 60000} minutes, and leaves the rest for a later run`, async () => {
+    const w = base();
+    let clock = NOW.getTime();
+    const first = w.store.queryDocs.getMockImplementation();
+    w.store.queryDocs.mockImplementation(async (container, query, params) => {
+      clock += MAX_RUN_MS + 1; // every question takes longer than the whole budget
+      return first(container, query, params);
+    });
+    const result = await createMirrorImageCleanup({ ...w, env: {}, now: () => new Date(clock) }).run();
+    expect(result).toMatchObject({ checked: 0, deferred: 1, deleted: 0 });
   });
 
   it('any other value of the switch is still a dry run', async () => {
