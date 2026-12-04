@@ -55,6 +55,9 @@ export const SPEAKER_EVENT_FIELDS = Object.freeze([
 ]);
 
 const SPEAKER_EVENT_FIELD_SET = new Set(SPEAKER_EVENT_FIELDS);
+
+/** The refusal for a save that names a field a talk does not have. */
+export const UNKNOWN_FIELD_SENTENCE = 'The save names a field a talk does not have, so nothing was saved.';
 const SPEAKER_EVENT_DATE_FIELDS = ['date', 'cfpDeadline'];
 
 /**
@@ -70,7 +73,8 @@ export function validateSpeakerEventData(data) {
   const unknown = Object.keys(data).filter(
     (key) => key !== 'id' && !SPEAKER_EVENT_FIELD_SET.has(key)
   );
-  if (unknown.length) return { error: `Unknown speaker event field(s): ${unknown.join(', ')}` };
+  // The sentence names nothing that was sent, like every other sentence here (#2016).
+  if (unknown.length) return { error: UNKNOWN_FIELD_SENTENCE };
   // A key whose value is `undefined` is left out, whatever the field: the
   // store reads `undefined` in an update as "delete this field", and a save
   // built from input never carries one. No request can send one (JSON has no
@@ -129,13 +133,19 @@ const SPEAKER_EVENT_ID_MAX_CHARS = 100;
 /**
  * `eventId` and `sessionizeId`: the Sessionize event's id. The form sends a
  * number; an older record may hold it as text. Either is kept, or null.
+ * Empty text, or text of spaces, is read as null ("none"), as an empty box
+ * is for every other field (#2016).
  */
 function cleanSpeakerEventIds(out) {
   for (const key of ['eventId', 'sessionizeId']) {
     if (!Object.hasOwn(out, key) || out[key] === null) continue;
     const value = out[key];
     if (typeof value === 'number' && Number.isFinite(value)) continue;
-    const trimmed = typeof value === 'string' ? value.trim() : '';
+    const trimmed = typeof value === 'string' ? value.trim() : null;
+    if (trimmed === '') {
+      out[key] = null;
+      continue;
+    }
     if (!trimmed || trimmed.length > SPEAKER_EVENT_ID_MAX_CHARS) {
       return `${key} must be a number or a short piece of text`;
     }
@@ -162,6 +172,30 @@ function cleanSpeakerEventUrls(out) {
     if (out[key].length > SPEAKER_EVENT_URL_MAX_CHARS) {
       return `${key} takes at most ${SPEAKER_EVENT_URL_MAX_CHARS} characters`;
     }
+  }
+  return null;
+}
+
+/**
+ * The web addresses inside `sessions` (slidesUrl, videoUrl) and `evidence`
+ * (url) are held to the same 2,048 characters as the talk's own addresses,
+ * and an address over it is refused with a sentence rather than cut or
+ * dropped (#2016). Anything that is not a web address is left to the list
+ * cleaners below, which drop it as before. The sentence names the list,
+ * never the address.
+ */
+const LIST_URL_KEYS = { sessions: ['slidesUrl', 'videoUrl'], evidence: ['url'] };
+
+function checkSpeakerEventListUrls(out) {
+  for (const [list, keys] of Object.entries(LIST_URL_KEYS)) {
+    if (!Array.isArray(out[list])) continue;
+    const tooLong = out[list].some(
+      (row) =>
+        row &&
+        typeof row === 'object' &&
+        keys.some((key) => isHttpUrl(row[key]) && row[key].trim().length > SPEAKER_EVENT_URL_MAX_CHARS)
+    );
+    if (tooLong) return `${list} takes web addresses of at most ${SPEAKER_EVENT_URL_MAX_CHARS} characters`;
   }
   return null;
 }
@@ -195,6 +229,7 @@ const SPEAKER_EVENT_STEPS = [
   cleanSpeakerEventText,
   cleanSpeakerEventDates,
   cleanSpeakerEventUrls,
+  checkSpeakerEventListUrls,
   cleanSpeakerEventCoords,
   checkSpeakerEventStatus,
   cleanSpeakerEventTechnologies,

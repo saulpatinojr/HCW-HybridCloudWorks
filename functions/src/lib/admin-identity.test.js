@@ -657,7 +657,11 @@ describe('speaker events', () => {
       context
     );
     expect(unknown.status).toBe(400);
-    expect(JSON.parse(unknown.body).error).toContain('internalNotes');
+    // The sentence says what is wrong and repeats nothing that was sent (#2016).
+    expect(JSON.parse(unknown.body).error).toBe(
+      'The save names a field a talk does not have, so nothing was saved.'
+    );
+    expect(JSON.parse(unknown.body).error).not.toContain('internalNotes');
     expect(
       (
         await h.upsertSpeakerEvent(
@@ -869,11 +873,53 @@ describe('speaker events', () => {
         sessionizeId: '12345',
       });
       expect(validateSpeakerEventData({ eventId: null }).value).toEqual({ eventId: null });
-      for (const wrong of [{ id: 1 }, '', 'x'.repeat(101), Number.NaN, [1]]) {
+      for (const wrong of [{ id: 1 }, 'x'.repeat(101), Number.NaN, [1]]) {
         expect(validateSpeakerEventData({ sessionizeId: wrong }).error, String(wrong)).toBe(
           'sessionizeId must be a number or a short piece of text'
         );
       }
+    });
+
+    it('reads an empty Sessionize id as none, as an empty box is for every other field (#2016)', () => {
+      expect(validateSpeakerEventData({ eventId: '', sessionizeId: '   ' })).toEqual({
+        value: { eventId: null, sessionizeId: null },
+      });
+    });
+
+    it('holds the web addresses inside sessions and evidence to the same limit, with a sentence (#2016)', () => {
+      const base = 'https://example.com/';
+      const atMost = base + 'a'.repeat(SPEAKER_EVENT_URL_MAX_CHARS - base.length);
+      const tooLong = `${atMost}a`;
+      // At the limit, an address is kept whole.
+      expect(
+        validateSpeakerEventData({
+          sessions: [{ title: 'Example Session', slidesUrl: atMost, videoUrl: atMost }],
+          evidence: [{ label: 'Slides', url: atMost }],
+        }).value
+      ).toEqual({
+        sessions: [{ title: 'Example Session', abstract: '', slidesUrl: atMost, videoUrl: atMost }],
+        evidence: [{ label: 'Slides', url: atMost }],
+      });
+      // Over it, the save is refused with a sentence that names the list, not the address.
+      for (const key of ['slidesUrl', 'videoUrl']) {
+        const checked = validateSpeakerEventData({
+          sessions: [{ title: 'Example Session', [key]: tooLong }],
+        });
+        expect(checked.value, key).toBeUndefined();
+        expect(checked.error).toBe(
+          `sessions takes web addresses of at most ${SPEAKER_EVENT_URL_MAX_CHARS} characters`
+        );
+        expect(checked.error).not.toContain('example.com');
+      }
+      const evidence = validateSpeakerEventData({ evidence: [{ label: 'Slides', url: tooLong }] });
+      expect(evidence.value).toBeUndefined();
+      expect(evidence.error).toBe(
+        `evidence takes web addresses of at most ${SPEAKER_EVENT_URL_MAX_CHARS} characters`
+      );
+      // Something that is not a web address is still dropped, as before, however long.
+      expect(
+        validateSpeakerEventData({ evidence: [{ url: `ftp://${'a'.repeat(3000)}` }] }).value
+      ).toEqual({ evidence: [] });
     });
 
     it('keeps location_coords as "lat, lng" text or two numbers under a known pair of names', () => {
