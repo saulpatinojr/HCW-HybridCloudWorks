@@ -13,19 +13,24 @@
  *   1. Make a key       organizer name, contact, scopes; Make (super_admin)
  *   2. Organizer keys   one row per key: state, scopes (switches), details,
  *                       Rotate / Revoke, or Make a new key once revoked
- *   3. Connect          the base URL and header an organizer needs, none
+ *   3. What to send     the base URL and header an organizer needs, none
  *                       secret, and the plain rule that no key publishes
- *   4. What a key can reach   the endpoints and who may call each
- *   5. Yearly clean-up of proposals   what the newest daily run did, counts
- *                       only; it ships switched off (ProposalCleanupCard.jsx)
- *   6. Erase a speaker's proposals   find one address's talk proposals and
- *                       delete them, for an erasure request (ProposalErasureCard.jsx)
+ *   4. Reachable endpoints   the endpoints and who may call each
+ *   5. Yearly clean-up  what the newest daily run did, counts only; it
+ *                       ships switched off (ProposalCleanupCard.jsx)
+ *   6. Erase proposals  find one address's talk proposals and delete them,
+ *                       for an erasure request (ProposalErasureCard.jsx)
+ *
+ * Cards 1, 3, 4, 5 and 6 had longer names until the spacing pass (#1951):
+ * "Make a key for an organizer", "What to send an organizer", "What a key
+ * can reach", "Yearly clean-up of proposals", "Erase a speaker's proposals".
+ * Their question marks keep the old names ("About What a key can reach").
  *
  * Role gating is RoleGate's: an editor sees the tab and the list, and the
  * controls say they need super_admin instead of answering with a 403.
  */
 import React, { useEffect, useState } from 'react';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -45,6 +50,7 @@ import {
 } from 'lucide-react';
 import RoleGate from '@/components/admin/RoleGate';
 import ConfirmModal from '@/components/admin/ConfirmModal';
+import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeading';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import useWriteGuard from '@/components/admin/shared/useWriteGuard';
 import { kodaApiAddress as apiAddress } from '@/lib/agentContent';
@@ -108,7 +114,7 @@ export function DeveloperSecretReveal({ secret, organizerName, onDismiss }) {
     <div
       role="region"
       aria-label="The organizer's new key"
-      className="rounded-lg border border-warn-border bg-warn-soft p-4 space-y-3"
+      className="rounded-xl border border-warn-border bg-warn-soft p-4 space-y-3"
     >
       <p className="flex items-start gap-2 text-sm font-medium text-warn">
         <ShieldAlert className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
@@ -147,7 +153,7 @@ function ScopeSwitches({ idPrefix, rows, disabledIds, onToggle }) {
             <Label htmlFor={`${idPrefix}-${row.id}`} className="font-medium">
               {row.label}
             </Label>
-            <p className="text-xs text-muted-foreground">{row.description}</p>
+            <p className="mb-0 text-xs text-muted-foreground">{row.description}</p>
           </div>
           <RoleGate minRole="super_admin" reason={WRITE_REASON}>
             <Switch
@@ -185,16 +191,11 @@ function NewKeyCard({ catalogue, busy, onCreate }) {
   };
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg flex items-center gap-2">
-          <Plus className="h-5 w-5" aria-hidden="true" />
-          Make a key for an organizer
-        </CardTitle>
-        <CardDescription>
-          One key per organizer. Give it only what they need; you can change this later without
-          giving them a new key.
-        </CardDescription>
-      </CardHeader>
+      {/* Was "Make a key for an organizer" (#1951: three words at most). */}
+      <CardHeading icon={Plus} title="Make a key" about="Make a key for an organizer">
+        One key per organizer. Give it only what they need; you can change this later without giving
+        them a new key.
+      </CardHeading>
       <CardContent>
         {/* A div, not a form: a Radix Switch inside a form adds a hidden input
             for native form posts, which this card never makes. */}
@@ -330,11 +331,13 @@ function KeyRow({ keyRecord, catalogue, busy, onScopes, onDetails, onRotate, onR
     <li className="py-4 space-y-3" aria-label={`Key for ${name}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-medium">{name}</p>
+          <p className="mb-0 break-words font-medium">{name}</p>
           {keyRecord.organizerContact && (
-            <p className="text-sm text-muted-foreground break-all">{keyRecord.organizerContact}</p>
+            <p className="mb-0 break-words text-sm text-muted-foreground">
+              {keyRecord.organizerContact}
+            </p>
           )}
-          <p className="text-sm text-muted-foreground">{state.sentence}</p>
+          <p className="mb-0 text-sm text-muted-foreground">{state.sentence}</p>
         </div>
         <StateBadge state={state} />
       </div>
@@ -407,17 +410,15 @@ function KeysCard({ data, busyIds, handlers }) {
   const keys = orderKeys(data.keys);
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg flex items-center gap-2">
-          <KeyRound className="h-5 w-5" aria-hidden="true" />
-          Organizer keys
-        </CardTitle>
-        <CardDescription>
-          Every key made here, active first. A scope switched off here applies on the key’s very
-          next request; the organizer keeps the same key.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading icon={KeyRound} title="Organizer keys">
+        Every key made here, active first.
+      </CardHeading>
       <CardContent>
+        {/* What a scope switch does when pressed stays beside the switches. */}
+        <p className="text-sm text-muted-foreground">
+          A scope switched off here applies on the key’s very next request; the organizer keeps the
+          same key.
+        </p>
         {keys.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             No organizer keys yet. Make one above when an organizer asks for access.
@@ -457,16 +458,11 @@ function ConnectCard({ data }) {
   const values = connectionValues(address, data.limits);
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg flex items-center gap-2">
-          <Plug className="h-5 w-5" aria-hidden="true" />
-          What to send an organizer
-        </CardTitle>
-        <CardDescription>
-          Everything an organizer needs besides the key, none of it secret. Send the key on its own,
-          through a secure channel.
-        </CardDescription>
-      </CardHeader>
+      {/* Was "What to send an organizer" (#1951: three words at most). */}
+      <CardHeading icon={Plug} title="What to send" about="What to send an organizer">
+        Everything an organizer needs besides the key, none of it secret. Send the key on its own,
+        through a secure channel.
+      </CardHeading>
       <CardContent className="space-y-4">
         <dl className="space-y-2 text-sm">
           {values.map((row) => (
@@ -496,12 +492,10 @@ function ReachCard({ data }) {
   if (rows.length === 0) return null;
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">What a key can reach</CardTitle>
-        <CardDescription>
-          The Developer API, as it reports itself. Paths are under the base URL above.
-        </CardDescription>
-      </CardHeader>
+      {/* Was "What a key can reach" (#1951: three words at most). */}
+      <CardHeading title="Reachable endpoints" about="What a key can reach">
+        The Developer API, as it reports itself. Paths are under the base URL above.
+      </CardHeading>
       <CardContent>
         <ul className="space-y-1 text-sm">
           {rows.map((row) => (
@@ -624,7 +618,7 @@ export default function DeveloperApiTab() {
   // only copy of the secret, stays above the error until the owner dismisses it.
   if (error && !loaded) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4">
         {secretBox}
         <EmptyState
           variant="error"
@@ -647,16 +641,14 @@ export default function DeveloperApiTab() {
   const confirmName = confirmKey?.organizerName || 'this organizer';
   const confirmBusy = confirmKey ? busyIds.has(`key:${confirmKey.keyId}`) : false;
   return (
-    <div className="space-y-6">
-      <p className="flex items-start gap-2 text-sm text-muted-foreground">
-        <Plug className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
-        <span>
-          The Developer API lets event organizers manage their calls for speakers (and, later, their
-          events) from their own code. Each organizer gets their own key, made here. A key can only
-          do what its scopes allow, and no key can publish anything: publishing stays here in the
-          admin.
-        </span>
-      </p>
+    <div className="space-y-4">
+      {/* The tab opened on a grey paragraph; it opens on its heading, with
+          the paragraph behind the question mark (#1951). */}
+      <SectionHeading as="h2" title="Developer API" className="text-lg">
+        The Developer API lets event organizers manage their calls for speakers (and, later, their
+        events) from their own code. Each organizer gets their own key, made here. A key can only do
+        what its scopes allow, and no key can publish anything: publishing stays here in the admin.
+      </SectionHeading>
       {secretBox}
       <NewKeyCard
         catalogue={data.scopes || []}

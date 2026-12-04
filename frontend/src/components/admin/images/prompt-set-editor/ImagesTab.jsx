@@ -116,7 +116,7 @@ function SamplePanel({ set, prompts, busy, state, actions }) {
   const options = sampleOptions(prompts);
   const locked = state.sampling || busy || Boolean(set?.archivedAt);
   return (
-    <div className="rounded-lg border border-border p-3">
+    <div className="rounded-xl border border-border p-4">
       <p className="flex items-center gap-1 text-sm font-semibold">
         <Sparkles className="h-4 w-4" aria-hidden="true" /> Generate a sample from this set
       </p>
@@ -157,7 +157,7 @@ function SamplePanel({ set, prompts, busy, state, actions }) {
 
 function ImageTile({ image, onOpen }) {
   return (
-    <li className="overflow-hidden rounded-lg border border-border">
+    <li className="overflow-hidden rounded-xl border border-border">
       <button
         type="button"
         className="block w-full focus:outline-none focus:ring-2 focus:ring-ring"

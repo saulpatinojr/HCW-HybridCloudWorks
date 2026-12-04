@@ -262,7 +262,7 @@ export function ResponseBody({ sending, response }) {
     );
   }
   if (!response) {
-    return <p className="text-xs text-muted-foreground italic">Response will appear here.</p>;
+    return <p className="mb-0 text-xs italic text-muted-foreground">Response will appear here.</p>;
   }
   return (
     <div className="text-xs whitespace-pre-wrap leading-relaxed max-h-80 overflow-y-auto font-mono bg-muted p-3 rounded border">

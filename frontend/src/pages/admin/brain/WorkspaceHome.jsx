@@ -13,15 +13,16 @@ export default function WorkspaceHome({
 }) {
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3">
         {[
-          ['Ideas in your loaded inbox', notes.filter((n) => n.inbox).length],
+          // Figure labels are three words at most (#1951); was "Ideas in your loaded inbox".
+          ['Inbox ideas loaded', notes.filter((n) => n.inbox).length],
           ['Topics & projects loaded', collections.length],
           ['Index status', status.indexing?.status || 'Not started'],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-xl border bg-card p-5">
-            <p className="text-xs text-muted-foreground">{label}</p>
-            <p className="mt-2 text-2xl font-semibold">{value}</p>
+          <div key={label} className="rounded-xl border bg-card p-4">
+            <p className="mb-0 text-xs text-muted-foreground">{label}</p>
+            <p className="mb-0 mt-2 text-2xl font-semibold">{value}</p>
           </div>
         ))}
       </div>
@@ -33,7 +34,7 @@ export default function WorkspaceHome({
         </Button>
       </div>
       {children}
-      <section className="space-y-3 rounded-xl border p-5">
+      <section className="space-y-3 rounded-xl border p-4">
         <h2 className="font-semibold">Connected content & Obsidian</h2>
         <p className="text-sm text-muted-foreground">
           Search index: {status.indexing?.count || 0} records processed

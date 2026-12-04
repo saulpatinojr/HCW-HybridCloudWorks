@@ -34,7 +34,7 @@ export default function DraftFromNote({ item, form, version, dirty }) {
     }
   }
   return (
-    <details className="rounded-lg border p-4">
+    <details className="rounded-xl border p-4">
       <summary className="cursor-pointer font-medium">
         Create an article draft from this note
       </summary>

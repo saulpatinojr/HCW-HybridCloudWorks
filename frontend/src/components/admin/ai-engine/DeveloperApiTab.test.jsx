@@ -114,6 +114,37 @@ describe('DeveloperApiTab', () => {
     expect(screen.getByText(/No key can publish anything/)).toBeInTheDocument();
   });
 
+  it('keeps what each control does beside it, and the explanations behind the question marks (#1951)', async () => {
+    listDeveloperKeys.mockResolvedValue(answer([ACTIVE]));
+    renderTab();
+    await screen.findByRole('heading', { name: 'Organizer keys' });
+    // What a switch, a rotation, a revoke and a delete do stays in view.
+    expect(
+      screen.getByText(/A scope switched off here applies on the key’s very next request/)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Rotating or revoking cuts the old key/)).toBeInTheDocument();
+    expect(screen.getByText(/No key can publish anything/)).toBeInTheDocument();
+    expect(screen.getByText(/A delete cannot be undone/)).toBeInTheDocument();
+    // What each card is, only once its question mark is pressed.
+    const explained = [
+      ['About Developer API', /lets event organizers manage their calls for speakers/],
+      ['About Make a key for an organizer', /One key per organizer/],
+      ['About Organizer keys', /Every key made here, active first/],
+      ['About What to send an organizer', /none of it secret/],
+      ['About What a key can reach', /as it reports itself/],
+      ['About Erase a speaker’s proposals', /For when a speaker asks you to delete their data/],
+    ];
+    for (const [, words] of explained) expect(screen.queryByText(words)).not.toBeInTheDocument();
+    for (const [name, words] of explained) {
+      fireEvent.click(screen.getByRole('button', { name }));
+      expect(screen.getByRole('group', { name })).toHaveTextContent(words);
+      fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    }
+    for (const title of ['Make a key', 'Organizer keys', 'What to send', 'Reachable endpoints']) {
+      expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+    }
+  });
+
   it('refuses to make a key without a name or a scope, before any call', async () => {
     listDeveloperKeys.mockResolvedValue(answer([]));
     renderTab();

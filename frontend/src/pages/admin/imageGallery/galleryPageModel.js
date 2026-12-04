@@ -24,12 +24,16 @@ export const PAGE_SIZES = [60, 120, 200];
 
 export const EMPTY_LISTING = Object.freeze({ items: [], total: 0, hasMore: false, facets: null });
 
+/**
+ * The "How this works" lines, kept short enough to fit a small phone without
+ * scrolling (#1951).
+ */
 export const HELP = [
   'Every image the site holds is here: uploaded by hand, imported from a URL, generated as an AI cover or preview, or curated for a news grid.',
-  'Hover or tab to a tile for its actions; open Details to edit the title, alt text, caption, licence, tags and folder, and to see which content uses it and the prompt and set that produced it.',
-  'Tick several tiles to tag, move, archive, trash or delete them together. A tag toggle adds to every selected image, or removes it when all of them already have it — other tags are untouched.',
+  'Open Details on a tile to edit its title, alt text, tags and folder, and to see which content uses it.',
+  'Tick several tiles to tag, move, archive, trash or delete them together. A tag toggle adds to every selected image, or removes it when all of them already have it.',
   'Archive keeps an image but hides it from pickers. Trash hides it everywhere and keeps the file until you delete permanently from the Trash filter.',
-  'A "Duplicate" chip means the same bytes or URL already exist in an earlier record. "Used in N" counts the content documents whose cover or inline slots point at the image.',
+  'A "Duplicate" chip means the same file or URL is already stored. "Used in N" counts the content that points at the image.',
 ];
 
 /**
