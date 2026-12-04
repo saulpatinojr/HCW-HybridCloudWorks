@@ -80,7 +80,7 @@ function ProfilePicker({ profiles, profileId, onSelect }) {
         id="linkie-profile"
         value={profileId || ''}
         onChange={(e) => onSelect(e.target.value)}
-        className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+        className="h-9 min-w-0 max-w-full rounded-md border border-input bg-background px-2 text-sm"
       >
         {profiles.map((profile) => (
           <option key={profile._id} value={profile._id}>

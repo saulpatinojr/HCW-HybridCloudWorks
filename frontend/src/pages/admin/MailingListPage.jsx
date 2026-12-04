@@ -28,8 +28,9 @@ import React, { useEffect, useState } from 'react';
 import { toneClasses } from '@/lib/status';
 import { useSearchParams } from 'react-router';
 import { useAuthReady } from '@/hooks/useAuthReady';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import HubTabs from '@/components/admin/HubTabs';
@@ -58,19 +59,17 @@ const TAB_IDS = new Set(TABS.map((tab) => tab.id));
 const MOVED_TABS = { connection: 'settings' };
 
 /** The words this hub uses, once (ADR 0033): Resend's and this page's. */
+// Kept short enough to open without scrolling on a 360 by 740 phone (#1951).
 const GLOSSARY = [
   <span key="publication">
-    <strong>Publication</strong> — this newsletter: one list of subscribers, one sender, one weekly
-    rhythm.
+    <strong>Publication</strong> — this newsletter: one list, one sender, one weekly rhythm.
   </span>,
   <span key="issue">
-    <strong>Issue</strong> (Resend calls it a <strong>Campaign</strong> or{' '}
-    <strong>Broadcast</strong>) — one send: a subject, an intro, sections of items, to everyone on
-    the list at one time.
+    <strong>Issue</strong> (Resend: <strong>Campaign</strong> or <strong>Broadcast</strong>) — one
+    send: a subject, an intro and sections of items, to the whole list at once.
   </span>,
   <span key="template">
-    <strong>Template</strong> — the design the email is laid out in: the built-in one, or a Resend
-    template chosen on Settings.
+    <strong>Template</strong> — the email&apos;s design, chosen on Settings.
   </span>,
   <span key="audience">
     <strong>Audience</strong> — the confirmed subscribers, kept in Resend as the “Newsletter”
@@ -78,9 +77,9 @@ const GLOSSARY = [
   </span>,
   <span key="send">
     <strong>Send</strong> — Approve on Drafts schedules the issue through Resend for the next send
-    slot (or its own send time); Published shows it as scheduled, then sent once Resend confirms.
+    slot or its own send time; Published shows it as scheduled, then sent.
   </span>,
-  'Newsletter builds this week’s issue from what the site published. Drafts holds the ones you kept; approve one there. Published is the calendar of what went out. Audience is who gets it. Settings is everything set once.',
+  'Newsletter builds this week’s issue; Drafts holds the ones you kept. Published is what went out, Audience who gets it, Settings everything set once.',
 ];
 
 // ── Resend connection ─────────────────────────────────────────────────────────
@@ -115,7 +114,7 @@ export async function checkResend() {
  */
 function SettingsTab({ onStatusChange }) {
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="space-y-4">
       <NewsletterSettingsCard />
       <SenderCard />
       <ConnectionCard onStatusChange={onStatusChange} />
@@ -146,14 +145,11 @@ function ConnectionCard({ onStatusChange }) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Resend API Connection</CardTitle>
-        <CardDescription>
-          The Resend API key is stored in Azure Key Vault and used only on the server — it is never
-          sent to the browser. It must be created with Full access; a key with Sending access only
-          cannot manage the mailing list.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading title="Resend connection" titleClassName="text-base">
+        The Resend API key is kept in Azure Key Vault and used only on the server; it never reaches
+        the browser. Test Connection asks Resend for the sending domains with it. The key must be
+        made with Full access: a key with Sending access only cannot manage the mailing list.
+      </CardHeading>
       <CardContent className="space-y-4">
         {/*
             THE BUTTON AND THE LINKS SHARE A FLEX ROW, because `space-y-4` on
@@ -201,7 +197,7 @@ function ConnectionCard({ onStatusChange }) {
             ) : (
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
             )}
-            <p>{result.message}</p>
+            <p className="mb-0 min-w-0 break-words">{result.message}</p>
           </div>
         )}
       </CardContent>

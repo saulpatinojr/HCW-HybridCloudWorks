@@ -10,10 +10,12 @@
  * subscribe anyone: its input and button are disabled and it sends nothing.
  */
 import React from 'react';
+import { CardSize } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import NewsletterSignup from '@/components/shared/NewsletterSignup';
+import InfoCard from '@/components/admin/shared/InfoCard';
 import {
   MAX_SIGNUP_BLURB_LENGTH,
   MAX_SIGNUP_HEADING_LENGTH,
@@ -31,7 +33,7 @@ export function signupProblem(value) {
 
 function Counter({ id, length, max }) {
   return (
-    <p id={id} className="text-xs text-muted-foreground">
+    <p id={id} className="mb-0 text-xs text-muted-foreground">
       {length}/{max} characters
     </p>
   );
@@ -42,11 +44,22 @@ export default function NewsletterSignupFields({ value, onChange }) {
   const blurb = value.signupBlurb ?? '';
   const hidden = value.signupPlacement === 'none';
   return (
-    <fieldset className="space-y-4 rounded-md border p-4">
-      <legend className="px-1 text-sm font-semibold">Signup form</legend>
+    <fieldset
+      aria-labelledby="nl-signup-legend"
+      className="min-w-0 space-y-4 rounded-xl border p-4"
+    >
+      <legend className="px-1 text-sm font-semibold">
+        <span className="flex items-center gap-2">
+          {/* The group is named by this text alone, not by the question mark beside it. */}
+          <span id="nl-signup-legend">Signup form</span>
+          <InfoCard label="About Signup form">
+            The newsletter signup box on the public site: where it appears and what it says. Plain
+            text only.
+          </InfoCard>
+        </span>
+      </legend>
       <p className="text-sm text-muted-foreground">
-        The newsletter signup box on the public site: where it appears and what it says. Plain text
-        only. Changes reach visitors within about five minutes of saving.
+        Changes reach visitors within about five minutes of saving.
       </p>
       <div className="space-y-1.5 md:w-1/2">
         <Label htmlFor="nl-signup-placement">Where it appears</Label>
@@ -63,7 +76,7 @@ export default function NewsletterSignupFields({ value, onChange }) {
           ))}
         </select>
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="nl-signup-heading">Heading</Label>
@@ -104,7 +117,12 @@ export default function NewsletterSignupFields({ value, onChange }) {
               Hidden on the site. This is how it would look.
             </p>
           )}
-          <NewsletterSignup preview source="preview" heading={heading} blurb={blurb} />
+          {/* A preview of the public box keeps the public card size, as the
+              admin's other previews do; the box draws no shared card today, so
+              this is a guard (admin design system, "Spacing and cards"). */}
+          <CardSize size="site">
+            <NewsletterSignup preview source="preview" heading={heading} blurb={blurb} />
+          </CardSize>
         </div>
       </div>
     </fieldset>

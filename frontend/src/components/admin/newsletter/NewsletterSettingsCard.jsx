@@ -23,7 +23,8 @@
  * says so instead of overwriting.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import IntegrationBadge from '@/components/admin/shared/IntegrationBadge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -176,17 +177,16 @@ export default function NewsletterSettingsCard({ onSaved }) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          Newsletter settings <IntegrationBadge id="resend" size="xs" />
-        </CardTitle>
-        <CardDescription>
-          When a reader replies to an issue, the reply goes to the reply-to address below, and an
-          issue cannot be approved until that address is saved. The postal address is optional.
-          Content sets what each issue is built from, Signup form sets the box visitors subscribe
-          with, and Template sets the design the email is laid out in.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading
+        title="Newsletter settings"
+        titleClassName="text-base"
+        badge={<IntegrationBadge id="resend" size="xs" />}
+      >
+        When a reader replies to an issue, the reply goes to the reply-to address below, and an
+        issue cannot be approved until that address is saved. Content sets what each issue is built
+        from, Signup form sets the box visitors subscribe with, and Template sets the design the
+        email is laid out in. All of it is saved together with Save settings.
+      </CardHeading>
       <CardContent>
         {loading && <Spinner size="sm" label="Loading settings" className="justify-start" />}
         {!loading && loadError && (
@@ -200,7 +200,7 @@ export default function NewsletterSettingsCard({ onSaved }) {
           </div>
         )}
         {!loading && !loadError && (
-          <form onSubmit={handleSave} className="grid gap-4 md:grid-cols-2">
+          <form onSubmit={handleSave} className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="md:col-span-2 space-y-1.5">
               <Label htmlFor="nl-postal">Postal address</Label>
               <Textarea
@@ -212,7 +212,7 @@ export default function NewsletterSettingsCard({ onSaved }) {
                 placeholder="PO box or other mailing address"
                 aria-describedby="nl-postal-hint"
               />
-              <p id="nl-postal-hint" className="text-xs text-muted-foreground">
+              <p id="nl-postal-hint" className="mb-0 text-xs text-muted-foreground">
                 Optional. If you add one, it is shown at the foot of every issue. If you leave this
                 empty, no address is shown.
               </p>
@@ -271,7 +271,7 @@ export default function NewsletterSettingsCard({ onSaved }) {
               {notice && (
                 <p
                   role={notice.ok ? 'status' : 'alert'}
-                  className={`text-sm ${notice.ok ? 'text-ok' : 'text-destructive'}`}
+                  className={`mb-0 text-sm ${notice.ok ? 'text-ok' : 'text-destructive'}`}
                 >
                   {notice.message}
                 </p>

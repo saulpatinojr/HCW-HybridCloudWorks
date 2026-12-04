@@ -39,10 +39,14 @@ function PushRow({ item, canWrite, posts, loading, error, profileNotice, pushing
   });
 
   return (
-    <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg border hover:bg-muted/50">
+    <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl border hover:bg-muted/50">
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium truncate">{title}</p>
-        <p className="text-xs text-muted-foreground truncate">{url || 'No public URL'}</p>
+        <p className="mb-0 text-sm font-medium truncate" title={title}>
+          {title}
+        </p>
+        <p className="mb-0 text-xs text-muted-foreground truncate" title={url || undefined}>
+          {url || 'No public URL'}
+        </p>
       </div>
       {url && (
         <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" asChild>
@@ -77,7 +81,7 @@ export default function PushContent({
   onPush,
 }) {
   return (
-    <div className="space-y-3">
+    <div className="min-w-0 space-y-3">
       <h3 className="text-sm font-semibold">Push Published Content</h3>
       <p className="text-xs text-muted-foreground">
         Add the public URL of a recently published page as a Linkie post.

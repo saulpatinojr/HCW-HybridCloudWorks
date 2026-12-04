@@ -78,9 +78,11 @@ export function PublerQueueCard({ post, deleting, onDelete }) {
   const accts = Array.isArray(post.accounts) ? post.accounts : [];
   return (
     <Card className="p-4">
-      <div className="flex items-start gap-3">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium line-clamp-2">{text}</p>
+          <p className="mb-0 break-words text-sm font-medium line-clamp-2" title={text}>
+            {text}
+          </p>
           <div className="flex flex-wrap items-center gap-2 mt-2">
             {provider && <PlatformBadge provider={provider} />}
             {accts.map((a, i) => (
@@ -94,7 +96,7 @@ export function PublerQueueCard({ post, deleting, onDelete }) {
             </span>
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 lg:shrink-0">
           {/* The same badge the local records below get, so "Scheduled"
               is drawn one way on this tab. */}
           <StatusBadge
@@ -118,9 +120,14 @@ function LocalRecordCard({ post, deleting, onDelete, onEdit }) {
   const editable = post.status !== 'published';
   return (
     <Card className="p-4">
-      <div className="flex items-start gap-3">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium line-clamp-2">{post.caption || '—'}</p>
+          <p
+            className="mb-0 break-words text-sm font-medium line-clamp-2"
+            title={post.caption || undefined}
+          >
+            {post.caption || '—'}
+          </p>
           <div className="flex flex-wrap items-center gap-2 mt-2">
             {(post.platforms || []).map((platform) => (
               <PlatformBadge key={platform} provider={platform} />
@@ -136,7 +143,7 @@ function LocalRecordCard({ post, deleting, onDelete, onEdit }) {
             )}
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 lg:shrink-0">
           <StatusBadge status={recordStatus(post)} size="xs" />
           {editable && (
             <Button

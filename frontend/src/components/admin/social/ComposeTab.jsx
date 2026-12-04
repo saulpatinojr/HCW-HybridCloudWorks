@@ -160,13 +160,18 @@ function ContentRow({ item, selected, onSelect }) {
     <button
       type="button"
       onClick={() => onSelect(item)}
-      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg border text-left transition-all ${
+      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left transition-all ${
         selected ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/50'
       }`}
     >
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium truncate">{item.Title || item.title || 'Untitled'}</p>
-        {provider && <p className="text-xs text-muted-foreground">{provider}</p>}
+        <p
+          className="mb-0 text-sm font-medium truncate"
+          title={item.Title || item.title || undefined}
+        >
+          {item.Title || item.title || 'Untitled'}
+        </p>
+        {provider && <p className="mb-0 text-xs text-muted-foreground">{provider}</p>}
       </div>
       {selected && <CheckCircle className="h-4 w-4 text-primary shrink-0" />}
     </button>
@@ -209,7 +214,7 @@ function ContentPicker({
 }) {
   const deepLinked = deepLinkedId ? items.find((item) => item.id === deepLinkedId) : null;
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       <Label className="text-sm font-semibold block">1. Pick published content</Label>
 
       {accountsStatus === 'not_configured' && (
@@ -339,6 +344,8 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* Each column `min-w-0`, so a long page title is cut inside its row
+          rather than widening the column (#1951). */}
       <ContentPicker
         items={recentContent}
         loading={loadingContent}
@@ -350,7 +357,7 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
       />
 
       {/* Right: Composer */}
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4">
         {/* Step 2 — Account picker */}
         <div>
           <Label className="text-sm font-semibold block mb-2">2. Choose Publer accounts</Label>
@@ -396,7 +403,9 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
             placeholder="Write your post caption here…"
             className="min-h-32 resize-none"
           />
-          <p className="text-xs text-muted-foreground mt-1 text-right">{caption.length} chars</p>
+          <p className="mb-0 text-xs text-muted-foreground mt-1 text-right">
+            {caption.length} chars
+          </p>
         </div>
 
         {/* Step 4 — Schedule time */}
@@ -410,7 +419,9 @@ export default function ComposeTab({ ready = true, contentId = '' }) {
             value={scheduledAt}
             onChange={(e) => setScheduledAt(e.target.value)}
           />
-          <p className="text-xs text-muted-foreground mt-1">Leave blank to post immediately.</p>
+          <p className="mb-0 text-xs text-muted-foreground mt-1">
+            Leave blank to post immediately.
+          </p>
         </div>
 
         {/* Job status feedback */}

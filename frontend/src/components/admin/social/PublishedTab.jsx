@@ -11,6 +11,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { AlertCircle, Clock, ExternalLink, Loader2, RefreshCw } from 'lucide-react';
 import { listSocialPosts, publerCallFailed, publerListPosts, readPublerPosts } from './publerApi';
 import {
@@ -48,9 +49,11 @@ function PublishedPost({ post, fromHub, index }) {
   const failures = results.filter((result) => result.error);
   return (
     <Card key={post.id ?? `published-${index}`} className="p-4">
-      <div className="flex items-start gap-3">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium line-clamp-2">{text}</p>
+          <p className="mb-0 break-words text-sm font-medium line-clamp-2" title={text}>
+            {text}
+          </p>
           <div className="flex flex-wrap items-center gap-2 mt-2">
             {provider && <PlatformBadge provider={provider} />}
             {results.map((result, i) => (
@@ -76,7 +79,7 @@ function PublishedPost({ post, fromHub, index }) {
             </p>
           ))}
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 lg:shrink-0">
           {permalink && (
             <Button variant="ghost" size="icon" className="h-7 w-7" asChild>
               <a href={permalink} target="_blank" rel="noopener noreferrer">
@@ -97,7 +100,9 @@ function LivePageCard({ item }) {
     <Card className="p-3">
       <div className="flex items-start gap-2">
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium truncate">{getLiveTitle(item)}</p>
+          <p className="mb-0 text-sm font-medium truncate" title={getLiveTitle(item)}>
+            {getLiveTitle(item)}
+          </p>
           <div className="flex flex-wrap items-center gap-2 mt-1">
             {provider && (
               <Badge variant="outline" className="text-xs">
@@ -173,22 +178,23 @@ export default function PublishedTab({ ready = true }) {
   const days = groupByDay(publerPosts);
 
   return (
-    <div className="space-y-8">
-      {/* Section 1 — Live Pages on hybridcloudworks.com */}
+    <div className="space-y-6">
+      {/* Section 1 — the live pages on hybridcloudworks.com */}
       <div className="space-y-3">
-        <div>
-          <h3 className="text-sm font-semibold flex items-center gap-2">
-            Live Pages on hybridcloudworks.com
-            {recentContent.length > 0 && (
+        <SectionHeading
+          title="Live pages"
+          className="flex items-center gap-2"
+          aside={
+            recentContent.length > 0 && (
               <Badge variant="secondary" className="text-xs">
                 {recentContent.length}
               </Badge>
-            )}
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            Blogs &amp; articles already published from the Content Library.
-          </p>
-        </div>
+            )
+          }
+        >
+          The blogs and articles already live on hybridcloudworks.com: the pages a post can be
+          about.
+        </SectionHeading>
 
         {loadingContent && (
           <div className="flex items-center justify-center py-8">
@@ -214,21 +220,21 @@ export default function PublishedTab({ ready = true }) {
 
       {/* Section 2 — Published in Publer, by day */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-semibold flex items-center gap-2">
-              Published in Publer
-              {publerPosts.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <SectionHeading
+            title="Published in Publer"
+            className="flex items-center gap-2"
+            aside={
+              publerPosts.length > 0 && (
                 <Badge variant="secondary" className="text-xs">
                   {publerPosts.length}
                 </Badge>
-              )}
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              Social posts already live on LinkedIn, X, Facebook, Instagram &amp; YouTube via
-              Publer, newest day first.
-            </p>
-          </div>
+              )
+            }
+          >
+            Social posts Publer has already sent to LinkedIn, X, Facebook, Instagram and YouTube,
+            newest day first, with each account&apos;s outcome as Publer reported it.
+          </SectionHeading>
           <Button variant="ghost" size="sm" onClick={refresh} className="gap-1.5 h-7">
             <RefreshCw className="h-3.5 w-3.5" /> Refresh
           </Button>

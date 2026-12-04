@@ -9,7 +9,8 @@
  * without a page reload — `onStatusChange` is what carries that back up.
  */
 import React, { useState } from 'react';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { AlertCircle, CheckCircle, ExternalLink, Loader2, RefreshCw } from 'lucide-react';
 import { extractProfiles, readLinkieBody } from '@/lib/linkie';
@@ -45,15 +46,13 @@ export default function SettingsTab({ onStatusChange }) {
   };
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="space-y-4">
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Linkie API Connection</CardTitle>
-          <CardDescription>
-            The LINKIE_API_KEY is stored in Azure Key Vault and used server-side by the linkieProxy
-            Azure Function - it is never sent to the browser.
-          </CardDescription>
-        </CardHeader>
+        <CardHeading title="Linkie connection" titleClassName="text-base">
+          The LINKIE_API_KEY is kept in Azure Key Vault and used on the server by the linkieProxy
+          Azure Function; it never reaches the browser. Test Connection asks Linkie for its profiles
+          with it.
+        </CardHeading>
         <CardContent className="space-y-4">
           {/*
             The button and the link share a flex row. `space-y-4` sets
@@ -94,7 +93,7 @@ export default function SettingsTab({ onStatusChange }) {
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
               )}
               <div className="min-w-0">
-                <p>{result.message}</p>
+                <p className="mb-0 break-words">{result.message}</p>
                 {result.ok && result.profile && (
                   <pre className="mt-2 text-xs text-muted-foreground overflow-auto max-h-40">
                     {JSON.stringify(result.profile, null, 2)}

@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { aiEngine, setMcpOAuthToken } from '@/lib/aiEngine';
 import { describeLastRefresh, fmtWhen } from './recordingView';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { tabHref } from './tabs';
 
 // ─── Connect sub-tab (OAuth setup) ───────────────────────────────────────────
@@ -202,7 +203,7 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
   };
 
   return (
-    <div className="space-y-6 max-w-2xl">
+    <div className="space-y-6">
       <ConnectionBanner
         isConnected={isConnected}
         hasRefreshToken={hasRefreshToken}
@@ -321,9 +322,9 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
                 {n}
               </div>
               <div className="flex-1">
-                <p className="font-medium text-sm">{title}</p>
+                <p className="mb-0 font-medium text-sm">{title}</p>
                 {body}
-                {note && <p className="text-xs text-muted-foreground mt-1">{note}</p>}
+                {note && <p className="mb-0 text-xs text-muted-foreground mt-1">{note}</p>}
               </div>
             </div>
           ))}
@@ -379,7 +380,7 @@ function ConnectTab({ isConnected, hasRefreshToken, refreshState, onConnected })
           <code>login</code>, clears the revocation, and rewrites{' '}
           <code>~/.plaud/tokens-mcp.json</code>. Then copy both values back into the fields above.
         </p>
-        <p>
+        <p className="last:mb-0">
           You do not need to revoke the app in Plaud&apos;s Authorized apps panel, and the grant
           staying listed there does not mean the connection works — the two are tracked separately.
         </p>
@@ -405,11 +406,10 @@ export default function SettingsTab({ hub }) {
 
       <hr className="border-border" />
 
-      <div className="space-y-2 max-w-2xl">
-        <h3 className="font-semibold text-sm">Where the rest is set</h3>
-        <p className="text-xs text-muted-foreground">
+      <div className="space-y-2">
+        <SectionHeading title="Set elsewhere">
           Nothing below is stored by this hub. It reads these settings; another page owns them.
-        </p>
+        </SectionHeading>
         <p className="text-sm text-muted-foreground">
           <strong className="text-foreground">Podcast feeds and voice</strong> —{' '}
           <RouterLink
@@ -427,7 +427,7 @@ export default function SettingsTab({ hub }) {
           </RouterLink>
           .
         </p>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground last:mb-0">
           <strong className="text-foreground">What has been published</strong> —{' '}
           <RouterLink
             to={tabHref('distribution')}
