@@ -66,7 +66,8 @@ describe('the tab registry', () => {
       ].map((match) => [match[1], `${match[2]}.jsx`])
     );
     const ids = new Map();
-    for (const match of app.matchAll(/<Route path="([^"]+)" element=\{<(\w+) \/>\}/g)) {
+    // Any spacing or line breaks inside the Route, so a wrapped one still reads.
+    for (const match of app.matchAll(/<Route\s+path="([^"]+)"\s+element=\{\s*<(\w+)\s*\/>\s*\}/g)) {
       const file = fileOf.get(match[2]);
       const item = file ? navItemFor(`/admin/${match[1]}`) : null;
       if (item && !ids.has(file)) ids.set(file, item.id);
@@ -117,7 +118,12 @@ describe('the tab registry', () => {
     expect(files.length).toBe(PAGES_WITH_TABS.length);
     for (const file of files) {
       const source = fs.readFileSync(file, 'utf8');
-      for (const [, spec] of source.matchAll(/^import [^;]*? from '([^']+)';/gm)) {
+      // `import … from`, `export … from` and `import('…')` all pull code in.
+      const specs = [
+        ...source.matchAll(/^(?:import|export) [^;]*? from '([^']+)';/gm),
+        ...source.matchAll(/\bimport\(\s*'([^']+)'\s*\)/g),
+      ];
+      for (const [, spec] of specs) {
         expect(spec, `${file} imports ${spec}`).not.toMatch(/Page$|\.jsx$/);
         const base = spec.startsWith('@/')
           ? path.join(here, '..', spec.slice(2))
