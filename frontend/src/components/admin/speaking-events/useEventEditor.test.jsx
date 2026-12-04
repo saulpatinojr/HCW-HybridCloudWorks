@@ -8,7 +8,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 
-import useEventEditor from './useEventEditor';
+import useEventEditor, { TALK_CHANGED_NOTICE } from './useEventEditor';
 
 const postJSON = vi.fn();
 vi.mock('@/lib/api', () => ({ postJSON: (...args) => postJSON(...args) }));
@@ -21,12 +21,13 @@ const deferred = () => {
   return { promise, resolve };
 };
 
-const stored = { refresh: vi.fn() };
+const stored = { refresh: vi.fn(), data: [] };
 const SESSIONIZE_EVENT = { id: 9, name: 'Nine', date: '2026-10-01', _storedDoc: null };
 
 beforeEach(() => {
   postJSON.mockReset().mockResolvedValue({ ok: true });
   stored.refresh.mockReset().mockResolvedValue(true);
+  stored.data = [];
 });
 
 describe('useEventEditor', () => {
@@ -53,6 +54,8 @@ describe('useEventEditor', () => {
     expect(postJSON).toHaveBeenCalledWith('upsertSpeakerEvent', {
       docId: 'event-9',
       merge: true,
+      // Opened on a talk that was not stored: it may only be created (#2016).
+      createOnly: true,
       data: expect.objectContaining({
         eventId: 9,
         sessionizeId: 9,
@@ -85,6 +88,7 @@ describe('useEventEditor', () => {
     expect(postJSON).toHaveBeenCalledWith('upsertSpeakerEvent', {
       docId: expect.stringMatching(/^event-\d+$/),
       merge: true,
+      createOnly: true,
       data: expect.objectContaining({
         eventName: 'Example Conf 2099',
         name: 'Example Conf 2099',
@@ -96,6 +100,87 @@ describe('useEventEditor', () => {
     });
     expect(stored.refresh).toHaveBeenCalled();
     expect(result.current.isOpen).toBe(false);
+  });
+
+  describe('a save names the version of the talk the form opened (#2016)', () => {
+    const STORED = {
+      _docId: 'event-9',
+      _etag: '"v1"',
+      eventId: 9,
+      name: 'Nine',
+      status: 'accepted',
+    };
+    const changedElsewhere = () => Object.assign(new Error('changed'), { status: 412 });
+
+    it('sends the stored talk’s version with the save', async () => {
+      const { result } = renderHook(() => useEventEditor(stored));
+      act(() => result.current.openEnrich({ ...SESSIONIZE_EVENT, _storedDoc: STORED }));
+      await act(() => result.current.save());
+      expect(postJSON.mock.calls[0][1]).toMatchObject({ docId: 'event-9', ifMatch: '"v1"' });
+      expect(postJSON.mock.calls[0][1]).not.toHaveProperty('createOnly');
+
+      act(() => result.current.openEditManual({ _docId: 'manual-1', _etag: '"m1"', name: 'M' }));
+      await act(() => result.current.save());
+      expect(postJSON.mock.calls[1][1]).toMatchObject({ docId: 'manual-1', ifMatch: '"m1"' });
+    });
+
+    it('when the talk changed elsewhere: says so, keeps what was typed, reads again, and the next save names the new version', async () => {
+      postJSON.mockRejectedValueOnce(changedElsewhere());
+      const { result } = renderHook(() => useEventEditor(stored));
+      act(() => result.current.openEnrich({ ...SESSIONIZE_EVENT, _storedDoc: STORED }));
+      act(() => result.current.setForm((f) => ({ ...f, topic: 'Typed here' })));
+      stored.refresh.mockImplementationOnce(async () => {
+        stored.data = [{ ...STORED, _etag: '"v2"', audience: 'Typed elsewhere' }];
+        return true;
+      });
+
+      await act(() => result.current.save());
+      expect(result.current.error).toBe(TALK_CHANGED_NOTICE);
+      expect(result.current.isOpen).toBe(true);
+      expect(result.current.form.topic).toBe('Typed here');
+      expect(result.current.dirty).toBe(true);
+      expect(stored.refresh).toHaveBeenCalledTimes(1);
+
+      await act(() => result.current.save());
+      expect(postJSON.mock.calls[1][1]).toMatchObject({ docId: 'event-9', ifMatch: '"v2"' });
+      expect(result.current.isOpen).toBe(false);
+    });
+
+    it('a form opened as new, whose talk was stored since, saves again against the stored version', async () => {
+      postJSON.mockRejectedValueOnce(changedElsewhere());
+      const { result } = renderHook(() => useEventEditor(stored));
+      act(() => result.current.openEnrich(SESSIONIZE_EVENT));
+      stored.refresh.mockImplementationOnce(async () => {
+        stored.data = [{ ...STORED, _etag: '"synced"' }];
+        return true;
+      });
+      await act(() => result.current.save());
+      expect(postJSON.mock.calls[0][1]).toMatchObject({ createOnly: true });
+      await act(() => result.current.save());
+      expect(postJSON.mock.calls[1][1]).toMatchObject({ docId: 'event-9', ifMatch: '"synced"' });
+    });
+
+    it('when the read after a 412 fails, the next save still names the version the form opened', async () => {
+      postJSON.mockRejectedValueOnce(changedElsewhere());
+      const { result } = renderHook(() => useEventEditor(stored));
+      act(() => result.current.openEnrich({ ...SESSIONIZE_EVENT, _storedDoc: STORED }));
+      stored.refresh.mockResolvedValueOnce(false);
+      await act(() => result.current.save());
+      expect(result.current.error).toBe(TALK_CHANGED_NOTICE);
+      await act(() => result.current.save());
+      expect(postJSON.mock.calls[1][1]).toMatchObject({ docId: 'event-9', ifMatch: '"v1"' });
+      expect(postJSON.mock.calls[1][1]).not.toHaveProperty('createOnly');
+    });
+
+    it('a talk deleted elsewhere is saved again only as a new one', async () => {
+      postJSON.mockRejectedValueOnce(changedElsewhere());
+      const { result } = renderHook(() => useEventEditor(stored));
+      act(() => result.current.openEnrich({ ...SESSIONIZE_EVENT, _storedDoc: STORED }));
+      await act(() => result.current.save());
+      await act(() => result.current.save());
+      expect(postJSON.mock.calls[1][1]).toMatchObject({ docId: 'event-9', createOnly: true });
+      expect(postJSON.mock.calls[1][1]).not.toHaveProperty('ifMatch');
+    });
   });
 
   it('keeps the form open and reports a failed save', async () => {
