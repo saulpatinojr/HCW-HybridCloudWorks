@@ -545,3 +545,69 @@ describe("what the agent key sees (review of #1890)", () => {
     expect(await mayFilterByOrigin(storeWithKey(false), AGENT, "")).toBe(true);
   });
 });
+
+describe("a draft's recording id, hidden from every agent key (#2096)", () => {
+  // Any switches at all: the Recording Hub names none, so it is hidden.
+  const keyStore = () => ({
+    readDoc: vi.fn(async () => ({
+      id: KEY_RECORD_ID,
+      capabilities: { "admin.pipeline": true, "admin.spotlight": true },
+    })),
+  });
+  const PERSON = { oid: "u1" };
+  const fromRecording = {
+    id: "c1",
+    title: "Model title",
+    sourceRecordingId: "rec-example",
+    recordingContentType: "blog_post",
+    source: "recording",
+  };
+  const { sourceRecordingId, ...withoutId } = fromRecording;
+
+  it("lists the field on the Page's entry, so another one is one line", () => {
+    expect(ORIGIN_PAGES["recording-hub"].hiddenFields).toEqual(["sourceRecordingId"]);
+    expect(sourceRecordingId).toBe("rec-example");
+  });
+
+  it("drops the id, and keeps that the draft came from a recording and its own title", () => {
+    expect(withoutHiddenOrigins(fromRecording, ["recording-hub"])).toEqual(withoutId);
+  });
+
+  it("drops the same name in other capitals too (review of #2103)", () => {
+    const planted = { id: "c9", SourceRecordingId: "x", SOURCERECORDINGID: "y", title: "T" };
+    expect(withoutHiddenOrigins(planted, ["recording-hub"])).toEqual({ id: "c9", title: "T" });
+  });
+
+  it("drops it however deep it sits: a list, a snapshot, one draft", () => {
+    const value = {
+      items: [fromRecording, { id: "c2", title: "U" }],
+      snapshot: { queue: [{ ...fromRecording, id: "c3" }] },
+      draft: { item: fromRecording },
+    };
+    const out = withoutHiddenOrigins(value, ["recording-hub"]);
+    expect(out.items).toEqual([withoutId, { id: "c2", title: "U" }]);
+    expect(out.snapshot.queue[0]).toEqual({ ...withoutId, id: "c3" });
+    expect(out.draft.item).toEqual(withoutId);
+    expect(JSON.stringify(out)).not.toContain("rec-example");
+  });
+
+  it("leaves a piece without the field as it is", () => {
+    expect(withoutHiddenOrigins({ id: "c2", title: "U" }, ["recording-hub"])).toEqual({ id: "c2", title: "U" });
+  });
+
+  it("keeps the id when the Recording Hub is not hidden", () => {
+    expect(withoutHiddenOrigins(fromRecording, [])).toBe(fromRecording);
+    expect(withoutHiddenOrigins(fromRecording, ["ambassador"])).toEqual(fromRecording);
+  });
+
+  it("rewrites the answer for an agent key, whatever its switches, and leaves a person's untouched", async () => {
+    const response = { status: 200, headers: {}, body: JSON.stringify({ item: fromRecording }) };
+    const forKey = await answerWithoutHiddenOrigins(keyStore(), AGENT_USER, response);
+    expect(JSON.parse(forKey.body).item).toEqual(withoutId);
+    expect(await answerWithoutHiddenOrigins(keyStore(), PERSON, response)).toBe(response);
+  });
+
+  it("cannot be set or changed by a later save", () => {
+    expect(FORBIDDEN_CONTENT_UPDATE_KEYS.has("sourceRecordingId")).toBe(true);
+  });
+});

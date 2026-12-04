@@ -35,6 +35,7 @@ import { ORIGIN_PAGES, ORIGIN_PAGE_IDS, trimmedLabel } from "./origin-pages.js";
 import { isAgentUser } from "../agent-content/keys.js";
 import { agentSwitchesOn } from "../agent-content/agent-switches.js";
 import { refusalFor, switchIsOn } from "./origin-switch.js";
+import { stripHiddenOrigins, withoutHiddenOrigins } from "./answer-clean-up.js";
 
 /** Record ids on the Pages below: uuids with a prefix, or fixed seed ids. */
 const REF_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
@@ -101,6 +102,9 @@ async function agentMayRead(store, user, page) {
 // agent-content/agent-switches.js, re-exported here for older importers.
 export { agentSwitchesOn };
 
+// The clean-up itself lives in answer-clean-up.js; re-exported for its importers.
+export { stripHiddenOrigins, withoutHiddenOrigins };
+
 /**
  * The Pages whose references this caller may not see: none for a person,
  * and for an agent key every Page whose switch is off on that key's own
@@ -117,48 +121,11 @@ export async function hiddenOriginPages(store, user) {
 }
 
 /**
- * `value` with every `originRef` that names a hidden Page removed, however
- * deep it sits (a list, a snapshot, one draft). The same value when nothing
- * is hidden. Plain JSON data only, as every answer here is.
- */
-export function withoutHiddenOrigins(value, hidden) {
-  if (!hidden.length || value === null || typeof value !== "object")
-    return value;
-  if (Array.isArray(value))
-    return value.map((entry) => withoutHiddenOrigins(entry, hidden));
-  const out = {};
-  for (const [key, entry] of Object.entries(value)) {
-    if (key === "originRef" && hidden.includes(entry?.page)) continue;
-    out[key] = withoutHiddenOrigins(entry, hidden);
-  }
-  return out;
-}
-
-/**
  * A route answer (`{ status, headers, body }` with a JSON body) with the
  * caller's hidden references removed. Any other answer is returned as it is.
  */
 export async function answerWithoutHiddenOrigins(store, user, response) {
   return stripHiddenOrigins(response, await hiddenOriginPages(store, user));
-}
-
-/**
- * The same for an answer whose hidden Pages were read already: a route that
- * must clean its error answers too reads them once, before its work, so the
- * clean-up cannot itself fail inside an error path.
- */
-export function stripHiddenOrigins(response, hidden) {
-  if (!hidden.length || typeof response?.body !== "string") return response;
-  let body;
-  try {
-    body = JSON.parse(response.body);
-  } catch {
-    return response;
-  }
-  return {
-    ...response,
-    body: JSON.stringify(withoutHiddenOrigins(body, hidden)),
-  };
 }
 
 /**

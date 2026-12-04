@@ -226,7 +226,10 @@ async function draftFromRecording({ drafter, store, persist, now, uuid, log }, b
   const transcript = checkedTranscript(input, recording);
   const originRef = await recordingOriginRef(store, input.recordingId, user, log);
 
-  const title = input.title || String(recording.title || '').trim() || 'Untitled recording';
+  const recordingTitle = String(recording.title || '').trim();
+  // What the model is told the recording is called. It helps the draft, but
+  // the draft's own title never borrows it (draftTitleOf).
+  const title = input.title || recordingTitle || 'Untitled recording';
   const type = RECORDING_CONTENT_TYPES[input.contentType];
   const cloudProvider = inferProviderFromRecording({
     cloudProvider: input.cloudProvider,
@@ -251,6 +254,7 @@ async function draftFromRecording({ drafter, store, persist, now, uuid, log }, b
     throw coded('DRAFT_EMPTY', 'The model returned no postContent for this transcript.');
   }
 
+  const draftTitle = draftTitleOf(parsed, input, recordingTitle);
   const stamp = now().toISOString();
   const result = await persist({
     store,
@@ -260,7 +264,7 @@ async function draftFromRecording({ drafter, store, persist, now, uuid, log }, b
     // The critique is the editor's call at review time, as it is for the
     // forge; running it here would double the model cost of every routing.
     runEditorialCritique: false,
-    data: recordingDraftData({ parsed, title, postContent, cloudProvider, input, stamp, type }),
+    data: recordingDraftData({ parsed, draftTitle, postContent, cloudProvider, input, stamp, type }),
     // Written with the draft in one create, so there is no second write to
     // lose and the draft never exists without its link.
     originRef,
@@ -285,7 +289,7 @@ async function draftFromRecording({ drafter, store, persist, now, uuid, log }, b
     // website reads it.
     linked: Boolean(originRef),
     draft: {
-      title: parsed.title || title,
+      title: draftTitle,
       summary: parsed.summary || '',
       keyTopics: Array.isArray(parsed.keyTopics) ? parsed.keyTopics : [],
       aiProvider: parsed.aiProvider || null,
@@ -325,13 +329,34 @@ async function recordingOriginRef(store, recordingId, user, log) {
   }
 }
 
+/** The title a draft gets when it has none of its own (#2096). */
+export const UNTITLED_DRAFT = 'Untitled draft';
+
+/**
+ * The draft's title, which never borrows the recording's (#2096, decided
+ * 2026-12-04). A recording's title says which recording it is, and an agent
+ * key may read a draft but no recording. So:
+ *   - the model's own title is used;
+ *   - a model title that is just the recording's title again (it is shown
+ *     that title as context), compared trimmed and ignoring capitals, counts
+ *     as none;
+ *   - with none, the title the request typed in (a person's own choice) is
+ *     used, and otherwise UNTITLED_DRAFT.
+ */
+export function draftTitleOf(parsed, input, recordingTitle) {
+  const model = String(parsed?.title || '').trim();
+  const echoes = Boolean(recordingTitle) && model.toLowerCase() === recordingTitle.toLowerCase();
+  const chosen = (!echoes && model) || input.title || UNTITLED_DRAFT;
+  return chosen.slice(0, MAX_TITLE_CHARS);
+}
+
 /** The content document a recording draft is created as. */
-function recordingDraftData({ parsed, title, postContent, cloudProvider, input, stamp, type }) {
+function recordingDraftData({ parsed, draftTitle, postContent, cloudProvider, input, stamp, type }) {
   const keyTopics = () => (Array.isArray(parsed.keyTopics) ? parsed.keyTopics.slice(0, 12).map(String) : []);
   return {
     type: type.publishType,
-    Title: String(parsed.title || title).slice(0, MAX_TITLE_CHARS),
-    title: String(parsed.title || title).slice(0, MAX_TITLE_CHARS),
+    Title: draftTitle,
+    title: draftTitle,
     Summary: String(parsed.summary || ''),
     summary: String(parsed.summary || ''),
     Content: postContent,

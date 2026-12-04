@@ -153,6 +153,11 @@ export const FORBIDDEN_CONTENT_UPDATE_KEYS = new Set([
   // once, checked against the record it names, when the draft is created.
   // A later save cannot move a piece to another program or invent a Page.
   "originRef",
+  // The recording an AI draft was written from (content/draft-from-recording.js)
+  // is written once, at the create. An agent key never sees it (#2096,
+  // page-links/origin-pages.js `hiddenFields`), so a save must not let a key
+  // plant one on a piece or change one it cannot see.
+  "sourceRecordingId",
   // An interview's private blocks (ADR 0040, D9 and D10) have one writer
   // each on the server: the consent record is written by POST cms/interviews
   // from the token, the recording's provenance by the upload and fetch
@@ -456,7 +461,12 @@ function normalizeEntry(normalized, field, value) {
       `updates contains a field name that exceeds 120 characters`,
     );
   }
-  if (FORBIDDEN_CONTENT_UPDATE_KEYS.has(field)) {
+  // The recording id is refused in any capitals (review of #2103): the
+  // agent-key clean-up drops it in any capitals, and no save may set it.
+  if (
+    FORBIDDEN_CONTENT_UPDATE_KEYS.has(field) ||
+    field.toLowerCase() === "sourcerecordingid"
+  ) {
     throw new ContentValidationError(protectedFieldMessage(field));
   }
   // patchDoc reads a dot as a path into an object, so "originRef.label" or

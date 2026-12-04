@@ -54,6 +54,10 @@ function namedRecordCheck({ missing, noParts, nameFields }) {
  *                none (functions/src/lib/cms/taxonomy.js DEFAULT_IDEA_ORIGINS)
  *   check(doc, part)  the record's label, or a sentence saying why the reference
  *                is refused. `doc` is null when no record has the id.
+ *   hiddenFields (optional) other fields of a content document that name a
+ *                record on this Page. A caller from whom the Page is hidden
+ *                gets an answer without them, as it gets one without the
+ *                `originRef` (origin-ref.js, withoutHiddenOrigins).
  */
 export const ORIGIN_PAGES = Object.freeze({
   ambassador: Object.freeze({
@@ -117,6 +121,10 @@ export const ORIGIN_PAGES = Object.freeze({
     container: "recordings",
     agentSection: null,
     ideaOrigin: "recording",
+    // An AI draft from a recording also names it in an older field (#2096,
+    // owner decision 2026-12-04). Hidden from a key the same way as the
+    // reference.
+    hiddenFields: Object.freeze(["sourceRecordingId"]),
     check: namedRecordCheck({
       missing: "No stored recording has that id.",
       noParts: "A recording has no parts to name.",

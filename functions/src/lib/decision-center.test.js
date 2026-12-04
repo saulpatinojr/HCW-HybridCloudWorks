@@ -4,6 +4,7 @@
  * role each source needs, and the bounded, ordered read every source makes.
  */
 import { describe, it, expect, vi } from 'vitest';
+import { AGENT_USER } from './agent-content/keys.js';
 import { SOURCES, collectDecisions, createDecisionCenterHandlers } from './decision-center.js';
 import { byNewest, countByCategory, decisionItem } from './decision-center/items.js';
 import { CANONICAL_TYPE_SQL } from './decision-center/content-sources.js';
@@ -372,6 +373,42 @@ describe('getDecisionCenter', () => {
     expect(body).toMatchObject({ success: true, generatedAt: NOW.toISOString(), errors: [] });
     expect(body.items.length).toBe(body.counts.all);
     expect(body.sources).toHaveLength(SOURCES.length);
+  });
+});
+
+describe('getDecisionCenter — what an agent key may not see (#2096)', () => {
+  // A source whose item names a recording, the way a content row could:
+  // the answer goes through the same clean-up as the content routes.
+  const naming = [
+    {
+      id: 'example-source',
+      label: 'Example source',
+      category: 'review',
+      collect: async () => ({
+        items: [
+          {
+            id: 'x1',
+            title: 'Example item',
+            sourceRecordingId: 'rec-example',
+            originRef: { page: 'recording-hub', id: 'rec-example', part: null, label: 'Example' },
+          },
+        ],
+      }),
+    },
+  ];
+  const answerFor = async (guard) =>
+    JSON.parse((await createDecisionCenterHandlers({ guard, store: fakeStore(FULL), now, env: ENV, sources: naming }).getDecisionCenter(request, context)).body);
+
+  it('leaves the recording out of an agent key’s answer', async () => {
+    const guard = { requireRole: vi.fn(async () => ({ user: AGENT_USER, role: 'editor', error: null })) };
+    const body = await answerFor(guard);
+    expect(body.items).toEqual([{ id: 'x1', title: 'Example item' }]);
+  });
+
+  it('shows a person the item as it is', async () => {
+    const body = await answerFor(guardAs('editor'));
+    expect(body.items[0].sourceRecordingId).toBe('rec-example');
+    expect(body.items[0].originRef.page).toBe('recording-hub');
   });
 });
 

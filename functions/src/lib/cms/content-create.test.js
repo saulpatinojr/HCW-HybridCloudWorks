@@ -448,6 +448,26 @@ describe("createContentItem document shape", () => {
     expect(doc.imageLineage).toBeTruthy();
     expect(doc.contentQuality.score).toBeTypeOf("number");
   });
+
+  it("never stores a recording id the caller sent (#2096)", async () => {
+    const store = makeStore();
+    const handler = createContentCreateHandler({ guard: allowGuard, store, ...fixed });
+    const res = await handler(
+      makeRequest({
+        data: {
+          Title: "A Real Title",
+          postContent: "Body text.",
+          sourceRecordingId: "rec-example",
+          SourceRecordingId: "rec-example",
+          SOURCERECORDINGID: "rec-example",
+        },
+      }),
+      context,
+    );
+    expect(res.status).toBe(200);
+    const [, doc] = store.upsertDoc.mock.calls[0];
+    expect(Object.keys(doc).filter((key) => key.toLowerCase() === "sourcerecordingid")).toEqual([]);
+  });
 });
 
 describe("createContentItem originRef (#1886)", () => {

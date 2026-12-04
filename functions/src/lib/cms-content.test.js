@@ -531,6 +531,29 @@ describe("cms content list for the agent key with that Page's switch off (review
   });
 });
 
+describe("a draft from a recording, read by an agent key (#2096)", () => {
+  const agentGuard = {
+    requireRole: vi.fn(async () => ({ user: AGENT_USER, role: "editor", error: null })),
+  };
+  const piece = { id: "c1", Title: "Model title", sourceRecordingId: "rec-example", source: "recording" };
+  const readDoc = async (container) =>
+    container === "content"
+      ? piece
+      : { id: KEY_RECORD_ID, capabilities: { "admin.pipeline": true, "admin.spotlight": true } };
+
+  it("answers the piece without the recording's id, and a person with it", async () => {
+    const key = createCmsContentHandlers({ guard: agentGuard, store: makeStore({ readDoc: vi.fn(readDoc) }) });
+    const res = await key.get(makeRequest({ query: { contentId: "c1" } }), context);
+    expect(res.status).toBe(200);
+    expect(JSON.parse(res.body).item).toEqual({ id: "c1", Title: "Model title", source: "recording" });
+    expect(res.body).not.toContain("rec-example");
+
+    const person = createCmsContentHandlers({ guard: allowGuard, store: makeStore({ readDoc: vi.fn(readDoc) }) });
+    const mine = await person.get(makeRequest({ query: { contentId: "c1" } }), context);
+    expect(JSON.parse(mine.body).item).toEqual(piece);
+  });
+});
+
 describe("cms content list ?public=true, what a visitor can open (#1992)", () => {
   it("filters by the public site's own rule in SQL, in place of the Live flag", async () => {
     const store = makeStore();

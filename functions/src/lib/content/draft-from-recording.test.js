@@ -9,6 +9,9 @@ import {
   MAX_TRANSCRIPT_CHARS,
   RECORDING_DRAFT_HTTP_BUDGET_MS,
   RECORDING_ORIGIN_PAGE,
+  UNTITLED_DRAFT,
+  MAX_TITLE_CHARS,
+  draftTitleOf,
 } from './draft-from-recording.js';
 import { AGENT_USER } from '../agent-content/keys.js';
 import { createContentDocument } from '../cms/content-create.js';
@@ -247,6 +250,51 @@ describe('createContentFromRecording', () => {
     expect(res.status).toBe(200);
     expect(drafter.generateDraft.mock.calls[0][0].markdown).toBe(TRANSCRIPT.trim());
     expect(drafter.generateDraft.mock.calls[0][0].scrapedTitle).toBe('Landing zones, live');
+  });
+
+  describe("the draft's title never borrows the recording's (#2096)", () => {
+    const withTitle = (title) => ({ generateDraft: vi.fn(async () => ({ ...goodDraft, title })) });
+    const titleAfter = async (drafter, body = {}) => {
+      const { store, handler } = build({ drafter });
+      const res = parse(await handler(request({ recordingId: 'rec-1', contentType: 'blog_post', ...body }), ctx));
+      expect(res.status).toBe(200);
+      const doc = store.data.content.get('content-uuid-1');
+      // The answer names the title that was stored, in both spellings.
+      expect(res.body.draft.title).toBe(doc.Title);
+      expect(doc.title).toBe(doc.Title);
+      return doc.Title;
+    };
+
+    it('uses "Untitled draft" when the model gives no title, still telling the model the recording title', async () => {
+      const drafter = withTitle('  ');
+      expect(await titleAfter(drafter)).toBe(UNTITLED_DRAFT);
+      expect(drafter.generateDraft.mock.calls[0][0].scrapedTitle).toBe('Landing zones, live');
+    });
+
+    it('uses "Untitled draft" when the model gives the recording title back, whatever its capitals or spaces', async () => {
+      expect(await titleAfter(withTitle(' LANDING ZONES, LIVE '))).toBe(UNTITLED_DRAFT);
+    });
+
+    it("keeps the model's own title", async () => {
+      expect(await titleAfter(withTitle('Why hub and spoke still wins'))).toBe('Why hub and spoke still wins');
+    });
+
+    it('keeps the title the request typed in when the model gives none or echoes the recording', async () => {
+      expect(await titleAfter(withTitle(''), { title: 'Typed title' })).toBe('Typed title');
+      expect(await titleAfter(withTitle('Landing zones, live'), { title: 'Typed title' })).toBe('Typed title');
+    });
+
+    it('stores no copy of the recording title anywhere but the link label', async () => {
+      const { store, handler } = build({ drafter: withTitle('') });
+      await handler(request({ recordingId: 'rec-1', contentType: 'blog_post' }), ctx);
+      const { originRef, ...rest } = store.data.content.get('content-uuid-1');
+      expect(originRef.label).toBe('Landing zones, live');
+      expect(JSON.stringify(rest).toLowerCase()).not.toContain('landing zones, live');
+    });
+
+    it('caps the title at the stored length', () => {
+      expect(draftTitleOf({ title: 'x'.repeat(400) }, {}, 'Rec')).toHaveLength(MAX_TITLE_CHARS);
+    });
   });
 
   it('refuses without the editor role, before reading the body', async () => {
