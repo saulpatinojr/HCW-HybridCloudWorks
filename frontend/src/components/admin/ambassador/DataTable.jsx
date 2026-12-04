@@ -9,7 +9,7 @@ const HEAD_CELL = 'px-4 py-2.5 text-left font-medium text-muted-foreground';
 
 export default function DataTable({ columns, children }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
+    <div className="overflow-x-auto rounded-xl border border-border">
       <table className="w-full text-sm">
         <thead className="bg-muted/50">
           <tr>

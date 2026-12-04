@@ -4,7 +4,8 @@
  * certifications hidden from the About page (with Show on each).
  */
 import React, { useMemo } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { CertGrid } from './CertCard';
 import { CertListNotice, TabIntro } from './shared';
 import { IMAGE_RULES } from './editorFields';
@@ -13,10 +14,7 @@ import { hiddenCerts, verificationCounts } from './certView';
 function ImageRulesCard() {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">Image rules</CardTitle>
-        <CardDescription>What the editor&apos;s badge upload accepts.</CardDescription>
-      </CardHeader>
+      <CardHeading title="Image rules">What the editor&apos;s badge upload accepts.</CardHeading>
       <CardContent>
         <ul className="list-disc space-y-1 pl-5 text-sm">
           <li>
@@ -40,12 +38,9 @@ function VerificationCard({ items }) {
   const counts = useMemo(() => verificationCounts(items), [items]);
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">Verification source</CardTitle>
-        <CardDescription>
-          What the Sunday re-verify timer can check for each active certification.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading title="Verification source">
+        What the Sunday re-verify timer can check for each active certification.
+      </CardHeading>
       <CardContent>
         <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
           <dt className="text-muted-foreground">Credly badge ({counts.credly})</dt>
@@ -64,14 +59,17 @@ export default function SettingsTab({ certs, nowMs, actions }) {
   const hidden = useMemo(() => hiddenCerts(certs.items), [certs.items]);
   return (
     <div className="space-y-4">
-      <TabIntro>Rules and lists that are set once rather than worked through.</TabIntro>
+      <TabIntro title="Settings">
+        Rules and lists that are set once rather than worked through.
+      </TabIntro>
       <ImageRulesCard />
       {certs.loaded ? (
         <>
           <VerificationCard items={certs.items} />
           <section aria-labelledby="cert-hidden-heading" className="space-y-3">
-            <h2 id="cert-hidden-heading" className="text-lg font-semibold">
-              Hidden from the About page ({hidden.length})
+            {/* Was "Hidden from the About page" (#1951: three words at most). */}
+            <h2 id="cert-hidden-heading" className="m-0 text-base font-semibold">
+              Hidden from About ({hidden.length})
             </h2>
             <CertGrid
               certs={hidden}

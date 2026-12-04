@@ -35,7 +35,7 @@ import { useSearchParams } from 'react-router';
 import { Award } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { useToast } from '@/components/ui/use-toast';
-import ServicePageHeader from '@/components/admin/ServicePageHeader';
+import PageHeader from '@/components/admin/shared/PageHeader';
 import PublishSnapshotButton from '@/components/admin/PublishSnapshotButton';
 import HubTabs from '@/components/admin/HubTabs';
 import { navItemById } from '@/config/adminNav';
@@ -51,6 +51,7 @@ import { emptyForm } from '@/components/admin/certifications/certView';
 import { TABS, resolveTab } from '@/components/admin/certifications/tabs';
 import { linkedCert } from '@/components/admin/certifications/CertPipeline';
 import { LINK_PARAMS } from '@/lib/itemLinks';
+import { toneClasses } from '@/lib/status';
 
 /**
  * Each tab's panel, by id. With TABS in certifications/tabs.js this is the
@@ -104,9 +105,32 @@ function useLinkedCertEditor(certs, setEditing, [searchParams, setSearchParams])
   };
 }
 
-function headerStatus(certs) {
-  if (certs.loading) return 'checking';
-  return !certs.error;
+/**
+ * The line under the title: whether the certification store answered, in
+ * words beside a coloured dot, so the state never rests on colour alone.
+ * It was ServicePageHeader's line; the Page now opens on the shared header
+ * (#1951), whose question mark holds the sentence that used to sit under it.
+ */
+function StoreStatus({ certs }) {
+  let tone = 'ok';
+  let words = 'Cosmos DB connected';
+  if (certs.loading) {
+    tone = 'neutral';
+    words = 'Checking Cosmos DB…';
+  } else if (certs.error) {
+    tone = 'bad';
+    words = 'Cosmos DB disconnected';
+  }
+  const pulse = certs.loading ? ' animate-pulse' : '';
+  return (
+    <span className="flex items-center gap-1.5 text-muted-foreground" data-tone={tone}>
+      <span
+        className={`inline-block h-2 w-2 rounded-full ${toneClasses(tone).dot}${pulse}`}
+        aria-hidden="true"
+      />
+      {words}
+    </span>
+  );
 }
 
 export default function CertificationsPage() {
@@ -157,13 +181,18 @@ export default function CertificationsPage() {
 
   return (
     <div className="space-y-6">
-      <ServicePageHeader
+      <PageHeader
         icon={Award}
-        service="Cosmos DB"
-        connected={headerStatus(certs)}
-        description="Curate the certification showcase on the About page — feature the wins, hide the noise, and stay ahead of renewals."
-        poweredBy="Cosmos DB"
-        actions={<PublishSnapshotButton label="Update Cert Catalog" onPublished={onPublished} />}
+        description="Curate the certification showcase on the About page: feature the wins, hide the noise, and stay ahead of renewals."
+        status={<StoreStatus certs={certs} />}
+        actions={
+          <>
+            <span className="inline-flex items-center rounded-full border border-border px-3 py-1 text-xs font-semibold text-muted-foreground">
+              Powered by Cosmos DB
+            </span>
+            <PublishSnapshotButton label="Update Cert Catalog" onPublished={onPublished} />
+          </>
+        }
       />
 
       <HubTabs

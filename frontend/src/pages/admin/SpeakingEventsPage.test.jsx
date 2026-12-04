@@ -459,7 +459,8 @@ describe('Sources', () => {
     render(<SpeakingEventsPage />);
     expect(await panel().findByText(/A sync would create 1 record/)).toBeTruthy();
     expect(panel().getByText('Future Conf')).toBeTruthy();
-    expect(panel().getByText(/Manual Entries — Stored Only \(1\)/)).toBeTruthy();
+    // Was "Manual Entries — Stored Only" (#1951: three words at most).
+    expect(panel().getByRole('heading', { name: 'Manual entries (1)' })).toBeTruthy();
   });
 
   it('syncs the missing event and re-reads the store', async () => {

@@ -103,7 +103,7 @@ function SessionLists({ when, rows, editor, filtered }) {
     );
   }
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       {sessionize.length > 0 && (
         <section>
           <SectionHeading>From Sessionize ({sessionize.length})</SectionHeading>
@@ -129,7 +129,7 @@ function SessionsTab({ when, data, editor }) {
   const filtered = Boolean(search.trim() || status);
   const rows = listable ? filterRows(data.rows, { search, status }) : data.rows;
   return (
-    <div className="space-y-6 pt-4">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <Filters
           when={when}
