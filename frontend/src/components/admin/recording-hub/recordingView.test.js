@@ -9,6 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  storedStatusText,
   describeDownloads,
   describeLastRefresh,
   describeSkip,
@@ -235,5 +236,17 @@ describe('overviewNotes', () => {
       'Podbean answered 429 while listing episodes.',
     ]);
     expect(overviewNotes({ episodes: [], errors: {} }).failures).toEqual([]);
+  });
+});
+
+describe('storedStatusText (#1951 phase 4)', () => {
+  it('leaves out the old routed mark, which In the pipeline replaces', () => {
+    expect(storedStatusText('routed')).toBe('');
+    expect(storedStatusText(undefined)).toBe('');
+  });
+
+  it('keeps the recording’s own statuses', () => {
+    expect(storedStatusText('new')).toBe('new');
+    expect(storedStatusText('processing')).toBe('processing');
   });
 });
