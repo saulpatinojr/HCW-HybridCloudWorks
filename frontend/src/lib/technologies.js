@@ -32,6 +32,21 @@ export function cleanTechnologies(values) {
   return TECHNOLOGY_OPTIONS.map((option) => option.value).filter((value) => chosen.has(value));
 }
 
+/**
+ * The entries of the list a record names, each with the label its tick box
+ * shows ('AWS' for the stored 'Aws'), in the list's own order. A table that
+ * shows a record's technologies reads its words from here, so they are the
+ * form's words (#1967). A name that is not on the list is left out, as the
+ * form leaves it out.
+ *
+ * @param {string[]} [values] the names as stored; anything that is not a list counts as none
+ * @returns {{ value: string, label: string }[]}
+ */
+export function chosenTechnologyOptions(values) {
+  const chosen = new Set(cleanTechnologies(values));
+  return TECHNOLOGY_OPTIONS.filter((option) => chosen.has(option.value));
+}
+
 /** The list with one technology added or taken out, as a tick box changes it. */
 export function toggleTechnology(values, value, on) {
   const others = (Array.isArray(values) ? values : []).filter((entry) => entry !== value);
