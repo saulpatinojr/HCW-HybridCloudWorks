@@ -730,3 +730,27 @@ describe('the markdown upload wording', () => {
     );
   });
 });
+
+describe('a long unbroken title on a phone (#2064, item 21)', () => {
+  it('breaks the title in the list and the preview, and lets each column shrink', async () => {
+    const word = 'Unbroken'.repeat(11);
+    const long = view({ title: word, fields: { ...FIELDS, title: word, subtitle: word } });
+    respond({ drafts: [long] });
+    renderPage();
+    const list = await screen.findByRole('list', { name: 'Drafts' });
+    const item = await within(list).findByText(word);
+    expect(item).toHaveClass('min-w-0', '[overflow-wrap:anywhere]');
+    fireEvent.click(item);
+    await screen.findByLabelText('Title');
+
+    const preview = screen.getByRole('region', { name: 'Preview' });
+    expect(within(preview).getByRole('heading', { level: 1 })).toHaveClass(
+      '[overflow-wrap:anywhere]'
+    );
+    expect(preview.parentElement).toHaveClass('grid-cols-1', '[&>*]:min-w-0');
+
+    const columns = screen.getByTestId('drafts-columns');
+    expect(columns).toHaveClass('grid-cols-1', '[&>*]:min-w-0');
+    expect(columns.className).toContain('minmax(0,1fr)');
+  });
+});

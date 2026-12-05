@@ -292,7 +292,7 @@ export default function DraftEditor({
           />
         </div>
 
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 [&>*]:min-w-0">
           <Field id="draft-body" label="Body (markdown)">
             <Textarea
               id="draft-body"
@@ -305,8 +305,14 @@ export default function DraftEditor({
           <section aria-label="Preview" className="space-y-1">
             <p className="last:mb-0 text-sm font-medium">Preview</p>
             <div className="min-h-96 overflow-auto rounded-md border bg-background p-4">
-              {form.title && <h1 className="mb-2 text-2xl font-bold">{form.title}</h1>}
-              {form.subtitle && <p className="mb-4 text-muted-foreground">{form.subtitle}</p>}
+              {form.title && (
+                <h1 className="mb-2 text-2xl font-bold [overflow-wrap:anywhere]">{form.title}</h1>
+              )}
+              {form.subtitle && (
+                <p className="mb-4 text-muted-foreground [overflow-wrap:anywhere]">
+                  {form.subtitle}
+                </p>
+              )}
               {previewBody.trim() ? (
                 // The preview shows the public look, so a card inside it keeps
                 // the public site's size, not the admin's (#2054).

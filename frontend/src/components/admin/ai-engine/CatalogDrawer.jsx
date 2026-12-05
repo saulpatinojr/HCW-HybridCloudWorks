@@ -40,10 +40,27 @@ export function describePrice(model) {
   return `$${inputPer1M} / $${outputPer1M} per ${unit || '1M'}`;
 }
 
+/**
+ * Two columns a phone has no room for (#2064): there they are left out and
+ * shown under the model's name instead (`PhoneDetails`).
+ */
+const WIDE_ONLY = 'hidden sm:table-cell';
+
+const capabilityText = (model) => (model.capabilities || []).join(', ') || '—';
+const seenText = (model) => `${model.firstSeen || '—'} / ${model.lastSeen || '—'}`;
+
+function PhoneDetails({ model }) {
+  return (
+    <span className="block font-sans text-muted-foreground sm:hidden">
+      {capabilityText(model)} · seen {seenText(model)}
+    </span>
+  );
+}
+
 function ModelRow({ provider, model, busy, onHide }) {
   return (
     <tr className="border-b border-border/40 last:border-b-0">
-      <td className="py-1 pr-2 font-mono text-xs">
+      <td className="py-1 pr-2 font-mono text-xs [overflow-wrap:anywhere]">
         <span
           className={
             model.hidden || model.status === 'retired' ? 'line-through text-muted-foreground' : ''
@@ -56,9 +73,10 @@ function ModelRow({ provider, model, busy, onHide }) {
             hidden
           </span>
         )}
+        <PhoneDetails model={model} />
       </td>
-      <td className="py-1 pr-2 text-xs text-muted-foreground">
-        {(model.capabilities || []).join(', ') || '—'}
+      <td className={`${WIDE_ONLY} py-1 pr-2 text-xs text-muted-foreground`}>
+        {capabilityText(model)}
       </td>
       <td className="py-1 pr-2 text-xs">{describePrice(model)}</td>
       <td className="py-1 pr-2">
@@ -66,8 +84,8 @@ function ModelRow({ provider, model, busy, onHide }) {
           {model.status || 'unknown'}
         </span>
       </td>
-      <td className="py-1 pr-2 text-xs text-muted-foreground tabular-nums">
-        {model.firstSeen || '—'} / {model.lastSeen || '—'}
+      <td className={`${WIDE_ONLY} py-1 pr-2 text-xs text-muted-foreground tabular-nums`}>
+        {seenText(model)}
       </td>
       <td className="py-1 text-right">
         <button
@@ -131,7 +149,13 @@ export default function CatalogDrawer({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] max-w-4xl overflow-y-auto">
+      {/* Every part may shrink to the screen, and on a phone the table drops
+          two columns (their text moves under the model's name) and can still
+          scroll inside its own box, so nothing runs past the edge (#2064). */}
+      <DialogContent
+        className="max-h-[85vh] max-w-4xl overflow-y-auto [&>*]:min-w-0"
+        data-testid="catalog-dialog"
+      >
         <DialogHeader>
           <DialogTitle>Model catalogue</DialogTitle>
           <DialogDescription>
@@ -158,7 +182,7 @@ export default function CatalogDrawer({
           </div>
         )}
 
-        <div className="flex items-center justify-end">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <Button size="sm" variant="outline" onClick={onRefresh} disabled={refreshing}>
             {refreshing ? (
               <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
@@ -206,31 +230,33 @@ export default function CatalogDrawer({
               {rows.length === 0 ? (
                 <p className="text-xs italic text-muted-foreground">No models listed yet.</p>
               ) : (
-                <table className="w-full text-left">
-                  <thead>
-                    <tr className="text-xs uppercase tracking-wide text-muted-foreground">
-                      <th className="py-1 pr-2 font-medium">Model</th>
-                      <th className="py-1 pr-2 font-medium">Capabilities</th>
-                      <th className="py-1 pr-2 font-medium">Price</th>
-                      <th className="py-1 pr-2 font-medium">Status</th>
-                      <th className="py-1 pr-2 font-medium">First / last seen</th>
-                      <th className="py-1 font-medium">
-                        <span className="sr-only">Hide or show</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((m) => (
-                      <ModelRow
-                        key={m.id}
-                        provider={provider}
-                        model={m}
-                        busy={busy === `${id}/${m.id}`}
-                        onHide={hide}
-                      />
-                    ))}
-                  </tbody>
-                </table>
+                <div className="overflow-x-auto" data-testid="catalog-table-scroll">
+                  <table className="w-full text-left">
+                    <thead>
+                      <tr className="text-xs uppercase tracking-wide text-muted-foreground">
+                        <th className="py-1 pr-2 font-medium">Model</th>
+                        <th className={`${WIDE_ONLY} py-1 pr-2 font-medium`}>Capabilities</th>
+                        <th className="py-1 pr-2 font-medium">Price</th>
+                        <th className="py-1 pr-2 font-medium">Status</th>
+                        <th className={`${WIDE_ONLY} py-1 pr-2 font-medium`}>First / last seen</th>
+                        <th className="py-1 font-medium">
+                          <span className="sr-only">Hide or show</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((m) => (
+                        <ModelRow
+                          key={m.id}
+                          provider={provider}
+                          model={m}
+                          busy={busy === `${id}/${m.id}`}
+                          onHide={hide}
+                        />
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </section>
           );
