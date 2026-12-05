@@ -92,7 +92,13 @@ export function createAikidoTokenSource({ fetch: fetchImpl, nowMs }) {
     const value =
       typeof data?.access_token === "string" ? data.access_token.trim() : "";
     if (!response.ok || !value)
-      return { ok: false, status: response.status, unreadable: response.ok };
+      return {
+        ok: false,
+        status: response.status,
+        unreadable: response.ok,
+        // A 429 at sign-in passes Aikido's own wait on to the page.
+        retryAfter: response.headers?.get?.("retry-after") ?? null,
+      };
     const lifetime =
       Number.isFinite(data?.expires_in) && data.expires_in > 0
         ? data.expires_in

@@ -394,6 +394,15 @@ describe("GET cms/security-findings", () => {
     expect(context.error.mock.calls.flat().join(" ")).not.toContain(SECRET);
   });
 
+  it("passes Aikido's wait on when the sign-in itself is rate limited", async () => {
+    const res = await build(
+      upstream({ token: { status: 429, text: "{}", retryAfter: "120" } }),
+    ).summary({}, ctx());
+    expect(res.status).toBe(429);
+    expect(res.headers["Retry-After"]).toBe("120");
+    expect(body(res)).toMatchObject({ retryAfterSeconds: 120 });
+  });
+
   it("counts every row with no cap, so a critical finding late in a large export is never cut off", async () => {
     const many = Array.from({ length: 25_000 }, (_, i) => ({
       id: i,
@@ -433,6 +442,7 @@ describe("the token source", () => {
       ok: false,
       status: 200,
       unreadable: true,
+      retryAfter: null,
     });
     await token(args);
     expect(fetchImpl).toHaveBeenCalledTimes(2);

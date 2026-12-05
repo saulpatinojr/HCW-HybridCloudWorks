@@ -179,7 +179,7 @@ const TopRules = ({ rows, href }) => (
     title="Top rules"
     headings={['Rule', 'Type', 'Severity', 'Count']}
     rows={rows}
-    rowKey={(row) => `${row.type}:${row.rule}`}
+    rowKey={(row) => JSON.stringify([row.type, row.rule])}
     name={(row) => row.rule}
     label={(row) => typeLabel(row.type)}
     href={href}
@@ -191,7 +191,7 @@ const TopLocations = ({ rows, href }) => (
     title="Top locations"
     headings={['Where', 'Kind', 'Worst severity', 'Count']}
     rows={rows}
-    rowKey={(row) => `${row.kind}:${row.name}`}
+    rowKey={(row) => JSON.stringify([row.kind, row.name])}
     name={(row) => row.name}
     label={(row) => locationKindLabel(row.kind)}
     nameClass="max-w-[28rem] break-all font-mono text-xs"
