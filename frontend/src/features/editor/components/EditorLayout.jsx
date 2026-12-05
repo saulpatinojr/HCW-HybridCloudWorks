@@ -9,10 +9,19 @@ import { BoardTab } from './BoardTab';
 import { useEditor } from '../context/EditorContext';
 
 // Lazy-load the preview panel — ReactMarkdown + InlineModules are heavy and
-// only needed once the editor is open and visible on lg+ screens.
+// only needed once the editor is open.
 const PreviewPanel = lazy(() =>
   import('./PreviewPanel').then((m) => ({ default: m.PreviewPanel }))
 );
+
+// The editor and its preview. From 1024px up they are two columns, the
+// preview on the right. Below that the preview used to be hidden, so a phone
+// or a narrow window had no preview and no diff at all (#2064); now it sits
+// under the editor in a box of its own height, and each part scrolls on its
+// own.
+const EDITOR_BODY = 'flex flex-1 flex-col overflow-hidden lg:flex-row';
+const PREVIEW_PANE =
+  'flex h-[45vh] shrink-0 flex-col overflow-hidden border-t border-border lg:h-auto lg:w-80 lg:border-l lg:border-t-0 xl:w-96';
 
 // A tab's button. On a phone it has less padding and no icon: with both, the
 // four did not fit in one line, and Board was off the side of the screen.
@@ -47,10 +56,10 @@ export function EditorLayout({ navigate }) {
       {/* Sticky top bar */}
       <SaveBar navigate={navigate} />
 
-      {/* Two-column body */}
-      <div className="flex flex-1 overflow-hidden">
-        {/* Left: tabbed editor panel */}
-        <div className="flex-1 overflow-y-auto">
+      {/* Two columns from 1024px up; below that the preview sits under the editor */}
+      <div className={EDITOR_BODY}>
+        {/* Left (or top): tabbed editor panel */}
+        <div className="min-h-0 flex-1 overflow-y-auto">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full flex flex-col">
             <div className="sticky top-0 z-10 bg-background border-b border-border px-4 pt-3 pb-0">
               <TabsList className="w-full justify-start h-9 bg-transparent p-0 gap-1">
@@ -88,8 +97,8 @@ export function EditorLayout({ navigate }) {
           </Tabs>
         </div>
 
-        {/* Right: persistent preview panel (lazy-loaded) */}
-        <div className="hidden lg:flex w-80 xl:w-96 border-l border-border flex-col overflow-hidden">
+        {/* Right (or below): persistent preview panel (lazy-loaded) */}
+        <section aria-label="Preview" className={PREVIEW_PANE}>
           <Suspense
             fallback={
               <div className="flex items-center justify-center h-full text-muted-foreground text-xs">
@@ -99,7 +108,7 @@ export function EditorLayout({ navigate }) {
           >
             <PreviewPanel />
           </Suspense>
-        </div>
+        </section>
       </div>
     </div>
   );
