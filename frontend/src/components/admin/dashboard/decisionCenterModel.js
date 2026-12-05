@@ -50,6 +50,10 @@ export const KIND_LABELS = Object.freeze({
   ambassador: 'Ambassador',
   // A Cost page warning: a budget, a credit balance or a renewal (ADR 0039).
   cost: 'Cost',
+  // Server code on main not deployed yet (#1971).
+  server_deploy: 'Server deploy',
+  // Aikido's critical, high or past-due findings (security-findings/watch.js).
+  security_findings: 'Security findings',
 });
 
 /** Where each item waits. Content stages are lib/status.js's; the rest are the API's. */
@@ -71,6 +75,7 @@ export const STAGE_LABELS = Object.freeze({
   due: 'Due today',
   overdue: 'Overdue',
   deadline: 'Deadline',
+  deploy: 'Run the deploy',
 });
 
 const humanize = (value) => {
@@ -109,6 +114,10 @@ export const SOURCE_PAGES = Object.freeze({
   'workflow-alerts': '/admin/health?tab=alerts',
   'unresolved-secrets': '/admin/health?tab=overview',
   cost: '/admin/cost?tab=alerts',
+  // The item itself opens the deploy workflow on GitHub; its kept reminder
+  // row, and the note on who keeps it, are on the Reminders tab.
+  'server-deploy': '/admin/platform-settings?tab=reminders',
+  'security-findings': '/admin/health?tab=security-findings',
   reminders: '/admin/platform-settings?tab=reminders',
   ambassador: '/admin/ambassador?tab=applications',
 });
@@ -144,7 +153,7 @@ export const EMPTY_TEXT = Object.freeze(
       [
         'governance',
         'No open alert or setting needs attention',
-        'Open workflow alerts and app settings whose Key Vault reference does not resolve appear here.',
+        'Open workflow alerts, app settings whose Key Vault reference does not resolve, cost warnings and server changes waiting for a deploy appear here.',
       ],
       [
         'other',

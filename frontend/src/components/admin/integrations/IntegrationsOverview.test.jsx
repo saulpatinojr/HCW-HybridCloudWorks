@@ -200,6 +200,7 @@ describe('Test all', () => {
         'firecrawl',
         'replicate',
         'qlty',
+        'aikido',
         // #1905: a read of the zone with the Cloudflare admin token.
         'cloudflare',
       ]);

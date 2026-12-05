@@ -28,6 +28,7 @@ import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
 import { AuthoredError } from '../http/error-response.js';
 import { dayOf, httpUrl, isEventId, text } from './events.js';
 import { COST_FIELDS, NOTES_MAX, NOTE_STATUSES } from './note-fields.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
 // The owner's fields and their check are in note-fields.js.
 export {
@@ -62,10 +63,7 @@ export class NoteNotFoundError extends AuthoredError {
 
 export const noteDocId = (eventId) => `${NOTE_ID_PREFIX}${eventId}`;
 
-const isConflict = (error) => {
-  const status = error?.code ?? error?.statusCode;
-  return status === 412 || status === 409;
-};
+const isConflict = (error) => isLostWriteRace(error);
 const isMissing = (error) => (error?.code ?? error?.statusCode) === 404;
 
 /** The small copy of an event a note keeps, from a cached event or an earlier copy; null when neither is usable. */
@@ -88,6 +86,12 @@ export function eventSnapshot(source) {
   };
 }
 
+/**
+ * Labels an estimate saved before a Page was renamed, read in today's words
+ * (#2022): the stored text is display only, so nothing is migrated.
+ */
+const RENAMED_TOPIC_LABELS = new Map([['Speaking hub sessions and topics', 'Speaking page sessions and topics']]);
+
 /** A stored estimate as it is kept and shown, or null. Checked again on the way out. */
 export function storedEstimate(value) {
   if (!value || typeof value !== 'object') return null;
@@ -97,7 +101,7 @@ export function storedEstimate(value) {
     percent: Math.min(100, Math.max(0, Math.round(percent))),
     reasons: (Array.isArray(value.reasons) ? value.reasons : []).map((reason) => text(reason, 240)).filter(Boolean).slice(0, 3),
     madeAt: typeof value.madeAt === 'string' && Number.isFinite(Date.parse(value.madeAt)) ? value.madeAt : null,
-    topicsFrom: (Array.isArray(value.topicsFrom) ? value.topicsFrom : []).map((label) => text(label, 60)).filter(Boolean).slice(0, 4),
+    topicsFrom: (Array.isArray(value.topicsFrom) ? value.topicsFrom : []).map((label) => text(label, 60)).map((label) => RENAMED_TOPIC_LABELS.get(label) ?? label).filter(Boolean).slice(0, 4),
   };
 }
 

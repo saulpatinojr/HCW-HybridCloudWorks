@@ -1,10 +1,10 @@
 /**
  * The verdicts the Health page reads from the ops digest's timed blocks: the
  * scheduled publisher, the content agent's key and the nightly export. Each
- * is shared by a Checks probe (probeEvaluators.js) and an Overview card
- * (signals.jsx), so the two always agree; each also has a twin in the health
- * pulse on the server, held equal by statusParity.test.js. Moved out of
- * probeEvaluators.js, which re-exports them, when that file grew too long.
+ * is shared by a Checks probe (probeEvaluators.js) and an Overview card, so
+ * the two agree. Each also has a twin in the health pulse on the server, held
+ * equal by statusParity.test.js. Moved out of probeEvaluators.js, which
+ * re-exports them, when that file grew too long.
  */
 import { toMillis } from '@/lib/dateUtils';
 import { ago, plural, result, stamp } from './probeKit';
@@ -84,12 +84,16 @@ const refusalsText = (denials) =>
     ? 'its refusals could not be counted'
     : `${plural(denials.total ?? 0, 'refusal')}${denials.bounded ? ' or more' : ''} in the last day`;
 
-/** Refusals with a key that can still be used are worth a look. */
-const refusalsStatus = (denials) => ((denials.total ?? 0) > 0 ? 'degraded' : 'healthy');
+/**
+ * Degraded while the key is being refused, which is worth a look; otherwise
+ * `quiet`, the word for a key nothing is refusing.
+ */
+const refusedOr = (denials, quiet) => ((denials.total ?? 0) > 0 ? 'degraded' : quiet);
 
 /**
  * The key record could not be read (not known), or there is no key yet (a
- * fact, not a fault). Null when there is a key to judge.
+ * fact, not a fault, and nothing to be healthy about: unknown). Null when
+ * there is a key to judge.
  */
 function noUsableKeyRecord(key, label, extra) {
   if (key.unavailable) {
@@ -100,7 +104,7 @@ function noUsableKeyRecord(key, label, extra) {
     );
   }
   if (!key.present) {
-    return result('healthy', `${label} has no key yet: nothing can call as it.`, extra);
+    return result('unknown', `${label} has no key yet: nothing can call as it.`, extra);
   }
   return null;
 }
@@ -108,10 +112,18 @@ function noUsableKeyRecord(key, label, extra) {
 /**
  * The content agent (Koda, ADR 0037 and 0038) from the snapshot's `agent`
  * block: the same words as the pulse's checkContentAgent, so the Overview
- * card and the Checks probe never disagree. No key is a fact, not a fault; a
- * key record the read could not reach is unknown, not "no key"; refusals
- * with a live key are worth a look; refusals the read could not count are
- * unknown, never zero.
+ * card and the Checks probe never disagree. Healthy is kept for a key that
+ * can be used (#2053). A key that was never made, or one the owner revoked
+ * (switched off for good) that nothing is calling, has nothing to be healthy
+ * about: it is unknown, the grey word this page uses when there is nothing to
+ * judge, such as a scheduler that has written no run. Not degraded, because
+ * no key and a revoked key are facts, not faults. A revoked key that is still
+ * being called is degraded, and so are refusals with a live key: both are
+ * worth a look. A key record the read could not reach is unknown, not "no
+ * key"; refusals the read could not count are unknown, never zero. Changing a
+ * word or a sentence here means changing the pulse's copy
+ * (functions/src/lib/health/pulse-agent-checks.js) in the same pull request,
+ * or statusParity.test.js fails.
  */
 export function contentAgentVerdict(agent, now = Date.now()) {
   if (!agent) return result('unknown', 'This snapshot carries no content-agent block.');
@@ -129,15 +141,16 @@ export function contentAgentVerdict(agent, now = Date.now()) {
   }
   if (!key.active) {
     return result(
-      refusalsStatus(denials),
+      refusedOr(denials, 'unknown'),
       `${label}'s key is revoked, ${used}; ${refusals}.`,
       extra
     );
   }
   const off = Array.isArray(agent.sectionsOff) ? agent.sectionsOff.length : 0;
-  const switches = off > 0 ? ` ${plural(off, 'switch')} off.` : '';
+  // 'switch' takes 'es' in the plural, which plural() does not know.
+  const switches = off > 0 ? ` ${off} ${off === 1 ? 'switch' : 'switches'} off.` : '';
   return result(
-    refusalsStatus(denials),
+    refusedOr(denials, 'healthy'),
     `${label}'s key is active, ${used}; ${refusals}.${switches}`,
     extra
   );

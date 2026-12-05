@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Calendar, Rocket } from 'lucide-react';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import { contentStatusInfo } from '@/lib/status';
@@ -42,7 +43,12 @@ const PUBLISHABLE = ['approved', 'forge_ready', 'published'];
 /** Opens the row whose id is given, or closes it when it is already open. */
 const toggleId = (id) => (current) => (current === id ? '' : id);
 
-/** The Publish stage, where content goes live, read as one snapshot; its publish and unpublish buttons are gated because the routes behind them are publisher. */
+/**
+ * The Publish stage, where content goes live, read as one snapshot; its
+ * Publish button is gated because the route behind it is publisher. A live
+ * page is taken off the site from the Editor list (Unpublish) or Live Pages
+ * (Archive), not here (#2064).
+ */
 export default function PublishedPage() {
   const navigate = useNavigate();
   const { authReady } = useAuthReady();
@@ -91,7 +97,7 @@ export default function PublishedPage() {
     withImageOverride: images.withImageOverride,
     setLocalLiveOverrides,
   });
-  const { publishError, publishDebug, unpublishTarget, setUnpublishTarget } = workflow;
+  const { publishError, publishDebug } = workflow;
 
   if (loading) {
     return <Spinner label="Loading published articles" className="min-h-[40vh]" />;
@@ -123,15 +129,18 @@ export default function PublishedPage() {
       </PageHeader>
 
       <Card>
-        <CardContent className="p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <p className="font-medium">Staged for Publish</p>
+        <CardHeading
+          title="Staged for Publish"
+          className="pb-3"
+          titleClassName="text-base"
+          actions={
             <Button variant="outline" size="sm" onClick={() => navigate('/admin/calendar')}>
               <Calendar className="h-4 w-4 mr-2" />
               Open Calendar
             </Button>
-          </div>
-
+          }
+        />
+        <CardContent>
           {readyToPublish.length === 0 ? (
             <EmptyState
               compact
@@ -151,7 +160,6 @@ export default function PublishedPage() {
                   item={item}
                   images={images}
                   workflow={workflow}
-                  isItemLive={isItemLive}
                   imagesOpen={expandedImagesId === item.id}
                   onToggleImages={() => setExpandedImagesId(toggleId(item.id))}
                   onReview={() => navigate(`${getReviewPath(item.id)}?source=content`)}
@@ -196,19 +204,6 @@ export default function PublishedPage() {
         onAutoPostSocialChange={workflow.setAutoPostSocial}
         onClose={() => workflow.setPublishCandidate(null)}
         onPublishNow={workflow.handlePublishNow}
-      />
-
-      <ConfirmModal
-        open={Boolean(unpublishTarget)}
-        title="Unpublish this item?"
-        description="The item will be returned to preview status and removed from the live site."
-        confirmLabel="Unpublish"
-        onConfirm={() => {
-          const item = unpublishTarget;
-          setUnpublishTarget(null);
-          workflow.doUnpublish(item);
-        }}
-        onCancel={() => setUnpublishTarget(null)}
       />
 
       <ConfirmModal

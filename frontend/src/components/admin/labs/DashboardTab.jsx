@@ -22,8 +22,8 @@ function Stat({ icon: Icon, value, label }) {
     <Card className="p-4 flex items-center gap-3">
       <Icon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
       <div>
-        <p className="text-lg font-bold leading-none">{value}</p>
-        <p className="text-xs text-muted-foreground mt-1">{label}</p>
+        <p className="mb-0 text-lg font-bold leading-none">{value}</p>
+        <p className="mb-0 mt-1 text-xs text-muted-foreground">{label}</p>
       </div>
     </Card>
   );
@@ -38,14 +38,14 @@ export default function DashboardTab({ hub }) {
   const onlineCount = agents.filter((a) => isAgentOnline(a, now)).length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {error && (
         <p className="text-xs text-destructive" role="alert">
           Live subscription error: {error}
         </p>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Stat icon={Server} value={`${onlineCount}/${agents.length || 0}`} label="Agents online" />
         <Stat icon={ListOrdered} value={queueDepth} label="Jobs queued" />
         <Stat icon={Cpu} value={inFlight} label="Jobs in flight" />
@@ -69,7 +69,7 @@ export default function DashboardTab({ hub }) {
             }
           />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {agents.map((agent) => (
               <AgentCard key={agent.agentId || agent.id} agent={agent} now={now} />
             ))}

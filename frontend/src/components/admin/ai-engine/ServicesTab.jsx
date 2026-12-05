@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import IntegrationBadge from '@/components/admin/shared/IntegrationBadge';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/use-toast';
@@ -178,7 +179,7 @@ export function ProviderCard({ provider, catalogEntry = null, onToggle, onTest, 
 
   return (
     <Card className={provider.enabled ? '' : 'border-dashed bg-muted/50'}>
-      <CardContent className="p-4">
+      <CardContent className="pt-4">
         <div className="flex items-start gap-3">
           <ProviderIcon />
           <div className="flex-1 min-w-0">
@@ -190,13 +191,13 @@ export function ProviderCard({ provider, catalogEntry = null, onToggle, onTest, 
                 <span className="text-xs text-muted-foreground">{provider.latencyMs}ms</span>
               )}
             </div>
-            <p className="text-xs text-muted-foreground mt-0.5">{provider.description}</p>
+            <p className="mb-0 mt-0.5 text-xs text-muted-foreground">{provider.description}</p>
 
             {!isUnavailable && catalogEntry && (
               <ModelList provider={provider} entry={catalogEntry} onHideModel={onHideModel} />
             )}
 
-            {lastTest && <p className="text-xs text-muted-foreground mt-1">{lastTest}</p>}
+            {lastTest && <p className="mb-0 mt-1 text-xs text-muted-foreground">{lastTest}</p>}
           </div>
 
           <div className="flex flex-col items-end gap-2 shrink-0">
@@ -331,14 +332,18 @@ export function FeatureSwitches() {
 
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base flex items-center gap-2">
-          <ToggleLeft className="h-4 w-4" />
-          Where AI is used
-        </CardTitle>
-        <CardDescription>{summary}</CardDescription>
-      </CardHeader>
+      <CardHeading
+        icon={ToggleLeft}
+        title="AI features"
+        titleClassName="text-base"
+        iconClassName="h-4 w-4"
+      >
+        Each switch turns one AI task on or off across the site. While a task is on, the Tasks tab
+        decides which provider serves it.
+      </CardHeading>
       <CardContent className="space-y-1">
+        {/* The state, and what a switch does when pressed: both stay in view. */}
+        <p className="text-sm text-muted-foreground last:mb-0">{summary}</p>
         {features === null ? (
           <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Reading settings…
@@ -444,11 +449,13 @@ export default function ServicesTab({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-semibold text-lg">AI Services</h2>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            {enabledCount} enabled · {connectedCount} verified · enable a provider then click Test
-            to verify your API key
+        <div className="min-w-0 space-y-1">
+          <SectionHeading as="h2" title="AI Services" className="text-lg">
+            Switch a provider on, then press Test on its card to check its key. Speech and image
+            models are chosen on the Tasks tab, not in the Priority list.
+          </SectionHeading>
+          <p className="text-sm text-muted-foreground last:mb-0">
+            {enabledCount} enabled · {connectedCount} verified
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -471,9 +478,10 @@ export default function ServicesTab({
           </Button>
         </div>
       </div>
+      {/* What pressing Refresh does, so it stays beside the button (#1951). */}
       <p className="text-xs text-muted-foreground">
         Refresh updates the available choices and their status. Saved model selections stay in
-        place. Speech and image models are selected on Tasks, rather than in the chat Priority list.
+        place.
       </p>
 
       <PriorityList
@@ -490,7 +498,7 @@ export default function ServicesTab({
 
       <FeatureSwitches />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {ordered.map((p) => (
           <ProviderCard
             key={p.id}

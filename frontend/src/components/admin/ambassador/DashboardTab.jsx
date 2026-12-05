@@ -34,10 +34,10 @@ import useReadiness from './useReadiness';
 function Stat({ label, value, hint }) {
   return (
     <Card>
-      <CardContent className="p-4">
-        <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
-        <p className="text-2xl font-bold tabular-nums">{value}</p>
-        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      <CardContent className="pt-4">
+        <p className="mb-0 text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
+        <p className="mb-0 text-2xl font-bold tabular-nums">{value}</p>
+        {hint && <p className="mb-0 text-xs text-muted-foreground">{hint}</p>}
       </CardContent>
     </Card>
   );
@@ -50,10 +50,10 @@ function ProgramReadiness({ program, application, onLoaded, onOpen }) {
     if (readiness.loaded) onLoaded(program.id, readiness.data);
   }, [program.id, readiness.loaded, readiness.data, onLoaded]);
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 space-y-0 pb-2">
-        <div>
-          <CardTitle className="text-base">{program.name}</CardTitle>
+        <div className="min-w-0">
+          <CardTitle className="break-words text-base leading-snug">{program.name}</CardTitle>
           <CardDescription className="flex flex-wrap items-center gap-2">
             {program.provider}
             <StatusBadge size="xs" status={ambassadorStatusInfo(application.status)} />
@@ -65,10 +65,10 @@ function ProgramReadiness({ program, application, onLoaded, onOpen }) {
       </CardHeader>
       <CardContent>
         {readiness.loading && <TabLoading>Computing readiness…</TabLoading>}
-        {readiness.error && <p className="text-sm text-destructive">{readiness.error}</p>}
+        {readiness.error && <p className="mb-0 text-sm text-destructive">{readiness.error}</p>}
         {readiness.loaded && <ReadinessPanel readiness={readiness.data} compact />}
         {readiness.loaded && readiness.data.missing.length > 0 && (
-          <p className="mt-2 text-xs text-muted-foreground">
+          <p className="mb-0 mt-2 text-xs text-muted-foreground">
             Missing:{' '}
             {readiness.data.missing
               .map((m) => `${m.shortfall} more ${m.label.toLowerCase()}`)
@@ -83,13 +83,15 @@ function ProgramReadiness({ program, application, onLoaded, onOpen }) {
 
 function DatedList({ title, items, empty, render }) {
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader className="pb-2">
-        <CardTitle className="text-base">{title}</CardTitle>
+        <CardTitle className="truncate text-base leading-normal" title={title}>
+          {title}
+        </CardTitle>
       </CardHeader>
       <CardContent>
         {items.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{empty}</p>
+          <p className="mb-0 text-sm text-muted-foreground">{empty}</p>
         ) : (
           <ul className="space-y-1.5 text-sm">{items.map(render)}</ul>
         )}
@@ -141,11 +143,11 @@ export default function DashboardTab({ hub, nav }) {
   const counts = useMemo(() => statusCounts(applications.data), [applications.data]);
 
   return (
-    <div className="space-y-6 pt-4">
-      <ReadsStatus reads={reads} label="the Ambassador hub" />
+    <div className="space-y-4">
+      <ReadsStatus reads={reads} label="the Ambassador page" />
       {allLanded(reads) && (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4" role="group" aria-label="Overview">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4" role="group" aria-label="Overview">
             <Stat
               label="Programs"
               value={programsInPlay(programs.data).filter((p) => p.enabled !== false).length}
@@ -165,7 +167,8 @@ export default function DashboardTab({ hub, nav }) {
               id="ambassador-readiness-heading"
               className="text-sm font-semibold uppercase tracking-wide text-muted-foreground"
             >
-              Readiness per pursued program
+              {/* Was "Readiness per pursued program" (#1951: three words at most). */}
+              Readiness by program
             </h2>
             {pursued.length === 0 ? (
               <EmptyState
@@ -179,7 +182,7 @@ export default function DashboardTab({ hub, nav }) {
                 }
               />
             ) : (
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid gap-4 md:grid-cols-2">
                 {pursued.map((application) => {
                   const program = byId.get(application.programId);
                   return program ? (
@@ -196,7 +199,7 @@ export default function DashboardTab({ hub, nav }) {
             )}
           </section>
 
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2">
             <DatedList
               title="Coming up"
               items={deadlines}
@@ -206,7 +209,7 @@ export default function DashboardTab({ hub, nav }) {
                   key={`${item.kind}-${item.href}-${item.date}`}
                   className="flex justify-between gap-2"
                 >
-                  <span>{item.label}</span>
+                  <span className="min-w-0 break-words">{item.label}</span>
                   <span className="text-xs text-muted-foreground whitespace-nowrap">
                     {whenText(item.date, today)}
                   </span>
@@ -217,15 +220,20 @@ export default function DashboardTab({ hub, nav }) {
               title="Recommended next actions"
               items={actions}
               empty="Nothing outstanding from what the hub can see."
-              render={(action) => <li key={action}>{action}</li>}
+              render={(action) => (
+                <li key={action} className="break-words">
+                  {action}
+                </li>
+              )}
             />
+            {/* Was "Evidence about to stop counting" (#1951: three words at most). */}
             <DatedList
-              title="Evidence about to stop counting"
+              title="Evidence aging out"
               items={expiring}
               empty="No evidence is ten to twelve months old."
               render={(item) => (
                 <li key={item.id} className="flex justify-between gap-2">
-                  <span>{item.title}</span>
+                  <span className="min-w-0 break-words">{item.title}</span>
                   <span className="text-xs text-muted-foreground whitespace-nowrap">
                     {item.date}
                   </span>
@@ -238,7 +246,7 @@ export default function DashboardTab({ hub, nav }) {
               empty="No evidence yet. Import talks, certifications and articles on the Evidence tab."
               render={(item) => (
                 <li key={item.id} className="flex justify-between gap-2">
-                  <span>
+                  <span className="min-w-0 break-words">
                     {item.title}{' '}
                     <span className="text-xs text-muted-foreground">
                       · {sourceLabel(item.sourceModule)}
@@ -267,7 +275,7 @@ export default function DashboardTab({ hub, nav }) {
                 </span>
               ))}
               {applications.data.length === 0 && (
-                <p className="text-sm text-muted-foreground">No applications yet.</p>
+                <p className="mb-0 text-sm text-muted-foreground">No applications yet.</p>
               )}
             </div>
           </section>

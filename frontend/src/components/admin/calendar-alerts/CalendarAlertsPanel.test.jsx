@@ -519,3 +519,21 @@ describe('when the list cannot be read', () => {
     expect(await ready()).toBeInTheDocument();
   });
 });
+
+describe('what the card is, one press away (#1951)', () => {
+  it('opens on its heading; what an alert is sits behind its question mark', async () => {
+    renderPanel();
+    await ready();
+    expect(screen.queryByText(/Notes to yourself with a day on them/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'About Calendar alerts' }));
+    expect(screen.getByRole('group', { name: 'About Calendar alerts' })).toHaveTextContent(
+      /pop up when you sign in .* Alerts are private to signed-in editors/
+    );
+  });
+
+  it('keeps what Download .ics does, and where the file goes, on the card', async () => {
+    renderPanel();
+    await ready();
+    expect(screen.getByText(/no longer private to this portal/)).toBeInTheDocument();
+  });
+});

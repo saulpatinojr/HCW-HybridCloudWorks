@@ -1,21 +1,23 @@
 import React, { useMemo, useState } from 'react';
 import { toneClasses } from '@/lib/status';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { usePublicData } from '@/hooks/usePublicData';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { toDate } from '@/lib/dateUtils';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import ConfirmModal from '@/components/admin/ConfirmModal';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
 import { getJSON } from '@/lib/api';
-import { useContentTransitions } from './queue/useContentTransitions';
+import { UNPUBLISH_FROM_EDITOR } from '@/lib/offSiteWords';
 import ArchiveBoard from './editor-list/ArchiveBoard';
 import LiveItemRow from './editor-list/LiveItemRow';
+import { useLiveRowActions } from './editor-list/useLiveRowActions';
 import {
   ARCHIVED_STATUS,
   TYPE_BADGE,
@@ -23,6 +25,7 @@ import {
   filterAndSortLiveItems,
   getContentType,
   getProviderDisplay,
+  getTypeLabel,
 } from './editor-list/editorItems';
 import { PenLine, Search, Loader2, Clock3, PenTool } from 'lucide-react';
 
@@ -49,9 +52,11 @@ function DraftItemRow({ item }) {
   const updatedAt = toDate(item.updatedAt) || toDate(item.blogEditedAt);
 
   return (
-    <div className="flex items-center gap-3 px-4 py-3 rounded-lg border bg-card hover:bg-muted/40 transition-colors">
+    <div className="flex items-center gap-3 px-4 py-3 rounded-xl border bg-card hover:bg-muted/40 transition-colors">
       <div className="flex-1 min-w-0">
-        <p className="font-medium text-sm truncate">{title}</p>
+        <p className="font-medium text-sm truncate" title={title}>
+          {title}
+        </p>
         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
           <Badge variant="outline" className="text-xs">
             {provider}
@@ -59,10 +64,10 @@ function DraftItemRow({ item }) {
           <span
             className={`inline-flex px-1.5 py-0.5 rounded text-xs font-medium ${TYPE_BADGE[type] || TYPE_BADGE.blog}`}
           >
-            {type}
+            {getTypeLabel(item)}
           </span>
           <StatusBadge content={item} size="xs" />
-          <TaxonomyChips item={item} />
+          <TaxonomyChips item={item} className="max-w-full" />
           {updatedAt && (
             <span className="text-xs text-muted-foreground">
               Updated{' '}
@@ -93,7 +98,6 @@ function DraftItemRow({ item }) {
 
 /** The Editor: pre-live drafts, the live board with its filters and actions, and the Archive board. */
 export default function EditorListPage() {
-  const navigate = useNavigate();
   const { authReady } = useAuthReady();
 
   const listContent = (qs) => getJSON(`cms/content?${qs}`).then((res) => res.items || []);
@@ -103,6 +107,11 @@ export default function EditorListPage() {
   // read alone is re-keyed, so the page shows on the live board without a
   // reload (the archive board drops its own row).
   const [liveRead, setLiveRead] = useState(0);
+  // An archive on a live row moves the page from the live board to the
+  // Archive board: both reads are re-keyed after it succeeds, so the row
+  // leaves at once. It stayed until a reload, and a second press then got
+  // the server's "Invalid transition" (#2064).
+  const [archivedRead, setArchivedRead] = useState(0);
   const {
     data: liveItems,
     loading: liveLoading,
@@ -117,7 +126,7 @@ export default function EditorListPage() {
     error: archiveError,
   } = usePublicData(
     () => listContent(`status=${ARCHIVED_STATUS}&limit=${LIST_PAGE}`),
-    authReady ? `editor:archived:${attempt}` : ''
+    authReady ? `editor:archived:${attempt}:${archivedRead}` : ''
   );
   const {
     data: draftItems,
@@ -142,14 +151,14 @@ export default function EditorListPage() {
   const [typeFilter, setTypeFilter] = useState('all');
 
   // Action state
-  const [actionId, setActionId] = useState('');
-  const [localActionError, setActionError] = useState('');
   const [unpublishTarget, setUnpublishTarget] = useState(null);
   const [archiveTarget, setArchiveTarget] = useState(null);
-  // Archive and unpublish through the shared transitions (ADR 0033 §2); the
-  // server records both, so no client audit row is written here.
-  const transitions = useContentTransitions();
-  const actionError = localActionError || Object.values(transitions.errors).find(Boolean) || '';
+  const { actionId, actionError, doUnpublish, doArchive } = useLiveRowActions({
+    onArchived: () => {
+      setLiveRead((n) => n + 1);
+      setArchivedRead((n) => n + 1);
+    },
+  });
 
   // Live counts
   const counts = useMemo(() => {
@@ -179,44 +188,15 @@ export default function EditorListPage() {
     { key: 'news', label: `News / RSS (${counts.news})` },
   ];
 
-  // ── Actions ──────────────────────────────────────────────────────────────
-
-  /**
-   * Recall an item from the Editor board to the Review Queue, noting in the
-   * review the status it left.
-   */
-  const doUnpublish = async (item) => {
-    setActionError('');
-    setActionId(item.id);
-    const currentStatus = item.contentStatus || '';
-    const result = await transitions.recall(item.id, {
-      currentStatus,
-      reviewNotes: `Unpublished from Editor board (was ${currentStatus || 'unknown'}) - returned to review queue`,
-    });
-    setActionId('');
-    if (result) navigate('/admin/review-queue');
-  };
-
-  /** Archive an item from the Editor board through the shared transition, with Live off. */
-  const doArchive = async (item) => {
-    setActionError('');
-    setActionId(item.id);
-    await transitions.transition(item, ARCHIVED_STATUS, {
-      markLive: false,
-      reviewNotes: 'Archived from Editor board',
-      label: 'Archive',
-    });
-    setActionId('');
-  };
-
   /** The search and type filters, the error or truncation line, then the drafts and live rows. */
   function renderLiveBoardSection() {
     return (
-      <section className="space-y-3">
+      <section className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-50">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
             <Input
+              aria-label="Search by title or provider"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by title or provider…"
@@ -242,12 +222,13 @@ export default function EditorListPage() {
 
         {!loading && filteredDrafts.length > 0 && (
           <Card className="border-border/70">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Clock3 className="h-4 w-4" />
-                Pre-Live Drafts
-              </CardTitle>
-            </CardHeader>
+            <CardHeading
+              icon={Clock3}
+              title="Pre-Live Drafts"
+              className="pb-3"
+              titleClassName="text-base"
+              iconClassName="h-4 w-4"
+            />
             <CardContent className="space-y-2">
               {filteredDrafts.map((item) => (
                 <DraftItemRow key={item.id} item={item} />
@@ -311,7 +292,7 @@ export default function EditorListPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         icon={PenTool}
         help={EDITOR_HELP}
@@ -341,7 +322,7 @@ export default function EditorListPage() {
       <ConfirmModal
         open={Boolean(unpublishTarget)}
         title="Unpublish this article?"
-        description="This removes it from the live site and sitemap, and returns it to the Publish queue where it can be edited or rejected."
+        description={UNPUBLISH_FROM_EDITOR}
         confirmLabel="Unpublish"
         onConfirm={() => {
           const item = unpublishTarget;
@@ -353,7 +334,7 @@ export default function EditorListPage() {
       <ConfirmModal
         open={Boolean(archiveTarget)}
         title="Archive this article?"
-        description="This removes it from the live site and moves it to the Archive board. It won't appear in the publish queue."
+        description="This removes it from the live site and moves it to the Archive board below. It is not listed on the Publish page or the Review Queue until it is restored."
         confirmLabel="Archive"
         onConfirm={() => {
           const item = archiveTarget;

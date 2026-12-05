@@ -4,7 +4,8 @@
  */
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import TaxonomyPicker from '@/components/admin/shared/TaxonomyPicker';
 import { CONTENT_TYPE_OPTIONS } from './contentBlocks';
 import {
@@ -33,14 +34,18 @@ export default function StageOneCard({
 }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Stage 1: Global Options</CardTitle>
-        <CardDescription>Set content metadata and ingestion defaults.</CardDescription>
-      </CardHeader>
+      <CardHeading title="Stage 1: Options" titleClassName="text-base">
+        Global options: what the new item will be, chosen before anything is drafted. Its cloud
+        provider, its content type, where a blog is listed, an optional title and date, and its kind
+        and idea origin. The later stages all read these.
+      </CardHeading>
       <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <Label className="text-xs">Cloud Provider</Label>
+          <Label htmlFor="stage-one-provider" className="text-xs">
+            Cloud Provider
+          </Label>
           <select
+            id="stage-one-provider"
             value={provider}
             onChange={(e) => setProvider(e.target.value)}
             className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -52,20 +57,23 @@ export default function StageOneCard({
             ))}
           </select>
           {inferredProvider && !provider && (
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="mb-0 text-xs text-muted-foreground mt-1">
               Auto-detected from URL: {inferredProvider}
             </p>
           )}
           {hasProviderMismatch && (
-            <p className="text-xs text-destructive mt-1">
+            <p className="mb-0 text-xs text-destructive mt-1">
               Selected provider differs from URL signal ({inferredProvider}).
             </p>
           )}
         </div>
 
         <div>
-          <Label className="text-xs">Content Type</Label>
+          <Label htmlFor="stage-one-content-type" className="text-xs">
+            Content Type
+          </Label>
           <select
+            id="stage-one-content-type"
             value={contentType}
             onChange={(e) => setContentType(e.target.value)}
             className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -79,13 +87,22 @@ export default function StageOneCard({
         </div>
 
         <div>
-          <Label className="text-xs">Publish Target</Label>
-          <Input value={`${getPublishTargetLabel(contentType)} (locked)`} disabled />
+          <Label htmlFor="stage-one-target" className="text-xs">
+            Publish Target
+          </Label>
+          <Input
+            id="stage-one-target"
+            value={`${getPublishTargetLabel(contentType)} (locked)`}
+            disabled
+          />
         </div>
 
         <div>
-          <Label className="text-xs">Blog Landing Zone</Label>
+          <Label htmlFor="stage-one-landing-zone" className="text-xs">
+            Blog Landing Zone
+          </Label>
           <select
+            id="stage-one-landing-zone"
             value={blogLandingProvider}
             onChange={(e) => setBlogLandingProvider(e.target.value)}
             disabled={contentType !== 'blog'}
@@ -97,7 +114,7 @@ export default function StageOneCard({
               </option>
             ))}
           </select>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="mb-0 text-xs text-muted-foreground mt-1">
             {contentType === 'blog'
               ? `Subpage destination: /${(resolvedBlogLandingProvider || 'provider').toLowerCase()}/blog`
               : 'Landing zone applies to blog content only.'}
@@ -105,8 +122,11 @@ export default function StageOneCard({
         </div>
 
         <div>
-          <Label className="text-xs">Title (optional prefill)</Label>
+          <Label htmlFor="stage-one-title" className="text-xs">
+            Title (optional prefill)
+          </Label>
           <Input
+            id="stage-one-title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Optional title seed"
@@ -114,8 +134,11 @@ export default function StageOneCard({
         </div>
 
         <div>
-          <Label className="text-xs">Published Date</Label>
+          <Label htmlFor="stage-one-date" className="text-xs">
+            Published Date
+          </Label>
           <Input
+            id="stage-one-date"
             value={publishedDate}
             onChange={(e) => setPublishedDate(e.target.value)}
             type="date"

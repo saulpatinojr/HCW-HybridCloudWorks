@@ -7,7 +7,8 @@
 import React from 'react';
 import { Link } from 'react-router';
 import { CheckCircle2, Globe, HelpCircle, Lock, XCircle } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeading';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { agentKeyTab } from '@/components/admin/ai-engine/agentKeys';
 import { agentKeyTabHref } from '@/components/admin/agents/tabs';
@@ -50,19 +51,13 @@ function ZoneCard({ status }) {
   const { zone } = status;
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg flex items-center gap-2">
-          <Globe className="h-5 w-5" aria-hidden="true" />
-          The zone
-        </CardTitle>
-        <CardDescription>
-          A zone is Cloudflare’s word for one domain and everything under it: its DNS records, its
-          settings and its rules. This page looks after two zones, the site’s own and the lab’s
-          certificate zone, and no other; the picker above chooses which one every tab shows.
-          {status.managed?.role ? ` ${status.managed.role}` : ''}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+      <CardHeading icon={Globe} title="The zone">
+        A zone is Cloudflare’s word for one domain and everything under it: its DNS records, its
+        settings and its rules. This page looks after two zones, the site’s own and the lab’s
+        certificate zone, and no other; the picker above chooses which one every tab shows.
+        {status.managed?.role ? ` ${status.managed.role}` : ''}
+      </CardHeading>
+      <CardContent className="pt-0">
         {zone ? (
           <dl className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-2 text-sm">
             <div>
@@ -121,16 +116,14 @@ function FamiliesCard({ status }) {
   const rows = familyRows(status);
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">What the token can read</CardTitle>
-        <CardDescription>
-          Each line is one kind of thing the page shows. A cross means Cloudflare refused the token
-          when the page asked, so that tab stays empty until the token is given that permission. A
-          question mark means the page could not check just now (Cloudflare was slow or answered
-          with an error); try again in a minute.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+      <CardHeading title="Token access">
+        What the token can read. Each line is one kind of thing the page shows, with a status icon
+        in front of it. A cross means Cloudflare refused the token when the page asked, so that tab
+        stays empty until the token is given that permission. The status icon with a question mark
+        means the page could not check just now (Cloudflare was slow or answered with an error); try
+        again in a minute.
+      </CardHeading>
+      <CardContent className="pt-0">
         {rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">The server did not say.</p>
         ) : (
@@ -160,7 +153,7 @@ function RateLimitLine() {
   const check = read.data;
   return (
     <div className="mt-4 border-t border-border/60 pt-3 text-sm" data-testid="rate-limit-check">
-      <p className="font-medium">The API rate limit rule</p>
+      <SectionHeading as="h4" className="font-medium" title="API rate limit" />
       {check ? (
         <p className="mt-1 flex flex-wrap items-center gap-2">
           <StatusBadge system={check.status} size="xs" />
@@ -201,12 +194,16 @@ function LockedNames({ status }) {
   const names = protectedDnsList(status);
   return (
     <div>
-      <p className="text-sm font-medium">DNS records</p>
-      <p className="text-xs text-muted-foreground">
+      <SectionHeading
+        as="h4"
+        className="font-medium"
+        title="DNS records"
+        about="locked DNS records"
+      >
         An entry that starts with <code>*.</code> covers every name under it. A wildcard over a
         locked name (such as <code>*.www</code>) is locked too, and so is <code>*</code> for the
         whole zone: {APEX_WILDCARD_REASON}
-      </p>
+      </SectionHeading>
       {status?.protected?.wildcardReason ? (
         <p className="text-xs text-muted-foreground" data-testid="all-wildcards">
           In this zone every wildcard is locked: {status.protected.wildcardReason}
@@ -232,23 +229,18 @@ function LockedNames({ status }) {
 function LockedCard({ status }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg flex items-center gap-2">
-          <Lock className="h-5 w-5" aria-hidden="true" />
-          What is locked, and why
-        </CardTitle>
-        <CardDescription>
-          The records and rule phases below are looked after elsewhere: in the site’s zone by
-          Terraform (the code that builds the site’s cloud resources), and in the lab zone by the
-          lab host’s web server, which writes its certificate checks there. Nobody can change them
-          from here, not an admin and not an agent; the server refuses. No DNS record or ruleset can
-          be deleted from this page, but replacing a phase’s rules removes the ones you leave out.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+      <CardHeading icon={Lock} title="What is locked">
+        What is locked, and why. The records and rule phases below are looked after elsewhere: in
+        the site’s zone by Terraform (the code that builds the site’s cloud resources), and in the
+        lab zone by the lab host’s web server, which writes its certificate checks there. Nobody can
+        change them from here, not an admin and not an agent; the server refuses. No DNS record or
+        ruleset can be deleted from this page, but replacing a phase’s rules removes the ones you
+        leave out.
+      </CardHeading>
+      <CardContent className="space-y-4 pt-0">
         <LockedNames status={status} />
         <div>
-          <p className="text-sm font-medium">Rule phases Terraform manages</p>
+          <SectionHeading as="h4" className="font-medium" title="Phases Terraform manages" />
           <ul className="mt-1 space-y-1 text-sm" data-testid="locked-phases">
             {protectedPhaseList(status).map((item) => (
               <Reasoned key={item.phase} code={item.phase} reason={item.reason} />
@@ -261,10 +253,15 @@ function LockedCard({ status }) {
           )}
         </div>
         <div>
-          <p className="text-sm font-medium">Rule phases that can be changed here</p>
-          <p className="text-xs text-muted-foreground">
-            Only these. Every other phase is read-only: {READ_ONLY_PHASE_REASON}
-          </p>
+          <SectionHeading
+            as="h4"
+            className="font-medium"
+            title="Changeable phases"
+            about="the rule phases that can be changed"
+          >
+            Rule phases that can be changed here. Only these. Every other phase is read-only:{' '}
+            {READ_ONLY_PHASE_REASON}
+          </SectionHeading>
           <ul className="mt-1 space-y-1 text-sm" data-testid="open-phases">
             {editablePhaseList(status).map((item) => (
               <Reasoned key={item.phase} code={item.phase} reason={item.description} />
@@ -272,11 +269,15 @@ function LockedCard({ status }) {
           </ul>
         </div>
         <div>
-          <p className="text-sm font-medium">Settings only you change</p>
-          <p className="text-xs text-muted-foreground">
-            An agent key is refused these; you, signed in as the owner, can change them on the
-            Settings tab.
-          </p>
+          <SectionHeading
+            as="h4"
+            className="font-medium"
+            title="Owner-only settings"
+            about="Settings only you change"
+          >
+            Settings only you change. An agent key is refused these; you, signed in as the owner,
+            can change them on the Settings tab.
+          </SectionHeading>
           <ul className="mt-1 space-y-1 text-sm">
             {(status?.protected?.ownerOnlySettings ?? OWNER_ONLY_SETTINGS).map((item) => (
               <Reasoned key={item.setting} code={item.setting} />
@@ -292,10 +293,8 @@ function WhereCard() {
   const agents = navItemById('agents');
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">Where to go next</CardTitle>
-      </CardHeader>
-      <CardContent>
+      <CardHeading title="Next steps" />
+      <CardContent className="pt-0">
         <ul className="list-disc pl-5 space-y-1.5 text-sm text-muted-foreground">
           <li>
             The full Cloudflare dashboard, for anything this page does not cover:{' '}
@@ -341,13 +340,13 @@ export default function CloudflareOverview({ statusRead }) {
   return (
     <ReadGate read={statusRead} label="Cloudflare’s status">
       {statusRead.data?.configured === false ? (
-        <div className="space-y-6">
+        <div className="space-y-4">
           <NotConfigured missing={statusRead.data.missing} message={statusRead.data.message} />
           <LockedCard status={statusRead.data} />
           <WhereCard />
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-4">
           <ZoneCard status={statusRead.data ?? {}} />
           <FamiliesCard status={statusRead.data ?? {}} />
           <LockedCard status={statusRead.data ?? {}} />

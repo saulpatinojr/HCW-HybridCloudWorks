@@ -8,10 +8,17 @@ import { MINUTE_MS, ago, plural, result, toMillis } from './pulse-words.js';
 
 /**
  * The content agent (Koda): its key and the day's refusals, from the
- * snapshot's `agent` block. No key is a fact, not a fault (the agent is not
- * set up); a key record the read could not reach is unknown, not "no key";
- * a revoked key with recent refusals is degraded, because something is
- * still calling with it; denials the read could not count are unknown.
+ * snapshot's `agent` block. Healthy is kept for a key that can be used
+ * (#2053). No key is a fact, not a fault (the agent is not set up), and there
+ * is nothing to be healthy about, so it is unknown, the word for "nothing to
+ * judge"; a revoked key that nothing calls is unknown for the same reason,
+ * and not degraded, because revoking a key is the owner's own act. A key
+ * record the read could not reach is unknown, not "no key"; a revoked key
+ * with recent refusals is degraded, because something is still calling with
+ * it; denials the read could not count are unknown. The Health page keeps a
+ * copy of this rule (contentAgentVerdict in the frontend's
+ * pages/admin/health/digestVerdicts.js), and its statusParity.test.js fails
+ * when the two give a different word or sentence.
  */
 export function checkContentAgent(snapshot, now) {
   const agent = snapshot?.agent;
@@ -21,11 +28,18 @@ export function checkContentAgent(snapshot, now) {
   if (key.unavailable) {
     return result('unknown', `${label}'s key record could not be read, so its state is not known.`);
   }
-  if (!key.present) return result('healthy', `${label} has no key yet: nothing can call as it.`);
+  if (!key.present) return result('unknown', `${label} has no key yet: nothing can call as it.`);
   return keyVerdict(agent, key, label, now);
 }
 
-/** A key that is there: unknown when its refusals could not be counted, else degraded while it is being refused. */
+/** Degraded while the key is being refused; otherwise `quiet`, the word for a key nothing is refusing. */
+const refusedOr = (denials, quiet) => ((denials.total ?? 0) > 0 ? 'degraded' : quiet);
+
+/**
+ * A key that is there: unknown when its refusals could not be counted, else
+ * degraded while it is being refused. With no refusals an active key is
+ * healthy and a revoked one is unknown.
+ */
 function keyVerdict(agent, key, label, now) {
   const denials = agent.denials || {};
   const used = key.lastUsedAt ? `last used ${ago(key.lastUsedAt, now) ?? 'at an unknown time'}` : 'never used';
@@ -36,11 +50,13 @@ function keyVerdict(agent, key, label, now) {
     );
   }
   const refusals = `${plural(denials.total ?? 0, 'refusal')}${denials.bounded ? ' or more' : ''} in the last day`;
-  const status = (denials.total ?? 0) > 0 ? 'degraded' : 'healthy';
-  if (!key.active) return result(status, `${label}'s key is revoked, ${used}; ${refusals}.`);
+  if (!key.active) {
+    return result(refusedOr(denials, 'unknown'), `${label}'s key is revoked, ${used}; ${refusals}.`);
+  }
   const off = Array.isArray(agent.sectionsOff) ? agent.sectionsOff.length : 0;
-  const switches = off > 0 ? ` ${plural(off, 'switch')} off.` : '';
-  return result(status, `${label}'s key is active, ${used}; ${refusals}.${switches}`);
+  // 'switch' takes 'es' in the plural, which plural() does not know.
+  const switches = off > 0 ? ` ${off} ${off === 1 ? 'switch' : 'switches'} off.` : '';
+  return result(refusedOr(denials, 'healthy'), `${label}'s key is active, ${used}; ${refusals}.${switches}`);
 }
 
 /**

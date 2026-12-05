@@ -546,6 +546,23 @@ describe('update (PUT)', () => {
     expect(store.get(document.id).body).toBe(FIELDS.body);
   });
 
+  it('answers "no longer exists" when the document went away between the read and the save', async () => {
+    const { call, store, document } = await onePaste();
+    // The database answers a guarded write to a missing record with 404
+    // ("not found"), not 412 ("changed"). Both are a lost race here
+    // (isChangedOrGone in refusals.js), so the owner gets a sentence and not
+    // an error page.
+    store.replaceDocIfMatch.mockImplementationOnce(async () => {
+      await store.deleteDoc('doc_vault', document.id);
+      throw failure(404);
+    });
+    const res = await call('update', edit(document, { body: 'Late' }));
+    expect(res.status).toBe(404);
+    expect(res.body).toMatchObject({ code: 'NOT_FOUND', error: 'This document no longer exists.' });
+    // The earlier text, written just before the save, belongs to nothing now and is taken back.
+    expect(store.get(`${document.id}~v1`)).toBeNull();
+  });
+
   it('says the document is gone when it vanished between the read and the write', async () => {
     const { call, store, document } = await onePaste();
     store.fail('replaceDocIfMatch', failure(404));
@@ -731,6 +748,17 @@ describe('delete, Trash and put back', () => {
     store.fail('patchDoc', failure(412));
     expect((await call('remove', request({ id, body: { etag } }))).status).toBe(412);
     expect(store.get(id).deletedAt).toBeNull();
+  });
+
+  it('answers "no longer exists" when the document went away between the read and the delete', async () => {
+    const { call, store, id, etag } = await inVault();
+    store.patchDoc.mockImplementationOnce(async () => {
+      await store.deleteDoc('doc_vault', id);
+      throw failure(404);
+    });
+    const res = await call('remove', request({ id, body: { etag } }));
+    expect(res.status).toBe(404);
+    expect(res.body).toMatchObject({ code: 'NOT_FOUND', error: 'This document no longer exists.' });
   });
 
   it('deletes forever only from Trash, removing the versions first and the document last', async () => {

@@ -34,11 +34,35 @@ export const EMPTY = Object.freeze({
 
 const describeError = (error) => error?.message || 'The agent key could not be read.';
 
+/**
+ * Read the key's state, and treat an answer with no key record in it as a
+ * read that failed (#2053). The server always sends a key record, also when
+ * there is no key (`present: false`). So an answer without one (nothing at
+ * all, or an empty `{}`) means the key's state is not known. Showing that as
+ * "No key yet" would offer Generate key, which replaces a live key without
+ * asking; a failed read shows "could not be read" and Try again instead. An
+ * empty answer used to crash the tab.
+ */
+/**
+ * Does the answer say, in so many words, whether a key exists and whether it
+ * is active? Both are always sent as true or false. A record without them (an
+ * empty one, a list) would read as "no key", which is the mistake to avoid.
+ */
+const saysKeyState = (key) => typeof key?.present === 'boolean' && typeof key?.active === 'boolean';
+
+async function readKeyState(named) {
+  const answer = await readKodaKey(...named);
+  if (!saysKeyState(answer?.key)) {
+    throw new Error('The answer did not include the key’s state.');
+  }
+  return answer;
+}
+
 export default function useKodaKey(agent = 'koda') {
   const { authReady } = useAuthReady();
   // Koda's calls name no agent, so the route and the arguments are as before.
   const named = useMemo(() => (agent === 'koda' ? [] : [agent]), [agent]);
-  const load = useCallback(() => readKodaKey(...named), [named]);
+  const load = useCallback(() => readKeyState(named), [named]);
   const { data, loaded, error, refresh } = useGuardedLoad(load, {
     enabled: authReady,
     empty: EMPTY,

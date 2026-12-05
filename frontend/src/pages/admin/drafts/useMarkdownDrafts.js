@@ -1,5 +1,5 @@
 /**
- * "Paste or upload a markdown draft" (POST cms/drafts/from-markdown): whole
+ * The "Paste or upload" card (POST cms/drafts/from-markdown): whole
  * draft files, or pasted text, become drafts. Files go one request at a time,
  * in the order they were chosen, so the server sees one file at once and the
  * owner sees each answer as it comes; a file that fails is reported and the

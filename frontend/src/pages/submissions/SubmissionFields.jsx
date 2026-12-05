@@ -5,7 +5,7 @@
  * title-and-provider row, the plain text fields, the "submitted" card and the
  * submit button. Each page used to write these out in full.
  */
-import React from 'react';
+import React, { useId } from 'react';
 import { CheckCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,6 +15,13 @@ import { Textarea } from '@/components/ui/textarea';
 
 const LABEL = 'text-xs font-medium text-muted-foreground mb-1 block';
 const SELECT = 'w-full rounded-md border border-input bg-background px-3 py-2 text-sm';
+/**
+ * The label over a field on the blog and Coder Corner forms. It was a
+ * paragraph, and a paragraph on this site has a gap of 1rem under it
+ * (index.css, the base rule for `p`); a label has none, so `mb-4` keeps the
+ * field where it was (#1958).
+ */
+const BOX_LABEL = 'mb-4 block text-sm font-medium';
 
 /** A small label above a field. */
 export function FieldLabel({ htmlFor, children }) {
@@ -154,6 +161,7 @@ export function OverviewTab({ value, onChange, placeholder }) {
   return (
     <TabsContent value="overview">
       <Textarea
+        aria-label="Overview (HTML)"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="min-h-[200px] font-mono text-sm"
@@ -168,11 +176,16 @@ export function OverviewTab({ value, onChange, placeholder }) {
 
 /** The title field and the provider list, side by side (blog and Coder Corner). */
 export function TitleProviderRow({ form, onChange, titlePlaceholder, providerLabel, providers }) {
+  const titleId = useId();
+  const providerId = useId();
   return (
     <div className="grid md:grid-cols-2 gap-4">
       <div>
-        <p className="text-sm font-medium">Title</p>
+        <label htmlFor={titleId} className={BOX_LABEL}>
+          Title
+        </label>
         <Input
+          id={titleId}
           value={form.title}
           onChange={(event) => onChange('title', event.target.value)}
           placeholder={titlePlaceholder}
@@ -180,8 +193,11 @@ export function TitleProviderRow({ form, onChange, titlePlaceholder, providerLab
         />
       </div>
       <div>
-        <p className="text-sm font-medium">{providerLabel}</p>
+        <label htmlFor={providerId} className={BOX_LABEL}>
+          {providerLabel}
+        </label>
         <select
+          id={providerId}
           className="w-full mt-2 rounded-md border border-input bg-background px-3 py-2 text-sm"
           value={form.provider}
           onChange={(event) => onChange('provider', event.target.value)}
@@ -199,10 +215,14 @@ export function TitleProviderRow({ form, onChange, titlePlaceholder, providerLab
 
 /** A labelled one-line text field for `form[name]` (blog and Coder Corner). */
 export function TextField({ form, onChange, name, label, placeholder }) {
+  const inputId = useId();
   return (
     <div>
-      <p className="text-sm font-medium">{label}</p>
+      <label htmlFor={inputId} className={BOX_LABEL}>
+        {label}
+      </label>
       <Input
+        id={inputId}
         value={form[name]}
         onChange={(event) => onChange(name, event.target.value)}
         placeholder={placeholder}
@@ -213,10 +233,14 @@ export function TextField({ form, onChange, name, label, placeholder }) {
 
 /** A labelled text area for `form[name]` (blog and Coder Corner). */
 export function TextAreaField({ form, onChange, name, label, placeholder, rows }) {
+  const areaId = useId();
   return (
     <div>
-      <p className="text-sm font-medium">{label}</p>
+      <label htmlFor={areaId} className={BOX_LABEL}>
+        {label}
+      </label>
       <Textarea
+        id={areaId}
         value={form[name]}
         onChange={(event) => onChange(name, event.target.value)}
         placeholder={placeholder}

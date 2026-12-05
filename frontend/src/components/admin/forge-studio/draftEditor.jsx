@@ -6,7 +6,8 @@ import React, { useState } from 'react';
 import { Activity, ChevronDown, ChevronRight, Loader2, Sparkles } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -96,7 +97,7 @@ export function ActivityList({ activity = [] }) {
   const [open, setOpen] = useState(false);
   const rows = [...activity].reverse();
   return (
-    <div className="rounded-lg border border-border/60">
+    <div className="rounded-xl border border-border/60">
       <button
         type="button"
         onClick={() => setOpen(!open)}
@@ -124,16 +125,20 @@ export function AssistPanel({
 }) {
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" /> AI actions
-        </CardTitle>
-        <CardDescription>
-          One call each, through the AI Engine&apos;s route for “Forge Studio assist”. Every result
-          is editable and nothing is applied until you say so.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading
+        icon={Sparkles}
+        title="AI actions"
+        titleClassName="text-base"
+        iconClassName="h-4 w-4 text-primary"
+      >
+        Each action goes through the AI Engine&apos;s route for “Forge Studio assist”. Every result
+        is editable.
+      </CardHeading>
       <CardContent className="space-y-3">
+        {/* What pressing an action does stays in view (#1951). */}
+        <p className="text-xs text-muted-foreground">
+          Each action is one AI call; nothing is applied until you say so.
+        </p>
         <div>
           <Label htmlFor="assist-instruction">Direction (optional)</Label>
           <Input

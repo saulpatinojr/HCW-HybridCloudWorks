@@ -264,16 +264,32 @@ describe('the pulse’s checks', () => {
       status: 'degraded',
       summary: "Koda's key is active, last used 40 min ago; 3 refusals in the last day. 1 switch off.",
     });
-    // A revoked key that nothing calls is quiet; one still being called is not.
+    // Four switches off are 'switches', not 'switchs'; none says nothing (#2059).
+    const four = snapshot();
+    four.agent.sectionsOff = ['a', 'b', 'c', 'd'].map((id) => ({ id: `admin.${id}`, label: id }));
+    expect(checkContentAgent(four, nowMs).summary).toMatch(/ 4 switches off\.$/);
+    expect(checkContentAgent(base, nowMs).summary).not.toMatch(/switch/);
+    // A revoked key that nothing calls cannot be used, so it is not healthy
+    // and not a fault either: unknown, the word for nothing to judge (#2053).
+    // One still being called is worth a look.
     const revoked = snapshot();
     revoked.agent.key = { ...revoked.agent.key, active: false };
-    expect(checkContentAgent(revoked, nowMs).status).toBe('healthy');
+    expect(checkContentAgent(revoked, nowMs)).toMatchObject({
+      status: 'unknown',
+      summary: "Koda's key is revoked, last used 40 min ago; 0 refusals in the last day.",
+    });
     revoked.agent.denials = { ...revoked.agent.denials, total: 1 };
-    expect(checkContentAgent(revoked, nowMs).status).toBe('degraded');
-    // No key yet is a fact, not a fault; a read that failed is unknown, not zero.
+    expect(checkContentAgent(revoked, nowMs)).toMatchObject({
+      status: 'degraded',
+      summary: "Koda's key is revoked, last used 40 min ago; 1 refusal in the last day.",
+    });
+    // No key yet is a fact, not a fault, and not healthy either (#2053).
     const none = snapshot();
     none.agent.key = { present: false, active: false, unavailable: false };
-    expect(checkContentAgent(none, nowMs)).toMatchObject({ status: 'healthy' });
+    expect(checkContentAgent(none, nowMs)).toMatchObject({
+      status: 'unknown',
+      summary: 'Koda has no key yet: nothing can call as it.',
+    });
     // A key record the read could not reach is not "no key".
     const unread = snapshot();
     unread.agent.key = { present: false, active: false, unavailable: true };

@@ -130,11 +130,35 @@ it('reports successful intake and explains the publishing workflow', async () =>
   fireEvent.click(await screen.findByRole('button', { name: 'Run now' }));
   expect(await screen.findByText(/3 new articles/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Publishing workflow' }));
-  expect(
-    screen.getByRole('heading', { name: 'From source to published article' })
-  ).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Source to article' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Open Publish' })).toHaveAttribute(
     'href',
     '/admin/publish'
   );
+});
+it('keeps the source count and what pausing does on the page, and how to pause behind the question mark', async () => {
+  renderPage();
+  sources();
+  await screen.findByRole('heading', { name: 'Kiro Blog' });
+  expect(screen.getByRole('heading', { level: 2, name: 'Every source' })).toBeInTheDocument();
+  // On the page with no press: the count, and that a paused source keeps its articles.
+  expect(screen.getByText(/1 sources · 1 enabled/)).toHaveTextContent(
+    'Pausing a source leaves the articles it already imported in review.'
+  );
+  expect(screen.queryByText(/clear Enabled for intake/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/A source is an RSS feed/)).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'About Every source' }));
+  expect(screen.getByRole('group', { name: 'About Every source' })).toHaveTextContent(
+    /To pause one, press Edit source and clear Enabled for intake/
+  );
+});
+it('keeps the workflow’s four steps on its card, and what changing a source does behind the question mark', () => {
+  renderPage();
+  fireEvent.click(screen.getByRole('button', { name: 'Publishing workflow' }));
+  expect(screen.getAllByRole('listitem')).toHaveLength(4);
+  expect(screen.queryByText(/Pausing intake does not delete/)).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'About Source to article' }));
+  const said = screen.getByRole('group', { name: 'About Source to article' });
+  expect(said).toHaveTextContent(/Pausing intake does not delete imported articles/);
+  expect(said).toHaveTextContent(/affects future intake only/);
 });

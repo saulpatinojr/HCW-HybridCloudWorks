@@ -272,6 +272,33 @@ describe('setContentSlug', () => {
     expect(after.publicUrl).toBe(body.publicUrl);
   });
 
+  it('a stored whole-address curated path becomes a path, so no address is doubled (#1991)', async () => {
+    // A curated path stored as a whole web address used to be read as a path
+    // (`/https://hybridcloudworks.com/...`) and written back with the site's
+    // address in front of it again, in all four address fields.
+    const WHOLE = {
+      ...COLLIDED,
+      curatedSubpagePath: `https://hybridcloudworks.com/azure/blog/${COLLIDED.slug}`,
+    };
+    const { handlers, store } = makeHandlers([WHOLE]);
+
+    const { status, body } = parse(
+      await handlers.setContentSlug(makeRequest({ contentId: WHOLE.id, slug: 'a-new-slug' }), context)
+    );
+
+    expect(status).toBe(200);
+    expect(body).toMatchObject({
+      curatedSubpagePath: '/azure/blog/a-new-slug',
+      publicUrl: 'https://hybridcloudworks.com/azure/blog/a-new-slug',
+    });
+    const after = store.byId.get(WHOLE.id);
+    expect(after.curatedSubpagePath).toBe('/azure/blog/a-new-slug');
+    for (const field of ['slugPageUrl', 'publishedUrl', 'publicUrl']) {
+      expect(after[field]).toBe('https://hybridcloudworks.com/azure/blog/a-new-slug');
+      expect(after[field].match(/https?:\/\//g)).toHaveLength(1);
+    }
+  });
+
   it('a branch that reports success without `moved` fails loudly, not silently', async () => {
     // The end of the invariant: through the handler it is a logged 500 naming
     // the broken contract, not a 200 quietly claiming the URL did not move.

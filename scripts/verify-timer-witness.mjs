@@ -123,6 +123,7 @@ export const WITNESSES = {
   buildWeeklyNewsletter: { none: 'writes a draft newsletter issue and pings Telegram; drafts are not public, and it never sends' },
   reVerifyCertifications: { none: 'updates certifications; the verification field is not projected publicly' },
   cleanupUnusedCertImages: { none: 'dry-run until CERT_IMAGE_CLEANUP_DELETE; blobs are private' },
+  cleanupUnusedMirrorImages: { none: 'dry-run until MIRROR_IMAGE_CLEANUP_DELETE; deletes only files no record names' },
   cleanupSoftDeletedContent: { none: 'deletes soft-deleted documents, which were never public' },
   cleanupRejectedContent: {
     none: 'deletes rejected documents, which were never public; its second step counts or strips talk proposals (#1777), which are never public either',
@@ -131,7 +132,7 @@ export const WITNESSES = {
   refreshPlaudToken: { none: 'rotates a secret; nothing public changes' },
   probeAiProviders: { none: 'stamps ai_providers and writes ai_usage, which have no public route' },
   sendReminders: { none: 'says reminders on Telegram and stamps admin_config/reminders, which has no public route' },
-  healthPulse: { none: 'records the Health Hub probe results and its heartbeat in admin_config, which has no public route' },
+  healthPulse: { none: 'records the Health page probe results and its heartbeat in admin_config, which has no public route' },
   labCanary: {
     none: 'runs one lab job, deletes it, and records the run in admin_config/lab_canary, which has no public route; the labs status read it also makes is refreshed by visitors too, so it witnesses nothing',
   },

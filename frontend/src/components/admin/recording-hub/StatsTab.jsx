@@ -18,6 +18,7 @@ import React, { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import {
   CHART_GREY,
   CHART_INK,
@@ -66,7 +67,9 @@ function RangePicker({ range, onChange, disabled }) {
 /** A section's own failure, in place of its figures. */
 function SectionError({ error }) {
   if (!error) return null;
-  return <p className="text-xs text-warn">Could not read this from Podbean: {error.message}</p>;
+  return (
+    <p className="mb-0 text-xs text-warn">Could not read this from Podbean: {error.message}</p>
+  );
 }
 
 /** A name → count map as a ranked list with the share of the total. */
@@ -80,7 +83,7 @@ export function RankedList({ title, map, error, nameOf = (name) => name }) {
       <CardContent>
         <SectionError error={error} />
         {!error && rows.length === 0 && (
-          <p className="text-xs text-muted-foreground">Nothing yet.</p>
+          <p className="mb-0 text-xs text-muted-foreground">Nothing yet.</p>
         )}
         {rows.length > 0 && (
           <ol className="space-y-1 text-xs" aria-label={title}>
@@ -329,12 +332,12 @@ export default function StatsTab() {
   return (
     <div className="space-y-4">
       <div className="flex items-baseline justify-between gap-4 flex-wrap">
-        <div>
-          <h3 className="font-semibold text-sm">Podbean statistics</h3>
-          <p className="text-xs text-muted-foreground">
+        <div className="space-y-1">
+          <SectionHeading title="Podbean statistics">
             Downloads, where listeners are, what they listen on and through, retention and the
-            audience counts. Podbean counts up to yesterday.
-          </p>
+            audience counts, read from Podbean for the range picked beside this heading.
+          </SectionHeading>
+          <p className="mb-0 text-xs text-muted-foreground">Podbean counts up to yesterday.</p>
         </div>
         <RangePicker range={range} onChange={setRange} disabled={stats.loading} />
       </div>

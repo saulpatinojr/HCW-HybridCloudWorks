@@ -102,6 +102,7 @@ import { CONTAINER } from '../ambassador/model.js';
 import { importedEvidenceId } from '../ambassador/evidence.js';
 import { DEFAULT_PROGRAMS } from '../ambassador/programs.js';
 import { SITE_ZONE } from '../cloudflare/protected.js';
+import { isAlreadyExists, isPreconditionFailed } from '../cosmos-precondition.js';
 import { guardedFetch } from '../http/guarded-fetch.js';
 import { readSetting } from '../http/read-setting.js';
 import { sumCounts } from '../podcast/host-stats.js';
@@ -432,7 +433,7 @@ async function writeRow(store, doc) {
       await store.createDoc(CONTAINER, doc);
       return 'created';
     } catch (error) {
-      if (error?.code !== 409) throw error;
+      if (!isAlreadyExists(error)) throw error;
       // Lost the race to another run of the same month; fall through to patch.
     }
   }
@@ -442,7 +443,7 @@ async function writeRow(store, doc) {
   try {
     await store.patchDoc(CONTAINER, doc.id, patch, etag ? { ifMatch: etag } : {});
   } catch (error) {
-    if (error?.code !== 412) throw error;
+    if (!isPreconditionFailed(error)) throw error;
     // Never a blind write: the owner may have soft-deleted the row in the
     // gap, and a patch without the ETag would not see it. A row that is gone
     // outright is left for the next day's run, which reads the month again.

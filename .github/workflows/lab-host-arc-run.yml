@@ -20,7 +20,10 @@ name: Lab host - run a fixed command through Azure Arc
 #     is written into any shell line (script injection);
 #   - the job is bound to its own environment, `lab-host-arc`, whose
 #     required reviewers approve each run and whose deployment-branch policy
-#     admits main only. That environment is the control: the identity it
+#     admits main only. An administrator of the repository can also start a
+#     waiting run without an approval: the owner decided on 2026-12-01 to
+#     keep that bypass on (#2032), so the approval is a pause and a prompt,
+#     not a lock. That environment is the control: the identity it
 #     signs in as (github_arc_run, infra/oidc.tf) trusts the OIDC subject
 #     repo:<org>/<repo>:environment:lab-host-arc, and Entra matches a
 #     federated credential on issuer, subject and audience alone (a client
@@ -39,7 +42,9 @@ name: Lab host - run a fixed command through Azure Arc
 # THE OUTPUT IS PUBLIC. This repository is public, so this run's log and
 # summary are readable by anyone. The scripts print states, counts and names;
 # bootstrap.sh keeps its full log on the host (/var/log/hcw-arc-run/) and
-# prints only the PLAY RECAP and failed task names. Run Command itself keeps
+# prints only the PLAY RECAP and failed task names, plus, when the agent
+# proxy check is the task that failed, that check's own result (exit codes
+# and Docker's answers to one test job, #2070). Run Command itself keeps
 # only the last 4 KB of output and of error (instanceView.output and .error).
 #
 # It cannot run until the owner's one-time steps are done
@@ -84,10 +89,11 @@ jobs:
     # the sum of the step limits (74).
     timeout-minutes: 75
     # The gate. `lab-host-arc` is this workflow's own environment: required
-    # reviewers approve each run, and its deployment-branch policy admits
-    # main only (Required-Inputs §4.4). The owner creates it before the
-    # first run; GitHub would otherwise create a missing one, with no
-    # protection, the first time a job names it.
+    # reviewers approve each run, or an administrator of the repository
+    # starts it without an approval (#2032), and its deployment-branch
+    # policy admits main only (Required-Inputs §4.4). The owner creates it
+    # before the first run; GitHub would otherwise create a missing one,
+    # with no protection, the first time a job names it.
     environment: lab-host-arc
     env:
       ACTION: ${{ inputs.action }}

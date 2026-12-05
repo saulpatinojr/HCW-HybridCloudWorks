@@ -276,14 +276,17 @@ describe('bulk reject', () => {
 });
 
 describe('bulk soft-delete of rejected items', () => {
-  it('refuses unless the rejected filter is showing', () => {
+  it('opens nothing unless the rejected filter is showing', () => {
     // The call deletes by status, not by selection, so running it from another
-    // filter would delete items the admin is not looking at.
+    // filter would delete items the admin is not looking at. The button is
+    // switched off there and says why beside itself (DeleteRejectedNow.jsx),
+    // so this second lock has no message of its own to show (#2064).
     const { result } = setup({ statusFilter: 'needs_review' });
     act(() => result.current.handleDeleteRejectedNow());
 
     expect(result.current.confirmTarget).toBeNull();
-    expect(result.current.bulkDeleteError).toMatch(/Switch the filter to Rejected/);
+    expect(result.current.bulkDeleteError).toBeNull();
+    expect(postJSON).not.toHaveBeenCalled();
   });
 
   it('opens the confirmation on the rejected filter', () => {

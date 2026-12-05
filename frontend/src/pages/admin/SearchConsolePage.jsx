@@ -24,7 +24,10 @@
  * that setup the report says `not_configured` and the page says what to do.
  *
  * Deep links are `?tab=`; an unknown or guessed id lands where its content is
- * (lib/searchConsole.js resolveTab).
+ * (components/admin/search-console/tabs.js, resolveTab). The admin shell's
+ * Tabs sidebar lists the same tabs from that file (#1951); while it is on
+ * screen the tab bar below is hidden at the same width, and on a phone the
+ * tab bar stays.
  */
 import React from 'react';
 import { toneClasses } from '@/lib/status';
@@ -41,9 +44,11 @@ import {
 import PageHeader from '@/components/admin/shared/PageHeader';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 import RoleGate from '@/components/admin/RoleGate';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import IndexingTab from '@/components/admin/search-console/IndexingTab';
 import PerformanceTab from '@/components/admin/search-console/PerformanceTab';
 import SitemapsTab from '@/components/admin/search-console/SitemapsTab';
@@ -54,10 +59,9 @@ import {
   SEARCH_CONSOLE_API_REFERENCE_URL,
   SEARCH_CONSOLE_RUNBOOK_URL,
   SEARCH_CONSOLE_URL,
-  TABS,
   fmtCount,
-  resolveTab,
 } from '@/lib/searchConsole';
+import { TABS, resolveTab } from '@/components/admin/search-console/tabs';
 
 const HELP = [
   'This page shows what Google Search knows about the public site, hybridcloudworks.com and every subdomain (such as docs. and api-azure.): how people find the site in Google, which pages Google has indexed, and the sitemaps Google has read.',
@@ -132,7 +136,7 @@ function RunMessage({ report }) {
     return (
       <p
         role="alert"
-        className={`flex items-start gap-2 rounded-md border p-3 text-sm ${toneClasses('warn').box}`}
+        className={`flex items-start gap-2 rounded-xl border p-4 text-sm ${toneClasses('warn').box}`}
       >
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <span>
@@ -147,7 +151,7 @@ function RunMessage({ report }) {
     <p
       role="status"
       data-testid="run-note"
-      className={`flex items-start gap-2 rounded-md border p-3 text-sm ${toneClasses('neutral').box}`}
+      className={`flex items-start gap-2 rounded-xl border p-4 text-sm ${toneClasses('neutral').box}`}
     >
       <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <span>Note from the last run: {report.run.message}</span>
@@ -159,10 +163,12 @@ function NotAvailableNote({ items }) {
   if (items.length === 0) return null;
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base">Not available from Google&rsquo;s API</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-2 text-sm">
+      {/* The list below is what the card is for, so it stays on the card. */}
+      <CardHeading title="Not shown here" className="pb-3" titleClassName="text-base">
+        Not available from Google&rsquo;s API: some Search Console screens have no API, so they
+        cannot be shown on this Page. Each line below says which.
+      </CardHeading>
+      <CardContent className="space-y-2 pt-0 text-sm">
         <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
           {items.map((item) => (
             <li key={item}>
@@ -258,7 +264,7 @@ export default function SearchConsolePage() {
           active={activeTab}
           onSelect={setTab}
           idPrefix="search-console"
-          label="Search Insights"
+          label={navItemById('search-insights').label}
         >
           <ActivePanel report={report} />
         </HubTabs>

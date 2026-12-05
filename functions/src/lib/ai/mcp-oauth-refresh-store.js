@@ -4,6 +4,7 @@
  * a dead connection, and the checks that tell a stale refresh from a newer
  * connection another instance stored.
  */
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { GRANT_REJECTIONS, MCP_CONTAINER, McpOAuthError } from './mcp-oauth-base.js';
 import { notConnectedMessage } from './mcp-oauth-tokens.js';
 
@@ -13,8 +14,6 @@ export function isGrantRejection(error) {
     (GRANT_REJECTIONS.has(error.oauthError) || [400, 401].includes(error.upstreamStatus))
   );
 }
-
-const isPreconditionFailure = (error) => error?.code === 412 || error?.statusCode === 412;
 
 /**
  * Whether `latest` is at the same place as `server`, with the same sign-in
@@ -81,7 +80,7 @@ export async function markDisconnected({ store, serverId, server, now, sentence 
   try {
     await store.patchDoc(MCP_CONTAINER, serverId, updates, server._etag ? { ifMatch: server._etag } : {});
   } catch (error) {
-    if (isPreconditionFailure(error)) {
+    if (isPreconditionFailed(error)) {
       const latest = await readServer(store, serverId).catch(() => null);
       if (newerConnection(latest, server)) return { ok: true, server: latest };
     }
@@ -112,7 +111,7 @@ export async function storeRefreshed({ store, serverId, server, updates, name })
       const written = await store.patchDoc(MCP_CONTAINER, serverId, updates, { ifMatch: current._etag });
       return { ok: true, server: { ...current, ...updates, ...(written?._etag ? { _etag: written._etag } : {}) } };
     } catch (error) {
-      if (!isPreconditionFailure(error)) throw error;
+      if (!isPreconditionFailed(error)) throw error;
       current = await readServer(store, serverId);
     }
   }

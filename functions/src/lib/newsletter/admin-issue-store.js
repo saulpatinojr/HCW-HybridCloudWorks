@@ -3,6 +3,7 @@
  * summarising, versioning and writing an issue document (admin-handlers.js
  * says what the routes do, and exports the limits again).
  */
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { resolveSendTime } from './schedule.js';
 import { parseFromAddress, checkSendingDomain } from './sender.js';
 import { json, errorMeta } from './admin-responses.js';
@@ -27,9 +28,6 @@ export const LIST_RECONCILE_LIMIT = 5;
 export const DELETABLE = new Set(['draft', 'rejected', 'failed']);
 /** A draft, or an issue stuck in `sending` once Resend's Broadcasts list has been checked. */
 export const REJECTABLE = new Set(['draft', 'sending']);
-
-/** What the preview footer shows before an address is set, so it is obvious. */
-export const ADDRESS_NOT_SET = '[Postal address not set — add it in Newsletter settings before approving]';
 
 /** Stored fields the page may see. The issue holds nothing private, but a list is a projection. */
 export const SUMMARY_FIELDS = [
@@ -181,7 +179,7 @@ export async function replaceIssueIfMatch(store, doc) {
   try {
     return { doc: (await store.replaceDocIfMatch('newsletters', doc)) ?? doc };
   } catch (error) {
-    if (error?.code === 412) return { conflict: true };
+    if (isPreconditionFailed(error)) return { conflict: true };
     throw error;
   }
 }

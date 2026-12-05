@@ -5,6 +5,7 @@
  */
 import { isPublicDocument } from "../public-reads.js";
 import { normalizeCurrentStatusForBlogOnly } from "./content-update-validation.js";
+import { isPreconditionFailed } from "../cosmos-precondition.js";
 
 /**
  * LEGACY BLOGS GO WITH THEIR PAGE (AP-F13, #937). A `blogs` document linked
@@ -146,7 +147,7 @@ async function patchBlogAsRead(store, blog, patch) {
     await store.patchDoc("blogs", blog.id, patch, { ifMatch: blog._etag });
     return "written";
   } catch (error) {
-    if (error?.code === 412) return "changed";
+    if (isPreconditionFailed(error)) return "changed";
     if (error?.code === 404) return "gone";
     throw error;
   }

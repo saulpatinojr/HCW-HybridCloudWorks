@@ -17,7 +17,7 @@ describeTabResolver(tabs, {
   redirects: { setup: 'settings', history: 'jobs', labs: 'catalogue' },
 });
 
-describe('the Labs Hub order (ADR 0033)', () => {
+describe('the Labs page order (ADR 0033)', () => {
   it('opens on the Catalogue, with the runner tabs after it', () => {
     expect(tabs.DEFAULT_TAB).toBe('catalogue');
     expect(tabs.TABS.map((tab) => tab.id)).toEqual([

@@ -28,6 +28,7 @@ import { Loader2, Wallet } from 'lucide-react';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 import OverviewTab from '@/components/admin/cost/OverviewTab';
 import AzureTab from '@/components/admin/cost/AzureTab';
 import AiTab from '@/components/admin/cost/AiTab';
@@ -56,7 +57,7 @@ export default function CostPage() {
   let body;
   if (error && !summary) {
     body = (
-      <div className="pt-4">
+      <div>
         <EmptyState
           variant="error"
           title="The cost figures could not be read"
@@ -98,7 +99,13 @@ export default function CostPage() {
         description="What the platform costs this month and what it is on course to cost by the end of it: Azure against its budgets, AI usage and credits left, and the subscriptions paid outside Azure, with alerts before anything runs over."
         help={HELP}
       />
-      <HubTabs tabs={TABS} active={activeTab} onSelect={setTab} idPrefix="cost" label="Cost">
+      <HubTabs
+        tabs={TABS}
+        active={activeTab}
+        onSelect={setTab}
+        idPrefix="cost"
+        label={navItemById('cost').label}
+      >
         {body}
       </HubTabs>
     </div>

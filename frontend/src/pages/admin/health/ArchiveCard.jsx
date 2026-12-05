@@ -121,8 +121,30 @@ function ArchiveStatus({ status, starting, onDryRun }) {
   );
 }
 
+/**
+ * What the toast says once a dry run started. A part the answer left out is
+ * left out of the sentence, never printed as "undefined" (#1978).
+ */
+export function dryRunStartedSentence(answer) {
+  const backup =
+    typeof answer?.sourceBackup === 'string' && answer.sourceBackup
+      ? `the weekly backup of ${answer.sourceBackup}`
+      : 'the latest weekly backup';
+  const queued = Number.isFinite(answer?.queued) ? `: ${answer.queued} containers` : '';
+  return `Reading ${backup}${queued}. The report appears here in a few minutes.`;
+}
+
 /** The status, as read; a module-level read, as useGuardedLoad needs a stable one. */
 const loadStatus = () => getJSON(ARCHIVE_STATUS_ROUTE);
+
+/**
+ * The answer, when it names the two things the card prints in its row labels:
+ * the switch's setting and the year. An answer without them (an empty `{}`,
+ * for one) is treated as no answer, so the card says the state could not be
+ * read where it used to print "Switch (undefined)" and "Archive of undefined"
+ * (#2053).
+ */
+const usableStatus = (answer) => (answer?.setting && answer?.year ? answer : null);
 
 function ArchiveCardBody() {
   const { authReady } = useAuthReady();
@@ -133,7 +155,7 @@ function ArchiveCardBody() {
     describeError: refusalSentence,
   });
   const { refresh } = guarded;
-  const status = guarded.data;
+  const status = usableStatus(guarded.data);
   const [starting, setStarting] = useState(false);
 
   const startDryRun = useCallback(async () => {
@@ -142,7 +164,7 @@ function ArchiveCardBody() {
       const answer = await postJSON(ARCHIVE_DRY_RUN_ROUTE, {});
       toast({
         title: 'Dry run started',
-        description: `Reading the weekly backup of ${answer?.sourceBackup}: ${answer?.queued} containers. The report appears here in a few minutes.`,
+        description: dryRunStartedSentence(answer),
       });
       await refresh();
     } catch (error) {
@@ -166,7 +188,8 @@ function ArchiveCardBody() {
   } else if (guarded.error || !status) {
     body = (
       <p className="text-sm text-bad">
-        The archive’s state could not be read: {guarded.error || 'no answer'}
+        The archive’s state could not be read:{' '}
+        {guarded.error || (guarded.data ? 'the answer was incomplete' : 'no answer')}
       </p>
     );
   } else {

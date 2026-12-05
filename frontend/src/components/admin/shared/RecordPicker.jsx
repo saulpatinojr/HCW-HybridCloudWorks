@@ -19,7 +19,7 @@
  * records is searched only in those 500, so a record outside them cannot be
  * found here. No source is that large today.
  *
- * WHAT A FORM KEEPS FROM A PICK. There are three kinds of form:
+ * WHAT A FORM KEEPS FROM A PICK. There are four kinds of form:
  *
  *   - A form whose field NAMES a record (which talk, which certification)
  *     keeps a reference, the source and the row's id, and reads the record
@@ -30,11 +30,19 @@
  *   - A form whose boxes are text the owner would otherwise type from the
  *     record (#1984) is filled with that text: a newsletter block takes a
  *     live piece's link, title and summary; the study guide form takes a
- *     certification's exam code and title. Those are ordinary boxes that
- *     stay the owner's to edit, and a pick never replaces what the owner
- *     has typed in one (lib/pickedText.js has that rule).
+ *     certification's exam code, study guide link and title. Those are
+ *     ordinary boxes that stay the owner's to edit, and a pick never
+ *     replaces what the owner has typed in one (lib/pickedText.js has that
+ *     rule).
+ *   - A form that needs something no row ever carries reads the one record
+ *     picked, by id, from the route of the Page that owns it, after the pick
+ *     (`usePickedRead`, beside this file). The interview form does this for
+ *     a stored recording's transcript, which is private and can be long: a
+ *     recording's row is its title and day, with no link and no technology,
+ *     so its list has no Technology pull-down. What is read fills an
+ *     ordinary box, by the same rule as above.
  *
- * `PickRecordButton`, beside this file, is the button for the last two.
+ * `PickRecordButton`, beside this file, is the button for the last three.
  *
  * TWO WAYS TO CHOOSE, by the `multiple` prop:
  *
@@ -63,15 +71,29 @@
  * chosen and says "could not be checked" (ruleWords, below, says why).
  *
  * `preferredTechnology` starts the Technology filter on one technology, for a
- * form that knows what it is about (an application to a program run by one
- * vendor, say). The picker first reads the list unfiltered, which also tells
- * it which technologies this source names. Only if the preferred one is among
- * them, spelled exactly the same, does it choose that filter and read again.
+ * form that knows what it is about (an application to a program, say). It is
+ * one name, or a list of names in order of preference (a program can name
+ * several technologies). The picker first reads the list unfiltered, which
+ * also tells it which technologies this source names. It then starts the
+ * filter on the first preferred name that is among them, and reads again.
  * So a preference the source does not know never leaves the list empty with
- * a filter the owner did not choose; it is simply not applied. It is looked
- * at once: after that the filter is the owner's, and "All technologies" is
- * one choice away. Nothing is matched loosely: 'Aws' and 'aws' are different
- * names here, as they are to the server's filter.
+ * a filter the owner did not choose; it is simply not applied, and the
+ * filter starts on "All technologies". It is looked at once for each source:
+ * after that the filter is the owner's, and "All technologies" is one choice
+ * away. Choosing another source (RecordSourceSwitch) starts the picker
+ * again, so the start is worked out again from what the new source names.
+ *
+ * HOW A TECHNOLOGY NAME IS SPELLED (#1985). Every name the server gives, in
+ * a row or in the list for the pull-down, is read in the portal's provider
+ * list's spelling when that list has the name, whatever its capitals. A
+ * certification stores its vendor in lower case ('azure') where a talk, a
+ * live piece and a program store 'Azure'; read this way they are one name,
+ * so the filter and a form's preference work across all three. A name the
+ * provider list does not have is left as it is, and must match a preference
+ * letter for letter: 'Example Cloud' and 'example cloud' are different
+ * names. The value sent to the server is the name as shown here; its filter
+ * ignores capitals, so it finds the same rows. lib/recordTechnology.js has
+ * both rules.
  *
  * `fields` asks the server for more about each row than its title, date,
  * link and technology (#1984): a live piece's `summary`, a certification's
@@ -103,6 +125,15 @@
  * a status region (`role="status"`), so a screen reader is told when it
  * changes. A failed read is an alert instead, with a Try again button.
  *
+ * "Select all available" acts only on the list that was asked for (#2035).
+ * While a newer answer is on its way, or typing has not been sent yet, the
+ * rows on screen are the last answer's, which may hold rows the new search
+ * or filter will hide. Above all just after a list opens with a starting
+ * technology: the whole list is drawn first, then the filtered one is asked
+ * for. So until the answer to what is asked has landed, the button is held
+ * back (`aria-disabled`, so the keyboard still reaches it) and a press does
+ * nothing.
+ *
  * Typing waits a quarter of a second before asking the server, so a word is
  * one request and not one per letter. Rows on screen stay there while the
  * next answer is on its way, and an older answer never replaces a newer one
@@ -118,6 +149,7 @@ import { Label } from '@/components/ui/label';
 import { TabError } from '@/components/admin/integrations/TabNotice';
 import { storedProviderLabel } from '@/config/admin';
 import { askedFields, readOptions, searchLabel } from '@/lib/recordPickerFields';
+import { hasPreference, inListSpelling, startTechnology } from '@/lib/recordTechnology';
 import {
   RECORD_LIMIT_DEFAULT,
   RECORD_QUERY_MAX_CHARS,
@@ -133,7 +165,34 @@ export const SEARCH_DELAY_MS = 250;
 const NO_IDS = Object.freeze([]);
 const NOTHING = Object.freeze({ rows: NO_IDS, total: 0, technologies: NO_IDS });
 
-const describeError = (err) => `Could not read the list: ${err?.message}`;
+/**
+ * What the picker says when the list could not be read (#2035). Never the
+ * error's own text, which can be the server's sentence or a timeout message
+ * with the request's address in it: only the status code is looked at, the
+ * way the read of one recording does it (interviews/recordingPick.js).
+ */
+export const LIST_WORDS = Object.freeze({
+  notFound: 'Could not read the list: the server did not find it.',
+  notAllowed: 'Could not read the list: this sign-in is not allowed to see it.',
+  unreachable: 'Could not read the list: could not reach the server.',
+  failed: 'Could not read the list: the server could not answer just now.',
+});
+
+/**
+ * The fixed words for a failed list read, chosen from the status code alone.
+ * No status at all means the request never got an answer (no network, or it
+ * timed out).
+ *
+ * @param {{ status?: number }|null|undefined} err what the read threw
+ * @returns {string}
+ */
+export function describeError(err) {
+  const status = err?.status;
+  if (status === 404) return LIST_WORDS.notFound;
+  if (status === 401 || status === 403) return LIST_WORDS.notAllowed;
+  if (!Number.isInteger(status) || status <= 0) return LIST_WORDS.unreachable;
+  return LIST_WORDS.failed;
+}
 
 // `block`, so the pull-down starts a line of its own under its label at every
 // width, the way the search box sits under "Search titles".
@@ -229,7 +288,7 @@ function useRecordRead(load) {
  *
  * A name from the portal's provider list is shown by its label, the way the
  * rest of the admin shows it ('Aws' as 'AWS'); any other text, such as a
- * certification's vendor, is shown as it is stored.
+ * certification's issuer typed by hand, is shown as it is stored.
  */
 function technologyWords(row) {
   const names = Array.isArray(row.technologies) ? row.technologies : [row.technology];
@@ -426,7 +485,7 @@ function PickerFilters({
             onChange={(e) => onTechnology(e.target.value)}
           >
             <option value="">All technologies</option>
-            {/* The label is what is shown; the value sent to the server stays the stored name. */}
+            {/* The label is what is shown; the value sent to the server is the name in the provider list's spelling, or as stored for a name that list does not have. */}
             {options.map((name) => (
               <option key={name} value={name}>
                 {storedProviderLabel(name)}
@@ -603,18 +662,24 @@ function PickerBody({
 
   const load = useMemo(() => {
     const options = readOptions({ q: query, technology, limit }, asked);
-    return () => loadRecords(source, options);
+    // Technology names are read in one spelling (the header says why).
+    return () => loadRecords(source, options).then(inListSpelling);
   }, [source, query, technology, limit, asked]);
   const read = useRecordRead(load);
   const { rows } = read;
 
   // The form's preferred technology is looked at once, when the first answer
   // says which technologies this source names (the header says why it waits).
-  const [preferenceSeen, setPreferenceSeen] = useState(!preferredTechnology);
+  // '' is "All technologies", for a preference this source does not name.
+  const [preferenceSeen, setPreferenceSeen] = useState(!hasPreference(preferredTechnology));
   if (!preferenceSeen && read.loaded) {
     setPreferenceSeen(true);
-    if (read.technologies.includes(preferredTechnology)) setTechnology(preferredTechnology);
+    setTechnology(startTechnology(preferredTechnology, read.technologies));
   }
+
+  // The rows on screen are not yet the answer to what is asked: a read is
+  // under way, or typing has not been sent. "Select all available" waits.
+  const settling = read.reading || search.trim() !== query;
 
   const choices = useChoices({
     rows,
@@ -654,7 +719,7 @@ function PickerBody({
         technologies={read.technologies}
       />
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <p role="status" className="flex min-h-4 items-center gap-2">
+        <p role="status" className="mb-0 flex min-h-4 items-center gap-2">
           {read.reading && rows.length === 0 && (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
           )}
@@ -663,8 +728,14 @@ function PickerBody({
         {multiple && rows.length > 0 && (
           <button
             type="button"
-            className={cn('rounded underline', FOCUS)}
-            onClick={choices.selectAll}
+            aria-disabled={settling || undefined}
+            className={cn(
+              'rounded underline aria-disabled:cursor-not-allowed aria-disabled:opacity-60',
+              FOCUS
+            )}
+            onClick={() => {
+              if (!settling) choices.selectAll();
+            }}
           >
             Select all available
           </button>
@@ -699,7 +770,7 @@ function PickerBody({
  * @param {string[]} [props.disabledIds] ids shown but not selectable
  * @param {string} [props.disabledReason] the words that mark such a row, "already used" when not given
  * @param {(row: object) => string} [props.blockedReason] the form's own rule: why a row cannot be chosen, in a few words, or '' when it can. It is run for every row each time the picker is drawn, so it should be quick and should not throw; a row it throws on is shown as "could not be checked" and cannot be chosen
- * @param {string} [props.preferredTechnology] a technology to start the filter on, used only when this source names exactly that technology (same letters, same capitals); otherwise the filter starts on "All technologies"
+ * @param {string|string[]} [props.preferredTechnology] a technology to start the filter on, or several in order of preference: the filter starts on the first one this source names, and on "All technologies" when it names none of them. A name on the portal's provider list matches whatever its capitals; any other name must match letter for letter
  * @param {string[]} [props.fields] extra fields to ask the server for on each row, by name (a live piece's `summary`, a certification's `examCode`); none when not given. Only the names the source has are sent, the search then also looks in them, and the form reads one with `recordField`
  * @param {string} [props.detailField] one extra field to show on each row, as one grey line under the title; none when not given. Naming it asks the server for it too
  * @param {number} [props.limit] how many rows to ask for (50 when not given, 200 at most)

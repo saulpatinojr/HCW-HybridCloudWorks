@@ -5,7 +5,8 @@
  */
 import { SPEAKER_EVENT_COORD_KEYS, cleanSpeakerEventCoords } from './speaker-event-coords.js';
 import { normalizeSpeakerEventDate } from './speaker-event-dates.js';
-import { cleanEvidence, cleanSessions, isHttpUrl } from './speaker-event-lists.js';
+import { cleanSpeakerEventIds } from './speaker-event-ids.js';
+import { checkListUrls, cleanEvidence, cleanSessions, isHttpUrl } from './speaker-event-lists.js';
 import { SPEAKER_EVENT_SYNC_FIELDS, syncFillFor } from './speaker-event-sync.js';
 import {
   SPEAKER_EVENT_TECHNOLOGIES_MAX,
@@ -55,6 +56,9 @@ export const SPEAKER_EVENT_FIELDS = Object.freeze([
 ]);
 
 const SPEAKER_EVENT_FIELD_SET = new Set(SPEAKER_EVENT_FIELDS);
+
+/** The refusal for a save that names a field a talk does not have. */
+export const UNKNOWN_FIELD_SENTENCE = 'The save names a field a talk does not have, so nothing was saved.';
 const SPEAKER_EVENT_DATE_FIELDS = ['date', 'cfpDeadline'];
 
 /**
@@ -70,7 +74,8 @@ export function validateSpeakerEventData(data) {
   const unknown = Object.keys(data).filter(
     (key) => key !== 'id' && !SPEAKER_EVENT_FIELD_SET.has(key)
   );
-  if (unknown.length) return { error: `Unknown speaker event field(s): ${unknown.join(', ')}` };
+  // The sentence names nothing that was sent, like every other sentence here (#2016).
+  if (unknown.length) return { error: UNKNOWN_FIELD_SENTENCE };
   // A key whose value is `undefined` is left out, whatever the field: the
   // store reads `undefined` in an update as "delete this field", and a save
   // built from input never carries one. No request can send one (JSON has no
@@ -124,25 +129,6 @@ function cleanSpeakerEventText(out) {
 }
 
 /** The longest Sessionize id kept when it arrives as text. */
-const SPEAKER_EVENT_ID_MAX_CHARS = 100;
-
-/**
- * `eventId` and `sessionizeId`: the Sessionize event's id. The form sends a
- * number; an older record may hold it as text. Either is kept, or null.
- */
-function cleanSpeakerEventIds(out) {
-  for (const key of ['eventId', 'sessionizeId']) {
-    if (!Object.hasOwn(out, key) || out[key] === null) continue;
-    const value = out[key];
-    if (typeof value === 'number' && Number.isFinite(value)) continue;
-    const trimmed = typeof value === 'string' ? value.trim() : '';
-    if (!trimmed || trimmed.length > SPEAKER_EVENT_ID_MAX_CHARS) {
-      return `${key} must be a number or a short piece of text`;
-    }
-    out[key] = trimmed;
-  }
-  return null;
-}
 
 export { SPEAKER_EVENT_COORD_KEYS };
 
@@ -195,6 +181,7 @@ const SPEAKER_EVENT_STEPS = [
   cleanSpeakerEventText,
   cleanSpeakerEventDates,
   cleanSpeakerEventUrls,
+  (out) => checkListUrls(out, SPEAKER_EVENT_URL_MAX_CHARS),
   cleanSpeakerEventCoords,
   checkSpeakerEventStatus,
   cleanSpeakerEventTechnologies,

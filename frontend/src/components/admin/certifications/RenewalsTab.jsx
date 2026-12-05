@@ -25,7 +25,7 @@ function dueLine({ due, daysLeft, expired }) {
 
 function RenewalDetail({ row }) {
   return (
-    <p className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+    <p className="mb-0 mt-1 flex flex-wrap items-center gap-2 text-xs">
       <span className={row.expired ? 'text-bad' : 'text-warn'}>{dueLine(row)}</span>
       {row.renewalDate && <span className="text-muted-foreground">Renew by {row.renewalDate}</span>}
       {row.cert.renewalRequirements && (
@@ -47,15 +47,20 @@ export default function RenewalsTab({ certs, nowMs, actions }) {
 
   return (
     <div className="space-y-4">
-      <TabIntro>
+      <TabIntro title="Renewals">
         Expired certifications and those expiring in the next {RENEWAL_WINDOW_DAYS} days, soonest
-        first. Every Sunday at 00:00 UTC the re-verify timer marks expired certs, and Credly badges
-        that no longer verify, as inactive; brings back a renewed cert whose expiry is ahead again;
-        and republishes the public snapshot.
+        first.
       </TabIntro>
+      {/* Stays on the page: the timer changes certs and publishes the
+          snapshot without the owner pressing anything (#1951). */}
+      <p className="text-sm text-muted-foreground" data-testid="reverify-line">
+        Every Sunday at 00:00 UTC the re-verify timer marks expired certs, and Credly badges that no
+        longer verify, as inactive; brings back a renewed cert whose expiry is ahead again; and
+        republishes the public snapshot.
+      </p>
       {certs.loaded ? (
         <>
-          <p className="text-sm" role="status">
+          <p className="text-sm last:mb-0" role="status">
             {expired} expired · {rows.length - expired} expiring
           </p>
           <CertGrid

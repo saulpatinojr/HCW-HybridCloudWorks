@@ -130,6 +130,7 @@ import {
   verifyStatusToken,
 } from './coder-status.js';
 import { MAX_LAST_ERROR_LENGTH, parseAutomationBody } from './automation-body.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
 export {
   BODY_FIELDS,
@@ -230,7 +231,7 @@ export async function recordAutomationReport(
     } catch (error) {
       // 412: replaced since our read. 409: created since our read found
       // nothing. Either way, read again and merge again.
-      if (error?.code !== 412 && error?.code !== 409) throw error;
+      if (!isLostWriteRace(error)) throw error;
     }
   }
   throw Object.assign(new Error('The Coder automation report kept changing while it was written'), {

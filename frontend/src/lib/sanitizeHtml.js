@@ -35,6 +35,8 @@
  * pipeline, so markdown headings carry no ids and never had anchors to keep.
  */
 import DOMPurify from 'dompurify';
+import { normalizePublicImageUrl } from '@/lib/blogUtils';
+import { resolveMediaUrl } from '@/lib/functionsBase';
 
 /** GitHub's prefix, for the same reason: it reads as "this came from a user". */
 export const USER_CONTENT_PREFIX = 'user-content-';
@@ -50,21 +52,36 @@ export const USER_CONTENT_PREFIX = 'user-content-';
  */
 let hookInstalled = false;
 
+function sanitizeImgNode(node) {
+  const src = node.getAttribute('src');
+  if (!src) return;
+  const normalized = normalizePublicImageUrl(src);
+  if (!normalized) {
+    node.removeAttribute('src');
+    node.setAttribute('data-media-removed', 'true');
+    return;
+  }
+  const resolved = resolveMediaUrl(normalized);
+  if (resolved !== src) node.setAttribute('src', resolved);
+}
+
+function sanitizeAnchorNode(node) {
+  const href = node.getAttribute('href');
+  // `#` alone is a top-of-page link with no target to follow; an external URL
+  // carrying a fragment resolves against a document this prefix does not
+  // apply to. Only a same-document fragment is rewritten.
+  if (!href || href.length < 2 || href[0] !== '#') return;
+  if (href.startsWith(`#${USER_CONTENT_PREFIX}`)) return;
+  node.setAttribute('href', `#${USER_CONTENT_PREFIX}${href.slice(1)}`);
+}
+
 function installFragmentLinkHook() {
   if (hookInstalled) return;
   hookInstalled = true;
 
   DOMPurify.addHook('afterSanitizeAttributes', (node) => {
-    if (node.tagName !== 'A') return;
-    const href = node.getAttribute('href');
-
-    // `#` alone is a top-of-page link with no target to follow; an external URL
-    // carrying a fragment resolves against a document this prefix does not
-    // apply to. Only a same-document fragment is rewritten.
-    if (!href || href.length < 2 || href[0] !== '#') return;
-    if (href.startsWith(`#${USER_CONTENT_PREFIX}`)) return;
-
-    node.setAttribute('href', `#${USER_CONTENT_PREFIX}${href.slice(1)}`);
+    if (node.tagName === 'IMG') sanitizeImgNode(node);
+    else if (node.tagName === 'A') sanitizeAnchorNode(node);
   });
 }
 

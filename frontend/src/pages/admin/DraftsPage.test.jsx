@@ -18,6 +18,8 @@ import {
   describeSaveState,
   describeMarkdownResult,
   summarizeMarkdownBatch,
+  DRAFT_UNREADABLE,
+  WRITE_ANSWER_INCOMPLETE,
 } from './drafts/draftForm';
 
 const getJSON = vi.fn();
@@ -195,6 +197,27 @@ describe('DraftsPage', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Saved');
   });
 
+  it('keeps a long “Started for” chip on its own line of an open draft, cut and not widening the Page', async () => {
+    // On a phone this line is one column of the form, and a column is as
+    // wide as the longest thing in it that cannot wrap. `min-w-0` lets the
+    // line be narrower than its chip, so the chip is cut there; the width
+    // was measured in a browser at 360 pixels (#2064).
+    const originRef = {
+      page: 'ambassador',
+      id: 'program-example',
+      part: null,
+      label: 'Example Program with a made-up name that runs on and on so the chip is long',
+    };
+    respond({ drafts: [view({ originRef }), DOCKER] });
+    await openFirstDraft();
+    const line = screen.getByTestId('draft-started-for');
+    expect(line).toHaveTextContent(/^Started for/);
+    expect(line).toHaveClass('min-w-0');
+    expect(
+      within(line).getByRole('link', { name: /^Ambassador · Example Program/ })
+    ).toHaveAttribute('title', `Sent from Ambassador: ${originRef.label}`);
+  });
+
   it('opens the draft a ?draft= link names once the list has loaded, and shows its preview link', async () => {
     const linked = view({ previewUrl: 'https://hybridcloudworks.com/preview/d-1?t=1.sig' });
     respond({ drafts: [linked, DOCKER] });
@@ -273,6 +296,37 @@ describe('DraftsPage', () => {
     getJSON.mockClear();
     fireEvent.click(screen.getByRole('button', { name: 'Reload latest' }));
     await waitFor(() => expect(getJSON).toHaveBeenCalledWith('cms/drafts/d1'));
+  });
+
+  it('says a draft could not be read when its read answers without one, and the list stays usable (#1978)', async () => {
+    respond();
+    const plain = getJSON.getMockImplementation();
+    getJSON.mockImplementation(async (route) =>
+      route === 'cms/drafts/d1' ? { ok: true } : plain(route)
+    );
+    renderPage();
+    const list = await screen.findByRole('list', { name: 'Drafts' });
+    fireEvent.click(within(list).getByRole('button', { name: /Landing zones you can read/ }));
+    expect(await screen.findByText(DRAFT_UNREADABLE)).toBeInTheDocument();
+    expect(screen.queryByText(/hit an error/)).toBeNull();
+    expect(screen.queryByLabelText('Title')).toBeNull();
+    // The list is still there, and another draft still opens.
+    expect(within(list).getByText('Landing zones you can read')).toBeInTheDocument();
+    fireEvent.click(within(list).getByRole('button', { name: /^Docker images, built/ }));
+    expect(await screen.findByLabelText('Title')).toHaveValue(FIELDS.title);
+    expect(screen.queryByText(DRAFT_UNREADABLE)).toBeNull();
+  });
+
+  it('keeps the page up when a save answers without the draft (#1978)', async () => {
+    respond();
+    sendJSON.mockResolvedValue({ ok: true });
+    await openFirstDraft();
+    fireEvent.change(screen.getByLabelText('Body (markdown)'), { target: { value: 'New body' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Save$/ }));
+    expect(await screen.findByText(WRITE_ANSWER_INCOMPLETE)).toBeInTheDocument();
+    expect(screen.getByLabelText('Body (markdown)')).toHaveValue('New body');
+    const list = screen.getByRole('list', { name: 'Drafts' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2);
   });
 
   it('creates a new draft on its first save', async () => {
@@ -435,9 +489,21 @@ describe('DraftsPage', () => {
       expect(picker).toHaveAttribute('multiple');
       expect(picker.getAttribute('accept')).toContain('.md');
       expect(within(panel).getByLabelText(/Or paste one draft/)).toBeInTheDocument();
+      // What pressing either button does stays on the card (#1951).
       expect(within(panel).getByText(/Nothing is published/)).toBeInTheDocument();
       expect(within(panel).getByRole('button', { name: 'Upload files' })).toBeDisabled();
       expect(within(panel).getByRole('button', { name: 'Add pasted draft' })).toBeDisabled();
+    });
+
+    it('has a three-word heading, with what a markdown draft is behind its question mark', async () => {
+      const panel = await renderPanel();
+      expect(within(panel).getByRole('heading', { name: 'Paste or upload' })).toBeInTheDocument();
+      const says = /one markdown file that starts with a block between two/;
+      expect(screen.queryByText(says)).toBeNull();
+      fireEvent.click(within(panel).getByRole('button', { name: 'About Paste or upload' }));
+      expect(screen.getByRole('group', { name: 'About Paste or upload' }).textContent).toMatch(
+        says
+      );
     });
 
     it('sends a mixed batch one request at a time, in order, and one bad file does not stop the rest', async () => {
@@ -662,5 +728,29 @@ describe('the markdown upload wording', () => {
     expect(summarizeMarkdownBatch([{ kind: 'created' }], 'pasted draft')).toMatch(
       /^1 pasted draft: 1 created/
     );
+  });
+});
+
+describe('a long unbroken title on a phone (#2064, item 21)', () => {
+  it('breaks the title in the list and the preview, and lets each column shrink', async () => {
+    const word = 'Unbroken'.repeat(11);
+    const long = view({ title: word, fields: { ...FIELDS, title: word, subtitle: word } });
+    respond({ drafts: [long] });
+    renderPage();
+    const list = await screen.findByRole('list', { name: 'Drafts' });
+    const item = await within(list).findByText(word);
+    expect(item).toHaveClass('min-w-0', '[overflow-wrap:anywhere]');
+    fireEvent.click(item);
+    await screen.findByLabelText('Title');
+
+    const preview = screen.getByRole('region', { name: 'Preview' });
+    expect(within(preview).getByRole('heading', { level: 1 })).toHaveClass(
+      '[overflow-wrap:anywhere]'
+    );
+    expect(preview.parentElement).toHaveClass('grid-cols-1', '[&>*]:min-w-0');
+
+    const columns = screen.getByTestId('drafts-columns');
+    expect(columns).toHaveClass('grid-cols-1', '[&>*]:min-w-0');
+    expect(columns.className).toContain('minmax(0,1fr)');
   });
 });

@@ -4,9 +4,10 @@
  * The outside agents that call this site, and the keys they call it with.
  * Tabs (components/admin/agents/tabs.js), selected by `?tab=`:
  *
- *   Overview  what an agent key is, in plain words, and every key the site
- *             can hold: its job, how many switches are on, its state, and a
- *             link to its tab (AgentsOverview.jsx)
+ *   Overview  every key the site can hold: its job, how many switches are
+ *             on, its state, and a link to its tab; what an agent key is,
+ *             in plain words, is behind the question mark beside the
+ *             heading (AgentsOverview.jsx)
  *   one tab per key, in the key list's order (ai-engine/agentKeys.js): Koda,
  *             Claude Publisher, Claude Network Guy. Each is the same
  *             component (ai-engine/KodaTab.jsx) over that key's own record,
@@ -24,6 +25,7 @@ import React from 'react';
 import { useSearchParams } from 'react-router';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 import KodaTab from '@/components/admin/ai-engine/KodaTab';
 import { agentKeyTab } from '@/components/admin/ai-engine/agentKeys';
 import AgentsOverview from '@/components/admin/agents/AgentsOverview';
@@ -47,14 +49,18 @@ export default function AgentsPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="space-y-6">
       <PageHeader help={HELP} />
-      <HubTabs tabs={TABS} active={activeTab} onSelect={setTab} idPrefix="agents" label="Agents">
-        <div className="pt-4">
-          {/* `key` remounts the tab per agent, so a key shown once on one
-              tab never shows on another. */}
-          {agent ? <KodaTab key={agent.id} agent={agent} /> : <AgentsOverview />}
-        </div>
+      <HubTabs
+        tabs={TABS}
+        active={activeTab}
+        onSelect={setTab}
+        idPrefix="agents"
+        label={navItemById('agents').label}
+      >
+        {/* `key` remounts the tab per agent, so a key shown once on one tab
+            never shows on another. */}
+        {agent ? <KodaTab key={agent.id} agent={agent} /> : <AgentsOverview />}
       </HubTabs>
     </div>
   );

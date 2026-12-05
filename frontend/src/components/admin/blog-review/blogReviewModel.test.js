@@ -17,21 +17,22 @@ import {
   describeScheduleState,
   firstNonEmpty,
   formatPlanPagePaths,
-  PUBLISHED_URL_KEYS,
   toLocalDateInputValue,
   truncate,
   hasPublishedAddress,
 } from './blogReviewModel';
 
+const URL_KEYS = ['slugPageUrl', 'publishedUrl', 'blogUrl', 'publicUrl'];
+
 describe('firstNonEmpty', () => {
   it('returns the first truthy field in table order, reading dotted paths', () => {
     const blog = { slugPageUrl: '', publishedUrl: '/p/one', blogUrl: '/p/two' };
-    expect(firstNonEmpty(blog, PUBLISHED_URL_KEYS)).toBe('/p/one');
+    expect(firstNonEmpty(blog, URL_KEYS)).toBe('/p/one');
     expect(firstNonEmpty({ aiImageUrls: { hero: 'h.png' } }, ['aiImageUrls.hero'])).toBe('h.png');
   });
 
   it('falls back when nothing is set, and survives a missing parent object', () => {
-    expect(firstNonEmpty({}, PUBLISHED_URL_KEYS)).toBe('');
+    expect(firstNonEmpty({}, URL_KEYS)).toBe('');
     expect(firstNonEmpty({}, ['Title', 'title'], 'Untitled')).toBe('Untitled');
     expect(firstNonEmpty({ aiImageUrls: null }, ['aiImageUrls.hero', 'altCoverImage'])).toBe('');
   });
@@ -62,8 +63,24 @@ describe('deriveBlogView', () => {
     expect(deriveBlogView({ contentStatus: 'published' }).isPublishedStatus).toBe(true);
     expect(deriveBlogView({ contentStatus: 'published_blog' }).isPublishedStatus).toBe(true);
     expect(deriveBlogView({ contentStatus: 'approved' }).isPublishedStatus).toBe(false);
-    expect(deriveBlogView({ publishedUrl: '/p/x' }).displayUrl).toBe('');
-    expect(deriveBlogView({ publishedUrl: '/p/x', Live: true }).displayUrl).toBe('/p/x');
+    expect(deriveBlogView({ publishedUrl: '/azure/blog/x' }).displayUrl).toBe('');
+    expect(deriveBlogView({ publishedUrl: '/azure/blog/x', Live: true }).displayUrl).toBe(
+      'https://hybridcloudworks.com/azure/blog/x'
+    );
+  });
+
+  it('shows the address by the one address rule and the one live rule (#1991, #1992)', () => {
+    const whole = 'https://hybridcloudworks.com/azure/blog/x';
+    // Published without "mark live": the public site serves it, so it has a URL.
+    expect(deriveBlogView({ contentStatus: 'published', publishedUrl: whole }).displayUrl).toBe(
+      whole
+    );
+    // Marked live, but a draft: the public site does not serve it.
+    expect(
+      deriveBlogView({ contentStatus: 'drafting', Live: true, publishedUrl: whole }).displayUrl
+    ).toBe('');
+    // A whole address in the curated path is taken as it is, never doubled.
+    expect(deriveBlogView({ Live: true, curatedSubpagePath: whole }).displayUrl).toBe(whole);
   });
 });
 

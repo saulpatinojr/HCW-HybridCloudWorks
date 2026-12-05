@@ -6,6 +6,8 @@
  */
 import { actorName } from '../auth/actor-name.js';
 import { satisfiesRole } from '../auth/roles.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
+import { parseIfMatch, satisfiesIfMatch } from '../platform-setting-versions.js';
 import { APPLICATION_TRANSITIONS, canTransition, CONTAINER, programGate } from './model.js';
 import { KINDS, byUpdatedDesc, json, loadCreate, loadPatch, stamped } from './steps.js';
 import { str } from './fields.js';
@@ -162,6 +164,27 @@ async function patchRefusal(ctx, { auth, updates, existing, statusOverride }) {
   return parentLocked(ctx, program);
 }
 
+/** The 409 for a save made from a copy of the application that is no longer the stored one. Nothing was written. */
+const changedSinceRead = () =>
+  json(409, {
+    error: 'The application changed since it was read; reload and try again',
+    code: 'CONFLICT',
+  });
+
+/**
+ * The 409 when the save names the version it was made from (an If-Match
+ * header with the `_etag` the page read) and that is no longer the stored
+ * version, or null. The page sends one with a change to `evidenceIds`,
+ * which is saved whole: without it, a tick in a tab holding an older copy
+ * would drop what another tab attached since (#1983). `*` and no header
+ * name no version.
+ */
+function olderCopyRefusal(request, existing) {
+  const tags = parseIfMatch(request.headers?.get?.('if-match'));
+  if (!tags || tags.includes('*') || satisfiesIfMatch(tags, existing)) return null;
+  return changedSinceRead();
+}
+
 /**
  * PATCH cms/ambassador/applications/{id} — a status in the body is a
  * transition, checked against APPLICATION_TRANSITIONS and appended to
@@ -169,13 +192,17 @@ async function patchRefusal(ctx, { auth, updates, existing, statusOverride }) {
  * `statusOverride: true` (super_admin only — the Settings tab's state
  * select, owner request 2026-10-05) any status is accepted and the history
  * row says so, so a record can be corrected without walking the funnel.
+ * With an If-Match header naming a version that is no longer stored, the
+ * save is a 409 and nothing is written (olderCopyRefusal).
  */
 export async function patchApplication(ctx, request, auth) {
   const loaded = await loadPatch(ctx, request, KINDS.application);
   if (loaded.error) return loaded.error;
   const { id, existing } = loaded;
   const { statusNote, statusOverride, ...updates } = loaded.updates;
-  const refusal = await patchRefusal(ctx, { auth, updates, existing, statusOverride });
+  const refusal =
+    olderCopyRefusal(request, existing) ||
+    (await patchRefusal(ctx, { auth, updates, existing, statusOverride }));
   if (refusal) return refusal;
   const stamp = ctx.nowIso();
   const refused = applyTransition(updates, {
@@ -199,12 +226,7 @@ export async function patchApplication(ctx, request, auth) {
       existing._etag ? { ifMatch: existing._etag } : {}
     );
   } catch (error) {
-    if (error?.code === 412 || error?.statusCode === 412) {
-      return json(409, {
-        error: 'The application changed since it was read; reload and try again',
-        code: 'CONFLICT',
-      });
-    }
+    if (isPreconditionFailed(error)) return changedSinceRead();
     throw error;
   }
   await ctx.audit('ambassador_application_updated', auth, request, {

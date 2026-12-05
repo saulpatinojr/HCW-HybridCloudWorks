@@ -2,9 +2,11 @@
  * NewsletterSettingsCard — the settings a newsletter send needs (ADR 0030 §2a).
  *
  * Reads and writes `cms/platform-settings/newsletter-settings`. A partial save
- * is allowed. The issue view lists which of the postal address and reply-to a
- * send still needs; the approval step, a later change, will refuse to send
- * without them.
+ * is allowed. A send needs the reply-to: the issue view shows what the server
+ * says a send still needs, and the server refuses an approval without it. The
+ * postal address is optional (#2034, ADR 0030 §2b): a saved one is shown at
+ * the foot of every issue, and with the box empty no address is shown. This
+ * card never works out "ready to send" itself.
  *
  * The Content, Signup form and Template blocks (#557) are part of the same form
  * and the same save: the settings are one document written whole, so one form holds
@@ -21,7 +23,8 @@
  * says so instead of overwriting.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import IntegrationBadge from '@/components/admin/shared/IntegrationBadge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -174,17 +177,16 @@ export default function NewsletterSettingsCard({ onSaved }) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          Newsletter settings <IntegrationBadge id="resend" size="xs" />
-        </CardTitle>
-        <CardDescription>
-          Every issue carries your postal address (required by law for commercial email) and sends
-          replies to the inbox below. Nothing can be approved until both are filled in. Content sets
-          what each issue is built from, Signup form sets the box visitors subscribe with, and
-          Template sets the design the email is laid out in.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading
+        title="Newsletter settings"
+        titleClassName="text-base"
+        badge={<IntegrationBadge id="resend" size="xs" />}
+      >
+        When a reader replies to an issue, the reply goes to the reply-to address below, and an
+        issue cannot be approved until that address is saved. Content sets what each issue is built
+        from, Signup form sets the box visitors subscribe with, and Template sets the design the
+        email is laid out in. All of it is saved together with Save settings.
+      </CardHeading>
       <CardContent>
         {loading && <Spinner size="sm" label="Loading settings" className="justify-start" />}
         {!loading && loadError && (
@@ -198,7 +200,7 @@ export default function NewsletterSettingsCard({ onSaved }) {
           </div>
         )}
         {!loading && !loadError && (
-          <form onSubmit={handleSave} className="grid gap-4 md:grid-cols-2">
+          <form onSubmit={handleSave} className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="md:col-span-2 space-y-1.5">
               <Label htmlFor="nl-postal">Postal address</Label>
               <Textarea
@@ -207,8 +209,13 @@ export default function NewsletterSettingsCard({ onSaved }) {
                 maxLength={300}
                 value={value.postalAddress}
                 onChange={set('postalAddress')}
-                placeholder="PO Box or business address"
+                placeholder="PO box or other mailing address"
+                aria-describedby="nl-postal-hint"
               />
+              <p id="nl-postal-hint" className="mb-0 text-xs text-muted-foreground">
+                Optional. If you add one, it is shown at the foot of every issue. If you leave this
+                empty, no address is shown.
+              </p>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="nl-reply">Reply-to address</Label>
@@ -264,7 +271,7 @@ export default function NewsletterSettingsCard({ onSaved }) {
               {notice && (
                 <p
                   role={notice.ok ? 'status' : 'alert'}
-                  className={`text-sm ${notice.ok ? 'text-ok' : 'text-destructive'}`}
+                  className={`mb-0 text-sm ${notice.ok ? 'text-ok' : 'text-destructive'}`}
                 >
                   {notice.message}
                 </p>

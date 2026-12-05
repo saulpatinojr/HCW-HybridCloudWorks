@@ -58,22 +58,23 @@ export function tilesFor(summary) {
     {
       to: tabHref('azure'),
       icon: Cloud,
-      label: azure.available
-        ? `Azure this month${azure.totals.budget ? ` of ${fmtUsd(azure.totals.budget)} budget` : ''}`
-        : 'Azure this month',
+      label: 'Azure this month',
       value: azure.available ? fmtUsd(azure.totals.monthToDate) : '—',
+      // The budget is in the note, so the label stays three words (#1951).
       note: azure.available
-        ? `forecast ${fmtUsd(azure.totals.forecast)}${azurePct !== null ? ` · ${azurePct}% used` : ''}`
+        ? `${azurePct !== null ? `${azurePct}% of ${fmtUsd(azure.totals.budget)} budget · ` : ''}forecast ${fmtUsd(azure.totals.forecast)}`
         : 'not available',
       tone: azure.available ? budgetTone(azurePct) : 'muted',
     },
     {
       to: tabHref('ai'),
       icon: Bot,
-      label: ai.budgetUsd ? `AI this month of ${fmtUsd(ai.budgetUsd)} budget` : 'AI this month',
+      label: 'AI this month',
       value: fmtUsd(ai.monthToDate.costUsd),
+      // A month's cost that is not a number has no percentage, so the note
+      // says the budget alone rather than "null% of" it (#2054, item 12).
       note: ai.budgetUsd
-        ? `${aiPct}% used · ${ai.monthToDate.calls.toLocaleString('en-US')} calls`
+        ? `${aiPct !== null ? `${aiPct}% of ` : ''}${fmtUsd(ai.budgetUsd)} budget · ${ai.monthToDate.calls.toLocaleString('en-US')} calls`
         : `no budget set · ${ai.monthToDate.calls.toLocaleString('en-US')} calls`,
       tone: budgetTone(aiPct),
     },
@@ -133,8 +134,8 @@ function WhereTheMoneyGoes({ summary }) {
   const total = rows.reduce((sum, row) => sum + (Number.isFinite(row.value) ? row.value : 0), 0);
   return (
     <SectionCard
-      title="Where the money goes"
-      description="This month so far, by what is paid for. Azure's forecast is Azure's own; the services line is the same every month until a subscription changes."
+      title="Spend this month"
+      info="Where the money goes: this month so far, by what is paid for. Azure's forecast is Azure's own; the services line is the same every month until a subscription changes."
     >
       <div
         className="flex h-3 w-full gap-px overflow-hidden rounded-full bg-card"
@@ -154,9 +155,11 @@ function WhereTheMoneyGoes({ summary }) {
         <thead>
           <tr className="text-left">
             <th className={TH_CLASS}>What</th>
-            <th className={`${TH_CLASS} text-right`}>So far</th>
-            <th className={`${TH_CLASS} text-right`}>Share</th>
-            <th className={`${TH_CLASS} text-right`}>Month forecast</th>
+            {/* `pl-4` keeps 16px between the figure columns, so "$117.00"
+                and "61.7%" no longer touch on a phone (#2054, item 11). */}
+            <th className={`${TH_CLASS} pl-4 text-right`}>So far</th>
+            <th className={`${TH_CLASS} pl-4 text-right`}>Share</th>
+            <th className={`${TH_CLASS} pl-4 text-right`}>Month forecast</th>
           </tr>
         </thead>
         <tbody>
@@ -167,20 +170,22 @@ function WhereTheMoneyGoes({ summary }) {
                   {row.label}
                 </Link>
               </td>
-              <td className={`${TD_CLASS} text-right`}>
+              <td className={`${TD_CLASS} pl-4 text-right`}>
                 <Money value={row.value} />
               </td>
-              <td className={`${TD_CLASS} text-right tabular-nums text-muted-foreground`}>
+              <td
+                className={`${TD_CLASS} pl-4 text-right font-mono tabular-nums text-muted-foreground`}
+              >
                 {total > 0 && Number.isFinite(row.value) ? `${percent(row.value, total)}%` : '—'}
               </td>
-              <td className={`${TD_CLASS} text-right`}>
+              <td className={`${TD_CLASS} pl-4 text-right`}>
                 <Money value={row.forecast} />
               </td>
             </tr>
           ))}
           <tr className="font-semibold">
             <td className="py-1.5">Total so far</td>
-            <td className="py-1.5 text-right">
+            <td className="py-1.5 pl-4 text-right">
               <Money value={total} />
             </td>
             <td />
@@ -197,7 +202,7 @@ function LastMonths({ history }) {
   return (
     <SectionCard
       title="Last months"
-      description="The closing figures of each month the page has seen, newest first."
+      info="The closing figures of each month the page has seen, newest first."
     >
       <table className={TABLE_CLASS}>
         <thead>
@@ -234,7 +239,7 @@ export function SourcesLine({ summary, pending, onRefresh }) {
   const failed = summary.sources.filter((s) => !s.ok);
   const okNames = summary.sources.filter((s) => s.ok).map((s) => sourceName(s.id));
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-border bg-muted/30 p-3 text-xs">
+    <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border bg-muted/30 p-4 text-xs">
       <div className="space-y-1">
         <p>
           Read {okNames.length ? okNames.join(', ') : 'nothing'}
@@ -280,11 +285,11 @@ export function SourcesLine({ summary, pending, onRefresh }) {
 export default function OverviewTab({ summary, pending, onRefresh }) {
   const tiles = tilesFor(summary);
   return (
-    <div className="space-y-6 pt-4">
+    <div className="space-y-4">
       {summary.stale ? (
         <p
           role="status"
-          className="flex items-start gap-2 rounded-md border border-warn-border bg-warn-soft p-3 text-sm text-warn"
+          className="flex items-start gap-2 rounded-xl border border-warn-border bg-warn-soft p-4 text-sm text-warn"
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
@@ -300,7 +305,7 @@ export default function OverviewTab({ summary, pending, onRefresh }) {
           </span>
         </p>
       ) : null}
-      <div className="grid grid-cols-2 gap-3 auto-rows-fr lg:grid-cols-4">
+      <div className="grid auto-rows-fr grid-cols-2 gap-4 lg:grid-cols-4">
         {tiles.map(({ tone, ...tile }) => (
           <StatTile
             key={tile.label}

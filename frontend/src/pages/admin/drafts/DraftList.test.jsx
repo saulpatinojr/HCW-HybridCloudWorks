@@ -27,6 +27,21 @@ const DRAFT = {
 };
 
 describe('DraftList', () => {
+  it('keeps a gap between "Loading drafts…" and the rows already drawn under it', () => {
+    // On a reload the rows stay on screen under this line. The box around
+    // them has no gap of its own, so the line carries the list's 8px; with
+    // `mb-0` it touched the first row (review of #1951).
+    render(
+      <MemoryRouter>
+        <DraftList drafts={[DRAFT]} loading selectedId={null} onSelect={vi.fn()} />
+      </MemoryRouter>
+    );
+    const classes = screen.getByText('Loading drafts…').className.split(/\s+/);
+    expect(classes).toContain('mb-2');
+    expect(classes).not.toContain('mb-0');
+    expect(screen.getByRole('button', { name: /Reading a commit graph/ })).toBeInTheDocument();
+  });
+
   it('links a draft back to the program it was started for, outside the row button', () => {
     render(
       <MemoryRouter>

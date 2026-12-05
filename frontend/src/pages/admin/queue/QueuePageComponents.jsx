@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
-import RoleGate from '@/components/admin/RoleGate';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { postJSON } from '@/lib/api';
 import TaxonomyPicker from '@/components/admin/shared/TaxonomyPicker';
+import DeleteRejectedNow from './DeleteRejectedNow';
 import { formatPublishedDate, getRootDomain } from './itemHelpers';
-import { Flame, Loader2, Trash2, XCircle } from 'lucide-react';
+import { Flame, Loader2, XCircle } from 'lucide-react';
 
 export function isValidHttpUrl(value = '') {
   try {
@@ -28,7 +28,7 @@ export function ForgedTodayMeter({ meter }) {
   if (!meter) return null;
   const atLimit = meter.limit >= 1 && meter.forged >= meter.limit;
   return (
-    <p className="text-xs mt-1">
+    <p className="mb-0 text-xs">
       <span className={atLimit ? 'text-warn font-medium' : 'text-muted-foreground'}>
         Forged today: {meter.forged}
         {meter.limit >= 1 ? `/${meter.limit}` : ''}
@@ -85,7 +85,7 @@ export function ForgeFromUrlCard() {
 
   return (
     <Card>
-      <CardContent className="pt-6">
+      <CardContent className="pt-4">
         <form className="flex flex-col gap-2 sm:flex-row sm:items-center" onSubmit={handleSubmit}>
           <Label htmlFor="forge-from-url" className="flex items-center gap-1 whitespace-nowrap">
             <Flame className="h-4 w-4 text-primary" /> Forge from URL
@@ -105,15 +105,15 @@ export function ForgeFromUrlCard() {
           </Button>
         </form>
         <TaxonomyPicker
-          className="mt-3"
+          className="mt-4"
           compact
           kind={taxonomy.kind}
           ideaOrigin={taxonomy.ideaOrigin}
           onChange={setTaxonomy}
           disabled={forgingUrl}
         />
-        {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
-        {notice && <p className="mt-2 text-sm text-muted-foreground">{notice}</p>}
+        {error && <p className="mb-0 mt-2 text-sm text-destructive">{error}</p>}
+        {notice && <p className="mb-0 mt-2 text-sm text-muted-foreground">{notice}</p>}
       </CardContent>
     </Card>
   );
@@ -196,7 +196,9 @@ export function BulkRejectPreview({ confirmTarget, items }) {
         })}
       </ul>
       {overflow > 0 && (
-        <p className="mt-2 text-xs text-muted-foreground italic">…and {overflow} more not shown.</p>
+        <p className="mb-0 mt-2 text-xs text-muted-foreground italic">
+          …and {overflow} more not shown.
+        </p>
       )}
     </div>
   );
@@ -206,6 +208,10 @@ export function BulkRejectPreview({ confirmTarget, items }) {
 export function QueueHeaderActions({
   statusFilter,
   totalCount,
+  loading,
+  listFailed,
+  narrowed,
+  shownCount,
   selectedIds,
   bulkDeletingRejected,
   forgingSelected,
@@ -216,22 +222,16 @@ export function QueueHeaderActions({
 }) {
   return (
     <div className="flex flex-col items-end gap-2">
-      <RoleGate minRole="publisher" reason="Deleting rejected content needs the publisher role.">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleDeleteRejectedNow}
-          disabled={bulkDeletingRejected || statusFilter !== 'rejected' || totalCount === 0}
-          className="gap-1 text-destructive hover:text-destructive"
-        >
-          {bulkDeletingRejected ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Trash2 className="h-4 w-4" />
-          )}
-          Delete Rejected Now
-        </Button>
-      </RoleGate>
+      <DeleteRejectedNow
+        statusFilter={statusFilter}
+        totalCount={totalCount}
+        loading={loading}
+        listFailed={listFailed}
+        narrowed={narrowed}
+        shownCount={shownCount}
+        busy={bulkDeletingRejected}
+        onDelete={handleDeleteRejectedNow}
+      />
       {selectedIds.size > 0 && statusFilter !== 'rejected' && statusFilter !== 'published_live' && (
         <Button
           variant="outline"

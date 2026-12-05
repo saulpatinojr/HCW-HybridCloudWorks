@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { EntraConfigurationCard } from './EntraConfigurationCard';
 import IntegrationsIdentity from './IntegrationsIdentity';
@@ -48,7 +48,13 @@ describe('the Entra configuration panel (#519)', () => {
     const { container } = render(
       <EntraConfigurationCard expectations={EXPECTATIONS} error={null} />
     );
-    const text = container.textContent;
+    // The card's one sentence is behind its question mark (#1951) and is drawn
+    // at the end of the document when opened, so it is opened and read too:
+    // a check of the card alone would no longer cover it.
+    fireEvent.click(screen.getByRole('button', { name: 'About Microsoft Entra ID' }));
+    const explanation = screen.getByRole('group', { name: 'About Microsoft Entra ID' });
+    expect(explanation.textContent).toMatch(/Identifiers, not credentials/);
+    const text = [container.textContent, explanation.textContent].join(' ');
 
     expect(text).not.toMatch(/eyJ/); // a JWT
     expect(text).not.toMatch(/secret|password|bearer/i);

@@ -9,7 +9,9 @@
 # starts a frontend deploy by itself, and nobody approves it (the owner removed
 # the `production` environment's required reviewers the same day). The
 # functions deploy is still started by hand, and since #1617 it waits for a
-# reviewer in the `production-backend` environment. This monitor reads the last
+# reviewer in the `production-backend` environment to approve it, or for an
+# administrator of the repository to start it without an approval (the owner
+# keeps that bypass on, #1989). This monitor reads the last
 # successful run whatever started it, so a frontend run that failed still
 # shows as drift. It does not see a change outside frontend/ that the site
 # needs (a repository variable, the deploy workflow itself): that starts no
@@ -160,7 +162,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '26'
 
@@ -217,7 +219,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '26'
 

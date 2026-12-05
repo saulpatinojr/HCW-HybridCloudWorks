@@ -98,9 +98,17 @@ describe('the figures', () => {
     render(<LabStartsCard />);
     await screen.findByTestId('lab-starts-table');
     const card = screen.getByTestId('lab-starts-card');
+    // What is counted and what is not stays on the card: the figure is quoted.
     expect(card).toHaveTextContent('not people');
     expect(card).toHaveTextContent('not counted');
-    expect(card).toHaveTextContent('editor level or above');
+    // What the card is, and who can see it, is behind the question mark
+    // beside its heading (#1951), and not on the card until it is pressed.
+    expect(screen.getByRole('heading', { name: 'Lab sessions started' })).toBeInTheDocument();
+    expect(card).not.toHaveTextContent('editor level or above');
+    fireEvent.click(screen.getByRole('button', { name: 'About Lab sessions started' }));
+    const said = screen.getByRole('group', { name: 'About Lab sessions started' });
+    expect(said).toHaveTextContent('the counter keeps nothing about who started one');
+    expect(said).toHaveTextContent('editor level or above');
   });
 
   it('with no starts yet, shows zeros, the since day and no per-lab table', async () => {

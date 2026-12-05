@@ -52,3 +52,27 @@ export const trimmed = (value, max, fallback = '') =>
   String(value || '')
     .trim()
     .slice(0, max) || fallback;
+
+/**
+ * Said when something is refused because the row carries `pendingReplace`:
+ * an edit or replace of its file that has not finished (replace-commit.js).
+ * Deleting the row, or moving it to the trash, would lose the marker that
+ * job is resumed from, so those wait until it has been run again.
+ */
+export const REPLACEMENT_NOT_FINISHED =
+  'A file replacement on this image has not finished. Run the edit or replace again to finish it, then try again.';
+
+/**
+ * The flags a delete answers with when it kept the row's file, one per
+ * reason: a page uses it, an older record does, or another screen's record
+ * does (picked-image-stores.js). Every answer that passes the reason on
+ * reads this list, so a new reason reaches all of them.
+ */
+export const KEPT_FLAGS = Object.freeze(['keptForPage', 'keptForOlderRecord', 'keptForOtherRecord']);
+
+/** The kept flags a delete's result carries, as answer fields. */
+export const keptFlagsOf = (result) =>
+  Object.fromEntries(KEPT_FLAGS.filter((flag) => result?.[flag]).map((flag) => [flag, true]));
+
+/** Whether a gallery row carries an unfinished file replacement. */
+export const hasPendingReplace = (row) => Boolean(row?.pendingReplace?.newUrl);

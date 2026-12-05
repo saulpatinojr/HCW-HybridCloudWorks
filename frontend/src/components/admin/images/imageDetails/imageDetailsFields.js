@@ -150,3 +150,127 @@ export function deleteDescription(usedByCount) {
   const noun = usedByCount === 1 ? 'content item' : 'content items';
   return `${usedByCount} ${noun} point at this image and will lose it. The file is removed unless another record shares it. This cannot be undone.`;
 }
+
+const CANNOT_BE_UNDONE = 'This cannot be undone.';
+
+const COUNT_IS_MINIMUM = 'Some records could not all be read, so this is a minimum.';
+
+/**
+ * The gallery tile's use count and its tooltip. When the server says a read
+ * for the count failed or was full (`usageAtLeast`, #1977), the number is a
+ * minimum, so it says "at least", and never "Unused". An older server never
+ * sends the flag, and the words are as before.
+ */
+export function usageWords(item = {}) {
+  const count = Number(item.usageCount) || 0;
+  if (item.usageAtLeast) {
+    return {
+      text: count ? `Used in at least ${count}` : 'Use not fully counted',
+      title: COUNT_IS_MINIMUM,
+    };
+  }
+  return count
+    ? { text: `Used in ${count}`, title: 'Records using this image' }
+    : { text: 'Unused', title: 'Not used by any record' };
+}
+
+/**
+ * The count in the bulk-action preview ("used in 3"), or '' for none. A
+ * count that is a minimum says so, even at 0, as the tile does (#2094 review).
+ */
+export function bulkUsageWords(item = {}) {
+  const count = Number(item.usageCount) || 0;
+  if (!count) return item.usageAtLeast ? 'use not fully counted' : '';
+  return item.usageAtLeast ? `used in at least ${count}` : `used in ${count}`;
+}
+
+/**
+ * The "In use" badge in the image-set editor's Images tab, or '' for none:
+ * "In use (3)", "In use (at least 3)", or the tile's "Use not fully counted"
+ * when the count is a minimum of 0 (#2094 review).
+ */
+export function inUseBadgeWords(item = {}) {
+  const count = Number(item.usageCount) || 0;
+  if (item.usageAtLeast) return count ? `In use (at least ${count})` : usageWords(item).text;
+  return count ? `In use (${count})` : '';
+}
+
+/**
+ * The count beside "Used by": the entries listed, or "more than N" when the
+ * server listed only the first N pages (`usageMoreThan`, #2030). Empty
+ * until the server has answered.
+ */
+export function usedByCountLabel(usage, usedBy = []) {
+  if (!usage) return '';
+  const moreThan = Number(usage.usageMoreThan);
+  return moreThan > 0 ? `(more than ${moreThan})` : `(${usedBy.length})`;
+}
+
+/**
+ * The "used by" list has one entry for each field that shows the image, so a
+ * page that shows it twice (its hero and its cover, say) is there twice. The
+ * delete prompt counts and names pages, so it keeps the first entry of each.
+ */
+function onePerPage(uses) {
+  const seen = new Set();
+  return uses.filter((use) => {
+    if (seen.has(use.id)) return false;
+    seen.add(use.id);
+    return true;
+  });
+}
+
+/** A use the delete does not change: an older record, or another screen's record. */
+export const isKeptUse = (use) => Boolean(use?.olderRecord || use?.otherRecord);
+
+/** The records a delete leaves alone, named in plain words ("A book cover and a newsletter"), or ''. */
+function keptByWords(usedBy) {
+  const names = [...new Set(usedBy.filter(isKeptUse).map((use) => use.title))];
+  if (names.length === 0) return '';
+  const lower = names.map((name, i) =>
+    i === 0 ? name : name.charAt(0).toLowerCase() + name.slice(1)
+  );
+  return lower.length === 1 ? lower[0] : `${lower.slice(0, -1).join(', ')} and ${lower.at(-1)}`;
+}
+
+const keptCount = (usedBy) => new Set(usedBy.filter(isKeptUse).map((use) => use.title)).size;
+const keptVerb = (usedBy) => (keptCount(usedBy) === 1 ? 'uses' : 'use');
+const keptEnding = (usedBy) =>
+  keptCount(usedBy) === 1
+    ? 'It is not changed, so the file is kept'
+    : 'They are not changed, so the file is kept';
+
+/**
+ * The confirm text for a permanent delete, from the "used by" list.
+ *
+ * A page the site manages loses the image when the delete is confirmed. An
+ * older record (an entry with `olderRecord`) is different: the server never
+ * changes it, and keeps the file because of it. So is a newsletter, book,
+ * certification, talk or setting that stored the picture from a Pick button
+ * (an entry with `otherRecord`, one per kind, #2077). So the text promises
+ * only what will happen. A page is counted and named once, however many of
+ * its fields show the image (#2030). When the server listed only some of the
+ * pages (`usageMoreThan`, the number it stopped at), the count says "more
+ * than" that number instead of the number listed.
+ */
+export function deletePromptFor(usedBy = [], moreThan = 0) {
+  const pages = onePerPage(usedBy.filter((use) => !isKeptUse(use)));
+  const cut = Number(moreThan) > 0;
+  const kept = keptByWords(usedBy);
+  if (pages.length === 0) {
+    return kept
+      ? `${kept} still ${keptVerb(usedBy)} this image. ${keptEnding(usedBy)}; only the gallery entry is removed. ${CANNOT_BE_UNDONE}`
+      : deleteDescription(0);
+  }
+  const one = pages.length === 1 && !cut;
+  const titles = pages
+    .slice(0, 5)
+    .map((use) => use.title || use.id)
+    .join(', ');
+  const more = pages.length > 5 ? ', …' : '';
+  const file = kept
+    ? `${kept} also ${keptVerb(usedBy)} this image. ${keptEnding(usedBy)}.`
+    : 'The file is removed unless another record shares it.';
+  const count = cut ? `More than ${Number(moreThan)}` : `${pages.length}`;
+  return `${count} ${one ? 'page shows' : 'pages show'} this image and will lose it: ${titles}${more}. Confirming takes the image off ${one ? 'that page' : 'those pages'}, then deletes it. ${file} ${CANNOT_BE_UNDONE}`;
+}

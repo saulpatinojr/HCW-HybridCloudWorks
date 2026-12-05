@@ -40,6 +40,10 @@ describe('digestMessage', () => {
     expect(text).toContain('AI usage (site estimate): not read');
     expect(text).toContain('USD 85.50 a month');
   });
+
+  it('links the Cost page by its full address, which Telegram can open', () => {
+    expect(digestMessage('2026-10', {})).toContain('Details: https://hybridcloudworks.com/admin/cost');
+  });
 });
 
 describe('createCostWatch', () => {
@@ -48,7 +52,12 @@ describe('createCostWatch', () => {
     const outcome = await watch.checkIfDue();
     expect(outcome).toEqual({ checked: true, refreshed: true, told: 2, digest: null });
     expect(notifier.notifyTelegram).toHaveBeenCalledWith(
-      expect.objectContaining({ source: COST_SOURCE, severity: 'critical', title: expect.stringContaining('App is at 93%') })
+      expect.objectContaining({
+        source: COST_SOURCE,
+        severity: 'critical',
+        title: expect.stringContaining('App is at 93%'),
+        message: expect.stringMatching(/\n\nhttps:\/\/hybridcloudworks\.com\/admin\/cost\?tab=azure$/),
+      })
     );
     const doc = store.get('admin_config', SNAPSHOT_DOC_ID);
     expect(Object.keys(doc.notified).sort()).toEqual(['azure:app:actual:90', 'azure:app:forecast:100']);

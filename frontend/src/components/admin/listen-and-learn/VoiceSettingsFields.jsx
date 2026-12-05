@@ -89,7 +89,10 @@ function ProviderAndModel({ voice, catalog, idPrefix, set }) {
           ))}
         </select>
       </label>
-      <p className="self-end text-xs text-muted-foreground" data-testid={`${idPrefix}-model-note`}>
+      <p
+        className="mb-0 self-end text-xs text-muted-foreground"
+        data-testid={`${idPrefix}-model-note`}
+      >
         {model ? (
           <>
             Read with <code>{model}</code>.{' '}

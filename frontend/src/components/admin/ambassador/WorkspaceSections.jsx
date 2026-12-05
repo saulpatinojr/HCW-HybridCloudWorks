@@ -13,6 +13,7 @@ import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { ambassadorStatusInfo } from './ambassadorModel';
 import GuidedResponses from './GuidedResponses';
 import { LINK_SOURCES } from './linkRows';
+import { storedFileHref } from './storedFileHref';
 import { Field, LinkList, TextAreaField, TextField, whenText } from './Parts';
 
 const DATE_FIELDS = [
@@ -208,11 +209,12 @@ function FreeResponses({ responses, onChange }) {
 function FileRow({ file, busy, onRemove, onDownload }) {
   const size = file.bytes ? `· ${Math.round(file.bytes / 1024)} KB` : '';
   const when = file.uploadedAt ? `· ${file.uploadedAt.slice(0, 10)}` : '';
+  const href = storedFileHref(file.url);
   return (
     <li className="flex items-center justify-between gap-2">
       <span>
-        {file.url ? (
-          <a href={file.url} target="_blank" rel="noreferrer" className="underline">
+        {href ? (
+          <a href={href} target="_blank" rel="noreferrer" className="underline">
             {file.name}
           </a>
         ) : (
@@ -252,8 +254,9 @@ function FileRow({ file, busy, onRemove, onDownload }) {
 /**
  * The image upload, the stored files, the links and the badge URL. A link
  * can be picked from the talks, certifications and published pieces the
- * portal holds (LinkList's Pick button); `technology` starts that picker's
- * filter on the program's technology when a source names it.
+ * portal holds (LinkList's Pick button); `technology` is the program's
+ * technologies, and that picker's filter starts on the first of them that
+ * the chosen source names.
  */
 export function FilesSection({ application, files, form, set, busy, technology }) {
   const uploadRef = useRef(null);

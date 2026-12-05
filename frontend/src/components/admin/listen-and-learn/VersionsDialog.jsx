@@ -35,15 +35,19 @@ export default function VersionsDialog({ open, chapter, busy, onActivate, onDele
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>Versions — {chapter?.title || chapter?.areaName}</DialogTitle>
+        {/* `min-w-0` and `break-words`: a title that is one long word breaks
+            inside the dialog and does not make it scroll sideways. */}
+        <DialogHeader className="min-w-0">
+          <DialogTitle className="break-words">
+            Versions — {chapter?.title || chapter?.areaName}
+          </DialogTitle>
           <DialogDescription>
             Every take this chapter has had. The active one is what the site plays; regenerating
             adds a take rather than replacing one, so an earlier reading can be brought back.
           </DialogDescription>
         </DialogHeader>
         {versions.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="mb-0 text-sm text-muted-foreground">
             No audio yet — Regenerate makes the first take.
           </p>
         ) : (
@@ -56,12 +60,12 @@ export default function VersionsDialog({ open, chapter, busy, onActivate, onDele
                   className={`rounded-lg border p-3 ${active ? 'border-primary/50 bg-primary/5' : 'border-border'}`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-xs">
+                    <div className="min-w-0 space-y-0.5 text-xs">
                       <p className="font-medium">
                         Take {index + 1}
                         {active ? ' · active' : ''}
                       </p>
-                      <p className="text-muted-foreground">
+                      <p className="last:mb-0 text-muted-foreground">
                         {versionLabel(version)}
                         {typeof version.costUsd === 'number'
                           ? ` · ${formatCost(version.costUsd)}`

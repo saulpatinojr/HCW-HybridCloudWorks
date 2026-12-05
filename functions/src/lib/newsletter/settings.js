@@ -5,10 +5,15 @@
  * validator and the API that edits it are added with the admin routes, in
  * platform-settings.js, which is why only constants live here.
  *
- * Saving may be partial — an address can be saved before a reply-to exists —
- * but SENDING may not. `missingForSending` is the gate a send will check, so an
- * issue can never go out without the postal address CAN-SPAM requires or with
- * replies going to a domain that does not receive mail.
+ * Saving may be partial, but SENDING may not: `missingForSending` is the gate
+ * every send checks (approval, a reschedule since #2036, and the test email),
+ * so an issue can never go out with replies going nowhere.
+ *
+ * The postal address is NOT part of that gate. It is optional (owner decision
+ * 2026-12-01, #2034, recorded in ADR 0030 §2b): an issue sends with the box
+ * empty and then shows no address, and an address that is entered is shown in
+ * the foot of every issue. The box being empty or filled is the whole switch;
+ * there is no separate "require an address" setting.
  */
 import { SEND_DAYS } from './schedule.js';
 import { MAX_ITEMS_PER_SECTION, SECTIONS } from './sections.js';
@@ -113,10 +118,12 @@ export const MAX_POSTAL_ADDRESS_LENGTH = 300;
 
 export { SEND_DAYS };
 
-/** The settings a send needs that are not filled in, as readable names. */
+/**
+ * The settings a send needs that are not filled in, as readable names. Only
+ * the reply-to is needed; the postal address is optional (see the header).
+ */
 export function missingForSending(settings) {
   const missing = [];
-  if (!String(settings?.postalAddress ?? '').trim()) missing.push('postal address');
   if (!String(settings?.replyTo ?? '').trim()) missing.push('reply-to address');
   return missing;
 }

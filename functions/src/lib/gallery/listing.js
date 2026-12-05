@@ -4,8 +4,11 @@
  * content documents, duplicate detection, and `buildGalleryListing` — search,
  * filters, sort and pagination (PR #841 split of gallery-images.js).
  */
+import { COVER_FIELDS, coverUrlsOf } from './cover-field.js';
 import { dateValue, matchesParams, sortItems } from './filters.js';
 import { cleanFolder, cleanTagList } from './shared.js';
+import { usageByStoredFile, usesOfRow } from './listing-usage.js';
+import { buildOtherRecordIndex, otherUsesOfRow } from './listing-other-records.js';
 
 /** `sourceCollection` spellings → the gallery's source id. */
 const SOURCE_IDS = new Map([
@@ -95,13 +98,6 @@ export function normalizeGalleryRow(row = {}, collection) {
   };
 }
 
-const CONTENT_IMAGE_FIELDS = Object.freeze([
-  'heroImageUrl',
-  'altCoverImage',
-  'contentImageUrl',
-  'coverImage',
-  'Cover Image',
-]);
 
 /** Projection the usage index needs; one query covers every image on a page. */
 export const CONTENT_USAGE_PROJECTION =
@@ -110,7 +106,9 @@ export const CONTENT_USAGE_PROJECTION =
 
 /** Every `[url, field]` a content document points at an image with. */
 function imageReferencesOf(doc) {
-  const refs = CONTENT_IMAGE_FIELDS.map((field) => [doc[field], field]);
+  // A cover field may hold a plain address, one upload or a list of uploads
+  // (cover-field.js); every address in it is a use of that image.
+  const refs = COVER_FIELDS.flatMap((field) => coverUrlsOf(doc[field]).map((url) => [url, field]));
   for (const [slot, url] of Object.entries(doc.aiImageUrls || {})) {
     refs.push([url, `aiImageUrls.${slot}`]);
   }
@@ -142,6 +140,25 @@ export function buildContentUsageIndex(contentRows = []) {
     for (const [url, field] of imageReferencesOf(doc)) addUsage(index, url, { ...base, field });
   }
   return index;
+}
+
+/**
+ * The uses of one file from a usage index. A page may hold any address of
+ * the file, so every key the matcher accepts is read, and a page that names
+ * the file twice in one field is listed once.
+ *
+ * @param {Map<string, object[]>} index from `buildContentUsageIndex`
+ * @param {(value: string) => boolean} matches from file-addresses.js
+ */
+export function usesOfFile(index, matches) {
+  const uses = [];
+  for (const [url, entries] of index) {
+    if (!matches(url)) continue;
+    for (const entry of entries) {
+      if (!uses.some((u) => u.id === entry.id && u.field === entry.field)) uses.push(entry);
+    }
+  }
+  return uses;
 }
 
 /** The keys a row may be a duplicate under: its bytes, its URL. */
@@ -187,21 +204,34 @@ function facetsOf(all) {
  * The gallery listing from raw rows: normalise, attach usage, mark
  * duplicates, filter, sort, page. Pure — the handler does the reads.
  *
- * @param {{ generated?: object[], curated?: object[], content?: object[] }} rows
+ * @param {{ generated?: object[], curated?: object[], content?: object[], otherRecords?: { key: string, docs: unknown[] }[], usageIncomplete?: boolean }} rows
+ *   `otherRecords`: the other records read for the count
+ *   (listing-other-records.js `readOtherRecords`, #1977); `usageIncomplete`:
+ *   a read for the count failed or was full, so every count is a minimum and
+ *   each row says so (`usageAtLeast`)
  * @param {ReturnType<typeof import('./filters.js').parseGalleryListParams>} params
  */
-export function buildGalleryListing({ generated = [], curated = [], content = [] }, params) {
+export function buildGalleryListing(
+  { generated = [], curated = [], content = [], otherRecords = [], usageIncomplete = false },
+  params
+) {
   const all = [
     ...generated.map((row) => normalizeGalleryRow(row, 'generated_content_images')),
     ...curated.map((row) => normalizeGalleryRow(row, 'curated_article_images')),
   ].filter((item) => item.id);
   const usage = buildContentUsageIndex(content);
+  const byFile = usageByStoredFile(usage);
+  const others = buildOtherRecordIndex(otherRecords);
   for (const item of all) {
-    const users = usage.get(item.imageUrl) || [];
+    // The pages first, then the other records, one entry per kind, as the
+    // details dialog lists them (#1977).
+    const users = [...usesOfRow(usage, byFile, item), ...otherUsesOfRow(others, item)];
     item.usedBy = users.slice(0, 20);
     // Distinct documents, not fields: a hero also listed in aiImageUrls.hero
     // is one use, not two.
     item.usageCount = new Set(users.map((u) => u.id)).size;
+    // A read for the count failed or was full: the count is a minimum.
+    if (usageIncomplete) item.usageAtLeast = true;
   }
   markDuplicates(all);
   const facets = facetsOf(all);

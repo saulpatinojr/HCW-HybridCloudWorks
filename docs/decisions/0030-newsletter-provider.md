@@ -1,6 +1,6 @@
 # ADR 0030: The newsletter provider is Resend, and the site owns the schedule
 
-**Status:** Accepted 2026-09-12; §3 amended 2026-09-13 (§3a); §2 amended 2026-09-13 (§2a)
+**Status:** Accepted 2026-09-12; §3 amended 2026-09-13 (§3a); §2 amended 2026-09-13 (§2a); §2a amended 2026-12-01 (§2b: the postal address is optional, #2034); §2b amended 2026-12-02 (§2c: a reschedule makes the checks an approval makes, #2036)
 **Decision date:** 2026-09-12
 **Owners:** Workload owner
 
@@ -163,6 +163,122 @@ ETag-conditional write before Resend is called, so a double click or a retry
 cannot create two broadcasts. A refused broadcast returns the issue to `draft`
 with the reason; a process that dies after claiming leaves `sending`, which is
 never retried automatically because a broadcast may exist.
+
+#### 2b. The postal address is optional — amended 2026-12-01
+
+**§2a above says a send requires "the postal address and reply-to". For the
+postal address that is history; for the reply-to it still holds.** §2a is kept
+as written so the earlier reasoning stays readable.
+
+**What was built first, and why.** Newsletter settings have a Postal address
+box. The server added that address to the foot of every issue and refused to
+send, or to send a test, while the box was empty. It was built that way because
+the United States rule for commercial email (the CAN-SPAM Act) says such a
+message must include the sender's valid physical postal address. The Federal
+Trade Commission's guide lists what counts: a street address, a post office box
+registered with the Postal Service, or a private mailbox registered with a
+commercial mail receiving agency
+([CAN-SPAM Act: A Compliance Guide for Business](https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business),
+point 4, "Tell recipients where you're located").
+
+**The decision.** Owner decision 2026-12-01
+([#2034](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2034),
+option 2): the address is optional, because the site and its newsletter are not
+a business. The ticket records the three options that were offered and the
+owner's choice.
+
+**What the code does now.**
+
+- **Of the two sender fields, a send needs only the reply-to.** Approval and a
+  test send go ahead with the address box empty (`missingForSending` in
+  `lib/newsletter/settings.js` no longer lists it). A reschedule never checked
+  that list; it now adds no blank line where the address would be. The other
+  checks on a send (the sending switch, the send day and time, a usable
+  template) are as they were.
+- **An empty box adds nothing to the issue.** The foot has no address line and
+  nothing left where one would be, in the HTML and in the plain text
+  (`render.js`). In the owner's own Resend template nothing about an address is
+  added (`template-layout.js`). The preview shows the same: it no longer puts a
+  "postal address not set" sentence where the address would go.
+- **An address that is entered is shown exactly as before.** Tests hold the
+  output to what the renderer produced before this change.
+- **The unsubscribe link is not part of this.** Every issue still carries it,
+  and it is still added to a template that lacks it.
+- **There is no separate "require an address" setting.** The box being empty or
+  filled is the whole switch, and nothing stored changed shape.
+
+**What this record does not decide.** Whether the rule above applies to this
+newsletter depends on what the newsletter is mainly for. That is the owner's
+judgement, and this record is not legal advice. The guide linked above is the
+place to start if the question comes up again.
+
+**Revisit if the newsletter ever promotes paid work or products.** An owner who
+later sends commercial email can fill the box in, with an address of one of the
+kinds the guide lists, and it is shown in every issue as before. No code change
+is needed for that.
+
+#### 2c. Which checks each send path makes — amended 2026-12-02
+
+**§2b above says "A reschedule never checked that list". That is history:
+since [#2036](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2036)
+it does.** §2b is kept as written.
+
+**What was wrong.** Two routes hand an issue to Resend as a broadcast (Resend's
+word for one email to the whole list). Approving an issue checked two things
+first. Moving an approved issue to a new send time (a reschedule) checked
+neither, although it deletes the scheduled broadcast and creates a new one from
+the settings as they are at that moment. So a reschedule could create a send
+after sending had been switched off, or with an empty reply-to. It needs the
+settings to change between an approval and a reschedule, and the ticket records
+no case of that on the live site.
+
+**The decision.** The ticket's recommendation, recorded on #2036: a reschedule
+refuses in the same two cases as an approval, with the same status, code and
+sentence, before Resend is asked for anything. The scheduled broadcast and the
+issue then stay exactly as they were.
+
+**The two checks.** Both routes call the same two functions
+(`lib/newsletter/send-checks.js`), so they cannot drift apart.
+
+1. **Sending is switched on.** The switch is the Terraform variable
+   `newsletter_sending_enabled`; anything but `true` is off. Refusal: 503
+   `NEWSLETTER_SENDING_DISABLED`. It is judged right after the request's `etag`
+   is seen to be present, before anything is read.
+2. **A reply-to address is saved in Newsletter settings** (`missingForSending`
+   in `lib/newsletter/settings.js`). Refusal: 409 `SETTINGS_INCOMPLETE`.
+
+**Which path makes which check.**
+
+| Path | What it sends | Sending switched on | Reply-to saved |
+| --- | --- | --- | --- |
+| Approve | A broadcast to every subscriber | Checked | Checked |
+| Reschedule | A new broadcast to every subscriber, in place of the scheduled one | Checked (since #2036) | Checked (since #2036) |
+| Test email | One email, to the reply-to address only | Not checked, on purpose: it cannot reach a subscriber | Checked, in its own words ("before sending a test") |
+| Cancel, retry | Nothing: neither creates a send | Not checked | Not checked |
+| Sign-up confirmation | One confirmation link, to the person signing up | Not checked | Not checked: it uses no reply-to |
+
+The Monday build (the timer that prepares the week's draft) has no row because
+it sends nothing: it only builds a draft.
+
+The sign-up confirmation is not a send of an issue. It is the single email of
+§3a, sent from the public signup form, from "add a subscriber" on the Mailing
+List page and from a webinar registration, and it is listed here only so the
+table covers every place the code sends mail through Resend.
+
+**One status and code for both routes; the sentence names the action.** A
+refused reschedule answers with the same status, code and list of missing
+settings as a refused approval. Its sentence first used the approval's words
+too ("before approving", "to allow approval"), as the decision on #2036 said.
+Since #2049 (2026-12-04) the sentence speaks of the action the owner pressed:
+"before rescheduling", and with sending switched off it also says the send was
+not moved and still goes out at its current time unless it is canceled. A
+caller that needs to tell the refusals apart reads the code, never the
+sentence.
+
+**The other checks are as they were.** A send day and time that cannot make a
+slot still refuses an approval (409 `SETTINGS_INVALID`), a template that cannot
+be used still refuses both an approval and a reschedule (409
+`TEMPLATE_UNUSABLE`), and every route that talks to Resend still needs its key.
 
 ### 3. `newsletterSubscribe` is implemented once, behind a provider-agnostic contract
 

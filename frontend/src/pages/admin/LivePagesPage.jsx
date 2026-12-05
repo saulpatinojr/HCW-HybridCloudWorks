@@ -4,30 +4,32 @@ import { Globe, Search } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { usePublicData } from '@/hooks/usePublicData';
 import { fetchPublicContentList } from '@/lib/publicApi';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import EmptyState from '@/components/admin/shared/EmptyState';
+import InfoCard from '@/components/admin/shared/InfoCard';
 import PageHeader from '@/components/admin/shared/PageHeader';
-import { getJSON } from '@/lib/api';
+import { fetchPublicPieces } from '@/lib/publicPieces';
 import { liveRecordKey, selectLiveItems } from './livePages/liveItems';
 import LivePageRow from './livePages/LivePageRow';
 import { useLivePageArchive } from './livePages/useLivePageArchive';
 
 const LIVE_PAGES_HELP = [
-  'What is here: every page visitors can open right now — the records whose Live flag is set, with the URL the site serves them at.',
+  'What is here: every page a visitor can open on the site, with the URL the site serves it at.',
   'Nothing is drafted or approved here; this is the end of the pipeline. Open Editor to change a page, Open Live Page to see it as a visitor does.',
-  'Archive takes the page off the site at once and lists it on the Editor page’s Archive board; the toast offers Undo for ten seconds. After that, Restore to live and Delete permanently are on the Archive board. Archive, Undo and Restore need the publisher role: taking a page off the site, or putting it back, is a publisher’s action. Archive works on a published or rejected page; a live page in another status, such as Editing, is moved on from the Editor first.',
-  'Legacy pages from the retired blogs collection can be included with the checkbox; they are read-only here.',
+  'Archive takes the page off the site at once and lists it on the Editor page’s Archive board; the toast offers Undo for ten seconds. After that, Restore to live and Delete permanently are on the Archive board. Archive, Undo and Restore need the publisher role. Archive works on a published or rejected page; a live page in another status, such as Editing, is moved on from the Editor first.',
+  'Older, read-only legacy pages can be added with the checkbox.',
 ];
 
 /**
- * The newest live pages, ordered on the server (ADR 0033 §1). The list route
- * used to answer 500 arbitrary documents of every status that were then
- * filtered here, so a live page could be missing while a hundred rejected
- * items were fetched for nothing. `live=true` filters and `sort=publishedAt`
- * orders newest first: every published document carries publishedAt.
+ * The live pages: every page a visitor can open (#1992), read through
+ * fetchPublicPieces (lib/publicPieces.js), which the Link Hub shares. It asks
+ * the server for the public site's own rule ordered by `_ts`, and against a
+ * server from before #1992 falls back to the Live flag and the published
+ * statuses together. The page orders the rows newest first itself
+ * (getRecencyScore), and holds each to isLiveRecord again (selectLiveItems).
  */
-export const LIVE_PAGES_QUERY = 'cms/content?live=true&limit=500&sort=publishedAt';
 
 /**
  * The Live Pages page: every page the site serves, newest first, each with Open
@@ -43,10 +45,7 @@ export default function LivePagesPage() {
     data: contentItems,
     loading: contentLoading,
     error: contentError,
-  } = usePublicData(
-    () => getJSON(LIVE_PAGES_QUERY).then((res) => res.items || []),
-    authReady ? `live-pages:content:${attempt}` : ''
-  );
+  } = usePublicData(() => fetchPublicPieces(), authReady ? `live-pages:content:${attempt}` : '');
 
   // Legacy blogs via the public list — this page only renders live records,
   // which is exactly the server-side public filter.
@@ -77,12 +76,13 @@ export default function LivePagesPage() {
       return 'Loading live pages...';
     }
 
-    return `${liveItems.length} live pages found`;
+    const count = liveItems.length;
+    return `${count} live ${count === 1 ? 'page' : 'pages'} found`;
   };
 
   const renderSearchCard = () => (
     <Card>
-      <CardContent className="p-4">
+      <CardContent className="pt-4">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <label htmlFor="live-pages-search" className="sr-only">
@@ -96,21 +96,25 @@ export default function LivePagesPage() {
             className="pl-9"
           />
         </div>
-        <label className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-          <input
-            type="checkbox"
-            checked={includeLegacyPages}
-            onChange={(event) => setIncludeLegacyPages(event.target.checked)}
-            className="h-4 w-4 rounded border-border"
-          />
-          Include legacy `blogs` pages
-        </label>
-        <p className="mt-3 text-xs text-muted-foreground">{renderStatusMessage()}</p>
-        {!includeLegacyPages && (
-          <p className="mt-1 text-xs text-muted-foreground">
-            Showing `content` only by default. Enable legacy pages to include older `blogs` records.
-          </p>
-        )}
+        {/* What the box does is behind the question mark beside it (#1951).
+            The question mark is outside the label: inside it, a screen
+            reader would read the button's name as part of the box's name. */}
+        <div className="mt-3 flex items-center gap-2">
+          <label className="flex items-center gap-2 text-xs text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={includeLegacyPages}
+              onChange={(event) => setIncludeLegacyPages(event.target.checked)}
+              className="h-4 w-4 rounded border-border"
+            />
+            Include legacy `blogs` pages
+          </label>
+          <InfoCard label="About legacy pages">
+            Legacy pages are older records from the retired blogs collection. They are left out
+            unless this box is ticked, and they are read-only here.
+          </InfoCard>
+        </div>
+        <p className="mb-0 mt-3 text-xs text-muted-foreground">{renderStatusMessage()}</p>
         {archiveError && (
           <p role="alert" className={`mt-2 text-xs ${toneClasses('bad').text}`}>
             {archiveError}
@@ -122,7 +126,9 @@ export default function LivePagesPage() {
 
   const renderLoadingCard = () => (
     <Card>
-      <CardContent className="p-8 text-sm text-muted-foreground">Loading live pages...</CardContent>
+      <CardContent className="pt-4 text-sm text-muted-foreground">
+        Loading live pages...
+      </CardContent>
     </Card>
   );
 
@@ -137,10 +143,12 @@ export default function LivePagesPage() {
 
   const renderLiveItemsCard = () => (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Published URLs</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
+      {/* The sentence that said what the list holds was the grey line under
+          the Page's title; it is behind this question mark now (#1951). */}
+      <CardHeading title="Published URLs" className="pb-3" titleClassName="text-base">
+        Public pages only. Draft, staged, or unpublished items do not appear here.
+      </CardHeading>
+      <CardContent className="space-y-2">
         {liveItems.map((item) => (
           <LivePageRow
             key={liveRecordKey(item)}
@@ -155,16 +163,8 @@ export default function LivePagesPage() {
   );
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        icon={Globe}
-        help={LIVE_PAGES_HELP}
-        status={
-          <span className="text-muted-foreground">
-            Public pages only. Draft, staged, or unpublished items do not appear here.
-          </span>
-        }
-      />
+    <div className="space-y-4">
+      <PageHeader icon={Globe} help={LIVE_PAGES_HELP} />
 
       {renderSearchCard()}
 

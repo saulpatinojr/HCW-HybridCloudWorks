@@ -34,6 +34,7 @@ import { actor, auditRow, json, readBody, workflowFailure } from './content-work
 import { isInterviewDoc, writeInterviewTombstone } from './interviews/tombstone.js';
 import { saveEditorDraft } from './content-workflow/editor.js';
 import { saveContentSchedule, unscheduleContent } from './content-workflow/schedule.js';
+import { isPreconditionFailed } from './cosmos-precondition.js';
 
 export {
   assertImageUrlList,
@@ -266,17 +267,13 @@ async function deleteAsDecided(store, doc, now) {
     const target = isInterviewDoc(doc) ? await writeInterviewTombstone(store, doc, now().toISOString()) : doc;
     return target && (await deleteAsRead(store, target)) ? 'deleted' : 'gone';
   } catch (err) {
-    const outcome = DELETE_FAILURE_OUTCOMES.get(err?.code);
-    if (!outcome) throw err;
-    return outcome;
+    // A delete that failed this way is an answer, not a fault: 412 moved
+    // since the read, 404 already gone.
+    if (isPreconditionFailed(err)) return 'changed';
+    if (err?.code === 404) return 'gone';
+    throw err;
   }
 }
-
-/** A delete that failed with one of these codes is an answer, not a fault: 412 moved since the read, 404 already gone. */
-const DELETE_FAILURE_OUTCOMES = new Map([
-  [412, 'changed'],
-  [404, 'gone'],
-]);
 
 /** What follows a delete: the audit row, the interview's files, the dashboard counters. Each best effort. */
 async function afterContentDeleted(

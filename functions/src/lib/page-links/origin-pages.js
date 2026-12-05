@@ -46,11 +46,18 @@ function namedRecordCheck({ missing, noParts, nameFields }) {
  *   agentSection the switch on the agent key that lets it read this Page
  *                (agent-content/keys.js CAPABILITIES). A reference names a record
  *                and returns its name, so the agent key may send one only when it could
- *                read the Page anyway (review of #1886).
+ *                read the Page anyway (review of #1886). `null` when no switch
+ *                opens the Page to any key: such a reference is refused to
+ *                every key and left out of every answer a key reads, as the
+ *                record picker treats a source that names no switch.
  *   ideaOrigin   the taxonomy id a draft from this Page gets when the caller names
  *                none (functions/src/lib/cms/taxonomy.js DEFAULT_IDEA_ORIGINS)
  *   check(doc, part)  the record's label, or a sentence saying why the reference
  *                is refused. `doc` is null when no record has the id.
+ *   hiddenFields (optional) other fields of a content document that name a
+ *                record on this Page. A caller from whom the Page is hidden
+ *                gets an answer without them, as it gets one without the
+ *                `originRef` (origin-ref.js, withoutHiddenOrigins).
  */
 export const ORIGIN_PAGES = Object.freeze({
   ambassador: Object.freeze({
@@ -95,6 +102,33 @@ export const ORIGIN_PAGES = Object.freeze({
       missing: "No certification has that id.",
       noParts: "A certification has no parts to name.",
       nameFields: ["name"],
+    }),
+  }),
+  // A stored recording on the Recording Hub (a pasted transcript, a copy of
+  // a Plaud recording, or an upload Plaud transcribed): a piece written from
+  // it. The label is the recording's title and never its transcript, which
+  // is private text and can be long; a recording with no title is labelled
+  // with its id.
+  //
+  // No agent switch opens it (null). Recordings are private: the Second
+  // Brain's switch covers what the Second Brain indexes, and every other way
+  // to a recording stays closed to an agent key (ADR 0038, amendment of
+  // 2026-12-01: the record picker's `recordings` source names no switch and
+  // `cms/recordings` has no row in the key table). A reference names a
+  // recording and carries its title, so it is another way to one, and is
+  // closed the same way.
+  "recording-hub": Object.freeze({
+    container: "recordings",
+    agentSection: null,
+    ideaOrigin: "recording",
+    // An AI draft from a recording also names it in an older field (#2096,
+    // owner decision 2026-12-04). Hidden from a key the same way as the
+    // reference.
+    hiddenFields: Object.freeze(["sourceRecordingId"]),
+    check: namedRecordCheck({
+      missing: "No stored recording has that id.",
+      noParts: "A recording has no parts to name.",
+      nameFields: ["title"],
     }),
   }),
 });

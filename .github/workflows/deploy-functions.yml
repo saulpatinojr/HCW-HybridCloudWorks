@@ -38,12 +38,23 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 61 # slowest 5 min; each step up to the last window close has its own limit, 56 min in all (#1441); waiting for approval does not count
     # The backend deploy's own environment, `production-backend` (#1617). It
-    # has required reviewers (saulpatinojr and hcw-architect, either one
-    # approves, no administrator bypass) and a main-only deployment-branch
-    # rule (Required-Inputs §4.4). So a run started by hand waits as
-    # "Waiting" until a reviewer approves it, and a run from any other branch
-    # is refused. GitHub explains the wait:
+    # has required reviewers (saulpatinojr and hcw-architect, the owner's two
+    # accounts, either one approves) and a main-only deployment-branch rule
+    # (Required-Inputs §4.4). So a run started by hand shows as "Waiting"
+    # until one of the two reviewers approves it, or until an administrator
+    # of the repository starts it without an approval (the "Start all
+    # waiting jobs" button). A run from any other branch is refused. GitHub
+    # explains the wait:
     # https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/control-deployments#using-required-reviews-in-workflows
+    #
+    # So the approval is a pause and a prompt, not a lock. An administrator
+    # can start a waiting run because the environment's "Allow
+    # administrators to bypass configured protection rules" box is ticked,
+    # and the owner decided on 2026-11-30 to leave it so (#1989). Read from
+    # GitHub on 2026-12-01: can_admins_bypass is true. The line that reads
+    # it is in the deployment runbook, the #1617 subsection, step 1. GitHub
+    # explains the bypass:
+    # https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments#bypassing-deployment-protection-rules
     #
     # Why its own: until #1617 this job named `production`, the frontend
     # deploy's environment. The owner removed `production`'s required
@@ -94,7 +105,7 @@ jobs:
         # runs node even after an earlier step failed.
         if: ${{ !cancelled() }}
         timeout-minutes: 2 # slowest 8 s
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           # No npm cache here (#563). A production deploy must build from a clean

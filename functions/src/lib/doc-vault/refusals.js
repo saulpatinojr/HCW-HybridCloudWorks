@@ -4,6 +4,7 @@
  * and the Refusal a handler throws to answer with one. Nothing here repeats
  * what a request sent: each sentence names a rule, never a title or text.
  */
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { KEPT_VERSIONS, MAX_BODY_BYTES } from './model.js';
 
 // ── answers ────────────────────────────────────────────────────────────────
@@ -90,4 +91,11 @@ export const refuseIf = (refusal, extra) => {
   if (refusal) throw new Refusal(refusal, extra);
 };
 
-export const isPreconditionFailure = (error) => error?.code === 412 || error?.code === 404;
+/**
+ * True when a guarded write found the document changed (HTTP 412) or gone
+ * (HTTP 404) since it was read. The two end the same way in this folder:
+ * `conflict` (vault-store.js) reads what is stored now and answers with it,
+ * or says the document no longer exists. The 412 half is the shared test
+ * (cosmos-precondition.js); the 404 half is this folder's own.
+ */
+export const isChangedOrGone = (error) => isPreconditionFailed(error) || error?.code === 404;

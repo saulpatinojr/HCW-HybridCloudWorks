@@ -12,7 +12,8 @@
  */
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { CheckCircle, ExternalLink } from 'lucide-react';
 import { PLATFORM_META, connectedPlatformIds } from './socialView';
 import { PublerAccountsNotice } from './shared';
@@ -23,15 +24,12 @@ export default function AccountsTab() {
   const platformIds = connectedPlatformIds(accounts);
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="space-y-4">
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Connected Accounts</CardTitle>
-          <CardDescription>
-            Social accounts connected to your Publer workspace. Add or remove them in Publer — this
-            hub reads the list, it does not own it.
-          </CardDescription>
-        </CardHeader>
+        <CardHeading title="Connected accounts" titleClassName="text-base">
+          The social accounts connected to your Publer workspace, the ones a post can go to. Add or
+          remove them in Publer: this hub only reads the list.
+        </CardHeading>
         <CardContent className="space-y-4">
           {accounts.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -41,12 +39,17 @@ export default function AccountsTab() {
                 return (
                   <div
                     key={a.id}
-                    className="flex items-center gap-3 p-3 rounded-lg border bg-muted/30"
+                    className="flex items-center gap-3 p-3 rounded-xl border bg-muted/30"
                   >
                     {Icon && <Icon className={`h-5 w-5 shrink-0 ${color}`} />}
                     <div className="min-w-0">
-                      <p className="text-sm font-medium truncate">{a.name || a.social_id}</p>
-                      <p className="text-xs text-muted-foreground capitalize">{a.provider}</p>
+                      <p
+                        className="mb-0 text-sm font-medium truncate"
+                        title={a.name || a.social_id}
+                      >
+                        {a.name || a.social_id}
+                      </p>
+                      <p className="mb-0 text-xs text-muted-foreground capitalize">{a.provider}</p>
                     </div>
                     <CheckCircle className="h-4 w-4 text-ok ml-auto shrink-0" />
                   </div>
@@ -76,10 +79,9 @@ export default function AccountsTab() {
       {/* Supported platforms reference — only platforms with connected accounts */}
       {platformIds.length > 0 && (
         <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Supported Platforms</CardTitle>
-            <CardDescription>Channels active in your Publer workspace.</CardDescription>
-          </CardHeader>
+          <CardHeading title="Supported platforms" titleClassName="text-base">
+            The networks your connected accounts are on, with how many accounts each has.
+          </CardHeading>
           <CardContent>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {platformIds.map((id) => {
@@ -88,7 +90,7 @@ export default function AccountsTab() {
                 return (
                   <div
                     key={id}
-                    className="flex items-center gap-2 p-3 rounded-lg border bg-muted/30"
+                    className="flex items-center gap-2 p-3 rounded-xl border bg-muted/30"
                   >
                     <Icon className={`h-4 w-4 ${color}`} />
                     <span className="text-sm font-medium">{label}</span>

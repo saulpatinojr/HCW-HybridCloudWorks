@@ -39,14 +39,14 @@ describe('tilesFor', () => {
     ]);
     expect(tiles[0]).toMatchObject({
       value: '$117.00',
-      label: 'Azure this month of $150.00 budget',
-      note: 'forecast $160.00 · 78% used',
+      label: 'Azure this month',
+      note: '78% of $150.00 budget · forecast $160.00',
       tone: 'warn',
     });
     expect(tiles[1]).toMatchObject({
       value: '$4.23',
-      label: 'AI this month of $20.00 budget',
-      note: '21.2% used · 120 calls',
+      label: 'AI this month',
+      note: '21.2% of $20.00 budget · 120 calls',
       tone: 'ok',
     });
     expect(tiles[2]).toMatchObject({
@@ -76,6 +76,21 @@ describe('tilesFor', () => {
   });
 });
 
+describe('tilesFor, a month cost that is not a number (#2054, item 12)', () => {
+  it('says the AI budget without a percentage, never "null%"', () => {
+    const tiles = tilesFor({
+      ...SUMMARY,
+      ai: {
+        ...SUMMARY.ai,
+        budgetUsd: 20,
+        monthToDate: { ...SUMMARY.ai.monthToDate, costUsd: null },
+      },
+    });
+    expect(tiles[1].note).toBe('$20.00 budget · 120 calls');
+    expect(tiles[1].note).not.toMatch(/null|NaN/);
+  });
+});
+
 describe('OverviewTab', () => {
   it('renders the tiles, the money table, the last months and the sources line', () => {
     renderTab();
@@ -85,8 +100,16 @@ describe('OverviewTab', () => {
     expect(within(tiles[0]).getByText('$117.00')).toBeInTheDocument();
     expect(within(tiles[3]).getByText('1 critical, 3 warning, 1 info')).toBeInTheDocument();
 
-    const money = screen.getByRole('heading', { name: 'Where the money goes' }).closest('div');
+    const money = screen.getByRole('heading', { name: 'Spend this month' }).closest('div');
     expect(money).toBeTruthy();
+    // Each card's sentence is one press away, behind its question mark (#1951).
+    for (const [name, says] of [
+      ['Spend this month', /Where the money goes: this month so far/],
+      ['Last months', /closing figures of each month/],
+    ]) {
+      fireEvent.click(screen.getByRole('button', { name: `About ${name}` }));
+      expect(screen.getByRole('group', { name: `About ${name}` })).toHaveTextContent(says);
+    }
     expect(screen.getByRole('link', { name: 'Azure' })).toHaveAttribute(
       'href',
       '/admin/cost?tab=azure'
@@ -126,5 +149,17 @@ describe('OverviewTab', () => {
       </MemoryRouter>
     );
     expect(container.textContent).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/i);
+  });
+});
+
+describe('OverviewTab money table on a phone (#2054, item 11)', () => {
+  it('keeps a 16px gap before each figure column, so "So far" and "Share" never touch', () => {
+    renderTab();
+    for (const name of ['So far', 'Share', 'Month forecast']) {
+      expect(screen.getByRole('columnheader', { name })).toHaveClass('pl-4');
+    }
+    const [, firstRow] = screen.getAllByRole('row');
+    const cells = within(firstRow).getAllByRole('cell');
+    for (const cell of cells.slice(1)) expect(cell).toHaveClass('pl-4');
   });
 });

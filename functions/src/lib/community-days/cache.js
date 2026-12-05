@@ -56,6 +56,7 @@ import { authoredMessage, errorCode } from '../http/error-response.js';
 import { CommunityDaysError, createCommunityDaysClient, readApiKey } from './client.js';
 import { normalizeEvents, talkTitles } from './events.js';
 import { fitEvents } from './cache-fit.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
 // How the events are fitted into one document is in cache-fit.js.
 export { CACHE_EVENTS_MAX_BYTES, fitEvents } from './cache-fit.js';
@@ -74,10 +75,7 @@ export const SAVE_FAILED_SENTENCE =
   'The list was read from Community Days, but this site could not save its copy of it. Try Refresh again in a few minutes.';
 export const SAVE_FAILED_CODE = 'CDAYS_COPY_NOT_SAVED';
 
-const isWriteConflict = (error) => {
-  const status = error?.code ?? error?.statusCode;
-  return status === 412 || status === 409;
-};
+const isWriteConflict = (error) => isLostWriteRace(error);
 
 const EMPTY = Object.freeze({ events: [], talks: [], fetchedAt: null, total: null, truncated: false, skipped: 0, retryAt: null, lastError: null, attemptedAt: null });
 

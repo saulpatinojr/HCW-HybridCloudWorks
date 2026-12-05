@@ -15,8 +15,9 @@ import {
   sameContent,
   vaultDocumentId,
 } from './model.js';
-import { DUPLICATE, PURGING, Refusal, isPreconditionFailure, refuseIf } from './refusals.js';
+import { DUPLICATE, PURGING, Refusal, isChangedOrGone, refuseIf } from './refusals.js';
 import { conflict, deleteQuietly, findByKey, patchUnderEtag, pruneVersions, readStored } from './vault-store.js';
+import { isAlreadyExists } from '../cosmos-precondition.js';
 
 // ── saving ─────────────────────────────────────────────────────────────────
 
@@ -61,7 +62,7 @@ export async function addVersion(deps, { current, fields, source, adminId, resto
   try {
     stored = await deps.store.replaceDocIfMatch(CONTAINER, next);
   } catch (error) {
-    if (isPreconditionFailure(error)) {
+    if (isChangedOrGone(error)) {
       // The document may have been removed, or be mid-removal, since it was
       // read. Then the item just written belongs to nothing and nothing would
       // ever delete it: take it back before answering.
@@ -95,7 +96,7 @@ async function idSalt(deps) {
     });
     return value;
   } catch (error) {
-    if (error?.code !== 409) throw error;
+    if (!isAlreadyExists(error)) throw error;
   }
   const winner = await deps.store.readDoc(CONTAINER, SALT_DOCUMENT_ID, SALT_DOCUMENT_ID);
   if (!usable(winner)) throw new Error('the id salt item exists and cannot be read');
@@ -110,7 +111,7 @@ async function createNew(deps, { key, fields, source, adminId }) {
   try {
     return { doc: (await deps.store.createDoc(CONTAINER, first)) || first };
   } catch (error) {
-    if (error?.code !== 409) throw error;
+    if (!isAlreadyExists(error)) throw error;
   }
   const holder = await readStored(deps, derivedId, DOC_TYPES.document);
   if (holder && holder.dedupeKey === key) return { holder };

@@ -184,7 +184,11 @@ describe('ListenAndLearnVoiceCard', () => {
       '/admin/ai-engine?tab=routing'
     );
     expect(screen.queryByRole('radio')).toBeNull();
-    expect(screen.getByText(/ElevenLabs is the podcast voice and is never used here/)).toBeTruthy();
+    // The explanation is one press away, behind the question mark (#1951).
+    fireEvent.click(screen.getByRole('button', { name: 'About Listen & Learn voice' }));
+    expect(screen.getByRole('group', { name: 'About Listen & Learn voice' }).textContent).toContain(
+      'ElevenLabs is the podcast voice and is never used here'
+    );
   });
 });
 

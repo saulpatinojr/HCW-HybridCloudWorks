@@ -9,9 +9,14 @@
  * useJobWatch: Qlty counts a closure's branches into the function that holds
  * it, so with all three written inline this tab was one function of complexity
  * 19 with six exits.
+ *
+ * What Submit job sets going is said beside the button, on the page (#1951):
+ * it is what pressing the button does on the lab host. What the output card
+ * is, is behind the question mark beside its heading.
  */
 import React, { useState } from 'react';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -86,7 +91,7 @@ function JobOutputPane({ activeJobId, activeJob, cancelling, onCancel, pollError
   const isTerminal = isTerminalJobStatus(activeJob?.status);
   if (!activeJobId) {
     return (
-      <p className="text-sm text-muted-foreground py-8 text-center">
+      <p className="last:mb-0 py-8 text-center text-sm text-muted-foreground">
         Submit a job to watch it run.
       </p>
     );
@@ -105,7 +110,7 @@ function JobOutputPane({ activeJobId, activeJob, cancelling, onCancel, pollError
           (isTerminal ? '(no output)' : 'Waiting for the agent to pick this up…')}
       </pre>
       {isTerminal && (
-        <p className="text-xs text-muted-foreground">
+        <p className="last:mb-0 text-xs text-muted-foreground">
           Finished {formatTime(activeJob?.finishedAt)} · duration {formatDuration(activeJob || {})}
         </p>
       )}
@@ -121,13 +126,7 @@ function JobOutputPane({ activeJobId, activeJob, cancelling, onCancel, pollError
 function SubmitJobForm({ jobTypes, type, spec, payload, submitting, onType, onPayload, onSubmit }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Submit a job</CardTitle>
-        <CardDescription>
-          Job types come from a server-side allowlist; the agent only ever runs fixed, sandboxed
-          commands — the payload is mounted as a read-only file.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading title="Submit a job" titleClassName="text-base" />
       <CardContent className="space-y-4">
         <div>
           <Label className="text-xs" htmlFor="labs-job-type">
@@ -146,7 +145,7 @@ function SubmitJobForm({ jobTypes, type, spec, payload, submitting, onType, onPa
             ))}
           </select>
           {spec?.description && (
-            <p className="text-xs text-muted-foreground mt-1">{spec.description}</p>
+            <p className="mb-0 mt-1 text-xs text-muted-foreground">{spec.description}</p>
           )}
         </div>
         <div>
@@ -162,15 +161,27 @@ function SubmitJobForm({ jobTypes, type, spec, payload, submitting, onType, onPa
             className="mt-1 font-mono text-xs"
           />
           {spec?.maxPayloadBytes && (
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="mb-0 mt-1 text-xs text-muted-foreground">
               Max {Math.round(spec.maxPayloadBytes / 1024)} KB
             </p>
           )}
         </div>
-        <Button onClick={onSubmit} disabled={submitting} className="gap-1.5">
-          {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          Submit job
-        </Button>
+        {/* What the button sets going on the lab host, so it stays beside
+            the button. */}
+        <div className="space-y-2">
+          <Button onClick={onSubmit} disabled={submitting} className="gap-1.5">
+            {submitting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Send className="h-4 w-4" />
+            )}
+            Submit job
+          </Button>
+          <p className="last:mb-0 text-xs text-muted-foreground">
+            Job types come from a list the server allows. The agent only ever runs fixed, sandboxed
+            commands, and the payload is handed to the command as a read-only file.
+          </p>
+        </div>
       </CardContent>
     </Card>
   );
@@ -234,7 +245,7 @@ function ConsoleTab({ jobTypes, watch = null }) {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <SubmitJobForm
         jobTypes={jobTypes}
         type={effectiveType}
@@ -248,15 +259,15 @@ function ConsoleTab({ jobTypes, watch = null }) {
 
       {/* Live job status + output */}
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <Terminal className="h-4 w-4 text-muted-foreground" />
-            Job output
-          </CardTitle>
-          <CardDescription>
-            Polled from the API — updates as the agent claims, runs, and finishes the job.
-          </CardDescription>
-        </CardHeader>
+        <CardHeading
+          icon={Terminal}
+          iconClassName="h-4 w-4 text-muted-foreground"
+          title="Job output"
+          titleClassName="text-base"
+        >
+          The job&apos;s state and what it printed. This card asks the server again every few
+          seconds, so it changes as the agent claims the job, runs it and finishes it.
+        </CardHeading>
         <CardContent className="space-y-3">
           <JobOutputPane
             activeJobId={activeJobId}

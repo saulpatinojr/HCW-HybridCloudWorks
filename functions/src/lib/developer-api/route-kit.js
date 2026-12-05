@@ -8,6 +8,7 @@
  */
 import { recordMutationAudit } from '../audit.js';
 import { CFS_CONTAINER, callDocId, isEventId, ownsCall } from './cfs.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
 const PUBLIC_CACHE_SECONDS = 300;
 
@@ -33,7 +34,7 @@ export class Answer extends Error {
   }
 }
 
-export const isConflict = (error) => error?.code === 409 || error?.code === 412;
+export const isConflict = (error) => isLostWriteRace(error);
 
 export const readSnapshot = (deps) => deps.publicStore.readDoc('_snapshots', 'speakerevents', 'speakerevents');
 export const readCall = (deps, eventId) => deps.store.readDoc(CFS_CONTAINER, callDocId(eventId), eventId);

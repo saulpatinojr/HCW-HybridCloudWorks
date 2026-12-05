@@ -122,11 +122,11 @@
  * without one. The lookup is injected here so the step is testable without
  * the content container.
  */
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { JOBS_CONTAINER, TERMINAL_JOB_STATUSES, newJobDoc } from '../jobs.js';
 import { TRANSCRIPT_CONTAINER } from './store.js';
 import {
   hostSkipFor,
-  isPreconditionFailure,
   patchTranscript,
   pendingPatch,
   skippedPatch,
@@ -304,7 +304,7 @@ export async function scheduleHostPublish({
       enqueue({ jobId, type: PUBLISH_JOB_TYPE });
       return { outcome: 'queued', jobId, host: patch.host.podbean };
     } catch (err) {
-      if (!isPreconditionFailure(err)) throw err;
+      if (!isPreconditionFailed(err)) throw err;
     }
 
     // Someone wrote the document between the read and the write. Their live

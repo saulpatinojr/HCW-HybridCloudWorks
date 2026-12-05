@@ -14,6 +14,7 @@
 import React from 'react';
 import { Link } from 'react-router';
 import { formatInterviewDate, isExternalLink } from '@/lib/interviews';
+import { resolveMediaUrl } from '@/lib/functionsBase';
 
 /** A link that stays in the app when it is on this site, and says so when it leaves. */
 function InterviewLink({ to, children }) {
@@ -62,7 +63,7 @@ export default function InterviewArticle({ interview }) {
         <div className="flex items-start gap-5">
           {image && (
             <img
-              src={image.src}
+              src={resolveMediaUrl(image.src)}
               alt={image.alt}
               width={112}
               height={112}

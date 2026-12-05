@@ -348,7 +348,7 @@ export function SettingSection({ setting, label, render }) {
     return (
       <div
         role="alert"
-        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm"
+        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm"
       >
         <span>
           {label ? `${label}: ` : ''}

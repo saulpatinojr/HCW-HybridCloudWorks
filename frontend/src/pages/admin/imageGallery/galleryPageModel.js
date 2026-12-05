@@ -24,17 +24,48 @@ export const PAGE_SIZES = [60, 120, 200];
 
 export const EMPTY_LISTING = Object.freeze({ items: [], total: 0, hasMore: false, facets: null });
 
+/**
+ * The "How this works" lines, kept short enough to fit a small phone without
+ * scrolling (#1951).
+ */
 export const HELP = [
   'Every image the site holds is here: uploaded by hand, imported from a URL, generated as an AI cover or preview, or curated for a news grid.',
-  'Hover or tab to a tile for its actions; open Details to edit the title, alt text, caption, licence, tags and folder, and to see which content uses it and the prompt and set that produced it.',
-  'Tick several tiles to tag, move, archive, trash or delete them together. A tag toggle adds to every selected image, or removes it when all of them already have it — other tags are untouched.',
+  'Open Details on a tile to edit its title, alt text, tags and folder, and to see which content uses it.',
+  'Tick several tiles to tag, move, archive, trash or delete them together. A tag toggle adds to every selected image, or removes it when all of them already have it.',
   'Archive keeps an image but hides it from pickers. Trash hides it everywhere and keeps the file until you delete permanently from the Trash filter.',
-  'A "Duplicate" chip means the same bytes or URL already exist in an earlier record. "Used in N" counts the content documents whose cover or inline slots point at the image.',
+  'A "Duplicate" chip means the same file or URL is already stored. "Used in N" counts the content that points at the image.',
 ];
+
+/**
+ * Why the server kept a deleted image's file, one entry per flag it answers
+ * with, in the order it checks them, and the sentence to show when an older
+ * server sent the flag without its own sentence (`storageNote`).
+ */
+const KEPT_FILE_REASONS = Object.freeze([
+  ['keptForPage', 'The file was kept because a page still uses it (the page may be in the trash).'],
+  ['keptForOlderRecord', 'The file was kept because an older record still uses it.'],
+  [
+    'keptForOtherRecord',
+    'The file was kept because a newsletter, book, certification, talk, badge or setting still uses it.',
+  ],
+]);
+
+/** What an edit or a replace of a stored image did, in one sentence or two. */
+export function replacedMessage(item, res, verb = 'updated') {
+  const count = Number(res?.propagatedCount) || 0;
+  const pages =
+    count > 0 ? ` and updated ${count} referencing ${count === 1 ? 'article' : 'articles'}` : '';
+  const kept = res?.oldFileKept && res.storageNote ? ` ${res.storageNote}` : '';
+  return `"${item.title}" ${verb}${pages}.${kept}`;
+}
 
 /** What a permanent delete did, in one sentence. */
 export function deletionMessage(item, res) {
   if (res.storageDeleted) return `"${item.title}" and its file were deleted.`;
+  // The server keeps a file something still uses, and says why in a fixed
+  // sentence; an older server never sends the field.
+  const kept = KEPT_FILE_REASONS.find(([flag]) => res[flag]);
+  if (kept) return `"${item.title}" was deleted. ${res.storageNote || kept[1]}`;
   if (res.sharedWith) {
     const others = `${res.sharedWith} other record${res.sharedWith === 1 ? '' : 's'}`;
     return `"${item.title}" was deleted; the file stays because ${others} use it.`;

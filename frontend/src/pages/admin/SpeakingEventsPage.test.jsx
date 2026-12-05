@@ -459,7 +459,8 @@ describe('Sources', () => {
     render(<SpeakingEventsPage />);
     expect(await panel().findByText(/A sync would create 1 record/)).toBeTruthy();
     expect(panel().getByText('Future Conf')).toBeTruthy();
-    expect(panel().getByText(/Manual Entries — Stored Only \(1\)/)).toBeTruthy();
+    // Was "Manual Entries — Stored Only" (#1951: three words at most).
+    expect(panel().getByRole('heading', { name: 'Manual entries (1)' })).toBeTruthy();
   });
 
   it('syncs the missing event and re-reads the store', async () => {
@@ -575,7 +576,7 @@ describe('Publishing and Settings', () => {
     expect(await panel().findByRole('form', { name: 'Speaker profile' })).toBeTruthy();
     expect(
       panel()
-        .getByRole('link', { name: /Sessionize card in the Integrations Hub/ })
+        .getByRole('link', { name: /Integrations page’s Sessionize card/ })
         .getAttribute('href')
     ).toBe('/admin/integrations?tab=services&group=content');
   });

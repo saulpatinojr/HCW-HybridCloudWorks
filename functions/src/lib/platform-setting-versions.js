@@ -6,6 +6,7 @@
  * platform-settings.js.
  */
 import { ADMIN_CONFIG_PARTITION } from './cosmos-client.js';
+import { isLostWriteRace } from './cosmos-precondition.js';
 
 /**
  * A JSON response, with the stored document's ETag as an `ETag` header when
@@ -28,10 +29,7 @@ export const json = (status, body, etag = null) => ({
 export const MERGE_WRITE_ATTEMPTS = 3;
 
 /** 412: replaced since the read. 409: created since a read that found nothing. */
-export const isWriteConflict = (error) => {
-  const status = error?.code ?? error?.statusCode;
-  return status === 412 || status === 409;
-};
+export const isWriteConflict = (error) => isLostWriteRace(error);
 
 /**
  * The entity-tags an If-Match header names (#946), or null when there is no

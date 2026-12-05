@@ -10,10 +10,19 @@ import { resolveMediaUrl } from '../../../lib/functionsBase';
 // type, picked from INPUTS_BY_TYPE. Line-oriented encodings match useModules'
 // parse helpers (hooks/moduleFormEncoding.js).
 
-// A textarea bound to one form field.
-function FieldTextarea({ field, form, setModuleFormField, className, placeholder }) {
+// A textarea bound to one form field. These boxes have no visible label
+// either, so `label` is the name a screen reader says for the box.
+function FieldTextarea({
+  field,
+  form,
+  setModuleFormField,
+  label = 'Module content',
+  className,
+  placeholder,
+}) {
   return (
     <Textarea
+      aria-label={label}
       value={form[field]}
       onChange={(e) => setModuleFormField(field, e.target.value)}
       className={className}
@@ -22,10 +31,12 @@ function FieldTextarea({ field, form, setModuleFormField, className, placeholder
   );
 }
 
-// A one-line input bound to one form field.
-function FieldInput({ field, form, setModuleFormField, placeholder }) {
+// A one-line input bound to one form field. These boxes have no visible
+// label, so `label` is the name a screen reader says for the box.
+function FieldInput({ field, form, setModuleFormField, label, placeholder }) {
   return (
     <Input
+      aria-label={label}
       value={form[field]}
       onChange={(e) => setModuleFormField(field, e.target.value)}
       placeholder={placeholder}
@@ -35,7 +46,7 @@ function FieldInput({ field, form, setModuleFormField, placeholder }) {
 }
 
 // A short hint above a monospace content textarea.
-function HintedContent({ hint, className, placeholder, form, setModuleFormField }) {
+function HintedContent({ hint, label, className, placeholder, form, setModuleFormField }) {
   return (
     <div className="space-y-1.5">
       <p className="text-xs text-muted-foreground">{hint}</p>
@@ -43,6 +54,7 @@ function HintedContent({ hint, className, placeholder, form, setModuleFormField 
         field="content"
         form={form}
         setModuleFormField={setModuleFormField}
+        label={label}
         className={className}
         placeholder={placeholder}
       />
@@ -66,6 +78,7 @@ function CodeInputs(props) {
     <FieldTextarea
       field="content"
       {...props}
+      label="Code snippet"
       className="min-h-[100px] text-sm font-mono"
       placeholder="Paste a code snippet here..."
     />
@@ -76,6 +89,7 @@ function LinksInputs(props) {
   return (
     <HintedContent
       {...props}
+      label="Links, one per line"
       hint={
         <>
           One link per line. Markdown format: <code className="text-xs">- [Title](url)</code>
@@ -133,6 +147,7 @@ function PictureInputs({ form, setModuleFormField, imageCandidates }) {
       <div className="space-y-1.5">
         <div className="flex gap-2">
           <Input
+            aria-label="Image URL"
             ref={imageUrlInputRef}
             value={imageUrl}
             onChange={(e) => applyImageUrlValue(e.target.value)}
@@ -164,6 +179,7 @@ function PictureInputs({ form, setModuleFormField, imageCandidates }) {
         field="caption"
         form={form}
         setModuleFormField={setModuleFormField}
+        label="Caption"
         placeholder="Caption (optional)"
       />
       {/* Quick-pick from image candidates */}
@@ -198,6 +214,7 @@ function VideoInputs({ form, setModuleFormField }) {
   return (
     <div className="space-y-2">
       <Input
+        aria-label="Video URL"
         value={form.videoUrl}
         onChange={(e) => setModuleFormField('videoUrl', String(e.target.value || '').trim())}
         placeholder="https://www.youtube.com/watch?v=..."
@@ -212,6 +229,7 @@ function VideoInputs({ form, setModuleFormField }) {
         field="caption"
         form={form}
         setModuleFormField={setModuleFormField}
+        label="Caption"
         placeholder="Caption (optional)"
       />
     </div>
@@ -243,10 +261,16 @@ function PullQuoteInputs(props) {
       <FieldTextarea
         field="content"
         {...props}
+        label="Quote"
         className="min-h-[80px] text-sm"
         placeholder="The one sentence worth restating large..."
       />
-      <FieldInput field="attribution" {...props} placeholder="Attribution (optional)" />
+      <FieldInput
+        field="attribution"
+        {...props}
+        label="Attribution"
+        placeholder="Attribution (optional)"
+      />
     </div>
   );
 }
@@ -255,6 +279,7 @@ function StatBoardInputs(props) {
   return (
     <HintedContent
       {...props}
+      label="Stats, one per line"
       hint={
         <>
           One stat per line (2-4): <code className="text-xs">value | label | sublabel</code>{' '}
@@ -271,6 +296,7 @@ function ComparisonInputs(props) {
   return (
     <HintedContent
       {...props}
+      label="Comparison table"
       hint={
         <>
           First line: column headers separated by <code className="text-xs">|</code>. Each following
@@ -287,6 +313,7 @@ function TimelineInputs(props) {
   return (
     <HintedContent
       {...props}
+      label="Timeline steps, one per line"
       hint={
         <>
           One step per line (at least 2): <code className="text-xs">Title :: detail</code> (detail
@@ -305,12 +332,14 @@ function CalloutInputs(props) {
       <FieldInput
         field="eyebrow"
         {...props}
+        label="Eyebrow label"
         placeholder="Eyebrow label (optional, e.g. Heads up)"
       />
-      <FieldInput field="title" {...props} placeholder="Title" />
+      <FieldInput field="title" {...props} label="Title" placeholder="Title" />
       <FieldTextarea
         field="content"
         {...props}
+        label="Callout detail"
         className="min-h-[80px] text-sm"
         placeholder="One or two sentences of detail..."
       />
@@ -323,6 +352,7 @@ function DesignInputs(props) {
   return (
     <HintedContent
       {...props}
+      label="Diagram source"
       hint="Mermaid diagram source."
       className="min-h-[100px] text-sm font-mono"
       placeholder={'graph TD;\n  A[Start] --> B[Finish]'}

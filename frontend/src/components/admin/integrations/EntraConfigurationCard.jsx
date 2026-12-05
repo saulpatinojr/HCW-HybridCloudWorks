@@ -1,5 +1,6 @@
 import React from 'react';
 import { Card } from '@/components/ui/card';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import ColumnHeads from '@/components/admin/shared/ColumnHeads';
 
 /**
@@ -79,11 +80,10 @@ export function EntraConfigurationCard({ expectations, error }) {
   return (
     <Card className="p-4">
       <div className="mb-3">
-        <h3 className="text-sm font-semibold">Microsoft Entra ID</h3>
-        <p className="text-xs text-muted-foreground">
+        <SectionHeading title="Microsoft Entra ID">
           Identifiers, not credentials. The API column comes from <code>getAuthExpectations</code>,
           so this compares the browser against the API as deployed rather than against itself.
-        </p>
+        </SectionHeading>
       </div>
 
       {error ? (
@@ -92,7 +92,7 @@ export function EntraConfigurationCard({ expectations, error }) {
         </p>
       ) : null}
 
-      <div className="overflow-x-auto rounded-md border border-border/60 bg-muted/20">
+      <div className="overflow-x-auto rounded-xl border border-border/60 bg-muted/20">
         <table className="w-full text-left text-xs">
           <thead className="text-muted-foreground">
             <ColumnHeads

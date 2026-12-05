@@ -1,4 +1,4 @@
-/** The Platform hub's probes (ADR 0033 §1 Platform, §8): Cosmos, Blob, configuration, Key Vault, Qlty, Cloudflare, pricing, the session. */
+/** The Platform hub's probes (ADR 0033 §1 Platform, §8): Cosmos, Blob, configuration, Key Vault, Qlty, Aikido, Cloudflare, pricing, the session. */
 import {
   GALLERY,
   IDENTITY,
@@ -97,11 +97,11 @@ export const PLATFORM_PROBES = [
     label: 'Content agent (Koda)',
     hub: 'platform',
     covers:
-      "Koda's key (present, active, last used), the admin switches that are off, and its refusals in the last day by reason.",
+      "Koda's key (present, active, last used), the admin switches that are off, and its refusals in the last day by reason. Healthy is kept for a key that can be used: with no key yet, or a revoked key that nothing is calling, the check reads Unknown, because there is nothing to judge.",
     impact:
-      'Refusals with a live key mean Koda is calling something it may not; a revoked key being called means a stale copy is in use.',
+      'Refusals with a live key mean Koda is calling something it may not; a revoked key being called means a stale copy is in use. No key, or a revoked key that nothing calls, is not a fault: it means only that Koda cannot reach the site.',
     action:
-      'Open Koda’s tab on the Agents page: rotate or revoke the key, or turn a switch back on.',
+      'Open Koda’s tab on the Agents page: rotate or revoke the key, turn a switch back on, or generate a key when Koda should reach the site again.',
     href: KODA,
     evaluate: evaluateContentAgent,
   }),
@@ -133,6 +133,12 @@ export const PLATFORM_PROBES = [
     covers: 'The Code and Security tab.',
     impact: 'That tab says Qlty is not configured.',
     action: 'Rotate the token on Keys.',
+  }),
+  fromService('aikido', {
+    hub: 'platform',
+    covers: 'The Security findings tab.',
+    impact: 'That tab says Aikido is not configured.',
+    action: 'Replace the client ID and client secret on Keys.',
   }),
   // The admin token behind the Networking page and Claude Network Guy (#1905):
   // a read of the zone, which changes nothing and costs nothing.

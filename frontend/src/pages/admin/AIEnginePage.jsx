@@ -38,6 +38,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Bot, Loader2, RefreshCw, AlertTriangle, X } from 'lucide-react';
 import { withCatalogModels } from '@/lib/aiEngine/catalog';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import TasksTab from '@/components/admin/ai-engine/TasksTab';
@@ -69,14 +70,16 @@ const UsageTab = lazy(() => import('@/pages/admin/AIEngineUsageTab'));
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
+/**
+ * The "How this works" lines. Kept short enough to fit a small phone without
+ * scrolling (#1951): what each tab's cards hold is behind the question marks
+ * on those cards, so these lines only say what each tab is for.
+ */
 const HELP = [
-  'AI Services holds the Priority list: a call goes to P1 first and falls through in order when a provider cannot serve. Each row names the model the list uses for that provider, or leaves it on the provider’s default. The model lists come from the providers themselves, refreshed by the weekly check or the Refresh model lists button, and the Model catalogue shows every model with its price and status; a model can be hidden from the dropdowns.',
-  'Tasks shows one row per AI task (drafting, grading, captions, the assistant…) with the model the router will use right now. Recommended takes the model the site recommends for the task, Global follows the Priority list, Custom names a chain of its own; a task can also exclude a provider. Test runs the task’s chain and says which candidate answered.',
-  'Where AI is used (on AI Services) switches a task off entirely; Tasks decides who serves it when it is on.',
-  'MCP Servers are tool servers the Playground and the bots can call; keys stay in app settings named MCP_* and are never sent to the browser.',
-  'Usage & Cost lists every recorded call. Since ADR 0033 every call through the router records one row, sourced to its task.',
-  'The agent keys (Koda’s and the others) are on the Agents page: one tab per key, where it is made, rotated, revoked and switched.',
-  'Developer API holds the keys event organizers use to manage their calls for speakers from their own code. Each organizer gets one key with only the scopes they need; a key is shown once when it is made or rotated, and revoking it cuts access on its next request. No key can publish anything: publishing stays in the admin.',
+  'AI Services holds the Priority list: a call goes to P1 first and falls to the next provider when one cannot answer. Its switches turn an AI task off entirely.',
+  'Tasks shows the model each AI task uses right now, and lets a task follow the list, take the site’s choice or name its own chain.',
+  'MCP Servers are tool servers the Playground and the bots can call. Their keys stay on the server and never reach the browser.',
+  'Usage & Cost lists every recorded call. Developer API makes the keys event organizers use. The agent keys are on the Agents page.',
 ];
 
 /**
@@ -89,7 +92,7 @@ function CatalogNotice({ error, onRetry, onDismiss }) {
   return (
     <div
       role="alert"
-      className={`p-3 border rounded-lg text-sm flex items-start gap-2 ${toneClasses('warn').box}`}
+      className={`p-4 border rounded-xl text-sm flex items-start gap-2 ${toneClasses('warn').box}`}
     >
       <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
       <div className="flex-1 min-w-0 space-y-1.5">
@@ -227,7 +230,9 @@ function AIEngineHub() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    // No width of its own: the Page fills the admin's content column, as the
+    // tidied Pages do (#1951, #2054).
+    <div className="space-y-6">
       <PageHeader
         icon={Bot}
         status={
@@ -250,7 +255,7 @@ function AIEngineHub() {
         active={activeTab}
         onSelect={setTab}
         idPrefix="ai-engine"
-        label="AI Engine"
+        label={navItemById('ai-engine').label}
       >
         <div className="pt-4">
           <SeedGate seed={seed} onRetry={retrySeed} panel={PANELS[activeTab]} />

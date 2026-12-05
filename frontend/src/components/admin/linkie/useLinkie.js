@@ -17,10 +17,10 @@
  * state bag, each with a single exit.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getJSON } from '@/lib/api';
+import { fetchPublicPieces } from '@/lib/publicPieces';
 import { describeLinkieFailure, extractProfiles, unwrapLinkie } from '@/lib/linkie';
 import { ltGetProfiles } from './linkieApi';
-import { getLiveUrl, isLiveRecord } from './linkieView';
+import { getLiveUrl } from './linkieView';
 
 const EMPTY = Object.freeze([]);
 
@@ -28,8 +28,8 @@ const EMPTY = Object.freeze([]);
 async function fetchLivePages() {
   let outcome;
   try {
-    const res = await getJSON('cms/content?limit=500');
-    const live = (res.items || []).filter(isLiveRecord).filter((item) => getLiveUrl(item));
+    // The same read as Live Pages (#1992): the public set, on either server.
+    const live = (await fetchPublicPieces()).filter((item) => getLiveUrl(item));
     outcome = { items: live.slice(0, 50) };
   } catch (error) {
     outcome = { error: error?.message || 'Could not read published content.' };

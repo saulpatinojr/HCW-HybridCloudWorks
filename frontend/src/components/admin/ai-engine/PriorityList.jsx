@@ -10,7 +10,8 @@
 import React from 'react';
 import { ArrowDown, ArrowUp, Loader2, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { selectableModelsFor } from '@/lib/aiEngine/catalog';
 import {
   PROVIDER_DEFAULT,
@@ -199,14 +200,11 @@ export default function PriorityList({
 
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base">Priority</CardTitle>
-        <CardDescription>
-          Every task on the Priority list goes to P1 first and falls through in order. A row’s model
-          is used for every task it serves; Provider default lets the provider’s own default per
-          purpose decide. A task can leave this list on the Tasks tab.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading title="Priority" titleClassName="text-base">
+        Every task on the Priority list goes to P1 first and falls through in order. A row’s model
+        is used for every task it serves; Provider default lets the provider’s own default per
+        purpose decide. A task can leave this list on the Tasks tab.
+      </CardHeading>
       <CardContent className="space-y-1">{body}</CardContent>
     </Card>
   );

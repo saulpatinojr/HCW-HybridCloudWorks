@@ -168,6 +168,19 @@ describe('settings', () => {
     expect(settingDraft('number', 5)).toBe('5');
   });
 
+  it('shows a read-only text value as it is, and keeps a readable form for the rest (#2053)', () => {
+    // A text value: no quote marks. Nothing reads a read-only row back.
+    expect(settingDraft('readonly', 'on')).toBe('on');
+    expect(settingDraft('readonly', 'a "quoted" word')).toBe('a "quoted" word');
+    // An object or a list still gets the indented form, and a number its digits.
+    expect(settingDraft('readonly', { enabled: true })).toBe('{\n  "enabled": true\n}');
+    expect(settingDraft('readonly', ['a', 'b'])).toBe('[\n  "a",\n  "b"\n]');
+    expect(settingDraft('readonly', 5)).toBe('5');
+    // The JSON editor keeps the quote marks: what is typed there is read back as JSON.
+    expect(settingDraft('json', 'something_new')).toBe('"something_new"');
+    expect(parseSettingDraft('json', settingDraft('json', 'something_new'))).toBe('something_new');
+  });
+
   it('names and filters settings in words', () => {
     expect(settingLabel('always_use_https')).toBe('Always use https');
     expect(settingMatches({ id: 'always_use_https' }, 'HTTPS')).toBe(true);

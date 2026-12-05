@@ -76,9 +76,16 @@ describe('isLiveRecord', () => {
     expect(isLiveRecord(null)).toBe(false);
   });
 
-  it('the canonical `published` is live with the flag and staged without it', () => {
+  it("is the public site's rule: a bare `published` is live, an unknown `published_*` and a draft are not (#1992)", () => {
+    // The public site serves a `published` piece whatever its flag says, so
+    // a visitor can open it and Live Pages lists it.
     expect(isLiveRecord({ contentStatus: 'published', Live: true })).toBe(true);
-    expect(isLiveRecord({ contentStatus: 'published', Live: false })).toBe(false);
+    expect(isLiveRecord({ contentStatus: 'published', Live: false })).toBe(true);
+    // A status the public site does not admit, without the flag, is not.
+    expect(isLiveRecord({ contentStatus: 'published_live' })).toBe(false);
+    // A draft is never live, even marked Live.
+    expect(isLiveRecord({ contentStatus: 'drafting', Live: true })).toBe(false);
+    expect(isLiveRecord({ contentStatus: 'drafting', Status: 'Live' })).toBe(false);
   });
 
   it('soft-deletion wins outright, even over an explicit Live', () => {

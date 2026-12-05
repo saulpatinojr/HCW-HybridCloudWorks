@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ArrowDown, ArrowUp } from 'lucide-react';
+import InfoCard from '@/components/admin/shared/InfoCard';
 
 /**
  * Used when the server sends no options; it always does, so these are a
@@ -69,7 +70,7 @@ function SectionRow({ row, title, index, count, bounds, onRow, onMove }) {
   const boxId = `nl-section-${row.id}`;
   const itemsId = `nl-section-items-${row.id}`;
   return (
-    <li className="flex flex-wrap items-center gap-3 rounded-md border px-3 py-2">
+    <li className="flex flex-wrap items-center gap-3 rounded-xl border px-3 py-2">
       <input
         id={boxId}
         type="checkbox"
@@ -146,7 +147,7 @@ function SectionList({ sections, options, onChange }) {
 
 function IntroFields({ value, options, onChange }) {
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <div className="flex items-center gap-3">
         {/* A native checkbox with the switch role: the Radix Switch needs ResizeObserver. */}
         <input
@@ -183,12 +184,23 @@ export default function NewsletterContentFields({ value, options, onChange }) {
   const opts = options || FALLBACK_CONTENT_OPTIONS;
   const sections = value.sections || [];
   return (
-    <fieldset className="space-y-4 rounded-md border p-4">
-      <legend className="px-1 text-sm font-semibold">Content</legend>
-      <p className="text-sm text-muted-foreground">
-        What goes into each issue. The Build button and the Monday automatic build both use these
-        choices. Sections that are ticked appear in this order.
-      </p>
+    // `min-w-0`: a fieldset is as wide as its widest line by default, which
+    // pushed the Settings tab 400px past a phone's edge (#1951).
+    <fieldset
+      aria-labelledby="nl-content-legend"
+      className="min-w-0 space-y-4 rounded-xl border p-4"
+    >
+      <legend className="px-1 text-sm font-semibold">
+        <span className="flex items-center gap-2">
+          {/* The group is named by this text alone, not by the question mark beside it. */}
+          <span id="nl-content-legend">Content</span>
+          <InfoCard label="About Content">
+            What goes into each issue. The Build button and the Monday automatic build both use
+            these choices.
+          </InfoCard>
+        </span>
+      </legend>
+      <p className="text-sm text-muted-foreground">Ticked sections appear in this order.</p>
       {sections.length > 0 && (
         <SectionList
           sections={sections}
@@ -206,7 +218,7 @@ export default function NewsletterContentFields({ value, options, onChange }) {
           value={value.windowDays}
           onChange={(event) => onChange({ windowDays: asNumber(event.target.value) })}
         />
-        <p className="text-xs text-muted-foreground">
+        <p className="mb-0 text-xs text-muted-foreground">
           How far back to look for new items ({opts.windowDays.min} to {opts.windowDays.max} days).
         </p>
       </div>

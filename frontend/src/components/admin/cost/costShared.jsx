@@ -7,7 +7,8 @@
  * percentage, and every tone has a word beside it where it matters.
  */
 import React from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { budgetTone, fmtUsd } from '@/lib/cost';
 import { toneClasses } from '@/lib/status';
 
@@ -32,9 +33,13 @@ export const TEXT_CLASS = Object.freeze({
   muted: toneClasses('neutral').text,
 });
 
-/** A dollar figure, tabular so columns of them line up. */
+/**
+ * A dollar figure that stands alone (a tile, a table cell), in the monospace
+ * face so columns of them line up. An amount inside a sentence is written
+ * with `fmtUsd` and keeps the sentence's own typeface.
+ */
 export function Money({ value, className = '' }) {
-  return <span className={`tabular-nums ${className}`}>{fmtUsd(value)}</span>;
+  return <span className={`font-mono tabular-nums ${className}`}>{fmtUsd(value)}</span>;
 }
 
 /**
@@ -116,12 +121,21 @@ export function Figure({ label, value, note = null, className = '' }) {
 
 /** A row of figures, as a description list so each label names its value. */
 export function Figures({ children, className = '' }) {
-  return <dl className={`grid grid-cols-2 gap-3 sm:grid-cols-4 ${className}`}>{children}</dl>;
+  return <dl className={`grid grid-cols-2 gap-4 sm:grid-cols-4 ${className}`}>{children}</dl>;
 }
 
-/** The card every tab section sits in: a title, one sentence, and the content. */
+/**
+ * The card every tab section sits in: a short title, the content, and the
+ * sentence that explains it one press away, behind the question mark beside
+ * the title (`info`, #1951). `description` is for a figure or a state that
+ * belongs on the card itself ("2 items, $21.54 a month."), never for an
+ * explanation. `about` names the question mark when the title is not plain
+ * text.
+ */
 export function SectionCard({
   title,
+  about,
+  info = null,
   description = null,
   action = null,
   children,
@@ -129,14 +143,19 @@ export function SectionCard({
 }) {
   return (
     <Card className={className}>
-      <CardHeader className="pb-3">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <CardTitle className="text-base">{title}</CardTitle>
-          {action}
-        </div>
-        {description ? <CardDescription>{description}</CardDescription> : null}
-      </CardHeader>
-      <CardContent className="space-y-3">{children}</CardContent>
+      <CardHeading
+        title={title}
+        about={about}
+        actions={action}
+        className="pb-3"
+        titleClassName="text-base"
+      >
+        {info}
+      </CardHeading>
+      <CardContent className="space-y-3">
+        {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
+        {children}
+      </CardContent>
     </Card>
   );
 }

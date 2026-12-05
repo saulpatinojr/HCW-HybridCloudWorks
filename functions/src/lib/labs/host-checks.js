@@ -74,6 +74,7 @@
 import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
 import { REPORT_WRITE_ATTEMPTS } from './coder-automation.js';
 import { parsePortainerReport } from './portainer-report.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
 export {
   CONTAINER_COUNT_FIELDS,
@@ -195,7 +196,7 @@ export async function recordHostCheck(
     } catch (error) {
       // 412: replaced since our read. 409: created since our read found
       // nothing. Either way, read again and merge again.
-      if (error?.code !== 412 && error?.code !== 409) throw error;
+      if (!isLostWriteRace(error)) throw error;
     }
   }
   throw Object.assign(new Error('The host check report kept changing while it was written'), {

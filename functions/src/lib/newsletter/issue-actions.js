@@ -15,6 +15,13 @@
  * release the broadcast the same way, so the shared fields live in one place
  * and the two can only differ in `lastError`.
  *
+ * A reschedule creates a new broadcast (Resend's word for one email to the
+ * whole list), so it makes the two checks an approval makes before it, from
+ * the same functions (send-checks.js, #2036): sending is switched on, and a
+ * reply-to address is saved. Either refusal comes before Resend is asked for
+ * anything, so the scheduled send stays exactly as it was; its sentence speaks
+ * of rescheduling, not approval (#2049).
+ *
  * `createIssueActions(deps)` takes the admin factory's own readers and
  * presenters so an issue is read, rendered and shown exactly as the other
  * routes do it; nothing here reads a document the admin routes do not.
@@ -33,7 +40,9 @@ import {
   resendNotConfigured,
   staleView,
 } from './admin-responses.js';
+import { sendingSwitchedOff, settingsNotReady } from './send-checks.js';
 import { parseScheduledAt } from './validate.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { errorCode } from '../http/error-response.js';
 
 /** A scheduled issue Resend holds: the only kind a cancel or reschedule can act on. */
@@ -49,18 +58,28 @@ async function writeIfCurrent(store, next) {
     const written = await store.replaceDocIfMatch('newsletters', next);
     return { written: written ?? next };
   } catch (error) {
-    if (error?.code === 412) return { changed: true };
+    if (isPreconditionFailed(error)) return { changed: true };
     throw error;
   }
 }
 
 /**
- * What is refused before the issue is even read: a missing etag, a body the
- * action cannot parse, and — for an action that talks to Resend — a missing
- * key. `{ response }` is the refusal; `{ value }` is what `parse` read.
+ * The two refusals that need nothing of the body but its etag, in the order
+ * an approval makes them: a missing etag, then the action's own `gate` (a
+ * reschedule's sending switch). The response, or null.
+ */
+const refuseUnparsed = (body, action) =>
+  missingEtag(body) ? etagRequired() : (action.gate?.() ?? null);
+
+/**
+ * What is refused before the issue is even read: a missing etag and the
+ * action's `gate` (refuseUnparsed), a body the action cannot parse, and —
+ * for an action that talks to Resend — a missing key. `{ response }` is the
+ * refusal; `{ value }` is what `parse` read.
  */
 function refuseEarly(deps, body, action) {
-  if (missingEtag(body)) return { response: etagRequired() };
+  const unparsed = refuseUnparsed(body, action);
+  if (unparsed) return { response: unparsed };
   const parsed = action.parse ? action.parse(body) : {};
   if (parsed.error) return { response: json(400, { ok: false, error: parsed.error }) };
   if (action.needsResend && !deps.clientOrNull()) return { response: resendNotConfigured() };
@@ -82,6 +101,7 @@ function refuseAction(issue, body, action) {
  * @param {string} action.verb for the 500's sentence: "Failed to <verb> the newsletter issue"
  * @param {(issue: object) => boolean} action.allowed
  * @param {(status: string) => string} action.refusal the 409's sentence
+ * @param {() => object|null} [action.gate] a refusal judged before anything is read, or null
  * @param {(body: object) => { error?: string, value?: any }} [action.parse]
  * @param {boolean} [action.needsResend]
  * @param {(args: { issue: object, body: object, value: any, client: object|null }) => Promise<object>} action.act
@@ -182,14 +202,16 @@ const changedDuringReschedule = (broadcastId, scheduledAt) =>
   });
 
 /**
- * Reschedule's work once the issue is known to be scheduled. Resend's update
- * does not take a new `scheduled_at`, so this is a cancel and a fresh
- * broadcast with the same rendered content: the old one is deleted first, and
- * if the new one is refused the issue returns to a draft with the reason
- * rather than standing scheduled against a broadcast that no longer exists.
+ * What a reschedule works out from the site's own data BEFORE Resend is asked
+ * for anything, so a refusal here leaves the scheduled send as it was: the
+ * settings can send (the reply-to check an approval makes, send-checks.js),
+ * and the issue renders in the chosen design. `{ settings, rendered }` or
+ * `{ response }`.
  */
-async function rescheduleIssue(deps, { issue, client, value: scheduledAt }, context) {
+async function prepareReschedule(deps, issue, context) {
   const settings = await deps.readSettings();
+  const notReady = settingsNotReady(settings, 'reschedule');
+  if (notReady) return { response: notReady };
   const rendered = await deps.renderChosenDesign(
     issue,
     { postalAddress: settings.postalAddress },
@@ -197,15 +219,32 @@ async function rescheduleIssue(deps, { issue, client, value: scheduledAt }, cont
     context
   );
   if (rendered.templateProblem) {
-    return json(409, {
-      ok: false,
-      code: 'TEMPLATE_UNUSABLE',
-      templateProblem: rendered.templateProblem,
-      // The reason is `templateProblem` beside it (authored in
-      // template-source/template-layout); the sentence does not repeat it.
-      error: 'The template chosen in Newsletter settings cannot be used; templateProblem says why.',
-    });
+    return {
+      response: json(409, {
+        ok: false,
+        code: 'TEMPLATE_UNUSABLE',
+        templateProblem: rendered.templateProblem,
+        // The reason is `templateProblem` beside it (authored in
+        // template-source/template-layout); the sentence does not repeat it.
+        error:
+          'The template chosen in Newsletter settings cannot be used; templateProblem says why.',
+      }),
+    };
   }
+  return { settings, rendered };
+}
+
+/**
+ * Reschedule's work once the issue is known to be scheduled. Resend's update
+ * does not take a new `scheduled_at`, so this is a cancel and a fresh
+ * broadcast with the same rendered content: the old one is deleted first, and
+ * if the new one is refused the issue returns to a draft with the reason
+ * rather than standing scheduled against a broadcast that no longer exists.
+ */
+async function rescheduleIssue(deps, { issue, client, value: scheduledAt }, context) {
+  const prepared = await prepareReschedule(deps, issue, context);
+  if (prepared.response) return prepared.response;
+  const { settings, rendered } = prepared;
   const deleted = await client.deleteBroadcast(issue.broadcastId);
   if (!deleted.ok) {
     context.error?.(
@@ -244,9 +283,16 @@ async function rescheduleIssue(deps, { issue, client, value: scheduledAt }, cont
  * @param {Function} deps.renderChosenDesign the issue in the design settings chose
  * @param {() => object|null} deps.clientOrNull a Resend client, or null without the key
  * @param {(context: object) => Promise<string>} deps.fromAddress the From address a send uses
+ * @param {() => boolean} deps.sendingEnabled the owner's sending switch (newsletter_sending_enabled)
  * @returns {{ cancel: Function, reschedule: Function, retry: Function }} route handlers `(request, context)`
  */
 export function createIssueActions(deps) {
+  // The reschedule asks whether sending is switched on. Without that
+  // function it could not refuse, so a wiring mistake stops here, when the
+  // routes are built, and not on the first reschedule.
+  if (typeof deps.sendingEnabled !== 'function') {
+    throw new TypeError('createIssueActions needs sendingEnabled');
+  }
   return {
     cancel: (request, context) =>
       issueAction(deps, request, context, {
@@ -264,6 +310,7 @@ export function createIssueActions(deps) {
         label: 'rescheduleNewsletter',
         verb: 'reschedule',
         needsResend: true,
+        gate: () => sendingSwitchedOff(deps, 'reschedule'),
         parse: (body) => parseScheduledAt(body.scheduledAt, deps.now().getTime()),
         allowed: scheduledWithBroadcast,
         refusal: (status) => `Only a scheduled issue can be rescheduled; this issue is ${status}.`,

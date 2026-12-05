@@ -1362,21 +1362,24 @@ variable "schedulers_master_enabled" {
 }
 
 # The newsletter's send switch (ADR 0030 §2a). Default false, so deploying the
-# approval code emails nobody: approving is refused until an owner turns this
-# on in a confirmed Terraform run.
+# approval code emails nobody: approving, and moving an approved issue to a
+# new send time, are refused until an owner turns this on in a confirmed
+# Terraform run.
 variable "newsletter_sending_enabled" {
   description = <<-EOT
     Lets a publisher's approval on the Mailing List page send a weekly issue
     to the Newsletter segment through Resend (NEWSLETTER_SENDING_ENABLED).
 
-    False refuses every approval with 503 NEWSLETTER_SENDING_DISABLED before
-    Resend is called; building, previewing, editing and rejecting issues all
-    still work. The page says sending is switched off instead of offering
-    Approve.
+    False refuses every approval, and every reschedule (moving an approved
+    issue to a new send time, #2036), with 503 NEWSLETTER_SENDING_DISABLED
+    before Resend is called; building, previewing, editing and rejecting
+    issues all still work. The page says sending is switched off instead of
+    offering Approve.
 
     True is the owner's decision that the send path is ready. Before setting
-    it, save the postal address and reply-to in Newsletter settings and confirm
-    a test signup reached the Newsletter segment in Resend.
+    it, save the reply-to in Newsletter settings (the postal address there is
+    optional, #2034) and confirm a test signup reached the Newsletter segment
+    in Resend.
   EOT
   type        = bool
   default     = false
@@ -1479,6 +1482,7 @@ variable "enabled_timers" {
         "LABS_WEEKLY_ROLLUP", "PROBE_AI_PROVIDERS", "SEND_REMINDERS", "HEALTH_PULSE",
         "LAB_CANARY", "AMBASSADOR_AUDIENCE_MONTHLY", "SWEEP_VISITOR_SESSIONS",
         "SYNC_SEARCH_CONSOLE", "BRAIN_INDEX_RECONCILE", "CHECK_CLOUDFLARE_RATE_LIMIT",
+        "CLEANUP_UNUSED_MIRROR_IMAGES",
       ], name)
     ])
     error_message = "enabled_timers accepts only flag suffixes from local.timer_catalogue in functionapp.tf, e.g. SYNC_RSS_FEEDS — not the function name, and not the full FEATURE_FLAG_ prefix."
@@ -1779,5 +1783,22 @@ variable "muse_reader_secret_generation" {
   validation {
     condition     = var.muse_reader_secret_generation >= 1 && floor(var.muse_reader_secret_generation) == var.muse_reader_secret_generation
     error_message = "muse_reader_secret_generation must be a whole number, 1 or more."
+  }
+}
+
+# The region the owner's Aikido workspace lives in, which picks the server the
+# Security findings tab reads (lib/security-findings/aikido-api.js). Aikido runs
+# one server per region (https://apidocs.aikido.dev/reference/getworkspaceinfo-1):
+# eu is app.aikido.dev, us app.us.aikido.dev, au app.au.aikido.dev and me
+# app.me.aikido.dev. The address the owner signs in to Aikido at says which;
+# the owner's workspace is at app.aikido.dev, the EU server (the owner, 2026-12-05).
+variable "aikido_region" {
+  description = "Region of the Aikido workspace the Security findings tab reads: eu, us, au or me"
+  type        = string
+  default     = "eu"
+
+  validation {
+    condition     = contains(["eu", "us", "au", "me"], var.aikido_region)
+    error_message = "aikido_region must be one of eu, us, au or me."
   }
 }

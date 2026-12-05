@@ -5,10 +5,10 @@
  */
 import React, { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
-import { Plus, Search } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import LabelledSearch from '@/components/admin/shared/LabelledSearch';
 import { toneClasses } from '@/lib/status';
 import { CertGrid } from './CertCard';
 import { CertListNotice, TabIntro } from './shared';
@@ -17,9 +17,9 @@ import { computeStats, filterCatalog, issuerList } from './certView';
 function Stat({ label, className = 'text-2xl font-bold', children }) {
   return (
     <Card>
-      <CardContent className="p-3">
-        <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
-        <p className={className}>{children}</p>
+      <CardContent className="pt-4">
+        <p className="mb-0 text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
+        <p className={`mb-0 ${className}`}>{children}</p>
       </CardContent>
     </Card>
   );
@@ -28,7 +28,7 @@ function Stat({ label, className = 'text-2xl font-bold', children }) {
 export function StatsStrip({ items, nowMs }) {
   const stats = useMemo(() => computeStats(items, nowMs), [items, nowMs]);
   return (
-    <div className="grid grid-cols-2 md:grid-cols-5 gap-3" role="group" aria-label="Catalog stats">
+    <div className="grid grid-cols-2 md:grid-cols-5 gap-4" role="group" aria-label="Catalog stats">
       <Stat label="Total">{stats.total}</Stat>
       {/* Showing and Featured are counts of a kind, not a state: plain ink.
           Expiring is a state, and a count takes a colour only above zero. */}
@@ -52,21 +52,14 @@ export function StatsStrip({ items, nowMs }) {
 function Filters({ search, setSearch, issuer, setIssuer, issuers, onNew }) {
   return (
     <div className="flex flex-wrap gap-2 items-end">
-      <div className="flex-1 min-w-48">
-        <Label className="text-xs" htmlFor="cert-search">
-          Search
-        </Label>
-        <div className="relative mt-1">
-          <Search className="absolute left-2.5 top-2 h-4 w-4 text-muted-foreground" />
-          <Input
-            id="cert-search"
-            className="pl-8 h-8 text-xs"
-            placeholder="Name, code, issuer…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-      </div>
+      <LabelledSearch
+        id="cert-search"
+        label="Search"
+        placeholder="Name, code, issuer…"
+        value={search}
+        onChange={setSearch}
+        className="flex-1 min-w-48"
+      />
       <div>
         <Label className="text-xs" htmlFor="cert-issuer">
           Issuer
@@ -104,7 +97,7 @@ export default function CatalogTab({ certs, nowMs, actions, onNew }) {
 
   return (
     <div className="space-y-4">
-      <TabIntro>
+      <TabIntro title="Catalog">
         Every certification in the collection. Add one, edit it, show or hide it on the About page,
         or feature it.
       </TabIntro>

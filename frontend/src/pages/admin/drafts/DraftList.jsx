@@ -10,7 +10,8 @@ import { Loader2, Undo2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { toneClasses } from '@/lib/status';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import OriginChip from '@/components/admin/shared/OriginChip';
 import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
 import { ORIGIN_LABELS, STAGE_LABELS, reviewPath } from './draftForm';
@@ -63,7 +64,9 @@ function DraftRow({ draft, selected, busy, onSelect, onBackToDrafts }) {
         className="w-full text-left"
       >
         <span className="flex items-start justify-between gap-2">
-          <span className="font-medium leading-snug line-clamp-2">{draft.title}</span>
+          <span className="min-w-0 font-medium leading-snug line-clamp-2 [overflow-wrap:anywhere]">
+            {draft.title}
+          </span>
           <StageBadge stage={draft.stage} />
         </span>
         <span className="mt-0.5 block text-xs text-muted-foreground">
@@ -122,25 +125,35 @@ export default function DraftList({
 }) {
   const inDrafts = drafts.filter((draft) => draft.stage === 'draft').length;
   return (
-    <Card className="lg:sticky lg:top-4 self-start">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base">
-          Drafts{' '}
-          <span className="text-sm font-normal text-muted-foreground">
+    // `min-w-0`: on a phone the list is one column of the Page, and a column
+    // is as wide as the longest thing in it that cannot wrap. A long "sent
+    // from" chip made this card, and the Page, wider than the screen. With
+    // this the card stays the screen's width and the chip is cut inside its
+    // row, with its whole text on hover (#2064).
+    <Card className="min-w-0 lg:sticky lg:top-4 self-start" data-testid="draft-list-card">
+      {/* The count is a figure, so it stays on the card, beside the title. */}
+      <CardHeading
+        title="Drafts"
+        titleClassName="text-base"
+        badge={
+          <span className="text-sm text-muted-foreground">
             ({inDrafts} in Drafts, {drafts.length - inDrafts} moved on)
           </span>
-        </CardTitle>
-      </CardHeader>
+        }
+      />
       <CardContent>
+        {/* `mb-2`, not `mb-0`: this box has no gap of its own, and on a
+            reload the rows are already drawn under this line. 8px is the gap
+            the list keeps between its rows. */}
         {loading && (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <p className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Loading drafts…
           </p>
         )}
         {!loading && drafts.length === 0 && !unsavedNew && (
-          <p className="text-sm text-muted-foreground">
+          <p className="mb-0 text-sm text-muted-foreground">
             No drafts yet. Start one with <strong>New draft</strong>, or bring in a markdown file
-            with <strong>Paste or upload a markdown draft</strong>.
+            with <strong>Paste or upload</strong>.
           </p>
         )}
         <ul className="space-y-2" aria-label="Drafts">

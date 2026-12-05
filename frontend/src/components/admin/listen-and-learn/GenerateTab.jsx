@@ -11,13 +11,20 @@
  * The exam code can be picked instead of typed (#1984): the Pick button
  * beside it lists the certifications the Certifications Page holds, in the
  * shared picker (components/admin/shared/PickRecordButton.jsx). A pick fills
- * the exam code, the title and, when it can be told, the platform, and never
- * replaces what the owner typed or chose. The study guide link is not filled
- * yet: the next part of #1984 fills it from the study guide link a
- * certification can now store. generateForm.js has the rules.
+ * the exam code, the study guide link the certification stores, the title
+ * and, when it can be told, the platform, and never replaces what the owner
+ * typed or chose. The link lands in the Study guide link box, so the owner
+ * sees what will be fetched before starting the run. generateForm.js has the
+ * rules.
+ *
+ * What a run is, is behind the question mark beside the card's heading
+ * (#1951). What pressing Generate does (how long it takes, that a second run
+ * adds a take and keeps the approval, and what it costs) stays on the page,
+ * under the button.
  */
 import React, { useState } from 'react';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2, Play } from 'lucide-react';
@@ -37,7 +44,7 @@ import {
 } from './generateForm';
 
 const PICK_DESCRIPTION =
-  'Press one to fill the exam code and the title from it. What you have typed is kept, and every box can still be typed in.';
+  'Press one to fill the exam code, the study guide link and the title from it. What you have typed is kept, and every box can still be typed in.';
 
 /** The id of the line under Exam code, which the Pick button is described by. */
 const PICK_NOTE_ID = 'generate-pick-note';
@@ -101,11 +108,9 @@ function ExamCodeField({ value, note, onChange, onPick }) {
           />
         }
       >
-        {/* Named here as well as by its label: the shared Input otherwise takes
-            its name from the placeholder, and would be read out as "AZ-104". */}
+        {/* Named by the label above, through its id. */}
         <Input
           id="generate-exam"
-          aria-label="Exam code"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="AZ-104"
@@ -153,11 +158,18 @@ export default function GenerateTab({ hub }) {
   };
 
   return (
-    <div className="space-y-6 pt-6">
+    <div className="space-y-4">
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Generate a course from a study guide</CardTitle>
-        </CardHeader>
+        <CardHeading title="Generate a course" titleClassName="text-base">
+          <p>
+            Makes one lesson for each scored area of a certification&apos;s study guide, each saved
+            as a draft until it is approved. Lessons come from the official study guide and nothing
+            else. A lesson the new guide no longer lists is marked &ldquo;Not in current
+            guide&rdquo; in the Library, not removed. Runs are read by Gemini TTS, never by
+            ElevenLabs.
+          </p>
+          <p className="mb-0">{GITHUB_GENERATE_NOTE}</p>
+        </CardHeading>
         <CardContent>
           <form onSubmit={onSubmit} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -184,12 +196,12 @@ export default function GenerateTab({ hub }) {
               />
             </div>
             <label htmlFor="generate-guide" className="block space-y-1 text-xs font-medium">
-              <span>Study guide URL</span>
+              <span>Study guide link</span>
               <Input
                 id="generate-guide"
                 type="url"
                 value={form.studyGuideUrl}
-                onChange={(e) => setForm((f) => ({ ...f, studyGuideUrl: e.target.value }))}
+                onChange={(e) => own('studyGuideUrl')(e.target.value)}
                 placeholder="https://learn.microsoft.com/credentials/certifications/resources/study-guides/az-104"
                 required
               />
@@ -220,16 +232,14 @@ export default function GenerateTab({ hub }) {
                     : null)}
               </span>
             </div>
-            <p className="text-xs text-muted-foreground">
-              A run takes several minutes and saves each lesson as it completes, so a timeout still
-              leaves finished lessons behind. Re-running an exam code adds a new take to each lesson
-              and keeps its approval and your renames; a lesson the new guide no longer lists is
-              marked &ldquo;Not in current guide&rdquo; in the Library rather than removed. Each run
-              is read by Gemini TTS on the model the Listen &amp; Learn speech task names (never
-              ElevenLabs, which is the podcast voice) and the expected spend is shown here as soon
-              as the run is accepted; the actual spend is logged to the AI Engine usage tab.
+            {/* What the button does, so it stays beside the button. */}
+            <p className="last:mb-0 text-xs text-muted-foreground">
+              A run takes several minutes and saves each lesson as it finishes, so a run that times
+              out still leaves the finished lessons. Running an exam code again adds a new take to
+              each lesson and keeps its approval and your renames. The expected spend is shown here
+              as soon as the run is accepted; the actual spend is logged on the AI Engine&apos;s
+              Usage &amp; Cost tab.
             </p>
-            <p className="text-xs text-muted-foreground">{GITHUB_GENERATE_NOTE}</p>
           </form>
         </CardContent>
       </Card>

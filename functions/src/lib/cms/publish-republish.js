@@ -18,6 +18,7 @@ import {
   querySlugHolders,
   resolveSlugPublishPath,
 } from './publish-slugs.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 
 /** The first value that is set (truthy), or `fallback`: what `a || b || fallback` gives. */
 const firstSet = (values, fallback) => values.find(Boolean) || fallback;
@@ -29,8 +30,6 @@ export const sourceUrlOf = (contentData) =>
 /** The stored target, with the type as the fallback; null when neither names one. */
 const storedTargetOf = (contentData) =>
   normalizePublishTarget(contentData.publishTarget, contentData.type) || null;
-
-const isPreconditionFailed = (error) => error?.code === 412 || error?.statusCode === 412;
 
 /**
  * Patch the content document over the version that was read (ifMatch).

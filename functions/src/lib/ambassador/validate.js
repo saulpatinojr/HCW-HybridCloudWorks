@@ -16,6 +16,7 @@ import {
   cleanLinks,
   cleanPeriod,
   isBlank,
+  isLinkOrSitePath,
   isRecord,
   optionalStr,
   str,
@@ -27,14 +28,19 @@ import {
   MEMBERSHIP_STATUSES,
   EVIDENCE_SOURCES,
   QUESTION_KINDS,
-  SCORING_UNITS,
   UPKEEP_PERIODS,
   VERIFICATION_STATUSES,
   isHttpUrl,
   toCalendarDate,
 } from './model.js';
+import { checkProgramTechnologies } from './program-technologies.js';
+import { checkedBy, withoutUnsent } from './rule-helpers.js';
+import { checkScoring } from './scoring-rule.js';
 
-/** A field the API refuses; every sentence is written below (authored, #945). */
+/**
+ * A field the API refuses. Every sentence is written below, or by a check a
+ * rule names with `checkedBy` from rule-helpers.js (authored, #945).
+ */
 class FieldError extends AuthoredError {}
 
 /** Refuse the value being cleaned with the sentence the API answers with. */
@@ -87,14 +93,18 @@ function validateWith(schema, body, { partial = false } = {}) {
   }
 }
 
-/** Every rule in schema order, on the fields the write touches; a rule refuses by throwing FieldError. */
+/**
+ * Every rule in schema order, on the fields the write touches; a rule refuses
+ * by throwing FieldError. A rule that answers `undefined` is saying "this
+ * field was not sent", and the field is left out (withoutUnsent).
+ */
 function cleanFields(schema, body, partial) {
   const out = {};
   for (const [key, rule] of Object.entries(schema.fields)) {
     const wanted = key in body || (rule.required && !partial);
     if (wanted) out[key] = rule.clean(body[key], { partial, key });
   }
-  return out;
+  return withoutUnsent(out);
 }
 
 // ── programs ──────────────────────────────────────────────────────────────────
@@ -185,19 +195,6 @@ function cleanApplicationQuestions(value) {
   });
 }
 
-/** `{ unit: 'credits', tiers: [{ label, credits }] }`, or null for the usual item counts. */
-function cleanScoring(value) {
-  if (isBlank(value)) return null;
-  if (!isRecord(value)) refuse('scoring must be an object or null');
-  const unit = oneOf(SCORING_UNITS, 'scoring.unit')(value.unit);
-  const tiers = (Array.isArray(value.tiers) ? value.tiers : [])
-    .filter(isRecord)
-    .map((tier) => ({ label: str(tier.label, 200), credits: wholeNumber(tier.credits) }))
-    .filter((tier) => tier.label)
-    .slice(0, 50);
-  return { unit, tiers };
-}
-
 /**
  * A held membership's activity requirement: `minCount` items of evidence filed
  * under the program in every `period` (a calendar quarter or year), of
@@ -239,12 +236,15 @@ const PROGRAM = {
     membershipStatus: field(oneOf(MEMBERSHIP_STATUSES, 'membershipStatus')),
     parentProgramId: field(bounded(200)),
     applicationQuestions: field(cleanApplicationQuestions),
-    scoring: field(cleanScoring),
+    scoring: field(checkedBy(checkScoring, refuse)),
     upkeep: field(cleanUpkeep),
     // Where the program wants contributions logged (a shared sheet, a form).
     // The owner's to set: such a link is often private to the program's
     // members, so no seed carries one (programs.js).
     contributionTrackerUrl: field(optionalUrl('contributionTrackerUrl')),
+    // The technologies the program is about, from the site's provider list,
+    // by the same rules as a talk's (program-technologies.js says them).
+    technologies: field(checkedBy(checkProgramTechnologies, refuse)),
   },
 };
 
@@ -278,9 +278,20 @@ function cleanResponses(value) {
     .filter((r) => r && r.questionId);
 }
 
+/** The most evidence rows one application keeps attached; more is refused, never cut (#1983). */
+export const EVIDENCE_IDS_MAX = 500;
+
+/** The ids as stored: blanks dropped, each once, in order; counted after that, so a repeat never pushes a list over the limit. */
+function cleanEvidenceIds(value) {
+  const ids = [...new Set(stringList(value, Infinity))];
+  if (ids.length > EVIDENCE_IDS_MAX)
+    refuse(`evidenceIds must hold at most ${EVIDENCE_IDS_MAX} ids (${ids.length} sent)`);
+  return ids;
+}
+
 function cleanBadgeUrl(value) {
   const url = optionalStr(value, 2000);
-  if (url && !isHttpUrl(url) && !url.startsWith('/'))
+  if (url && !isLinkOrSitePath(url))
     refuse('badgeImageUrl must be an http(s) URL or a site path');
   return url;
 }
@@ -313,7 +324,7 @@ const APPLICATION = {
     images: field(cleanFiles),
     links: field(cleanLinks),
     badgeImageUrl: field(cleanBadgeUrl),
-    evidenceIds: field(listOf(500)),
+    evidenceIds: field(cleanEvidenceIds),
     customValues: field(cleanCustomValues),
     private: field(flag),
   },
@@ -384,3 +395,15 @@ const EVIDENCE = {
 export function validateEvidence(body, options) {
   return validateWith(EVIDENCE, body, options);
 }
+
+/**
+ * Every field name a body of each kind may carry, in the order the rules
+ * run. The API's description (.azure/api-surface.json) lists the same names
+ * in words, and api-surface-fields.test.js fails when the two differ, so a
+ * field added here cannot go unmentioned there (#2051).
+ */
+export const ACCEPTED_FIELDS = Object.freeze({
+  program: Object.freeze(Object.keys(PROGRAM.fields)),
+  application: Object.freeze(Object.keys(APPLICATION.fields)),
+  evidence: Object.freeze(Object.keys(EVIDENCE.fields)),
+});

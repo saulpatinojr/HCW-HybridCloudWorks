@@ -8,9 +8,11 @@ import { Archive, Copy, ExternalLink, Info, Loader2, RotateCcw, Trash2, Wand2 } 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
+import MediaImage from '@/components/shared/MediaImage';
 import { formatDimensions, getSourceLabel } from '@/lib/imageGallery';
 import { resolveMediaUrl } from '@/lib/functionsBase';
 import { safeUrl } from '@/lib/safeUrl';
+import { usageWords } from './imageDetails/imageDetailsFields';
 
 export function tileState(item) {
   if (item.softDeletedAt)
@@ -117,9 +119,10 @@ function TileActions({
 /** The facts under the picture: title, chips, folder and size, usage, the file link. */
 function TileFooter({ item, url, resolved }) {
   const dims = formatDimensions(item);
+  const usage = usageWords(item);
   return (
-    <div className="flex flex-1 flex-col gap-1.5 p-3">
-      <p className="truncate text-sm font-medium" title={item.title}>
+    <div className="flex flex-1 flex-col gap-1.5 p-4">
+      <p className="mb-0 truncate text-sm font-medium" title={item.title}>
         {item.title}
       </p>
       <div className="flex flex-wrap items-center gap-1 text-xs">
@@ -145,9 +148,7 @@ function TileFooter({ item, url, resolved }) {
           {item.folder}
           {dims ? ` · ${dims}` : ''}
         </span>
-        <span title={item.usageCount ? 'Content using this image' : 'Not used by any content'}>
-          {item.usageCount ? `Used in ${item.usageCount}` : 'Unused'}
-        </span>
+        <span title={usage.title}>{usage.text}</span>
       </div>
       {url && (
         <a
@@ -197,7 +198,13 @@ export default function GalleryTile({
             className="block h-full w-full focus:outline-none"
             aria-label={`Open details for ${item.title}`}
           >
-            <img src={resolved} alt={alt} loading="lazy" className="h-full w-full object-cover" />
+            <MediaImage
+              src={url}
+              alt={alt}
+              loading="lazy"
+              className="h-full w-full object-cover"
+              showMissingBadge
+            />
           </button>
         ) : (
           <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">

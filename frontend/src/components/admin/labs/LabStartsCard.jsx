@@ -7,6 +7,9 @@
  * generation guard so an answer that lands after unmount sets nothing. Words
  * are labStartsView.js's. The card says in plain words what is counted, what
  * is not, and the day counting began, because the figure will be quoted.
+ * Those lines stay on the card for that reason (#1951): only the opening
+ * sentence, which says what the card is and who can see it, is behind the
+ * question mark beside the heading.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
@@ -14,6 +17,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import EmptyState from '@/components/admin/shared/EmptyState';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { getJSON } from '@/lib/api';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { LAB_STARTS_ROUTE, describeLabStarts } from './labStartsView';
@@ -95,8 +99,8 @@ function CopyForLetter({ sentence }) {
 function Stat({ id, label, value }) {
   return (
     <div className="rounded-md border border-border p-3" data-stat={id}>
-      <p className="text-lg font-bold leading-none">{value}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{label}</p>
+      <p className="mb-0 text-lg font-bold leading-none">{value}</p>
+      <p className="mb-0 mt-1 text-xs text-muted-foreground">{label}</p>
     </div>
   );
 }
@@ -150,13 +154,10 @@ export default function LabStartsCard() {
 
   return (
     <Card className="space-y-4 p-4" data-testid="lab-starts-card">
-      <div>
-        <h2 className="text-sm font-semibold">Lab sessions started through the website</h2>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Visitor lab sessions the site has started. Counts only; the counter keeps nothing about
-          who started one. Only signed-in admin accounts at editor level or above see this card.
-        </p>
-      </div>
+      <SectionHeading as="h2" title="Lab sessions started">
+        Lab sessions the website has started for visitors. Counts only: the counter keeps nothing
+        about who started one. Only signed-in admin accounts at editor level or above see this card.
+      </SectionHeading>
 
       {loading ? <Spinner size="sm" label="Reading the lab session counts" /> : null}
 
@@ -172,7 +173,7 @@ export default function LabStartsCard() {
 
       {!loading && view ? (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             {view.stats.map((stat) => (
               <Stat key={stat.id} {...stat} />
             ))}

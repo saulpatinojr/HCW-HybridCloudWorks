@@ -21,6 +21,17 @@
  * The two writes are module-level functions over the hook's context, the
  * shape useCertifications uses: the hook holds state, the functions hold the
  * exits, and the hook stays inside Qlty's return-count budget.
+ *
+ * A SAVE NAMES THE VERSION THE FORM OPENED (#2016). The form saves every box,
+ * empty ones included, so a save from a form opened before another tab or a
+ * Sync stored the talk would replace what they stored. The save therefore
+ * sends `ifMatch` (the `_etag` of the record the form was opened on) or
+ * `createOnly: true` (the form was opened on a talk that was not stored), and
+ * the server refuses with 412 when the talk is no longer that version. The
+ * form then stays open with what was typed, the stored talks are read again,
+ * and the next save names the version just read, so saving again is the
+ * owner's own choice. Both are fields in the body, not a header: a server from
+ * before #2016 ignores them and saves as it always did.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -43,7 +54,26 @@ export const DISCARD_CONFIRM = {
   description: 'The edits in the open form have not been saved and will be lost.',
 };
 
+export const TALK_CHANGED_NOTICE =
+  'This talk was changed or deleted somewhere else since you opened it, so nothing was saved. ' +
+  'What you typed is still in the form, and the lists now show the talk as it is stored. ' +
+  'Check the form, then save again to keep your version.';
+
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * The version a save names: the one the form opened, or, after the server
+ * said the talk had changed, the one the stored list holds now (a talk no
+ * longer stored is then saved as a new one).
+ */
+function versionFor(ctx, docId) {
+  if (ctx.reread) {
+    const etag = ctx.stored?.data?.find?.((fd) => fd._docId === docId)?._etag;
+    return etag ? { ifMatch: etag } : { createOnly: true };
+  }
+  if (ctx.editingId === 'new') return { createOnly: true };
+  return ctx.openedVersion ? { ifMatch: ctx.openedVersion } : {};
+}
 
 /** Upsert the open form once; the editor closes when the write lands. */
 async function saveEvent(ctx) {
@@ -55,13 +85,20 @@ async function saveEvent(ctx) {
   ctx.setError('');
   try {
     // The form as it was opened goes too: the technologies are sent only
-    // when they were changed (eventModel.js technologiesChange).
+    // when they were changed (lib/technologies.js technologiesChange).
     const data = buildSpeakingEventPayload(ctx.editingEvent, ctx.form, ctx.openedForm);
-    await postJSON('upsertSpeakerEvent', { docId, data, merge: true });
+    await postJSON('upsertSpeakerEvent', { docId, data, merge: true, ...versionFor(ctx, docId) });
     await ctx.stored.refresh();
     ctx.close();
   } catch (err) {
-    ctx.setError(`Save failed: ${err?.message}`);
+    if (err?.status === 412) {
+      ctx.setError(TALK_CHANGED_NOTICE);
+      // The stored list names the newer version only when the read landed; a
+      // failed read leaves the list empty, which must not read as "deleted".
+      if (await ctx.stored.refresh()) ctx.setReread(true);
+    } else {
+      ctx.setError(`Save failed: ${err?.message}`);
+    }
   } finally {
     ctx.savingRef.current = false;
     ctx.setSaving(null);
@@ -94,6 +131,10 @@ export default function useEventEditor(stored) {
   const [editingEvent, setEditingEvent] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [openedForm, setOpenedForm] = useState(EMPTY_FORM);
+  // The `_etag` of the stored talk the form was opened on (null for a new
+  // one), and whether the server has since said it changed (#2016).
+  const [openedVersion, setOpenedVersion] = useState(null);
+  const [reread, setReread] = useState(false);
   const [saving, setSaving] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [error, setError] = useState('');
@@ -114,34 +155,37 @@ export default function useEventEditor(stored) {
     dirtyRef.current = dirty;
   }, [dirty]);
 
-  const open = useCallback((id, event, nextForm) => {
+  const open = useCallback((id, event, nextForm, version = null) => {
     editingIdRef.current = id;
     setEditingIdState(id);
     setEditingEvent(event);
     setForm(nextForm);
     setOpenedForm(nextForm);
+    setOpenedVersion(version);
+    setReread(false);
   }, []);
 
   const close = useCallback(() => open(null, null, EMPTY_FORM), [open]);
 
   /** Open now, or ask first when the open form has unsaved edits. */
-  const guardedOpen = (id, event, nextForm) => {
+  const guardedOpen = (id, event, nextForm, version = null) => {
     if (dirtyRef.current) {
-      setPendingOpen({ id, event, form: nextForm });
+      setPendingOpen({ id, event, form: nextForm, version });
       return;
     }
-    open(id, event, nextForm);
+    open(id, event, nextForm, version);
   };
 
   const openEnrich = (sessionizeEvent) =>
     guardedOpen(
       sessionizeEvent._storedDoc ? sessionizeEvent._storedDoc._docId : 'new',
       sessionizeEvent,
-      formFromSessionize(sessionizeEvent)
+      formFromSessionize(sessionizeEvent),
+      sessionizeEvent._storedDoc?._etag || null
     );
   const openManual = () =>
     guardedOpen('new', null, { ...EMPTY_FORM, _manualName: '', _manualDate: '' });
-  const openEditManual = (fd) => guardedOpen(fd._docId, null, formFromManual(fd));
+  const openEditManual = (fd) => guardedOpen(fd._docId, null, formFromManual(fd), fd._etag || null);
   /**
    * A new event to propose a talk to, from the Future Events tab: status
    * Idea, and not shown on the public site until the owner ticks Show on
@@ -164,7 +208,7 @@ export default function useEventEditor(stored) {
   const confirmDiscard = () => {
     const next = pendingOpen;
     setPendingOpen(null);
-    if (next) open(next.id, next.event, next.form);
+    if (next) open(next.id, next.event, next.form, next.version);
   };
 
   // What the writes read and set: the open form as it is on this render, and
@@ -175,6 +219,9 @@ export default function useEventEditor(stored) {
     editingEvent,
     form,
     openedForm,
+    openedVersion,
+    reread,
+    setReread,
     close,
     savingRef,
     deletingRef,

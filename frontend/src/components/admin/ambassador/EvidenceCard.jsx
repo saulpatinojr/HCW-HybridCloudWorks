@@ -30,12 +30,14 @@ export default function EvidenceCard({ item, byId, busy, onEdit, onVerify, onDel
   const verified = item.verificationStatus === 'verified';
   const technology = item.technology?.length ? ` · ${item.technology.join(', ')}` : '';
   return (
-    <Card data-testid="evidence-card">
+    <Card className="min-w-0" data-testid="evidence-card">
       <CardContent className="space-y-2 p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="truncate font-medium">{item.title}</p>
-            <p className="text-xs text-muted-foreground">
+            <p className="mb-0 truncate font-medium" title={item.title}>
+              {item.title}
+            </p>
+            <p className="mb-0 text-xs text-muted-foreground">
               {item.date || 'undated'} · {sourceLabel(item.sourceModule)}
               {technology}
             </p>
@@ -48,7 +50,7 @@ export default function EvidenceCard({ item, byId, busy, onEdit, onVerify, onDel
         {item.description && (
           <p className="line-clamp-2 text-sm text-muted-foreground">{item.description}</p>
         )}
-        <p className="text-xs text-muted-foreground">
+        <p className="break-words text-xs text-muted-foreground">
           Counts for {countsFor(item, byId)}
           {metricsText(item.metrics)}
         </p>

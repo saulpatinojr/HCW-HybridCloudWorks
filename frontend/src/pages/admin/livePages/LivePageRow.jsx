@@ -19,6 +19,7 @@ import { navItemById, satisfiesRole } from '@/config/adminNav';
 import { useAdminRole } from '@/hooks/useAdminRole';
 import { safeUrl } from '@/lib/safeUrl';
 import { getLiveUrl } from '@/lib/livePages';
+import { OFF_SITE_REASON, OFF_SITE_ROLE } from '@/lib/offSiteWords';
 import { editorTargetId, getProvider, getTitle, getTypeLabel } from './liveItems';
 
 /** What a row says in place of its address when the record has no web address. */
@@ -86,19 +87,24 @@ function LiveAddress({ item, liveUrl }) {
 export default function LivePageRow({ item, archiving, archiveBlockedReason, onArchive }) {
   const liveUrl = getLiveUrl(item);
   return (
-    <div className="flex flex-col gap-3 rounded-lg border p-4 lg:flex-row lg:items-center">
+    <div
+      data-testid="live-page-row"
+      className="flex flex-col gap-3 rounded-xl border p-4 lg:flex-row lg:items-center"
+    >
       <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">{getTitle(item)}</p>
+        <p className="truncate font-medium" title={getTitle(item)}>
+          {getTitle(item)}
+        </p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <StatusBadge content={item} />
           <Badge variant="outline">{getProvider(item)}</Badge>
           <Badge variant="secondary">{getTypeLabel(item)}</Badge>
-          <TaxonomyChips item={item} />
+          <TaxonomyChips item={item} className="max-w-full" />
         </div>
         <LiveAddress item={item} liveUrl={liveUrl} />
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="outline" asChild>
           <Link to={`/admin/editor/${editorTargetId(item)}`}>Open Editor</Link>
         </Button>
@@ -108,8 +114,9 @@ export default function LivePageRow({ item, archiving, archiveBlockedReason, onA
             edge to archived — has the button disabled, and its title says
             why. Taking a page off the site is a publisher's edge
             (lib/cms/content-update.js), so below that role the gate says
-            why first (AP-F4). */}
-        <RoleGate minRole="publisher" reason="Taking a page off the site needs the publisher role.">
+            why first (AP-F4). The role and the line are shared with the
+            Editor list's live rows (lib/offSiteWords.js). */}
+        <RoleGate minRole={OFF_SITE_ROLE} reason={OFF_SITE_REASON}>
           <Button
             size="sm"
             variant="outline"

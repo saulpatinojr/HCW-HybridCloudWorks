@@ -23,6 +23,19 @@ export const isRecord = (value) =>
   Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 export const isBlank = (value) => value === null || value === undefined || value === '';
 
+/**
+ * An address a stored file or a badge may open at: a web address (http or
+ * https) or a path on this site (`/api/public/media/...`, what an upload to
+ * a public container answers). A path that starts with two slashes, or a
+ * slash and a backslash, is refused: a browser reads it as another site.
+ */
+export function isLinkOrSitePath(value) {
+  if (typeof value !== 'string') return false;
+  const url = value.trim();
+  if (isHttpUrl(url)) return true;
+  return url.startsWith('/') && !url.startsWith('//') && !url.startsWith('/\\');
+}
+
 export function cleanLinks(value) {
   if (!Array.isArray(value)) return [];
   return value
@@ -44,13 +57,19 @@ export function cleanLinks(value) {
  * editor-guarded download route serves (ambassador/files.js). An entry with
  * neither is nothing to keep. Until 2026-10-05 only the URL form existed,
  * and a private upload — which answers no URL — was dropped here.
+ *
+ * The URL is held to isLinkOrSitePath, as a badge's is (#2061). One that
+ * fails is left out, not refused: the page saves the whole list with every
+ * upload, so a refusal would block each new upload behind an old entry. An
+ * entry left with neither a URL nor a path is left out with it.
  */
 export function cleanFiles(value) {
   if (!Array.isArray(value)) return [];
   return value
     .map((item) => {
       if (!item || typeof item !== 'object') return null;
-      const url = str(item.url, 2000);
+      const rawUrl = str(item.url, 2000);
+      const url = isLinkOrSitePath(rawUrl) ? rawUrl : '';
       const rawPath = str(item.path, 300);
       const path = rawPath && isValidBlobPath(rawPath) ? rawPath : '';
       if (!url && !path) return null;

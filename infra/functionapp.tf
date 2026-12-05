@@ -79,10 +79,13 @@ locals {
     # D12: the live writer of social_posts. Turning this on before the cutover
     # delta import means importing over rows this timer is actively rewriting.
     SYNC_SOCIAL_CALENDAR = "syncSocialCalendarScheduled — Publer calendar sync, every 5 minutes. NOT before the delta import"
-    # T-302: both stay dry-run until their matching *_DELETE setting is true.
+    # T-302: all three stay dry-run until their matching *_DELETE setting is true.
     CLEANUP_TEMP_STORAGE       = "cleanupTempStorage — daily 00:00 UTC, deletes temp blobs (dry-run unless TEMP_STORAGE_CLEANUP_DELETE)"
     CLEANUP_UNUSED_CERT_IMAGES = "cleanupUnusedCertImages — daily 05:00 UTC, deletes unused cert images (dry-run unless CERT_IMAGE_CLEANUP_DELETE)"
-    PLATFORM_JOB_SWEEPER       = "platformJobSweeper — re-enqueues jobs left queued by a failed output binding (T-322)"
+    # #1977: talk and older-blog pictures the image mirror downloaded that no
+    # record names any more; dry-run until MIRROR_IMAGE_CLEANUP_DELETE.
+    CLEANUP_UNUSED_MIRROR_IMAGES = "cleanupUnusedMirrorImages — daily 05:15 UTC, deletes unused talk and older-blog mirror images (dry-run unless MIRROR_IMAGE_CLEANUP_DELETE)"
+    PLATFORM_JOB_SWEEPER         = "platformJobSweeper — re-enqueues jobs left queued by a failed output binding (T-322)"
     # #613: enqueues the refresh-tool-pricing job; the worker reads three
     # public price lists and rewrites tool_service_cache. Azure needs no key;
     # AWS and GCP rows fall back to baseline or go absent until their Key
@@ -101,17 +104,17 @@ locals {
     # overdue until marked done. Reads one admin_config document and writes
     # its stamps back; nothing else.
     SEND_REMINDERS = "sendReminders — daily 13:00 UTC, says each due reminder from Platform Settings → Reminders on Telegram"
-    # #1010: the Health Hub's pulse. Builds the ops snapshot and reads the lab
+    # #1010: the Health page's pulse. Builds the ops snapshot and reads the lab
     # agents, AI providers and MCP servers, then writes one admin_config
     # result document per probe and its own heartbeat. No third-party call.
-    # Until it is armed the hub says the pulse has never reported.
-    HEALTH_PULSE = "healthPulse — every 5 minutes at 2 past, records the Health Hub's server-side checks and the pulse heartbeat"
+    # Until it is armed the page says the pulse has never reported.
+    HEALTH_PULSE = "healthPulse — every 5 minutes at 2 past, records the Health page's server-side checks and the pulse heartbeat"
     # #1009: one real lab job an hour, end to end. Writes one lab_jobs
     # document, waits up to 150 s for the agent to run it, deletes it, and
     # writes admin_config/lab_canary; also reads the labs status once through
     # its minute cache. A job on the owner's host every hour, so it stays off
     # until the owner adds LAB_CANARY.
-    LAB_CANARY = "labCanary — hourly at 20 past, runs one shell-echo lab job end to end for the Health Hub and deletes it"
+    LAB_CANARY = "labCanary — hourly at 20 past, runs one shell-echo lab job end to end for the Health page and deletes it"
     # #1302: the monthly audience figure. Reads the previous month's page-view
     # totals from Cloudflare Web Analytics with CLOUDFLARE_ANALYTICS_TOKEN and
     # records one number per month; nothing is shown to visitors. Runs daily
@@ -693,8 +696,9 @@ resource "azurerm_function_app_flex_consumption" "hcw" {
     # so monitor-unresolved-secrets.yml never sees it unresolved.
     "RESEND_API_KEY" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/RESEND-API-KEY)"
 
-    # Whether an approval may send (variables.tf). "false" until an owner sets
-    # newsletter_sending_enabled, so approving refuses before Resend is called.
+    # Whether an approval or a reschedule may send (variables.tf). "false"
+    # until an owner sets newsletter_sending_enabled, so approving, and moving
+    # an approved issue to a new send time, refuse before Resend is called.
     "NEWSLETTER_SENDING_ENABLED" = var.newsletter_sending_enabled ? "true" : "false"
 
     # Podcast publishing to Podbean (#437, ADR 0029 §1b, §1c — the show moved
@@ -719,13 +723,27 @@ resource "azurerm_function_app_flex_consumption" "hcw" {
     "STREAMYARD_API_KEY" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/STREAMYARD-API-KEY)"
 
     # Qlty (#569): read-only access to this repository's open findings and
-    # metrics for the Health Hub's Code and Security tab
+    # metrics for the Health page's Code and Security tab
     # (lib/code-quality/qlty-summary.js). A personal access token from
     # https://qlty.sh/user/settings/tokens. Seed QLTY-API-TOKEN on the
     # Integrations Keys tab BEFORE this reference is applied, so
     # monitor-unresolved-secrets.yml never sees it unresolved. Unseeded,
     # readKey() treats the reference as "not configured" and the tab says so.
     "QLTY_API_TOKEN" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/QLTY-API-TOKEN)"
+
+    # Aikido: read-only access to the workspace's open security findings for
+    # the Health page's Security findings tab
+    # (lib/security-findings/aikido-summary.js). A client-credentials pair from
+    # a "Private" API app made at
+    # https://app.aikido.dev/settings/integrations/api/aikido/rest with the
+    # scopes issues:read and basics:read only; the server exchanges the pair
+    # for a one-hour token. Unseeded, readKey() treats the references as "not
+    # configured" and the tab says so. Both were seeded on 2026-12-05, so an
+    # unresolved one is now a finding for the monitor. AIKIDO_REGION is
+    # the region the workspace lives in (eu, us, au or me), not a secret.
+    "AIKIDO_CLIENT_ID"     = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/AIKIDO-CLIENT-ID)"
+    "AIKIDO_CLIENT_SECRET" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/AIKIDO-CLIENT-SECRET)"
+    "AIKIDO_REGION"        = var.aikido_region
 
     # Plaud Embedded Transcription API (#442): the direction the Plaud MCP
     # lacks — transcribing audio the owner uploads. A DIFFERENT credential from
@@ -971,6 +989,7 @@ resource "azurerm_function_app_flex_consumption" "hcw" {
     # the live witness for the classification, due a week after its mark.
     "TEMP_STORAGE_CLEANUP_DELETE" = "false"
     "CERT_IMAGE_CLEANUP_DELETE"   = "false"
+    "MIRROR_IMAGE_CLEANUP_DELETE" = "false"
     "CONTENT_HARD_DELETE"         = "true"
 
     # #1777, owner decision 2026-11-24: the yearly clean-up of talk proposals

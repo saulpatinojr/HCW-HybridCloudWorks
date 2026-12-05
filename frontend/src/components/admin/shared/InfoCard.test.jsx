@@ -417,6 +417,31 @@ describe('InfoCard', () => {
       expect(parseFloat(second) - 120).toBeLessThanOrEqual(16);
     });
 
+    it('opens over its button, by its bottom edge, when its button is at the foot of the screen', () => {
+      renderCard();
+      const wrapper = trigger().parentElement;
+      const foot = window.innerHeight;
+      wrapper.getBoundingClientRect = () => ({
+        left: 40,
+        right: 64,
+        top: foot - 40,
+        bottom: foot - 16,
+      });
+      fireEvent.click(trigger());
+      expect(card()).toHaveAttribute('data-side', 'above');
+      expect(card().className).toContain('bottom-[var(--info-card-bottom)]');
+      expect(card().className).not.toContain('top-[var(--info-card-top)]');
+      expect(card().style.getPropertyValue('--info-card-bottom')).toBe('48px');
+      // And it is still focused, as on any opening.
+      expect(card()).toHaveFocus();
+
+      // Scrolled back up with room below again: it moves under its button.
+      wrapper.getBoundingClientRect = () => ({ left: 40, right: 64, top: 96, bottom: 120 });
+      fireEvent.scroll(document);
+      expect(card()).toHaveAttribute('data-side', 'below');
+      expect(card().className).toContain('top-[var(--info-card-top)]');
+    });
+
     it('does not open at all when its button is already off the screen', () => {
       renderCard();
       trigger().parentElement.getBoundingClientRect = () => ({
@@ -499,30 +524,65 @@ describe('InfoCard', () => {
 describe('cardPlacement', () => {
   const phone = { width: 390, height: 800 };
   const tablet = { width: 700, height: 900 };
-  const box = (left, bottom, width = 24) => ({ left, right: left + width, bottom });
-
-  it('puts the card just under its button', () => {
-    expect(cardPlacement(box(134, 120), phone).top).toBe(128);
+  // A 24 px button, its bottom edge at `bottom`.
+  const box = (left, bottom, width = 24) => ({
+    left,
+    right: left + width,
+    top: bottom - 24,
+    bottom,
   });
 
-  it('keeps room to read when the button is at the foot of the screen', () => {
-    // 800 high, button's bottom at 780: under it there would be 20 px.
-    const { top } = cardPlacement(box(134, 780), phone);
-    expect(top).toBe(800 - 192);
-    expect(phone.height - top).toBeGreaterThanOrEqual(192);
+  it('puts the card just under its button when it fits there', () => {
+    const placed = cardPlacement(box(134, 120), phone, 'start', 300);
+    expect(placed.side).toBe('below');
+    expect(placed.top).toBe(128);
   });
 
-  it('never puts the top above the screen, however short the screen', () => {
-    expect(cardPlacement(box(10, 50), { width: 390, height: 120 }).top).toBe(0);
-  });
-
-  it('gives the card the height left under its top, less a gap at the foot', () => {
+  it('gives a card below the height left under its top, less a gap at the foot', () => {
     // Top at 128 on an 800 px screen: 800 - 128 - 16.
     expect(cardPlacement(box(134, 120), phone).room).toBe(656);
-    // Button at the foot: the top is pulled up, so the room is never tiny.
-    expect(cardPlacement(box(134, 780), phone).room).toBe(192 - 16);
-    // And never negative on a screen too short for anything.
-    expect(cardPlacement(box(10, 50), { width: 390, height: 10 }).room).toBe(0);
+  });
+
+  it('opens over its button, its bottom edge just above it, when there is no room below but room above', () => {
+    // The issue's case: a 1280 by 720 window, the button's bottom at 700.
+    // Under it there are 720 - 708 - 16 = -4 px, over it 676 - 8 - 16 = 652.
+    const desktop = { width: 1280, height: 720 };
+    const placed = cardPlacement(box(400, 700), desktop, 'start', 240);
+    expect(placed.side).toBe('above');
+    // The card's bottom edge is 8 px over the button's top (676): 720 - 668.
+    expect(placed.bottom).toBe(720 - (676 - 8));
+    expect(placed.room).toBe(652);
+    // So it ends above the button and never covers it.
+    expect(desktop.height - placed.bottom).toBeLessThanOrEqual(676);
+  });
+
+  it('stays below when the card fits below, even with more room above', () => {
+    // 800 high, button's bottom at 500: 276 under it, 452 over it.
+    expect(cardPlacement(box(134, 500), phone, 'start', 200).side).toBe('below');
+  });
+
+  it('takes the larger side and holds the card to it when neither side has room for the whole card', () => {
+    // A 1000 px card on an 800 px screen.
+    const low = cardPlacement(box(134, 600), phone, 'start', 1000);
+    expect(low.side).toBe('above');
+    expect(low.room).toBe(576 - 8 - 16);
+    const high = cardPlacement(box(134, 200), phone, 'start', 1000);
+    expect(high.side).toBe('below');
+    expect(high.room).toBe(800 - 208 - 16);
+  });
+
+  it('assumes a short paragraph when the card’s height is not known', () => {
+    // 20 px under the button and plenty over it: a card of unknown height goes over.
+    expect(cardPlacement(box(134, 780), phone).side).toBe('above');
+  });
+
+  it('never gives a negative room or an edge off the screen, however short the screen', () => {
+    // A button from 6 to 30 on a 40 px screen: once the gaps are taken there
+    // is nothing left under it or over it.
+    const placed = cardPlacement(box(10, 30), { width: 390, height: 40 });
+    expect(placed.room).toBe(0);
+    expect(placed.top).toBeGreaterThanOrEqual(0);
+    expect(placed.bottom).toBeGreaterThanOrEqual(0);
   });
 
   it('starts a card that fits at its button’s left edge', () => {

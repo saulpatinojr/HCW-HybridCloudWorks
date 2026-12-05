@@ -140,6 +140,13 @@
       # The unit's two variables, set here rather than inherited, because
       # runuser resets part of the environment.
       - env
+      # A run through Azure Arc inherits OPENSSL_CONF from the Arc agent,
+      # pointing at /var/lib/GuestConfig/openssl.cnf, which only root may
+      # read. Node opens that file at start, so as the agent user it stopped
+      # with "OpenSSL configuration error ... Permission denied" (exit 13)
+      # before the check ran (#2070). The agent's own unit never has it.
+      - -u
+      - OPENSSL_CONF
       - "DOCKER_HOST=unix://{{ privilege_checks_agent_socket }}"
       - "TMPDIR={{ privilege_checks_agent_tmp_dir }}"
       - /usr/bin/node
@@ -152,6 +159,31 @@
   changed_when: false
   failed_when: false
   when: not ansible_check_mode
+
+# For a run started by lab-host/arc-run/bootstrap.sh, which prints this when
+# the assertion below fails (#2070): the public workflow log otherwise names
+# the failed task and nothing else. The wrapper names a new file for its own
+# run in its root-only log folder and passes the name in
+# HCW_PRIVILEGE_CHECK_RESULT, so two runs never share one. Only a name of that
+# exact shape is written; an SSH run sets none and writes nothing. The file
+# holds the check's exit status and what it printed: exit codes and Docker's
+# answers to one test job, no host data.
+- name: Keep what the agent proxy check saw, for the Arc run that asked
+  ansible.builtin.copy:
+    dest: "{{ privilege_checks_result_file }}"
+    content: >-
+      {{ {'rc': privilege_checks_agent_run.rc,
+          'stdout': privilege_checks_agent_run.stdout | default(''),
+          'stderr': privilege_checks_agent_run.stderr | default('')} | to_json }}
+    owner: root
+    group: root
+    mode: "0600"
+  vars:
+    privilege_checks_result_file: "{{ lookup('ansible.builtin.env', 'HCW_PRIVILEGE_CHECK_RESULT', default='') }}"
+  changed_when: false
+  when:
+    - not ansible_check_mode
+    - privilege_checks_result_file is match('^/var/log/hcw-arc-run/agent-proxy-check-[0-9]{8}T[0-9]{6}Z[.]json$')
 
 - name: Refuse a host where a job cannot run through the proxy, or the proxy lets the wrong call through
   ansible.builtin.assert:

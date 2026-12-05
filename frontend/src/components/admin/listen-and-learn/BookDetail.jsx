@@ -41,7 +41,9 @@ function PublishedList({ items }) {
   return (
     <ul className="mt-2 max-h-40 list-disc space-y-0.5 overflow-y-auto pl-5 text-xs">
       {items.map((item) => (
-        <li key={item.id}>{item.title}</li>
+        <li key={item.id} className="break-words">
+          {item.title}
+        </li>
       ))}
     </ul>
   );
@@ -52,8 +54,10 @@ function BookHeader({ book, onAdd, onEdit, onArchive, onDelete }) {
   const Icon = book.kind === 'course' ? GraduationCap : BookOpen;
   const guide = book.studyGuideUrl ? safeUrl(book.studyGuideUrl) : null;
   return (
+    // The cover sits above the text on a phone; beside it, the text was
+    // squeezed into a column a few words wide.
     <section
-      className="flex flex-wrap gap-4 rounded-xl border border-border bg-card p-4"
+      className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:flex-row"
       aria-labelledby="book-heading"
     >
       {book.coverImageUrl ? (
@@ -91,7 +95,7 @@ function BookHeader({ book, onAdd, onEdit, onArchive, onDelete }) {
             </Badge>
           ))}
         </div>
-        <h2 id="book-heading" className="text-lg font-semibold">
+        <h2 id="book-heading" className="break-words text-lg font-semibold">
           {book.title}
         </h2>
         {book.author && (
@@ -150,7 +154,7 @@ function ChapterList({ hub, book, chapters, actions, dragIndex, setDragIndex, ap
   const noun = chapterNoun(book, 2);
   if (hub.loading && hub.episodes.length === 0) {
     return (
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+      <p className="last:mb-0 flex items-center gap-2 text-sm text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Loading {noun}…
       </p>
     );
@@ -240,13 +244,13 @@ function BookUnavailable({ hub }) {
   const { selected, loading } = hub;
   if (loading) {
     return (
-      <p className="flex items-center gap-2 pt-6 text-sm text-muted-foreground">
+      <p className="mb-0 flex items-center gap-2 text-sm text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Loading the book…
       </p>
     );
   }
   return (
-    <div className="space-y-4 pt-6">
+    <div className="space-y-4">
       <Button variant="ghost" size="sm" onClick={hub.closeBook}>
         <ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden="true" /> Back to the Library
       </Button>
@@ -316,7 +320,7 @@ function OpenBook({ hub }) {
   };
 
   return (
-    <div className="space-y-6 pt-6">
+    <div className="space-y-4">
       <Button variant="ghost" size="sm" onClick={hub.closeBook}>
         <ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden="true" /> Back to the Library
       </Button>

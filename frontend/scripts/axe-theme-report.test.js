@@ -20,6 +20,7 @@ import {
   errorResult,
   routeResult,
   scanResult,
+  undecidedContrast,
 } from './axe-theme-report.mjs';
 
 const node = (n, extra = {}) => ({
@@ -104,6 +105,8 @@ describe('routeResult', () => {
       error: 'timed out',
       violations: [],
       incomplete: [],
+      undecided: [],
+      hiddenAreas: [],
       passCount: 0,
     });
   });
@@ -131,6 +134,8 @@ describe('scanResult', () => {
       error: NOTHING_TO_CHECK,
       violations: [],
       incomplete: [],
+      undecided: [],
+      hiddenAreas: [],
       passCount: 0,
     });
   });
@@ -150,6 +155,32 @@ describe('scanResult', () => {
     expect(scanResult('light', '/', 'http://h/', axeAnswer)).toEqual(
       routeResult('light', '/', 'http://h/', axeAnswer)
     );
+  });
+});
+
+describe('undecidedContrast', () => {
+  const row = (route, incomplete) => ({ route, violations: [], incomplete });
+  const contrast = (nodeCount) => ({ id: 'color-contrast', impact: 'serious', nodeCount });
+
+  it('adds up the contrast nodes axe could not decide, admin Pages apart from the rest', () => {
+    const results = [
+      row('/', [contrast(4)]),
+      row('/about', [{ id: 'other-rule', impact: 'minor', nodeCount: 9 }, contrast(2)]),
+      row('/admin/health', [contrast(5)]),
+      row('/admin/health', [contrast(5)]),
+      row('/admin', []),
+    ];
+    expect(undecidedContrast(results, ['/admin', '/admin/health'])).toEqual({
+      admin: 10,
+      publicPages: 6,
+    });
+  });
+
+  it('is zero on both sides when axe decided everything', () => {
+    expect(undecidedContrast([row('/', []), row('/admin', [])], ['/admin'])).toEqual({
+      admin: 0,
+      publicPages: 0,
+    });
   });
 });
 
@@ -194,6 +225,82 @@ describe('buildMarkdown', () => {
       '- `#n3`',
       '  - `<p id="n3"> text</p>`',
       '- ``',
+      '',
+    ]);
+  });
+});
+
+describe('what the checker could not decide, and what a scrolling box hid (#2041)', () => {
+  const undecided = (n, messageKey) =>
+    node(n, { any: [{ id: 'color-contrast', message: 'm', data: { messageKey } }] });
+  const answer = {
+    violations: [],
+    incomplete: [
+      {
+        id: 'color-contrast',
+        impact: 'serious',
+        nodes: [
+          undecided(1, 'bgGradient'),
+          undecided(2, 'somethingNew'),
+          node(3),
+          undecided(6, 'complexTextShadows'),
+        ],
+      },
+      { id: 'other-rule', impact: 'minor', nodes: [node(4)] },
+    ],
+    passes: [{ id: 'color-contrast', nodes: [node(5)] }],
+  };
+
+  it('keeps each undecided piece of contrast by element, with its reason in plain words', () => {
+    const row = routeResult('light', '/', 'http://h/', answer);
+    expect(row.undecided).toEqual([
+      { target: '#n1', reason: 'text over a gradient' },
+      { target: '#n2', reason: 'somethingNew' },
+      { target: '#n3', reason: 'no reason given' },
+      { target: '#n6', reason: 'the text has a shadow too complex to judge' },
+    ]);
+    expect(row.hiddenAreas).toEqual([]);
+  });
+
+  it('passes the scrolling boxes that hid content through to the row', () => {
+    const row = scanResult('dark', '/', 'http://h/', answer, ['<pre class="code">']);
+    expect(row.hiddenAreas).toEqual(['<pre class="code">']);
+  });
+
+  it('lists both in the report, after the failures, and fails on neither', () => {
+    const results = [
+      scanResult('light', '/', 'http://h/', answer, ['<pre class="code">']),
+      errorResult('dark', '/about', 'http://h/about', new Error('no')),
+    ];
+    const { markdown, totalContrast } = buildMarkdown(results, {
+      startedAt: 't',
+      baseUrl: 'http://h',
+      routeCount: 2,
+      themeCount: 2,
+    });
+    expect(totalContrast).toBe(0);
+    const tail = markdown
+      .split('\n')
+      .slice(markdown.split('\n').indexOf('## Color-contrast failures (detailed)'));
+    expect(tail).toEqual([
+      '## Color-contrast failures (detailed)',
+      '',
+      '## Contrast the checker could not decide (listed, not failed)',
+      '',
+      expect.stringContaining('neither passed nor failed'),
+      '',
+      '### light — `/` (4)',
+      '- `#n1`: text over a gradient',
+      '- `#n2`: somethingNew',
+      '- `#n3`: no reason given',
+      '- `#n6`: the text has a shadow too complex to judge',
+      '',
+      '## Scrolling areas whose hidden part was not checked (listed, not failed)',
+      '',
+      expect.stringContaining('What they hide was not checked'),
+      '',
+      '### light — `/` (1)',
+      '- `<pre class="code">`',
       '',
     ]);
   });

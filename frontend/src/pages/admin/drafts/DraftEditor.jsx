@@ -12,7 +12,7 @@ import React, { useDeferredValue } from 'react';
 import { Link } from 'react-router';
 import { Loader2, Save, Send, Trash2, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardSize } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -40,7 +40,7 @@ const SAVE_STATE_CLASS = {
 function StageNote({ draft }) {
   if (draft.stage === 'in_review') {
     return (
-      <p className={`rounded-md border px-3 py-2 text-sm ${toneClasses('warn').box}`}>
+      <p className={`last:mb-0 rounded-md border px-3 py-2 text-sm ${toneClasses('warn').box}`}>
         In Review on the Review Queue, where the provider is set and it goes on to the Publish
         Queue. It is read-only here; use <strong>Back to Drafts</strong> to edit it again.{' '}
         <Link to={reviewPath(draft.id)} className="underline">
@@ -52,14 +52,14 @@ function StageNote({ draft }) {
   }
   if (draft.stage === 'live') {
     return (
-      <p className={`rounded-md border px-3 py-2 text-sm ${toneClasses('ok').box}`}>
+      <p className={`last:mb-0 rounded-md border px-3 py-2 text-sm ${toneClasses('ok').box}`}>
         Live on the site. A published article is never changed or deleted from Drafts.
       </p>
     );
   }
   if (draft.stage === 'past_review') {
     return (
-      <p className={`rounded-md border px-3 py-2 text-sm ${toneClasses('neutral').box}`}>
+      <p className={`last:mb-0 rounded-md border px-3 py-2 text-sm ${toneClasses('neutral').box}`}>
         Past review ({draft.contentStatus}). It is edited from the review board now, not here.
       </p>
     );
@@ -72,7 +72,7 @@ function Field({ id, label, hint, children }) {
     <div className="space-y-1">
       <Label htmlFor={id}>{label}</Label>
       {children}
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {hint && <p className="last:mb-0 text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -136,7 +136,7 @@ function ActionBar({ draft, dirty, busy, onSave, onSendToReview, onDelete, onBac
         )}
       </div>
       {canSend && dirty && (
-        <p className="text-xs text-muted-foreground">
+        <p className="last:mb-0 text-xs text-muted-foreground">
           Save your changes first; Send to In Review sends the saved version.
         </p>
       )}
@@ -173,8 +173,9 @@ export default function DraftEditor({
   const actions = draft.actions || {};
   const readOnly = !actions.edit;
   const previewBody = useDeferredValue(form.body);
+  // The id is written on each box rather than here, so the label check in
+  // inputs-have-names.test.js can see that it matches its Field's label.
   const input = (key) => ({
-    id: `draft-${key}`,
     value: form[key],
     onChange: (event) => onChange(key, event.target.value),
     disabled: readOnly,
@@ -182,7 +183,7 @@ export default function DraftEditor({
 
   return (
     <Card>
-      <CardContent className="space-y-4 pt-6">
+      <CardContent className="space-y-4 pt-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
             <StageBadge stage={draft.id ? draft.stage : 'new'} />
@@ -204,7 +205,7 @@ export default function DraftEditor({
 
         <StageNote draft={draft} />
         {draft.previewUrl ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="last:mb-0 text-sm text-muted-foreground">
             <a href={draft.previewUrl} target="_blank" rel="noreferrer" className="underline">
               Preview as the public page would show it
             </a>{' '}
@@ -225,19 +226,19 @@ export default function DraftEditor({
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Field id="draft-title" label="Title" hint="A claim or a number, not a topic.">
-              <Input {...input('title')} maxLength={300} required />
+              <Input id="draft-title" {...input('title')} maxLength={300} required />
             </Field>
           </div>
           <div className="sm:col-span-2">
             <Field id="draft-subtitle" label="Subtitle">
-              <Input {...input('subtitle')} maxLength={500} />
+              <Input id="draft-subtitle" {...input('subtitle')} maxLength={500} />
             </Field>
           </div>
           <Field id="draft-date" label="Date">
-            <Input {...input('date')} type="date" />
+            <Input id="draft-date" {...input('date')} type="date" />
           </Field>
           <Field id="draft-track" label="Track" hint="how-to or build-log">
-            <Input {...input('track')} list="draft-track-options" maxLength={40} />
+            <Input id="draft-track" {...input('track')} list="draft-track-options" maxLength={40} />
             <datalist id="draft-track-options">
               {TRACK_SUGGESTIONS.map((track) => (
                 <option key={track} value={track} />
@@ -245,18 +246,31 @@ export default function DraftEditor({
             </datalist>
           </Field>
           <Field id="draft-part" label="Part" hint="n of N">
-            <Input {...input('part')} maxLength={20} />
+            <Input id="draft-part" {...input('part')} maxLength={20} />
           </Field>
           <Field id="draft-reading" label="Reading (minutes)">
-            <Input {...input('reading')} type="number" min={1} max={999} step={1} />
+            <Input
+              id="draft-reading"
+              {...input('reading')}
+              type="number"
+              min={1}
+              max={999}
+              step={1}
+            />
           </Field>
           <div className="sm:col-span-2">
             <Field id="draft-tags" label="Tags" hint="Comma-separated: azure, terraform, docker">
-              <Input {...input('tags')} />
+              <Input id="draft-tags" {...input('tags')} />
             </Field>
           </div>
+          {/* `min-w-0`: on a phone a long chip would otherwise make this form,
+              and the Page, wider than the screen; with it the chip is cut on
+              this line (#2064). */}
           {draft.originRef && (
-            <p className="text-sm text-muted-foreground sm:col-span-2">
+            <p
+              className="mb-0 min-w-0 text-sm text-muted-foreground sm:col-span-2"
+              data-testid="draft-started-for"
+            >
               Started for <OriginChip originRef={draft.originRef} />
             </p>
           )}
@@ -278,9 +292,10 @@ export default function DraftEditor({
           />
         </div>
 
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 [&>*]:min-w-0">
           <Field id="draft-body" label="Body (markdown)">
             <Textarea
+              id="draft-body"
               {...input('body')}
               rows={28}
               spellCheck
@@ -288,14 +303,26 @@ export default function DraftEditor({
             />
           </Field>
           <section aria-label="Preview" className="space-y-1">
-            <p className="text-sm font-medium">Preview</p>
+            <p className="last:mb-0 text-sm font-medium">Preview</p>
             <div className="min-h-96 overflow-auto rounded-md border bg-background p-4">
-              {form.title && <h1 className="mb-2 text-2xl font-bold">{form.title}</h1>}
-              {form.subtitle && <p className="mb-4 text-muted-foreground">{form.subtitle}</p>}
+              {form.title && (
+                <h1 className="mb-2 text-2xl font-bold [overflow-wrap:anywhere]">{form.title}</h1>
+              )}
+              {form.subtitle && (
+                <p className="mb-4 text-muted-foreground [overflow-wrap:anywhere]">
+                  {form.subtitle}
+                </p>
+              )}
               {previewBody.trim() ? (
-                <RichTextBody value={previewBody} className={ARTICLE_PROSE_CLASS} />
+                // The preview shows the public look, so a card inside it keeps
+                // the public site's size, not the admin's (#2054).
+                <CardSize size="site">
+                  <RichTextBody value={previewBody} className={ARTICLE_PROSE_CLASS} />
+                </CardSize>
               ) : (
-                <p className="text-sm text-muted-foreground">The rendered article appears here.</p>
+                <p className="last:mb-0 text-sm text-muted-foreground">
+                  The rendered article appears here.
+                </p>
               )}
             </div>
           </section>

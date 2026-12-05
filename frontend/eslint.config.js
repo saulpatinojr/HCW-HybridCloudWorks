@@ -135,6 +135,16 @@ export default [
         { controlComponents: ['Input', 'Textarea'] },
       ],
 
+      // A box that scrolls and holds nothing focusable cannot be scrolled from
+      // the keyboard unless it takes Tab itself, so it is written as a named
+      // `role="region"` with `tabIndex={0}` (#2029; the accessibility scan's
+      // "scrollable-region-focusable"). The recommended setting allows a
+      // tabIndex on a tab panel only; this adds the named region.
+      'jsx-a11y/no-noninteractive-tabindex': [
+        'error',
+        { tags: [], roles: ['tabpanel', 'region'], allowExpressionValues: true },
+      ],
+
       // A name used but never defined or imported is an error. The
       // typescript-eslint preset above turns this off; the .ts/.tsx block
       // below keeps it off for TypeScript only.
@@ -233,7 +243,7 @@ export default [
   // to `page.evaluate` run inside the page, where `document` and `window`
   // exist. So they get both sets of names.
   {
-    files: ['e2e/**', 'scripts/audit-published-pages.mjs', 'scripts/axe-theme-scan.mjs'],
+    files: ['e2e/**', 'scripts/audit-published-pages.mjs', 'scripts/axe-theme-pages.mjs'],
     languageOptions: {
       globals: {
         ...globals.nodeBuiltin,

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, Send } from 'lucide-react';
@@ -64,12 +65,9 @@ export default function PlaygroundTab({ providers, servers }) {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="font-semibold text-lg">Playground</h2>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          Test any AI provider or MCP tool directly from here.
-        </p>
-      </div>
+      <SectionHeading as="h2" title="Playground" className="text-lg">
+        Test any AI provider or MCP tool directly from here.
+      </SectionHeading>
 
       <div className="flex gap-2">
         {[

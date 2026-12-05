@@ -16,7 +16,7 @@ export function PrivateBanner() {
   return (
     <p
       role="note"
-      className="flex items-center gap-2 rounded-md border border-border bg-muted px-4 py-3 text-sm font-medium text-foreground"
+      className="flex items-center gap-2 rounded-xl border border-border bg-muted px-4 py-3 text-sm font-medium text-foreground"
     >
       <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
       {PRIVATE_BANNER}
@@ -68,7 +68,7 @@ export function Alert({ tone = 'error', children }) {
   return (
     <div
       role="alert"
-      className={`flex flex-wrap items-center justify-between gap-3 rounded-md border px-4 py-3 text-sm ${toneClass}`}
+      className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${toneClass}`}
     >
       {children}
     </div>

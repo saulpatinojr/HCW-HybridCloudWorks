@@ -191,3 +191,23 @@ describe('a rate limit carries the wait to the caller (#504)', () => {
     expect(error).not.toHaveProperty('code');
   });
 });
+
+describe('a newsletter template refusal carries its reason (#2049)', () => {
+  it('keeps templateProblem.message from the body', async () => {
+    fetch.mockResolvedValue(
+      failing({
+        error: 'The template cannot be used.',
+        code: 'TEMPLATE_UNUSABLE',
+        templateProblem: { code: 'NO_SLOT', message: 'No slot.' },
+      })
+    );
+    const error = await postJSON('x', {}).catch((err) => err);
+    expect(error.templateProblem).toEqual({ message: 'No slot.' });
+  });
+
+  it('leaves it off when the body has none or its message is not text', async () => {
+    fetch.mockResolvedValue(failing({ error: 'E', templateProblem: { message: 7 } }));
+    const error = await postJSON('x', {}).catch((err) => err);
+    expect(error).not.toHaveProperty('templateProblem');
+  });
+});

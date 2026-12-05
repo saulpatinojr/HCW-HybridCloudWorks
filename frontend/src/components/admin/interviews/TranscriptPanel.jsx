@@ -4,6 +4,8 @@
  * Rendered as text: nothing in it is ever treated as markup.
  */
 import React from 'react';
+import { Card } from '@/components/ui/card';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 
 /** The transcript as lines: the stored plain text, or the segments joined. */
 export function transcriptText(transcript) {
@@ -18,10 +20,8 @@ export function transcriptText(transcript) {
 export default function TranscriptPanel({ transcript }) {
   const text = transcriptText(transcript);
   return (
-    <section aria-labelledby="interview-transcript" className="rounded-md border p-4">
-      <h2 id="interview-transcript" className="text-base font-semibold">
-        Transcript
-      </h2>
+    <Card role="region" aria-labelledby="interview-transcript" className="p-4">
+      <SectionHeading as="h2" id="interview-transcript" className="text-base" title="Transcript" />
       {text ? (
         <details className="mt-2">
           <summary className="cursor-pointer text-sm">
@@ -32,8 +32,8 @@ export default function TranscriptPanel({ transcript }) {
           </pre>
         </details>
       ) : (
-        <p className="mt-2 text-sm text-muted-foreground">No transcript yet.</p>
+        <p className="mb-0 mt-2 text-sm text-muted-foreground">No transcript yet.</p>
       )}
-    </section>
+    </Card>
   );
 }

@@ -1,7 +1,7 @@
 /**
  * The three views over one grouped item map (ADR 0033 Amplify slice).
  *
- *   MonthGrid  seven columns, up to six weeks; each day is a drop target and
+ *   MonthGrid  a row per week, up to six; each day is a drop target and
  *              has an "Add" button — the keyboard route to quick create
  *   WeekView   seven columns of the week's items, timed and all-day
  *   AgendaView the next thirty days as a list, days with nothing omitted
@@ -18,6 +18,21 @@ import CalendarItemChip from './CalendarItemChip';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTH_MAX_CHIPS = 3;
+
+// The Month and Week views are tables to a screen reader: a row of weekday
+// names, then one row per week, each cell a day. Every cell sits inside a
+// row, so a screen reader can say which week a day is in (#2041). They are
+// tables and not ARIA grids: a grid promises arrow-key movement between
+// cells, which these do not have; each cell's Add button and chips are
+// reached with Tab, as on any page.
+const WEEK_ROW = 'grid grid-cols-7 gap-1';
+
+/** Split the month's days (whole weeks, Sunday first) into weeks of seven. */
+function inWeeks(dayList) {
+  const weeks = [];
+  for (let i = 0; i < dayList.length; i += 7) weeks.push(dayList.slice(i, i + 7));
+  return weeks;
+}
 
 function dropProps(day, onDrop) {
   return {
@@ -82,93 +97,116 @@ function DayHeading({ day, today, onAdd, outside = false }) {
 }
 
 export function MonthGrid({ cursor, days, conflicts, today, onSelect, onAdd, onDrop, onMore }) {
-  const grid = monthGridDays(cursor);
+  const weeks = inWeeks(monthGridDays(cursor));
   return (
-    <div className="grid grid-cols-7 gap-1" role="grid" aria-label="Month">
-      {WEEKDAYS.map((name) => (
-        <div
-          key={name}
-          role="columnheader"
-          className="py-1 text-center text-xs font-semibold text-muted-foreground"
-        >
-          {name}
+    <div className="flex flex-col gap-1" role="table" aria-label="Month">
+      <div className={WEEK_ROW} role="row">
+        {WEEKDAYS.map((name) => (
+          <div
+            key={name}
+            role="columnheader"
+            className="py-1 text-center text-xs font-semibold text-muted-foreground"
+          >
+            {name}
+          </div>
+        ))}
+      </div>
+      {weeks.map((week) => (
+        <div key={dayKeyOf(week[0])} className={WEEK_ROW} role="row">
+          {week.map((day) => (
+            <MonthDay
+              key={dayKeyOf(day)}
+              day={day}
+              cursor={cursor}
+              days={days}
+              conflicts={conflicts}
+              today={today}
+              onSelect={onSelect}
+              onAdd={onAdd}
+              onDrop={onDrop}
+              onMore={onMore}
+            />
+          ))}
         </div>
       ))}
-      {grid.map((day) => {
-        const key = dayKeyOf(day);
-        const items = days.get(key) || [];
-        const inMonth = day.getMonth() === cursor.getMonth();
-        const past = isPastDay(day, today);
-        return (
-          <div
-            key={key}
-            role="gridcell"
-            data-outside-month={inMonth ? undefined : ''}
-            aria-label={`${new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric' }).format(day)}: ${items.length} item(s)`}
-            {...dropProps(day, onDrop)}
-            className={`group min-h-24 rounded-md border p-1 ${inMonth ? 'bg-background' : 'bg-muted/50'} ${
-              past ? 'border-border/60' : 'border-border'
-            }`}
+    </div>
+  );
+}
+
+function MonthDay({ day, cursor, days, conflicts, today, onSelect, onAdd, onDrop, onMore }) {
+  const items = days.get(dayKeyOf(day)) || [];
+  const inMonth = day.getMonth() === cursor.getMonth();
+  const past = isPastDay(day, today);
+  return (
+    <div
+      role="cell"
+      data-outside-month={inMonth ? undefined : ''}
+      aria-label={`${new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric' }).format(day)}: ${items.length} item(s)`}
+      {...dropProps(day, onDrop)}
+      className={`group min-h-24 rounded-md border p-1 ${inMonth ? 'bg-background' : 'bg-muted/50'} ${
+        past ? 'border-border/60' : 'border-border'
+      }`}
+    >
+      <DayHeading day={day} today={today} onAdd={onAdd} outside={!inMonth} />
+      <div className="mt-1 space-y-0.5">
+        {items.slice(0, MONTH_MAX_CHIPS).map((item) => (
+          <CalendarItemChip
+            key={item.id}
+            item={item}
+            compact
+            conflict={conflicts.has(item.id)}
+            onSelect={onSelect}
+          />
+        ))}
+        {items.length > MONTH_MAX_CHIPS && (
+          <button
+            type="button"
+            onClick={() => onMore?.(day)}
+            className="text-xs text-muted-foreground underline"
           >
-            <DayHeading day={day} today={today} onAdd={onAdd} outside={!inMonth} />
-            <div className="mt-1 space-y-0.5">
-              {items.slice(0, MONTH_MAX_CHIPS).map((item) => (
-                <CalendarItemChip
-                  key={item.id}
-                  item={item}
-                  compact
-                  conflict={conflicts.has(item.id)}
-                  onSelect={onSelect}
-                />
-              ))}
-              {items.length > MONTH_MAX_CHIPS && (
-                <button
-                  type="button"
-                  onClick={() => onMore?.(day)}
-                  className="text-xs text-muted-foreground underline"
-                >
-                  +{items.length - MONTH_MAX_CHIPS} more
-                </button>
-              )}
-            </div>
-          </div>
-        );
-      })}
+            +{items.length - MONTH_MAX_CHIPS} more
+          </button>
+        )}
+      </div>
     </div>
   );
 }
 
 export function WeekView({ cursor, days, conflicts, today, onSelect, onAdd, onDrop }) {
   return (
-    <div className="grid grid-cols-7 gap-1" role="grid" aria-label="Week">
-      {weekDays(cursor).map((day) => {
-        const key = dayKeyOf(day);
-        const items = days.get(key) || [];
-        return (
-          <div
-            key={key}
-            role="gridcell"
-            {...dropProps(day, onDrop)}
-            className="group min-h-[28rem] rounded-md border border-border p-1.5"
-          >
-            <p className="text-xs font-semibold text-muted-foreground">{WEEKDAYS[day.getDay()]}</p>
-            <DayHeading day={day} today={today} onAdd={onAdd} />
-            <div className="mt-2 space-y-1">
-              {items.length === 0 && (
-                <p className="text-xs text-muted-foreground">Nothing scheduled</p>
-              )}
-              {items.map((item) => (
-                <CalendarItemChip
-                  key={item.id}
-                  item={item}
-                  conflict={conflicts.has(item.id)}
-                  onSelect={onSelect}
-                />
-              ))}
+    <div role="table" aria-label="Week">
+      <div className={WEEK_ROW} role="row">
+        {weekDays(cursor).map((day) => {
+          const key = dayKeyOf(day);
+          const items = days.get(key) || [];
+          return (
+            <div
+              key={key}
+              role="cell"
+              {...dropProps(day, onDrop)}
+              className="group min-h-[28rem] rounded-md border border-border p-1.5"
+            >
+              <p className="text-xs font-semibold text-muted-foreground">
+                {WEEKDAYS[day.getDay()]}
+              </p>
+              <DayHeading day={day} today={today} onAdd={onAdd} />
+              <div className="mt-2 space-y-1">
+                {items.length === 0 && (
+                  <p className="text-xs text-muted-foreground">Nothing scheduled</p>
+                )}
+                {items.map((item) => (
+                  <CalendarItemChip
+                    key={item.id}
+                    item={item}
+                    conflict={conflicts.has(item.id)}
+                    onSelect={onSelect}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -185,14 +223,16 @@ export function AgendaView({ cursor, days, conflicts, onSelect }) {
     <ol className="space-y-3" aria-label="Agenda">
       {list.map(({ day, items }) => (
         <li key={dayKeyOf(day)} className="grid gap-2 sm:grid-cols-[10rem_1fr]">
-          <p className="text-sm font-medium">
+          <p className="mb-0 text-sm font-medium">
             {new Intl.DateTimeFormat('en-US', {
               weekday: 'short',
               month: 'short',
               day: 'numeric',
             }).format(day)}
           </p>
-          <div className="space-y-1">
+          {/* `min-w-0`: a grid column is otherwise as wide as its longest
+              title, which pushed the agenda 645px past a phone's edge (#1951). */}
+          <div className="min-w-0 space-y-1">
             {items.map((item) => (
               <CalendarItemChip
                 key={item.id}

@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import AIEngineUsageTab, { labelForSource, SOURCE_LABELS } from './AIEngineUsageTab';
 import { aiEngine } from '@/lib/aiEngine';
 
@@ -127,6 +127,17 @@ describe('unknown and very small costs', () => {
     expect(
       await screen.findByText(/1 call with unknown cost excluded; subtotal is incomplete/)
     ).toBeInTheDocument();
+    // What the figures are, and why one task row holds most of an audio
+    // run's cost, are behind the question marks (#1951).
+    for (const [name, words] of [
+      ['About Usage & Cost', /not a provider invoice/],
+      ['About Breakdown by Task', /What spent the money/],
+    ]) {
+      expect(screen.queryByText(words)).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name }));
+      expect(screen.getByRole('group', { name })).toHaveTextContent(words);
+      fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    }
     expect(screen.getByText('unpriced')).toBeInTheDocument();
     expect(screen.getAllByText('$0.00000005').length).toBeGreaterThan(0);
     const totals = aiEngine.aggregateByProvider([

@@ -14,6 +14,7 @@
  */
 import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
 import { AuthoredError } from '../http/error-response.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
 export const CONTAINER = 'admin_config';
 export const LEDGER_DOC_ID = 'cost_ledger';
@@ -51,10 +52,7 @@ const fail = (message) => {
   throw new CostSettingsValidationError(message);
 };
 
-const isWriteConflict = (error) => {
-  const status = error?.code ?? error?.statusCode;
-  return status === 412 || status === 409;
-};
+const isWriteConflict = (error) => isLostWriteRace(error);
 
 /**
  * Run one setting's check. Read from the page (`strict`), a bad value is the

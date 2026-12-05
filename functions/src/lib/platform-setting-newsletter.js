@@ -79,10 +79,12 @@ function normalizeNewsletterTemplate(body, value) {
  * templateId }` →
  * the document the newsletter approval reads
  * (lib/newsletter/admin-handlers.js) and the issue builder reads for content
- * (lib/newsletter/issue.js). Blank address and reply-to are ALLOWED here, so
- * the page can save one before the other; approval is what refuses to send
- * without them (`missingForSending`). A field left out takes its default, so a
- * document saved before the content fields existed reads as the defaults.
+ * (lib/newsletter/issue.js). A blank reply-to is ALLOWED here, so the page can
+ * save the other fields first; an approval and a reschedule refuse to send without it
+ * (`missingForSending`). A blank postal address is allowed and stays allowed:
+ * the address is optional (#2034), and a blank one is stored as an empty
+ * string. A field left out takes its default, so a document saved before the
+ * content fields existed reads as the defaults.
  */
 export function normalizeNewsletterSettings(body) {
   if (!isPlainObject(body)) fail('Body must be a JSON object');
@@ -97,7 +99,11 @@ export function normalizeNewsletterSettings(body) {
   return value;
 }
 
-/** The sender fields: postalAddress and replyTo. Blank is allowed for both (approval refuses to send without them). */
+/**
+ * The sender fields: postalAddress and replyTo. Blank is allowed for both. A
+ * send needs the reply-to; the postal address is optional (#2034) and a blank
+ * one, or one of only spaces, is stored as an empty string.
+ */
 function normalizeNewsletterAddresses(body, value) {
   if (body.postalAddress !== undefined) {
     if (typeof body.postalAddress !== 'string') fail('postalAddress must be a string');

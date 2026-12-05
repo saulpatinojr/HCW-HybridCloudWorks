@@ -233,6 +233,22 @@ describe('Catalog', () => {
     expect(screen.getByRole('heading', { name: 'Edit Certification' })).toBeInTheDocument();
     expect(screen.getByDisplayValue('AZ-104')).toBeInTheDocument();
   });
+
+  it('names the Issuer box in the editor by its own label, with the Catalog filter behind it', async () => {
+    // Fails if: the editor's Issuer box shares an id with the Catalog's Issuer
+    // filter again. A label names the first thing on the page with its id,
+    // so the editor's label named the filter behind the dialog and the box
+    // in front had no name (#1958).
+    render(<CertificationsPage />);
+    await screen.findByText('Azure Administrator');
+    fireEvent.click(within(cardFor('Azure Administrator')).getByRole('button', { name: /Edit/ }));
+    const editor = within(screen.getByRole('dialog'));
+    expect(editor.getByRole('textbox', { name: /^Issuer/ })).toHaveValue('Microsoft');
+
+    const ids = [...document.querySelectorAll('[id]')].map((node) => node.id);
+    const twice = ids.filter((id, index) => ids.indexOf(id) !== index);
+    expect(twice).toEqual([]);
+  });
 });
 
 describe('a certification in the Pipeline (#1886)', () => {
@@ -338,7 +354,10 @@ describe('the duty tabs', () => {
   it('Settings shows image rules, verification sources and the hidden list', async () => {
     searchParams = 'tab=settings';
     render(<CertificationsPage />);
-    expect(await panel().findByText(/Hidden from the About page \(1\)/)).toBeInTheDocument();
+    // Was "Hidden from the About page" (#1951: three words at most).
+    expect(
+      await panel().findByRole('heading', { name: 'Hidden from About (1)' })
+    ).toBeInTheDocument();
     expect(panel().getByText('Image rules')).toBeInTheDocument();
     expect(panel().getByText('No verify URL (3)')).toBeInTheDocument();
     expect(panel().getByText('Terraform Associate')).toBeInTheDocument();

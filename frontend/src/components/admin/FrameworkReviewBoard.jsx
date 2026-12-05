@@ -2,7 +2,7 @@ import React, { useState, lazy, Suspense } from 'react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardSize } from '@/components/ui/card';
 import { Eye, Code, BookOpen, Layers, ExternalLink, Activity } from 'lucide-react';
 import ReviewBoardShell, {
   MetadataSelect,
@@ -10,6 +10,7 @@ import ReviewBoardShell, {
   initialFormFrom,
 } from '@/components/admin/ReviewBoardShell';
 import ArticleTopicSelect from '@/components/admin/shared/ArticleTopicSelect';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { useThemeColour } from '@/hooks/useThemeColour';
 import {
   hasPublishedAddress,
@@ -132,13 +133,14 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
     <>
       {/* Live Preview Card */}
       <Card className="bg-card/50">
-        <CardHeader>
-          <CardTitle className="text-sm font-semibold flex items-center gap-2">
-            <Eye className="h-4 w-4" /> Framework Preview
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="h-62.5 mb-4">
+        <CardHeading
+          icon={Eye}
+          title="Framework Preview"
+          titleClassName="text-sm font-semibold"
+          iconClassName="h-4 w-4"
+        />
+        <CardContent>
+          <div className="h-62.5">
             <Suspense
               fallback={
                 <div className="h-full flex items-center justify-center text-muted-foreground text-sm">
@@ -146,7 +148,11 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
                 </div>
               }
             >
-              <FrameworkRadar data={radarData} title="Maturity Model Preview" />
+              {/* A preview of the public chart, so its card keeps the public
+                  site's size, not the admin's (#2054). */}
+              <CardSize size="site">
+                <FrameworkRadar data={radarData} title="Maturity Model Preview" />
+              </CardSize>
             </Suspense>
           </div>
         </CardContent>
@@ -154,11 +160,12 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
 
       {/* Maturity Scoring Editor */}
       <Card className="bg-card/50">
-        <CardHeader>
-          <CardTitle className="text-sm font-semibold flex items-center gap-2">
-            <Activity className="h-4 w-4" /> Maturity Scoring
-          </CardTitle>
-        </CardHeader>
+        <CardHeading
+          icon={Activity}
+          title="Maturity Scoring"
+          titleClassName="text-sm font-semibold"
+          iconClassName="h-4 w-4"
+        />
         <CardContent className="space-y-4">
           {Object.entries(formData.maturityScores).map(([pillar, score]) => (
             <div key={pillar}>
@@ -183,9 +190,10 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
 
       {/* Metadata Card */}
       <Card className="bg-card/50">
-        <CardHeader>
-          <CardTitle className="text-sm font-semibold text-muted-foreground">Metadata</CardTitle>
-        </CardHeader>
+        <CardHeading
+          title="Metadata"
+          titleClassName="text-sm font-semibold text-muted-foreground"
+        />
         <CardContent className="space-y-4">
           <MetadataSelect
             id="fw-cloud-provider"
@@ -298,9 +306,7 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
       content: (
         <>
           <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">CLI Command Example</CardTitle>
-            </CardHeader>
+            <CardHeading title="CLI Command Example" titleClassName="text-sm" />
             <CardContent>
               <Textarea
                 value={formData.commandExample}
@@ -313,16 +319,17 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between py-2">
-              <CardTitle className="text-sm">Terraform / IaC</CardTitle>
-              <Badge variant="outline">HCL</Badge>
-            </CardHeader>
+            <CardHeading
+              title="Terraform / IaC"
+              titleClassName="text-sm"
+              actions={<Badge variant="outline">HCL</Badge>}
+            />
             <CardContent className="p-0">
               <Textarea
                 value={formData.terraformCode}
                 onChange={(e) => handleChange('terraformCode', e.target.value)}
                 aria-label="Terraform code"
-                className="w-full min-h-75 border-none resize-none p-4 font-mono text-sm bg-muted text-foreground"
+                className="w-full min-h-75 rounded-t-none rounded-b-[11px] border-none resize-none p-4 font-mono text-sm bg-muted text-foreground"
                 placeholder="# Resource definitions..."
                 spellCheck={false}
               />
@@ -338,9 +345,7 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
       content: (
         <>
           <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">Official Documentation URL</CardTitle>
-            </CardHeader>
+            <CardHeading title="Official Documentation URL" titleClassName="text-sm" />
             <CardContent>
               <Input
                 value={formData.docLink}
@@ -349,16 +354,14 @@ export default function FrameworkReviewBoard({ blog, onSave, onPublish, onDelete
                 className="font-mono text-xs"
                 placeholder="https://docs.provider.com/framework/welcome.html"
               />
-              <p className="text-xs text-muted-foreground mt-2">
+              <p className="mt-2 mb-0 text-xs text-muted-foreground">
                 This appears on the Resources tab and the header button.
               </p>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">Official Source URLs</CardTitle>
-            </CardHeader>
+            <CardHeading title="Official Source URLs" titleClassName="text-sm" />
             <CardContent>
               <Textarea
                 value={lines('frameworkSourceUrls')}
@@ -372,9 +375,7 @@ https://docs.aws.amazon.com/..."
           </Card>
 
           <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">AI/Scraping Prompt Metadata</CardTitle>
-            </CardHeader>
+            <CardHeading title="AI/Scraping Prompt Metadata" titleClassName="text-sm" />
             <CardContent className="space-y-3">
               {[
                 ['frameworkKnowledgePrompt', 'framework-knowledge-prompt', 'Knowledge Prompt'],

@@ -28,6 +28,7 @@
  * not go is not recorded, so the next due run tries again; the notifier's own
  * per-source cooldown stops two instances from double-sending.
  */
+import { SITE_ORIGIN } from '../cms/piece-address.js';
 import { readLedger } from './ledger-store.js';
 import { CURRENCY, monthOf, previousMonthOf } from './model.js';
 import { buildSummary, changeSnapshot, readSnapshot, refreshSnapshot } from './snapshot.js';
@@ -52,7 +53,7 @@ export function digestMessage(month, figures) {
     `AI usage (site estimate): ${usd(figures?.aiCostUsd)}`,
     `Subscriptions outside Azure (ledger): ${usd(figures?.servicesMonthly)} a month`,
     '',
-    `Azure's figure can still move until the invoice closes. Details: /admin/cost`,
+    `Azure's figure can still move until the invoice closes. Details: ${SITE_ORIGIN}/admin/cost`,
   ].join('\n');
 }
 
@@ -83,7 +84,8 @@ async function tellNewSignals(say, wanted, known) {
   const told = [];
   for (const sig of wanted) {
     if (known[sig.id]) continue;
-    const sent = await say(sig.title, `${sig.detail}\n\n${sig.href}`, sig.severity);
+    // A full address: Telegram cannot open a link that starts at "/".
+    const sent = await say(sig.title, `${sig.detail}\n\n${SITE_ORIGIN}${sig.href}`, sig.severity);
     if (sent) told.push(sig.id);
   }
   return told;

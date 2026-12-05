@@ -48,10 +48,10 @@ import {
 import {
   MCP_CONTAINER,
   fail,
-  isPreconditionFailure,
   prepareCompletion,
   userIdOf,
 } from './mcp-oauth-callback.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 
 /** Why a server cannot use Connect, or null when it can. */
 function connectRefusal(server, serverId) {
@@ -148,7 +148,7 @@ async function storeConnection(ctx, context, { serverId, spent, updates, name })
     await ctx.store.patchDoc(MCP_CONTAINER, serverId, updates, { ifMatch: spent._etag });
     return null;
   } catch (error) {
-    if (isPreconditionFailure(error)) {
+    if (isPreconditionFailed(error)) {
       return fail(
         409,
         `${name} changed while the sign-in was in progress, so it was not accepted. Press Connect on its card to start again.`,

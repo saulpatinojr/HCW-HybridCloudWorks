@@ -21,7 +21,10 @@ vi.mock('@/lib/recordSources', async (importOriginal) => ({
   loadRecords: (...args) => loadRecords(...args),
 }));
 
-const { default: RecordPicker, SEARCH_DELAY_MS } = await import('./RecordPicker');
+const { default: RecordPicker, LIST_WORDS, SEARCH_DELAY_MS } = await import('./RecordPicker');
+
+/** An error the way lib/api.js throws one for an answer with this status. */
+const failure = (status, message) => Object.assign(new Error(message), { status });
 
 const TALKS = [
   { id: 'event-102', title: 'Another Example Talk', date: '2026-09-01', url: null, technology: '' },
@@ -214,6 +217,8 @@ describe('RecordPicker', () => {
     expect(screen.getByRole('combobox', { name: 'Technology' })).toBeInTheDocument();
     // The figures above the list are announced when they change.
     expect(screen.getByRole('status')).toHaveTextContent('3 available');
+    // No paragraph space under the line, so it sits close to the list (#2064).
+    expect(screen.getByRole('status')).toHaveClass('mb-0');
   });
 
   it('is named after its source when no title is given', async () => {
@@ -728,10 +733,10 @@ describe('RecordPicker', () => {
 
   describe('a failed read', () => {
     it('shows the failure as an alert, with no rows left beside it, and reads again on Try again', async () => {
-      loadRecords.mockRejectedValue(new Error('the service is busy'));
+      loadRecords.mockRejectedValue(failure(503, 'the service is busy'));
       await renderPicker();
       const alert = screen.getByRole('alert');
-      expect(alert).toHaveTextContent('Could not read the list: the service is busy');
+      expect(alert).toHaveTextContent(LIST_WORDS.failed);
       expect(group().queryByRole('listitem')).not.toBeInTheDocument();
 
       loadRecords.mockResolvedValue(answer());
@@ -739,6 +744,27 @@ describe('RecordPicker', () => {
       await settle();
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
       expect(group().getAllByRole('listitem')).toHaveLength(3);
+    });
+
+    // Fixed words chosen from the status code, never the error's own text
+    // (#2035): that can be the server's sentence or a timeout message that
+    // names the request's address.
+    it.each([
+      ['not found (404)', failure(404, 'cms/records/speaking failed with HTTP 404.'), 'notFound'],
+      ['not allowed (403)', failure(403, 'Forbidden for this role'), 'notAllowed'],
+      ['not signed in (401)', failure(401, 'Sign in again'), 'notAllowed'],
+      [
+        'no answer at all (a timeout)',
+        new Error('The request to https://example.com/api/cms/records/speaking timed out.'),
+        'unreachable',
+      ],
+      ['any other status (500)', failure(500, 'Internal detail from the server'), 'failed'],
+    ])('says "%s" in fixed words and never the error’s own text', async (_, err, key) => {
+      loadRecords.mockRejectedValue(err);
+      await renderPicker();
+      const alert = screen.getByRole('alert');
+      expect(alert).toHaveTextContent(LIST_WORDS[key]);
+      expect(alert).not.toHaveTextContent(err.message);
     });
 
     it('holds the old failure back while a new search is being read', async () => {
@@ -766,10 +792,10 @@ describe('RecordPicker', () => {
     it('shows the new failure when the search after a failure fails too', async () => {
       loadRecords.mockRejectedValue(new Error('the service is busy'));
       await renderPicker();
-      loadRecords.mockRejectedValue(new Error('still busy'));
+      loadRecords.mockRejectedValue(failure(404, 'still busy'));
       fireEvent.change(searchBox(), { target: { value: 'example' } });
       await settle(SEARCH_DELAY_MS);
-      expect(screen.getByRole('alert')).toHaveTextContent('Could not read the list: still busy');
+      expect(screen.getByRole('alert')).toHaveTextContent(LIST_WORDS.notFound);
     });
 
     it('keeps the Technology pull-down, and the focus on it, through a failed read with "All technologies" chosen', async () => {
@@ -938,7 +964,7 @@ describe('RecordPicker', () => {
   describe('a preferred technology', () => {
     const select = () => screen.getByRole('combobox', { name: 'Technology' });
 
-    it('starts the filter on it when the source names exactly that technology, and reads again filtered', async () => {
+    it('starts the filter on it when the source names exactly that technology (a name the provider list does not have), and reads again filtered', async () => {
       loadRecords.mockImplementation((_source, { technology }) =>
         Promise.resolve(technology ? answer([TALKS[1]]) : answer())
       );
@@ -967,7 +993,7 @@ describe('RecordPicker', () => {
       ).toEqual(['', 'Another Vendor', 'Example Cloud']);
     });
 
-    it('matches letter for letter: the same name in other capitals is another name', async () => {
+    it('matches a name the provider list does not have letter for letter: in other capitals it is another name', async () => {
       await renderPicker({ preferredTechnology: 'example cloud' });
       expect(loadRecords).toHaveBeenCalledTimes(1);
       expect(select()).toHaveValue('');
@@ -1019,6 +1045,54 @@ describe('RecordPicker', () => {
       expect(loadRecords).toHaveBeenCalledTimes(1);
       expect(select()).toHaveValue('');
     });
+
+    // #2035: between the whole list and the filtered one, the whole list is
+    // on screen. "Select all available" pressed then must tick nothing the
+    // filter is about to hide.
+    it('holds "Select all available" back between the whole list and the filtered answer, then acts on the filtered list only', async () => {
+      const onChange = vi.fn();
+      let finish;
+      loadRecords.mockImplementation((_source, { technology }) =>
+        technology
+          ? new Promise((resolve) => {
+              finish = () => resolve(answer([TALKS[1]]));
+            })
+          : Promise.resolve(answer())
+      );
+      await renderPicker({
+        preferredTechnology: 'Example Cloud',
+        multiple: true,
+        selected: [],
+        onChange,
+      });
+      // The whole list is still drawn while the filtered one is on its way.
+      expect(select()).toHaveValue('Example Cloud');
+      expect(group().getAllByRole('listitem')).toHaveLength(3);
+      const button = group().getByRole('button', { name: 'Select all available' });
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.click(button);
+      expect(onChange).not.toHaveBeenCalled();
+
+      await act(async () => finish());
+      expect(group().getAllByRole('listitem')).toHaveLength(1);
+      const ready = group().getByRole('button', { name: 'Select all available' });
+      expect(ready).not.toHaveAttribute('aria-disabled');
+      fireEvent.click(ready);
+      expect(onChange).toHaveBeenCalledWith(['event-101']);
+    });
+  });
+
+  it('holds "Select all available" back while typed text has not been searched yet', async () => {
+    const onChange = vi.fn();
+    await renderPicker({ multiple: true, selected: [], onChange });
+    loadRecords.mockResolvedValue(answer([TALKS[1]]));
+    fireEvent.change(searchBox(), { target: { value: 'example talk' } });
+    // The old rows are on screen, but the search box already asks for fewer.
+    fireEvent.click(group().getByRole('button', { name: 'Select all available' }));
+    expect(onChange).not.toHaveBeenCalled();
+    await settle(SEARCH_DELAY_MS);
+    fireEvent.click(group().getByRole('button', { name: 'Select all available' }));
+    expect(onChange).toHaveBeenCalledWith(['event-101']);
   });
 
   it('starts again from an empty search when it is given another source', async () => {

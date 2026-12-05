@@ -1,0 +1,45 @@
+/** A `GET cms/security-findings` success body, in the shape the route answers. */
+export const SECURITY_FINDINGS = Object.freeze({
+  ok: true,
+  workspace: { name: 'Example workspace' },
+  dashboardUrl: 'https://app.aikido.dev/',
+  issuesUrl: 'https://app.aikido.dev/queue',
+  total: 57,
+  bySeverity: { critical: 2, high: 9, medium: 30, low: 15 },
+  unclassified: 1,
+  byType: {
+    open_source: 31,
+    sast: 12,
+    leaked_secret: 1,
+    iac: 6,
+    docker_container: 5,
+    brand_new_type: 2,
+  },
+  overdue: 4,
+  topRules: [
+    {
+      rule: 'Prototype pollution in a dependency',
+      type: 'open_source',
+      severity: 'high',
+      count: 9,
+    },
+    { rule: 'Unsanitised input reaches eval', type: 'sast', severity: 'critical', count: 2 },
+    { rule: 'Storage account allows public access', type: 'iac', severity: 'medium', count: 6 },
+    {
+      rule: 'Base image is out of support',
+      type: 'docker_container',
+      severity: 'medium',
+      count: 5,
+    },
+    { rule: 'Hard-coded API key', type: 'leaked_secret', severity: 'high', count: 1 },
+    { rule: 'Unpinned action', type: 'brand_new_type', severity: 'low', count: 1 },
+  ],
+  topLocations: [
+    { name: 'example-org/example-repo', kind: 'code', severity: 'critical', count: 40 },
+    { name: 'img-example-lab-addon', kind: 'container', severity: 'medium', count: 5 },
+    { name: 'www.example.com', kind: 'domain', severity: 'low', count: 2 },
+  ],
+  truncated: false,
+  fetchedAt: '2026-12-05T10:00:00.000Z',
+  cachedAt: '2026-12-05T10:00:00.000Z',
+});

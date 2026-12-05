@@ -29,6 +29,7 @@ import {
   normalizeReminders,
   readStoredReminders,
 } from "./settings.js";
+import { isLostWriteRace } from "../cosmos-precondition.js";
 
 /** Read → merge → write-if-unchanged attempts on the reminders document. */
 export const SYNC_WRITE_ATTEMPTS = 4;
@@ -100,7 +101,7 @@ async function writeRows(store, current, rows) {
     }
     return true;
   } catch (error) {
-    if (error?.code === 412 || error?.code === 409) return false;
+    if (isLostWriteRace(error)) return false;
     throw error;
   }
 }

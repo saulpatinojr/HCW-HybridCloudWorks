@@ -121,12 +121,10 @@ function LinkField({ form, onChange, onPick }) {
           />
         }
       >
-        {/* Named here as well as by its label: the shared Input otherwise takes
-            its name from the placeholder, and would be read out as "https://". */}
+        {/* Named by the label above, through its id. */}
         <Input
           id="nl-block-url"
           type="url"
-          aria-label="Link"
           placeholder="https://"
           value={form.url}
           onChange={(event) => onChange(event.target.value)}
@@ -134,11 +132,10 @@ function LinkField({ form, onChange, onPick }) {
           required
         />
       </PickRow>
-      {/* While it is empty it takes back the gap above it, so the form is
-          spaced as it was before the line existed. */}
-      <PickNote id={PICK_NOTE_ID} className="empty:-mt-1.5">
-        {blockPickNote(form)}
-      </PickNote>
+      {/* No class of its own: the line has no gap under it and, while it is
+          empty, no height, so the form is spaced as it was before the line
+          existed. With words in it, it sits under the box like a hint. */}
+      <PickNote id={PICK_NOTE_ID}>{blockPickNote(form)}</PickNote>
     </div>
   );
 }

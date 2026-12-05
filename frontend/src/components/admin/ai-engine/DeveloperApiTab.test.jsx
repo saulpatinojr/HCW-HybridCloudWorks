@@ -114,6 +114,37 @@ describe('DeveloperApiTab', () => {
     expect(screen.getByText(/No key can publish anything/)).toBeInTheDocument();
   });
 
+  it('keeps what each control does beside it, and the explanations behind the question marks (#1951)', async () => {
+    listDeveloperKeys.mockResolvedValue(answer([ACTIVE]));
+    renderTab();
+    await screen.findByRole('heading', { name: 'Organizer keys' });
+    // What a switch, a rotation, a revoke and a delete do stays in view.
+    expect(
+      screen.getByText(/A scope switched off here applies on the key’s very next request/)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Rotating or revoking cuts the old key/)).toBeInTheDocument();
+    expect(screen.getByText(/No key can publish anything/)).toBeInTheDocument();
+    expect(screen.getByText(/A delete cannot be undone/)).toBeInTheDocument();
+    // What each card is, only once its question mark is pressed.
+    const explained = [
+      ['About Developer API', /lets event organizers manage their calls for speakers/],
+      ['About Make a key for an organizer', /One key per organizer/],
+      ['About Organizer keys', /Every key made here, active first/],
+      ['About What to send an organizer', /none of it secret/],
+      ['About What a key can reach', /as it reports itself/],
+      ['About Erase a speaker’s proposals', /For when a speaker asks you to delete their data/],
+    ];
+    for (const [, words] of explained) expect(screen.queryByText(words)).not.toBeInTheDocument();
+    for (const [name, words] of explained) {
+      fireEvent.click(screen.getByRole('button', { name }));
+      expect(screen.getByRole('group', { name })).toHaveTextContent(words);
+      fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    }
+    for (const title of ['Make a key', 'Organizer keys', 'What to send', 'Reachable endpoints']) {
+      expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+    }
+  });
+
   it('refuses to make a key without a name or a scope, before any call', async () => {
     listDeveloperKeys.mockResolvedValue(answer([]));
     renderTab();
@@ -307,5 +338,57 @@ describe('DeveloperApiTab', () => {
     expect(await screen.findByText('The organizer keys could not be read')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Try again|Retry/ }));
     expect(await screen.findByText(/No organizer keys yet/)).toBeInTheDocument();
+  });
+
+  it('says the keys could not be read, and offers no Make key, for an answer with no key list in it (#2059)', async () => {
+    // The server always sends the keys and the scopes as lists, also when no
+    // key was made. An answer without them (nothing at all, an empty one, or
+    // one where either is missing or is not a list) means the keys are not
+    // known, so the tab must not say there are none.
+    const bodies = [
+      null,
+      {},
+      { ok: true },
+      { keys: [] },
+      { scopes: SCOPES },
+      { keys: null, scopes: SCOPES },
+      { keys: {}, scopes: SCOPES },
+      { keys: [ACTIVE], scopes: 'events:read' },
+    ];
+    for (const body of bodies) {
+      listDeveloperKeys.mockResolvedValue(body);
+      const { unmount } = renderTab();
+      expect(await screen.findByText('The organizer keys could not be read')).toBeInTheDocument();
+      expect(screen.getByText('The answer did not include the list of keys.')).toBeInTheDocument();
+      expect(screen.queryByText(/No organizer keys yet/)).toBeNull();
+      expect(screen.queryByRole('button', { name: /Make key/ })).toBeNull();
+      expect(screen.queryByRole('button', { name: /Rotate key/ })).toBeNull();
+      expect(screen.getByRole('button', { name: /Try again|Retry/ })).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it('a make whose re-read comes back empty still shows the key once, and says the list may be stale (#2059)', async () => {
+    listDeveloperKeys.mockResolvedValueOnce(answer([])).mockResolvedValue({});
+    createDeveloperKey.mockResolvedValue({
+      ok: true,
+      key: ACTIVE,
+      secret: SECRET,
+      shownOnce: true,
+    });
+    renderTab();
+    fireEvent.change(await screen.findByLabelText('Organizer name'), {
+      target: { value: 'Cloud Day' },
+    });
+    fireEvent.click(screen.getByRole('switch', { name: 'Read events' }));
+    fireEvent.click(screen.getByRole('button', { name: /Make key/ }));
+    expect(await screen.findByTestId('developer-secret')).toHaveTextContent(SECRET);
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Saved, but the list could not be re-read' })
+      )
+    );
+    expect(screen.getByText('The organizer keys could not be read')).toBeInTheDocument();
+    expect(screen.queryByText(/No organizer keys yet/)).toBeNull();
   });
 });

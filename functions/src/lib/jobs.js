@@ -47,6 +47,7 @@ import { buildJobSweeper } from './job-sweeper.js';
 import { enqueueJob, getJob } from './job-routes.js';
 import { DEFAULT_TIMEOUT_MS, JOBS_CONTAINER, registry } from './job-model.js';
 import { logFailure, storedFailure, errorFacts } from './http/error-response.js';
+import { isPreconditionFailed } from './cosmos-precondition.js';
 
 export {
   JOBS_CONTAINER,
@@ -74,7 +75,7 @@ function truncate(text, max = MAX_ERROR_CHARS) {
 
 function isPreconditionFailure(err) {
   const code = err?.code ?? err?.statusCode;
-  return code === 412 || code === 'PreconditionFailed';
+  return isPreconditionFailed(err) || code === 'PreconditionFailed';
 }
 
 // ---------------------------------------------------------------------------

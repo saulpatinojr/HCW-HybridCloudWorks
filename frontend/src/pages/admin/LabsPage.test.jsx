@@ -89,6 +89,15 @@ beforeEach(() => {
 
 const hubTabs = () => screen.getByRole('tablist', { name: 'Labs' });
 
+/**
+ * What the question mark beside a heading says. The explanation is not on
+ * the page until its question mark is pressed, so a test opens it first.
+ */
+function explanationOf(heading) {
+  fireEvent.click(screen.getByRole('button', { name: `About ${heading}` }));
+  return screen.getByRole('group', { name: `About ${heading}` });
+}
+
 describe('which panel the page shows', () => {
   it('opens on the Catalogue when there is no ?tab= (ADR 0033)', async () => {
     render(<LabsPage />);
@@ -147,6 +156,13 @@ describe('which panel the page shows', () => {
     expect(screen.getByText(/A Lab is a catalogue row/)).toBeInTheDocument();
     expect(screen.getByText(/The Desktop is the Coder workspace/)).toBeInTheDocument();
     expect(screen.getByText(/The Agent is the job runner/)).toBeInTheDocument();
+    // What the Page is comes from the nav registry, the same words the menu
+    // shows; the Page kept its own copy of them before (#2064).
+    expect(
+      screen.getByText(
+        'Hands-on learning environments per provider, and the agent and desktop behind them.'
+      )
+    ).toBeInTheDocument();
   });
 });
 
@@ -223,6 +239,79 @@ describe('the Console, opened on a job (ADR 0033)', () => {
     expect(await screen.findByText('job-9')).toBeInTheDocument();
     await waitFor(() => expect(postJSON).toHaveBeenCalledWith('getLabJob', { jobId: 'job-9' }));
     expect(screen.getByLabelText('Job type')).toHaveValue('ansible-check');
+  });
+});
+
+describe('what each tab is, behind the question mark beside its heading (#1951)', () => {
+  it('Catalogue: what Validate does stays above the rows; what the list is, is one press away', async () => {
+    render(<LabsPage />);
+    await screen.findByText(labs[0].title);
+    expect(screen.getByRole('heading', { level: 2, name: 'Every lab' })).toBeInTheDocument();
+    expect(screen.getByText(/Validate runs that lab's check on the lab host/)).toBeInTheDocument();
+    expect(screen.queryByText(/The catalogue is a file in the repository/)).not.toBeInTheDocument();
+    expect(explanationOf('Every lab')).toHaveTextContent(
+      /The catalogue is a file in the repository, so a new lab or a changed step is a pull request/
+    );
+  });
+
+  it('Dashboard: a Concepts card shows its state, and its definition is one press away', async () => {
+    searchParams = 'tab=dashboard';
+    render(<LabsPage />);
+    const agent = (await screen.findByRole('heading', { name: 'Agent' })).closest('[data-concept]');
+    expect(agent).toHaveTextContent('1 agent(s) connected');
+    expect(agent).not.toHaveTextContent('The job runner on the lab host');
+    expect(explanationOf('Agent')).toHaveTextContent(/The job runner on the lab host/);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(explanationOf('Desktop')).toHaveTextContent(/The Coder workspace a learner opens/);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(explanationOf('Lab')).toHaveTextContent(/A catalogue row/);
+  });
+
+  it('Jobs: opens on a heading, with what the list is one press away', async () => {
+    postJSON.mockResolvedValue(
+      snapshot({ jobs: [{ id: 'job-1', type: 'shell-echo', status: 'succeeded' }] })
+    );
+    searchParams = 'tab=jobs';
+    render(<LabsPage />);
+    expect(await screen.findByRole('heading', { level: 2, name: 'Every run' })).toBeInTheDocument();
+    expect(screen.queryByText(/newest first/)).not.toBeInTheDocument();
+    const said = explanationOf('Every run');
+    expect(said).toHaveTextContent(/newest first/);
+    expect(within(said).getByRole('link', { name: 'the Console tab' })).toHaveAttribute(
+      'href',
+      '/admin/labs?tab=console'
+    );
+  });
+
+  it('Console: what Submit job sets going stays beside the button', async () => {
+    searchParams = 'tab=console';
+    render(<LabsPage />);
+    const submit = await screen.findByRole('button', { name: 'Submit job' });
+    // In the same box as the button, with no press.
+    expect(submit.parentElement).toHaveTextContent(
+      /The agent only ever runs fixed, sandboxed commands, and the payload is handed to the command as a read-only file/
+    );
+    expect(screen.queryByText(/asks the server again every few seconds/)).not.toBeInTheDocument();
+    expect(explanationOf('Job output')).toHaveTextContent(
+      /asks the server again every few seconds/
+    );
+  });
+
+  it('Settings: opens on a heading, with where the steps run one press away', async () => {
+    searchParams = 'tab=settings';
+    render(<LabsPage />);
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Provisioning steps' })
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/one run of/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Setting up a new agent, in order/)).not.toBeInTheDocument();
+    const said = explanationOf('Provisioning steps');
+    expect(said).toHaveTextContent(/all of it is one run of lab-host\/bootstrap\.sh/);
+    expect(said).toHaveTextContent(/lab-host\/ansible\/roles\/labs_agent\//);
+    expect(within(said).getByRole('link', { name: 'the Agents tab' })).toHaveAttribute(
+      'href',
+      '/admin/labs?tab=agents'
+    );
   });
 });
 

@@ -168,6 +168,62 @@ describe('field rules', () => {
     ).toEqual({ reach: null, attendees: null, views: null, credits: 3 });
   });
 
+  // #2051: a list that is too long is refused where a cut would look like a
+  // complete save. Scoring tiers are refused, as applicationQuestions and
+  // responses already were.
+  it('program: scoring holds up to 50 labelled tiers, and more is refused, not clipped', () => {
+    const tiers = (count) =>
+      Array.from({ length: count }, (_, i) => ({ label: `Tier ${i + 1}`, credits: i }));
+    const scoring = (list) =>
+      validateProgram({ name: 'Example Program', scoring: { unit: 'credits', tiers: list } });
+    expect(scoring(tiers(50)).value.scoring.tiers).toHaveLength(50);
+    expect(scoring(tiers(51)).error).toBe('scoring.tiers must hold at most 50 tiers');
+    // Entries that are left out anyway do not count toward the limit.
+    const padded = [...tiers(50), { credits: 5 }, 'not a tier', null];
+    expect(scoring(padded).value.scoring.tiers).toHaveLength(50);
+    // A change to a stored program is held to the same rule as a new one.
+    expect(
+      validateProgram({ scoring: { unit: 'credits', tiers: tiers(51) } }, { partial: true }).error
+    ).toBe('scoring.tiers must hold at most 50 tiers');
+  });
+
+  // Left as it was, on purpose (#2051): the Settings editor puts no limit on
+  // its custom field rows, so a refusal here would turn a save the screen
+  // accepts today into a failed one. The API description says the same.
+  it('program: custom fields are cut to the first 50 usable entries and are never refused', () => {
+    const fields = (count) =>
+      Array.from({ length: count }, (_, i) => ({ id: `field-${i + 1}`, label: `Field ${i + 1}` }));
+    const custom = (list) => validateProgram({ name: 'Example Program', customFields: list });
+    const kept = custom(fields(60)).value.customFields;
+    expect(kept).toHaveLength(50);
+    expect(kept[0]).toEqual({ id: 'field-1', label: 'Field 1', type: 'text' });
+    expect(kept[49].id).toBe('field-50');
+    // An entry with no id or no label, or that is not an object, is left out before the count.
+    const mixed = [{ id: 'only-an-id' }, { label: 'Only a label' }, 'text', null, ...fields(50)];
+    expect(custom(mixed).value.customFields).toHaveLength(50);
+    expect(custom(mixed).value.customFields[0].id).toBe('field-1');
+    expect(custom('not a list').value.customFields).toEqual([]);
+  });
+
+  // Left as it was, on purpose (#2051), for the same reason: no form limits
+  // how long a link may be. The API description says the same.
+  it('a link over 2,000 characters is cut to 2,000 and then checked, not refused', () => {
+    const long = `https://example.com/${'a'.repeat(2100)}`;
+    expect(long.length).toBeGreaterThan(2000);
+    expect(
+      validateProgram({ name: 'Example Program', applicationUrl: long }).value.applicationUrl
+    ).toBe(long.slice(0, 2000));
+    expect(
+      validateProgram({ contributionTrackerUrl: long }, { partial: true }).value
+        .contributionTrackerUrl
+    ).toBe(long.slice(0, 2000));
+    expect(validateEvidence({ url: long }, { partial: true }).value.url).toBe(long.slice(0, 2000));
+    // The check runs on what is left after the cut, so the address must still be http(s).
+    expect(
+      validateEvidence({ url: `ftp://example.com/${'a'.repeat(2100)}` }, { partial: true }).error
+    ).toBe('url must be an http(s) URL');
+  });
+
   it('application: a badge may be a site path, custom values are trimmed strings, flags default on', () => {
     const ok = validateApplication({
       programId: 'p',
@@ -215,5 +271,53 @@ describe('field rules', () => {
       value: { requirementId: null },
     });
     expect(validateEvidence({ ...base, requirementId: 'x'.repeat(300) }).value.requirementId).toHaveLength(100);
+  });
+});
+
+describe("a stored file's address (#2061)", () => {
+  const file = (url, path) => ({ name: 'slides.pdf', url, ...(path ? { path } : {}) });
+  const filesOf = (list) => validateApplication({ files: list }, { partial: true }).value.files;
+
+  it('keeps a web address or a path on this site, as a badge is held', () => {
+    const kept = filesOf([
+      file('https://example.com/slides.pdf'),
+      file('http://example.com/slides.pdf'),
+      file('/api/public/media/speakerevents/ambassador/a.pdf'),
+    ]);
+    expect(kept.map((f) => f.url)).toEqual([
+      'https://example.com/slides.pdf',
+      'http://example.com/slides.pdf',
+      '/api/public/media/speakerevents/ambassador/a.pdf',
+    ]);
+  });
+
+  it('leaves out an address that is neither, rather than refusing the whole save', () => {
+    const odd = [
+      'javascript:alert(1)',
+      'nope',
+      'slides.pdf',
+      'ftp://example.com/a',
+      '//example.com/a',
+      '/\\example.com/a',
+    ];
+    const result = validateApplication({ files: odd.map((url) => file(url)) }, { partial: true });
+    expect(result.error).toBeUndefined();
+    expect(result.value.files).toEqual([]);
+    // An entry that also has a stored path keeps the path, and no address.
+    const withPath = validateEvidence(
+      { images: [file('javascript:alert(1)', 'ambassador/application-1/a.png')] },
+      { partial: true }
+    ).value.images;
+    expect(withPath).toEqual([
+      expect.objectContaining({ url: null, path: 'ambassador/application-1/a.png' }),
+    ]);
+  });
+
+  it('a badge that starts with two slashes is another site, and is refused', () => {
+    for (const badgeImageUrl of ['//example.com/badge.png', '/\\example.com/badge.png']) {
+      expect(validateApplication({ programId: 'p', badgeImageUrl }).error).toBe(
+        'badgeImageUrl must be an http(s) URL or a site path'
+      );
+    }
   });
 });

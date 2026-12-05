@@ -17,6 +17,7 @@ import { TabError, TabLoading } from '@/components/admin/integrations/TabNotice'
 import { AlertTriangle, ExternalLink, KeyRound, RefreshCw, ShieldCheck } from 'lucide-react';
 
 import { toneClasses } from '@/lib/status';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { LEVELS, categoryRows, readTiles, safeHref, truncatedNote } from './codeQuality';
 
 // A finding's level, as a tone. High is bad and medium needs attention;
@@ -47,7 +48,7 @@ function LevelBadge({ level }) {
   );
 }
 
-function ExternalAnchor({ href, children, className = '' }) {
+export function ExternalAnchor({ href, children, className = '' }) {
   const safe = safeHref(href);
   if (!safe) return <span className={className}>{children}</span>;
   return (
@@ -65,11 +66,12 @@ function ExternalAnchor({ href, children, className = '' }) {
 function Header({ code }) {
   const busy = code.loading || code.refreshing;
   return (
-    <div className="flex flex-wrap items-start justify-between gap-4">
-      <p className="text-sm text-muted-foreground">
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* What the tab reads is one press away, not a paragraph above the figures (#1951). */}
+      <SectionHeading as="h2" className="text-lg" title="Code and Security">
         Qlty’s grades and open issues for this repository, read server-side and cached for ten
         minutes. Counts, rules and paths only; the findings themselves live on Qlty.
-      </p>
+      </SectionHeading>
       <Button variant="outline" size="sm" onClick={code.refresh} disabled={busy}>
         <RefreshCw className={`mr-2 h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} /> Refresh
       </Button>
@@ -77,25 +79,29 @@ function Header({ code }) {
   );
 }
 
-function NotConfigured({ body }) {
+/**
+ * "Not configured" for a summary tab: which key to add on the Keys tab, and a
+ * link out to the service. Shared by Code and Security and Security findings.
+ */
+export function NotConfiguredNote({ service, keyText, after = '', href, linkText }) {
   return (
     <div
       role="status"
-      className="flex flex-wrap items-start gap-3 rounded-lg border border-warn-border bg-warn-soft p-4 text-sm"
+      className="flex flex-wrap items-start gap-3 rounded-xl border border-warn-border bg-warn-soft p-4 text-sm"
     >
       <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
       <div className="min-w-0 flex-1 space-y-1">
-        <p className="font-medium">Qlty is not configured.</p>
+        <p className="font-medium">{service} is not configured.</p>
         <p className="text-muted-foreground">
-          Add the Qlty access token on the{' '}
+          Add {keyText} on the{' '}
           <Link to="/admin/integrations?tab=keys" className="underline underline-offset-2">
             Integrations Keys tab
           </Link>
-          , then press Refresh.
+          , then press Refresh.{after}
         </p>
-        {safeHref(body.projectUrl) ? (
-          <ExternalAnchor href={body.projectUrl} className="text-primary">
-            Open the project on Qlty <ExternalLink className="h-3 w-3" />
+        {safeHref(href) ? (
+          <ExternalAnchor href={href} className="text-primary">
+            {linkText} <ExternalLink className="h-3 w-3" />
           </ExternalAnchor>
         ) : null}
       </div>
@@ -103,11 +109,26 @@ function NotConfigured({ body }) {
   );
 }
 
+function NotConfigured({ body }) {
+  return (
+    <NotConfiguredNote
+      service="Qlty"
+      keyText="the Qlty access token"
+      href={body.projectUrl}
+      linkText="Open the project on Qlty"
+    />
+  );
+}
+
 function GradeTiles({ metrics }) {
   return (
-    <div role="list" aria-label="Qlty grades" className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+    <div
+      role="list"
+      aria-label="Qlty grades"
+      className="grid auto-rows-fr grid-cols-2 gap-4 sm:grid-cols-5"
+    >
       {readTiles(metrics).map(({ label, grade, percent }) => (
-        <div key={label} role="listitem" className="rounded-lg border bg-card p-3">
+        <div key={label} role="listitem" className="h-full rounded-xl border bg-card p-4">
           <p className="text-xs text-muted-foreground">{label}</p>
           <p className="mt-1 flex items-baseline gap-2">
             {grade ? (
@@ -132,7 +153,7 @@ function LevelCounts({ byLevel, label }) {
       {LEVELS.map((level) => (
         <li key={level} className="flex items-center gap-1.5 text-sm">
           <LevelBadge level={level} />
-          <span className="tabular-nums">{byLevel?.[level] ?? 0}</span>
+          <span className="font-mono tabular-nums">{byLevel?.[level] ?? 0}</span>
         </li>
       ))}
     </ul>
@@ -143,8 +164,18 @@ function StatCard({ title, total, children }) {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardDescription>{title}</CardDescription>
-        <CardTitle className="text-3xl tabular-nums">{total ?? 0}</CardTitle>
+        {/* The card's name is its heading and the figure is not (#2054, item
+            15): as a CardTitle the figure put "1353" and "48" in a screen
+            reader's list of headings, and left the card without a name there. */}
+        <CardTitle className="text-sm font-normal leading-normal tracking-normal text-muted-foreground">
+          {title}
+        </CardTitle>
+        <p
+          className="mb-0 font-mono text-3xl font-semibold leading-none tracking-tight tabular-nums"
+          data-testid="code-quality-total"
+        >
+          {total ?? 0}
+        </p>
       </CardHeader>
       <CardContent className="space-y-2">{children}</CardContent>
     </Card>
@@ -181,7 +212,7 @@ function CategoryCard({ byCategory }) {
             {rows.map(({ name, count }) => (
               <li key={name} className="flex justify-between gap-4">
                 <span className="truncate">{name}</span>
-                <span className="tabular-nums text-muted-foreground">{count}</span>
+                <span className="font-mono tabular-nums text-muted-foreground">{count}</span>
               </li>
             ))}
           </ul>
@@ -193,7 +224,7 @@ function CategoryCard({ byCategory }) {
   );
 }
 
-function TableCard({ title, label, headings, children }) {
+export function TableCard({ title, label, headings, children }) {
   return (
     <Card>
       <CardHeader className="pb-2">
@@ -236,7 +267,7 @@ function TopRules({ rows, href }) {
           <td className="py-1.5 pr-3">
             <LevelBadge level={row.level} />
           </td>
-          <td className="py-1.5 tabular-nums">{row.count}</td>
+          <td className="py-1.5 font-mono tabular-nums">{row.count}</td>
         </tr>
       ))}
     </TableCard>
@@ -254,7 +285,7 @@ function TopFiles({ rows, href }) {
           <td className="py-1.5 pr-3">
             <LevelBadge level={row.level} />
           </td>
-          <td className="py-1.5 tabular-nums">{row.count}</td>
+          <td className="py-1.5 font-mono tabular-nums">{row.count}</td>
         </tr>
       ))}
     </TableCard>

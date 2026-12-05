@@ -43,6 +43,7 @@
  * code, never a rule, an expression, a zone id or the token.
  */
 import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 import { authoredMessage, errorCode, isAuthoredError } from '../http/error-response.js';
 import { notConfiguredMessage } from '../cloudflare/prerequisites.js';
 import {
@@ -173,7 +174,7 @@ async function writeWatch(d, current, fields) {
     else await d.store.createDoc(CONTAINER, next);
     return true;
   } catch (error) {
-    if (error?.code === 412 || error?.code === 409) return false;
+    if (isLostWriteRace(error)) return false;
     throw error;
   }
 }

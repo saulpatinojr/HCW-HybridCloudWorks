@@ -294,7 +294,8 @@ test('an outline for the selected idea cites its sources, becomes a reviewed not
   const asked = page.waitForRequest(
     (r) => r.url().endsWith('/api/cms/brain/ask') && r.method() === 'POST'
   );
-  await main.getByRole('button', { name: 'Ask my brain' }).click();
+  // Exact: the heading's question mark is named "About Ask my brain" (#1951).
+  await main.getByRole('button', { name: 'Ask my brain', exact: true }).click();
   expect((await asked).postDataJSON()).toEqual({ question, mode: 'outline', contextId: idea.id });
 
   // (2) Two citations, each a link to its own protected source, and the

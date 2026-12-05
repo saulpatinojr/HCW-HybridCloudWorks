@@ -6,10 +6,13 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 
-import PlatformSettingsPage, { TABS, resolveTab } from './PlatformSettingsPage';
+import PlatformSettingsPage from './PlatformSettingsPage';
+import { TABS, resolveTab } from '@/components/admin/platform-settings/tabs';
+import { SidebarTabsContext } from '@/components/admin/shell/TabSidebar';
+import { tabsForPage } from '@/config/adminTabs';
 import { SETTINGS_INDEX } from '@/components/admin/platform-settings/AllSettingsTab';
 import { NAV_ITEMS } from '@/config/adminNav';
 import { settingRoute } from '@/components/admin/platform-settings/settingShared';
@@ -87,9 +90,9 @@ describe('tabs', () => {
       ['schedules', 'Scheduled tasks'],
       ['history', 'Change history'],
     ]);
-    expect(resolveTab('audio').id).toBe('audio');
-    expect(resolveTab('nope').id).toBe('index');
-    expect(resolveTab(null).id).toBe('index');
+    expect(resolveTab('audio')).toBe('audio');
+    expect(resolveTab('nope')).toBe('index');
+    expect(resolveTab(null)).toBe('index');
   });
 
   it('opens the All settings index with no ?tab=, reading nothing (ADR 0033)', async () => {
@@ -144,7 +147,7 @@ describe('tabs', () => {
 
   it('opens Platform from ?tab=platform, loading only administrators', async () => {
     renderAt('/admin/platform-settings?tab=platform');
-    await screen.findByText('Administrators & Platform Access');
+    await screen.findByRole('button', { name: 'About Administrators' });
     expect(screen.getByRole('tab', { name: 'Platform' }).getAttribute('aria-selected')).toBe(
       'true'
     );
@@ -202,6 +205,39 @@ describe('tabs', () => {
     renderAt('/admin/platform-settings?tab=history');
     expect(await screen.findByText(/No settings changes recorded yet/)).toBeTruthy();
     expect(routesAsked()).toEqual([HISTORY_ROUTE]);
+  });
+
+  // The admin design system keeps explanations off the page (#1951): each
+  // card's sentence is behind the question mark beside its heading. One row
+  // per card, so a card that loses its explanation fails here.
+  it.each([
+    ['index', 'About All settings', /this is the map/],
+    [
+      'platform',
+      'About Administrators',
+      /whether they are active\. Only a super admin can change a role/,
+    ],
+    ['content', 'About Default covers', /Blank means no default for that provider/],
+    [
+      'taxonomy',
+      'About Content types & idea origins',
+      /what will it become, and how did it become/,
+    ],
+    ['taxonomy', 'About Kinds', /What an item will become.*Order here is the order a picker shows/],
+    ['taxonomy', 'About Idea origins', /How an item became an idea/],
+    ['social', 'About Social autoposting', /they are identifiers, not secrets/],
+    ['audio', 'About Podcast feeds', /blank means no feed/],
+    ['audio', 'About Podcast voice', /refuses a job they cannot cover in full/],
+    ['audio', 'About Podcast voices', /there is no default/],
+    ['reminders', 'About Reminders', /weekly after that until it is marked done/],
+    ['history', 'About Change history', /counts and choices, never the contents/],
+  ])('%s: keeps the explanation behind "%s"', async (tab, name, says) => {
+    renderAt(`/admin/platform-settings?tab=${tab}`);
+    const button = await screen.findByRole('button', { name });
+    // Not on the page until it is asked for.
+    expect(screen.queryByText(says)).toBeNull();
+    fireEvent.click(button);
+    expect(screen.getByRole('group', { name }).textContent).toMatch(says);
   });
 
   it('lands an unknown ?tab= on the index rather than a blank page', async () => {
@@ -281,5 +317,50 @@ describe('tabs', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Audio' }));
     await screen.findByText('Podcast feeds');
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('inside the admin shell (#1951)', () => {
+  /** The page as the shell draws it on a desktop, with its Tabs sidebar listing this Page. */
+  const renderInShell = (url) => {
+    const held = { current: null };
+    const value = {
+      tabs: tabsForPage('platform-settings'),
+      registerSelect: (onSelect) => {
+        held.current = onSelect;
+        return () => {
+          if (held.current === onSelect) held.current = null;
+        };
+      },
+    };
+    render(
+      <MemoryRouter initialEntries={[url]}>
+        <SidebarTabsContext.Provider value={value}>
+          <PlatformSettingsPage />
+        </SidebarTabsContext.Provider>
+        <LocationProbe />
+      </MemoryRouter>
+    );
+    return held;
+  };
+
+  it('hides its own tab bar from md up, because the sidebar lists the same tabs', () => {
+    renderInShell('/admin/platform-settings?tab=content');
+    expect(screen.getByRole('tablist').className).toMatch(/(^|\s)md:hidden(\s|$)/);
+    // Still in the document, for a phone and for the panel's label.
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'platform-tab-content');
+  });
+
+  it('changes the tab the same way when the sidebar chooses one', async () => {
+    const held = renderInShell('/admin/platform-settings?tab=content');
+    await screen.findByText('Default covers');
+    expect(held.current).toBeTypeOf('function');
+    act(() => held.current('history'));
+    await waitFor(() =>
+      expect(screen.getByTestId('location').textContent).toBe(
+        '/admin/platform-settings?tab=history'
+      )
+    );
+    expect(await screen.findByText(/No settings changes recorded yet/)).toBeTruthy();
   });
 });

@@ -6,22 +6,8 @@
  */
 import { isHttpUrl, toCalendarDate } from './model.js';
 import { pieceAddress } from '../cms/piece-address.js';
-import {
-  NEVER_PUBLIC_STATUSES,
-  SQL_NOT_SOFT_DELETED,
-  SQL_PUBLIC_CLAUSE,
-  isPublicDocument,
-} from '../public-read-rules.js';
-
-/**
- * isPublicDocument's "never public" statuses, in SQL, so the picker lists no
- * draft the import would refuse. The same shape as public-content-manifest.js
- * SQL_NOT_OFF_SITE: `NOT IS_STRING` first (IN on a missing field is undefined
- * in Cosmos), then `NOT (… IN …)`.
- */
-const SQL_NOT_NEVER_PUBLIC =
-  '(NOT IS_STRING(c.contentStatus) OR NOT (c.contentStatus IN ' +
-  `(${[...NEVER_PUBLIC_STATUSES].map((s) => `"${s}"`).join(', ')})))`;
+import { namedTechnologies } from '../cms/stored-technologies.js';
+import { SQL_PUBLIC_DOCUMENT, isPublicDocument } from '../public-read-rules.js';
 import { parseCsv } from './csv.js';
 
 export { parseCsv } from './csv.js';
@@ -99,7 +85,7 @@ const selectedAs = (field) => (/^\w+$/.test(field) ? `c.${field}` : `c["${field}
  */
 const liveContentQuery = (fields) =>
   `SELECT TOP 500 ${fields.map(selectedAs).join(', ')} FROM c ` +
-  `WHERE ${SQL_PUBLIC_CLAUSE} AND ${SQL_NOT_SOFT_DELETED} AND ${SQL_NOT_NEVER_PUBLIC}`;
+  `WHERE ${SQL_PUBLIC_DOCUMENT}`;
 
 /**
  * The query that lists live pieces: what the evidence import's list reads,
@@ -143,14 +129,13 @@ export function isLiveContent(doc) {
  * (record-sources/readers.js) lists and filters talks by what this answers,
  * and the import below records the same list, so the two cannot disagree
  * about a talk that names its technologies.
+ *
+ * How the stored list is read (text only, trimmed, each once) is written
+ * once, in cms/stored-technologies.js, because a program's stored list is
+ * read the same way.
  */
 export function talkTechnologies(doc) {
-  const stored = Array.isArray(doc?.technologies) ? doc.technologies : [];
-  const named = stored
-    .filter((entry) => typeof entry === 'string')
-    .map((entry) => entry.trim())
-    .filter(Boolean);
-  return [...new Set(named)];
+  return namedTechnologies(doc);
 }
 
 function speakingToEvidence(doc) {

@@ -1,5 +1,7 @@
 import React from 'react';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeading';
+import InfoCard from '@/components/admin/shared/InfoCard';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
@@ -53,7 +55,7 @@ export function AtAGlance({
     <div
       role="group"
       aria-label="Health at a glance"
-      className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border bg-muted/30 px-4 py-3 text-sm"
+      className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border bg-muted/30 px-4 py-3 text-sm"
     >
       <GlanceItem label="Runtime config">
         <StatusBadge system={snapshotLoaded ? readinessStatus(readiness) : 'unknown'} />
@@ -80,6 +82,14 @@ export function AtAGlance({
       <GlanceItem label="Labs probe">
         <StatusBadge system={verdictStatus(labsVerdict.pass)} />
       </GlanceItem>
+      {/* What the tab below is a reading of, one press away (#1951). */}
+      <span className="ml-auto flex">
+        <InfoCard label="About this snapshot" align="end">
+          One read of the ops-health snapshot. Written by timers and schedulers that ran without
+          anyone watching — reported here, not asked for. Each card says when it was read; the
+          impact, the fix and a test for every row are on Checks.
+        </InfoCard>
+      </span>
     </div>
   );
 }
@@ -102,7 +112,7 @@ export function PulseStrip({ pulse, hub, now, error }) {
     <div
       role="group"
       aria-label="Health pulse"
-      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-lg border bg-muted/30 px-4 py-2 text-sm"
+      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-xl border bg-muted/30 px-4 py-2 text-sm"
     >
       <span className="flex min-w-0 items-center gap-2" data-testid="pulse-line">
         <HeartPulse className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -130,8 +140,20 @@ export function SnapshotNotice({ ops }) {
   return null;
 }
 
-export function TabIntro({ children }) {
-  return <p className="text-sm text-muted-foreground">{children}</p>;
+/**
+ * A tab's own heading. What the tab is for is one press away, behind the
+ * question mark beside it, where a grey paragraph used to open the tab
+ * (#1951). `action` is the tab's one button, on the right.
+ */
+export function TabHeading({ title, action = null, children }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <SectionHeading as="h2" className="text-lg" title={title}>
+        {children}
+      </SectionHeading>
+      {action}
+    </div>
+  );
 }
 
 export function OverviewTab({ ops, derived, identity, labs }) {
@@ -145,11 +167,6 @@ export function OverviewTab({ ops, derived, identity, labs }) {
         identityVerdict={evaluateIdentity(identity?.token, identity?.admin)}
         labsVerdict={evaluateLabsProbe(labs)}
       />
-      <TabIntro>
-        One read of the ops-health snapshot. Written by timers and schedulers that ran without
-        anyone watching — reported here, not asked for. Each card says when it was read; the impact,
-        the fix and a test for every row are on Checks.
-      </TabIntro>
       {ops.loaded ? (
         <>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -185,11 +202,11 @@ export function OverviewTab({ ops, derived, identity, labs }) {
 export function AlertsTab({ ops, derived, alerts }) {
   return (
     <div className="space-y-4">
-      <TabIntro>
+      <TabHeading title="Alerts">
         Alerts the workflows raised. Acknowledging, resolving or reopening one writes to the alert
         and re-reads the snapshot. Below them, every alert sent to your phone, which you can send
         again.
-      </TabIntro>
+      </TabHeading>
       <div aria-live="polite">
         {alerts.message && <p className="text-sm text-ok">{alerts.message}</p>}
         {alerts.error && <p className="text-sm text-bad">{alerts.error}</p>}
@@ -225,16 +242,18 @@ export function ChecksTab({
   now,
 }) {
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <TabIntro>
-          Checks that run in this signed-in session and do real work. Nothing here is true until you
-          press the button that makes it true.
-        </TabIntro>
-        <ProbeButton busy={identityRunning} icon={RefreshCw} onClick={rerunIdentity}>
-          Re-run identity checks
-        </ProbeButton>
-      </div>
+    <div className="space-y-4">
+      <TabHeading
+        title="Checks"
+        action={
+          <ProbeButton busy={identityRunning} icon={RefreshCw} onClick={rerunIdentity}>
+            Re-run identity checks
+          </ProbeButton>
+        }
+      >
+        Checks that run in this signed-in session and do real work. Nothing here is true until you
+        press the button that makes it true.
+      </TabHeading>
 
       <ProbeGrid
         probes={PROBES}
@@ -275,36 +294,36 @@ export function ChecksTab({
 export function ReportTab({ report, settling, copyReport }) {
   return (
     <Card>
-      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4 space-y-0">
-        <div className="space-y-1.5">
-          <CardTitle className="text-lg">Report</CardTitle>
-          <CardDescription>
-            What Copy report puts on the clipboard: the checks on the Checks tab as they stand,
-            every probe&apos;s last status, and the Code and Security summary if that tab was read.
-            Claim names, booleans, statuses, job ids and Qlty counts only. Print this page for a
-            paper copy.
-          </CardDescription>
-        </div>
-        <div className="flex flex-col items-end gap-1">
-          <Button
-            size="sm"
-            onClick={copyReport}
-            disabled={settling}
-            title={settling ? 'Checks still running' : 'Copy the Markdown report'}
-          >
-            <ClipboardCopy className="mr-2 h-3.5 w-3.5" aria-hidden="true" /> Copy report
-          </Button>
-          {settling ? (
-            <p className="flex items-center gap-1 text-xs text-muted-foreground" role="status">
-              <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> Checks still running —
-              the report is not final
-            </p>
-          ) : null}
-        </div>
-      </CardHeader>
-      <CardContent>
+      <CardHeading
+        title="Report"
+        actions={
+          <div className="flex flex-col items-end gap-1">
+            <Button
+              size="sm"
+              onClick={copyReport}
+              disabled={settling}
+              title={settling ? 'Checks still running' : 'Copy the Markdown report'}
+            >
+              <ClipboardCopy className="mr-2 h-3.5 w-3.5" aria-hidden="true" /> Copy report
+            </Button>
+            {settling ? (
+              <p className="flex items-center gap-1 text-xs text-muted-foreground" role="status">
+                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> Checks still running
+                — the report is not final
+              </p>
+            ) : null}
+          </div>
+        }
+      >
+        What Copy report puts on the clipboard: the checks on the Checks tab as they stand, every
+        probe&apos;s last status, and the Code and Security and Security findings summaries if those
+        tabs were read: claim names, booleans, statuses, job ids, Qlty and Aikido counts, and the
+        names of Aikido&apos;s top rules. Keep it private: it is not for a public issue or pull
+        request. Print this page for a paper copy.
+      </CardHeading>
+      <CardContent className="pt-0">
         <pre
-          className="max-h-105 overflow-auto whitespace-pre-wrap wrap-break-word rounded-md border border-border bg-muted/60 p-3 font-mono text-xs print:max-h-none"
+          className="max-h-105 overflow-auto whitespace-pre-wrap wrap-break-word rounded-xl border border-border bg-muted/60 p-4 font-mono text-xs print:max-h-none"
           aria-label="Diagnostics report"
         >
           {report}

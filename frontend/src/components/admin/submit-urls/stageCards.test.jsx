@@ -15,7 +15,7 @@
  * that catches the whole class.
  */
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import StageOneCard from './StageOneCard';
 import StageTwoCard from './StageTwoCard';
@@ -89,8 +89,8 @@ describe('StageTwoCard', () => {
 
   it('renders', () => {
     render(<StageTwoCard {...props} />);
-    // /Stage 2/ alone matches the description too, which mentions the stage.
-    expect(screen.getAllByText('Stage 2: URL Submission').length).toBeGreaterThan(0);
+    // /Stage 2/ alone matches a field's hint too, which mentions the stage.
+    expect(screen.getByRole('heading', { name: 'Stage 2: Sources' })).toBeInTheDocument();
   });
 
   it('gates the Add button on a supported document URL', () => {
@@ -167,6 +167,22 @@ describe('StageThreeCard', () => {
     expect(pickers[0].getAttribute('accept')).toContain('image/');
   });
 
+  it('keeps what the prompt payloads are behind the question mark beside their heading', () => {
+    // The section is drawn only once something has been generated (#1951).
+    render(
+      <StageThreeCard
+        {...props}
+        generationPromptLogs={{ hero: { slotLabel: 'Hero Image', prompt: 'An example prompt.' } }}
+      />
+    );
+    const says = /exact instructions that were sent for each picture the last time/;
+    expect(screen.queryByText(says)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'About Generation Prompt Payloads' }));
+    expect(
+      screen.getByRole('group', { name: 'About Generation Prompt Payloads' }).textContent
+    ).toMatch(says);
+  });
+
   it('links each generated slot once one exists', () => {
     // A link to the blob, not an inline preview -- the slot list is a list.
     render(
@@ -207,6 +223,19 @@ describe('the page chrome', () => {
       />
     );
     expect(screen.getAllByText(/Framework/).length).toBeGreaterThan(0);
+  });
+
+  it('names the type once: "Type" and "Target" came from one value and always matched (#2064)', () => {
+    render(
+      <SelectionSummaryCard
+        contentType="framework"
+        resolvedProvider="Azure"
+        resolvedBlogLandingProvider=""
+        previewPath="/azure/frameworks/x"
+      />
+    );
+    expect(screen.getByText(/^Type: /)).toBeInTheDocument();
+    expect(screen.queryByText(/^Target: /)).toBeNull();
   });
 
   it('links a success banner to the content queue', () => {

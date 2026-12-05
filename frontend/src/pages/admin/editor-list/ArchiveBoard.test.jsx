@@ -43,8 +43,12 @@ function renderOpen(items = [archived(1), archived(2)], { onRestored, role = 'pu
 /** The error authedFetch throws for a refusal: the server's sentence, its status and code. */
 const refusal = (status, message, code) => Object.assign(new Error(message), { status, code });
 
-/** The row a title sits in. */
-const rowOf = (title) => screen.getByText(title).closest('div.rounded-lg');
+/**
+ * The row a title sits in, found by the row's own name. It used to be found
+ * by its corner class, which the shared card also carries outside the admin
+ * shell, so a class lookup can land on the whole card (#2054).
+ */
+const rowOf = (title) => screen.getByText(title).closest('[data-testid="archive-row"]');
 
 beforeEach(() => {
   postJSON.mockReset();
@@ -52,12 +56,124 @@ beforeEach(() => {
 });
 
 describe('ArchiveBoard', () => {
+  // The button that opens the board says whether it is open, as the
+  // Hotlinked images and Slug toggles on the same Page do (#2064).
+  it('says on its open and close button whether the board is open', () => {
+    render(
+      <AdminRoleProvider value="publisher">
+        <ArchiveBoard archivedList={[archived(1)]} loading={false} />
+      </AdminRoleProvider>
+    );
+    const toggle = screen.getByRole('button', { name: /^Archive \(/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('lists the archived rows, each with Restore to live and Delete permanently', () => {
     renderOpen();
     expect(screen.getByRole('heading', { name: 'Archive (2)' })).toBeInTheDocument();
     const row = rowOf('Archived 1');
     expect(within(row).getByRole('button', { name: 'Restore to live' })).toBeInTheDocument();
     expect(within(row).getByRole('button', { name: 'Delete permanently' })).toBeInTheDocument();
+  });
+
+  // The admin design system keeps explanations off the page (#1951). What
+  // the board is sits behind the question mark; what its two buttons do is
+  // not an explanation, so it stays on the card where the buttons are.
+  it('keeps what the board is behind the question mark, and what its buttons do on the card', () => {
+    renderOpen();
+    expect(screen.getByRole('heading', { name: 'Archived pages' })).toBeInTheDocument();
+    const sentence = screen.getByText(
+      'Restore to live puts a page back on the site as it was. Delete permanently removes it for good. Sorted by Archived Date, newest first.'
+    );
+    // It is read before either button it describes: it comes ahead of the
+    // first row's Restore to live and Delete permanently, not after the rows.
+    for (const name of ['Restore to live', 'Delete permanently']) {
+      const button = within(rowOf('Archived 1')).getByRole('button', { name });
+      expect(
+        sentence.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING,
+        name
+      ).toBeTruthy();
+    }
+
+    const name = 'About Archived pages';
+    const says = /Pages taken off the site and kept/;
+    expect(screen.queryByText(says)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name }));
+    expect(screen.getByRole('group', { name }).textContent).toMatch(says);
+  });
+
+  /**
+   * The board's order, its arrow and its words agree (#2064). It used to open
+   * with the oldest page on top under an arrow that pointed down, and neither
+   * the "Sorted by" line nor the sort button said which way it ran.
+   */
+  describe('the sort', () => {
+    /** A made-up archived page with its own dates and technology. */
+    const page = (id, archivedAt, publishedAt, provider) => ({
+      ...archived(id),
+      title: `Page ${id}`,
+      archivedAt,
+      blogPublishedAt: publishedAt,
+      'Cloud Provider': provider,
+    });
+    // Given oldest first, so a board that only keeps the order it was handed
+    // does not pass by accident.
+    const PAGES = [
+      page('old', '2026-10-01T10:00:00.000Z', '2026-09-20T10:00:00.000Z', 'AWS'),
+      page('mid', '2026-10-10T10:00:00.000Z', '2026-09-01T10:00:00.000Z', 'GCP'),
+      page('new', '2026-10-20T10:00:00.000Z', '2026-09-10T10:00:00.000Z', 'Azure'),
+    ];
+    /** The row titles as drawn, top to bottom. */
+    const titles = () =>
+      screen
+        .getAllByTestId('archive-row')
+        .map((row) => within(row).getByText(/^Page /).textContent);
+
+    it('opens with the newest archived page on top, and says so', () => {
+      renderOpen(PAGES);
+      expect(titles()).toEqual(['Page new', 'Page mid', 'Page old']);
+      expect(screen.getByText(/Sorted by Archived Date, newest first\./)).toBeInTheDocument();
+      // The arrow is a picture, so the active button's name carries the
+      // direction for a screen reader.
+      expect(
+        screen.getByRole('button', { name: 'Archived Date, newest first' })
+      ).toBeInTheDocument();
+    });
+
+    it('turns round when the same sort is pressed again, and the words follow', () => {
+      renderOpen(PAGES);
+      fireEvent.click(screen.getByRole('button', { name: 'Archived Date, newest first' }));
+      expect(titles()).toEqual(['Page old', 'Page mid', 'Page new']);
+      expect(screen.getByText(/Sorted by Archived Date, oldest first\./)).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Archived Date, oldest first' })
+      ).toBeInTheDocument();
+    });
+
+    it('starts Published Date newest first, and names only the active sort’s direction', () => {
+      renderOpen(PAGES);
+      fireEvent.click(screen.getByRole('button', { name: 'Published Date' }));
+      expect(titles()).toEqual(['Page old', 'Page new', 'Page mid']);
+      expect(screen.getByText(/Sorted by Published Date, newest first\./)).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Published Date, newest first' })
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Archived Date' })).toBeInTheDocument();
+    });
+
+    // A name opens A to Z, as a list of names is read; it opened Z to A
+    // before, because every new sort started on `desc` (#2064).
+    it('starts Technology A to Z, and turns round to Z to A, in the order it draws', () => {
+      renderOpen(PAGES);
+      fireEvent.click(screen.getByRole('button', { name: 'Technology' }));
+      expect(titles()).toEqual(['Page old', 'Page new', 'Page mid']);
+      expect(screen.getByText(/Sorted by Technology, A to Z\./)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Technology, A to Z' }));
+      expect(titles()).toEqual(['Page mid', 'Page new', 'Page old']);
+      expect(screen.getByText(/Sorted by Technology, Z to A\./)).toBeInTheDocument();
+    });
   });
 
   it('Restore to live is the transition back to published, and the row leaves', async () => {

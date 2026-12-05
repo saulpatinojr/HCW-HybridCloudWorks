@@ -20,6 +20,9 @@ export function ModuleCard({
   onAlignChange,
 }) {
   const dragProps = dragHandlers(index);
+  // The pencil and the bin show only an icon, so each says in words what it
+  // does to which module, for a screen reader and as a tooltip.
+  const moduleName = `${String(module.type || 'module').replace(/_/g, ' ')} module ${index + 1}`;
 
   let borderClass = 'border-border';
   if (isDragging) borderClass = 'opacity-40 border-primary/30 scale-95';
@@ -49,7 +52,9 @@ export function ModuleCard({
         ${isEditing ? 'ring-1 ring-primary/50 border-primary/50' : ''}
       `}
     >
-      <div className="flex items-center gap-2">
+      {/* The row wraps: in one line on a phone the pencil and the bin were
+          off the side of the row. */}
+      <div className="flex flex-wrap items-center gap-2">
         {/* Drag handle */}
         <GripVertical className="h-3.5 w-3.5 text-muted-foreground shrink-0 cursor-grab" />
 
@@ -86,12 +91,14 @@ export function ModuleCard({
         )}
 
         {/* Edit / Delete */}
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="ml-auto flex items-center gap-1 shrink-0">
           <Button
             type="button"
             variant={isEditing ? 'default' : 'ghost'}
             size="sm"
             className="h-6 px-2"
+            aria-label={`Edit ${moduleName}`}
+            title={`Edit ${moduleName}`}
             onClick={(e) => {
               e.stopPropagation();
               onEdit(index);
@@ -104,6 +111,8 @@ export function ModuleCard({
             variant="ghost"
             size="sm"
             className="h-6 px-2 text-destructive hover:text-destructive"
+            aria-label={`Delete ${moduleName}`}
+            title={`Delete ${moduleName}`}
             onClick={(e) => {
               e.stopPropagation();
               onDelete(index);

@@ -9,10 +9,19 @@
  * which voices a book may pick, which providers are configured and which
  * would run, and the fallback rules — read from
  * `GET cms/listen-and-learn/speech-options`, never described from memory.
+ *
+ * What a card is, is behind the question mark beside its heading (#1951).
+ * What stays on the card is what the server says today (the model and its
+ * cost, the voices, the provider order and each provider's state) and the
+ * one warning: audio files can be fetched by anyone who has their address.
+ * The card that only explained grounding is gone from here: its two facts
+ * are in the question marks of the two cards on the Generate tab, beside the
+ * runs they describe.
  */
 import React, { useState } from 'react';
 import { Link } from 'react-router';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Badge } from '@/components/ui/badge';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { ChevronDown, ChevronRight } from 'lucide-react';
@@ -75,43 +84,40 @@ export default function SettingsTab({ hub }) {
   const speech = catalog?.speech;
 
   return (
-    <div className="space-y-6 pt-6">
+    <div className="space-y-4">
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Voice and cost</CardTitle>
-        </CardHeader>
+        <CardHeading title="Voice and cost" titleClassName="text-base">
+          Listen &amp; Learn is read by Gemini TTS, with Azure AI Speech as the fallback, and never
+          by ElevenLabs, which is the podcast voice. The server holds that rule for this product, so
+          it cannot be changed here by accident. On the AI Engine&apos;s Tasks tab the model is on
+          the Listen &amp; Learn speech row: Recommended is the Economy voice; choose Custom to use
+          the Best one.
+        </CardHeading>
         <CardContent className="space-y-3 text-sm">
-          <p className="text-muted-foreground">
-            Listen &amp; Learn is read by <strong>Gemini TTS</strong>, with Azure AI Speech as the
-            fallback — never ElevenLabs, which is the podcast voice (owner rule 2026-09-09, ADR 0029
-            §2b). The server enforces that per product, so it cannot be changed here by accident.
-          </p>
           <p className="text-muted-foreground" data-testid="task-model-line">
             <TaskModelLine catalog={catalog} />
           </p>
-          <p>
+          <p className="last:mb-0">
             The model is chosen under{' '}
             <Link to={tabHref('routing')} className="text-primary underline underline-offset-4">
               AI Engine → Tasks
             </Link>
-            , on the Listen &amp; Learn speech row: Recommended is the Economy voice; Best is one
-            Custom step away.
+            .
           </p>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Voices</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3 text-sm text-muted-foreground">
-          <p>
-            Each book chooses its voices in its own settings (Library → Edit book → Voice): one per
-            host for a dialogue, one narrator for a chapter read from text, a language, and a
-            speaking rate. Gemini offers the voices below; Azure takes any of its neural voice
-            names. Speaking rate applies on Azure; Gemini reads at its own pace.
-          </p>
-          {catalog?.voices?.gemini?.length ? (
+        <CardHeading title="Voices" titleClassName="text-base">
+          Each book chooses its voices in its own settings (Library, Edit book, Voice): one for each
+          host of a dialogue, one narrator for a chapter read from text, a language and a speaking
+          rate. Gemini offers the voices listed on this card; Azure takes any of its neural voice
+          names. The speaking rate applies on Azure; Gemini reads at its own pace.
+        </CardHeading>
+        {/* No list yet, no box for it: the card is its heading until the
+            voices are read. */}
+        {catalog?.voices?.gemini?.length ? (
+          <CardContent>
             <ul className="flex flex-wrap gap-1.5" aria-label="Gemini voices">
               {catalog.voices.gemini.map((voice) => (
                 <li key={voice.id}>
@@ -122,21 +128,21 @@ export default function SettingsTab({ hub }) {
                 </li>
               ))}
             </ul>
-          ) : null}
-        </CardContent>
+          </CardContent>
+        ) : null}
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Where audio lives</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3 text-sm text-muted-foreground">
-          <p>
-            Every take is its own file, stamped with the time it was made, so regenerating never
-            overwrites the one before it and a listener&apos;s cache cannot hold a stale take. Older
-            files without a stamp are served with a five-minute cache instead.
-          </p>
-          <p>
+        <CardHeading title="Where audio lives" titleClassName="text-base">
+          Every take is a file of its own, stamped with the time it was made. So regenerating never
+          overwrites the take before it, and a browser that saved an old take cannot play it in
+          place of the new one. Older files with no stamp are kept by a browser for five minutes at
+          most.
+        </CardHeading>
+        {/* A warning, so it stays on the card: it is about what the owner
+            puts in a chapter, before anything is approved. */}
+        <CardContent className="text-sm text-muted-foreground">
+          <p className="last:mb-0">
             Audio files are served anonymously by path, drafts included: the review gate is on the
             chapter document, which is what the site lists, not on the bytes. Do not read anything
             into a chapter you would not want reachable by someone who guesses its address.
@@ -145,8 +151,10 @@ export default function SettingsTab({ hub }) {
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">
+        <CardHeading
+          about="Providers and fallback"
+          titleClassName="text-base"
+          title={
             <button
               type="button"
               onClick={() => setAdvanced((v) => !v)}
@@ -159,10 +167,15 @@ export default function SettingsTab({ hub }) {
               ) : (
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               )}
-              Advanced — providers and fallback
+              Providers and fallback
             </button>
-          </CardTitle>
-        </CardHeader>
+          }
+        >
+          Which speech providers are set up, which one would run today, and the order they are tried
+          in. A pin that names a provider that is not set up makes a run fail; it does not move on
+          to the next one. A book&apos;s own provider choice outranks the pin, under the same rule.
+          Nothing falls back to ElevenLabs.
+        </CardHeading>
         {advanced && (
           <CardContent id="speech-advanced" className="space-y-3 text-sm text-muted-foreground">
             {speech ? (
@@ -178,9 +191,7 @@ export default function SettingsTab({ hub }) {
                   ) : (
                     ' (not pinned)'
                   )}
-                  ; a pin that is not configured fails rather than falling through, and a
-                  book&apos;s own provider choice outranks the pin under the same rule. Nothing
-                  falls back to ElevenLabs.
+                  .
                 </p>
                 {speech.pinError && (
                   <p role="alert" className="text-destructive">
@@ -193,38 +204,19 @@ export default function SettingsTab({ hub }) {
                   ))}
                 </ul>
                 {!speech.wouldRun && !speech.pinError && (
-                  <p>
+                  <p className="last:mb-0">
                     No provider is configured: runs save transcripts with no audio until a key
                     lands.
                   </p>
                 )}
               </>
             ) : (
-              <p>
+              <p className="last:mb-0">
                 {catalog?.error ? `Could not read the providers: ${catalog.error}` : 'Loading…'}
               </p>
             )}
           </CardContent>
         )}
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Grounding sources</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3 text-sm text-muted-foreground">
-          <p>
-            Certification lessons are grounded on the exam&apos;s official study guide and nothing
-            else. That is deliberate: a single outdated video demonstrating a retired portal flow
-            would otherwise be laundered into an episode that sounds authoritative, and exam prep is
-            exactly the context where confidently wrong is worse than absent.
-          </p>
-          <p>
-            Owner-supplied pages and videos (#433) are added per course on the{' '}
-            <strong>Generate</strong> tab, where the run they affect is in view. A book&apos;s
-            chapters are your own text, read as written.
-          </p>
-        </CardContent>
       </Card>
     </div>
   );

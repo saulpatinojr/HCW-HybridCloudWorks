@@ -68,10 +68,10 @@ export function AudioUploadForm({ onQueued }) {
   };
 
   return (
-    <div className="space-y-3 max-w-2xl">
+    <div className="space-y-3">
       <div>
         <h3 className="font-semibold text-sm flex items-center gap-1.5">
-          <FileAudio className="h-4 w-4" /> Upload audio for transcription
+          <FileAudio className="h-4 w-4" /> Upload audio
         </h3>
         <p className="text-xs text-muted-foreground mt-1">
           Plaud Embedded transcribes the file with speaker labels and the transcript is stored here;
@@ -166,7 +166,7 @@ export function ManualPaste({ onSaved }) {
   };
 
   return (
-    <div className="space-y-4 max-w-2xl">
+    <div className="space-y-4">
       <div>
         <h3 className="font-semibold text-sm">Paste a transcript</h3>
         {/* Standing advice, shown whatever the connection is doing: plain, not a state colour (#1951). */}
@@ -178,8 +178,11 @@ export function ManualPaste({ onSaved }) {
       </div>
 
       <div>
-        <Label className="text-xs">Recording Title</Label>
+        <Label htmlFor="paste-recording-title" className="text-xs">
+          Recording Title
+        </Label>
         <Input
+          id="paste-recording-title"
           className="mt-1 h-9"
           placeholder="Weekly Team Standup — May 25"
           value={title}
@@ -188,9 +191,12 @@ export function ManualPaste({ onSaved }) {
       </div>
 
       <div>
-        <Label className="text-xs">Transcript</Label>
+        <Label htmlFor="paste-recording-transcript" className="text-xs">
+          Transcript
+        </Label>
         <div className="mt-1 flex gap-2">
           <Textarea
+            id="paste-recording-transcript"
             className="text-xs font-mono leading-relaxed"
             rows={12}
             placeholder="Paste your transcript here, or use the button to upload a .txt / .md file…"

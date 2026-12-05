@@ -5,11 +5,9 @@
 import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
 import { CONTAINER, HISTORY_MAX, SNAPSHOT_DOC_ID, SNAPSHOT_DOC_TYPE, WRITE_ATTEMPTS } from './sync-constants.js';
 import { emptySnapshot } from './sync-present.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
-const isWriteConflict = (failure) => {
-  const status = failure?.code ?? failure?.statusCode;
-  return status === 412 || status === 409;
-};
+const isWriteConflict = (failure) => isLostWriteRace(failure);
 
 /** The stored snapshot, or null before the first run. */
 export async function readStored(store) {

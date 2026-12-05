@@ -127,6 +127,7 @@ const CLOCK_DEPENDENT = {
   forgeScheduled: { schedule: '0 30 3 * * *', utc: 'daily 03:30' },
   cleanupRejectedContent: { schedule: '0 0 4 * * *', utc: 'daily 04:00' },
   cleanupUnusedCertImages: { schedule: '0 0 5 * * *', utc: 'daily 05:00' },
+  cleanupUnusedMirrorImages: { schedule: '0 15 5 * * *', utc: 'daily 05:15' },
   generateReviewerDigest: { schedule: '0 0 7 * * *', utc: 'daily 07:00' },
   // Late enough that the day it describes is nearly over (#665).
   labsWeeklyRollup: { schedule: '0 55 23 * * *', utc: 'daily 23:55' },
@@ -194,7 +195,7 @@ describe('timer schedules are UTC', () => {
     // Guards the guard. An empty read on either side would make every
     // assertion below pass by inspecting nothing.
     expect(terraformSource(INFRA).length).toBeGreaterThan(1000);
-    expect(timerRegistrations.size).toBe(30);
+    expect(timerRegistrations.size).toBe(31);
   });
 
   it('the app clock is UTC — no WEBSITE_TIME_ZONE or TZ app setting exists', () => {

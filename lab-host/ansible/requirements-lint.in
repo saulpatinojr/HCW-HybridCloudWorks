@@ -12,4 +12,4 @@
 #
 #   pip-compile --allow-unsafe --generate-hashes --output-file=requirements-lint.txt requirements-lint.in
 ansible-lint==26.11.1
-ansible-core==2.22.0
+ansible-core==2.22.1

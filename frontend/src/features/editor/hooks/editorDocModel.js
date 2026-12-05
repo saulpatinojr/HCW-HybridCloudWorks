@@ -2,6 +2,7 @@ import { toMillis } from '@/lib/dateUtils';
 import { postJSON } from '@/lib/api';
 import { ensureTldrSectionAtEnd } from '@/lib/contentDraft';
 import { firstField } from '@/components/shared/firstField';
+import { getLiveUrl } from '@/lib/livePages';
 
 // Pure helpers for useEditorState: reading the fields of a content document,
 // which may use either the old or the new spelling of each field.
@@ -46,30 +47,18 @@ export function getBaselineDraftFromDoc(data = {}) {
   return ensureTldrSectionAtEnd(firstField(data, ['content', 'Content', 'postContent'], ''));
 }
 
-const SEGMENT_BY_TARGET = {
-  framework: 'frameworks',
-  architecture: 'architecture-designs',
-  coder_corner: 'code',
-  interview: 'interviews',
-  news: 'news',
-  rss: 'news',
-};
-
+/**
+ * Where the piece is (or will be) on the site, for the editor's "destination"
+ * link: the one rule for a live piece's address (lib/livePages.js getLiveUrl,
+ * the browser's copy of functions/src/lib/cms/piece-address.js), or null when
+ * it has none (#1991). Until #1991 this read four fields as stored, skipped
+ * the curated path and kept its own section table, which put a news piece
+ * under `/news/`. The publish step files news under `blog`
+ * (functions/src/lib/cms/publish-targets.js normalizePublishTarget), so the
+ * rule's `/blog/` is where it is published.
+ */
 export function getDestinationUrl(docData = {}) {
-  const explicitUrl = firstField(
-    docData,
-    ['slugPageUrl', 'publishedUrl', 'blogUrl', 'publicUrl'],
-    ''
-  );
-  if (explicitUrl) return explicitUrl;
-
-  const provider = normalizeProvider(firstField(docData, PROVIDER_FIELDS, ''));
-  const slug = docData.slug || docData.Slug || '';
-  if (!provider || !slug) return null;
-
-  const target = String(docData.publishTarget || docData.type || '').toLowerCase();
-  const segment = SEGMENT_BY_TARGET[target] || 'blog';
-  return `https://hybridcloudworks.com/${provider}/${segment}/${slug}`;
+  return getLiveUrl(docData) || null;
 }
 
 export function resolveBlogProvider(blog = {}) {

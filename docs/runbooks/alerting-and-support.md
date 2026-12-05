@@ -242,8 +242,10 @@ are `GET /api/cms/alerts/recent` and `POST /api/cms/alerts/resend`
 
 A merge that changes `frontend/` deploys the site by itself
 ([#1613](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1613)).
-The Functions deploy is started by hand and waits for a reviewer, and Terraform
-is confirmed in HCP Terraform. So a merge can still leave production behind
+The Functions deploy is started by hand and waits for a reviewer to approve
+it, or for an administrator of the repository to start it without an
+approval, and Terraform is confirmed in HCP Terraform. So a merge can still
+leave production behind
 `main` without anything being broken. The GitHub check
 [Monitor delivery health](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/monitor-deploy-drift.yml)
 (`monitor-deploy-drift.yml`) is what notices. It runs every four hours and goes
@@ -289,6 +291,39 @@ Two limits. The Telegram message depends on the Functions app being up, so if
 Azure is down only GitHub's email arrives; nothing here replaces that email.
 And the watcher only exists once the Functions app has been deployed with it,
 which is itself a manual deploy.
+
+### Server changes waiting for a deploy
+
+The drift check above catches a server deploy forgotten for hours. A shorter
+gap matters too: a merge deploys the website at once, but the server code
+under `functions/` goes live only when the owner runs
+[Deploy Functions](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml)
+and approves it, and until then the live website can ask for server code that
+is not there
+([#1971](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1971)).
+So the same hourly read in `checkAgentHealth`
+(`functions/src/lib/server-deploy/watch.js`) also asks GitHub's public API for
+the newest successful Deploy Functions run on `main` and the commits on `main`
+under `functions/` since the commit it deployed. It lists the newest 10 runs
+on `main` with no status filter and reads each one by its id, newest first,
+until one says it finished successfully. GitHub's own "successful runs only"
+filter is not used, because it is answered from a search index that can lag a
+finished run (the same reason the deploy drift check reads runs by id). While
+any are waiting:
+
+| Where | What the owner sees | When it goes |
+| --- | --- | --- |
+| Dashboard, Decision Center, Governance | **Server changes are waiting for a deploy**, with how many merges and since when; high priority after a day. The row opens Deploy Functions on GitHub in a new tab | At the next hourly read after a successful run of Deploy Functions on `main` |
+| Telegram, through the reminders sheet | **Due today: Server changes are waiting for a deploy**, the morning after the oldest waiting merge (when 30 or more are waiting, the first page GitHub gives does not reach the oldest, so the morning after the last deploy), then **Overdue: …** weekly. The row on Platform Settings, Reminders is kept by "the server deploy check" and cannot be edited there | The same, and the row leaves the sheet |
+
+When no successful deploy is among the newest 10 runs on `main`,
+both stay silent rather than show a reminder that may be false. When GitHub
+cannot be read, the Dashboard item goes after three hours, but the Telegram
+row is left as it is for a day, so it is not said again when GitHub answers;
+after a day without a good read the row goes too. The watch takes the newest
+listed run that succeeded as the one that is live, so a re-run of an older run (a
+rollback) is not seen.
+This needs the Functions app deployed with it, like the watcher above.
 
 ## The rules
 
@@ -872,7 +907,7 @@ things back; record the date in the *[Fire record](#fire-record)* below. All are
 PowerShell, from any directory, signed in with `az login` as the owner.
 
 **`alert-timer-overdue`**: stop one harmless timer for an hour.
-`healthPulse` only refreshes the Health Hub, which shows the pulse as stale
+`healthPulse` only refreshes the Health page, which shows the pulse as stale
 meanwhile. Disabling a function is an app setting, so this restarts the app
 once on the way in and once on the way out. The test records the setting's
 prior state in a file first, and puts back exactly that.
@@ -985,9 +1020,11 @@ cleanup would undo the other's access. So run it with no other fire test from
 this page in progress, by you or anyone using the same account, and not during
 a `deploy-functions.yml` run, which opens and closes the same firewall. Since
 [#1617](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1617) a
-deploy run first sits in **Waiting** until a reviewer approves it in the
-`production-backend` environment, and an approval can start it in the middle
-of this test, so check for a waiting run as well as a running one. Each line
+deploy run first shows as **Waiting** until a reviewer approves it in the
+`production-backend` environment, or until an administrator of the
+repository starts it without an approval, and either can start it in the
+middle of this test, so check for a waiting run as well as a running one.
+Each line
 prints nothing when there is none:
 
 ```powershell
@@ -1772,7 +1809,7 @@ Remove-Item -LiteralPath (Join-Path $HOME 'plat4-roledef-test.json')
   read are the rest of the assessment's security-observability item (PLAT-8),
   not this change.
 - **The Coder status token's refusal and the lab canary (#1009).** Both are
-  raised by the health pulse (the Health Hub's **Coder status token** and
+  raised by the health pulse (the Health page's **Coder status token** and
   **Lab job canary** cards) and each writes a content-free warning line, but
   no rule pages on either yet. A follow-up rule, scoped like
   `alert-timer-overdue` (the component, classic schema), would read:

@@ -14,7 +14,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import AdminAuthGuard from './AdminAuthGuard';
 import { clearAdminStatusCache } from '@/hooks/useAdminAuth';
@@ -252,6 +252,38 @@ describe('an answer from the registry', () => {
     expect(screen.getByRole('button', { name: /bootstrap my admin access/i })).toBeTruthy();
   });
 
+  it('says a refused bootstrap as an alert in the bad colour (#2029)', async () => {
+    // Fails if: the message goes back to one grey line for both outcomes.
+    answers({ isAdmin: false, uid: 'oid-1', email: 'first@example.com', canBootstrap: true });
+    postJSON.mockRejectedValue(new Error('Admins already exist.'));
+    renderGuard();
+
+    fireEvent.click(await screen.findByRole('button', { name: /bootstrap my admin access/i }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Admins already exist.');
+    expect(alert).toHaveClass('text-bad');
+    expect(alert).not.toHaveClass('text-muted-foreground');
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('says a granted bootstrap as a status line in the ok colour (#2029)', async () => {
+    answers({ isAdmin: false, uid: 'oid-1', email: 'first@example.com', canBootstrap: true });
+    postJSON.mockResolvedValue({ initialBootstrap: true });
+    // The guard reloads the page 600 ms after a success; this test ends first.
+    vi.useFakeTimers({ toFake: ['setTimeout'], shouldAdvanceTime: true });
+    try {
+      renderGuard();
+      fireEvent.click(await screen.findByRole('button', { name: /bootstrap my admin access/i }));
+      const status = await screen.findByRole('status');
+      expect(status).toHaveTextContent('Initial admin bootstrap completed');
+      expect(status).toHaveClass('text-ok');
+      expect(screen.queryByRole('alert')).toBeNull();
+    } finally {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+    }
+  });
+
   it('re-arms the one automatic recovery, so the next expiry is handled quietly too', async () => {
     window.sessionStorage.setItem('hcw.admin.session-recovery-attempted', '1');
     answers({ isAdmin: true, role: 'editor', permissions: [] });
@@ -270,6 +302,22 @@ describe('no session at all', () => {
     expect(await screen.findByText('Admin Access Required')).toBeTruthy();
     expect(screen.queryByText('Access Denied')).toBeNull();
     expect(authedFetch).not.toHaveBeenCalled();
+  });
+
+  it('says a failed sign-in in words a screen reader hears, in the red that can be read (#1968)', async () => {
+    // Fails if: the message goes back to a plain paragraph, which a screen
+    // reader does not announce when it appears, or to the destructive colour,
+    // which on this card (drawn before the admin colours are on) is the
+    // public site's red: 1.9 to 1 in the dark theme.
+    currentUser = null;
+    signIn.mockRejectedValue(new Error('The sign-in window was closed.'));
+    renderGuard();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign in with Microsoft' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('The sign-in window was closed.');
+    expect(alert).toHaveClass('text-bad');
+    expect(alert).not.toHaveClass('text-destructive');
   });
 });
 

@@ -826,6 +826,75 @@ export const DECLARED = [
   // "true". The owner confirmed that Terraform run the same day, so both
   // declarations are gone. From here on a plan that changes either setting,
   // in either direction, is read as unexpected and shown to the owner.
+
+  // #1977: the daily clean-up of talk and older-blog pictures the image
+  // mirror downloaded that no record names any more
+  // (functions/src/lib/timers/mirror-image-cleanup.js). The plan after the
+  // merge adds the cleanupUnusedMirrorImages timer's flag, disarmed, its
+  // delete switch at "false" (a dry run even once the timer is armed), and
+  // one row to alert-timer-overdue's datatable. Delete those three once that
+  // run has applied, and fold the row into TIMER_SCHEDULES_APPLIED above.
+  // The arming plan (false -> true) stays until the owner adds
+  // CLEANUP_UNUSED_MIRROR_IMAGES to enabled_timers and that run has applied.
+  // Turning the delete switch on ("false" -> "true") is a decision of its
+  // own, after the dry-run counts have been read, and is not declared here.
+  {
+    address: "azurerm_monitor_scheduled_query_rules_alert_v2.timer_overdue",
+    path: "criteria[0].query",
+    before: overdueQuery(TIMER_SCHEDULES_APPLIED),
+    after: overdueQuery([
+      ...TIMER_SCHEDULES_APPLIED,
+      ["cleanupUnusedMirrorImages", "1d", "2026-01-01 05:15"],
+    ]),
+    reason: "#1977: alert-timer-overdue watches cleanupUnusedMirrorImages (daily 05:15 UTC)",
+  },
+  {
+    address: "azurerm_function_app_flex_consumption.hcw",
+    path: "app_settings.FEATURE_FLAG_CLEANUP_UNUSED_MIRROR_IMAGES",
+    before: undefined,
+    after: "false",
+    reason: "#1977: the daily mirror image clean-up catalogued, disarmed",
+  },
+  {
+    address: "azurerm_function_app_flex_consumption.hcw",
+    path: "app_settings.MIRROR_IMAGE_CLEANUP_DELETE",
+    before: undefined,
+    after: "false",
+    reason: "#1977: the mirror image clean-up's delete switch, off (dry run)",
+  },
+  {
+    address: "azurerm_function_app_flex_consumption.hcw",
+    path: "app_settings.FEATURE_FLAG_CLEANUP_UNUSED_MIRROR_IMAGES",
+    before: "false",
+    after: "true",
+    reason: "#1977: CLEANUP_UNUSED_MIRROR_IMAGES added to enabled_timers, arming the daily dry run",
+  },
+
+  // Aikido security findings (Health page tab, Dashboard item, Telegram):
+  // two Key Vault references and the region. The references resolve once
+  // the owner seeds the two secrets on the Keys tab (expected-unresolved.js
+  // lists them until then). Delete these three once the run has applied.
+  {
+    address: "azurerm_function_app_flex_consumption.hcw",
+    path: "app_settings.AIKIDO_CLIENT_ID",
+    before: undefined,
+    after: "@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/AIKIDO-CLIENT-ID)",
+    reason: "Aikido: the Key Vault reference for the read-only API app's client id",
+  },
+  {
+    address: "azurerm_function_app_flex_consumption.hcw",
+    path: "app_settings.AIKIDO_CLIENT_SECRET",
+    before: undefined,
+    after: "@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/AIKIDO-CLIENT-SECRET)",
+    reason: "Aikido: the Key Vault reference for the read-only API app's client secret",
+  },
+  {
+    address: "azurerm_function_app_flex_consumption.hcw",
+    path: "app_settings.AIKIDO_REGION",
+    before: undefined,
+    after: "eu",
+    reason: "Aikido: the workspace's region, var.aikido_region's default",
+  },
 ];
 
 /** The keys an update must carry for its values to be printed safely. */

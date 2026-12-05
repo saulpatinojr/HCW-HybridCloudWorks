@@ -34,7 +34,8 @@
  */
 
 import React, { useMemo, useState } from 'react';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeading';
 import IntegrationBadge from '@/components/admin/shared/IntegrationBadge';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -180,7 +181,7 @@ function LastSample({ lastSample, lastSampleError, names, configured }) {
   return (
     <section
       aria-labelledby="elevenlabs-last-sample"
-      className="space-y-2 rounded-md border border-input p-3"
+      className="space-y-2 rounded-xl border border-border p-4"
     >
       <p id="elevenlabs-last-sample" className="text-sm font-medium">
         Last sample
@@ -229,14 +230,13 @@ function SampleResult({ sample }) {
 
 function LiveCheck({ characters, configured, voicesChosen, running, onRun, sample }) {
   return (
-    <div className="space-y-2 rounded-md border border-input p-3">
-      <p className="text-sm font-medium">Live check</p>
-      <p className="text-xs text-muted-foreground">
+    <div className="space-y-2 rounded-xl border border-border p-4">
+      <SectionHeading as="h4" className="font-medium" title="Live check">
         Renders a fixed two-turn sample of {count(characters)} characters through the real provider,
         about {count(characters)} credits, in the saved podcast voices. It proves the key, both
         voices and the credit check without spending a month on an episode. It asks before it
         spends.
-      </p>
+      </SectionHeading>
       {configured && !voicesChosen ? (
         <p className="text-xs text-warn">
           Choose the podcast voices first: save a voice for each host above.
@@ -371,16 +371,11 @@ export default function ElevenLabsCard({ authReady }) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <Mic className="h-5 w-5" /> Podcast voice <IntegrationBadge id="elevenlabs" />
-        </CardTitle>
-        <CardDescription>
-          ElevenLabs reads podcast episodes and never Listen &amp; Learn. Before a render sends
-          anything it checks the credits left, and refuses a job they cannot cover in full.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3 pt-0">
+      <CardHeading icon={Mic} title="Podcast voice" badge={<IntegrationBadge id="elevenlabs" />}>
+        ElevenLabs reads podcast episodes and never Listen &amp; Learn. Before a render sends
+        anything it checks the credits left, and refuses a job they cannot cover in full.
+      </CardHeading>
+      <CardContent className="space-y-4 pt-0">
         {loading ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Loading the ElevenLabs account…

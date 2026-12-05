@@ -6,9 +6,14 @@
  * the record's link and its title and nothing else; it marks the form
  * unsaved as typing does and is saved by the form's own Save; a record whose
  * link is already a row cannot be picked; the technology filter starts on
- * the program's technology only when the source names exactly that one; a
- * list that cannot be read leaves the rows typed as before; and nothing in
- * the dialog saves the application.
+ * the first of the program's technologies that the source names, worked out
+ * again for each source, with a certification's lower-case vendor read as
+ * the same name (#1985); for a program that names no technology its
+ * provider is tried, and because names are read in one spelling a provider
+ * that is a provider-list name matches in any capitals (before, only the
+ * exact stored spelling did), while any other provider must match letter
+ * for letter; a list that cannot be read leaves the rows typed as before;
+ * and nothing in the dialog saves the application.
  *
  * "Attach from Pages" on the checklist. What must hold: the records chosen
  * go through the evidence import and then one save of the attached ids; a
@@ -24,6 +29,7 @@
 import React, { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { PROVIDER_OPTIONS } from '@/config/admin';
 
 const loadRecords = vi.fn();
 const toast = vi.fn();
@@ -220,6 +226,21 @@ async function open(name) {
 const from = (dialog, source) =>
   fireEvent.change(dialog.getByRole('combobox', { name: 'From' }), { target: { value: source } });
 
+/**
+ * Press "Select all available" once the list the program's technology asks
+ * for has landed. The dialog first draws the whole list and then asks for
+ * the filtered one, and until that answer is in the button is held back and
+ * a press does nothing (#2035). A test that pressed it straight away passed
+ * or failed by how fast the second answer came, and on a slow runner it
+ * failed later with "called 0 times" (#2064). So the press waits for the
+ * button to be released, every time.
+ */
+async function pressSelectAll(dialog) {
+  const selectAll = dialog.getByRole('button', { name: 'Select all available' });
+  await waitFor(() => expect(selectAll).not.toHaveAttribute('aria-disabled'));
+  fireEvent.click(selectAll);
+}
+
 beforeEach(() => {
   toast.mockReset();
   loadRecords.mockReset().mockImplementation((source) => Promise.resolve(ANSWERS[source]));
@@ -354,7 +375,7 @@ describe('a link picked from another Page', () => {
     render(<Harness />);
     const { button, dialog } = await open('Pick a link');
     expect(await dialog.findByRole('alert')).toHaveTextContent(
-      'Could not read the list: the service is not there yet'
+      'Could not read the list: could not reach the server.'
     );
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     await closed();
@@ -419,7 +440,7 @@ describe('the technology the pickers start on', () => {
   const technologyOf = (source) =>
     loadRecords.mock.calls.filter(([asked]) => asked === source).at(-1)[1].technology;
 
-  it('is the program’s technology for a source that names exactly that one', async () => {
+  it('is the program’s technology for a source that names exactly that one (a name the provider list does not have)', async () => {
     render(<Harness />);
     const { dialog } = await open('Pick a link');
     await waitFor(() => expect(technologyOf('speaking')).toBe('Example Cloud'));
@@ -430,7 +451,7 @@ describe('the technology the pickers start on', () => {
     await waitFor(() => expect(technologyOf('content')).toBe('Example Cloud'));
   });
 
-  it('is "All technologies" for a source that spells it another way: nothing is matched loosely', async () => {
+  it('is "All technologies" for a source that spells a name the provider list does not have another way: such a name is not matched loosely', async () => {
     render(<Harness />);
     const { dialog } = await open('Pick a link');
     from(dialog, 'certifications');
@@ -452,6 +473,101 @@ describe('the technology the pickers start on', () => {
     const { dialog } = await open('Attach from Pages');
     await waitFor(() => expect(technologyOf('speaking')).toBe('Example Cloud'));
     expect(dialog.getByRole('combobox', { name: 'Technology' })).toHaveValue('Example Cloud');
+  });
+
+  describe('for a program that names its technologies (#1985)', () => {
+    // Names from the portal's provider list, as a program, a talk and a live
+    // piece store them. A certification stores the same vendor in lower case.
+    const [FIRST, SECOND, THIRD] = PROVIDER_OPTIONS.map((option) => option.value);
+    // The program is about the first and the third; its provider is the
+    // second, to show the provider is not used once technologies are named.
+    const NAMING = { ...PROGRAM, provider: SECOND, technologies: [FIRST, THIRD] };
+    const technologyBox = (dialog) => dialog.getByRole('combobox', { name: 'Technology' });
+
+    beforeEach(() => {
+      const answers = {
+        // Talks name the program's first technology and its provider.
+        speaking: { ...ANSWERS.speaking, technologies: [FIRST, SECOND] },
+        // Live pieces name only the program's second choice, and its provider.
+        content: { ...ANSWERS.content, technologies: [SECOND, THIRD] },
+        // Certifications name the first one their own way, in lower case.
+        certifications: {
+          rows: [{ ...CERTIFICATIONS[0], technology: FIRST.toLowerCase() }],
+          total: 1,
+          technologies: [FIRST.toLowerCase(), 'other'],
+        },
+      };
+      loadRecords.mockImplementation((source) => Promise.resolve(answers[source]));
+    });
+
+    it('starts on the first of them the source names, and works it out again for each source', async () => {
+      render(<Harness program={NAMING} />);
+      const { dialog } = await open('Pick a link');
+      await waitFor(() => expect(technologyOf('speaking')).toBe(FIRST));
+      expect(technologyBox(dialog)).toHaveValue(FIRST);
+      // Live pieces do not name the first, so the next one the program names is used.
+      from(dialog, 'content');
+      await waitFor(() => expect(technologyOf('content')).toBe(THIRD));
+      expect(technologyBox(dialog)).toHaveValue(THIRD);
+    });
+
+    it('starts certifications on it too, although they spell the vendor in lower case', async () => {
+      render(<Harness program={NAMING} />);
+      const { dialog } = await open('Pick a link');
+      from(dialog, 'certifications');
+      await waitFor(() => expect(technologyOf('certifications')).toBe(FIRST));
+      expect(technologyBox(dialog)).toHaveValue(FIRST);
+      // The pull-down lists the vendor once, in the provider list's spelling.
+      expect(
+        within(technologyBox(dialog))
+          .getAllByRole('option')
+          .map((option) => option.value)
+      ).toEqual(['', FIRST, 'other']);
+    });
+
+    it('is the same for "Attach from Pages"', async () => {
+      render(<Harness program={NAMING} />);
+      const { dialog } = await open('Attach from Pages');
+      await waitFor(() => expect(technologyOf('speaking')).toBe(FIRST));
+      from(dialog, 'certifications');
+      await waitFor(() => expect(technologyOf('certifications')).toBe(FIRST));
+      expect(technologyBox(dialog)).toHaveValue(FIRST);
+    });
+
+    it('is "All technologies" when no source names any of them: the provider is not tried', async () => {
+      // Every source names the provider, and none names the one technology.
+      render(<Harness program={{ ...NAMING, technologies: [THIRD] }} />);
+      const { dialog } = await open('Pick a link');
+      await dialog.findByRole('button', { name: /^Third Example Talk/ });
+      expect(loadRecords).toHaveBeenCalledTimes(1);
+      expect(technologyOf('speaking')).toBe('');
+      expect(technologyBox(dialog)).toHaveValue('');
+    });
+
+    it('tries the provider for a program that names none', async () => {
+      for (const technologies of [[], undefined]) {
+        loadRecords.mockClear();
+        const view = render(<Harness program={{ ...NAMING, technologies }} />);
+        const { dialog } = await open('Pick a link');
+        await waitFor(() => expect(technologyOf('speaking')).toBe(SECOND));
+        expect(technologyBox(dialog)).toHaveValue(SECOND);
+        view.unmount();
+      }
+    });
+
+    it('matches a provider that is a provider-list name in other capitals, which the exact match before this change did not', async () => {
+      // No technologies, and a provider typed in capitals. The list stores
+      // the same name with one capital, and certifications in lower case.
+      const typed = FIRST.toUpperCase();
+      expect(typed).not.toBe(FIRST);
+      render(<Harness program={{ ...NAMING, provider: typed, technologies: [] }} />);
+      const { dialog } = await open('Pick a link');
+      await waitFor(() => expect(technologyOf('speaking')).toBe(FIRST));
+      expect(technologyBox(dialog)).toHaveValue(FIRST);
+      from(dialog, 'certifications');
+      await waitFor(() => expect(technologyOf('certifications')).toBe(FIRST));
+      expect(technologyBox(dialog)).toHaveValue(FIRST);
+    });
   });
 });
 
@@ -515,7 +631,10 @@ describe('Attach from Pages', () => {
     expect(dialog.getByText(/· 2026-07-01 · Example Cloud · already attached/)).toBeInTheDocument();
     // Nothing chosen yet: nothing to attach.
     expect(attachButton(dialog)).toBeDisabled();
-    fireEvent.click(dialog.getByRole('button', { name: 'Select all available' }));
+    await pressSelectAll(dialog);
+    // Said here, so a press that did nothing fails on this line and not as a
+    // missing call a second later.
+    expect(attachButton(dialog)).toHaveTextContent('Attach 2 items');
     fireEvent.click(attachButton(dialog));
     await waitFor(() => expect(calls.record).toHaveBeenCalledTimes(1));
     expect(calls.record.mock.calls[0][1]).toEqual(['event-2', 'event-3']);
@@ -627,7 +746,7 @@ describe('Attach from Pages', () => {
       expect(calls.patch).toHaveBeenCalledWith(
         'application-1',
         { evidenceIds: ['evidence-1', 'evidence-2'] },
-        { quiet: true }
+        { quiet: true, etag: null }
       )
     );
   });
@@ -712,7 +831,7 @@ describe('the most an application keeps attached', () => {
     ).toBeInTheDocument();
     await box(dialog, 'Second Example Talk');
     // Two could be chosen; "Select all" takes the one there is room for.
-    fireEvent.click(dialog.getByRole('button', { name: 'Select all available' }));
+    await pressSelectAll(dialog);
     expect(attachButton(dialog)).toHaveTextContent('Attach 1 item');
     expect(dialog.getByRole('status')).toHaveTextContent('1 chosen, the most at one time');
     expect(await box(dialog, 'Third Example Talk')).toBeDisabled();
@@ -752,7 +871,8 @@ describe('the most an application keeps attached', () => {
     expect(dialog.getByRole('status')).toHaveTextContent(
       '0 available · 1 already attached · 2 cannot be attached (list is full)'
     );
-    fireEvent.click(dialog.getByRole('button', { name: 'Select all available' }));
+    // Pressed once the list has landed, so "nothing chosen" is the button's answer.
+    await pressSelectAll(dialog);
     expect(attachButton(dialog)).toBeDisabled();
     expect(calls.record).not.toHaveBeenCalled();
   });

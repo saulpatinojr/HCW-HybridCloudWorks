@@ -31,6 +31,7 @@ import {
 // arrived expired unseen. This shell is the only place toasts are shown, and
 // leaving it strands none: a toast's clock is the store's (use-toast.js), so
 // one on screen when the shell unmounts still expires on time, unseen.
+import { CardSize } from '@/components/ui/card';
 import { Toaster } from '@/components/ui/toaster';
 // The sign-in pop-up for calendar alerts. A gate, not the pop-up: it loads the
 // pop-up lazily, only for an editor or above, and a failure to load it renders
@@ -159,7 +160,7 @@ function useAdminPalette() {
 // ── Main Layout ───────────────────────────────────────────────────────────────
 
 /** The shell every admin route renders inside: the menu, cut to the signed-in role so a page the server would refuse is never offered, the page, and the toasts it fires. */
-export default function AdminLayout() {
+function AdminShell() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   // The phone drawer. Every link in it closes it on click (onNavigate), so
@@ -284,6 +285,14 @@ export default function AdminLayout() {
   // `#admin-main` is a div, not a `<main>`: App.jsx already wraps every route
   // in `<main id="main-content">`, and two nested main landmarks is one too
   // many. ScrollToTop resets this container's scroll on route change.
+  //
+  // ONE SCROLL BAR (owner report, 2026-12-05). `relative` makes `#admin-main`
+  // the box that positioned content inside a Page is placed in. Without it a
+  // hidden screen-reader label (`sr-only`, which is `position: absolute`) far
+  // down a Page was placed against App.jsx's outer box instead, made the
+  // window taller than the screen and gave it a second scroll bar (Labs did,
+  // by 267 pixels). index.css also stops the window drawing its always-on
+  // bar on admin Pages.
   return (
     <div className="h-dvh overflow-hidden flex flex-col md:flex-row bg-background">
       {/* ── Phone top bar + drawer (below md) ───────────────────────────── */}
@@ -350,7 +359,7 @@ export default function AdminLayout() {
           steps down on phones. */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <TopBar bladeLabel={blade?.label} pageLabel={page?.label} role={role} />
-        <div id="admin-main" className="min-h-0 flex-1 overflow-y-auto">
+        <div id="admin-main" className="relative min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-6xl p-4 md:p-6">
             <CommandPalette />
             <SidebarTabsContext.Provider value={sidebarTabs}>
@@ -362,5 +371,19 @@ export default function AdminLayout() {
       <Toaster />
       <CalendarAlertsGate />
     </div>
+  );
+}
+
+/**
+ * The admin shell, with every card inside it drawn at the admin's size: a
+ * 12px corner and 16px padding (docs/standards/admin-design-system.md,
+ * "Spacing and cards"). The sizes are in components/ui/card.jsx. The public
+ * site never renders this, so its cards keep their own size (#2054).
+ */
+export default function AdminLayout() {
+  return (
+    <CardSize size="admin">
+      <AdminShell />
+    </CardSize>
   );
 }

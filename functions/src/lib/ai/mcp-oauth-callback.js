@@ -6,6 +6,7 @@
  * now. Also the small answer helpers the three OAuth routes share. The rules
  * themselves are described at the top of mcp-oauth-handlers.js.
  */
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { json } from '../http/admin-handler.js';
 import { errorFacts } from '../http/error-response.js';
 import { usesOAuthConnect, validateMcpUrl } from './mcp-policy.js';
@@ -18,8 +19,6 @@ const MAX_CODE_LENGTH = 4096;
 export const fail = (status, error, code) => json(status, { ok: false, error, ...(code ? { code } : {}) });
 
 export const userIdOf = (user) => user?.oid || user?.sub || null;
-
-export const isPreconditionFailure = (error) => error?.code === 412 || error?.statusCode === 412;
 
 /** Whether the server still signs in with Connect, at the pending sign-in's resource origin. */
 function stillTheResource(server, pending) {
@@ -106,7 +105,7 @@ async function spendState(ctx, context, server) {
       spent: await ctx.store.patchDoc(MCP_CONTAINER, server.id, { oauthPending: null }, { ifMatch: server._etag }),
     };
   } catch (error) {
-    if (isPreconditionFailure(error)) {
+    if (isPreconditionFailed(error)) {
       return {
         response: fail(409, 'This sign-in has already been used. Press Connect on the server card to start again.', 'STATE_USED'),
       };

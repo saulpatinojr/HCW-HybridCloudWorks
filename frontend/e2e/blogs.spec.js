@@ -117,7 +117,5 @@ test('blog article links use the established review and editor workflow', async 
   await page.getByRole('button', { name: 'Search articles', exact: true }).click();
   expect(new URL((await searched).url()).searchParams.get('type')).toBe('blog');
   await page.getByRole('button', { name: 'Publishing workflow', exact: true }).click();
-  await expect(
-    page.getByRole('heading', { name: 'From source to published article' })
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Source to article' })).toBeVisible();
 });

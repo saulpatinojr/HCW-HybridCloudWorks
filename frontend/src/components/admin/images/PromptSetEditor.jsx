@@ -37,7 +37,8 @@ export {
 /** The tab strip: a new set has only its Set tab until it is created. */
 function EditorTabsList({ isNew, promptCount, pageCount, imageCount }) {
   return (
-    <TabsList aria-label="Image set sections">
+    // Wraps on a phone: at 360 wide the four tabs ran 4 to 8px past the card (#1951).
+    <TabsList aria-label="Image set sections" className="h-auto max-w-full flex-wrap">
       <TabsTrigger value="set">Set</TabsTrigger>
       <TabsTrigger value="prompts" disabled={isNew}>
         Prompts ({promptCount})

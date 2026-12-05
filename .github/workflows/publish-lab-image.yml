@@ -193,7 +193,7 @@ jobs:
       # on the Node it meets in production instead of the runner image's own
       # (24 on ubuntu-26.04) (#1707). No cache: nothing is installed.
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '26'
           package-manager-cache: false
@@ -441,7 +441,7 @@ jobs:
       # on the Node it meets in production instead of the runner image's own
       # (24 on ubuntu-26.04) (#1707). No cache: nothing is installed.
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '26'
           package-manager-cache: false
@@ -667,7 +667,7 @@ jobs:
 
       # No npm ci: the scripts import node: built-ins only.
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '26'
           package-manager-cache: false
@@ -739,7 +739,7 @@ jobs:
         # always(), like the token's revoke step at the end of this job, which runs node
         # even after an earlier step failed.
         if: ${{ always() }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '26'
           package-manager-cache: false

@@ -786,6 +786,79 @@ describe('newsletter settings', () => {
       );
     }
   });
+
+  // The postal address is optional (owner decision 2026-12-01, #2034): an
+  // empty box is a value in its own right, and it is stored as an empty string.
+  describe('an empty postal address (#2034)', () => {
+    const EXAMPLE_ADDRESS = '1 Example Street, Example Town';
+
+    it('saves as an empty string, never undefined and never a placeholder', () => {
+      for (const postalAddress of ['', '   ', ' \r\n \n ']) {
+        const value = normalizeNewsletterSettings({ postalAddress, replyTo: 'owner@example.com' });
+        expect(value.postalAddress, JSON.stringify(postalAddress)).toBe('');
+        // The key is really there, so the stored document carries no undefined.
+        expect(Object.hasOwn(value, 'postalAddress')).toBe(true);
+        expect(JSON.parse(JSON.stringify(value))).toHaveProperty('postalAddress', '');
+      }
+      // A save that leaves the field out reads the same.
+      expect(normalizeNewsletterSettings({ replyTo: 'owner@example.com' }).postalAddress).toBe('');
+    });
+
+    it('still cleans and limits an address that is entered, exactly as before', () => {
+      expect(normalizeNewsletterSettings({ postalAddress: ` ${EXAMPLE_ADDRESS} ` }).postalAddress).toBe(
+        EXAMPLE_ADDRESS
+      );
+      expect(
+        normalizeNewsletterSettings({ postalAddress: '1 Example Street\r\nExample Town' }).postalAddress
+      ).toBe('1 Example Street\nExample Town');
+      expect(normalizeNewsletterSettings({ postalAddress: 'x'.repeat(300) }).postalAddress).toHaveLength(300);
+      expect(() => normalizeNewsletterSettings({ postalAddress: 'x'.repeat(301) })).toThrow(
+        /postalAddress must be at most 300 characters/
+      );
+    });
+
+    it('still refuses a value that is not text', () => {
+      for (const bad of [null, 7, false, [], {}]) {
+        expect(() => normalizeNewsletterSettings({ postalAddress: bad }), JSON.stringify(bad)).toThrow(
+          /postalAddress must be a string/
+        );
+      }
+    });
+
+    it('is written to the settings document as an empty string by the save route, with every field today’s form sends', async () => {
+      const store = makeStore();
+      const h = createPlatformSettingsHandlers({ guard: allowGuard, store, ...fixed });
+      // What the settings form sends on every save: each field, the address as text.
+      const body = { ...normalizeNewsletterSettings({}), postalAddress: '', replyTo: 'owner@example.com' };
+      const put = await h.putSetting(makeRequest({ params: { setting: 'newsletter-settings' }, body }), context);
+      expect(put.status).toBe(200);
+      expect(parse(put).value.postalAddress).toBe('');
+      const written = writtenConfig(store);
+      expect(Object.hasOwn(written, 'postalAddress')).toBe(true);
+      expect(written.postalAddress).toBe('');
+      // Nothing in the stored document is undefined, and no key has a dot.
+      for (const [key, stored] of Object.entries(written)) {
+        expect(stored, key).not.toBeUndefined();
+        expect(key).not.toContain('.');
+      }
+    });
+
+    it('records in the settings history only whether an address is set, never the address', async () => {
+      const save = async (postalAddress) => {
+        const store = makeStore();
+        const h = createPlatformSettingsHandlers({ guard: allowGuard, store, ...fixed });
+        await h.putSetting(
+          makeRequest({ params: { setting: 'newsletter-settings' }, body: { postalAddress } }),
+          context
+        );
+        return JSON.stringify(store.upsertDoc.mock.calls.filter(([container]) => container === 'admin_audit_logs'));
+      };
+      const withAddress = await save(EXAMPLE_ADDRESS);
+      expect(withAddress).toContain('"postalAddress":true');
+      expect(withAddress).not.toContain(EXAMPLE_ADDRESS);
+      expect(await save('')).toContain('"postalAddress":false');
+    });
+  });
 });
 
 describe('presentSetting', () => {
@@ -1163,7 +1236,7 @@ describe('handlers', () => {
       const { put, written } = await save(rows);
       expect(put.status).toBe(400);
       // The owner's share runs out first: the providers' rows stay theirs (review of #1039, #1886).
-      expect(parse(put).error).toMatch(/at most 180 of your own entries; 40 are kept for the credential register and Ambassador/);
+      expect(parse(put).error).toMatch(/at most 180 of your own entries; 41 are kept for the rows other parts of the platform keep/);
       expect(written).toBeUndefined();
     });
   });

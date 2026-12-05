@@ -14,7 +14,8 @@
 
 import React from 'react';
 import { Link } from 'react-router';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { ArrowUpRight, ListTree } from 'lucide-react';
 
 /**
@@ -121,7 +122,7 @@ export const SETTINGS_INDEX = Object.freeze([
     id: 'ai-features',
     label: 'AI feature switches',
     storedAt: 'admin_settings/ai_features',
-    editedIn: 'AI Engine → AI Services (Where AI is used)',
+    editedIn: 'AI Engine → AI Services (AI features)',
     readBy: 'Every generator: which features may call a model.',
     href: '/admin/ai-engine',
     history: false,
@@ -213,16 +214,11 @@ export const SETTINGS_INDEX = Object.freeze([
 export default function AllSettingsTab() {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <ListTree className="h-5 w-5" aria-hidden="true" /> All settings
-        </CardTitle>
-        <CardDescription>
-          Every document the platform reads as configuration, where it lives and where it is edited.
-          Settings stay where the thing they configure is seen working; this is the map. Rows marked
-          History land in the Change history tab when saved.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading icon={ListTree} title="All settings">
+        Every document the platform reads as configuration, where it lives and where it is edited.
+        Settings stay where the thing they configure is seen working; this is the map. Rows marked
+        History land in the Change history tab when saved.
+      </CardHeading>
       <CardContent className="pt-0">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -240,11 +236,8 @@ export default function AllSettingsTab() {
                 <th scope="col" className="py-2 pr-4 font-medium">
                   Edited in
                 </th>
-                <th scope="col" className="py-2 pr-4 font-medium">
-                  Read by
-                </th>
                 <th scope="col" className="py-2 font-medium">
-                  <span className="sr-only">Open</span>
+                  Read by
                 </th>
               </tr>
             </thead>
@@ -258,21 +251,22 @@ export default function AllSettingsTab() {
                         History
                       </span>
                     ) : null}
-                  </td>
-                  <td className="py-2 pr-4 font-mono text-xs text-muted-foreground">
-                    {row.storedAt}
-                  </td>
-                  <td className="py-2 pr-4 text-xs">{row.editedIn}</td>
-                  <td className="py-2 pr-4 text-xs text-muted-foreground">{row.readBy}</td>
-                  <td className="whitespace-nowrap py-2">
+                    {/* Under the setting's name, not in a last column: on a
+                        360-wide phone a last column sat about 300 px past
+                        the screen, behind a sideways scroll (#2054, item 10). */}
                     <Link
                       to={row.href}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-2 hover:underline"
+                      className="mt-1 flex w-fit items-center gap-1 text-xs font-medium text-primary underline-offset-2 hover:underline"
                       aria-label={`Open ${row.label}`}
                     >
                       Open <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                     </Link>
                   </td>
+                  <td className="py-2 pr-4 font-mono text-xs text-muted-foreground">
+                    {row.storedAt}
+                  </td>
+                  <td className="py-2 pr-4 text-xs">{row.editedIn}</td>
+                  <td className="py-2 text-xs text-muted-foreground">{row.readBy}</td>
                 </tr>
               ))}
             </tbody>

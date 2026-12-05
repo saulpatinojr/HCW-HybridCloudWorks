@@ -19,7 +19,7 @@ import RoleGate from '@/components/admin/RoleGate';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
-import { getCoverImageUrl } from '@/lib/blogUtils';
+import { getResolvedCoverImageUrl } from '@/lib/blogUtils';
 import {
   BookOpen,
   Calendar,
@@ -166,7 +166,7 @@ function QueueItemActions({
           onClick={() => navigate(ADMIN_ROUTES.PUBLISHED)}
           className="gap-1"
         >
-          Go to Publish→
+          Go to Publish →
         </Button>
       )}
 
@@ -371,7 +371,10 @@ function QueueItemBadges({ item }) {
           {item.publishTarget}
         </Badge>
       )}
-      <TaxonomyChips item={item} />
+      {/* No wider than the row, so a long "sent from" chip ends in "…" inside
+          the card. Without the limit it ran past the card's edge on a phone
+          and was chopped off there (#2064). */}
+      <TaxonomyChips item={item} className="max-w-full" />
       {getForgeBadge(item)}
       {getDecayBadge(item)}
     </div>
@@ -416,7 +419,7 @@ export function QueueItemCard({
   isSelected,
   toggleSelected,
 }) {
-  const baseCoverUrl = getCoverImageUrl(item);
+  const baseCoverUrl = getResolvedCoverImageUrl(item);
   const cacheBust = item.__regenAt || getHeroCacheBust(item);
   const coverUrl = getQueueItemCoverUrl(baseCoverUrl, cacheBust);
   const isLoading = actionLoading[item.id];
@@ -445,7 +448,11 @@ export function QueueItemCard({
           handleGenerateHero={handleGenerateHero}
         />
 
-        <div className="flex-1 space-y-2">
+        {/* `min-w-0`: from 640px up this column sits beside the picture, and
+            a column is at least as wide as the longest thing in it that
+            cannot wrap. With this it may be narrower than a long "sent from"
+            chip, so the chip is cut and stays in the card (#2064). */}
+        <div className="min-w-0 flex-1 space-y-2" data-testid="queue-item-body">
           <div className="flex items-start justify-between gap-2">
             <div>
               <h3 className="font-semibold text-base line-clamp-2">
@@ -475,7 +482,7 @@ export function QueueItemCard({
             handlePermanentDelete={handlePermanentDelete}
             navigate={navigate}
           />
-          {itemError && <p className="text-xs text-destructive mt-1">{itemError}</p>}
+          {itemError && <p className="mb-0 mt-1 text-xs text-destructive">{itemError}</p>}
         </div>
       </div>
     </Card>

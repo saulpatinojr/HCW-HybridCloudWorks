@@ -15,6 +15,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import LivePagesPage from './LivePagesPage';
+import { PUBLIC_PIECES_OLD_SERVER_QUERIES, PUBLIC_PIECES_QUERY } from '@/lib/publicPieces';
 import { AdminRoleProvider } from '@/hooks/useAdminRole';
 
 const getJSON = vi.fn();
@@ -88,6 +89,13 @@ function renderPage(role = 'publisher') {
   );
 }
 
+/**
+ * A row, by its own name. Rows used to be found by their corner class, which
+ * the shared card also carries outside the admin shell: a class lookup then
+ * lands on the whole card and sees every row's buttons at once (#2054).
+ */
+const ROW = '[data-testid="live-page-row"]';
+
 describe('LivePagesPage', () => {
   beforeEach(() => {
     rows.standIn = false;
@@ -134,6 +142,52 @@ describe('LivePagesPage', () => {
     expect(screen.queryByText(/The first 500 items are shown/)).not.toBeInTheDocument();
   });
 
+  it("asks for what a visitor can open, ordered by _ts, and lists by the public site's rule (#1992)", async () => {
+    getJSON.mockResolvedValue({
+      items: [
+        // Served by the public site whatever its flag says, and no publish date.
+        { ...liveItem(1), Live: false, publishedAt: undefined },
+        // Marked live, but a draft: the public site does not serve it.
+        { ...liveItem(2), contentStatus: 'drafting' },
+        // An unknown published status without the flag: not served either.
+        { ...liveItem(3), Live: false, contentStatus: 'published_live' },
+      ],
+    });
+    renderPage();
+
+    expect(await screen.findByText('Live Page 1')).toBeInTheDocument();
+    expect(screen.queryByText('Live Page 2')).not.toBeInTheDocument();
+    expect(screen.queryByText('Live Page 3')).not.toBeInTheDocument();
+    const [[path]] = getJSON.mock.calls;
+    expect(path).toBe(PUBLIC_PIECES_QUERY);
+    // Not `live=true`: a server from before #1992 ignores `public` and would
+    // narrow to the Live flag, leaving out a piece published without it.
+    expect(path).not.toContain('live=true');
+    // `_ts`, which every document carries, never `publishedAt`, which an
+    // ORDER BY leaves out when a page has none.
+    expect(path).toContain('sort=_ts');
+  });
+
+  it('against a server from before #1992, reads the Live flag and the published statuses (#1992)', async () => {
+    getJSON.mockImplementation((path) => {
+      if (path === PUBLIC_PIECES_QUERY) {
+        return Promise.reject(Object.assign(new Error('sort must be one of'), { status: 400 }));
+      }
+      if (path.includes('live=true')) return Promise.resolve({ items: [liveItem(1)] });
+      // Published without "mark live": the old `live=true` read left it out.
+      return Promise.resolve({ items: [liveItem(1), { ...liveItem(2), Live: false }] });
+    });
+    renderPage();
+
+    expect(await screen.findByText('Live Page 1')).toBeInTheDocument();
+    expect(await screen.findByText('Live Page 2')).toBeInTheDocument();
+    expect(screen.getAllByTestId('live-page-row')).toHaveLength(2);
+    expect(getJSON.mock.calls.map(([path]) => path)).toEqual([
+      PUBLIC_PIECES_QUERY,
+      ...PUBLIC_PIECES_OLD_SERVER_QUERIES,
+    ]);
+  });
+
   it('does not display truncation banner when items are under 500', async () => {
     getJSON.mockResolvedValue({ items: [liveItem(1), liveItem(2)] });
     renderPage();
@@ -147,7 +201,7 @@ describe('LivePagesPage', () => {
     getJSON.mockResolvedValue({ items: [liveItem(1), liveItem(2)] });
     renderPage();
 
-    const row = (await screen.findByText('Live Page 2')).closest('div.rounded-lg');
+    const row = (await screen.findByText('Live Page 2')).closest(ROW);
     fireEvent.click(within(row).getByRole('button', { name: 'Archive' }));
 
     expect(archiveLivePage).toHaveBeenCalledTimes(1);
@@ -164,6 +218,42 @@ describe('LivePagesPage', () => {
     ).toBeInTheDocument();
   });
 
+  // The admin design system keeps explanations off the page (#1951): the
+  // sentence that says what the list holds (it was a grey line under the
+  // Page's title) and the one that says what the legacy box does are each
+  // behind the question mark beside what they explain. One row each, so one
+  // that goes missing fails here.
+  it.each([
+    ['About Published URLs', /Draft, staged, or unpublished items do not appear here/],
+    ['About legacy pages', /older records from the retired blogs collection/],
+  ])('keeps the explanation behind "%s"', async (name, says) => {
+    getJSON.mockResolvedValue({ items: [liveItem(1)] });
+    renderPage();
+    await screen.findByText('Live Page 1');
+
+    const button = screen.getByRole('button', { name });
+    expect(screen.queryByText(says)).toBeNull();
+    fireEvent.click(button);
+    expect(screen.getByRole('group', { name }).textContent).toMatch(says);
+  });
+
+  it('draws the legacy box’s question mark beside its label, not inside it, and pressing it ticks nothing', async () => {
+    getJSON.mockResolvedValue({ items: [liveItem(1)] });
+    renderPage();
+    await screen.findByText('Live Page 1');
+
+    // A button inside a label is read out as part of the box's name by a
+    // screen reader. The test environment does not work a name out that
+    // way, so this checks where the button is drawn.
+    const button = screen.getByRole('button', { name: 'About legacy pages' });
+    expect(button.closest('label')).toBeNull();
+    fireEvent.click(button);
+    expect(
+      screen.getByRole('checkbox', { name: 'Include legacy `blogs` pages' })
+    ).not.toBeChecked();
+    expect(fetchPublicContentList).not.toHaveBeenCalled();
+  });
+
   it('disables Archive on a live page in a status with no archive edge, and its title says why', async () => {
     archiveLivePage.mockReset();
     getJSON.mockResolvedValue({
@@ -171,7 +261,7 @@ describe('LivePagesPage', () => {
     });
     renderPage();
 
-    const editingRow = (await screen.findByText('Live Page 2')).closest('div.rounded-lg');
+    const editingRow = (await screen.findByText('Live Page 2')).closest(ROW);
     const blocked = within(editingRow).getByRole('button', { name: 'Archive' });
     expect(blocked).toBeDisabled();
     expect(blocked).toHaveAttribute(
@@ -181,7 +271,7 @@ describe('LivePagesPage', () => {
     fireEvent.click(blocked);
     expect(archiveLivePage).not.toHaveBeenCalled();
 
-    const publishedRow = screen.getByText('Live Page 1').closest('div.rounded-lg');
+    const publishedRow = screen.getByText('Live Page 1').closest(ROW);
     const offered = within(publishedRow).getByRole('button', { name: 'Archive' });
     expect(offered).toBeEnabled();
     expect(offered).not.toHaveAttribute('title');
@@ -207,7 +297,7 @@ describe('LivePagesPage', () => {
 
       expect(await screen.findByText('3 live pages found')).toBeInTheDocument();
       for (const title of ['Odd Page 1', 'Odd Page 2']) {
-        const row = screen.getByText(title).closest('div.rounded-lg');
+        const row = screen.getByText(title).closest(ROW);
         expect(within(row).getByText(NO_WEB_ADDRESS, { exact: false })).toHaveTextContent(LINE);
         expect(within(row).queryByRole('link', { name: /open live page/i })).toBeNull();
         // The only links are Open Editor and the Publish page: nothing leads to "#".
@@ -218,7 +308,7 @@ describe('LivePagesPage', () => {
         ]);
       }
       // A row with an address is as it was.
-      const usual = screen.getByText('Live Page 1').closest('div.rounded-lg');
+      const usual = screen.getByText('Live Page 1').closest(ROW);
       expect(within(usual).getByRole('link', { name: /open live page/i })).toHaveAttribute(
         'href',
         'https://hybridcloudworks.com/frameworks/live-page-1'
@@ -231,7 +321,7 @@ describe('LivePagesPage', () => {
       getJSON.mockResolvedValue({ items: [oddItem(1), oddItem(2)] });
       renderPage();
 
-      const row = (await screen.findByText('Odd Page 2')).closest('div.rounded-lg');
+      const row = (await screen.findByText('Odd Page 2')).closest(ROW);
       const archive = within(row).getByRole('button', { name: 'Archive' });
       expect(archive).toBeEnabled();
       fireEvent.click(archive);
@@ -243,7 +333,7 @@ describe('LivePagesPage', () => {
       getJSON.mockResolvedValue({ items: [oddItem(1)] });
       renderPage('editor');
 
-      const row = (await screen.findByText('Odd Page 1')).closest('div.rounded-lg');
+      const row = (await screen.findByText('Odd Page 1')).closest(ROW);
       expect(within(row).getByText(NO_WEB_ADDRESS, { exact: false })).toHaveTextContent(LINE);
       expect(within(row).queryByRole('link', { name: 'Publish' })).toBeNull();
     });
@@ -254,7 +344,7 @@ describe('LivePagesPage', () => {
       });
       renderPage();
 
-      expect(await screen.findByText('1 live pages found')).toBeInTheDocument();
+      expect(await screen.findByText('1 live page found')).toBeInTheDocument();
       expect(screen.queryByText('Bare Page')).toBeNull();
     });
   });
@@ -287,7 +377,7 @@ describe('LivePagesPage', () => {
     getJSON.mockResolvedValue({ items: [liveItem(1)] });
     renderPage('editor');
 
-    const row = (await screen.findByText('Live Page 1')).closest('div.rounded-lg');
+    const row = (await screen.findByText('Live Page 1')).closest(ROW);
     const reason = within(row).getByText('Taking a page off the site needs the publisher role.');
     const gated = within(row).getByRole('button', { name: 'Archive' });
     expect(gated).toHaveAttribute('aria-disabled', 'true');

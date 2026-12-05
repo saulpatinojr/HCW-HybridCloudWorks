@@ -40,7 +40,7 @@ const FUNCTION_TIMEOUT_MS = {
   // A batch of articles each fetching its body images (15 s per image, four
   // at a time) — sized with the Function host's 230 s cap, not the default.
   'cms/content/rehost-images': 200000,
-  // Paste or upload a markdown draft: one file of at most ~272 KB parsed and
+  // The Drafts page's Paste or upload card: one file of at most ~272 KB parsed and
   // written once, plus a title lookup and a published-title lookup. Above the
   // default so a slow store answers instead of timing out; not retried, as the
   // title-derived id makes a repeat harmless but an extra audit row.
@@ -103,6 +103,10 @@ const FUNCTION_TIMEOUT_MS = {
   'cms/cloudflare/status': 35000,
   'cms/cloudflare/purge': 35000,
   'cms/cloudflare/dns': 50000,
+  // The Security findings tab: the server may take 15 s to sign in to Aikido,
+  // 30 s to read the open issues and 30 s for the workspace's name (75 s at
+  // worst, lib/security-findings/); the client waits a little longer.
+  'cms/security-findings': 80000,
 };
 const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
 const SAFE_RETRY_FUNCTIONS = new Set([
@@ -224,6 +228,11 @@ function attachRefusalHints(error, errData) {
     error.retryAfterSeconds = errData.retryAfterSeconds;
   }
   if (typeof errData?.code === 'string') error.code = errData.code;
+  // Why a chosen newsletter template cannot be used (TEMPLATE_UNUSABLE): the
+  // refusal's sentence points at this field instead of repeating it (#2049).
+  if (typeof errData?.templateProblem?.message === 'string') {
+    error.templateProblem = { message: errData.templateProblem.message };
+  }
 }
 
 /** A correlation id in a shape that cannot carry a sentence: an invocation id, a UUID, a traceparent. */

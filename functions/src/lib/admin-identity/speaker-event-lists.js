@@ -29,3 +29,23 @@ export function cleanEvidence(value) {
     .map((e) => ({ label: text(e.label, 200) || e.url.trim(), url: e.url.trim() }))
     .slice(0, 50);
 }
+
+/**
+ * The web addresses inside `sessions` (slidesUrl, videoUrl) and `evidence`
+ * (url) are held to the same limit as the talk's own addresses, and an
+ * address over it is refused with a sentence rather than cut or dropped
+ * (#2016). Anything that is not a web address is left to the cleaners above,
+ * which drop it as before. The sentence names the list, never the address.
+ */
+const LIST_URL_KEYS = { sessions: ['slidesUrl', 'videoUrl'], evidence: ['url'] };
+
+const isLongUrl = (value, maxChars) => isHttpUrl(value) && value.trim().length > maxChars;
+
+export function checkListUrls(out, maxChars) {
+  for (const [list, keys] of Object.entries(LIST_URL_KEYS)) {
+    const rows = Array.isArray(out[list]) ? out[list] : [];
+    const tooLong = rows.some((row) => row && typeof row === 'object' && keys.some((key) => isLongUrl(row[key], maxChars)));
+    if (tooLong) return `${list} takes web addresses of at most ${maxChars} characters`;
+  }
+  return null;
+}

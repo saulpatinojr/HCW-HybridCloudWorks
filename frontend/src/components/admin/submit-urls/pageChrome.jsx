@@ -6,7 +6,8 @@
  * earn a file and all three exist only for this page.
  */
 import { Badge } from '@/components/ui/badge';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { CheckCircle, AlertCircle } from 'lucide-react';
 import { getQueueReviewPath } from './persistStage';
 import { getPublishTargetLabel } from './pageMeta';
@@ -15,23 +16,22 @@ import { getPublishTargetLabel } from './pageMeta';
  * The step and readiness badges under the page header. The heading itself is
  * the shared PageHeader on SubmitUrlsPage (ADR 0033 §7); this strip is the
  * builder's own progress: Options → Draft → Images → Final QA.
+ *
+ * Until #1951 a grey line above the badges named the four steps. What each
+ * stage does is in the Page's own question mark (SUBMIT_HELP on
+ * SubmitUrlsPage), so the strip is the badges alone.
  */
 export function WorkflowHeader({ currentStep, readinessComplete, readinessScore, readinessTotal }) {
   return (
-    <div>
-      <p className="text-sm text-muted-foreground">
-        Guided workflow: Options → Draft → Images → Final QA and publish-style preview.
-      </p>
-      <div className="flex flex-wrap gap-2 mt-2" aria-label="Builder progress">
-        {[1, 2, 3, 4].map((step) => (
-          <Badge key={step} variant={currentStep >= step ? 'default' : 'outline'}>
-            Step {step}
-          </Badge>
-        ))}
-        <Badge variant={readinessComplete ? 'default' : 'outline'}>
-          Readiness {readinessScore}/{readinessTotal}
+    <div className="flex flex-wrap gap-2" aria-label="Builder progress">
+      {[1, 2, 3, 4].map((step) => (
+        <Badge key={step} variant={currentStep >= step ? 'default' : 'outline'}>
+          Step {step}
         </Badge>
-      </div>
+      ))}
+      <Badge variant={readinessComplete ? 'default' : 'outline'}>
+        Readiness {readinessScore}/{readinessTotal}
+      </Badge>
     </div>
   );
 }
@@ -46,14 +46,14 @@ export function SelectionSummaryCard({
   const resolvedProvider = provider || inferredProvider || 'Auto-detect';
   return (
     <Card className="border-border/60">
-      <CardHeader>
-        <CardTitle className="text-sm">Current Builder Selections</CardTitle>
-        <CardDescription>These values carry into draft, images, and final save.</CardDescription>
-      </CardHeader>
+      <CardHeading title="Current Builder Selections" titleClassName="text-sm">
+        These values carry into draft, images, and final save.
+      </CardHeading>
       <CardContent className="flex flex-wrap gap-2">
         <Badge variant="outline">Provider: {resolvedProvider}</Badge>
+        {/* One badge: "Type" and "Target" were both drawn from this one value,
+            so they always said the same thing (#2064). */}
         <Badge variant="outline">Type: {getPublishTargetLabel(contentType)}</Badge>
-        <Badge variant="outline">Target: {getPublishTargetLabel(contentType)}</Badge>
         {contentType === 'blog' && (
           <Badge variant="outline">
             Landing: {resolvedBlogLandingProvider || 'Match provider'}
@@ -80,8 +80,8 @@ export default function FeedbackCard({ variant, message, contentId }) {
       <CardContent className="p-4 flex items-start gap-3">
         <Icon className={`h-5 w-5 shrink-0 mt-0.5 ${iconClass}`} />
         <div className="text-sm space-y-1">
-          <p className="font-medium">{isSuccess ? 'Success' : 'Error'}</p>
-          <p className={isSuccess ? '' : 'text-muted-foreground'}>{message}</p>
+          <p className="last:mb-0 font-medium">{isSuccess ? 'Success' : 'Error'}</p>
+          <p className={`last:mb-0 ${isSuccess ? '' : 'text-muted-foreground'}`}>{message}</p>
           {isSuccess && contentId && (
             <a
               href={getQueueReviewPath(contentId)}

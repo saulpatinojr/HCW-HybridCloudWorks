@@ -53,7 +53,7 @@ function Picker({ id, label, value, entries, loading, disabled, onChange, compac
           ))}
       </select>
       {!compact && current?.description && (
-        <p className="mt-1 text-xs text-muted-foreground">{current.description}</p>
+        <p className="mt-1 mb-0 text-xs text-muted-foreground">{current.description}</p>
       )}
     </div>
   );
@@ -111,10 +111,10 @@ export default function TaxonomyPicker({
         />
       </div>
       {showWhy && !compact && (
-        <p className="mt-2 text-xs text-muted-foreground">{WHY_IT_MATTERS}</p>
+        <p className="mt-2 mb-0 text-xs text-muted-foreground">{WHY_IT_MATTERS}</p>
       )}
       {error && (
-        <p role="status" className={`mt-1 text-xs ${toneClasses('warn').text}`}>
+        <p role="status" className={`mt-1 mb-0 text-xs ${toneClasses('warn').text}`}>
           {error}
         </p>
       )}

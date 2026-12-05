@@ -31,6 +31,19 @@
  * unchanged: the upload stores a new 512 × 512 badge, the pick reuses a
  * picture the gallery already holds, as it is. A picked picture is not one
  * of this editor's uploads, so Cancel never deletes it.
+ *
+ * THE STUDY GUIDE LINK (#1984) is the address of the page that lists the
+ * exam's weighted skill areas. It is a third link, beside the verify link
+ * (proof the certification is held) and the provider's Learn page (about the
+ * certification), and it is the one a study guide run reads: the Listen &
+ * Learn form fills its own link box from it when this certification is
+ * picked there. It is kept in the admin record only and is never published.
+ * A link must be a whole `https://` address of 2,048 characters at most, the
+ * server's own rule (lib/studyGuideLink.js). A save names the link only when
+ * the owner changed it: the new text, or `null` when a stored link was
+ * cleared. Left as it was, it is left out of the save, so the server keeps
+ * what it stores, and a server that does not know the field yet is never
+ * sent it by a save that did not touch it (`studyGuideChange`, below).
  */
 import React, { useRef, useState } from 'react';
 import { postJSON, sendJSON } from '@/lib/api';
@@ -93,6 +106,7 @@ export function initialForm(cert) {
     description: cert.description || '',
     imageUrl: cert.imageUrl || resolveImage(cert) || '',
     learnUrl: cert.learnUrl || '',
+    studyGuideUrl: typeof cert.studyGuideUrl === 'string' ? cert.studyGuideUrl : '',
     evidence: linkRows(cert.evidence),
     relatedLearning: linkRows(cert.relatedLearning),
   };
@@ -104,8 +118,27 @@ const cleanLinks = (rows) =>
     .filter((row) => row.url)
     .map((row) => ({ label: row.label || row.url, url: row.url }));
 
-/** The document a save writes. Dates are plain calendar days; order 0 is kept. */
-export function buildPayload(form) {
+/**
+ * The study guide link as a save names it, and only when the owner changed
+ * it: `{ studyGuideUrl }` with the new text (without the spaces around it),
+ * or with `null` when a stored link was cleared. `{}` when the box holds what
+ * the certification stores, which for one that stores none is an empty box.
+ *
+ * @param {object} form the editor's form
+ * @param {object} [cert] the certification as it is stored; none for a new one
+ */
+export function studyGuideChange(form, cert) {
+  const s = (v) => (typeof v === 'string' ? v.trim() : '');
+  const typed = s(form.studyGuideUrl);
+  return typed === s(cert?.studyGuideUrl) ? {} : { studyGuideUrl: typed || null };
+}
+
+/**
+ * The document a save writes. Dates are plain calendar days; order 0 is kept.
+ * `cert` is the certification as it is stored (none for a new one): the
+ * study guide link is compared with it and sent only when it changed.
+ */
+export function buildPayload(form, cert) {
   const s = (v) => String(v ?? '').trim();
   const canonicalIssuer = detectIssuer(form.issuer)?.name || s(form.issuer) || 'Unknown';
   // Blank means unordered (999); an explicit 0 is a real first place.
@@ -125,6 +158,7 @@ export function buildPayload(form) {
     renewalRequirements: s(form.renewalRequirements) || null,
     verifyUrl: s(form.verifyUrl) || null,
     learnUrl: s(form.learnUrl) || null,
+    ...studyGuideChange(form, cert),
     imageUrl: s(form.imageUrl) || null,
     description: s(form.description) || null,
     evidence: cleanLinks(form.evidence),
@@ -224,7 +258,7 @@ function useSave({ cert, form, setErrors, onSaved, onClose, toast, uploaded }) {
     inFlight.current = true;
     setSaving(true);
     try {
-      const payload = buildPayload(form);
+      const payload = buildPayload(form, cert);
       // The server stamps _createdAt/_updatedAt.
       if (isNew) {
         const created = await postJSON(`cms/${COLLECTION}`, payload);
@@ -256,7 +290,15 @@ function FieldError({ id, message }) {
   );
 }
 
-/** `action` is a button drawn beside the input, such as a Pick button (PickRow). */
+/** The ids of the lines that describe a box: its problem, when it has one, and its hint. */
+const describedBy = (id, error, hint) =>
+  [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ') || undefined;
+
+/**
+ * `action` is a button drawn beside the input, such as a Pick button
+ * (PickRow). `hint` is one line under the box that says what it is for; a
+ * screen reader reads it with the box.
+ */
 function TextField({
   id,
   label,
@@ -268,6 +310,7 @@ function TextField({
   error,
   min,
   action,
+  hint,
 }) {
   return (
     <div className={className}>
@@ -283,10 +326,15 @@ function TextField({
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           aria-invalid={Boolean(error) || undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
+          aria-describedby={describedBy(id, error, hint)}
         />
       </PickRow>
       <FieldError id={`${id}-error`} message={error} />
+      {hint && (
+        <p id={`${id}-hint`} className="mt-1 text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }
@@ -522,6 +570,16 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
               error={errors.verifyUrl}
             />
             <LearnUrlField form={form} set={set} toast={toast} error={errors.learnUrl} />
+            <TextField
+              id="cert-study-guide-url"
+              label="Study guide link"
+              type="url"
+              value={form.studyGuideUrl}
+              onChange={(v) => set('studyGuideUrl', v)}
+              placeholder="https://learn.microsoft.com/credentials/certifications/resources/study-guides/…"
+              error={errors.studyGuideUrl}
+              hint="The page that lists the exam’s weighted skill areas. Listen & Learn reads it when it makes a course."
+            />
             <BadgeImageField
               imageUrl={form.imageUrl}
               uploading={uploading}
@@ -552,7 +610,7 @@ export default function CertEditor({ cert, allCerts, onClose, onSaved }) {
             <LinkListField
               idPrefix="evidence"
               title="Evidence"
-              hint="Transcript, badge page, exam result — the Ambassador hub imports these."
+              hint="Transcript, badge page, exam result — the Ambassador page imports these."
               rows={form.evidence}
               onChange={(rows) => set('evidence', rows)}
               errors={errors}

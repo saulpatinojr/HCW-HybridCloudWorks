@@ -29,9 +29,13 @@
  *   Code and Security
  *             Qlty's grades and open issues, condensed (health/CodeQualityTab).
  *             Read the first time the tab opens, never on page load.
+ *   Security findings
+ *             Aikido's open security issues, condensed
+ *             (health/SecurityFindingsTab). Read the same way: once, when
+ *             the tab first opens.
  *   Report    the Markdown summary of those checks and every probe's last
- *             status, plus the Code and Security summary when that tab was
- *             read, and Copy report.
+ *             status, plus the Code and Security and Security findings
+ *             summaries when those tabs were read, and Copy report.
  *
  * Deep links are `?tab=`; an unknown or moved id lands where its content went
  * (health/tabs.js).
@@ -78,12 +82,15 @@ import { buildReport, messageOf, useSmokeActions } from './health/probes';
 import CodeQualityTab from './health/CodeQualityTab';
 import { withCodeQuality } from './health/codeQuality';
 import { PROBES, probeReportLines } from './health/probeRegistry';
+import SecurityFindingsTab from './health/SecurityFindingsTab';
+import { withSecurityFindings } from './health/securityFindings';
 import { TABS, resolveTab } from './health/tabs';
 import useAlertActions from './health/useAlertActions';
 import useCodeQuality from './health/useCodeQuality';
 import useHealthChecks from './health/useHealthChecks';
 import useOpsSnapshot from './health/useOpsSnapshot';
 import useProbeRunner from './health/useProbeRunner';
+import useSecurityFindings from './health/useSecurityFindings';
 import useStoredResults from './health/useStoredResults';
 import { PulseStrip, OverviewTab, AlertsTab, ChecksTab, ReportTab } from './health/HealthTabPanels';
 
@@ -91,8 +98,8 @@ const HELP = [
   'Overview is what the platform wrote down while nobody watched: counts and ages from timers, with the time each block was read. Nothing here is asked for.',
   'Alerts are the workflow alerts those timers raised. Acknowledge, resolve with a note, or reopen; each writes to the alert and re-reads the snapshot.',
   'Checks is where you ask. One card per dependency, every hub, each with the same five facts: what it covers, how it is doing, when that was checked, what breaks, what to do. Test all runs everything that spends and writes nothing.',
-  'Code and Security reads Qlty once, when you open it. Report is the Markdown record of all of the above, ready to copy.',
-  'Every status is one of five words: Healthy, Degraded, Critical (it answered, but said no), Offline (it could not be reached, or went silent), and Unknown (never checked, or checked too long ago to trust). They mean the same thing on the Integrations page.',
+  'Code and Security reads Qlty once, when you open it, and Security findings reads Aikido the same way. Report is the Markdown record of all of the above, ready to copy.',
+  'Every status is one of five words: Healthy, Degraded, Critical (it answered, but said no), Offline (it could not be reached, or went silent), and Unknown (not checked yet, checked too long ago to trust, could not be read, or nothing to judge, such as a key that was revoked on purpose). They mean the same thing on the Integrations page.',
   'Results are kept on the server, so they survive a reload and a new sign-in. The pulse re-checks what the server can check on its own every five minutes; the line above the tabs says when it last did.',
 ];
 
@@ -126,6 +133,7 @@ const PANELS = {
   alerts: AlertsTab,
   checks: ChecksTab,
   code: CodeQualityTab,
+  'security-findings': SecurityFindingsTab,
   report: ReportTab,
 };
 
@@ -152,6 +160,8 @@ export default function HealthPage() {
   // Qlty is paged and cached server-side, so it is read only once the Code
   // and Security tab has been opened, and then kept across tab switches.
   const code = useCodeQuality(authReady && activeTab === 'code');
+  // Aikido the same way: read once the Security findings tab is opened.
+  const findings = useSecurityFindings(authReady && activeTab === 'security-findings');
   const { identity, identityBusy, labs, labsBusy, unauth, unauthBusy } = checks;
 
   // A smoke action writes what the snapshot reads, so it re-reads it — through
@@ -242,19 +252,22 @@ export default function HealthPage() {
   const probesRunning = runner.running.size > 0;
   const settling = identityPending || checksBusy || probesRunning;
 
-  const report = withCodeQuality(
-    [
-      buildReport({
-        generatedAt: new Date().toISOString(),
-        identityPending: identity === null,
-        ...(identity || {}),
-        labs,
-        unauth,
-      }),
-      '',
-      ...probeReportLines(PROBES, resolve, { pulse: stored.pulse, now: stored.now }),
-    ].join('\n'),
-    code.data
+  const report = withSecurityFindings(
+    withCodeQuality(
+      [
+        buildReport({
+          generatedAt: new Date().toISOString(),
+          identityPending: identity === null,
+          ...(identity || {}),
+          labs,
+          unauth,
+        }),
+        '',
+        ...probeReportLines(PROBES, resolve, { pulse: stored.pulse, now: stored.now }),
+      ].join('\n'),
+      code.data
+    ),
+    findings.data
   );
 
   const copyReport = async () => {
@@ -308,6 +321,7 @@ export default function HealthPage() {
           settling={settling}
           copyReport={copyReport}
           code={code}
+          findings={findings}
           now={stored.now}
         />
       </HubTabs>

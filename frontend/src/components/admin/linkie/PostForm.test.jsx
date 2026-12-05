@@ -196,7 +196,7 @@ describe('the post’s address, picked from the live pieces', () => {
     render(<Harness onSubmit={onSubmit} />);
     const { button, dialog } = await openPicker();
     expect(await dialog.findByRole('alert')).toHaveTextContent(
-      'Could not read the list: the service is not there yet'
+      'Could not read the list: could not reach the server.'
     );
     fireEvent.click(dialog.getByRole('button', { name: 'Close' }));
     await closed();
@@ -688,5 +688,25 @@ describe('formWithTypedCaption', () => {
     const before = { ...picked };
     formWithTypedCaption(picked, 'Mine');
     expect(picked).toEqual(before);
+  });
+});
+
+describe('what a Linkie post is, one press away (#1951)', () => {
+  it('opens on its heading; why the caption holds the headline is behind its question mark', () => {
+    render(<Harness />);
+    expect(screen.queryByText(/A Linkie post has no title/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'About Add a Post' }));
+    expect(screen.getByRole('group', { name: 'About Add a Post' })).toHaveTextContent(
+      /A Linkie post has no title\. Its caption is the nearest field/
+    );
+  });
+});
+
+describe('the caption hint stays under its field (#1951, review)', () => {
+  it('says the headline goes in the caption, with no press', () => {
+    render(<Harness />);
+    expect(captionField()).toHaveAccessibleDescription(
+      'Put the article headline here; a Linkie post has no title.'
+    );
   });
 });

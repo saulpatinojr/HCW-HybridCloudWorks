@@ -75,12 +75,15 @@ const PANELS = {
   settings: SettingsTab,
 };
 
+/**
+ * The "How this works" lines. Kept short enough to fit a small phone without
+ * scrolling (#1951); each tab says the rest behind its own question marks.
+ */
 const HELP = [
-  'Sessionize is read live; Sync from Sessionize on Sources creates a stored row for each event so you can enrich it.',
-  'Enrich a row with its status, CFP deadline, sessions, slides, recording, attendance and evidence links. The Ambassador hub imports those as evidence.',
-  'Future Events lists other events with an open call for speakers, and the events you added yourself with the status Idea. Record a status, costs and notes for each; an estimate of the chance of acceptance is a rough guess and is made only when you press Estimate.',
-  'Only rows with Show on site ticked are public; unticking it on a Sessionize event hides that event publicly too.',
-  'Visitors see changes after Publish snapshot on the Publishing tab — the About page renders the newer of the published snapshot and the deploy-time copy.',
+  'Sync from Sessionize, on Sources, makes a stored row for each event so you can enrich it.',
+  'Enrich a row with its status, sessions, slides, recording and evidence links; the Ambassador Page imports them as evidence.',
+  'Future Events lists other events with an open call for speakers. An estimate of the chance of acceptance is made only when you press Estimate.',
+  'Only rows with Show on site ticked are public. Visitors see changes after Publish snapshot on the Publishing tab.',
 ];
 
 export default function SpeakingEventsPage() {
@@ -132,9 +135,8 @@ export default function SpeakingEventsPage() {
         icon={Mic}
         description={
           <>
-            Sessions from <strong>Sessionize</strong>: ID, name, and date come from Sessionize
-            automatically. Use <strong>Enrich</strong> to add a status, description, sessions, image
-            and links, then publish them from the Publishing tab.
+            Sessions from <strong>Sessionize</strong>, with their ID, name and date. Use{' '}
+            <strong>Enrich</strong> to add a status, sessions, an image and links.
           </>
         }
         help={HELP}

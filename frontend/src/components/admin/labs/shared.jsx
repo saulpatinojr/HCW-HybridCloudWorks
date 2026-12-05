@@ -53,7 +53,9 @@ function DeactivatedBadge({ active }) {
  */
 function ObjectIdLine({ oid }) {
   if (!oid) return null;
-  return <p className="text-xs text-muted-foreground mt-1 font-mono break-all">object id {oid}</p>;
+  return (
+    <p className="mb-0 mt-1 break-all font-mono text-xs text-muted-foreground">object id {oid}</p>
+  );
 }
 
 /** The drift verdict's colour, by its Health Hub status. */
@@ -76,13 +78,13 @@ function DriftLine({ applied, drift }) {
   return (
     <div className="mt-1 space-y-0.5">
       {applied?.commit && (
-        <p className="text-xs text-muted-foreground font-mono break-all">
+        <p className="last:mb-0 text-xs text-muted-foreground font-mono break-all">
           commit {applied.commit.slice(0, 8)} · converged {formatTime(applied.appliedAt)}
         </p>
       )}
       {drift?.summary && (
         <p
-          className={`text-xs ${DRIFT_TONES[drift.status] || 'text-muted-foreground'}`}
+          className={`last:mb-0 text-xs ${DRIFT_TONES[drift.status] || 'text-muted-foreground'}`}
           data-testid="agent-drift"
           data-status={drift.status}
         >
@@ -118,7 +120,7 @@ function CertificateLine({ certificateExpiresAt, now }) {
   }
 
   return (
-    <p className={`text-xs ${tone} mt-0.5`} data-testid="agent-cert-expiry">
+    <p className={`mb-0 mt-0.5 text-xs ${tone}`} data-testid="agent-cert-expiry">
       {label}
     </p>
   );
@@ -160,11 +162,13 @@ export function AgentCard({ agent, now, actions = null, registry = false }) {
 
   return (
     <Card className="p-4">
-      <div className="flex items-start gap-3">
+      {/* Below 1024 wide the buttons go on a line of their own under the
+          text; beside it they squeezed the text into a narrow column. */}
+      <div className="flex flex-wrap items-start gap-3">
         <Server className="h-5 w-5 shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <p className="text-sm font-semibold truncate">{agent.agentId || agent.id}</p>
+            <p className="mb-0 truncate text-sm font-semibold">{agent.agentId || agent.id}</p>
             {online ? (
               <SystemStatusBadge size="xs" status={AGENT_ONLINE} />
             ) : (
@@ -178,7 +182,7 @@ export function AgentCard({ agent, now, actions = null, registry = false }) {
             )}
             <CertWarningBadge certDaysLeft={certDaysLeft} />
           </div>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="mb-0 mt-1 break-words text-xs text-muted-foreground">
             {agent.hostname || 'unknown host'} · last seen {formatTime(agent.lastSeenAt)}
             {online && agent.status ? ` · ${agent.status}` : ''}
           </p>
@@ -195,7 +199,7 @@ export function AgentCard({ agent, now, actions = null, registry = false }) {
             </div>
           )}
         </div>
-        {actions && <div className="shrink-0">{actions}</div>}
+        {actions && <div className="w-full shrink-0 lg:w-auto">{actions}</div>}
       </div>
     </Card>
   );

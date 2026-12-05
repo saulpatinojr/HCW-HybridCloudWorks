@@ -489,3 +489,74 @@ describe('an attach that stops short', () => {
     await waitFor(() => expect(attachButton(dialog)).toBeEnabled());
   });
 });
+
+describe('a save made from an older copy of the application (#1983)', () => {
+  const stale = () =>
+    Object.assign(new Error('The application changed since it was read; reload and try again'), {
+      status: 409,
+      code: 'CONFLICT',
+    });
+  const applicationReads = () =>
+    api.getJSON.mock.calls.filter(([path]) => path === 'cms/ambassador/applications').length;
+  const ifMatchOf = (call) => call?.[3]?.headers?.['If-Match'];
+
+  it('names the version it was made from, and when refused reads the application again and says so', async () => {
+    server.applications = [{ ...APPLICATION, _etag: '"v1"' }];
+    server.record.mockImplementation(importing({ existing: ['evidence-2'] }));
+    server.save.mockImplementationOnce(async () => {
+      // Another tab attached a row first; this tab still holds version v1.
+      server.applications = [
+        { ...APPLICATION, evidenceIds: ['evidence-1', 'evidence-other'], _etag: '"v2"' },
+      ];
+      throw stale();
+    });
+    const dialog = await choose(['Second Example Talk']);
+    const readsBefore = applicationReads();
+    fireEvent.click(attachButton(dialog));
+
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith({
+        title: 'Recorded, but not attached yet',
+        description:
+          'This application was changed in another tab or window, so nothing was saved here. The page now shows what is stored: tick or attach again.',
+        variant: 'destructive',
+      })
+    );
+    expect(ifMatchOf(api.sendJSON.mock.calls[0])).toBe('"v1"');
+    await waitFor(() => expect(applicationReads()).toBe(readsBefore + 1));
+
+    // Pressed again, the save is made from what is stored now and keeps the other tab's row.
+    await waitFor(() => expect(attachButton(dialog)).toBeEnabled());
+    fireEvent.click(attachButton(dialog));
+    await closed();
+    expect(ifMatchOf(api.sendJSON.mock.calls[1])).toBe('"v2"');
+    expect(saves()[1]).toEqual([
+      APPLICATION_PATH,
+      'PATCH',
+      { evidenceIds: ['evidence-1', 'evidence-other', 'evidence-2'] },
+    ]);
+  });
+
+  it('a tick on the checklist names the version too', async () => {
+    server.applications = [{ ...APPLICATION, _etag: '"v1"' }];
+    render(<Page />);
+    fireEvent.click(await screen.findByRole('checkbox', { name: /^Second Example Talk / }));
+    await waitFor(() => expect(api.sendJSON).toHaveBeenCalledTimes(1));
+    expect(saves()[0]).toEqual([
+      APPLICATION_PATH,
+      'PATCH',
+      { evidenceIds: ['evidence-1', 'evidence-2'] },
+    ]);
+    expect(ifMatchOf(api.sendJSON.mock.calls[0])).toBe('"v1"');
+  });
+
+  it('a save of the details names no version, as before', async () => {
+    server.applications = [{ ...APPLICATION, _etag: '"v1"' }];
+    render(<Page />);
+    fireEvent.submit(
+      await screen.findByRole('form', { name: 'Application details', hidden: true })
+    );
+    await waitFor(() => expect(api.sendJSON).toHaveBeenCalledTimes(1));
+    expect(api.sendJSON.mock.calls[0]).toHaveLength(3);
+  });
+});

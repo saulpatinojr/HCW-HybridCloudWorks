@@ -72,8 +72,8 @@ function Reconnect() {
               {i + 1}
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-semibold">{step.title}</p>
-              <p className="text-xs text-muted-foreground mt-1">{step.body}</p>
+              <p className="mb-0 text-sm font-semibold">{step.title}</p>
+              <p className="mb-0 mt-1 text-xs text-muted-foreground">{step.body}</p>
             </div>
           </div>
         </Card>
@@ -93,9 +93,9 @@ function FleetBanner({ fleet }) {
         ) : (
           <AlertTriangle className="h-4 w-4 shrink-0 text-warn" />
         )}
-        <div>
+        <div className="min-w-0 space-y-0.5">
           <p className="text-sm font-semibold">{fleet.label}</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="last:mb-0 break-words text-xs text-muted-foreground">
             {online
               ? fleet.online.map((a) => a.agentId || a.id).join(', ')
               : 'This updates live when the agent heartbeats.'}
@@ -230,7 +230,9 @@ function RemoveAgent({ agent, onChanged }) {
 
 function AgentActions({ agent, onChanged }) {
   return (
-    <div className="flex flex-col items-end gap-2">
+    // Under the text and in line with it below 1024 wide; a column at the
+    // card's right edge from there up.
+    <div className="flex flex-wrap gap-2 pl-8 lg:flex-col lg:items-end lg:pl-0">
       <ActiveToggle agent={agent} onChanged={onChanged} />
       <RemoveAgent agent={agent} onChanged={onChanged} />
     </div>
@@ -242,11 +244,11 @@ export default function AgentsTab({ hub }) {
   const fleet = fleetState(agents, now);
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="space-y-4">
       <FleetBanner fleet={fleet} />
 
       {agents.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {agents.map((agent) => (
             <AgentCard
               key={agent.agentId || agent.id}
@@ -263,7 +265,7 @@ export default function AgentsTab({ hub }) {
       {fleet.state === 'stale' && <Reconnect />}
 
       {fleet.state === 'none' && (
-        <Card className="p-6 text-sm text-muted-foreground flex items-start gap-3">
+        <Card className="p-4 text-sm text-muted-foreground flex items-start gap-3">
           <Server className="h-4 w-4 shrink-0 mt-0.5" />
           <span>
             Nothing has ever connected, so there is nothing to reconnect. Register it below with the

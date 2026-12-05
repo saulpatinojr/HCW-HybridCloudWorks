@@ -33,9 +33,10 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import RoleGate from '@/components/admin/RoleGate';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import { postJSON } from '@/lib/api';
 import { toDate } from '@/lib/dateUtils';
@@ -49,6 +50,7 @@ import {
   getContentType,
   getProviderDisplay,
   getPublicUrl,
+  getTypeLabel,
 } from './editorItems';
 
 // Every provider the site routes, from the registry (config/admin.js), so the
@@ -56,11 +58,34 @@ import {
 // Matched by substring of the stored value, so the label's lower case works.
 const PROVIDER_OPTIONS = ['All', ...ADMIN_PROVIDER_OPTIONS.map((option) => option.label)];
 
+// Each sort, and what its two directions mean in words. The card's "Sorted
+// by" line and the active sort button's name both say the direction, so they
+// agree with the arrow: down for `desc`, up for `asc`. `start` is the
+// direction a sort opens on when it is chosen: newest first for a date, A to
+// Z for a name (Technology opened on Z to A before, #2064).
 const SORT_OPTIONS = [
-  { value: 'archivedAt', label: 'Archived Date' },
-  { value: 'publishedAt', label: 'Published Date' },
-  { value: 'provider', label: 'Technology' },
+  {
+    value: 'archivedAt',
+    label: 'Archived Date',
+    desc: 'newest first',
+    asc: 'oldest first',
+    start: 'desc',
+  },
+  {
+    value: 'publishedAt',
+    label: 'Published Date',
+    desc: 'newest first',
+    asc: 'oldest first',
+    start: 'desc',
+  },
+  { value: 'provider', label: 'Technology', desc: 'Z to A', asc: 'A to Z', start: 'asc' },
 ];
+
+/** "Archived Date, newest first": the sort and its direction, in words. */
+const sortInWords = (field, dir) => {
+  const option = SORT_OPTIONS.find((o) => o.value === field);
+  return option ? `${option.label}, ${option[dir]}` : '';
+};
 
 // ── Archive board row ─────────────────────────────────────────────────────────
 
@@ -74,11 +99,19 @@ function ArchiveRow({ item, busy, onRestore, onDelete }) {
   const type = getContentType(item);
   const archivedAt = toDate(item.archivedAt) || toDate(item.updatedAt);
   const publishedAt = toDate(item.blogPublishedAt);
+  const title = item.Title || item.title || 'Untitled';
 
   return (
-    <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg border bg-muted/20 hover:bg-muted/40 transition-colors text-sm">
+    // On a narrow screen the link and the buttons go on a line of their own
+    // under the title; in one row they pushed it off the side of a phone.
+    <div
+      data-testid="archive-row"
+      className="flex flex-col gap-2 px-4 py-3 rounded-xl border bg-muted/20 hover:bg-muted/40 transition-colors text-sm lg:flex-row lg:items-center lg:gap-3"
+    >
       <div className="flex-1 min-w-0">
-        <p className="font-medium truncate text-sm">{item.Title || item.title || 'Untitled'}</p>
+        <p className="font-medium truncate text-sm" title={title}>
+          {title}
+        </p>
         <div className="flex flex-wrap items-center gap-2 mt-0.5">
           <Badge variant="outline" className="text-xs">
             {provider}
@@ -86,7 +119,7 @@ function ArchiveRow({ item, busy, onRestore, onDelete }) {
           <span
             className={`inline-flex px-1.5 py-0.5 rounded text-xs font-medium ${TYPE_BADGE[type] || TYPE_BADGE.blog}`}
           >
-            {type}
+            {getTypeLabel(item)}
           </span>
           {publishedAt && (
             <span className="text-xs text-muted-foreground">
@@ -112,53 +145,57 @@ function ArchiveRow({ item, busy, onRestore, onDelete }) {
           )}
         </div>
       </div>
-      {publicUrl && (
-        <a
-          href={safeUrl(publicUrl)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-1 text-xs text-foreground underline underline-offset-2 shrink-0"
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 lg:shrink-0 lg:flex-nowrap">
+        {publicUrl && (
+          <a
+            href={safeUrl(publicUrl)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1 text-xs text-foreground underline underline-offset-2 shrink-0"
+          >
+            <LinkIcon className="h-3.5 w-3.5" />
+            View
+          </a>
+        )}
+        <Badge variant="secondary" className="text-xs shrink-0">
+          archived
+        </Badge>
+        {/* Both ways out are a publisher's: Restore to live is the edge into
+            published, Delete permanently the publisher RPC deleteContentItem.
+            One gate, so the row reads the reason once (AP-F4). Below 1024px
+            the gate may be narrower than its reason, so the reason wraps
+            inside the row and does not push the Page sideways. */}
+        <RoleGate
+          minRole="publisher"
+          reason="Restoring or deleting an archived page needs the publisher role."
+          className="min-w-0 lg:shrink-0"
         >
-          <LinkIcon className="h-3.5 w-3.5" />
-          View
-        </a>
-      )}
-      <Badge variant="secondary" className="text-xs shrink-0">
-        archived
-      </Badge>
-      {/* Both ways out are a publisher's: Restore to live is the edge into
-          published, Delete permanently the publisher RPC deleteContentItem.
-          One gate, so the row reads the reason once (AP-F4). */}
-      <RoleGate
-        minRole="publisher"
-        reason="Restoring or deleting an archived page needs the publisher role."
-        className="shrink-0"
-      >
-        <Button
-          size="sm"
-          variant="outline"
-          className="gap-1 text-xs shrink-0"
-          disabled={busy}
-          onClick={() => onRestore(item)}
-        >
-          {busy ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <RotateCcw className="h-3.5 w-3.5" />
-          )}
-          Restore to live
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          className="gap-1 text-xs shrink-0 text-destructive hover:text-destructive"
-          disabled={busy}
-          onClick={() => onDelete(item)}
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-          Delete permanently
-        </Button>
-      </RoleGate>
+          <Button
+            size="sm"
+            variant="outline"
+            className="gap-1 text-xs shrink-0"
+            disabled={busy}
+            onClick={() => onRestore(item)}
+          >
+            {busy ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <RotateCcw className="h-3.5 w-3.5" />
+            )}
+            Restore to live
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="gap-1 text-xs shrink-0 text-destructive hover:text-destructive"
+            disabled={busy}
+            onClick={() => onDelete(item)}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Delete permanently
+          </Button>
+        </RoleGate>
+      </div>
     </div>
   );
 }
@@ -184,6 +221,7 @@ function ArchiveControls({
       <div className="relative flex-1 min-w-45">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
         <Input
+          aria-label="Search archive"
           value={search}
           onChange={(e) => onSearch(e.target.value)}
           placeholder="Search archive…"
@@ -210,6 +248,9 @@ function ArchiveControls({
           <button
             key={opt.value}
             onClick={() => onToggleSort(opt.value)}
+            // The arrow is a picture only, so the active sort's name says
+            // the direction too.
+            aria-label={sortField === opt.value ? sortInWords(opt.value, sortDir) : undefined}
             className={`flex items-center gap-0.5 px-2 py-1 rounded-md text-xs font-medium transition-colors ${
               sortField === opt.value
                 ? 'bg-muted text-foreground'
@@ -245,7 +286,7 @@ function ArchiveContent({ loading, items, filtered, busyId, onRestore, onDelete 
     );
   }
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       {items.map((item) => (
         <ArchiveRow
           key={item.id}
@@ -342,13 +383,13 @@ export default function ArchiveBoard({ archivedList, loading, onRestored }) {
     );
   }, [listed, archiveSearch, archiveProviderFilter, archiveSortField, archiveSortDir]);
 
-  /** Sort by `field`: the same field again flips the direction, a new one starts newest first. */
+  /** Sort by `field`: the same field again flips the direction, a new one starts on its own `start` (newest first for a date, A to Z for a name). */
   function toggleSort(field) {
     if (archiveSortField === field) {
       setArchiveSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
     } else {
       setArchiveSortField(field);
-      setArchiveSortDir('desc');
+      setArchiveSortDir(SORT_OPTIONS.find((o) => o.value === field)?.start || 'desc');
     }
   }
 
@@ -359,6 +400,7 @@ export default function ArchiveBoard({ archivedList, loading, onRestored }) {
       <button
         type="button"
         className="flex items-center gap-2 w-full text-left"
+        aria-expanded={showArchive}
         onClick={() => setShowArchive((v) => !v)}
       >
         <Archive className="h-5 w-5 text-muted-foreground" />
@@ -371,15 +413,19 @@ export default function ArchiveBoard({ archivedList, loading, onRestored }) {
       </button>
 
       {showArchive && (
-        <Card className="mt-3">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-muted-foreground">
-              Archived articles — off the site, kept. Restore to live puts one back as it was;
-              Delete permanently removes it for good. Sorted by{' '}
-              {SORT_OPTIONS.find((o) => o.value === archiveSortField)?.label}.
-            </CardTitle>
-          </CardHeader>
+        <Card className="mt-4">
+          {/* What the board is sits behind the question mark (#1951). What
+              its two buttons do is not an explanation: it stays on the card,
+              above the rows that carry them. */}
+          <CardHeading title="Archived pages" className="pb-3" titleClassName="text-base">
+            Pages taken off the site and kept. A page arrives here when it is archived from its row
+            above or from Live Pages.
+          </CardHeading>
           <CardContent className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              Restore to live puts a page back on the site as it was. Delete permanently removes it
+              for good. Sorted by {sortInWords(archiveSortField, archiveSortDir)}.
+            </p>
             <ArchiveControls
               search={archiveSearch}
               onSearch={setArchiveSearch}

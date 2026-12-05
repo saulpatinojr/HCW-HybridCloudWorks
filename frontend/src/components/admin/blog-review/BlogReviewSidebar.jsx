@@ -5,7 +5,8 @@
  */
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Newspaper, PenSquare, XCircle, Loader2, Wand2, Image as ImageIcon } from 'lucide-react';
@@ -21,7 +22,7 @@ function PublishedUrlCard({ displayUrl }) {
   return (
     <Card>
       <CardContent className="p-4">
-        <p className="text-xs font-medium text-muted-foreground mb-2">
+        <p className="mb-0 text-xs font-medium text-muted-foreground">
           Published URL:{' '}
           {displayUrl ? (
             <ExternalAnchor href={displayUrl} maxLength={60} />
@@ -91,9 +92,7 @@ function PipelineTriggersCard({
 }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-sm">Pipeline Triggers</CardTitle>
-      </CardHeader>
+      <CardHeading title="Pipeline Triggers" titleClassName="text-sm" />
       <CardContent className="space-y-4">
         <Button onClick={onInspect} variant="outline" size="sm" className="w-full gap-2">
           <Wand2 className="h-4 w-4" />
@@ -132,7 +131,7 @@ function PipelineTriggersCard({
             {isCoverGenerating ? 'Generating...' : 'Generate AI Cover'}
           </Button>
           {state.coverTriggerMessage && (
-            <p className="text-xs text-muted-foreground">{state.coverTriggerMessage}</p>
+            <p className="last:mb-0 text-xs text-muted-foreground">{state.coverTriggerMessage}</p>
           )}
         </div>
       </CardContent>
@@ -143,11 +142,10 @@ function PipelineTriggersCard({
 function ReviewNotesCard({ notes, onChange }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-sm">Review Notes</CardTitle>
-      </CardHeader>
+      <CardHeading title="Review Notes" titleClassName="text-sm" />
       <CardContent>
         <Textarea
+          aria-label="Review notes"
           value={notes}
           onChange={(e) => onChange(e.target.value)}
           placeholder="Optional notes about this content..."
@@ -192,9 +190,7 @@ function WorkflowActionsCard({ blogId, view, actions, navigate }) {
   const busy = Boolean(transitioning);
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-sm">Workflow Actions</CardTitle>
-      </CardHeader>
+      <CardHeading title="Workflow Actions" titleClassName="text-sm" />
       <CardContent className="space-y-2">
         {transitionError && <p className="text-xs text-destructive mb-2">{transitionError}</p>}
 
@@ -259,7 +255,7 @@ function WorkflowActionsCard({ blogId, view, actions, navigate }) {
         )}
 
         {flags.needsProvider && (
-          <p className="text-xs text-bad mt-2">
+          <p className="mt-2 last:mb-0 text-xs text-bad">
             Select a Cloud Provider to enable publish actions.
           </p>
         )}
@@ -279,17 +275,15 @@ const DOCUMENT_INFO_ROWS = Object.freeze([
 function DocumentInfoCard({ blog }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-sm">Document Info</CardTitle>
-      </CardHeader>
+      <CardHeading title="Document Info" titleClassName="text-sm" />
       <CardContent className="text-xs space-y-1 text-muted-foreground">
         {DOCUMENT_INFO_ROWS.map(({ label, read }) => (
-          <p key={label}>
+          <p key={label} className="last:mb-0">
             <strong>{label}:</strong> {read(blog)}
           </p>
         ))}
         {blog.inspectError && (
-          <p className="text-destructive">
+          <p className="last:mb-0 text-destructive">
             <strong>Error:</strong> {blog.inspectError}
           </p>
         )}
@@ -301,11 +295,10 @@ function DocumentInfoCard({ blog }) {
 function DebugToolsCard({ blog, onReset }) {
   return (
     <Card className="border-bad-border">
-      <CardHeader>
-        <CardTitle className="text-xs text-bad uppercase tracking-wider font-bold">
-          Debug Tools
-        </CardTitle>
-      </CardHeader>
+      <CardHeading
+        title="Debug Tools"
+        titleClassName="text-xs text-bad uppercase tracking-wider font-bold"
+      />
       <CardContent className="space-y-4">
         <div className="flex gap-2">
           <Button variant="destructive" size="sm" onClick={onReset} className="text-xs h-7">

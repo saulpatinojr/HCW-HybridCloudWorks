@@ -35,6 +35,7 @@ import { Label } from '@/components/ui/label';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 import LinksTab from '@/components/admin/linkie/LinksTab';
 import AnalyticsTab from '@/components/admin/linkie/AnalyticsTab';
 import SettingsTab from '@/components/admin/linkie/SettingsTab';
@@ -80,7 +81,7 @@ function ProfilePicker({ profiles, profileId, onSelect }) {
         id="linkie-profile"
         value={profileId || ''}
         onChange={(e) => onSelect(e.target.value)}
-        className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+        className="h-9 min-w-0 max-w-full rounded-md border border-input bg-background px-2 text-sm"
       >
         {profiles.map((profile) => (
           <option key={profile._id} value={profile._id}>
@@ -139,7 +140,7 @@ export default function LinkiePage() {
         active={activeTab}
         onSelect={(id) => updateParams({ tab: id })}
         idPrefix="linkie"
-        label="Link Hub"
+        label={navItemById('link-hub').label}
       >
         <ActivePanel
           recentContent={hub.recentContent}

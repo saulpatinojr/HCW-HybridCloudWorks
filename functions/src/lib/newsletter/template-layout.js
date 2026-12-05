@@ -21,12 +21,17 @@
  *
  * ## What every email still carries
  *
- * The postal address (CAN-SPAM) and `{{{RESEND_UNSUBSCRIBE_URL}}}`, whatever
- * the template holds. Resend's documentation names the placeholder both
- * `{{{RESEND_UNSUBSCRIBE_URL}}}` and `{{{UNSUBSCRIBE_URL}}}`, so the second is
- * rewritten to the first. A template with neither gets the built-in
- * compliance footer (address and unsubscribe link) before `</body>`; one with
- * the link but not the address gets the address line.
+ * `{{{RESEND_UNSUBSCRIBE_URL}}}`, whatever the template holds, and the postal
+ * address when one is saved in Newsletter settings. Resend's documentation
+ * names the placeholder both `{{{RESEND_UNSUBSCRIBE_URL}}}` and
+ * `{{{UNSUBSCRIBE_URL}}}`, so the second is rewritten to the first. A template
+ * without the link gets the built-in footer (the address, when there is one,
+ * and the unsubscribe link) before `</body>`; one with the link but not the
+ * address gets the address line.
+ *
+ * The address is optional (owner decision 2026-12-01, #2034, ADR 0030 §2b).
+ * With the box empty nothing about an address is added: no line, and no empty
+ * block. The unsubscribe link is added exactly as before.
  *
  * A test send makes every unsubscribe link inert and says so, the same as the
  * built-in design (render.js `testSend`). The plain-text part is always the
@@ -49,6 +54,7 @@ import {
   UNSUBSCRIBE_PLACEHOLDER,
   addressHtml,
   escapeHtml,
+  hasPostalAddress,
   renderIssue,
   renderIssueContent,
 } from './render.js';
@@ -141,11 +147,20 @@ function containsAddress(html, postalAddress) {
 }
 
 /**
+ * Whether the address line still has to be added to the template: only when
+ * an address was entered and the template does not already show it. With no
+ * address there is nothing to add.
+ */
+function addressStillToAdd(html, postalAddress) {
+  return hasPostalAddress(postalAddress) && !containsAddress(html, postalAddress);
+}
+
+/**
  * The template with the issue placed in it.
  *
  * @param {string} templateHtml the published template's HTML
  * @param {ReturnType<typeof renderIssueContent>['parts']} parts render.js's pieces for this issue
- * @param {{ postalAddress: string, testSend?: boolean }} settings
+ * @param {{ postalAddress?: string, testSend?: boolean }} settings
  * @returns {{ ok: true, html: string } | { ok: false, code: string, message: string }}
  */
 export function applyTemplateLayout(templateHtml, parts, { postalAddress, testSend = false }) {
@@ -156,7 +171,7 @@ export function applyTemplateLayout(templateHtml, parts, { postalAddress, testSe
   // issue is placed in it, so a subject cannot stand in for the address.
   let html = replaceAll(templateHtml, ALTERNATE_UNSUBSCRIBE_PLACEHOLDER, UNSUBSCRIBE_PLACEHOLDER);
   const hasUnsubscribe = html.includes(UNSUBSCRIBE_PLACEHOLDER);
-  const hasAddress = containsAddress(html, postalAddress);
+  const addAddress = addressStillToAdd(html, postalAddress);
   const hasPreheaderMarker = html.includes(NEWSLETTER_PREHEADER_MARKER);
 
   html = replaceAll(html, NEWSLETTER_SUBJECT_MARKER, markerText(parts.subject));
@@ -169,10 +184,11 @@ export function applyTemplateLayout(templateHtml, parts, { postalAddress, testSe
     html = replaceAll(html, UNSUBSCRIBE_PLACEHOLDER, TEST_UNSUBSCRIBE_HREF);
   }
   if (!hasUnsubscribe) {
-    // render.js's footer carries the address, the link and, on a test, the note.
+    // render.js's footer carries the address (when one is saved), the link
+    // and, on a test, the note.
     html = beforeBodyClose(html, `<div style="${APPENDED_STYLE}">${parts.footerHtml}</div>`);
   } else {
-    if (!hasAddress) html = beforeBodyClose(html, `<div style="${APPENDED_STYLE}">${addressHtml(postalAddress)}</div>`);
+    if (addAddress) html = beforeBodyClose(html, `<div style="${APPENDED_STYLE}">${addressHtml(postalAddress)}</div>`);
     if (testSend) html = beforeBodyClose(html, `<div style="${APPENDED_STYLE}">${escapeHtml(TEST_SEND_NOTE)}</div>`);
   }
 

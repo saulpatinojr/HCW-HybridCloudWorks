@@ -9,7 +9,8 @@
  */
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import ConfirmModal from '@/components/admin/ConfirmModal';
@@ -68,29 +69,31 @@ function AdminTableRow({ admin, onRoleSelect, onStatusClick }) {
   const toggleLabel = admin.active ? `Deactivate ${adminLabel}` : `Activate ${adminLabel}`;
 
   return (
-    <tr className="hover:bg-muted/30">
+    // Two columns, the person and what can be done: with the role and the
+    // state in columns of their own, the role pull-down and the Deactivate
+    // button sat 220 to 420 px past a 360-wide phone, behind a sideways
+    // scroll (#2054, item 10). The role and state now sit under the name.
+    <tr className="align-top hover:bg-muted/30">
       <td className="py-3 px-4">
-        <div className="font-medium text-foreground">{adminLabel}</div>
-        <div className="text-xs text-muted-foreground font-mono">{admin.id}</div>
+        <div className="break-all font-medium text-foreground">{adminLabel}</div>
+        <div className="break-all font-mono text-xs text-muted-foreground">{admin.id}</div>
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          <Badge variant={roleBadgeVariant(admin.role)} className="capitalize">
+            {admin.role?.replace('_', ' ')}
+          </Badge>
+          {admin.active ? (
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-ok">
+              <UserCheck className="h-3.5 w-3.5" /> Active
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+              <UserX className="h-3.5 w-3.5" /> Inactive
+            </span>
+          )}
+        </div>
       </td>
       <td className="py-3 px-4">
-        <Badge variant={roleBadgeVariant(admin.role)} className="capitalize">
-          {admin.role?.replace('_', ' ')}
-        </Badge>
-      </td>
-      <td className="py-3 px-4">
-        {admin.active ? (
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-ok">
-            <UserCheck className="h-3.5 w-3.5" /> Active
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-            <UserX className="h-3.5 w-3.5" /> Inactive
-          </span>
-        )}
-      </td>
-      <td className="py-3 px-4">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <label htmlFor={`role-select-${admin.id}`} className="sr-only">
             Change role for {adminLabel}
           </label>
@@ -244,32 +247,30 @@ export default function PlatformTab() {
   const modalProps = getModalProps(confirmTarget);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Card>
-        <CardHeader className="flex flex-row items-start justify-between pb-4">
-          <div>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Shield className="h-5 w-5 text-primary" aria-hidden="true" />
-              Administrators & Platform Access
-            </CardTitle>
-            <CardDescription className="mt-1">
-              Authoritative list of administrators configured for the platform. Role changes and
-              deactivations are protected by super-admin authorization and require explicit
-              confirmation.
-            </CardDescription>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={fetchAdmins}
-            disabled={loading}
-            aria-label="Refresh administrators"
-            className="flex items-center gap-1.5"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
-        </CardHeader>
+        <CardHeading
+          icon={Shield}
+          iconClassName="text-primary"
+          title="Administrators"
+          actions={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={fetchAdmins}
+              disabled={loading}
+              aria-label="Refresh administrators"
+              className="flex items-center gap-1.5"
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+          }
+        >
+          Every administrator set up for the admin portal, the role each one holds, and whether they
+          are active. Only a super admin can change a role or switch someone on or off, and each
+          change asks you to confirm it first.
+        </CardHeading>
         <CardContent>
           <ErrorBanner message={error} />
 
@@ -293,7 +294,7 @@ export default function PlatformTab() {
               <table className="w-full text-left text-sm" aria-label="Administrators">
                 <thead className="border-b border-border text-xs uppercase text-muted-foreground">
                   <ColumnHeads
-                    labels={['Administrator', 'Role', 'Status', 'Actions']}
+                    labels={['Administrator', 'Actions']}
                     cellClassName="py-3 px-4 font-medium"
                   />
                 </thead>

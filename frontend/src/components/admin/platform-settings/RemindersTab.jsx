@@ -34,7 +34,8 @@
 
 import React, { useMemo, useState } from 'react';
 import { useAuthReady } from '@/hooks/useAuthReady';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -50,7 +51,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { postJSON } from '@/lib/api';
-import { LINK_PARAMS } from '@/lib/itemLinks';
+import { DEPLOY_WORKFLOW_URL, LINK_PARAMS, isAdminPath } from '@/lib/itemLinks';
 import useLinkedItem from '@/hooks/useLinkedItem';
 import IntegrationBadge from '@/components/admin/shared/IntegrationBadge';
 import TelegramReconnectPanel from './TelegramReconnectPanel';
@@ -98,7 +99,7 @@ export function TestTelegramButton({ send = () => postJSON(TELEGRAM_TEST_ROUTE, 
     }
   };
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-md border border-border bg-muted/30 p-3">
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-muted/30 p-4">
       <Button type="button" size="sm" disabled={state.phase === 'sending'} onClick={run}>
         {state.phase === 'sending' ? (
           <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
@@ -165,7 +166,7 @@ export function ReminderForm({
   return (
     <form
       onSubmit={submit}
-      className="space-y-3 rounded-md border border-border p-3"
+      className="space-y-3 rounded-xl border border-border p-4"
       aria-label={heading}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -294,6 +295,14 @@ export const ROW_KEEPERS = Object.freeze([
     href: '/admin/ambassador',
     how: 'It moves with the deadline, and goes once the application moves on or the period’s activity requirement is met',
   }),
+  // One row while server code on main waits for a deploy (#1971). The
+  // deploy is run on GitHub, so the link goes there.
+  Object.freeze({
+    prefix: 'server-deploy-',
+    label: 'the server deploy check',
+    href: DEPLOY_WORKFLOW_URL,
+    how: 'It goes once a run of Deploy Functions on main succeeds',
+  }),
 ]);
 
 /** Who keeps a row, or null for one of the owner's own. */
@@ -304,12 +313,20 @@ export const keeperOf = (reminder) =>
 export const isRegisterRow = (reminder) => keeperOf(reminder) !== null;
 
 /** In place of the controls on a kept row: who keeps it, and how it moves. */
-function ManagedNote({ keeper }) {
+export function ManagedNote({ keeper }) {
+  // A keeper outside the admin (the server deploy check's GitHub page,
+  // #1971) opens in a new tab, so the sheet stays open behind it.
+  const outside = !isAdminPath(keeper.href);
   return (
     <p className="max-w-xs text-xs text-muted-foreground">
       Managed by{' '}
-      <a href={keeper.href} className="underline">
+      <a
+        href={keeper.href}
+        className="underline"
+        {...(outside ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      >
         {keeper.label}
+        {outside && <span className="sr-only"> (opens GitHub in a new tab)</span>}
       </a>
       . {keeper.how}; it cannot be edited, marked done or removed here.
     </p>
@@ -351,7 +368,7 @@ function ReminderItem({ reminder, today, saving, onEdit, onToggleDone, onCancel 
     <li
       ref={ref}
       {...linkedProps}
-      className={`flex flex-wrap items-start gap-3 rounded-md border border-border p-3 ${linkedClassName}`}
+      className={`flex flex-wrap items-start gap-3 rounded-xl border border-border p-4 ${linkedClassName}`}
     >
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -465,7 +482,7 @@ export function ReminderList({ reminders, today, saving, onEdit, onToggleDone, o
         </p>
       </div>
       {reminders.length === 0 ? (
-        <p className="rounded-md border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
+        <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
           Nothing here yet. Add the first one above; it appears here when saved.
         </p>
       ) : (
@@ -498,18 +515,13 @@ export function RemindersCard({ value, onSave, saving, meta, today = todayIso(),
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <BellRing className="h-5 w-5" /> Reminders <IntegrationBadge id="telegram" />
-        </CardTitle>
-        <CardDescription>
-          Dated things not to forget: a token that expires, a renewal, a date to re-check something.
-          Each one is said on Telegram once within its days-before window, once on the day, and
-          weekly after that until it is marked done. The check runs once a day, in the morning
-          Central time. Notes and the link travel with the message, so write them for your phone.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-5 pt-0">
+      <CardHeading icon={BellRing} title="Reminders" badge={<IntegrationBadge id="telegram" />}>
+        Dated things not to forget: a token that expires, a renewal, a date to re-check something.
+        Each one is said on Telegram once within its days-before window, once on the day, and weekly
+        after that until it is marked done. The check runs once a day, in the morning Central time.
+        Notes and the link travel with the message, so write them for your phone.
+      </CardHeading>
+      <CardContent className="space-y-4 pt-0">
         <TelegramReconnectPanel>
           <TestTelegramButton {...(sendTest ? { send: sendTest } : {})} />
         </TelegramReconnectPanel>
@@ -536,7 +548,7 @@ export default function RemindersTab() {
   const { authReady } = useAuthReady();
   const setting = useSetting('reminders', authReady);
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <SettingSection
         setting={setting}
         label={SETTING_LABELS.reminders}

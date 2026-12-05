@@ -12,7 +12,13 @@ import useLinkedItem from '@/hooks/useLinkedItem';
 import { LINK_PARAMS } from '@/lib/itemLinks';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 
-import { ALERT_FILTERS, formatTimestamp, getAlertStatus, SignalCardHeader } from './signalParts';
+import {
+  ALERT_FILTERS,
+  formatTimestamp,
+  getAlertName,
+  getAlertStatus,
+  SignalCardHeader,
+} from './signalParts';
 
 /** One workflow alert with its state changes, gated together because the hub is a viewer read and updateWorkflowAlert is publisher. */
 function AlertRow({
@@ -23,6 +29,7 @@ function AlertRow({
   handleAlertAction,
 }) {
   const status = getAlertStatus(alert);
+  const name = getAlertName(alert);
   // `?alert=<id>` (the dashboard's Decision Center) scrolls to this alert and rings it.
   const { ref, linkedProps, linkedClassName } = useLinkedItem(LINK_PARAMS.alert, alert.id);
   return (
@@ -30,11 +37,11 @@ function AlertRow({
       key={alert.id}
       ref={ref}
       {...linkedProps}
-      className={`rounded-lg border p-3 ${linkedClassName}`}
+      className={`rounded-xl border p-4 ${linkedClassName}`}
     >
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-medium">{alert.alertType || 'workflow_alert'}</p>
+          <p className="text-sm font-medium">{name}</p>
           <p className="text-xs text-muted-foreground">
             {alert.source || 'unknown source'} ·{' '}
             {formatTimestamp(alert.updatedAt || alert.firstSeenAt)}
@@ -47,6 +54,7 @@ function AlertRow({
       {status !== 'resolved' && (
         <div className="mt-3">
           <Input
+            aria-label={`Resolution note for ${name}`}
             value={resolutionNotes[alert.id] || ''}
             onChange={(e) =>
               setResolutionNotes((prev) => ({ ...prev, [alert.id]: e.target.value }))

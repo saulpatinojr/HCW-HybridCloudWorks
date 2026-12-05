@@ -6,7 +6,8 @@
 import React, { useState } from 'react';
 import { postJSON } from '@/lib/api';
 import { runJob } from '@/lib/jobs';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { FileText, Info, Play, Workflow, Wrench } from 'lucide-react';
 
@@ -89,7 +90,7 @@ export function normalizeDigestError(message) {
 function ActionTile({ config, runningAction, actionInfoOpen, onRun, onToggleInfo }) {
   const Icon = config.icon;
   return (
-    <div className="h-full rounded-lg border p-3 flex flex-col gap-3">
+    <div className="h-full rounded-xl border p-4 flex flex-col gap-3">
       <div>
         <p className="text-sm font-semibold">{config.title}</p>
         <p className="text-xs text-muted-foreground mt-1">{config.subtitle}</p>
@@ -136,18 +137,16 @@ export function SmokeActionsCard({
   const actionList = [ACTION_CONFIG.rss, ACTION_CONFIG.inspect, ACTION_CONFIG.digest];
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg flex items-center gap-2">
-          <Workflow className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Pipeline Smoke
-          Tests
-        </CardTitle>
-        <CardDescription>
-          Each of these does real work — fetches feeds, inspects documents, writes a digest. They
-          are checks, not simulations.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3 text-sm">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <CardHeading
+        icon={Workflow}
+        iconClassName="h-4 w-4 text-muted-foreground"
+        title="Pipeline Smoke Tests"
+      >
+        Each of these does real work — fetches feeds, inspects documents, writes a digest. They are
+        checks, not simulations.
+      </CardHeading>
+      <CardContent className="space-y-3 pt-0 text-sm">
+        <div className="grid auto-rows-fr grid-cols-1 gap-4 md:grid-cols-3">
           {actionList.map((config) => (
             <ActionTile
               key={config.id}

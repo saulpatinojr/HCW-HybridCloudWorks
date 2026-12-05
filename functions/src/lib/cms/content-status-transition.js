@@ -16,6 +16,7 @@ import {
   VALID_TRANSITIONS,
   buildStatusUpdateData,
 } from "./content-status.js";
+import { isPreconditionFailed } from "../cosmos-precondition.js";
 
 /** The roles that may make content live; editors stop at the review workflow. */
 export const PUBLISHING_ROLES = ["publisher", "super_admin"];
@@ -30,7 +31,7 @@ export const CHANGED_SINCE_READ =
  * caller's view is what is stale), a 404 it being deleted in between.
  */
 export function lostRaceRefusal(error, contentId) {
-  if (error?.code === 412) {
+  if (isPreconditionFailed(error)) {
     return {
       ok: false,
       status: 409,

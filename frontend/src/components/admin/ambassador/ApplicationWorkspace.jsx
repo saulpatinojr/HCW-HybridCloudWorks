@@ -18,8 +18,9 @@
  * certifications and published pieces as evidence (AttachRecordsButton.jsx:
  * a reference is kept, never a copy). The Links list has a Pick button that
  * fills a link row from the same three Pages (linkRows.js: the address, and
- * the title as its label). Both start their technology filter on the
- * program's `provider` when a source names exactly that technology.
+ * the title as its label). Both start their technology filter on the first
+ * of the program's technologies that the chosen source names
+ * (programTechnology.js), and on "All technologies" when it names none.
  *
  * The attach itself is useAttachRecords.js. An attached row that no
  * requirement lists is shown under the checklist as "Also attached"
@@ -244,7 +245,7 @@ function RequirementChecklist({ program, application, evidence, readiness, onTog
 /**
  * The readiness summary and the requirement checklist, or the note that the
  * program is gone. `attach` is what "Attach from Pages" needs: whether an
- * attach is under way, the technology to start its filter on, and the
+ * attach is under way, the technologies its filter may start on, and the
  * function that attaches the records chosen.
  */
 function ChecklistSection({ program, application, evidence, readiness, onToggle, busy, attach }) {
@@ -458,11 +459,14 @@ export default function ApplicationWorkspace({ application, program, evidence, h
   const changeStatus = async (body) => Boolean(await patch(body));
 
   // A tick attaches a row and an untick detaches it. A tick that would pass
-  // the most an application keeps attached is refused here, with the reason:
-  // the server would drop the row without saying so.
+  // the most an application keeps attached is refused here, with the reason.
+  // The save names the version of the application it was made from, so a
+  // tick in a tab holding an older copy cannot drop what another tab
+  // attached since (#1983).
   const toggleEvidence = async (evidenceId) => {
     const next = withToggled(application, evidenceId);
-    if (next) await patch({ evidenceIds: next }, { quiet: true });
+    const etag = application._etag || null;
+    if (next) await patch({ evidenceIds: next }, { quiet: true, etag });
     else {
       toast({
         title: ATTACH_WORDS.notRecorded,

@@ -8,7 +8,7 @@ import React from 'react';
 import { Link } from 'react-router';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { getCoverImageUrl, formatPostDate } from '@/lib/blogUtils';
+import { getResolvedCoverImageUrl, formatPostDate } from '@/lib/blogUtils';
 import { PenSquare, Loader2, Images, Headphones } from 'lucide-react';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
@@ -28,9 +28,17 @@ import SetSlugPanel, { SetSlugButton } from '../SetSlugPanel';
 
 const getPublicUrl = getLiveUrl;
 
+// A row is one line from 1024px up: the picture and title, then the buttons.
+// Below that the buttons go on a line of their own and wrap. In one line on
+// a phone they took the whole width: the title was squeezed to nothing and
+// the last button, Publish, was off the side of the screen (#2054).
+const ROW = 'flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4';
+const ROW_SUBJECT = 'flex min-w-0 flex-1 items-start gap-4 lg:items-center';
+const ROW_ACTIONS = 'flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap';
+
 /** The row's cover image, or a grey box when it has none. */
 function CoverThumb({ item }) {
-  const coverUrl = getCoverImageUrl(item);
+  const coverUrl = getResolvedCoverImageUrl(item);
   return coverUrl ? (
     <img
       src={coverUrl}
@@ -71,7 +79,7 @@ function StagedImagesPanel({ item, displayItem, images }) {
       <div className="mt-3">
         <ImageGalleryPicker
           provider={getItemProvider(displayItem)}
-          title="Add From Image Gallery"
+          title="From Image Gallery"
           onSelect={(galleryItem) =>
             images.attachDraftImage(item.id, displayItem, galleryItem.imageUrl)
           }
@@ -96,42 +104,38 @@ function StagedImagesPanel({ item, displayItem, images }) {
 
 /**
  * One item staged for publishing. `workflow` is the publish workflow's state
- * and handlers; `images` the image-order drafts; `isItemLive` reads the row's
- * live flag with any local change applied.
+ * and handlers; `images` the image-order drafts. The Page lists only items
+ * that are not live, so the row's one action is Publish (#2064).
  */
-export function StagedRow({
-  item,
-  images,
-  workflow,
-  isItemLive,
-  imagesOpen,
-  onToggleImages,
-  onReview,
-}) {
+export function StagedRow({ item, images, workflow, imagesOpen, onToggleImages, onReview }) {
   const displayItem = images.withImageOverride(item);
-  const isLive = isItemLive(displayItem);
   const working = workflow.publishingId === item.id || workflow.validatingId === item.id;
+  const title = displayItem.Title || displayItem.title;
   return (
-    <div className="rounded-lg border p-3 space-y-3 hover:bg-muted/40">
-      <div className="flex items-center gap-4">
-        <CoverThumb item={displayItem} />
+    <div className="rounded-xl border p-4 space-y-3 hover:bg-muted/40">
+      <div className={ROW}>
+        <div className={ROW_SUBJECT}>
+          <CoverThumb item={displayItem} />
 
-        <div className="flex-1 min-w-0">
-          <p className="font-medium truncate">{displayItem.Title || displayItem.title}</p>
-          <div className="flex flex-wrap items-center gap-2 mt-1">
-            <StatusBadge content={displayItem} />
-            <Badge variant="outline" className="text-xs">
-              {getItemProvider(displayItem)}
-            </Badge>
-            <Badge variant="secondary" className="text-xs">
-              {getItemTypeLabel(displayItem)}
-            </Badge>
-            <TaxonomyChips item={displayItem} />
+          <div className="flex-1 min-w-0">
+            <p className="font-medium truncate" title={title}>
+              {title}
+            </p>
+            <div className="flex flex-wrap items-center gap-2 mt-1">
+              <StatusBadge content={displayItem} />
+              <Badge variant="outline" className="text-xs">
+                {getItemProvider(displayItem)}
+              </Badge>
+              <Badge variant="secondary" className="text-xs">
+                {getItemTypeLabel(displayItem)}
+              </Badge>
+              <TaxonomyChips item={displayItem} className="max-w-full" />
+            </div>
+            <PipelineStepper item={displayItem} className="mt-2" />
           </div>
-          <PipelineStepper item={displayItem} className="mt-2" />
         </div>
 
-        <div className="flex gap-2 shrink-0">
+        <div className={ROW_ACTIONS}>
           <ViewLiveButton item={displayItem} />
           <Button size="sm" variant="outline" onClick={onReview}>
             Review
@@ -140,23 +144,16 @@ export function StagedRow({
             <Images className="h-4 w-4 mr-2" />
             Images
           </Button>
-          {/* publishContent and unpublishContentToInspected are
-              publisher routes (lib/cms/publish.js,
-              lib/content-workflow.js); below that role the
-              button says so instead of answering with a 403. */}
-          <RoleGate
-            minRole="publisher"
-            reason="Publishing and unpublishing need the publisher role."
-          >
+          {/* publishContent is a publisher route (lib/cms/publish.js);
+              below that role the button says so instead of answering
+              with a 403. */}
+          <RoleGate minRole="publisher" reason="Publishing needs the publisher role.">
             <Button
               size="sm"
-              variant={isLive ? 'outline' : 'default'}
-              onClick={() =>
-                isLive ? workflow.handleUnpublish(item) : workflow.handlePublishRequest(item)
-              }
+              onClick={() => workflow.handlePublishRequest(item)}
               disabled={working}
             >
-              {getPublishButtonContent(working, isLive)}
+              {getPublishButtonContent(working)}
             </Button>
           </RoleGate>
         </div>
@@ -170,25 +167,30 @@ export function StagedRow({
 /** One live item, with its URL control and the podcast transcript button. */
 export function PublishedRow({ blog, slugOpen, onToggleSlug, onSlugApplied, transcript }) {
   const queuing = transcript.queuingTranscriptId === blog.id;
+  const title = blog.Title || blog.title;
   return (
-    <div className="rounded-lg border hover:bg-muted/50 transition-colors">
-      <div className="flex items-center gap-4 p-4">
-        <CoverThumb item={blog} />
-        <div className="flex-1 min-w-0">
-          <p className="font-medium truncate">{blog.Title || blog.title}</p>
-          <div className="flex flex-wrap items-center gap-2 mt-1">
-            <StatusBadge content={blog} />
-            <Badge variant="outline" className="text-xs">
-              {getItemProvider(blog)}
-            </Badge>
-            <TaxonomyChips item={blog} />
-            <span className="text-xs text-muted-foreground">
-              {formatPostDate(blog.blogPublishedAt)}
-            </span>
+    <div className="rounded-xl border bg-card hover:bg-muted/50 transition-colors">
+      <div className={`${ROW} p-4`}>
+        <div className={ROW_SUBJECT}>
+          <CoverThumb item={blog} />
+          <div className="flex-1 min-w-0">
+            <p className="font-medium truncate" title={title}>
+              {title}
+            </p>
+            <div className="flex flex-wrap items-center gap-2 mt-1">
+              <StatusBadge content={blog} />
+              <Badge variant="outline" className="text-xs">
+                {getItemProvider(blog)}
+              </Badge>
+              <TaxonomyChips item={blog} className="max-w-full" />
+              <span className="text-xs text-muted-foreground">
+                {formatPostDate(blog.blogPublishedAt)}
+              </span>
+            </div>
+            <PipelineStepper item={blog} className="mt-2" />
           </div>
-          <PipelineStepper item={blog} className="mt-2" />
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className={ROW_ACTIONS}>
           <ViewLiveButton item={blog} />
           {/* #400: the URL control, beside the link it changes. */}
           <SetSlugButton open={slugOpen} onToggle={onToggleSlug} />

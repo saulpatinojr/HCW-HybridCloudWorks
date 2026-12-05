@@ -854,9 +854,13 @@ environment GitHub does not have yet, fails or runs unprotected.
 [#1633](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/1633),
 merged on 2026-11-09 and its apply finished that day (the HCP Terraform
 commit status on `3ba8f791` read Success at 23:39 UTC); the owner created
-`production-backend` and set `FRONTEND_DEPLOY_CLIENT_ID` the same day. A
-session cannot read either back (its API access to environments and to the
-secrets list is refused), so they are recorded as the owner reported them.
+`production-backend` and set `FRONTEND_DEPLOY_CLIENT_ID` the same day. Both
+were recorded then as the owner reported them, because the session that
+wrote this could read neither back. The environment has been read back
+since, by a session on the owner's own computer, on 2026-11-30 and
+2026-12-01 ([#1989](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1989)).
+It was not as this page said: Part 1, step 1 has the line that reads it and
+what it answers now. The secret was not read back then.
 Part 2 is the second pull request and the apply it queues; the owner's part is steps 5 to 9.
 
 The resources are in
@@ -876,10 +880,23 @@ Kept as written, for a rebuild of the estate, which repeats them.
    ([GitHub's page on environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)),
    name it `production-backend`, and click **Configure environment**. Then:
    - **Required reviewers**: ticked, and add `saulpatinojr` and
-     `hcw-architect` (either one approves).
+     `hcw-architect` (either one approves). They are the owner's two
+     accounts: `saulpatinojr` is the personal one and `hcw-architect` is
+     the owner's account on the `HybridCloudWorks` organisation. So two
+     reviewers here are one person, not two. GitHub's
+     [page on required reviewers](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments#required-reviewers)
+     says a reviewer must have access to the repository; `hcw-architect`
+     was made a collaborator (an account invited to work on the repository)
+     on 2026-12-01 and added here the same day
+     ([#1989](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1989)).
+     On a rebuild, invite it first.
    - **Prevent self-review**: not ticked.
-   - **Allow administrators to bypass configured protection rules**: not
-     ticked.
+   - **Allow administrators to bypass configured protection rules**:
+     ticked. GitHub ticks it on a new environment; leave it. Owner decision
+     2026-11-30
+     ([#1989](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1989)):
+     the bypass stays on, on purpose. "What the bypass means" below says
+     what that allows.
    - **Wait timer**: not ticked.
    - **Deployment branches and tags**: choose **Selected branches and
      tags**, **Add deployment branch or tag rule**, type **Branch**, name
@@ -906,18 +923,50 @@ Kept as written, for a rebuild of the estate, which repeats them.
    gh api repos/saulpatinojr/HCW-HybridCloudWorks/environments/production-backend --jq '{bypass: .can_admins_bypass, reviewers: [.protection_rules[] | select(.type=="required_reviewers") | .reviewers[].reviewer.login]}'
    ```
 
-   Success is `"bypass":false` and both `saulpatinojr` and `hcw-architect`
-   in the reviewers list. `"bypass":true` means the administrator box is
-   still ticked; a missing login means that reviewer was not added. Open the
-   environment again and fix it. This line has not been run from a session,
-   because a session cannot read environments. The reviewer fields are as
+   Success is the one line
+   `{"bypass":true,"reviewers":["saulpatinojr","hcw-architect"]}`: the
+   administrator box is ticked, as the owner decided, and both accounts are
+   reviewers. A missing login means that reviewer was not added: open the
+   environment again and add it. `"bypass":false` means the administrator
+   box was unticked. That is stricter than the owner's decision and does no
+   harm, so say so on
+   [#1989](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1989)
+   and leave it for the owner to choose.
+
+   A session on the owner's own computer ran this line on 2026-11-30 and
+   again on 2026-12-01. The first read answered
+   `{"bypass":true,"reviewers":["saulpatinojr"]}`, which was not what this
+   page said then (no bypass, two reviewers). The second, after
+   `hcw-architect` was added, answered the success line above. Whether a
+   cloud session (one at claude.ai/code, whose GitHub calls pass through a
+   go-between) can run it has not been tested. The reviewer fields are as
    GitHub's
    [environments REST page](https://docs.github.com/en/rest/deployments/environments)
-   shows them in its example; `can_admins_bypass` is not in that page's
-   example, and was confirmed only from
+   shows them in its example. `can_admins_bypass` was not in that page's
+   example when this step was written, and was taken from
    [a go-github issue](https://github.com/google/go-github/issues/2722) that
-   reports the endpoint returning it. If it prints `"bypass":null`, check
-   the box on the environment page by eye instead.
+   reports the endpoint returning it; both reads above did return it. If it
+   prints `"bypass":null`, check the box on the environment page by eye
+   instead.
+
+   **What the bypass means.** With the box ticked, someone acting as an
+   administrator of the repository can skip the approval: on a run that is
+   waiting, the **Start all waiting jobs** button sends it on with nobody
+   approving
+   ([GitHub's page on bypassing deployment protection rules](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments#bypassing-deployment-protection-rules)).
+   A coding session on the owner's computer acts as the owner's account,
+   and GitHub cannot tell the two apart, so this setting does not stop a
+   session. What does is the working agreements
+   ([`.claude/CLAUDE.md`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/.claude/CLAUDE.md),
+   "A website change must work against the server that is live today": a
+   session starts a server deploy only on the owner's word for that run,
+   never approves one and never uses **Start all waiting jobs**) and the
+   session's own safety check, which refused a session's start of this
+   deploy on 2026-11-30. So the approval is a pause and a prompt, not a
+   lock: a run started by hand shows as **Waiting** until one of the two
+   reviewers approves it, or until an administrator of the repository
+   starts it without an approval, with the **Start all waiting jobs**
+   button.
 
    Do not go on to step 2 until both lines show success.
 2. **Confirm the HCP Terraform run that the merge of the first pull request
@@ -1011,10 +1060,12 @@ any apply:
   itself looks the same; nobody approves it, as since
   [#1613](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1613).
 - `deploy-functions.yml` names `production-backend`, so the next backend
-  deploy, started by hand as always, stops at **Waiting** until
+  deploy, started by hand as always, shows as **Waiting** until
   `saulpatinojr` or `hcw-architect` approves it (GitHub's
   [page on required reviewers](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/control-deployments#using-required-reviews-in-workflows)
-  shows the **Review deployments** button).
+  shows the **Review deployments** button), or until an administrator of
+  the repository starts it without an approval (Part 1, step 1, "What the
+  bypass means").
 - `infra/oidc.tf` no longer declares `github_deploy`'s two `production`
   credentials or its role on the site, so HCP Terraform queues a run that
   deletes them.
@@ -1125,8 +1176,9 @@ first, it would take away the sign-in both deploys still used.
 
 9. **Prove a backend deploy waits for an approval again.** First read the
    environment back (PowerShell), the same two lines as Part 1, step 1,
-   and paste both outputs on [#1617](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1617), because a session cannot
-   read environments:
+   and paste both outputs on [#1617](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1617). (This step was written when
+   the session could not read environments. A session on the owner's own
+   computer can, and did on 2026-11-30 and 2026-12-01: Part 1, step 1.)
 
    ```powershell
    gh api repos/saulpatinojr/HCW-HybridCloudWorks/environments/production-backend --jq '.protection_rules[].type'
@@ -1137,8 +1189,10 @@ first, it would take away the sign-in both deploys still used.
    ```
 
    Success is the same as in Part 1, step 1: `required_reviewers` and
-   `branch_policy`, then `"bypass":false` with both `saulpatinojr` and
-   `hcw-architect`. Then open
+   `branch_policy`, then `"bypass":true` with both `saulpatinojr` and
+   `hcw-architect` (the bypass is on by the owner's decision of 2026-11-30,
+   [#1989](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1989)).
+   Then open
    [Deploy Functions](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml), click **Run workflow**, leave the branch on
    `main`, and click **Run workflow**. Open the run. Success is the run
    showing **Waiting**, with a **Review deployments** button that names

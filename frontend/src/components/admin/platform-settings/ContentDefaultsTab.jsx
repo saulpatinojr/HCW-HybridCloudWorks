@@ -11,10 +11,12 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router';
 import { useAuthReady } from '@/hooks/useAuthReady';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { resolveMediaUrl } from '@/lib/functionsBase';
 import { ArrowRight, Images, Mail, Wand2 } from 'lucide-react';
 import {
   HERO_PROVIDERS,
@@ -59,7 +61,7 @@ export function HeroPreview({ src, provider }) {
   if (!isAcceptableHeroUrl(src) || failed) return null;
   return (
     <img
-      src={src}
+      src={resolveMediaUrl(src)}
       alt={`${provider} cover preview`}
       className="h-10 w-16 shrink-0 rounded border object-cover"
       onLoad={() => setFailed(false)}
@@ -74,18 +76,12 @@ export function DefaultCoversCard({ value, onChange, onSave, saving, meta }) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <Images className="h-5 w-5" /> Default covers
-        </CardTitle>
-        <CardDescription>
-          The cover a post gets when AI generation is off or fails, chosen by its cloud provider
-          (Google Cloud maps to GCP; anything unmatched uses Multi). A same-origin path such as{' '}
-          <code>/images/default-heroes/azure.png</code>, a gallery URL under{' '}
-          <code>/api/public/media/…</code>, or an https URL. Blank means no default for that
-          provider.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading icon={Images} title="Default covers">
+        The cover a post gets when AI generation is off or fails, chosen by its cloud provider
+        (Google Cloud maps to GCP; anything unmatched uses Multi). A same-origin path such as{' '}
+        <code>/images/default-heroes/azure.png</code>, a gallery URL under{' '}
+        <code>/api/public/media/…</code>, or an https URL. Blank means no default for that provider.
+      </CardHeading>
       <CardContent className="space-y-3 pt-0">
         <StoredState meta={meta} />
         <form
@@ -143,7 +139,7 @@ export function NewsletterSettingsLinkCard() {
   return (
     <Card>
       <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
-        <p className="flex items-center gap-2 text-sm">
+        <p className="mb-0 flex items-center gap-2 text-sm">
           <Mail className="h-4 w-4 text-muted-foreground" />
           Newsletter settings live in Newsletter Hub → Settings.
         </p>
@@ -163,7 +159,7 @@ export default function ContentDefaultsTab() {
   const heroes = useSetting('default-heroes', authReady);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <SettingSection
         setting={heroes}
         label={SETTING_LABELS['default-heroes']}

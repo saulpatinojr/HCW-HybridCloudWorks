@@ -11,25 +11,32 @@ import EpisodeCard from './EpisodeCard';
 /** The books, as one button each. `null` selection selects nothing. */
 export function SetPicker({ sets, selected, onOpen }) {
   if (sets.length === 0) {
-    return <p className="text-sm text-muted-foreground">Nothing in the library yet.</p>;
+    return <p className="last:mb-0 text-sm text-muted-foreground">Nothing in the library yet.</p>;
   }
   return (
     <div className="flex flex-wrap gap-2">
-      {sets.map((set) => (
-        <Button
-          key={set.id}
-          size="sm"
-          variant={
-            selected?.examCode === set.examCode && selected?.platform === set.provider
-              ? 'default'
-              : 'outline'
-          }
-          onClick={() => onOpen(set.provider, set.examCode)}
-        >
-          {set.kind === 'course' ? set.examCode : set.title}
-          <span className="ml-1.5 text-xs font-normal">{set.provider}</span>
-        </Button>
-      ))}
+      {sets.map((set) => {
+        const name = set.kind === 'course' ? set.examCode : set.title;
+        return (
+          // A long title is cut inside its button, with the whole of it in
+          // `title`: a button's text does not wrap, so it ran past the card.
+          <Button
+            key={set.id}
+            size="sm"
+            variant={
+              selected?.examCode === set.examCode && selected?.platform === set.provider
+                ? 'default'
+                : 'outline'
+            }
+            className="max-w-full"
+            title={name}
+            onClick={() => onOpen(set.provider, set.examCode)}
+          >
+            <span className="truncate">{name}</span>
+            <span className="ml-1.5 shrink-0 text-xs font-normal">{set.provider}</span>
+          </Button>
+        );
+      })}
     </div>
   );
 }
@@ -48,14 +55,14 @@ export function EpisodeList({
 }) {
   if (loading) {
     return (
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+      <p className="last:mb-0 flex items-center gap-2 text-sm text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
         Loading chapters…
       </p>
     );
   }
   if (episodes.length === 0) {
-    return <p className="text-sm text-muted-foreground">{emptyLabel}</p>;
+    return <p className="last:mb-0 text-sm text-muted-foreground">{emptyLabel}</p>;
   }
   return (
     <div className="space-y-3">

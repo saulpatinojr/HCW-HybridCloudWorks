@@ -1,14 +1,18 @@
 import { useState } from 'react';
 import { useEditor } from '../context/EditorContext';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
+import { MAX_MODULES } from '@/lib/moduleParser';
 import { useDragDrop } from '../hooks/useDragDrop';
 import { ModuleCard } from './ModuleCard';
 import { ModuleForm } from './ModuleForm';
 
-function getSectionSubtitle(showAll, sectionModuleCount) {
-  if (showAll) return 'Drag to reorder, click edit to modify.';
-  if (sectionModuleCount === 0) return 'No modules in this section yet.';
-  return 'Showing modules embedded in this section only.';
-}
+/**
+ * What the list is and how to work it. It was a grey line under the list's
+ * label that changed with the filter; it is one explanation behind the
+ * question mark beside the label now (#1951).
+ */
+const LIST_HELP =
+  'Modules are the boxes placed inside the article: a fact, a tip, an image and so on. This list shows the ones in the section chosen on the Content tab; Show all lists every module in the article. Drag a module to move it, or press its pencil to change it in the form below.';
 
 export function ModulesTab() {
   const {
@@ -44,17 +48,18 @@ export function ModulesTab() {
   return (
     <div className="space-y-4 max-w-4xl mx-auto">
       {/* Header with section filter toggle */}
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">
-            {showAll
-              ? `All modules — ${moduleItems.length}/10`
-              : `Modules in ${sectionLabel} — ${sectionModuleCount}`}
-          </p>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            {getSectionSubtitle(showAll, sectionModuleCount)}
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <SectionHeading
+          title={
+            showAll
+              ? `All modules — ${moduleItems.length}/${MAX_MODULES}`
+              : `Modules in ${sectionLabel} — ${sectionModuleCount}`
+          }
+          about="this list"
+          className="text-xs font-normal uppercase tracking-wide text-muted-foreground"
+        >
+          {LIST_HELP}
+        </SectionHeading>
         <button
           type="button"
           className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-2 transition-colors shrink-0"
@@ -67,7 +72,7 @@ export function ModulesTab() {
       {/* Module list */}
       <div>
         {visibleItems.length === 0 ? (
-          <div className="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+          <div className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
             {showAll
               ? 'No modules yet. Use the form below to add one.'
               : `No modules in ${sectionLabel}. Add one below or switch to "Show all".`}

@@ -24,9 +24,10 @@
  * is by the import, never recorded again.
  *
  * The hook answers what the checklist's button needs: whether an attach is
- * under way, the technology its picker's filter starts on (the program's
- * `provider`, used only when a source names exactly that technology), and
- * the function that attaches.
+ * under way, the technologies its picker's filter may start on (the
+ * program's own, in order; programTechnology.js says which, and the picker
+ * starts on the first one the chosen source names), and the function that
+ * attaches. The Links list's "Pick a link" is given the same technologies.
  */
 import {
   ATTACH_SOURCES,
@@ -38,6 +39,7 @@ import {
   roomRefusal,
   withAttached,
 } from './attachRecords';
+import { pickerTechnologies } from './programTechnology';
 
 /** Why step two cannot be sent, in words, or '' when it can. */
 function saveRefusal({ application, hub }, ids) {
@@ -56,7 +58,11 @@ async function saveAttached(context, ids) {
     toast({ title: ATTACH_WORDS.notAttached, description: refusal, variant: 'destructive' });
     return false;
   }
-  return Boolean(await hub.writes.attachEvidence(application.id, withAttached(application, ids)));
+  // The version read goes with the save, so one made from an older copy is refused (#1983).
+  const etag = application._etag || null;
+  return Boolean(
+    await hub.writes.attachEvidence(application.id, withAttached(application, ids), etag)
+  );
 }
 
 /** Both steps. True when the records chosen are attached (or there was nothing left to attach). */
@@ -83,14 +89,14 @@ async function attachRecords(context, source, ids) {
  * @param {object|null} context.program its program
  * @param {object} context.hub the page's data and writes (useAmbassadorData.js)
  * @param {Function} context.toast
- * @returns {{ busy: boolean, technology: string, onAttach: (source: string, ids: string[]) => Promise<boolean> }}
+ * @returns {{ busy: boolean, technology: string[], onAttach: (source: string, ids: string[]) => Promise<boolean> }}
  */
 export default function useAttachRecords(context) {
   const { application, program, hub } = context;
   const importing = ATTACH_SOURCES.some((source) => hub.busyIds.has(`import:${source}`));
   return {
     busy: importing || hub.busyIds.has(application.id),
-    technology: program?.provider || '',
+    technology: pickerTechnologies(program),
     onAttach: (source, ids) => attachRecords(context, source, ids),
   };
 }

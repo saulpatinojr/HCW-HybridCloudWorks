@@ -747,6 +747,13 @@ describe('completeUpload', () => {
     expect(store.patchDoc).toHaveBeenCalledTimes(1);
   });
 
+  it("500s, not 409, when file storage's commit answers its own 412 (a lease or condition fault, not a changed interview)", async () => {
+    storage.commitBlockList.mockRejectedValueOnce(Object.assign(new Error('lease'), { code: 'LeaseIdMissing', statusCode: 412 }));
+    const res = await handlers().completeUpload(completeRequest(), ctx);
+    expect(res.status).toBe(500);
+    expect(store.patchDoc).not.toHaveBeenCalled();
+  });
+
   it('422s a size mismatch, fences the session under the ETag, deletes only this session’s blob and keeps the session and the current recording', async () => {
     store.content['int-1'].provenance.audio.path = OLD_PATH;
     storage.commitBlockList.mockResolvedValueOnce({ url: 'u', contentLength: content.length - 1 });

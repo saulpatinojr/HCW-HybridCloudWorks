@@ -27,6 +27,20 @@ const renderModal = (over = {}) => {
 };
 
 describe('ConfirmModal', () => {
+  it('lets a title or description that is one long word break inside the dialog', () => {
+    // A layout rule the test environment cannot measure, so the classes are
+    // held here and the browser measurement is in the pull request.
+    const word = 'Example'.repeat(14);
+    renderModal({ title: `Delete ${word}?`, description: `${word} goes for good.` });
+    const dialog = screen.getByRole('dialog', { name: `Delete ${word}?` });
+    const title = screen.getByRole('heading', { name: `Delete ${word}?` });
+    expect(title).toHaveClass('break-words');
+    expect(title.parentElement).toHaveClass('min-w-0');
+    expect(dialog).toHaveTextContent(`${word} goes for good.`);
+    // The shared description already breaks long words (ui/dialog.jsx).
+    expect(screen.getByText(`${word} goes for good.`)).toHaveClass('break-words');
+  });
+
   it('asks, and reports each answer', () => {
     const { onConfirm, onCancel } = renderModal();
     const dialog = screen.getByRole('dialog', { name: 'Delete item?' });

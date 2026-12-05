@@ -217,7 +217,7 @@ const AdminDocVaultPage = lazyPage(() => import('@/pages/admin/DocVaultPage'));
 // is what a loading indicator wants — it should not interrupt.
 const PageLoader = () => (
   <div className="flex items-center justify-center min-h-[50vh]" role="status">
-    <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-slate-blue" />
+    <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2" />
     <span className="sr-only">Loading page…</span>
   </div>
 );

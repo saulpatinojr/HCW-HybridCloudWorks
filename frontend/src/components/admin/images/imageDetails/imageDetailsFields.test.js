@@ -7,12 +7,17 @@ import { describe, it, expect } from 'vitest';
 import { COMMON_PROVIDERS, LICENSE_OPTIONS, SLOT_OPTIONS } from '@/lib/imageGallery';
 import {
   deleteDescription,
+  deletePromptFor,
   factRows,
   FIELD_SPECS,
   fieldsFrom,
   fieldsToPatch,
   lineageSentence,
   selectOptions,
+  bulkUsageWords,
+  inUseBadgeWords,
+  usedByCountLabel,
+  usageWords,
 } from './imageDetailsFields';
 
 const ITEM = {
@@ -175,5 +180,118 @@ describe('the sentences', () => {
     );
     expect(deleteDescription(1)).toMatch(/^1 content item point at this image/);
     expect(deleteDescription(3)).toMatch(/^3 content items point at this image/);
+  });
+});
+
+describe('the confirm text for a permanent delete', () => {
+  const page = (n) => ({ id: `p${n}`, title: `Page ${n}`, field: 'heroImageUrl' });
+  const older = { id: 'older-record', title: 'An older record', olderRecord: true };
+
+  it('says the record and its file go when nothing uses the image', () => {
+    expect(deletePromptFor([])).toBe('The record and its file are removed. This cannot be undone.');
+  });
+
+  it('names the pages that will lose the image', () => {
+    expect(deletePromptFor([page(1), page(2)])).toBe(
+      '2 pages show this image and will lose it: Page 1, Page 2. Confirming takes the image off those pages, then deletes it. The file is removed unless another record shares it. This cannot be undone.'
+    );
+    expect(deletePromptFor([page(1)])).toMatch(
+      /^1 page shows this image and will lose it: Page 1\. /
+    );
+    expect(deletePromptFor([1, 2, 3, 4, 5, 6].map(page))).toContain('Page 5, …. Confirming');
+  });
+
+  it('counts and names a page once when two of its fields show the image (#2030)', () => {
+    const cover = { ...page(1), field: 'coverImage' };
+    expect(deletePromptFor([page(1), cover])).toBe(
+      '1 page shows this image and will lose it: Page 1. Confirming takes the image off that page, then deletes it. The file is removed unless another record shares it. This cannot be undone.'
+    );
+    expect(deletePromptFor([page(1), page(2), cover, older])).toMatch(
+      /^2 pages show this image and will lose it: Page 1, Page 2\. .*An older record also uses this image\./
+    );
+  });
+
+  it('does not promise to change an older record, and says the file is kept because of it', () => {
+    const both = deletePromptFor([page(1), older]);
+    expect(both).toBe(
+      '1 page shows this image and will lose it: Page 1. Confirming takes the image off that page, then deletes it. An older record also uses this image. It is not changed, so the file is kept. This cannot be undone.'
+    );
+    expect(deletePromptFor([older])).toBe(
+      'An older record still uses this image. It is not changed, so the file is kept; only the gallery entry is removed. This cannot be undone.'
+    );
+    for (const text of [both, deletePromptFor([older])]) {
+      expect(text).not.toMatch(/all references|unless another record/);
+    }
+  });
+
+  it('names the records another screen stored the picture in, and says they keep the file (#2077)', () => {
+    const book = { id: 'other-record/book-cover', title: 'A book cover', otherRecord: true };
+    const letter = { id: 'other-record/newsletter', title: 'A newsletter', otherRecord: true };
+    expect(deletePromptFor([book])).toBe(
+      'A book cover still uses this image. It is not changed, so the file is kept; only the gallery entry is removed. This cannot be undone.'
+    );
+    expect(deletePromptFor([book, letter, older])).toBe(
+      'A book cover, a newsletter and an older record still use this image. They are not changed, so the file is kept; only the gallery entry is removed. This cannot be undone.'
+    );
+    expect(deletePromptFor([page(1), book])).toBe(
+      '1 page shows this image and will lose it: Page 1. Confirming takes the image off that page, then deletes it. A book cover also uses this image. It is not changed, so the file is kept. This cannot be undone.'
+    );
+  });
+});
+
+describe('when the server listed only some of the pages (#2030)', () => {
+  const page = (n) => ({ id: `p${n}`, title: `Page ${n}`, field: 'heroImageUrl' });
+  const pages = Array.from({ length: 100 }, (_, i) => page(i + 1));
+
+  it('the count beside "Used by" says "more than"', () => {
+    expect(usedByCountLabel({ usageMoreThan: 100 }, pages)).toBe('(more than 100)');
+    expect(usedByCountLabel({}, pages)).toBe('(100)');
+    expect(usedByCountLabel(null, pages)).toBe('');
+  });
+
+  it('the delete prompt says "More than" in place of the number listed', () => {
+    expect(deletePromptFor(pages, 100)).toMatch(
+      /^More than 100 pages show this image and will lose it: Page 1, Page 2, Page 3, Page 4, Page 5, …\. Confirming takes the image off those pages/
+    );
+    expect(deletePromptFor([page(1)], 100)).toMatch(/^More than 100 pages show this image/);
+    expect(deletePromptFor(pages)).toMatch(/^100 pages show this image/);
+  });
+});
+
+describe("the gallery tile's use count (#1977)", () => {
+  it('reads as before when the count is exact, or the server sends no flag', () => {
+    expect(usageWords({ usageCount: 2 })).toEqual({
+      text: 'Used in 2',
+      title: 'Records using this image',
+    });
+    expect(usageWords({ usageCount: 0 })).toEqual({
+      text: 'Unused',
+      title: 'Not used by any record',
+    });
+    expect(usageWords({})).toEqual({ text: 'Unused', title: 'Not used by any record' });
+    expect(bulkUsageWords({ usageCount: 3 })).toBe('used in 3');
+    expect(bulkUsageWords({ usageCount: 0 })).toBe('');
+  });
+
+  it('says "at least", and never "Unused", when the count is a minimum', () => {
+    expect(usageWords({ usageCount: 2, usageAtLeast: true }).text).toBe('Used in at least 2');
+    expect(usageWords({ usageCount: 0, usageAtLeast: true }).text).toBe('Use not fully counted');
+    expect(usageWords({ usageCount: 0, usageAtLeast: true }).title).toMatch(/minimum/);
+    expect(bulkUsageWords({ usageCount: 3, usageAtLeast: true })).toBe('used in at least 3');
+  });
+});
+
+describe('a count that is a minimum of 0 still says so (#2094 review)', () => {
+  it('in the bulk-action preview', () => {
+    expect(bulkUsageWords({ usageCount: 0, usageAtLeast: true })).toBe('use not fully counted');
+    expect(bulkUsageWords({ usageCount: 0 })).toBe('');
+  });
+
+  it("in the image-set editor's In use badge", () => {
+    expect(inUseBadgeWords({ usageCount: 3 })).toBe('In use (3)');
+    expect(inUseBadgeWords({ usageCount: 3, usageAtLeast: true })).toBe('In use (at least 3)');
+    expect(inUseBadgeWords({ usageCount: 0, usageAtLeast: true })).toBe('Use not fully counted');
+    expect(inUseBadgeWords({ usageCount: 0 })).toBe('');
+    expect(inUseBadgeWords({})).toBe('');
   });
 });

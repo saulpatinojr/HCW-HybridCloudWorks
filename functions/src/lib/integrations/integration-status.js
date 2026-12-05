@@ -20,6 +20,7 @@
  * document this sits beside.
  */
 
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { errorFacts } from '../http/error-response.js';
 const json = (status, body) => ({
   status,
@@ -103,7 +104,13 @@ async function writeStatusDoc(store, doc, nextDoc) {
   }
 }
 
-const isPreconditionFailed = (err) => err?.code === 412 || /412|precondition/i.test(err?.message);
+/**
+ * A lost race on the status document: the shared test for "the database
+ * refused a guarded write" (cosmos-precondition.js), or an error whose message
+ * says so. The message half is older than the shared test (#1181) and is kept
+ * so this file accepts everything it accepted before (#2051).
+ */
+const isLostRace = (err) => isPreconditionFailed(err) || /412|precondition/i.test(err?.message);
 
 /**
  * Set one service's outcome: read, change, write under the read's ETag, and
@@ -127,7 +134,7 @@ async function recordOutcome(store, parsed, newOutcome, nowIso) {
       await writeStatusDoc(store, doc, nextDoc);
       return services[parsed.service];
     } catch (err) {
-      if (!isPreconditionFailed(err)) throw err;
+      if (!isLostRace(err)) throw err;
       lastError = err;
     }
   }

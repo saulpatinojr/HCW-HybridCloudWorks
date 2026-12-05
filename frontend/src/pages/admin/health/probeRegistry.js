@@ -104,6 +104,9 @@ export function probesByHub(probes = PROBES) {
  * one that has. The winner is then judged against its freshness window at
  * `now` (lib/status.js): past it, it is unknown and `stale`, keeping its last
  * value and time. Never null — a probe with nothing to say says unknown.
+ *
+ * Every reader of a probe's result (its card, the count strip, the Hub's one
+ * word and the Report tab) comes through here, so they cannot disagree.
  */
 export function resolveProbe(probe, ctx, liveResults = {}, stored = {}, now = Date.now()) {
   const notYet = (summary) => result('unknown', summary, { checkedAt: null });

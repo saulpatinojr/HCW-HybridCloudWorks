@@ -127,6 +127,35 @@ describe('the button', () => {
     render(<PickRecordButton source="content" label={LABEL} onPick={vi.fn()} disabled />);
     expect(pickButton()).toBeDisabled();
   });
+
+  it('shows a longer word when the form gives one, and is still named by its label', () => {
+    render(<PickRecordButton source="content" label={LABEL} word={LABEL} onPick={vi.fn()} />);
+    expect(pickButton()).toHaveTextContent(LABEL);
+    expect(pickButton()).toHaveAccessibleName(LABEL);
+  });
+
+  it('while the form is busy with the last pick: keeps its focus, says it cannot be used, and opens nothing', async () => {
+    const example = (busy) => (
+      <PickRecordButton source="content" label={LABEL} busy={busy} onPick={vi.fn()} />
+    );
+    const { rerender } = render(example(true));
+    const button = pickButton();
+    // Not switched off: a switched-off button cannot hold the focus a
+    // closing dialog hands back, and its description would go unread.
+    expect(button).not.toBeDisabled();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    button.focus();
+    expect(button).toHaveFocus();
+    fireEvent.click(button);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(loadRecords).not.toHaveBeenCalled();
+
+    // Once the form is done, the same button opens the list again.
+    rerender(example(false));
+    expect(button).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(button);
+    expect(await screen.findByRole('dialog', { name: LABEL })).toBeInTheDocument();
+  });
 });
 
 describe('a pick', () => {
@@ -224,7 +253,7 @@ describe('a list that cannot be read', () => {
     loadRecords.mockRejectedValue(new Error('the service is not there yet'));
     const { button, onPick } = await openPicker();
     const alert = await dialog().findByRole('alert');
-    expect(alert).toHaveTextContent('Could not read the list: the service is not there yet');
+    expect(alert).toHaveTextContent('Could not read the list: could not reach the server.');
     expect(dialog().queryByRole('listitem')).not.toBeInTheDocument();
 
     fireEvent.click(within(alert).getByRole('button', { name: /Try again/ }));
@@ -569,13 +598,11 @@ describe('PickDialogButton', () => {
     expect(opened).toHaveClass('w-[calc(100%-2rem)]', 'min-w-0', 'max-h-[90vh]', 'overflow-y-auto');
   });
 
-  it('caps the dialog at 36rem on a wider screen, not at the width this site gives `max-w-2xl`', async () => {
+  it('caps the dialog at 36rem on a wider screen', async () => {
     render(<PickDialogButton label="Pick an example">{() => <p>Something</p>}</PickDialogButton>);
     fireEvent.click(screen.getByRole('button', { name: 'Pick an example' }));
     const opened = await screen.findByRole('dialog', { name: 'Pick an example' });
     expect(opened).toHaveClass('sm:max-w-xl');
-    // In this site's theme `max-w-2xl` is 1400px (index.css), a whole desktop screen.
-    expect(opened).not.toHaveClass('sm:max-w-2xl');
   });
 
   it('shows the word it is given in place of "Pick", and is named by its label', () => {
@@ -719,6 +746,29 @@ describe('several sources', () => {
       })
     );
     expect(dialog().getByRole('combobox', { name: 'Technology' })).toHaveValue('Example Cloud');
+  });
+
+  it('takes several preferred technologies and works the start out again when another source is chosen (#1985)', async () => {
+    // Talks name the second of the form's two; live pieces name the first.
+    loadRecords.mockImplementation((source) =>
+      Promise.resolve(
+        source === 'speaking'
+          ? { rows: [TALK], total: 1, technologies: ['Example Cloud'] }
+          : { ...answer([WITH_LINK, NO_LINK]), technologies: ['Another Vendor', 'Example Cloud'] }
+      )
+    );
+    await openSeveral({ preferredTechnology: ['Another Vendor', 'Example Cloud'] });
+    const technology = () => dialog().getByRole('combobox', { name: 'Technology' });
+    await waitFor(() => expect(technology()).toHaveValue('Example Cloud'));
+    fireEvent.change(from(), { target: { value: 'content' } });
+    await waitFor(() =>
+      expect(loadRecords).toHaveBeenLastCalledWith('content', {
+        q: '',
+        technology: 'Another Vendor',
+        limit: 50,
+      })
+    );
+    expect(technology()).toHaveValue('Another Vendor');
   });
 });
 

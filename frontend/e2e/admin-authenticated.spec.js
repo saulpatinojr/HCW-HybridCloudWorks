@@ -243,7 +243,7 @@ test.describe('the drill-down rail on a desktop', () => {
   });
 });
 
-test.describe('the Health Hub status slot (#1010)', () => {
+test.describe('the Health page status slot (#1010)', () => {
   test.skip(({ isMobile }) => isMobile, 'measured at both widths from the desktop project');
 
   /** Five stored results, one per word, so the badges differ in width. */
@@ -607,6 +607,166 @@ test.describe('an open info card is on top of the page', () => {
   }
 });
 
+test.describe('an info card whose button is at the foot of the screen', () => {
+  test.skip(
+    ({ isMobile }) => isMobile,
+    'measured at desktop width; a phone had room below when it was seen'
+  );
+
+  test('opens over its button, so the button and its label stay in view (#1970)', async ({
+    page,
+    identity,
+  }) => {
+    // Fails if: the card is pulled up over its own button again, as on the
+    // Speaking edit form at 1280 by 720, where it hid the label it explained.
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await identity.signIn('/admin/health');
+    const button = page
+      .locator('#admin-main')
+      .getByRole('button', { name: /Health$/ })
+      .first();
+    await expect(button).toBeVisible();
+    // Push the page down inside its scrolling column until the button sits
+    // 40 px from the window's foot. Only a style is changed; nothing is
+    // added to what React draws.
+    await button.evaluate((node) => {
+      const main = document.getElementById('admin-main');
+      main.scrollTop = 0;
+      const gap = window.innerHeight - 40 - node.getBoundingClientRect().bottom;
+      main.style.paddingTop = `${Math.max(0, gap)}px`;
+      main.scrollTop = 0;
+    });
+    const before = await button.boundingBox();
+    expect(720 - (before.y + before.height)).toBeLessThanOrEqual(48);
+
+    await button.click();
+    const card = page.locator('[data-info-card]');
+    await expect(card).toBeVisible();
+    await expect(card).toHaveAttribute('data-side', 'above');
+    await expect(card).toBeFocused();
+
+    const { box, buttonBox, height, onButton } = await page.evaluate(() => {
+      const rect = (el) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+      };
+      const opener = document.querySelector('[aria-expanded="true"]');
+      const at = rect(opener);
+      const hit = document.elementFromPoint((at.left + at.right) / 2, (at.top + at.bottom) / 2);
+      return {
+        box: rect(document.querySelector('[data-info-card]')),
+        buttonBox: at,
+        height: window.innerHeight,
+        onButton: opener.contains(hit),
+      };
+    });
+    // Its bottom edge is just over the button, and it is on screen.
+    expect(box.bottom).toBeLessThanOrEqual(buttonBox.top);
+    expect(buttonBox.top - box.bottom).toBeLessThanOrEqual(16);
+    expect(box.top).toBeGreaterThanOrEqual(0);
+    expect(box.bottom).toBeLessThanOrEqual(height);
+    // Nothing of the card is painted over the button.
+    expect(onButton).toBe(true);
+    // Held inside the room over its button, the screen's 16 px gap kept: the
+    // Health card's text is taller than this window, so it is the "neither
+    // side has room" case and scrolls inside itself.
+    expect(box.top).toBeGreaterThanOrEqual(15);
+  });
+});
+
+test.describe('a short info card whose button is at the foot of the screen', () => {
+  // Both projects run this: the test above is the long card on a desktop,
+  // which is held to the room over its button. This is the other half of
+  // #1970, a card that fits over its button whole, on a desktop and a phone.
+  test('opens whole over its button, in place when it is added, and moves under it when there is room again', async ({
+    page,
+    identity,
+  }) => {
+    // Fails if: a card with no room below is pulled up over its own button
+    // again, is cut short when it would fit over the button, is placed only
+    // after the browser could draw it (its first measure leaves the layout
+    // effect), or stays over the button once there is room under it.
+    //
+    // The calendar alerts are answered so their "could not be loaded" box
+    // does not come up: in a window this short it sits on the button, and
+    // the press would then scroll the page to reach it.
+    identity.answerApi('cms/calendar-alerts', { alerts: [], today: '2026-10-27' });
+    await identity.signIn('/admin');
+    const button = page.locator('#admin-main').getByRole('button', { name: 'About The pipeline' });
+    await button.scrollIntoViewIfNeeded();
+    // Shorten the window until the button sits 40 px from its foot. Nothing
+    // on the page is changed, so the card is measured as a visitor has it.
+    const { width } = page.viewportSize();
+    const found = await button.boundingBox();
+    const short = Math.round(found.y + found.height) + 40;
+    await page.setViewportSize({ width, height: short });
+    const before = await button.boundingBox();
+    expect(short - (before.y + before.height)).toBeLessThanOrEqual(48);
+    // Room for a short card over the button, or this is not the case it tests.
+    expect(before.y).toBeGreaterThanOrEqual(200);
+
+    // Note where the card is at the moment it is added to the page.
+    await page.evaluate(() => {
+      window.__cardWhenAdded = null;
+      new MutationObserver((_, observer) => {
+        const card = document.querySelector('[data-info-card]');
+        if (!card) return;
+        const { top, bottom } = card.getBoundingClientRect();
+        window.__cardWhenAdded = { top, bottom };
+        observer.disconnect();
+      }).observe(document.body, { childList: true });
+    });
+    await button.click();
+    const card = page.locator('[data-info-card]');
+    await expect(card).toBeVisible();
+    await expect(card).toHaveAttribute('data-side', 'above');
+    await expect(card).toBeFocused();
+
+    const seen = await page.evaluate(() => {
+      const rect = (el) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+      };
+      const opener = document.querySelector('[aria-expanded="true"]');
+      const node = document.querySelector('[data-info-card]');
+      const at = rect(opener);
+      const hit = document.elementFromPoint((at.left + at.right) / 2, (at.top + at.bottom) / 2);
+      return {
+        box: rect(node),
+        buttonBox: at,
+        width: window.innerWidth,
+        whenAdded: window.__cardWhenAdded,
+        cut: node.scrollHeight - node.clientHeight,
+        onButton: opener.contains(hit),
+      };
+    });
+    // Its bottom edge is just over the button, and nothing of it is on the button.
+    expect(seen.box.bottom).toBeLessThanOrEqual(seen.buttonBox.top);
+    expect(seen.buttonBox.top - seen.box.bottom).toBeLessThanOrEqual(16);
+    expect(seen.onButton).toBe(true);
+    // All of it is on screen and none of its text is cut: it does not scroll inside itself.
+    expect(seen.box.top).toBeGreaterThanOrEqual(15);
+    expect(seen.box.left).toBeGreaterThanOrEqual(0);
+    expect(seen.box.right).toBeLessThanOrEqual(seen.width);
+    expect(seen.cut).toBeLessThanOrEqual(0);
+    // It was already there when it was added, not moved there afterwards.
+    expect(seen.whenAdded).toEqual({ top: seen.box.top, bottom: seen.box.bottom });
+
+    // The window grows again: there is room under the button, so the card moves there.
+    await page.setViewportSize({ width, height: short + 400 });
+    await expect(card).toHaveAttribute('data-side', 'below');
+    const after = await page.evaluate(() => ({
+      top: document.querySelector('[data-info-card]').getBoundingClientRect().top,
+      buttonBottom: document.querySelector('[aria-expanded="true"]').getBoundingClientRect().bottom,
+    }));
+    expect(after.top).toBeGreaterThanOrEqual(after.buttonBottom);
+    expect(after.top - after.buttonBottom).toBeLessThanOrEqual(16);
+
+    await page.keyboard.press('Escape');
+    await expect(card).toHaveCount(0);
+  });
+});
+
 test.describe('a dialog opened while an info card is open', () => {
   test.skip(({ isMobile }) => isMobile, 'a keyboard shortcut; the desktop project runs it');
 
@@ -628,6 +788,14 @@ test.describe('a dialog opened while an info card is open', () => {
     await page.keyboard.press('Control+k');
     const palette = page.getByRole('dialog');
     await expect(palette).toBeVisible();
+    // Wait until the palette has stopped moving. It slides down into place
+    // for a fifth of a second, and a point measured mid-slide can sit above
+    // the top of the screen, where nothing is drawn: on a slow runner that
+    // read as five "misses" on the top row (#2118, CI). Same wait as
+    // picker-forms.spec.js.
+    await palette.evaluate((node) =>
+      Promise.all(node.getAnimations().map((moving) => moving.finished))
+    );
 
     // Ask the browser what it paints across the palette: every point is the
     // palette's, whether or not the card is still open underneath.

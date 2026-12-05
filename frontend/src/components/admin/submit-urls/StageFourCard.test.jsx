@@ -7,7 +7,7 @@
  * 215-line component into seven is exactly that risk again.
  */
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import StageFourCard from './StageFourCard';
 
@@ -93,6 +93,21 @@ describe('StageFourCard', () => {
   it('shows the hero image only when a slot resolves one', () => {
     const { container } = renderCard({ resolveSlotImage: () => '/m/hero.png' });
     expect(container.querySelector('img')?.getAttribute('src')).toBe('/m/hero.png');
+  });
+
+  it('shows the missing-file box, not a broken picture, for a retired hero address (#2030)', () => {
+    const { container } = renderCard({
+      resolveSlotImage: () => 'https://storage.googleapis.com/old-bucket/hero.png',
+    });
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('[data-media-missing="true"]')).toBeInTheDocument();
+  });
+
+  it('shows the missing-file box when the hero picture fails to load (#2030)', () => {
+    const { container } = renderCard({ resolveSlotImage: () => '/m/hero.png' });
+    fireEvent.error(container.querySelector('img'));
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('[data-media-missing="true"]')).toBeInTheDocument();
   });
 
   it('omits the image entirely when no slot resolves', () => {
