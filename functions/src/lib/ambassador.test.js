@@ -359,8 +359,8 @@ describe('programs', () => {
   const SEED_NAMES = DEFAULT_PROGRAMS.map((p) => p.name);
 
   it('ships the seed names exactly as published, in catalogue order', () => {
-    expect(SEED_NAMES).toHaveLength(16);
-    expect(digestOf(SEED_NAMES)).toBe('110fddbfd7b1f4417f952f30d826c009378e5ae5b6dff3018a9b5d49238cd00c');
+    expect(SEED_NAMES).toHaveLength(17);
+    expect(digestOf(SEED_NAMES)).toBe('bf4bf16f2cb19e4d74c27142621ce6b761af1f56f5f6c7d0757841d6b56c6d12');
   });
 
   it('seeds every default on the first read of an empty container, each editable and enabled', async () => {
@@ -444,15 +444,15 @@ describe('programs', () => {
       // The ninth seed is the soft-deleted one.
       ...SEED_NAMES.slice(9),
     ]);
-    expect(SEED_NAMES).toHaveLength(16);
+    expect(SEED_NAMES).toHaveLength(17);
     // Appended after the highest stored order (7), in seed order.
-    expect(body.items.slice(7).map((p) => p.order)).toEqual([8, 9, 10, 11, 12, 13, 14, 15]);
+    expect(body.items.slice(7).map((p) => p.order)).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16]);
     expect(body.items.find((p) => p.id === stored[4].id).enabled).toBe(false);
-    expect(store.createDoc).toHaveBeenCalledTimes(8);
+    expect(store.createDoc).toHaveBeenCalledTimes(9);
     expect(store.data.get('ambassador').get(gone.id).softDeletedAt).toBe(stamp);
     // Nothing more on the next read.
     await h.listPrograms(makeRequest(), context);
-    expect(store.createDoc).toHaveBeenCalledTimes(8);
+    expect(store.createDoc).toHaveBeenCalledTimes(9);
   });
 
   it('two overlapping reads that both miss a seed leave the first insert, edits included, and never surface a soft-deleted one', async () => {
