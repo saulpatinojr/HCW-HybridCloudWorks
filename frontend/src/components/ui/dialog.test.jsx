@@ -46,11 +46,11 @@ describe('the shared dialog', () => {
  * nowhere when a dialog is opened from state, so a keyboard user was left at
  * the top of the page. The shared dialog now returns focus to the opener.
  */
-function StateDialog({ hideOpener = false, onCloseAutoFocus }) {
+function StateDialog({ openerGone = false, onCloseAutoFocus }) {
   const [open, setOpen] = React.useState(false);
   return (
     <>
-      {!(hideOpener && open) && (
+      {!openerGone && (
         <button type="button" onClick={() => setOpen(true)}>
           Open from state
         </button>
@@ -128,11 +128,18 @@ describe('the shared dialog returns focus when it closes', () => {
   });
 
   it('nowhere, without failing, when the opener has left the page', async () => {
-    render(<StateDialog hideOpener />);
-    openWith('Open from state');
+    const { rerender } = render(<StateDialog />);
+    const opener = openWith('Open from state');
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+    // The opener was remembered; now it leaves the page while the dialog is open.
+    rerender(<StateDialog openerGone />);
+    expect(opener.isConnected).toBe(false);
+    const focusOpener = vi.spyOn(opener, 'focus');
     await pressEscape();
-    // Let the close finish: focus stays on the page and nothing throws.
+    // Let the close finish: the gone opener is not focused and nothing throws.
     await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(focusOpener).not.toHaveBeenCalled();
     expect(document.body).toHaveFocus();
   });
 });
