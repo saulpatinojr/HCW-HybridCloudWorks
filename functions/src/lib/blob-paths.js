@@ -95,10 +95,31 @@ export function isValidBlobPath(path) {
  */
 export const RESERVED_BLOB_PREFIXES = Object.freeze(['doc-vault/']);
 
-/** True when a blob path sits in a reserved folder (see above). Case is ignored: `Doc-Vault/` is the same folder to a person. */
+/**
+ * A blob path as storage resolves it: `\` read as `/`, empty and `.`
+ * segments dropped, and `..` taking away the segment before it. The Azure
+ * SDK does the same to a blob name, so `./doc-vault/a.pdf`,
+ * `x/../doc-vault/a.pdf` and `doc-vault\a.pdf` all name `doc-vault/a.pdf`.
+ */
+export function resolveBlobPath(path) {
+  const segments = [];
+  for (const segment of String(path ?? '').split(/[\\/]+/)) {
+    if (segment === '' || segment === '.') continue;
+    if (segment === '..') segments.pop();
+    else segments.push(segment);
+  }
+  return segments.join('/');
+}
+
+/**
+ * True when a blob path sits in a reserved folder (see above), compared as
+ * storage resolves it (resolveBlobPath), so no `.`, `..` or `\` reaches the
+ * folder by another spelling. Case is ignored: `Doc-Vault/` is the same
+ * folder to a person.
+ */
 export const isReservedBlobPath = (path) => {
-  const lower = String(path ?? '').replace(/^\/+/, '').toLowerCase();
-  return RESERVED_BLOB_PREFIXES.some((prefix) => lower.startsWith(prefix));
+  const resolved = `${resolveBlobPath(path).toLowerCase()}/`;
+  return RESERVED_BLOB_PREFIXES.some((prefix) => resolved.startsWith(prefix));
 };
 
 /** A string of 1 to MAX_PATH_LENGTH characters. */

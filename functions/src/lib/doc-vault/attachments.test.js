@@ -46,6 +46,8 @@ const XLSX = Buffer.concat([
   Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00]),
   Buffer.from('[Content_Types].xml....xl/workbook.xml....', 'latin1'),
 ]);
+/** A macro-enabled Word file (.docm) renamed .docx: it carries word/vbaProject.bin. */
+const DOCM = Buffer.concat([DOCX, Buffer.from('word/vbaProject.bin....', 'latin1')]);
 const EXE = Buffer.from('MZ\x90\x00 this program cannot be run in DOS mode', 'latin1');
 
 const b64 = (bytes) => bytes.toString('base64');
@@ -113,6 +115,7 @@ describe('the file rules', () => {
     expect(sniffAttachmentKind(PDF)).toBe('pdf');
     expect(sniffAttachmentKind(DOCX)).toBe('docx');
     expect(sniffAttachmentKind(XLSX)).toBeNull();
+    expect(sniffAttachmentKind(DOCM)).toBeNull();
     expect(sniffAttachmentKind(EXE)).toBeNull();
     expect(sniffAttachmentKind(Buffer.from('%PDF'))).toBeNull();
     expect(sniffAttachmentKind('%PDF-1.7 not a buffer')).toBeNull();
@@ -140,6 +143,9 @@ describe('the file rules', () => {
       '.pdf',
       'a\u0000.pdf',
       'a"b.pdf',
+      'a\u0085b.pdf', // a C1 control
+      'invoice\u202efdp.docx', // a right-to-left override: reads as "invoicexcod.pdf"
+      'a\u200bb.pdf', // a zero-width space
       `${'a'.repeat(200)}.pdf`,
       7,
       null,
@@ -165,6 +171,28 @@ describe('the file rules', () => {
     expect(isReservedBlobPath('ambassador/abc/att.pdf')).toBe(false);
     expect(parseStorageRef('content/doc-vault/abc/att.pdf')).toBeNull();
     expect(parseStorageRef('/api/public/media/content/doc-vault/abc/att.pdf')).toBeNull();
+    // Other spellings storage resolves to the same folder (#review 2026-12-05).
+    for (const spelled of [
+      './doc-vault/abc/att.pdf',
+      'x/../doc-vault/abc/att.pdf',
+      'doc-vault\\abc\\att.pdf',
+      '//doc-vault//abc/att.pdf',
+      'covers/../../doc-vault/abc/att.pdf',
+      'doc-vault',
+    ]) {
+      expect(isReservedBlobPath(spelled), spelled).toBe(true);
+    }
+    expect(isReservedBlobPath('doc-vaults/abc.pdf')).toBe(false);
+    expect(isReservedBlobPath('x/doc-vault/abc.pdf')).toBe(false);
+    for (const ref of [
+      'content/./doc-vault/abc/att.pdf',
+      'content/x/../doc-vault/abc/att.pdf',
+      'content/doc-vault\\abc\\att.pdf',
+      '/api/public/media/content/x/%2E%2E/doc-vault/abc/att.pdf',
+      'https://stexample.blob.core.windows.net/content/x/%2E%2E/doc-vault/a.pdf',
+    ]) {
+      expect(parseStorageRef(ref), ref).toBeNull();
+    }
     expect(parseStorageRef('content/ambassador/abc/att.pdf')).toEqual({
       container: 'content',
       blobName: 'ambassador/abc/att.pdf',
@@ -358,6 +386,18 @@ describe('attaching a file', () => {
     expect(store.attachments()).toEqual([]);
   });
 
+  it('keeps the file and fails as 500 when the document cannot be read back, rather than taking it for gone', async () => {
+    const { attach, store, blobs } = await setup();
+    blobs.uploadBlob.mockImplementationOnce(async (container, path, bytes, type) => {
+      blobs.blobs.set(path, { body: bytes, contentType: type });
+      store.fail('readDoc', Object.assign(new Error('down'), { code: 503 }));
+    });
+    const res = await attach('a.pdf', PDF);
+    expect(res.status).toBe(500);
+    expect(blobs.blobs.size).toBe(1);
+    expect(store.attachments()).toHaveLength(1);
+  });
+
   it('removes the stored bytes when the item cannot be written', async () => {
     const { attach, store, blobs } = await setup();
     store.fail('createDoc', Object.assign(new Error('down'), { code: 503 }));
@@ -422,6 +462,18 @@ describe('reading and removing a file', () => {
     expect(gone.status).toBe(404);
     expect(gone.body.code).toBe('ATTACHMENT_NOT_FOUND');
     expect(store.audit.filter((r) => r.action === 'doc_vault_read')).toHaveLength(0);
+  });
+
+  it('reads no blob outside the vault folder, whatever the item says', async () => {
+    const { attach, call, store, blobs, doc } = await setup();
+    await attach('a.pdf', PDF);
+    const item = store.attachments()[0];
+    item.blobPath = 'ambassador/someone-else.pdf';
+    blobs.readBlobForDelivery.mockClear();
+    const res = await call('downloadAttachment', request({ id: doc.id, attachmentId: 'att-1' }));
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe('ATTACHMENT_NOT_FOUND');
+    expect(blobs.readBlobForDelivery).not.toHaveBeenCalled();
   });
 
   it('removes the blob first, then the item, and records it', async () => {

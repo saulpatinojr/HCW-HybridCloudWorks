@@ -29,6 +29,7 @@ import { readJsonBodyWithin } from '../http/bounded-body.js';
 import {
   ATTACHMENT_CONTAINER,
   ATTACHMENT_ID_PATTERN,
+  ATTACHMENT_PREFIX,
   MAX_ATTACHMENTS,
   MAX_ATTACHMENT_BASE64_CHARS,
   MAX_ATTACHMENT_BYTES,
@@ -133,11 +134,14 @@ async function storeAttachment(deps, { item, bytes }) {
 }
 
 /**
- * A document deleted for good while the file was on its way: take the file
- * out again, so nothing is left that no document names. Answers the refusal.
+ * A document deleted for good (or moved to Trash) while the file was on its
+ * way: take the file out again, so nothing is left that no document names.
+ * Answers the refusal. A read that fails is not taken for a document that
+ * went: the error goes up and the request fails as 500, and the file stays,
+ * named by its item (Remove takes it out once the store answers again).
  */
 async function refuseIfDocumentWent(deps, id, item) {
-  const now = await readStored(deps, id, DOC_TYPES.document).catch(() => null);
+  const now = await readStored(deps, id, DOC_TYPES.document);
   if (now && !now.deletedAt) return;
   await removeAttachment(deps, item).catch(() => {});
   refuseIf(!now && NOT_FOUND);
@@ -182,6 +186,8 @@ async function downloadAttachment(deps, { request, context, user }) {
   const { id, attachmentId } = readIds(request);
   const doc = await readDocument(deps, id);
   const item = await readAttachment(deps, id, attachmentId);
+  // Only a blob in the vault's own folder is ever read, as listing and removing require.
+  refuseIf(!String(item.blobPath ?? '').startsWith(ATTACHMENT_PREFIX) && ATTACHMENT_NOT_FOUND);
   const blob = await deps.blobs.readBlobForDelivery(ATTACHMENT_CONTAINER, item.blobPath);
   refuseIf(!blob && ATTACHMENT_NOT_FOUND);
   // A read of a private file is recorded: who and when, never what.

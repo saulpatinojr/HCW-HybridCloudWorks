@@ -13,6 +13,7 @@
  */
 import { CONTAINER, DOC_TYPES } from './model.js';
 import { ATTACHMENT_CONTAINER, ATTACHMENT_PREFIX } from './attachment-file.js';
+import { deleteQuietly } from './delete-quietly.js';
 
 export const ATTACHMENTS_QUERY =
   'SELECT c.id, c.attachmentId, c.name, c.kind, c.contentType, c.bytes, c.blobPath, c.addedAt FROM c WHERE c.docType = @docType AND c.documentId = @id';
@@ -35,15 +36,6 @@ export async function listAttachmentItems(deps, documentId) {
     .sort((a, b) => String(a.addedAt || '').localeCompare(String(b.addedAt || '')));
 }
 
-/** Remove an item that may already be gone, without complaint. */
-async function deleteItemQuietly(deps, id) {
-  try {
-    await deps.store.deleteDoc(CONTAINER, id, id);
-  } catch (error) {
-    if (error?.code !== 404) throw error;
-  }
-}
-
 /**
  * Remove one attachment: its blob first (a blob already gone is not an
  * error: `deleteBlob` deletes if it exists), then its item.
@@ -54,7 +46,7 @@ async function deleteItemQuietly(deps, id) {
 export async function removeAttachment(deps, item) {
   if (!item.blobPath.startsWith(ATTACHMENT_PREFIX)) throw new Error('not a Doc Vault attachment');
   await deps.blobs.deleteBlob(ATTACHMENT_CONTAINER, item.blobPath);
-  await deleteItemQuietly(deps, item.id);
+  await deleteQuietly(deps, item.id);
 }
 
 /** Remove every attachment of a document; a retry meets none, quietly. */
