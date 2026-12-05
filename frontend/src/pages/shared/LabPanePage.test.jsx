@@ -76,10 +76,15 @@ function renderPane(labId = LAB.id, provider = null, turnstile = undefined) {
 
 /** Everything on the page a visitor reads: text, and the names assistive technology reads out. */
 function visibleWords(container) {
-  const named = [...container.querySelectorAll('[title], [aria-label]')].map(
+  // The referral line names the company the lab host is rented from on
+  // purpose (owner decision 2026-12-05, #666); HostReferral.test.jsx checks
+  // it, and every other word on the page is still held to BEHIND_THE_SITE.
+  const view = container.cloneNode(true);
+  view.querySelectorAll('[data-testid="host-referral"]').forEach((el) => el.remove());
+  const named = [...view.querySelectorAll('[title], [aria-label]')].map(
     (el) => `${el.getAttribute('title') ?? ''} ${el.getAttribute('aria-label') ?? ''}`
   );
-  return [container.textContent, ...named].join(' ');
+  return [view.textContent, ...named].join(' ');
 }
 
 /**

@@ -12,11 +12,16 @@ import HostReferral, { HOST_REFERRAL_URL } from './HostReferral';
 const LINK = 'https://example.com/referral/hcw-sample';
 
 describe('HostReferral', () => {
-  it('ships with no link, and renders nothing without one', () => {
-    expect(HOST_REFERRAL_URL).toBe('');
+  // Holds for either state of the constant, so setting the owner's link is
+  // the one-line change the component's header promises.
+  it('uses the configured link by default, and renders nothing while it is empty', () => {
     const { container } = render(<HostReferral />);
-    expect(container).toBeEmptyDOMElement();
-    expect(screen.queryByTestId('host-referral')).toBeNull();
+    if (HOST_REFERRAL_URL) {
+      expect(screen.getByTestId('host-referral-link')).toHaveAttribute('href', HOST_REFERRAL_URL);
+    } else {
+      expect(container).toBeEmptyDOMElement();
+      expect(screen.queryByTestId('host-referral')).toBeNull();
+    }
   });
 
   it('renders nothing for an empty link passed in', () => {
@@ -28,7 +33,7 @@ describe('HostReferral', () => {
     render(<HostReferral url={LINK} />);
     const aside = screen.getByRole('complementary', { name: 'Where the lab host runs' });
     const link = screen.getByRole('link', {
-      name: 'Hostinger (referral link, opens in a new tab)',
+      name: 'referral link to Hostinger (opens in a new tab)',
     });
     expect(link).toHaveAttribute('href', LINK);
     expect(link).toHaveAttribute('target', '_blank');

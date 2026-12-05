@@ -54,7 +54,7 @@ export default function HostReferral({ url = HOST_REFERRAL_URL, className = '' }
           href={url}
           target="_blank"
           rel="sponsored noopener noreferrer"
-          aria-label="Hostinger (referral link, opens in a new tab)"
+          aria-label="referral link to Hostinger (opens in a new tab)"
           className="underline underline-offset-4 hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           data-testid="host-referral-link"
         >
