@@ -1010,11 +1010,12 @@ ADR 0032 rebuilds the host rather than repairing it.
         terraform login
         ```
 
-     4. From the repository root on `main`, PowerShell 7 (each command
-        runs only if the one before it succeeded):
+     4. From the repository root on `main`, PowerShell 7. `-chdir` runs
+        each command in `infra-lab` without changing your prompt's folder,
+        and `&&` runs the removal only if `init` succeeded:
 
         ```powershell
-        Set-Location infra-lab && terraform init && terraform state rm hostinger_vps.lab; Set-Location ..
+        terraform -chdir=infra-lab init && terraform -chdir=infra-lab state rm hostinger_vps.lab
         ```
 
         Success ends with `Successfully removed 1 resource instance(s).`
