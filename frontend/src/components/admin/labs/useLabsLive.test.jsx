@@ -24,7 +24,7 @@ function deferred() {
   return { promise, resolve };
 }
 
-const OLD = { agentId: 'srv939861', active: false };
+const OLD = { agentId: 'srv000001', active: false };
 const CURRENT = { agentId: 'vps-hostinger-01', active: true };
 
 beforeEach(() => {

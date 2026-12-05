@@ -224,6 +224,7 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Fixed
 
+- **The lab server's Hostinger id is out of the current files.** `docs/architecture/labs-host.md` says Hostinger identifiers are read from the host itself, never from a published page, yet the server's numeric id was printed in that runbook (an API path, the rehearsal record, the console prompt and the old agent record), in two older entries of this changelog, in two code comments (`AgentsTab.jsx`, `agent-registry.js`), in `.azure/api-surface.json` and in five tests. Each now says "the server's id" or "the old host's record", and the tests use the placeholder host name `srv000001`; `public-visitor-copy.test.js` now refuses any `srv` host name (`\bsrv\d+`, the shape `visitor-report.js` already refuses) rather than one name. Git history still holds the old text; this repository is public, so the id stays readable there. No behaviour changes.
 - **Lab host reinstall: the Terraform step works when the template changes** ([#666](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/666)). Step 3 of "Reinstalling the host" in `docs/runbooks/labs-host.md` said to set the workspace's `hostinger_template_id` to the new install's id. That fails after a reinstall onto a different template: the Hostinger provider at v0.1.23 reads `template_id` (and `data_center_id`) only when it imports a server, never on a refresh, so state keeps the old id and the postcondition in `infra-lab/main.tf` stops the plan naming it. The step now re-adopts the server instead: set the variable, `terraform state rm hostinger_vps.lab`, then a plan that must show `1 to import` and nothing added or destroyed before it is confirmed (with the workspace's Terraform version installed locally, which HCP Terraform requires for a state change). A reinstall onto the same template (as in the 2026-10-18 rehearsal) still needs nothing. The `ignore_changes` comment in `infra-lab/main.tf` says why. Documentation and a comment only; no resource changes.
 - **The weekly published-pages audit runs again.** Since the bare address `hybridcloudworks.com` was put behind the edge proxy on 2026-11-28 ([#1929](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1929)), the proxy answered the audit's first request, the sitemap read from GitHub's runner, with a 403, so the job failed in under a second (runs of 2026-11-30 and 2026-12-05). The proxy's bot protection cannot be told to let runners through on the plan in use ([ADR 0024](docs/decisions/0024-edge-availability-probe.md)), so `audit-published-pages.yml` now reads the site's own Azure address (`STATIC_WEB_APP_DEFAULT_HOSTNAME`, with the same built-in default `deploy-azure-frontend.yml` uses), and `audit-published-pages.mjs` moves every sitemap entry onto that address (`onBaseHost`, tested), so the pages themselves are read from Azure too. The pages' own calls to the API and to media hosts still go out as before. A run of this branch read all 248 pages; compared with the last run that got through (2026-11-23), no page went from works to defect and 36 went the other way. The status line of the [proxy runbook](docs/runbooks/proxy-site-hosts.md) now says the bare address is proxied too.
 
@@ -1244,7 +1245,7 @@ This project has not cut a tagged release; entries are grouped under
   superseded on 2026-10-10, and the old host's rotation credential restored
   by the snapshot) were deleted.
 - **LAB-9 rebuild rehearsal done on the live lab host: 66 min 42 s (#955)**.
-  2026-10-18, VM 939861 recreated through Hostinger's API on the same plain
+  2026-10-18, the lab server recreated through Hostinger's API on the same plain
   Ubuntu 26.04 template; Vault unsealed on the snapshot's data 66 min 42 s
   after the click, Coder back on the restored database at 58 min. The
   runbook's "Reinstalling the host" step 7 is rewritten in the order the
@@ -5998,7 +5999,7 @@ This project has not cut a tagged release; entries are grouped under
 
 - **Admin → Labs: remove a deactivated agent's registration.** Owner
   request 2026-09-28: the VPS reinstalled on 2026-09-26 came back as
-  `vps-hostinger-01`, and the old host's record, `srv939861` (v0.1.0, last
+  `vps-hostinger-01`, and the old host's record, named after the server's id (v0.1.0, last
   seen 2026-08-20), stayed on the Agents tab, Offline and Deactivated, with
   no way to take it off: #740 built register and activate/deactivate only,
   and the owner holds no data-plane role. `DELETE

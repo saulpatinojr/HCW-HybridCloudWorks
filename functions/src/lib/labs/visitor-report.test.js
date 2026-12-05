@@ -310,7 +310,7 @@ describe('reading the log', () => {
 
   it('never lets noise nobody has seen yet through, wherever it lands', () => {
     const noise = [
-      'hcw-lab-runner on srv939861 (vps-hostinger-01): layer sha256:abc Pulling from ghcr.io',
+      'hcw-lab-runner on srv000001 (vps-hostinger-01): layer sha256:abc Pulling from ghcr.io',
       'docker: moved /opt/avm to ../../../opt/avm/x@1.0.0 on the image registry',
     ];
     const lines = INVALID_LOG.split('\n');
@@ -331,7 +331,7 @@ describe('LAB_INTERNALS', () => {
     '- connectivity in ../../../opt/avm/avm-ptn-alz-connectivity-hub-and-spoke-vnet@0.17.5',
     'docker: Error response from daemon',
     'the lab host vps-hostinger-01',
-    'srv939861',
+    'srv000001',
     'registry.terraform.io',
   ])('catches %j', (text) => {
     expect(labInternalsIn(text)).not.toEqual([]);

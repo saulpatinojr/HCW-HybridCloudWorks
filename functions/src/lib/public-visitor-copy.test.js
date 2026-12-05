@@ -122,7 +122,7 @@ const LAB_TOKENS = Object.freeze([
   /hcw-lab-runner/i,
   /\bimage\b/i,
   /\bregistry\b/i,
-  /vps-hostinger|srv939861|hostinger/i,
+  /vps-hostinger|\bsrv\d+|hostinger/i,
   /\(unauthenticated\)/i,
 ]);
 
