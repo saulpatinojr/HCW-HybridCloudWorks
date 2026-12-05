@@ -719,7 +719,7 @@ function PickerBody({
         technologies={read.technologies}
       />
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <p role="status" className="flex min-h-4 items-center gap-2">
+        <p role="status" className="mb-0 flex min-h-4 items-center gap-2">
           {read.reading && rows.length === 0 && (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
           )}

@@ -744,14 +744,32 @@ both themes.
   away than a field with no hint, and a box that ends in a line of text has
   16px more at the bottom than at the sides.
 
-  This was applied to the four Pipeline Pages tidied in
-  [#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951)
-  (New Content, Drafts, Interviews and Review Queue). Pages tidied before
-  them were not checked for it, so it is not yet true of the whole portal.
-  Three shared parts still add the 16px wherever they are drawn, and each
-  wants one change of its own: the kind and idea-origin pickers
-  (`TaxonomyPicker`), the hint under the address topic (`ArticleTopicSelect`)
-  and the shared empty box (`EmptyState`).
+  This was applied to the Pages tidied in
+  [#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951).
+  **Shared parts switch it off themselves** (decided in
+  [#2064](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2064),
+  item 14): every paragraph a shared admin part draws carries `mb-0`, so a
+  Page gets no stray 16px from one. Today that is the kind and idea-origin
+  pickers (`TaxonomyPicker`), the hint under the address topic
+  (`ArticleTopicSelect`), the shared empty box (`EmptyState`), the
+  technologies hint (`TechnologiesField`), the "Reading the pipeline…",
+  error and empty lines of `PipelinePieces`, the record picker's status line
+  (`RecordPicker`) and the image picker's refusal line (`PickImageButton`).
+  A test
+  ([`paragraphSpacing.test.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/paragraphSpacing.test.jsx))
+  holds the first five; a new shared part with a paragraph does the same,
+  and is added to that test.
+
+  **There is no rule for the whole admin shell, on purpose.** One rule on
+  the shell (every `<p>` inside `/admin` with no bottom margin) was weighed
+  and turned down. The shell also draws previews of public content (the
+  Drafts preview, the Editor's preview panel, the review boards' previews),
+  and those must keep the public 16px so a piece looks as it will on the
+  site; a shell rule would reach them unless each preview undid it, and no
+  test could prove every one does. It would also change, in one go, every
+  Page the spacing pass has not reached, without anyone looking at each.
+  So the rule stays per paragraph: on a Page, the classes above; in a
+  shared part, `mb-0` in the part itself.
 - **Cards in a row are the same height.** The grid uses `auto-rows-fr` and
   each card fills its cell with `h-full`. A grid whose cards hold very
   different amounts uses `h-full` alone; the reason is under "A grid whose
@@ -816,7 +834,27 @@ both themes.
   line up from card to card.
 - **Content width.** The Page column is at most 1152px wide (`max-w-6xl`),
   which fills a 1440px screen beside the rail (88px) and the Tabs sidebar
-  (208px).
+  (208px). Less its own 24px padding, that leaves 1104px for the Page.
+- **A Page sets no width of its own, and fills the column** (decided in
+  [#2064](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2064),
+  item 15). The column is the one place the width is set, in
+  [`AdminLayout.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/AdminLayout.jsx).
+  A Page's outer box carries no `max-w-*`, no `mx-auto` and no padding of
+  its own, so every Page starts and ends on the same lines as its
+  neighbours. AI Engine, Mailing List, Doc Vault, Forge Studio and the
+  Editor list once set their own width; the spacing pass of #1951 took
+  those off, and #2064 took the last one off (the AI Engine's service
+  documentation page, which set a second 1152px width and a second set of
+  padding, so it sat 32px narrower than the rest). A reading width
+  (`max-w-prose`, `max-w-3xl` or similar) is fine around a block of long
+  running text, such as a Page's description under its title, but never
+  around the whole Page; such a block may be centred when its width is
+  `max-w-prose` or a width in characters (`max-w-[65ch]`). A dialog, sheet
+  or pop-over sets its own width as before; this rule is about Pages. A test
+  ([`pageWidth.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/pageWidth.test.js))
+  fails when an admin file centres a box under a width (`mx-auto` with a
+  `max-w-*`), apart from the column itself and the sign-in screens drawn
+  outside it.
 
 ### The figure card
 
@@ -919,6 +957,23 @@ stay; only the sentence saying what the check covers moved.
 
 A line that states a figure, a state or a cost stays on the card: "Stored ·
 updated 3 d ago", "2 items, $21.54 a month", "Replaying costs nothing".
+
+## Focus after a dialog closes
+
+When a dialog closes (Escape, its close button, or a press outside it),
+keyboard focus goes back to the button that opened it, so a keyboard user
+carries on where they were instead of starting again from the top of the
+page ([#2064](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2064)).
+The shared `DialogContent`
+([`dialog.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/ui/dialog.jsx))
+does this by itself: it remembers what had focus when the box appeared and
+gives focus back to it if focus would otherwise be left on the page. A Page
+needs no code for it, whether the dialog is opened by its own
+`DialogTrigger` or from state (a button that sets `open`). A dialog that
+wants focus somewhere else passes `onCloseAutoFocus` and calls
+`event.preventDefault()` in it, and its choice wins (the full-screen
+knowledge map does this). If the opener has gone from the page by then (a
+row that was deleted, a menu that closed), focus is left where it is.
 
 ## Motion
 
