@@ -46,7 +46,7 @@ function DraftWorkspace({ session, template, onFinish }) {
           <AssistPanel
             busy={busy}
             pendingAction={actions.pendingAction}
-            canRun={Boolean(text.body.trim())}
+            canRun={Boolean(text.body.trim()) && !session.loading}
             instruction={actions.instruction}
             tone={actions.tone}
             onInstruction={actions.setInstruction}
