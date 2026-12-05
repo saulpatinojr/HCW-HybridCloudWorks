@@ -35,6 +35,7 @@
 import { ADMIN_CONFIG_PARTITION } from "../cosmos-client.js";
 import { isLostWriteRace } from "../cosmos-precondition.js";
 import { readKey } from "../ai/router.js";
+import { SITE_ORIGIN } from "../cms/piece-address.js";
 import { aikidoOrigin, createAikidoTokenSource } from "./aikido-api.js";
 import { SEVERITIES, readSummary } from "./aikido-summary.js";
 
@@ -118,7 +119,8 @@ async function tell(notifier, record) {
   const message = [
     `Open: ${critical} critical, ${high} high; ${overdue} past the date Aikido set for a fix.`,
     "",
-    `Read them on the Health page: ${SECURITY_FINDINGS_HREF}`,
+    // A full address: Telegram cannot open a link that starts at "/".
+    `Read them on the Health page: ${SITE_ORIGIN}${SECURITY_FINDINGS_HREF}`,
   ].join("\n");
   const outcome = await notifier
     .notifyTelegram({

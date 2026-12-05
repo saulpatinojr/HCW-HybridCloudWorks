@@ -125,7 +125,9 @@ describe("the security findings watch", () => {
     expect(sent.title).toBe(
       "Aikido: 1 critical security finding open, 1 past the fix date",
     );
-    expect(sent.message).toContain(SECURITY_FINDINGS_HREF);
+    expect(sent.message).toContain(
+      `https://hybridcloudworks.com${SECURITY_FINDINGS_HREF}`,
+    );
     expect(sent.message).not.toMatch(/Example rule|hidden\.js/);
   });
 
