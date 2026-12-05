@@ -35,6 +35,9 @@ const PODBEAN_SECRET = 'not-a-real-podbean-client-secret-EXAMPLE-VALUE-FOR-TESTS
 const PODBEAN_TOKEN = 'not-a-real-podbean-access-token-EXAMPLE-VALUE';
 const RESEND_KEY = 'not-a-real-resend-key-EXAMPLE-VALUE-FOR-TESTS';
 const QLTY_TOKEN = 'not-a-real-qlty-token-EXAMPLE-VALUE-FOR-TESTS';
+const AIKIDO_ID = 'AIK_CLIENT_not-a-real-aikido-client-id-EXAMPLE';
+const AIKIDO_SECRET = 'not-a-real-aikido-client-secret-EXAMPLE-VALUE-FOR-TESTS';
+const AIKIDO_TOKEN = 'not-a-real-aikido-access-token-EXAMPLE-VALUE';
 
 const ENV = {
   TELEGRAM_BOT_TOKEN: TOKEN,
@@ -44,6 +47,8 @@ const ENV = {
   YOUTUBE_API_KEY: YT_KEY,
   RESEND_API_KEY: RESEND_KEY,
   QLTY_API_TOKEN: QLTY_TOKEN,
+  AIKIDO_CLIENT_ID: AIKIDO_ID,
+  AIKIDO_CLIENT_SECRET: AIKIDO_SECRET,
   REPLICATE_API_KEY: 'not-a-real-replicate-key-EXAMPLE-VALUE-FOR-TESTS',
   FIRECRAWL_API_KEY: 'not-a-real-firecrawl-key-EXAMPLE-VALUE-FOR-TESTS',
   COMMUNITY_DAYS_API_KEY: 'cdo_test_not-a-real-community-days-key-EXAMPLE',
@@ -130,6 +135,7 @@ describe('the probe table', () => {
       'youtube',
       'resend',
       'qlty',
+      'aikido',
       'replicate',
       'firecrawl',
       'communityDays',
@@ -157,6 +163,8 @@ describe('the probe table', () => {
     expect(PROBES.resend.reportsKeyVerdict).toBe(false);
     // A Qlty 403 could be the token's scope rather than a dead token.
     expect(PROBES.qlty.reportsKeyVerdict).toBe(false);
+    // A refused Aikido exchange could be the id or the secret.
+    expect(PROBES.aikido.reportsKeyVerdict).toBe(false);
     // Neither provider's 401/403 split has been measured here (ADR 0033).
     expect(PROBES.replicate.reportsKeyVerdict).toBe(false);
     expect(PROBES.firecrawl.reportsKeyVerdict).toBe(false);
@@ -208,8 +216,8 @@ describe('the probe table', () => {
     expect(url).toBe('https://api.podbean.com/v1/podcast');
     expect(JSON.stringify(headers)).not.toContain(PODBEAN_SECRET);
     expect(typeof PROBES.podbean.authenticate).toBe('function');
-    // Only Podbean exchanges a token; every other probe goes straight to its GET.
-    for (const name of PROBE_NAMES.filter((n) => n !== 'podbean')) {
+    // Only Podbean and Aikido exchange a token; every other probe goes straight to its GET.
+    for (const name of PROBE_NAMES.filter((n) => !['podbean', 'aikido'].includes(n))) {
       expect(PROBES[name].authenticate, name).toBeNull();
     }
   });
@@ -764,5 +772,83 @@ describe('the Cloudflare probe (#1905)', () => {
     expect(body.error).toMatch(sentence);
     expect(res.body).not.toMatch(/far-end words/);
     expect(res.body).not.toContain(CF_TOKEN);
+  });
+});
+
+describe('the Aikido probe', () => {
+  const BASIC = Buffer.from(`${AIKIDO_ID}:${AIKIDO_SECRET}`).toString('base64');
+
+  const sequence = (...answers) => {
+    const queue = [...answers];
+    return vi.fn(async () => {
+      const next = queue.shift();
+      if (next instanceof Error) throw next;
+      return { ok: next.status < 300, status: next.status, text: async () => next.text };
+    });
+  };
+  const tokenOk = {
+    status: 200,
+    text: `{"access_token":"${AIKIDO_TOKEN}","token_type":"bearer","expires_in":3600}`,
+  };
+  const run = (fetchImpl, context = ctx()) =>
+    createConnectionProbe({ guard: allow, env: ENV, readKey, fetch: fetchImpl })(
+      req({ probe: 'aikido' }),
+      context
+    );
+
+  it('builds a request that carries no credential', () => {
+    expect(PROBES.aikido.settings).toEqual(['AIKIDO_CLIENT_ID', 'AIKIDO_CLIENT_SECRET']);
+    const { url, headers } = PROBES.aikido.buildRequest({ values: ENV });
+    expect(url).toBe('https://app.aikido.dev/api/public/v1/workspace');
+    expect(JSON.stringify(headers)).not.toContain(AIKIDO_SECRET);
+  });
+
+  it('exchanges the client credentials for a token, then reads the workspace with it', async () => {
+    const fetchImpl = sequence(tokenOk, {
+      status: 200,
+      text: '{"id":1,"name":"Example Workspace","linked_provider":"github"}',
+    });
+    const res = await run(fetchImpl);
+
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    const [[tokenUrl, tokenInit], [getUrl, getInit]] = fetchImpl.mock.calls;
+    expect(tokenUrl).toBe('https://app.aikido.dev/api/oauth/token');
+    expect(tokenInit.method).toBe('POST');
+    expect(tokenInit.headers.Authorization).toBe(`Basic ${BASIC}`);
+    expect(JSON.parse(tokenInit.body)).toEqual({ grant_type: 'client_credentials' });
+    expect(getUrl).toBe('https://app.aikido.dev/api/public/v1/workspace');
+    expect(getInit.method).toBe('GET');
+    expect(getInit.headers.Authorization).toBe(`Bearer ${AIKIDO_TOKEN}`);
+
+    const parsed = bodyOf(res);
+    expect(parsed.ok).toBe(true);
+    expect(parsed.data).toEqual({ name: 'Example Workspace' });
+    for (const secret of [AIKIDO_TOKEN, AIKIDO_SECRET, BASIC]) {
+      expect(res.body).not.toContain(secret);
+    }
+  });
+
+  it('answers a refused exchange as a credential state, without the GET', async () => {
+    const fetchImpl = sequence({ status: 401, text: '{"error":"invalid_client"}' });
+    const res = await run(fetchImpl);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const parsed = bodyOf(res);
+    expect(res.status).toBe(200);
+    expect(parsed.ok).toBe(false);
+    expect(parsed.status).toBe(401);
+    expect(parsed.error).toBe('Aikido refused the client ID and secret.');
+  });
+
+  it('says which setting is missing before calling anything', async () => {
+    const fetchImpl = vi.fn();
+    const res = await createConnectionProbe({
+      guard: allow,
+      env: { AIKIDO_CLIENT_ID: AIKIDO_ID },
+      readKey,
+      fetch: fetchImpl,
+    })(req({ probe: 'aikido' }), ctx());
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(bodyOf(res)).toMatchObject({ ok: false, code: 'INTEGRATION_NOT_CONFIGURED' });
+    expect(bodyOf(res).error).toContain('AIKIDO_CLIENT_SECRET');
   });
 });

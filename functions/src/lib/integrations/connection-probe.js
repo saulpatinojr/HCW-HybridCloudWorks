@@ -68,6 +68,13 @@
 import { createKeyVerdictReporter } from '../key-verdict.js';
 import { AuthoredError, authoredMessage, errorCode } from '../http/error-response.js';
 import { PROBE_TIMEOUT_MS, redactSecrets, runProbe, unreachableAnswer } from './probe-answer.js';
+import {
+  TOKEN_REQUEST_BODY as AIKIDO_TOKEN_REQUEST_BODY,
+  aikidoOrigin,
+  apiBase as aikidoApiBase,
+  basicAuth as aikidoBasicAuth,
+  tokenUrl as aikidoTokenUrl,
+} from '../security-findings/aikido-api.js';
 
 export { PROBE_FAILURE_FIELDS, PROBE_TIMEOUT_MS, probeFailure, redactSecrets } from './probe-answer.js';
 import { API_KEY_SETTING as COMMUNITY_DAYS_KEY_SETTING, PROBE_URL as COMMUNITY_DAYS_PROBE_URL, sentenceForStatus as communityDaysSentence } from '../community-days/api.js';
@@ -442,6 +449,55 @@ export const PROBES = Object.freeze({
   }),
 
   /**
+   * `GET /workspace` — which Aikido workspace the API client belongs to
+   * (scope `basics:read`). Aikido's reads take an access token, not the
+   * client id and secret that are stored, so like Podbean this probe has an
+   * `authenticate` step: `POST /api/oauth/token` with the pair as HTTP Basic
+   * auth and `{"grant_type":"client_credentials"}`, Aikido's documented
+   * exchange (https://apidocs.aikido.dev/reference/authorization), which
+   * mints a one-hour token and changes nothing in the workspace. The token
+   * travels as a Bearer header and joins the redaction list at once. The
+   * region (AIKIDO_REGION, not a secret) picks the server; unset is eu.
+   *
+   * No key verdict: a refused exchange could be the id or the secret.
+   */
+  aikido: createProbe({
+    name: 'aikido',
+    service: 'Aikido',
+    settings: ['AIKIDO_CLIENT_ID', 'AIKIDO_CLIENT_SECRET'],
+    authenticate: async ({ values, exchange }) => {
+      const basic = aikidoBasicAuth(values.AIKIDO_CLIENT_ID, values.AIKIDO_CLIENT_SECRET);
+      const { ok, status, data } = await exchange(aikidoTokenUrl(aikidoOrigin()), {
+        headers: {
+          Authorization: `Basic ${basic}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: AIKIDO_TOKEN_REQUEST_BODY,
+        secrets: [basic],
+      });
+      const token = typeof data?.access_token === 'string' ? data.access_token.trim() : '';
+      if (!ok || !token) {
+        const detail = [data?.error, data?.error_description]
+          .filter((part) => typeof part === 'string' && part.trim())
+          .join(': ');
+        throw new ProbeAuthenticationError(
+          ok
+            ? 'Aikido answered the token request without an access token'
+            : 'Aikido refused the client ID and secret',
+          { status, detail }
+        );
+      }
+      return { headers: { Authorization: `Bearer ${token}` } };
+    },
+    buildRequest: () => ({
+      url: `${aikidoApiBase(aikidoOrigin())}/workspace`,
+      headers: { Accept: 'application/json' },
+    }),
+    summarize: (data) => ({ name: typeof data?.name === 'string' ? data.name : '' }),
+  }),
+
+  /**
    * `GET /v1/account` — whose Replicate account the token belongs to
    * (ADR 0033 Platform: a card for every AI key). Read-only and free; the
    * cover generator (triggers/ai-cover.js) spends the same token on
@@ -587,6 +643,10 @@ async function authenticateProbe({ probe, values, fetchImpl, secrets }) {
   const minted = { query: { ...result?.query }, headers: { ...result?.headers } };
   for (const value of [...Object.values(minted.query), ...Object.values(minted.headers)]) {
     secrets.push(String(value));
+    // A minted `Bearer <token>` header (Aikido) is redacted as the bare token
+    // too, so an answer that echoed the token alone would not carry it out.
+    const bearer = /^Bearer\s+(.+)$/i.exec(String(value));
+    if (bearer) secrets.push(bearer[1]);
   }
   return { minted };
 }

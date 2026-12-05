@@ -39,11 +39,12 @@ export {
 
 export const REMINDERS_CONFIG_ID = 'reminders';
 /**
- * 221 since #1971: 180 rows for the owner (unchanged since #1886), 20 each
- * for the credential register and Ambassador, and 1 for the server deploy
+ * 225 since the Aikido integration: 180 rows for the owner (unchanged since
+ * #1886), 24 for the credential register (20 until its two Aikido secrets
+ * made 21 reminder rows), 20 for Ambassador, and 1 for the server deploy
  * check (PROVIDED_ROWS below).
  */
-export const MAX_REMINDERS = 221;
+export const MAX_REMINDERS = 225;
 /**
  * Rows kept for the credential register's own reminders, which an editor's
  * save of the sheet cannot use (review of #1039): without the reserve, a
@@ -51,7 +52,7 @@ export const MAX_REMINDERS = 221;
  * would refuse every sync, and the renewal warnings would never appear.
  * credentials/reminders.test.js holds the register's rows under it.
  */
-export const REGISTER_RESERVED_ROWS = 20;
+export const REGISTER_RESERVED_ROWS = 24;
 export const MAX_TITLE_LENGTH = 200;
 export const MAX_NOTES_LENGTH = 2000;
 export const MAX_LEAD_DAYS = 365;

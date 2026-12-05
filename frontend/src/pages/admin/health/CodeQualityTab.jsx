@@ -48,7 +48,7 @@ function LevelBadge({ level }) {
   );
 }
 
-function ExternalAnchor({ href, children, className = '' }) {
+export function ExternalAnchor({ href, children, className = '' }) {
   const safe = safeHref(href);
   if (!safe) return <span className={className}>{children}</span>;
   return (
@@ -199,7 +199,7 @@ function CategoryCard({ byCategory }) {
   );
 }
 
-function TableCard({ title, label, headings, children }) {
+export function TableCard({ title, label, headings, children }) {
   return (
     <Card>
       <CardHeader className="pb-2">

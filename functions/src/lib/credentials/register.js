@@ -299,6 +299,19 @@ const KEY_VAULT_METADATA = Object.freeze({
     issuer: "Qlty",
     consumer: "Code and Security tab on the Health page",
   },
+  "AIKIDO-CLIENT-ID": {
+    issuer: "Aikido",
+    consumer: "Security findings tab on the Health page",
+    renewal: "none",
+  },
+  "AIKIDO-CLIENT-SECRET": {
+    issuer: "Aikido",
+    consumer: "Security findings tab on the Health page",
+    // Aikido states no expiry for an API app's secret, so the house rule.
+    lifetimeDays: HAND_ROTATION_DAYS,
+    rotate:
+      "Create a new secret for the private API app in Aikido (Settings → Integrations → API), paste it on Integrations → Keys, press Test on the Aikido card, then revoke the old one.",
+  },
   "CF-ORIGIN-SECRET": {
     issuer: "This estate, shared with Cloudflare",
     consumer: "Origin lock for public form submissions",
@@ -490,6 +503,21 @@ const OTHER_ENTRIES = [
     lifetimeDays: CLAUDE_CODE_OAUTH_TOKEN_DAYS,
     rotate:
       "Run claude setup-token on the owner’s computer, then the one PowerShell line on Integrations → Services → Gen AI → Anthropic → Claude Code, which sets the CLAUDE_CODE_OAUTH_TOKEN secret in this repository and the four add-ons. Test it with an @claude comment.",
+  },
+  {
+    // The Aikido findings workflow's own API app, separate from the site's
+    // (AIKIDO-CLIENT-SECRET in Key Vault) so each can be revoked alone. Its
+    // client id, AIKIDO_WORKFLOW_CLIENT_ID, is an identifier and has no row.
+    id: "gh-aikido-workflow-client-secret",
+    name: "AIKIDO_WORKFLOW_CLIENT_SECRET",
+    store: "github-actions",
+    consumer:
+      "aikido-findings.yml: counts the open Aikido findings weekly and keeps one GitHub issue up to date",
+    issuer: "Aikido (a private API app with issues:read and basics:read)",
+    renewal: "hand",
+    lifetimeDays: HAND_ROTATION_DAYS,
+    rotate:
+      "Make a new secret for the workflow's API app in Aikido (Settings → Integrations → API), store it as the Actions secret AIKIDO_WORKFLOW_CLIENT_SECRET, run Aikido findings by hand, then revoke the old secret.",
   },
   {
     id: "gh-copilot-review-app-private-key",

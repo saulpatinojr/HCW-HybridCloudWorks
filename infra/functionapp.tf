@@ -731,6 +731,20 @@ resource "azurerm_function_app_flex_consumption" "hcw" {
     # readKey() treats the reference as "not configured" and the tab says so.
     "QLTY_API_TOKEN" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/QLTY-API-TOKEN)"
 
+    # Aikido: read-only access to the workspace's open security findings for
+    # the Health page's Security findings tab
+    # (lib/security-findings/aikido-summary.js). A client-credentials pair from
+    # a "Private" API app made at
+    # https://app.aikido.dev/settings/integrations/api/aikido/rest with the
+    # scopes issues:read and basics:read only; the server exchanges the pair
+    # for a one-hour token. Unseeded, readKey() treats the references as "not
+    # configured" and the tab says so; both names are in
+    # lib/expected-unresolved.js until the owner seeds them. AIKIDO_REGION is
+    # the region the workspace lives in (eu, us, au or me), not a secret.
+    "AIKIDO_CLIENT_ID"     = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/AIKIDO-CLIENT-ID)"
+    "AIKIDO_CLIENT_SECRET" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/AIKIDO-CLIENT-SECRET)"
+    "AIKIDO_REGION"        = var.aikido_region
+
     # Plaud Embedded Transcription API (#442): the direction the Plaud MCP
     # lacks — transcribing audio the owner uploads. A DIFFERENT credential from
     # the MCP OAuth token pair, which lives on the mcp_servers/plaud document

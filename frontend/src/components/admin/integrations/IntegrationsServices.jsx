@@ -23,6 +23,7 @@ import CoderAutomation from './CoderAutomation';
 import ClaudeCodeNote from './ClaudeCodeNote';
 import {
   AgentKeyNote,
+  AikidoWorkflowNote,
   CopilotReviewNote,
   HostingerMcpNote,
   MuseReaderNote,
@@ -74,6 +75,7 @@ const KEY_GROUP_PANELS = {
   replicateMcp: ReplicateMcpNote,
   hostingerMcp: HostingerMcpNote,
   copilotReview: CopilotReviewNote,
+  aikidoWorkflow: AikidoWorkflowNote,
   museReader: MuseReaderNote,
   terraformRunIdentity: TerraformRunIdentityNote,
   // One box per agent key the site issues, on the Agent keys card.

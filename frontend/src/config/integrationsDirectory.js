@@ -228,6 +228,14 @@ export const DIRECTORY = Object.freeze([
     docsUrl: 'https://docs.qlty.sh',
   },
   {
+    id: 'aikido',
+    category: 'analytics',
+    summary: 'Security scanning of the code, its dependencies, containers and cloud setup.',
+    powers:
+      "The Health page's Security findings tab, and the weekly issue that lists how many findings are open.",
+    docsUrl: 'https://apidocs.aikido.dev/reference/authorization',
+  },
+  {
     id: 'copilot-review',
     category: 'analytics',
     summary: 'GitHub Copilot’s automatic review of each pull request.',

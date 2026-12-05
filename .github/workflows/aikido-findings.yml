@@ -1,0 +1,127 @@
+# Aikido findings — are critical, high or past-due security findings open?
+#
+# Aikido scans the code, dependencies, containers and cloud setup. Its
+# findings show on the admin Health page's Security findings tab, but a tab
+# only helps someone who opens it. This job makes the open findings work that
+# gets picked up: every Monday it runs scripts/aikido-findings.mjs, which signs
+# in with the workflow's own read-only Aikido API app and counts the open
+# findings, and turns the answer into ONE issue, kept current, that the daily
+# scheduled session works like any other ticket.
+#
+# COUNTS ONLY. This repository is public, so the issue carries counts by
+# severity and type and nothing a finding said (no rule, file, package or
+# fix). The detail stays in Aikido and on the Health page.
+#
+# The script exits 0 (nothing critical, high or past due), 1 (some are: open or
+# comment on the issue, and the run fails), 2 (Aikido could not be read: the
+# run fails, and no issue is closed) or 3 (the two Actions secrets are not set:
+# a notice and a green run, so the job is quiet until the owner sets it up).
+#
+# The credential is the Actions secrets AIKIDO_WORKFLOW_CLIENT_ID and
+# AIKIDO_WORKFLOW_CLIENT_SECRET: a second Aikido API app, separate from the
+# site's AIKIDO-CLIENT-ID/-SECRET in Key Vault, so either can be revoked alone.
+# It is registered as `gh-aikido-workflow-client-secret`
+# (functions/src/lib/credentials/register.js). AIKIDO_REGION is an Actions
+# variable (eu, us, au or me; unset is eu).
+name: Aikido findings
+
+on:
+  schedule:
+    # Mondays 07:41 UTC, off the hour and after check-drill-age (07:20).
+    - cron: '41 7 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: aikido-findings
+  cancel-in-progress: false
+
+jobs:
+  findings:
+    name: Open Aikido findings
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read # checkout only
+      issues: write # open, comment on or close the one Aikido findings issue
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # No npm ci: the script imports node: built-ins only.
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+          package-manager-cache: false
+
+      - name: Count the open findings
+        id: count
+        env:
+          AIKIDO_WORKFLOW_CLIENT_ID: ${{ secrets.AIKIDO_WORKFLOW_CLIENT_ID }}
+          AIKIDO_WORKFLOW_CLIENT_SECRET: ${{ secrets.AIKIDO_WORKFLOW_CLIENT_SECRET }}
+          AIKIDO_REGION: ${{ vars.AIKIDO_REGION }}
+        # `|| code=$?`: under bash -e a failing command would stop the step
+        # before `exit=` is written (see check-drill-age.yml).
+        run: |
+          set -uo pipefail
+          code=0
+          node scripts/aikido-findings.mjs --summary "${RUNNER_TEMP}/aikido.md" > /dev/null || code=$?
+          echo "exit=${code}" >> "$GITHUB_OUTPUT"
+          if [ ! -s "${RUNNER_TEMP}/aikido.md" ]; then
+            printf '## Aikido open findings\n\nThe count ended with exit %s and wrote no summary; see the step log.\n' "${code}" > "${RUNNER_TEMP}/aikido.md"
+          fi
+          cat "${RUNNER_TEMP}/aikido.md" >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
+      # One issue, found again by its label and exact title (as in
+      # check-drill-age.yml). Exit 0 closes it, on `main` only; 1 opens it or
+      # comments; 2 comments only when it is already open; 3 does nothing.
+      - name: Open, update or close the findings issue
+        if: steps.count.outputs.exit != '3'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COUNT_EXIT: ${{ steps.count.outputs.exit }}
+        run: |
+          set -euo pipefail
+          title="Aikido: critical, high or past-due security findings are open"
+          label="Platform"
+          existing=$(gh issue list --repo "$REPO" --state open --label "$label" --limit 200 --json number,title | jq -r --arg title "$title" '[.[] | select(.title == $title)][0].number // empty')
+          if [ "${COUNT_EXIT}" = "0" ]; then
+            if [ -n "$existing" ] && [ "${GITHUB_REF:-}" = "refs/heads/main" ]; then
+              gh issue close "$existing" --repo "$REPO" --reason completed --comment "Run ${RUN_URL} found nothing critical, high or past due open in Aikido."
+              echo "Closed #${existing}."
+            else
+              echo "Nothing to open or close."
+            fi
+            exit 0
+          fi
+          { echo "Weekly check, run ${RUN_URL}, $(date -u +%Y-%m-%d)."; echo; cat "${RUNNER_TEMP}/aikido.md"; } > "${RUNNER_TEMP}/issue.md"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$REPO" --body-file "${RUNNER_TEMP}/issue.md"
+          elif [ "${COUNT_EXIT}" = "1" ]; then
+            gh issue create --repo "$REPO" --title "$title" --label "$label" --body-file "${RUNNER_TEMP}/issue.md"
+          else
+            echo "Aikido could not be read and no findings issue is open; the failed run is the signal."
+          fi
+
+      - name: Fail the run while findings need work or Aikido cannot be read
+        if: steps.count.outputs.exit == '1' || steps.count.outputs.exit == '2'
+        env:
+          COUNT_EXIT: ${{ steps.count.outputs.exit }}
+        run: |
+          if [ "${COUNT_EXIT}" = "2" ]; then
+            echo "::error::Aikido could not be read; see the summary."
+          else
+            echo "::error::Critical, high or past-due Aikido findings are open; see the summary and the issue."
+          fi
+          exit 1
+
+      - name: Say the job is not set up yet
+        if: steps.count.outputs.exit == '3'
+        run: echo "::notice::Aikido findings is not set up yet; the Actions secrets AIKIDO_WORKFLOW_CLIENT_ID and AIKIDO_WORKFLOW_CLIENT_SECRET are not set."

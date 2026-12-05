@@ -208,6 +208,58 @@ export function CopilotReviewNote() {
   );
 }
 
+/** Where the Aikido findings workflow's secrets are set, and its runs. */
+export const AIKIDO_WORKFLOW_SECRETS_URL =
+  'https://github.com/saulpatinojr/HCW-HybridCloudWorks/settings/secrets/actions';
+export const AIKIDO_WORKFLOW_RUNS_URL =
+  'https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/aikido-findings.yml';
+
+/**
+ * The Aikido findings workflow's own API client: a second private Aikido app,
+ * held only by GitHub, so the site's client and the workflow's can be revoked
+ * one at a time. The register row is `gh-aikido-workflow-client-secret`.
+ */
+export function AikidoWorkflowNote() {
+  return (
+    <ListedCredential
+      intro="A second read-only Aikido API app that the weekly findings workflow signs in with. It counts the open findings and keeps one GitHub issue up to date; it never writes to Aikido."
+      facts={{
+        'Stored in': (
+          <>
+            GitHub, as the Actions secrets <code>AIKIDO_WORKFLOW_CLIENT_ID</code> and{' '}
+            <code>AIKIDO_WORKFLOW_CLIENT_SECRET</code> (
+            <External href={AIKIDO_WORKFLOW_SECRETS_URL}>
+              Settings → Secrets and variables → Actions
+            </External>
+            ). Not in Key Vault, so it is not on the Keys tab: only the workflow reads it.
+          </>
+        ),
+        Cost: 'Nothing for the key. Aikido itself is on the Aikido plan.',
+        Test: (
+          <>
+            This page cannot test it, because the site does not hold it. Run the{' '}
+            <External href={AIKIDO_WORKFLOW_RUNS_URL}>Aikido findings workflow</External> by hand; a
+            green run is the test.
+          </>
+        ),
+        Replace: (
+          <>
+            Make a new secret for the workflow&rsquo;s app in Aikido (Settings → Integrations →
+            API), store it as <code>AIKIDO_WORKFLOW_CLIENT_SECRET</code>, run the workflow once,
+            then revoke the old secret.
+          </>
+        ),
+        Expires: (
+          <>
+            Aikido does not say it expires. The house rule is to replace it every 180 days; the date
+            and the reminder are on the {credentialsTab}.
+          </>
+        ),
+      }}
+    />
+  );
+}
+
 /**
  * Muse's read-only Azure sign-in (#1763, ADR 0043): a client secret Terraform
  * makes and keeps in its own state. The site never reads it. The numbers are
