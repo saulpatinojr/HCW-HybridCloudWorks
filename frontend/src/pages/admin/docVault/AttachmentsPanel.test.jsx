@@ -154,6 +154,32 @@ describe('AttachmentsPanel', () => {
     expect(URL.createObjectURL).toHaveBeenCalledWith(blob);
   });
 
+  it('cleans the stored name before saving, and keeps the extension of its kind', async () => {
+    getJSON.mockResolvedValue(
+      listed([{ ...LETTER, name: 'invoice\u202efdp.docx\u0007 copy.pdf' }])
+    );
+    authedFetch.mockResolvedValue({
+      blob: async () => new Blob([PDF_BYTES]),
+      headers: new Headers({ 'Content-Disposition': 'attachment; filename="other.exe"' }),
+    });
+    URL.createObjectURL = vi.fn(() => 'blob:local/10');
+    URL.revokeObjectURL = vi.fn();
+    const names = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function save() {
+      names.push(this.download);
+    });
+    renderPanel();
+    fireEvent.click(await screen.findByRole('button', { name: /^Download invoice/ }));
+    await waitFor(() => expect(names).toEqual(['invoice fdp.docx copy.pdf']));
+  });
+
+  it('does not show the limits while the server cannot answer', async () => {
+    getJSON.mockRejectedValue(refusal(404, undefined, 'cms/doc-vault/doc-1/attachments failed'));
+    renderPanel();
+    await screen.findByText(NOT_AVAILABLE_YET);
+    expect(screen.queryByText(/up to .* files of up to/)).toBeNull();
+  });
+
   it('removes a file only after asking', async () => {
     sendJSON.mockResolvedValue({ ok: true, removed: 'att-1' });
     renderPanel();

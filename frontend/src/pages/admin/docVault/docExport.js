@@ -7,7 +7,9 @@
  * This module is loaded only when a Download button is pressed
  * (DownloadButtons.jsx imports it with import()), and it loads each library
  * the same way, so neither library is part of what an admin page downloads
- * until someone asks for a file. vite.config.js gives each its own chunk.
+ * until someone asks for a file. vite.config.js leaves both out of its named
+ * chunks, so the bundler gives each a lazy chunk of its own
+ * (scripts/check-bundle.mjs checks that after every build).
  *
  * The text is read once as blocks (docBlocks.js); buildDocx and buildPdf lay
  * those blocks out. A Word file keeps every character. A PDF is drawn with
@@ -17,29 +19,21 @@
  * emoji) as "?". The runbook says so, and points at the Word file for those.
  */
 import { parseBlocks } from './docBlocks';
-import { saveBlob } from './saveBlob';
+import { safeFileName, saveBlob } from './saveBlob';
 
 export { saveBlob };
 
 // ── the file's name ────────────────────────────────────────────────────────
 
-const MAX_NAME_CHARS = 100;
-
 /**
  * A file name from a title: the characters Windows and macOS refuse are
- * dropped, spaces are squeezed, and an empty result is "document".
+ * dropped, spaces are squeezed, and an empty result is "document"
+ * (saveBlob.js safeFileName, which an attached file's download uses too).
  * @param {string} title
  * @param {'docx'|'pdf'} extension
  */
 export function fileNameFor(title, extension) {
-  const base = String(title ?? '')
-    .normalize('NFC')
-    .replace(/[\p{Cc}\p{Cf}\\/:*?"<>|]+/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, MAX_NAME_CHARS)
-    .replace(/^[.\s]+|[.\s]+$/g, '');
-  return `${base || 'document'}.${extension}`;
+  return safeFileName(title, extension);
 }
 
 // ── Word ───────────────────────────────────────────────────────────────────
@@ -277,21 +271,41 @@ class PdfWriter {
           out.push({ text: ' ', style, space: true, width: this.pdf.getTextWidth(' ') });
           continue;
         }
-        let rest = part;
-        while (this.pdf.getTextWidth(rest) > width && rest.length > 1) {
-          let cut = rest.length - 1;
-          while (cut > 1 && this.pdf.getTextWidth(rest.slice(0, cut)) > width) cut -= 1;
-          out.push({
-            text: rest.slice(0, cut),
-            style,
-            width: this.pdf.getTextWidth(rest.slice(0, cut)),
-          });
-          rest = rest.slice(cut);
+        for (const text of this.cutToFit(part, width)) {
+          out.push({ text, style, width: this.pdf.getTextWidth(text) });
         }
-        out.push({ text: rest, style, width: this.pdf.getTextWidth(rest) });
       }
     }
     return out;
+  }
+
+  /**
+   * A word in the current font, cut into parts no wider than `width` (each at
+   * least one character). One pass that adds up each character's width, so an
+   * unbroken 20,000-character string costs the same per character as a short
+   * one; measuring every shorter prefix again was cubic and hung the tab.
+   */
+  cutToFit(word, width) {
+    if (this.pdf.getTextWidth(word) <= width) return [word];
+    const widths = new Map();
+    const widthOf = (char) => {
+      if (!widths.has(char)) widths.set(char, this.pdf.getTextWidth(char));
+      return widths.get(char);
+    };
+    const parts = [];
+    let start = 0;
+    let used = 0;
+    for (let at = 0; at < word.length; at += 1) {
+      const step = widthOf(word[at]);
+      if (at > start && used + step > width) {
+        parts.push(word.slice(start, at));
+        start = at;
+        used = 0;
+      }
+      used += step;
+    }
+    parts.push(word.slice(start));
+    return parts;
   }
 
   /** One line of pieces drawn at `left`, links underlined and clickable. */

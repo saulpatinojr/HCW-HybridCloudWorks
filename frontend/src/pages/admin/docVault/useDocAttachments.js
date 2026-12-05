@@ -23,7 +23,7 @@ import {
   attachmentsRoute,
   fileToBase64,
 } from './attachmentsModel';
-import { saveBlob } from './saveBlob';
+import { attachmentFileName, saveBlob } from './saveBlob';
 
 const sentence = (error) => error?.message || 'Something went wrong; nothing was changed.';
 
@@ -139,7 +139,8 @@ export function useDocAttachments(documentId, { toast } = {}) {
         const response = await authedFetch(attachmentRoute(documentId, attachment.id), {
           method: 'GET',
         });
-        saveBlob(await response.blob(), attachment.name);
+        // Named from the list the server answered, cleaned; never from the response's headers.
+        saveBlob(await response.blob(), attachmentFileName(attachment));
       } catch (error) {
         if (alive.current) setProblem(sentence(error));
       } finally {

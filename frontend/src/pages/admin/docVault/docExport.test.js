@@ -15,6 +15,7 @@ import {
   saveBlob,
   toPdfText,
 } from './docExport';
+import { attachmentFileName } from './saveBlob';
 
 const BODY = [
   '# Dear team',
@@ -56,6 +57,17 @@ const pdfText = async (blob) => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+describe('attachmentFileName', () => {
+  it('keeps the extension of the kind and drops what a name must not hold', () => {
+    expect(attachmentFileName({ name: 'Signed letter.pdf', kind: 'pdf' })).toBe(
+      'Signed letter.pdf'
+    );
+    expect(attachmentFileName({ name: 'a\u202egpj.docx', kind: 'docx' })).toBe('a gpj.docx');
+    expect(attachmentFileName({ name: '../x.exe', kind: 'pdf' })).toBe('x.exe.pdf');
+    expect(attachmentFileName({ name: '', kind: 'docx' })).toBe('document.docx');
+  });
 });
 
 describe('fileNameFor', () => {
@@ -118,6 +130,14 @@ describe('buildPdf', () => {
     const text = await pdfText(await buildPdf({ title: 'Long', body }));
     expect(text.match(/\/Type \/Page\b/g).length).toBeGreaterThan(3);
     expect(text).toContain('Paragraph 199');
+  });
+
+  it('cuts a 20,000-character unbroken word in well under a second', async () => {
+    const started = performance.now();
+    const text = await pdfText(await buildPdf({ title: 'W', body: 'x'.repeat(20000) }, jsPDF));
+    expect(performance.now() - started).toBeLessThan(1000);
+    const drawn = text.match(/\((x+)\) Tj/g).map((part) => part.length - '() Tj'.length);
+    expect(drawn.reduce((sum, n) => sum + n, 0)).toBe(20000);
   });
 
   it('cuts a word longer than the line', async () => {

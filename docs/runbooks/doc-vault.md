@@ -236,8 +236,10 @@ On the page, the **Attached files** box sits under an open document:
    bytes) and says why when it cannot be attached; nothing is sent then.
 3. When it is kept, it appears in the list with its kind, size and date, and a
    message says "File attached".
-4. **Download** beside a file saves it under its own name. **Remove** asks
-   first, then takes the file off the document.
+4. **Download** beside a file saves it under its own name (any character a
+   file name must not hold is left out, and it always ends in .docx or .pdf
+   to match the file). **Remove** asks first, then takes the file off the
+   document.
 
 The website and the server go live separately: the website when its change
 merges, the server when the owner runs its deploy. Until the server part is

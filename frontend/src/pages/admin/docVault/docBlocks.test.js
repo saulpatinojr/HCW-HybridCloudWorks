@@ -56,6 +56,22 @@ describe('parseInline', () => {
 });
 
 describe('parseBlocks', () => {
+  it('closes a code fence only on at least as many marks as opened it', () => {
+    const blocks = parseBlocks(['````', '```', 'inside', '````', 'after'].join('\n'));
+    expect(blocks[0]).toEqual({ type: 'code', lines: ['```', 'inside'] });
+    expect(blocks[1].type).toBe('paragraph');
+    expect(parseBlocks(['~~~', 'a', '~~~~', 'b'].join('\n'))[0].lines).toEqual(['a']);
+  });
+
+  it('reads a list item with 20,000 lines under it in linear time', () => {
+    const body = ['- item', ...Array.from({ length: 20000 }, (_, i) => `  more ${i}`)].join('\n');
+    const started = performance.now();
+    const [list] = parseBlocks(body);
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect(list.items).toHaveLength(1);
+    expect(runsText(list.items[0].runs)).toContain('more 19999');
+  });
+
   it('reads headings, paragraphs with their line breaks, lists, quotes, code and a rule', () => {
     const blocks = parseBlocks(
       [

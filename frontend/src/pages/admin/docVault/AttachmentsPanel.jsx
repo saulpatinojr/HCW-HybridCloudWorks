@@ -190,9 +190,12 @@ export default function AttachmentsPanel({ documentId, inTrash, toast }) {
           <Paperclip className="h-4 w-4" aria-hidden="true" /> Attached files
         </CardTitle>
         <p className="text-xs text-muted-foreground">
-          Word (.docx) and PDF files kept with this document, as private as its text: up to{' '}
-          {files.limit} files of up to {formatFileSize(files.maxBytes)} each. They are not versions
-          of the text and are not searched.
+          Word (.docx) and PDF files kept with this document, as private as its text
+          {/* The limits come from the server; while it cannot answer, they are not shown. */}
+          {files.status === 'unavailable'
+            ? '.'
+            : `: up to ${files.limit} files of up to ${formatFileSize(files.maxBytes)} each.`}{' '}
+          They are not versions of the text and are not searched.
         </p>
       </CardHeader>
       <CardContent className="space-y-2">
@@ -204,7 +207,7 @@ export default function AttachmentsPanel({ documentId, inTrash, toast }) {
       <ConfirmModal
         open={Boolean(asked)}
         title="Remove this file?"
-        description="The file is removed from this document now. A copy stays in the storage account's own recovery for up to 30 days, then is deleted automatically; the document and its text are not changed."
+        description="The file is removed from this document now. A copy stays in the storage account's own recovery for up to about 37 days, then is deleted automatically; the document and its text are not changed."
         confirmLabel="Remove the file"
         destructive
         busy={removing}

@@ -232,6 +232,12 @@ function listItem(line) {
   };
 }
 
+/** A line under a list item added to it in place: a fresh copy per line was quadratic in a long item. */
+function carryOn(item, line) {
+  item.runs.push({ text: ' ' });
+  for (const run of parseInline(line.trim())) item.runs.push(run);
+}
+
 /**
  * The whole text as blocks.
  * @param {string} markdown
@@ -257,10 +263,11 @@ export function parseBlocks(markdown) {
     const fence = FENCE.exec(line);
     if (fence) {
       close();
-      const marker = fence[1].charAt(0);
+      // It closes on a line of at least as many of the same mark as opened it.
+      const [, closing] = fence;
       const code = [];
       index += 1;
-      while (index < lines.length && !lines[index].trimStart().startsWith(marker.repeat(3))) {
+      while (index < lines.length && !lines[index].trimStart().startsWith(closing)) {
         code.push(lines[index]);
         index += 1;
       }
@@ -300,8 +307,7 @@ export function parseBlocks(markdown) {
     }
     if (open?.type === 'list') {
       // A line under an item, not a new item: it carries on that item.
-      const last = open.items.at(-1);
-      last.runs = [...last.runs, { text: ' ' }, ...parseInline(line.trim())];
+      carryOn(open.items.at(-1), line);
       continue;
     }
     if (open?.type !== 'paragraph') start({ type: 'paragraph', lines: [] });

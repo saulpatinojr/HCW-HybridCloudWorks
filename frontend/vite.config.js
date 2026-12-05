@@ -217,36 +217,6 @@ const VENDOR_CHUNK_RULES = [
   // zip click (#668), behind a dynamic import, so it gets its own
   // chunk rather than riding in the one every route downloads.
   ['vendor-zip', ['node_modules/fflate/']],
-  // The Doc Vault's Download .docx and Download .pdf (owner decision
-  // 2026-12-05) load these behind a dynamic import, on the button only, so
-  // each gets a chunk of its own instead of riding in the one every route
-  // downloads. jsPDF's optional imports (html2canvas, canvg, core-js and what
-  // they use) are reached only by its html() and svg() calls, which the vault
-  // does not make; they get a chunk of their own too, because left to the
-  // catch-all they would add about 400 kB to `vendor` on every route.
-  ['vendor-docx', ['node_modules/docx/']],
-  [
-    'vendor-jspdf',
-    [
-      'node_modules/jspdf/',
-      'node_modules/fast-png/',
-      'node_modules/iobuffer/',
-      'node_modules/pako/',
-    ],
-  ],
-  [
-    'vendor-jspdf-optional',
-    [
-      'node_modules/html2canvas/',
-      'node_modules/canvg/',
-      'node_modules/core-js/',
-      'node_modules/raf/',
-      'node_modules/performance-now/',
-      'node_modules/rgbcolor/',
-      'node_modules/svg-pathdata/',
-      'node_modules/stackblur-canvas/',
-    ],
-  ],
   ['vendor-router', ['react-router']],
   ['vendor-forms', ['react-hook-form']],
   // The React runtime: needed on every route, but it changes far
@@ -267,9 +237,46 @@ function pickPreloadHelperChunk(id) {
   return id.includes('vite/preload-helper') ? 'preload-helper' : null;
 }
 
+/**
+ * Packages reached only behind a dynamic import of a single feature, left out
+ * of the named chunks entirely so the bundler's own splitting places them
+ * with the import that needs them.
+ *
+ * The Doc Vault's Download .docx and Download .pdf (owner decision
+ * 2026-12-05) load docx and jsPDF on the button only. They are not given
+ * named chunks of their own: a named chunk pulls in what its modules import
+ * (rolldown's includeDependenciesRecursively), and both import fflate, which
+ * then left `vendor-zip` and dragged the whole jsPDF chunk into the public
+ * Landing Zone Builder. Left out here, they land in lazy chunks of the
+ * bundler's choosing, fflate stays in `vendor-zip`, and jsPDF's optional
+ * imports (html2canvas, canvg, core-js and what they use, reached only by its
+ * html() and svg() calls, which the vault does not make) stay out of the
+ * `vendor` chunk every route loads. scripts/check-bundle.mjs checks it.
+ */
+const LAZY_ONLY_PACKAGES = [
+  'docx',
+  'jspdf',
+  'fast-png',
+  'iobuffer',
+  'pako',
+  'html2canvas',
+  'canvg',
+  'core-js',
+  'raf',
+  'performance-now',
+  'rgbcolor',
+  'svg-pathdata',
+  'stackblur-canvas',
+  'css-line-break',
+  'text-segmentation',
+  'utrie',
+  'base64-arraybuffer',
+].map((name) => `node_modules/${name}/`);
+
 /** The chunk for a node_modules module no earlier rule claimed; `vendor` for all the rest. */
 function pickVendorChunk(id) {
   if (!id.includes('node_modules')) return undefined;
+  if (LAZY_ONLY_PACKAGES.some((name) => id.includes(name))) return null;
   const rule = VENDOR_CHUNK_RULES.find(([, names]) => names.some((name) => id.includes(name)));
   return rule ? rule[0] : 'vendor'; // all other node_modules
 }
