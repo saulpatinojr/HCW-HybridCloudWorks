@@ -892,8 +892,8 @@ export const DECLARED = [
     address: "azurerm_function_app_flex_consumption.hcw",
     path: "app_settings.AIKIDO_REGION",
     before: undefined,
-    after: "eu",
-    reason: "Aikido: the workspace's region, var.aikido_region's default",
+    after: "us",
+    reason: "Aikido: the workspace's region (US, the owner's workspace), var.aikido_region's default",
   },
 ];
 

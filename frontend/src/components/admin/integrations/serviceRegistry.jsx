@@ -1084,8 +1084,9 @@ export const SERVICES = Object.freeze([
     name: 'Aikido',
     description:
       'Scans the code, dependencies, containers and cloud setup for security problems. Its open findings feed the Health page.',
-    // Where the private API app (client ID and secret) is made.
-    url: 'https://app.aikido.dev/settings/integrations/api/aikido/rest',
+    // Where the private API app (client ID and secret) is made, on the US
+    // server the owner's workspace is on (infra/variables.tf aikido_region).
+    url: 'https://app.us.aikido.dev/settings/integrations/api/aikido/rest',
     // Server-side: the client ID and secret are exchanged for a one-hour token,
     // then GET /workspace. Neither reaches a browser.
     test: testAikido,
