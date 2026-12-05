@@ -41,6 +41,6 @@
   "private": true,
   "overrides": {
     "nanoid": "^3.3.18",
-    "minimatch": "11.0.9"
+    "minimatch": "11.0.10"
   }
 }
