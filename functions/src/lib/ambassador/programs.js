@@ -31,6 +31,25 @@ const requirement = (id, label, description, { evidenceTypes, minCount, weight }
   weight,
 });
 
+/**
+ * The two counted AWS community rows (content, community engagement), shared
+ * by the AWS seeds that use them as their starting set. A function, so each
+ * seed gets its own row objects.
+ */
+const awsCommunityRequirements = () => [
+  requirement('content', 'AWS content', `Public articles, videos or tutorials on AWS. ${EDIT_NOTE}`, {
+    evidenceTypes: ['content', 'newsletter', 'listen-and-learn'],
+    minCount: 4,
+    weight: 3,
+  }),
+  requirement(
+    'community',
+    'Community engagement',
+    `Talks, user groups, meetups, workshops or answering questions. ${EDIT_NOTE}`,
+    { evidenceTypes: ['speaking', 'labs', 'manual'], minCount: 2, weight: 2 }
+  ),
+];
+
 /** One official application question, in the section the form puts it. */
 const question = (id, section, prompt, kind, extra = {}) => ({
   id,
@@ -1407,17 +1426,7 @@ export const DEFAULT_PROGRAMS = Object.freeze([
     renewalCadence: 'annual',
     expirationRule: `A one-year membership; renewal looks at continued community engagement. ${EDIT_NOTE}`,
     requirements: [
-      requirement('content', 'AWS content', `Public articles, videos or tutorials on AWS. ${EDIT_NOTE}`, {
-        evidenceTypes: ['content', 'newsletter', 'listen-and-learn'],
-        minCount: 4,
-        weight: 3,
-      }),
-      requirement(
-        'community',
-        'Community engagement',
-        `Talks, user groups, meetups, workshops or answering questions. ${EDIT_NOTE}`,
-        { evidenceTypes: ['speaking', 'labs', 'manual'], minCount: 2, weight: 2 }
-      ),
+      ...awsCommunityRequirements(),
       requirement('certs', 'AWS certifications', `Not required; they show depth. ${EDIT_NOTE}`, {
         evidenceTypes: ['certifications'],
         minCount: 1,
@@ -1593,6 +1602,36 @@ export const DEFAULT_PROGRAMS = Object.freeze([
       'Record each community chat as manual evidence on the day',
       'Answer two questions in #help on the Coder Discord and log each',
       'Publish the lab host’s Coder templates and file them as labs evidence',
+    ],
+  },
+  {
+    // Added on the owner's request (#2026). An unofficial recognition: AWS
+    // publishes no page, rules or application for it, so nothing below is
+    // read from a source. The requirements are AWS Community Builders' two
+    // counted rows as a starting point, with no criteria listed and no
+    // certification row, since nothing says one is needed; the unknowns are
+    // left empty for the owner to fill.
+    id: 'program-aws-gold-jacket',
+    name: 'AWS Gold Jacket',
+    provider: 'AWS',
+    category: 'community-expert',
+    description:
+      'AWS Gold Jacket: an unofficial community recognition, not an official AWS program. AWS publishes no program page, rules or application for it, so the eligibility, requirements and renewal below are starting points copied from a comparable AWS community program. Edit them to match what the community that awards it expects.',
+    applicationUrl: null,
+    eligibility: [`No published eligibility: an unofficial community recognition. ${EDIT_NOTE}`],
+    criteria: [],
+    applicationWindow: {
+      opens: null,
+      closes: null,
+      note: 'No published application or window: an unofficial recognition. Edit to match.',
+    },
+    renewalCadence: 'ongoing',
+    expirationRule: `No published expiry or renewal. ${EDIT_NOTE}`,
+    requirements: awsCommunityRequirements(),
+    recommendedActivities: [
+      'Record AWS contributions with their links and dates as they happen',
+      'File AWS certifications as evidence: they show depth, though nothing says they are needed',
+      'Edit the requirements once the community’s expectations are known',
     ],
   },
 ]);

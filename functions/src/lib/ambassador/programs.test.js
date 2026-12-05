@@ -50,6 +50,8 @@ const GRID = seedWith('with a grid', (p) =>
 const CHILD = seedWith('with a parent', (p) => p.parentProgramId);
 const PARENT = seedWith('that is a parent', (p) => p.id === CHILD.parentProgramId);
 const WAITLISTED = seedWith('with a waitlist', (p) => /waitlist/.test(p.applicationWindow?.note ?? ''));
+/** The unofficial recognition: no published page, rules or criteria (#2026). */
+const UNOFFICIAL = seedWith('that is unofficial', (p) => /\bunofficial\b/i.test(p.description));
 
 describe('ambassador seed programs (ADR 0033 §4)', () => {
   it('exports a frozen list of default programs', () => {
@@ -247,6 +249,37 @@ describe('the published rules read on 2026-10-20', () => {
       ['templates', 1, 2, ['labs']],
     ]);
     expect(chats.applicationWindow).toEqual({ opens: null, closes: null, note: 'Rolling; no cohort dates.' });
+  });
+
+  it('seeds the unofficial recognition with no link, no criteria and the two counted community rows', () => {
+    const unofficial = UNOFFICIAL;
+    // The stored id is what a saved program is matched on; pinned by digest.
+    expect(digestOf(unofficial.id)).toBe(
+      'd0b7211fc10a1198ffb73d1cea193a448f4fc79bf472b8d07300908e8567f3c9'
+    );
+    expect(unofficial).toMatchObject({
+      provider: 'AWS',
+      category: 'community-expert',
+      applicationUrl: null,
+      renewalCadence: 'ongoing',
+      criteria: [],
+    });
+    expect(unofficial.description).toMatch(
+      /^[^:]+: an unofficial community recognition, not an official AWS program\./
+    );
+    expect(unofficial.applicationWindow).toMatchObject({ opens: null, closes: null });
+    // A starting set only: every row says it is to be edited, and none asks for
+    // a certification, since nothing says one is needed.
+    expect(unofficial.requirements.map(rule)).toEqual([
+      ['content', 4, 3, ['content', 'newsletter', 'listen-and-learn']],
+      ['community', 2, 2, ['speaking', 'labs', 'manual']],
+    ]);
+    for (const req of unofficial.requirements) {
+      expect(req.description).toMatch(/Edit to match the current program rules\.$/);
+    }
+    expect(digestOf(unofficial.description)).toBe(
+      'dfd8f9ab597bef3d735312f24567916299b4883dbc476cc4cd6c3d420aa07f71'
+    );
   });
 
   it('words the quarterly seed as the published tiers, keeping the quarterly upkeep and its one counted rule', () => {
