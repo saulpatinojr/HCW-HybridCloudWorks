@@ -110,6 +110,27 @@ updates:
         update-types:
           - major
 
+  # The Second Brain Obsidian plugin (its own package.json and lock). It was
+  # the one npm folder nothing watched, so its sign-in library and bundler
+  # were only ever moved by hand.
+  - package-ecosystem: npm
+    directory: /obsidian-plugin
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 3
+      semver-major-days: 7
+    groups:
+      obsidian-plugin-minor-patch:
+        update-types:
+          - minor
+          - patch
+      obsidian-plugin-major:
+        update-types:
+          - major
+
   # Actions are SHA-pinned with a version comment, so every bump is the same
   # two-line shape and they review well as one PR regardless of semver level.
   # Splitting majors out here would only recreate the three-same-day-PRs case.

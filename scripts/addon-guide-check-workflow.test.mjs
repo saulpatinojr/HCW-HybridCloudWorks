@@ -48,7 +48,7 @@ describe('addon-guide-check.yml', () => {
     expect(code).not.toMatch(/uses: [^@\s]+@(?![0-9a-f]{40}\b)\S+/);
     expect(code).not.toMatch(/uses: \.\//);
     expect(code).toContain('actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7');
-    expect(code).toContain('actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7');
+    expect(code).toContain('actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7');
   });
 
   it('never writes a credential to disk: every checkout sets persist-credentials false', () => {

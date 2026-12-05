@@ -11,4 +11,4 @@
 # the job uses (3.15):
 #
 #   pip-compile --allow-unsafe --generate-hashes --output-file=requirements-role-tests.txt requirements-role-tests.in
-ansible-core==2.22.0
+ansible-core==2.22.1
