@@ -31,10 +31,12 @@ const UNPUBLISH_EFFECT = `This takes it off the live site and moves it back to t
  * (publish-content-manifest.yml), and the website is rebuilt from it. Until
  * then a search engine, a link preview or a reader without JavaScript can
  * still get the saved copy. No time is promised here, because the refresh
- * can fail or wait.
+ * can fail or wait. The owner chose to keep it that way (#2064, item 20)
+ * rather than have the server start a rebuild: a hand run of that workflow
+ * clears the copy in minutes when it matters.
  */
 const SAVED_COPY =
-  'A saved copy of the page can still be read until the site is next rebuilt from the daily list of published pages.';
+  'A saved copy of the page can still be read until the site is next rebuilt from the daily list of published pages. To clear it sooner, run the Publish Content Manifest workflow in GitHub Actions; the site is rebuilt within about ten minutes.';
 
 /** The Editor list's confirm step. That Page opens the Review Queue afterwards. */
 export const UNPUBLISH_FROM_EDITOR = `${UNPUBLISH_EFFECT} You are then taken to the ${REVIEW_QUEUE}, where it can be sent to ${PUBLISH} again or rejected. ${SAVED_COPY}`;

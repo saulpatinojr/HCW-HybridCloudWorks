@@ -20,7 +20,7 @@ import {
 describe('the words for taking a page off the site', () => {
   it('says on the Editor list that the piece goes back to Inspected and the Review Queue opens', () => {
     expect(UNPUBLISH_FROM_EDITOR).toBe(
-      'This takes it off the live site and moves it back to the Inspected stage. You are then taken to the Review Queue, where it can be sent to Publish again or rejected. A saved copy of the page can still be read until the site is next rebuilt from the daily list of published pages.'
+      'This takes it off the live site and moves it back to the Inspected stage. You are then taken to the Review Queue, where it can be sent to Publish again or rejected. A saved copy of the page can still be read until the site is next rebuilt from the daily list of published pages. To clear it sooner, run the Publish Content Manifest workflow in GitHub Actions; the site is rebuilt within about ten minutes.'
     );
   });
 
@@ -47,7 +47,7 @@ describe('the words for taking a page off the site', () => {
 
   it('says on the Editor list that a saved copy of the page stays readable until the next rebuild', () => {
     const saved =
-      'A saved copy of the page can still be read until the site is next rebuilt from the daily list of published pages.';
+      'A saved copy of the page can still be read until the site is next rebuilt from the daily list of published pages. To clear it sooner, run the Publish Content Manifest workflow in GitHub Actions; the site is rebuilt within about ten minutes.';
     expect(UNPUBLISH_FROM_EDITOR.endsWith(saved)).toBe(true);
   });
 
