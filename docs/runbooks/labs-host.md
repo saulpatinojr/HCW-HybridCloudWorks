@@ -970,11 +970,69 @@ ADR 0032 rebuilds the host rather than repairing it.
    accepted. Reinstalling wipes the disk: the Ansible vault on the host,
    Portainer's data, Vault's data and the Coder automation's rotation
    credential go with it (step 7 brings each back).
-3. **The workspace variable.** If the `hcw-lab` workspace exists, its
-   `hostinger_template_id` must match the new install, or its next plan stops
-   at the postcondition. Read the new value with the line in
-   `infra-lab/README.md`, step 1, and set it at
-   `https://app.terraform.io/app/hcw/workspaces/hcw-lab/variables`.
+3. **The workspace variable.** This step matters only if the `hcw-lab`
+   workspace (the HCP Terraform workspace that adopted the server) exists.
+   Read the new template's id with the line in `infra-lab/README.md`,
+   step 1.
+   - **Same template as before** (as in the 2026-10-18 rehearsal): nothing
+     to do.
+   - **A different template:** Terraform's state (its saved record of the
+     server) still holds the old id. The provider at v0.1.23 reads the
+     template only when it first imports a server, never on a later
+     refresh (`resourceHostingerVPSRead` in its `hostinger/vps_resource.go`
+     at the `v0.1.23` tag; the report to Hostinger is tracked on this
+     repository's
+     [#666](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/666)).
+     Setting the variable alone would make the next plan stop at the
+     postcondition and name the *old* id. So the server is adopted again:
+     Terraform forgets it, and the `import` block in `infra-lab/main.tf`
+     reads it afresh. This changes nothing on the server and does not
+     cancel the subscription; it only rewrites Terraform's record.
+     **Not rehearsed yet.** These sub-steps were written on 2026-12-05
+     from the provider's source, not from a run against the workspace, so
+     the plan in sub-step 5 is the check: nothing is applied unless that
+     plan shows the import and nothing else it does not list as expected.
+     Record the first real run here (date, plan line, and anything that
+     differed), as the rebuild rehearsal in step 7 is recorded.
+     1. Set `hostinger_template_id` to the new id at
+        `https://app.terraform.io/app/hcw/workspaces/hcw-lab/variables`.
+     2. Check the workspace's Terraform version at
+        `https://app.terraform.io/app/hcw/workspaces/hcw-lab/settings/general`
+        and make sure `terraform version` on this computer shows the same
+        first two numbers (for example both `1.9`). HCP Terraform refuses a
+        state change from a different version; install the matching one
+        from https://developer.hashicorp.com/terraform/install rather than
+        overriding the check.
+     3. Sign in to HCP Terraform, PowerShell. It opens a browser; if this
+        computer is already signed in it asks whether to replace the
+        saved token, and answering `no` is fine:
+
+        ```powershell
+        terraform login
+        ```
+
+     4. From the repository root on `main`, PowerShell 7. `-chdir` runs
+        each command in `infra-lab` without changing your prompt's folder,
+        and `&&` runs the removal only if `init` succeeded:
+
+        ```powershell
+        terraform -chdir=infra-lab init && terraform -chdir=infra-lab state rm hostinger_vps.lab
+        ```
+
+        Success ends with `Successfully removed 1 resource instance(s).`
+     5. Queue a plan at
+        `https://app.terraform.io/app/hcw/workspaces/hcw-lab/runs`:
+        **+ New run**, choose **Plan and apply (standard)**, then **Start
+        run**. The workspace waits for your confirmation before applying.
+        Success is `1 to import, 0 to add, 0 to destroy`, with `0 to
+        change`, or `1 to change` when `ssh_public_key` is set (the import
+        does not read attached keys, so the plan attaches the key again;
+        the only changed attribute is `ssh_key_ids`). Anything that says
+        `to add` or `to destroy`, or changes another attribute: press
+        **Discard run** and do not apply it.
+     6. On a plan that matched, press **Confirm & apply**. It writes
+        Terraform's record and, at most, attaches the SSH key the server
+        already has.
 4. **Forget the old host key**, on every desktop that connected before. A
    reinstall gives the host new SSH host keys, and `ssh` refuses the new ones
    with `REMOTE HOST IDENTIFICATION HAS CHANGED` until the old entries are
