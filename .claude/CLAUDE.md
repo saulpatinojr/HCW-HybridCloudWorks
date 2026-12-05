@@ -958,12 +958,17 @@ the owner's articles live on the Drafts page and never in a pull request.
 - **Where it goes.** A letter, application or other document goes in the
   [Doc Vault](https://hybridcloudworks.com/admin/doc-vault)
   ([runbook](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/docs/runbooks/doc-vault.md)),
-  category Letter or Application, kept so it can be downloaded as `.docx` or
-  `.pdf`. A value the public site shows (a referral link) is an admin setting
+  category Letter or Application. The owner wants each one available as a
+  `.docx` or `.pdf`: until the vault can export and hold those files (being
+  built since 2026-12-05; this line changes when it merges), keep the text in
+  the vault and say in the closing summary that the file still has to be
+  made from it. A value the public site shows (a referral link) is an admin setting
   the site reads at run time, never a constant in code. An article goes to
   Drafts, as the next section says.
 - **It is written privately.** A session writes the document straight into the
-  vault (through the agent key, when its Doc Vault switch is on) or hands the
+  vault (through the agent key, when its **Spotlight (Speaking,
+  Certifications, Ambassador, Doc Vault)** switch, `admin.spotlight`, is on;
+  the vault has no switch of its own) or hands the
   owner a file to add; it never writes the text in an issue, a pull request, a
   commit, a review reply or a repository file first.
 - **Public text only points at it.** An issue or pull request may say that a
