@@ -68,7 +68,7 @@ describe('SubmitUrlsPage', () => {
     ['About Stage 3: Images', /Image generation: upload your own pictures, have the site generate/],
     ['About Stage 4: Draft', /Content draft: edit the generated title, summary and text/],
     ['About Stage 4: Draft', /the checklist shows what is still missing/],
-    ['About Saved to AI Image Gallery', /pictures generated on this page since it was opened/],
+    ['About Saved to Image Gallery', /pictures generated on this page since it was opened/],
     ['How this works: New Content', /Stage 4 previews the page, checks readiness and saves/],
   ])('keeps the explanation behind "%s"', (name, says) => {
     render(
@@ -81,6 +81,21 @@ describe('SubmitUrlsPage', () => {
     expect(screen.getByRole('group', { name }).textContent).toMatch(says);
   });
 
+  // The gallery is called what the menu calls it, and the link goes where
+  // the menu's does: both read from the nav registry (#2064).
+  it('names the Image Gallery as the menu does, and links it', () => {
+    render(
+      <MemoryRouter initialEntries={['/admin/new-content']}>
+        <SubmitUrlsPage />
+      </MemoryRouter>
+    );
+    expect(screen.queryByText(/AI Image Gallery/)).toBeNull();
+    expect(screen.getByRole('link', { name: 'Open Image Gallery' })).toHaveAttribute(
+      'href',
+      '/admin/image-gallery'
+    );
+  });
+
   it('keeps on the page what pressing a button does', () => {
     render(
       <MemoryRouter initialEntries={['/admin/new-content']}>
@@ -89,7 +104,7 @@ describe('SubmitUrlsPage', () => {
     );
     // Beside Generate and beside Submit: not behind a question mark.
     expect(
-      screen.getByText('Generated images are saved to the AI Image Gallery automatically.')
+      screen.getByText('Generated images are saved to the Image Gallery automatically.')
     ).toBeInTheDocument();
     expect(
       screen.getByText(/Submit generates AI title, summary, content draft/)

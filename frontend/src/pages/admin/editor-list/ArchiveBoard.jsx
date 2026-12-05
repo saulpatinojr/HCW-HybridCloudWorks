@@ -50,6 +50,7 @@ import {
   getContentType,
   getProviderDisplay,
   getPublicUrl,
+  getTypeLabel,
 } from './editorItems';
 
 // Every provider the site routes, from the registry (config/admin.js), so the
@@ -59,11 +60,25 @@ const PROVIDER_OPTIONS = ['All', ...ADMIN_PROVIDER_OPTIONS.map((option) => optio
 
 // Each sort, and what its two directions mean in words. The card's "Sorted
 // by" line and the active sort button's name both say the direction, so they
-// agree with the arrow: down for `desc`, up for `asc`.
+// agree with the arrow: down for `desc`, up for `asc`. `start` is the
+// direction a sort opens on when it is chosen: newest first for a date, A to
+// Z for a name (Technology opened on Z to A before, #2064).
 const SORT_OPTIONS = [
-  { value: 'archivedAt', label: 'Archived Date', desc: 'newest first', asc: 'oldest first' },
-  { value: 'publishedAt', label: 'Published Date', desc: 'newest first', asc: 'oldest first' },
-  { value: 'provider', label: 'Technology', desc: 'Z to A', asc: 'A to Z' },
+  {
+    value: 'archivedAt',
+    label: 'Archived Date',
+    desc: 'newest first',
+    asc: 'oldest first',
+    start: 'desc',
+  },
+  {
+    value: 'publishedAt',
+    label: 'Published Date',
+    desc: 'newest first',
+    asc: 'oldest first',
+    start: 'desc',
+  },
+  { value: 'provider', label: 'Technology', desc: 'Z to A', asc: 'A to Z', start: 'asc' },
 ];
 
 /** "Archived Date, newest first": the sort and its direction, in words. */
@@ -104,7 +119,7 @@ function ArchiveRow({ item, busy, onRestore, onDelete }) {
           <span
             className={`inline-flex px-1.5 py-0.5 rounded text-xs font-medium ${TYPE_BADGE[type] || TYPE_BADGE.blog}`}
           >
-            {type}
+            {getTypeLabel(item)}
           </span>
           {publishedAt && (
             <span className="text-xs text-muted-foreground">
@@ -368,13 +383,13 @@ export default function ArchiveBoard({ archivedList, loading, onRestored }) {
     );
   }, [listed, archiveSearch, archiveProviderFilter, archiveSortField, archiveSortDir]);
 
-  /** Sort by `field`: the same field again flips the direction, a new one starts on `desc` (newest first for a date). */
+  /** Sort by `field`: the same field again flips the direction, a new one starts on its own `start` (newest first for a date, A to Z for a name). */
   function toggleSort(field) {
     if (archiveSortField === field) {
       setArchiveSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
     } else {
       setArchiveSortField(field);
-      setArchiveSortDir('desc');
+      setArchiveSortDir(SORT_OPTIONS.find((o) => o.value === field)?.start || 'desc');
     }
   }
 
@@ -385,6 +400,7 @@ export default function ArchiveBoard({ archivedList, loading, onRestored }) {
       <button
         type="button"
         className="flex items-center gap-2 w-full text-left"
+        aria-expanded={showArchive}
         onClick={() => setShowArchive((v) => !v)}
       >
         <Archive className="h-5 w-5 text-muted-foreground" />

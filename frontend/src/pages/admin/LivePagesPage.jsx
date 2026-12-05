@@ -76,7 +76,8 @@ export default function LivePagesPage() {
       return 'Loading live pages...';
     }
 
-    return `${liveItems.length} live pages found`;
+    const count = liveItems.length;
+    return `${count} live ${count === 1 ? 'page' : 'pages'} found`;
   };
 
   const renderSearchCard = () => (

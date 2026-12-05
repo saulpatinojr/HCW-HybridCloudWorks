@@ -109,7 +109,6 @@ export default function LabsPage() {
     <div className="space-y-6">
       <PageHeader
         icon={FlaskConical}
-        description="Hands-on learning environments per provider, and the agent and desktop behind them."
         status={
           <>
             <span className="text-muted-foreground">Agent</span>

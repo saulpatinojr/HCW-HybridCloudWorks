@@ -302,7 +302,7 @@ describe('PublishedPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('carries the "Images: re-host hotlinked" action, which reads its candidates only when opened (#374)', async () => {
+  it('carries the "List hotlinked images" action, which reads its candidates only when opened (#374)', async () => {
     postJSON.mockImplementation(async (endpoint) => {
       if (endpoint === 'getPublishSnapshot') return sampleSnapshot;
       throw new Error(`Unexpected endpoint ${endpoint}`);
@@ -336,7 +336,7 @@ describe('PublishedPage', () => {
     expect(await screen.findByRole('heading', { name: 'Publish' })).toBeInTheDocument();
     expect(getJSON).not.toHaveBeenCalledWith('cms/content/rehost-images');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Images: re-host hotlinked' }));
+    fireEvent.click(screen.getByRole('button', { name: 'List hotlinked images' }));
     expect(
       await screen.findByText('1 of 22 published articles hotlink third-party images.')
     ).toBeInTheDocument();

@@ -65,9 +65,6 @@ describe('the Archive board’s sort', () => {
     // Published Date.
     ['publishedAt', 'desc', ['b', 'c', 'a', 'd'], 'newest first'],
     ['publishedAt', 'asc', ['d', 'a', 'c', 'b'], 'oldest first'],
-    // The updated date, which no button on the board offers today.
-    ['updatedAt', 'desc', ['b', 'a', 'c', 'd'], 'newest first'],
-    ['updatedAt', 'asc', ['d', 'c', 'a', 'b'], 'oldest first'],
     // Technology: by name.
     ['provider', 'desc', ['d', 'c', 'a', 'b'], 'Z to A'],
     ['provider', 'asc', ['b', 'a', 'c', 'd'], 'A to Z'],
@@ -96,5 +93,10 @@ describe('the Archive board’s sort', () => {
 
   it('leaves the rows as they came for a sort it does not know', () => {
     expect(order('nothing', 'desc')).toEqual(['c', 'a', 'd', 'b']);
+  });
+
+  it('offers no sort on the updated date, which no button on the board names', () => {
+    // It was kept with no button to choose it (#2064); it now sorts nothing.
+    expect(order('updatedAt', 'desc')).toEqual(['c', 'a', 'd', 'b']);
   });
 });

@@ -14,6 +14,12 @@ import CardHeading, { SectionHeading } from '@/components/admin/shared/CardHeadi
 import { Upload, Loader2, Sparkles, X } from 'lucide-react';
 import { resolveMediaUrl } from '@/lib/functionsBase';
 import { IMAGE_SLOTS, SLOT_IMAGE_ACCEPT } from './imageStage';
+import { navItemById } from '@/config/adminNav';
+
+// The gallery's name and address come from the nav registry, so this card
+// calls it what the menu does. It said "AI Image Gallery" here while the menu
+// said "Image Gallery" (#2064).
+const GALLERY = navItemById('image-gallery');
 
 function renderGalleryContent({ galleryLoading, galleryItems, deleteGalleryItem }) {
   if (galleryLoading) {
@@ -332,7 +338,7 @@ function GenerateControls({
       {/* What pressing Generate does stays beside the button; until #1951
           it was the second sentence under the card's heading. */}
       <p className="last:mb-0 text-xs text-muted-foreground">
-        Generated images are saved to the AI Image Gallery automatically.
+        {`Generated images are saved to the ${GALLERY.label} automatically.`}
       </p>
       {(generationStatus || generationError) && (
         <div className="rounded-md border border-border px-3 py-2 text-xs space-y-1">
@@ -490,7 +496,7 @@ export default function StageThreeCard({
 
         <div className="border-t border-border pt-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <SectionHeading as="h4" title="Saved to AI Image Gallery">
+            <SectionHeading as="h4" title={`Saved to ${GALLERY.label}`}>
               The pictures generated on this page since it was opened, as they are saved in the
               image gallery.
             </SectionHeading>
@@ -499,8 +505,8 @@ export default function StageThreeCard({
                 {galleryRefreshing ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Refresh'}
               </Button>
               <Button type="button" variant="outline" size="sm" asChild>
-                <a href="/admin/image-gallery" target="_blank" rel="noreferrer">
-                  Open AI Image Gallery
+                <a href={GALLERY.to} target="_blank" rel="noreferrer">
+                  Open {GALLERY.label}
                 </a>
               </Button>
             </div>

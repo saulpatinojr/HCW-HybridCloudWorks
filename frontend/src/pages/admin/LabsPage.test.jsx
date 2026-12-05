@@ -156,6 +156,13 @@ describe('which panel the page shows', () => {
     expect(screen.getByText(/A Lab is a catalogue row/)).toBeInTheDocument();
     expect(screen.getByText(/The Desktop is the Coder workspace/)).toBeInTheDocument();
     expect(screen.getByText(/The Agent is the job runner/)).toBeInTheDocument();
+    // What the Page is comes from the nav registry, the same words the menu
+    // shows; the Page kept its own copy of them before (#2064).
+    expect(
+      screen.getByText(
+        'Hands-on learning environments per provider, and the agent and desktop behind them.'
+      )
+    ).toBeInTheDocument();
   });
 });
 

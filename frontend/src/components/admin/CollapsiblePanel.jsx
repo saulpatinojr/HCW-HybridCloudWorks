@@ -1,6 +1,6 @@
 /**
  * The shell for an admin panel that opens on demand: the Publish page's
- * "Images: re-host hotlinked". (The Review Queue's "Import drafts from the
+ * "Hotlinked images". (The Review Queue's "Import drafts from the
  * repository" used it too, until that moved to the Drafts page.)
  *
  * A card with a title, the question mark that says what the panel is for

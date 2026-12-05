@@ -14,7 +14,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { AdminRoleProvider } from '@/hooks/useAdminRole';
 import LivePageRow from '../livePages/LivePageRow';
-import LiveItemRow from './LiveItemRow';
+import LiveItemRow, { offSiteBlockedReason } from './LiveItemRow';
 
 vi.mock('@/components/admin/shared/useTaxonomy', () => ({
   useTaxonomy: () => ({ taxonomy: { kinds: [], ideaOrigins: [] } }),
@@ -111,6 +111,40 @@ describe('the Editor list’s live row', () => {
     expect(screen.getByRole('button', { name: 'Archive' })).toHaveAttribute(
       'aria-describedby',
       reason.id
+    );
+  });
+});
+
+/**
+ * A live row in a stage the server refuses (#2064): Unpublish from published
+ * or approved only, Archive from published or rejected only. The sentence
+ * names what each needs and the stage the row is in.
+ */
+describe('offSiteBlockedReason', () => {
+  const reason = (contentStatus) => offSiteBlockedReason({ ...item, contentStatus });
+
+  it('says nothing for a published page, under every spelling the server reads as published', () => {
+    for (const status of ['published', 'published_blog', 'published_news', 'published_both']) {
+      expect(reason(status), status).toBe('');
+    }
+  });
+
+  it('names the one button that is refused, and the stage', () => {
+    expect(reason('approved')).toBe(
+      'Archive needs a published or rejected page; this one is Approved.'
+    );
+    expect(reason('rejected')).toBe(
+      'Unpublish needs a published or approved page; this one is Rejected.'
+    );
+  });
+
+  it('names a spelling the server does not accept, rather than contradict the badge', () => {
+    expect(reason('Published')).toMatch(/its status is written “Published”\./);
+  });
+
+  it('says both are refused from a stage such as Editing, and what to do', () => {
+    expect(reason('editing')).toBe(
+      'Unpublish needs a published or approved page, and Archive a published or rejected one; this one is Editing. Press Edit to move it on first.'
     );
   });
 });
