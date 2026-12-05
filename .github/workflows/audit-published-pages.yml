@@ -64,6 +64,11 @@ jobs:
       - name: Audit
         working-directory: frontend
         env:
+          # The public name is behind the edge proxy, which answers GitHub's
+          # runners with a 403 (docs/decisions/0024-edge-availability-probe.md),
+          # so the crawl reads the Static Web App's own address, the same one
+          # deploy-azure-frontend.yml probes, with the same built-in default.
+          AUDIT_BASE_URL: https://${{ vars.STATIC_WEB_APP_DEFAULT_HOSTNAME || 'calm-ground-0d0e6a010.7.azurestaticapps.net' }}
           AUDIT_OUT: ${{ github.workspace }}/page-audit
           AUDIT_ONLY: ${{ inputs.only }}
           AUDIT_STRICT: ${{ inputs.strict }}
