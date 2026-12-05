@@ -39,11 +39,11 @@ export {
 
 export const REMINDERS_CONFIG_ID = 'reminders';
 /**
- * 221 since #1971: 180 rows for the owner (unchanged since #1886), 20 each
- * for the credential register and Ambassador, and 1 for the server deploy
- * check (PROVIDED_ROWS below).
+ * 222 since #2140: 180 rows for the owner (unchanged since #1886), 21 for
+ * the credential register (one more for the Tailscale OAuth client secret),
+ * 20 for Ambassador, and 1 for the server deploy check (PROVIDED_ROWS below).
  */
-export const MAX_REMINDERS = 221;
+export const MAX_REMINDERS = 222;
 /**
  * Rows kept for the credential register's own reminders, which an editor's
  * save of the sheet cannot use (review of #1039): without the reserve, a
@@ -51,7 +51,7 @@ export const MAX_REMINDERS = 221;
  * would refuse every sync, and the renewal warnings would never appear.
  * credentials/reminders.test.js holds the register's rows under it.
  */
-export const REGISTER_RESERVED_ROWS = 20;
+export const REGISTER_RESERVED_ROWS = 21;
 export const MAX_TITLE_LENGTH = 200;
 export const MAX_NOTES_LENGTH = 2000;
 export const MAX_LEAD_DAYS = 365;

@@ -33,6 +33,7 @@ import {
   Link2,
   Mail,
   Mic,
+  Network,
   Podcast,
   Radio,
   ScanText,
@@ -220,6 +221,32 @@ async function testAikido() {
   return typeof name === 'string' && name.trim()
     ? `Connected — ${name.trim()}.`
     : 'Connected to Aikido.';
+}
+
+/**
+ * What the Tailscale probe says about the lab host, in words. The probe
+ * relays only `online`, `offline` or `not-joined`, never a device's name.
+ */
+const TAILSCALE_LAB_HOST = Object.freeze({
+  online: 'the lab host is connected',
+  offline: 'the lab host is on the network but not connected right now',
+  'not-joined': 'the lab host has not joined yet',
+});
+
+/**
+ * The Tailscale card's Test: the `tailscale` connection probe, which
+ * exchanges the stored OAuth client ID and secret for a one-hour token on the
+ * server and reads the device list (#2140). Only three facts come back: how
+ * many devices, how many are connected, and the lab host's state.
+ */
+async function testTailscale() {
+  const body = unwrapProxy(await postJSON('connectionProbe', { probe: 'tailscale' }), 'Tailscale');
+  const devices = body?.devices;
+  const online = body?.online;
+  const lab = TAILSCALE_LAB_HOST[body?.labHost];
+  if (!Number.isInteger(devices)) return 'Connected to Tailscale.';
+  const count = `${devices} device(s)${Number.isInteger(online) ? `, ${online} connected` : ''}`;
+  return lab ? `Connected — ${count}; ${lab}.` : `Connected — ${count}.`;
 }
 
 async function testReplicate() {
@@ -1288,6 +1315,44 @@ export const SERVICES = Object.freeze([
       'Inbound: workspace status comes from Coder, and the lab host hands over a renewed status token.',
     securityNote:
       'The status token is read-only in Coder and never reaches a browser; a renewed one from the lab host is stored only after Coder shows it is a working, read-only key of the status user.',
+  },
+  {
+    // #2140: the private network the lab host joins so the estate's machines
+    // reach each other without public ports. Two boxes: the read-only OAuth
+    // client the site holds (Key Vault, tested here), and the lab host's own
+    // join key, which only the lab host reads and so is listed, not held.
+    id: 'tailscale',
+    group: 'labs',
+    icon: Network,
+    name: 'Tailscale',
+    description:
+      'A private network (a "tailnet") that lets the estate’s own machines, starting with the lab host, reach each other without opening public ports. The site only reads it.',
+    // Where the OAuth client (client ID and secret) is made.
+    url: 'https://console.tailscale.com/admin/settings/trust-credentials',
+    // Server-side: the pair is exchanged for a one-hour token, then the
+    // device list is read. Neither reaches a browser.
+    test: testTailscale,
+    secrets: ['TAILSCALE-CLIENT-ID', 'TAILSCALE-CLIENT-SECRET'],
+    keyGroups: [
+      {
+        title: 'OAuth client (the site reads the device list with it)',
+        secrets: ['TAILSCALE-CLIENT-ID', 'TAILSCALE-CLIENT-SECRET'],
+      },
+      { title: 'Lab host join key (held by the lab host)', panel: 'tailscaleAuthKey' },
+    ],
+    capabilities: [
+      'Count the private network’s devices and how many are connected',
+      'Say whether the lab host is connected',
+    ],
+    usedIn: ['Integrations (this card’s Test)', 'Health (Enhanced)', 'Lab host (joins the network)'],
+    // The owner stated the plan on 2026-12-05 (#2140): the Free plan. The
+    // card links the ledger so the row is kept there, as for Cloudflare.
+    cost: 'Nothing today: the account is on Tailscale’s Free plan. A paid plan would be a subscription.',
+    costOnLedger: true,
+    dataDirection:
+      'Inbound: the device list comes from Tailscale; only the count and the lab host’s state are kept, and nothing goes out.',
+    securityNote:
+      'The OAuth client has one read-only scope, devices:core:read: it can list devices and read one device, and cannot add, remove or change anything. It is held in Key Vault and used only by the server. The lab host’s join key never leaves the lab host.',
   },
   {
     // Listed, not held (2026-11-22): the AI Engine keeps this connection.

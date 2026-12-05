@@ -1236,7 +1236,7 @@ describe('handlers', () => {
       const { put, written } = await save(rows);
       expect(put.status).toBe(400);
       // The owner's share runs out first: the providers' rows stay theirs (review of #1039, #1886).
-      expect(parse(put).error).toMatch(/at most 180 of your own entries; 41 are kept for the rows other parts of the platform keep/);
+      expect(parse(put).error).toMatch(/at most 180 of your own entries; 42 are kept for the rows other parts of the platform keep/);
       expect(written).toBeUndefined();
     });
   });

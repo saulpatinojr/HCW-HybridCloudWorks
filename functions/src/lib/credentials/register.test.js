@@ -196,6 +196,9 @@ describe('the issue’s list', () => {
         // The Aikido API app the site reads findings with. Aikido states no
         // expiry; the 180-day rule.
         'kv-aikido-client-secret',
+        // The Tailscale OAuth client the card's Test reads with (#2140).
+        // Tailscale sets no expiry on an OAuth client; the 180-day rule.
+        'kv-tailscale-client-secret',
         'gh-manifest-app-private-key',
         'gh-claude-code-oauth-token',
         'gh-copilot-review-app-private-key',

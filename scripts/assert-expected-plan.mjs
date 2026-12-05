@@ -895,6 +895,25 @@ export const DECLARED = [
     after: "eu",
     reason: "Aikido: the workspace's region, var.aikido_region's default",
   },
+
+  // Tailscale (#2140): the two Key Vault references for the read-only OAuth
+  // client the Tailscale card's Test signs in with. They resolve once the
+  // owner seeds the two secrets on the Keys tab (expected-unresolved.js lists
+  // them until then). Delete these two once the run has applied.
+  {
+    address: "azurerm_function_app_flex_consumption.hcw",
+    path: "app_settings.TAILSCALE_CLIENT_ID",
+    before: undefined,
+    after: "@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/TAILSCALE-CLIENT-ID)",
+    reason: "Tailscale: the Key Vault reference for the read-only OAuth client's id",
+  },
+  {
+    address: "azurerm_function_app_flex_consumption.hcw",
+    path: "app_settings.TAILSCALE_CLIENT_SECRET",
+    before: undefined,
+    after: "@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/TAILSCALE-CLIENT-SECRET)",
+    reason: "Tailscale: the Key Vault reference for the read-only OAuth client's secret",
+  },
 ];
 
 /** The keys an update must carry for its values to be printed safely. */

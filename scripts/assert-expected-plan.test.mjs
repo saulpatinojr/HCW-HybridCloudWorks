@@ -1458,6 +1458,20 @@ describe('DECLARED', () => {
     expect(infraSource).not.toMatch(/"content-archive\//);
   });
 
+  it('declares the two Tailscale references with their exact values (#2140)', () => {
+    const { plan, app } = fixture();
+    const vault = 'https://kv-site-prod-cus-01.vault.azure.net/secrets/';
+    app.after.app_settings.TAILSCALE_CLIENT_ID = `@Microsoft.KeyVault(SecretUri=${vault}TAILSCALE-CLIENT-ID)`;
+    app.after.app_settings.TAILSCALE_CLIENT_SECRET = `@Microsoft.KeyVault(SecretUri=${vault}TAILSCALE-CLIENT-SECRET)`;
+    expect(checkPlan(plan).ok).toBe(true);
+    expect(infraSource).toContain('"TAILSCALE_CLIENT_ID"     = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/TAILSCALE-CLIENT-ID)"');
+    expect(infraSource).toContain('"TAILSCALE_CLIENT_SECRET" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/TAILSCALE-CLIENT-SECRET)"');
+    // A reference to another secret name is not waved through.
+    const other = fixture();
+    other.app.after.app_settings.TAILSCALE_CLIENT_SECRET = `@Microsoft.KeyVault(SecretUri=${vault}TAILSCALE-API-KEY)`;
+    expect(checkPlan(other.plan).ok).toBe(false);
+  });
+
   it('declares the three Aikido settings with their exact values, and nothing else rides along', () => {
     const { plan, app } = fixture();
     const vault = 'https://kv-site-prod-cus-01.vault.azure.net/secrets/';
@@ -2133,6 +2147,8 @@ describe('DECLARED', () => {
       `${FUNCTION_APP} app_settings.AIKIDO_CLIENT_ID: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/AIKIDO-CLIENT-ID)`,
       `${FUNCTION_APP} app_settings.AIKIDO_CLIENT_SECRET: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/AIKIDO-CLIENT-SECRET)`,
       `${FUNCTION_APP} app_settings.AIKIDO_REGION: undefined -> eu`,
+      `${FUNCTION_APP} app_settings.TAILSCALE_CLIENT_ID: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/TAILSCALE-CLIENT-ID)`,
+      `${FUNCTION_APP} app_settings.TAILSCALE_CLIENT_SECRET: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/TAILSCALE-CLIENT-SECRET)`,
     ]);
     // The two pruned role assignments are still in infra/, counted on their workspace variable, so the prune
     // hides no destroy. The default in the tree stays false (a fresh workspace plans nothing until the owner

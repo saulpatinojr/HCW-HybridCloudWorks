@@ -249,6 +249,52 @@ export class ProbeAuthenticationError extends AuthoredError {
 export const PODBEAN_TOKEN_URL = 'https://api.podbean.com/v1/oauth/token';
 
 /**
+ * The Tailscale probe's addresses and how it recognises the lab host (#2140).
+ *
+ * `tokenUrl` is Tailscale's OAuth token endpoint and `devicesUrl` the device
+ * list of the tailnet the token belongs to (`-` stands for "the token's own
+ * tailnet", so no tailnet name is stored or sent):
+ * https://tailscale.com/docs/features/oauth-clients, read 2026-12-05.
+ *
+ * The lab host is the device carrying `labHostTag`, or, before tags are set
+ * up, the device whose machine name is `labHostName`. Both are plain names
+ * this estate chose, not secrets. The probe relays only whether such a device
+ * is there and connected, never a device's name, address or id.
+ */
+export const TAILSCALE_PROBE = Object.freeze({
+  tokenUrl: 'https://api.tailscale.com/api/v2/oauth/token',
+  devicesUrl: 'https://api.tailscale.com/api/v2/tailnet/-/devices',
+  labHostTag: 'tag:hcw-lab',
+  labHostName: 'hcw-lab',
+});
+
+/**
+ * What the Tailscale probe relays from the device list: how many devices the
+ * tailnet has, how many are connected now, and the lab host's state
+ * (`online`, `offline`, or `not-joined` when no device is the lab host). No
+ * device name, address, id, user or tailnet name leaves this function.
+ *
+ * `connectedToControl` is the device list's "connected right now" field, one
+ * of the four fields the list returns by default (Tailscale API, "List tailnet
+ * devices", https://tailscale.com/api-docs, read 2026-12-05).
+ */
+export function summarizeTailscaleDevices(data) {
+  const devices = Array.isArray(data?.devices) ? data.devices : null;
+  if (!devices) return { devices: null, online: null, labHost: null };
+  const isLabHost = (device) =>
+    (Array.isArray(device?.tags) && device.tags.includes(TAILSCALE_PROBE.labHostTag)) ||
+    (typeof device?.hostname === 'string' && device.hostname.toLowerCase() === TAILSCALE_PROBE.labHostName);
+  const lab = devices.filter(isLabHost);
+  let labHost = 'not-joined';
+  if (lab.length) labHost = lab.some((device) => device?.connectedToControl === true) ? 'online' : 'offline';
+  return {
+    devices: devices.length,
+    online: devices.filter((device) => device?.connectedToControl === true).length,
+    labHost,
+  };
+}
+
+/**
  * The `exchange` an `authenticate` step is handed: one POST, then nothing.
  *
  * The method is fixed here rather than chosen by the probe, the URL must be
@@ -620,6 +666,72 @@ export const PROBES = Object.freeze({
       status: typeof data?.result?.status === 'string' ? data.result.status : null,
       plan: typeof data?.result?.plan?.name === 'string' ? data.result.plan.name : null,
     }),
+  }),
+
+  /**
+   * `GET /tailnet/-/devices` — the private network's device list, read with
+   * a read-only Tailscale OAuth client (#2140; scope `devices:core:read`,
+   * which allows exactly this list and one device's details:
+   * https://tailscale.com/docs/reference/trust-credentials, read 2026-12-05).
+   *
+   * An OAuth client rather than an API access key because an access key
+   * expires after 90 days at most, while an OAuth client keeps working until
+   * it is revoked; its access tokens last one hour and are minted per call
+   * (https://tailscale.com/docs/features/oauth-clients, read 2026-12-05).
+   * So like Podbean and Aikido this probe has an `authenticate` step: a POST
+   * of `client_id` and `client_secret` as form fields to the token endpoint,
+   * Tailscale's documented exchange, which mints a one-hour token and changes
+   * nothing in the tailnet. The token travels as a Bearer header and joins
+   * the redaction list at once; the form body, which holds the secret, is
+   * redacted too.
+   *
+   * A success relays three things only (`summarizeTailscaleDevices`): the
+   * device count, how many are connected, and whether the lab host is there
+   * and connected. No key verdict: a refused exchange could be the id or the
+   * secret.
+   */
+  tailscale: createProbe({
+    name: 'tailscale',
+    service: 'Tailscale',
+    settings: ['TAILSCALE_CLIENT_ID', 'TAILSCALE_CLIENT_SECRET'],
+    authenticate: async ({ values, exchange }) => {
+      const body = new URLSearchParams({
+        client_id: values.TAILSCALE_CLIENT_ID,
+        client_secret: values.TAILSCALE_CLIENT_SECRET,
+      }).toString();
+      const { ok, status, data } = await exchange(TAILSCALE_PROBE.tokenUrl, {
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Accept: 'application/json',
+        },
+        body,
+        // The form body and the secret as it is encoded in it are the secret
+        // in other spellings; redact both.
+        secrets: [body, encodeURIComponent(values.TAILSCALE_CLIENT_SECRET)],
+      });
+      const token = typeof data?.access_token === 'string' ? data.access_token.trim() : '';
+      if (!ok || !token) {
+        const detail = [data?.error, data?.error_description]
+          .filter((part) => typeof part === 'string' && part.trim())
+          .join(': ');
+        throw new ProbeAuthenticationError(
+          ok
+            ? 'Tailscale answered the token request without an access token'
+            : 'Tailscale refused the OAuth client ID and secret',
+          { status, detail }
+        );
+      }
+      return { headers: { Authorization: `Bearer ${token}` } };
+    },
+    buildRequest: () => ({
+      url: TAILSCALE_PROBE.devicesUrl,
+      headers: { Accept: 'application/json' },
+    }),
+    failureSentence: (status) =>
+      status === 403
+        ? 'Tailscale refused the device list: the OAuth client needs the Devices Core read scope (devices:core:read)'
+        : null,
+    summarize: summarizeTailscaleDevices,
   }),
 });
 

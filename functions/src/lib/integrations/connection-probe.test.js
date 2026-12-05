@@ -14,11 +14,13 @@ import {
   PROBES,
   PROBE_FAILURE_FIELDS,
   PROBE_NAMES,
+  TAILSCALE_PROBE,
   assertUrlSafe,
   cloudflareNotConfigured,
   createConnectionProbe,
   createTokenExchange,
   redactSecrets,
+  summarizeTailscaleDevices,
 } from './connection-probe.js';
 
 // DELIBERATELY UNLIKE REAL CREDENTIALS. The first drafts read
@@ -38,6 +40,10 @@ const QLTY_TOKEN = 'not-a-real-qlty-token-EXAMPLE-VALUE-FOR-TESTS';
 const AIKIDO_ID = 'AIK_CLIENT_not-a-real-aikido-client-id-EXAMPLE';
 const AIKIDO_SECRET = 'not-a-real-aikido-client-secret-EXAMPLE-VALUE-FOR-TESTS';
 const AIKIDO_TOKEN = 'not-a-real-aikido-access-token-EXAMPLE-VALUE';
+// A plus sign and a slash, so the form-encoded body spells it differently.
+const TAILSCALE_ID = 'not-a-real-tailscale-client-id-EXAMPLE';
+const TAILSCALE_SECRET = 'not-a-real-tailscale+client/secret-EXAMPLE-VALUE';
+const TAILSCALE_TOKEN = 'not-a-real-tailscale-access-token-EXAMPLE-VALUE';
 
 const ENV = {
   TELEGRAM_BOT_TOKEN: TOKEN,
@@ -49,6 +55,8 @@ const ENV = {
   QLTY_API_TOKEN: QLTY_TOKEN,
   AIKIDO_CLIENT_ID: AIKIDO_ID,
   AIKIDO_CLIENT_SECRET: AIKIDO_SECRET,
+  TAILSCALE_CLIENT_ID: TAILSCALE_ID,
+  TAILSCALE_CLIENT_SECRET: TAILSCALE_SECRET,
   REPLICATE_API_KEY: 'not-a-real-replicate-key-EXAMPLE-VALUE-FOR-TESTS',
   FIRECRAWL_API_KEY: 'not-a-real-firecrawl-key-EXAMPLE-VALUE-FOR-TESTS',
   COMMUNITY_DAYS_API_KEY: 'cdo_test_not-a-real-community-days-key-EXAMPLE',
@@ -140,6 +148,7 @@ describe('the probe table', () => {
       'firecrawl',
       'communityDays',
       'cloudflare',
+      'tailscale',
     ]);
     for (const name of PROBE_NAMES) {
       const probe = PROBES[name];
@@ -171,6 +180,8 @@ describe('the probe table', () => {
     // Community Days answers 403 for "API access not approved yet", which is
     // not a wrong key (#1823).
     expect(PROBES.communityDays.reportsKeyVerdict).toBe(false);
+    // A refused Tailscale exchange could be the id or the secret (#2140).
+    expect(PROBES.tailscale.reportsKeyVerdict).toBe(false);
   });
 
   it('asks Replicate and Firecrawl read-only questions that spend nothing', () => {
@@ -216,8 +227,8 @@ describe('the probe table', () => {
     expect(url).toBe('https://api.podbean.com/v1/podcast');
     expect(JSON.stringify(headers)).not.toContain(PODBEAN_SECRET);
     expect(typeof PROBES.podbean.authenticate).toBe('function');
-    // Only Podbean and Aikido exchange a token; every other probe goes straight to its GET.
-    for (const name of PROBE_NAMES.filter((n) => !['podbean', 'aikido'].includes(n))) {
+    // Only Podbean, Aikido and Tailscale exchange a token; every other probe goes straight to its GET.
+    for (const name of PROBE_NAMES.filter((n) => !['podbean', 'aikido', 'tailscale'].includes(n))) {
       expect(PROBES[name].authenticate, name).toBeNull();
     }
   });
@@ -861,5 +872,154 @@ describe('the Aikido probe', () => {
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(bodyOf(res)).toMatchObject({ ok: false, code: 'INTEGRATION_NOT_CONFIGURED' });
     expect(bodyOf(res).error).toContain('AIKIDO_CLIENT_SECRET');
+  });
+});
+
+describe('the Tailscale probe (#2140)', () => {
+  const sequence = (...answers) => {
+    const queue = [...answers];
+    return vi.fn(async () => {
+      const next = queue.shift();
+      if (next instanceof Error) throw next;
+      return { ok: next.status < 300, status: next.status, text: async () => next.text };
+    });
+  };
+  const tokenOk = {
+    status: 200,
+    text: `{"access_token":"${TAILSCALE_TOKEN}","token_type":"Bearer","expires_in":3600,"scope":"devices:core:read"}`,
+  };
+  // Made-up devices: no real machine, tailnet or address.
+  const devices = (list) => ({ status: 200, text: JSON.stringify({ devices: list }) });
+  const LAB = {
+    hostname: 'example-lab',
+    tags: ['tag:hcw-lab'],
+    connectedToControl: true,
+    lastSeen: '2026-12-05T00:00:00Z',
+  };
+  const LAPTOP = {
+    hostname: 'example-laptop',
+    tags: [],
+    connectedToControl: false,
+    lastSeen: '2026-12-01T00:00:00Z',
+  };
+  const run = (fetchImpl, env = ENV, context = ctx()) =>
+    createConnectionProbe({ guard: allow, env, readKey, fetch: fetchImpl })(
+      req({ probe: 'tailscale' }),
+      context
+    );
+
+  it('builds a request that carries no credential and names no tailnet', () => {
+    expect(PROBES.tailscale.settings).toEqual(['TAILSCALE_CLIENT_ID', 'TAILSCALE_CLIENT_SECRET']);
+    const { url, headers } = PROBES.tailscale.buildRequest({ values: ENV });
+    expect(url).toBe('https://api.tailscale.com/api/v2/tailnet/-/devices');
+    expect(JSON.stringify(headers)).not.toContain(TAILSCALE_SECRET);
+  });
+
+  it('exchanges the client ID and secret as form fields for a token, then reads the device list with it', async () => {
+    const fetchImpl = sequence(tokenOk, devices([LAB, LAPTOP]));
+    const res = await run(fetchImpl);
+
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    const [[tokenUrl, tokenInit], [getUrl, getInit]] = fetchImpl.mock.calls;
+    expect(tokenUrl).toBe(TAILSCALE_PROBE.tokenUrl);
+    expect(tokenUrl).toBe('https://api.tailscale.com/api/v2/oauth/token');
+    expect(tokenInit.method).toBe('POST');
+    expect(tokenInit.headers['Content-Type']).toBe('application/x-www-form-urlencoded');
+    const form = new URLSearchParams(tokenInit.body);
+    expect(form.get('client_id')).toBe(TAILSCALE_ID);
+    expect(form.get('client_secret')).toBe(TAILSCALE_SECRET);
+    expect(getUrl).toBe('https://api.tailscale.com/api/v2/tailnet/-/devices');
+    expect(getInit.method).toBe('GET');
+    expect(getInit.headers.Authorization).toBe(`Bearer ${TAILSCALE_TOKEN}`);
+
+    expect(bodyOf(res)).toEqual({
+      ok: true,
+      status: 200,
+      data: { devices: 2, online: 1, labHost: 'online' },
+    });
+    for (const secret of [TAILSCALE_TOKEN, TAILSCALE_SECRET, encodeURIComponent(TAILSCALE_SECRET)]) {
+      expect(res.body).not.toContain(secret);
+    }
+  });
+
+  it('never relays a device name, and never logs one', async () => {
+    const context = ctx();
+    const res = await run(sequence(tokenOk, devices([LAB, LAPTOP])), ENV, context);
+    expect(res.body).not.toContain('example-lab');
+    expect(res.body).not.toContain('example-laptop');
+    const logged = JSON.stringify([
+      context.log.mock.calls,
+      context.warn.mock.calls,
+      context.error.mock.calls,
+    ]);
+    expect(logged).not.toContain('example-');
+  });
+
+  it('redacts the secret from a token endpoint that echoes the form body back', async () => {
+    const echoed = new URLSearchParams({
+      client_id: TAILSCALE_ID,
+      client_secret: TAILSCALE_SECRET,
+    }).toString();
+    const fetchImpl = sequence({
+      status: 400,
+      text: `{"error":"invalid_request","error_description":"${echoed}"}`,
+    });
+    const res = await run(fetchImpl);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(res.body).not.toContain(TAILSCALE_SECRET);
+    expect(res.body).not.toContain(encodeURIComponent(TAILSCALE_SECRET));
+  });
+
+  it('answers a refused exchange as a credential state, without the GET', async () => {
+    const fetchImpl = sequence({ status: 401, text: '{"error":"invalid_client"}' });
+    const res = await run(fetchImpl);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(res.status).toBe(200);
+    expect(bodyOf(res)).toEqual({
+      ok: false,
+      status: 401,
+      error: 'Tailscale refused the OAuth client ID and secret.',
+    });
+  });
+
+  it('says which scope is missing when the device list is refused', async () => {
+    const res = await run(sequence(tokenOk, { status: 403, text: '{"message":"insufficient scope"}' }));
+    expect(bodyOf(res).ok).toBe(false);
+    expect(bodyOf(res).error).toContain('devices:core:read');
+  });
+
+  it('says which setting is missing before calling anything', async () => {
+    const fetchImpl = vi.fn();
+    const res = await run(fetchImpl, { TAILSCALE_CLIENT_ID: TAILSCALE_ID });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(bodyOf(res)).toMatchObject({ ok: false, code: 'INTEGRATION_NOT_CONFIGURED' });
+    expect(bodyOf(res).error).toContain('TAILSCALE_CLIENT_SECRET');
+  });
+
+  it('tells the lab host apart: by its tag, by its machine name, offline, or not joined yet', () => {
+    expect(summarizeTailscaleDevices({ devices: [LAPTOP] })).toEqual({
+      devices: 1,
+      online: 0,
+      labHost: 'not-joined',
+    });
+    expect(
+      summarizeTailscaleDevices({ devices: [{ ...LAB, connectedToControl: false }] }).labHost
+    ).toBe('offline');
+    expect(
+      summarizeTailscaleDevices({
+        devices: [{ hostname: 'HCW-LAB', tags: [], connectedToControl: true }],
+      }).labHost
+    ).toBe('online');
+    expect(summarizeTailscaleDevices({ devices: [] })).toEqual({
+      devices: 0,
+      online: 0,
+      labHost: 'not-joined',
+    });
+    // An answer that is not a device list is not counted as zero devices.
+    expect(summarizeTailscaleDevices({ message: 'x' })).toEqual({
+      devices: null,
+      online: null,
+      labHost: null,
+    });
   });
 });
