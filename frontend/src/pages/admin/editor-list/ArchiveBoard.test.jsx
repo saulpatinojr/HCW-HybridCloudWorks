@@ -56,6 +56,20 @@ beforeEach(() => {
 });
 
 describe('ArchiveBoard', () => {
+  // The button that opens the board says whether it is open, as the
+  // Hotlinked images and Slug toggles on the same Page do (#2064).
+  it('says on its open and close button whether the board is open', () => {
+    render(
+      <AdminRoleProvider value="publisher">
+        <ArchiveBoard archivedList={[archived(1)]} loading={false} />
+      </AdminRoleProvider>
+    );
+    const toggle = screen.getByRole('button', { name: /^Archive \(/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('lists the archived rows, each with Restore to live and Delete permanently', () => {
     renderOpen();
     expect(screen.getByRole('heading', { name: 'Archive (2)' })).toBeInTheDocument();
@@ -149,14 +163,16 @@ describe('ArchiveBoard', () => {
       expect(screen.getByRole('button', { name: 'Archived Date' })).toBeInTheDocument();
     });
 
-    it('says Z to A and A to Z for Technology, in the order it draws', () => {
+    // A name opens A to Z, as a list of names is read; it opened Z to A
+    // before, because every new sort started on `desc` (#2064).
+    it('starts Technology A to Z, and turns round to Z to A, in the order it draws', () => {
       renderOpen(PAGES);
       fireEvent.click(screen.getByRole('button', { name: 'Technology' }));
-      expect(titles()).toEqual(['Page mid', 'Page new', 'Page old']);
-      expect(screen.getByText(/Sorted by Technology, Z to A\./)).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Technology, Z to A' }));
       expect(titles()).toEqual(['Page old', 'Page new', 'Page mid']);
       expect(screen.getByText(/Sorted by Technology, A to Z\./)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Technology, A to Z' }));
+      expect(titles()).toEqual(['Page mid', 'Page new', 'Page old']);
+      expect(screen.getByText(/Sorted by Technology, Z to A\./)).toBeInTheDocument();
     });
   });
 

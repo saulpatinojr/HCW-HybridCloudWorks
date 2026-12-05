@@ -103,6 +103,22 @@ describe('reject, restore, recall', () => {
     expect(postJSON).not.toHaveBeenCalled();
   });
 
+  it('names a failed unpublish after the button that was pressed (#2064)', async () => {
+    unpublishToInspected.mockRejectedValueOnce(
+      new Error('Cannot unpublish content from status editing')
+    );
+    const { result } = renderHook(() => useContentTransitions());
+    await act(() => result.current.recall('e', { currentStatus: 'editing', label: 'Unpublish' }));
+    expect(result.current.errors.e).toBe(
+      'Unpublish failed: Cannot unpublish content from status editing'
+    );
+
+    // The review board's button is called Recall, and its failure still is.
+    unpublishToInspected.mockRejectedValueOnce(new Error('HTTP 403'));
+    await act(() => result.current.recall('f', { currentStatus: 'published' }));
+    expect(result.current.errors.f).toBe('Recall failed: HTTP 403');
+  });
+
   it('tracks the verb in flight per item, so one card spinning leaves its neighbours alone', async () => {
     let release;
     postJSON.mockReturnValue(new Promise((resolve) => (release = resolve)));

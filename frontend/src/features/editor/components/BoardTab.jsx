@@ -90,6 +90,8 @@ function SectionBoardCard({
           variant="ghost"
           size="sm"
           className="h-6 px-2 text-xs shrink-0"
+          aria-label={`Edit section: ${heading || item.section.title || 'untitled'}`}
+          title="Edit this section"
           onClick={(e) => {
             e.stopPropagation();
             onSelectSection(item.sectionIndex);
@@ -119,6 +121,9 @@ function ModuleBoardCard({
   else if (isDraggingOver) border = 'border-primary bg-primary/5 shadow-md';
 
   const ALIGN_OPTIONS = ['left', 'right', 'all'];
+  // The pencil and the bin show only an icon, so each says in words what it
+  // does, for a screen reader and as a tooltip.
+  const moduleName = `${String(item.module.type || 'module').replace(/_/g, ' ')} module`;
 
   return (
     <div
@@ -170,6 +175,8 @@ function ModuleBoardCard({
             variant="ghost"
             size="sm"
             className="h-6 px-2"
+            aria-label={`Edit ${moduleName}`}
+            title={`Edit ${moduleName}`}
             onClick={(e) => {
               e.stopPropagation();
               onEditModule(item.globalModuleIndex);
@@ -182,6 +189,8 @@ function ModuleBoardCard({
             variant="ghost"
             size="sm"
             className="h-6 px-2 text-destructive hover:text-destructive"
+            aria-label={`Delete ${moduleName}`}
+            title={`Delete ${moduleName}`}
             onClick={(e) => {
               e.stopPropagation();
               onDeleteModule(item.globalModuleIndex);

@@ -25,6 +25,7 @@ import {
   filterAndSortLiveItems,
   getContentType,
   getProviderDisplay,
+  getTypeLabel,
 } from './editor-list/editorItems';
 import { PenLine, Search, Loader2, Clock3, PenTool } from 'lucide-react';
 
@@ -63,7 +64,7 @@ function DraftItemRow({ item }) {
           <span
             className={`inline-flex px-1.5 py-0.5 rounded text-xs font-medium ${TYPE_BADGE[type] || TYPE_BADGE.blog}`}
           >
-            {type}
+            {getTypeLabel(item)}
           </span>
           <StatusBadge content={item} size="xs" />
           <TaxonomyChips item={item} className="max-w-full" />
@@ -107,6 +108,11 @@ export default function EditorListPage() {
   // read alone is re-keyed, so the page shows on the live board without a
   // reload (the archive board drops its own row).
   const [liveRead, setLiveRead] = useState(0);
+  // An archive on a live row moves the page from the live board to the
+  // Archive board: both reads are re-keyed after it succeeds, so the row
+  // leaves at once. It stayed until a reload, and a second press then got
+  // the server's "Invalid transition" (#2064).
+  const [archivedRead, setArchivedRead] = useState(0);
   const {
     data: liveItems,
     loading: liveLoading,
@@ -121,7 +127,7 @@ export default function EditorListPage() {
     error: archiveError,
   } = usePublicData(
     () => listContent(`status=${ARCHIVED_STATUS}&limit=${LIST_PAGE}`),
-    authReady ? `editor:archived:${attempt}` : ''
+    authReady ? `editor:archived:${attempt}:${archivedRead}` : ''
   );
   const {
     data: draftItems,
@@ -196,6 +202,7 @@ export default function EditorListPage() {
     const result = await transitions.recall(item.id, {
       currentStatus,
       reviewNotes: `Unpublished from Editor board (was ${currentStatus || 'unknown'}) - returned to review queue`,
+      label: 'Unpublish',
     });
     setActionId('');
     if (result) navigate('/admin/review-queue');
@@ -205,12 +212,16 @@ export default function EditorListPage() {
   const doArchive = async (item) => {
     setActionError('');
     setActionId(item.id);
-    await transitions.transition(item, ARCHIVED_STATUS, {
+    const result = await transitions.transition(item, ARCHIVED_STATUS, {
       markLive: false,
       reviewNotes: 'Archived from Editor board',
       label: 'Archive',
     });
     setActionId('');
+    if (result) {
+      setLiveRead((n) => n + 1);
+      setArchivedRead((n) => n + 1);
+    }
   };
 
   /** The search and type filters, the error or truncation line, then the drafts and live rows. */
@@ -359,7 +370,7 @@ export default function EditorListPage() {
       <ConfirmModal
         open={Boolean(archiveTarget)}
         title="Archive this article?"
-        description="This removes it from the live site and moves it to the Archive board. It won't appear in the publish queue."
+        description="This removes it from the live site and moves it to the Archive board below. It is not listed on the Publish page or the Review Queue until it is restored."
         confirmLabel="Archive"
         onConfirm={() => {
           const item = archiveTarget;

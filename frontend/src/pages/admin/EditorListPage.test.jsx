@@ -181,8 +181,44 @@ describe('EditorListPage', () => {
       expect(recall).toHaveBeenCalledTimes(1);
       expect(recall).toHaveBeenCalledWith(
         'live-1',
-        expect.objectContaining({ currentStatus: 'published' })
+        // A failure is named after the button: "Unpublish failed", not
+        // "Recall failed" (#2064).
+        expect.objectContaining({ currentStatus: 'published', label: 'Unpublish' })
       );
+    });
+
+    /**
+     * A row can be live while its stage is Editing. The server refuses both
+     * Unpublish and Archive from there for every role, so the row switches
+     * them off and says why, before any confirm step (#2064).
+     */
+    it('switches off Unpublish and Archive on a live row in a stage the server refuses, and says why', async () => {
+      getJSON.mockImplementation(answerWith([{ ...liveItem(1), contentStatus: 'editing' }]));
+      renderWithQueue('publisher');
+
+      const reason = await screen.findByText(
+        'Unpublish needs a published or approved page, and Archive a published or rejected one; this one is Editing. Press Edit to move it on first.'
+      );
+      for (const name of ['Unpublish', 'Archive']) {
+        const button = screen.getByRole('button', { name });
+        expect(button, name).toBeDisabled();
+        expect(button, name).toHaveAttribute('aria-describedby', reason.id);
+        fireEvent.click(button);
+      }
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(recall).not.toHaveBeenCalled();
+      expect(transition).not.toHaveBeenCalled();
+    });
+
+    it('offers Unpublish on an approved live row and says only Archive is unavailable', async () => {
+      getJSON.mockImplementation(answerWith([{ ...liveItem(1), contentStatus: 'approved' }]));
+      renderWithQueue('publisher');
+
+      expect(
+        await screen.findByText('Archive needs a published or rejected page; this one is Approved.')
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Unpublish' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Archive' })).toBeDisabled();
     });
 
     it('as editor, a press on Unpublish or Archive opens no confirm step and asks for nothing', async () => {
@@ -201,6 +237,71 @@ describe('EditorListPage', () => {
       expect(recall).not.toHaveBeenCalled();
       expect(transition).not.toHaveBeenCalled();
     });
+  });
+
+  /**
+   * Archive on a live row (#2064). The row stayed on the live board until a
+   * reload, so a second press got the server's "Invalid transition". Both
+   * lists are read again after the archive, and the row moves across.
+   */
+  it('reads the live and archived lists again after an Archive, and the row moves to the Archive board', async () => {
+    let live = [liveItem(1)];
+    let archived = [];
+    getJSON.mockImplementation((path) => {
+      if (path.includes('live=true')) return Promise.resolve({ items: live });
+      return Promise.resolve({ items: path.includes('archived') ? archived : [] });
+    });
+    const reads = (part) => getJSON.mock.calls.filter(([path]) => path.includes(part)).length;
+    render(
+      <MemoryRouter>
+        <AdminRoleProvider value="publisher">
+          <EditorListPage />
+        </AdminRoleProvider>
+      </MemoryRouter>
+    );
+    expect(await screen.findByText('Live item 1')).toBeInTheDocument();
+    expect(reads('live=true')).toBe(1);
+    expect(reads('status=archived')).toBe(1);
+
+    transition.mockResolvedValueOnce({ success: true, from: 'published', to: 'archived' });
+    live = [];
+    archived = [{ ...liveItem(1), Live: false, contentStatus: 'archived' }];
+    fireEvent.click(screen.getByRole('button', { name: 'Archive' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).not.toHaveTextContent(/publish queue/i);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Archive' }));
+
+    await waitFor(() => expect(reads('live=true')).toBe(2));
+    expect(reads('status=archived')).toBe(2);
+    expect(transition).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'live-1' }),
+      'archived',
+      expect.objectContaining({ markLive: false })
+    );
+    expect(await screen.findByRole('heading', { name: 'Archive (1)' })).toBeInTheDocument();
+  });
+
+  it('keeps the lists as they are when the Archive is refused', async () => {
+    getJSON.mockImplementation(answerWith([liveItem(1)]));
+    const liveReads = () =>
+      getJSON.mock.calls.filter(([path]) => path.includes('live=true')).length;
+    render(
+      <MemoryRouter>
+        <AdminRoleProvider value="publisher">
+          <EditorListPage />
+        </AdminRoleProvider>
+      </MemoryRouter>
+    );
+    expect(await screen.findByText('Live item 1')).toBeInTheDocument();
+
+    transition.mockResolvedValueOnce(null);
+    fireEvent.click(screen.getByRole('button', { name: 'Archive' }));
+    fireEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Archive' })
+    );
+
+    await waitFor(() => expect(transition).toHaveBeenCalledTimes(1));
+    expect(liveReads()).toBe(1);
   });
 
   /**

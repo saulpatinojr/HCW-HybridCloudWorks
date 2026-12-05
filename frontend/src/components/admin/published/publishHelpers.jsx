@@ -68,6 +68,8 @@ export function getItemTypeLabel(item) {
       return 'Architecture';
     case 'coder_corner':
       return 'Coder Corner';
+    case 'interview':
+      return 'Interview';
     case 'news':
       return 'News / RSS';
     case 'blog':

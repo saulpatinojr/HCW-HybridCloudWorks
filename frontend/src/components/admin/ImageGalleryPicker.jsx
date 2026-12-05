@@ -62,7 +62,7 @@ function pickerState({ error, loading, empty, filtered, retry }) {
 export function ImageGalleryPicker({
   onSelect,
   provider = '',
-  title = 'Add From Image Gallery',
+  title = 'From Image Gallery',
   selectLabel = 'Add Image',
 }) {
   const [items, setItems] = useState([]);
