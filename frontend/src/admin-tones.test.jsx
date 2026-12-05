@@ -182,7 +182,7 @@ describe('the calendar: nothing with a status colour is faded', () => {
     expect(cell.className).toMatch(/bg-muted/);
     expect(within(cell).getByText('2')).toHaveClass('text-muted-foreground');
     // A day inside the month has neither.
-    const inside = [...container.querySelectorAll('[role="gridcell"]')].find(
+    const inside = [...container.querySelectorAll('[role="cell"]')].find(
       (one) => !one.hasAttribute('data-outside-month')
     );
     expect(inside.className).not.toMatch(/bg-muted/);
@@ -196,7 +196,7 @@ describe('the calendar: nothing with a status colour is faded', () => {
       <WeekView cursor={cursor} days={days} conflicts={new Set(['week'])} today={cursor} />
     );
     const chip = within(container).getByRole('button', { name: /, failed/ });
-    expect(faded(chip.closest('[role="gridcell"]'))).toEqual([]);
+    expect(faded(chip.closest('[role="cell"]'))).toEqual([]);
   });
 });
 

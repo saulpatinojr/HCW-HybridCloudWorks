@@ -11,7 +11,7 @@
 import { createRequire } from 'node:module';
 import { apiAnswersFor } from '../e2e/fixtures/contrast-pages.js';
 import { IdentityStub } from '../e2e/fixtures/entra.js';
-import { settleAdminPage } from './axe-admin-page.mjs';
+import { hiddenScrollAreasIn, settleAdminPage } from './axe-admin-page.mjs';
 import { errorResult, scanResult } from './axe-theme-report.mjs';
 
 const require = createRequire(import.meta.url);
@@ -70,14 +70,21 @@ export async function openThemeContext(browser, theme) {
   return context;
 }
 
-/** One public route, on the theme's shared page. */
+/**
+ * One public route, on the theme's shared page. A public page scrolls the
+ * window, which axe follows, but a box inside it that scrolls on its own
+ * (a wide table, a code block) hides the rest of its text from axe. Such
+ * boxes are listed on the route's row and in the report, not failed on
+ * (#2041): what they hide was not checked, and the report says where.
+ */
 export async function scanPublicRoute(page, theme, route) {
   const url = `${BASE_URL}${route}`;
   try {
     await page.goto(url, { waitUntil: 'networkidle' });
     // Wait for hydration; theme class must be present on <html>.
     await waitForTheme(page, theme);
-    return scanResult(theme, route, url, await runAxeOnPage(page));
+    const hiddenAreas = await hiddenScrollAreasIn(page, 'body');
+    return scanResult(theme, route, url, await runAxeOnPage(page), hiddenAreas);
   } catch (err) {
     return errorResult(theme, route, url, err);
   }
