@@ -31,6 +31,57 @@ const requirement = (id, label, description, { evidenceTypes, minCount, weight }
   weight,
 });
 
+/**
+ * The two counted AWS community rows (content, community engagement), shared
+ * by the AWS seeds that use them as their starting set. A function, so each
+ * seed gets its own row objects.
+ */
+const awsCommunityRequirements = () => [
+  requirement('content', 'AWS content', `Public articles, videos or tutorials on AWS. ${EDIT_NOTE}`, {
+    evidenceTypes: ['content', 'newsletter', 'listen-and-learn'],
+    minCount: 4,
+    weight: 3,
+  }),
+  requirement(
+    'community',
+    'Community engagement',
+    `Talks, user groups, meetups, workshops or answering questions. ${EDIT_NOTE}`,
+    { evidenceTypes: ['speaking', 'labs', 'manual'], minCount: 2, weight: 2 }
+  ),
+];
+
+/**
+ * The Coder community rows (chats, people helped, the star, templates and
+ * labs), shared by the Coder seeds that use them. A function, so each seed
+ * gets its own row objects.
+ */
+const coderCommunityRequirements = () => [
+  requirement(
+    'chats',
+    'Community chats',
+    `Coder community chats taken part in, one row each, recorded by hand with the date. ${EDIT_NOTE}`,
+    { evidenceTypes: ['manual'], minCount: 5, weight: 2 }
+  ),
+  requirement(
+    'help',
+    'People helped in #help',
+    `Questions answered in #help on the Coder Discord, one row per person helped. ${EDIT_NOTE}`,
+    { evidenceTypes: ['manual'], minCount: 2, weight: 3 }
+  ),
+  requirement(
+    'star',
+    'Repository starred',
+    `The Coder GitHub repository starred, recorded once by hand. ${EDIT_NOTE}`,
+    { evidenceTypes: ['manual'], minCount: 1, weight: 1 }
+  ),
+  requirement(
+    'templates',
+    'Public Coder templates and labs',
+    `Public Coder templates and the labs built on them. ${EDIT_NOTE}`,
+    { evidenceTypes: ['labs'], minCount: 1, weight: 2 }
+  ),
+];
+
 /** One official application question, in the section the form puts it. */
 const question = (id, section, prompt, kind, extra = {}) => ({
   id,
@@ -1407,17 +1458,7 @@ export const DEFAULT_PROGRAMS = Object.freeze([
     renewalCadence: 'annual',
     expirationRule: `A one-year membership; renewal looks at continued community engagement. ${EDIT_NOTE}`,
     requirements: [
-      requirement('content', 'AWS content', `Public articles, videos or tutorials on AWS. ${EDIT_NOTE}`, {
-        evidenceTypes: ['content', 'newsletter', 'listen-and-learn'],
-        minCount: 4,
-        weight: 3,
-      }),
-      requirement(
-        'community',
-        'Community engagement',
-        `Talks, user groups, meetups, workshops or answering questions. ${EDIT_NOTE}`,
-        { evidenceTypes: ['speaking', 'labs', 'manual'], minCount: 2, weight: 2 }
-      ),
+      ...awsCommunityRequirements(),
       requirement('certs', 'AWS certifications', `Not required; they show depth. ${EDIT_NOTE}`, {
         evidenceTypes: ['certifications'],
         minCount: 1,
@@ -1563,32 +1604,7 @@ export const DEFAULT_PROGRAMS = Object.freeze([
     applicationWindow: { opens: null, closes: null, note: 'Rolling; no cohort dates.' },
     renewalCadence: 'annual',
     expirationRule: 'Year-long programme; quarterly activity audits after the first year.',
-    requirements: [
-      requirement(
-        'chats',
-        'Community chats',
-        `Coder community chats taken part in, one row each, recorded by hand with the date. ${EDIT_NOTE}`,
-        { evidenceTypes: ['manual'], minCount: 5, weight: 2 }
-      ),
-      requirement(
-        'help',
-        'People helped in #help',
-        `Questions answered in #help on the Coder Discord, one row per person helped. ${EDIT_NOTE}`,
-        { evidenceTypes: ['manual'], minCount: 2, weight: 3 }
-      ),
-      requirement(
-        'star',
-        'Repository starred',
-        `The Coder GitHub repository starred, recorded once by hand. ${EDIT_NOTE}`,
-        { evidenceTypes: ['manual'], minCount: 1, weight: 1 }
-      ),
-      requirement(
-        'templates',
-        'Public Coder templates and labs',
-        `Public Coder templates and the labs built on them. ${EDIT_NOTE}`,
-        { evidenceTypes: ['labs'], minCount: 1, weight: 2 }
-      ),
-    ],
+    requirements: coderCommunityRequirements(),
     recommendedActivities: [
       'Record each community chat as manual evidence on the day',
       'Answer two questions in #help on the Coder Discord and log each',
@@ -1598,8 +1614,10 @@ export const DEFAULT_PROGRAMS = Object.freeze([
   {
     // Added on the owner's request (#2026). An unofficial recognition: AWS
     // publishes no page, rules or application for it, so nothing below is
-    // read from a source. The requirements copy AWS Community Builders' as a
-    // starting point, and the unknowns are left empty for the owner to fill.
+    // read from a source. The requirements are AWS Community Builders' two
+    // counted rows as a starting point, with no criteria listed and no
+    // certification row, since nothing says one is needed; the unknowns are
+    // left empty for the owner to fill.
     id: 'program-aws-gold-jacket',
     name: 'AWS Gold Jacket',
     provider: 'AWS',
@@ -1608,7 +1626,7 @@ export const DEFAULT_PROGRAMS = Object.freeze([
       'AWS Gold Jacket: an unofficial community recognition, not an official AWS program. AWS publishes no program page, rules or application for it, so the eligibility, requirements and renewal below are starting points copied from a comparable AWS community program. Edit them to match what the community that awards it expects.',
     applicationUrl: null,
     eligibility: [`No published eligibility: an unofficial community recognition. ${EDIT_NOTE}`],
-    criteria: ['AWS content', 'Community engagement', 'AWS certifications'],
+    criteria: [],
     applicationWindow: {
       opens: null,
       closes: null,
@@ -1616,33 +1634,19 @@ export const DEFAULT_PROGRAMS = Object.freeze([
     },
     renewalCadence: 'ongoing',
     expirationRule: `No published expiry or renewal. ${EDIT_NOTE}`,
-    requirements: [
-      requirement('content', 'AWS content', `Public articles, videos or tutorials on AWS. ${EDIT_NOTE}`, {
-        evidenceTypes: ['content', 'newsletter', 'listen-and-learn'],
-        minCount: 4,
-        weight: 3,
-      }),
-      requirement(
-        'community',
-        'Community engagement',
-        `Talks, user groups, meetups, workshops or answering questions. ${EDIT_NOTE}`,
-        { evidenceTypes: ['speaking', 'labs', 'manual'], minCount: 2, weight: 2 }
-      ),
-      requirement('certs', 'AWS certifications', `Not required; they show depth. ${EDIT_NOTE}`, {
-        evidenceTypes: ['certifications'],
-        minCount: 1,
-        weight: 1,
-      }),
-    ],
+    requirements: awsCommunityRequirements(),
     recommendedActivities: [
       'Record AWS contributions with their links and dates as they happen',
+      'File AWS certifications as evidence: they show depth, though nothing says they are needed',
       'Edit the requirements once the community’s expectations are known',
     ],
   },
   // Added for the owner's ticket #2027. The rules below are the program page's
   // as the owner read them on 2026-12-01 (named in the description). The page
   // gives no count for sharing announcements or for Discord activity, so those
-  // two are recommended activities, not counted requirements.
+  // two are recommended activities, not counted requirements. The private beta
+  // rule is a share of the invitations received (60%), which a fixed count
+  // cannot hold, so it is a recommended activity too.
   {
     id: 'program-kiro-ambassador',
     name: 'Kiro Ambassador',
@@ -1682,12 +1686,6 @@ export const DEFAULT_PROGRAMS = Object.freeze([
         { evidenceTypes: ['manual'], minCount: 4, weight: 3 }
       ),
       requirement(
-        'betas',
-        'Private betas taken part in',
-        `Private beta invitations taken part in, one row each, recorded by hand. The program asks for at least 60% of the invitations received; set this number to match the invitations as they arrive. ${EDIT_NOTE}`,
-        { evidenceTypes: ['manual'], minCount: 1, weight: 2 }
-      ),
-      requirement(
         'calls',
         'Product and engineering calls',
         `Product and engineering calls joined — monthly, with quarterly leadership calls — one row each, recorded by hand with the date: twelve over the one-year term. ${EDIT_NOTE}`,
@@ -1697,7 +1695,8 @@ export const DEFAULT_PROGRAMS = Object.freeze([
     recommendedActivities: [
       'Record each piece about Kiro, or each community event hosted, as evidence when it happens',
       'Log the quarter’s product feedback by hand before the quarter ends',
-      'Log each private beta and each product or engineering call by hand on the day',
+      'Take part in at least 60% of the private beta invitations received, and log each beta by hand on the day',
+      'Log each product or engineering call by hand on the day',
       'Share Kiro announcements on your channels',
       'Stay active in the Kiro Discord',
       'Budget roughly 3 to 4 hours a month',
@@ -1731,32 +1730,7 @@ export const DEFAULT_PROGRAMS = Object.freeze([
     expirationRule: `Not stated by the program. ${EDIT_NOTE}`,
     // The program publishes no activity requirements; these mirror the Coder
     // Champion seed so the owner has a starting set to edit.
-    requirements: [
-      requirement(
-        'chats',
-        'Community chats',
-        `Coder community chats taken part in, one row each, recorded by hand with the date. ${EDIT_NOTE}`,
-        { evidenceTypes: ['manual'], minCount: 5, weight: 2 }
-      ),
-      requirement(
-        'help',
-        'People helped in #help',
-        `Questions answered in #help on the Coder Discord, one row per person helped. ${EDIT_NOTE}`,
-        { evidenceTypes: ['manual'], minCount: 2, weight: 3 }
-      ),
-      requirement(
-        'star',
-        'Repository starred',
-        `The Coder GitHub repository starred, recorded once by hand. ${EDIT_NOTE}`,
-        { evidenceTypes: ['manual'], minCount: 1, weight: 1 }
-      ),
-      requirement(
-        'templates',
-        'Public Coder templates and labs',
-        `Public Coder templates and the labs built on them. ${EDIT_NOTE}`,
-        { evidenceTypes: ['labs'], minCount: 1, weight: 2 }
-      ),
-    ],
+    requirements: coderCommunityRequirements(),
     recommendedActivities: [
       'Apply through the Coder Homelab Request Form with the homelab setup and planned Coder use',
       'Join the Coder Discord, so the invitation to the homelab-program channel can reach you',

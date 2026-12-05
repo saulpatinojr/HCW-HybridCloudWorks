@@ -44,6 +44,11 @@ const MENTORSHIP = seedWith('with mentorship', (p) => has(p, 'mentorship'));
  * point (#2080), so the yearly renewal is what tells the two apart.
  */
 const CHATS = seedWith('with chats, renewed yearly', (p) => has(p, 'chats') && p.renewalCadence === 'annual');
+/** The rolling seed that starts from the same chats rows, with no renewal stated (#2080). */
+const ROLLING_CHATS = seedWith(
+  'with chats, no renewal stated',
+  (p) => has(p, 'chats') && p.renewalCadence === 'ongoing'
+);
 /** The seed with a quarterly upkeep rule. */
 const QUARTERLY = seedWith('with upkeep', (p) => p.upkeep);
 /** The seed with a frequency grid among its questions (the child's scale aside). */
@@ -54,6 +59,10 @@ const GRID = seedWith('with a grid', (p) =>
 const CHILD = seedWith('with a parent', (p) => p.parentProgramId);
 const PARENT = seedWith('that is a parent', (p) => p.id === CHILD.parentProgramId);
 const WAITLISTED = seedWith('with a waitlist', (p) => /waitlist/.test(p.applicationWindow?.note ?? ''));
+/** The unofficial recognition: no published page, rules or criteria (#2026). */
+const UNOFFICIAL = seedWith('that is unofficial', (p) => /\bunofficial\b/i.test(p.description));
+/** The seed that counts product and engineering calls (#2027). */
+const CALLS = seedWith('with calls', (p) => has(p, 'calls'));
 
 describe('ambassador seed programs (ADR 0033 §4)', () => {
   it('exports a frozen list of default programs', () => {
@@ -251,6 +260,91 @@ describe('the published rules read on 2026-10-20', () => {
       ['templates', 1, 2, ['labs']],
     ]);
     expect(chats.applicationWindow).toEqual({ opens: null, closes: null, note: 'Rolling; no cohort dates.' });
+  });
+
+  it('seeds the unofficial recognition with no link, no criteria and the two counted community rows', () => {
+    const unofficial = UNOFFICIAL;
+    // The stored id is what a saved program is matched on; pinned by digest.
+    expect(digestOf(unofficial.id)).toBe(
+      'd0b7211fc10a1198ffb73d1cea193a448f4fc79bf472b8d07300908e8567f3c9'
+    );
+    expect(unofficial).toMatchObject({
+      provider: 'AWS',
+      category: 'community-expert',
+      applicationUrl: null,
+      renewalCadence: 'ongoing',
+      criteria: [],
+    });
+    expect(unofficial.description).toMatch(
+      /^[^:]+: an unofficial community recognition, not an official AWS program\./
+    );
+    expect(unofficial.applicationWindow).toMatchObject({ opens: null, closes: null });
+    // A starting set only: every row says it is to be edited, and none asks for
+    // a certification, since nothing says one is needed.
+    expect(unofficial.requirements.map(rule)).toEqual([
+      ['content', 4, 3, ['content', 'newsletter', 'listen-and-learn']],
+      ['community', 2, 2, ['speaking', 'labs', 'manual']],
+    ]);
+    for (const req of unofficial.requirements) {
+      expect(req.description).toMatch(/Edit to match the current program rules\.$/);
+    }
+    expect(digestOf(unofficial.description)).toBe(
+      'dfd8f9ab597bef3d735312f24567916299b4883dbc476cc4cd6c3d420aa07f71'
+    );
+  });
+
+  it('seeds the calls program with its published rules: rolling, a one-year term and three counted rows', () => {
+    const calls = CALLS;
+    expect(calls).toMatchObject({
+      provider: 'AWS',
+      category: 'developer-advocacy',
+      applicationUrl: 'https://kiro.dev/ambassadors/',
+      renewalCadence: 'annual',
+      expirationRule:
+        'One-year term from acceptance; renewal is based on the quality of contributions.',
+    });
+    expect(calls.applicationWindow).toEqual({ opens: null, closes: null, note: 'Rolling; no deadline.' });
+    expect(calls.eligibility).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^Rolling applications/),
+        expect.stringMatching(/^Open globally/),
+      ])
+    );
+    // The share-of-invitations beta rule cannot be a fixed count, so it is a
+    // recommended activity, as are the two asks the page gives no count for.
+    expect(calls.requirements.map(rule)).toEqual([
+      ['content', 12, 3, ['content', 'newsletter', 'listen-and-learn', 'speaking']],
+      ['feedback', 4, 3, ['manual']],
+      ['calls', 12, 2, ['manual']],
+    ]);
+    expect(calls.recommendedActivities).toEqual(
+      expect.arrayContaining([expect.stringMatching(/at least 60% of the private beta invitations/)])
+    );
+    for (const req of calls.requirements) {
+      expect(req.description).toMatch(/Edit to match the current program rules\.$/);
+    }
+  });
+
+  it('seeds the rolling chats program with its form, its window and the chats rows as a starting set', () => {
+    const rolling = ROLLING_CHATS;
+    expect(rolling).toMatchObject({
+      provider: 'Coder',
+      category: 'developer-advocacy',
+      applicationUrl: 'https://form.asana.com/?k=PyLtsnGm3ZzejNjrN-BXMQ&d=1138869158379504',
+      renewalCadence: 'ongoing',
+      expirationRule: 'Not stated by the program. Edit to match the current program rules.',
+    });
+    expect(rolling.applicationWindow).toEqual({
+      opens: null,
+      closes: null,
+      note: expect.stringMatching(/^Rolling; no deadline\. .* responds within 3–5 business days\.$/),
+    });
+    expect(rolling.eligibility).toHaveLength(3);
+    expect(rolling.eligibility[0]).toMatch(/personal homelab/);
+    // The same rows as the year-long chats seed, as its own objects.
+    expect(rolling.requirements).toEqual(CHATS.requirements);
+    expect(rolling.requirements[0]).not.toBe(CHATS.requirements[0]);
+    expect(rolling.recommendedActivities).toHaveLength(3);
   });
 
   it('words the quarterly seed as the published tiers, keeping the quarterly upkeep and its one counted rule', () => {
