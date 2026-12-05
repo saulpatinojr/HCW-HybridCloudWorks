@@ -40,11 +40,11 @@ import {
   mediaUrlFor,
   PUBLIC_MEDIA_CONTAINERS,
   UPLOAD_CONTAINERS,
-} from './blob-paths.js';
-import { normalizeBadgeImage, withExtension } from './badge-image.js';
-import { randomUUID } from 'node:crypto';
-import { recordMutationAudit } from './audit.js';
-import { errorFacts } from './http/error-response.js';
+} from "./blob-paths.js";
+import { normalizeBadgeImage, withExtension } from "./badge-image.js";
+import { randomUUID } from "node:crypto";
+import { recordMutationAudit } from "./audit.js";
+import { errorFacts } from "./http/error-response.js";
 
 /**
  * Containers whose uploads are decoded and re-encoded before they are stored
@@ -54,7 +54,7 @@ import { errorFacts } from './http/error-response.js';
  * declared type still has to be an image type and agree with the extension,
  * and the stored path takes the PNG extension.
  */
-export const NORMALIZED_UPLOAD_CONTAINERS = new Set(['certifications']);
+export const NORMALIZED_UPLOAD_CONTAINERS = new Set(["certifications"]);
 
 // Re-exported: these moved to blob-paths.js so the delivery route could share
 // them without a cycle, and call sites and tests still import them from here.
@@ -62,7 +62,7 @@ export { isValidBlobPath, UPLOAD_CONTAINERS };
 
 const json = (status, body) => ({
   status,
-  headers: { 'Content-Type': 'application/json' },
+  headers: { "Content-Type": "application/json" },
   body: JSON.stringify(body),
 });
 
@@ -84,12 +84,12 @@ export const MAX_REQUEST_BYTES = MAX_BASE64_CHARS + 8 * 1024;
  * Letting them disagree is how `badge.png` ends up served as `text/html`.
  */
 export const ALLOWED_UPLOAD_MEDIA_TYPES = new Map([
-  ['image/png', ['png']],
-  ['image/jpeg', ['jpg', 'jpeg']],
-  ['image/webp', ['webp']],
-  ['image/gif', ['gif']],
-  ['image/avif', ['avif']],
-  ['image/svg+xml', ['svg']],
+  ["image/png", ["png"]],
+  ["image/jpeg", ["jpg", "jpeg"]],
+  ["image/webp", ["webp"]],
+  ["image/gif", ["gif"]],
+  ["image/avif", ["avif"]],
+  ["image/svg+xml", ["svg"]],
 ]);
 
 /**
@@ -103,7 +103,7 @@ export const ALLOWED_UPLOAD_MEDIA_TYPES = new Map([
  * to `content`, which is private, so that flow is unaffected; putting one on
  * the public delivery route is a separate decision and is refused here.
  */
-export const PUBLIC_DENIED_MEDIA_TYPES = new Set(['image/svg+xml']);
+export const PUBLIC_DENIED_MEDIA_TYPES = new Set(["image/svg+xml"]);
 
 /**
  * Document types accepted ONLY into containers the anonymous media route
@@ -114,13 +114,22 @@ export const PUBLIC_DENIED_MEDIA_TYPES = new Set(['image/svg+xml']);
  * from the media origin is a document a browser opens, not an image.
  */
 export const PRIVATE_ONLY_MEDIA_TYPES = new Map([
-  ['application/pdf', ['pdf']],
-  ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', ['docx']],
-  ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ['xlsx']],
-  ['application/vnd.openxmlformats-officedocument.presentationml.presentation', ['pptx']],
-  ['text/csv', ['csv']],
-  ['text/plain', ['txt', 'md']],
-  ['text/markdown', ['md']],
+  ["application/pdf", ["pdf"]],
+  [
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ["docx"],
+  ],
+  [
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ["xlsx"],
+  ],
+  [
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    ["pptx"],
+  ],
+  ["text/csv", ["csv"]],
+  ["text/plain", ["txt", "md"]],
+  ["text/markdown", ["md"]],
 ]);
 
 /**
@@ -131,8 +140,8 @@ export const PRIVATE_ONLY_MEDIA_TYPES = new Map([
  * @returns {string}
  */
 export function normalizeMediaType(value) {
-  return String(value ?? '')
-    .split(';')[0]
+  return String(value ?? "")
+    .split(";")[0]
     .trim()
     .toLowerCase();
 }
@@ -146,9 +155,9 @@ export function normalizeMediaType(value) {
  * @returns {string}
  */
 export function extensionOf(path) {
-  const segment = String(path).split('/').pop() || '';
-  const dot = segment.lastIndexOf('.');
-  if (dot <= 0 || dot === segment.length - 1) return '';
+  const segment = String(path).split("/").pop() || "";
+  const dot = segment.lastIndexOf(".");
+  if (dot <= 0 || dot === segment.length - 1) return "";
   return segment.slice(dot + 1).toLowerCase();
 }
 
@@ -169,7 +178,7 @@ export function checkUploadMediaType({ container, path, contentType }) {
     ALLOWED_UPLOAD_MEDIA_TYPES.get(contentType) ||
     (isPublic ? undefined : PRIVATE_ONLY_MEDIA_TYPES.get(contentType));
   if (!extensions) {
-    return { ok: false, reason: 'Unsupported content type' };
+    return { ok: false, reason: "Unsupported content type" };
   }
   const storedAsIs = !NORMALIZED_UPLOAD_CONTAINERS.has(container);
   if (
@@ -179,11 +188,15 @@ export function checkUploadMediaType({ container, path, contentType }) {
   ) {
     return {
       ok: false,
-      reason: 'This content type is not accepted in a publicly served container',
+      reason:
+        "This content type is not accepted in a publicly served container",
     };
   }
   if (!extensions.includes(extensionOf(path))) {
-    return { ok: false, reason: 'File extension does not match the declared content type' };
+    return {
+      ok: false,
+      reason: "File extension does not match the declared content type",
+    };
   }
   return { ok: true };
 }
@@ -197,48 +210,57 @@ export function checkUploadMediaType({ container, path, contentType }) {
  * @returns {number} Byte count, or 0 when absent or unparseable.
  */
 function readContentLength(request) {
-  const raw = request?.headers?.get?.('content-length');
-  const parsed = Number.parseInt(String(raw ?? ''), 10);
+  const raw = request?.headers?.get?.("content-length");
+  const parsed = Number.parseInt(String(raw ?? ""), 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 }
 
 /** The refusals that need no body: an unknown container, or a declared size over the limit. The response, or null. */
 function refusalBeforeBody(request, container) {
   if (!UPLOAD_CONTAINERS.has(container)) {
-    return json(404, { error: 'Unknown container' });
+    return json(404, { error: "Unknown container" });
   }
   // Before the body is read. The Functions host has no request-size knob of
   // its own — `extensions.http` in host.json exposes routePrefix,
   // concurrency, hsts and customHeaders, and nothing else — so this is the
   // only place an oversized body can be turned away early.
   if (readContentLength(request) > MAX_REQUEST_BYTES) {
-    return json(413, { error: 'File exceeds the 15MB upload limit' });
+    return json(413, { error: "File exceeds the 15MB upload limit" });
   }
   return null;
 }
 
-/** The body's fields checked before anything is decoded: the refusal, or null. */
-function uploadFieldsRefusal({ container, path, contentType, dataBase64 }) {
-  if (!isValidBlobPath(path)) {
-    return json(400, { error: 'Invalid path' });
-  }
+/**
+ * The body's fields checked before anything is decoded, in order. Each check
+ * answers its refusal, or null when the field passes.
+ */
+const UPLOAD_FIELD_CHECKS = [
+  ({ path }) =>
+    isValidBlobPath(path) ? null : json(400, { error: "Invalid path" }),
   // A folder another Page keeps for its own route (the Doc Vault's files).
-  if (isReservedBlobPath(path)) {
-    return json(400, { error: 'That folder is reserved' });
-  }
-
-  const mediaType = checkUploadMediaType({ container, path, contentType });
-  if (!mediaType.ok) {
-    return json(415, { error: mediaType.reason });
-  }
-
-  if (!dataBase64) {
-    return json(400, { error: 'dataBase64 is required' });
-  }
+  ({ path }) =>
+    isReservedBlobPath(path)
+      ? json(400, { error: "That folder is reserved" })
+      : null,
+  ({ container, path, contentType }) => {
+    const mediaType = checkUploadMediaType({ container, path, contentType });
+    return mediaType.ok ? null : json(415, { error: mediaType.reason });
+  },
+  ({ dataBase64 }) =>
+    dataBase64 ? null : json(400, { error: "dataBase64 is required" }),
   // Before `Buffer.from`, so an oversized payload costs one comparison
   // rather than a second full-size allocation.
-  if (dataBase64.length > MAX_BASE64_CHARS) {
-    return json(413, { error: 'File exceeds the 15MB upload limit' });
+  ({ dataBase64 }) =>
+    dataBase64.length > MAX_BASE64_CHARS
+      ? json(413, { error: "File exceeds the 15MB upload limit" })
+      : null,
+];
+
+/** The body's fields checked before anything is decoded: the refusal, or null. */
+function uploadFieldsRefusal(fields) {
+  for (const check of UPLOAD_FIELD_CHECKS) {
+    const refusal = check(fields);
+    if (refusal) return refusal;
   }
   return null;
 }
@@ -246,10 +268,10 @@ function uploadFieldsRefusal({ container, path, contentType, dataBase64 }) {
 /** The decoded bytes checked: the refusal, or null. */
 function decodedSizeRefusal(buffer) {
   if (buffer.length === 0) {
-    return json(400, { error: 'dataBase64 is not valid base64' });
+    return json(400, { error: "dataBase64 is not valid base64" });
   }
   if (buffer.length > MAX_UPLOAD_BYTES) {
-    return json(413, { error: 'File exceeds the 15MB upload limit' });
+    return json(413, { error: "File exceeds the 15MB upload limit" });
   }
   return null;
 }
@@ -260,14 +282,19 @@ function decodedSizeRefusal(buffer) {
  * decoded, so an oversized payload costs one comparison.
  */
 function decodeUpload(body, container) {
-  const path = String(body?.path || '').trim();
+  const path = String(body?.path || "").trim();
   const contentType = normalizeMediaType(body?.contentType);
-  const dataBase64 = String(body?.dataBase64 || '');
+  const dataBase64 = String(body?.dataBase64 || "");
 
-  const refused = uploadFieldsRefusal({ container, path, contentType, dataBase64 });
+  const refused = uploadFieldsRefusal({
+    container,
+    path,
+    contentType,
+    dataBase64,
+  });
   if (refused) return { error: refused };
 
-  const buffer = Buffer.from(dataBase64, 'base64');
+  const buffer = Buffer.from(dataBase64, "base64");
   const sizeRefused = decodedSizeRefusal(buffer);
   if (sizeRefused) return { error: sizeRefused };
   return { path, contentType, buffer };
@@ -302,19 +329,23 @@ async function prepareUpload(body, container, normalizeImage) {
 
 /** The answer for an upload that threw: 409 for a taken path, otherwise 500 and one log line. */
 function uploadFailure(error, context) {
-  if (error?.statusCode === 409 || error?.code === 'BlobAlreadyExists') {
-    return json(409, { error: 'A file already exists at that path' });
+  if (error?.statusCode === 409 || error?.code === "BlobAlreadyExists") {
+    return json(409, { error: "A file already exists at that path" });
   }
-  context.error('uploadFile failed:', errorFacts(error));
-  return json(500, { error: 'Failed to upload file' });
+  context.error("uploadFile failed:", errorFacts(error));
+  return json(500, { error: "Failed to upload file" });
 }
 
 /** POST /api/cms/uploads/{container} — {path, contentType, dataBase64} → {url} */
-async function uploadFile({ guard, storage, store, now, uuid, normalizeImage }, request, context) {
-  const auth = await guard.requireRole(request, 'editor');
+async function uploadFile(
+  { guard, storage, store, now, uuid, normalizeImage },
+  request,
+  context,
+) {
+  const auth = await guard.requireRole(request, "editor");
   if (auth.error) return auth.error;
 
-  const container = String(request.params.container || '').trim();
+  const container = String(request.params.container || "").trim();
   const refused = refusalBeforeBody(request, container);
   if (refused) return refused;
 
@@ -334,7 +365,7 @@ async function uploadFile({ guard, storage, store, now, uuid, normalizeImage }, 
       storedPath,
       buffer,
       storedType,
-      { overwrite: false }
+      { overwrite: false },
     );
 
     // The pages persist `url` into Cosmos, so it must be the URL that will
@@ -343,21 +374,34 @@ async function uploadFile({ guard, storage, store, now, uuid, normalizeImage }, 
     // the containers' public access (T-105). Public containers get
     // the delivery route; private ones get no URL at all rather than a
     // plausible-looking dead one.
-    const url = PUBLIC_MEDIA_CONTAINERS.has(container) ? mediaUrlFor(container, storedPath) : '';
+    const url = PUBLIC_MEDIA_CONTAINERS.has(container)
+      ? mediaUrlFor(container, storedPath)
+      : "";
 
     if (store) {
       await recordMutationAudit(store, {
-        action: 'admin_upload_completed',
+        action: "admin_upload_completed",
         actor: auth.user,
         resource: `${container}:${storedPath}`,
-        details: { container, path: storedPath, size: buffer.length, contentType: storedType },
+        details: {
+          container,
+          path: storedPath,
+          size: buffer.length,
+          contentType: storedType,
+        },
         now,
         uuid,
         context,
       });
     }
 
-    return json(200, { success: true, url, blobUrl, container, path: storedPath });
+    return json(200, {
+      success: true,
+      url,
+      blobUrl,
+      container,
+      path: storedPath,
+    });
   } catch (error) {
     return uploadFailure(error, context);
   }
