@@ -87,6 +87,9 @@ const SUBJECT_MATTER = Object.freeze({
   'pages/terraform/LandingPage.jsx': ['pipeline'],
   'pages/tools/pricingPages.js': ['stores'],
   'components/labs/SandboxSection.jsx': ['ai'],
+  // Owner decision 2026-12-05 (#666): a disclosed referral line on the labs
+  // pages only, naming the company the lab host is rented from.
+  'components/labs/HostReferral.jsx': ['vendors'],
   'components/shared/ProviderBlogPage.jsx': ['ai'],
 });
 
