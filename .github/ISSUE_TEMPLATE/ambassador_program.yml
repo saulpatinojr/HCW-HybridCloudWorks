@@ -1,0 +1,98 @@
+name: Ambassador program request
+description: Ask for a program to be added to, or changed in, the Ambassador Page's built-in catalogue
+title: "Ambassador programs: add "
+labels:
+  - Ambassador
+  - ambassador-program
+assignees: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One request per program. A session adds the program to the built-in list (`functions/src/lib/ambassador/programs.js`) in one pull request titled `Ambassador programs: add <program> (#<this issue>)`, which closes this issue when it merges.
+        This repository is public. Do not include credentials, personal data, a member-only link (a private tracker, a private channel invitation) or anything the program asked you to keep confidential. Write what the program asks in your own words.
+
+  - type: input
+    id: program_name
+    attributes:
+      label: Program name
+      description: The name as the program itself publishes it.
+      placeholder: Example Program
+    validations:
+      required: true
+
+  - type: input
+    id: organisation
+    attributes:
+      label: Organisation
+      description: The company or community that runs the program.
+      placeholder: Example Org
+    validations:
+      required: true
+
+  - type: dropdown
+    id: official
+    attributes:
+      label: Official or unofficial
+      description: Is the program run by the organisation itself, or is it a community recognition the organisation does not publish?
+      options:
+        - Official (the organisation runs and publishes it)
+        - Unofficial (a community recognition with no published rules)
+    validations:
+      required: true
+
+  - type: input
+    id: program_page
+    attributes:
+      label: Program page link
+      description: The public page that describes the program. Leave empty if there is none.
+      placeholder: https://example.com/program
+
+  - type: input
+    id: application_link
+    attributes:
+      label: Application link
+      description: The public page or form used to apply. Leave empty if there is none, or if applying is by invitation only.
+      placeholder: https://example.com/program/apply
+
+  - type: textarea
+    id: asks
+    attributes:
+      label: What the program asks of members
+      description: Paraphrased, with any numbers the program publishes (for example "one piece of content a month"). Say "none published" where the program gives none; nothing is guessed.
+      placeholder: |
+        - One piece of content a month
+        - Product feedback each quarter
+    validations:
+      required: true
+
+  - type: input
+    id: cadence
+    attributes:
+      label: Cadence
+      description: How often the program renews or reviews its members, and any application window.
+      placeholder: One-year term from acceptance; applications are rolling
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: What to log as evidence
+      description: What the owner should record on the Evidence tab for this program (published pieces, talks, labs, feedback logged by hand).
+      placeholder: Each published piece about the product, and each feedback session logged by hand with its date
+    validations:
+      required: true
+
+  - type: input
+    id: checked_on
+    attributes:
+      label: Date the facts were checked
+      description: The day the program's page or form was read, so the entry can say so.
+      placeholder: "2026-01-31"
+
+  - type: textarea
+    id: additional_context
+    attributes:
+      label: Additional context
+      description: Optional. Anything else the entry should say, such as a similar program already in the list to model it on.
