@@ -149,6 +149,22 @@ async function refuseIfDocumentWent(deps, id, item) {
 }
 
 /**
+ * Two uploads at the same moment can both pass the count before either is
+ * written. So once the file is stored the list is read again, and a file that
+ * stands past the limit in the list's fixed order (oldest first, then by id)
+ * takes itself out and is refused. Every racing upload reads the same order,
+ * so the files kept are the first ones in it, and the document never stays
+ * above the limit.
+ */
+async function refuseIfPastLimit(deps, id, item) {
+  const items = await listAttachmentItems(deps, id);
+  const place = items.findIndex((row) => row.id === item.id);
+  if (place < MAX_ATTACHMENTS) return;
+  await removeAttachment(deps, item).catch(() => {});
+  refuseIf(TOO_MANY_ATTACHMENTS);
+}
+
+/**
  * POST cms/doc-vault/{id}/attachments — { filename, dataBase64 }. 201 with the
  * new attachment; 400 for a name or id that cannot be right; 404 no such
  * document; 409 the document is in Trash or already holds the most files;
@@ -164,7 +180,8 @@ async function uploadAttachment(deps, { request, context, user }) {
   const bytes = readFileBytes(body, named.kind);
   const doc = await readDocument(deps, id);
   refuseIf(doc.deletedAt && IN_TRASH);
-  // Checked before the write; two uploads at the very same moment could both pass it.
+  // Checked before the write, so the usual refusal costs no upload;
+  // refuseIfPastLimit settles two uploads at the very same moment.
   refuseIf((await listAttachmentItems(deps, id)).length >= MAX_ATTACHMENTS && TOO_MANY_ATTACHMENTS);
   const item = buildAttachment({
     documentId: id,
@@ -177,6 +194,7 @@ async function uploadAttachment(deps, { request, context, user }) {
   });
   await storeAttachment(deps, { item, bytes });
   await refuseIfDocumentWent(deps, id, item);
+  await refuseIfPastLimit(deps, id, item);
   await audit(deps, 'doc_vault_attachment_added', { user, context, doc, item });
   return json(201, { ok: true, attachment: toAttachmentView(item) });
 }

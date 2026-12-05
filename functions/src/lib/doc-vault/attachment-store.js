@@ -25,6 +25,11 @@ const isAttachmentRow = (row) =>
   typeof row.blobPath === 'string' &&
   row.blobPath.startsWith(ATTACHMENT_PREFIX);
 
+/** Oldest first; two files added in the same millisecond are put in id order, so every reader agrees. */
+const byAge = (a, b) =>
+  String(a.addedAt || '').localeCompare(String(b.addedAt || '')) ||
+  String(a.attachmentId).localeCompare(String(b.attachmentId));
+
 /** The attachments of a document, oldest first. */
 export async function listAttachmentItems(deps, documentId) {
   const rows = await deps.store.queryDocs(CONTAINER, ATTACHMENTS_QUERY, [
@@ -33,7 +38,7 @@ export async function listAttachmentItems(deps, documentId) {
   ]);
   return rows
     .filter(isAttachmentRow)
-    .sort((a, b) => String(a.addedAt || '').localeCompare(String(b.addedAt || '')));
+    .sort(byAge);
 }
 
 /**

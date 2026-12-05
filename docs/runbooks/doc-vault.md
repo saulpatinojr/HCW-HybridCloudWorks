@@ -183,13 +183,16 @@ What the vault accepts, and why:
 
 - **Only `.docx` and `.pdf`.** The vault checks the file's contents, not just
   its name: a PDF starts with the characters `%PDF-`, and a Word file is a
-  packed folder (a ZIP) with Word's own parts inside. A file whose contents do
+  packed folder (a ZIP) whose own list of contents names Word's parts. A
+  macro-enabled Word file renamed to `.docx` is refused as well. A file whose contents do
   not match its name is refused with "Only Word (.docx) and PDF (.pdf) files
   can be attached", so a renamed program or web page is never kept. An older
   Word file (`.doc`) is refused too: open it in Word and save it as `.docx`.
 - **At most 10 MB per file, and 10 files per document.** A letter or an
   application with a few pictures is well under 10 MB. If a document needs
   more than ten files, they probably belong in documents of their own.
+  The limit holds even when two files are attached at the same moment: the
+  one that would make eleven is refused and its copy removed.
 - **A document in Trash keeps its files.** You can still download them, but
   you cannot add or remove one until you put the document back.
 

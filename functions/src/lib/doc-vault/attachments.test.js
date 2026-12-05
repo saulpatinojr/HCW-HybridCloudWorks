@@ -12,6 +12,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { vaultBlobs, vaultStore } from '../../../test/doc-vault-store.js';
+import { makeZip } from '../../../test/zip-fixture.js';
 import { createDocVaultHandlers } from './handlers.js';
 import {
   ATTACHMENT_CONTAINER,
@@ -36,18 +37,17 @@ const PDF = Buffer.from(
   '%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer\n%%EOF\n',
   'latin1'
 );
-/** The parts of a .docx the check reads: a ZIP header, the types part and the word/ folder. */
-const DOCX = Buffer.concat([
+/** A Word document as its ZIP index lists it: the content types and the main document. */
+const DOCX = makeZip(['[Content_Types].xml', '_rels/.rels', 'word/document.xml']);
+/** A ZIP that is not a Word document (a spreadsheet's parts instead of word/document.xml). */
+const XLSX = makeZip(['[Content_Types].xml', 'xl/workbook.xml']);
+/** A macro-enabled Word file (.docm) renamed .docx: it carries word/vbaProject.bin. */
+const DOCM = makeZip(['[Content_Types].xml', 'word/document.xml', 'word/vbaProject.bin']);
+/** Not a ZIP at all, though it starts like one and holds the part names as text. */
+const FAKE_DOCX = Buffer.concat([
   Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00]),
   Buffer.from('[Content_Types].xml....word/document.xml....', 'latin1'),
 ]);
-/** A ZIP that is not a Word document (a spreadsheet's folder instead of word/). */
-const XLSX = Buffer.concat([
-  Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00]),
-  Buffer.from('[Content_Types].xml....xl/workbook.xml....', 'latin1'),
-]);
-/** A macro-enabled Word file (.docm) renamed .docx: it carries word/vbaProject.bin. */
-const DOCM = Buffer.concat([DOCX, Buffer.from('word/vbaProject.bin....', 'latin1')]);
 const EXE = Buffer.from('MZ\x90\x00 this program cannot be run in DOS mode', 'latin1');
 
 const b64 = (bytes) => bytes.toString('base64');
@@ -67,7 +67,7 @@ const parse = (res) => ({
   body: JSON.parse(res.body),
 });
 
-async function setup() {
+async function setup({ now = () => NOW } = {}) {
   let ids = 0;
   const store = vaultStore();
   const blobs = vaultBlobs();
@@ -82,7 +82,7 @@ async function setup() {
     },
     store,
     blobs,
-    now: () => NOW,
+    now,
     uuid: () => `att-${++ids}`,
     newSalt: () => SALT,
   });
@@ -116,6 +116,9 @@ describe('the file rules', () => {
     expect(sniffAttachmentKind(DOCX)).toBe('docx');
     expect(sniffAttachmentKind(XLSX)).toBeNull();
     expect(sniffAttachmentKind(DOCM)).toBeNull();
+    expect(sniffAttachmentKind(FAKE_DOCX)).toBeNull();
+    // A real archive cut short loses its index, so it is not read as Word either.
+    expect(sniffAttachmentKind(DOCX.subarray(0, DOCX.length - 10))).toBeNull();
     expect(sniffAttachmentKind(EXE)).toBeNull();
     expect(sniffAttachmentKind(Buffer.from('%PDF'))).toBeNull();
     expect(sniffAttachmentKind('%PDF-1.7 not a buffer')).toBeNull();
@@ -146,6 +149,7 @@ describe('the file rules', () => {
       'a\u0085b.pdf', // a C1 control
       'invoice\u202efdp.docx', // a right-to-left override: reads as "invoicexcod.pdf"
       'a\u200bb.pdf', // a zero-width space
+      'a\ud800b.pdf', // a lone surrogate: half of a pair, which no header can carry
       `${'a'.repeat(200)}.pdf`,
       7,
       null,
@@ -162,6 +166,8 @@ describe('the file rules', () => {
       `attachment; filename="Lettre _finale__ _ envoyer.pdf"; filename*=UTF-8''Lettre%20%22finale%22%3B%20%C3%A0%20envoyer.pdf`
     );
     expect(contentDisposition('a\r\nSet-Cookie: x.pdf')).not.toMatch(/[\r\n]/);
+    // A name stored with a lone surrogate (before such names were refused) still downloads.
+    expect(contentDisposition('a\ud800b.pdf')).toContain(`filename*=UTF-8''a%EF%BF%BDb.pdf`);
   });
 
   it('keeps the bytes in a container the public media route does not serve, in a folder the editor routes refuse', () => {
@@ -362,6 +368,24 @@ describe('attaching a file', () => {
     const res = await attach('one-more.pdf', PDF);
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('TOO_MANY_ATTACHMENTS');
+  });
+
+  it('keeps the limit when two uploads race for the last place', async () => {
+    // Files added one after another get later times; the two racing uploads share one.
+    let tick = 0;
+    const clock = { racing: false };
+    const now = () => new Date(NOW.getTime() + (clock.racing ? 1000 : (tick += 1)));
+    const { attach, call, doc, blobs } = await setup({ now });
+    for (let i = 0; i < MAX_ATTACHMENTS - 1; i += 1)
+      expect((await attach(`f${i}.pdf`, PDF)).status).toBe(201);
+    clock.racing = true;
+    const [first, second] = await Promise.all([attach('x.pdf', PDF), attach('y.pdf', PDF)]);
+    expect([first.status, second.status].sort()).toEqual([201, 409]);
+    expect([first, second].find((r) => r.status === 409).body.code).toBe('TOO_MANY_ATTACHMENTS');
+    const listed = await call('listAttachments', request({ id: doc.id }));
+    expect(listed.body.attachments).toHaveLength(MAX_ATTACHMENTS);
+    // The refused upload took its own bytes out again.
+    expect(blobs.deleteBlob).toHaveBeenCalledTimes(1);
   });
 
   it('refuses a document that is not there, or in Trash', async () => {
