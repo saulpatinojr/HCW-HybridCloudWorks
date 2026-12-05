@@ -65,7 +65,7 @@ export function useForgeSession({
       get: () => stateRef.current,
       onContentId: (id) => onContentIdRef.current?.(id),
       address: () => addressRef.current || '',
-      reads: { latest: 0 },
+      reads: { latest: 0, session: 0 },
     }),
     []
   );

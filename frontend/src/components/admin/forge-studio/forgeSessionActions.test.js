@@ -4,7 +4,7 @@
  * held back, and when the session writes its id into the URL.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { followAddress, loadDoc, saveAsDraft } from './forgeSessionActions';
+import { followAddress, loadDoc, save, saveAsDraft, start } from './forgeSessionActions';
 import { forgeSessionReducer, hasUnsavedWork, initialState } from './forgeSessionReducer';
 
 const getJSON = vi.fn();
@@ -26,7 +26,7 @@ function makeCtx(address = '', state = initialState()) {
   const ctx = {
     state,
     written: [],
-    reads: { latest: 0 },
+    reads: { latest: 0, session: 0 },
     dispatch: (action) => {
       ctx.state = forgeSessionReducer(ctx.state, action);
     },
@@ -184,5 +184,55 @@ describe('a bookmarked document held back while the owner types (#2064)', () => 
     const routes = postJSON.mock.calls.map(([route, body]) => [route, body?.contentId]);
     expect(routes[0]).toEqual(['cms/drafts', undefined]);
     expect(routes).not.toContainEqual(['cms/forge/brief', 'c1']);
+  });
+});
+
+describe('an operation that finishes after the owner started again (#2064)', () => {
+  it('changes nothing in the new session and writes nothing into the URL', async () => {
+    let answerDraft;
+    postJSON.mockImplementation((route) =>
+      route === 'cms/drafts'
+        ? new Promise((resolve) => {
+            answerDraft = () => resolve({ ok: true, draft: { id: 'old' } });
+          })
+        : Promise.resolve({ ok: true, success: true })
+    );
+    getJSON.mockResolvedValue({ success: true, item: doc('old', 'Old draft') });
+    const ctx = makeCtx('');
+    ctx.dispatch({ type: 'setTitle', title: 'Old title' });
+    const saving = saveAsDraft(ctx);
+    await vi.waitFor(() => expect(answerDraft).toBeTypeOf('function'));
+    start(ctx, 'manual', { title: 'Fresh start' });
+    answerDraft();
+    await saving;
+    expect(ctx.state.doc).toBeNull();
+    expect(ctx.state.contentId).toBe('');
+    expect(ctx.state.title).toBe('Fresh start');
+    expect(ctx.state.notice).toBeNull();
+    expect(ctx.written).toEqual(['']);
+    expect(hasUnsavedWork(ctx.state)).toBe(false);
+  });
+});
+
+describe('typing while a save is out (#2064)', () => {
+  it('keeps what was typed after the save was sent as unsaved', async () => {
+    let answerSave;
+    postJSON.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answerSave = () => resolve({ ok: true, etag: 'e2' });
+        })
+    );
+    const ctx = makeCtx('', initialState());
+    ctx.dispatch({ type: 'showDoc', doc: doc('c1', 'First') });
+    ctx.dispatch({ type: 'setText', field: 'body', value: 'sent body' });
+    const saving = save(ctx);
+    await vi.waitFor(() => expect(answerSave).toBeTypeOf('function'));
+    ctx.dispatch({ type: 'setText', field: 'body', value: 'typed while saving' });
+    answerSave();
+    expect(await saving).toBe(true);
+    expect(ctx.state.doc.content).toBe('sent body');
+    expect(ctx.state.text.body).toBe('typed while saving');
+    expect(hasUnsavedWork(ctx.state)).toBe(true);
   });
 });

@@ -7,8 +7,10 @@
  *   ctx.dispatch(a)    one transition
  *   ctx.onContentId(id) mirror the document id to the URL
  *   ctx.address()      the document id the URL names now ('' for none)
- *   ctx.reads          { latest }: each read takes the next number, and only
- *                      the newest read may change the session
+ *   ctx.reads          { latest, session }: each read takes the next number,
+ *                      and only the newest read may change the session;
+ *                      `session` goes up when the owner starts again, and an
+ *                      operation begun before that changes nothing after it
  *
  * Every write that fails is said on the page; nothing here retries a save.
  *
@@ -37,20 +39,39 @@ import {
 } from './forgeJobs';
 import { hasUnsavedWork } from './forgeSessionReducer';
 
+/** Which session this is: it changes when the owner starts again or resets. */
+const sessionOf = (ctx) => ctx.reads?.session ?? 0;
+
+/**
+ * The owner started again: an operation still out, and any read it or the
+ * URL started, belongs to the session before and must not change this one.
+ */
+function newSession(ctx) {
+  if (!ctx.reads) return;
+  ctx.reads.session = sessionOf(ctx) + 1;
+  ctx.reads.latest += 1;
+}
+
 /**
  * Run `task` as the `busy` operation: the messages clear as it begins, an
  * error lands on the page (with whatever `describeFailure` adds), and busy
- * clears after. Resolves to the task's value, or null when it threw.
+ * clears after. Resolves to the task's value, or null when it threw. The
+ * task is handed `live()`, true while the session it began in is still the
+ * one on screen; once the owner starts again, nothing more is dispatched.
  */
 async function attempt(ctx, begin, fallback, task, describeFailure = () => ({})) {
+  const session = sessionOf(ctx);
+  const live = () => sessionOf(ctx) === session;
   ctx.dispatch({ type: 'begin', ...begin });
   try {
-    return await task();
+    return await task(live);
   } catch (err) {
-    ctx.dispatch({ type: 'failed', error: err?.message || fallback, ...describeFailure(err) });
+    if (live()) {
+      ctx.dispatch({ type: 'failed', error: err?.message || fallback, ...describeFailure(err) });
+    }
     return null;
   } finally {
-    ctx.dispatch({ type: 'end' });
+    if (live()) ctx.dispatch({ type: 'end' });
   }
 }
 
@@ -96,9 +117,9 @@ function showDoc(ctx, doc) {
 }
 
 /** GET the document as it now stands; the one on the session when no id is given. */
-export async function loadDoc(ctx, contentId) {
+export async function loadDoc(ctx, contentId, live = () => true) {
   const id = String(contentId || ctx.get().contentId || '').trim();
-  if (!id) return null;
+  if (!id || !live()) return null;
   const read = nextRead(ctx);
   supersedeAddressRead(ctx);
   ctx.dispatch({ type: 'loadStart' });
@@ -205,7 +226,7 @@ export function followAddress(ctx, addressId) {
  */
 export function discardAndOpen(ctx) {
   if (!addressOf(ctx) || ctx.get().busy) return;
-  nextRead(ctx);
+  newSession(ctx);
   // The session is now empty, nothing waits and nothing is unsaved, so the
   // hook's effect calls followAddress on the next render and the read starts.
   ctx.dispatch({ type: 'reset' });
@@ -214,22 +235,25 @@ export function discardAndOpen(ctx) {
 /** Start a mode: a fresh brief seeded for it, title kept if given. */
 export function start(ctx, mode, extras = {}) {
   const { title = '', ...briefExtras } = extras;
+  newSession(ctx);
   ctx.dispatch({ type: 'start', mode, title, briefExtras });
   ctx.onContentId('');
 }
 
 export function reset(ctx) {
+  newSession(ctx);
   ctx.dispatch({ type: 'reset' });
   ctx.onContentId('');
 }
 
 /** Save the brief as a draft and stop there (no AI). */
 export function saveAsDraft(ctx, options) {
-  return attempt(ctx, { busy: 'create' }, 'The draft could not be saved.', async () => {
+  return attempt(ctx, { busy: 'create' }, 'The draft could not be saved.', async (live) => {
     const { contentId, brief, title } = ctx.get();
     const id = contentId || (await createDraftDocument({ title, brief, ...options }));
     if (contentId) await saveBriefOn(id, brief);
-    await loadDoc(ctx, id);
+    await loadDoc(ctx, id, live);
+    if (!live()) return id;
     // The brief as it was sent is saved; a change typed since still counts.
     ctx.dispatch({ type: 'briefSaved', title, brief });
     ctx.dispatch({ type: 'notice', notice: 'Saved as a draft. It is on the Drafts page.' });
@@ -239,19 +263,21 @@ export function saveAsDraft(ctx, options) {
 
 /** Write the first draft; the job, or null when it failed (the error is on the page). */
 export function generate(ctx, options = {}) {
-  const jobOptions = {
-    onUpdate: (job) => ctx.dispatch({ type: 'job', job }),
-    maxWaitMs: FORGE_JOB_MAX_WAIT_MS,
-  };
   return attempt(
     ctx,
     { busy: 'generate', job: { status: 'queued' } },
     'The forge job failed.',
-    async () => {
+    async (live) => {
+      const jobOptions = {
+        onUpdate: (job) => live() && ctx.dispatch({ type: 'job', job }),
+        maxWaitMs: FORGE_JOB_MAX_WAIT_MS,
+      };
       const sent = ctx.get();
       const { id, job } = await writeFirstDraft(sent, options, jobOptions);
+      if (!live()) return job;
       ctx.dispatch({ type: 'job', job });
-      if (id) await loadDoc(ctx, id);
+      if (id) await loadDoc(ctx, id, live);
+      if (!live()) return job;
       // A new document was made from the brief, so that brief is saved on it.
       if (id && !sent.contentId) {
         ctx.dispatch({ type: 'briefSaved', title: sent.title, brief: sent.brief });
@@ -275,8 +301,9 @@ export function assist(ctx, action, { text, instruction = '', tone = '' }) {
     });
     return Promise.resolve(null);
   }
-  return attempt(ctx, { busy: 'assist', keepNotice: true }, 'The action failed.', async () => {
+  return attempt(ctx, { busy: 'assist', keepNotice: true }, 'The action failed.', async (live) => {
     const res = await assistOn(contentId, action, { text, instruction, tone });
+    if (!live()) return null;
     const result = {
       action,
       label: res.label,
@@ -297,9 +324,12 @@ export async function save(ctx) {
     ctx,
     { busy: 'save' },
     'The draft was not saved.',
-    async () => {
+    async (live) => {
       const answer = await saveText(contentId, doc, text);
-      ctx.dispatch({ type: 'saved', etag: answer.etag, activity: answer.activity });
+      // The text as it was sent is saved; anything typed since stays unsaved.
+      if (live()) {
+        ctx.dispatch({ type: 'saved', text, etag: answer.etag, activity: answer.activity });
+      }
       return answer;
     },
     (err) => (isConflict(err) ? { conflict: true } : {})
@@ -311,9 +341,10 @@ export async function save(ctx) {
 export function sendToReview(ctx) {
   const { doc, contentId } = ctx.get();
   if (!doc) return Promise.resolve(null);
-  return attempt(ctx, { busy: 'send' }, 'Send to review failed.', async () => {
+  return attempt(ctx, { busy: 'send' }, 'Send to review failed.', async (live) => {
     const res = await sendDraftToReview(contentId, doc._etag);
-    await loadDoc(ctx, contentId);
+    await loadDoc(ctx, contentId, live);
+    if (!live()) return res;
     ctx.dispatch({
       type: 'notice',
       notice: 'Sent to In Review. It is on the Review Queue; nothing was published.',

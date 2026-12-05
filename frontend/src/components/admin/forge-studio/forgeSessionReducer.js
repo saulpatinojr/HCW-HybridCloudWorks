@@ -79,7 +79,7 @@ const seededBrief = (mode, extras) => ({
   ...extras,
 });
 
-/** The document after a save: the text on screen, under the new ETag. */
+/** The document after a save: the text that was sent, under the new ETag. */
 const savedDoc = (doc, text, { etag, activity }) => ({
   ...doc,
   _etag: etag || doc._etag,
@@ -147,7 +147,10 @@ const TRANSITIONS = Object.freeze({
   }),
   saved: (state, action) => ({
     ...state,
-    doc: savedDoc(state.doc, state.text, action),
+    // The text the save sent, not the text on screen now: what was typed
+    // while the save was out is not on the server, so it still counts as
+    // unsaved.
+    doc: savedDoc(state.doc, action.text || state.text, action),
     notice: 'Saved.',
     conflict: false,
   }),
