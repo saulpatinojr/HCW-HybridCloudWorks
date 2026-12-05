@@ -64,7 +64,6 @@ describe('header chips on the review pages', () => {
     render(
       <MemoryRouter>
         <ProviderHeader
-          blog={{ kind: 'article', ideaOrigin: 'manual' }}
           view={{ title: 'Made-up post', hasProvider: true, selectedProvider: LONG }}
           state={{ providerPickerOpen: false, providerSaving: false }}
           onTogglePicker={vi.fn()}
