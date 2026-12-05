@@ -941,12 +941,17 @@ pass ([#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951))
   read this time" on Integrations → Overview).
 - **An explanation fits its card on a small phone.** An info card scrolls
   inside itself when it runs out of room, and an explanation that has to be
-  scrolled is too long. Check it on a small screen: the explanations on
-  Health, Integrations, Networking and Search Insights were each opened on
-  one 360 wide and 740 tall, and none scrolls. One that did was shortened by
-  leaving out what the Page already says elsewhere (on Integrations →
-  Credentials, each row says where its date came from and which reminder it
-  has).
+  scrolled is too long. Check it on a small screen: the explanations on all
+  seven Platform Pages were each opened on one 360 wide and 740 tall, and
+  none scrolls. Those that did were shortened by leaving out what the Page
+  already says elsewhere (on Integrations → Credentials, each row says where
+  its date came from and which reminder it has; on Agents, that each key has
+  its own record is said once, on Overview). A browser test,
+  [`platform-phone.spec.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/e2e/platform-phone.spec.js),
+  opens every one on Platform Settings, Agents and Cost at that size
+  ([#2054](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2054),
+  item 10). The long "How this works" card beside a Page's title is not held
+  to this yet: it scrolls on all seven at that size.
 
 On Integrations, a service's card keeps the lines the credential checklist
 asks for (how it is tested or why it cannot be, what it costs, how its key is

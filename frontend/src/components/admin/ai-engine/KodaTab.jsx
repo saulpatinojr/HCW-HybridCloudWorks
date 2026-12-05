@@ -413,7 +413,9 @@ function Intro({ words, catalogue }) {
     <span>
       {words.description ||
         `${words.name} signs in with the key on this card and reaches only what its switches allow.`}{' '}
-      Its key has its own record, switches and audit trail, apart from every other agent key.{' '}
+      {/* That each key has its own record, switches and audit trail is said
+          once, on Overview, so this card opens without scrolling on a 360 by
+          740 phone (#2054, item 10). */}
       {startingSwitches(words, catalogue)}
     </span>
   );
