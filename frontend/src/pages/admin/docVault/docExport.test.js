@@ -1,0 +1,159 @@
+/**
+ * The Word and PDF downloads (docExport.js), made with the real libraries
+ * and read back: the Word file is unzipped and its XML checked, the PDF is
+ * read as the text it is written in.
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as docx from 'docx';
+import { jsPDF } from 'jspdf';
+import { strFromU8, unzipSync } from 'fflate';
+import {
+  buildDocx,
+  buildPdf,
+  downloadDocument,
+  fileNameFor,
+  saveBlob,
+  toPdfText,
+} from './docExport';
+
+const BODY = [
+  '# Dear team',
+  '',
+  'I am **very** keen – it’s “great”, café.',
+  'See [the role](https://example.com/role).',
+  '',
+  '- one',
+  '  - nested',
+  '1. first',
+  '2. second',
+  '',
+  '> quoted',
+  '',
+  '---',
+  '',
+  '```',
+  'npm ci',
+  '```',
+].join('\n');
+
+const bytesOf = async (blob) => new Uint8Array(await blob.arrayBuffer());
+
+async function wordXml(blob) {
+  const files = unzipSync(await bytesOf(blob));
+  return {
+    document: strFromU8(files['word/document.xml']),
+    rels: strFromU8(files['word/_rels/document.xml.rels']),
+    core: strFromU8(files['docProps/core.xml']),
+  };
+}
+
+const pdfText = async (blob) => {
+  const bytes = await bytesOf(blob);
+  let text = '';
+  for (const byte of bytes) text += String.fromCharCode(byte);
+  return text;
+};
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('fileNameFor', () => {
+  it('names the file after the title, without the characters a file name cannot hold', () => {
+    expect(fileNameFor('Cover letter', 'docx')).toBe('Cover letter.docx');
+    expect(fileNameFor('  A: letter / to "you"?  ', 'pdf')).toBe('A letter to you.pdf');
+    expect(fileNameFor('Lettre à l’équipe', 'pdf')).toBe('Lettre à l’équipe.pdf');
+    expect(fileNameFor('...', 'pdf')).toBe('document.pdf');
+    expect(fileNameFor('', 'docx')).toBe('document.docx');
+    expect(fileNameFor('x'.repeat(300), 'pdf')).toBe(`${'x'.repeat(100)}.pdf`);
+  });
+});
+
+describe('toPdfText', () => {
+  it('writes typographic characters as plain ones and anything outside Latin-1 as ?', () => {
+    expect(toPdfText('It’s “ok” – café • € …')).toBe('It\'s "ok" - café · EUR ...');
+    expect(toPdfText('中 😀')).toBe('? ?');
+  });
+});
+
+describe('buildDocx', () => {
+  it('makes a Word file whose text, headings, lists, link and title match the document', async () => {
+    const blob = await buildDocx({ title: 'Cover letter', body: BODY }, docx);
+    const bytes = await bytesOf(blob);
+    expect([...bytes.slice(0, 4)]).toEqual([0x50, 0x4b, 0x03, 0x04]);
+    const { document, rels, core } = await wordXml(blob);
+    expect(document).toContain('Heading1');
+    expect(document).toContain('it’s “great”, café.');
+    expect(document).toMatch(/<w:b\/>[\s\S]*?very/);
+    expect(document).toContain('<w:hyperlink');
+    expect(rels).toContain('https://example.com/role');
+    expect(document).toContain('w:numPr');
+    expect(document).toContain('Courier New');
+    expect(core).toContain('Cover letter');
+  });
+
+  it('loads the library itself when none is passed', async () => {
+    const blob = await buildDocx({ title: 'T', body: 'Hello' });
+    const { document } = await wordXml(blob);
+    expect(document).toContain('Hello');
+  });
+});
+
+describe('buildPdf', () => {
+  it('makes a PDF with the text, a clickable link and the title', async () => {
+    const blob = await buildPdf({ title: 'Cover letter', body: BODY }, jsPDF);
+    const text = await pdfText(blob);
+    expect(text.startsWith('%PDF-')).toBe(true);
+    expect(text).toContain('Dear team');
+    expect(text).toContain('it\'s "great", caf');
+    expect(text).toContain('/URI (https://example.com/role)');
+    expect(text).toContain('/Title (Cover letter)');
+  });
+
+  it('adds pages when the text is longer than one', async () => {
+    const body = Array.from(
+      { length: 200 },
+      (_, i) => `Paragraph ${i} with some words in it.`
+    ).join('\n\n');
+    const text = await pdfText(await buildPdf({ title: 'Long', body }));
+    expect(text.match(/\/Type \/Page\b/g).length).toBeGreaterThan(3);
+    expect(text).toContain('Paragraph 199');
+  });
+
+  it('cuts a word longer than the line', async () => {
+    const text = await pdfText(await buildPdf({ title: 'W', body: 'x'.repeat(400) }, jsPDF));
+    expect(text.match(/\(x+\) Tj/g).length).toBeGreaterThan(1);
+  });
+});
+
+describe('downloadDocument', () => {
+  it('hands the browser a file named after the title and keeps nothing', async () => {
+    vi.useFakeTimers();
+    const created = vi.fn(() => 'blob:local/1');
+    const revoked = vi.fn();
+    URL.createObjectURL = created;
+    URL.revokeObjectURL = revoked;
+    const clicks = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function click() {
+      clicks.push({ download: this.download, href: this.getAttribute('href') });
+    });
+    await downloadDocument('pdf', { title: 'Cover letter', body: 'Hello' });
+    expect(created.mock.calls[0][0]).toBeInstanceOf(Blob);
+    expect(clicks).toEqual([{ download: 'Cover letter.pdf', href: 'blob:local/1' }]);
+    expect(document.querySelector('a[download]')).toBeNull();
+    vi.runAllTimers();
+    expect(revoked).toHaveBeenCalledWith('blob:local/1');
+    vi.useRealTimers();
+  });
+
+  it('saveBlob uses the name it is given', () => {
+    URL.createObjectURL = vi.fn(() => 'blob:local/2');
+    URL.revokeObjectURL = vi.fn();
+    const names = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function click() {
+      names.push(this.download);
+    });
+    saveBlob(new Blob(['x']), 'Letter.docx');
+    expect(names).toEqual(['Letter.docx']);
+  });
+});

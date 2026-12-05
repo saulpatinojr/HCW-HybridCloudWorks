@@ -8,6 +8,10 @@
  * text gives it without markdown marks (headings, emphasis, link syntax), for a
  * form or an email where the marks would show.
  *
+ * Download .docx and Download .pdf make a file of the text shown, in the
+ * browser (DownloadButtons.jsx). Attached files, the Word and PDF files kept
+ * with the document, are listed under it (AttachmentsPanel.jsx).
+ *
  * History lists the newest ten versions, this one included. An earlier version
  * can be read first (View), then made the newest (Restore). Restoring never
  * deletes: the text it replaces becomes the next entry in History.
@@ -29,7 +33,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
+import AttachmentsPanel from './AttachmentsPanel';
 import CopyButton from './CopyButton';
+import DownloadButtons from './DownloadButtons';
 import {
   KEPT_VERSIONS,
   formatBytes,
@@ -192,6 +198,7 @@ export function HistoryList({
  *   onDeleteForever: () => void,
  *   onViewVersion: (version: number|null) => void,
  *   onRestoreVersion: (version: number) => void,
+ *   toast?: (message: object) => void,
  * }} props
  */
 export default function DocViewer({
@@ -205,6 +212,7 @@ export default function DocViewer({
   onDeleteForever,
   onViewVersion,
   onRestoreVersion,
+  toast,
 }) {
   const inTrash = Boolean(doc.deletedAt);
   const shown = preview ?? doc;
@@ -301,6 +309,12 @@ export default function DocViewer({
             (headings, bold, link syntax) for a form or an email.
           </p>
 
+          <DownloadButtons
+            title={shown.title}
+            body={shown.body}
+            version={isPreview ? preview.version : null}
+          />
+
           <Textarea
             readOnly
             aria-label="Document text"
@@ -369,6 +383,8 @@ export default function DocViewer({
           </div>
         </CardContent>
       </Card>
+
+      <AttachmentsPanel key={doc.id} documentId={doc.id} inTrash={inTrash} toast={toast} />
 
       <HistoryList
         doc={doc}

@@ -217,6 +217,36 @@ const VENDOR_CHUNK_RULES = [
   // zip click (#668), behind a dynamic import, so it gets its own
   // chunk rather than riding in the one every route downloads.
   ['vendor-zip', ['node_modules/fflate/']],
+  // The Doc Vault's Download .docx and Download .pdf (owner decision
+  // 2026-12-05) load these behind a dynamic import, on the button only, so
+  // each gets a chunk of its own instead of riding in the one every route
+  // downloads. jsPDF's optional imports (html2canvas, canvg, core-js and what
+  // they use) are reached only by its html() and svg() calls, which the vault
+  // does not make; they get a chunk of their own too, because left to the
+  // catch-all they would add about 400 kB to `vendor` on every route.
+  ['vendor-docx', ['node_modules/docx/']],
+  [
+    'vendor-jspdf',
+    [
+      'node_modules/jspdf/',
+      'node_modules/fast-png/',
+      'node_modules/iobuffer/',
+      'node_modules/pako/',
+    ],
+  ],
+  [
+    'vendor-jspdf-optional',
+    [
+      'node_modules/html2canvas/',
+      'node_modules/canvg/',
+      'node_modules/core-js/',
+      'node_modules/raf/',
+      'node_modules/performance-now/',
+      'node_modules/rgbcolor/',
+      'node_modules/svg-pathdata/',
+      'node_modules/stackblur-canvas/',
+    ],
+  ],
   ['vendor-router', ['react-router']],
   ['vendor-forms', ['react-hook-form']],
   // The React runtime: needed on every route, but it changes far
@@ -225,6 +255,17 @@ const VENDOR_CHUNK_RULES = [
   // it does not swallow other react-* packages.
   ['vendor-react', ['node_modules/react/', 'node_modules/react-dom/', 'node_modules/scheduler/']],
 ];
+
+/**
+ * Vite's own helper for dynamic imports (`vite/preload-helper`), in a chunk of
+ * its own, which is where rolldown put it until jsPDF arrived (2026-12-05).
+ * jsPDF is the first library here with dynamic imports of its own, and left
+ * alone rolldown moved the helper into jsPDF's chunk, which every page then
+ * loaded up front to reach the helper. Naming the chunk keeps it where it was.
+ */
+function pickPreloadHelperChunk(id) {
+  return id.includes('vite/preload-helper') ? 'preload-helper' : null;
+}
 
 /** The chunk for a node_modules module no earlier rule claimed; `vendor` for all the rest. */
 function pickVendorChunk(id) {
@@ -327,6 +368,7 @@ export default defineConfig(({ mode }) => {
             // the entry's static import graph (T-715).
             return (
               pickReactChunk(id) ||
+              pickPreloadHelperChunk(id) ||
               pickMarkdownChunk(id) ||
               pickChartsChunk(id) ||
               pickVendorChunk(id)

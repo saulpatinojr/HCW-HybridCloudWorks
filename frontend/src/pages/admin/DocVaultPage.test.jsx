@@ -19,6 +19,7 @@ import { AdminRoleProvider } from '@/hooks/useAdminRole';
 const getJSON = vi.fn();
 const postJSON = vi.fn();
 const sendJSON = vi.fn();
+const authedFetch = vi.fn();
 const toast = vi.fn();
 
 vi.mock('@/hooks/useAuthReady', () => ({ useAuthReady: () => ({ authReady: true }) }));
@@ -27,6 +28,7 @@ vi.mock('@/lib/api', () => ({
   getJSON: (...args) => getJSON(...args),
   postJSON: (...args) => postJSON(...args),
   sendJSON: (...args) => sendJSON(...args),
+  authedFetch: (...args) => authedFetch(...args),
 }));
 
 // ── a fake API ─────────────────────────────────────────────────────────────
@@ -175,6 +177,10 @@ beforeEach(() => {
         version: { ...entry, tags: ['old-tag'], relatedLink: null, body, current: false },
       };
     }
+    // The attached files: none here; AttachmentsPanel.test.jsx covers the panel.
+    if (/^cms\/doc-vault\/[^/]+\/attachments$/.test(route)) {
+      return { ok: true, attachments: [], limit: 10, maxBytes: 10 * 1024 * 1024 };
+    }
     const id = decodeURIComponent(route.split('/')[2]);
     const doc = findDoc(id);
     if (!doc) throw refusal(404, 'NOT_FOUND', 'No such document.');
@@ -182,6 +188,7 @@ beforeEach(() => {
   });
   postJSON.mockReset();
   sendJSON.mockReset();
+  authedFetch.mockReset();
   toast.mockReset();
 });
 
