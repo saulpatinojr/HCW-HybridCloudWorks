@@ -28,21 +28,22 @@ export const emptyLabsPublic = () => ({ hostReferralUrl: '' });
  * (control, zero-width or direction-changing) characters.
  */
 export function isAcceptableReferralUrl(value) {
-  if (typeof value !== 'string') return false;
-  if (value.length === 0 || value.length > MAX_URL_LENGTH) return false;
-  if (/[\s<>"'`\\]/.test(value)) return false;
-  // Control, zero-width and direction-changing characters: invisible in a
-  // pasted link, and they would make it fail or read differently.
-  if (/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/.test(value)) return false;
-  if (!/^https:\/\/[^/?#]+/.test(value)) return false;
-  let parsed;
-  try {
-    parsed = new URL(value);
-  } catch {
-    return false;
-  }
-  return (
-    parsed.protocol === 'https:' && Boolean(parsed.hostname) && !parsed.username && !parsed.password
+  const shapeIsRight =
+    typeof value === 'string' &&
+    value.length > 0 &&
+    value.length <= MAX_URL_LENGTH &&
+    !/[\s<>"'`\\]/.test(value) &&
+    // Control, zero-width and direction-changing characters: invisible in a
+    // pasted link, and they would make it fail or read differently.
+    !/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/.test(value) &&
+    /^https:\/\/[^/?#]+/.test(value);
+  const parsed = shapeIsRight && URL.canParse(value) ? new URL(value) : null;
+  return Boolean(
+    parsed &&
+      parsed.protocol === 'https:' &&
+      parsed.hostname &&
+      !parsed.username &&
+      !parsed.password
   );
 }
 

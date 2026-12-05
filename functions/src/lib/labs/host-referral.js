@@ -18,9 +18,7 @@
  * read of a small document, and cached) and a five-minute public
  * Cache-Control, so an owner's change reaches visitors within minutes.
  */
-import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
-import { presentSetting } from '../platform-settings.js';
-import { errorFacts } from '../http/error-response.js';
+import { createPublicSettingRead } from '../public-setting-read.js';
 import { LABS_PUBLIC_CONFIG_ID } from './public-settings.js';
 
 /** Five minutes, like the newsletter signup box. */
@@ -33,42 +31,21 @@ export const hostReferralFrom = (settings) => ({
 
 export const DEFAULT_HOST_REFERRAL = Object.freeze({ hostReferralUrl: '' });
 
-const answer = (body) => ({
-  status: 200,
-  headers: {
-    'Content-Type': 'application/json',
-    'Cache-Control': `public, max-age=${HOST_REFERRAL_CACHE_SECONDS}`,
-  },
-  body: JSON.stringify(body),
-});
-
 /**
+ * GET /api/public/labs/host-referral
  * @param {object} deps
  * @param {{ readDoc: Function }} deps.store
  */
 export function createHostReferralHandler({ store }) {
-  /** GET /api/public/labs/host-referral */
-  return async function getHostReferral(_request, context) {
-    let presented;
-    try {
-      const doc = await store.readDoc(
-        'admin_config',
-        LABS_PUBLIC_CONFIG_ID,
-        ADMIN_CONFIG_PARTITION
-      );
-      presented = presentSetting('labs-public', doc);
-    } catch (error) {
-      context?.warn?.(
-        `getHostReferral: settings read failed, serving no referral link: ${errorFacts(error)}`
-      );
-      return answer({ ...DEFAULT_HOST_REFERRAL });
-    }
-    if (presented.stored === 'invalid') {
-      // The problem names a field, never a stored value, so it is safe to log.
-      context?.warn?.(
-        `getHostReferral: stored labs settings do not validate, serving no referral link: ${presented.problem}`
-      );
-    }
-    return answer(hostReferralFrom(presented.value));
-  };
+  return createPublicSettingRead({
+    store,
+    setting: 'labs-public',
+    configId: LABS_PUBLIC_CONFIG_ID,
+    project: hostReferralFrom,
+    fallback: DEFAULT_HOST_REFERRAL,
+    cacheSeconds: HOST_REFERRAL_CACHE_SECONDS,
+    logName: 'getHostReferral',
+    servingWhat: 'no referral link',
+    settingsWhat: 'labs settings',
+  });
 }
