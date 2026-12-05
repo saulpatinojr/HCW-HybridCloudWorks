@@ -18,8 +18,11 @@ import { useTaxonomy } from './useTaxonomy';
 import OriginChip from './OriginChip';
 import NextStepLink from './NextStepLink';
 
+// A label the saved lists hold can be any length, so a chip is cut with "…"
+// rather than pushing a header past a phone's edge; `title` keeps the whole
+// text (#2064, item 23).
 const CHIP =
-  'inline-flex items-center gap-1 rounded-full border border-border bg-muted/40 px-2 py-0.5 text-xs font-medium text-muted-foreground whitespace-nowrap';
+  'inline-flex min-w-0 max-w-[min(100%,16rem)] items-center gap-1 rounded-full border border-border bg-muted/40 px-2 py-0.5 text-xs font-medium text-muted-foreground whitespace-nowrap';
 
 export default function TaxonomyChips({
   item,
@@ -37,8 +40,8 @@ export default function TaxonomyChips({
     <span className={`inline-flex flex-wrap items-center gap-1.5 ${className}`}>
       {showKind && (
         <span className={CHIP} title={`Kind: ${labelFor(taxonomy.kinds, kind)}`} data-kind={kind}>
-          <Shapes className="h-3 w-3" aria-hidden="true" />
-          {labelFor(taxonomy.kinds, kind)}
+          <Shapes className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 truncate">{labelFor(taxonomy.kinds, kind)}</span>
         </span>
       )}
       {showOrigin && (
@@ -47,8 +50,8 @@ export default function TaxonomyChips({
           title={`Idea origin: ${labelFor(taxonomy.ideaOrigins, origin)}`}
           data-idea-origin={origin}
         >
-          <Lightbulb className="h-3 w-3" aria-hidden="true" />
-          {labelFor(taxonomy.ideaOrigins, origin)}
+          <Lightbulb className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 truncate">{labelFor(taxonomy.ideaOrigins, origin)}</span>
         </span>
       )}
       {showSource && <OriginChip originRef={item.originRef} asLink={sourceAsLink} />}

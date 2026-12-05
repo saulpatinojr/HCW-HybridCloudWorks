@@ -64,7 +64,9 @@ function DraftRow({ draft, selected, busy, onSelect, onBackToDrafts }) {
         className="w-full text-left"
       >
         <span className="flex items-start justify-between gap-2">
-          <span className="font-medium leading-snug line-clamp-2">{draft.title}</span>
+          <span className="min-w-0 font-medium leading-snug line-clamp-2 [overflow-wrap:anywhere]">
+            {draft.title}
+          </span>
           <StageBadge stage={draft.stage} />
         </span>
         <span className="mt-0.5 block text-xs text-muted-foreground">
