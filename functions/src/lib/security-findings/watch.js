@@ -18,12 +18,17 @@
  *      keeps the counts only, and stores them in admin_config/
  *      security_findings_watch.
  *   2. When something needs attention and the counts differ from the last
- *      ones the owner was told, sends ONE Telegram message and records them,
- *      so the same state is not told twice. When nothing needs attention the
- *      record is cleared, so a return is told again.
- * Not configured (no key): nothing is read or written. A failed read is
- * stored as `ok: false` with its HTTP status, and the counts from the last
- * good read are kept, so the Dashboard item does not vanish on a bad hour.
+ *      ones the owner was told, sends ONE Telegram message, so the same state
+ *      is not told twice. The state is claimed first, by the ETag-guarded
+ *      write of the record, and only the run that wins the write sends; if
+ *      the send fails the claim is given back, so the next run tries again.
+ *      When nothing needs attention the claim is cleared, so a return is told
+ *      again.
+ * Not configured (no key): nothing is read or written. A failed read (an
+ * HTTP refusal, a timeout or a network failure, which is status 0) is stored
+ * as `ok: false` with its status and the attempt's time, so the next read
+ * still waits WATCH_INTERVAL_MS, and the counts from the last good read are
+ * kept, so the Dashboard item does not vanish on a bad hour.
  */
 import { ADMIN_CONFIG_PARTITION } from "../cosmos-client.js";
 import { isLostWriteRace } from "../cosmos-precondition.js";
@@ -67,20 +72,20 @@ const signatureOf = (record) => {
   return `${critical}|${high}|${overdue}`;
 };
 
+/** Write the record under its ETag; the stored document, or null when another run wrote first. */
 async function writeRecord(store, current, next) {
   try {
     if (current)
-      await store.replaceDocIfMatch(
+      return await store.replaceDocIfMatch(
         CONTAINER,
         { ...next, _etag: current._etag },
         PK,
       );
-    else await store.createDoc(CONTAINER, next);
+    return await store.createDoc(CONTAINER, next);
   } catch (error) {
-    if (isLostWriteRace(error)) return false;
+    if (isLostWriteRace(error)) return null;
     throw error;
   }
-  return true;
 }
 
 /** The record after a read: the new counts, or the old ones kept beside the failure. */
@@ -113,12 +118,14 @@ async function tell(notifier, record) {
     "",
     `Read them on the Health page: ${SECURITY_FINDINGS_HREF}`,
   ].join("\n");
-  const outcome = await notifier.notifyTelegram({
-    title: attentionTitle(record),
-    message,
-    severity: critical ? "critical" : "warning",
-    source: SECURITY_FINDINGS_SOURCE,
-  });
+  const outcome = await notifier
+    .notifyTelegram({
+      title: attentionTitle(record),
+      message,
+      severity: critical ? "critical" : "warning",
+      source: SECURITY_FINDINGS_SOURCE,
+    })
+    .catch(() => null);
   return outcome?.sent === true;
 }
 
@@ -129,35 +136,52 @@ function tooSoon(current, atMs) {
 }
 
 /**
- * Bring the record's attention fields up to date after a good read, telling
- * Telegram when the state is new. Changes `record`; true when a message went.
+ * Bring the record's attention fields up to date after a good read. When the
+ * state is new, claims it (sets `notifiedSignature`) and answers true: the
+ * owner is told only after the claim is written. Changes `record`.
  */
-async function noteAttention(notifier, record, atIso) {
+function claimAttention(record, atIso) {
   if (!attentionOf(record).needed) {
     record.attentionSince = null;
     record.notifiedSignature = null;
     return false;
   }
   record.attentionSince = record.attentionSince ?? atIso;
-  if (record.notifiedSignature === signatureOf(record)) return false;
-  const told = await tell(notifier, record);
-  if (told) record.notifiedSignature = signatureOf(record);
-  return told;
+  const signature = signatureOf(record);
+  if (record.notifiedSignature === signature) return false;
+  record.notifiedSignature = signature;
+  return true;
 }
 
-/** One due run; throws only on a store or network failure, which checkIfDue catches. */
+/** Send for a written claim; when the send fails, give the claim back (a lost race leaves it). */
+async function tellOrRelease(deps, stored, previous) {
+  if (await tell(deps.notifier, stored)) return true;
+  await writeRecord(deps.store, stored, { ...stored, notifiedSignature: previous });
+  return false;
+}
+
+/** Read Aikido; a timeout or network failure is a refusal with status 0, so it is stored too. */
+const readOrRefusal = (deps, credentials) =>
+  readSummary(deps.reader, aikidoOrigin(deps.env), credentials).catch(() => ({
+    refusal: { status: 0 },
+  }));
+
+/** One due run; throws only on a store failure, which checkIfDue catches. */
 async function run(deps, credentials) {
   const at = deps.now();
+  const atIso = at.toISOString();
   const current = await deps.store.readDoc(CONTAINER, SECURITY_FINDINGS_WATCH_DOC_ID, ADMIN_CONFIG_PARTITION);
   if (tooSoon(current, at.getTime())) return { checked: false, reason: "not due" };
-  const result = await readSummary(deps.reader, aikidoOrigin(deps.env), credentials);
+  const result = await readOrRefusal(deps, credentials);
   const { _etag, _rid, _self, _attachments, _ts, ...kept } = current ?? {};
-  const base = { ...kept, id: SECURITY_FINDINGS_WATCH_DOC_ID, configScope: ADMIN_CONFIG_PARTITION, lastAttemptAt: at.toISOString() };
-  const record = nextRecord(base, result, at.toISOString());
+  const base = { ...kept, id: SECURITY_FINDINGS_WATCH_DOC_ID, configScope: ADMIN_CONFIG_PARTITION, lastAttemptAt: atIso };
+  const record = nextRecord(base, result, atIso);
   if (!record.ok) deps.log.warn?.(`[securityFindingsWatch] Aikido answered ${record.status}`);
-  const told = record.ok ? await noteAttention(deps.notifier, record, at.toISOString()) : false;
-  const written = await writeRecord(deps.store, current, record);
-  return { checked: true, ok: record.ok, attention: attentionOf(record).needed, told, written };
+  const previous = record.notifiedSignature ?? null;
+  const claimed = record.ok && claimAttention(record, atIso);
+  const stored = await writeRecord(deps.store, current, record);
+  const told = Boolean(stored) && claimed ? await tellOrRelease(deps, stored, previous) : false;
+  return { checked: true, ok: record.ok, attention: attentionOf(record).needed, told, written: Boolean(stored) };
 }
 
 /** The word checkAgentHealth's summary records for one outcome. */

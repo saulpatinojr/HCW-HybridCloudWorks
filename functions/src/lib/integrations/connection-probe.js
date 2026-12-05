@@ -73,7 +73,7 @@ import {
   aikidoOrigin,
   apiBase as aikidoApiBase,
   basicAuth as aikidoBasicAuth,
-  tokenUrl as aikidoTokenUrl,
+  AIKIDO_TOKEN_URL,
 } from '../security-findings/aikido-api.js';
 
 export { PROBE_FAILURE_FIELDS, PROBE_TIMEOUT_MS, probeFailure, redactSecrets } from './probe-answer.js';
@@ -457,7 +457,8 @@ export const PROBES = Object.freeze({
    * exchange (https://apidocs.aikido.dev/reference/authorization), which
    * mints a one-hour token and changes nothing in the workspace. The token
    * travels as a Bearer header and joins the redaction list at once. The
-   * region (AIKIDO_REGION, not a secret) picks the server; unset is eu.
+   * region (AIKIDO_REGION, not a secret) picks the API server; unset is eu.
+   * Signing in uses Aikido's one token address in every region.
    *
    * No key verdict: a refused exchange could be the id or the secret.
    */
@@ -467,7 +468,7 @@ export const PROBES = Object.freeze({
     settings: ['AIKIDO_CLIENT_ID', 'AIKIDO_CLIENT_SECRET'],
     authenticate: async ({ values, exchange }) => {
       const basic = aikidoBasicAuth(values.AIKIDO_CLIENT_ID, values.AIKIDO_CLIENT_SECRET);
-      const { ok, status, data } = await exchange(aikidoTokenUrl(aikidoOrigin()), {
+      const { ok, status, data } = await exchange(AIKIDO_TOKEN_URL, {
         headers: {
           Authorization: `Basic ${basic}`,
           'Content-Type': 'application/json',

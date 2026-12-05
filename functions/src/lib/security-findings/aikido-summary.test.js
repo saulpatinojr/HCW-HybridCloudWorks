@@ -8,6 +8,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   AIKIDO_REGIONS,
+  AIKIDO_TOKEN_URL,
   aikidoOrigin,
   createAikidoTokenSource,
 } from "./aikido-api.js";
@@ -181,6 +182,18 @@ describe("aikidoOrigin", () => {
     expect(aikidoOrigin({ AIKIDO_REGION: "evil.example/" })).toBe(
       AIKIDO_REGIONS.eu,
     );
+  });
+
+  it("signs in at Aikido's one token address and reads from the chosen region", async () => {
+    const fetchImpl = upstream();
+    const res = await build(fetchImpl, {
+      env: { ...ENV, AIKIDO_REGION: "us" },
+    }).summary({}, ctx());
+    expect(res.status).toBe(200);
+    const urls = fetchImpl.mock.calls.map(([url]) => url);
+    expect(urls[0]).toBe(AIKIDO_TOKEN_URL);
+    expect(AIKIDO_TOKEN_URL).toBe("https://app.aikido.dev/api/oauth/token");
+    expect(urls.slice(1).every((url) => url.startsWith("https://app.us.aikido.dev/api/public/v1/"))).toBe(true);
   });
 });
 

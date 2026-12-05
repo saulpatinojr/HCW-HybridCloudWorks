@@ -9,11 +9,13 @@
  * The client is created by the owner as a "Private" app in Aikido's settings
  * (https://app.aikido.dev/settings/integrations/api/aikido/rest).
  *
- * REGIONS. Aikido runs one server per region and a workspace lives in one of
- * them (https://apidocs.aikido.dev/reference/getworkspaceinfo-1 lists eu, us,
- * au and me). AIKIDO_REGION picks it; unset means eu, the address Aikido's own
- * examples use. A value outside the list is treated as unset, never put into a
- * URL.
+ * REGIONS. Aikido runs one API server per region and a workspace lives in one
+ * of them (https://apidocs.aikido.dev/reference/getworkspaceinfo-1 lists eu,
+ * us, au and me). AIKIDO_REGION picks the server for `/api/public/v1`; unset
+ * means eu, the address Aikido's own examples use. A value outside the list is
+ * treated as unset, never put into a URL. Signing in is not regional: the
+ * Authorization page names one token address for every workspace,
+ * AIKIDO_TOKEN_URL.
  *
  * The secret is only ever in an Authorization header and is never logged or
  * returned; the access token likewise.
@@ -36,7 +38,8 @@ export function aikidoOrigin(env = process.env) {
   return AIKIDO_REGIONS[asked] ?? AIKIDO_REGIONS[DEFAULT_REGION];
 }
 
-export const tokenUrl = (origin) => `${origin}/api/oauth/token`;
+/** Aikido's one sign-in address, the same for every region (see REGIONS above). */
+export const AIKIDO_TOKEN_URL = "https://app.aikido.dev/api/oauth/token";
 export const apiBase = (origin) => `${origin}/api/public/v1`;
 
 /** `Basic base64(id:secret)`, the header Aikido's token endpoint reads. */
@@ -70,7 +73,7 @@ export function createAikidoTokenSource({ fetch: fetchImpl, nowMs }) {
     if (held && held.key === key && nowMs() < held.until)
       return { ok: true, token: held.token };
     held = null;
-    const response = await fetchImpl(tokenUrl(origin), {
+    const response = await fetchImpl(AIKIDO_TOKEN_URL, {
       method: "POST",
       headers: {
         Authorization: `Basic ${basicAuth(clientId, clientSecret)}`,

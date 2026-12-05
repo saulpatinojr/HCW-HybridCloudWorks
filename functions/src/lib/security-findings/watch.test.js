@@ -4,6 +4,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { OTHER_SOURCES as SOURCES } from "../decision-center/sources.js";
+import { formatTelegramText } from "../notify.js";
 import {
   SECURITY_FINDINGS_HREF,
   SECURITY_FINDINGS_WATCH_DOC_ID,
@@ -18,18 +19,27 @@ const ENV = {
 };
 const NOW = Date.parse("2026-12-05T12:00:00Z");
 
-/** An admin_config in memory, holding at most the watch's one record. */
+/** An admin_config in memory that checks ETags as Cosmos does (412 on a stale one). */
 function memoryStore() {
   const docs = new Map();
+  let version = 0;
+  const put = (doc) => {
+    const stored = { ...doc, _etag: `e${(version += 1)}` };
+    docs.set(doc.id, stored);
+    return stored;
+  };
   return {
     docs,
     readDoc: vi.fn(async (_c, id) => docs.get(id) ?? null),
-    createDoc: vi.fn(async (_c, doc) =>
-      docs.set(doc.id, { ...doc, _etag: "e1" }),
-    ),
-    replaceDocIfMatch: vi.fn(async (_c, doc) =>
-      docs.set(doc.id, { ...doc, _etag: "e2" }),
-    ),
+    createDoc: vi.fn(async (_c, doc) => {
+      if (docs.has(doc.id)) throw Object.assign(new Error("conflict"), { code: 409 });
+      return put(doc);
+    }),
+    replaceDocIfMatch: vi.fn(async (_c, doc) => {
+      if (docs.get(doc.id)?._etag !== doc._etag)
+        throw Object.assign(new Error("precondition"), { code: 412 });
+      return put(doc);
+    }),
   };
 }
 
@@ -172,19 +182,59 @@ describe("the security findings watch", () => {
       status: 503,
       total: 2,
     });
-    fetchImpl.mockRejectedValue(new TypeError("network"));
+    store.readDoc.mockRejectedValueOnce(new Error("store down"));
     advance(WATCH_INTERVAL_MS);
     expect(await watch.checkIfDue()).toEqual({
       checked: false,
       reason: "failed",
     });
   });
+
+  it("stores a network failure as an attempt, so the next read still waits its interval", async () => {
+    const { watch, store, fetchImpl, advance } = setup();
+    fetchImpl.mockRejectedValue(new TypeError("network"));
+    expect(await watch.checkIfDue()).toMatchObject({ checked: true, ok: false });
+    expect(store.docs.get(SECURITY_FINDINGS_WATCH_DOC_ID)).toMatchObject({
+      ok: false,
+      status: 0,
+      lastAttemptAt: new Date(NOW).toISOString(),
+    });
+    advance(5 * 60 * 1000);
+    expect(await watch.checkIfDue()).toEqual({ checked: false, reason: "not due" });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("claims a new state before telling it, so a run that loses the write sends nothing", async () => {
+    const { watch, store, notifier } = setup();
+    store.createDoc.mockImplementationOnce(async () => {
+      throw Object.assign(new Error("conflict"), { code: 409 });
+    });
+    expect(await watch.checkIfDue()).toMatchObject({ told: false, written: false });
+    expect(notifier.notifyTelegram).not.toHaveBeenCalled();
+  });
+
+  it("gives the claim back when Telegram does not send, so the next run tries again", async () => {
+    const { watch, store, notifier, advance } = setup();
+    notifier.notifyTelegram.mockResolvedValueOnce({ sent: false });
+    expect(await watch.checkIfDue()).toMatchObject({ told: false, written: true });
+    expect(store.docs.get(SECURITY_FINDINGS_WATCH_DOC_ID).notifiedSignature).toBeNull();
+    advance(WATCH_INTERVAL_MS);
+    expect(await watch.checkIfDue()).toMatchObject({ told: true });
+    expect(notifier.notifyTelegram).toHaveBeenCalledTimes(2);
+    expect(store.docs.get(SECURITY_FINDINGS_WATCH_DOC_ID).notifiedSignature).toBe("1|0|1");
+  });
+
+  it("is reported by its own name on Telegram, not its internal key", () => {
+    expect(
+      formatTelegramText({ title: "t", message: "m", severity: "warning", source: "security_findings" }),
+    ).toMatch(/Reported by the security findings watch\.$/);
+  });
 });
 
 describe("the word checkAgentHealth records", () => {
   it("is attention, not due, clear, unread or failed", async () => {
     let open = [issue("high")];
-    const { watch, fetchImpl, advance } = setup({ issues: () => open });
+    const { watch, store, fetchImpl, advance } = setup({ issues: () => open });
     expect(await watch.status()).toBe("attention");
     expect(await watch.status()).toBe("not due");
     open = [issue("low")];
@@ -193,7 +243,7 @@ describe("the word checkAgentHealth records", () => {
     fetchImpl.mockImplementation(async () => ({ ok: false, status: 500, text: async () => "{}", headers: { get: () => null } }));
     advance(WATCH_INTERVAL_MS);
     expect(await watch.status()).toBe("unread");
-    fetchImpl.mockRejectedValue(new TypeError("network"));
+    store.readDoc.mockRejectedValueOnce(new Error("store down"));
     advance(WATCH_INTERVAL_MS);
     expect(await watch.status()).toBe("failed");
   });
