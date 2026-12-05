@@ -413,8 +413,9 @@ cosign_checksum: sha256:318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b
 # one SLSA provenance record for this digest, naming the publish-images
 # workflow at refs/tags/v0.3.6 of HCW-MigrateOrchestrator_AddOn; the role's
 # cosign check verifies the signature on deploy. v0.3.6 is a rebuild with no
-# code change that picks up Debian's openssl fix (openssl, libssl3t64 and
-# openssl-provider-legacy 3.5.10-1~deb13u1) for CVE-2026-107494 and
+# code change that picks up Debian's openssl fix (libssl3t64 and
+# openssl-provider-legacy 3.5.10-1~deb13u1; this image has no openssl
+# package) for CVE-2026-107494 and
 # CVE-2026-124709, and its zstd fix (libzstd1 1.5.7+dfsg-1+deb13u1) for
 # CVE-2026-124851 (#2009); the tag run's log shows each being installed.
 # From 2026-11-23 to 2026-12-05 the row pinned v0.3.5
