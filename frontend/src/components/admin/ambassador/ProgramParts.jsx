@@ -277,9 +277,9 @@ export function ProgramDetails({
             <ul className="mt-1 space-y-1 text-sm">
               {(program.requirements || []).map((req) => (
                 <li key={req.id}>
-                  <span className="font-medium">{req.label}</span> — at least {req.minCount} from{' '}
-                  {req.evidenceTypes.map(sourceLabel).join(', ') || 'any source'} (weight{' '}
-                  {req.weight})
+                  <span className="font-medium">{req.label}</span> — from{' '}
+                  {req.evidenceTypes.map(sourceLabel).join(', ') || 'any source'}, at least{' '}
+                  {req.minCount} (weight {req.weight})
                   {req.description && (
                     <p className="text-xs text-muted-foreground">{req.description}</p>
                   )}
