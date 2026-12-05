@@ -52,6 +52,8 @@ const PARENT = seedWith('that is a parent', (p) => p.id === CHILD.parentProgramI
 const WAITLISTED = seedWith('with a waitlist', (p) => /waitlist/.test(p.applicationWindow?.note ?? ''));
 /** The unofficial recognition: no published page, rules or criteria (#2026). */
 const UNOFFICIAL = seedWith('that is unofficial', (p) => /\bunofficial\b/i.test(p.description));
+/** The seed that counts product and engineering calls (#2027). */
+const CALLS = seedWith('with calls', (p) => has(p, 'calls'));
 
 describe('ambassador seed programs (ADR 0033 §4)', () => {
   it('exports a frozen list of default programs', () => {
@@ -280,6 +282,38 @@ describe('the published rules read on 2026-10-20', () => {
     expect(digestOf(unofficial.description)).toBe(
       'dfd8f9ab597bef3d735312f24567916299b4883dbc476cc4cd6c3d420aa07f71'
     );
+  });
+
+  it('seeds the calls program with its published rules: rolling, a one-year term and three counted rows', () => {
+    const calls = CALLS;
+    expect(calls).toMatchObject({
+      provider: 'AWS',
+      category: 'developer-advocacy',
+      applicationUrl: 'https://kiro.dev/ambassadors/',
+      renewalCadence: 'annual',
+      expirationRule:
+        'One-year term from acceptance; renewal is based on the quality of contributions.',
+    });
+    expect(calls.applicationWindow).toEqual({ opens: null, closes: null, note: 'Rolling; no deadline.' });
+    expect(calls.eligibility).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^Rolling applications/),
+        expect.stringMatching(/^Open globally/),
+      ])
+    );
+    // The share-of-invitations beta rule cannot be a fixed count, so it is a
+    // recommended activity, as are the two asks the page gives no count for.
+    expect(calls.requirements.map(rule)).toEqual([
+      ['content', 12, 3, ['content', 'newsletter', 'listen-and-learn', 'speaking']],
+      ['feedback', 4, 3, ['manual']],
+      ['calls', 12, 2, ['manual']],
+    ]);
+    expect(calls.recommendedActivities).toEqual(
+      expect.arrayContaining([expect.stringMatching(/at least 60% of the private beta invitations/)])
+    );
+    for (const req of calls.requirements) {
+      expect(req.description).toMatch(/Edit to match the current program rules\.$/);
+    }
   });
 
   it('words the quarterly seed as the published tiers, keeping the quarterly upkeep and its one counted rule', () => {
