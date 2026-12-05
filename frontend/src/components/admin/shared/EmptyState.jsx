@@ -33,8 +33,8 @@ export default function EmptyState({
       } ${className}`}
     >
       <Icon className={`${compact ? 'h-6 w-6' : 'h-8 w-8'} ${tone}`} aria-hidden="true" />
-      {title && <p className="text-sm font-medium">{title}</p>}
-      {description && <p className="max-w-md text-xs text-muted-foreground">{description}</p>}
+      {title && <p className="mb-0 text-sm font-medium">{title}</p>}
+      {description && <p className="mb-0 max-w-md text-xs text-muted-foreground">{description}</p>}
       {(action || onRetry) && (
         <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
           {onRetry && (
