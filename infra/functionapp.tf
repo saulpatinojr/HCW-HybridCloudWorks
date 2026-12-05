@@ -738,8 +738,8 @@ resource "azurerm_function_app_flex_consumption" "hcw" {
     # https://app.aikido.dev/settings/integrations/api/aikido/rest with the
     # scopes issues:read and basics:read only; the server exchanges the pair
     # for a one-hour token. Unseeded, readKey() treats the references as "not
-    # configured" and the tab says so; both names are in
-    # lib/expected-unresolved.js until the owner seeds them. AIKIDO_REGION is
+    # configured" and the tab says so. Both were seeded on 2026-12-05, so an
+    # unresolved one is now a finding for the monitor. AIKIDO_REGION is
     # the region the workspace lives in (eu, us, au or me), not a secret.
     "AIKIDO_CLIENT_ID"     = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/AIKIDO-CLIENT-ID)"
     "AIKIDO_CLIENT_SECRET" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/AIKIDO-CLIENT-SECRET)"
