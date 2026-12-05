@@ -256,6 +256,7 @@
     "publicGetLabJob",
     "publicGetLabsCoderStatus",
     "publicGetLabsEstate",
+    "publicGetLabsHostReferral",
     "publicGetListenAndLearn",
     "publicGetMedia",
     "publicGetPlatformHealth",
