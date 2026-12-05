@@ -45,6 +45,22 @@ export async function fetchLabsEstate() {
 }
 
 /**
+ * GET public/labs/host-referral — the owner's referral link for the server
+ * the Hybrid Lab host runs on, set on Admin → Labs → Settings:
+ * `{ hostReferralUrl }`, '' when none is set. The server answers 200 with an
+ * empty link rather than failing, so a throw here is a network problem.
+ *
+ * Returns null when the route is missing (404: a server from before the
+ * route existed), which the labs pages treat as "no link", the same as ''.
+ * hooks/useHostReferralUrl.js reads the body defensively.
+ *
+ * @returns {Promise<object|null>}
+ */
+export async function fetchLabsHostReferral() {
+  return publicGet('public/labs/host-referral');
+}
+
+/**
  * GET public/labs/coder-status — Coder's state through the server-side proxy
  * (#680): `{ configured: false }` without a `CODER_URL`, otherwise
  * `{ configured: true, reachable, templates: [{ name, activeVersion }],

@@ -40,14 +40,12 @@ vi.mock('@/lib/publicApi', () => ({
   fetchCoderStatus: () => fetchCoderStatus(),
 }));
 
-// Every test here runs with a referral link set, as the live page will once
-// the owner adds it (#666), so the page's "nothing behind the site" checks
-// are proven to hold with the line shown.
+// Every test here runs with a referral link set on Admin → Labs → Settings,
+// as the live page will once the owner adds it (#666), so the page's
+// "nothing behind the site" checks are proven to hold with the line shown.
+// The link comes from the hook that reads GET public/labs/host-referral.
 const REFERRAL_LINK = 'https://example.com/referral/hcw-sample';
-vi.mock('@/components/labs/HostReferral', async (importOriginal) => {
-  const actual = await importOriginal();
-  return { ...actual, default: (props) => actual.default({ ...props, url: REFERRAL_LINK }) };
-});
+vi.mock('@/hooks/useHostReferralUrl', () => ({ default: () => REFERRAL_LINK }));
 
 import LabsLearnPage from './LabsLearnPage';
 

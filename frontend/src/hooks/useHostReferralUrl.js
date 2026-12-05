@@ -1,0 +1,70 @@
+import { useEffect, useState } from 'react';
+import { fetchLabsHostReferral } from '@/lib/publicApi';
+
+/**
+ * The owner's host referral link for the labs pages (owner decision
+ * 2026-12-05): set on Admin → Labs → Settings and read from
+ * GET public/labs/host-referral, never written into a file. Read once per
+ * page load and shared by every mount.
+ *
+ * Until the answer arrives, and for good when it says nothing usable, the
+ * link is '' and the referral line renders nothing. That is also what the
+ * pre-renderer emits: effects do not run during server rendering, so the
+ * build never calls the API, the HTML it writes has no line, and the line
+ * appears after hydration. A 404 (a server from before the route existed)
+ * is a missing link, not an error, so it is not even logged.
+ */
+
+let pending = null;
+let settled = null;
+
+/**
+ * The link from a response body, or '' when the body does not carry an
+ * https link: the server already refuses anything else, and this keeps a
+ * malformed answer from ever reaching an href.
+ */
+export function readHostReferralUrl(body) {
+  const value = body && typeof body === 'object' ? body.hostReferralUrl : '';
+  if (typeof value !== 'string') return '';
+  const link = value.trim();
+  if (!/^https:\/\/[^\s/?#]+/.test(link) || /[\s<>"'`\\]/.test(link)) return '';
+  return link;
+}
+
+/** One request per page load; a failure settles on '' rather than retrying. */
+export function loadHostReferralUrl() {
+  pending ??= Promise.resolve()
+    .then(() => fetchLabsHostReferral())
+    .then((body) => readHostReferralUrl(body))
+    .catch((error) => {
+      console.warn('The labs referral link could not be loaded; the line stays hidden.', error);
+      return '';
+    })
+    .then((link) => {
+      settled = link;
+      return link;
+    });
+  return pending;
+}
+
+/** Test seam: forget the page load's answer. */
+export function resetHostReferralUrl() {
+  pending = null;
+  settled = null;
+}
+
+export default function useHostReferralUrl() {
+  const [link, setLink] = useState(() => settled ?? '');
+
+  useEffect(() => {
+    let live = true;
+    loadHostReferralUrl().then((next) => {
+      if (live) setLink(next);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  return link;
+}

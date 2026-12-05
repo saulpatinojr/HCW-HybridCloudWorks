@@ -75,6 +75,7 @@ export const SETTING_LABELS = Object.freeze({
   'newsletter-settings': 'Newsletter settings',
   'content-taxonomy': 'Content types & idea origins',
   reminders: 'Reminders',
+  'labs-public': 'Labs host referral link',
   integrations: 'Sessionize speaker id (Integrations)',
 });
 
@@ -144,7 +145,7 @@ const metaOf = (response) => ({
  * unmounting or a newer attempt stops this load writing state.
  */
 function loadSetting(name, generation, etagRef, setters) {
-  const { setValue, setSaved, setMeta, setOptions, setError, setLoading } = setters;
+  const { setValue, setSaved, setMeta, setOptions, setError, setErrorStatus, setLoading } = setters;
   const mine = ++generation.current;
   const current = () => mine === generation.current;
   getJSON(settingRoute(name))
@@ -156,6 +157,7 @@ function loadSetting(name, generation, etagRef, setters) {
       setOptions(Array.isArray(response?.options) ? response.options : []);
       etagRef.current = response?.etag ?? null;
       setError(null);
+      setErrorStatus(null);
     })
     .catch((err) => {
       if (!current()) return;
@@ -166,6 +168,9 @@ function loadSetting(name, generation, etagRef, setters) {
       setOptions([]);
       etagRef.current = null;
       setError(err?.message ?? 'Could not load this setting.');
+      // The HTTP status, so a card can tell "this server does not have the
+      // setting yet" (404) from a failed read.
+      setErrorStatus(typeof err?.status === 'number' ? err.status : null);
     })
     .finally(() => {
       if (current()) setLoading(false);
@@ -222,7 +227,8 @@ async function storeSetting(name, next, ctx) {
  * not change until they are saved; `meta` is what the server said about the
  * stored document; `options` is what the server offers to choose from, where
  * a setting is a choice. The version the page read is held privately and
- * named by the next save (#946).
+ * named by the next save (#946). `errorStatus` is the HTTP status of a failed
+ * load, or null.
  *
  * @param {string} name the setting, as its route names it
  * @param {boolean} authReady whether a token can be had yet; nothing loads before
@@ -235,6 +241,7 @@ export function useSetting(name, authReady) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const [errorStatus, setErrorStatus] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const generation = useRef(0);
   const savingRef = useRef(false);
@@ -251,6 +258,7 @@ export function useSetting(name, authReady) {
             setMeta,
             setOptions,
             setError,
+            setErrorStatus,
             setLoading,
           })
         : undefined,
@@ -263,6 +271,7 @@ export function useSetting(name, authReady) {
     generation.current += 1;
     setLoading(true);
     setError(null);
+    setErrorStatus(null);
     setAttempt((n) => n + 1);
   }, []);
 
@@ -286,7 +295,19 @@ export function useSetting(name, authReady) {
     [name, toast, reload]
   );
 
-  return { value, setValue, saved, meta, options, loading, saving, error, save, reload };
+  return {
+    value,
+    setValue,
+    saved,
+    meta,
+    options,
+    loading,
+    saving,
+    error,
+    errorStatus,
+    save,
+    reload,
+  };
 }
 
 export function StoredState({ meta }) {
