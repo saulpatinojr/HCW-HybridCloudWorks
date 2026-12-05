@@ -1,6 +1,10 @@
 /**
  * labs-public-http.js — the anonymous labs routes. Registration only.
  *
+ * `public/labs/host-referral` is a third public read: the owner's referral
+ * link for the labs pages, one field from a settings document, cached five
+ * minutes (lib/labs/host-referral.js).
+ *
  * The two reads for /education/labs (api-surface.json rest.publicReads; #664
  * and #680), semantics in lib/labs/estate.js and lib/labs/coder-status.js:
  * no guard, deliberately, because both serve the public page, and both are
@@ -40,6 +44,7 @@ import {
 } from '../lib/cosmos-client.js';
 import { createCoderStatusHandlers } from '../lib/labs/coder-status.js';
 import { createEstateHandlers } from '../lib/labs/estate.js';
+import { createHostReferralHandler } from '../lib/labs/host-referral.js';
 import { createPublicSubmitHandlers } from '../lib/labs/public-submit.js';
 import { createResourceGraphClient } from '../lib/labs/resource-graph.js';
 import { createVisitorSessionHandlers } from '../lib/labs/visitor-session.js';
@@ -73,6 +78,17 @@ httpRoute('publicGetLabsCoderStatus', {
   authLevel: 'anonymous',
   route: 'public/labs/coder-status',
   handler: (request, context) => coder().getCoderStatus(request, context),
+});
+
+// The owner's host referral link for the labs pages (owner decision
+// 2026-12-05): one field projected by name from admin_config/labs_public,
+// set on Admin → Labs → Settings. Always 200; a read failure hides the line
+// — lib/labs/host-referral.js.
+httpRoute('publicGetLabsHostReferral', {
+  methods: ['GET'],
+  authLevel: 'anonymous',
+  route: 'public/labs/host-referral',
+  handler: createHostReferralHandler({ store: { readDoc } }),
 });
 
 let submitHandlers = null;
