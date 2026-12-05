@@ -253,10 +253,10 @@ endpoints' accepted permissions are from Cloudflare's API schema, read
 
 | Permission | Why | Where in `infra/` |
 | --- | --- | --- |
-| Zone → Zone → Read | reading the zone that every record and the rule belong to (they name it by `zone_id`); a read only | `zone_id = var.cloudflare_zone_id`, e.g. `infra/frontend.tf:196`, `:564` |
-| Zone → DNS → Edit | the DNS records | `cloudflare_dns_record` at `infra/frontend.tf:195` (`site_apex`), `:212` (`site_www`), `:238` (`azure_functions`), `:276` (`docs_pages`), `:316` (`podcast_podbean`), `:361` (`linkie_go`), `:376` (`linkie_go_verification`), `:418` (`notes_obsidian_publish`), `:531` (`azure_functions_domain_verification`) |
-| Zone → Transform Rules → Edit | the origin secret rule, a zone ruleset in phase `http_request_late_transform` | `cloudflare_ruleset.origin_secret`, `infra/frontend.tf:561` (phase at `:567`) |
-| Account → Account Settings → Read | reading the Web Analytics site (import and every plan) | `cloudflare_web_analytics_site.hcw`, `infra/frontend.tf:763`, its import at `:757` |
+| Zone → Zone → Read | reading the zone that every record and the rule belong to (they name it by `zone_id`); a read only | `zone_id = var.cloudflare_zone_id`, e.g. `infra/frontend.tf:196`, `:592` |
+| Zone → DNS → Edit | the DNS records | `cloudflare_dns_record` at `infra/frontend.tf:195` (`site_apex`), `:212` (`site_www`), `:238` (`azure_functions`), `:276` (`docs_pages`), `:316` (`podcast_podbean`), `:361` (`linkie_go`), `:376` (`linkie_go_verification`), `:418` (`notes_obsidian_publish`), `:447` (`tailscale_domain_verification`), `:559` (`azure_functions_domain_verification`) |
+| Zone → Transform Rules → Edit | the origin secret rule, a zone ruleset in phase `http_request_late_transform` | `cloudflare_ruleset.origin_secret`, `infra/frontend.tf:589` (phase at `:595`) |
+| Account → Account Settings → Read | reading the Web Analytics site (import and every plan) | `cloudflare_web_analytics_site.hcw`, `infra/frontend.tf:791`, its import at `:785` |
 | Account → Account Settings → Edit | updating the Web Analytics site | the same resource |
 
 **Not needed, though earlier docs named it:** Account → Account Rulesets →

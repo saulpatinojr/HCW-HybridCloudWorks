@@ -430,6 +430,34 @@ resource "cloudflare_dns_record" "notes_obsidian_publish" {
   }
 }
 
+# Tailscale domain verification (#2140).
+#
+# Tailscale (the private network the lab host joins) asks, on its Domains page
+# (https://login.tailscale.com/admin/settings/domains), for one TXT record
+# that proves the tailnet's owner controls the domain. Its help page "Manage
+# domains" (https://tailscale.com/docs/account/domain-verification, read
+# 2026-12-05) says: the name is the _tailscale-challenge subdomain, not the
+# zone itself; the TTL is 3600; the value is "not secret"; and the record
+# stays after verification, because Tailscale checks it again from time to
+# time. Deleting it later would undo the claim on the domain.
+#
+# The value was shown in the owner's Tailscale admin console on 2026-12-05.
+# If Tailscale ever issues a new one (the domain removed and added again), the
+# new value replaces this one. DNS-only by nature: a TXT is never proxied.
+resource "cloudflare_dns_record" "tailscale_domain_verification" {
+  zone_id = var.cloudflare_zone_id
+  name    = "_tailscale-challenge.${var.domain}"
+  content = "v2=8PMy1dpE7jETbj3TWqoy3Y73buRRL9azcXPCav9rhziG"
+  type    = "TXT"
+  ttl     = 3600
+  comment = "Tailscale domain ownership proof"
+
+  # Same provider workaround as docs_pages above.
+  lifecycle {
+    ignore_changes = [include_shadow_metadata]
+  }
+}
+
 # The rename is a change of resource ADDRESS, so without these Terraform would
 # destroy and recreate both records — and these two are the API's hostname and
 # the ownership proof Azure reads at bind time. A destroy/create on them is a

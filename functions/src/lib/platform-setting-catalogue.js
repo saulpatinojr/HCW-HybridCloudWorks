@@ -23,6 +23,7 @@ import {
   normalizeSocialAutopost,
 } from './platform-setting-media.js';
 import { normalizeNewsletterSettings } from './platform-setting-newsletter.js';
+import { LABS_PUBLIC_CONFIG_ID, emptyLabsPublic, normalizeLabsPublic } from './labs/public-settings.js';
 
 // ── the catalogue ──────────────────────────────────────────────────────────
 
@@ -92,6 +93,14 @@ export const PLATFORM_SETTINGS = Object.freeze({
     // credential register's rows through exactly as stored: a save at this
     // page's role cannot add, change or remove one (review of #1039).
     merge: (value, stored) => mergeStoredStamps(value, stored),
+  }),
+  // What the public labs pages show that only the owner knows (owner
+  // decision 2026-12-05): the host referral link, edited on Admin → Labs →
+  // Settings and read by GET public/labs/host-referral (labs/host-referral.js).
+  'labs-public': Object.freeze({
+    docId: LABS_PUBLIC_CONFIG_ID,
+    normalize: normalizeLabsPublic,
+    empty: emptyLabsPublic,
   }),
 });
 
