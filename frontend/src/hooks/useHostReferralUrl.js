@@ -45,7 +45,7 @@ export function isHostReferralUrl(link) {
     link.length <= HOST_REFERRAL_MAX_LENGTH &&
     /^https:\/\/[^\s/?#@]+(?:[/?#]|$)/.test(link) &&
     !/[\s<>"'`\\]/.test(link) &&
-    !/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/.test(link)
+    !/[\p{Cc}\p{Cf}]/u.test(link)
   );
 }
 
