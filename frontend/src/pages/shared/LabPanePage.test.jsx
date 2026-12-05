@@ -29,6 +29,15 @@ vi.mock('@/lib/publicApi', () => ({
   stopVisitorSession: (...args) => stopVisitorSession(...args),
 }));
 
+// Every test here runs with a referral link set, as the live page will once
+// the owner adds it (#666), so the page's "nothing behind the site" checks
+// are proven to hold with the line shown.
+const REFERRAL_LINK = 'https://example.com/referral/hcw-sample';
+vi.mock('@/components/labs/HostReferral', async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, default: (props) => actual.default({ ...props, url: REFERRAL_LINK }) };
+});
+
 import LabPanePage, {
   OPENING_SENTENCE,
   PANE_LOAD_TIMEOUT_MS,
@@ -174,6 +183,14 @@ describe('workspaceService', () => {
 });
 
 describe('LabPanePage before the pane', () => {
+  it('ends with the disclosed referral line for the lab host (#666)', () => {
+    fetchCoderStatus.mockReturnValue(new Promise(() => {}));
+    renderPane();
+    const line = screen.getByTestId('host-referral');
+    expect(line).toHaveTextContent(/commission/);
+    expect(screen.getByTestId('host-referral-link')).toHaveAttribute('href', REFERRAL_LINK);
+  });
+
   it('says it is opening while the status read is in flight, and shows no frame', () => {
     fetchCoderStatus.mockReturnValue(new Promise(() => {}));
     const { container } = renderPane();
