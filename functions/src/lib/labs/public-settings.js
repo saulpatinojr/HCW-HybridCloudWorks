@@ -28,9 +28,10 @@ export const emptyLabsPublic = () => ({ hostReferralUrl: '' });
  * (control, zero-width or direction-changing) characters.
  */
 const UNSAFE_CHARACTERS = /[\s<>"'`\\]/;
-// Control, zero-width and direction-changing characters: invisible in a
+// Control and format characters (zero-width, soft hyphen, direction
+// changes and the rest of Unicode's Cc and Cf groups): invisible in a
 // pasted link, and they would make it fail or read differently.
-const INVISIBLE_CHARACTERS = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/;
+const INVISIBLE_CHARACTERS = /[\p{Cc}\p{Cf}]/u;
 const HTTPS_WITH_HOST = /^https:\/\/[^/?#]+/;
 
 /** Checks on the text itself, before it is parsed; each must pass. */
