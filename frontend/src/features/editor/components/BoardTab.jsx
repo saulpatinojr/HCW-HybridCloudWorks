@@ -123,7 +123,9 @@ function ModuleBoardCard({
   const ALIGN_OPTIONS = ['left', 'right', 'all'];
   // The pencil and the bin show only an icon, so each says in words what it
   // does, for a screen reader and as a tooltip.
-  const moduleName = `${String(item.module.type || 'module').replace(/_/g, ' ')} module`;
+  // The place matches the Modules tab's numbering, so two modules of one type
+  // get different names (#2064).
+  const moduleName = `${String(item.module.type || 'module').replace(/_/g, ' ')} module ${item.globalModuleIndex + 1}`;
 
   return (
     <div

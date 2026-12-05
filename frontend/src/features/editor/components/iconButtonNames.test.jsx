@@ -51,9 +51,33 @@ describe('the editor’s icon buttons say what they do', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit section: Opening' }));
     expect(state.handleSectionSelect).toHaveBeenCalledWith(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Edit pull quote module' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit pull quote module 1' }));
     expect(state.editModule).toHaveBeenCalledWith(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Delete pull quote module' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete pull quote module 1' }));
+    expect(state.deleteModule).toHaveBeenCalledWith(0);
+  });
+
+  it('Board: two modules of one type get different names', () => {
+    const state = {
+      ...editorState(),
+      sections: [
+        {
+          title: 'Opening',
+          level: 1,
+          content: '# Opening\nMade-up words.\n<!-- MODULE_0 -->\n<!-- MODULE_1 -->',
+        },
+      ],
+      moduleItems: [
+        { type: 'pull_quote', align: 'left', content: 'A made-up quote.' },
+        { type: 'pull_quote', align: 'left', content: 'Another made-up quote.' },
+      ],
+    };
+    useEditor.mockReturnValue(state);
+    render(<BoardTab />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit pull quote module 2' }));
+    expect(state.editModule).toHaveBeenCalledWith(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete pull quote module 1' }));
     expect(state.deleteModule).toHaveBeenCalledWith(0);
   });
 
