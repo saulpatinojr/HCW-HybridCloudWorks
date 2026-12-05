@@ -20,6 +20,12 @@ export const INITIAL = Object.freeze({
   error: null,
   conflict: false,
   notice: null,
+  // What the start (or the last document shown) put in the title and brief,
+  // so a change the owner made since can be told apart from the seed.
+  seed: Object.freeze({ title: '', brief: EMPTY_BRIEF }),
+  // The document the address asked for, while it is not the one on screen:
+  // { id, status: 'loading' | 'failed' | 'held', reason?: 'unsaved' | 'busy' }.
+  opening: null,
 });
 
 /** The session as it begins, on the document `?contentId=` names if any. */
@@ -42,6 +48,23 @@ export function isDirty(state) {
   return (
     current.title !== text.title || current.summary !== text.summary || current.body !== text.body
   );
+}
+
+/** Two briefs hold the same values, field by field (every field is a string). */
+function sameBrief(a = {}, b = {}) {
+  const fields = new Set([...Object.keys(a), ...Object.keys(b)]);
+  return [...fields].every((field) => String(a[field] ?? '') === String(b[field] ?? ''));
+}
+
+/**
+ * Is there anything on screen a replacement would throw away? The edited
+ * title, summary or body of a loaded document, or a title or brief field
+ * (a typed one, or a changed choice such as the kind, the idea origin, the
+ * channel or the format) that differs from what the start put there.
+ */
+export function hasUnsavedWork(state) {
+  const seed = state.seed || INITIAL.seed;
+  return isDirty(state) || state.title !== seed.title || !sameBrief(state.brief, seed.brief);
 }
 
 /** A fresh brief seeded for a start mode; the idea origin follows the mode. */
@@ -68,11 +91,10 @@ const withActivity = (doc, entry) =>
 
 /** One transition per action type; each takes the state and the action. */
 const TRANSITIONS = Object.freeze({
-  start: (state, { mode, title = '', briefExtras = {} }) => ({
-    ...INITIAL,
-    title,
-    brief: seededBrief(mode, briefExtras),
-  }),
+  start: (state, { mode, title = '', briefExtras = {} }) => {
+    const brief = seededBrief(mode, briefExtras);
+    return { ...INITIAL, title, brief, seed: { title, brief } };
+  },
   reset: () => ({ ...INITIAL }),
   showDoc: (state, { doc }) => ({
     ...state,
@@ -80,7 +102,17 @@ const TRANSITIONS = Object.freeze({
     contentId: doc?.id || '',
     text: textOf(doc),
     conflict: false,
+    // Another document on screen: the title and brief as they stand become the
+    // new starting point. A reload of the same one keeps the old starting
+    // point, so a brief changed and not yet saved still counts as changed.
+    seed:
+      doc?.id && doc.id === state.doc?.id ? state.seed : { title: state.title, brief: state.brief },
+    // Waiting for this document is over; waiting for another one is not.
+    opening: state.opening?.id === doc?.id ? null : state.opening,
   }),
+  /** The brief (and title) as they were sent in a save: the new starting point. */
+  briefSaved: (state, { title, brief }) => ({ ...state, seed: { title, brief } }),
+  opening: (state, { opening }) => ({ ...state, opening }),
   setTitle: (state, { title }) => ({ ...state, title }),
   setBrief: (state, { field, value }) => ({ ...state, brief: { ...state.brief, [field]: value } }),
   setBriefFields: (state, { fields }) => ({ ...state, brief: { ...state.brief, ...fields } }),

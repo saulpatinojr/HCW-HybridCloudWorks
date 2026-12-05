@@ -6,8 +6,22 @@
  *   ctx.get()          the session as it stands
  *   ctx.dispatch(a)    one transition
  *   ctx.onContentId(id) mirror the document id to the URL
+ *   ctx.address()      the document id the URL names now ('' for none)
+ *   ctx.reads          { latest }: each read takes the next number, and only
+ *                      the newest read may change the session
  *
  * Every write that fails is said on the page; nothing here retries a save.
+ *
+ * Opening a document from the URL (#2064). The URL's `?contentId=` can
+ * change under the session: the Queue's Open button, Back, Forward, a
+ * bookmark. `followAddress` runs each time, and it is the one place that
+ * decides whether the session may take that document:
+ *   - work that is not saved is never replaced (`hasUnsavedWork`), nor is a
+ *     session in the middle of an operation; the page says why instead;
+ *   - each address is asked for once, so a document that cannot be read
+ *     shows its error and is not asked for again until the address changes;
+ *   - a read that comes back after the URL moved on, after a newer read
+ *     started, or after the owner began typing, changes nothing.
  */
 import {
   FORGE_JOB_MAX_WAIT_MS,
@@ -21,6 +35,7 @@ import {
   sendDraftToReview,
   writeFirstDraft,
 } from './forgeJobs';
+import { hasUnsavedWork } from './forgeSessionReducer';
 
 /**
  * Run `task` as the `busy` operation: the messages clear as it begins, an
@@ -39,27 +54,152 @@ async function attempt(ctx, begin, fallback, task, describeFailure = () => ({}))
   }
 }
 
+/** The id the URL names now; '' when the caller does not follow the URL. */
+const addressOf = (ctx) => String(ctx.address?.() || '');
+
+/** Take the next read number; only the newest read may change the session. */
+function nextRead(ctx) {
+  if (!ctx.reads) return 0;
+  ctx.reads.latest += 1;
+  return ctx.reads.latest;
+}
+
+const isLatestRead = (ctx, read) => !ctx.reads || ctx.reads.latest === read;
+
+function setOpening(ctx, opening) {
+  const now = ctx.get().opening;
+  const same =
+    now?.id === opening?.id && now?.status === opening?.status && now?.reason === opening?.reason;
+  if (!same) ctx.dispatch({ type: 'opening', opening });
+}
+
+/**
+ * A newer read supersedes one the URL started: if that one was still out,
+ * it is no longer waited for, so the URL's document can be asked for again.
+ */
+function supersedeAddressRead(ctx) {
+  if (ctx.get().opening?.status === 'loading') setOpening(ctx, null);
+}
+
+/**
+ * Show a document the session read itself (after a save, a forge job or a
+ * Reload) and mirror its id to the URL. The URL is written only while it
+ * names nothing or the session's own document: when the owner has opened
+ * another document meanwhile, the URL is theirs and stays as it is.
+ */
 function showDoc(ctx, doc) {
+  const before = ctx.get().contentId;
   ctx.dispatch({ type: 'showDoc', doc });
   const id = doc?.id || '';
-  if (id) ctx.onContentId(id);
+  const address = addressOf(ctx);
+  if (id && id !== address && (!address || address === before)) ctx.onContentId(id);
 }
 
 /** GET the document as it now stands; the one on the session when no id is given. */
 export async function loadDoc(ctx, contentId) {
   const id = String(contentId || ctx.get().contentId || '').trim();
   if (!id) return null;
+  const read = nextRead(ctx);
+  supersedeAddressRead(ctx);
   ctx.dispatch({ type: 'loadStart' });
   try {
     const doc = await readDocument(id);
+    if (!isLatestRead(ctx, read)) return null;
     showDoc(ctx, doc);
     return doc;
   } catch (err) {
+    if (!isLatestRead(ctx, read)) return null;
     ctx.dispatch({ type: 'failed', error: err?.message || 'The document could not be read.' });
     return null;
   } finally {
-    ctx.dispatch({ type: 'loadEnd' });
+    if (isLatestRead(ctx, read)) ctx.dispatch({ type: 'loadEnd' });
   }
+}
+
+/** Why the session cannot take another document now, or '' when it can. */
+export function holdReason(state) {
+  if (state.busy) return 'busy';
+  if (hasUnsavedWork(state)) return 'unsaved';
+  return '';
+}
+
+/**
+ * Read the document the URL names and show it, unless by the time the read
+ * comes back the URL names another, a newer read started, or the session has
+ * work it would lose or an operation under way. The URL is never written
+ * here: it already names this document, and writing it again would add a
+ * step to the browser's history.
+ */
+async function openFromAddress(ctx, id) {
+  const read = nextRead(ctx);
+  ctx.dispatch({ type: 'opening', opening: { id, status: 'loading' } });
+  ctx.dispatch({ type: 'loadStart' });
+  let doc;
+  try {
+    doc = await readDocument(id);
+  } catch (err) {
+    if (!isLatestRead(ctx, read)) return null;
+    ctx.dispatch({ type: 'loadEnd' });
+    if (addressOf(ctx) !== id) return null;
+    ctx.dispatch({ type: 'failed', error: err?.message || 'The document could not be read.' });
+    setOpening(ctx, { id, status: 'failed' });
+    return null;
+  }
+  if (!isLatestRead(ctx, read)) return null;
+  ctx.dispatch({ type: 'loadEnd' });
+  if (addressOf(ctx) !== id) {
+    if (ctx.get().opening?.id === id) setOpening(ctx, null);
+    return null;
+  }
+  const reason = holdReason(ctx.get());
+  if (reason) {
+    setOpening(ctx, { id, status: 'held', reason });
+    return null;
+  }
+  ctx.dispatch({ type: 'showDoc', doc });
+  return doc;
+}
+
+/**
+ * The URL names `addressId` now: open that document if the session may take
+ * it (see the header). Called on arrival and whenever the URL, the unsaved
+ * state, the busy state or the wait changes; called again with nothing
+ * changed, it does nothing, so it never asks for the same document twice.
+ */
+export function followAddress(ctx, addressId) {
+  const id = String(addressId || '').trim();
+  const state = ctx.get();
+  // No document named, or the named one is already on screen: nothing to open.
+  if (!id || (id === state.contentId && state.doc)) {
+    if (state.opening) setOpening(ctx, null);
+    return null;
+  }
+  const asked = state.opening;
+  if (asked?.id === id && (asked.status === 'loading' || asked.status === 'failed')) return null;
+  const reason = holdReason(state);
+  if (reason) {
+    // A read for an earlier address may still be out; it must not land now.
+    if (asked?.status === 'loading') {
+      nextRead(ctx);
+      ctx.dispatch({ type: 'loadEnd' });
+    }
+    setOpening(ctx, { id, status: 'held', reason });
+    return null;
+  }
+  return openFromAddress(ctx, id);
+}
+
+/**
+ * The owner chose to throw away what is on screen and open the document the
+ * URL names. Nothing is saved or deleted on the server: the session starts
+ * empty and the named document is read.
+ */
+export function discardAndOpen(ctx) {
+  if (!addressOf(ctx) || ctx.get().busy) return;
+  nextRead(ctx);
+  // The session is now empty, nothing waits and nothing is unsaved, so the
+  // hook's effect calls followAddress on the next render and the read starts.
+  ctx.dispatch({ type: 'reset' });
 }
 
 /** Start a mode: a fresh brief seeded for it, title kept if given. */
@@ -81,6 +221,8 @@ export function saveAsDraft(ctx, options) {
     const id = contentId || (await createDraftDocument({ title, brief, ...options }));
     if (contentId) await saveBriefOn(id, brief);
     await loadDoc(ctx, id);
+    // The brief as it was sent is saved; a change typed since still counts.
+    ctx.dispatch({ type: 'briefSaved', title, brief });
     ctx.dispatch({ type: 'notice', notice: 'Saved as a draft. It is on the Drafts page.' });
     return id;
   });
@@ -97,9 +239,14 @@ export function generate(ctx, options = {}) {
     { busy: 'generate', job: { status: 'queued' } },
     'The forge job failed.',
     async () => {
-      const { id, job } = await writeFirstDraft(ctx.get(), options, jobOptions);
+      const sent = ctx.get();
+      const { id, job } = await writeFirstDraft(sent, options, jobOptions);
       ctx.dispatch({ type: 'job', job });
       if (id) await loadDoc(ctx, id);
+      // A new document was made from the brief, so that brief is saved on it.
+      if (id && !sent.contentId) {
+        ctx.dispatch({ type: 'briefSaved', title: sent.title, brief: sent.brief });
+      }
       const failure = jobFailure(job);
       if (failure) throw failure;
       ctx.dispatch({ type: 'notice', notice: 'The draft is written and graded. Review it below.' });
