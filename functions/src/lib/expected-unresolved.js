@@ -70,6 +70,19 @@ export const EXPECTED_UNRESOLVED = new Map([
   // sweepVisitorSessions timer logs one Warning and calls nothing. Take it off
   // when the owner seeds it, and from then on an unresolved one is a real
   // finding.
+  // The Aikido API client (the Health page's Security findings tab) waits on
+  // the owner the same way: the references land with their Terraform run, and
+  // the tab says Aikido is not configured until AIKIDO-CLIENT-ID and
+  // AIKIDO-CLIENT-SECRET are pasted on Integrations -> Keys. Take both off
+  // when the owner seeds them.
+  [
+    "AIKIDO_CLIENT_ID",
+    "Aikido API client ID for the Security findings tab, unseeded until the owner creates the private API app in Aikido and seeds AIKIDO-CLIENT-ID on Integrations -> Keys",
+  ],
+  [
+    "AIKIDO_CLIENT_SECRET",
+    "Aikido API client secret for the Security findings tab, unseeded until the owner creates the private API app in Aikido and seeds AIKIDO-CLIENT-SECRET on Integrations -> Keys",
+  ],
   [
     "CODER_BROKER_TOKEN",
     "Coder broker token for visitor lab sessions, unseeded until the owner mints it in Coder and seeds CODER-BROKER-TOKEN on Integrations -> Keys",

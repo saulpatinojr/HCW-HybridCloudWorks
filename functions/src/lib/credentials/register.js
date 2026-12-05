@@ -299,6 +299,19 @@ const KEY_VAULT_METADATA = Object.freeze({
     issuer: "Qlty",
     consumer: "Code and Security tab on the Health page",
   },
+  "AIKIDO-CLIENT-ID": {
+    issuer: "Aikido",
+    consumer: "Security findings tab on the Health page",
+    renewal: "none",
+  },
+  "AIKIDO-CLIENT-SECRET": {
+    issuer: "Aikido",
+    consumer: "Security findings tab on the Health page",
+    // Aikido states no expiry for an API app's secret, so the house rule.
+    lifetimeDays: HAND_ROTATION_DAYS,
+    rotate:
+      "Create a new secret for the private API app in Aikido (Settings → Integrations → API), paste it on Integrations → Keys, press Test on the Aikido card, then revoke the old one.",
+  },
   "CF-ORIGIN-SECRET": {
     issuer: "This estate, shared with Cloudflare",
     consumer: "Origin lock for public form submissions",

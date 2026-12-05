@@ -48,7 +48,7 @@ function LevelBadge({ level }) {
   );
 }
 
-function ExternalAnchor({ href, children, className = '' }) {
+export function ExternalAnchor({ href, children, className = '' }) {
   const safe = safeHref(href);
   if (!safe) return <span className={className}>{children}</span>;
   return (
@@ -79,7 +79,11 @@ function Header({ code }) {
   );
 }
 
-function NotConfigured({ body }) {
+/**
+ * "Not configured" for a summary tab: which key to add on the Keys tab, and a
+ * link out to the service. Shared by Code and Security and Security findings.
+ */
+export function NotConfiguredNote({ service, keyText, after = '', href, linkText }) {
   return (
     <div
       role="status"
@@ -87,21 +91,32 @@ function NotConfigured({ body }) {
     >
       <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
       <div className="min-w-0 flex-1 space-y-1">
-        <p className="font-medium">Qlty is not configured.</p>
+        <p className="font-medium">{service} is not configured.</p>
         <p className="text-muted-foreground">
-          Add the Qlty access token on the{' '}
+          Add {keyText} on the{' '}
           <Link to="/admin/integrations?tab=keys" className="underline underline-offset-2">
             Integrations Keys tab
           </Link>
-          , then press Refresh.
+          , then press Refresh.{after}
         </p>
-        {safeHref(body.projectUrl) ? (
-          <ExternalAnchor href={body.projectUrl} className="text-primary">
-            Open the project on Qlty <ExternalLink className="h-3 w-3" />
+        {safeHref(href) ? (
+          <ExternalAnchor href={href} className="text-primary">
+            {linkText} <ExternalLink className="h-3 w-3" />
           </ExternalAnchor>
         ) : null}
       </div>
     </div>
+  );
+}
+
+function NotConfigured({ body }) {
+  return (
+    <NotConfiguredNote
+      service="Qlty"
+      keyText="the Qlty access token"
+      href={body.projectUrl}
+      linkText="Open the project on Qlty"
+    />
   );
 }
 
@@ -209,7 +224,7 @@ function CategoryCard({ byCategory }) {
   );
 }
 
-function TableCard({ title, label, headings, children }) {
+export function TableCard({ title, label, headings, children }) {
   return (
     <Card>
       <CardHeader className="pb-2">

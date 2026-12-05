@@ -28,6 +28,7 @@
  */
 
 import { readKey } from '../ai/router.js';
+import { invocationRef as ref, jsonAnswer as json, vendorRefusal } from '../integrations/vendor-refusal.js';
 import { minimalIssue, pickMetrics, summarizeIssues, text } from './qlty-aggregate.js';
 
 export {
@@ -50,14 +51,6 @@ export const PAGE_SIZE = 100;
 export const MAX_PAGES = 50;
 export const TIME_BUDGET_MS = 60_000;
 const REQUEST_TIMEOUT_MS = 15_000;
-
-const json = (status, body, headers = {}) => ({
-  status,
-  headers: { 'Content-Type': 'application/json', ...headers },
-  body: JSON.stringify(body),
-});
-
-const ref = (context) => `[invocation ${context?.invocationId ?? 'unknown'}]`;
 
 const parseJson = (body) => {
   try {
@@ -89,22 +82,6 @@ async function qltyGet(fetchImpl, path, token) {
     data,
     unreadable,
   };
-}
-
-/** A Qlty refusal as an HTTP answer. Logs the route, status and invocation only. */
-function refused(route, result, context) {
-  const status = result?.status ?? 0;
-  const unreadable = result?.unreadable === true;
-  context.warn?.(`${route} Qlty HTTP ${status}${unreadable ? ' unreadable body' : ''} ${ref(context)}`);
-  const error = unreadable
-    ? `Qlty answered ${status} with a body this route cannot read`
-    : status
-      ? `Qlty answered ${status}`
-      : 'No answer from Qlty';
-  if (status !== 429) return json(502, { ok: false, status, error });
-  const seconds = Number.parseInt(String(result?.retryAfter ?? ''), 10);
-  const retryAfterSeconds = Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds, 3600) : 60;
-  return json(429, { ok: false, status, retryAfterSeconds, error }, { 'Retry-After': String(retryAfterSeconds) });
 }
 
 /**
@@ -178,7 +155,7 @@ export function createCodeQualityHandlers({
     try {
       const outOfTime = () => now().getTime() - at >= TIME_BUDGET_MS;
       const read = await readProject((path) => qltyGet(fetchImpl, path, token), at, outOfTime);
-      if (read.refusal) return refused(route, read.refusal, context);
+      if (read.refusal) return vendorRefusal('Qlty', route, read.refusal, context);
       const entry = { at, value: read.value };
       // Only a time-truncated answer is left uncached: a slow Qlty may be fast
       // on the next load. A page-cap answer is cached, because retrying gives

@@ -16,6 +16,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import HealthPage from './HealthPage';
 import { LABS_PROBE_JOB } from './health/probes';
 import { CODE_QUALITY } from './health/codeQuality.fixture';
+import { SECURITY_FINDINGS } from './health/securityFindings.fixture';
 
 const authedFetch = vi.fn();
 const getJSON = vi.fn();
@@ -315,14 +316,14 @@ const verdictBadge = (pattern) => {
 // ── One hub, a tab per duty ──────────────────────────────────────────────────
 
 describe('the hub', () => {
-  it('always renders the header and the five tabs, Overview first', async () => {
+  it('always renders the header and the six tabs, Overview first', async () => {
     renderAt();
     expect(screen.getByRole('heading', { level: 1, name: 'Health' })).toBeTruthy();
     expect(
       hubTabs()
         .getAllByRole('tab')
         .map((tab) => tab.textContent)
-    ).toEqual(['Overview', 'Alerts', 'Checks', 'Code and Security', 'Report']);
+    ).toEqual(['Overview', 'Alerts', 'Checks', 'Code and Security', 'Security findings', 'Report']);
     expect(selectedTab()).toBe('Overview');
     await screen.findByText('Queue SLA Breaches');
   });
@@ -1259,7 +1260,81 @@ describe('the Code and Security tab', () => {
     expect(reportText()).toContain('### Code and Security — Qlty');
     expect(reportText()).toContain('- Security issues: 48');
     expect(reportText()).toContain('  - qlty:function-complexity (medium) — 400');
-    expect(reportText()).not.toContain('not loaded in this session');
+    expect(reportText()).not.toContain('Code and Security: not loaded');
+    expectNoSecrets(reportText());
+  });
+});
+
+// ── Security findings ────────────────────────────────────────────────────────
+
+const findingsReads = () => getJSON.mock.calls.filter(([name]) => name === 'cms/security-findings');
+
+/** Expectations for the identity run, and `body` (or a thrown error) for Aikido. */
+const aikidoAnswers = (answer) =>
+  getJSON.mockImplementation(async (name) => {
+    if (name !== 'cms/security-findings') return EXPECTATIONS;
+    if (answer instanceof Error) throw answer;
+    return answer;
+  });
+
+describe('the Security findings tab', () => {
+  it('is not read on page load, only when the tab is first opened, and once', async () => {
+    aikidoAnswers(SECURITY_FINDINGS);
+    renderAt();
+    await screen.findByText('Queue SLA Breaches');
+    expect(findingsReads()).toHaveLength(0);
+
+    openTab('Security findings');
+    expect(await screen.findByRole('table', { name: 'Top locations' })).toBeTruthy();
+    for (const label of ['Overview', 'Security findings']) openTab(label);
+    await screen.findByRole('table', { name: 'Top locations' });
+    expect(findingsReads()).toHaveLength(1);
+  });
+
+  it('opens from ?tab=security-findings and from an alias', async () => {
+    aikidoAnswers(SECURITY_FINDINGS);
+    renderAt('aikido');
+    expect(selectedTab()).toBe('Security findings');
+    expect(await screen.findByRole('list', { name: 'Open findings by severity' })).toBeTruthy();
+  });
+
+  it('shows not configured as a notice, and the other tabs still work', async () => {
+    aikidoAnswers({
+      ok: false,
+      code: 'INTEGRATION_NOT_CONFIGURED',
+      error: 'Aikido is not configured',
+      dashboardUrl: SECURITY_FINDINGS.dashboardUrl,
+    });
+    renderAt('security-findings');
+    expect(await screen.findByText('Aikido is not configured.')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    openTab('Overview');
+    expect(await screen.findByText('Queue SLA Breaches')).toBeTruthy();
+  });
+
+  it('shows a refused read as this tab’s error and comes back on Try again', async () => {
+    aikidoAnswers(Object.assign(new Error('Aikido answered 502'), { status: 502 }));
+    renderAt('security-findings');
+    expect((await screen.findByRole('alert')).textContent).toContain('Aikido answered 502');
+
+    aikidoAnswers(SECURITY_FINDINGS);
+    fireEvent.click(screen.getByRole('button', { name: /Try again/ }));
+    expect(await screen.findByRole('table', { name: 'Top rules' })).toBeTruthy();
+  });
+
+  it('adds its summary to the report only once it has loaded', async () => {
+    aikidoAnswers(SECURITY_FINDINGS);
+    renderAt('report');
+    await waitFor(() => expect(copyButton().disabled).toBe(false));
+    expect(reportText()).toContain('Security findings: not loaded in this session.');
+
+    openTab('Security findings');
+    await screen.findByRole('table', { name: 'Top rules' });
+    openTab('Report');
+    expect(reportText()).toContain('### Security findings — Aikido');
+    expect(reportText()).toContain('- Past due: 4');
+    expect(reportText()).not.toContain('Security findings: not loaded');
     expectNoSecrets(reportText());
   });
 });

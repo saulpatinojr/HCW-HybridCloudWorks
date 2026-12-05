@@ -43,7 +43,7 @@ function Action({ icon: Icon, title, description, children }) {
  * }} props
  */
 export default function FinishTab({ session, onDraft, onStart }) {
-  const { doc, contentId, busy, dirty } = session;
+  const { doc, contentId, busy, dirty, loading } = session;
 
   if (!doc) {
     return (
@@ -79,7 +79,7 @@ export default function FinishTab({ session, onDraft, onStart }) {
           <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
-              disabled={busy === 'save' || !dirty}
+              disabled={busy === 'save' || loading || !dirty}
               onClick={() => session.save()}
               className="gap-1"
             >
@@ -108,7 +108,7 @@ export default function FinishTab({ session, onDraft, onStart }) {
           {inDrafts ? (
             <Button
               size="sm"
-              disabled={Boolean(busy) || dirty}
+              disabled={Boolean(busy) || loading || dirty}
               onClick={() => session.sendToReview()}
               className="gap-1"
             >
