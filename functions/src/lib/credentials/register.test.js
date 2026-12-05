@@ -193,10 +193,9 @@ describe('the issue’s list', () => {
         // #1848: Firecrawl is a paid service; its key has no expiry at the
         // vendor, so it takes the owner's 180-day rule.
         'kv-firecrawl-api-key',
-        // The Aikido API apps: the site's (Key Vault) and the findings
-        // workflow's (GitHub). Aikido states no expiry; the 180-day rule.
+        // The Aikido API app the site reads findings with. Aikido states no
+        // expiry; the 180-day rule.
         'kv-aikido-client-secret',
-        'gh-aikido-workflow-client-secret',
         'gh-manifest-app-private-key',
         'gh-claude-code-oauth-token',
         'gh-copilot-review-app-private-key',

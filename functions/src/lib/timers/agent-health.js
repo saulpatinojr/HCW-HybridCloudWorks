@@ -81,6 +81,11 @@
  * a budget, a credit balance or a renewal turns into a warning (cost/watch.js,
  * ADR 0039). Same reasoning as the delivery watch: the notifier is here and
  * this timer is armed, so no new timer and no new secret. Never fatal.
+ *
+ * AND THE SECURITY FINDINGS WATCH. `securityWatch` reads Aikido every six
+ * hours with the site's own key and, when critical, high or past-due findings
+ * are open, puts one item on the Dashboard and says it once on Telegram
+ * (security-findings/watch.js). Never fatal.
  */
 import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { refreshDriftRecord } from '../labs/drift.js';
@@ -219,6 +224,22 @@ async function watchCosts(d) {
 }
 
 /**
+ * The Aikido watch: 'attention', 'clear', 'unread', 'not due' or 'failed'.
+ * Never throws; security-findings/watch.js already catches its own failures.
+ */
+async function watchSecurityFindings(d) {
+  try {
+    const outcome = await d.securityWatch.checkIfDue();
+    if (!outcome?.checked) return outcome?.reason === 'failed' ? 'failed' : 'not due';
+    if (!outcome.ok) return 'unread';
+    return outcome.attention ? 'attention' : 'clear';
+  } catch (error) {
+    d.log.warn?.(`[checkAgentHealth] the security findings watch failed (${error?.code ?? 'error'})`);
+    return 'failed';
+  }
+}
+
+/**
  * The hourly status-token check: 'accepted', 'refused', 'not due',
  * 'skipped' (no token, or Coder gave no verdict) or 'failed'. Never throws.
  */
@@ -276,6 +297,7 @@ async function runSideJobs(d, summary, agents, atMs) {
   if (d.deliveryWatch) summary.deliveryWatch = await watchDelivery(d);
   if (d.deployWatch) summary.deployWatch = await watchServerDeploy(d);
   if (d.costWatch) summary.costWatch = await watchCosts(d);
+  if (d.securityWatch) summary.securityWatch = await watchSecurityFindings(d);
 }
 
 async function run(d) {
@@ -313,6 +335,9 @@ async function run(d) {
  *   skips it
  * @param {{ checkIfDue: Function }|null} [deps.costWatch] the Cost page's
  *   snapshot refresh and Telegram signals (cost/watch.js); null skips it
+ * @param {{ checkIfDue: Function }|null} [deps.securityWatch] the six-hourly
+ *   Aikido read for the Dashboard and Telegram (security-findings/watch.js);
+ *   null skips it
  */
 export function createAgentHealthCheck({
   store,
@@ -324,7 +349,8 @@ export function createAgentHealthCheck({
   deliveryWatch = null,
   deployWatch = null,
   costWatch = null,
+  securityWatch = null,
 }) {
-  const d = { store, notifier, now, log, driftReader, coderTokenCheck, deliveryWatch, deployWatch, costWatch };
+  const d = { store, notifier, now, log, driftReader, coderTokenCheck, deliveryWatch, deployWatch, costWatch, securityWatch };
   return { run: () => run(d) };
 }

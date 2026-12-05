@@ -1090,20 +1090,13 @@ export const SERVICES = Object.freeze([
     // then GET /workspace. Neither reaches a browser.
     test: testAikido,
     secrets: ['AIKIDO-CLIENT-ID', 'AIKIDO-CLIENT-SECRET'],
-    keyGroups: [
-      {
-        title: 'API client (the site reads findings with it)',
-        secrets: ['AIKIDO-CLIENT-ID', 'AIKIDO-CLIENT-SECRET'],
-      },
-      { title: 'Findings workflow client (held by GitHub)', panel: 'aikidoWorkflow' },
-    ],
     capabilities: ['Read open security findings and the workspace name'],
-    usedIn: ['Health (Security findings)', 'GitHub (weekly findings issue)'],
+    usedIn: ['Health (Security findings)', 'Dashboard (waiting on you)', 'Telegram alerts'],
     cost: 'A plan on the Aikido account.',
     costOnLedger: true,
     dataDirection: 'Inbound: findings come from Aikido; nothing goes out.',
     securityNote:
-      'Two read-only API apps (scopes issues:read and basics:read), one for the site and one for the workflow, so either can be revoked alone.',
+      'One read-only API app (scopes issues:read and basics:read), held in Key Vault and used only by the server.',
   },
   {
     // Listed, not held (2026-11-22): the key is GitHub's alone. Until now

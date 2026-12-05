@@ -1,0 +1,211 @@
+/**
+ * watch.test.js — Aikido's open findings reach the owner only in the admin
+ * portal: a Dashboard item and one Telegram message per new state.
+ */
+import { describe, expect, it, vi } from "vitest";
+import { OTHER_SOURCES as SOURCES } from "../decision-center/sources.js";
+import {
+  SECURITY_FINDINGS_HREF,
+  SECURITY_FINDINGS_WATCH_DOC_ID,
+  WATCH_INTERVAL_MS,
+  attentionTitle,
+  createSecurityFindingsWatch,
+} from "./watch.js";
+
+const ENV = {
+  AIKIDO_CLIENT_ID: "AIK_CLIENT_example",
+  AIKIDO_CLIENT_SECRET: "not-a-real-aikido-secret-EXAMPLE",
+};
+const NOW = Date.parse("2026-12-05T12:00:00Z");
+
+/** An admin_config in memory, holding at most the watch's one record. */
+function memoryStore() {
+  const docs = new Map();
+  return {
+    docs,
+    readDoc: vi.fn(async (_c, id) => docs.get(id) ?? null),
+    createDoc: vi.fn(async (_c, doc) =>
+      docs.set(doc.id, { ...doc, _etag: "e1" }),
+    ),
+    replaceDocIfMatch: vi.fn(async (_c, doc) =>
+      docs.set(doc.id, { ...doc, _etag: "e2" }),
+    ),
+  };
+}
+
+const issue = (severity, overdue = false) => ({
+  severity,
+  type: "sast",
+  rule: "Example rule",
+  affected_file: "src/hidden.js",
+  sla_remediate_by: Math.floor(NOW / 1000) + (overdue ? -60 : 86_400),
+});
+
+/** Aikido answering a token, the given open issues, and a workspace. */
+function aikido(issues) {
+  return vi.fn(async (url) => {
+    let body = '{"id":1,"name":"Example"}';
+    if (url.endsWith("/oauth/token"))
+      body = '{"access_token":"tok","expires_in":3600}';
+    if (url.includes("/issues/export")) body = JSON.stringify(issues());
+    return {
+      ok: true,
+      status: 200,
+      text: async () => body,
+      headers: { get: () => null },
+    };
+  });
+}
+
+function setup({
+  issues = () => [issue("critical"), issue("low", true)],
+  env = ENV,
+} = {}) {
+  let t = NOW;
+  const store = memoryStore();
+  const notifier = { notifyTelegram: vi.fn(async () => ({ sent: true })) };
+  const fetchImpl = aikido(issues);
+  const watch = createSecurityFindingsWatch({
+    store,
+    notifier,
+    env,
+    fetchImpl,
+    now: () => new Date(t),
+    log: { warn: vi.fn() },
+  });
+  return { store, notifier, fetchImpl, watch, advance: (ms) => (t += ms) };
+}
+
+const dashboardSource = SOURCES.find(
+  (source) => source.id === "security-findings",
+);
+
+describe("the security findings watch", () => {
+  it("reads nothing and writes nothing without the key", async () => {
+    const { watch, fetchImpl, store } = setup({ env: {} });
+    expect(await watch.checkIfDue()).toEqual({
+      checked: false,
+      reason: "not configured",
+    });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(store.createDoc).not.toHaveBeenCalled();
+  });
+
+  it("stores counts only, and tells Telegram once with a link into the admin portal", async () => {
+    const { watch, store, notifier } = setup();
+    const outcome = await watch.checkIfDue();
+    expect(outcome).toMatchObject({
+      checked: true,
+      ok: true,
+      attention: true,
+      told: true,
+    });
+    const record = store.docs.get(SECURITY_FINDINGS_WATCH_DOC_ID);
+    expect(record).toMatchObject({
+      total: 2,
+      overdue: 1,
+      bySeverity: { critical: 1, high: 0, medium: 0, low: 1 },
+    });
+    expect(JSON.stringify(record)).not.toMatch(/Example rule|hidden\.js/);
+    const [[sent]] = notifier.notifyTelegram.mock.calls;
+    expect(sent).toMatchObject({
+      severity: "critical",
+      source: "security_findings",
+    });
+    expect(sent.title).toBe(
+      "Aikido: 1 critical security finding open, 1 past the fix date",
+    );
+    expect(sent.message).toContain(SECURITY_FINDINGS_HREF);
+    expect(sent.message).not.toMatch(/Example rule|hidden\.js/);
+  });
+
+  it("waits its interval, and does not tell the same state twice", async () => {
+    const { watch, notifier, fetchImpl, advance } = setup();
+    await watch.checkIfDue();
+    expect(await watch.checkIfDue()).toEqual({
+      checked: false,
+      reason: "not due",
+    });
+    advance(WATCH_INTERVAL_MS);
+    expect(await watch.checkIfDue()).toMatchObject({
+      checked: true,
+      told: false,
+    });
+    expect(notifier.notifyTelegram).toHaveBeenCalledTimes(1);
+    expect(
+      fetchImpl.mock.calls.filter(([url]) => url.includes("/issues/export")),
+    ).toHaveLength(2);
+  });
+
+  it("clears when nothing needs attention, so a return is told again", async () => {
+    let open = [issue("high")];
+    const { watch, notifier, store, advance } = setup({ issues: () => open });
+    await watch.checkIfDue();
+    open = [issue("low")];
+    advance(WATCH_INTERVAL_MS);
+    expect(await watch.checkIfDue()).toMatchObject({ attention: false });
+    expect(
+      store.docs.get(SECURITY_FINDINGS_WATCH_DOC_ID).notifiedSignature,
+    ).toBeNull();
+    open = [issue("high")];
+    advance(WATCH_INTERVAL_MS);
+    await watch.checkIfDue();
+    expect(notifier.notifyTelegram).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the last counts when a read fails, and never throws", async () => {
+    const { watch, store, fetchImpl, advance } = setup();
+    await watch.checkIfDue();
+    fetchImpl.mockImplementation(async () => ({
+      ok: false,
+      status: 503,
+      text: async () => "{}",
+      headers: { get: () => null },
+    }));
+    advance(WATCH_INTERVAL_MS);
+    expect(await watch.checkIfDue()).toMatchObject({
+      checked: true,
+      ok: false,
+    });
+    expect(store.docs.get(SECURITY_FINDINGS_WATCH_DOC_ID)).toMatchObject({
+      ok: false,
+      status: 503,
+      total: 2,
+    });
+    fetchImpl.mockRejectedValue(new TypeError("network"));
+    advance(WATCH_INTERVAL_MS);
+    expect(await watch.checkIfDue()).toEqual({
+      checked: false,
+      reason: "failed",
+    });
+  });
+});
+
+describe("the Dashboard item", () => {
+  it("is one editor item opening the Security findings tab while attention is needed", async () => {
+    const { watch, store } = setup();
+    await watch.checkIfDue();
+    expect(dashboardSource).toMatchObject({
+      role: "editor",
+      category: "governance",
+    });
+    const { items } = await dashboardSource.collect({ store });
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      kind: "security_findings",
+      href: SECURITY_FINDINGS_HREF,
+      priority: "high",
+      title: attentionTitle(store.docs.get(SECURITY_FINDINGS_WATCH_DOC_ID)),
+    });
+  });
+
+  it("is empty before the first read and when nothing needs attention", async () => {
+    const { store } = setup();
+    expect((await dashboardSource.collect({ store })).items).toEqual([]);
+    const quiet = setup({ issues: () => [issue("medium")] });
+    await quiet.watch.checkIfDue();
+    expect(
+      (await dashboardSource.collect({ store: quiet.store })).items,
+    ).toEqual([]);
+  });
+});

@@ -90,6 +90,8 @@ export const ADMIN_CONFIG_LEAVE_OUT = Object.freeze({
     delivery_monitor_watch: REASONS.workingState,
     // Whether server code on main waits for a deploy (server-deploy/watch.js), read from GitHub hourly.
     server_deploy_watch: REASONS.workingState,
+    // Aikido's open-finding counts and what Telegram was last told (security-findings/watch.js), read every six hours.
+    security_findings_watch: REASONS.workingState,
     cloudflare_rate_limit_watch: REASONS.workingState,
     // The writing tool's queue of web addresses, in its earlier single-document form.
     forge_queue: REASONS.workingState,

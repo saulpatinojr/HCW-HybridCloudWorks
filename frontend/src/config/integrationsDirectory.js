@@ -232,7 +232,7 @@ export const DIRECTORY = Object.freeze([
     category: 'analytics',
     summary: 'Security scanning of the code, its dependencies, containers and cloud setup.',
     powers:
-      "The Health page's Security findings tab, and the weekly issue that lists how many findings are open.",
+      "The Health page's Security findings tab, and the Dashboard and Telegram alert while critical, high or past-due findings are open.",
     docsUrl: 'https://apidocs.aikido.dev/reference/authorization',
   },
   {

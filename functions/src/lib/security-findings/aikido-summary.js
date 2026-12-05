@@ -103,7 +103,7 @@ function refused(route, result, context) {
  * Sign in, read the open issues and the workspace's name, and condense them.
  * `{ value }`, or `{ refusal }` with the answer Aikido gave.
  */
-async function readSummary(
+export async function readSummary(
   { fetchImpl, tokenSource, now },
   origin,
   credentials,

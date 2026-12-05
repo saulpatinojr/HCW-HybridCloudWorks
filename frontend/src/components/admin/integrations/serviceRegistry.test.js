@@ -247,7 +247,6 @@ describe('the service registry', () => {
       'replicateMcp',
       'hostingerMcp',
       'copilotReview',
-      'aikidoWorkflow',
       'museReader',
       'terraformRunIdentity',
       ...AGENT_KEY_TABS.map((agent) => agentKeyPanel(agent.id)),

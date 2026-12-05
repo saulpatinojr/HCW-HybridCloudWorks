@@ -110,13 +110,6 @@ export const SCHEDULED_TASKS = Object.freeze([
     PASS_FAIL
   ),
   workflow(
-    'aikido-findings.yml',
-    'Aikido findings',
-    ['41 7 * * 1'],
-    'Counts the open findings in Aikido (the security scanner) with the workflow’s own read-only key, and fails when a critical, high or past-due one is open. Because the repository is public, the issue says only that attention is needed and links the Health page.',
-    'Opens an issue, or comments on the open one, while such findings are open, and closes it once none are.'
-  ),
-  workflow(
     'audit-published-pages.yml',
     'Audit published pages',
     ['0 6 * * 1'],
