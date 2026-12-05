@@ -34,8 +34,8 @@ provider "docker" {
 }
 
 locals {
-  image_tag      = "7f5cd4bbff80060c818068c6d78c7c58cdd45328"
-  image_digest   = "sha256:37022824a20136da9841c7135d6744bfb78e1cf7a4397b44f311f4d0e23aa994"
+  image_tag      = "0662db8da7f69f1349449ba76288dd9ae4feac81"
+  image_digest   = "sha256:dad48d150558bfa7a76f996e5b43abd63eafb5575edf0385c108ad4828537c5f"
   default_image  = "docker.io/hybridcloudworks/hcw-lab@${local.image_digest}"
   home           = "/tmp/home"
   assessment_dir = "/tmp/home/assessment"
