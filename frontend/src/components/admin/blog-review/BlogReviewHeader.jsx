@@ -5,7 +5,8 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Label } from '@/components/ui/label';
 import { Calendar, Loader2, Save } from 'lucide-react';
 import { PROVIDER_OPTIONS } from '@/config/admin';
@@ -129,12 +130,12 @@ export function ScheduleCard({ state, hasProvider, patch, onSave }) {
   const messageClass = scheduleMessage?.type === 'success' ? 'text-ok' : 'text-destructive';
   return (
     <Card className="bg-muted/50">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-sm flex items-center gap-2">
-          <Calendar className="h-4 w-4" />
-          Publish Queue Schedule
-        </CardTitle>
-      </CardHeader>
+      <CardHeading
+        icon={Calendar}
+        title="Publish Queue Schedule"
+        titleClassName="text-sm"
+        iconClassName="h-4 w-4"
+      />
       <CardContent className="space-y-4">
         <div className="flex items-center space-x-2">
           <input
@@ -161,7 +162,7 @@ export function ScheduleCard({ state, hasProvider, patch, onSave }) {
 
         {scheduleMessage && <p className={`text-xs ${messageClass}`}>{scheduleMessage.text}</p>}
 
-        <p className="text-xs text-muted-foreground">
+        <p className="last:mb-0 text-xs text-muted-foreground">
           {describeScheduleState({ hasProvider, instantPublish, scheduledDate, scheduledTime })}
         </p>
       </CardContent>
