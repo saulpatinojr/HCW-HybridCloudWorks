@@ -36,6 +36,8 @@ describe('CollapsibleHeader', () => {
     const button = screen.getByRole('button', { name: 'Summary' });
     expect(heading.contains(button)).toBe(true);
     expect(button).toHaveAttribute('aria-expanded', 'false');
+    // A closed card draws no panel, so the button names none.
+    expect(button).not.toHaveAttribute('aria-controls');
   });
 
   it('takes focus and toggles once per click (the keys are tested in a browser)', () => {
@@ -51,6 +53,7 @@ describe('CollapsibleHeader', () => {
     );
     fireEvent.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button).not.toHaveAttribute('aria-controls');
     expect(screen.queryByText('Made-up summary.')).toBeNull();
   });
 });

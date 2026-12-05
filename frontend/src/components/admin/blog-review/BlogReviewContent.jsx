@@ -88,7 +88,8 @@ export function CollapsibleHeader({
         <button
           type="button"
           aria-expanded={expanded}
-          aria-controls={controls}
+          // Named only while the panel is drawn, so it never points at nothing.
+          aria-controls={expanded ? controls : undefined}
           onClick={onToggle}
           className="flex items-center gap-2 rounded-sm text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
