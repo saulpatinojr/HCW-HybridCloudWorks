@@ -124,19 +124,16 @@ function KeyCell({ summary }) {
 function AgentKeyExplanation() {
   return (
     <>
-      <p className="mb-2">Every agent key the site can hold, one row each.</p>
+      {/* Kept short enough to open without scrolling on a 360 by 740 phone
+          (#2054, item 10): what an agent is, the Page's own question mark
+          says. */}
       <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
         What an agent key is
       </p>
-      <p className="mb-2">
-        An agent is a program that does work on this site for you, such as drafting a post or
-        checking the site’s Cloudflare settings. It signs in with an agent key: a long password the
-        site makes for that one agent.
-      </p>
+      <p className="mb-2">The long password the site makes for one agent to sign in with.</p>
       <ul className="mb-2 list-disc space-y-1.5 pl-5">
         <li>
-          Each key has switches. A switch opens one group of the site’s routes. A key reaches
-          nothing that is switched off, and a new key starts with only what its job needs.
+          A switch opens one group of the site’s routes. A key reaches nothing that is switched off.
         </li>
         <li>
           Each key has its own record, switches and audit trail: what one key may do never changes
@@ -144,7 +141,7 @@ function AgentKeyExplanation() {
         </li>
       </ul>
       <p className="mb-0">
-        What each switch opens, and how to make, rotate and revoke a key, are in the{' '}
+        What each switch opens, and how to make, rotate and revoke a key: the{' '}
         <a
           href={AGENT_KEYS_RUNBOOK_URL}
           target="_blank"
