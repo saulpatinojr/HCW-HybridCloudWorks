@@ -13,15 +13,12 @@ const LINK = 'https://example.com/referral/hcw-sample';
 
 describe('HostReferral', () => {
   // Holds for either state of the constant, so setting the owner's link is
-  // the one-line change the component's header promises.
-  it('uses the configured link by default, and renders nothing while it is empty', () => {
-    const { container } = render(<HostReferral />);
-    if (HOST_REFERRAL_URL) {
-      expect(screen.getByTestId('host-referral-link')).toHaveAttribute('href', HOST_REFERRAL_URL);
-    } else {
-      expect(container).toBeEmptyDOMElement();
-      expect(screen.queryByTestId('host-referral')).toBeNull();
-    }
+  // the one-line change the component's header promises; the hidden and the
+  // linked states are each tested below with an explicit link.
+  it('uses the configured link by default', () => {
+    const byDefault = render(<HostReferral />).container.innerHTML;
+    const configured = render(<HostReferral url={HOST_REFERRAL_URL} />).container.innerHTML;
+    expect(byDefault).toBe(configured);
   });
 
   it('renders nothing for an empty link passed in', () => {
