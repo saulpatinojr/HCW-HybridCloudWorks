@@ -27,24 +27,34 @@ export const emptyLabsPublic = () => ({ hostReferralUrl: '' });
  * the characters that would break out of an attribute, and no invisible
  * (control, zero-width or direction-changing) characters.
  */
+const UNSAFE_CHARACTERS = /[\s<>"'`\\]/;
+// Control, zero-width and direction-changing characters: invisible in a
+// pasted link, and they would make it fail or read differently.
+const INVISIBLE_CHARACTERS = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/;
+const HTTPS_WITH_HOST = /^https:\/\/[^/?#]+/;
+
+/** Checks on the text itself, before it is parsed; each must pass. */
+const TEXT_CHECKS = [
+  (text) => text.length > 0,
+  (text) => text.length <= MAX_URL_LENGTH,
+  (text) => !UNSAFE_CHARACTERS.test(text),
+  (text) => !INVISIBLE_CHARACTERS.test(text),
+  (text) => HTTPS_WITH_HOST.test(text),
+  (text) => URL.canParse(text),
+];
+
+/** Checks on the parsed link; each must pass. */
+const PARSED_CHECKS = [
+  (url) => url.protocol === 'https:',
+  (url) => Boolean(url.hostname),
+  (url) => !url.username,
+  (url) => !url.password,
+];
+
 export function isAcceptableReferralUrl(value) {
-  const shapeIsRight =
-    typeof value === 'string' &&
-    value.length > 0 &&
-    value.length <= MAX_URL_LENGTH &&
-    !/[\s<>"'`\\]/.test(value) &&
-    // Control, zero-width and direction-changing characters: invisible in a
-    // pasted link, and they would make it fail or read differently.
-    !/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/.test(value) &&
-    /^https:\/\/[^/?#]+/.test(value);
-  const parsed = shapeIsRight && URL.canParse(value) ? new URL(value) : null;
-  return Boolean(
-    parsed &&
-      parsed.protocol === 'https:' &&
-      parsed.hostname &&
-      !parsed.username &&
-      !parsed.password
-  );
+  if (typeof value !== 'string' || !TEXT_CHECKS.every((check) => check(value))) return false;
+  const parsed = new URL(value);
+  return PARSED_CHECKS.every((check) => check(parsed));
 }
 
 /** `{ hostReferralUrl }` → exactly the shape the public route reads. */
