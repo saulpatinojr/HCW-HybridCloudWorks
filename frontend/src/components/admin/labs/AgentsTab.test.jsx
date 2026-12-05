@@ -285,7 +285,7 @@ describe('Deactivate and Activate', () => {
 
 describe('Remove', () => {
   // The card the owner asked about: the pre-reinstall host's agent.
-  const OLD_ID = 'srv939861';
+  const OLD_ID = 'srv000001';
   const old = () =>
     agent({
       agentId: OLD_ID,

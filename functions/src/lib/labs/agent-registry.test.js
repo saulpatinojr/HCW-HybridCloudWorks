@@ -473,14 +473,14 @@ describe('PATCH cms/labs/agents/{agentId}', () => {
 describe('DELETE cms/labs/agents/{agentId}', () => {
   // The record the owner asked about: the pre-reinstall host's agent,
   // deactivated, last heard from on 2026-08-20.
-  const OLD_ID = 'srv939861';
+  const OLD_ID = 'srv000001';
   const OLD = {
     id: OLD_ID,
     agentId: OLD_ID,
     oid: OTHER_OID,
     active: false,
     capabilities: ['shell-echo'],
-    hostname: 'srv939861',
+    hostname: 'srv000001',
     version: '0.1.0',
     status: 'idle',
     lastSeenAt: '2026-08-20T09:30:00.000Z',
@@ -593,7 +593,7 @@ describe('DELETE cms/labs/agents/{agentId}', () => {
 
   it('refuses a path that is not an agent id with 400, reading nothing', async () => {
     const memory = seeded();
-    const res = await handlersOver(memory).removeAgent(remove('SRV939861'), context());
+    const res = await handlersOver(memory).removeAgent(remove('SRV000001'), context());
 
     expect(res.status).toBe(400);
     expect(bodyOf(res).error).toMatch(/agentId must be the CN/);

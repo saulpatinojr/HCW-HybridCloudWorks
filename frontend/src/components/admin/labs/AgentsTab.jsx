@@ -27,7 +27,7 @@
  *
  * A deactivated card also carries **Remove** (owner request 2026-09-28): a
  * host rebuild can come back under a new agent id and leave the old one's
- * card here for good, as srv939861 did when the VPS returned as
+ * card here for good, as the old host's record did when the VPS returned as
  * vps-hostinger-01. Remove asks first, naming the agent, then calls `DELETE
  * cms/labs/agents/{agentId}` and refreshes so the card goes when the toast
  * appears. It is never offered on an active card, and the API refuses one

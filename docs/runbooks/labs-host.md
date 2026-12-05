@@ -227,7 +227,7 @@ Hostinger's own page says the session "functions exactly like a standard
 SSH connection"
 ([How to use the Hostinger VPS Web Console](https://www.hostinger.com/support/how-to-use-the-web-console-in-hostinger/)),
 but on this host it is a console login. It shows the getty's
-`srv939861 login:` prompt, and it opened a shell on 2026-10-17 while sshd
+login prompt (`srv` followed by the server's id, then `login:`), and it opened a shell on 2026-10-17 while sshd
 refused every root login (`PermitRootLogin no` since 2026-09-26,
 `AllowUsers hcwadmin`, publickey only, root's `authorized_keys` empty). A
 getty runs on `tty1` and on the serial port `ttyS0`, which a VNC or serial
@@ -962,9 +962,10 @@ ADR 0032 rebuilds the host rather than repairing it.
    Give root your SSH key there (the key `scripts/lab/Connect-Lab.ps1`
    printed; `infra-lab/README.md`, step 6). The same two steps exist in
    Hostinger's API, which is how the 2026-10-18 rehearsal ran them: `POST
-   /api/vps/v1/virtual-machines/939861/recreate` with `template_id` `1214`
+   /api/vps/v1/virtual-machines/{id}/recreate` (`{id}` is the server's
+   id) with `template_id` `1214`
    (plain Ubuntu 26.04 LTS, the id the server already ran, so step 3 had
-   nothing to set), then `POST /api/vps/v1/virtual-machines/939861/ssh-keys`
+   nothing to set), then `POST /api/vps/v1/virtual-machines/{id}/ssh-keys`
    with the public key; port 22 answered 45 seconds after the recreate was
    accepted. Reinstalling wipes the disk: the Ansible vault on the host,
    Portainer's data, Vault's data and the Coder automation's rotation
@@ -1171,15 +1172,16 @@ ADR 0032 rebuilds the host rather than repairing it.
    Vault's; `generate-root` needs three of them. Nothing from the old Vault
    is deleted, and the fresh initialisation's keys and root token never
    left the host.
-   **Last rehearsed / elapsed:** 2026-10-18, on the live host (VPS 939861;
-   there is no spare): **66 min 42 s** from the reinstall click (22:36:58Z)
+   **Last rehearsed / elapsed:** 2026-10-18, on the live host (the only
+   server; there is no spare): **66 min 42 s** from the reinstall click (22:36:58Z)
    to Vault unsealed on the snapshot's data (23:43:40Z); Coder back on the
    restored database at 23:35:00Z. #955 has the record; the order above is
    what that rehearsal corrected.
 8. **Retire the old agent record.** If the go-live registered the rebuilt
    host under a new agent id, the old id's card stays on
    https://hybridcloudworks.com/admin/labs?tab=agents, Offline, until it is
-   removed: the 2026-09-26 reinstall left `srv939861` beside
+   removed: the 2026-09-26 reinstall left the old host's record (named
+   `srv` and the server's id) beside
    `vps-hostinger-01`. **Deactivate** it if it is still active, then
    **Remove** and confirm. Success is the old card gone and the new agent
    still Online. The API refuses an active agent, and one still holding a

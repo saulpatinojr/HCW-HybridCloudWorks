@@ -68,7 +68,7 @@
  * REMOVING ONE (owner request 2026-09-28)
  * ===========================================================================
  * A host rebuild can leave the old agent id behind: the VPS reinstalled on
- * 2026-09-26 came back as vps-hostinger-01, and srv939861's record stayed on
+ * 2026-09-26 came back as vps-hostinger-01, and the old host's record stayed on
  * the Agents tab, offline and deactivated, with no way to take it off. DELETE
  * deletes the document, and refuses two cases first:
  *
