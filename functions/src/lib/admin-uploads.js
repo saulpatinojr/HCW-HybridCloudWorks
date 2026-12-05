@@ -35,6 +35,7 @@
  */
 
 import {
+  isReservedBlobPath,
   isValidBlobPath,
   mediaUrlFor,
   PUBLIC_MEDIA_CONTAINERS,
@@ -220,6 +221,10 @@ function refusalBeforeBody(request, container) {
 function uploadFieldsRefusal({ container, path, contentType, dataBase64 }) {
   if (!isValidBlobPath(path)) {
     return json(400, { error: 'Invalid path' });
+  }
+  // A folder another Page keeps for its own route (the Doc Vault's files).
+  if (isReservedBlobPath(path)) {
+    return json(400, { error: 'That folder is reserved' });
   }
 
   const mediaType = checkUploadMediaType({ container, path, contentType });

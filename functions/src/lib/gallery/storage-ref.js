@@ -23,6 +23,8 @@
  * successful delete into a silent orphan. The rendering side is where the dead
  * URLs mattered, and it now treats them as absent.
  */
+import { isReservedBlobPath } from '../blob-paths.js';
+
 export const KNOWN_STORAGE_CONTAINERS = new Set([
   'blogs',
   'covers',
@@ -41,6 +43,8 @@ function fromPath(path) {
   const container = clean.slice(0, slash);
   const blobName = clean.slice(slash + 1);
   if (!KNOWN_STORAGE_CONTAINERS.has(container) || !blobName) return null;
+  // A folder a Page keeps for its own route (the Doc Vault's files) is never a gallery blob.
+  if (isReservedBlobPath(blobName)) return null;
   return { container, blobName };
 }
 

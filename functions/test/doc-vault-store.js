@@ -20,6 +20,7 @@ import {
   VERSIONS_QUERY,
   VERSION_IDS_QUERY,
 } from '../src/lib/doc-vault/handlers.js';
+import { ATTACHMENTS_QUERY } from '../src/lib/doc-vault/attachment-store.js';
 
 const AUDIT = 'admin_audit_logs';
 const VAULT = 'doc_vault';
@@ -77,6 +78,9 @@ export function vaultStore(seed = []) {
         .filter((doc) => doc.documentId === param(parameters, '@id'))
         .map((doc) => ({ id: doc.id, version: doc.version }));
     }
+    if (sql === ATTACHMENTS_QUERY) {
+      return ofType.filter((doc) => doc.documentId === param(parameters, '@id'));
+    }
     if (sql === EXPIRED_TRASH_QUERY) {
       return ofType
         .filter((doc) => isTrashed(doc) && doc.deletedAt < param(parameters, '@cutoff'))
@@ -94,6 +98,7 @@ export function vaultStore(seed = []) {
     /** The stored documents and earlier versions, without the id salt item. */
     documents: () => [...docs.values()].filter((doc) => doc.docType === 'document'),
     versions: () => [...docs.values()].filter((doc) => doc.docType === 'version'),
+    attachments: () => [...docs.values()].filter((doc) => doc.docType === 'attachment'),
     /** Every stored document, as JSON text: for a test that looks for a string anywhere. */
     dump: () => JSON.stringify([...docs.values()]),
     fail(verb, error, { times = 1 } = {}) {
@@ -150,4 +155,38 @@ export function vaultStore(seed = []) {
     }),
   };
   return store;
+}
+
+/**
+ * An in-memory blob store for the Doc Vault's attached files, shaped like the
+ * three blob-storage.js helpers the vault uses. It refuses any container but
+ * `content` and any path outside `doc-vault/`, and an upload with
+ * `overwrite: false` over an existing blob is the service's 409.
+ */
+export function vaultBlobs() {
+  const blobs = new Map();
+  const check = (container, path) => {
+    if (container !== 'content') throw new Error(`unexpected blob container ${container}`);
+    if (!String(path).startsWith('doc-vault/')) throw new Error('unexpected blob path');
+  };
+  return {
+    blobs,
+    uploadBlob: vi.fn(async (container, path, bytes, contentType, options = {}) => {
+      check(container, path);
+      if (options.overwrite === false && blobs.has(path)) {
+        throw Object.assign(new Error('exists'), { statusCode: 409, code: 'BlobAlreadyExists' });
+      }
+      blobs.set(path, { body: Buffer.from(bytes), contentType });
+      return `https://example.invalid/${container}/${path}`;
+    }),
+    readBlobForDelivery: vi.fn(async (container, path) => {
+      check(container, path);
+      const blob = blobs.get(path);
+      return blob ? { body: blob.body, contentType: blob.contentType, etag: '"b1"', contentLength: blob.body.length } : null;
+    }),
+    deleteBlob: vi.fn(async (container, path) => {
+      check(container, path);
+      blobs.delete(path);
+    }),
+  };
 }

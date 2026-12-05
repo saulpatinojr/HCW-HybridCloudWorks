@@ -16,6 +16,7 @@ import {
 } from './model.js';
 import { CONFLICT_MESSAGE, NOT_FOUND, Refusal, isChangedOrGone, refuseIf } from './refusals.js';
 import { isPreconditionFailed } from '../cosmos-precondition.js';
+import { removeAllAttachments } from './attachment-store.js';
 
 /** Rows the list returns. The vault is one person's shelf; this is generous. */
 export const MAX_LISTED_DOCUMENTS = 500;
@@ -176,7 +177,8 @@ export async function purgeExpiredTrash(deps) {
  *   1. mark it `purging` under its etag. From here a put-back, an edit and a
  *      second delete are refused, so nothing can revive it half-deleted; and a
  *      put-back that got in first fails this step, with the history intact.
- *   2. delete its versions (a retry meets none, quietly).
+ *   2. delete its attached files (blob, then item) and its versions (a
+ *      retry meets none, quietly).
  *   3. delete the document under the marked etag.
  * An interruption after step 1 leaves a trashed document marked purging, which
  * "Delete forever" and the next list load both finish.
@@ -188,6 +190,7 @@ export async function eraseDocument(deps, doc) {
   const marked = doc.purging
     ? doc
     : await patchUnderEtag(deps, doc.id, { purging: true }, doc._etag);
+  await removeAllAttachments(deps, doc.id);
   for (const row of (await versionRows(deps, doc.id)).filter(isVersionRow)) {
     await deleteQuietly(deps, row.id);
   }

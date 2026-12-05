@@ -2,7 +2,7 @@
  * doc-vault-http.js — the Doc Vault, /admin/doc-vault (owner request
  * 2026-10-26). Registration only; semantics in lib/doc-vault/handlers.js.
  *
- * Six templates, so six registrations, each through httpRouteByMethod so a
+ * Eight templates, so eight registrations, each through httpRouteByMethod so a
  * later verb on any of them is a new key in `handlers`, never a second
  * function on the same template (T-510, route-inventory property 4).
  * `cms/doc-vault/upload` is a literal segment beside the `cms/doc-vault/{id}`
@@ -24,6 +24,7 @@ import {
   upsertDoc,
 } from '../lib/cosmos-client.js';
 import { createDocVaultHandlers } from '../lib/doc-vault/handlers.js';
+import { deleteBlob, readBlobForDelivery, uploadBlob } from '../lib/blob-storage.js';
 
 const handlers = () =>
   createDocVaultHandlers({
@@ -38,6 +39,7 @@ const handlers = () =>
       deleteDoc,
       deleteDocIfMatch,
     },
+    blobs: { uploadBlob, readBlobForDelivery, deleteBlob },
   });
 
 httpRouteByMethod('cmsDocVault', {
@@ -88,5 +90,24 @@ httpRouteByMethod('cmsDocVaultRestoreVersion', {
   route: 'cms/doc-vault/{id}/restore-version',
   handlers: {
     POST: (request, context) => handlers().restoreVersion(request, context),
+  },
+});
+
+// The .docx and .pdf files kept with a document (lib/doc-vault/attachments.js).
+httpRouteByMethod('cmsDocVaultAttachments', {
+  authLevel: 'anonymous',
+  route: 'cms/doc-vault/{id}/attachments',
+  handlers: {
+    GET: (request, context) => handlers().listAttachments(request, context),
+    POST: (request, context) => handlers().uploadAttachment(request, context),
+  },
+});
+
+httpRouteByMethod('cmsDocVaultAttachment', {
+  authLevel: 'anonymous',
+  route: 'cms/doc-vault/{id}/attachments/{attachmentId}',
+  handlers: {
+    GET: (request, context) => handlers().downloadAttachment(request, context),
+    DELETE: (request, context) => handlers().deleteAttachment(request, context),
   },
 });

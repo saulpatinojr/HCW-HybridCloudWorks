@@ -312,6 +312,9 @@ export const POLICY = Object.freeze(
     ['POST', 'cms/doc-vault/{id}/untrash', S, { role: 'publisher' }],
     ['GET', 'cms/doc-vault/{id}/versions/{version}', S, { role: 'publisher' }],
     ['POST', 'cms/doc-vault/{id}/restore-version', S, { role: 'publisher' }],
+    ['GET', 'cms/doc-vault/{id}/attachments', S, { role: 'publisher' }],
+    ['POST', 'cms/doc-vault/{id}/attachments', S, { role: 'publisher' }],
+    ['GET', 'cms/doc-vault/{id}/attachments/{attachmentId}', S, { role: 'publisher' }],
 
     // Record sources (#1951): the one route a Page uses to list another
     // Page's records for a pull-down or a search. One registered route, one

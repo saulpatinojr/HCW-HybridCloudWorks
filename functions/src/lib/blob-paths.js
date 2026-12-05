@@ -85,6 +85,22 @@ export function isValidBlobPath(path) {
   return hasBlobPathLength(path) && PATH_PATTERN.test(path) && !path.includes('..') && !path.endsWith('/');
 }
 
+/**
+ * Folders that belong to one Page's own routes and that no shared route may
+ * name, in any container. `doc-vault/` holds the Doc Vault's attached .docx
+ * and .pdf files in the private `content` container (doc-vault/
+ * attachment-file.js): the Doc Vault is for publishers, while the upload
+ * route and the gallery that also reach `content` are open to editors, so
+ * those refuse a path here (admin-uploads.js, gallery/storage-ref.js).
+ */
+export const RESERVED_BLOB_PREFIXES = Object.freeze(['doc-vault/']);
+
+/** True when a blob path sits in a reserved folder (see above). Case is ignored: `Doc-Vault/` is the same folder to a person. */
+export const isReservedBlobPath = (path) => {
+  const lower = String(path ?? '').replace(/^\/+/, '').toLowerCase();
+  return RESERVED_BLOB_PREFIXES.some((prefix) => lower.startsWith(prefix));
+};
+
 /** A string of 1 to MAX_PATH_LENGTH characters. */
 const hasBlobPathLength = (path) =>
   typeof path === 'string' && path.length > 0 && path.length <= MAX_PATH_LENGTH;
