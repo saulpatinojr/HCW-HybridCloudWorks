@@ -149,9 +149,12 @@ function StatCard({ title, total, children }) {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardDescription>{title}</CardDescription>
-        {/* A figure, not a heading (#2054, item 15): as a CardTitle a screen
-            reader's list of headings read "1353" and "48". Same look. */}
+        {/* The card's name is its heading and the figure is not (#2054, item
+            15): as a CardTitle the figure put "1353" and "48" in a screen
+            reader's list of headings, and left the card without a name there. */}
+        <CardTitle className="text-sm font-normal leading-normal tracking-normal text-muted-foreground">
+          {title}
+        </CardTitle>
         <p
           className="mb-0 font-mono text-3xl font-semibold leading-none tracking-tight tabular-nums"
           data-testid="code-quality-total"

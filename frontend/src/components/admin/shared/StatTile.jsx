@@ -65,7 +65,11 @@ export default function StatTile({
         {Icon ? <Icon className={cn('h-4 w-4', iconClassName)} /> : <span />}
         <ChevronRight className="h-3 w-3 text-muted-foreground/30 transition-colors group-hover:text-muted-foreground" />
       </span>
-      <span className="mt-2 font-mono text-2xl font-bold leading-8 tabular-nums">{value}</span>
+      {/* A long figure ("$1,234.56" on a 360px phone, two tiles a row) wraps
+          inside the tile instead of running out of it (#2054). */}
+      <span className="mt-2 min-w-0 font-mono text-2xl font-bold leading-8 tabular-nums [overflow-wrap:anywhere]">
+        {value}
+      </span>
       <span
         className="truncate text-xs font-medium leading-4 tracking-tight text-muted-foreground"
         title={label}

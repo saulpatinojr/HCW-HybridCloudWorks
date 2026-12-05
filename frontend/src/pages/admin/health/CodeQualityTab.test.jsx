@@ -49,6 +49,8 @@ describe('CodeQualityTab', () => {
     const headings = screen.queryAllByRole('heading').map((h) => h.textContent.trim());
     expect(headings).not.toContain('1353');
     expect(headings).not.toContain('48');
+    // Each card is named by a heading instead, so moving by headings finds it.
+    expect(headings).toEqual(expect.arrayContaining(['Open issues', 'Security issues']));
     expect(screen.getByText('Unclassified: 1')).toBeTruthy();
     expect(screen.getByText('Security issues')).toBeTruthy();
 
