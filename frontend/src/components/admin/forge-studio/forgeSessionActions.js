@@ -14,16 +14,8 @@
  *
  * Every write that fails is said on the page; nothing here retries a save.
  *
- * Opening a document from the URL (#2064). The URL's `?contentId=` can
- * change under the session: the Queue's Open button, Back, Forward, a
- * bookmark. `followAddress` runs each time, and it is the one place that
- * decides whether the session may take that document:
- *   - work that is not saved is never replaced (`hasUnsavedWork`), nor is a
- *     session in the middle of an operation; the page says why instead;
- *   - each address is asked for once, so a document that cannot be read
- *     shows its error and is not asked for again until the address changes;
- *   - a read that comes back after the URL moved on, after a newer read
- *     started, or after the owner began typing, changes nothing.
+ * Following the URL to a document, and the reads behind it, live in
+ * forgeAddress.js (#2064); this file re-exports them for the page.
  */
 import {
   FORGE_JOB_MAX_WAIT_MS,
@@ -31,26 +23,14 @@ import {
   createDraftDocument,
   isConflict,
   jobFailure,
-  readDocument,
   saveBriefOn,
   saveText,
   sendDraftToReview,
   writeFirstDraft,
 } from './forgeJobs';
-import { hasUnsavedWork } from './forgeSessionReducer';
+import { loadDoc, newSession, sessionOf } from './forgeAddress';
 
-/** Which session this is: it changes when the owner starts again or resets. */
-const sessionOf = (ctx) => ctx.reads?.session ?? 0;
-
-/**
- * The owner started again: an operation still out, and any read it or the
- * URL started, belongs to the session before and must not change this one.
- */
-function newSession(ctx) {
-  if (!ctx.reads) return;
-  ctx.reads.session = sessionOf(ctx) + 1;
-  ctx.reads.latest += 1;
-}
+export { discardAndOpen, followAddress, holdReason, loadDoc } from './forgeAddress';
 
 /**
  * Run `task` as the `busy` operation: the messages clear as it begins, an
@@ -73,163 +53,6 @@ async function attempt(ctx, begin, fallback, task, describeFailure = () => ({}))
   } finally {
     if (live()) ctx.dispatch({ type: 'end' });
   }
-}
-
-/** The id the URL names now; '' when the caller does not follow the URL. */
-const addressOf = (ctx) => String(ctx.address?.() || '');
-
-/** Take the next read number; only the newest read may change the session. */
-function nextRead(ctx) {
-  if (!ctx.reads) return 0;
-  ctx.reads.latest += 1;
-  return ctx.reads.latest;
-}
-
-const isLatestRead = (ctx, read) => !ctx.reads || ctx.reads.latest === read;
-
-function setOpening(ctx, opening) {
-  const now = ctx.get().opening;
-  const same =
-    now?.id === opening?.id && now?.status === opening?.status && now?.reason === opening?.reason;
-  if (!same) ctx.dispatch({ type: 'opening', opening });
-}
-
-/**
- * A newer read supersedes one the URL started: if that one was still out,
- * it is no longer waited for, so the URL's document can be asked for again.
- */
-function supersedeAddressRead(ctx) {
-  if (ctx.get().opening?.status === 'loading') setOpening(ctx, null);
-}
-
-/**
- * Show a document the session read itself (after a save, a forge job or a
- * Reload) and mirror its id to the URL. The URL is written only while it
- * names nothing or the session's own document: when the owner has opened
- * another document meanwhile, the URL is theirs and stays as it is.
- */
-function showDoc(ctx, doc) {
-  const before = ctx.get().contentId;
-  ctx.dispatch({ type: 'showDoc', doc });
-  const id = doc?.id || '';
-  const address = addressOf(ctx);
-  if (id && id !== address && (!address || address === before)) ctx.onContentId(id);
-}
-
-/** GET the document as it now stands; the one on the session when no id is given. */
-export async function loadDoc(ctx, contentId, live = () => true) {
-  const id = String(contentId || ctx.get().contentId || '').trim();
-  if (!id || !live()) return null;
-  const read = nextRead(ctx);
-  supersedeAddressRead(ctx);
-  ctx.dispatch({ type: 'loadStart' });
-  try {
-    const doc = await readDocument(id);
-    if (!isLatestRead(ctx, read)) return null;
-    showDoc(ctx, doc);
-    return doc;
-  } catch (err) {
-    if (!isLatestRead(ctx, read)) return null;
-    ctx.dispatch({ type: 'failed', error: err?.message || 'The document could not be read.' });
-    return null;
-  } finally {
-    if (isLatestRead(ctx, read)) ctx.dispatch({ type: 'loadEnd' });
-  }
-}
-
-/** Why the session cannot take another document now, or '' when it can. */
-export function holdReason(state) {
-  if (state.busy) return 'busy';
-  if (hasUnsavedWork(state)) return 'unsaved';
-  return '';
-}
-
-/**
- * Read the document the URL names and show it, unless by the time the read
- * comes back the URL names another, a newer read started, or the session has
- * work it would lose or an operation under way. The URL is never written
- * here: it already names this document, and writing it again would add a
- * step to the browser's history.
- */
-async function openFromAddress(ctx, id) {
-  const read = nextRead(ctx);
-  ctx.dispatch({ type: 'opening', opening: { id, status: 'loading' } });
-  ctx.dispatch({ type: 'loadStart' });
-  let doc = null;
-  let failure = null;
-  try {
-    doc = await readDocument(id);
-  } catch (err) {
-    failure = { err };
-  }
-  if (!isLatestRead(ctx, read)) return null;
-  ctx.dispatch({ type: 'loadEnd' });
-  return failure ? readFailed(ctx, id, failure.err) : landDocument(ctx, id, doc);
-}
-
-/** A read of `id` failed: say so, unless the URL has moved on since. */
-function readFailed(ctx, id, err) {
-  if (addressOf(ctx) !== id) return null;
-  ctx.dispatch({ type: 'failed', error: err?.message || 'The document could not be read.' });
-  setOpening(ctx, { id, status: 'failed' });
-  return null;
-}
-
-/** A read of `id` came back: show it, unless the URL moved on or the session must hold it. */
-function landDocument(ctx, id, doc) {
-  if (addressOf(ctx) !== id) {
-    if (ctx.get().opening?.id === id) setOpening(ctx, null);
-    return null;
-  }
-  const reason = holdReason(ctx.get());
-  if (reason) {
-    setOpening(ctx, { id, status: 'held', reason });
-    return null;
-  }
-  ctx.dispatch({ type: 'showDoc', doc });
-  return doc;
-}
-
-/**
- * The URL names `addressId` now: open that document if the session may take
- * it (see the header). Called on arrival and whenever the URL, the unsaved
- * state, the busy state or the wait changes; called again with nothing
- * changed, it does nothing, so it never asks for the same document twice.
- */
-export function followAddress(ctx, addressId) {
-  const id = String(addressId || '').trim();
-  const state = ctx.get();
-  // No document named, or the named one is already on screen: nothing to open.
-  if (!id || (id === state.contentId && state.doc)) {
-    if (state.opening) setOpening(ctx, null);
-    return null;
-  }
-  const asked = state.opening;
-  if (asked?.id === id && (asked.status === 'loading' || asked.status === 'failed')) return null;
-  const reason = holdReason(state);
-  if (reason) {
-    // A read for an earlier address may still be out; it must not land now.
-    if (asked?.status === 'loading') {
-      nextRead(ctx);
-      ctx.dispatch({ type: 'loadEnd' });
-    }
-    setOpening(ctx, { id, status: 'held', reason });
-    return null;
-  }
-  return openFromAddress(ctx, id);
-}
-
-/**
- * The owner chose to throw away what is on screen and open the document the
- * URL names. Nothing is saved or deleted on the server: the session starts
- * empty and the named document is read.
- */
-export function discardAndOpen(ctx) {
-  if (!addressOf(ctx) || ctx.get().busy) return;
-  newSession(ctx);
-  // The session is now empty, nothing waits and nothing is unsaved, so the
-  // hook's effect calls followAddress on the next render and the read starts.
-  ctx.dispatch({ type: 'reset' });
 }
 
 /** Start a mode: a fresh brief seeded for it, title kept if given. */
