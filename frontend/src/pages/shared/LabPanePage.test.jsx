@@ -29,6 +29,15 @@ vi.mock('@/lib/publicApi', () => ({
   stopVisitorSession: (...args) => stopVisitorSession(...args),
 }));
 
+// Every test here runs with a referral link set, as the live page will once
+// the owner adds it (#666), so the page's "nothing behind the site" checks
+// are proven to hold with the line shown.
+const REFERRAL_LINK = 'https://example.com/referral/hcw-sample';
+vi.mock('@/components/labs/HostReferral', async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, default: (props) => actual.default({ ...props, url: REFERRAL_LINK }) };
+});
+
 import LabPanePage, {
   OPENING_SENTENCE,
   PANE_LOAD_TIMEOUT_MS,
@@ -76,10 +85,15 @@ function renderPane(labId = LAB.id, provider = null, turnstile = undefined) {
 
 /** Everything on the page a visitor reads: text, and the names assistive technology reads out. */
 function visibleWords(container) {
-  const named = [...container.querySelectorAll('[title], [aria-label]')].map(
+  // The referral line names the company the lab host is rented from on
+  // purpose (owner decision 2026-12-05, #666); HostReferral.test.jsx checks
+  // it, and every other word on the page is still held to BEHIND_THE_SITE.
+  const view = container.cloneNode(true);
+  view.querySelectorAll('[data-testid="host-referral"]').forEach((el) => el.remove());
+  const named = [...view.querySelectorAll('[title], [aria-label]')].map(
     (el) => `${el.getAttribute('title') ?? ''} ${el.getAttribute('aria-label') ?? ''}`
   );
-  return [container.textContent, ...named].join(' ');
+  return [view.textContent, ...named].join(' ');
 }
 
 /**
@@ -169,6 +183,14 @@ describe('workspaceService', () => {
 });
 
 describe('LabPanePage before the pane', () => {
+  it('ends with the disclosed referral line for the lab host (#666)', () => {
+    fetchCoderStatus.mockReturnValue(new Promise(() => {}));
+    renderPane();
+    const line = screen.getByTestId('host-referral');
+    expect(line).toHaveTextContent(/commission/);
+    expect(screen.getByTestId('host-referral-link')).toHaveAttribute('href', REFERRAL_LINK);
+  });
+
   it('says it is opening while the status read is in flight, and shows no frame', () => {
     fetchCoderStatus.mockReturnValue(new Promise(() => {}));
     const { container } = renderPane();

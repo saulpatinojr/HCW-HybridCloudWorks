@@ -40,6 +40,15 @@ vi.mock('@/lib/publicApi', () => ({
   fetchCoderStatus: () => fetchCoderStatus(),
 }));
 
+// Every test here runs with a referral link set, as the live page will once
+// the owner adds it (#666), so the page's "nothing behind the site" checks
+// are proven to hold with the line shown.
+const REFERRAL_LINK = 'https://example.com/referral/hcw-sample';
+vi.mock('@/components/labs/HostReferral', async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, default: (props) => actual.default({ ...props, url: REFERRAL_LINK }) };
+});
+
 import LabsLearnPage from './LabsLearnPage';
 
 /** The three landing-zone articles the lab rows name, in catalogue order. */
@@ -319,6 +328,17 @@ describe('LabsLearnPage', () => {
     expect(articles).not.toHaveTextContent(/coming soon|#\d|issue/i);
     await screen.findByText(NOT_PROVISIONED_SENTENCE);
   });
+
+  it.each([['/education/labs'], ['/terraform/education/labs']])(
+    'shows the disclosed referral line for the lab host on %s (#666)',
+    async (path) => {
+      unprovisioned();
+      renderPage(path);
+      expect(screen.getByTestId('host-referral')).toHaveTextContent(/commission/);
+      expect(screen.getByTestId('host-referral-link')).toHaveAttribute('href', REFERRAL_LINK);
+      await waitFor(() => expect(fetchCoderStatus).toHaveBeenCalled());
+    }
+  );
 
   it('credits Coder beside the intro, in the header, after the intro paragraphs', async () => {
     fetchLabsEstate.mockResolvedValue({ configured: false });

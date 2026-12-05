@@ -33,6 +33,10 @@
  *     using Coder and links Coder's name to its site (owner request
  *     2026-09-28). The intro names Azure Arc only as what the estate card
  *     reports, and does not say the host is onboarded (#663).
+ *   - Under the intro, on the index and on each provider's list,
+ *     `HostReferral` says where the lab host is rented and carries the
+ *     owner's referral link, disclosed and marked sponsored (owner decision
+ *     2026-12-05, #666). It renders nothing until that link is set.
  *
  * EACH CARD OPENS ITS LAB'S PAGE under the provider showing it, or under the
  * lab's home provider from the index (LabPanePage.jsx, #751). The index is
@@ -62,6 +66,7 @@ import { Link, useParams } from 'react-router';
 import SectionHeading from '@/components/education/SectionHeading';
 import CoderCredit from '@/components/labs/CoderCredit';
 import CoderStatusCard from '@/components/labs/CoderStatusCard';
+import HostReferral from '@/components/labs/HostReferral';
 import HowLabsWork from '@/components/labs/HowLabsWork';
 import LabArticles from '@/components/labs/LabArticles';
 import LabCard from '@/components/labs/LabCard';
@@ -194,6 +199,8 @@ export default function LabsLearnPage() {
                 and are limited to one CPU and two gigabytes of memory, so treat them as scratch
                 space and keep anything you want in your own repository.
               </p>
+              {/* Nothing at all until its link is set (#666). */}
+              <HostReferral className="mt-3" />
             </div>
             {provider ? null : <CoderCredit />}
           </div>

@@ -45,7 +45,10 @@ const BACKEND_TERMS = Object.freeze({
   apiHost: /azure functions?\b|function app|static web apps?\b/i,
   stores: /cosmos|key ?vault/i,
   ai: /gemini|openai|anthropic|nvidia|\b(?:gpt|claude)-\d/i,
-  vendors: /elevenlabs|rss\.com|podbean|publer|\bresend\b|hostinger/i,
+  vendors: /elevenlabs|rss\.com|podbean|publer|\bresend\b/i,
+  // The company the lab host is rented from, apart from the other vendors so
+  // the labs pages' referral line (#666) can be allowed this name and no other.
+  labHostVendor: /hostinger/i,
   pipeline: /github app\b|github actions|\bTFC\b|hcp terraform/i,
   labHost: /\bvps\b/i,
   // The runner behind "Validate on the lab" and what its job log shows: never
@@ -87,6 +90,9 @@ const SUBJECT_MATTER = Object.freeze({
   'pages/terraform/LandingPage.jsx': ['pipeline'],
   'pages/tools/pricingPages.js': ['stores'],
   'components/labs/SandboxSection.jsx': ['ai'],
+  // Owner decision 2026-12-05 (#666): a disclosed referral line on the labs
+  // pages only, naming the company the lab host is rented from.
+  'components/labs/HostReferral.jsx': ['labHostVendor'],
   'components/shared/ProviderBlogPage.jsx': ['ai'],
 });
 
@@ -218,7 +224,8 @@ describe('the scan itself', () => {
       'edge',
     ],
     ['gemini-3.5-flash-lite · Sep 28, 2026, 12:10 AM', 'ai'],
-    ['The lab host is a Hostinger VPS onboarded to Azure Arc.', 'vendors'],
+    ['The lab host is a Hostinger VPS onboarded to Azure Arc.', 'labHostVendor'],
+    ['Episodes are hosted on Podbean.', 'vendors'],
     ['The Function App reads its Arc row.', 'apiHost'],
     ['Coming soon: this section is being built in issue #677.', 'issue'],
     ['Coming soon: this section is being built in issue #', 'issue'],

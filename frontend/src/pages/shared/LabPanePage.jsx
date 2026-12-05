@@ -13,7 +13,9 @@
  * visitor came from. The page body is the catalogue row (LabSteps, LabFacts,
  * LabArticles) around the pane, plus "How labs work" (HowLabsWork) and the
  * one-word workspace state (WorkspaceStatusBadge) from the same status read
- * that decides whether the pane opens. Stop and reset are the workspace's
+ * that decides whether the pane opens, and at the end the lab host's
+ * referral line (HostReferral, #666), which renders nothing until its link is
+ * set. Stop and reset are the workspace's
  * own: the page says where they are and does not pretend to hold them.
  *
  * WHY A PANE. Owner decision 2026-09-28: the lab is reached only through
@@ -126,6 +128,7 @@ import {
   publishedArticles,
 } from '@/data/labs/catalogue';
 import DefenderWslSimulator from '@/components/labs/DefenderWslSimulator';
+import HostReferral from '@/components/labs/HostReferral';
 import HowLabsWork from '@/components/labs/HowLabsWork';
 import LabArticles from '@/components/labs/LabArticles';
 import LabFacts from '@/components/labs/LabFacts';
@@ -365,6 +368,9 @@ function LabPane({ lab, provider, turnstile = DEFAULT_TURNSTILE }) {
         />
         {lab.id === 'defender-wsl-plugin-walkthrough' ? <DefenderWslSimulator /> : null}
         <LabDetails lab={lab} />
+        {/* Where the lab host runs, with the referral link; nothing at all
+            until the link is set (#666). */}
+        <HostReferral />
       </div>
     </>
   );
