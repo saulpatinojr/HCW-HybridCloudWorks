@@ -236,3 +236,36 @@ describe('typing while a save is out (#2064)', () => {
     expect(hasUnsavedWork(ctx.state)).toBe(true);
   });
 });
+
+describe('moving from an open document to one that cannot be read (#2064)', () => {
+  it('clears the open document, so nothing is saved onto it under the new address', async () => {
+    getJSON.mockRejectedValue(Object.assign(new Error('Not found'), { status: 404 }));
+    const ctx = makeCtx('c2');
+    ctx.dispatch({ type: 'showDoc', doc: doc('c1', 'First') });
+    await followAddress(ctx, 'c2');
+    expect(ctx.state.doc).toBeNull();
+    expect(ctx.state.contentId).toBe('');
+    expect(ctx.state.error).toBe('Not found');
+    expect(ctx.state.opening).toMatchObject({ id: 'c2', status: 'failed' });
+    expect(followAddress(ctx, 'c2')).toBeNull();
+  });
+
+  it('keeps an open document that has unsaved edits', async () => {
+    let fail;
+    getJSON.mockImplementation(
+      () =>
+        new Promise((_, reject) => {
+          fail = () => reject(new Error('Not found'));
+        })
+    );
+    const ctx = makeCtx('c2');
+    ctx.dispatch({ type: 'showDoc', doc: doc('c1', 'First') });
+    const opening = followAddress(ctx, 'c2');
+    ctx.dispatch({ type: 'setText', field: 'body', value: 'typed meanwhile' });
+    fail();
+    await opening;
+    expect(ctx.state.doc?.id).toBe('c1');
+    expect(ctx.state.text.body).toBe('typed meanwhile');
+    expect(ctx.state.opening).toMatchObject({ id: 'c2', status: 'failed' });
+  });
+});

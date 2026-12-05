@@ -125,6 +125,13 @@ async function openFromAddress(ctx, id) {
 /** A read of `id` failed: say so, unless the URL has moved on since. */
 function readFailed(ctx, id, err) {
   if (addressOf(ctx) !== id) return null;
+  // The URL names a document that cannot be read, so the one on screen must
+  // not stay as if it were that one: a Save or Generate would write to it.
+  // It is cleared, unless that would throw away work or an operation.
+  if (ctx.get().doc && !holdReason(ctx.get())) {
+    newSession(ctx);
+    ctx.dispatch({ type: 'reset' });
+  }
   ctx.dispatch({ type: 'failed', error: err?.message || 'The document could not be read.' });
   setOpening(ctx, { id, status: 'failed' });
   return null;
