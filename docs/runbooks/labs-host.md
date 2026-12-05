@@ -3675,19 +3675,19 @@ Success looks like: one line, `hcw-vault-set: set vault_addon_migration_turnstil
 appears on a command line or in output. The `addons` role refuses to start
 the container while this key is unset, naming the key and this line.
 
-**2. Write the digest in.** The add-on's `v0.3.5` release prints
+**2. Write the digest in.** The add-on's `v0.3.6` release prints
 `docker.io/hybridcloudworks/img-mo-lab-addon@sha256:…` in its
 `publish-images` run summary; the same value, read from the registry.
 PowerShell, anywhere with Docker:
 
 ```powershell
-docker buildx imagetools inspect docker.io/hybridcloudworks/img-mo-lab-addon:v0.3.5
+docker buildx imagetools inspect docker.io/hybridcloudworks/img-mo-lab-addon:v0.3.6
 ```
 
 The `Digest:` line is the value for `image_digest` of the `migration` row in
-`lab-host/ansible/group_vars/all.yml`: for `v0.3.5`,
-`sha256:0b7ef06dde10b88c3a3301abbf9a3c85bc744fcb9604f085945364e4b686ca50`,
-read from Docker Hub's tag record on 2026-11-23. A row whose digest is empty deploys nothing and
+`lab-host/ansible/group_vars/all.yml`: for `v0.3.6`,
+`sha256:13b50f1ff80c166b7449071f39058a0405e55e79a4d24aaee095e139cbf48df8`,
+read from Docker Hub's tag record on 2026-12-05. A row whose digest is empty deploys nothing and
 says so.
 Merge, then run the playbook as after any merge. PowerShell:
 
