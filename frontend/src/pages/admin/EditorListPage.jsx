@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { toneClasses } from '@/lib/status';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { usePublicData } from '@/hooks/usePublicData';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { toDate } from '@/lib/dateUtils';
@@ -15,9 +15,9 @@ import StatusBadge from '@/components/admin/shared/StatusBadge';
 import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
 import { getJSON } from '@/lib/api';
 import { UNPUBLISH_FROM_EDITOR } from '@/lib/offSiteWords';
-import { useContentTransitions } from './queue/useContentTransitions';
 import ArchiveBoard from './editor-list/ArchiveBoard';
 import LiveItemRow from './editor-list/LiveItemRow';
+import { useLiveRowActions } from './editor-list/useLiveRowActions';
 import {
   ARCHIVED_STATUS,
   TYPE_BADGE,
@@ -98,7 +98,6 @@ function DraftItemRow({ item }) {
 
 /** The Editor: pre-live drafts, the live board with its filters and actions, and the Archive board. */
 export default function EditorListPage() {
-  const navigate = useNavigate();
   const { authReady } = useAuthReady();
 
   const listContent = (qs) => getJSON(`cms/content?${qs}`).then((res) => res.items || []);
@@ -152,14 +151,14 @@ export default function EditorListPage() {
   const [typeFilter, setTypeFilter] = useState('all');
 
   // Action state
-  const [actionId, setActionId] = useState('');
-  const [localActionError, setActionError] = useState('');
   const [unpublishTarget, setUnpublishTarget] = useState(null);
   const [archiveTarget, setArchiveTarget] = useState(null);
-  // Archive and unpublish through the shared transitions (ADR 0033 §2); the
-  // server records both, so no client audit row is written here.
-  const transitions = useContentTransitions();
-  const actionError = localActionError || Object.values(transitions.errors).find(Boolean) || '';
+  const { actionId, actionError, doUnpublish, doArchive } = useLiveRowActions({
+    onArchived: () => {
+      setLiveRead((n) => n + 1);
+      setArchivedRead((n) => n + 1);
+    },
+  });
 
   // Live counts
   const counts = useMemo(() => {
@@ -188,41 +187,6 @@ export default function EditorListPage() {
     { key: 'coder_corner', label: `Code (${counts.coder_corner})` },
     { key: 'news', label: `News / RSS (${counts.news})` },
   ];
-
-  // ── Actions ──────────────────────────────────────────────────────────────
-
-  /**
-   * Recall an item from the Editor board to the Review Queue, noting in the
-   * review the status it left.
-   */
-  const doUnpublish = async (item) => {
-    setActionError('');
-    setActionId(item.id);
-    const currentStatus = item.contentStatus || '';
-    const result = await transitions.recall(item.id, {
-      currentStatus,
-      reviewNotes: `Unpublished from Editor board (was ${currentStatus || 'unknown'}) - returned to review queue`,
-      label: 'Unpublish',
-    });
-    setActionId('');
-    if (result) navigate('/admin/review-queue');
-  };
-
-  /** Archive an item from the Editor board through the shared transition, with Live off. */
-  const doArchive = async (item) => {
-    setActionError('');
-    setActionId(item.id);
-    const result = await transitions.transition(item, ARCHIVED_STATUS, {
-      markLive: false,
-      reviewNotes: 'Archived from Editor board',
-      label: 'Archive',
-    });
-    setActionId('');
-    if (result) {
-      setLiveRead((n) => n + 1);
-      setArchivedRead((n) => n + 1);
-    }
-  };
 
   /** The search and type filters, the error or truncation line, then the drafts and live rows. */
   function renderLiveBoardSection() {

@@ -59,23 +59,16 @@ export function getItemProvider(item) {
   return item['Cloud Provider'] || item.cloudProvider || 'Unknown';
 }
 
+const ITEM_TYPE_LABELS = {
+  framework: 'Framework',
+  architecture: 'Architecture',
+  coder_corner: 'Coder Corner',
+  interview: 'Interview',
+  news: 'News / RSS',
+};
+
 export function getItemTypeLabel(item) {
-  const type = getCanonicalContentType(item);
-  switch (type) {
-    case 'framework':
-      return 'Framework';
-    case 'architecture':
-      return 'Architecture';
-    case 'coder_corner':
-      return 'Coder Corner';
-    case 'interview':
-      return 'Interview';
-    case 'news':
-      return 'News / RSS';
-    case 'blog':
-    default:
-      return 'Blog';
-  }
+  return ITEM_TYPE_LABELS[getCanonicalContentType(item)] ?? 'Blog';
 }
 
 export const PUBLISH_HELP = [
