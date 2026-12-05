@@ -895,6 +895,11 @@ export const DECLARED = [
     after: "eu",
     reason: "Aikido: the workspace's region, var.aikido_region's default",
   },
+  {
+    address: "cloudflare_dns_record.tailscale_domain_verification",
+    action: "create",
+    reason: "#2140: Tailscale's _tailscale-challenge TXT, the domain's ownership proof",
+  },
 ];
 
 /** The keys an update must carry for its values to be printed safely. */
