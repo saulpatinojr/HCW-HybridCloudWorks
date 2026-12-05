@@ -38,8 +38,17 @@ const NOMINATED = seedWith('with a nomination section', (p) =>
 const SPONSORSHIP = seedWith('with images and activity', (p) => has(p, 'images') && has(p, 'activity'));
 /** The seed with mentorship, events and feedback asks. */
 const MENTORSHIP = seedWith('with mentorship', (p) => has(p, 'mentorship'));
-/** The seed that counts chats and people helped apart. */
-const CHATS = seedWith('with chats', (p) => has(p, 'chats'));
+/**
+ * The year-long seed that counts chats and people helped apart. A rolling
+ * seed from the same provider mirrors its requirement set as a starting
+ * point (#2080), so the yearly renewal is what tells the two apart.
+ */
+const CHATS = seedWith('with chats, renewed yearly', (p) => has(p, 'chats') && p.renewalCadence === 'annual');
+/** The rolling seed that starts from the same chats rows, with no renewal stated (#2080). */
+const ROLLING_CHATS = seedWith(
+  'with chats, no renewal stated',
+  (p) => has(p, 'chats') && p.renewalCadence === 'ongoing'
+);
 /** The seed with a quarterly upkeep rule. */
 const QUARTERLY = seedWith('with upkeep', (p) => p.upkeep);
 /** The seed with a frequency grid among its questions (the child's scale aside). */
@@ -314,6 +323,28 @@ describe('the published rules read on 2026-10-20', () => {
     for (const req of calls.requirements) {
       expect(req.description).toMatch(/Edit to match the current program rules\.$/);
     }
+  });
+
+  it('seeds the rolling chats program with its form, its window and the chats rows as a starting set', () => {
+    const rolling = ROLLING_CHATS;
+    expect(rolling).toMatchObject({
+      provider: 'Coder',
+      category: 'developer-advocacy',
+      applicationUrl: 'https://form.asana.com/?k=PyLtsnGm3ZzejNjrN-BXMQ&d=1138869158379504',
+      renewalCadence: 'ongoing',
+      expirationRule: 'Not stated by the program. Edit to match the current program rules.',
+    });
+    expect(rolling.applicationWindow).toEqual({
+      opens: null,
+      closes: null,
+      note: expect.stringMatching(/^Rolling; no deadline\. .* responds within 3–5 business days\.$/),
+    });
+    expect(rolling.eligibility).toHaveLength(3);
+    expect(rolling.eligibility[0]).toMatch(/personal homelab/);
+    // The same rows as the year-long chats seed, as its own objects.
+    expect(rolling.requirements).toEqual(CHATS.requirements);
+    expect(rolling.requirements[0]).not.toBe(CHATS.requirements[0]);
+    expect(rolling.recommendedActivities).toHaveLength(3);
   });
 
   it('words the quarterly seed as the published tiers, keeping the quarterly upkeep and its one counted rule', () => {

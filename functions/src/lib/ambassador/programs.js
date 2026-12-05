@@ -50,6 +50,38 @@ const awsCommunityRequirements = () => [
   ),
 ];
 
+/**
+ * The Coder community rows (chats, people helped, the star, templates and
+ * labs), shared by the Coder seeds that use them. A function, so each seed
+ * gets its own row objects.
+ */
+const coderCommunityRequirements = () => [
+  requirement(
+    'chats',
+    'Community chats',
+    `Coder community chats taken part in, one row each, recorded by hand with the date. ${EDIT_NOTE}`,
+    { evidenceTypes: ['manual'], minCount: 5, weight: 2 }
+  ),
+  requirement(
+    'help',
+    'People helped in #help',
+    `Questions answered in #help on the Coder Discord, one row per person helped. ${EDIT_NOTE}`,
+    { evidenceTypes: ['manual'], minCount: 2, weight: 3 }
+  ),
+  requirement(
+    'star',
+    'Repository starred',
+    `The Coder GitHub repository starred, recorded once by hand. ${EDIT_NOTE}`,
+    { evidenceTypes: ['manual'], minCount: 1, weight: 1 }
+  ),
+  requirement(
+    'templates',
+    'Public Coder templates and labs',
+    `Public Coder templates and the labs built on them. ${EDIT_NOTE}`,
+    { evidenceTypes: ['labs'], minCount: 1, weight: 2 }
+  ),
+];
+
 /** One official application question, in the section the form puts it. */
 const question = (id, section, prompt, kind, extra = {}) => ({
   id,
@@ -1572,32 +1604,7 @@ export const DEFAULT_PROGRAMS = Object.freeze([
     applicationWindow: { opens: null, closes: null, note: 'Rolling; no cohort dates.' },
     renewalCadence: 'annual',
     expirationRule: 'Year-long programme; quarterly activity audits after the first year.',
-    requirements: [
-      requirement(
-        'chats',
-        'Community chats',
-        `Coder community chats taken part in, one row each, recorded by hand with the date. ${EDIT_NOTE}`,
-        { evidenceTypes: ['manual'], minCount: 5, weight: 2 }
-      ),
-      requirement(
-        'help',
-        'People helped in #help',
-        `Questions answered in #help on the Coder Discord, one row per person helped. ${EDIT_NOTE}`,
-        { evidenceTypes: ['manual'], minCount: 2, weight: 3 }
-      ),
-      requirement(
-        'star',
-        'Repository starred',
-        `The Coder GitHub repository starred, recorded once by hand. ${EDIT_NOTE}`,
-        { evidenceTypes: ['manual'], minCount: 1, weight: 1 }
-      ),
-      requirement(
-        'templates',
-        'Public Coder templates and labs',
-        `Public Coder templates and the labs built on them. ${EDIT_NOTE}`,
-        { evidenceTypes: ['labs'], minCount: 1, weight: 2 }
-      ),
-    ],
+    requirements: coderCommunityRequirements(),
     recommendedActivities: [
       'Record each community chat as manual evidence on the day',
       'Answer two questions in #help on the Coder Discord and log each',
@@ -1693,6 +1700,41 @@ export const DEFAULT_PROGRAMS = Object.freeze([
       'Share Kiro announcements on your channels',
       'Stay active in the Kiro Discord',
       'Budget roughly 3 to 4 hours a month',
+    ],
+  },
+  {
+    id: 'program-coder-homelab',
+    name: 'Coder Homelab',
+    provider: 'Coder',
+    category: 'developer-advocacy',
+    description:
+      'Coder’s Homelab Program: request access to Coder Premium for use in a personal homelab. Applications go through the Coder Homelab Request Form; the Coder team reviews submissions and responds within 3–5 business days. Accepted applicants join the Coder Discord and are invited to the private homelab-program channel, and can share feedback with the Coder team.',
+    applicationUrl: 'https://form.asana.com/?k=PyLtsnGm3ZzejNjrN-BXMQ&d=1138869158379504',
+    eligibility: [
+      'Running, or planning to run, Coder in a personal homelab environment',
+      'Coder Discord membership: the form asks for a Discord username and Discord user ID, used to invite accepted applicants to the homelab-program channel',
+      'The form also asks about the homelab setup and current or planned Coder use; a GitHub username is optional',
+    ],
+    criteria: [
+      'Coder run, or planned, in a personal homelab',
+      'A member of the Coder Discord',
+    ],
+    applicationWindow: {
+      opens: null,
+      closes: null,
+      note: 'Rolling; no deadline. The Coder team reviews submissions and responds within 3–5 business days.',
+    },
+    // The program states no renewal; 'ongoing' is the value the other seeds
+    // use for a program without a fixed renewal (AWS Community Hero).
+    renewalCadence: 'ongoing',
+    expirationRule: `Not stated by the program. ${EDIT_NOTE}`,
+    // The program publishes no activity requirements; these mirror the Coder
+    // Champion seed so the owner has a starting set to edit.
+    requirements: coderCommunityRequirements(),
+    recommendedActivities: [
+      'Apply through the Coder Homelab Request Form with the homelab setup and planned Coder use',
+      'Join the Coder Discord, so the invitation to the homelab-program channel can reach you',
+      'Share feedback on Coder from the homelab with the Coder team',
     ],
   },
 ]);
