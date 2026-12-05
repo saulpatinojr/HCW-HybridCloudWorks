@@ -37,7 +37,7 @@ describe('CollapsibleHeader', () => {
     expect(button).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('can be reached by Tab and toggles once per press', () => {
+  it('takes focus and toggles once per click (the keys are tested in a browser)', () => {
     render(<Harness />);
     const button = screen.getByRole('button', { name: 'Summary' });
     button.focus();
