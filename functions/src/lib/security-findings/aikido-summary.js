@@ -24,6 +24,7 @@
  */
 
 import { readKey } from "../ai/router.js";
+import { invocationRef as ref, jsonAnswer as json, vendorRefusal } from "../integrations/vendor-refusal.js";
 import {
   aikidoOrigin,
   apiBase,
@@ -41,14 +42,6 @@ export {
 export const CACHE_MS = 10 * 60 * 1000;
 export const MAX_ROWS = 20_000;
 const REQUEST_TIMEOUT_MS = 30_000;
-
-const json = (status, body, headers = {}) => ({
-  status,
-  headers: { "Content-Type": "application/json", ...headers },
-  body: JSON.stringify(body),
-});
-
-const ref = (context) => `[invocation ${context?.invocationId ?? "unknown"}]`;
 
 const parseJson = (body) => {
   try {
@@ -74,29 +67,6 @@ async function aikidoGet(fetchImpl, url, token, isShape) {
     data,
     unreadable,
   };
-}
-
-/** An Aikido refusal as an HTTP answer. Logs the route, status and invocation only. */
-function refused(route, result, context) {
-  const status = result?.status ?? 0;
-  const unreadable = result?.unreadable === true;
-  context.warn?.(
-    `${route} Aikido HTTP ${status}${unreadable ? " unreadable body" : ""} ${ref(context)}`,
-  );
-  const error = unreadable
-    ? `Aikido answered ${status} with a body this route cannot read`
-    : status
-      ? `Aikido answered ${status}`
-      : "No answer from Aikido";
-  if (status !== 429) return json(502, { ok: false, status, error });
-  const seconds = Number.parseInt(String(result?.retryAfter ?? ""), 10);
-  const retryAfterSeconds =
-    Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds, 3600) : 60;
-  return json(
-    429,
-    { ok: false, status, retryAfterSeconds, error },
-    { "Retry-After": String(retryAfterSeconds) },
-  );
 }
 
 /**
@@ -193,7 +163,7 @@ export function createSecurityFindingsHandlers({
       return cachedAnswer(cache);
     try {
       const result = await readSummary(reader, origin, credentials);
-      if (result.refusal) return refused(route, result.refusal, context);
+      if (result.refusal) return vendorRefusal("Aikido", route, result.refusal, context);
       cache = { at, origin, value: result.value };
       return cachedAnswer(cache);
     } catch (error) {
