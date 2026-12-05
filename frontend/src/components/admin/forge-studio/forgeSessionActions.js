@@ -134,19 +134,28 @@ async function openFromAddress(ctx, id) {
   const read = nextRead(ctx);
   ctx.dispatch({ type: 'opening', opening: { id, status: 'loading' } });
   ctx.dispatch({ type: 'loadStart' });
-  let doc;
+  let doc = null;
+  let failure = null;
   try {
     doc = await readDocument(id);
   } catch (err) {
-    if (!isLatestRead(ctx, read)) return null;
-    ctx.dispatch({ type: 'loadEnd' });
-    if (addressOf(ctx) !== id) return null;
-    ctx.dispatch({ type: 'failed', error: err?.message || 'The document could not be read.' });
-    setOpening(ctx, { id, status: 'failed' });
-    return null;
+    failure = { err };
   }
   if (!isLatestRead(ctx, read)) return null;
   ctx.dispatch({ type: 'loadEnd' });
+  return failure ? readFailed(ctx, id, failure.err) : landDocument(ctx, id, doc);
+}
+
+/** A read of `id` failed: say so, unless the URL has moved on since. */
+function readFailed(ctx, id, err) {
+  if (addressOf(ctx) !== id) return null;
+  ctx.dispatch({ type: 'failed', error: err?.message || 'The document could not be read.' });
+  setOpening(ctx, { id, status: 'failed' });
+  return null;
+}
+
+/** A read of `id` came back: show it, unless the URL moved on or the session must hold it. */
+function landDocument(ctx, id, doc) {
   if (addressOf(ctx) !== id) {
     if (ctx.get().opening?.id === id) setOpening(ctx, null);
     return null;
