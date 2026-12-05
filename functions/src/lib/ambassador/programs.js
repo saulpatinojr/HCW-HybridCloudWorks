@@ -1637,7 +1637,9 @@ export const DEFAULT_PROGRAMS = Object.freeze([
   // Added for the owner's ticket #2027. The rules below are the program page's
   // as the owner read them on 2026-12-01 (named in the description). The page
   // gives no count for sharing announcements or for Discord activity, so those
-  // two are recommended activities, not counted requirements.
+  // two are recommended activities, not counted requirements. The private beta
+  // rule is a share of the invitations received (60%), which a fixed count
+  // cannot hold, so it is a recommended activity too.
   {
     id: 'program-kiro-ambassador',
     name: 'Kiro Ambassador',
@@ -1677,12 +1679,6 @@ export const DEFAULT_PROGRAMS = Object.freeze([
         { evidenceTypes: ['manual'], minCount: 4, weight: 3 }
       ),
       requirement(
-        'betas',
-        'Private betas taken part in',
-        `Private beta invitations taken part in, one row each, recorded by hand. The program asks for at least 60% of the invitations received; set this number to match the invitations as they arrive. ${EDIT_NOTE}`,
-        { evidenceTypes: ['manual'], minCount: 1, weight: 2 }
-      ),
-      requirement(
         'calls',
         'Product and engineering calls',
         `Product and engineering calls joined — monthly, with quarterly leadership calls — one row each, recorded by hand with the date: twelve over the one-year term. ${EDIT_NOTE}`,
@@ -1692,7 +1688,8 @@ export const DEFAULT_PROGRAMS = Object.freeze([
     recommendedActivities: [
       'Record each piece about Kiro, or each community event hosted, as evidence when it happens',
       'Log the quarter’s product feedback by hand before the quarter ends',
-      'Log each private beta and each product or engineering call by hand on the day',
+      'Take part in at least 60% of the private beta invitations received, and log each beta by hand on the day',
+      'Log each product or engineering call by hand on the day',
       'Share Kiro announcements on your channels',
       'Stay active in the Kiro Discord',
       'Budget roughly 3 to 4 hours a month',
