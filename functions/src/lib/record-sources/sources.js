@@ -89,8 +89,9 @@
  *                   from the Recording Hub's own route
  *                   (`GET cms/recordings/{id}`,
  *                   admin-integrations/recordings.js). The browser's copy
- *                   of this list does not have this source yet, and says
- *                   why (frontend/src/lib/recordSources.js)
+ *                   of this list has it too (frontend/src/lib/recordSources.js),
+ *                   and today only the interview form offers it, to fill
+ *                   its Transcript box from the recording picked
  */
 export const RECORD_SOURCES = Object.freeze([
   Object.freeze({

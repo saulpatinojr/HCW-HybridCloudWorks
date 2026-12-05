@@ -260,6 +260,30 @@ leave it.
   so it is refused to every key.
 - `cms/recordings`, the Recording Hub's own routes, has no row in the key
   table (`POLICY` in `functions/src/lib/agent-content/admin-access.js`).
+- The Recording Hub's origin reference (`recording-hub` in
+  `functions/src/lib/page-links/origin-pages.js`, added for #1951) names no
+  switch either (`agentSection: null`), so it is refused to every key and
+  left out of every answer a key reads.
+- A draft the AI made from a recording also stores the recording's id in
+  an older field, `sourceRecordingId`. Until 2026-12-04 a key with the
+  Pipeline switch could read it on the draft, and the draft's title was
+  often the recording's own title. The owner decided on 2026-12-04 to close
+  this ([#2096](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2096)):
+  - The recording's id is left out of the answers a key reads on the
+    content, Drafts, snapshot and Decision Center routes, by the same
+    clean-up that leaves out the reference (`withoutHiddenOrigins` in
+    `functions/src/lib/page-links/origin-ref.js`, reading `hiddenFields` on
+    the Recording Hub's entry). No save may set or change the field, and
+    the create route ignores one a caller sends.
+  - A new AI draft no longer takes the recording's title. When the model
+    gives no title, or gives back the recording's title, the draft is
+    called "Untitled draft"; a title a person typed in is kept. A title
+    the AI writes is, like the body text, the draft's own content, which
+    the Pipeline switch covers.
+  - Drafts made before this change may still carry their recording's
+    title. They are not back-filled; that is the owner's call.
+  - `source: "recording"` and `recordingContentType` stay visible. They
+    say only that a draft came from a recording, not which one.
 
 **What follows from it.** A key with the Second Brain switch on can read
 the text of the owner's recordings, and so can anyone who holds that key.

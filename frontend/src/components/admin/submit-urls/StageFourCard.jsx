@@ -267,8 +267,11 @@ export default function StageFourCard({
         </div>
 
         <div className="space-y-2">
-          <Label className="text-xs">Generated Summary</Label>
+          <Label htmlFor="stage-four-summary" className="text-xs">
+            Generated Summary
+          </Label>
           <Textarea
+            id="stage-four-summary"
             value={draftSummary}
             onChange={(e) => setDraftSummary(e.target.value)}
             rows={4}
@@ -299,8 +302,11 @@ export default function StageFourCard({
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 border-t border-border pt-4">
           <div className="space-y-2">
-            <Label className="text-xs">Editor (Markdown)</Label>
+            <Label htmlFor="stage-four-content" className="text-xs">
+              Editor (Markdown)
+            </Label>
             <Textarea
+              id="stage-four-content"
               value={draftContent}
               onChange={(e) => setDraftContent(e.target.value)}
               rows={20}

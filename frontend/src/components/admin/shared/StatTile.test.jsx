@@ -48,6 +48,19 @@ describe('StatTile', () => {
     }
   });
 
+  it('draws the figure in monospace with the card padding (#2054)', () => {
+    renderTile({ value: 412 });
+    expect(screen.getByText('412')).toHaveClass('font-mono', 'tabular-nums');
+    const tile = screen.getByTestId('stat-tile');
+    expect(tile).toHaveClass('p-4');
+    expect(tile.className).not.toMatch(/p-3\.5/);
+  });
+
+  it('lets a long figure wrap inside the tile rather than run out of it (#2054)', () => {
+    renderTile({ value: '$1,234.56' });
+    expect(screen.getByText('$1,234.56')).toHaveClass('min-w-0', '[overflow-wrap:anywhere]');
+  });
+
   it('uses no paragraph, so the global p margin cannot add dead space', () => {
     const { container } = renderTile({ note: '6 to review' });
     expect(container.querySelector('p')).toBeNull();

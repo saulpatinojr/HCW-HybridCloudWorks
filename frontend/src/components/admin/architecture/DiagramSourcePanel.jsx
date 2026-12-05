@@ -18,7 +18,8 @@
 import React, { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { AlertTriangle, FileCode2, Loader2, Plus, Upload } from 'lucide-react';
 import { parseDrawioFile } from '@/lib/drawio/parseDrawio';
 
@@ -77,11 +78,12 @@ export default function DiagramSourcePanel({
 
   return (
     <Card className="bg-card/50">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-semibold flex items-center gap-2">
-          <FileCode2 className="h-4 w-4" /> Diagram source (.drawio)
-        </CardTitle>
-      </CardHeader>
+      <CardHeading
+        icon={FileCode2}
+        title="Diagram source (.drawio)"
+        titleClassName="text-sm font-semibold"
+        iconClassName="h-4 w-4"
+      />
       <CardContent className="space-y-3">
         <div className="flex items-center gap-2">
           <input
@@ -112,14 +114,14 @@ export default function DiagramSourcePanel({
         </div>
 
         {error && (
-          <p className="text-xs text-destructive flex items-start gap-1.5">
+          <p className="last:mb-0 text-xs text-destructive flex items-start gap-1.5">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
             {error}
           </p>
         )}
 
         {!diagramXml && !error && (
-          <p className="text-xs text-muted-foreground">
+          <p className="last:mb-0 text-xs text-muted-foreground">
             Upload the diagram&apos;s source file to pin hotspots to shapes instead of typing
             coordinates. Existing hotspots keep working either way.
           </p>
@@ -173,7 +175,7 @@ export default function DiagramSourcePanel({
                 );
               })}
               {visible.length === 0 && (
-                <p className="text-xs text-muted-foreground italic">No shapes match.</p>
+                <p className="last:mb-0 text-xs text-muted-foreground italic">No shapes match.</p>
               )}
             </div>
           </>

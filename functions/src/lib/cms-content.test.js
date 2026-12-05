@@ -10,6 +10,11 @@ import {
   LIST_SORT_FIELDS,
   VERSIONS_LIST_LIMIT,
 } from "./cms-content.js";
+import {
+  SQL_NOT_SOFT_DELETED,
+  SQL_PUBLIC_CLAUSE,
+  SQL_PUBLIC_DOCUMENT,
+} from "./public-read-rules.js";
 
 const context = { log: vi.fn(), error: vi.fn() };
 
@@ -523,5 +528,104 @@ describe("cms content list for the agent key with that Page's switch off (review
     );
     expect(res.status).toBe(403);
     expect(store.queryDocs).not.toHaveBeenCalled();
+  });
+});
+
+describe("a draft from a recording, read by an agent key (#2096)", () => {
+  const agentGuard = {
+    requireRole: vi.fn(async () => ({ user: AGENT_USER, role: "editor", error: null })),
+  };
+  const piece = { id: "c1", Title: "Model title", sourceRecordingId: "rec-example", source: "recording" };
+  const readDoc = async (container) =>
+    container === "content"
+      ? piece
+      : { id: KEY_RECORD_ID, capabilities: { "admin.pipeline": true, "admin.spotlight": true } };
+
+  it("answers the piece without the recording's id, and a person with it", async () => {
+    const key = createCmsContentHandlers({ guard: agentGuard, store: makeStore({ readDoc: vi.fn(readDoc) }) });
+    const res = await key.get(makeRequest({ query: { contentId: "c1" } }), context);
+    expect(res.status).toBe(200);
+    expect(JSON.parse(res.body).item).toEqual({ id: "c1", Title: "Model title", source: "recording" });
+    expect(res.body).not.toContain("rec-example");
+
+    const person = createCmsContentHandlers({ guard: allowGuard, store: makeStore({ readDoc: vi.fn(readDoc) }) });
+    const mine = await person.get(makeRequest({ query: { contentId: "c1" } }), context);
+    expect(JSON.parse(mine.body).item).toEqual(piece);
+  });
+});
+
+describe("cms content list ?public=true, what a visitor can open (#1992)", () => {
+  it("filters by the public site's own rule in SQL, in place of the Live flag", async () => {
+    const store = makeStore();
+    const h = createCmsContentHandlers({ guard: allowGuard, store });
+
+    await h.list(makeRequest({ query: { live: "true", public: "true", limit: "500" } }), context);
+    const [, query] = store.queryDocs.mock.calls[0];
+    expect(query).toContain(`WHERE (${SQL_PUBLIC_DOCUMENT})`);
+    expect(query).not.toContain("c.Live = true AND");
+    expect(query).not.toContain("ORDER BY");
+
+    // Without `public`, `live=true` is still the Live flag (the Editor's live board).
+    await h.list(makeRequest({ query: { live: "true" } }), context);
+    expect(store.queryDocs.mock.calls[1][1]).toMatch(/WHERE c\.Live = true$/);
+  });
+
+  it("every public row the clause admits passes isPublicDocument's three parts", () => {
+    // The SQL is the public list's clause, the soft-delete clause and the
+    // never-public statuses, the three questions isPublicDocument asks.
+    expect(SQL_PUBLIC_DOCUMENT).toContain(SQL_PUBLIC_CLAUSE);
+    expect(SQL_PUBLIC_DOCUMENT).toContain(SQL_NOT_SOFT_DELETED);
+    expect(SQL_PUBLIC_DOCUMENT).toContain('"drafting"');
+  });
+
+  it("the SQL lets every array status through, and the rule decides it (C2)", () => {
+    // `String(['published'])` is "published", so the rule calls the row
+    // public, while `IN` never matches an array: the SQL must not drop it.
+    expect(SQL_PUBLIC_DOCUMENT).toContain(
+      `(${SQL_PUBLIC_CLAUSE} OR IS_ARRAY(c.contentStatus))`,
+    );
+    // A never-public status is refused only as a string, so an array of it
+    // reaches the rule, which refuses it.
+    expect(SQL_PUBLIC_DOCUMENT).toContain("NOT IS_STRING(c.contentStatus) OR");
+  });
+
+  it("answers public=true by isPublicDocument, so the rows are the rule's (C2)", async () => {
+    const rows = [
+      { id: "array-published", contentStatus: ["published"] },
+      { id: "array-drafting", contentStatus: ["drafting"], Status: "Live" },
+      { id: "plain-published", contentStatus: "published", Live: false },
+      { id: "draft", contentStatus: "drafting", Live: true },
+      { id: "flag", Live: true },
+      { id: "deleted", Live: true, softDeletedAt: "2026-01-01T00:00:00Z" },
+    ];
+    const store = makeStore({ queryDocs: vi.fn(async () => rows) });
+    const h = createCmsContentHandlers({ guard: allowGuard, store });
+
+    const res = await h.list(
+      makeRequest({ query: { public: "true", limit: "500" } }),
+      context,
+    );
+    const body = JSON.parse(res.body);
+    expect(body.items.map((r) => r.id)).toEqual([
+      "array-published",
+      "plain-published",
+      "flag",
+    ]);
+    expect(body.total).toBe(3);
+
+    // Without `public` the rows are answered as the query returned them.
+    const plain = await h.list(makeRequest({ query: { live: "true" } }), context);
+    expect(JSON.parse(plain.body).items).toHaveLength(rows.length);
+  });
+
+  it("orders by _ts, which every document carries (R4)", async () => {
+    const store = makeStore();
+    const h = createCmsContentHandlers({ guard: allowGuard, store });
+    expect(LIST_SORT_FIELDS).toContain("_ts");
+    await h.list(
+      makeRequest({ query: { public: "true", sort: "_ts", limit: "500" } }),
+      context,
+    );
+    expect(store.queryDocs.mock.calls[0][1]).toMatch(/ORDER BY c\["_ts"\] DESC$/);
   });
 });

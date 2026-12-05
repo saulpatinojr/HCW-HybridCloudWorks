@@ -54,4 +54,19 @@ describe('useForgeSession', () => {
     await expect(sent.mock.calls[0][0]).resolves.toEqual({ ok: true });
     expect(postJSON).toHaveBeenCalledWith('cms/drafts/c1/send-to-review', { etag: 'e1' });
   });
+
+  it('following the URL, starts on no document until that document is shown (#2064)', async () => {
+    // The session used to start carrying the URL's id. Held back while the
+    // owner typed, a Save or Generate then wrote onto that document.
+    getJSON.mockReset().mockReturnValue(new Promise(() => {}));
+    const seen = [];
+    function Probe() {
+      const session = useForgeSession({ address: 'c1', onContentId: () => {} });
+      seen.push(session.contentId);
+      return null;
+    }
+    render(<Probe />);
+    await waitFor(() => expect(getJSON).toHaveBeenCalled());
+    expect(seen.every((id) => id === '')).toBe(true);
+  });
 });

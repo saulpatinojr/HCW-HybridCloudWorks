@@ -41,6 +41,18 @@ describe('importSummary', () => {
       '0 recorded · 1 skipped, already recorded · 1 not found'
     );
     expect(importSummary({})).toBe('0 recorded');
+    // #1983: a row entered by hand that was matched, and a deleted row brought back.
+    expect(
+      importSummary({
+        created: [{}],
+        existing: ['e1'],
+        missing: [],
+        linked: ['e1'],
+        restored: ['e2'],
+      })
+    ).toBe(
+      '1 recorded · 1 skipped, already recorded · 1 matched to a row entered by hand · 1 brought back after being deleted'
+    );
     expect(importSummary(null)).toBe('0 recorded');
   });
 });

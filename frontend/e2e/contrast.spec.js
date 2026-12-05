@@ -1,20 +1,25 @@
 /**
- * Failsafe contrast guardrail.
+ * A quick contrast check of the public pages, as a Playwright test.
  *
- * For each public route × {light, dark}, inject axe-core and assert zero
- * `color-contrast` violations. Run via:
- *   npm run test:e2e -- contrast.spec.js
+ * For each public route below × {light, dark}, inject axe-core and assert
+ * zero `color-contrast` violations. Run it locally with:
+ *   npm run a11y:contrast:e2e
  *
- * Companion to scripts/axe-theme-scan.mjs (which produces the full report).
- * This spec is the CI gate; the script is the diagnostic tool.
+ * This is not a CI gate: ci.yml keeps it out of the browser-test job until
+ * its run time is measured. The full check is the scan,
+ * `npm run a11y:contrast` (scripts/axe-theme-scan.mjs), which opens more
+ * public routes and every admin Page in e2e/fixtures/contrast-pages.js with
+ * made-up records, and waits for each Page to be drawn before checking it.
+ * This spec has no admin half any more: it signed in to three admin Pages of
+ * its own list and checked them before they were drawn, the fault the scan
+ * fixed in #1953, so it was removed rather than kept as a second, weaker
+ * copy of the scan (#2041).
  */
 import { createRequire } from 'node:module';
 import { test, expect } from './fixtures/entra.js';
 
 const require = createRequire(import.meta.url);
 const AXE_PATH = require.resolve('axe-core/axe.min.js');
-
-const ADMIN_ROUTES = ['/admin', '/admin/review-queue', '/admin/health'];
 
 const PROVIDERS = ['aws', 'azure', 'gcp', 'github', 'terraform', 'finops', 'docker'];
 
@@ -117,55 +122,4 @@ for (const theme of THEMES) {
       });
     }
   });
-
-  test.describe(`authenticated admin color-contrast (${theme})`, () => {
-    test.use({ colorScheme: theme });
-
-    for (const route of ADMIN_ROUTES) {
-      test(`${route}`, async ({ page, context, identity }) => {
-        await context.addInitScript((selectedTheme) => {
-          try {
-            window.localStorage.setItem('hcw-theme', selectedTheme);
-          } catch {
-            /* storage may be unavailable */
-          }
-        }, theme);
-
-        await identity.signIn(route);
-        await page.waitForFunction(
-          (t) =>
-            t === 'dark'
-              ? document.documentElement.classList.contains('dark')
-              : !document.documentElement.classList.contains('dark'),
-          theme,
-          { timeout: 5000 }
-        );
-
-        await page.addScriptTag({ path: AXE_PATH });
-
-        const result = await page.evaluate(async () => {
-          return window.axe.run(document, {
-            runOnly: { type: 'rule', values: ['color-contrast'] },
-          });
-        });
-
-        const violations = result.violations.flatMap((v) =>
-          v.nodes.map((n) => ({
-            target: n.target,
-            ratio: n.any?.[0]?.data?.contrastRatio,
-            expected: n.any?.[0]?.data?.expectedContrastRatio,
-            fg: n.any?.[0]?.data?.fgColor,
-            bg: n.any?.[0]?.data?.bgColor,
-            html: n.html?.slice(0, 160),
-          }))
-        );
-
-        expect(
-          violations,
-          `\nContrast violations on admin ${theme} ${route}:\n${JSON.stringify(violations, null, 2)}`
-        ).toEqual([]);
-      });
-    }
-  });
 }
-

@@ -10,6 +10,7 @@ import remarkGfm from 'remark-gfm';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import {
   ExternalLink,
   Newspaper,
@@ -65,7 +66,7 @@ function SourceUrlCard({ sourceUrl }) {
 }
 
 /** A card header that toggles its body, with the open/closed icon pair the card chose. */
-function CollapsibleHeader({
+export function CollapsibleHeader({
   icon: Icon,
   title,
   titleClassName,
@@ -74,16 +75,26 @@ function CollapsibleHeader({
   openIcon: OpenIcon,
   closedIcon: ClosedIcon,
   trailing,
+  controls,
 }) {
   const Indicator = expanded ? OpenIcon : ClosedIcon;
   const indicator = <Indicator className="h-4 w-4 text-muted-foreground" />;
   return (
-    <CardHeader
-      className="py-3 cursor-pointer hover:bg-muted/50 transition-colors flex flex-row items-center justify-between"
-      onClick={onToggle}
-    >
-      <CardTitle className={`${titleClassName} flex items-center gap-2`}>
-        <Icon className="h-4 w-4" /> {title}
+    // The heading holds a real button (the accordion pattern), so the card
+    // opens from the keyboard as well as the mouse; its after: layer covers
+    // the whole header, so a click anywhere on it still toggles.
+    <CardHeader className="relative hover:bg-muted/50 transition-colors flex flex-row items-center justify-between">
+      <CardTitle className={titleClassName}>
+        <button
+          type="button"
+          aria-expanded={expanded}
+          // Named only while the panel is drawn, so it never points at nothing.
+          aria-controls={expanded ? controls : undefined}
+          onClick={onToggle}
+          className="flex items-center gap-2 rounded-sm text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Icon className="h-4 w-4" aria-hidden="true" /> {title}
+        </button>
       </CardTitle>
       {trailing ? (
         <div className="flex items-center gap-2">
@@ -98,6 +109,7 @@ function CollapsibleHeader({
 }
 
 function SummaryCard({ summary, expanded, onToggle }) {
+  const panelId = React.useId();
   return (
     <Card>
       <CollapsibleHeader
@@ -108,10 +120,11 @@ function SummaryCard({ summary, expanded, onToggle }) {
         onToggle={onToggle}
         openIcon={ChevronUp}
         closedIcon={ChevronDown}
+        controls={panelId}
       />
       {expanded && (
-        <CardContent className="pt-0 pb-4">
-          <p className="text-sm leading-relaxed text-foreground/90">{summary}</p>
+        <CardContent id={panelId} className="pt-0 pb-4">
+          <p className="mb-0 text-sm leading-relaxed text-foreground/90">{summary}</p>
         </CardContent>
       )}
     </Card>
@@ -149,6 +162,7 @@ function KeyTopicsCard({
           value={newTopic}
           onChange={(e) => onNewTopicChange(e.target.value)}
           onKeyDown={onAdd}
+          aria-label="Add a key topic"
           placeholder="Add topic and press Enter"
           className="w-full px-3 py-2 text-sm border rounded-md bg-background"
         />
@@ -200,7 +214,7 @@ function ImageSlotButton({ slot, index, onExpand }) {
 function CoverStatusLines({ blog, isCoverGenerating }) {
   if (isCoverGenerating) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="last:mb-0 text-xs text-muted-foreground">
         Hero cover regeneration is running. The new image will replace the Hero Cover slot when
         ready.
       </p>
@@ -209,10 +223,12 @@ function CoverStatusLines({ blog, isCoverGenerating }) {
   return (
     <>
       {blog.altCoverImageGeneratedAt && (
-        <p className="text-xs text-ok">Latest AI cover is available in the Hero Cover slot.</p>
+        <p className="last:mb-0 text-xs text-ok">
+          Latest AI cover is available in the Hero Cover slot.
+        </p>
       )}
       {blog.altCoverImageError && (
-        <p className="text-xs text-destructive">
+        <p className="last:mb-0 text-xs text-destructive">
           AI cover generation failed: {blog.altCoverImageError}
         </p>
       )}
@@ -241,9 +257,7 @@ function ImageSlotsCard({ blog, slots, isCoverGenerating, onExpand }) {
 function ImageManagerCard({ images, provider, saving, actions }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-sm">Publish Image Manager</CardTitle>
-      </CardHeader>
+      <CardHeading title="Publish Image Manager" titleClassName="text-sm" />
       <CardContent className="space-y-3">
         <ImageOrderManager
           images={images}
@@ -254,7 +268,7 @@ function ImageManagerCard({ images, provider, saving, actions }) {
         />
         <ImageGalleryPicker
           provider={provider}
-          title="Add From Image Gallery"
+          title="From Image Gallery"
           onSelect={actions.handleAttachReviewImage}
         />
         <Button
@@ -280,6 +294,7 @@ function ImageManagerCard({ images, provider, saving, actions }) {
 
 /** A collapsible markdown pane with a character-count badge; `empty` renders when there is no body. */
 function MarkdownCard({ icon, title, body, expanded, onToggle, contentClassName = '', empty }) {
+  const panelId = React.useId();
   const badge = (
     <Badge variant="outline" className="text-xs font-normal">
       {body ? `${body.length} chars` : 'Empty'}
@@ -296,9 +311,11 @@ function MarkdownCard({ icon, title, body, expanded, onToggle, contentClassName 
         openIcon={Minimize2}
         closedIcon={Maximize2}
         trailing={badge}
+        controls={panelId}
       />
       {expanded && (
         <CardContent
+          id={panelId}
           className={`prose prose-sm dark:prose-invert max-w-none border-t pt-4 ${contentClassName}`.trim()}
         >
           {body ? (
@@ -324,7 +341,7 @@ function MarkdownCard({ icon, title, body, expanded, onToggle, contentClassName 
 function GenerateNowEmpty({ onGenerate }) {
   return (
     <div className="flex flex-col gap-2 items-center justify-center p-8 text-center bg-muted/20 rounded-lg">
-      <p className="text-muted-foreground italic text-sm">No AI generated content yet.</p>
+      <p className="mb-0 text-muted-foreground italic text-sm">No AI generated content yet.</p>
       <Button variant="outline" size="sm" onClick={onGenerate}>
         <Wand2 className="h-3 w-3 mr-2" /> Generate Now
       </Button>
@@ -362,7 +379,7 @@ export function BlogReviewContent({
   onTriggerInspect,
 }) {
   return (
-    <div className="lg:col-span-2 space-y-6">
+    <div className="lg:col-span-2 space-y-4">
       {view.coverUrl && (
         <MediaImage
           src={view.coverUrl}

@@ -102,14 +102,14 @@ export default function ImageDetailsDialog({
     }
   };
 
-  const deletePrompt = deletePromptFor(usedBy);
+  const deletePrompt = deletePromptFor(usedBy, details.usage?.usageMoreThan);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-5xl">
         <DialogHeading item={item} state={state} />
 
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
           <div className="space-y-3">
             <ImageDetailsPreview
               item={item}

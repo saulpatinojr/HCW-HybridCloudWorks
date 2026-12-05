@@ -140,6 +140,13 @@
       # The unit's two variables, set here rather than inherited, because
       # runuser resets part of the environment.
       - env
+      # A run through Azure Arc inherits OPENSSL_CONF from the Arc agent,
+      # pointing at /var/lib/GuestConfig/openssl.cnf, which only root may
+      # read. Node opens that file at start, so as the agent user it stopped
+      # with "OpenSSL configuration error ... Permission denied" (exit 13)
+      # before the check ran (#2070). The agent's own unit never has it.
+      - -u
+      - OPENSSL_CONF
       - "DOCKER_HOST=unix://{{ privilege_checks_agent_socket }}"
       - "TMPDIR={{ privilege_checks_agent_tmp_dir }}"
       - /usr/bin/node

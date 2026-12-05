@@ -7,7 +7,8 @@
  * page sees it, so no full address reaches the browser from this card.
  */
 import React from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { RefreshCw } from 'lucide-react';
 import { formatDateTime } from '../resendFormat';
@@ -31,17 +32,18 @@ export default function ResendEmails() {
   const list = usePagedList('emails', 'emails');
   return (
     <Card>
-      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 space-y-0">
-        <div className="space-y-1.5">
-          <CardTitle className="text-base">Recent emails</CardTitle>
-          <CardDescription>
-            What Resend sent most recently, newest first. Recipients are masked by the server.
-          </CardDescription>
-        </div>
-        <Button variant="outline" size="sm" className="gap-2" onClick={list.reload}>
-          <RefreshCw className="h-4 w-4" /> Refresh
-        </Button>
-      </CardHeader>
+      <CardHeading
+        title="Recent emails"
+        titleClassName="text-base"
+        actions={
+          <Button variant="outline" size="sm" className="gap-2" onClick={list.reload}>
+            <RefreshCw className="h-4 w-4" /> Refresh
+          </Button>
+        }
+      >
+        What Resend sent most recently, newest first. The server sends only the first letter and the
+        domain of each address to this page.
+      </CardHeading>
       <CardContent className="space-y-3">
         {list.error && <Notice>{list.error}</Notice>}
         {list.loading && <Loading>Loading emails…</Loading>}
@@ -49,7 +51,7 @@ export default function ResendEmails() {
           <p className="text-sm text-muted-foreground">No emails yet.</p>
         )}
         {!list.loading && list.rows.length > 0 && (
-          <div className="overflow-x-auto rounded-lg border border-border">
+          <div className="overflow-x-auto rounded-xl border border-border">
             <table className="w-full min-w-[36rem] text-left text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-muted-foreground">

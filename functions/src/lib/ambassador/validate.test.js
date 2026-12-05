@@ -273,3 +273,51 @@ describe('field rules', () => {
     expect(validateEvidence({ ...base, requirementId: 'x'.repeat(300) }).value.requirementId).toHaveLength(100);
   });
 });
+
+describe("a stored file's address (#2061)", () => {
+  const file = (url, path) => ({ name: 'slides.pdf', url, ...(path ? { path } : {}) });
+  const filesOf = (list) => validateApplication({ files: list }, { partial: true }).value.files;
+
+  it('keeps a web address or a path on this site, as a badge is held', () => {
+    const kept = filesOf([
+      file('https://example.com/slides.pdf'),
+      file('http://example.com/slides.pdf'),
+      file('/api/public/media/speakerevents/ambassador/a.pdf'),
+    ]);
+    expect(kept.map((f) => f.url)).toEqual([
+      'https://example.com/slides.pdf',
+      'http://example.com/slides.pdf',
+      '/api/public/media/speakerevents/ambassador/a.pdf',
+    ]);
+  });
+
+  it('leaves out an address that is neither, rather than refusing the whole save', () => {
+    const odd = [
+      'javascript:alert(1)',
+      'nope',
+      'slides.pdf',
+      'ftp://example.com/a',
+      '//example.com/a',
+      '/\\example.com/a',
+    ];
+    const result = validateApplication({ files: odd.map((url) => file(url)) }, { partial: true });
+    expect(result.error).toBeUndefined();
+    expect(result.value.files).toEqual([]);
+    // An entry that also has a stored path keeps the path, and no address.
+    const withPath = validateEvidence(
+      { images: [file('javascript:alert(1)', 'ambassador/application-1/a.png')] },
+      { partial: true }
+    ).value.images;
+    expect(withPath).toEqual([
+      expect.objectContaining({ url: null, path: 'ambassador/application-1/a.png' }),
+    ]);
+  });
+
+  it('a badge that starts with two slashes is another site, and is refused', () => {
+    for (const badgeImageUrl of ['//example.com/badge.png', '/\\example.com/badge.png']) {
+      expect(validateApplication({ programId: 'p', badgeImageUrl }).error).toBe(
+        'badgeImageUrl must be an http(s) URL or a site path'
+      );
+    }
+  });
+});

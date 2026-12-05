@@ -89,7 +89,11 @@ export default function PageHeader({
   }, [title]);
 
   return (
-    <header className="space-y-3">
+    // The site's stylesheet gives every <header> a background, a bottom line
+    // and a blur (index.css, for the public site's own header). Behind a
+    // Page title that drew a lighter strip in the light theme, so all three
+    // are switched off here, as on the Health check cards (#2054, item 3).
+    <header className="space-y-3 border-b-0 bg-transparent [-webkit-backdrop-filter:none] [backdrop-filter:none]">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           {groupLabel && (
@@ -130,7 +134,11 @@ export default function PageHeader({
           </div>
           {status && <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">{status}</div>}
         </div>
-        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+        {/* The buttons wrap on a narrow screen rather than running off it
+            (#2054): the box may shrink, and its row wraps. */}
+        {actions && (
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}</div>
+        )}
       </div>
       {children}
     </header>

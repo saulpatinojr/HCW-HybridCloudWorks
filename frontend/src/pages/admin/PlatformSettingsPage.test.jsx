@@ -6,10 +6,13 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 
-import PlatformSettingsPage, { TABS, resolveTab } from './PlatformSettingsPage';
+import PlatformSettingsPage from './PlatformSettingsPage';
+import { TABS, resolveTab } from '@/components/admin/platform-settings/tabs';
+import { SidebarTabsContext } from '@/components/admin/shell/TabSidebar';
+import { tabsForPage } from '@/config/adminTabs';
 import { SETTINGS_INDEX } from '@/components/admin/platform-settings/AllSettingsTab';
 import { NAV_ITEMS } from '@/config/adminNav';
 import { settingRoute } from '@/components/admin/platform-settings/settingShared';
@@ -87,9 +90,9 @@ describe('tabs', () => {
       ['schedules', 'Scheduled tasks'],
       ['history', 'Change history'],
     ]);
-    expect(resolveTab('audio').id).toBe('audio');
-    expect(resolveTab('nope').id).toBe('index');
-    expect(resolveTab(null).id).toBe('index');
+    expect(resolveTab('audio')).toBe('audio');
+    expect(resolveTab('nope')).toBe('index');
+    expect(resolveTab(null)).toBe('index');
   });
 
   it('opens the All settings index with no ?tab=, reading nothing (ADR 0033)', async () => {
@@ -314,5 +317,50 @@ describe('tabs', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Audio' }));
     await screen.findByText('Podcast feeds');
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('inside the admin shell (#1951)', () => {
+  /** The page as the shell draws it on a desktop, with its Tabs sidebar listing this Page. */
+  const renderInShell = (url) => {
+    const held = { current: null };
+    const value = {
+      tabs: tabsForPage('platform-settings'),
+      registerSelect: (onSelect) => {
+        held.current = onSelect;
+        return () => {
+          if (held.current === onSelect) held.current = null;
+        };
+      },
+    };
+    render(
+      <MemoryRouter initialEntries={[url]}>
+        <SidebarTabsContext.Provider value={value}>
+          <PlatformSettingsPage />
+        </SidebarTabsContext.Provider>
+        <LocationProbe />
+      </MemoryRouter>
+    );
+    return held;
+  };
+
+  it('hides its own tab bar from md up, because the sidebar lists the same tabs', () => {
+    renderInShell('/admin/platform-settings?tab=content');
+    expect(screen.getByRole('tablist').className).toMatch(/(^|\s)md:hidden(\s|$)/);
+    // Still in the document, for a phone and for the panel's label.
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'platform-tab-content');
+  });
+
+  it('changes the tab the same way when the sidebar chooses one', async () => {
+    const held = renderInShell('/admin/platform-settings?tab=content');
+    await screen.findByText('Default covers');
+    expect(held.current).toBeTypeOf('function');
+    act(() => held.current('history'));
+    await waitFor(() =>
+      expect(screen.getByTestId('location').textContent).toBe(
+        '/admin/platform-settings?tab=history'
+      )
+    );
+    expect(await screen.findByText(/No settings changes recorded yet/)).toBeTruthy();
   });
 });

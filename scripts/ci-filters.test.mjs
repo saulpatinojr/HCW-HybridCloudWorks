@@ -129,6 +129,21 @@ const REVIEWED_READS = [
       'path with no .. and no symbolic link on the way, so no other file can be read.',
   },
   {
+    file: 'frontend/src/config/adminTabs.test.js',
+    expression: "fs.readFileSync(file, 'utf8')",
+    reason:
+      "Reads each tab list the shell registry imports (a tabs.js under frontend/src/components or frontend/src/pages), " +
+      'named by the import lines of adminTabs.js, to check none pulls in page code. Every such file is inside frontend/, ' +
+      'which the frontend filter covers, and the registry that names them is in the same folder as the test.',
+  },
+  {
+    file: 'frontend/src/config/adminTabs.test.js',
+    expression: 'fs.existsSync(`${base}.jsx`)',
+    reason:
+      "Asks whether a module a tab list imports is a .jsx component, to refuse one. The module path comes from the " +
+      'tab list read above, so it is inside frontend/, which the frontend filter covers; only whether it exists is read.',
+  },
+  {
     file: 'scripts/lib/ci-filters.mjs',
     reason:
       'This is the guard itself. To find the tests it lists every package folder, so it depends on all of them. ' +

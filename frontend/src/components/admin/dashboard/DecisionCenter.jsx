@@ -9,7 +9,8 @@
  *   Queues            the Review Queue (in_review included) and Editor work
  *   Pipelines         forge-ready and staged content, transcripts, chapters,
  *                     newsletter issues, social posts, Forge Studio failures
- *   Governance        open workflow alerts, unresolved Key Vault references
+ *   Governance        open workflow alerts, unresolved Key Vault references,
+ *                     cost warnings, server changes waiting for a deploy
  *   Other Actions     Coder Corner reviews, due reminders, Ambassador deadlines
  *
  * Each row opens that item at its stage (lib/itemLinks.js decisionHref), and
@@ -27,7 +28,7 @@ import HubTabs from '@/components/admin/HubTabs';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import useGuardedLoad from '@/components/admin/shared/useGuardedLoad';
 import { postJSON } from '@/lib/api';
-import { decisionHref } from '@/lib/itemLinks';
+import { decisionHref, isAllowedOutsideLink } from '@/lib/itemLinks';
 import {
   DECISIONS_PARAM,
   DECISION_TABS,
@@ -66,6 +67,27 @@ function PriorityCue({ priority }) {
   return null;
 }
 
+/**
+ * A row's link: inside the admin, a router link; the one outside page an
+ * item may open (the server deploy workflow on GitHub, #1971), a plain link
+ * in a new tab, so the dashboard stays open behind it.
+ */
+function RowLink({ href, className, children }) {
+  if (isAllowedOutsideLink(href)) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
+        {children}
+        <span className="sr-only"> (opens GitHub in a new tab)</span>
+      </a>
+    );
+  }
+  return (
+    <Link to={href} className={className}>
+      {children}
+    </Link>
+  );
+}
+
 function DecisionRow({ item, nowMs }) {
   const waiting = waitingLabel(item.waitingSince, nowMs);
   const context = [kindLabel(item.kind), stageLabel(item.stage), item.detail]
@@ -73,8 +95,8 @@ function DecisionRow({ item, nowMs }) {
     .join(' · ');
   return (
     <li>
-      <Link
-        to={decisionHref(item)}
+      <RowLink
+        href={decisionHref(item)}
         className="group flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-muted/50"
       >
         <div className="min-w-0 flex-1">
@@ -89,7 +111,7 @@ function DecisionRow({ item, nowMs }) {
             {waiting}
           </span>
         )}
-      </Link>
+      </RowLink>
     </li>
   );
 }

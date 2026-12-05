@@ -357,12 +357,21 @@ export const SCHEDULED_TASKS = Object.freeze([
   ),
   timer(
     [
+      'cleanupUnusedMirrorImages',
+      'Clean unused talk and blog images',
+      '0 15 5 * * *',
+      'schedulers.js',
+    ],
+    'Deletes talk and older blog pictures that were downloaded and that no record uses any more, once they are a week old. Only counts until its delete switch is on.'
+  ),
+  timer(
+    [
       'ambassadorAudienceMonthly',
       'Ambassador audience figures',
       '0 45 6 * * *',
       'ambassador-audience.js',
     ],
-    'Records last month’s page views (Cloudflare) and podcast downloads (Podbean) as evidence in the Ambassador hub. Daily, but only the first run of a month does any work.',
+    'Records last month’s page views (Cloudflare) and podcast downloads (Podbean) as evidence on the Ambassador page. Daily, but only the first run of a month does any work.',
     'One evidence row per programme each month.'
   ),
   timer(

@@ -51,7 +51,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { postJSON } from '@/lib/api';
-import { LINK_PARAMS } from '@/lib/itemLinks';
+import { DEPLOY_WORKFLOW_URL, LINK_PARAMS, isAdminPath } from '@/lib/itemLinks';
 import useLinkedItem from '@/hooks/useLinkedItem';
 import IntegrationBadge from '@/components/admin/shared/IntegrationBadge';
 import TelegramReconnectPanel from './TelegramReconnectPanel';
@@ -295,6 +295,14 @@ export const ROW_KEEPERS = Object.freeze([
     href: '/admin/ambassador',
     how: 'It moves with the deadline, and goes once the application moves on or the period’s activity requirement is met',
   }),
+  // One row while server code on main waits for a deploy (#1971). The
+  // deploy is run on GitHub, so the link goes there.
+  Object.freeze({
+    prefix: 'server-deploy-',
+    label: 'the server deploy check',
+    href: DEPLOY_WORKFLOW_URL,
+    how: 'It goes once a run of Deploy Functions on main succeeds',
+  }),
 ]);
 
 /** Who keeps a row, or null for one of the owner's own. */
@@ -305,12 +313,20 @@ export const keeperOf = (reminder) =>
 export const isRegisterRow = (reminder) => keeperOf(reminder) !== null;
 
 /** In place of the controls on a kept row: who keeps it, and how it moves. */
-function ManagedNote({ keeper }) {
+export function ManagedNote({ keeper }) {
+  // A keeper outside the admin (the server deploy check's GitHub page,
+  // #1971) opens in a new tab, so the sheet stays open behind it.
+  const outside = !isAdminPath(keeper.href);
   return (
     <p className="max-w-xs text-xs text-muted-foreground">
       Managed by{' '}
-      <a href={keeper.href} className="underline">
+      <a
+        href={keeper.href}
+        className="underline"
+        {...(outside ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      >
         {keeper.label}
+        {outside && <span className="sr-only"> (opens GitHub in a new tab)</span>}
       </a>
       . {keeper.how}; it cannot be edited, marked done or removed here.
     </p>

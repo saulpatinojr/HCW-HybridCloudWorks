@@ -32,6 +32,26 @@ describe('PageHeader', () => {
     }
   );
 
+  it('switches off the site-wide header strip behind the title (#2054)', () => {
+    // index.css gives every <header> a background, a bottom line and a blur
+    // for the public site; behind an admin title it drew a lighter strip.
+    const { container } = renderAt('/admin/health');
+    const header = container.querySelector('header');
+    expect(header).toHaveClass(
+      'bg-transparent',
+      'border-b-0',
+      '[backdrop-filter:none]',
+      '[-webkit-backdrop-filter:none]'
+    );
+  });
+
+  it('lets its actions box shrink and wrap, so buttons never run off a phone (#2054)', () => {
+    renderAt('/admin/health', { actions: <button type="button">Refresh</button> });
+    const box = screen.getByRole('button', { name: 'Refresh' }).parentElement;
+    expect(box).toHaveClass('flex-wrap', 'min-w-0', 'max-w-full');
+    expect(box).not.toHaveClass('shrink-0');
+  });
+
   it('titles a deeper path from the item it sits under, and lets the page name the record', () => {
     renderAt('/admin/editor/abc123');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Editor');
@@ -112,10 +132,9 @@ describe('PageHeader', () => {
     const dir = join(process.cwd(), 'src', 'pages', 'admin');
     const pages = readdirSync(dir).filter((f) => f.endsWith('.jsx') && !f.includes('.test.'));
     expect(pages.length).toBeGreaterThan(20);
-    // ServicePageHeader is the Certifications page's header and resolves its
-    // title the same way; TypedReviewList is the Frameworks and Coder Corner
-    // pages' and passes none.
-    const headers = ['<PageHeader', '<ServicePageHeader', '<TypedReviewList'];
+    // TypedReviewList is the Frameworks and Coder Corner pages' header and
+    // passes none.
+    const headers = ['<PageHeader', '<TypedReviewList'];
     const offenders = pages.filter((file) => {
       const source = readFileSync(join(dir, file), 'utf8');
       return headers.some((name) => openingTags(source, name).some((tag) => /\btitle="/.test(tag)));

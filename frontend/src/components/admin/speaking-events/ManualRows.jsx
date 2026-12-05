@@ -14,6 +14,7 @@ import { Link } from 'react-router';
 import { Pencil, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ORIGIN_RECORD_PATHS } from '@/lib/pageLinks';
+import TechnologyChips from '@/components/admin/shared/TechnologyChips';
 import EventForm from './EventForm';
 import { Dismissible } from './TabParts';
 import { CLOSE_TONES, Overlap, RowHeader } from './ApplyRowParts';
@@ -26,7 +27,7 @@ export const MANUAL_BADGE = {
   id: 'manual',
   label: 'Added by you',
   tone: 'muted',
-  help: 'A speaking event you entered on the Speaking hub, with the status Idea.',
+  help: 'A speaking event you entered on the Speaking page, with the status Idea.',
 };
 export const MANUAL_NO_ESTIMATE =
   'Not available for an event you added yourself: the estimate reads the directory’s copy of an event.';
@@ -67,6 +68,8 @@ export function ManualRow({ event, overlap, today, onEdit }) {
   return (
     <li className="space-y-2 rounded-xl border border-border p-4" data-event={event.id}>
       <RowHeader event={event} badge={MANUAL_BADGE} />
+      {/* The talk’s technologies, under its name as in the hub’s tables (#1967); the row’s own spacing sets the gap. */}
+      <TechnologyChips values={event.technologies} className="" />
       <dl className="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-[8rem_1fr]">
         <dt className="text-muted-foreground">Where</dt>
         <dd>{locationLine(event)}</dd>
@@ -112,7 +115,7 @@ export function AddEventButton({ editor }) {
     <Button
       size="sm"
       onClick={editor.openNewIdea}
-      title="An event you found yourself: saved on the Speaking hub with the status Idea"
+      title="An event you found yourself: saved on the Speaking page with the status Idea"
     >
       <Plus className="mr-1 h-4 w-4" /> Add an event
     </Button>

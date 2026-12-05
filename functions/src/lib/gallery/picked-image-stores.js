@@ -25,14 +25,46 @@
  * suffix match finds those on any host without listing hosts here. A match
  * that is too wide only ever keeps a file, never deletes one.
  *
+ * A stored value may also carry a query string or a fragment after the
+ * address (`?v=2`, `#x`), which the gallery list counts as the same file
+ * (#2094 review, #1977). So each address followed by `?` or `#` (`@q0`,
+ * `@q1` …) is matched too: as the START of the stored value, or, for a
+ * media-route address, as the start of the PATH of a whole address on any
+ * host (`pathOnAnyHost`), never merely somewhere inside it.
+ *
  * Imports nothing, so a test (or the browser) can read the list on its own.
  */
 
-/** One stored value names the file: exactly, or ending in its media address. */
-function valueTest(suffixCount) {
+/**
+ * Whether the parameter, a site path, is the PATH of a whole address `value`
+ * on any host: the first `/` after `://` is where it first appears, so a
+ * value whose own query string merely holds the path is not matched (#1977).
+ * The same test as cover-field.js `pathOnAnyHost`, written here because this
+ * module imports nothing; a test holds the two together.
+ */
+export const pathOnAnyHost = (value, param) =>
+  `(INDEX_OF(${value}, '://') > 0 AND INDEX_OF(${value}, ${param}) > INDEX_OF(${value}, '://') AND ` +
+  `INDEX_OF(${value}, ${param}) = INDEX_OF(${value}, '/', INDEX_OF(${value}, '://') + 3))`;
+
+/**
+ * One stored value names the file: exactly, ending in its media address, or
+ * as an address followed by a query string. `queryStarts` says, for each
+ * `@q` parameter, whether it is a media-route address (matched anywhere) or
+ * a whole one (matched as the start).
+ */
+function valueTest(suffixCount, queryStarts = []) {
   const suffixes = Array.from({ length: suffixCount }, (_, i) => `@s${i}`);
-  return (value) =>
-    `(${[`ARRAY_CONTAINS(@urls, ${value})`, ...suffixes.map((s) => `ENDSWITH(${value}, ${s})`)].join(' OR ')})`;
+  return (value) => {
+    const withQuery = queryStarts.map((isPath, i) =>
+      isPath ? pathOnAnyHost(value, `@q${i}`) : `STARTSWITH(${value}, @q${i})`
+    );
+    const tests = [
+      `ARRAY_CONTAINS(@urls, ${value})`,
+      ...suffixes.map((s) => `ENDSWITH(${value}, ${s})`),
+      ...withQuery,
+    ];
+    return `(${tests.join(' OR ')})`;
+  };
 }
 
 /**
@@ -79,8 +111,9 @@ export const PICKED_IMAGE_STORES = Object.freeze([
     container: 'certifications',
     label: 'A certification',
     // CertEditor's Image URL, stored as picked; the image mirror copies only
-    // an external address, and the editor shows `imageUrl` first, so the
-    // gallery file is the one shown. The mirror's own `image` is read as well,
+    // an outside address, and points `image` at a site address without
+    // copying it (image-mirror.js, #1977), so the gallery file is the one
+    // shown. The mirror's own `image` is read as well,
     // in every shape it is written in: a list or one upload object, with the
     // older `downloadUrl` spelling too (legacy-badge-url.js `firstUpload`).
     where: (test) => `${test('c.imageUrl')} OR ${anyShape('c.image', ['downloadURL', 'downloadUrl'], test)}`,
@@ -95,6 +128,24 @@ export const PICKED_IMAGE_STORES = Object.freeze([
     // accepts: an address, one object or a list, under `downloadURL`, `url`
     // or `src` (sessionizeEvents.js `storedImageOf`).
     where: (test) => `${test('c.eventImageUrl')} OR ${anyShape('c.images', ['downloadURL', 'url', 'src'], test)}`,
+  }),
+  Object.freeze({
+    key: 'ambassador-badge',
+    container: 'ambassador',
+    label: 'A badge',
+    // An application's badge picture, typed as an http(s) address or a site
+    // path (ambassador/validate.js `cleanBadgeUrl`), so a gallery address
+    // pasted there is read too (#2030).
+    where: (test) => test('c.badgeImageUrl'),
+  }),
+  Object.freeze({
+    key: 'speaker-headshot',
+    container: 'admin_settings',
+    label: 'The speaker profile',
+    // The speaker profile's headshot on the integrations settings, typed as an
+    // http(s) address (integration-settings.js `cleanHeadshotUrl`); a gallery
+    // picture there is a whole address, matched by its ending (#2030).
+    where: (test) => `c.id = 'integrations' AND ${test('c.speakerProfile.headshotUrl')}`,
   }),
   Object.freeze({
     key: 'blog-source',
@@ -121,17 +172,35 @@ export const PICKED_IMAGE_STORES = Object.freeze([
 const suffixesOf = (addresses) => addresses.filter((a) => a.startsWith('/'));
 
 /**
+ * Each address followed by `?`, then each followed by `#`, for a stored value
+ * with a query string or a fragment after the address (storage-ref.js reads
+ * both as the same file, #1977); one that has either already is left out.
+ * The same list as file-addresses.js `withQueryStringStart`, written here
+ * because this module imports nothing; a test holds the two together.
+ */
+const queryStartsOf = (addresses) => {
+  const plain = addresses.filter((a) => !/[?#]/.test(a));
+  return ['?', '#'].flatMap((mark) => plain.map((a) => `${a}${mark}`));
+};
+
+/**
  * The one-row question for one entry, and its parameters.
  * @param {{ where: Function }} entry
  * @param {string[]} addresses every address of the file (file-addresses.js)
  */
 export function pickedImageQuery(entry, addresses) {
   const suffixes = suffixesOf(addresses);
+  const queryStarts = queryStartsOf(addresses);
+  const test = valueTest(
+    suffixes.length,
+    queryStarts.map((start) => start.startsWith('/'))
+  );
   return {
-    query: `SELECT TOP 1 c.id FROM ${entry.from || 'c'} WHERE ${entry.where(valueTest(suffixes.length))}`,
+    query: `SELECT TOP 1 c.id FROM ${entry.from || 'c'} WHERE ${entry.where(test)}`,
     parameters: [
       { name: '@urls', value: addresses },
       ...suffixes.map((value, i) => ({ name: `@s${i}`, value })),
+      ...queryStarts.map((value, i) => ({ name: `@q${i}`, value })),
     ],
   };
 }
@@ -154,7 +223,8 @@ export async function storesNamingFile(store, addresses) {
     const { query, parameters } = pickedImageQuery(entry, list);
     try {
       const rows = await store.queryDocs(entry.container, query, parameters);
-      if (Array.isArray(rows) && rows.length > 0) found.push(entry);
+      // An answer that is not a list could not be read: counted as a use.
+      if (!Array.isArray(rows) || rows.length > 0) found.push(entry);
     } catch {
       found.push(entry);
     }
@@ -164,11 +234,11 @@ export async function storesNamingFile(store, addresses) {
 
 /** Said after a delete that kept the file. Fixed text: no id, no address. */
 export const FILE_KEPT_FOR_OTHER_RECORD =
-  'The file was kept because a newsletter, book, certification, talk or setting still uses it.';
+  'The file was kept because a newsletter, book, certification, talk, badge or setting still uses it.';
 
 /** Said after an edit or replace that kept the old file. */
 export const OLD_FILE_KEPT_FOR_OTHER_RECORD =
-  'The old file was kept because a newsletter, book, certification, talk or setting still uses it.';
+  'The old file was kept because a newsletter, book, certification, talk, badge or setting still uses it.';
 
 /**
  * How the found entries appear in a "used by" list: one entry per kind, by

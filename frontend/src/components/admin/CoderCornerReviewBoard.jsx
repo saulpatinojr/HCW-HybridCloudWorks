@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { ADMIN_ROUTES } from '@/config/admin';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
+import CutBadge from '@/components/admin/shared/CutBadge';
 import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
 import { canApproveIn, canRejectIn } from '@/components/admin/TypedReviewList';
 import {
@@ -90,12 +91,11 @@ function CoderCornerHeader({ item, title, language, difficulty }) {
         </h3>
         <div className="flex flex-wrap items-center gap-2 mt-1.5">
           <StatusBadge content={item} />
-          {provider && <Badge variant="outline">{provider}</Badge>}
+          {provider && <CutBadge variant="outline" text={provider} />}
           {language && (
-            <Badge variant="secondary" className="gap-1">
-              <Code2 className="h-3 w-3" />
-              {language}
-            </Badge>
+            <CutBadge variant="secondary" className="gap-1" text={language}>
+              <Code2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+            </CutBadge>
           )}
           {knownDifficulty && (
             <Badge variant="secondary" className="gap-1">

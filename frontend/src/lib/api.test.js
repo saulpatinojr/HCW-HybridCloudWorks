@@ -147,6 +147,7 @@ describe('the Networking page’s timeouts (#1905)', () => {
     expect(timeoutForFunction('cms/cloudflare/status')).toBe(35000);
     expect(timeoutForFunction('cms/cloudflare/purge')).toBe(35000);
     expect(timeoutForFunction('cms/cloudflare/dns')).toBe(50000);
+    expect(timeoutForFunction('cms/security-findings')).toBe(80000);
     // A query string does not change the wait (#1907): the zone and the page ride on it.
     expect(timeoutForFunction('cms/cloudflare/dns?page=2')).toBe(50000);
     // The Doc Vault's trash list rides on the same rule: 45 s, as `cms/doc-vault`.

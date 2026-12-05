@@ -47,7 +47,7 @@ import {
   storedSessionizeId,
   toInputDate,
 } from '@/lib/speakingEvents';
-import { httpUrl, safeString } from './eventModel';
+import { cleanTechnologies, httpUrl, safeString } from './eventModel';
 import { isDay, todayDay } from './applyModel';
 
 /** The prefix that keeps a manual row's id apart from a Community Days id. */
@@ -86,6 +86,8 @@ export function manualRow(entry) {
     postponed: false,
     note: null,
     entryNotes: safeString(entry.description) || '',
+    // Shown as chips under the title (#1967), in the form's words.
+    technologies: cleanTechnologies(entry.technologies),
   };
 }
 

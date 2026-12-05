@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Loader2, Plus } from 'lucide-react';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import {
   APPLICATION_STATUSES,
   ambassadorStatusInfo,
@@ -170,11 +171,11 @@ export default function ApplicationsTab({ hub, nav, selection }) {
   };
 
   return (
-    <div className="space-y-4 pt-4">
-      <p className="text-sm text-muted-foreground">
+    <div className="space-y-4">
+      <SectionHeading as="h2" className="text-base" title="Applications">
         One application per pursuit. Open one to work its checklist, write responses, attach
         evidence and record the decision; everything here is private until you export it.
-      </p>
+      </SectionHeading>
       <ReadsStatus reads={reads} label="applications" />
       {allLanded(reads) && (
         <>

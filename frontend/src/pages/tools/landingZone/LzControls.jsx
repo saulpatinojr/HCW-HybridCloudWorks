@@ -44,6 +44,7 @@ import {
   setOption,
 } from '@/lib/landingZone';
 import { CopyLinkButton } from '../scenario/ScenarioControls';
+import { cn } from '@/lib/utils';
 import { HINT_CLASS, LABEL_CLASS, NATIVE_INPUT_CLASS, NATIVE_SELECT_CLASS } from './styles';
 
 /** "A", "A and B", "A, B and C". */
@@ -188,7 +189,7 @@ function TextKnob({ id, spec, value, disabled, inputId, helpId, onCommit }) {
           else setDraft({ text, against: value });
         }}
         onBlur={() => setDraft(null)}
-        className={`${NATIVE_INPUT_CLASS} w-56`}
+        className={cn(NATIVE_INPUT_CLASS, 'w-56')}
       />
       {invalid ? (
         <p role="status" className="text-xs text-amber-700 dark:text-amber-400">

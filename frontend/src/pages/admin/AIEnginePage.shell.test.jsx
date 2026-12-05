@@ -250,6 +250,70 @@ beforeEach(() => {
   toast.mockReset();
 });
 
+/**
+ * Press a question mark and return what its card says. Checks first that the
+ * words are not on the page before it is pressed (#1951).
+ */
+function explanation(name, words) {
+  expect(screen.queryByText(words)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name }));
+  const said = screen.getByRole('group', { name }).textContent;
+  fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+  return said;
+}
+
+describe('the spacing pass (#1951)', () => {
+  it('fills the content column: the page sets no width of its own', async () => {
+    const { container } = renderPage();
+    await screen.findByRole('tab', { name: 'Tasks' });
+    expect(container.firstElementChild.className).not.toMatch(/max-w-|mx-auto/);
+  });
+
+  it('AI Services: the explanations are behind question marks, what Refresh does stays', async () => {
+    renderPage('/admin/ai-engine?tab=services');
+    await screen.findByRole('heading', { name: 'AI Services' });
+    expect(screen.getByText(/Saved model selections stay in place/)).toBeInTheDocument();
+    expect(explanation('About AI Services', /press Test on its card/)).toMatch(
+      /Speech and image models are chosen on the Tasks tab/
+    );
+    expect(explanation('About Priority', /falls through in order/)).toMatch(
+      /A task can leave this list on the Tasks tab/
+    );
+  });
+
+  it('Tasks: the tab and its card explain behind their question marks', async () => {
+    renderPage('/admin/ai-engine?tab=routing');
+    await screen.findByRole('heading', { name: 'Task routing' });
+    expect(explanation('About Tasks', /Choose a model for each task/)).toMatch(
+      /the date it was last reviewed/
+    );
+    expect(explanation('About Task routing', /Custom names a chain of its own/)).toMatch(
+      /never reach a trial tier/
+    );
+  });
+
+  it('MCP Servers: the transport note is behind the question mark, the count stays', async () => {
+    subscribeMcpServers.mockImplementation((cb) => {
+      cb([{ id: 'example-tools', name: 'Example tools', enabled: true, status: 'connected' }]);
+      return () => {};
+    });
+    renderPage('/admin/ai-engine?tab=mcp');
+    await screen.findByRole('heading', { name: 'MCP Servers' });
+    expect(screen.getByText('1 enabled')).toBeInTheDocument();
+    expect(explanation('About MCP Servers', /no key reaches the browser/)).toMatch(
+      /fetches a server’s tool list/
+    );
+  });
+
+  it('Playground: its one line is behind the question mark', async () => {
+    renderPage('/admin/ai-engine?tab=playground');
+    await screen.findByRole('heading', { name: 'Playground' });
+    expect(explanation('About Playground', /Test any AI provider or MCP tool/)).toMatch(
+      /directly from here/
+    );
+  });
+});
+
 describe('AIEnginePage shell', () => {
   it('shows the six tabs with Tasks where Site Services was and Developer API last, and no Site Services, Routing or agent key tab at all', async () => {
     renderPage();

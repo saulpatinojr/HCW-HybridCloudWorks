@@ -95,7 +95,7 @@ export function GeneratePanel({ session, template, onBrief }) {
         <div className="flex flex-wrap gap-2">
           <Button
             onClick={() => session.generate({ templateLabel: template?.label })}
-            disabled={Boolean(busy)}
+            disabled={Boolean(busy) || session.loading}
             className="gap-1"
           >
             {spinnerOr(generating, Flame, 'h-4 w-4')}
@@ -104,7 +104,7 @@ export function GeneratePanel({ session, template, onBrief }) {
           <Button
             variant="outline"
             onClick={() => session.saveAsDraft({ templateLabel: template?.label })}
-            disabled={Boolean(busy)}
+            disabled={Boolean(busy) || session.loading}
             className="gap-1"
           >
             {spinnerOr(busy === 'create', Save, 'h-4 w-4')}
@@ -153,7 +153,7 @@ export function DraftToolbar({ session, template }) {
           size="sm"
           variant="outline"
           className="gap-1"
-          disabled={Boolean(busy)}
+          disabled={Boolean(busy) || loading}
           onClick={() => session.generate({ templateLabel: template?.label })}
           title="Runs the forge again against this document; the body is rewritten and a version is kept."
         >
@@ -163,7 +163,7 @@ export function DraftToolbar({ session, template }) {
         <Button
           size="sm"
           className="gap-1"
-          disabled={busy === 'save' || !dirty}
+          disabled={busy === 'save' || loading || !dirty}
           onClick={() => session.save()}
         >
           {spinnerOr(busy === 'save', Save, 'h-3.5 w-3.5')}

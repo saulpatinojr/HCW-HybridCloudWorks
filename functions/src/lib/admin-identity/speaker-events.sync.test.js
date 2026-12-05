@@ -13,9 +13,9 @@ const USER = { oid: 'oid-1', email: 'first@hcw.dev', preferred_username: 'first@
 const guard = { requireRole: vi.fn(async () => ({ user: USER, role: 'editor', error: null })) };
 const NOW = '2026-11-30T12:00:00.000Z';
 
-const request = (body) => ({
+const request = (body, headers = {}) => ({
   method: 'POST',
-  headers: { get: () => null },
+  headers: { get: (name) => headers[name.toLowerCase()] ?? null },
   json: async () => body,
 });
 
@@ -236,6 +236,12 @@ function memoryStore(initial = []) {
       if (container !== 'speakerevents') audits.push(doc);
       return container === 'speakerevents' ? keep(doc) : doc;
     }),
+    replaceDocIfMatch: vi.fn(async (_c, doc) => {
+      const current = talks.get(doc.id);
+      if (!current) throw refused(404);
+      if (doc._etag !== current._etag) throw refused(412);
+      return keep(doc);
+    }),
   };
 }
 
@@ -367,5 +373,213 @@ describe('syncFillFor', () => {
 
   it('never fills a field with an empty value', () => {
     expect(syncFillFor({}, { location: null, eventUrl: '' })).toEqual({});
+  });
+});
+
+/** What the Sync sends to fill a talk it found in the list it loaded. */
+const SYNC_FILL = {
+  docId: 'event-42',
+  merge: true,
+  fromSync: true,
+  data: { sessionizeId: 42, eventName: 'Example Conference', location: 'Example City' },
+};
+
+describe('a sync that meant to fill a talk deleted since the page loaded (#2016)', () => {
+  it('creates nothing and answers unchanged when the talk is gone', async () => {
+    const store = memoryStore();
+    const h = handlersOver(store);
+    const res = await h.upsertSpeakerEvent(request(SYNC_FILL), context);
+
+    expect(res.status).toBe(200);
+    expect(outcomeOf(res)).toBe('unchanged');
+    expect(store.createDoc).not.toHaveBeenCalled();
+    expect(store.talks.size).toBe(0);
+    expect(store.audits).toHaveLength(0);
+  });
+
+  it('answers 404 "not found", not 500, when the talk is deleted between the read and the fill', async () => {
+    const store = memoryStore([SAVED_ELSEWHERE]);
+    const stored = store.readDoc.getMockImplementation();
+    store.readDoc.mockImplementation(async (...args) => {
+      const read = await stored(...args);
+      store.talks.delete('event-42');
+      return read;
+    });
+    const h = handlersOver(store);
+    const res = await h.upsertSpeakerEvent(request(SYNC_FILL), context);
+
+    expect(res.status).toBe(404);
+    expect(JSON.parse(res.body)).toEqual({
+      code: 'NOT_FOUND',
+      error: 'This talk was deleted while it was being saved, so nothing was saved.',
+    });
+    expect(store.talks.size).toBe(0);
+    expect(store.audits).toHaveLength(0);
+  });
+
+  it('answers 404 the same way for an ordinary save of a talk deleted between its read and its write', async () => {
+    const store = memoryStore([SAVED_ELSEWHERE]);
+    const stored = store.readDoc.getMockImplementation();
+    store.readDoc.mockImplementation(async (...args) => {
+      const read = await stored(...args);
+      store.talks.delete('event-42');
+      return read;
+    });
+    const h = handlersOver(store);
+    const res = await h.upsertSpeakerEvent(
+      request({ docId: 'event-42', merge: true, data: { topic: 'Example Topic' } }),
+      context
+    );
+
+    expect(res.status).toBe(404);
+    expect(JSON.parse(res.body).code).toBe('NOT_FOUND');
+    expect(store.talks.size).toBe(0);
+  });
+});
+
+describe('the talk form names the version it opened (#2016)', () => {
+  /** The whole form as the owner saves it: empty boxes included. */
+  const FORM = { topic: 'Example Topic', audience: null, location: null, status: 'accepted' };
+  const CHANGED =
+    'This talk was changed or deleted somewhere else since you opened it, so nothing was saved. ' +
+    'The page has read it again; check the form and save again.';
+
+  it('saves when the talk is still the version the form opened', async () => {
+    const store = memoryStore([SAVED_ELSEWHERE]);
+    const opened = store.talks.get('event-42')._etag;
+    const h = handlersOver(store);
+    const res = await h.upsertSpeakerEvent(
+      request({ docId: 'event-42', merge: true, ifMatch: opened, data: FORM }),
+      context
+    );
+
+    expect(res.status).toBe(200);
+    expect(store.talks.get('event-42')).toMatchObject({ topic: 'Example Topic', audience: null });
+    expect(store.patchDoc.mock.calls[0][3]).toEqual({ ifMatch: opened });
+    expect(store.audits).toHaveLength(1);
+  });
+
+  it('refuses with 412, and keeps what was saved elsewhere, when the talk changed since the form opened', async () => {
+    const store = memoryStore([SAVED_ELSEWHERE]);
+    const opened = store.talks.get('event-42')._etag;
+    // Another tab saves the audience after this form was opened.
+    store.talks.set('event-42', { ...store.talks.get('event-42'), audience: 'Typed elsewhere', _etag: '"other-tab"' });
+    const h = handlersOver(store);
+    const res = await h.upsertSpeakerEvent(
+      request({ docId: 'event-42', merge: true, ifMatch: opened, data: FORM }),
+      context
+    );
+
+    expect(res.status).toBe(412);
+    expect(JSON.parse(res.body)).toEqual({ code: 'CONFLICT', error: CHANGED });
+    expect(store.talks.get('event-42').audience).toBe('Typed elsewhere');
+    expect(store.patchDoc).not.toHaveBeenCalled();
+    expect(store.audits).toHaveLength(0);
+  });
+
+  it('reads the version from an If-Match header too', async () => {
+    const store = memoryStore([SAVED_ELSEWHERE]);
+    const h = handlersOver(store);
+    const res = await h.upsertSpeakerEvent(
+      request({ docId: 'event-42', merge: true, data: FORM }, { 'if-match': '"older"' }),
+      context
+    );
+
+    expect(res.status).toBe(412);
+    expect(store.talks.get('event-42').audience).toBe('Example audience');
+  });
+
+  it('lets a sent If-Match header win over the body, even a wildcard', async () => {
+    const store = memoryStore([SAVED_ELSEWHERE]);
+    const h = handlersOver(store);
+    const res = await h.upsertSpeakerEvent(
+      request({ docId: 'event-42', merge: true, ifMatch: '"older"', data: FORM }, { 'if-match': '*' }),
+      context
+    );
+
+    expect(res.status).toBe(200);
+    expect(store.patchDoc).toHaveBeenCalled();
+  });
+
+  it('refuses with 412 when the talk changes between the check and the write', async () => {
+    const store = memoryStore([SAVED_ELSEWHERE]);
+    const opened = store.talks.get('event-42')._etag;
+    const stored = store.readDoc.getMockImplementation();
+    store.readDoc.mockImplementation(async (...args) => {
+      const read = await stored(...args);
+      store.talks.set('event-42', { ...store.talks.get('event-42'), audience: 'Typed elsewhere', _etag: '"race"' });
+      return read;
+    });
+    const h = handlersOver(store);
+    const res = await h.upsertSpeakerEvent(
+      request({ docId: 'event-42', merge: true, ifMatch: opened, data: FORM }),
+      context
+    );
+
+    expect(res.status).toBe(412);
+    expect(store.talks.get('event-42').audience).toBe('Typed elsewhere');
+    expect(store.audits).toHaveLength(0);
+  });
+
+  it('refuses with 412 when the talk the form opened has been deleted since', async () => {
+    const store = memoryStore();
+    const h = handlersOver(store);
+    const res = await h.upsertSpeakerEvent(
+      request({ docId: 'event-42', merge: true, ifMatch: '"v1"', data: FORM }),
+      context
+    );
+
+    expect(res.status).toBe(412);
+    expect(store.talks.size).toBe(0);
+  });
+
+  it('a form opened on a talk not stored yet creates it, but never replaces one saved since', async () => {
+    const empty = memoryStore();
+    const created = await handlersOver(empty).upsertSpeakerEvent(
+      request({ docId: 'event-42', merge: true, createOnly: true, data: FORM }),
+      context
+    );
+    expect(created.status).toBe(200);
+    expect(empty.talks.get('event-42')).toMatchObject({ topic: 'Example Topic', createdBy: 'first@hcw.dev' });
+
+    // A sync (or another tab) stored the talk after this form was opened as new.
+    const store = memoryStore([SAVED_ELSEWHERE]);
+    const res = await handlersOver(store).upsertSpeakerEvent(
+      request({ docId: 'event-42', merge: true, createOnly: true, data: FORM }),
+      context
+    );
+    expect(res.status).toBe(412);
+    expect(store.talks.get('event-42').audience).toBe('Example audience');
+    expect(store.upsertDoc.mock.calls.some(([c]) => c === 'speakerevents')).toBe(false);
+  });
+
+  it('a guarded full replace (merge:false) is conditional too', async () => {
+    const store = memoryStore([SAVED_ELSEWHERE]);
+    const opened = store.talks.get('event-42')._etag;
+    const h = handlersOver(store);
+    const ok = await h.upsertSpeakerEvent(
+      request({ docId: 'event-42', merge: false, ifMatch: opened, data: FORM }),
+      context
+    );
+    expect(ok.status).toBe(200);
+    expect(store.talks.get('event-42')).not.toHaveProperty('audience', 'Example audience');
+    const stale = await h.upsertSpeakerEvent(
+      request({ docId: 'event-42', merge: false, ifMatch: opened, data: FORM }),
+      context
+    );
+    expect(stale.status).toBe(412);
+  });
+
+  it('a save that names no version, any version (*) or no quoted version, writes as before', async () => {
+    for (const named of [{}, { ifMatch: '*' }, { ifMatch: 'not-a-version' }]) {
+      const store = memoryStore([SAVED_ELSEWHERE]);
+      const res = await handlersOver(store).upsertSpeakerEvent(
+        request({ docId: 'event-42', merge: true, ...named, data: FORM }),
+        context
+      );
+      expect(res.status).toBe(200);
+      expect(store.talks.get('event-42').audience).toBeNull();
+      expect(store.patchDoc.mock.calls[0][3]).toBeUndefined();
+    }
   });
 });

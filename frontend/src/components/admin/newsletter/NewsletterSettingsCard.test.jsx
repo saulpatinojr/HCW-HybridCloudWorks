@@ -68,6 +68,15 @@ async function renderLoaded(value = STORED) {
 
 const save = () => fireEvent.click(screen.getByRole('button', { name: /save settings/i }));
 
+/**
+ * What the question mark beside a heading says. The explanation is not on the
+ * page until its question mark is pressed, so a test opens it first (#1951).
+ */
+function explanationOf(heading) {
+  fireEvent.click(screen.getByRole('button', { name: `About ${heading}` }));
+  return screen.getByRole('group', { name: `About ${heading}` });
+}
+
 beforeEach(() => {
   getJSON.mockReset();
   sendJSON.mockReset();
@@ -135,9 +144,13 @@ describe('NewsletterSettingsCard', () => {
       );
       expect(address).not.toBeRequired();
       expect(address).not.toHaveAttribute('aria-required');
+      // The card's explanation is one press away, behind its question mark (#1951).
       expect(
-        screen.getByText(/an issue cannot be approved until that address is saved/)
-      ).toHaveTextContent('the reply goes to the reply-to address below');
+        screen.queryByText(/an issue cannot be approved until that address is saved/)
+      ).not.toBeInTheDocument();
+      expect(explanationOf('Newsletter settings')).toHaveTextContent(
+        /the reply goes to the reply-to address below, and an issue cannot be approved until that address is saved/
+      );
       // The two sentences this card used to show.
       expect(screen.queryByText(/required by law/i)).not.toBeInTheDocument();
       expect(screen.queryByText(/until both are filled in/i)).not.toBeInTheDocument();
@@ -146,7 +159,8 @@ describe('NewsletterSettingsCard', () => {
 
     it('says in the template help that an address is added only when one is saved', async () => {
       await renderLoaded();
-      const help = screen.getByText(/put \{\{\{NEWSLETTER_BODY\}\}\} where/);
+      expect(screen.queryByText(/put \{\{\{NEWSLETTER_BODY\}\}\} where/)).not.toBeInTheDocument();
+      const help = explanationOf('Template');
       expect(help).toHaveTextContent(
         'A postal address is added only when one is saved in the Postal address box'
       );
@@ -491,7 +505,8 @@ describe('NewsletterSettingsCard', () => {
         'href',
         'https://resend.com/templates'
       );
-      expect(screen.getByText(/put \{\{\{NEWSLETTER_BODY\}\}\} where/)).toBeInTheDocument();
+      expect(explanationOf('Template')).toHaveTextContent(/put \{\{\{NEWSLETTER_BODY\}\}\} where/);
+      fireEvent.keyDown(document, { key: 'Escape' });
 
       fireEvent.change(select, { target: { value: 'tpl-weekly' } });
       save();
@@ -547,5 +562,37 @@ describe('NewsletterSettingsCard', () => {
         screen.queryByRole('option', { name: 'Weekly brand (published)' })
       ).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('the groups of the form, explained one press away (#1951)', () => {
+  it('Content: what it sets is behind its question mark; the order note stays', async () => {
+    await renderLoaded();
+    expect(screen.queryByText(/the Monday automatic build both use/)).not.toBeInTheDocument();
+    expect(explanationOf('Content')).toHaveTextContent(/the Monday automatic build both use/);
+    expect(screen.getByText('Ticked sections appear in this order.')).toBeInTheDocument();
+  });
+
+  it('Signup form: when a change reaches visitors stays beside the fields', async () => {
+    await renderLoaded();
+    expect(
+      screen.getByText('Changes reach visitors within about five minutes of saving.')
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/The newsletter signup box on the public site/)
+    ).not.toBeInTheDocument();
+    expect(explanationOf('Signup form')).toHaveTextContent(
+      /The newsletter signup box on the public site/
+    );
+  });
+});
+
+describe('the three groups are named for a screen reader (#1951, review)', () => {
+  it.each(['Content', 'Signup form', 'Template'])('%s', async (name) => {
+    await renderLoaded();
+    // Named by the plain title through aria-labelledby, not by whatever the
+    // legend holds, so the question mark's name never joins it.
+    const group = screen.getByRole('group', { name });
+    expect(document.getElementById(group.getAttribute('aria-labelledby'))).toHaveTextContent(name);
   });
 });

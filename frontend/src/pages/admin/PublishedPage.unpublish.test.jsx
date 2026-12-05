@@ -1,87 +1,82 @@
 /**
- * The Publish page's Unpublish confirm step says where the piece goes
- * (#2064).
+ * The Publish page has no Unpublish of its own (#2064, item 19).
  *
- * It used to say the item "will be returned to preview status". There is no
- * such status: Unpublish moves the piece back to the Inspected stage, as this
- * Page's own help says, and a piece at that stage is listed on the Review
- * Queue.
- *
- * The publish workflow is stood in for here, holding a piece that is waiting
- * for the confirm step, so the test reads the dialog itself without walking
- * the publish steps that lead to it.
+ * Its staged list holds only pages that are not live yet, and the staged row
+ * offered Unpublish only for a live page, so that button, its confirm step
+ * and the help line that described it could never be reached. They were
+ * removed. A live page is taken off the site from the Editor list (Unpublish)
+ * or from Live Pages (Archive), both behind the publisher role, and the help
+ * now says so. These tests hold all three: no Unpublish on the Page, no
+ * Unpublish in the publish workflow, and help that names the two Pages.
  */
 import React from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, renderHook, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { navItemById } from '@/config/adminNav';
+import { PUBLISH_HELP } from '@/components/admin/published/publishHelpers';
+import { usePublishWorkflow } from '@/components/admin/published/usePublishWorkflow';
 import PublishedPage from './PublishedPage';
 
-const doUnpublish = vi.fn();
-const setUnpublishTarget = vi.fn();
-
-/** One made-up piece, waiting at the confirm step. */
-const WAITING = { id: 'piece-1', Title: 'Example piece', contentStatus: 'published' };
+/** One made-up staged piece and one made-up live piece. */
+const SNAPSHOT = {
+  success: true,
+  readyTotal: 1,
+  publishedTotal: 1,
+  readyCandidates: [
+    { id: 'piece-1', Title: 'Example staged piece', contentStatus: 'approved', Live: false },
+  ],
+  publishedItems: [
+    { id: 'piece-2', Title: 'Example live piece', contentStatus: 'published', Live: true },
+  ],
+};
 
 vi.mock('@/hooks/useAuthReady', () => ({ useAuthReady: () => ({ authReady: true }) }));
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/lib/api', () => ({
-  postJSON: async () => ({ success: true, readyCandidates: [], publishedItems: [] }),
+  postJSON: async () => SNAPSHOT,
   getJSON: async () => ({}),
 }));
 vi.mock('./RehostImagesPanel', () => ({ default: () => null }));
-vi.mock('@/components/admin/published/usePublishWorkflow', () => ({
-  PublishDiagnostics: () => null,
-  usePublishWorkflow: () => ({
-    publishingId: '',
-    validatingId: '',
-    publishError: '',
-    publishDebug: null,
-    publishCandidate: null,
-    publishFailures: [],
-    autoPostSocial: false,
-    setAutoPostSocial: vi.fn(),
-    setPublishCandidate: vi.fn(),
-    handlePublishRequest: vi.fn(),
-    handlePublishNow: vi.fn(),
-    handleUnpublish: vi.fn(),
-    unpublishTarget: WAITING,
-    setUnpublishTarget: (...args) => setUnpublishTarget(...args),
-    doUnpublish: (...args) => doUnpublish(...args),
-  }),
-}));
 
-describe('the Publish page’s Unpublish confirm step', () => {
-  beforeEach(() => {
-    doUnpublish.mockReset();
-    setUnpublishTarget.mockReset();
-  });
-
-  it('says the piece goes back to the Inspected stage and is found on the Review Queue', async () => {
+describe('the Publish page and Unpublish', () => {
+  it('shows Publish on the staged row and no Unpublish anywhere', async () => {
     render(
       <MemoryRouter>
         <PublishedPage />
       </MemoryRouter>
     );
 
-    const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('Unpublish this item?');
-    expect(dialog).toHaveTextContent(
-      'This takes it off the live site and moves it back to the Inspected stage. You will find it on the Review Queue. A saved copy of the page can still be read until the site is next rebuilt from the daily list of published pages.'
-    );
-    expect(dialog).not.toHaveTextContent(/preview status/i);
+    expect(await screen.findByText('Example staged piece')).toBeInTheDocument();
+    expect(screen.getByText('Example live piece')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Publish' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /unpublish/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('still unpublishes the piece it named when Unpublish is pressed', async () => {
-    render(
-      <MemoryRouter>
-        <PublishedPage />
-      </MemoryRouter>
+  it('keeps no Unpublish step in the publish workflow', () => {
+    const { result } = renderHook(() =>
+      usePublishWorkflow({
+        navigate: vi.fn(),
+        withImageOverride: (item) => item,
+        setLocalLiveOverrides: vi.fn(),
+      })
     );
+    for (const name of [
+      'handleUnpublish',
+      'doUnpublish',
+      'unpublishTarget',
+      'setUnpublishTarget',
+    ]) {
+      expect(result.current).not.toHaveProperty(name);
+    }
+  });
 
-    const dialog = await screen.findByRole('dialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Unpublish' }));
-    expect(doUnpublish).toHaveBeenCalledWith(WAITING);
-    expect(setUnpublishTarget).toHaveBeenCalledWith(null);
+  it('says in its help where a live page is taken off the site, with the Page names from the menu', () => {
+    const help = PUBLISH_HELP.join(' ');
+    expect(help).not.toMatch(/Unpublish takes a page back/);
+    expect(help).toContain(
+      `use Unpublish on its row in the ${navItemById('editor').label} list, or Archive on ${navItemById('live-pages').label}.`
+    );
   });
 });

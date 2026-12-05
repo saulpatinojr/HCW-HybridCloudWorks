@@ -153,6 +153,59 @@ export function deleteDescription(usedByCount) {
 
 const CANNOT_BE_UNDONE = 'This cannot be undone.';
 
+const COUNT_IS_MINIMUM = 'Some records could not all be read, so this is a minimum.';
+
+/**
+ * The gallery tile's use count and its tooltip. When the server says a read
+ * for the count failed or was full (`usageAtLeast`, #1977), the number is a
+ * minimum, so it says "at least", and never "Unused". An older server never
+ * sends the flag, and the words are as before.
+ */
+export function usageWords(item = {}) {
+  const count = Number(item.usageCount) || 0;
+  if (item.usageAtLeast) {
+    return {
+      text: count ? `Used in at least ${count}` : 'Use not fully counted',
+      title: COUNT_IS_MINIMUM,
+    };
+  }
+  return count
+    ? { text: `Used in ${count}`, title: 'Records using this image' }
+    : { text: 'Unused', title: 'Not used by any record' };
+}
+
+/**
+ * The count in the bulk-action preview ("used in 3"), or '' for none. A
+ * count that is a minimum says so, even at 0, as the tile does (#2094 review).
+ */
+export function bulkUsageWords(item = {}) {
+  const count = Number(item.usageCount) || 0;
+  if (!count) return item.usageAtLeast ? 'use not fully counted' : '';
+  return item.usageAtLeast ? `used in at least ${count}` : `used in ${count}`;
+}
+
+/**
+ * The "In use" badge in the image-set editor's Images tab, or '' for none:
+ * "In use (3)", "In use (at least 3)", or the tile's "Use not fully counted"
+ * when the count is a minimum of 0 (#2094 review).
+ */
+export function inUseBadgeWords(item = {}) {
+  const count = Number(item.usageCount) || 0;
+  if (item.usageAtLeast) return count ? `In use (at least ${count})` : usageWords(item).text;
+  return count ? `In use (${count})` : '';
+}
+
+/**
+ * The count beside "Used by": the entries listed, or "more than N" when the
+ * server listed only the first N pages (`usageMoreThan`, #2030). Empty
+ * until the server has answered.
+ */
+export function usedByCountLabel(usage, usedBy = []) {
+  if (!usage) return '';
+  const moreThan = Number(usage.usageMoreThan);
+  return moreThan > 0 ? `(more than ${moreThan})` : `(${usedBy.length})`;
+}
+
 /**
  * The "used by" list has one entry for each field that shows the image, so a
  * page that shows it twice (its hero and its cover, say) is there twice. The
@@ -196,17 +249,20 @@ const keptEnding = (usedBy) =>
  * certification, talk or setting that stored the picture from a Pick button
  * (an entry with `otherRecord`, one per kind, #2077). So the text promises
  * only what will happen. A page is counted and named once, however many of
- * its fields show the image (#2030).
+ * its fields show the image (#2030). When the server listed only some of the
+ * pages (`usageMoreThan`, the number it stopped at), the count says "more
+ * than" that number instead of the number listed.
  */
-export function deletePromptFor(usedBy = []) {
+export function deletePromptFor(usedBy = [], moreThan = 0) {
   const pages = onePerPage(usedBy.filter((use) => !isKeptUse(use)));
+  const cut = Number(moreThan) > 0;
   const kept = keptByWords(usedBy);
   if (pages.length === 0) {
     return kept
       ? `${kept} still ${keptVerb(usedBy)} this image. ${keptEnding(usedBy)}; only the gallery entry is removed. ${CANNOT_BE_UNDONE}`
       : deleteDescription(0);
   }
-  const one = pages.length === 1;
+  const one = pages.length === 1 && !cut;
   const titles = pages
     .slice(0, 5)
     .map((use) => use.title || use.id)
@@ -215,5 +271,6 @@ export function deletePromptFor(usedBy = []) {
   const file = kept
     ? `${kept} also ${keptVerb(usedBy)} this image. ${keptEnding(usedBy)}.`
     : 'The file is removed unless another record shares it.';
-  return `${pages.length} ${one ? 'page shows' : 'pages show'} this image and will lose it: ${titles}${more}. Confirming takes the image off ${one ? 'that page' : 'those pages'}, then deletes it. ${file} ${CANNOT_BE_UNDONE}`;
+  const count = cut ? `More than ${Number(moreThan)}` : `${pages.length}`;
+  return `${count} ${one ? 'page shows' : 'pages show'} this image and will lose it: ${titles}${more}. Confirming takes the image off ${one ? 'that page' : 'those pages'}, then deletes it. ${file} ${CANNOT_BE_UNDONE}`;
 }

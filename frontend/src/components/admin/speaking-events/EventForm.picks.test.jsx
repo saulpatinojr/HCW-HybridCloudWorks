@@ -183,7 +183,7 @@ describe('the slides link, picked from the live pieces', () => {
     openForm();
     const { button, dialog } = await openPicker('Pick a live piece');
     expect(await dialog.findByRole('alert')).toHaveTextContent(
-      'Could not read the list: the service is not there yet'
+      'Could not read the list: could not reach the server.'
     );
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     await closed();

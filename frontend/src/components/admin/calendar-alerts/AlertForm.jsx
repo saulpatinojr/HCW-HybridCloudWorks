@@ -63,7 +63,7 @@ export const toPayload = (fields) => ({
 function FieldError({ id, message }) {
   if (!message) return null;
   return (
-    <p id={id} className="text-xs text-destructive">
+    <p id={id} className="text-xs text-destructive last:mb-0">
       {message}
     </p>
   );
@@ -113,7 +113,7 @@ export default function AlertForm({ alert = null, today, onSubmit, onCancel }) {
       onSubmit={submit}
       noValidate
       aria-label={editing ? 'Edit alert' : 'Add alert'}
-      className="space-y-4 rounded-lg border border-border bg-card p-4"
+      className="space-y-4 rounded-xl border border-border bg-card p-4"
     >
       <h2 className="text-base font-semibold">{editing ? 'Edit alert' : 'Add an alert'}</h2>
 
@@ -148,7 +148,9 @@ export default function AlertForm({ alert = null, today, onSubmit, onCancel }) {
         <div className="space-y-1.5">
           <Label htmlFor={id('time')}>Time (optional, UTC)</Label>
           <Input id={id('time')} type="time" value={fields.dueTime} onChange={set('dueTime')} />
-          <p className="text-xs text-muted-foreground">Leave empty for an all-day alert.</p>
+          <p className="text-xs text-muted-foreground last:mb-0">
+            Leave empty for an all-day alert.
+          </p>
         </div>
       </div>
 
@@ -163,7 +165,7 @@ export default function AlertForm({ alert = null, today, onSubmit, onCancel }) {
           aria-invalid={Boolean(problems.link)}
           aria-describedby={`${id('link-hint')}${problems.link ? ` ${id('link-error')}` : ''}`}
         />
-        <p id={id('link-hint')} className="text-xs text-muted-foreground">
+        <p id={id('link-hint')} className="text-xs text-muted-foreground last:mb-0">
           A web address starting with https://, or a page in this portal such as /admin/health.
         </p>
         <FieldError id={id('link-error')} message={problems.link} />
@@ -179,7 +181,7 @@ export default function AlertForm({ alert = null, today, onSubmit, onCancel }) {
           aria-invalid={Boolean(problems.note)}
           aria-describedby={`${id('note-count')}${problems.note ? ` ${id('note-error')}` : ''}`}
         />
-        <p id={id('note-count')} className="text-xs text-muted-foreground">
+        <p id={id('note-count')} className="text-xs text-muted-foreground last:mb-0">
           {fields.note.length} of {MAX_NOTE_LENGTH} characters. Keep it short; do not put passwords
           or keys in it.
         </p>

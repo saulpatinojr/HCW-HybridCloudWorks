@@ -208,6 +208,20 @@ async function testQlty() {
     : 'Connected to Qlty.';
 }
 
+/**
+ * The Aikido card's Test: the `aikido` connection probe, which exchanges the
+ * stored client ID and secret for a token on the server and reads the
+ * workspace. Neither the token nor the secret comes back; the workspace's
+ * name says which Aikido workspace the app belongs to.
+ */
+async function testAikido() {
+  const body = unwrapProxy(await postJSON('connectionProbe', { probe: 'aikido' }), 'Aikido');
+  const name = body?.name;
+  return typeof name === 'string' && name.trim()
+    ? `Connected — ${name.trim()}.`
+    : 'Connected to Aikido.';
+}
+
 async function testReplicate() {
   // GET /v1/account, server-side (ADR 0033): whose account the token is, with
   // no prediction started and nothing billed.
@@ -226,9 +240,12 @@ async function testFirecrawl() {
   // https://docs.firecrawl.dev/api-reference/endpoint/credit-usage).
   const body = unwrapProxy(await postJSON('connectionProbe', { probe: 'firecrawl' }), 'Firecrawl');
   const credits = body?.data?.remainingCredits;
-  return Number.isFinite(credits)
-    ? `Connected — ${credits} credits remaining.`
-    : 'Connected to Firecrawl.';
+  if (!Number.isFinite(credits)) return 'Connected to Firecrawl.';
+  // Firecrawl's page does not say what a count below zero means, so the card
+  // does not guess: it says the key works and that no usable count came
+  // back. It read "-1 credits remaining" before (#2064).
+  if (credits < 0) return 'Connected to Firecrawl, but no usable credit count came back.';
+  return `Connected — ${credits} credits remaining.`;
 }
 
 /**
@@ -1059,6 +1076,27 @@ export const SERVICES = Object.freeze([
     costOnLedger: true,
     dataDirection: 'Inbound: findings come from Qlty; nothing goes out.',
     securityNote: 'A personal token read on the server only.',
+  },
+  {
+    id: 'aikido',
+    group: 'code-quality',
+    icon: ShieldCheck,
+    name: 'Aikido',
+    description:
+      'Scans the code, dependencies, containers and cloud setup for security problems. Its open findings feed the Health page.',
+    // Where the private API app (client ID and secret) is made.
+    url: 'https://app.aikido.dev/settings/integrations/api/aikido/rest',
+    // Server-side: the client ID and secret are exchanged for a one-hour token,
+    // then GET /workspace. Neither reaches a browser.
+    test: testAikido,
+    secrets: ['AIKIDO-CLIENT-ID', 'AIKIDO-CLIENT-SECRET'],
+    capabilities: ['Read open security findings and the workspace name'],
+    usedIn: ['Health (Security findings)', 'Dashboard (waiting on you)', 'Telegram alerts'],
+    cost: 'A plan on the Aikido account.',
+    costOnLedger: true,
+    dataDirection: 'Inbound: findings come from Aikido; nothing goes out.',
+    securityNote:
+      'One read-only API app (scopes issues:read and basics:read), held in Key Vault and used only by the server.',
   },
   {
     // Listed, not held (2026-11-22): the key is GitHub's alone. Until now

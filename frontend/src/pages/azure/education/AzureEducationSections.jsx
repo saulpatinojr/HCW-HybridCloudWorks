@@ -432,6 +432,7 @@ export function AzureLearningPaths({
           </h3>
           <div className="relative">
             <select
+              aria-label="Learning path"
               value={selectedPathId}
               onChange={(e) => setSelectedPathId(Number(e.target.value))}
               className="appearance-none bg-card/40 backdrop-blur-md border border-card/50 text-foreground text-sm rounded-xl px-4 pr-10 h-10 hover:border-primary/50 focus:outline-none focus:border-primary transition-colors cursor-pointer"

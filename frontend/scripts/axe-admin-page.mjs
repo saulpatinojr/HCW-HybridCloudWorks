@@ -87,27 +87,36 @@ export async function showWholePage(page) {
 }
 
 /**
- * Scrolling areas inside the Page that still hide some of their content,
- * each as a short description. A box with `overflow: auto` or `scroll` and
- * more content than room hides the rest from axe exactly as the shell did,
- * and making the window taller does not open it. The content column itself
- * is looked at too, for a Page wider than the window. One pixel of slack,
- * because sizes are rounded.
+ * Scrolling areas inside `root` that still hide some of their content, each
+ * as a short description. A box with `overflow: auto` or `scroll` and more
+ * content than room hides the rest from axe exactly as the admin shell did,
+ * and making the window taller does not open it. `includeRoot` looks at the
+ * root itself too: the admin content column, for a Page wider than the
+ * window. One pixel of slack, because sizes are rounded.
  */
+export function hiddenScrollAreasIn(page, root, includeRoot = false) {
+  return page
+    .locator(root)
+    .first()
+    .evaluate((top, withTop) => {
+      const view = top.ownerDocument.defaultView;
+      const scrolls = (value) => value === 'auto' || value === 'scroll';
+      const hidesContent = (box) => {
+        const style = view.getComputedStyle(box);
+        const down = scrolls(style.overflowY) && box.scrollHeight > box.clientHeight + 1;
+        const across = scrolls(style.overflowX) && box.scrollWidth > box.clientWidth + 1;
+        return down || across;
+      };
+      const describe = (box) =>
+        `<${box.localName} class="${(box.getAttribute('class') || '').slice(0, 60)}">`;
+      const boxes = [...top.querySelectorAll('*')];
+      return (withTop ? [top, ...boxes] : boxes).filter(hidesContent).map(describe);
+    }, includeRoot);
+}
+
+/** The same, for the admin Page's content column and everything in it. */
 function hiddenScrollAreas(page) {
-  return page.locator(MAIN).evaluate((main) => {
-    const view = main.ownerDocument.defaultView;
-    const scrolls = (value) => value === 'auto' || value === 'scroll';
-    const hidesContent = (box) => {
-      const style = view.getComputedStyle(box);
-      const down = scrolls(style.overflowY) && box.scrollHeight > box.clientHeight + 1;
-      const across = scrolls(style.overflowX) && box.scrollWidth > box.clientWidth + 1;
-      return down || across;
-    };
-    const describe = (box) =>
-      `<${box.localName} class="${(box.getAttribute('class') || '').slice(0, 60)}">`;
-    return [main, ...main.querySelectorAll('*')].filter(hidesContent).map(describe);
-  });
+  return hiddenScrollAreasIn(page, MAIN, true);
 }
 
 /** The words of each message on screen, shortened, for the error line. */

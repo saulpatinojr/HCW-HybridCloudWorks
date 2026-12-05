@@ -86,7 +86,7 @@ export default function ImageGalleryPage() {
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader
         icon={Images}
         help={HELP}

@@ -14,16 +14,19 @@ import sharp from 'sharp';
 import { createGalleryImageHandlers } from '../gallery-images.js';
 import {
   PICKED_IMAGE_STORES,
+  pathOnAnyHost,
   pickedImageQuery,
   storesNamingFile,
 } from './picked-image-stores.js';
+import { pathOnAnyHost as coverFieldPathOnAnyHost } from './cover-field.js';
+import { withQueryStringStart } from './file-addresses.js';
 
 const URL_A = '/api/public/media/covers/image-gallery/uploads/example-a.png';
 const PATH_A = 'covers/image-gallery/uploads/example-a.png';
 const OTHER = '/api/public/media/covers/image-gallery/uploads/example-other.png';
-const KEPT = 'The file was kept because a newsletter, book, certification, talk or setting still uses it.';
+const KEPT = 'The file was kept because a newsletter, book, certification, talk, badge or setting still uses it.';
 const OLD_KEPT =
-  'The old file was kept because a newsletter, book, certification, talk or setting still uses it.';
+  'The old file was kept because a newsletter, book, certification, talk, badge or setting still uses it.';
 const context = { log: vi.fn(), error: vi.fn(), warn: vi.fn() };
 const guard = {
   requireRole: vi.fn(async () => ({ user: { oid: 'u1' }, role: 'editor', error: null })),
@@ -117,6 +120,24 @@ const KINDS = {
     doc: (url) => ({ id: 'blog-source-1', settingKind: 'blog_source', fallbackImageUrl: url }),
     stored: (url) => url,
   },
+  'an application badge, typed as a site path (#2030)': {
+    container: 'ambassador',
+    label: 'A badge',
+    doc: (url) => ({ id: 'application-1', title: 'Example Program application', badgeImageUrl: url }),
+    stored: (url) => url,
+  },
+  'an application badge, typed as a whole address (#2030)': {
+    container: 'ambassador',
+    label: 'A badge',
+    doc: (url) => ({ id: 'application-2', title: 'Example Program application', badgeImageUrl: url }),
+    stored: (url) => `https://hybridcloudworks.com${url}`,
+  },
+  'the speaker profile headshot (#2030)': {
+    container: 'admin_settings',
+    label: 'The speaker profile',
+    doc: (url) => ({ id: 'integrations', speakerProfile: { name: 'Example Speaker', headshotUrl: url } }),
+    stored: (url) => `https://api.example.com${url}`,
+  },
   'a default cover': {
     container: 'admin_config',
     label: 'A default cover',
@@ -132,8 +153,10 @@ function anyShapeValues(value, keys) {
 }
 
 /** Every string value a record of this container shows a picture by: the test's own reading. */
-function shownValues(container, doc) {
+function shownValues(container, doc, query = '') {
   switch (container) {
+    case 'ambassador':
+      return [doc.badgeImageUrl];
     case 'newsletters':
       return (doc.sections || []).flatMap((s) => (s.items || []).map((i) => i.imageUrl));
     case 'listen_and_learn':
@@ -143,6 +166,10 @@ function shownValues(container, doc) {
     case 'speakerevents':
       return [doc.eventImageUrl, ...anyShapeValues(doc.images, ['downloadURL', 'url', 'src'])];
     case 'admin_settings':
+      // Two entries read this container; each asks about its own records.
+      if (query.includes("c.id = 'integrations'")) {
+        return doc.id === 'integrations' ? [doc.speakerProfile?.headshotUrl] : [];
+      }
       return doc.settingKind === 'blog_source' ? [doc.fallbackImageUrl] : [];
     case 'admin_config':
       return doc.id === 'default_heroes' ? Object.values(doc.heroes || {}) : [];
@@ -177,7 +204,7 @@ function makeWorld({ records = {}, failing = [] } = {}) {
   let etag = 1;
   const store = {
     readDoc: vi.fn(async (collection, id) => copy(docs[collection]?.[id]) ?? null),
-    queryDocs: vi.fn(async (collection, _query, params = []) => {
+    queryDocs: vi.fn(async (collection, query, params = []) => {
       if (failing.includes(collection)) throw new Error('database unavailable');
       if (collection === 'content') {
         const url = params.find((p) => p.name === '@u')?.value;
@@ -185,7 +212,7 @@ function makeWorld({ records = {}, failing = [] } = {}) {
       }
       if (collection === 'blogs' || collection.endsWith('_images')) return [];
       return Object.values(docs[collection] || {})
-        .filter((doc) => shownValues(collection, doc).some((v) => valueNames(v, params)))
+        .filter((doc) => shownValues(collection, doc, query).some((v) => valueNames(v, params)))
         .map((doc) => ({ id: doc.id }));
     }),
     patchDoc: vi.fn(async (collection, id, updates, options = {}) => {
@@ -417,6 +444,20 @@ describe('a file another screen stored a pick of', () => {
   });
 });
 
+describe('the two copies of the shared rules agree (#1977)', () => {
+  it('match a path on any host the same way as cover-field.js', () => {
+    expect(pathOnAnyHost('x', '@q0')).toBe(coverFieldPathOnAnyHost('x', '@q0'));
+  });
+
+  it('ask with the same "?" and "#" starts as file-addresses.js', () => {
+    const addresses = [URL_A, PATH_A, `${URL_A}?v=1`, `${URL_A}#x`];
+    const starts = pickedImageQuery(PICKED_IMAGE_STORES[0], addresses)
+      .parameters.filter((p) => p.name.startsWith('@q'))
+      .map((p) => p.value);
+    expect(starts).toEqual(withQueryStringStart(addresses));
+  });
+});
+
 describe('the questions the list asks', () => {
   it('asks each container for one row, with every address and the media-route ones as endings', () => {
     const addresses = [URL_A, PATH_A, 'https://account.example/covers/x.png'];
@@ -429,14 +470,26 @@ describe('the questions the list asks', () => {
       expect(parameters).toEqual([
         { name: '@urls', value: addresses },
         { name: '@s0', value: URL_A },
+        { name: '@q0', value: `${URL_A}?` },
+        { name: '@q1', value: `${PATH_A}?` },
+        { name: '@q2', value: 'https://account.example/covers/x.png?' },
+        { name: '@q3', value: `${URL_A}#` },
+        { name: '@q4', value: `${PATH_A}#` },
+        { name: '@q5', value: 'https://account.example/covers/x.png#' },
       ]);
+      // A media-route address is matched as the path of a whole address on
+      // any host, never merely somewhere inside the value (#1977).
+      expect(query).toContain("INDEX_OF(");
+      expect(query).not.toMatch(/(^|[^_])CONTAINS\(/);
+      expect(query).toContain('STARTSWITH(');
     }
   });
 
   it('reads nested newsletter blocks with JOIN, not an EXISTS inside an EXISTS (#2079 review)', () => {
     const entry = PICKED_IMAGE_STORES.find((e) => e.container === 'newsletters');
     expect(pickedImageQuery(entry, [URL_A]).query).toBe(
-      'SELECT TOP 1 c.id FROM c JOIN s IN c.sections JOIN i IN s.items WHERE (ARRAY_CONTAINS(@urls, i.imageUrl) OR ENDSWITH(i.imageUrl, @s0))'
+      'SELECT TOP 1 c.id FROM c JOIN s IN c.sections JOIN i IN s.items WHERE (ARRAY_CONTAINS(@urls, i.imageUrl) OR ENDSWITH(i.imageUrl, @s0) OR ' +
+        `${pathOnAnyHost('i.imageUrl', '@q0')} OR ${pathOnAnyHost('i.imageUrl', '@q1')})`
     );
   });
 
@@ -455,6 +508,37 @@ describe('the questions the list asks', () => {
       const { query } = pickedImageQuery(entry, [URL_A]);
       expect(query.match(/EXISTS\(/g)?.length ?? 0, entry.key).toBeLessThanOrEqual(1);
     }
+  });
+
+  it('finds a certification and a talk that name the file with a query string after it (#2094 review)', async () => {
+    /** The stored value against one question's parameters, the way the SQL asks it. */
+    const names = (value, parameters) => {
+      const p = Object.fromEntries(parameters.map((x) => [x.name, x.value]));
+      const qs = Object.entries(p).filter(([k]) => /^@q\d+$/.test(k)).map(([, v]) => v);
+      const ss = Object.entries(p).filter(([k]) => /^@s\d+$/.test(k)).map(([, v]) => v);
+      return (
+        p['@urls'].includes(value) ||
+        ss.some((x) => value.endsWith(x)) ||
+        qs.some((q) => (q.startsWith('/') ? value.includes(q) : value.startsWith(q)))
+      );
+    };
+    const records = {
+      certifications: [{ imageUrl: `${URL_A}?v=2` }],
+      speakerevents: [{ eventImageUrl: `https://hybridcloudworks.com${URL_A}?v=3` }],
+    };
+    const store = {
+      queryDocs: vi.fn(async (container, _query, parameters) =>
+        (records[container] || [])
+          .filter((doc) => Object.values(doc).some((value) => names(value, parameters)))
+          .map(() => ({ id: 'found' }))
+      ),
+    };
+    const found = await storesNamingFile(store, [URL_A, PATH_A]);
+    expect(found.map((entry) => entry.key)).toEqual(['certification', 'speaking-event']);
+    // A different file whose name only starts the same is not matched.
+    records.certifications = [{ imageUrl: `${URL_A.replace('.png', '-2.png')}?v=2` }];
+    records.speakerevents = [];
+    expect(await storesNamingFile(store, [URL_A, PATH_A])).toEqual([]);
   });
 
   it('asks nothing for a file with no address, and fails closed with no database', async () => {

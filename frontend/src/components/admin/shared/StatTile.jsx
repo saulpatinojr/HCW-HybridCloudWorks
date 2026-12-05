@@ -16,6 +16,9 @@
  * in index.css, which is what left about 16 px of dead space under every
  * dashboard label.
  *
+ * The figure is monospace (`font-mono`) and the tile has the card's 16px
+ * padding (`p-4`), as the admin design system asks (#2054, item 2).
+ *
  * The parent sizes the grid; the tile fills its cell (`h-full`), so a grid
  * with `auto-rows-fr` gets equal tiles across every row.
  */
@@ -54,7 +57,7 @@ export default function StatTile({
       aria-label={ariaLabel}
       data-testid="stat-tile"
       className={cn(
-        'group flex h-full min-w-0 flex-col rounded-xl border p-3.5 sm:p-4 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'group flex h-full min-w-0 flex-col rounded-xl border p-4 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         className
       )}
     >
@@ -62,7 +65,11 @@ export default function StatTile({
         {Icon ? <Icon className={cn('h-4 w-4', iconClassName)} /> : <span />}
         <ChevronRight className="h-3 w-3 text-muted-foreground/30 transition-colors group-hover:text-muted-foreground" />
       </span>
-      <span className="mt-2 text-2xl font-bold leading-8 tabular-nums">{value}</span>
+      {/* A long figure ("$1,234.56" on a 360px phone, two tiles a row) wraps
+          inside the tile instead of running out of it (#2054). */}
+      <span className="mt-2 min-w-0 font-mono text-2xl font-bold leading-8 tabular-nums [overflow-wrap:anywhere]">
+        {value}
+      </span>
       <span
         className="truncate text-xs font-medium leading-4 tracking-tight text-muted-foreground"
         title={label}

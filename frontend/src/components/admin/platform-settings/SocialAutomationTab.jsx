@@ -222,7 +222,7 @@ export function SocialAutopostCard({
                 <>
                   <select
                     aria-label="Publer account to add"
-                    className={`${SELECT_CLASS} w-full sm:w-80`}
+                    className={cn(SELECT_CLASS, 'sm:w-80')}
                     value={pick}
                     disabled={saving}
                     onChange={(event) => setPick(event.target.value)}

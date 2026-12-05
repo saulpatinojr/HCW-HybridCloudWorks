@@ -18,6 +18,12 @@ import { useEditor } from '../context/EditorContext';
 import { useDragDrop } from '../hooks/useDragDrop';
 import { SectionCard } from './SectionCard';
 
+// Where the diff is drawn. The Preview panel is on the right from 1024px up
+// and under the editor below that (EditorLayout.jsx), so the sentence names
+// both places and is true at every width (#2064).
+const DIFF_WHERE =
+  'The diff is shown in the Preview panel: on the right on a wide screen, or below the editor on a narrower one.';
+
 function renderEditingSurface({
   editorMode,
   fields,
@@ -34,6 +40,7 @@ function renderEditingSurface({
         <Textarea
           value={fields.draft}
           onChange={(e) => setField('draft', e.target.value)}
+          aria-label="Full raw draft"
           className="min-h-[400px] text-sm font-mono resize-y"
           placeholder="Full markdown draft..."
         />
@@ -43,7 +50,7 @@ function renderEditingSurface({
   if (editorMode === 'diff') {
     return (
       <div className="rounded-xl border border-border p-4 text-xs text-muted-foreground">
-        Diff view is shown in the Preview panel on the right.
+        {DIFF_WHERE}
       </div>
     );
   }
@@ -57,6 +64,7 @@ function renderEditingSurface({
         <Textarea
           value={selectedSection.content}
           onChange={(e) => updateSelectedSection(e.target.value)}
+          aria-label={`Content of section ${selectedSectionIndex + 1}: ${selectedSection.title}`}
           className="min-h-[320px] text-sm font-mono resize-y"
           placeholder="Write section content in Markdown..."
         />

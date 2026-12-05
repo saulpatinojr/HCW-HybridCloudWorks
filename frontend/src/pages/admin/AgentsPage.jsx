@@ -25,6 +25,7 @@ import React from 'react';
 import { useSearchParams } from 'react-router';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 import KodaTab from '@/components/admin/ai-engine/KodaTab';
 import { agentKeyTab } from '@/components/admin/ai-engine/agentKeys';
 import AgentsOverview from '@/components/admin/agents/AgentsOverview';
@@ -50,7 +51,13 @@ export default function AgentsPage() {
   return (
     <div className="space-y-6">
       <PageHeader help={HELP} />
-      <HubTabs tabs={TABS} active={activeTab} onSelect={setTab} idPrefix="agents" label="Agents">
+      <HubTabs
+        tabs={TABS}
+        active={activeTab}
+        onSelect={setTab}
+        idPrefix="agents"
+        label={navItemById('agents').label}
+      >
         {/* `key` remounts the tab per agent, so a key shown once on one tab
             never shows on another. */}
         {agent ? <KodaTab key={agent.id} agent={agent} /> : <AgentsOverview />}

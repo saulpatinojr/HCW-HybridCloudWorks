@@ -218,7 +218,7 @@ describe('header, tabs and the not-provisioned state', () => {
         .map((t) => t.textContent)
     ).toEqual(['Dashboard', 'Programs', 'Applications', 'Evidence', 'Settings']);
     fireEvent.click(screen.getByRole('button', { name: /How this works/ }));
-    expect(screen.getByText(/culminate in a credible application/)).toBeInTheDocument();
+    expect(screen.getByText(/leads to a credible application/)).toBeInTheDocument();
   });
 
   it('shows the plan command, and nothing else, when the API says NOT_PROVISIONED', async () => {

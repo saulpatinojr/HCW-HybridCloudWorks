@@ -41,12 +41,16 @@ export function TranscriptRow({ item, onOpen, onReview, onRetry, busy }) {
   return (
     <Card ref={ref} {...linkedProps} className={linkedClassName}>
       <CardContent className="p-4 space-y-2">
-        <div className="flex items-start gap-3">
+        {/* `flex-wrap`, and the buttons a full line below 1024px wide, so they
+            go under the title on a phone instead of off its edge (#1951). */}
+        <div className="flex flex-wrap items-start gap-3">
           <div className="rounded-full bg-muted p-2 mt-0.5 shrink-0">
             <Mic className="h-4 w-4 text-muted-foreground" />
           </div>
           <div className="flex-1 min-w-0 space-y-1">
-            <p className="font-semibold text-sm truncate">{item.title || item.id}</p>
+            <p className="font-semibold text-sm truncate" title={item.title || item.id}>
+              {item.title || item.id}
+            </p>
             <div className="flex flex-wrap items-center gap-2">
               <SourceChip item={item} />
               <StatusBadge status={item.status} />
@@ -64,7 +68,7 @@ export function TranscriptRow({ item, onOpen, onReview, onRetry, busy }) {
             )}
             <HostLine item={item} onRetry={onRetry} retrying={busy === `retry:${item.id}`} />
           </div>
-          <div className="flex gap-1.5 shrink-0">
+          <div className="flex w-full flex-wrap gap-1.5 lg:w-auto lg:shrink-0">
             {audio && (
               <Button size="sm" variant="outline" className="h-7 text-xs px-2" asChild>
                 <a href={audio} download={`${item.id}.mp3`}>

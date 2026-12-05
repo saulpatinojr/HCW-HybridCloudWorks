@@ -30,7 +30,7 @@ const VIEWS = ['Home', 'Inbox', 'Library', 'Topics & Projects', 'Map', 'Ask'];
 
 const workspaceClass = (selection, view) =>
   selection && view !== 'Map'
-    ? 'grid items-start gap-6 xl:grid-cols-[minmax(20rem,1fr)_minmax(28rem,1fr)]'
+    ? 'grid items-start gap-4 xl:grid-cols-[minmax(20rem,1fr)_minmax(28rem,1fr)]'
     : '';
 
 const newestFirst = (a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt));
@@ -177,7 +177,8 @@ export default function SecondBrainPage() {
     reportError,
   };
   return (
-    <div className="max-w-[100rem] space-y-6">
+    // No width of its own: the Page fills the admin's content column (#1951).
+    <div className="space-y-6">
       <WorkspaceHeader onCapture={() => newItem()} />
       <ConfirmModal
         open={guard.leavePending}
@@ -201,7 +202,7 @@ export default function SecondBrainPage() {
       </nav>
       <WorkspaceNotices error={error} busy={busy} />
       <div className={workspaceClass(selection, view)}>
-        <section aria-label="Workspace view" className="min-w-0 space-y-5">
+        <section aria-label="Workspace view" className="min-w-0 space-y-4">
           <ActiveView view={view} page={page} />
         </section>
         {selection && (

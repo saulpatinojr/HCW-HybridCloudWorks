@@ -14,6 +14,10 @@ import {
   fieldsToPatch,
   lineageSentence,
   selectOptions,
+  bulkUsageWords,
+  inUseBadgeWords,
+  usedByCountLabel,
+  usageWords,
 } from './imageDetailsFields';
 
 const ITEM = {
@@ -232,5 +236,62 @@ describe('the confirm text for a permanent delete', () => {
     expect(deletePromptFor([page(1), book])).toBe(
       '1 page shows this image and will lose it: Page 1. Confirming takes the image off that page, then deletes it. A book cover also uses this image. It is not changed, so the file is kept. This cannot be undone.'
     );
+  });
+});
+
+describe('when the server listed only some of the pages (#2030)', () => {
+  const page = (n) => ({ id: `p${n}`, title: `Page ${n}`, field: 'heroImageUrl' });
+  const pages = Array.from({ length: 100 }, (_, i) => page(i + 1));
+
+  it('the count beside "Used by" says "more than"', () => {
+    expect(usedByCountLabel({ usageMoreThan: 100 }, pages)).toBe('(more than 100)');
+    expect(usedByCountLabel({}, pages)).toBe('(100)');
+    expect(usedByCountLabel(null, pages)).toBe('');
+  });
+
+  it('the delete prompt says "More than" in place of the number listed', () => {
+    expect(deletePromptFor(pages, 100)).toMatch(
+      /^More than 100 pages show this image and will lose it: Page 1, Page 2, Page 3, Page 4, Page 5, …\. Confirming takes the image off those pages/
+    );
+    expect(deletePromptFor([page(1)], 100)).toMatch(/^More than 100 pages show this image/);
+    expect(deletePromptFor(pages)).toMatch(/^100 pages show this image/);
+  });
+});
+
+describe("the gallery tile's use count (#1977)", () => {
+  it('reads as before when the count is exact, or the server sends no flag', () => {
+    expect(usageWords({ usageCount: 2 })).toEqual({
+      text: 'Used in 2',
+      title: 'Records using this image',
+    });
+    expect(usageWords({ usageCount: 0 })).toEqual({
+      text: 'Unused',
+      title: 'Not used by any record',
+    });
+    expect(usageWords({})).toEqual({ text: 'Unused', title: 'Not used by any record' });
+    expect(bulkUsageWords({ usageCount: 3 })).toBe('used in 3');
+    expect(bulkUsageWords({ usageCount: 0 })).toBe('');
+  });
+
+  it('says "at least", and never "Unused", when the count is a minimum', () => {
+    expect(usageWords({ usageCount: 2, usageAtLeast: true }).text).toBe('Used in at least 2');
+    expect(usageWords({ usageCount: 0, usageAtLeast: true }).text).toBe('Use not fully counted');
+    expect(usageWords({ usageCount: 0, usageAtLeast: true }).title).toMatch(/minimum/);
+    expect(bulkUsageWords({ usageCount: 3, usageAtLeast: true })).toBe('used in at least 3');
+  });
+});
+
+describe('a count that is a minimum of 0 still says so (#2094 review)', () => {
+  it('in the bulk-action preview', () => {
+    expect(bulkUsageWords({ usageCount: 0, usageAtLeast: true })).toBe('use not fully counted');
+    expect(bulkUsageWords({ usageCount: 0 })).toBe('');
+  });
+
+  it("in the image-set editor's In use badge", () => {
+    expect(inUseBadgeWords({ usageCount: 3 })).toBe('In use (3)');
+    expect(inUseBadgeWords({ usageCount: 3, usageAtLeast: true })).toBe('In use (at least 3)');
+    expect(inUseBadgeWords({ usageCount: 0, usageAtLeast: true })).toBe('Use not fully counted');
+    expect(inUseBadgeWords({ usageCount: 0 })).toBe('');
+    expect(inUseBadgeWords({})).toBe('');
   });
 });

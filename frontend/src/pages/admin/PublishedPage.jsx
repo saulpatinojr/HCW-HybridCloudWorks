@@ -12,7 +12,6 @@ import PageHeader from '@/components/admin/shared/PageHeader';
 import { contentStatusInfo } from '@/lib/status';
 import { useToast } from '@/components/ui/use-toast';
 import { ADMIN_ROUTES } from '@/config/admin';
-import { UNPUBLISH_FROM_PUBLISH } from '@/lib/offSiteWords';
 import RehostImagesPanel from './RehostImagesPanel';
 
 import {
@@ -44,7 +43,12 @@ const PUBLISHABLE = ['approved', 'forge_ready', 'published'];
 /** Opens the row whose id is given, or closes it when it is already open. */
 const toggleId = (id) => (current) => (current === id ? '' : id);
 
-/** The Publish stage, where content goes live, read as one snapshot; its publish and unpublish buttons are gated because the routes behind them are publisher. */
+/**
+ * The Publish stage, where content goes live, read as one snapshot; its
+ * Publish button is gated because the route behind it is publisher. A live
+ * page is taken off the site from the Editor list (Unpublish) or Live Pages
+ * (Archive), not here (#2064).
+ */
 export default function PublishedPage() {
   const navigate = useNavigate();
   const { authReady } = useAuthReady();
@@ -93,7 +97,7 @@ export default function PublishedPage() {
     withImageOverride: images.withImageOverride,
     setLocalLiveOverrides,
   });
-  const { publishError, publishDebug, unpublishTarget, setUnpublishTarget } = workflow;
+  const { publishError, publishDebug } = workflow;
 
   if (loading) {
     return <Spinner label="Loading published articles" className="min-h-[40vh]" />;
@@ -156,7 +160,6 @@ export default function PublishedPage() {
                   item={item}
                   images={images}
                   workflow={workflow}
-                  isItemLive={isItemLive}
                   imagesOpen={expandedImagesId === item.id}
                   onToggleImages={() => setExpandedImagesId(toggleId(item.id))}
                   onReview={() => navigate(`${getReviewPath(item.id)}?source=content`)}
@@ -201,19 +204,6 @@ export default function PublishedPage() {
         onAutoPostSocialChange={workflow.setAutoPostSocial}
         onClose={() => workflow.setPublishCandidate(null)}
         onPublishNow={workflow.handlePublishNow}
-      />
-
-      <ConfirmModal
-        open={Boolean(unpublishTarget)}
-        title="Unpublish this item?"
-        description={UNPUBLISH_FROM_PUBLISH}
-        confirmLabel="Unpublish"
-        onConfirm={() => {
-          const item = unpublishTarget;
-          setUnpublishTarget(null);
-          workflow.doUnpublish(item);
-        }}
-        onCancel={() => setUnpublishTarget(null)}
       />
 
       <ConfirmModal

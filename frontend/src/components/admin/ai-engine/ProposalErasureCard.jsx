@@ -19,7 +19,8 @@
  * Both calls need super_admin; RoleGate says so instead of a 403.
  */
 import React, { useState } from 'react';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -91,25 +92,23 @@ export default function ProposalErasureCard() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg flex items-center gap-2">
-          <UserX className="h-5 w-5" aria-hidden="true" />
-          Erase a speaker’s proposals
-        </CardTitle>
-        <CardDescription>
+      {/* Was "Erase a speaker’s proposals" (#1951: three words at most). */}
+      <CardHeading icon={UserX} title="Erase proposals" about="Erase a speaker’s proposals">
+        <p className="mb-2">
           For when a speaker asks you to delete their data. Type their email address to see where
-          they sent a talk proposal, then delete each one. A delete cannot be undone, and it removes
-          the proposal from the organizer’s list too.
-        </CardDescription>
-        <CardDescription>
-          A proposal that was not accepted is also cleaned up by itself once the yearly clean-up is
-          switched on: after its calendar year ends, plus January, the speaker’s name, email and bio
-          are removed and the talk’s title and abstract are kept. A proposal cleaned up that way no
-          longer holds the address, so it is not listed here. Accepted proposals are never cleaned
-          up that way and stay in this list.
-        </CardDescription>
-      </CardHeader>
+          they sent a talk proposal, then delete each one.
+        </p>
+        <p className="mb-0">
+          Once the yearly clean-up is switched on, a proposal that was not accepted loses the
+          speaker’s name, email and bio after its year ends, so it no longer holds the address and
+          is not listed here. Accepted proposals stay in this list.
+        </p>
+      </CardHeading>
       <CardContent className="space-y-4">
+        {/* What a delete does stays beside the button that does it. */}
+        <p className="text-sm text-muted-foreground">
+          A delete cannot be undone, and it removes the proposal from the organizer’s list too.
+        </p>
         <div className="flex flex-wrap items-end gap-2">
           <div className="space-y-1 grow min-w-[16rem]">
             <Label htmlFor="developer-erase-email">Speaker’s email address</Label>

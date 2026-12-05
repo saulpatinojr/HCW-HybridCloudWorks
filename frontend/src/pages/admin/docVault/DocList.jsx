@@ -34,12 +34,19 @@ function Row({ doc, selected, onSelect, inTrash }) {
         type="button"
         onClick={() => onSelect(doc.id)}
         aria-current={selected ? 'true' : undefined}
-        className={`w-full rounded-lg border p-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+        className={`w-full min-w-0 rounded-lg border p-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
           selected ? 'border-primary bg-primary/5 dark:bg-primary/10' : 'hover:bg-muted/40'
         }`}
       >
         <span className="flex items-start justify-between gap-2">
-          <span className="line-clamp-2 font-medium leading-snug">{doc.title}</span>
+          {/* `break-words`: a title that is one long word ran 300px past a
+              phone's edge (#1951). */}
+          <span
+            className="line-clamp-2 min-w-0 break-words font-medium leading-snug"
+            title={doc.title}
+          >
+            {doc.title}
+          </span>
           <span className="shrink-0 rounded-full border px-2 py-0.5 text-xs">{doc.category}</span>
         </span>
         <span className="mt-0.5 block text-xs text-muted-foreground">
@@ -105,7 +112,7 @@ export default function DocList({
   const set = (field) => (event) => onFilters({ ...filters, [field]: event.target.value });
 
   return (
-    <Card aria-labelledby="doc-list-heading" role="region">
+    <Card aria-labelledby="doc-list-heading" role="region" className="min-w-0">
       <CardHeader className="space-y-3 pb-3">
         <CardTitle id="doc-list-heading" className="text-base">
           {inTrash ? 'Trash' : 'Documents'}
@@ -181,12 +188,12 @@ export default function DocList({
       </CardHeader>
       <CardContent>
         {loading && (
-          <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+          <p role="status" className="mb-0 flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Loading…
           </p>
         )}
         {!loading && shown.length === 0 && (
-          <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
+          <p className="mb-0 rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">
             {emptyMessage({ filtered, inTrash })}
           </p>
         )}
@@ -204,7 +211,7 @@ export default function DocList({
           </ul>
         )}
         {truncated && (
-          <p className="mt-3 text-xs text-muted-foreground">
+          <p className="mb-0 mt-3 text-xs text-muted-foreground">
             The vault holds more than {LIST_LIMIT} documents; only the newest {LIST_LIMIT} are
             listed.
           </p>

@@ -91,7 +91,7 @@ export class EstimateUnusableError extends AuthoredError {
 export function gatherTopics({ speakerEvents = [], speakerProfile = null, talks = [] } = {}) {
   const collector = topicCollector();
   const from = [];
-  if (addHubTopics(collector.add, speakerEvents)) from.push('Speaking hub sessions and topics');
+  if (addHubTopics(collector.add, speakerEvents)) from.push('Speaking page sessions and topics');
   if (addAll(collector.add, listOf(talks))) from.push('Talks listed on Community Days');
 
   const bio = text(speakerProfile?.bio, BIO_MAX);

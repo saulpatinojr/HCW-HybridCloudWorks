@@ -62,10 +62,11 @@ describe('AiTab', () => {
     expect(screen.getByRole('group', { name: 'About ElevenLabs' })).toHaveTextContent(
       /Credits are what the plan includes each period/
     );
-    expect(
-      screen.getByText('Resets').closest('div').querector?.('time') ??
-        screen.getByTitle('2026-11-26T00:00:00.000Z')
-    ).toBeTruthy();
+    // Both halves run (#2054, item 13): the reset date is a <time> inside
+    // the Resets figure, and it carries the whole date in its title.
+    const resets = screen.getByText('Resets').closest('div').querySelector('time');
+    expect(resets).toHaveAttribute('dateTime', '2026-11-26T00:00:00.000Z');
+    expect(resets).toBe(screen.getByTitle('2026-11-26T00:00:00.000Z'));
     // budget: spend against budget and images.
     expect(screen.getByRole('progressbar', { name: 'Replicate (images) budget' })).toHaveAttribute(
       'aria-valuetext',

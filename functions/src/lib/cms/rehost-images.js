@@ -28,6 +28,7 @@
 import { errorResponse, errorFacts } from '../http/error-response.js';
 import { findInlineImageUrls, resolveBodyFields } from './inline-images.js';
 import { publicUrlOf, REHOST_IMAGES_REASON } from './publish.js';
+import { ADDRESS_SELECT } from './piece-address.js';
 
 const json = (status, body) => ({
   status,
@@ -49,7 +50,7 @@ export const PUBLISHED_STATUSES = Object.freeze(['published', 'published_news', 
  * fields, the identity the page shows, and the last summary. Bracketed
  * because two of these differ from each other only by case.
  */
-export const CANDIDATE_QUERY = `SELECT TOP ${CANDIDATE_SCAN_TOP} c.id, c["Title"], c["title"], c["slug"], c["Slug"], c["Live"], c["publishedUrl"], c["publicUrl"], c["curatedSubpagePath"], c["slugPageUrl"], c["blogDraft"], c["Content"], c["content"], c["inlineImages"] FROM c WHERE ARRAY_CONTAINS(@statuses, c["contentStatus"])`;
+export const CANDIDATE_QUERY = `SELECT TOP ${CANDIDATE_SCAN_TOP} c.id, c["Title"], c["title"], c["Live"], ${ADDRESS_SELECT}, c["blogDraft"], c["Content"], c["content"], c["inlineImages"] FROM c WHERE ARRAY_CONTAINS(@statuses, c["contentStatus"])`;
 
 /** Hostname of a URL, or 'invalid-url' — the same placeholder the rehoster logs. */
 export function hostOf(url) {

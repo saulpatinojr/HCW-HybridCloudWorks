@@ -41,6 +41,7 @@ import { Button } from '@/components/ui/button';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 import RecordingsTab from '@/components/admin/recording-hub/RecordingsTab';
 import TranscriptsTab from '@/components/admin/recording-hub/TranscriptsTab';
 import EpisodesTab from '@/components/admin/recording-hub/EpisodesTab';
@@ -75,13 +76,14 @@ const HEADER_STATE = Object.freeze({
   [CONNECTION.unknown]: { system: 'unknown', text: 'Plaud status unknown' },
 });
 
+// Kept short enough to open without scrolling on a 360 by 740 phone (#1951).
 const HELP = [
-  'Recordings: the live Plaud library (once Plaud is connected on Settings), what this site stores, and two ways to add audio by hand. Script this queues a podcast script; Create Content drafts an article from the transcript and opens it in the Editor.',
-  'Transcripts: what the pipeline produced. Approve one and it is published to Podbean.',
+  'Recordings: the live Plaud library, what this site stores, and two ways to add audio by hand. Script this queues a podcast script; Create Content stores a copy, whose In the pipeline box starts a piece, blank or drafted by AI.',
+  'Transcripts: what the pipeline produced. Approving one publishes it to Podbean.',
   'Episodes: what is live on the show, read from the public feed.',
-  'Distribution: every send to Podbean and how it went, failures first, each with Retry — and what Podbean says now about each published episode, with thirty days of downloads.',
-  'Stats: the show’s downloads by day or month, where listeners are, what they listen on and through, retention and audience counts, read from Podbean over 30 days, 90 days or 12 months.',
-  'Settings: the Plaud OAuth token, the refresh timer’s record, and links to the voice and licence settings this hub reads but does not own.',
+  'Distribution: every send to Podbean, failures first with Retry, and each published episode’s downloads.',
+  'Stats: the show’s downloads, listeners and retention from Podbean, over 30 days, 90 days or 12 months.',
+  'Settings: the Plaud sign-in token, the refresh timer’s record, and links to the voice and licence settings.',
 ];
 
 export default function RecordingHubPage() {
@@ -134,7 +136,7 @@ export default function RecordingHubPage() {
         active={activeTab}
         onSelect={setTab}
         idPrefix="recording-hub"
-        label="Recording Hub"
+        label={navItemById('recording-hub').label}
       >
         <ActivePanel hub={hub} />
       </HubTabs>

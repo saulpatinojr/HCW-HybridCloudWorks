@@ -1482,6 +1482,7 @@ variable "enabled_timers" {
         "LABS_WEEKLY_ROLLUP", "PROBE_AI_PROVIDERS", "SEND_REMINDERS", "HEALTH_PULSE",
         "LAB_CANARY", "AMBASSADOR_AUDIENCE_MONTHLY", "SWEEP_VISITOR_SESSIONS",
         "SYNC_SEARCH_CONSOLE", "BRAIN_INDEX_RECONCILE", "CHECK_CLOUDFLARE_RATE_LIMIT",
+        "CLEANUP_UNUSED_MIRROR_IMAGES",
       ], name)
     ])
     error_message = "enabled_timers accepts only flag suffixes from local.timer_catalogue in functionapp.tf, e.g. SYNC_RSS_FEEDS — not the function name, and not the full FEATURE_FLAG_ prefix."
@@ -1782,5 +1783,22 @@ variable "muse_reader_secret_generation" {
   validation {
     condition     = var.muse_reader_secret_generation >= 1 && floor(var.muse_reader_secret_generation) == var.muse_reader_secret_generation
     error_message = "muse_reader_secret_generation must be a whole number, 1 or more."
+  }
+}
+
+# The region the owner's Aikido workspace lives in, which picks the server the
+# Security findings tab reads (lib/security-findings/aikido-api.js). Aikido runs
+# one server per region (https://apidocs.aikido.dev/reference/getworkspaceinfo-1):
+# eu is app.aikido.dev, us app.us.aikido.dev, au app.au.aikido.dev and me
+# app.me.aikido.dev. The address the owner signs in to Aikido at says which;
+# the owner's workspace is at app.aikido.dev, the EU server (the owner, 2026-12-05).
+variable "aikido_region" {
+  description = "Region of the Aikido workspace the Security findings tab reads: eu, us, au or me"
+  type        = string
+  default     = "eu"
+
+  validation {
+    condition     = contains(["eu", "us", "au", "me"], var.aikido_region)
+    error_message = "aikido_region must be one of eu, us, au or me."
   }
 }

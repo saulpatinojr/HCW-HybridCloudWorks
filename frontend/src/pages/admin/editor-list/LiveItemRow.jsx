@@ -5,7 +5,7 @@
  * banner reads only how long each board came back, and five hundred full
  * rows in jsdom cost seconds a loaded machine does not have.
  */
-import React from 'react';
+import React, { useId } from 'react';
 import { Link } from 'react-router';
 import { Archive, ExternalLink, EyeOff, Loader2, PenLine } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -16,7 +16,58 @@ import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
 import { getResolvedCoverImageUrl, formatPostDate } from '@/lib/blogUtils';
 import { OFF_SITE_REASON, OFF_SITE_ROLE, UNPUBLISH_HINT } from '@/lib/offSiteWords';
 import { safeUrl } from '@/lib/safeUrl';
-import { TYPE_BADGE, getContentType, getProviderDisplay, getPublicUrl } from './editorItems';
+import { contentStatusInfo } from '@/lib/status';
+import { ARCHIVABLE_STATUSES } from '../livePages/useLivePageArchive';
+import {
+  TYPE_BADGE,
+  getContentType,
+  getProviderDisplay,
+  getPublicUrl,
+  getTypeLabel,
+} from './editorItems';
+
+/**
+ * The statuses the server unpublishes from: published and approved, under
+ * each spelling it reads as one of them (UNPUBLISHABLE_STATUSES and
+ * STATUS_ALIASES in functions/src/lib). Any other status is refused with
+ * "Cannot unpublish content from status …", for every role.
+ */
+export const UNPUBLISHABLE_STATUSES = Object.freeze([
+  'published',
+  'published_blog',
+  'published_news',
+  'published_both',
+  'approved',
+  'approved_blog',
+  'approved_news',
+]);
+
+/**
+ * Why Unpublish and Archive cannot be used on this live row, as one
+ * sentence, or '' when both can. A row can be live while its stage is
+ * Editing (sent back to the editor while it stays up), and the server
+ * refuses both buttons from there for every role. Live Pages disables its
+ * Archive the same way (archiveBlockedReason, #2064). The status is read on
+ * its own, not as "Live", which is what the row's badge shows.
+ */
+export function offSiteBlockedReason(item) {
+  const raw = String(item?.contentStatus || '');
+  const canUnpublish = UNPUBLISHABLE_STATUSES.includes(raw);
+  const canArchive = ARCHIVABLE_STATUSES.includes(raw);
+  if (canUnpublish && canArchive) return '';
+  const { id, label } = contentStatusInfo(raw);
+  // A spelling the badge reads as an accepted stage and the server does not
+  // ("Published"): "this one is Published" would contradict itself.
+  const status = (acceptedIds) =>
+    acceptedIds.includes(id) ? `its status is written “${raw}”` : `this one is ${label}`;
+  if (!canUnpublish && !canArchive) {
+    return `Unpublish needs a published or approved page, and Archive a published or rejected one; ${status(['published', 'approved', 'rejected'])}. Press Edit to move it on first.`;
+  }
+  if (!canUnpublish) {
+    return `Unpublish needs a published or approved page; ${status(['published', 'approved'])}.`;
+  }
+  return `Archive needs a published or rejected page; ${status(['published', 'rejected'])}.`;
+}
 
 /**
  * A live item, with its public link, Edit, and Unpublish and Archive, each of
@@ -30,6 +81,11 @@ export default function LiveItemRow({ item, onArchive, onUnpublish, actionId }) 
   const provider = getProviderDisplay(item);
   const title = item.Title || item.title || 'Untitled';
   const isActing = actionId === item.id;
+  const blockedReason = offSiteBlockedReason(item);
+  const raw = String(item.contentStatus || '');
+  const unpublishBlocked = !UNPUBLISHABLE_STATUSES.includes(raw);
+  const archiveBlocked = !ARCHIVABLE_STATUSES.includes(raw);
+  const reasonId = useId();
 
   return (
     // On a narrow screen the buttons go on a line of their own under the
@@ -62,7 +118,7 @@ export default function LiveItemRow({ item, onArchive, onUnpublish, actionId }) 
             <span
               className={`inline-flex px-1.5 py-0.5 rounded text-xs font-medium ${TYPE_BADGE[type] || TYPE_BADGE.blog}`}
             >
-              {type}
+              {getTypeLabel(item)}
             </span>
             <TaxonomyChips item={item} className="max-w-full" />
             <span className="text-xs text-muted-foreground">
@@ -103,9 +159,10 @@ export default function LiveItemRow({ item, onArchive, onUnpublish, actionId }) 
             size="sm"
             variant="outline"
             className="gap-1 text-xs"
-            disabled={isActing}
+            disabled={isActing || unpublishBlocked}
+            aria-describedby={unpublishBlocked ? reasonId : undefined}
             onClick={() => onUnpublish(item)}
-            title={UNPUBLISH_HINT}
+            title={unpublishBlocked ? blockedReason : UNPUBLISH_HINT}
           >
             {isActing ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -118,9 +175,10 @@ export default function LiveItemRow({ item, onArchive, onUnpublish, actionId }) 
             size="sm"
             variant="ghost"
             className="gap-1 text-xs text-muted-foreground hover:text-foreground"
-            disabled={isActing}
+            disabled={isActing || archiveBlocked}
+            aria-describedby={archiveBlocked ? reasonId : undefined}
             onClick={() => onArchive(item)}
-            title="Archive — move to archive board"
+            title={archiveBlocked ? blockedReason : 'Archive — move to archive board'}
           >
             {isActing ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -130,6 +188,13 @@ export default function LiveItemRow({ item, onArchive, onUnpublish, actionId }) 
             Archive
           </Button>
         </RoleGate>
+        {/* A stage the server refuses both ways from, said once beside the
+            buttons it switches off, as RoleGate says a missing role. */}
+        {blockedReason && (
+          <p id={reasonId} className="mb-0 w-full text-xs text-muted-foreground lg:max-w-xs">
+            {blockedReason}
+          </p>
+        )}
       </div>
     </div>
   );

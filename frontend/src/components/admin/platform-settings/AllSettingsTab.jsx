@@ -122,7 +122,7 @@ export const SETTINGS_INDEX = Object.freeze([
     id: 'ai-features',
     label: 'AI feature switches',
     storedAt: 'admin_settings/ai_features',
-    editedIn: 'AI Engine → AI Services (Where AI is used)',
+    editedIn: 'AI Engine → AI Services (AI features)',
     readBy: 'Every generator: which features may call a model.',
     href: '/admin/ai-engine',
     history: false,
@@ -236,11 +236,8 @@ export default function AllSettingsTab() {
                 <th scope="col" className="py-2 pr-4 font-medium">
                   Edited in
                 </th>
-                <th scope="col" className="py-2 pr-4 font-medium">
-                  Read by
-                </th>
                 <th scope="col" className="py-2 font-medium">
-                  <span className="sr-only">Open</span>
+                  Read by
                 </th>
               </tr>
             </thead>
@@ -254,21 +251,22 @@ export default function AllSettingsTab() {
                         History
                       </span>
                     ) : null}
-                  </td>
-                  <td className="py-2 pr-4 font-mono text-xs text-muted-foreground">
-                    {row.storedAt}
-                  </td>
-                  <td className="py-2 pr-4 text-xs">{row.editedIn}</td>
-                  <td className="py-2 pr-4 text-xs text-muted-foreground">{row.readBy}</td>
-                  <td className="whitespace-nowrap py-2">
+                    {/* Under the setting's name, not in a last column: on a
+                        360-wide phone a last column sat about 300 px past
+                        the screen, behind a sideways scroll (#2054, item 10). */}
                     <Link
                       to={row.href}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-2 hover:underline"
+                      className="mt-1 flex w-fit items-center gap-1 text-xs font-medium text-primary underline-offset-2 hover:underline"
                       aria-label={`Open ${row.label}`}
                     >
                       Open <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                     </Link>
                   </td>
+                  <td className="py-2 pr-4 font-mono text-xs text-muted-foreground">
+                    {row.storedAt}
+                  </td>
+                  <td className="py-2 pr-4 text-xs">{row.editedIn}</td>
+                  <td className="py-2 text-xs text-muted-foreground">{row.readBy}</td>
                 </tr>
               ))}
             </tbody>

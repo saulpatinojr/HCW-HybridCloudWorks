@@ -30,6 +30,9 @@ export const ORIGIN_RECORD_PATHS = Object.freeze({
   speaking: (ref) => `/admin/speaking?${LINK_PARAMS.talk}=${enc(ref.id)}`,
   // The editor is a dialog over every tab, so none is named.
   certifications: (ref) => `/admin/certifications?${LINK_PARAMS.certification}=${enc(ref.id)}`,
+  // A stored recording is listed under Stored recordings on the Recordings tab.
+  'recording-hub': (ref) =>
+    `/admin/recording-hub?tab=recordings&${LINK_PARAMS.recording}=${enc(ref.id)}`,
 });
 
 /** The nav ids of the Pages above, for the mirror test. */

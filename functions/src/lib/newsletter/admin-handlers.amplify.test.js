@@ -358,6 +358,8 @@ describe('cancel and reschedule', () => {
       return store;
     };
     const answerOf = (res) => [res.status, bodyOf(res)];
+    /** An answer without its sentence: what a reschedule shares with an approval. */
+    const withoutSentence = ([status, { error: _sentence, ...rest }]) => [status, rest];
     /** Resend heard nothing, and the stored issue is still the scheduled one. */
     const expectNothingMoved = ({ store, resend }) => {
       expect(resend.calls).toEqual([]);
@@ -376,10 +378,15 @@ describe('cancel and reschedule', () => {
           ok: false,
           code: 'SETTINGS_INCOMPLETE',
           missingSettings: ['reply-to address'],
-          error: 'Add the reply-to address in Newsletter settings before approving.',
+          error: 'Add the reply-to address in Newsletter settings before rescheduling.',
         },
       ]);
-      expect(answerOf(moved)).toEqual(answerOf(approved));
+      // The same status, code and missing list as an approval; only the
+      // sentence names the action the owner pressed (#2049).
+      expect(answerOf(approved)[1].error).toBe(
+        'Add the reply-to address in Newsletter settings before approving.'
+      );
+      expect(withoutSentence(answerOf(moved))).toEqual(withoutSentence(answerOf(approved)));
       expectNothingMoved(moving);
     });
 
@@ -396,10 +403,13 @@ describe('cancel and reschedule', () => {
             ok: false,
             code: 'NEWSLETTER_SENDING_DISABLED',
             error:
-              'Sending is switched off. Set newsletter_sending_enabled to true in Terraform to allow approval.',
+              'Sending is switched off, so the send was not moved and still goes out at its current time unless it is canceled. Set newsletter_sending_enabled to true in Terraform to allow rescheduling.',
           },
         ]);
-        expect(answerOf(moved)).toEqual(answerOf(approved));
+        expect(answerOf(approved)[1].error).toBe(
+          'Sending is switched off. Set newsletter_sending_enabled to true in Terraform to allow approval.'
+        );
+        expect(withoutSentence(answerOf(moved))).toEqual(withoutSentence(answerOf(approved)));
         expect(moving.store.readDoc).not.toHaveBeenCalled();
         expectNothingMoved(moving);
       }

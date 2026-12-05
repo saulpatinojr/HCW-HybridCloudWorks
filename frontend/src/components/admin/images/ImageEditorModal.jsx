@@ -106,7 +106,7 @@ function EditorPreviewPane({ file, itemUrl, alt, previewTransform, output, forma
     );
   }
   return (
-    <div className="flex flex-col items-center justify-center rounded-lg border bg-muted/40 p-3 min-h-60 overflow-hidden">
+    <div className="flex flex-col items-center justify-center rounded-xl border bg-muted/40 p-3 min-h-60 overflow-hidden">
       {content}
       {output.width > 0 && output.height > 0 && (
         <p className="mt-2 text-xs text-muted-foreground">

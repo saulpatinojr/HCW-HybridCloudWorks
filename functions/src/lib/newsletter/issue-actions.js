@@ -19,7 +19,8 @@
  * whole list), so it makes the two checks an approval makes before it, from
  * the same functions (send-checks.js, #2036): sending is switched on, and a
  * reply-to address is saved. Either refusal comes before Resend is asked for
- * anything, so the scheduled send stays exactly as it was.
+ * anything, so the scheduled send stays exactly as it was; its sentence speaks
+ * of rescheduling, not approval (#2049).
  *
  * `createIssueActions(deps)` takes the admin factory's own readers and
  * presenters so an issue is read, rendered and shown exactly as the other
@@ -209,7 +210,7 @@ const changedDuringReschedule = (broadcastId, scheduledAt) =>
  */
 async function prepareReschedule(deps, issue, context) {
   const settings = await deps.readSettings();
-  const notReady = settingsNotReady(settings);
+  const notReady = settingsNotReady(settings, 'reschedule');
   if (notReady) return { response: notReady };
   const rendered = await deps.renderChosenDesign(
     issue,
@@ -309,7 +310,7 @@ export function createIssueActions(deps) {
         label: 'rescheduleNewsletter',
         verb: 'reschedule',
         needsResend: true,
-        gate: () => sendingSwitchedOff(deps),
+        gate: () => sendingSwitchedOff(deps, 'reschedule'),
         parse: (body) => parseScheduledAt(body.scheduledAt, deps.now().getTime()),
         allowed: scheduledWithBroadcast,
         refusal: (status) => `Only a scheduled issue can be rescheduled; this issue is ${status}.`,

@@ -14,6 +14,7 @@ export const TABS = Object.freeze([
   { id: 'alerts', label: 'Alerts' },
   { id: 'checks', label: 'Checks' },
   { id: 'code', label: 'Code and Security' },
+  { id: 'security-findings', label: 'Security findings' },
   { id: 'report', label: 'Report' },
 ]);
 
@@ -42,6 +43,8 @@ export const MOVED_TABS = Object.freeze({
   quality: 'code',
   'code-quality': 'code',
   security: 'code',
+  aikido: 'security-findings',
+  findings: 'security-findings',
   copy: 'report',
 });
 

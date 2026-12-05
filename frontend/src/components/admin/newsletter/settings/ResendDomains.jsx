@@ -13,7 +13,8 @@
  * sending domain stops the newsletter. That stays in Resend's dashboard.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { ChevronDown, ChevronRight, ExternalLink, RefreshCw } from 'lucide-react';
 import { getJSON } from '@/lib/api';
@@ -47,7 +48,7 @@ function DomainItem({ domain, detail, open, onToggle, onDetail }) {
   const Chevron = open ? ChevronDown : ChevronRight;
   const setDetail = useCallback((value) => onDetail(domain.id, value), [domain.id, onDetail]);
   return (
-    <li className="rounded-lg border border-border">
+    <li className="rounded-xl border border-border">
       <button
         type="button"
         className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-left"
@@ -55,13 +56,13 @@ function DomainItem({ domain, detail, open, onToggle, onDetail }) {
         onClick={() => onToggle(domain.id)}
       >
         <Chevron className="h-4 w-4 shrink-0" />
-        <span className="font-medium">{domain.name || domain.id}</span>
+        <span className="min-w-0 break-words font-medium">{domain.name || domain.id}</span>
         <StatusBadge status={detail?.status ?? domain.status} />
         <span className="text-xs text-muted-foreground">{domain.region || '—'}</span>
         <TrackingSummary detail={detail} />
       </button>
       {open && (
-        <div className="border-t border-border p-3">
+        <div className="border-t border-border p-4">
           <DomainDetail id={domain.id} domain={detail} onLoaded={setDetail} />
         </div>
       )}
@@ -138,17 +139,17 @@ export default function ResendDomains() {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 space-y-0">
-        <div className="space-y-1.5">
-          <CardTitle className="text-base">Sending domains</CardTitle>
-          <CardDescription>
-            The domains Resend sends from. Open one for its DNS records, verification and tracking.
-          </CardDescription>
-        </div>
-        <Button variant="outline" size="sm" className="gap-2" onClick={refresh}>
-          <RefreshCw className="h-4 w-4" /> Refresh
-        </Button>
-      </CardHeader>
+      <CardHeading
+        title="Sending domains"
+        titleClassName="text-base"
+        actions={
+          <Button variant="outline" size="sm" className="gap-2" onClick={refresh}>
+            <RefreshCw className="h-4 w-4" /> Refresh
+          </Button>
+        }
+      >
+        The domains Resend sends from. Open one for its DNS records, verification and tracking.
+      </CardHeading>
       <CardContent className="space-y-3">
         {list.error && <Notice>{list.error}</Notice>}
         {list.loading && <Loading>Loading domains…</Loading>}
@@ -170,7 +171,7 @@ export default function ResendDomains() {
           </ul>
         )}
         <DomainAddForm onAdded={added} />
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground last:mb-0">
           Deleting a domain is done in Resend, because it stops the newsletter sending:{' '}
           <a
             href="https://resend.com/domains"

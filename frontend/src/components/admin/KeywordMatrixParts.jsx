@@ -34,9 +34,10 @@ export function deleteCopy(pending) {
 
 export function LiveTester({ testInput, setTestInput, testResult }) {
   return (
-    <div className="p-4 rounded-lg bg-muted border border-border">
+    <div className="p-4 rounded-xl bg-muted border border-border">
       <p className="text-sm font-semibold mb-2">Live test</p>
       <textarea
+        aria-label="Live test text"
         value={testInput}
         onChange={(e) => setTestInput(e.target.value)}
         placeholder="Paste an article title, summary, or comma-separated tags here to see what the matrix would do."

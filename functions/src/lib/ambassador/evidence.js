@@ -1,9 +1,9 @@
 /**
  * Evidence routes (ADR 0033 §4): one thing that happened, manual or imported
  * from a source module with a snapshot of what the source said at link time.
- * Import is idempotent on (sourceModule, sourceId).
+ * Import is idempotent on (sourceModule, sourceId); how a row is stored at
+ * most once is in record-once.js.
  */
-import { createHash } from 'node:crypto';
 import {
   CSV_IMPORT_MAX_CHARS,
   CSV_READERS,
@@ -14,9 +14,12 @@ import { CONTAINER } from './model.js';
 import { evidenceRelevant, inPeriod, parsePeriod } from './readiness.js';
 import { KINDS, byDateDesc, json, loadCreate, stamped } from './steps.js';
 import { str, stringList } from './fields.js';
+import { recordedFrom } from './hand-made-match.js';
+import { emptyOutcome, recordOne } from './record-once.js';
 import { SOURCE_REFUSED, agentKeyIsRefused } from '../record-sources/agent-access.js';
 import { readRecordRows } from '../record-sources/list.js';
-import { isAlreadyExists } from '../cosmos-precondition.js';
+
+export { importedEvidenceId } from './record-once.js';
 
 /** `?key=` filters on the evidence list: the query key, its length cap, the predicate it makes. */
 const EVIDENCE_FILTERS = [
@@ -75,72 +78,17 @@ export async function createEvidence(ctx, request, auth) {
 }
 
 /**
- * The id an imported row is stored under: one per (sourceModule, sourceId),
- * so two imports racing for the same source document collide on the store
- * instead of each persisting a row. Rows imported before this carry a UUID
- * id and are still recognised by their (sourceModule, sourceId).
- */
-export const importedEvidenceId = (sourceModule, sourceId) =>
-  `evidence-import-${createHash('sha1').update(`${sourceModule}:${sourceId}`).digest('hex')}`;
-
-function importedEvidence(ctx, { seed, programIds, sourceModule, sourceId, stamp }, auth) {
-  const doc = stamped(
-    ctx,
-    KINDS.evidence,
-    {
-      description: '',
-      files: [],
-      images: [],
-      technology: [],
-      qualificationPeriod: null,
-      verificationStatus: 'unverified',
-      notes: '',
-      tags: [],
-      ...seed,
-      programIds,
-      snapshot: { ...seed.snapshot, capturedAt: stamp },
-      sourceModule,
-      sourceId,
-    },
-    auth
-  );
-  return { ...doc, id: importedEvidenceId(sourceModule, sourceId) };
-}
-
-/**
- * Persist an imported row atomically. A 409 means another import landed the
- * same (sourceModule, sourceId) first; that row, owner edits included, is
- * kept as it is. Answers the stored row, or null when one already existed.
- */
-async function createImported(ctx, doc) {
-  try {
-    return (await ctx.store.createDoc(CONTAINER, doc)) || doc;
-  } catch (error) {
-    if (!isAlreadyExists(error)) throw error;
-    return null;
-  }
-}
-
-/** The rows already imported from one source, by sourceId — UUID-era rows and deterministic ones alike. */
-async function importedBySource(ctx, sourceModule) {
-  const current = (await ctx.listKind('evidence')).filter((e) => e.sourceModule === sourceModule);
-  return new Map(current.map((e) => [String(e.sourceId), e]));
-}
-
-/**
- * Import every id from one source: a row already imported is reported as
- * `existing`, a source document that is gone as `missing`, the rest created.
+ * Import every id from one source: each is recorded at most once
+ * (recordOne), and a source document that is gone is reported as `missing`.
  */
 async function importFromSource(ctx, { reader, sourceModule, ids, programIds }, auth) {
-  const bySource = await importedBySource(ctx, sourceModule);
-  const created = [];
-  const existing = [];
+  const recorded = await recordedFrom(ctx, sourceModule);
+  const outcome = emptyOutcome();
   const missing = [];
   const stamp = ctx.nowIso();
   for (const sourceId of ids) {
-    const already = bySource.get(sourceId);
-    if (already) {
-      existing.push(already.id);
+    if (recorded.bySource.has(sourceId)) {
+      outcome.existing.push(recorded.bySource.get(sourceId).id);
       continue;
     }
     const source = await ctx.store.readDoc(reader.container, sourceId, sourceId);
@@ -150,14 +98,10 @@ async function importFromSource(ctx, { reader, sourceModule, ids, programIds }, 
       continue;
     }
     const seed = reader.toEvidence(source);
-    const doc = importedEvidence(ctx, { seed, programIds, sourceModule, sourceId, stamp }, auth);
-    const stored = await createImported(ctx, doc);
-    if (stored) {
-      bySource.set(sourceId, stored);
-      created.push(stored);
-    } else existing.push(doc.id);
+    const item = { seed, programIds, sourceModule, sourceId, stamp };
+    await recordOne(ctx, { recorded, outcome }, item, auth);
   }
-  return { created, existing, missing };
+  return { ...outcome, missing };
 }
 
 const unknownSource = () =>
@@ -206,34 +150,24 @@ async function importFromCsv(ctx, request, { reader, readerId, text, programIds 
   const { items, skipped, reasons } = reader.toEvidence(text);
   if (items.length === 0 && skipped === 0)
     return json(400, { error: 'text holds no rows under a header line' });
-  const bySource = await importedBySource(ctx, sourceModule);
-  const created = [];
-  const existing = [];
+  const recorded = await recordedFrom(ctx, sourceModule);
+  const outcome = emptyOutcome();
   const stamp = ctx.nowIso();
   for (const { sourceId, ...rest } of items) {
-    const already = bySource.get(sourceId);
-    if (already) {
-      existing.push(already.id);
-      continue;
-    }
     const seed = { ...rest, tags: [readerId] };
-    const doc = importedEvidence(ctx, { seed, programIds, sourceModule, sourceId, stamp }, auth);
-    const stored = await createImported(ctx, doc);
-    if (stored) {
-      bySource.set(sourceId, stored);
-      created.push(stored);
-    } else existing.push(doc.id);
+    await recordOne(ctx, { recorded, outcome }, { seed, programIds, sourceModule, sourceId, stamp }, auth);
   }
   await ctx.audit('ambassador_evidence_imported', auth, request, {
     reader: readerId,
-    created: created.length,
-    existing: existing.length,
+    created: outcome.created.length,
+    existing: outcome.existing.length,
+    linked: outcome.linked.length,
+    restored: outcome.restored.length,
     skipped,
   });
   return json(200, {
     success: true,
-    created,
-    existing,
+    ...outcome,
     missing: [],
     skipped,
     skippedReasons: reasons,
@@ -264,6 +198,9 @@ function csvText(body) {
  * (sourceModule, sourceId): a row already imported is reported as
  * `existing`, never duplicated, and a row is stored under an id derived
  * from that pair so two imports racing for it cannot both create one.
+ * Since #1983 a row entered by hand for the same work is linked rather than
+ * doubled (`linked`), and a deleted imported row is brought back
+ * (`restored`); see recordOne.
  */
 export async function importEvidence(ctx, request, auth) {
   const body = await ctx.readBody(request, IMPORT_BODY_MAX);
@@ -307,6 +244,8 @@ async function importSourceBody(ctx, request, body, auth) {
     sourceModule,
     created: result.created.length,
     existing: result.existing.length,
+    linked: result.linked.length,
+    restored: result.restored.length,
     missing: result.missing.length,
   });
   return json(200, { success: true, ...result });

@@ -85,7 +85,10 @@ export function parseStorageRef(value) {
   const raw = String(value || '').trim();
   if (!raw) return null;
   if (raw.startsWith(MEDIA_ROUTE_PREFIX)) return fromMediaRoute(raw.split(/[?#]/)[0]);
-  if (!/^https?:\/\//i.test(raw)) return fromPath(raw);
+  // A query string or fragment after a relative path is not part of the
+  // blob name (blob-paths.js allows neither `?` nor `#` in one), so
+  // `covers/a.png?v=2` names the same file as `covers/a.png` (#2094 review).
+  if (!/^https?:\/\//i.test(raw)) return fromPath(raw.split(/[?#]/)[0]);
   try {
     return fromHostedUrl(new URL(raw));
   } catch {

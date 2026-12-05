@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { postJSON, getJSON } from '@/lib/api';
 import { logAdminAction } from '@/lib/auditLog';
-import { unpublishToInspected } from '@/lib/contentWorkflow';
 import { getPublishTargetForItem } from '@/lib/contentModel';
 import {
   getPrePublishFailures,
@@ -14,7 +13,6 @@ export function usePublishWorkflow({ navigate, withImageOverride, setLocalLiveOv
   const [publishingId, setPublishingId] = useState('');
   const [publishError, setPublishError] = useState('');
   const [publishDebug, setPublishDebug] = useState(null);
-  const [unpublishTarget, setUnpublishTarget] = useState(null);
   // Pre-publish validation modal state
   const [publishCandidate, setPublishCandidate] = useState(null);
   const [publishFailures, setPublishFailures] = useState([]);
@@ -85,33 +83,10 @@ export function usePublishWorkflow({ navigate, withImageOverride, setLocalLiveOv
     }
   };
 
-  const handleUnpublish = (item) => {
-    setUnpublishTarget(item);
-  };
-
-  const doUnpublish = async (item) => {
-    setPublishError('');
-    setPublishingId(item.id);
-    try {
-      await unpublishToInspected(
-        item.id,
-        item.contentStatus || '',
-        'Unpublished from Publish pane and returned to preview'
-      );
-      setLocalLiveOverrides((prev) => ({ ...prev, [item.id]: false }));
-    } catch (err) {
-      setPublishError(`Unpublish failed: ${err.message}`);
-    } finally {
-      setPublishingId('');
-    }
-  };
-
   return {
     publishingId,
     publishError,
     publishDebug,
-    unpublishTarget,
-    setUnpublishTarget,
     publishCandidate,
     setPublishCandidate,
     publishFailures,
@@ -120,8 +95,6 @@ export function usePublishWorkflow({ navigate, withImageOverride, setLocalLiveOv
     setAutoPostSocial,
     handlePublishRequest,
     handlePublishNow,
-    handleUnpublish,
-    doUnpublish,
   };
 }
 

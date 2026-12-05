@@ -96,7 +96,6 @@ describe('a Pipeline row keeps its chips inside itself', () => {
         item={item}
         images={images}
         workflow={workflow}
-        isItemLive={() => false}
         imagesOpen={false}
         onToggleImages={nothing}
         onReview={nothing}

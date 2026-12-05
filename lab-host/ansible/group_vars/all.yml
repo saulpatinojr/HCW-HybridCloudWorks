@@ -265,8 +265,8 @@ coder_max_workspaces: 5
 # coder:latest no longer matches the newest numbered tag (seen 2026-11-08), so
 # the pin follows the numbered releases, not latest.
 coder_image: ghcr.io/coder/coder
-coder_image_tag: v2.39.5
-coder_image_digest: sha256:40fade40473a8a143d762f8ba0be07c0239be9932651f22046c0c0b21800552d
+coder_image_tag: v2.40.0
+coder_image_digest: sha256:175abc3dde31fdfa258069c30c23b168a02add283cac732bcefda58a0519a0ef
 # PostgreSQL, a digest of the same kind. Read 2026-09-26: 18 is the newest major
 # (supported to November 2030), its newest numbered tag and postgres:18
 # resolved to the same index, and the registry's Docker-Content-Digest and the
@@ -402,17 +402,26 @@ cosign_checksum: sha256:318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b
 # pulls and runs nothing for that row and says so, renders the route all the
 # same (the name then answers 503 with the site's sentence, and the site's
 # status proxy reads the add-on as unreachable), and asserts a non-empty
-# digest before deploying. The migration row's digest is v0.3.5's image
-# index (#1779), read on 2026-11-23 from Docker Hub's tag record for
-# docker.io/hybridcloudworks/img-mo-lab-addon:v0.3.5 and equal to what the
-# add-on's publish-images run recorded for pinning and attested
-# (`gh attestation verify` against the add-on's repository passed on
-# 2026-11-23, exit 0; the signer is the publish-images workflow at
-# refs/tags/v0.3.5 of HCW-MigrateOrchestrator_AddOn,
-# https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/actions/runs/45220954126,
-# tag on commit 58b4a49a). v0.3.5 is a rebuild with no code change that picks
-# up Debian's glibc fix (libc6 and libc-bin 2.41-12+deb13u5) for
-# CVE-2026-19499 and CVE-2026-5435.
+# digest before deploying. The migration row's digest is v0.3.6's image
+# index (#2009), read on 2026-12-05 from Docker Hub's tag record for
+# docker.io/hybridcloudworks/img-mo-lab-addon:v0.3.6 and equal to the one the
+# add-on's publish-images run pushed and attested at refs/tags/v0.3.6
+# (https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/actions/runs/47458555490,
+# tag on commit 047fa8a9). `gh attestation verify` could not run in the
+# session that pinned it (it could not reach the signing service's trust
+# data), so the attestation was read from GitHub's attestations API instead:
+# one SLSA provenance record for this digest, naming the publish-images
+# workflow at refs/tags/v0.3.6 of HCW-MigrateOrchestrator_AddOn; the role's
+# cosign check verifies the signature on deploy. v0.3.6 is a rebuild with no
+# code change that picks up Debian's openssl fix (libssl3t64 and
+# openssl-provider-legacy 3.5.10-1~deb13u1; this image has no openssl
+# package) for CVE-2026-107494 and
+# CVE-2026-124709, and its zstd fix (libzstd1 1.5.7+dfsg-1+deb13u1) for
+# CVE-2026-124851 (#2009); the tag run's log shows each being installed.
+# From 2026-11-23 to 2026-12-05 the row pinned v0.3.5
+# (digest sha256:0b7ef06dde10b88c3a3301abbf9a3c85bc744fcb9604f085945364e4b686ca50),
+# a rebuild with no code change that picked up Debian's glibc fix (libc6 and
+# libc-bin 2.41-12+deb13u5) for CVE-2026-19499 and CVE-2026-5435 (#1779).
 # From 2026-11-09 to 2026-11-23 the row pinned v0.3.4
 # (digest sha256:41d8ce05c164b40527f438dcfdccce56a6575842ce2bc5c8d693051940a0a61d),
 # a rebuild with no code change that picked up Debian's zlib fix for
@@ -447,10 +456,10 @@ addons:
   - id: migration
     enabled: true
     image: docker.io/hybridcloudworks/img-mo-lab-addon
-    image_tag: "v0.3.5"
-    image_digest: "sha256:0b7ef06dde10b88c3a3301abbf9a3c85bc744fcb9604f085945364e4b686ca50"
+    image_tag: "v0.3.6"
+    image_digest: "sha256:13b50f1ff80c166b7449071f39058a0405e55e79a4d24aaee095e139cbf48df8"
     # ONE REPOSITORY NAME. The add-on's repository was renamed from HCW-AzMigrateOrchestrator_Addon on 2026-10-24, and a
-    # build attestation names the repository that built the image. The image pinned above (v0.3.5) was built after the
+    # build attestation names the repository that built the image. The image pinned above (v0.3.6) was built after the
     # rename and verified against the new name, so the old name is no longer accepted: an image attested under it is
     # refused. Rolling back to v0.3.1 or earlier therefore means putting the old name back here as well.
     attestation_identity_regexp: '^https://github\.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/\.github/workflows/publish-images\.yml@refs/tags/'
@@ -473,17 +482,29 @@ addons:
       AMO_WORKSPACE_PROVIDER: disabled
     secret_env:
       TURNSTILE_SECRET: vault_addon_migration_turnstile_secret
-  # NetworkEyes (#1779). image_digest is the v0.1.4 image INDEX, read on
-  # 2026-11-23 from Docker Hub's tag record for
-  # docker.io/hybridcloudworks/img-ne-lab-addon:v0.1.4, which agreed with the
-  # tag run's log. `gh attestation verify` against HCW-NetworkEyes_AddOn
-  # passed on it on 2026-11-23 (exit 0); the signer is the publish-images
-  # workflow at refs/tags/v0.1.4
-  # (https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/runs/45220987361,
-  # tag on commit 973402e1). v0.1.4 is a rebuild with no code change that picks
-  # up Debian's glibc fix (libc6 and libc-bin 2.41-12+deb13u5) for
-  # CVE-2026-19499 and CVE-2026-5435.
-  # Before it the row pinned v0.1.3
+  # NetworkEyes (#1779, #2009). image_digest is the v0.1.5 image INDEX, read on
+  # 2026-12-05 from Docker Hub's tag record for
+  # docker.io/hybridcloudworks/img-ne-lab-addon:v0.1.5, which agreed with the
+  # tag run's log
+  # (https://github.com/saulpatinojr/HCW-NetworkEyes_AddOn/actions/runs/47458551003,
+  # tag on commit bfa7e69b).
+  # `gh attestation verify` could not run in the session that pinned it (it
+  # could not reach the signing service's trust data), so the attestation was
+  # read from GitHub's attestations API instead: one SLSA provenance record for
+  # this digest, naming the publish-images workflow at refs/tags/v0.1.5 of
+  # HCW-NetworkEyes_AddOn; the role's cosign check verifies the signature on
+  # deploy.
+  # v0.1.5 is a rebuild with no code change that picks up Debian's openssl
+  # fix (openssl, libssl3t64 and openssl-provider-legacy 3.5.10-1~deb13u1)
+  # for CVE-2026-107494 and CVE-2026-124709, and its zstd fix (libzstd1
+  # 1.5.7+dfsg-1+deb13u1) for CVE-2026-124851 (#2009); the tag run's log
+  # shows each being installed.
+  # Before it the row pinned v0.1.4
+  # (digest sha256:42cc86dfa9ed983600f6e116af87963fb116f34f684a88257a091bc2859b2844)
+  # from 2026-11-23 to 2026-12-05, a rebuild with no code change that picked up
+  # Debian's glibc fix (libc6 and libc-bin 2.41-12+deb13u5) for
+  # CVE-2026-19499 and CVE-2026-5435 (#1779; run 45220987361, tag on commit
+  # 973402e1). Before that the row pinned v0.1.3
   # (digest sha256:a7d77470c9f965da019696b7e30b25007b7c98b348c3fc4f38ea47855c6bf6b2)
   # from 2026-11-09 to 2026-11-23. v0.1.3 carries engine 0.1.5: an upload whose
   # resource names contain a word such as "may" no longer fails; the rule set
@@ -495,8 +516,8 @@ addons:
   - id: network-assessment
     enabled: true
     image: docker.io/hybridcloudworks/img-ne-lab-addon
-    image_tag: "v0.1.4"
-    image_digest: "sha256:42cc86dfa9ed983600f6e116af87963fb116f34f684a88257a091bc2859b2844"
+    image_tag: "v0.1.5"
+    image_digest: "sha256:9b56efb88dadf935ab81703bdbf8acf32615c830f38b8298add6aec047c711cb"
     attestation_identity_regexp: '^https://github\.com/saulpatinojr/HCW-NetworkEyes_AddOn/\.github/workflows/publish-images\.yml@refs/tags/'
     port: 18082
     memory: 512m
@@ -520,21 +541,33 @@ addons:
       NA_MAX_ITEMS: "200"
     secret_env:
       TURNSTILE_SECRET: vault_addon_network_assessment_turnstile_secret
-  # Cloud Assessor (#1562, #1600, #1779). image_digest is the v0.1.4 image
-  # INDEX, read on 2026-11-23 from Docker Hub's tag record for
-  # docker.io/hybridcloudworks/img-ca-lab-addon:v0.1.4, which agreed with the
-  # tag run's log. `gh attestation verify` against HCW-CloudAssessor_AddOn
-  # passed on it on 2026-11-23 (exit 0); the signer is the publish-images
-  # workflow at refs/tags/v0.1.4
-  # (https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/runs/45220970802,
-  # tag on commit 979c8e7e). v0.1.4 is a rebuild with no code change that picks
-  # up Debian's glibc fix (libc6 and libc-bin 2.41-12+deb13u5) for
-  # CVE-2026-19499 and CVE-2026-5435.
-  # Before it the row pinned v0.1.3
+  # Cloud Assessor (#1562, #1600, #1779, #2009). image_digest is the v0.1.5
+  # image INDEX, read on 2026-12-05 from Docker Hub's tag record for
+  # docker.io/hybridcloudworks/img-ca-lab-addon:v0.1.5, which agreed with the
+  # tag run's log
+  # (https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn/actions/runs/47458541559,
+  # tag on commit f3a412f3).
+  # `gh attestation verify` could not run in the session that pinned it (it
+  # could not reach the signing service's trust data), so the attestation was
+  # read from GitHub's attestations API instead: one SLSA provenance record for
+  # this digest, naming the publish-images workflow at refs/tags/v0.1.5 of
+  # HCW-CloudAssessor_AddOn; the role's cosign check verifies the signature on
+  # deploy.
+  # v0.1.5 is a rebuild with no code change that picks up Debian's openssl
+  # fix (openssl, libssl3t64 and openssl-provider-legacy 3.5.10-1~deb13u1)
+  # for CVE-2026-107494 and CVE-2026-124709, and its zstd fix (libzstd1
+  # 1.5.7+dfsg-1+deb13u1) for CVE-2026-124851 (#2009); the tag run's log
+  # shows each being installed.
+  # Before it the row pinned v0.1.4
+  # (digest sha256:f49b35daf61795116d168c5295631d8af45b041a1b5cc8ffda92880676fc05d7)
+  # from 2026-11-23 to 2026-12-05, a rebuild with no code change that picked up
+  # Debian's glibc fix (libc6 and libc-bin 2.41-12+deb13u5) for
+  # CVE-2026-19499 and CVE-2026-5435 (#1779; run 45220970802, tag on commit
+  # 979c8e7e). Before that the row pinned v0.1.3
   # (digest sha256:8f4caff82721df06562c000707e23b1d243251af5721f0a9a2b60c8c358692e9)
   # from 2026-11-09 to 2026-11-23, a rebuild with no code change that picked
   # up Debian's zlib fix for CVE-2026-76844 and CVE-2026-85091 (DSA-6613-1).
-  # Before it the row pinned v0.1.2
+  # Before that the row pinned v0.1.2
   # (digest sha256:8865ecf3115bbdeb8581ef2597290bee5e162b9dc23d5c34f5c1d3c5b1cd404c)
   # from 2026-11-05 to 2026-11-09, and v0.1.0
   # (digest sha256:d51be5be6496588d84bc56f843aa45971fab576bf4ee0d14968fd496888d551b)
@@ -544,8 +577,8 @@ addons:
   - id: cloud-assessment
     enabled: true
     image: docker.io/hybridcloudworks/img-ca-lab-addon
-    image_tag: "v0.1.4"
-    image_digest: "sha256:f49b35daf61795116d168c5295631d8af45b041a1b5cc8ffda92880676fc05d7"
+    image_tag: "v0.1.5"
+    image_digest: "sha256:3770b857c38ee75d59673d380583038047bd1808c38afe55cd6b2a51f094ffef"
     attestation_identity_regexp: '^https://github\.com/saulpatinojr/HCW-CloudAssessor_AddOn/\.github/workflows/publish-images\.yml@refs/tags/'
     port: 18083
     memory: 512m
@@ -567,16 +600,27 @@ addons:
   # Cloud Crawler (#1357). The row is here before the site's catalogue row says
   # `available`: the host runs the container first, and the site flips the row
   # (and its frame-src entry) once the status route answers configured and
-  # reachable. image_digest is the v0.3.2 image INDEX (#1779), read on
-  # 2026-11-23 from Docker Hub's tag record for
-  # docker.io/hybridcloudworks/img-cc-lab-addon:v0.3.2, which agreed with the
-  # tag run's log. `gh attestation verify` against HCW-CloudCrawler_AddOn
-  # passed on it on 2026-11-23 (exit 0); the signer is the publish-images
-  # workflow at refs/tags/v0.3.2
-  # (https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/actions/runs/45220993628,
-  # tag on commit 38c1aa60). v0.3.2 is a rebuild with no code change that picks
-  # up Debian's glibc fix (libc6 and libc-bin 2.41-12+deb13u5) for
-  # CVE-2026-19499 and CVE-2026-5435. v0.3.1
+  # reachable. image_digest is the v0.3.3 image INDEX (#2009), read on
+  # 2026-12-05 from Docker Hub's tag record for
+  # docker.io/hybridcloudworks/img-cc-lab-addon:v0.3.3, which agreed with the
+  # tag run's log
+  # (https://github.com/saulpatinojr/HCW-CloudCrawler_AddOn/actions/runs/47458545948,
+  # tag on commit 35de4fad).
+  # `gh attestation verify` could not run in the session that pinned it (it
+  # could not reach the signing service's trust data), so the attestation was
+  # read from GitHub's attestations API instead: one SLSA provenance record for
+  # this digest, naming the publish-images workflow at refs/tags/v0.3.3 of
+  # HCW-CloudCrawler_AddOn; the role's cosign check verifies the signature on
+  # deploy.
+  # v0.3.3 is a rebuild with no code change that picks up Debian's openssl
+  # fix (openssl, libssl3t64 and openssl-provider-legacy 3.5.10-1~deb13u1)
+  # for CVE-2026-107494 and CVE-2026-124709, and its zstd fix (libzstd1
+  # 1.5.7+dfsg-1+deb13u1) for CVE-2026-124851 (#2009); the tag run's log
+  # shows each being installed. v0.3.2
+  # (digest sha256:7438eb9992c8796a6726b56f8a1130748208afccb31d78801936ebcfffaf8958,
+  # run 45220993628) was pinned from 2026-11-23 to 2026-12-05: a rebuild with
+  # no code change that picked up Debian's glibc fix (libc6 and libc-bin
+  # 2.41-12+deb13u5) for CVE-2026-19499 and CVE-2026-5435 (#1779). v0.3.1
   # (digest sha256:262784f9c3a9350eda1730d2e2bc57959f178b6334f9b0dc0d6861c008dd5e4b)
   # was pinned from 2026-11-09 to 2026-11-23: a rebuild of v0.3.0 (engine
   # cloud-crawler-core 0.1.1, which reads a Terraform state or plan as well as
@@ -600,8 +644,8 @@ addons:
   - id: cloud-crawler
     enabled: true
     image: docker.io/hybridcloudworks/img-cc-lab-addon
-    image_tag: "v0.3.2"
-    image_digest: "sha256:7438eb9992c8796a6726b56f8a1130748208afccb31d78801936ebcfffaf8958"
+    image_tag: "v0.3.3"
+    image_digest: "sha256:a51c88d3d7606dc514aa6f8a853a91295942c54ca0135b4587495271cef244e1"
     attestation_identity_regexp: '^https://github\.com/saulpatinojr/HCW-CloudCrawler_AddOn/\.github/workflows/publish-images\.yml@refs/tags/'
     port: 18084
     memory: 512m

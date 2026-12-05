@@ -70,35 +70,46 @@ export function ImageOrderManager({
                 }}
                 onDrop={() => handleDrop(index)}
                 className={[
-                  'flex items-center gap-3 rounded-md border p-2 transition-colors',
+                  'flex items-center gap-2 rounded-md border p-2 transition-colors sm:gap-3',
                   isDragging ? 'opacity-60 border-primary/40 bg-primary/5' : 'border-border',
                   isDragOver ? 'border-primary bg-primary/5' : '',
                 ].join(' ')}
               >
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <GripVertical className="h-4 w-4" />
+                <div className="flex shrink-0 items-center gap-2 text-muted-foreground">
+                  <GripVertical className="h-4 w-4" aria-hidden="true" />
                   <span className="text-xs w-4 text-center">{index + 1}</span>
                 </div>
                 <MediaImage
                   src={image.url}
                   alt={image.label || `Image ${index + 1}`}
-                  className="h-14 w-20 rounded object-cover shrink-0"
+                  className="h-12 w-16 rounded object-cover shrink-0 sm:h-14 sm:w-20"
                   showMissingBadge
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <Badge variant={isHero ? 'default' : 'secondary'} className="text-xs">
+                  {/* The badges wrap onto a second line rather than run past
+                      the box's right edge on a phone (#2064, item 8). */}
+                  <div
+                    className="flex flex-wrap items-center gap-x-2 gap-y-1"
+                    data-testid="image-badges"
+                  >
+                    <Badge
+                      variant={isHero ? 'default' : 'secondary'}
+                      className="max-w-full text-xs"
+                    >
                       {isHero ? 'Hero' : `Secondary ${index}`}
                     </Badge>
                     {image.sourceLabel && (
-                      <Badge variant="outline" className="text-xs">
+                      <Badge
+                        variant="outline"
+                        className="max-w-full text-xs [overflow-wrap:anywhere]"
+                      >
                         {image.sourceLabel}
                       </Badge>
                     )}
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground truncate">{image.url}</p>
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex shrink-0 items-center gap-1">
                   <Button asChild size="icon" variant="ghost" className="h-8 w-8">
                     <a
                       href={safeUrl(resolveMediaUrl(image.url))}

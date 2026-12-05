@@ -16,20 +16,23 @@
  *   Voice & profile  the forge's configuration, moved here whole
  *
  * The session (useForgeSession) is held here so the four workspace tabs
- * share it; `?contentId=` on the URL names the document so a reload comes
- * back to it. The configuration is loaded once for the formats Start offers
+ * share it; `?contentId=` on the URL names the document, so a reload comes
+ * back to it and the Queue's Open, Back and Forward open the one named,
+ * unless that would replace work not yet saved (#2064). The configuration is loaded once for the formats Start offers
  * and the Voice tab edits.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { toneClasses } from '@/lib/status';
 import { useSearchParams } from 'react-router';
 import { Flame, Loader2 } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { getJSON } from '@/lib/api';
 import HubTabs from '@/components/admin/HubTabs';
+import { navItemById } from '@/config/adminNav';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
+import { Button } from '@/components/ui/button';
 import StartTab from '@/components/admin/forge-studio/StartTab';
 import BriefTab from '@/components/admin/forge-studio/BriefTab';
 import DraftTab from '@/components/admin/forge-studio/DraftTab';
@@ -40,13 +43,16 @@ import { TABS, resolveTab } from '@/components/admin/forge-studio/tabs';
 import { useForgeQueue } from '@/components/admin/forge-studio/useForgeQueue';
 import { useForgeSession } from '@/components/admin/forge-studio/useForgeSession';
 
+/**
+ * The "How this works" lines. Kept short enough to fit a small phone without
+ * scrolling (#1951); each tab's own cards say the rest behind their question
+ * marks.
+ */
 const HELP = [
-  'Start: pick how the piece begins. An idea, one of the forge’s formats, a piece already in the pipeline, a URL to scrape, or nothing at all.',
-  'Brief: say what it is for, who reads it, what it becomes (kind) and how it started (idea origin), plus tone, length, topics, sources and the channel it publishes to.',
-  'Draft: the document is created on the Drafts page first (Drafting), the brief is saved on it, then the forge writes, scrubs and grades the first draft. Edit the text; each AI action is one call to the router and is recorded on the document.',
-  'Finish: send it to review, open it in the Editor, schedule it on Publish, or hand it to the Social Hub, Image Prompts or Listen & Learn with its id.',
-  'Queue: several URLs at once. Paste them or import .html files under From a URL; each becomes an entry whose fields you complete one at a time or together, and Save sends the selected entries into the forge with their brief.',
-  'Voice & profile: the voice the forge writes in, the guardrails, the publish threshold and Auto-Forge. Calibration only suggests; you accept each chip.',
+  'Start: pick how a piece begins. An idea, a format, a piece already in the pipeline, a URL, or nothing at all.',
+  'Brief: say what it is for and who reads it. Draft: the document is made on the Drafts page, then the forge writes and grades the first draft.',
+  'Finish: send it to review or hand it to another Page. Queue: forge several URLs at once.',
+  'Voice & profile: the voice the forge writes in, its guardrails and the publish threshold.',
 ];
 
 /** The Voice & profile panel: the configuration read, its failure, or the form. */
@@ -89,6 +95,37 @@ function SessionStatus({ session }) {
   return <span className="text-muted-foreground">Brief in progress: {session.title}</span>;
 }
 
+/** What a held-back open says, by why it was held (forgeSessionActions.js). */
+const HELD_WORDS = Object.freeze({
+  unsaved:
+    'You have changes that are not saved, so the document the address names was not opened. Save or discard your changes to open it.',
+  busy: 'The other document opens when the step under way finishes.',
+});
+
+/**
+ * Says so when the URL names a document the session did not open, because
+ * that would have replaced work not yet saved, or a step is under way
+ * (#2064). Throwing the changes away is the owner's choice, on its own button.
+ */
+function HeldNotice({ session }) {
+  const { opening } = session;
+  if (opening?.status !== 'held') return null;
+  return (
+    <div
+      role="status"
+      data-testid="forge-open-held"
+      className={`flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 text-sm ${toneClasses('warn').box}`}
+    >
+      <span className="min-w-0 flex-1">{HELD_WORDS[opening.reason] || HELD_WORDS.unsaved}</span>
+      {opening.reason === 'unsaved' && (
+        <Button size="sm" variant="outline" onClick={session.discardAndOpen}>
+          Discard my changes and open it
+        </Button>
+      )}
+    </div>
+  );
+}
+
 /**
  * The Forge Studio page (see the header): its tabs, chosen by `?tab=`, over one
  * forge session whose content id is kept in the address.
@@ -100,20 +137,33 @@ export default function ForgeStudioPage() {
   const [config, setConfig] = useState(null);
   const [configError, setConfigError] = useState(null);
 
+  // Each change builds on the last one written, not on the address this
+  // render saw: Start clears `contentId` and then changes the tab in the same
+  // click, and building both from the old address put the old document's id
+  // back, which the session would then open over the new start (#2064).
+  const latestParams = useRef(searchParams);
+  useLayoutEffect(() => {
+    latestParams.current = searchParams;
+  }, [searchParams]);
   const setParams = useCallback(
     (changes) => {
-      const next = new URLSearchParams(searchParams);
+      const next = new URLSearchParams(latestParams.current);
       for (const [key, value] of Object.entries(changes)) {
         if (value) next.set(key, value);
         else next.delete(key);
       }
+      latestParams.current = next;
       setSearchParams(next);
     },
-    [searchParams, setSearchParams]
+    [setSearchParams]
   );
 
+  // The session follows `?contentId=`: it opens the document the URL names on
+  // arrival and whenever the URL changes (Open, Back, Forward), and holds back
+  // when that would replace work not yet saved (#2064).
   const session = useForgeSession({
-    initialContentId: searchParams.get('contentId') || '',
+    address: searchParams.get('contentId') || '',
+    enabled: authReady,
     onContentId: (id) => setParams({ contentId: id || '' }),
   });
   const queue = useForgeQueue({ enabled: authReady });
@@ -131,15 +181,6 @@ export default function ForgeStudioPage() {
     if (!authReady) return;
     loadConfig();
   }, [authReady, loadConfig]);
-
-  // A `?contentId=` on arrival (a bookmark, a reload) reopens that document.
-  const { contentId, doc, loading, loadDoc } = session;
-  useEffect(() => {
-    if (!authReady || !contentId || doc || loading) return;
-    loadDoc(contentId);
-    // loadDoc is stable per contentId; re-running on `doc`/`loading` would loop.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authReady, contentId]);
 
   const setTab = (id) => {
     if (id === activeTab) return;
@@ -219,21 +260,23 @@ export default function ForgeStudioPage() {
   const headerStatus = session.doc || session.title ? <SessionStatus session={session} /> : null;
 
   return (
-    <div className="max-w-6xl space-y-6">
+    // No width of its own: the Page fills the admin's content column (#1951).
+    <div className="space-y-6">
       <PageHeader icon={Flame} status={headerStatus} help={HELP} />
 
       {session.error && (
         <div
           role="alert"
-          className="rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+          className="rounded-xl border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive"
         >
           {session.error}
         </div>
       )}
+      <HeldNotice session={session} />
       {session.notice && (
         <div
           role="status"
-          className={`rounded-md border px-4 py-3 text-sm ${toneClasses('ok').box}`}
+          className={`rounded-xl border px-4 py-3 text-sm ${toneClasses('ok').box}`}
         >
           {session.notice}
         </div>
@@ -244,7 +287,7 @@ export default function ForgeStudioPage() {
         active={activeTab}
         onSelect={setTab}
         idPrefix="forge-studio"
-        label="Forge Studio"
+        label={navItemById('forge-studio').label}
       >
         <div className="pt-4">{panel}</div>
       </HubTabs>

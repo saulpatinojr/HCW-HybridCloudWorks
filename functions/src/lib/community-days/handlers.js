@@ -194,7 +194,7 @@ async function estimateInputs({ store, env }, eventId) {
   const { topics, bio, from } = await readTopics({ store }, cache.talks);
   if (topics.length === 0 && !bio) {
     throw new EstimateRefusedError(
-      'There are no talk topics to compare the event with. Add a topic or session titles to an event on the Speaking hub (Upcoming → Enrich), or a bio on its Settings tab, then try again.',
+      'There are no talk topics to compare the event with. Add a topic or session titles to an event on the Speaking page (Upcoming → Enrich), or a bio on its Settings tab, then try again.',
       { code: 'NO_TOPICS' }
     );
   }

@@ -93,7 +93,7 @@ function durationOf(raw) {
 export function parseResultWrite(body) {
   const probeId = String(body?.probeId ?? '').trim();
   const entry = healthProbe(probeId);
-  if (!entry) return { problem: 'probeId must name a probe in the Health Hub registry' };
+  if (!entry) return { problem: 'probeId must name a probe in the Health page registry' };
   const status = normalizeStatus(body?.status);
   if (!status) {
     return { problem: 'status must be one of healthy, degraded, critical, offline or unknown' };

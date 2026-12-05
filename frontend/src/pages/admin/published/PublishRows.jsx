@@ -79,7 +79,7 @@ function StagedImagesPanel({ item, displayItem, images }) {
       <div className="mt-3">
         <ImageGalleryPicker
           provider={getItemProvider(displayItem)}
-          title="Add From Image Gallery"
+          title="From Image Gallery"
           onSelect={(galleryItem) =>
             images.attachDraftImage(item.id, displayItem, galleryItem.imageUrl)
           }
@@ -104,20 +104,11 @@ function StagedImagesPanel({ item, displayItem, images }) {
 
 /**
  * One item staged for publishing. `workflow` is the publish workflow's state
- * and handlers; `images` the image-order drafts; `isItemLive` reads the row's
- * live flag with any local change applied.
+ * and handlers; `images` the image-order drafts. The Page lists only items
+ * that are not live, so the row's one action is Publish (#2064).
  */
-export function StagedRow({
-  item,
-  images,
-  workflow,
-  isItemLive,
-  imagesOpen,
-  onToggleImages,
-  onReview,
-}) {
+export function StagedRow({ item, images, workflow, imagesOpen, onToggleImages, onReview }) {
   const displayItem = images.withImageOverride(item);
-  const isLive = isItemLive(displayItem);
   const working = workflow.publishingId === item.id || workflow.validatingId === item.id;
   const title = displayItem.Title || displayItem.title;
   return (
@@ -153,23 +144,16 @@ export function StagedRow({
             <Images className="h-4 w-4 mr-2" />
             Images
           </Button>
-          {/* publishContent and unpublishContentToInspected are
-              publisher routes (lib/cms/publish.js,
-              lib/content-workflow.js); below that role the
-              button says so instead of answering with a 403. */}
-          <RoleGate
-            minRole="publisher"
-            reason="Publishing and unpublishing need the publisher role."
-          >
+          {/* publishContent is a publisher route (lib/cms/publish.js);
+              below that role the button says so instead of answering
+              with a 403. */}
+          <RoleGate minRole="publisher" reason="Publishing needs the publisher role.">
             <Button
               size="sm"
-              variant={isLive ? 'outline' : 'default'}
-              onClick={() =>
-                isLive ? workflow.handleUnpublish(item) : workflow.handlePublishRequest(item)
-              }
+              onClick={() => workflow.handlePublishRequest(item)}
               disabled={working}
             >
-              {getPublishButtonContent(working, isLive)}
+              {getPublishButtonContent(working)}
             </Button>
           </RoleGate>
         </div>

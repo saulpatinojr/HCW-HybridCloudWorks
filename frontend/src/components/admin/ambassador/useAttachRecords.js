@@ -58,7 +58,11 @@ async function saveAttached(context, ids) {
     toast({ title: ATTACH_WORDS.notAttached, description: refusal, variant: 'destructive' });
     return false;
   }
-  return Boolean(await hub.writes.attachEvidence(application.id, withAttached(application, ids)));
+  // The version read goes with the save, so one made from an older copy is refused (#1983).
+  const etag = application._etag || null;
+  return Boolean(
+    await hub.writes.attachEvidence(application.id, withAttached(application, ids), etag)
+  );
 }
 
 /** Both steps. True when the records chosen are attached (or there was nothing left to attach). */

@@ -103,6 +103,10 @@ const FUNCTION_TIMEOUT_MS = {
   'cms/cloudflare/status': 35000,
   'cms/cloudflare/purge': 35000,
   'cms/cloudflare/dns': 50000,
+  // The Security findings tab: the server may take 15 s to sign in to Aikido,
+  // 30 s to read the open issues and 30 s for the workspace's name (75 s at
+  // worst, lib/security-findings/); the client waits a little longer.
+  'cms/security-findings': 80000,
 };
 const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
 const SAFE_RETRY_FUNCTIONS = new Set([
@@ -224,6 +228,11 @@ function attachRefusalHints(error, errData) {
     error.retryAfterSeconds = errData.retryAfterSeconds;
   }
   if (typeof errData?.code === 'string') error.code = errData.code;
+  // Why a chosen newsletter template cannot be used (TEMPLATE_UNUSABLE): the
+  // refusal's sentence points at this field instead of repeating it (#2049).
+  if (typeof errData?.templateProblem?.message === 'string') {
+    error.templateProblem = { message: errData.templateProblem.message };
+  }
 }
 
 /** A correlation id in a shape that cannot carry a sentence: an invocation id, a UUID, a traceparent. */
