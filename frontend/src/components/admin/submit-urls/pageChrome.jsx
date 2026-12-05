@@ -51,8 +51,9 @@ export function SelectionSummaryCard({
       </CardHeading>
       <CardContent className="flex flex-wrap gap-2">
         <Badge variant="outline">Provider: {resolvedProvider}</Badge>
+        {/* One badge: "Type" and "Target" were both drawn from this one value,
+            so they always said the same thing (#2064). */}
         <Badge variant="outline">Type: {getPublishTargetLabel(contentType)}</Badge>
-        <Badge variant="outline">Target: {getPublishTargetLabel(contentType)}</Badge>
         {contentType === 'blog' && (
           <Badge variant="outline">
             Landing: {resolvedBlogLandingProvider || 'Match provider'}

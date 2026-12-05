@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { toneClasses } from '@/lib/status';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { usePublicData } from '@/hooks/usePublicData';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { toDate } from '@/lib/dateUtils';
@@ -15,9 +15,9 @@ import StatusBadge from '@/components/admin/shared/StatusBadge';
 import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
 import { getJSON } from '@/lib/api';
 import { UNPUBLISH_FROM_EDITOR } from '@/lib/offSiteWords';
-import { useContentTransitions } from './queue/useContentTransitions';
 import ArchiveBoard from './editor-list/ArchiveBoard';
 import LiveItemRow from './editor-list/LiveItemRow';
+import { useLiveRowActions } from './editor-list/useLiveRowActions';
 import {
   ARCHIVED_STATUS,
   TYPE_BADGE,
@@ -25,6 +25,7 @@ import {
   filterAndSortLiveItems,
   getContentType,
   getProviderDisplay,
+  getTypeLabel,
 } from './editor-list/editorItems';
 import { PenLine, Search, Loader2, Clock3, PenTool } from 'lucide-react';
 
@@ -63,7 +64,7 @@ function DraftItemRow({ item }) {
           <span
             className={`inline-flex px-1.5 py-0.5 rounded text-xs font-medium ${TYPE_BADGE[type] || TYPE_BADGE.blog}`}
           >
-            {type}
+            {getTypeLabel(item)}
           </span>
           <StatusBadge content={item} size="xs" />
           <TaxonomyChips item={item} className="max-w-full" />
@@ -97,7 +98,6 @@ function DraftItemRow({ item }) {
 
 /** The Editor: pre-live drafts, the live board with its filters and actions, and the Archive board. */
 export default function EditorListPage() {
-  const navigate = useNavigate();
   const { authReady } = useAuthReady();
 
   const listContent = (qs) => getJSON(`cms/content?${qs}`).then((res) => res.items || []);
@@ -107,6 +107,11 @@ export default function EditorListPage() {
   // read alone is re-keyed, so the page shows on the live board without a
   // reload (the archive board drops its own row).
   const [liveRead, setLiveRead] = useState(0);
+  // An archive on a live row moves the page from the live board to the
+  // Archive board: both reads are re-keyed after it succeeds, so the row
+  // leaves at once. It stayed until a reload, and a second press then got
+  // the server's "Invalid transition" (#2064).
+  const [archivedRead, setArchivedRead] = useState(0);
   const {
     data: liveItems,
     loading: liveLoading,
@@ -121,7 +126,7 @@ export default function EditorListPage() {
     error: archiveError,
   } = usePublicData(
     () => listContent(`status=${ARCHIVED_STATUS}&limit=${LIST_PAGE}`),
-    authReady ? `editor:archived:${attempt}` : ''
+    authReady ? `editor:archived:${attempt}:${archivedRead}` : ''
   );
   const {
     data: draftItems,
@@ -146,14 +151,14 @@ export default function EditorListPage() {
   const [typeFilter, setTypeFilter] = useState('all');
 
   // Action state
-  const [actionId, setActionId] = useState('');
-  const [localActionError, setActionError] = useState('');
   const [unpublishTarget, setUnpublishTarget] = useState(null);
   const [archiveTarget, setArchiveTarget] = useState(null);
-  // Archive and unpublish through the shared transitions (ADR 0033 §2); the
-  // server records both, so no client audit row is written here.
-  const transitions = useContentTransitions();
-  const actionError = localActionError || Object.values(transitions.errors).find(Boolean) || '';
+  const { actionId, actionError, doUnpublish, doArchive } = useLiveRowActions({
+    onArchived: () => {
+      setLiveRead((n) => n + 1);
+      setArchivedRead((n) => n + 1);
+    },
+  });
 
   // Live counts
   const counts = useMemo(() => {
@@ -182,36 +187,6 @@ export default function EditorListPage() {
     { key: 'coder_corner', label: `Code (${counts.coder_corner})` },
     { key: 'news', label: `News / RSS (${counts.news})` },
   ];
-
-  // ── Actions ──────────────────────────────────────────────────────────────
-
-  /**
-   * Recall an item from the Editor board to the Review Queue, noting in the
-   * review the status it left.
-   */
-  const doUnpublish = async (item) => {
-    setActionError('');
-    setActionId(item.id);
-    const currentStatus = item.contentStatus || '';
-    const result = await transitions.recall(item.id, {
-      currentStatus,
-      reviewNotes: `Unpublished from Editor board (was ${currentStatus || 'unknown'}) - returned to review queue`,
-    });
-    setActionId('');
-    if (result) navigate('/admin/review-queue');
-  };
-
-  /** Archive an item from the Editor board through the shared transition, with Live off. */
-  const doArchive = async (item) => {
-    setActionError('');
-    setActionId(item.id);
-    await transitions.transition(item, ARCHIVED_STATUS, {
-      markLive: false,
-      reviewNotes: 'Archived from Editor board',
-      label: 'Archive',
-    });
-    setActionId('');
-  };
 
   /** The search and type filters, the error or truncation line, then the drafts and live rows. */
   function renderLiveBoardSection() {
@@ -359,7 +334,7 @@ export default function EditorListPage() {
       <ConfirmModal
         open={Boolean(archiveTarget)}
         title="Archive this article?"
-        description="This removes it from the live site and moves it to the Archive board. It won't appear in the publish queue."
+        description="This removes it from the live site and moves it to the Archive board below. It is not listed on the Publish page or the Review Queue until it is restored."
         confirmLabel="Archive"
         onConfirm={() => {
           const item = archiveTarget;

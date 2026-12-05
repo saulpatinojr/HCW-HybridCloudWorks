@@ -255,7 +255,7 @@ function ImageManagerCard({ images, provider, saving, actions }) {
         />
         <ImageGalleryPicker
           provider={provider}
-          title="Add From Image Gallery"
+          title="From Image Gallery"
           onSelect={actions.handleAttachReviewImage}
         />
         <Button

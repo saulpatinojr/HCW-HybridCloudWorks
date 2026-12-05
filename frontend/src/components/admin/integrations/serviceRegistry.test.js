@@ -398,6 +398,16 @@ describe('the service registry', () => {
         data: { data: { remainingCredits: 0 } },
       });
       await expect(runnerFor('firecrawl')()).resolves.toBe('Connected — 0 credits remaining.');
+      // A count below zero is not a balance Firecrawl documents: the card
+      // says no usable count came back, not "-1 credits remaining" (#2064).
+      postJSON.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        data: { data: { remainingCredits: -1 } },
+      });
+      await expect(runnerFor('firecrawl')()).resolves.toBe(
+        'Connected to Firecrawl, but no usable credit count came back.'
+      );
       postJSON.mockResolvedValueOnce({ ok: false, status: 401, error: 'Unauthenticated' });
       await expect(runnerFor('replicate')()).rejects.toThrow(/Unauthenticated/);
     });

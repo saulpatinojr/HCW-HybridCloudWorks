@@ -1,5 +1,5 @@
 /**
- * "Images: re-host hotlinked" — the #374 backfill, on the Publish page.
+ * "Hotlinked images" (its button: "List hotlinked images") — the #374 backfill, on the Publish page.
  *
  * Articles published before the publish-time step existed still load their
  * body images from the site they were ingested from, and at least one of
@@ -273,7 +273,7 @@ export default function RehostImagesPanel() {
       title="Hotlinked images"
       description="Published articles whose body still loads images from another site. The button lists them and changes nothing; an article is changed only when you press Re-host selected."
       icon={Images}
-      toggleLabel="Images: re-host hotlinked"
+      toggleLabel="List hotlinked images"
       open={open}
       onToggle={toggleOpen}
       error={error}

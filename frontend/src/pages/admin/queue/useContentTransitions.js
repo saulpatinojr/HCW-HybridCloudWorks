@@ -138,11 +138,16 @@ export function useContentTransitions({ onTransitioned } = {}) {
     [transition]
   );
 
-  /** published/approved → inspected through the publisher-only unpublish route. */
+  /**
+   * published/approved → inspected through the publisher-only unpublish route.
+   * `label` names the failure after the button that was pressed: "Recall"
+   * on the review board, "Unpublish" on the Editor list, which said "Recall
+   * failed" under a button called Unpublish (#2064).
+   */
   const recall = useCallback(
-    (itemOrId, { currentStatus = '', reviewNotes } = {}) => {
+    (itemOrId, { currentStatus = '', reviewNotes, label = 'Recall' } = {}) => {
       const contentId = idOf(itemOrId);
-      return run(contentId, 'recalling', 'Recall', () =>
+      return run(contentId, 'recalling', label, () =>
         unpublishToInspected(
           contentId,
           currentStatus,

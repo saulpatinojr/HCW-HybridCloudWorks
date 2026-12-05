@@ -99,7 +99,20 @@ export function endpointRows(endpoints = [], catalogue = []) {
  * @param {{ keyedRequestsPerMinute?: number }} limits
  */
 export function connectionValues(address, limits = {}) {
-  const perMinute = limits?.keyedRequestsPerMinute ?? 120;
+  // The limit is the server's to state. With no number in its answer the row
+  // is left out: it used to say "120 requests a minute" from a guess here,
+  // which the owner would then pass on to an organizer (#2064).
+  const perMinute = Number(limits?.keyedRequestsPerMinute);
+  const limitRow =
+    Number.isFinite(perMinute) && perMinute > 0
+      ? [
+          {
+            field: 'Limit',
+            value: `${perMinute} requests a minute per key`,
+            note: 'Beyond it the API answers 429 with a Retry-After header.',
+          },
+        ]
+      : [];
   return [
     {
       field: 'Base URL',
@@ -116,11 +129,7 @@ export function connectionValues(address, limits = {}) {
       value: `GET ${address.url}/status`,
       note: 'Harmless. Answers which scopes the key has.',
     },
-    {
-      field: 'Limit',
-      value: `${perMinute} requests a minute per key`,
-      note: 'Beyond it the API answers 429 with a Retry-After header.',
-    },
+    ...limitRow,
   ];
 }
 

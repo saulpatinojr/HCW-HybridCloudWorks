@@ -226,9 +226,12 @@ async function testFirecrawl() {
   // https://docs.firecrawl.dev/api-reference/endpoint/credit-usage).
   const body = unwrapProxy(await postJSON('connectionProbe', { probe: 'firecrawl' }), 'Firecrawl');
   const credits = body?.data?.remainingCredits;
-  return Number.isFinite(credits)
-    ? `Connected — ${credits} credits remaining.`
-    : 'Connected to Firecrawl.';
+  if (!Number.isFinite(credits)) return 'Connected to Firecrawl.';
+  // Firecrawl's page does not say what a count below zero means, so the card
+  // does not guess: it says the key works and that no usable count came
+  // back. It read "-1 credits remaining" before (#2064).
+  if (credits < 0) return 'Connected to Firecrawl, but no usable credit count came back.';
+  return `Connected — ${credits} credits remaining.`;
 }
 
 /**
