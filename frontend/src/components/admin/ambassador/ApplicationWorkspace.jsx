@@ -178,8 +178,8 @@ function RequirementChecklist({ program, application, evidence, readiness, onTog
               <p className="text-sm font-medium">
                 {req.label}{' '}
                 <span className="text-xs text-muted-foreground">
-                  · at least {req.minCount} from{' '}
-                  {req.evidenceTypes.map(sourceLabel).join(', ') || 'any source'}
+                  · from {req.evidenceTypes.map(sourceLabel).join(', ') || 'any source'}, at least{' '}
+                  {req.minCount}
                 </span>
               </p>
               {row && (
@@ -188,8 +188,8 @@ function RequirementChecklist({ program, application, evidence, readiness, onTog
                   status={{
                     id: row.met ? 'met' : 'open',
                     label: row.met
-                      ? `Met · ${row.count}/${row.minCount}`
-                      : `Open · ${row.count}/${row.minCount}`,
+                      ? `Met · evidence ${row.count} of ${row.minCount}`
+                      : `Open · evidence ${row.count} of ${row.minCount}`,
                     tone: row.met ? 'ok' : 'warn',
                     help: req.description,
                   }}
