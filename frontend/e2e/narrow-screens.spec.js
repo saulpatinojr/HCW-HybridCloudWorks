@@ -107,6 +107,7 @@ test.describe('admin screens on a 360-pixel phone (#2064)', () => {
   // and Publish buttons ended at 390 and 489, past the screen, in a right-hand
   // column about 170 pixels wide that clipped them rather than scrolled.
   const LONG = 'Made-up-name-with-no-spaces-that-runs-on-and-on-for-the-test';
+  const REQUIRES_ACTIONS = new Set(['architecture', 'framework']);
   for (const type of ['blog', 'architecture', 'framework', 'coder_corner']) {
     test(`the ${type} review board with long chips stays on the screen`, async ({
       page,
@@ -136,7 +137,10 @@ test.describe('admin screens on a 360-pixel phone (#2064)', () => {
       expect(await overflowPastScreen(page)).toBeLessThanOrEqual(0);
       for (const name of ['Save Draft', 'Publish']) {
         const button = page.getByRole('button', { name, exact: true });
-        if ((await button.count()) === 0) continue;
+        // These two boards always draw both buttons, and they are the ones the
+        // layout fix keeps on the screen, so a missing button fails the test.
+        if (REQUIRES_ACTIONS.has(type)) await expect(button).toHaveCount(1);
+        else if ((await button.count()) === 0) continue;
         const box = await button.boundingBox();
         expect(box.x + box.width, name).toBeLessThanOrEqual(PHONE.width);
       }
