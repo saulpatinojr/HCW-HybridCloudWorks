@@ -54,6 +54,7 @@ import { createAgentHealthCheck } from '../lib/timers/agent-health.js';
 import { createDeliveryMonitorWatch } from '../lib/timers/delivery-monitor-watch.js';
 import { createServerDeployWatch } from '../lib/server-deploy/watch.js';
 import { createCostWatch } from '../lib/cost/watch.js';
+import { createSecurityFindingsWatch } from '../lib/security-findings/watch.js';
 import { createMainHistoryReader } from '../lib/labs/drift.js';
 import { createCoderStatusHandlers } from '../lib/labs/coder-status.js';
 import { createTempStorageCleanup } from '../lib/timers/temp-storage.js';
@@ -309,7 +310,9 @@ timer('checkAgentHealth', 'CHECK_AGENT_HEALTH', '0 */5 * * * *', (context) =>
   // #1971; the same public API, no secret, no new timer).
   // Last, the Cost page's snapshot is refreshed every few hours and a budget,
   // credit or renewal warning is said once on Telegram (cost/watch.js, ADR
-  // 0039; same reasoning, no new timer).
+  // 0039; same reasoning, no new timer). And every six hours Aikido's open
+  // findings are read for the Dashboard, and said once on Telegram while
+  // critical, high or past-due ones are open (security-findings/watch.js).
   createAgentHealthCheck({
     store,
     notifier: createNotifier({ store, log: context }),
@@ -323,6 +326,11 @@ timer('checkAgentHealth', 'CHECK_AGENT_HEALTH', '0 */5 * * * *', (context) =>
     }),
     deployWatch: createServerDeployWatch({ store, log: context }),
     costWatch: createCostWatch({
+      store,
+      notifier: createNotifier({ store, log: context }),
+      log: context,
+    }),
+    securityWatch: createSecurityFindingsWatch({
       store,
       notifier: createNotifier({ store, log: context }),
       log: context,

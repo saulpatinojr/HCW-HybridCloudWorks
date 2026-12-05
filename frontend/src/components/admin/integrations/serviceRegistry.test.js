@@ -64,6 +64,7 @@ describe('the service registry', () => {
       'Replicate',
       'Cloud pricing cache',
       'Qlty',
+      'Aikido',
       // 2026-11-22: two sign-ins the hub lists and does not hold.
       'GitHub Copilot code review',
       // 2026-11-24: Muse's read-only secret and Terraform's keyless sign-in.
@@ -186,6 +187,7 @@ describe('the service registry', () => {
       // A paid plan since 2026-11-25 (#1848).
       'firecrawl',
       'qlty',
+      'aikido',
       'copilot-review',
       // #1905: free today; a paid plan would be a subscription.
       'cloudflare',
@@ -502,6 +504,7 @@ describe('the service registry', () => {
         ['youtube', 'youtube'],
         ['resend', 'resend'],
         ['qlty', 'qlty'],
+        ['aikido', 'aikido'],
         ['community-days', 'communityDays'],
       ]) {
         postJSON.mockResolvedValueOnce({ ok: true, status: 200, data: {} });
@@ -515,7 +518,15 @@ describe('the service registry', () => {
       // so a runner that does not read `ok` says Connected for a 401. That
       // defect has now been written three times in this file's history, which
       // is why every new runner gets this test.
-      for (const id of ['telegram', 'podbean', 'youtube', 'qlty', 'replicate', 'firecrawl']) {
+      for (const id of [
+        'telegram',
+        'podbean',
+        'youtube',
+        'qlty',
+        'aikido',
+        'replicate',
+        'firecrawl',
+      ]) {
         postJSON.mockResolvedValueOnce({
           ok: false,
           status: 401,
