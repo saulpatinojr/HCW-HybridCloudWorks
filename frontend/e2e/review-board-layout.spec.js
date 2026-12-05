@@ -68,3 +68,54 @@ test.describe('the Architecture review board on a desktop (#2054)', () => {
     });
   }
 });
+
+/**
+ * The blog review board's collapsible cards (Summary and the post's content)
+ * opened on a mouse click only (#2054). Their heading now holds a real button,
+ * so the keyboard reaches it with Tab and opens it with Enter or Space. A
+ * browser is used because only a real browser turns those keys into a click.
+ */
+test.describe('the blog review board from the keyboard (#2054)', () => {
+  test.skip(({ isMobile }) => isMobile, 'a keyboard test');
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('Tab reaches the Summary card, and Enter and Space open and close it', async ({
+    page,
+    identity,
+  }) => {
+    identity.answerApi('cms/content/item', {
+      ok: true,
+      item: {
+        id: 'item-1',
+        type: 'blog',
+        Title: 'A made-up review item',
+        contentStatus: 'inspected',
+        summary: 'Made-up summary.',
+        content: 'Made-up words.',
+      },
+    });
+    await identity.signIn('/admin/review-queue/item-1');
+    const button = page.getByRole('button', { name: 'Summary', exact: true });
+    await expect(button).toBeVisible();
+    const before = await button.getAttribute('aria-expanded');
+
+    // Tab from the top of the page until the Summary button has focus.
+    let reached = false;
+    for (let i = 0; i < 80 && !reached; i += 1) {
+      await page.keyboard.press('Tab');
+      reached = await button.evaluate((el) => el === document.activeElement);
+    }
+    expect(reached, 'Tab reaches the Summary button').toBe(true);
+
+    const opposite = before === 'true' ? 'false' : 'true';
+    await page.keyboard.press('Enter');
+    await expect(button).toHaveAttribute('aria-expanded', opposite);
+    await page.keyboard.press('Space');
+    await expect(button).toHaveAttribute('aria-expanded', before);
+    // Whichever press opened it, the button names the panel it opened.
+    if ((await button.getAttribute('aria-expanded')) !== 'true') await page.keyboard.press('Enter');
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    const panel = await button.getAttribute('aria-controls');
+    await expect(page.locator(`[id="${panel}"]`)).toContainText('Made-up summary.');
+  });
+});

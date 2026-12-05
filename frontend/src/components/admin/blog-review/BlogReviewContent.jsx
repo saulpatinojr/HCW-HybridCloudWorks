@@ -66,7 +66,7 @@ function SourceUrlCard({ sourceUrl }) {
 }
 
 /** A card header that toggles its body, with the open/closed icon pair the card chose. */
-function CollapsibleHeader({
+export function CollapsibleHeader({
   icon: Icon,
   title,
   titleClassName,
@@ -75,16 +75,26 @@ function CollapsibleHeader({
   openIcon: OpenIcon,
   closedIcon: ClosedIcon,
   trailing,
+  controls,
 }) {
   const Indicator = expanded ? OpenIcon : ClosedIcon;
   const indicator = <Indicator className="h-4 w-4 text-muted-foreground" />;
   return (
-    <CardHeader
-      className="cursor-pointer hover:bg-muted/50 transition-colors flex flex-row items-center justify-between"
-      onClick={onToggle}
-    >
-      <CardTitle className={`${titleClassName} flex items-center gap-2`}>
-        <Icon className="h-4 w-4" /> {title}
+    // The heading holds a real button (the accordion pattern), so the card
+    // opens from the keyboard as well as the mouse; its after: layer covers
+    // the whole header, so a click anywhere on it still toggles.
+    <CardHeader className="relative hover:bg-muted/50 transition-colors flex flex-row items-center justify-between">
+      <CardTitle className={titleClassName}>
+        <button
+          type="button"
+          aria-expanded={expanded}
+          // Named only while the panel is drawn, so it never points at nothing.
+          aria-controls={expanded ? controls : undefined}
+          onClick={onToggle}
+          className="flex items-center gap-2 rounded-sm text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Icon className="h-4 w-4" aria-hidden="true" /> {title}
+        </button>
       </CardTitle>
       {trailing ? (
         <div className="flex items-center gap-2">
@@ -99,6 +109,7 @@ function CollapsibleHeader({
 }
 
 function SummaryCard({ summary, expanded, onToggle }) {
+  const panelId = React.useId();
   return (
     <Card>
       <CollapsibleHeader
@@ -109,9 +120,10 @@ function SummaryCard({ summary, expanded, onToggle }) {
         onToggle={onToggle}
         openIcon={ChevronUp}
         closedIcon={ChevronDown}
+        controls={panelId}
       />
       {expanded && (
-        <CardContent className="pt-0 pb-4">
+        <CardContent id={panelId} className="pt-0 pb-4">
           <p className="mb-0 text-sm leading-relaxed text-foreground/90">{summary}</p>
         </CardContent>
       )}
@@ -282,6 +294,7 @@ function ImageManagerCard({ images, provider, saving, actions }) {
 
 /** A collapsible markdown pane with a character-count badge; `empty` renders when there is no body. */
 function MarkdownCard({ icon, title, body, expanded, onToggle, contentClassName = '', empty }) {
+  const panelId = React.useId();
   const badge = (
     <Badge variant="outline" className="text-xs font-normal">
       {body ? `${body.length} chars` : 'Empty'}
@@ -298,9 +311,11 @@ function MarkdownCard({ icon, title, body, expanded, onToggle, contentClassName 
         openIcon={Minimize2}
         closedIcon={Maximize2}
         trailing={badge}
+        controls={panelId}
       />
       {expanded && (
         <CardContent
+          id={panelId}
           className={`prose prose-sm dark:prose-invert max-w-none border-t pt-4 ${contentClassName}`.trim()}
         >
           {body ? (
