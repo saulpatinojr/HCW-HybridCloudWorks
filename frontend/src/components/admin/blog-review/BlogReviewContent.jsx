@@ -66,7 +66,7 @@ function SourceUrlCard({ sourceUrl }) {
 }
 
 /** A card header that toggles its body, with the open/closed icon pair the card chose. */
-function CollapsibleHeader({
+export function CollapsibleHeader({
   icon: Icon,
   title,
   titleClassName,
@@ -79,12 +79,19 @@ function CollapsibleHeader({
   const Indicator = expanded ? OpenIcon : ClosedIcon;
   const indicator = <Indicator className="h-4 w-4 text-muted-foreground" />;
   return (
-    <CardHeader
-      className="cursor-pointer hover:bg-muted/50 transition-colors flex flex-row items-center justify-between"
-      onClick={onToggle}
-    >
-      <CardTitle className={`${titleClassName} flex items-center gap-2`}>
-        <Icon className="h-4 w-4" /> {title}
+    // The heading holds a real button (the accordion pattern), so the card
+    // opens from the keyboard as well as the mouse; its after: layer covers
+    // the whole header, so a click anywhere on it still toggles.
+    <CardHeader className="relative hover:bg-muted/50 transition-colors flex flex-row items-center justify-between">
+      <CardTitle className={titleClassName}>
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={onToggle}
+          className="flex items-center gap-2 rounded-sm text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Icon className="h-4 w-4" aria-hidden="true" /> {title}
+        </button>
       </CardTitle>
       {trailing ? (
         <div className="flex items-center gap-2">
