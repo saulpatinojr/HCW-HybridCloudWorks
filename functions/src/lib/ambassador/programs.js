@@ -1596,6 +1596,114 @@ export const DEFAULT_PROGRAMS = Object.freeze([
     ],
   },
   {
+    // Added on the owner's request (#2026). An unofficial recognition: AWS
+    // publishes no page, rules or application for it, so nothing below is
+    // read from a source. The requirements copy AWS Community Builders' as a
+    // starting point, and the unknowns are left empty for the owner to fill.
+    id: 'program-aws-gold-jacket',
+    name: 'AWS Gold Jacket',
+    provider: 'AWS',
+    category: 'community-expert',
+    description:
+      'AWS Gold Jacket: an unofficial community recognition, not an official AWS program. AWS publishes no program page, rules or application for it, so the eligibility, requirements and renewal below are starting points copied from a comparable AWS community program. Edit them to match what the community that awards it expects.',
+    applicationUrl: null,
+    eligibility: [`No published eligibility: an unofficial community recognition. ${EDIT_NOTE}`],
+    criteria: ['AWS content', 'Community engagement', 'AWS certifications'],
+    applicationWindow: {
+      opens: null,
+      closes: null,
+      note: 'No published application or window: an unofficial recognition. Edit to match.',
+    },
+    renewalCadence: 'ongoing',
+    expirationRule: `No published expiry or renewal. ${EDIT_NOTE}`,
+    requirements: [
+      requirement('content', 'AWS content', `Public articles, videos or tutorials on AWS. ${EDIT_NOTE}`, {
+        evidenceTypes: ['content', 'newsletter', 'listen-and-learn'],
+        minCount: 4,
+        weight: 3,
+      }),
+      requirement(
+        'community',
+        'Community engagement',
+        `Talks, user groups, meetups, workshops or answering questions. ${EDIT_NOTE}`,
+        { evidenceTypes: ['speaking', 'labs', 'manual'], minCount: 2, weight: 2 }
+      ),
+      requirement('certs', 'AWS certifications', `Not required; they show depth. ${EDIT_NOTE}`, {
+        evidenceTypes: ['certifications'],
+        minCount: 1,
+        weight: 1,
+      }),
+    ],
+    recommendedActivities: [
+      'Record AWS contributions with their links and dates as they happen',
+      'Edit the requirements once the community’s expectations are known',
+    ],
+  },
+  // Added for the owner's ticket #2027. The rules below are the program page's
+  // as the owner read them on 2026-12-01 (named in the description). The page
+  // gives no count for sharing announcements or for Discord activity, so those
+  // two are recommended activities, not counted requirements.
+  {
+    id: 'program-kiro-ambassador',
+    name: 'Kiro Ambassador',
+    provider: 'AWS',
+    category: 'developer-advocacy',
+    description:
+      'Kiro Ambassadors: the ambassador program for Kiro, AWS’s agentic IDE — community advocacy, content and product feedback to the Kiro team. Applications are rolling, with no fee, and open globally wherever Kiro is available. Accepted ambassadors sign an NDA and join private channels, and are asked to avoid other similar programs because of the confidential product details they see. The term is one year from acceptance; renewal is based on the quality of contributions. Expected: quarterly feedback (feature requests, bug reports, reviews), taking part in at least 60% of private beta invitations, regular product and engineering calls (monthly, with quarterly leadership calls), Kiro content or a hosted community event at least monthly, sharing Kiro announcements and staying active in the Kiro Discord — roughly 3 to 4 hours a month. Benefits: a full year of premium Kiro, early access and private betas, direct access to the Kiro team, roadmap influence, a Discord badge and private channel, event support credits, extra credit opportunities, content collaboration and amplification, and profile visibility. Program rules as published at kiro.dev/ambassadors, read 2026-12-01.',
+    applicationUrl: 'https://kiro.dev/ambassadors/',
+    eligibility: [
+      'Rolling applications through the program page; no fee',
+      'Open globally, wherever Kiro is available',
+      'Accepted ambassadors sign an NDA and join the private channels',
+    ],
+    criteria: [
+      'Quarterly product feedback: feature requests, bug reports, reviews',
+      'At least 60% of private beta invitations taken part in',
+      'Regular product and engineering calls: monthly, with quarterly leadership calls',
+      'Kiro content or a hosted community event at least monthly',
+      'Kiro announcements shared',
+      'Active in the Kiro Discord',
+    ],
+    applicationWindow: { opens: null, closes: null, note: 'Rolling; no deadline.' },
+    renewalCadence: 'annual',
+    expirationRule:
+      'One-year term from acceptance; renewal is based on the quality of contributions.',
+    requirements: [
+      requirement(
+        'content',
+        'Monthly content or community event',
+        `Kiro content (articles, tutorials, videos, newsletter issues) or a hosted community event, at least one a month: twelve over the one-year term. ${EDIT_NOTE}`,
+        { evidenceTypes: ['content', 'newsletter', 'listen-and-learn', 'speaking'], minCount: 12, weight: 3 }
+      ),
+      requirement(
+        'feedback',
+        'Quarterly product feedback',
+        `Feedback to the Kiro team each quarter — feature requests, bug reports, reviews — one row per quarter, recorded by hand with the date: four over the one-year term. ${EDIT_NOTE}`,
+        { evidenceTypes: ['manual'], minCount: 4, weight: 3 }
+      ),
+      requirement(
+        'betas',
+        'Private betas taken part in',
+        `Private beta invitations taken part in, one row each, recorded by hand. The program asks for at least 60% of the invitations received; set this number to match the invitations as they arrive. ${EDIT_NOTE}`,
+        { evidenceTypes: ['manual'], minCount: 1, weight: 2 }
+      ),
+      requirement(
+        'calls',
+        'Product and engineering calls',
+        `Product and engineering calls joined — monthly, with quarterly leadership calls — one row each, recorded by hand with the date: twelve over the one-year term. ${EDIT_NOTE}`,
+        { evidenceTypes: ['manual'], minCount: 12, weight: 2 }
+      ),
+    ],
+    recommendedActivities: [
+      'Record each piece about Kiro, or each community event hosted, as evidence when it happens',
+      'Log the quarter’s product feedback by hand before the quarter ends',
+      'Log each private beta and each product or engineering call by hand on the day',
+      'Share Kiro announcements on your channels',
+      'Stay active in the Kiro Discord',
+      'Budget roughly 3 to 4 hours a month',
+    ],
+  },
+  {
     id: 'program-coder-homelab',
     name: 'Coder Homelab',
     provider: 'Coder',
