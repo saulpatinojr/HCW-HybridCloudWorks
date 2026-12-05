@@ -283,29 +283,41 @@ FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7acca
 # reads all of its input, so pipefail cannot fail a step that worked.
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-# zlib1g, from the base, is upgraded from Debian's own trixie-security (#1700):
-# Debian fixed CVE-2026-76844 and CVE-2026-85091 in 1:1.3.dfsg+really1.3.1-1+deb13u1
-# (DSA-6613-1, 2026-11-02), but the pinned python slim base had not been
-# republished with it. Done here, so `full` inherits it. The loop before it
-# fails the build if the name is not installed (dpkg status `installed`),
+# Packages from the base are upgraded from Debian's own trixie-security when
+# Debian has fixed them and the pinned python slim base has not been
+# republished with the fix. Done here, so `full` inherits them:
+# - zlib1g (#1700): CVE-2026-76844 and CVE-2026-85091, fixed in
+#   1:1.3.dfsg+really1.3.1-1+deb13u1 (DSA-6613-1, 2026-11-02).
+# - libssl3t64, openssl and openssl-provider-legacy (#2009): CVE-2026-107494
+#   and CVE-2026-124709, fixed in 3.5.10-1~deb13u1.
+# - libzstd1 (#2009): CVE-2026-124851, fixed in 1.5.7+dfsg-1+deb13u1.
+# The add-on images, on the same Debian 13, installed those builds when they
+# were rebuilt on 2026-12-05 (#2112). The loop before the upgrade
+# fails the build if a name is not installed (dpkg status `installed`),
 # because --only-upgrade would skip a misspelt, renamed or removed package
-# without a word, and the check after it fails if the version installed is
-# still older than Debian's fix. Remove this RUN once the pinned base carries
-# the fixed version: the weekly scan cannot say when, because it reads images
-# this RUN has already upgraded, so check the base's zlib1g at each
-# `chore/lab-pins-image-base` pull request. Not version-pinned (DL3008), as in
-# the fetch stage (#1575): Debian's index lists only the newest build. A loop
-# over one name (SC2043) on purpose: a second package joins the same list.
-# hadolint ignore=DL3008,SC2043
+# without a word, and the checks after it fail if a version installed is
+# still older than Debian's fix. Remove a name (and its check) once the
+# pinned base carries the fixed version: the weekly scan cannot say when,
+# because it reads images this RUN has already upgraded, so check the base's
+# packages at each `chore/lab-pins-image-base` pull request. Not
+# version-pinned (DL3008), as in the fetch stage (#1575): Debian's index
+# lists only the newest build.
+# hadolint ignore=DL3008
 RUN set -eu; \
-    for pkg in zlib1g; do \
+    for pkg in libssl3t64 libzstd1 openssl openssl-provider-legacy zlib1g; do \
       [ "$(dpkg-query -W -f='${db:Status-Status}' "${pkg}" 2> /dev/null)" = installed ] \
         || { echo "${pkg} is not installed in the base; edit the --only-upgrade line" >&2; exit 1; }; \
     done; \
     apt-get update; \
-    apt-get install -y --no-install-recommends --only-upgrade zlib1g; \
+    apt-get install -y --no-install-recommends --only-upgrade libssl3t64 libzstd1 openssl openssl-provider-legacy zlib1g; \
     dpkg --compare-versions "$(dpkg-query -W -f='${Version}' zlib1g)" ge '1:1.3.dfsg+really1.3.1-1+deb13u1' \
       || { echo "zlib1g is still older than Debian's fix (DSA-6613-1); is trixie-security reachable?" >&2; exit 1; }; \
+    for pkg in libssl3t64 openssl openssl-provider-legacy; do \
+      dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "${pkg}")" ge '3.5.10-1~deb13u1' \
+        || { echo "${pkg} is still older than Debian's fix (3.5.10-1~deb13u1); is trixie-security reachable?" >&2; exit 1; }; \
+    done; \
+    dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libzstd1)" ge '1.5.7+dfsg-1+deb13u1' \
+      || { echo "libzstd1 is still older than Debian's fix (1.5.7+dfsg-1+deb13u1); is trixie-security reachable?" >&2; exit 1; }; \
     rm -rf /var/lib/apt/lists/*
 
 # Otherwise no apt layer: the base already carries python3 (BASE_PYTHON_VERSION,

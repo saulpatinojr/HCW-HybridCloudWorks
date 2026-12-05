@@ -705,7 +705,8 @@ shortcut or game a program's requirements.
   Tests and examples use made-up programs ("Example Program",
   `program-example`). Refer to the owner's own program tickets by number
   only. The program catalogue the Page ships with (its seed data) is product
-  data and stays as it is; do not add to it or describe it elsewhere.
+  data. It changes only through an owner's catalogue request (next
+  subsection), and it is not described elsewhere.
 - **A program may be named only where there is no other option.** Owner's
   refinement, 2026-11-30, answering
   [#1995](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1995).
@@ -738,6 +739,34 @@ shortcut or game a program's requirements.
   request, issue or comment for program names and for the words above, and
   fix what is found before it is posted. Text already posted is edited, and
   the owner is told what was public and for how long.
+
+### Tracking program requests and program tasks
+
+Owner instruction 2026-12-05: every program item is tracked, managed and
+found in one way. Each carries the `ambassador-program` label (with
+`Ambassador`), and the open ones are listed at
+[issues labelled ambassador-program](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues?q=label%3Aambassador-program).
+There are two kinds.
+
+- **A catalogue request** adds or changes one program in the built-in list
+  (`functions/src/lib/ambassador/programs.js`). It starts as the
+  **Ambassador program request** issue form
+  ([`ambassador_program.yml`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/.github/ISSUE_TEMPLATE/ambassador_program.yml)),
+  which applies the label. The `@claude` workflow may make a
+  `claude/issue-<n>-…` branch for it; a session then opens one pull request
+  per request, titled `Ambassador programs: add <program> (#<issue>)`, with
+  `Closes #<issue>` in the body and the same labels, brings it up to date
+  with `main`, reviews it and merges it like any pull request. Facts the
+  owner adds later on the issue go into the same pull request. Requests
+  touch the same list, test counts and `CHANGELOG.md`, so they are stacked
+  (each branch merges the one before it) or merged one at a time.
+- **An owner-action task** is something only the owner can do for a program
+  (an application, a pitch, a quarter's contributions). It also carries
+  `owner-gated` and stays open until the owner records the outcome on it. A
+  session works it by checking the program's dates and posting a short,
+  dated status comment saying what is due next, with links. A session never
+  sends anything, applies or acts in the owner's name, and never puts
+  personal data, a member-only link or a private detail in the comment.
 
 ## Everything named to the owner carries its link
 
