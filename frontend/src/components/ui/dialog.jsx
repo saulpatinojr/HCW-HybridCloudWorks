@@ -63,11 +63,21 @@ function RememberOpener({ openerRef, contentRef }) {
 }
 
 // One ref callback that fills both the dialog's own ref and the caller's.
+// A caller's callback ref may return a clean-up function (React 19); it is
+// handed back to React, wrapped so that the dialog's own ref is cleared too.
 function bothRefs(own, theirs) {
   return (node) => {
     own.current = node;
-    if (typeof theirs === 'function') theirs(node);
-    else if (theirs) theirs.current = node;
+    if (typeof theirs !== 'function') {
+      if (theirs) theirs.current = node;
+      return undefined;
+    }
+    const cleanup = theirs(node);
+    if (typeof cleanup !== 'function') return undefined;
+    return () => {
+      own.current = null;
+      cleanup();
+    };
   };
 }
 

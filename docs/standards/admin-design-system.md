@@ -848,8 +848,9 @@ both themes.
   padding, so it sat 32px narrower than the rest). A reading width
   (`max-w-prose`, `max-w-3xl` or similar) is fine around a block of long
   running text, such as a Page's description under its title, but never
-  around the whole Page. A dialog sets its own width as before; this rule is
-  about Pages. A test
+  around the whole Page; such a block may be centred when its width is
+  `max-w-prose` or a width in characters (`max-w-[65ch]`). A dialog, sheet
+  or pop-over sets its own width as before; this rule is about Pages. A test
   ([`pageWidth.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/pageWidth.test.js))
   fails when an admin file centres a box under a width (`mx-auto` with a
   `max-w-*`), apart from the column itself and the sign-in screens drawn

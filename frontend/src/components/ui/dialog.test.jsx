@@ -5,7 +5,7 @@
  * together.
  */
 import React from 'react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from './dialog';
 
@@ -134,5 +134,41 @@ describe('the shared dialog returns focus when it closes', () => {
     // Let the close finish: focus stays on the page and nothing throws.
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(document.body).toHaveFocus();
+  });
+});
+
+describe('the shared dialog passes its box to a caller’s ref', () => {
+  function WithRef({ refValue, open }) {
+    return (
+      <Dialog open={open}>
+        <DialogContent ref={refValue}>
+          <DialogTitle>Made-up title</DialogTitle>
+          <DialogDescription>Made-up words.</DialogDescription>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  it('runs the clean-up a callback ref returns when the box goes', () => {
+    const cleanup = vi.fn();
+    const seen = [];
+    const ref = (node) => {
+      seen.push(node);
+      return cleanup;
+    };
+    const { rerender } = render(<WithRef refValue={ref} open />);
+    expect(seen[0]).toBe(screen.getByRole('dialog'));
+    rerender(<WithRef refValue={ref} open={false} />);
+    expect(cleanup).toHaveBeenCalledTimes(1);
+    // With a clean-up returned, React does not call the ref again with null.
+    expect(seen).not.toContain(null);
+  });
+
+  it('fills an object ref and empties it when the box goes', () => {
+    const ref = React.createRef();
+    const { rerender } = render(<WithRef refValue={ref} open />);
+    expect(ref.current).toBe(screen.getByRole('dialog'));
+    rerender(<WithRef refValue={ref} open={false} />);
+    expect(ref.current).toBeNull();
   });
 });

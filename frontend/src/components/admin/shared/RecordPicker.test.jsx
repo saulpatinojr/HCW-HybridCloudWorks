@@ -217,6 +217,8 @@ describe('RecordPicker', () => {
     expect(screen.getByRole('combobox', { name: 'Technology' })).toBeInTheDocument();
     // The figures above the list are announced when they change.
     expect(screen.getByRole('status')).toHaveTextContent('3 available');
+    // No paragraph space under the line, so it sits close to the list (#2064).
+    expect(screen.getByRole('status')).toHaveClass('mb-0');
   });
 
   it('is named after its source when no title is given', async () => {

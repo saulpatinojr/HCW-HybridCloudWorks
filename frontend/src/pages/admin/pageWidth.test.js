@@ -25,6 +25,15 @@ function jsxFiles(dir) {
   });
 }
 
+// Components that draw a box over the page (a dialog, a sheet, a pop-over)
+// set their own width; this rule is about Pages, so their class lists are
+// not read.
+const OVERLAY_TAG = /(Dialog|Sheet|Popover|Drawer|Tooltip|DropdownMenu)\w*Content$/;
+
+// A reading width around a block of long text, centred or not, is allowed:
+// `max-w-prose` or a width in characters (`max-w-[65ch]`).
+const READING_WIDTH = /^max-w-(prose|\[\d+ch\])$/;
+
 // A class list that centres a box under a fixed width. `max-w-full` and a
 // width worked out from the screen (`max-w-[calc(100vw…`) only stop a box
 // running off a phone, so they are not a Page width.
@@ -32,8 +41,45 @@ function centresUnderAWidth(classes) {
   const words = classes.split(/\s+/);
   return (
     words.includes('mx-auto') &&
-    words.some((word) => /^max-w-/.test(word) && !/^max-w-(full|none|\[calc\(100vw)/.test(word))
+    words.some(
+      (word) =>
+        /^max-w-/.test(word) &&
+        !/^max-w-(full|none|\[calc\(100vw)/.test(word) &&
+        !READING_WIDTH.test(word)
+    )
   );
+}
+
+// The text of a `{…}` expression that starts at `open`, braces balanced.
+function expressionAt(text, open) {
+  let depth = 0;
+  for (let i = open; i < text.length; i += 1) {
+    if (text[i] === '{') depth += 1;
+    else if (text[i] === '}') {
+      depth -= 1;
+      if (depth === 0) return text.slice(open + 1, i);
+    }
+  }
+  return text.slice(open + 1);
+}
+
+// Every class list a file hands to `className`: a plain string, or the
+// string pieces of an expression such as `cn('mx-auto', wide && 'max-w-6xl')`
+// or a template literal, joined so that a centring split across two pieces
+// is still seen. Each comes with the name of the element it is on.
+function classLists(text) {
+  const lists = [];
+  for (const match of text.matchAll(/className=(?:"([^"]*)"|\{)/g)) {
+    const value =
+      match[1] ??
+      [...expressionAt(text, match.index + match[0].length - 1).matchAll(/(['"`])([^'"`]*)\1/g)]
+        .map((piece) => piece[2])
+        .join(' ');
+    const before = text.slice(0, match.index);
+    const tag = before.slice(before.lastIndexOf('<') + 1).match(/^[\w.]+/)?.[0] ?? '';
+    lists.push({ tag, value: value.replace(/\$\{[^}]*\}/g, ' ') });
+  }
+  return lists;
 }
 
 describe('admin Pages set no width of their own', () => {
@@ -43,9 +89,9 @@ describe('admin Pages set no width of their own', () => {
       for (const file of jsxFiles(path.join(src, folder))) {
         const name = path.relative(src, file).split(path.sep).join('/');
         if (ALLOWED.has(name)) continue;
-        const text = fs.readFileSync(file, 'utf8');
-        for (const match of text.matchAll(/className=(?:"([^"]*)"|\{`([^`]*)`\})/g)) {
-          if (centresUnderAWidth(match[1] ?? match[2])) found.push(`${name}: ${match[0]}`);
+        for (const { tag, value } of classLists(fs.readFileSync(file, 'utf8'))) {
+          if (OVERLAY_TAG.test(tag)) continue;
+          if (centresUnderAWidth(value)) found.push(`${name}: <${tag} className="${value}">`);
         }
       }
     }
@@ -56,5 +102,25 @@ describe('admin Pages set no width of their own', () => {
     expect(centresUnderAWidth('max-w-6xl mx-auto px-4 py-6')).toBe(true);
     expect(centresUnderAWidth('mx-auto w-[60vw] max-w-full')).toBe(false);
     expect(centresUnderAWidth('max-w-prose space-y-4')).toBe(false);
+    expect(centresUnderAWidth('mx-auto max-w-prose')).toBe(false);
+    expect(centresUnderAWidth('mx-auto max-w-[65ch]')).toBe(false);
+  });
+
+  it('reads class lists built with a helper or a template literal', () => {
+    const text = [
+      `<div className={cn('mx-auto max-w-6xl', extra)}>`,
+      `<section className={cn('mx-auto', wide && 'max-w-5xl')}>`,
+      '<main className={`mx-auto ${pad} max-w-4xl`}>',
+      `<p className="text-sm">`,
+    ].join('\n');
+    const lists = classLists(text);
+    expect(lists.map((list) => list.tag)).toEqual(['div', 'section', 'main', 'p']);
+    expect(lists.filter((list) => centresUnderAWidth(list.value))).toHaveLength(3);
+  });
+
+  it('leaves a dialog’s own width alone', () => {
+    const [list] = classLists(`<DialogContent className={cn('mx-auto max-w-2xl')}>`);
+    expect(list.tag).toBe('DialogContent');
+    expect(OVERLAY_TAG.test(list.tag)).toBe(true);
   });
 });
