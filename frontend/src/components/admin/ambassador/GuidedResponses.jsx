@@ -26,6 +26,7 @@ import {
   responsesMap,
   serialiseAnswer,
 } from './applicationQuestions';
+import { cn } from '@/lib/utils';
 import { CopyButton, FieldError, INPUT } from './Parts';
 
 const describeId = (id) => `${id}-hint`;
@@ -155,7 +156,7 @@ function ScaleAnswer({ id, question, text, onChange }) {
             </Label>
             <select
               id={rowId}
-              className={`${INPUT} w-36`}
+              className={cn(INPUT, 'w-36')}
               value={value[row] || ''}
               onChange={(e) => setRow(row, e.target.value)}
             >

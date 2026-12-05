@@ -71,8 +71,10 @@ export function tilesFor(summary) {
       icon: Bot,
       label: 'AI this month',
       value: fmtUsd(ai.monthToDate.costUsd),
+      // A month's cost that is not a number has no percentage, so the note
+      // says the budget alone rather than "null% of" it (#2054, item 12).
       note: ai.budgetUsd
-        ? `${aiPct}% of ${fmtUsd(ai.budgetUsd)} budget · ${ai.monthToDate.calls.toLocaleString('en-US')} calls`
+        ? `${aiPct !== null ? `${aiPct}% of ` : ''}${fmtUsd(ai.budgetUsd)} budget · ${ai.monthToDate.calls.toLocaleString('en-US')} calls`
         : `no budget set · ${ai.monthToDate.calls.toLocaleString('en-US')} calls`,
       tone: budgetTone(aiPct),
     },
@@ -153,9 +155,11 @@ function WhereTheMoneyGoes({ summary }) {
         <thead>
           <tr className="text-left">
             <th className={TH_CLASS}>What</th>
-            <th className={`${TH_CLASS} text-right`}>So far</th>
-            <th className={`${TH_CLASS} text-right`}>Share</th>
-            <th className={`${TH_CLASS} text-right`}>Month forecast</th>
+            {/* `pl-4` keeps 16px between the figure columns, so "$117.00"
+                and "61.7%" no longer touch on a phone (#2054, item 11). */}
+            <th className={`${TH_CLASS} pl-4 text-right`}>So far</th>
+            <th className={`${TH_CLASS} pl-4 text-right`}>Share</th>
+            <th className={`${TH_CLASS} pl-4 text-right`}>Month forecast</th>
           </tr>
         </thead>
         <tbody>
@@ -166,20 +170,22 @@ function WhereTheMoneyGoes({ summary }) {
                   {row.label}
                 </Link>
               </td>
-              <td className={`${TD_CLASS} text-right`}>
+              <td className={`${TD_CLASS} pl-4 text-right`}>
                 <Money value={row.value} />
               </td>
-              <td className={`${TD_CLASS} text-right font-mono tabular-nums text-muted-foreground`}>
+              <td
+                className={`${TD_CLASS} pl-4 text-right font-mono tabular-nums text-muted-foreground`}
+              >
                 {total > 0 && Number.isFinite(row.value) ? `${percent(row.value, total)}%` : '—'}
               </td>
-              <td className={`${TD_CLASS} text-right`}>
+              <td className={`${TD_CLASS} pl-4 text-right`}>
                 <Money value={row.forecast} />
               </td>
             </tr>
           ))}
           <tr className="font-semibold">
             <td className="py-1.5">Total so far</td>
-            <td className="py-1.5 text-right">
+            <td className="py-1.5 pl-4 text-right">
               <Money value={total} />
             </td>
             <td />

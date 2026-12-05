@@ -40,6 +40,15 @@ describe('CodeQualityTab', () => {
     expect(grades.getByText('3%')).toBeTruthy();
 
     expect(screen.getByText('1353')).toBeTruthy();
+    // The two large figures are figures, not headings (#2054, item 15).
+    const totals = screen.getAllByTestId('code-quality-total');
+    expect(totals.map((t) => [t.tagName, t.textContent])).toEqual([
+      ['P', '1353'],
+      ['P', '48'],
+    ]);
+    const headings = screen.queryAllByRole('heading').map((h) => h.textContent.trim());
+    expect(headings).not.toContain('1353');
+    expect(headings).not.toContain('48');
     expect(screen.getByText('Unclassified: 1')).toBeTruthy();
     expect(screen.getByText('Security issues')).toBeTruthy();
 

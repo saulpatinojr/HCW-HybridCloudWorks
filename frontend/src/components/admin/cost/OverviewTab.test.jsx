@@ -76,6 +76,21 @@ describe('tilesFor', () => {
   });
 });
 
+describe('tilesFor, a month cost that is not a number (#2054, item 12)', () => {
+  it('says the AI budget without a percentage, never "null%"', () => {
+    const tiles = tilesFor({
+      ...SUMMARY,
+      ai: {
+        ...SUMMARY.ai,
+        budgetUsd: 20,
+        monthToDate: { ...SUMMARY.ai.monthToDate, costUsd: null },
+      },
+    });
+    expect(tiles[1].note).toBe('$20.00 budget · 120 calls');
+    expect(tiles[1].note).not.toMatch(/null|NaN/);
+  });
+});
+
 describe('OverviewTab', () => {
   it('renders the tiles, the money table, the last months and the sources line', () => {
     renderTab();
@@ -134,5 +149,17 @@ describe('OverviewTab', () => {
       </MemoryRouter>
     );
     expect(container.textContent).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/i);
+  });
+});
+
+describe('OverviewTab money table on a phone (#2054, item 11)', () => {
+  it('keeps a 16px gap before each figure column, so "So far" and "Share" never touch', () => {
+    renderTab();
+    for (const name of ['So far', 'Share', 'Month forecast']) {
+      expect(screen.getByRole('columnheader', { name })).toHaveClass('pl-4');
+    }
+    const [, firstRow] = screen.getAllByRole('row');
+    const cells = within(firstRow).getAllByRole('cell');
+    for (const cell of cells.slice(1)) expect(cell).toHaveClass('pl-4');
   });
 });

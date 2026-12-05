@@ -35,7 +35,10 @@ import {
 
 const TH = 'text-left px-4 py-2.5 font-medium text-muted-foreground';
 
-export function SectionHeading({ children }) {
+// A plain heading over a table of events. Named apart from the shared
+// SectionHeading (shared/CardHeading.jsx), which draws a question mark, so an
+// editor's auto-import cannot pick the wrong one (#2054, item 5).
+export function TableGroupHeading({ children }) {
   return (
     <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">
       {children}

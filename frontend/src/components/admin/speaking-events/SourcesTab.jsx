@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Download, Loader2, Plus } from 'lucide-react';
 import EventForm from './EventForm';
 import { SectionHeading as InfoHeading } from '@/components/admin/shared/CardHeading';
-import { ManualEntriesTable, SectionHeading } from './EventTables';
+import { ManualEntriesTable, TableGroupHeading } from './EventTables';
 import { Dismissible, ReadsStatus, RefreshButton, allLanded, refreshAll } from './TabParts';
 import { canListRows } from './SessionsTab';
 import { syncDifferences } from './eventModel';
@@ -56,7 +56,7 @@ function SessionizeSource({ sessionize, stored }) {
     // stored rows are all listed as manual entries below until Sessionize answers.
     return (
       <section className="space-y-3 rounded-xl border border-border p-4">
-        <SectionHeading>Sessionize</SectionHeading>
+        <TableGroupHeading>Sessionize</TableGroupHeading>
         <p className="text-sm text-muted-foreground last:mb-0">
           Sessionize could not be read, so this page cannot say what a sync would change. Every
           stored row is listed below meanwhile.
@@ -66,7 +66,7 @@ function SessionizeSource({ sessionize, stored }) {
   }
   return (
     <section className="space-y-3 rounded-xl border border-border p-4">
-      <SectionHeading>Sessionize</SectionHeading>
+      <TableGroupHeading>Sessionize</TableGroupHeading>
       <p className="text-sm text-muted-foreground">
         {plural(sessionize.data.length, 'event')} read live from Sessionize
         {readAt ? ` at ${readAt}` : ''}.

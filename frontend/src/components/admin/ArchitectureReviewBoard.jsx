@@ -348,7 +348,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
       content: (
         <>
           <Card>
-            <CardContent className="pt-6">
+            <CardContent className="pt-4">
               <label htmlFor="arch-promise" className="text-sm font-medium">
                 Hero Promise (One-Line Summary)
               </label>
@@ -448,7 +448,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
       content: (
         <>
           <Card>
-            <CardContent className="pt-6">
+            <CardContent className="pt-4">
               <label htmlFor="estimatedCost" className="text-sm font-medium">
                 Estimated Monthly Cost
               </label>

@@ -150,7 +150,14 @@ function StatCard({ title, total, children }) {
     <Card>
       <CardHeader className="pb-2">
         <CardDescription>{title}</CardDescription>
-        <CardTitle className="text-3xl font-mono tabular-nums">{total ?? 0}</CardTitle>
+        {/* A figure, not a heading (#2054, item 15): as a CardTitle a screen
+            reader's list of headings read "1353" and "48". Same look. */}
+        <p
+          className="mb-0 font-mono text-3xl font-semibold leading-none tracking-tight tabular-nums"
+          data-testid="code-quality-total"
+        >
+          {total ?? 0}
+        </p>
       </CardHeader>
       <CardContent className="space-y-2">{children}</CardContent>
     </Card>

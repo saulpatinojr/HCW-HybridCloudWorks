@@ -124,9 +124,10 @@ function DashboardStats({ counts }) {
       hint="Each type's total across every stage. A tile opens that type's review list, and its note says how many are waiting there."
     >
       {/* Sized by the card, like the pipeline: five from 48rem (the 926 px
-          card at xl), three from 32rem, two below. */}
+          card at xl), three from 32rem, two below. The 16px gap between
+          tiles is the rules' gap between cards (#2054, item 6). */}
       <div className="@container">
-        <div className="grid auto-rows-fr grid-cols-2 gap-3 @lg:grid-cols-3 @3xl:grid-cols-5">
+        <div className="grid auto-rows-fr grid-cols-2 gap-4 @lg:grid-cols-3 @3xl:grid-cols-5">
           {tiles.map(({ label, ...tile }) => (
             <StatTile key={label} label={label} {...tile} />
           ))}
