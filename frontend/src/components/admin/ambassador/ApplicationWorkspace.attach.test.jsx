@@ -237,12 +237,12 @@ describe('the readiness above the checklist', () => {
     const dialog = await choose(['Third Example Talk']);
     // Read once when the workspace was drawn: two talks filed here.
     expect(server.log).toEqual(['readiness']);
-    expect(screen.getByText('2 / 1')).toBeInTheDocument();
+    expect(screen.getByText('Evidence 2 of 1')).toBeInTheDocument();
 
     fireEvent.click(attachButton(dialog));
     await closed();
     await waitFor(() => expect(server.log).toEqual(['readiness', 'import', 'readiness']));
-    expect(await screen.findByText('3 / 1')).toBeInTheDocument();
+    expect(await screen.findByText('Evidence 3 of 1')).toBeInTheDocument();
   });
 });
 

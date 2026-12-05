@@ -49,12 +49,14 @@ test('ambassador programme cards and a quarterly program’s details fit desktop
   await expect(cards.first()).toBeVisible();
   expect(await cards.count()).toBeGreaterThan(10);
   const card = cards.filter({ hasText: QUARTERLY.name });
-  await expect(card.getByTestId('program-upkeep')).toContainText('0 of 2 filed here');
+  await expect(card.getByTestId('program-upkeep')).toContainText(
+    'contributions filed here, 0 of 2'
+  );
   await card.getByRole('button', { name: 'Details', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: QUARTERLY.name, exact: true })).toBeVisible();
   await expect(dialog.getByTestId('program-upkeep-details')).toContainText(
-    'At least 2 every quarter'
+    'Contributions every quarter, at least 2'
   );
   await expect(dialog.getByText('No evidence filed for this quarter.')).toBeVisible();
   await expect
