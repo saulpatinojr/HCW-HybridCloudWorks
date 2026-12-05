@@ -869,6 +869,32 @@ export const DECLARED = [
     after: "true",
     reason: "#1977: CLEANUP_UNUSED_MIRROR_IMAGES added to enabled_timers, arming the daily dry run",
   },
+
+  // Aikido security findings (Health page tab, Dashboard item, Telegram):
+  // two Key Vault references and the region. The references resolve once
+  // the owner seeds the two secrets on the Keys tab (expected-unresolved.js
+  // lists them until then). Delete these three once the run has applied.
+  {
+    address: "azurerm_function_app_flex_consumption.hcw",
+    path: "app_settings.AIKIDO_CLIENT_ID",
+    before: undefined,
+    after: "@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/AIKIDO-CLIENT-ID)",
+    reason: "Aikido: the Key Vault reference for the read-only API app's client id",
+  },
+  {
+    address: "azurerm_function_app_flex_consumption.hcw",
+    path: "app_settings.AIKIDO_CLIENT_SECRET",
+    before: undefined,
+    after: "@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/AIKIDO-CLIENT-SECRET)",
+    reason: "Aikido: the Key Vault reference for the read-only API app's client secret",
+  },
+  {
+    address: "azurerm_function_app_flex_consumption.hcw",
+    path: "app_settings.AIKIDO_REGION",
+    before: undefined,
+    after: "eu",
+    reason: "Aikido: the workspace's region, var.aikido_region's default",
+  },
 ];
 
 /** The keys an update must carry for its values to be printed safely. */
