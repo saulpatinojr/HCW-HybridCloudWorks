@@ -6,7 +6,11 @@
 # Changed by hand on 2026-11-24 (#1749), where a statement says "Checked 2026-11-24": the
 # Azure/azapi entries follow the provider from 2.13.0 to 2.14.0, and the two Docker plugin
 # entries are what is left after the sandbox template began upgrading those plugins.
-# Renew by rerunning it on fresh scans and reading the diff: docs/runbooks/labs-host.md,
+# Changed by hand on 2026-12-05 (#2009), where a statement says "Checked 2026-12-05": the
+# Azure/alz entries follow the provider from 0.22.1 to 0.22.2 (still built with Go 1.25.2,
+# and 0.22.2 is the newest release the weekly check read that day), and the alz entries
+# 0.22.2 no longer carries are removed.
+# Renew by rerunning scripts/lab/scan-waivers.mjs on fresh scans and reading the diff: docs/runbooks/labs-host.md,
 # "Image findings that wait on their maker".
 vulnerabilities:
   - id: "CVE-2025-47273"
@@ -16,18 +20,18 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2025-61726"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2025-61729"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2025-68121"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-111943"
     paths:
@@ -56,8 +60,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-111943"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-111943"
     paths:
@@ -86,8 +90,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-25679"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-25679"
     paths:
@@ -96,18 +100,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-25681"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
-    expired_at: 2026-12-12
-  - id: "CVE-2026-25681"
-    paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
     statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-11-12."
-    expired_at: 2026-12-12
-  - id: "CVE-2026-27136"
-    paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
     expired_at: 2026-12-12
   - id: "CVE-2026-27136"
     paths:
@@ -126,8 +120,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-27145"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-27145"
     paths:
@@ -141,8 +135,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-32280"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-32280"
     paths:
@@ -156,8 +150,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-32281"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-32281"
     paths:
@@ -171,8 +165,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-32283"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-32283"
     paths:
@@ -191,8 +185,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-33811"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-33811"
     paths:
@@ -206,8 +200,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-33814"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-33814"
     paths:
@@ -231,8 +225,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-33818"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-33818"
     paths:
@@ -246,8 +240,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-39820"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-39820"
     paths:
@@ -271,8 +265,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-39821"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-39821"
     paths:
@@ -291,8 +285,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-39822"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-39822"
     paths:
@@ -304,40 +298,10 @@ vulnerabilities:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
     statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-11-12."
     expired_at: 2026-12-12
-  - id: "CVE-2026-39828"
-    paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
-    expired_at: 2026-12-12
-  - id: "CVE-2026-39829"
-    paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
-    expired_at: 2026-12-12
-  - id: "CVE-2026-39830"
-    paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
-    expired_at: 2026-12-12
-  - id: "CVE-2026-39831"
-    paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
-    expired_at: 2026-12-12
-  - id: "CVE-2026-39832"
-    paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
-    expired_at: 2026-12-12
-  - id: "CVE-2026-39835"
-    paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
-    expired_at: 2026-12-12
   - id: "CVE-2026-39836"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-39836"
     paths:
@@ -351,8 +315,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-42499"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-42499"
     paths:
@@ -371,8 +335,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-42504"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-42504"
     paths:
@@ -383,21 +347,6 @@ vulnerabilities:
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
     statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-11-12."
-    expired_at: 2026-12-12
-  - id: "CVE-2026-42508"
-    paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
-    expired_at: 2026-12-12
-  - id: "CVE-2026-46595"
-    paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
-    expired_at: 2026-12-12
-  - id: "CVE-2026-46597"
-    paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
     expired_at: 2026-12-12
   - id: "CVE-2026-46600"
     paths:
@@ -408,11 +357,6 @@ vulnerabilities:
     paths:
       - "usr/local/bin/kubeconform"
     statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-11-12."
-    expired_at: 2026-12-12
-  - id: "CVE-2026-46600"
-    paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
     expired_at: 2026-12-12
   - id: "CVE-2026-46600"
     paths:
@@ -433,11 +377,6 @@ vulnerabilities:
     paths:
       - "usr/local/bin/kubeconform"
     statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-11-12."
-    expired_at: 2026-12-12
-  - id: "CVE-2026-56851"
-    paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
     expired_at: 2026-12-12
   - id: "CVE-2026-56851"
     paths:
@@ -456,11 +395,6 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-56852"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
-    expired_at: 2026-12-12
-  - id: "CVE-2026-56852"
-    paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
     statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-11-12."
     expired_at: 2026-12-12
@@ -476,8 +410,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-56853"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-56853"
     paths:
@@ -494,11 +428,6 @@ vulnerabilities:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
     statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-11-12."
     expired_at: 2026-12-12
-  - id: "CVE-2026-56854"
-    paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
-    expired_at: 2026-12-12
   - id: "CVE-2026-56858"
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
@@ -511,8 +440,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-56858"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-56858"
     paths:
@@ -536,8 +465,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-56859"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-56859"
     paths:
@@ -561,8 +490,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-56860"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-56860"
     paths:
@@ -586,8 +515,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-56862"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-56862"
     paths:
@@ -618,11 +547,6 @@ vulnerabilities:
     paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/azapi/2.14.0/linux_amd64/terraform-provider-azapi_v2.14.0"
     statement: "Waits on Microsoft: Terraform provider Azure/azapi 2.14.0 is its newest release and was built with these Go modules. Checked 2026-11-24."
-    expired_at: 2026-12-12
-  - id: "CVE-2026-63209"
-    paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
     expired_at: 2026-12-12
   - id: "CVE-2026-69247"
     paths:
@@ -661,8 +585,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-78661"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-78661"
     paths:
@@ -711,8 +635,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-78667"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-78667"
     paths:
@@ -751,8 +675,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-78669"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-78669"
     paths:
@@ -776,11 +700,6 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-84304"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
-    expired_at: 2026-12-12
-  - id: "CVE-2026-84304"
-    paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/modtm/0.4.0/linux_amd64/terraform-provider-modtm_v0.4.0"
     statement: "Waits on Microsoft: Terraform provider Azure/modtm 0.4.0 is its newest release and was built with these Go modules. Checked 2026-11-12."
     expired_at: 2026-12-12
@@ -788,11 +707,6 @@ vulnerabilities:
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
     statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-11-12."
-    expired_at: 2026-12-12
-  - id: "CVE-2026-84445"
-    paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
     expired_at: 2026-12-12
   - id: "CVE-2026-84445"
     paths:
@@ -826,8 +740,8 @@ vulnerabilities:
     expired_at: 2026-12-12
   - id: "CVE-2026-97031"
     paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
+      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
+    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-05."
     expired_at: 2026-12-12
   - id: "CVE-2026-97031"
     paths:
@@ -843,11 +757,6 @@ vulnerabilities:
     paths:
       - "opt/terraform/mirror/registry.terraform.io/hashicorp/azurerm/4.81.0/linux_amd64/terraform-provider-azurerm_v4.81.0_x5"
     statement: "Waits on HashiCorp: Terraform provider hashicorp/azurerm 4.81.0 is the newest release of its line and was built with these Go modules. Checked 2026-11-12."
-    expired_at: 2026-12-12
-  - id: "GHSA-hrxh-6v49-42gf"
-    paths:
-      - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.1/linux_amd64/terraform-provider-alz_v0.22.1"
-    statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.1 is its newest release and was built with these Go modules. Checked 2026-11-12."
     expired_at: 2026-12-12
   - id: "GHSA-hrxh-6v49-42gf"
     paths:

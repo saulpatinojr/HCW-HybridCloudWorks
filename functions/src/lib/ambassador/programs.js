@@ -31,6 +31,57 @@ const requirement = (id, label, description, { evidenceTypes, minCount, weight }
   weight,
 });
 
+/**
+ * The two counted AWS community rows (content, community engagement), shared
+ * by the AWS seeds that use them as their starting set. A function, so each
+ * seed gets its own row objects.
+ */
+const awsCommunityRequirements = () => [
+  requirement('content', 'AWS content', `Public articles, videos or tutorials on AWS. ${EDIT_NOTE}`, {
+    evidenceTypes: ['content', 'newsletter', 'listen-and-learn'],
+    minCount: 4,
+    weight: 3,
+  }),
+  requirement(
+    'community',
+    'Community engagement',
+    `Talks, user groups, meetups, workshops or answering questions. ${EDIT_NOTE}`,
+    { evidenceTypes: ['speaking', 'labs', 'manual'], minCount: 2, weight: 2 }
+  ),
+];
+
+/**
+ * The Coder community rows (chats, people helped, the star, templates and
+ * labs), shared by the Coder seeds that use them. A function, so each seed
+ * gets its own row objects.
+ */
+const coderCommunityRequirements = () => [
+  requirement(
+    'chats',
+    'Community chats',
+    `Coder community chats taken part in, one row each, recorded by hand with the date. ${EDIT_NOTE}`,
+    { evidenceTypes: ['manual'], minCount: 5, weight: 2 }
+  ),
+  requirement(
+    'help',
+    'People helped in #help',
+    `Questions answered in #help on the Coder Discord, one row per person helped. ${EDIT_NOTE}`,
+    { evidenceTypes: ['manual'], minCount: 2, weight: 3 }
+  ),
+  requirement(
+    'star',
+    'Repository starred',
+    `The Coder GitHub repository starred, recorded once by hand. ${EDIT_NOTE}`,
+    { evidenceTypes: ['manual'], minCount: 1, weight: 1 }
+  ),
+  requirement(
+    'templates',
+    'Public Coder templates and labs',
+    `Public Coder templates and the labs built on them. ${EDIT_NOTE}`,
+    { evidenceTypes: ['labs'], minCount: 1, weight: 2 }
+  ),
+];
+
 /** One official application question, in the section the form puts it. */
 const question = (id, section, prompt, kind, extra = {}) => ({
   id,
@@ -1407,17 +1458,7 @@ export const DEFAULT_PROGRAMS = Object.freeze([
     renewalCadence: 'annual',
     expirationRule: `A one-year membership; renewal looks at continued community engagement. ${EDIT_NOTE}`,
     requirements: [
-      requirement('content', 'AWS content', `Public articles, videos or tutorials on AWS. ${EDIT_NOTE}`, {
-        evidenceTypes: ['content', 'newsletter', 'listen-and-learn'],
-        minCount: 4,
-        weight: 3,
-      }),
-      requirement(
-        'community',
-        'Community engagement',
-        `Talks, user groups, meetups, workshops or answering questions. ${EDIT_NOTE}`,
-        { evidenceTypes: ['speaking', 'labs', 'manual'], minCount: 2, weight: 2 }
-      ),
+      ...awsCommunityRequirements(),
       requirement('certs', 'AWS certifications', `Not required; they show depth. ${EDIT_NOTE}`, {
         evidenceTypes: ['certifications'],
         minCount: 1,
@@ -1563,36 +1604,137 @@ export const DEFAULT_PROGRAMS = Object.freeze([
     applicationWindow: { opens: null, closes: null, note: 'Rolling; no cohort dates.' },
     renewalCadence: 'annual',
     expirationRule: 'Year-long programme; quarterly activity audits after the first year.',
-    requirements: [
-      requirement(
-        'chats',
-        'Community chats',
-        `Coder community chats taken part in, one row each, recorded by hand with the date. ${EDIT_NOTE}`,
-        { evidenceTypes: ['manual'], minCount: 5, weight: 2 }
-      ),
-      requirement(
-        'help',
-        'People helped in #help',
-        `Questions answered in #help on the Coder Discord, one row per person helped. ${EDIT_NOTE}`,
-        { evidenceTypes: ['manual'], minCount: 2, weight: 3 }
-      ),
-      requirement(
-        'star',
-        'Repository starred',
-        `The Coder GitHub repository starred, recorded once by hand. ${EDIT_NOTE}`,
-        { evidenceTypes: ['manual'], minCount: 1, weight: 1 }
-      ),
-      requirement(
-        'templates',
-        'Public Coder templates and labs',
-        `Public Coder templates and the labs built on them. ${EDIT_NOTE}`,
-        { evidenceTypes: ['labs'], minCount: 1, weight: 2 }
-      ),
-    ],
+    requirements: coderCommunityRequirements(),
     recommendedActivities: [
       'Record each community chat as manual evidence on the day',
       'Answer two questions in #help on the Coder Discord and log each',
       'Publish the lab host’s Coder templates and file them as labs evidence',
+    ],
+  },
+  {
+    // Added on the owner's request (#2026). An unofficial recognition: AWS
+    // publishes no page, rules or application for it, so nothing below is
+    // read from a source. The requirements are AWS Community Builders' two
+    // counted rows as a starting point, with no criteria listed and no
+    // certification row, since nothing says one is needed; the unknowns are
+    // left empty for the owner to fill.
+    id: 'program-aws-gold-jacket',
+    name: 'AWS Gold Jacket',
+    provider: 'AWS',
+    category: 'community-expert',
+    description:
+      'AWS Gold Jacket: an unofficial community recognition, not an official AWS program. AWS publishes no program page, rules or application for it, so the eligibility, requirements and renewal below are starting points copied from a comparable AWS community program. Edit them to match what the community that awards it expects.',
+    applicationUrl: null,
+    eligibility: [`No published eligibility: an unofficial community recognition. ${EDIT_NOTE}`],
+    criteria: [],
+    applicationWindow: {
+      opens: null,
+      closes: null,
+      note: 'No published application or window: an unofficial recognition. Edit to match.',
+    },
+    renewalCadence: 'ongoing',
+    expirationRule: `No published expiry or renewal. ${EDIT_NOTE}`,
+    requirements: awsCommunityRequirements(),
+    recommendedActivities: [
+      'Record AWS contributions with their links and dates as they happen',
+      'File AWS certifications as evidence: they show depth, though nothing says they are needed',
+      'Edit the requirements once the community’s expectations are known',
+    ],
+  },
+  // Added for the owner's ticket #2027. The rules below are the program page's
+  // as the owner read them on 2026-12-01 (named in the description). The page
+  // gives no count for sharing announcements or for Discord activity, so those
+  // two are recommended activities, not counted requirements. The private beta
+  // rule is a share of the invitations received (60%), which a fixed count
+  // cannot hold, so it is a recommended activity too.
+  {
+    id: 'program-kiro-ambassador',
+    name: 'Kiro Ambassador',
+    provider: 'AWS',
+    category: 'developer-advocacy',
+    description:
+      'Kiro Ambassadors: the ambassador program for Kiro, AWS’s agentic IDE — community advocacy, content and product feedback to the Kiro team. Applications are rolling, with no fee, and open globally wherever Kiro is available. Accepted ambassadors sign an NDA and join private channels, and are asked to avoid other similar programs because of the confidential product details they see. The term is one year from acceptance; renewal is based on the quality of contributions. Expected: quarterly feedback (feature requests, bug reports, reviews), taking part in at least 60% of private beta invitations, regular product and engineering calls (monthly, with quarterly leadership calls), Kiro content or a hosted community event at least monthly, sharing Kiro announcements and staying active in the Kiro Discord — roughly 3 to 4 hours a month. Benefits: a full year of premium Kiro, early access and private betas, direct access to the Kiro team, roadmap influence, a Discord badge and private channel, event support credits, extra credit opportunities, content collaboration and amplification, and profile visibility. Program rules as published at kiro.dev/ambassadors, read 2026-12-01.',
+    applicationUrl: 'https://kiro.dev/ambassadors/',
+    eligibility: [
+      'Rolling applications through the program page; no fee',
+      'Open globally, wherever Kiro is available',
+      'Accepted ambassadors sign an NDA and join the private channels',
+    ],
+    criteria: [
+      'Quarterly product feedback: feature requests, bug reports, reviews',
+      'At least 60% of private beta invitations taken part in',
+      'Regular product and engineering calls: monthly, with quarterly leadership calls',
+      'Kiro content or a hosted community event at least monthly',
+      'Kiro announcements shared',
+      'Active in the Kiro Discord',
+    ],
+    applicationWindow: { opens: null, closes: null, note: 'Rolling; no deadline.' },
+    renewalCadence: 'annual',
+    expirationRule:
+      'One-year term from acceptance; renewal is based on the quality of contributions.',
+    requirements: [
+      requirement(
+        'content',
+        'Monthly content or community event',
+        `Kiro content (articles, tutorials, videos, newsletter issues) or a hosted community event, at least one a month: twelve over the one-year term. ${EDIT_NOTE}`,
+        { evidenceTypes: ['content', 'newsletter', 'listen-and-learn', 'speaking'], minCount: 12, weight: 3 }
+      ),
+      requirement(
+        'feedback',
+        'Quarterly product feedback',
+        `Feedback to the Kiro team each quarter — feature requests, bug reports, reviews — one row per quarter, recorded by hand with the date: four over the one-year term. ${EDIT_NOTE}`,
+        { evidenceTypes: ['manual'], minCount: 4, weight: 3 }
+      ),
+      requirement(
+        'calls',
+        'Product and engineering calls',
+        `Product and engineering calls joined — monthly, with quarterly leadership calls — one row each, recorded by hand with the date: twelve over the one-year term. ${EDIT_NOTE}`,
+        { evidenceTypes: ['manual'], minCount: 12, weight: 2 }
+      ),
+    ],
+    recommendedActivities: [
+      'Record each piece about Kiro, or each community event hosted, as evidence when it happens',
+      'Log the quarter’s product feedback by hand before the quarter ends',
+      'Take part in at least 60% of the private beta invitations received, and log each beta by hand on the day',
+      'Log each product or engineering call by hand on the day',
+      'Share Kiro announcements on your channels',
+      'Stay active in the Kiro Discord',
+      'Budget roughly 3 to 4 hours a month',
+    ],
+  },
+  {
+    id: 'program-coder-homelab',
+    name: 'Coder Homelab',
+    provider: 'Coder',
+    category: 'developer-advocacy',
+    description:
+      'Coder’s Homelab Program: request access to Coder Premium for use in a personal homelab. Applications go through the Coder Homelab Request Form; the Coder team reviews submissions and responds within 3–5 business days. Accepted applicants join the Coder Discord and are invited to the private homelab-program channel, and can share feedback with the Coder team.',
+    applicationUrl: 'https://form.asana.com/?k=PyLtsnGm3ZzejNjrN-BXMQ&d=1138869158379504',
+    eligibility: [
+      'Running, or planning to run, Coder in a personal homelab environment',
+      'Coder Discord membership: the form asks for a Discord username and Discord user ID, used to invite accepted applicants to the homelab-program channel',
+      'The form also asks about the homelab setup and current or planned Coder use; a GitHub username is optional',
+    ],
+    criteria: [
+      'Coder run, or planned, in a personal homelab',
+      'A member of the Coder Discord',
+    ],
+    applicationWindow: {
+      opens: null,
+      closes: null,
+      note: 'Rolling; no deadline. The Coder team reviews submissions and responds within 3–5 business days.',
+    },
+    // The program states no renewal; 'ongoing' is the value the other seeds
+    // use for a program without a fixed renewal (AWS Community Hero).
+    renewalCadence: 'ongoing',
+    expirationRule: `Not stated by the program. ${EDIT_NOTE}`,
+    // The program publishes no activity requirements; these mirror the Coder
+    // Champion seed so the owner has a starting set to edit.
+    requirements: coderCommunityRequirements(),
+    recommendedActivities: [
+      'Apply through the Coder Homelab Request Form with the homelab setup and planned Coder use',
+      'Join the Coder Discord, so the invitation to the homelab-program channel can reach you',
+      'Share feedback on Coder from the homelab with the Coder team',
     ],
   },
 ]);
