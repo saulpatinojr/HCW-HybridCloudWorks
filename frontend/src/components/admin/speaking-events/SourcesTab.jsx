@@ -13,8 +13,8 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Download, Loader2, Plus } from 'lucide-react';
 import EventForm from './EventForm';
-import { SectionHeading as InfoHeading } from '@/components/admin/shared/CardHeading';
-import { ManualEntriesTable, SectionHeading } from './EventTables';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
+import { ManualEntriesTable, TableGroupHeading } from './EventTables';
 import { Dismissible, ReadsStatus, RefreshButton, allLanded, refreshAll } from './TabParts';
 import { canListRows } from './SessionsTab';
 import { syncDifferences } from './eventModel';
@@ -56,7 +56,7 @@ function SessionizeSource({ sessionize, stored }) {
     // stored rows are all listed as manual entries below until Sessionize answers.
     return (
       <section className="space-y-3 rounded-xl border border-border p-4">
-        <SectionHeading>Sessionize</SectionHeading>
+        <TableGroupHeading>Sessionize</TableGroupHeading>
         <p className="text-sm text-muted-foreground last:mb-0">
           Sessionize could not be read, so this page cannot say what a sync would change. Every
           stored row is listed below meanwhile.
@@ -66,7 +66,7 @@ function SessionizeSource({ sessionize, stored }) {
   }
   return (
     <section className="space-y-3 rounded-xl border border-border p-4">
-      <SectionHeading>Sessionize</SectionHeading>
+      <TableGroupHeading>Sessionize</TableGroupHeading>
       <p className="text-sm text-muted-foreground">
         {plural(sessionize.data.length, 'event')} read live from Sessionize
         {readAt ? ` at ${readAt}` : ''}.
@@ -95,7 +95,7 @@ function ManualSource({ rows, editor, sessionizeDown }) {
     <section className="space-y-3">
       {/* Was "Manual Entries — Stored Only" (#1951: three words at most);
           what "stored only" meant is behind the question mark. */}
-      <InfoHeading
+      <SectionHeading
         as="h2"
         className="uppercase tracking-wide text-muted-foreground"
         title={title}
@@ -104,7 +104,7 @@ function ManualSource({ rows, editor, sessionizeDown }) {
         {sessionizeDown
           ? 'Every stored row, listed here while Sessionize cannot be read.'
           : 'Stored rows that no Sessionize event matches: talks you added yourself with Manual Entry. They are kept only on this site.'}
-      </InfoHeading>
+      </SectionHeading>
       {rows.manualEntries.length > 0 ? (
         <ManualEntriesTable rows={rows.manualEntries} editor={editor} />
       ) : (

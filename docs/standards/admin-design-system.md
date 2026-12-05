@@ -770,10 +770,16 @@ both themes.
   Page the spacing pass has not reached, without anyone looking at each.
   So the rule stays per paragraph: on a Page, the classes above; in a
   shared part, `mb-0` in the part itself.
-- **Cards in a row are the same height.** The grid uses `auto-rows-fr` and
-  each card fills its cell with `h-full`. A grid whose cards hold very
-  different amounts uses `h-full` alone; the reason is under "A grid whose
-  cards hold different amounts" further down this page.
+- **Cards in a row are the same height; a grid of unlike cards is not
+  forced to one height.** Each card fills its cell with `h-full`, so the
+  cards in one row match. A strip of like tiles (figures, check cards) also
+  puts `auto-rows-fr` on the grid, which makes every row as tall as the
+  tallest card in the whole grid. A grid whose cards hold different amounts
+  (the Integrations Directory, the AI providers on Cost) leaves
+  `auto-rows-fr` off: with it, that grid had tall, mostly empty cards, and
+  without it a row is only as tall as it needs (merged into one rule in
+  [#2054](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2054),
+  item 9).
 - **Text never breaks the layout.** A label that may be long is cut on one
   line (`truncate`) or two (`line-clamp-2`), with the whole text in its
   `title`.
@@ -905,7 +911,7 @@ second time.
 When you add a section, give it a heading and, if it needs explaining, an
 info card. Do not add a line of grey text under the heading.
 
-Six cases the rules above do not spell out, decided during the first spacing
+Five cases the rules above do not spell out, decided during the first spacing
 pass ([#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951)):
 
 - **A heading inside a card is not a card heading.** A list's own heading
@@ -933,12 +939,6 @@ pass ([#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951))
   sits at the end of the strip (Health → Overview). A line that reports a
   state stays on the page while it is true ("Earlier results could not be
   read this time" on Integrations → Overview).
-- **A grid whose cards hold different amounts is not forced to one height.**
-  `auto-rows-fr` makes every row as tall as the tallest card in the whole
-  grid. That suits a strip of like tiles. In a grid whose cards hold
-  different amounts (the Integrations Directory, the AI providers on Cost) it
-  left tall, mostly empty cards, so those grids use `h-full` on the card
-  alone: the cards in one row match, and a row is only as tall as it needs.
 - **An explanation fits its card on a small phone.** An info card scrolls
   inside itself when it runs out of room, and an explanation that has to be
   scrolled is too long. Check it on a small screen: the explanations on

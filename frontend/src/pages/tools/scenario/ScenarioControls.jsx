@@ -30,6 +30,7 @@ import {
   setExtra,
   setGroupChoice,
 } from '@/lib/pricingScenarios';
+import { cn } from '@/lib/utils';
 import { NATIVE_INPUT_CLASS, NATIVE_SELECT_CLASS } from './styles';
 
 const LABEL_CLASS = 'text-sm font-medium';
@@ -314,7 +315,7 @@ export function CopyLinkButton() {
           <input
             readOnly
             value={href()}
-            className={`${NATIVE_INPUT_CLASS} w-64`}
+            className={cn(NATIVE_INPUT_CLASS, 'w-64')}
             onFocus={(e) => e.target.select()}
           />
         </label>

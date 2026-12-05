@@ -23,7 +23,7 @@ import { Label } from '@/components/ui/label';
 import { Search } from 'lucide-react';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import EventForm from './EventForm';
-import { ManualEntriesTable, SectionHeading, SessionizeEventsTable } from './EventTables';
+import { ManualEntriesTable, TableGroupHeading, SessionizeEventsTable } from './EventTables';
 import { Dismissible, ReadsStatus, RefreshButton, refreshAll } from './TabParts';
 import { SPEAKING_STATUSES, filterRows, speakingStatusInfo, splitByDate } from './eventModel';
 
@@ -106,13 +106,13 @@ function SessionLists({ when, rows, editor, filtered }) {
     <div className="space-y-4">
       {sessionize.length > 0 && (
         <section>
-          <SectionHeading>From Sessionize ({sessionize.length})</SectionHeading>
+          <TableGroupHeading>From Sessionize ({sessionize.length})</TableGroupHeading>
           <SessionizeEventsTable rows={sessionize} editor={editor} showLinks={showLinks} />
         </section>
       )}
       {manual.length > 0 && (
         <section>
-          <SectionHeading>Manual entries ({manual.length})</SectionHeading>
+          <TableGroupHeading>Manual entries ({manual.length})</TableGroupHeading>
           <ManualEntriesTable rows={manual} editor={editor} showLinks={showLinks} />
         </section>
       )}

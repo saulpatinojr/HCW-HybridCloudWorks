@@ -84,10 +84,9 @@ const QUESTIONS = {
 
 function PageActions({ onPaste, onUpload, onRefresh, loading }) {
   return (
-    // The shared header does not let its actions shrink, so on a phone the
-    // three buttons stayed on one line and Refresh ran 14px past the edge.
-    // Capped at the phone's width less its two 16px gutters, they wrap (#1951).
-    <div className="flex max-w-[calc(100vw-2rem)] flex-wrap items-center gap-2">
+    // The shared header's actions box wraps its buttons on a phone (#2054),
+    // so this row needs no width cap of its own.
+    <div className="flex flex-wrap items-center gap-2">
       <Button size="sm" onClick={onPaste} className="gap-1">
         <FilePlus className="h-4 w-4" aria-hidden="true" /> Paste a document
       </Button>

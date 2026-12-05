@@ -117,10 +117,11 @@ function FamiliesCard({ status }) {
   return (
     <Card>
       <CardHeading title="Token access">
-        What the token can read. Each line is one kind of thing the page shows. A cross means
-        Cloudflare refused the token when the page asked, so that tab stays empty until the token is
-        given that permission. A question mark means the page could not check just now (Cloudflare
-        was slow or answered with an error); try again in a minute.
+        What the token can read. Each line is one kind of thing the page shows, with a status icon
+        in front of it. A cross means Cloudflare refused the token when the page asked, so that tab
+        stays empty until the token is given that permission. The status icon with a question mark
+        means the page could not check just now (Cloudflare was slow or answered with an error); try
+        again in a minute.
       </CardHeading>
       <CardContent className="pt-0">
         {rows.length === 0 ? (
