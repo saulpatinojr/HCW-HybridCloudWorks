@@ -75,6 +75,7 @@ export function CollapsibleHeader({
   openIcon: OpenIcon,
   closedIcon: ClosedIcon,
   trailing,
+  controls,
 }) {
   const Indicator = expanded ? OpenIcon : ClosedIcon;
   const indicator = <Indicator className="h-4 w-4 text-muted-foreground" />;
@@ -87,6 +88,7 @@ export function CollapsibleHeader({
         <button
           type="button"
           aria-expanded={expanded}
+          aria-controls={controls}
           onClick={onToggle}
           className="flex items-center gap-2 rounded-sm text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
@@ -106,6 +108,7 @@ export function CollapsibleHeader({
 }
 
 function SummaryCard({ summary, expanded, onToggle }) {
+  const panelId = React.useId();
   return (
     <Card>
       <CollapsibleHeader
@@ -116,9 +119,10 @@ function SummaryCard({ summary, expanded, onToggle }) {
         onToggle={onToggle}
         openIcon={ChevronUp}
         closedIcon={ChevronDown}
+        controls={panelId}
       />
       {expanded && (
-        <CardContent className="pt-0 pb-4">
+        <CardContent id={panelId} className="pt-0 pb-4">
           <p className="mb-0 text-sm leading-relaxed text-foreground/90">{summary}</p>
         </CardContent>
       )}
@@ -289,6 +293,7 @@ function ImageManagerCard({ images, provider, saving, actions }) {
 
 /** A collapsible markdown pane with a character-count badge; `empty` renders when there is no body. */
 function MarkdownCard({ icon, title, body, expanded, onToggle, contentClassName = '', empty }) {
+  const panelId = React.useId();
   const badge = (
     <Badge variant="outline" className="text-xs font-normal">
       {body ? `${body.length} chars` : 'Empty'}
@@ -305,9 +310,11 @@ function MarkdownCard({ icon, title, body, expanded, onToggle, contentClassName 
         openIcon={Minimize2}
         closedIcon={Maximize2}
         trailing={badge}
+        controls={panelId}
       />
       {expanded && (
         <CardContent
+          id={panelId}
           className={`prose prose-sm dark:prose-invert max-w-none border-t pt-4 ${contentClassName}`.trim()}
         >
           {body ? (

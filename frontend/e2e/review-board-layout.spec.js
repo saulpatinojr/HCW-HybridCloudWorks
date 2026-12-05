@@ -112,5 +112,10 @@ test.describe('the blog review board from the keyboard (#2054)', () => {
     await expect(button).toHaveAttribute('aria-expanded', opposite);
     await page.keyboard.press('Space');
     await expect(button).toHaveAttribute('aria-expanded', before);
+    // Whichever press opened it, the button names the panel it opened.
+    if ((await button.getAttribute('aria-expanded')) !== 'true') await page.keyboard.press('Enter');
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    const panel = await button.getAttribute('aria-controls');
+    await expect(page.locator(`[id="${panel}"]`)).toContainText('Made-up summary.');
   });
 });

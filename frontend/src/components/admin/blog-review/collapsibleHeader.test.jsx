@@ -22,8 +22,9 @@ function Harness() {
         onToggle={() => setExpanded((v) => !v)}
         openIcon={ChevronUp}
         closedIcon={ChevronDown}
+        controls="panel-1"
       />
-      {expanded && <p>Made-up summary.</p>}
+      {expanded && <p id="panel-1">Made-up summary.</p>}
     </Card>
   );
 }
@@ -44,7 +45,10 @@ describe('CollapsibleHeader', () => {
     expect(document.activeElement).toBe(button);
     fireEvent.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText('Made-up summary.')).toBeInTheDocument();
+    // The button names the panel it opens, and that panel is on screen.
+    expect(document.getElementById(button.getAttribute('aria-controls'))).toHaveTextContent(
+      'Made-up summary.'
+    );
     fireEvent.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('Made-up summary.')).toBeNull();
