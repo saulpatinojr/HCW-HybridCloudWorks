@@ -102,13 +102,16 @@ const openSafely = (url) => window.open(url, '_blank', 'noopener');
 function VerifyButton({ cert }) {
   const verifyUrl = safeUrl(cert.verifyUrl);
   if (!verifyUrl) {
+    // role="img": a name on a plain <span> has no role to hang on, and some
+    // screen readers skip it (#2041).
     return (
       <span
+        role="img"
         className="inline-flex h-7 items-center justify-center rounded border border-border px-2 text-muted-foreground"
         title="Verification unavailable"
         aria-label="Verification unavailable"
       >
-        <CheckSquare className="h-3 w-3" />
+        <CheckSquare className="h-3 w-3" aria-hidden="true" />
       </span>
     );
   }

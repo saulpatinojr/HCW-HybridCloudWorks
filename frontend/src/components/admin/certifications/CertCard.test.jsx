@@ -39,6 +39,14 @@ describe('CertActionButtons links', () => {
     expect(open).not.toHaveBeenCalled();
   });
 
+  // Fails if: the marker loses its role. A spoken name on an element with no
+  // role is skipped by some screen readers, and axe reports it (#2041).
+  it('names the "verification unavailable" marker on an element a screen reader reads', () => {
+    renderButtons({ id: 'c4', verifyUrl: '' });
+    const marker = screen.getByRole('img', { name: 'Verification unavailable' });
+    expect(marker.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it('renders no Learn button for a data: learn URL', () => {
     renderButtons({ id: 'c3', learnUrl: 'data:text/html,<script>alert(1)</script>' });
     expect(screen.queryByTitle('Open provider Learn page')).toBeNull();

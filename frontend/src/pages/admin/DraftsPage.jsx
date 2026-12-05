@@ -194,7 +194,12 @@ export default function DraftsPage() {
         )}
         {actionError && <Alert>{actionError}</Alert>}
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(16rem,20rem)_1fr]">
+        {/* Each column may shrink to the screen, so a long unbroken title breaks
+            instead of pushing the Page sideways on a phone (#2064, item 21). */}
+        <div
+          className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)] [&>*]:min-w-0"
+          data-testid="drafts-columns"
+        >
           <DraftList
             drafts={list.drafts}
             loading={list.loading}

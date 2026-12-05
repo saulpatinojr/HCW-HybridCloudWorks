@@ -66,6 +66,179 @@ const noAlerts = () => ({ today: dayFromNow(0), alerts: [] });
 
 const SHELL_API = Object.freeze({ 'cms/calendar-alerts': noAlerts });
 
+// ── Home: Dashboard ──────────────────────────────────────────────────────────
+
+/** One content type's buckets in the stats document (useDashboardCounts.js). */
+const typeStats = (needsReview, inProgress, published) => ({
+  needsReview,
+  inProgress,
+  published,
+  total: needsReview + inProgress + published,
+});
+
+/**
+ * The pipeline counts: some of every type, and some rejected, so the Rejected
+ * tile draws in its "something to act on" colour with its note. The shell's
+ * sidebar badges read the same answer, so they show counts on this Page.
+ */
+const DASHBOARD_SNAPSHOT = {
+  stats: {
+    blog: typeStats(4, 3, 12),
+    news: typeStats(1, 0, 2),
+    architecture: typeStats(2, 1, 5),
+    framework: typeStats(1, 2, 3),
+    coder_corner: typeStats(0, 1, 4),
+    rejected: 2,
+  },
+  readyToPublish: 2,
+};
+
+/** One row of "Needs a decision" (functions/src/lib/decision-center.js). */
+const decision = (id, category, kind, stage, title, hoursWaiting, extra = {}) => ({
+  id,
+  category,
+  kind,
+  stage,
+  title,
+  priority: 'normal',
+  detail: '',
+  waitingSince: hoursAgo(hoursWaiting),
+  href: '/admin',
+  ...extra,
+});
+
+/** A content item, which opens at its stage through the content link (lib/itemLinks.js). */
+const contentDecision = (id, kind, status, title, hoursWaiting, extra = {}) =>
+  decision(`content:${id}`, 'queues', kind, 'review', title, hoursWaiting, {
+    status,
+    source: { collection: 'content', id, Live: false },
+    ...extra,
+  });
+
+/** A high and a low priority (each has its own chip), a detail line, and every tab but one. */
+const DECISIONS = [
+  contentDecision('example-1', 'blog', 'in_review', 'Example article sent to review', 3),
+  contentDecision('example-2', 'framework', 'in_review', 'Example framework', 30, {
+    category: 'frameworks',
+    priority: 'low',
+  }),
+  decision('alert:example', 'governance', 'alert', 'acknowledge', 'Example workflow alert', 50, {
+    priority: 'high',
+    detail: 'Example detail line.',
+    href: '/admin/health?tab=alerts',
+  }),
+  decision('newsletter:example', 'pipelines', 'newsletter', 'approval', 'Example issue', 8, {
+    href: '/admin/newsletter-hub?tab=newsletter',
+  }),
+];
+
+/** One source row; a full read window draws "Showing the newest items", a role limit its note. */
+const decisionSource = (id, label, category, extra = {}) => ({
+  id,
+  label,
+  category,
+  count: 1,
+  truncated: false,
+  restricted: false,
+  error: null,
+  ...extra,
+});
+
+const decisionCenter = () => ({
+  success: true,
+  items: DECISIONS,
+  counts: { all: 4, frameworks: 1, queues: 1, pipelines: 1, governance: 1, other: 0 },
+  sources: [
+    decisionSource('review-queue', 'Review Queue', 'queues', { truncated: true }),
+    decisionSource('frameworks', 'Frameworks awaiting review', 'frameworks'),
+    decisionSource('newsletters', 'Newsletter issues', 'pipelines'),
+    decisionSource('workflow-alerts', 'Open workflow alerts', 'governance'),
+    decisionSource('cost', 'Cost warnings', 'governance', { count: 0, restricted: true }),
+  ],
+  errors: [],
+});
+
+const DASHBOARD_PAGE = {
+  route: '/admin',
+  ready: [
+    '[data-testid="stat-tile"][aria-label^="Rejected: 2"]', // getAdminDashboardSnapshot
+    'ul[aria-label="Decisions waiting"] li:has-text("Example workflow alert")', // getDecisionCenter
+  ],
+  api: {
+    getAdminDashboardSnapshot: DASHBOARD_SNAPSHOT,
+    getDecisionCenter: decisionCenter,
+  },
+};
+
+// ── Pipeline: Review Queue ───────────────────────────────────────────────────
+
+/**
+ * One item waiting for review. No cover picture, so the card draws its grey
+ * "no hero image yet" box and the browser fetches nothing from outside.
+ */
+const queueItem = (id, title, hoursOld, extra = {}) => ({
+  id,
+  Title: title,
+  Summary: `Example summary of ${title.toLowerCase()}.`,
+  contentStatus: 'in_review',
+  type: 'blog',
+  'Cloud Provider': 'Azure',
+  category: 'Example category',
+  sourceUrl: `https://example.com/${id}`,
+  publishedAt: hoursAgo(hoursOld),
+  wordCount: 900,
+  readTime: '4 min',
+  ...extra,
+});
+
+/**
+ * Every chip a card can carry on the default filter (Needs review): each
+ * source badge, a publish target, a forge grade, and a "sent from" chip back
+ * to the Certifications record that started the piece.
+ */
+const QUEUE_ITEMS = [
+  queueItem('example-q1', 'Example feed article', 5, { source: 'rss' }),
+  queueItem('example-q2', 'Example pasted article', 30, {
+    source: 'manual_url',
+    contentStatus: 'inspected',
+    publishTarget: 'blog',
+  }),
+  queueItem('example-q3', 'Example forged article', 50, {
+    source: 'forge-url',
+    contentStatus: 'forge_ready',
+    forgeGrade: { overall: 86 },
+  }),
+  queueItem('example-q4', 'Example piece from a certification', 70, {
+    source: 'repo',
+    contentStatus: 'draft',
+    kind: 'article',
+    originRef: {
+      page: 'certifications',
+      id: 'cert-example-1',
+      label: 'Example Certification: Architect',
+    },
+  }),
+];
+
+/** The forged-today meter in the header: two of a daily limit of five. */
+const forgeConfig = () => ({
+  ok: true,
+  stats: { today: { date: dayFromNow(0), forged: 2 } },
+  prompts: { autoForge: { enabled: true, dailyLimit: 5 } },
+});
+
+const REVIEW_QUEUE_PAGE = {
+  route: '/admin/review-queue',
+  ready: [
+    'h3:has-text("Example piece from a certification")', // getQueueSnapshot: an item's card
+    'span:has-text("Forged today: 2/5")', // getForgeConfig: the header's meter
+  ],
+  api: {
+    getQueueSnapshot: { items: QUEUE_ITEMS, totalCount: QUEUE_ITEMS.length },
+    getForgeConfig: forgeConfig,
+  },
+};
+
 // ── Enhanced: Labs ───────────────────────────────────────────────────────────
 
 /** One kind of check the lab agent can run, as the snapshot lists it. */
@@ -368,24 +541,183 @@ const CERTIFICATIONS_PAGE = {
   api: { 'cms/certifications': certifications },
 };
 
+// ── Platform: Health ─────────────────────────────────────────────────────────
+
+/** The content agent's block on Overview: a key in use, one switch off, two refusals. */
+const healthAgent = () => ({
+  id: 'koda',
+  label: 'Koda',
+  key: {
+    present: true,
+    active: true,
+    createdAt: hoursAgo(24 * 30),
+    rotatedAt: hoursAgo(24 * 10),
+    revokedAt: null,
+    lastUsedAt: hoursAgo(1),
+    unavailable: false,
+  },
+  sectionsOff: [{ id: 'admin.example', label: 'Example section' }],
+  denials: {
+    since: hoursAgo(24),
+    total: 2,
+    byReason: [
+      { reason: 'route-not-allowed', count: 1 },
+      { reason: 'wrong-key', count: 1 },
+    ],
+    lastAt: hoursAgo(2),
+    bounded: false,
+    unavailable: false,
+  },
+  lastCheckedAt: hoursAgo(0.1),
+});
+
+/** Last night's export: complete, with one container missing, so its red line is drawn. */
+const healthBackups = () => ({
+  unavailable: false,
+  lookbackDays: 7,
+  runs: [{ runId: dayFromNow(0), mode: 'delta', complete: true }],
+  lastCompleted: {
+    runId: dayFromNow(0),
+    mode: 'delta',
+    complete: true,
+    startedAt: hoursAgo(6),
+    completedAt: hoursAgo(5.5),
+    containerCount: 9,
+    expectedCount: 10,
+    authored: { expected: 8, present: 7, missing: ['example_records'] },
+    watched: { container: 'example_records', present: false, docs: null, partitionKey: '/id' },
+  },
+  checkedAt: hoursAgo(0.2),
+  lastCheckedAt: hoursAgo(0.1),
+});
+
+/** Overview's one read: every card with numbers, some of them asking for attention. */
+const opsHealthSnapshot = () => ({
+  success: true,
+  readiness: { functionsConfigured: true, publishedItems: 14, missingSlugCount: 2, rssSources: 6 },
+  digest: {
+    digestDate: dayFromNow(0),
+    totalQueued: 8,
+    recentRssCount: 5,
+    publishingOps: {
+      status: 'degraded',
+      due: 4,
+      published: 3,
+      skipped: 1,
+      failed: 1,
+      lastRunAt: hoursAgo(0.1),
+    },
+    publishingWatchdog: { overdueScheduledCount: 2, stagedTooLongCount: 1 },
+  },
+  alerts: [],
+  operationalSignals: {
+    queueBreachCount: 3,
+    oldestStagedHours: 18,
+    stagedWaitingCount: 4,
+    openAlertAgeHours: 6,
+    publishFailureCount: 1,
+    orphanedGeneratedImages: 2,
+    lastSchedulerSuccessAt: hoursAgo(0.1),
+    failedJobsUnavailable: false,
+    failedJobs: [
+      {
+        id: 'job-example-1',
+        type: 'example-job',
+        finishedAt: hoursAgo(3),
+        error: 'Example failure: the step timed out.',
+      },
+    ],
+    jobs24h: {
+      since: hoursAgo(24),
+      queued: 2,
+      running: 1,
+      succeeded: 7,
+      failed: 1,
+      other: 0,
+      total: 11,
+      unavailable: false,
+    },
+    lastCheckedAt: hoursAgo(0.1),
+  },
+  agents: [healthAgent()],
+  backups: healthBackups(),
+});
+
+/** A stored result, as the server keeps one (health/probeStore.js). */
+const storedResult = (status, summary, hours) => ({
+  status,
+  summary,
+  checkedAt: hoursAgo(hours),
+  checkedBy: 'pulse',
+  durationMs: 120,
+});
+
+/** The pulse beat a minute ago, so the strip reads its time; three probes have results. */
+const probeResults = () => ({
+  results: {
+    cosmos: storedResult('healthy', 'Example: the database answered.', 0.05),
+    blob: storedResult('degraded', 'Example: one container was slow.', 0.05),
+    'rss-fetch': storedResult('critical', 'Example: two feeds refused.', 0.05),
+  },
+  pulse: {
+    lastBeatAt: hoursAgo(1 / 60),
+    intervalMs: 5 * 60 * 1000,
+    lateAfterMs: 15 * 60 * 1000,
+    durationMs: 900,
+    checks: 3,
+    recorded: 3,
+    failures: [],
+  },
+});
+
+/** The yearly archive's state: switched off, so it says what stands in the way. */
+const contentArchive = () => ({
+  ok: true,
+  setting: 'CONTENT_ARCHIVE_ENABLED',
+  switchOn: false,
+  jobBuilt: true,
+  exportOn: true,
+  progressKnown: true,
+  lastArchive: null,
+  run: null,
+  year: new Date().getUTCFullYear(),
+  archived: false,
+  wouldStart: false,
+  blockers: ['switch-off'],
+  latest: null,
+});
+
+const HEALTH_PAGE = {
+  route: '/admin/health',
+  ready: [
+    '[data-testid="content-agent-card"]', // getOpsHealthSnapshot
+    '[data-testid="pulse-line"]:has-text("last beat")', // cms/health/probe-results
+    '[data-testid="archive-switch"]', // cms/content-archive
+  ],
+  api: {
+    getOpsHealthSnapshot: opsHealthSnapshot,
+    'cms/health/probe-results': probeResults,
+    'cms/content-archive': contentArchive,
+  },
+};
+
 // ── The list ─────────────────────────────────────────────────────────────────
 
 /**
  * `{ route, ready?, notices?, api? }`, in the sidebar's order: Home,
  * Pipeline, Enhanced, Creative, Amplify, Spotlight, Platform. `route` is the
- * Page's own address in the nav registry. The Dashboard, the Review Queue
- * and Health are given no records, so they are scanned as they look with
- * nothing stored and the scan waits only for their heading (records for
- * them are ticket #2041).
+ * Page's own address in the nav registry. Every Page is given records
+ * (the Dashboard, the Review Queue and Health since #2041), so its tables
+ * and chips are drawn and checked, not only its "nothing here yet" lines.
  */
 export const SCANNED_ADMIN_PAGES = Object.freeze([
-  { route: '/admin' },
-  { route: '/admin/review-queue' },
+  DASHBOARD_PAGE,
+  REVIEW_QUEUE_PAGE,
   LABS_PAGE,
   AI_ENGINE_PAGE,
   CALENDAR_PAGE,
   CERTIFICATIONS_PAGE,
-  { route: '/admin/health' },
+  HEALTH_PAGE,
 ]);
 
 /** What the pretend API answers on one scanned Page: the shell's answers, then the Page's own. */

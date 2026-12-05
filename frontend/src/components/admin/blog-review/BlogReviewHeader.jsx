@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Calendar, Loader2, Save } from 'lucide-react';
 import { PROVIDER_OPTIONS } from '@/config/admin';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
+import CutBadge, { CUT_CHIP_WIDTH } from '@/components/admin/shared/CutBadge';
 import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
 import { describeScheduleState } from './blogReviewModel';
 
@@ -25,12 +26,12 @@ function ProviderBadge({ hasProvider, selectedProvider, pickerOpen, onTogglePick
     <button
       type="button"
       onClick={onTogglePicker}
-      className="rounded"
+      className={`min-w-0 rounded ${CUT_CHIP_WIDTH}`}
       aria-haspopup="listbox"
       aria-expanded={pickerOpen}
       aria-label={`Select cloud provider, current provider is ${selectedProvider}`}
     >
-      <Badge variant="outline">{selectedProvider}</Badge>
+      <CutBadge variant="outline" text={selectedProvider} className="max-w-full" />
     </button>
   );
 }
@@ -44,9 +45,9 @@ export function ProviderHeader({ blog, view, state, onTogglePicker, onSelectProv
   const showProviderOptions = state.providerPickerOpen || !view.hasProvider;
   return (
     <div className="flex items-center gap-4">
-      <div className="flex-1">
+      <div className="min-w-0 flex-1">
         <h1 className="text-xl font-bold truncate">{view.title}</h1>
-        <div className="flex items-center gap-2 mt-1">
+        <div className="flex flex-wrap items-center gap-2 mt-1" data-testid="review-header-chips">
           <ProviderBadge
             hasProvider={view.hasProvider}
             selectedProvider={view.selectedProvider}
@@ -54,7 +55,7 @@ export function ProviderHeader({ blog, view, state, onTogglePicker, onSelectProv
             onTogglePicker={onTogglePicker}
           />
           <StatusBadge content={blog} />
-          <TaxonomyChips item={blog} />
+          <TaxonomyChips item={blog} className="min-w-0 max-w-full" />
         </div>
         {showProviderOptions && (
           <div className="flex flex-wrap items-center gap-2 mt-3">

@@ -21,7 +21,6 @@ import { ArrowLeft, Eye, Loader2 } from 'lucide-react';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import { usePublicData } from '@/hooks/usePublicData';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/components/ui/use-toast';
 import ArchitectureReviewBoard from '@/components/admin/ArchitectureReviewBoard';
@@ -32,6 +31,7 @@ import PipelineStepper from '@/components/admin/PipelineStepper';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
+import CutBadge from '@/components/admin/shared/CutBadge';
 import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
 import TaxonomyPicker from '@/components/admin/shared/TaxonomyPicker';
 import { postJSON, getJSON } from '@/lib/api';
@@ -89,8 +89,8 @@ function TaxonomyEditor({ blog, blogId, onSaved }) {
 
   if (!open) {
     return (
-      <span className="inline-flex items-center gap-2">
-        <TaxonomyChips item={{ ...blog, ...draft }} />
+      <span className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-2">
+        <TaxonomyChips item={{ ...blog, ...draft }} className="min-w-0 max-w-full" />
         <Button
           variant="ghost"
           size="sm"
@@ -264,7 +264,7 @@ function ReviewContent({ blog, blogId, refresh, navigate, transitions, actions }
         status={
           <>
             <StatusBadge content={blog} />
-            <Badge variant="outline">{boardLabel}</Badge>
+            <CutBadge variant="outline" text={boardLabel} />
             <TaxonomyEditor blog={blog} blogId={blogId} onSaved={refresh} />
           </>
         }

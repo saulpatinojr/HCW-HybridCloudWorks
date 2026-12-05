@@ -41,9 +41,11 @@ const INCLUDE_INCOMPLETE = process.env.AXE_INCLUDE_INCOMPLETE === 'true';
 
 const PROVIDERS = ['aws', 'azure', 'gcp', 'github', 'terraform', 'finops'];
 
-// The public routes the scan opens (no sign-in needed). This is the list it
-// has, not every public route: /docker, /docker/education, /vmware/education
-// and /ansible/education are not in it yet (ticket #2041).
+// The public routes the scan opens (no sign-in needed). The providers above
+// have the full set of subpages. Docker, VMware and Ansible do not, so the
+// routes of theirs the scan opens are listed one by one (#2041); their other
+// pages (the VMware and Ansible landing pages, blogs and code pages) are not
+// in the list yet.
 const ROUTES = [
   '/',
   '/about',
@@ -63,6 +65,11 @@ const ROUTES = [
     `/${p}/audio-architecture`,
     `/${p}/news`,
   ]),
+  // Providers with only some of the subpages above
+  '/docker',
+  '/docker/education',
+  '/vmware/education',
+  '/ansible/education',
   // Provider-specific extras
   '/azure/frameworks-pillars',
   '/finops/tools',

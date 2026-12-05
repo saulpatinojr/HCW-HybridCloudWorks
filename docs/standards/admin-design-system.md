@@ -151,10 +151,11 @@ run the scan:
 npm run a11y:contrast
 ```
 
-The scan opens 160 pages: 73 public pages and 7 admin Pages, each in both
-themes. On 2026-12-01 four full runs took between 4 minutes 29 seconds and
-4 minutes 43 seconds, measured on one Windows computer; allow longer on a
-slower one.
+The scan opens 168 pages: 77 public pages and 7 admin Pages, each in both
+themes. On 2026-12-01 four full runs of the 160 pages it had then took
+between 4 minutes 29 seconds and 4 minutes 43 seconds, measured on one
+Windows computer, and on 2026-12-05 a run of all 168 took 4 minutes 3
+seconds on a Linux computer; allow longer on a slower one.
 A clean run ends
 with `Contrast violation nodes: 0` and no line starting `FAIL` or
 `Route errors`. The line after it, `Contrast the checker could not decide`,
@@ -172,13 +173,13 @@ only: it points at no real sign-in or server, so do not deploy it, and run
 
 | Blade | Page scanned | What is on it when it is checked |
 |---|---|---|
-| Home | Dashboard | The figure cards and pipeline cards, all at zero |
-| Pipeline | Review Queue | The filters and the Forge form, with an empty list |
+| Home | Dashboard | The figure cards and pipeline cards with counts, the Rejected card in its warning colour, and "Needs a decision" with a row of each priority |
+| Pipeline | Review Queue | The filters, the Forge form and the forged-today count, and four item cards carrying every chip (each source, a publish target, a forge grade, a "sent from" chip) |
 | Enhanced | Labs | The catalogue table: every lab, its chips, links and buttons, under a header that says the lab agent is healthy |
 | Creative | AI Engine | The Priority list, the on/off switches, and a provider card in each state (connected, error, untested, switched off) |
 | Amplify | Calendar | The month with an item of every kind, one that failed and two that clash, the Unscheduled list and one alert card |
 | Spotlight | Certifications | The figures, the search and issuer filter, and a card of each kind (featured, expiring, expired, hidden) |
-| Platform | Health | The cards as they look with nothing stored |
+| Platform | Health | The pulse line with its last beat, every Overview card with numbers (a failed job, a refused agent key, a missing backup container), and the archive card with its switch off |
 
 The list is in
 [`contrast-pages.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/e2e/fixtures/contrast-pages.js),
@@ -186,21 +187,20 @@ beside the pretend sign-in. Three things about it are worth knowing:
 
 - **The records are made up.** The pretend sign-in answers every request
   with nothing, so a Page that lists stored records would show only its
-  "nothing here yet" line. Labs, the AI Engine, the Calendar and
-  Certifications are given a few invented records in that file, enough to
-  draw each state. (The five AI providers keep their real names, because the
-  vendor badge beside each is looked up by the provider's own id. The Labs
+  "nothing here yet" line. Every scanned Page is given a few invented
+  records in that file, enough to draw each state. (The five AI providers
+  keep their real names, because the vendor badge beside each is looked up
+  by the provider's own id. The Labs
   table comes from a file in the repository; the made-up record there is the
-  lab agent.) The Dashboard, the Review Queue and Health are given none, so
-  they are checked as they look with nothing stored. On Health that includes
-  two lines the owner never sees ("Switch (undefined)" and "Archive of
-  undefined"). Records for those three are on
-  [#2041](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2041).
+  lab agent.) The Dashboard, the Review Queue and Health were checked with
+  nothing stored until
+  [#2041](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2041)
+  gave them records, so their tables and chips were never drawn before.
 - **The scan waits for every part of the Page, and refuses a Page that is
   not as planned.** A Page makes several requests, and each fills a
-  different part of it. So each of the four Pages with records lists, for
-  every request it makes, something only that answer draws: a table row, a
-  card, a switch, a count in the header. The scan waits for all of them. It
+  different part of it. So each Page lists, for every request it makes,
+  something only that answer draws: a table row, a card, a switch, a count
+  in the header. The scan waits for all of them. It
   then looks for three more things: a spinner still turning inside the Page,
   a message nobody planned (an error box or a status line; a Page that is
   meant to show one says how many, and none does today), and a scrolling
@@ -208,9 +208,9 @@ beside the pretend sign-in. Three things about it are worth knowing:
   puts the Page under `Route errors`, with the reason in words. This was
   tried on 2026-12-01: each answer the list gives was made to fail in turn,
   17 cases over the seven Pages in each theme, and every one put its Page
-  under `Route errors`. For the three Pages without records the scan can
-  only wait for the heading, so the first rule does not protect them; the
-  other three do.
+  under `Route errors`. (That trial was before the Dashboard, the Review
+  Queue and Health had records; since #2041 they too list what each of their
+  requests draws.)
 - **The whole Page is checked, not just the first screen.** An admin Page
   scrolls inside a frame one window tall, and the checker skips text that is
   scrolled out of view. The scan makes its window as tall as the Page first.
@@ -239,12 +239,29 @@ Four limits to know about:
   the admin Pages they are five single letters on vendor marks (the AI
   Engine's provider badges, so ten across the two themes). Those were worked
   out by hand in both themes and pass; the lowest is 4.64 to 1.
-  The public pages have many more (7,376 in a run on 2026-12-01),
-  and what to do about them is on
-  [#2041](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2041).
-- **The public routes on the scan's list, not every public route.** Four
-  are not on it yet (`/docker`, `/docker/education`, `/vmware/education` and
-  `/ansible/education`); they are on #2041 too.
+  The public pages have many more (7,376 in a run on 2026-12-01, and 8,076
+  on 2026-12-05 once the four routes below were added). The owner chose to
+  list them, not fail on them
+  ([#2041](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2041)):
+  the scan's report gives each one by element with the reason in plain
+  words, and also names each scrolling box whose hidden part the checker
+  could not reach.
+- **The public routes on the scan's list, not every public route.** Since
+  #2041 the list has `/docker`, `/docker/education`, `/vmware/education` and
+  `/ansible/education`, but the VMware and Ansible landing pages and the
+  three providers' blog and code pages are still not on it.
+
+Anything else the checker reports that is not contrast is listed under
+`Other violation nodes` and does not fail the run. On 2026-12-05 that count
+was 0; the 88 it had been (the Calendar's month grid, whose day cells sat in
+no row, and a marker on Certifications whose spoken name was on an element
+with no role) were fixed in #2041.
+
+An older browser test, `frontend/e2e/contrast.spec.js`
+(`npm run a11y:contrast:e2e`), checks a shorter list of public pages for
+contrast only. It is not run in CI, and it no longer opens any admin Page:
+its three admin checks ran before the Page was drawn, so they were removed
+in #2041 and the admin Pages are checked by this scan alone.
 
 ### Status colours
 
