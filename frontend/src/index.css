@@ -571,6 +571,15 @@
     color-scheme: dark;
   }
 
+  /* The admin shell is exactly one screen tall and scrolls its own content
+     box, `#admin-main` (AdminLayout.jsx). The always-on window scroll bar
+     above then sat empty beside that box's own bar: two bars at the right
+     edge of every admin Page. On admin Pages the window does not scroll at
+     all, so only the content box's bar is drawn. */
+  html:has(#admin-main) {
+    overflow-y: hidden;
+  }
+
   html[data-theme='light'] {
     color-scheme: light;
   }

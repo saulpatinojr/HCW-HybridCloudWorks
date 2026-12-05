@@ -1,6 +1,6 @@
 /**
- * The top of the blog review board (ADR 0033, PR #841): the title row with
- * the provider picker, and the publish schedule card.
+ * The top of the blog review board (ADR 0033, PR #841): the provider row
+ * with its picker, and the publish schedule card.
  */
 import React from 'react';
 import { Button } from '@/components/ui/button';
@@ -10,9 +10,7 @@ import CardHeading from '@/components/admin/shared/CardHeading';
 import { Label } from '@/components/ui/label';
 import { Calendar, Loader2, Save } from 'lucide-react';
 import { PROVIDER_OPTIONS } from '@/config/admin';
-import StatusBadge from '@/components/admin/shared/StatusBadge';
 import CutBadge, { CUT_CHIP_WIDTH } from '@/components/admin/shared/CutBadge';
-import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
 import { describeScheduleState } from './blogReviewModel';
 
 function ProviderBadge({ hasProvider, selectedProvider, pickerOpen, onTogglePicker }) {
@@ -41,22 +39,25 @@ function ProviderBadge({ hasProvider, selectedProvider, pickerOpen, onTogglePick
  * Every provider an article can be published under is offered here; a post
  * the classifier filed under no known provider cannot reach the publish
  * queue until one is chosen.
+ *
+ * The title, status and kind chips are not drawn here: the Page header above
+ * the board (ReviewPage.jsx) already shows them, and a second `<h1>` with the
+ * same title gave the Page two top-level headings (owner decision, "remove
+ * the repeat"). Only the provider, which the Page header does not show, stays.
  */
-export function ProviderHeader({ blog, view, state, onTogglePicker, onSelectProvider }) {
+export function ProviderHeader({ view, state, onTogglePicker, onSelectProvider }) {
   const showProviderOptions = state.providerPickerOpen || !view.hasProvider;
   return (
     <div className="flex items-center gap-4">
       <div className="min-w-0 flex-1">
-        <h1 className="text-xl font-bold truncate">{view.title}</h1>
-        <div className="flex flex-wrap items-center gap-2 mt-1" data-testid="review-header-chips">
+        <div className="flex flex-wrap items-center gap-2" data-testid="review-header-chips">
+          <span className="text-sm text-muted-foreground">Provider</span>
           <ProviderBadge
             hasProvider={view.hasProvider}
             selectedProvider={view.selectedProvider}
             pickerOpen={state.providerPickerOpen}
             onTogglePicker={onTogglePicker}
           />
-          <StatusBadge content={blog} />
-          <TaxonomyChips item={blog} className="min-w-0 max-w-full" />
         </div>
         {showProviderOptions && (
           <div className="flex flex-wrap items-center gap-2 mt-3">

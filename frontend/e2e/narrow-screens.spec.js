@@ -129,10 +129,12 @@ test.describe('admin screens on a 360-pixel phone (#2064)', () => {
         },
       });
       await identity.signIn('/admin/review-queue/item-1');
+      // One top-level heading, the Page header's: the blog board no longer
+      // repeats the title as a second h1 (owner decision, "remove the repeat").
       await expect(
-        // The blog board repeats the title as a second h1; the first is the Page header.
-        page.getByRole('heading', { level: 1, name: /made-up review item/i }).first()
+        page.getByRole('heading', { level: 1, name: /made-up review item/i })
       ).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
       await expect(page.locator('[data-kind]').first()).toBeVisible();
       expect(await overflowPastScreen(page)).toBeLessThanOrEqual(0);
       for (const name of ['Save Draft', 'Publish']) {

@@ -68,7 +68,6 @@ export default function BlogReviewBoard({ blog, blogId, onChanged }) {
   return (
     <div className="space-y-4">
       <ProviderHeader
-        blog={blog}
         view={view}
         state={state}
         onTogglePicker={() => toggle('providerPickerOpen')}
