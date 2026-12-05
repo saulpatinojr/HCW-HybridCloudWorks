@@ -60,6 +60,8 @@ export const attachmentBlobPath = (documentId, attachmentId, kind) =>
 const PDF_MAGIC = Buffer.from('%PDF-', 'latin1');
 const ZIP_MAGIC = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
 const DOCX_PARTS = [Buffer.from('[Content_Types].xml', 'latin1'), Buffer.from('word/', 'latin1')];
+/** The part a macro-enabled Word file (.docm) carries; such a file renamed .docx is refused. */
+const MACRO_PART = Buffer.from('word/vbaProject.bin', 'latin1');
 
 /**
  * The kind a file's bytes are, or null. The names inside a ZIP are stored as
@@ -73,21 +75,20 @@ export function sniffAttachmentKind(bytes) {
   if (bytes.subarray(0, PDF_MAGIC.length).equals(PDF_MAGIC)) return 'pdf';
   if (
     bytes.subarray(0, ZIP_MAGIC.length).equals(ZIP_MAGIC) &&
-    DOCX_PARTS.every((part) => bytes.includes(part))
+    DOCX_PARTS.every((part) => bytes.includes(part)) &&
+    !bytes.includes(MACRO_PART)
   ) {
     return 'docx';
   }
   return null;
 }
 
-/** True when the text holds a control character or a character that is not allowed in a file name. */
-const hasBadCharacter = (text) => {
-  for (const char of text) {
-    const code = char.codePointAt(0);
-    if (code < 32 || code === 127 || '<>:"|?*'.includes(char)) return true;
-  }
-  return false;
-};
+/**
+ * True when the text holds a control character (C0 or C1), a Unicode format
+ * character (a bidi override can make `invoice\u202efdp.docx` read as a PDF),
+ * or a character that is not allowed in a file name.
+ */
+const hasBadCharacter = (text) => /[\p{Cc}\p{Cf}<>:"|?*]/u.test(text);
 
 /**
  * The file name the owner gave, cleaned, with the kind its extension names:

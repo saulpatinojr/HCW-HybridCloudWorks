@@ -17,6 +17,7 @@ import {
 import { CONFLICT_MESSAGE, NOT_FOUND, Refusal, isChangedOrGone, refuseIf } from './refusals.js';
 import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { removeAllAttachments } from './attachment-store.js';
+import { deleteQuietly } from './delete-quietly.js';
 
 /** Rows the list returns. The vault is one person's shelf; this is generous. */
 export const MAX_LISTED_DOCUMENTS = 500;
@@ -102,14 +103,8 @@ const versionRows = (deps, id) =>
 /** An id and a version number read from a delete's query: both or nothing. */
 const isVersionRow = (row) => typeof row?.id === 'string' && Number.isInteger(row.version);
 
-/** Remove a document that is already gone without complaint: a retry meets a half-finished delete. */
-export async function deleteQuietly(deps, id) {
-  try {
-    await deps.store.deleteDoc(CONTAINER, id, id);
-  } catch (error) {
-    if (error?.code !== 404) throw error;
-  }
-}
+/** Remove a document that is already gone without complaint (delete-quietly.js; kept exported here for vault-save.js). */
+export { deleteQuietly };
 
 /**
  * The versions older than the newest KEPT_VERSIONS, removed. Best-effort: the

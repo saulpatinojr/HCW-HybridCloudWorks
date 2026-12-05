@@ -215,6 +215,10 @@ store for the site), in the `content` container under a `doc-vault/` folder.
 That container is never served to visitors, and the folder is reserved: the
 upload route editors use, and the Image Gallery, refuse to touch it, so only
 the vault's own routes (publisher role) can read, add or remove these files.
+The check compares a path the way storage reads it, so another spelling of
+the folder (`./doc-vault/`, `x/../doc-vault/`, `doc-vault\`) is refused too,
+and the gallery does not hand on a path with a `.` or `..` part or a
+backslash at all.
 The file's name, kind and size are kept beside the document in the vault's
 database container; the name is never written to a log line or an audit row.
 
@@ -273,10 +277,21 @@ backup copies are deleted automatically when their time is up.
 file first, then the document. Removing one file (its **Remove** button) works
 the same way. The database backups above keep the record of a file (its name,
 kind and size) but not the file itself. The file's bytes live in blob storage,
-which keeps its own short safety net: a deleted file stays recoverable for 7
-days (blob soft delete), and the storage account's versioning keeps an earlier
-version of a file for at most 30 days (the `expire-noncurrent-versions` rule in
-[`infra/storage.tf`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/infra/storage.tf)). After that it is gone for good.
+which keeps its own short safety net. The storage account keeps versions
+(a copy of a file each time it is replaced or deleted), so Remove and
+**Delete forever** leave the file's previous version behind for up to about
+30 days (the `expire-noncurrent-versions` rule in
+[`infra/storage.tf`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/infra/storage.tf)),
+and a deleted version stays recoverable for a further 7 days (blob soft
+delete). So a removed file can be recovered by someone with storage rights
+for up to about 37 days, and after that it is gone for good.
+
+This is not how interview recordings are deleted: their delete also removes
+every earlier version at once (`deleteBlobWithVersions` in
+`functions/src/lib/interviews/interview-assets.js`). Doing the same here would
+need the site's storage permission changed to allow deleting versions, which
+is the owner's decision, so nothing was changed. If you want a removed letter
+gone at once rather than after about 37 days, say so and it can be added.
 
 Why Trash and not a plain delete: the vault is the primary home of this
 writing, so one wrong click on a letter should not be the end of it.

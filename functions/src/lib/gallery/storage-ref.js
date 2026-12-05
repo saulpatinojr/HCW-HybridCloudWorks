@@ -43,6 +43,12 @@ function fromPath(path) {
   const container = clean.slice(0, slash);
   const blobName = clean.slice(slash + 1);
   if (!KNOWN_STORAGE_CONTAINERS.has(container) || !blobName) return null;
+  // A name storage would resolve to another one (a `.` or `..` segment, a
+  // backslash) is not one this module hands on: it could name a reserved
+  // folder by another spelling (blob-paths.js resolveBlobPath).
+  if (blobName.includes('\\') || blobName.split('/').some((s) => s === '.' || s === '..')) {
+    return null;
+  }
   // A folder a Page keeps for its own route (the Doc Vault's files) is never a gallery blob.
   if (isReservedBlobPath(blobName)) return null;
   return { container, blobName };
