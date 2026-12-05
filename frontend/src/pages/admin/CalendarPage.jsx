@@ -36,10 +36,10 @@ import { satisfiesRole } from '@/config/adminNav';
 // What an alert is, and when one pops up, is in the question mark on the
 // Calendar alerts card.
 const HELP = [
-  'Every dated item is here, each with its own colour, icon and word: publishes, newsletter sends, social posts, talks and CFP deadlines, certification dates, Ambassador deadlines, audio releases and your own alerts (orange).',
+  'Every dated item is here, each told apart by its icon and its word: publishes, newsletter sends, social posts, talks and CFP deadlines, certification dates, Ambassador deadlines, audio releases and your own alerts.',
   'Drag an Unscheduled card onto a day to schedule it at 09:00, or press its Schedule… button. Drag a scheduled publish to another day, or use its Reschedule button, to move it.',
   'Open any item for its actions; newsletter issues are canceled or moved on the Newsletter Hub. Times are in your browser’s time zone, named on the toolbar.',
-  'A dashed border with a warning mark is a failed publish; an amber mark, two items in one 15-minute slot.',
+  'A dashed red border with a crossed circle is a failed publish; a warning triangle, two items in one 15-minute slot.',
 ];
 
 /**

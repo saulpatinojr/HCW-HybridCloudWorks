@@ -179,7 +179,10 @@ describe("CalendarPage and the owner's alerts", () => {
   it('names alerts in the page help; the Calendar alerts card explains them (#1951)', () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: /How this works/ }));
-    expect(screen.getByText(/your own alerts \(orange\)/)).toBeInTheDocument();
+    expect(screen.getByText(/and your own alerts\./)).toBeInTheDocument();
+    // Every kind is drawn in the same grey (#1951), so the help names no
+    // colour per kind; red and the warning triangle are the two marks (#2041).
+    expect(screen.queryByText(/its own colour|\(orange\)|amber/)).not.toBeInTheDocument();
     // What an alert is and when it pops up moved to the alerts card's question mark.
     expect(screen.queryByText(/pop up when you sign in/)).not.toBeInTheDocument();
   });
