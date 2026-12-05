@@ -20,10 +20,12 @@
  *   2. When something needs attention and the counts differ from the last
  *      ones the owner was told, sends ONE Telegram message, so the same state
  *      is not told twice. The state is claimed first, by the ETag-guarded
- *      write of the record, and only the run that wins the write sends; if
- *      the send fails the claim is given back, so the next run tries again.
- *      When nothing needs attention the claim is cleared, so a return is told
- *      again.
+ *      write of the record (`notifiedSignature`, with `notifySent: false`),
+ *      and only the run that wins that write sends. A sent message is then
+ *      confirmed (`notifySent: true`). A claim that was never confirmed (the
+ *      send failed, or the confirming write did) is sent again by the next
+ *      run, so an alert can be repeated once but never lost. When nothing
+ *      needs attention the claim is cleared, so a return is told again.
  * Not configured (no key): nothing is read or written. A failed read (an
  * HTTP refusal, a timeout or a network failure, which is status 0) is stored
  * as `ok: false` with its status and the attempt's time, so the next read
@@ -137,27 +139,33 @@ function tooSoon(current, atMs) {
 
 /**
  * Bring the record's attention fields up to date after a good read. When the
- * state is new, claims it (sets `notifiedSignature`) and answers true: the
- * owner is told only after the claim is written. Changes `record`.
+ * state is new, or was claimed but never confirmed as sent, claims it and
+ * answers true: the owner is told only after the claim is written. Changes `record`.
  */
 function claimAttention(record, atIso) {
   if (!attentionOf(record).needed) {
     record.attentionSince = null;
     record.notifiedSignature = null;
+    record.notifySent = null;
     return false;
   }
   record.attentionSince = record.attentionSince ?? atIso;
   const signature = signatureOf(record);
-  if (record.notifiedSignature === signature) return false;
+  if (record.notifiedSignature === signature && record.notifySent !== false) return false;
   record.notifiedSignature = signature;
+  record.notifySent = false;
   return true;
 }
 
-/** Send for a written claim; when the send fails, give the claim back (a lost race leaves it). */
-async function tellOrRelease(deps, stored, previous) {
-  if (await tell(deps.notifier, stored)) return true;
-  await writeRecord(deps.store, stored, { ...stored, notifiedSignature: previous });
-  return false;
+/**
+ * Send for a written claim and confirm it. A failed send leaves the claim
+ * unconfirmed for the next run; a failed confirmation can only repeat the
+ * message once, never lose it, so it is not allowed to fail the run.
+ */
+async function tellAndConfirm(deps, stored) {
+  if (!(await tell(deps.notifier, stored))) return false;
+  await writeRecord(deps.store, stored, { ...stored, notifySent: true }).catch(() => null);
+  return true;
 }
 
 /** Read Aikido; a timeout or network failure is a refusal with status 0, so it is stored too. */
@@ -177,10 +185,9 @@ async function run(deps, credentials) {
   const base = { ...kept, id: SECURITY_FINDINGS_WATCH_DOC_ID, configScope: ADMIN_CONFIG_PARTITION, lastAttemptAt: atIso };
   const record = nextRecord(base, result, atIso);
   if (!record.ok) deps.log.warn?.(`[securityFindingsWatch] Aikido answered ${record.status}`);
-  const previous = record.notifiedSignature ?? null;
   const claimed = record.ok && claimAttention(record, atIso);
   const stored = await writeRecord(deps.store, current, record);
-  const told = Boolean(stored) && claimed ? await tellOrRelease(deps, stored, previous) : false;
+  const told = Boolean(stored) && claimed ? await tellAndConfirm(deps, stored) : false;
   return { checked: true, ok: record.ok, attention: attentionOf(record).needed, told, written: Boolean(stored) };
 }
 

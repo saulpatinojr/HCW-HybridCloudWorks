@@ -167,7 +167,8 @@ export function assertUrlSafe(value) {
  * One probe: the single read-only call that proves one service's credential.
  *
  * `buildRequest` returns the whole outbound request. It receives the resolved
- * credentials and returns `{ url, headers }`; there is no `method` because
+ * credentials (and the handler's `env`, for a plain setting such as a region)
+ * and returns `{ url, headers }`; there is no `method` because
  * every probe is a GET, and making that a field would invite a probe that is
  * not.
  *
@@ -491,8 +492,8 @@ export const PROBES = Object.freeze({
       }
       return { headers: { Authorization: `Bearer ${token}` } };
     },
-    buildRequest: () => ({
-      url: `${aikidoApiBase(aikidoOrigin())}/workspace`,
+    buildRequest: ({ env }) => ({
+      url: `${aikidoApiBase(aikidoOrigin(env))}/workspace`,
       headers: { Accept: 'application/json' },
     }),
     summarize: (data) => ({ name: typeof data?.name === 'string' ? data.name : '' }),
@@ -738,7 +739,7 @@ export function createConnectionProbe({
 
     let request_;
     try {
-      request_ = probe.buildRequest({ values });
+      request_ = probe.buildRequest({ values, env });
     } catch (error) {
       // A credential that cannot go in a URL is a configuration state, not a
       // fault: 200 with ok:false, and a sentence that names the setting so the

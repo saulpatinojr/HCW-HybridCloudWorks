@@ -803,6 +803,17 @@ describe('the Aikido probe', () => {
     expect(JSON.stringify(headers)).not.toContain(AIKIDO_SECRET);
   });
 
+  it('signs in at the one token address and reads the workspace from the configured region', async () => {
+    const fetchImpl = sequence(tokenOk, { status: 200, text: '{"id":1,"name":"Example Workspace"}' });
+    await createConnectionProbe({ guard: allow, env: { ...ENV, AIKIDO_REGION: 'us' }, readKey, fetch: fetchImpl })(
+      req({ probe: 'aikido' }),
+      ctx()
+    );
+    const [[tokenUrl], [getUrl]] = fetchImpl.mock.calls;
+    expect(tokenUrl).toBe('https://app.aikido.dev/api/oauth/token');
+    expect(getUrl).toBe('https://app.us.aikido.dev/api/public/v1/workspace');
+  });
+
   it('exchanges the client credentials for a token, then reads the workspace with it', async () => {
     const fetchImpl = sequence(tokenOk, {
       status: 200,

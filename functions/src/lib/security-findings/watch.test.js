@@ -213,15 +213,34 @@ describe("the security findings watch", () => {
     expect(notifier.notifyTelegram).not.toHaveBeenCalled();
   });
 
-  it("gives the claim back when Telegram does not send, so the next run tries again", async () => {
+  it("sends an unconfirmed claim again on the next run, so a failed send is never lost", async () => {
     const { watch, store, notifier, advance } = setup();
     notifier.notifyTelegram.mockResolvedValueOnce({ sent: false });
     expect(await watch.checkIfDue()).toMatchObject({ told: false, written: true });
-    expect(store.docs.get(SECURITY_FINDINGS_WATCH_DOC_ID).notifiedSignature).toBeNull();
+    expect(store.docs.get(SECURITY_FINDINGS_WATCH_DOC_ID)).toMatchObject({
+      notifiedSignature: "1|0|1",
+      notifySent: false,
+    });
     advance(WATCH_INTERVAL_MS);
     expect(await watch.checkIfDue()).toMatchObject({ told: true });
     expect(notifier.notifyTelegram).toHaveBeenCalledTimes(2);
-    expect(store.docs.get(SECURITY_FINDINGS_WATCH_DOC_ID).notifiedSignature).toBe("1|0|1");
+    expect(store.docs.get(SECURITY_FINDINGS_WATCH_DOC_ID)).toMatchObject({
+      notifiedSignature: "1|0|1",
+      notifySent: true,
+    });
+    advance(WATCH_INTERVAL_MS);
+    expect(await watch.checkIfDue()).toMatchObject({ told: false });
+    expect(notifier.notifyTelegram).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not fail the run when the confirming write fails; the next run repeats the message once", async () => {
+    const { watch, store, notifier, advance } = setup();
+    store.replaceDocIfMatch.mockRejectedValueOnce(new Error("store down"));
+    expect(await watch.checkIfDue()).toMatchObject({ checked: true, told: true });
+    expect(store.docs.get(SECURITY_FINDINGS_WATCH_DOC_ID).notifySent).toBe(false);
+    advance(WATCH_INTERVAL_MS);
+    await watch.checkIfDue();
+    expect(notifier.notifyTelegram).toHaveBeenCalledTimes(2);
   });
 
   it("is reported by its own name on Telegram, not its internal key", () => {

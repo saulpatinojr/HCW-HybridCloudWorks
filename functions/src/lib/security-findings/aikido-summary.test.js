@@ -197,6 +197,25 @@ describe("aikidoOrigin", () => {
   });
 });
 
+describe("the top lists' keys", () => {
+  it("keep a name with a colon apart from a different pair", () => {
+    const at = (type, rule, code_repo_name) =>
+      minimalIssue({ severity: "low", type, rule, code_repo_name });
+    const summary = summarizeIssues(
+      [at("a:b", "c", "x:y"), at("a", "b:c", "x"), at("a", "b:c", "x")],
+      NOW,
+    );
+    expect(summary.topRules.map(({ type, rule, count }) => [type, rule, count])).toEqual([
+      ["a", "b:c", 2],
+      ["a:b", "c", 1],
+    ]);
+    expect(summary.topLocations.map(({ name, count }) => [name, count])).toEqual([
+      ["x", 2],
+      ["x:y", 1],
+    ]);
+  });
+});
+
 describe("GET cms/security-findings", () => {
   it("checks the role first and calls nothing for a refused caller", async () => {
     const fetchImpl = upstream();

@@ -95,9 +95,10 @@ export function summarizeIssues(issues, nowMs) {
     else unclassified += 1;
     byType[type] = (byType[type] ?? 0) + 1;
     if (remediateBy !== null && remediateBy * 1000 < nowMs) overdue += 1;
-    tally(rules, `${type}:${rule}`, severity, () => ({ rule, type }));
+    // JSON pairs, not `a:b`: a name with a colon in it cannot merge with another.
+    tally(rules, JSON.stringify([type, rule]), severity, () => ({ rule, type }));
     if (location.name)
-      tally(locations, `${location.kind}:${location.name}`, severity, () => ({
+      tally(locations, JSON.stringify([location.kind, location.name]), severity, () => ({
         ...location,
       }));
   }
