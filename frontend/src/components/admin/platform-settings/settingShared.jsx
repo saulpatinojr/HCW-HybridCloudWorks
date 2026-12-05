@@ -80,13 +80,21 @@ export const SETTING_LABELS = Object.freeze({
 });
 
 /**
+ * Labels the history list shows that are not offered as a filter.
+ * `integrations` is listed by the unfiltered read but is not a registry
+ * setting, so asking for it would be a 400. `labs-public` is a registry
+ * setting only once the server that knows it is deployed; until then the
+ * live server answers a 400 for it too. Take it out of this list after
+ * that deploy.
+ */
+const NOT_FILTERABLE = new Set(['integrations', 'labs-public']);
+
+/**
  * The names the history route's `?setting=` filter accepts: the server's
- * registry, which validates the value before querying. `integrations` is
- * listed by the unfiltered read but is not a registry setting, so it is not
- * offered as a filter — asking for it would be a 400.
+ * registry, which validates the value before querying.
  */
 export const HISTORY_FILTERABLE = Object.freeze(
-  Object.keys(SETTING_LABELS).filter((id) => id !== 'integrations')
+  Object.keys(SETTING_LABELS).filter((id) => !NOT_FILTERABLE.has(id))
 );
 
 export const settingRoute = (name) => `cms/platform-settings/${name}`;

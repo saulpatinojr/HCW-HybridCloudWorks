@@ -30,7 +30,7 @@
  * both start with an empty link and match. The line appears after hydration.
  */
 import React from 'react';
-import useHostReferralUrl from '@/hooks/useHostReferralUrl';
+import useHostReferralUrl, { readHostReferralUrl } from '@/hooks/useHostReferralUrl';
 
 /**
  * One quiet line saying where the lab host runs, with the referral link.
@@ -41,7 +41,7 @@ import useHostReferralUrl from '@/hooks/useHostReferralUrl';
  */
 export default function HostReferral({ url, className = '' }) {
   const configured = useHostReferralUrl();
-  const link = url ?? configured;
+  const link = url === undefined ? configured : readHostReferralUrl({ hostReferralUrl: url });
   if (!link) return null;
   return (
     <aside

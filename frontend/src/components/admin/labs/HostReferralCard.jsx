@@ -27,6 +27,7 @@ import {
   useSetting,
 } from '@/components/admin/platform-settings/settingShared';
 import { useAuthReady } from '@/hooks/useAuthReady';
+import { isHostReferralUrl } from '@/hooks/useHostReferralUrl';
 
 export const LABS_PUBLIC_SETTING = 'labs-public';
 
@@ -37,7 +38,7 @@ export const NOT_AVAILABLE_YET =
 /** Whether a typed value is one the server will take: empty, or a full https:// link. */
 export const isSavableReferralUrl = (value) => {
   const link = value.trim();
-  return link === '' || (/^https:\/\/[^\s/?#]+/.test(link) && !/[\s<>"'`\\]/.test(link));
+  return link === '' || isHostReferralUrl(link);
 };
 
 const EXPLANATION = (
@@ -82,10 +83,14 @@ function ReferralForm({ setting }) {
           aria-describedby="labs-host-referral-help"
           aria-invalid={!savable}
         />
-        <p id="labs-host-referral-help" className="mb-0 text-xs text-muted-foreground">
+        <p
+          id="labs-host-referral-help"
+          className="mb-0 text-xs text-muted-foreground"
+          aria-live="polite"
+        >
           {savable
             ? 'A full link starting with https://, or empty to hide the line.'
-            : 'This is not a full https:// link. Check it starts with https:// and has no spaces or quotes.'}
+            : 'This is not a link the site can show. Check it starts with https://, has no user name or password, no spaces or quotes, and is at most 2048 characters.'}
         </p>
       </div>
       <SaveRow saving={saving} disabled={!value || !savable} />

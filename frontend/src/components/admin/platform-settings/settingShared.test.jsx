@@ -253,6 +253,9 @@ describe('SETTING_LABELS and HISTORY_FILTERABLE (ADR 0033)', () => {
     expect(SETTING_LABELS['content-taxonomy']).toBe('Content types & idea origins');
     expect(SETTING_LABELS.integrations).toMatch(/Sessionize/);
     expect(HISTORY_FILTERABLE).not.toContain('integrations');
+    // Not a filter until the server that knows it is deployed (a 400 before).
+    expect(HISTORY_FILTERABLE).not.toContain('labs-public');
+    expect(SETTING_LABELS['labs-public']).toBeTruthy();
     expect(HISTORY_FILTERABLE).toContain('content-taxonomy');
     for (const id of HISTORY_FILTERABLE) expect(SETTING_LABELS[id]).toBeTruthy();
   });

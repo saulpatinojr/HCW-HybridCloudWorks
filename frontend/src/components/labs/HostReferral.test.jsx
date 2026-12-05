@@ -111,6 +111,13 @@ describe('HostReferral with the link set in the admin portal', () => {
   });
 });
 
+describe('HostReferral given a link directly', () => {
+  it('renders nothing for a link the site would not show', () => {
+    const { container } = render(<HostReferral url="javascript:alert(1)" />);
+    expect(container.innerHTML).toBe('');
+  });
+});
+
 describe('readHostReferralUrl', () => {
   it('takes an https link and trims it', () => {
     expect(readHostReferralUrl({ hostReferralUrl: ` ${LINK} ` })).toBe(LINK);
@@ -125,6 +132,9 @@ describe('readHostReferralUrl', () => {
     ['javascript', { hostReferralUrl: 'javascript:alert(1)' }],
     ['a path', { hostReferralUrl: '/r' }],
     ['a quote', { hostReferralUrl: 'https://example.com/"x' }],
+    ['a user name', { hostReferralUrl: 'https://user@example.com/r' }],
+    ['a user name and password', { hostReferralUrl: 'https://user:pass@example.com/r' }],
+    ['a link over 2048 characters', { hostReferralUrl: `https://example.com/${'a'.repeat(2048)}` }],
   ])('answers no link for %s', (_label, body) => {
     expect(readHostReferralUrl(body)).toBe('');
   });

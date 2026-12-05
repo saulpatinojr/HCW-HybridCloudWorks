@@ -26,9 +26,25 @@ let settled = null;
 export function readHostReferralUrl(body) {
   const value = body && typeof body === 'object' ? body.hostReferralUrl : '';
   if (typeof value !== 'string') return '';
-  const link = value.trim();
-  if (!/^https:\/\/[^\s/?#]+/.test(link) || /[\s<>"'`\\]/.test(link)) return '';
-  return link;
+  return isHostReferralUrl(value.trim()) ? value.trim() : '';
+}
+
+/** The longest link the server stores; it refuses anything longer. */
+export const HOST_REFERRAL_MAX_LENGTH = 2048;
+
+/**
+ * Whether a link is one the server takes and the page may render: a full
+ * https link with a host, no user name or password, no spaces, quotes,
+ * angle brackets, backticks or backslashes, and at most 2048 characters.
+ * The same rule as the server's `normalizeLabsPublic`.
+ */
+export function isHostReferralUrl(link) {
+  return (
+    typeof link === 'string' &&
+    link.length <= HOST_REFERRAL_MAX_LENGTH &&
+    /^https:\/\/[^\s/?#@]+(?:[/?#]|$)/.test(link) &&
+    !/[\s<>"'`\\]/.test(link)
+  );
 }
 
 /** One request per page load; a failure settles on '' rather than retrying. */

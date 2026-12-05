@@ -77,7 +77,15 @@ describe('HostReferralCard', () => {
     render(<HostReferralCard />);
     fireEvent.change(await field(), { target: { value: 'http://example.com/r' } });
     expect(screen.getByRole('button', { name: /save/i })).toBeDisabled();
-    expect(screen.getByText(/not a full https:\/\/ link/i)).toBeInTheDocument();
+    expect(screen.getByText(/not a link the site can show/i)).toBeInTheDocument();
+    expect(sendJSON).not.toHaveBeenCalled();
+  });
+
+  it('will not save a link with a user name in it', async () => {
+    getJSON.mockResolvedValue({ value: { hostReferralUrl: '' }, exists: false });
+    render(<HostReferralCard />);
+    fireEvent.change(await field(), { target: { value: 'https://user@example.com/r' } });
+    expect(screen.getByRole('button', { name: /save/i })).toBeDisabled();
     expect(sendJSON).not.toHaveBeenCalled();
   });
 
