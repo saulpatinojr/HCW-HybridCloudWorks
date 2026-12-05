@@ -169,7 +169,7 @@ describe('EditorListPage', () => {
       const dialog = await screen.findByRole('dialog');
       expect(dialog).toHaveTextContent('Unpublish this article?');
       expect(dialog).toHaveTextContent(
-        'This takes it off the live site and moves it back to the Inspected stage. You are then taken to the Review Queue, where it can be sent to Publish again or rejected. A saved copy of the page can still be read until the site is next rebuilt from the daily list of published pages.'
+        'This takes it off the live site and moves it back to the Inspected stage. You are then taken to the Review Queue, where it can be sent to Publish again or rejected. A saved copy of the page can still be read until the site is next rebuilt from the daily list of published pages. To clear it sooner, run the Publish Content Manifest workflow in GitHub Actions; the site is rebuilt within about ten minutes.'
       );
       expect(dialog).not.toHaveTextContent(/Publish queue/i);
       expect(recall).not.toHaveBeenCalled();

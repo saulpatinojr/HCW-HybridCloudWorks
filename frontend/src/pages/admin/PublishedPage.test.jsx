@@ -7,7 +7,6 @@ import PublishedPage, { getPrePublishFailures, slugRowOverride } from './Publish
 const postJSON = vi.fn();
 const getJSON = vi.fn();
 const logAdminAction = vi.fn();
-const unpublishToInspected = vi.fn();
 const toast = vi.fn();
 
 // One function for every render, as the real hook gives (its `toast` is a
@@ -29,10 +28,6 @@ vi.mock('@/lib/api', () => ({
 
 vi.mock('@/lib/auditLog', () => ({
   logAdminAction: (...args) => logAdminAction(...args),
-}));
-
-vi.mock('@/lib/contentWorkflow', () => ({
-  unpublishToInspected: (...args) => unpublishToInspected(...args),
 }));
 
 vi.mock('@/components/admin/ImageOrderManager', () => ({
@@ -167,7 +162,6 @@ describe('PublishedPage', () => {
   beforeEach(() => {
     postJSON.mockReset();
     logAdminAction.mockReset();
-    unpublishToInspected.mockReset();
     getJSON.mockReset();
     toast.mockReset();
     // The validation step's full-document fetch: the body-length check reads

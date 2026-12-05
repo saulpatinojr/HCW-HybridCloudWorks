@@ -14,20 +14,13 @@ import {
   OFF_SITE_REASON,
   OFF_SITE_ROLE,
   UNPUBLISH_FROM_EDITOR,
-  UNPUBLISH_FROM_PUBLISH,
   UNPUBLISH_HINT,
 } from './offSiteWords';
 
 describe('the words for taking a page off the site', () => {
   it('says on the Editor list that the piece goes back to Inspected and the Review Queue opens', () => {
     expect(UNPUBLISH_FROM_EDITOR).toBe(
-      'This takes it off the live site and moves it back to the Inspected stage. You are then taken to the Review Queue, where it can be sent to Publish again or rejected. A saved copy of the page can still be read until the site is next rebuilt from the daily list of published pages.'
-    );
-  });
-
-  it('says on the Publish page that the piece goes back to Inspected and where to find it', () => {
-    expect(UNPUBLISH_FROM_PUBLISH).toBe(
-      'This takes it off the live site and moves it back to the Inspected stage. You will find it on the Review Queue. A saved copy of the page can still be read until the site is next rebuilt from the daily list of published pages.'
+      'This takes it off the live site and moves it back to the Inspected stage. You are then taken to the Review Queue, where it can be sent to Publish again or rejected. A saved copy of the page can still be read until the site is next rebuilt from the daily list of published pages. To clear it sooner, run the Publish Content Manifest workflow in GitHub Actions; the site is rebuilt within about ten minutes.'
     );
   });
 
@@ -40,10 +33,8 @@ describe('the words for taking a page off the site', () => {
   it('reads the Page name from the menu list and the stage name from the status labels', () => {
     const page = navItemById('review-queue').label;
     const stage = contentStatusInfo('inspected').label;
-    for (const sentence of [UNPUBLISH_FROM_EDITOR, UNPUBLISH_FROM_PUBLISH]) {
-      expect(sentence).toContain(page);
-      expect(sentence).toContain(`the ${stage} stage`);
-    }
+    expect(UNPUBLISH_FROM_EDITOR).toContain(page);
+    expect(UNPUBLISH_FROM_EDITOR).toContain(`the ${stage} stage`);
     expect(UNPUBLISH_HINT).toContain(page);
   });
 
@@ -54,15 +45,14 @@ describe('the words for taking a page off the site', () => {
     expect(UNPUBLISH_FROM_EDITOR).not.toMatch(/approved again/);
   });
 
-  it('says on both Pages that a saved copy of the page stays readable until the next rebuild', () => {
+  it('says on the Editor list that a saved copy of the page stays readable until the next rebuild', () => {
     const saved =
-      'A saved copy of the page can still be read until the site is next rebuilt from the daily list of published pages.';
+      'A saved copy of the page can still be read until the site is next rebuilt from the daily list of published pages. To clear it sooner, run the Publish Content Manifest workflow in GitHub Actions; the site is rebuilt within about ten minutes.';
     expect(UNPUBLISH_FROM_EDITOR.endsWith(saved)).toBe(true);
-    expect(UNPUBLISH_FROM_PUBLISH.endsWith(saved)).toBe(true);
   });
 
   it('no longer names the Publish queue or a preview status', () => {
-    for (const sentence of [UNPUBLISH_FROM_EDITOR, UNPUBLISH_FROM_PUBLISH, UNPUBLISH_HINT]) {
+    for (const sentence of [UNPUBLISH_FROM_EDITOR, UNPUBLISH_HINT]) {
       expect(sentence).not.toMatch(/publish queue/i);
       expect(sentence).not.toMatch(/preview/i);
     }
