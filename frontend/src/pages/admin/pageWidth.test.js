@@ -37,8 +37,10 @@ const READING_WIDTH = /^max-w-(prose|\[\d+ch\])$/;
 // A class list that centres a box under a fixed width. `max-w-full` and a
 // width worked out from the screen (`max-w-[calc(100vw…`) only stop a box
 // running off a phone, so they are not a Page width.
+// A breakpoint or state prefix (`md:`, `lg:`, `hover:`) is read through, so
+// `md:mx-auto md:max-w-6xl` counts as well.
 function centresUnderAWidth(classes) {
-  const words = classes.split(/\s+/);
+  const words = classes.split(/\s+/).map((word) => word.split(':').pop());
   return (
     words.includes('mx-auto') &&
     words.some(
@@ -104,6 +106,7 @@ describe('admin Pages set no width of their own', () => {
     expect(centresUnderAWidth('max-w-prose space-y-4')).toBe(false);
     expect(centresUnderAWidth('mx-auto max-w-prose')).toBe(false);
     expect(centresUnderAWidth('mx-auto max-w-[65ch]')).toBe(false);
+    expect(centresUnderAWidth('md:mx-auto lg:max-w-6xl')).toBe(true);
   });
 
   it('reads class lists built with a helper or a template literal', () => {
