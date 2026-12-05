@@ -21,6 +21,7 @@ import {
   CANCELLED_REQUEST,
   decideEmptiness,
   judgeRecord,
+  onBaseHost,
   parseOptions,
 } from './audit-published-pages.mjs';
 
@@ -64,6 +65,27 @@ describe('parseOptions', () => {
     expect(() => parseOptions(['--limit', 'abc'], {})).toThrow(/--limit expects/);
     expect(() => parseOptions(['--limit', '-1'], {})).toThrow(/--limit expects/);
     expect(() => parseOptions(['--limit', '2.5'], {})).toThrow(/--limit expects/);
+  });
+});
+
+describe('onBaseHost', () => {
+  const base = 'https://example.azurestaticapps.net';
+
+  it('moves an absolute sitemap entry onto the audit host, keeping path and query', () => {
+    expect(onBaseHost('https://hybridcloudworks.com/azure/blog?x=1', base)).toBe(
+      `${base}/azure/blog?x=1`
+    );
+  });
+
+  it('prefixes a relative entry with the audit host', () => {
+    expect(onBaseHost('/about', base)).toBe(`${base}/about`);
+    expect(onBaseHost('about', base)).toBe(`${base}/about`);
+  });
+
+  it('leaves the public host alone when it is the base', () => {
+    expect(onBaseHost('https://hybridcloudworks.com/', 'https://hybridcloudworks.com')).toBe(
+      'https://hybridcloudworks.com/'
+    );
   });
 });
 

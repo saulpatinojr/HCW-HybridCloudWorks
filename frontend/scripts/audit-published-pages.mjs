@@ -31,7 +31,8 @@
  * Usage:
  *   node scripts/audit-published-pages.mjs [--strict] [--limit N] [--only /azure]
  * Env:
- *   AUDIT_BASE_URL   default https://hybridcloudworks.com
+ *   AUDIT_BASE_URL   default https://hybridcloudworks.com (the scheduled run sets
+ *                    the site's Azure address; sitemap entries are moved onto it)
  *   AUDIT_SITEMAP    default <base>/sitemap.xml
  *   AUDIT_OUT        default reports/page-audit   (gitignored: reports/)
  *   AUDIT_CHANNEL    optional Playwright browser channel (e.g. msedge)
@@ -125,6 +126,20 @@ export const CANCELLED_REQUEST = /net::ERR_ABORTED/i;
 /** Console noise that is not a page defect. Keep this list short and named. */
 const CONSOLE_IGNORE = [/Third-party cookie will be blocked/i, /favicon\.ico/i];
 
+/**
+ * A sitemap entry, moved onto the host the audit reads from. The sitemap
+ * names the public address (https://hybridcloudworks.com/...), but the
+ * scheduled run reads the site's own Azure address instead, because the
+ * public name sits behind the edge proxy, which refuses requests from
+ * GitHub's runners with a 403 (ADR 0024). Keeping only the path and query
+ * makes every page crawl hit the same host as the sitemap read.
+ */
+export function onBaseHost(loc, baseUrl) {
+  if (!/^https?:\/\//i.test(loc)) return `${baseUrl}${loc.startsWith('/') ? '' : '/'}${loc}`;
+  const u = new URL(loc);
+  return `${baseUrl}${u.pathname}${u.search}`;
+}
+
 async function readSitemap() {
   const res = await fetch(options.sitemap, {
     headers: { 'User-Agent': 'HCW-page-audit/1.0' },
@@ -133,7 +148,7 @@ async function readSitemap() {
   if (!res.ok) throw new Error(`sitemap ${options.sitemap} answered ${res.status}`);
   const xml = await res.text();
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim());
-  const all = locs.map((u) => (u.startsWith('http') ? u : `${options.baseUrl}${u}`));
+  const all = locs.map((u) => onBaseHost(u, options.baseUrl));
   // The live sitemap has carried repeated <loc> entries; one verdict per URL
   // means one crawl per URL. The duplicate count is reported, because a
   // sitemap with repeats is itself a finding for whoever generates it.
