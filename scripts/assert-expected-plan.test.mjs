@@ -2147,6 +2147,8 @@ describe('DECLARED', () => {
       `${FUNCTION_APP} app_settings.AIKIDO_CLIENT_ID: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/AIKIDO-CLIENT-ID)`,
       `${FUNCTION_APP} app_settings.AIKIDO_CLIENT_SECRET: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/AIKIDO-CLIENT-SECRET)`,
       `${FUNCTION_APP} app_settings.AIKIDO_REGION: undefined -> eu`,
+      // #2140's Tailscale TXT create; goes once applied.
+      'cloudflare_dns_record.tailscale_domain_verification create',
       `${FUNCTION_APP} app_settings.TAILSCALE_CLIENT_ID: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/TAILSCALE-CLIENT-ID)`,
       `${FUNCTION_APP} app_settings.TAILSCALE_CLIENT_SECRET: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/TAILSCALE-CLIENT-SECRET)`,
     ]);
