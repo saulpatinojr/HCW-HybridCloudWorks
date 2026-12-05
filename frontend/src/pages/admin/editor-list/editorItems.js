@@ -14,6 +14,9 @@ import { getCanonicalContentType } from '@/lib/contentModel';
  */
 export const ARCHIVED_STATUS = 'archived';
 
+/** The type's name as Live Pages shows it ("Coder Corner"), so the Editor list reads the same (#2064). */
+export { getTypeLabel } from '@/pages/admin/livePages/liveItems';
+
 export function getContentType(item) {
   return getCanonicalContentType(item);
 }
@@ -93,7 +96,6 @@ const archivedMillis = (item = {}) => toMillis(item.archivedAt) || toMillis(item
 // oldest first under an arrow that pointed down (#2064).
 const ARCHIVE_SORT_DESC = {
   archivedAt: (a, b) => archivedMillis(b) - archivedMillis(a),
-  updatedAt: byNewest('updatedAt'),
   publishedAt: byNewest('blogPublishedAt'),
   provider: (a, b) => getProviderDisplay(b).localeCompare(getProviderDisplay(a)),
 };

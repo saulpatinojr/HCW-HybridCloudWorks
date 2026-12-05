@@ -124,6 +124,26 @@ describe('connectionValues', () => {
     expect(rows[3].value).toBe('120 requests a minute per key');
     expect(JSON.stringify(rows)).not.toMatch(/hcdk_/);
   });
+
+  it('leaves the limit out when the server stated none, rather than guess one (#2064)', () => {
+    const address = { host: 'api.example.test', url: 'https://api.example.test/api/developer/v1' };
+    for (const limits of [
+      undefined,
+      {},
+      { keyedRequestsPerMinute: null },
+      { keyedRequestsPerMinute: 0 },
+    ]) {
+      const rows = connectionValues(address, limits);
+      expect(
+        rows.map((r) => r.field),
+        JSON.stringify(limits)
+      ).not.toContain('Limit');
+      expect(JSON.stringify(rows)).not.toMatch(/requests a minute/);
+    }
+    expect(connectionValues(address, { keyedRequestsPerMinute: 60 })[3].value).toBe(
+      '60 requests a minute per key'
+    );
+  });
 });
 
 describe('newKeyProblem', () => {

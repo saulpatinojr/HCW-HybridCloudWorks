@@ -40,7 +40,7 @@ const candidate = (n, over = {}) => ({
 const seven = Array.from({ length: 7 }, (_, i) => candidate(i + 1));
 
 function openPanel() {
-  fireEvent.click(screen.getByRole('button', { name: 'Images: re-host hotlinked' }));
+  fireEvent.click(screen.getByRole('button', { name: 'List hotlinked images' }));
 }
 
 describe('pure helpers', () => {

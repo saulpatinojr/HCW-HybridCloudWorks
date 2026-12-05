@@ -344,7 +344,7 @@ describe('LivePagesPage', () => {
       });
       renderPage();
 
-      expect(await screen.findByText('1 live pages found')).toBeInTheDocument();
+      expect(await screen.findByText('1 live page found')).toBeInTheDocument();
       expect(screen.queryByText('Bare Page')).toBeNull();
     });
   });

@@ -239,7 +239,7 @@ export function MetadataTab() {
           onChange={(e) => setField('sidebarContent', e.target.value)}
           aria-label="Sidebar content"
           className="min-h-[80px] text-sm font-mono"
-          placeholder="## Related\n- [Link](url)"
+          placeholder={'## Related\n- [Link](url)'}
         />
       </CollapsibleSection>
 

@@ -79,7 +79,7 @@ function StagedImagesPanel({ item, displayItem, images }) {
       <div className="mt-3">
         <ImageGalleryPicker
           provider={getItemProvider(displayItem)}
-          title="Add From Image Gallery"
+          title="From Image Gallery"
           onSelect={(galleryItem) =>
             images.attachDraftImage(item.id, displayItem, galleryItem.imageUrl)
           }
