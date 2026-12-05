@@ -1,12 +1,13 @@
 # Proxying the site's own names through Cloudflare
 
-> **Status: `www` proxied since 2026-11-28; the apex not yet.** Ticket
-> [#1929](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1929).
-> Parts 1 and 2 are done, and Part 3 steps 1 to 3 are done: `www` is behind
-> Cloudflare (the orange cloud), going back to `none` and on again was
-> rehearsed, and a frontend deploy came through with no stale page. The
-> apex is still DNS-only (the grey cloud), answering straight from Azure,
-> until step 4. The ticket's comments hold each step's checks.
+> **Status: `www` and the apex both proxied since 2026-11-28.** Ticket
+> [#1929](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1929)
+> (closed). Parts 1 to 3 are done: both names are behind Cloudflare (the
+> orange cloud), going back to `none` and on again was rehearsed, and a
+> frontend deploy came through with no stale page. The ticket's comments
+> hold each step's checks. Since the apex went behind the proxy, jobs on
+> GitHub's runners read the site's Azure address instead of the public
+> name, because the proxy answers runners with a 403.
 
 **Scope:** putting `hybridcloudworks.com` (the apex, the bare name) and
 `www.hybridcloudworks.com` behind Cloudflare's proxy (the orange cloud), the
