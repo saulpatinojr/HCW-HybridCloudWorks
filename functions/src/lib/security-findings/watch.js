@@ -104,6 +104,69 @@ function nextRecord(kept, result, at) {
   return { ...kept, ok: false, status: result.refusal?.status ?? 0 };
 }
 
+/** One Telegram message for a record that needs attention; true when it went. */
+async function tell(notifier, record) {
+  if (!notifier) return false;
+  const { critical, high, overdue } = attentionOf(record);
+  const message = [
+    `Open: ${critical} critical, ${high} high; ${overdue} past the date Aikido set for a fix.`,
+    "",
+    `Read them on the Health page: ${SECURITY_FINDINGS_HREF}`,
+  ].join("\n");
+  const outcome = await notifier.notifyTelegram({
+    title: attentionTitle(record),
+    message,
+    severity: critical ? "critical" : "warning",
+    source: SECURITY_FINDINGS_SOURCE,
+  });
+  return outcome?.sent === true;
+}
+
+/** Whether the last attempt was too recent to read Aikido again. */
+function tooSoon(current, atMs) {
+  const last = Date.parse(current?.lastAttemptAt ?? "");
+  return Number.isFinite(last) && atMs - last < WATCH_INTERVAL_MS;
+}
+
+/**
+ * Bring the record's attention fields up to date after a good read, telling
+ * Telegram when the state is new. Changes `record`; true when a message went.
+ */
+async function noteAttention(notifier, record, atIso) {
+  if (!attentionOf(record).needed) {
+    record.attentionSince = null;
+    record.notifiedSignature = null;
+    return false;
+  }
+  record.attentionSince = record.attentionSince ?? atIso;
+  if (record.notifiedSignature === signatureOf(record)) return false;
+  const told = await tell(notifier, record);
+  if (told) record.notifiedSignature = signatureOf(record);
+  return told;
+}
+
+/** One due run; throws only on a store or network failure, which checkIfDue catches. */
+async function run(deps, credentials) {
+  const at = deps.now();
+  const current = await deps.store.readDoc(CONTAINER, SECURITY_FINDINGS_WATCH_DOC_ID, ADMIN_CONFIG_PARTITION);
+  if (tooSoon(current, at.getTime())) return { checked: false, reason: "not due" };
+  const result = await readSummary(deps.reader, aikidoOrigin(deps.env), credentials);
+  const { _etag, _rid, _self, _attachments, _ts, ...kept } = current ?? {};
+  const base = { ...kept, id: SECURITY_FINDINGS_WATCH_DOC_ID, configScope: ADMIN_CONFIG_PARTITION, lastAttemptAt: at.toISOString() };
+  const record = nextRecord(base, result, at.toISOString());
+  if (!record.ok) deps.log.warn?.(`[securityFindingsWatch] Aikido answered ${record.status}`);
+  const told = record.ok ? await noteAttention(deps.notifier, record, at.toISOString()) : false;
+  const written = await writeRecord(deps.store, current, record);
+  return { checked: true, ok: record.ok, attention: attentionOf(record).needed, told, written };
+}
+
+/** The word checkAgentHealth's summary records for one outcome. */
+function outcomeWord(outcome) {
+  if (!outcome.checked) return outcome.reason === "failed" ? "failed" : "not due";
+  if (!outcome.ok) return "unread";
+  return outcome.attention ? "attention" : "clear";
+}
+
 /**
  * @param {object} deps
  * @param {object} deps.store readDoc, createDoc, replaceDocIfMatch
@@ -121,102 +184,26 @@ export function createSecurityFindingsWatch({
   now = () => new Date(),
   log = {},
 }) {
-  const reader = {
-    fetchImpl,
-    now,
-    tokenSource: createAikidoTokenSource({
-      fetch: fetchImpl,
-      nowMs: () => now().getTime(),
-    }),
-  };
-
-  async function tell(record) {
-    if (!notifier) return false;
-    const { critical, high, overdue } = attentionOf(record);
-    const message = [
-      `Open: ${critical} critical, ${high} high; ${overdue} past the date Aikido set for a fix.`,
-      "",
-      `Read them on the Health page: ${SECURITY_FINDINGS_HREF}`,
-    ].join("\n");
-    const severity = critical ? "critical" : "warning";
-    const outcome = await notifier.notifyTelegram({
-      title: attentionTitle(record),
-      message,
-      severity,
-      source: SECURITY_FINDINGS_SOURCE,
-    });
-    return outcome?.sent === true;
-  }
-
-  async function run() {
-    const clientId = readKey(env, "AIKIDO_CLIENT_ID");
-    const clientSecret = readKey(env, "AIKIDO_CLIENT_SECRET");
-    if (!clientId || !clientSecret)
-      return { checked: false, reason: "not configured" };
-    const at = now();
-    const current = await store.readDoc(
-      CONTAINER,
-      SECURITY_FINDINGS_WATCH_DOC_ID,
-      ADMIN_CONFIG_PARTITION,
-    );
-    const last = Date.parse(current?.lastAttemptAt ?? "");
-    if (Number.isFinite(last) && at.getTime() - last < WATCH_INTERVAL_MS)
-      return { checked: false, reason: "not due" };
-
-    const result = await readSummary(reader, aikidoOrigin(env), {
-      clientId,
-      clientSecret,
-    });
-    const { _etag, _rid, _self, _attachments, _ts, ...kept } = current ?? {};
-    const record = nextRecord(
-      {
-        ...kept,
-        id: SECURITY_FINDINGS_WATCH_DOC_ID,
-        configScope: ADMIN_CONFIG_PARTITION,
-        lastAttemptAt: at.toISOString(),
-      },
-      result,
-      at.toISOString(),
-    );
-    let told = false;
-    if (record.ok) {
-      const { needed } = attentionOf(record);
-      if (!needed) {
-        record.attentionSince = null;
-        record.notifiedSignature = null;
-      } else {
-        record.attentionSince = record.attentionSince ?? at.toISOString();
-        if (record.notifiedSignature !== signatureOf(record)) {
-          told = await tell(record);
-          if (told) record.notifiedSignature = signatureOf(record);
-        }
-      }
-    } else {
-      log.warn?.(`[securityFindingsWatch] Aikido answered ${record.status}`);
-    }
-    const written = await writeRecord(store, current, record);
-    return {
-      checked: true,
-      ok: record.ok,
-      attention: attentionOf(record).needed,
-      told,
-      written,
-    };
-  }
+  const tokenSource = createAikidoTokenSource({ fetch: fetchImpl, nowMs: () => now().getTime() });
+  const deps = { store, notifier, env, now, log, reader: { fetchImpl, now, tokenSource } };
 
   /** Run when due; never throws (checkAgentHealth's other work must finish). */
   async function checkIfDue() {
+    const clientId = readKey(env, "AIKIDO_CLIENT_ID");
+    const clientSecret = readKey(env, "AIKIDO_CLIENT_SECRET");
+    if (!clientId || !clientSecret) return { checked: false, reason: "not configured" };
     try {
-      return await run();
+      return await run(deps, { clientId, clientSecret });
     } catch (error) {
-      log.warn?.(
-        `[securityFindingsWatch] failed (${error?.code ?? error?.name ?? "error"})`,
-      );
+      log.warn?.(`[securityFindingsWatch] failed (${error?.code ?? error?.name ?? "error"})`);
       return { checked: false, reason: "failed" };
     }
   }
 
-  return { checkIfDue };
+  /** checkIfDue as one word for checkAgentHealth's summary: attention, clear, unread, not due or failed. */
+  const status = async () => outcomeWord(await checkIfDue());
+
+  return { checkIfDue, status };
 }
 
 /** The stored record, or null when the watch has never written one. */

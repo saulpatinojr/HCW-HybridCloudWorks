@@ -224,22 +224,6 @@ async function watchCosts(d) {
 }
 
 /**
- * The Aikido watch: 'attention', 'clear', 'unread', 'not due' or 'failed'.
- * Never throws; security-findings/watch.js already catches its own failures.
- */
-async function watchSecurityFindings(d) {
-  try {
-    const outcome = await d.securityWatch.checkIfDue();
-    if (!outcome?.checked) return outcome?.reason === 'failed' ? 'failed' : 'not due';
-    if (!outcome.ok) return 'unread';
-    return outcome.attention ? 'attention' : 'clear';
-  } catch (error) {
-    d.log.warn?.(`[checkAgentHealth] the security findings watch failed (${error?.code ?? 'error'})`);
-    return 'failed';
-  }
-}
-
-/**
  * The hourly status-token check: 'accepted', 'refused', 'not due',
  * 'skipped' (no token, or Coder gave no verdict) or 'failed'. Never throws.
  */
@@ -297,7 +281,7 @@ async function runSideJobs(d, summary, agents, atMs) {
   if (d.deliveryWatch) summary.deliveryWatch = await watchDelivery(d);
   if (d.deployWatch) summary.deployWatch = await watchServerDeploy(d);
   if (d.costWatch) summary.costWatch = await watchCosts(d);
-  if (d.securityWatch) summary.securityWatch = await watchSecurityFindings(d);
+  if (d.securityWatch) summary.securityWatch = await d.securityWatch.status();
 }
 
 async function run(d) {
@@ -335,9 +319,9 @@ async function run(d) {
  *   skips it
  * @param {{ checkIfDue: Function }|null} [deps.costWatch] the Cost page's
  *   snapshot refresh and Telegram signals (cost/watch.js); null skips it
- * @param {{ checkIfDue: Function }|null} [deps.securityWatch] the six-hourly
+ * @param {{ status: Function }|null} [deps.securityWatch] the six-hourly
  *   Aikido read for the Dashboard and Telegram (security-findings/watch.js);
- *   null skips it
+ *   its `status()` never throws; null skips it
  */
 export function createAgentHealthCheck({
   store,

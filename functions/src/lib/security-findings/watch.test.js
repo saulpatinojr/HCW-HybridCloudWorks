@@ -181,6 +181,24 @@ describe("the security findings watch", () => {
   });
 });
 
+describe("the word checkAgentHealth records", () => {
+  it("is attention, not due, clear, unread or failed", async () => {
+    let open = [issue("high")];
+    const { watch, fetchImpl, advance } = setup({ issues: () => open });
+    expect(await watch.status()).toBe("attention");
+    expect(await watch.status()).toBe("not due");
+    open = [issue("low")];
+    advance(WATCH_INTERVAL_MS);
+    expect(await watch.status()).toBe("clear");
+    fetchImpl.mockImplementation(async () => ({ ok: false, status: 500, text: async () => "{}", headers: { get: () => null } }));
+    advance(WATCH_INTERVAL_MS);
+    expect(await watch.status()).toBe("unread");
+    fetchImpl.mockRejectedValue(new TypeError("network"));
+    advance(WATCH_INTERVAL_MS);
+    expect(await watch.status()).toBe("failed");
+  });
+});
+
 describe("the Dashboard item", () => {
   it("is one editor item opening the Security findings tab while attention is needed", async () => {
     const { watch, store } = setup();
