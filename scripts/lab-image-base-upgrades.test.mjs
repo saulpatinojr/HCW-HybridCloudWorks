@@ -1,7 +1,7 @@
 /**
- * The lab image's runner stage upgrades zlib1g from Debian's own
- * trixie-security (#1700), because the pinned python slim base had not been
- * republished with Debian's fix. These tests hold the step to the shape that
+ * The lab image's runner stage upgrades zlib1g (#1700), openssl's three
+ * packages and libzstd1 (#2009) from Debian's own trixie-security, because
+ * the pinned python slim base had not been republished with Debian's fixes. These tests hold the step to the shape that
  * makes it safe: it guards the name, upgrades only, checks the version it got,
  * leaves no apt lists, and sits in `runner`, so both images carry it.
  */
@@ -22,7 +22,7 @@ describe('lab-image/Dockerfile: the base packages the runner upgrades (#1700)', 
     expect(run).not.toBe('');
     const guarded = run.match(/for pkg in ([^;]+); do/)[1].trim().split(/\s+/).sort();
     const upgraded = run.match(/apt-get install -y --no-install-recommends --only-upgrade ([^;]+);/)[1].trim().split(/\s+/).sort();
-    expect(guarded).toEqual(['zlib1g']);
+    expect(guarded).toEqual(['libssl3t64', 'libzstd1', 'openssl', 'openssl-provider-legacy', 'zlib1g']);
     expect(upgraded).toEqual(guarded);
     expect(run).toContain("[ \"$(dpkg-query -W -f='${db:Status-Status}' \"${pkg}\" 2> /dev/null)\" = installed ]");
     expect(run.indexOf('apt-get update;')).toBeGreaterThan(-1);
@@ -31,22 +31,28 @@ describe('lab-image/Dockerfile: the base packages the runner upgrades (#1700)', 
 
   it("fails the build when the version installed is older than Debian's fix", () => {
     expect(run).toMatch(/dpkg --compare-versions "\$\(dpkg-query -W -f='\$\{Version\}' zlib1g\)" ge '1:1\.3\.dfsg\+really1\.3\.1-1\+deb13u1'/);
+    expect(run).toMatch(/for pkg in libssl3t64 openssl openssl-provider-legacy; do \\\n\s+dpkg --compare-versions "\$\(dpkg-query -W -f='\$\{Version\}' "\$\{pkg\}"\)" ge '3\.5\.10-1~deb13u1'/);
+    expect(run).toMatch(/dpkg --compare-versions "\$\(dpkg-query -W -f='\$\{Version\}' libzstd1\)" ge '1\.5\.7\+dfsg-1\+deb13u1'/);
     expect(run.indexOf('--compare-versions')).toBeGreaterThan(run.indexOf('apt-get install -y --no-install-recommends --only-upgrade'));
   });
 
-  it('tells hadolint why a one-name loop is there (SC2043), so the lint job stays green', () => {
+  it('tells hadolint why the upgrade is not version-pinned (DL3008), so the lint job stays green', () => {
     const before = runner.slice(0, runner.indexOf('RUN set -eu; \\\n    for pkg in'));
-    expect(before.trimEnd().split('\n').at(-1)).toBe('# hadolint ignore=DL3008,SC2043');
+    expect(before.trimEnd().split('\n').at(-1)).toBe('# hadolint ignore=DL3008');
   });
 
   it('leaves no apt lists in the layer, and comes before the runner copies anything in', () => {
     expect(run).toContain('rm -rf /var/lib/apt/lists/*');
-    expect(runner.indexOf('--only-upgrade zlib1g')).toBeLessThan(runner.indexOf('COPY --from=fetch /out/bin/'));
+    expect(runner.indexOf('--only-upgrade libssl3t64')).toBeLessThan(runner.indexOf('COPY --from=fetch /out/bin/'));
   });
 
   it('no longer waives the two zlib1g findings it fixes', () => {
     expect(WAIVERS).not.toContain('pkg:deb/debian/zlib1g@');
     expect(WAIVERS).not.toContain('CVE-2026-76844');
     expect(WAIVERS).not.toContain('CVE-2026-85091');
+  });
+
+  it('does not waive the openssl and zstd findings it fixes (#2009)', () => {
+    for (const id of ['CVE-2026-107494', 'CVE-2026-124709', 'CVE-2026-124851']) expect(WAIVERS).not.toContain(id);
   });
 });
