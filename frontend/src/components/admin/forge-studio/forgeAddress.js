@@ -90,13 +90,12 @@ function showRead(ctx, read, doc, textBefore) {
 }
 
 /** GET the document as it now stands; the one on the session when no id is given. */
-export async function loadDoc(ctx, contentId, live = () => true) {
+export async function loadDoc(ctx, contentId, live = () => true, textBefore = ctx.get().text) {
   const id = String(contentId || ctx.get().contentId || '').trim();
   if (!id || !live()) return null;
   const read = nextRead(ctx);
   supersedeAddressRead(ctx);
   ctx.dispatch({ type: 'loadStart' });
-  const textBefore = ctx.get().text;
   try {
     return showRead(ctx, read, await readDocument(id), textBefore);
   } catch (err) {

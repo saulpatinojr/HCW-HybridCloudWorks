@@ -95,7 +95,7 @@ export function GeneratePanel({ session, template, onBrief }) {
         <div className="flex flex-wrap gap-2">
           <Button
             onClick={() => session.generate({ templateLabel: template?.label })}
-            disabled={Boolean(busy)}
+            disabled={Boolean(busy) || session.loading}
             className="gap-1"
           >
             {spinnerOr(generating, Flame, 'h-4 w-4')}
@@ -104,7 +104,7 @@ export function GeneratePanel({ session, template, onBrief }) {
           <Button
             variant="outline"
             onClick={() => session.saveAsDraft({ templateLabel: template?.label })}
-            disabled={Boolean(busy)}
+            disabled={Boolean(busy) || session.loading}
             className="gap-1"
           >
             {spinnerOr(busy === 'create', Save, 'h-4 w-4')}

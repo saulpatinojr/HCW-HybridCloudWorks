@@ -4,7 +4,15 @@
  * held back, and when the session writes its id into the URL.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { followAddress, generate, loadDoc, save, saveAsDraft, start } from './forgeSessionActions';
+import {
+  followAddress,
+  generate,
+  loadDoc,
+  save,
+  saveAsDraft,
+  sendToReview,
+  start,
+} from './forgeSessionActions';
 import { forgeSessionReducer, hasUnsavedWork, initialState } from './forgeSessionReducer';
 
 const getJSON = vi.fn();
@@ -294,5 +302,27 @@ describe('a read that is still out (#2064)', () => {
     expect(await save(ctx)).toBe(false);
     expect(postJSON).not.toHaveBeenCalled();
     expect(ctx.state.error).toMatch(/being read/);
+  });
+});
+
+describe('typing while an operation is out (#2064)', () => {
+  it('keeps what was typed before the operation read the document again', async () => {
+    let answerSend;
+    postJSON.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answerSend = () => resolve({ ok: true });
+        })
+    );
+    getJSON.mockResolvedValue({ success: true, item: { ...doc('c1', 'First'), stage: 'review' } });
+    const ctx = makeCtx('c1');
+    ctx.dispatch({ type: 'showDoc', doc: doc('c1', 'First') });
+    const sending = sendToReview(ctx);
+    await vi.waitFor(() => expect(answerSend).toBeTypeOf('function'));
+    ctx.dispatch({ type: 'setText', field: 'body', value: 'typed while sending' });
+    answerSend();
+    await sending;
+    expect(ctx.state.text.body).toBe('typed while sending');
+    expect(hasUnsavedWork(ctx.state)).toBe(true);
   });
 });

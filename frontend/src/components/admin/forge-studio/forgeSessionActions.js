@@ -50,6 +50,9 @@ async function attempt(ctx, begin, fallback, task, describeFailure = () => ({}))
   }
   const session = sessionOf(ctx);
   const live = () => sessionOf(ctx) === session;
+  // The text on screen as the operation began: a read the operation makes
+  // later keeps anything typed since, not only what was typed during the read.
+  live.textAtBegin = ctx.get().text;
   ctx.dispatch({ type: 'begin', ...begin });
   try {
     return await task(live);
@@ -83,7 +86,7 @@ export function saveAsDraft(ctx, options) {
     const { contentId, brief, title } = ctx.get();
     const id = contentId || (await createDraftDocument({ title, brief, ...options }));
     if (contentId) await saveBriefOn(id, brief);
-    await loadDoc(ctx, id, live);
+    await loadDoc(ctx, id, live, live.textAtBegin);
     if (!live()) return id;
     // The brief as it was sent is saved; a change typed since still counts.
     ctx.dispatch({ type: 'briefSaved', title, brief });
@@ -107,7 +110,7 @@ export function generate(ctx, options = {}) {
       const { id, job } = await writeFirstDraft(sent, options, jobOptions);
       if (!live()) return job;
       ctx.dispatch({ type: 'job', job });
-      if (id) await loadDoc(ctx, id, live);
+      if (id) await loadDoc(ctx, id, live, live.textAtBegin);
       if (!live()) return job;
       // A new document was made from the brief, so that brief is saved on it.
       if (id && !sent.contentId) {
@@ -174,7 +177,7 @@ export function sendToReview(ctx) {
   if (!doc) return Promise.resolve(null);
   return attempt(ctx, { busy: 'send' }, 'Send to review failed.', async (live) => {
     const res = await sendDraftToReview(contentId, doc._etag);
-    await loadDoc(ctx, contentId, live);
+    await loadDoc(ctx, contentId, live, live.textAtBegin);
     if (!live()) return res;
     ctx.dispatch({
       type: 'notice',
