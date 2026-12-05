@@ -33,6 +33,7 @@ const UNDECIDED_REASONS = {
   nonBmp: 'symbol characters, not letters',
   pseudoContent: 'a decoration drawn before or after it',
   colorParse: 'a colour the checker could not read',
+  complexTextShadows: 'the text has a shadow too complex to judge',
 };
 
 /** One piece of text axe could not judge for contrast: where it is, and why. */

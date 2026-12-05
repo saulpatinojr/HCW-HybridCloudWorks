@@ -239,7 +239,12 @@ describe('what the checker could not decide, and what a scrolling box hid (#2041
       {
         id: 'color-contrast',
         impact: 'serious',
-        nodes: [undecided(1, 'bgGradient'), undecided(2, 'somethingNew'), node(3)],
+        nodes: [
+          undecided(1, 'bgGradient'),
+          undecided(2, 'somethingNew'),
+          node(3),
+          undecided(6, 'complexTextShadows'),
+        ],
       },
       { id: 'other-rule', impact: 'minor', nodes: [node(4)] },
     ],
@@ -252,6 +257,7 @@ describe('what the checker could not decide, and what a scrolling box hid (#2041
       { target: '#n1', reason: 'text over a gradient' },
       { target: '#n2', reason: 'somethingNew' },
       { target: '#n3', reason: 'no reason given' },
+      { target: '#n6', reason: 'the text has a shadow too complex to judge' },
     ]);
     expect(row.hiddenAreas).toEqual([]);
   });
@@ -283,10 +289,11 @@ describe('what the checker could not decide, and what a scrolling box hid (#2041
       '',
       expect.stringContaining('neither passed nor failed'),
       '',
-      '### light — `/` (3)',
+      '### light — `/` (4)',
       '- `#n1`: text over a gradient',
       '- `#n2`: somethingNew',
       '- `#n3`: no reason given',
+      '- `#n6`: the text has a shadow too complex to judge',
       '',
       '## Scrolling areas whose hidden part was not checked (listed, not failed)',
       '',

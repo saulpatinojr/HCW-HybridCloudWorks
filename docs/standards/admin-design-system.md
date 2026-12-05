@@ -241,10 +241,13 @@ Four limits to know about:
   the admin Pages they are five single letters on vendor marks (the AI
   Engine's provider badges, so ten across the two themes). Those were worked
   out by hand in both themes and pass; the lowest is 4.64 to 1.
-  The public pages have many more (7,376 in a run on 2026-12-01, and 8,075
-  on 2026-12-05 once the four routes below were added),
-  and what to do about them is on
-  [#2041](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2041).
+  The public pages have many more (7,376 in a run on 2026-12-01, and 8,076
+  on 2026-12-05 once the four routes below were added). The owner chose to
+  list them, not fail on them
+  ([#2041](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2041)):
+  the scan's report gives each one by element with the reason in plain
+  words, and also names each scrolling box whose hidden part the checker
+  could not reach.
 - **The public routes on the scan's list, not every public route.** Since
   #2041 the list has `/docker`, `/docker/education`, `/vmware/education` and
   `/ansible/education`, but the VMware and Ansible landing pages and the
