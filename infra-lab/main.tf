@@ -80,6 +80,12 @@ resource "hostinger_vps" "lab" {
     # recreate endpoint, which reinstalls the operating system and wipes the
     # disk. Ignored so a template change is an hPanel decision the owner makes
     # on purpose, never a side effect of an apply.
+    #
+    # At provider v0.1.23 the refresh never reads template_id or
+    # data_center_id; only the import sets them. So after a reinstall onto a
+    # different template, state keeps the old id and the postcondition below
+    # names it. docs/runbooks/labs-host.md, "Reinstalling the host", step 3,
+    # re-adopts the server instead (state rm, then this file's import block).
     ignore_changes = [
       plan,
       data_center_id,
