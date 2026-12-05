@@ -969,11 +969,44 @@ ADR 0032 rebuilds the host rather than repairing it.
    accepted. Reinstalling wipes the disk: the Ansible vault on the host,
    Portainer's data, Vault's data and the Coder automation's rotation
    credential go with it (step 7 brings each back).
-3. **The workspace variable.** If the `hcw-lab` workspace exists, its
-   `hostinger_template_id` must match the new install, or its next plan stops
-   at the postcondition. Read the new value with the line in
-   `infra-lab/README.md`, step 1, and set it at
-   `https://app.terraform.io/app/hcw/workspaces/hcw-lab/variables`.
+3. **The workspace variable.** This step matters only if the `hcw-lab`
+   workspace (the HCP Terraform workspace that adopted the server) exists.
+   Read the new template's id with the line in `infra-lab/README.md`,
+   step 1.
+   - **Same template as before** (as in the 2026-10-18 rehearsal): nothing
+     to do.
+   - **A different template:** Terraform's state (its saved record of the
+     server) still holds the old id, because the provider at v0.1.23 reads
+     the template only when it imports a server, never on a later refresh
+     (reported upstream; see
+     [#666](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/666)). Setting the variable alone would make
+     the next plan stop at the postcondition and name the *old* id. So the
+     server is adopted again: Terraform forgets it, and the `import` block
+     in `infra-lab/main.tf` reads it afresh. This changes nothing on the
+     server and does not cancel the subscription; it only rewrites
+     Terraform's record.
+     1. Set `hostinger_template_id` to the new id at
+        `https://app.terraform.io/app/hcw/workspaces/hcw-lab/variables`.
+     2. From the repository root on `main`, PowerShell (`terraform login`
+        opens a browser to sign in to HCP Terraform; skip it if this
+        computer is already signed in):
+
+        ```powershell
+        Set-Location infra-lab; terraform login; terraform init; terraform state rm hostinger_vps.lab; Set-Location ..
+        ```
+
+        Success ends with `Removed hostinger_vps.lab` and
+        `Successfully removed 1 resource instance(s).`
+     3. Queue a plan at
+        `https://app.terraform.io/app/hcw/workspaces/hcw-lab/runs`
+        (**New run**, choose **Plan and apply (standard)**; the workspace
+        waits for your confirmation before applying). Success is
+        `1 to import, 0 to add, 0 to change, 0 to destroy`. A plan that
+        says `1 to add` means the import did not match the server: press
+        **Discard run** and do not apply it, because creating a server is a
+        second purchase.
+     4. On the plan that showed only the import, press **Confirm & apply**.
+        It changes nothing on the server; it only writes Terraform's record.
 4. **Forget the old host key**, on every desktop that connected before. A
    reinstall gives the host new SSH host keys, and `ssh` refuses the new ones
    with `REMOTE HOST IDENTIFICATION HAS CHANGED` until the old entries are
