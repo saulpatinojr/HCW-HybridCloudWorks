@@ -135,6 +135,8 @@ export async function readSummary(
     value: {
       workspace: { name: workspace.ok ? text(workspace.data?.name) : "" },
       dashboardUrl: origin,
+      // Aikido's open-issue feed (https://help.aikido.dev/pr-and-release-gating/cli-for-pr-and-release-gating/aikido-ci-api links issues there).
+      issuesUrl: `${origin}/queue`,
       ...summarizeIssues(listed.data.slice(0, MAX_ROWS).map(minimalIssue), at),
       truncated: listed.data.length > MAX_ROWS ? "rows" : false,
       fetchedAt: new Date(at).toISOString(),

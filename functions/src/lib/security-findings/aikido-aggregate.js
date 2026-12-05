@@ -82,7 +82,9 @@ const topOf = (map) =>
  */
 export function summarizeIssues(issues, nowMs) {
   const bySeverity = zeroBySeverity();
-  const byType = {};
+  // No prototype: a type named like `constructor` or `__proto__` (external
+  // data) is counted like any other instead of reading an inherited value.
+  const byType = Object.create(null);
   let unclassified = 0;
   let overdue = 0;
   const rules = new Map();

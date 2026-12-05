@@ -160,6 +160,18 @@ describe("the aggregate", () => {
   });
 });
 
+describe("issue types named like object properties", () => {
+  it("counts them like any other type", () => {
+    const summary = summarizeIssues(
+      [issue({ type: "constructor" }), issue({ type: "__proto__" }), issue({ type: "__proto__" })].map(minimalIssue),
+      NOW,
+    );
+    expect(summary.byType.constructor).toBe(1);
+    expect(summary.byType["__proto__"]).toBe(2);
+    expect(JSON.stringify(summary.byType)).toBe(JSON.stringify(Object.fromEntries([["constructor", 1], ["__proto__", 2]])));
+  });
+});
+
 describe("aikidoOrigin", () => {
   it("reads the region, and treats anything outside the list as eu", () => {
     expect(aikidoOrigin({})).toBe(AIKIDO_REGIONS.eu);
@@ -206,6 +218,7 @@ describe("GET cms/security-findings", () => {
       ok: true,
       workspace: { name: "Example Workspace" },
       dashboardUrl: "https://app.aikido.dev",
+      issuesUrl: "https://app.aikido.dev/queue",
       total: 4,
       overdue: 1,
       truncated: false,
