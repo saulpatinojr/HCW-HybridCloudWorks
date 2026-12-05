@@ -100,6 +100,68 @@ function refused(route, result, context) {
 }
 
 /**
+ * Sign in, read the open issues and the workspace's name, and condense them.
+ * `{ value }`, or `{ refusal }` with the answer Aikido gave.
+ */
+async function readSummary(
+  { fetchImpl, tokenSource, now },
+  origin,
+  credentials,
+) {
+  const signedIn = await tokenSource({ origin, ...credentials });
+  if (!signedIn.ok) return { refusal: signedIn };
+  const base = apiBase(origin);
+  const listed = await aikidoGet(
+    fetchImpl,
+    `${base}/issues/export?format=json&filter_status=open`,
+    signedIn.token,
+    Array.isArray,
+  );
+  if (!listed.ok) {
+    // A rotated or revoked secret: drop the token so the next read signs in again.
+    if (listed.status === 401 || listed.status === 403)
+      tokenSource.invalidate();
+    return { refusal: listed };
+  }
+  // Optional: a refusal, a timeout or a network failure here only blanks the name.
+  const workspace = await aikidoGet(
+    fetchImpl,
+    `${base}/workspace`,
+    signedIn.token,
+    (d) => d && typeof d === "object",
+  ).catch(() => ({ ok: false }));
+  const at = now().getTime();
+  return {
+    value: {
+      workspace: { name: workspace.ok ? text(workspace.data?.name) : "" },
+      dashboardUrl: origin,
+      ...summarizeIssues(listed.data.slice(0, MAX_ROWS).map(minimalIssue), at),
+      truncated: listed.data.length > MAX_ROWS ? "rows" : false,
+      fetchedAt: new Date(at).toISOString(),
+    },
+  };
+}
+
+const cachedAnswer = (entry) =>
+  json(200, {
+    ok: true,
+    ...entry.value,
+    cachedAt: new Date(entry.at).toISOString(),
+  });
+
+/** The "not configured" answer, naming the missing setting; null when both are set. */
+function notConfigured(clientId, clientSecret, origin) {
+  if (clientId && clientSecret) return null;
+  const missing = clientId ? "AIKIDO_CLIENT_SECRET" : "AIKIDO_CLIENT_ID";
+  return json(200, {
+    ok: false,
+    code: "INTEGRATION_NOT_CONFIGURED",
+    error: `Aikido is not configured: ${missing} is not set`,
+    dashboardUrl: origin,
+  });
+}
+
+/**
  * @param {object} deps
  * @param {{ requireRole: Function }} deps.guard
  * @param {Record<string,string|undefined>} [deps.env]
@@ -112,64 +174,26 @@ export function createSecurityFindingsHandlers({
   fetch: fetchImpl = globalThis.fetch,
   now = () => new Date(),
 }) {
+  const route = "securityFindingsSummary";
+  const reader = {
+    fetchImpl,
+    now,
+    tokenSource: createAikidoTokenSource({
+      fetch: fetchImpl,
+      nowMs: () => now().getTime(),
+    }),
+  };
   let cache = null;
-  const tokenSource = createAikidoTokenSource({
-    fetch: fetchImpl,
-    nowMs: () => now().getTime(),
-  });
 
-  const answer = (entry) =>
-    json(200, {
-      ok: true,
-      ...entry.value,
-      cachedAt: new Date(entry.at).toISOString(),
-    });
-
-  async function read(origin, credentials) {
-    const signedIn = await tokenSource({ origin, ...credentials });
-    if (!signedIn.ok) return { refusal: signedIn };
-    const base = apiBase(origin);
-    const listed = await aikidoGet(
-      fetchImpl,
-      `${base}/issues/export?format=json&filter_status=open`,
-      signedIn.token,
-      Array.isArray,
-    );
-    if (!listed.ok) {
-      // A rotated or revoked secret: drop the token so the next read signs in again.
-      if (listed.status === 401 || listed.status === 403)
-        tokenSource.invalidate();
-      return { refusal: listed };
-    }
-    // Optional: a refusal, a timeout or a network failure here only blanks the name.
-    const workspace = await aikidoGet(
-      fetchImpl,
-      `${base}/workspace`,
-      signedIn.token,
-      (d) => d && typeof d === "object",
-    ).catch(() => ({ ok: false }));
-    const rows = listed.data.slice(0, MAX_ROWS).map(minimalIssue);
-    const at = now().getTime();
-    return {
-      value: {
-        workspace: { name: workspace.ok ? text(workspace.data?.name) : "" },
-        dashboardUrl: origin,
-        ...summarizeIssues(rows, at),
-        truncated: listed.data.length > MAX_ROWS ? "rows" : false,
-        fetchedAt: new Date(at).toISOString(),
-      },
-    };
-  }
-
-  async function fresh(route, origin, credentials, context) {
+  async function fresh(origin, credentials, context) {
     const at = now().getTime();
     if (cache && cache.origin === origin && at - cache.at < CACHE_MS)
-      return answer(cache);
+      return cachedAnswer(cache);
     try {
-      const result = await read(origin, credentials);
+      const result = await readSummary(reader, origin, credentials);
       if (result.refusal) return refused(route, result.refusal, context);
       cache = { at, origin, value: result.value };
-      return answer(cache);
+      return cachedAnswer(cache);
     } catch (error) {
       context.error?.(
         `${route} failed ${text(error?.name, "Error")} ${ref(context)}`,
@@ -189,20 +213,9 @@ export function createSecurityFindingsHandlers({
       const origin = aikidoOrigin(env);
       const clientId = readKey(env, "AIKIDO_CLIENT_ID");
       const clientSecret = readKey(env, "AIKIDO_CLIENT_SECRET");
-      if (!clientId || !clientSecret) {
-        const missing = clientId ? "AIKIDO_CLIENT_SECRET" : "AIKIDO_CLIENT_ID";
-        return json(200, {
-          ok: false,
-          code: "INTEGRATION_NOT_CONFIGURED",
-          error: `Aikido is not configured: ${missing} is not set`,
-          dashboardUrl: origin,
-        });
-      }
-      return fresh(
-        "securityFindingsSummary",
-        origin,
-        { clientId, clientSecret },
-        context,
+      return (
+        notConfigured(clientId, clientSecret, origin) ??
+        fresh(origin, { clientId, clientSecret }, context)
       );
     },
   };

@@ -10,16 +10,15 @@
  */
 
 import React from 'react';
-import { Link } from 'react-router';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { TabError, TabLoading } from '@/components/admin/integrations/TabNotice';
-import { AlertTriangle, ExternalLink, KeyRound, RefreshCw, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, ExternalLink, RefreshCw, ShieldAlert } from 'lucide-react';
 
 import { toneClasses } from '@/lib/status';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
-import { ExternalAnchor, TableCard } from './CodeQualityTab';
+import { ExternalAnchor, NotConfiguredNote, TableCard } from './CodeQualityTab';
 import {
   SEVERITIES,
   locationKindLabel,
@@ -73,27 +72,13 @@ function Header({ findings }) {
 
 function NotConfigured({ body }) {
   return (
-    <div
-      role="status"
-      className="flex flex-wrap items-start gap-3 rounded-xl border border-warn-border bg-warn-soft p-4 text-sm"
-    >
-      <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
-      <div className="min-w-0 flex-1 space-y-1">
-        <p className="font-medium">Aikido is not configured.</p>
-        <p className="text-muted-foreground">
-          Add the Aikido client ID and client secret on the{' '}
-          <Link to="/admin/integrations?tab=keys" className="underline underline-offset-2">
-            Integrations Keys tab
-          </Link>
-          , then press Refresh. Everything else on this page still works.
-        </p>
-        {safeHref(body.dashboardUrl) ? (
-          <ExternalAnchor href={body.dashboardUrl} className="text-primary">
-            Open Aikido <ExternalLink className="h-3 w-3" />
-          </ExternalAnchor>
-        ) : null}
-      </div>
-    </div>
+    <NotConfiguredNote
+      service="Aikido"
+      keyText="the Aikido client ID and client secret"
+      after=" Everything else on this page still works."
+      href={body.dashboardUrl}
+      linkText="Open Aikido"
+    />
   );
 }
 
@@ -169,15 +154,16 @@ function TypeCard({ byType }) {
 
 const rowsOf = (list) => (Array.isArray(list) ? list : []);
 
-function TopRules({ rows, href }) {
+/** One "top" table: a linked first column, a label column, the worst severity and the count. */
+function TopTable({ title, headings, rows, rowKey, name, label, nameClass = '', href }) {
   return (
-    <TableCard title="Top rules" label="Top rules" headings={['Rule', 'Type', 'Severity', 'Count']}>
+    <TableCard title={title} label={title} headings={headings}>
       {rowsOf(rows).map((row) => (
-        <tr key={`${row.type}:${row.rule}`}>
-          <td className="py-1.5 pr-3">
-            <ExternalAnchor href={href}>{row.rule}</ExternalAnchor>
+        <tr key={rowKey(row)}>
+          <td className={`py-1.5 pr-3 ${nameClass}`}>
+            <ExternalAnchor href={href}>{name(row)}</ExternalAnchor>
           </td>
-          <td className="py-1.5 pr-3 text-muted-foreground">{typeLabel(row.type)}</td>
+          <td className="py-1.5 pr-3 text-muted-foreground">{label(row)}</td>
           <td className="py-1.5 pr-3">
             <SeverityBadge severity={row.severity} />
           </td>
@@ -188,28 +174,30 @@ function TopRules({ rows, href }) {
   );
 }
 
-function TopLocations({ rows, href }) {
-  return (
-    <TableCard
-      title="Top locations"
-      label="Top locations"
-      headings={['Where', 'Kind', 'Worst severity', 'Count']}
-    >
-      {rowsOf(rows).map((row) => (
-        <tr key={`${row.kind}:${row.name}`}>
-          <td className="max-w-[28rem] break-all py-1.5 pr-3 font-mono text-xs">
-            <ExternalAnchor href={href}>{row.name}</ExternalAnchor>
-          </td>
-          <td className="py-1.5 pr-3 text-muted-foreground">{locationKindLabel(row.kind)}</td>
-          <td className="py-1.5 pr-3">
-            <SeverityBadge severity={row.severity} />
-          </td>
-          <td className="py-1.5 font-mono tabular-nums">{row.count}</td>
-        </tr>
-      ))}
-    </TableCard>
-  );
-}
+const TopRules = ({ rows, href }) => (
+  <TopTable
+    title="Top rules"
+    headings={['Rule', 'Type', 'Severity', 'Count']}
+    rows={rows}
+    rowKey={(row) => `${row.type}:${row.rule}`}
+    name={(row) => row.rule}
+    label={(row) => typeLabel(row.type)}
+    href={href}
+  />
+);
+
+const TopLocations = ({ rows, href }) => (
+  <TopTable
+    title="Top locations"
+    headings={['Where', 'Kind', 'Worst severity', 'Count']}
+    rows={rows}
+    rowKey={(row) => `${row.kind}:${row.name}`}
+    name={(row) => row.name}
+    label={(row) => locationKindLabel(row.kind)}
+    nameClass="max-w-[28rem] break-all font-mono text-xs"
+    href={href}
+  />
+);
 
 function Provenance({ data }) {
   const note = truncatedNote(data.truncated);

@@ -25,18 +25,21 @@ const rank = (severity) => {
 const zeroBySeverity = () =>
   Object.fromEntries(SEVERITIES.map((severity) => [severity, 0]));
 
+/** Aikido's location fields, in the order they are tried. */
+const LOCATION_FIELDS = Object.freeze([
+  ["code_repo_name", "code"],
+  ["container_repo_name", "container"],
+  ["domain_name", "domain"],
+  ["virtual_machine_name", "vm"],
+]);
+
 /** Where an issue was found, as `{ name, kind }`. The first named location wins. */
 function locationOf(issue) {
-  if (text(issue?.code_repo_name))
-    return { name: issue.code_repo_name, kind: "code" };
-  if (text(issue?.container_repo_name))
-    return { name: issue.container_repo_name, kind: "container" };
-  if (text(issue?.domain_name))
-    return { name: issue.domain_name, kind: "domain" };
-  if (text(issue?.virtual_machine_name))
-    return { name: issue.virtual_machine_name, kind: "vm" };
-  if (issue?.type === "cloud") return { name: "Cloud", kind: "cloud" };
-  return { name: "", kind: "other" };
+  const found = LOCATION_FIELDS.find(([field]) => text(issue?.[field]));
+  if (found) return { name: issue[found[0]], kind: found[1] };
+  return issue?.type === "cloud"
+    ? { name: "Cloud", kind: "cloud" }
+    : { name: "", kind: "other" };
 }
 
 /** The only fields kept from an Aikido issue. */
