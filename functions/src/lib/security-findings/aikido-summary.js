@@ -13,8 +13,12 @@
  * `GET /issues/export?filter_status=open` (scope `issues:read`), which answers
  * every open issue as one JSON array; and `GET /workspace` (scope
  * `basics:read`) for the workspace's name, which is optional: a refusal there
- * (or a timeout) leaves the name blank and the counts still show. At most MAX_ROWS issues are
- * counted (`truncated: 'rows'` says the cap was hit). The answer is cached per
+ * (or a timeout) leaves the name blank and the counts still show. Every row of
+ * the export is counted, with no cap: the whole answer is already parsed by
+ * then, so a cap would save nothing and could hide a critical finding past it
+ * (and the six-hour watch would then clear an alert it should raise).
+ * `truncated` is always false; it stays in the answer for the page's note,
+ * which Qlty's tab shares. The answer is cached per
  * process for CACHE_MS, successes only, so a page left open and refreshed does
  * not call Aikido each time.
  *
@@ -40,7 +44,6 @@ export {
 } from "./aikido-aggregate.js";
 
 export const CACHE_MS = 10 * 60 * 1000;
-export const MAX_ROWS = 20_000;
 const REQUEST_TIMEOUT_MS = 30_000;
 
 const parseJson = (body) => {
@@ -107,8 +110,8 @@ export async function readSummary(
       dashboardUrl: origin,
       // Aikido's open-issue feed (https://help.aikido.dev/pr-and-release-gating/cli-for-pr-and-release-gating/aikido-ci-api links issues there).
       issuesUrl: `${origin}/queue`,
-      ...summarizeIssues(listed.data.slice(0, MAX_ROWS).map(minimalIssue), at),
-      truncated: listed.data.length > MAX_ROWS ? "rows" : false,
+      ...summarizeIssues(listed.data.map(minimalIssue), at),
+      truncated: false,
       fetchedAt: new Date(at).toISOString(),
     },
   };

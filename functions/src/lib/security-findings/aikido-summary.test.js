@@ -14,7 +14,6 @@ import {
 } from "./aikido-api.js";
 import {
   CACHE_MS,
-  MAX_ROWS,
   SEVERITIES,
   createSecurityFindingsHandlers,
   minimalIssue,
@@ -395,17 +394,22 @@ describe("GET cms/security-findings", () => {
     expect(context.error.mock.calls.flat().join(" ")).not.toContain(SECRET);
   });
 
-  it("marks a cut-off export", async () => {
-    const many = Array.from({ length: MAX_ROWS + 1 }, (_, i) => ({
+  it("counts every row with no cap, so a critical finding late in a large export is never cut off", async () => {
+    const many = Array.from({ length: 25_000 }, (_, i) => ({
       id: i,
       severity: "low",
       type: "sast",
       rule: "r",
     }));
+    many.push({ id: 25_000, severity: "critical", type: "sast", rule: "r" });
     const res = await build(
       upstream({ list: { status: 200, text: JSON.stringify(many) } }),
     ).summary({}, ctx());
-    expect(body(res)).toMatchObject({ total: MAX_ROWS, truncated: "rows" });
+    expect(body(res)).toMatchObject({
+      total: 25_001,
+      bySeverity: { critical: 1, low: 25_000 },
+      truncated: false,
+    });
   });
 });
 
