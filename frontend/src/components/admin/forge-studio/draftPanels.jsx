@@ -153,7 +153,7 @@ export function DraftToolbar({ session, template }) {
           size="sm"
           variant="outline"
           className="gap-1"
-          disabled={Boolean(busy)}
+          disabled={Boolean(busy) || loading}
           onClick={() => session.generate({ templateLabel: template?.label })}
           title="Runs the forge again against this document; the body is rewritten and a version is kept."
         >
@@ -163,7 +163,7 @@ export function DraftToolbar({ session, template }) {
         <Button
           size="sm"
           className="gap-1"
-          disabled={busy === 'save' || !dirty}
+          disabled={busy === 'save' || loading || !dirty}
           onClick={() => session.save()}
         >
           {spinnerOr(busy === 'save', Save, 'h-3.5 w-3.5')}

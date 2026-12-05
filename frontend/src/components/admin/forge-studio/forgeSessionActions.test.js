@@ -4,7 +4,7 @@
  * held back, and when the session writes its id into the URL.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { followAddress, loadDoc, save, saveAsDraft, start } from './forgeSessionActions';
+import { followAddress, generate, loadDoc, save, saveAsDraft, start } from './forgeSessionActions';
 import { forgeSessionReducer, hasUnsavedWork, initialState } from './forgeSessionReducer';
 
 const getJSON = vi.fn();
@@ -267,5 +267,32 @@ describe('moving from an open document to one that cannot be read (#2064)', () =
     expect(ctx.state.doc?.id).toBe('c1');
     expect(ctx.state.text.body).toBe('typed meanwhile');
     expect(ctx.state.opening).toMatchObject({ id: 'c2', status: 'failed' });
+  });
+});
+
+describe('a read that is still out (#2064)', () => {
+  it('a Reload that comes back after the owner typed keeps what they typed', async () => {
+    const reads = deferredReads();
+    const ctx = makeCtx('c1');
+    ctx.dispatch({ type: 'showDoc', doc: doc('c1', 'First') });
+    const reloading = loadDoc(ctx, 'c1');
+    ctx.dispatch({ type: 'setText', field: 'body', value: 'typed during the read' });
+    await reads.answer(0, { ...doc('c1', 'First'), content: 'server body' });
+    await reloading;
+    expect(ctx.state.text.body).toBe('typed during the read');
+    expect(ctx.state.notice).toMatch(/your changes were kept/);
+    expect(ctx.state.loading).toBe(false);
+  });
+
+  it('no action starts on the open document while the URL names another', async () => {
+    deferredReads();
+    const ctx = makeCtx('c2');
+    ctx.dispatch({ type: 'showDoc', doc: doc('c1', 'First') });
+    followAddress(ctx, 'c2');
+    expect(ctx.state.loading).toBe(true);
+    expect(await generate(ctx)).toBeNull();
+    expect(await save(ctx)).toBe(false);
+    expect(postJSON).not.toHaveBeenCalled();
+    expect(ctx.state.error).toMatch(/being read/);
   });
 });

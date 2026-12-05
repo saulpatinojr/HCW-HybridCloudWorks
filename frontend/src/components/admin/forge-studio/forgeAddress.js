@@ -71,6 +71,24 @@ function showDoc(ctx, doc) {
   if (id && id !== address && (!address || address === before)) ctx.onContentId(id);
 }
 
+const KEPT_EDITS =
+  'The document was read again while you were typing, so your changes were kept. Save them, then Reload.';
+
+/**
+ * Show what a read returned, unless a newer read started meanwhile or the
+ * owner typed while it was out: then what they typed is kept, and a later
+ * Save is checked against the server's copy (a conflict says so).
+ */
+function showRead(ctx, read, doc, textBefore) {
+  if (!isLatestRead(ctx, read)) return null;
+  if (ctx.get().doc && ctx.get().text !== textBefore) {
+    ctx.dispatch({ type: 'notice', notice: KEPT_EDITS });
+    return null;
+  }
+  showDoc(ctx, doc);
+  return doc;
+}
+
 /** GET the document as it now stands; the one on the session when no id is given. */
 export async function loadDoc(ctx, contentId, live = () => true) {
   const id = String(contentId || ctx.get().contentId || '').trim();
@@ -78,14 +96,13 @@ export async function loadDoc(ctx, contentId, live = () => true) {
   const read = nextRead(ctx);
   supersedeAddressRead(ctx);
   ctx.dispatch({ type: 'loadStart' });
+  const textBefore = ctx.get().text;
   try {
-    const doc = await readDocument(id);
-    if (!isLatestRead(ctx, read)) return null;
-    showDoc(ctx, doc);
-    return doc;
+    return showRead(ctx, read, await readDocument(id), textBefore);
   } catch (err) {
-    if (!isLatestRead(ctx, read)) return null;
-    ctx.dispatch({ type: 'failed', error: err?.message || 'The document could not be read.' });
+    if (isLatestRead(ctx, read)) {
+      ctx.dispatch({ type: 'failed', error: err?.message || 'The document could not be read.' });
+    }
     return null;
   } finally {
     if (isLatestRead(ctx, read)) ctx.dispatch({ type: 'loadEnd' });

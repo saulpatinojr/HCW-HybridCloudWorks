@@ -32,6 +32,8 @@ import { loadDoc, newSession, sessionOf } from './forgeAddress';
 
 export { discardAndOpen, followAddress, holdReason, loadDoc } from './forgeAddress';
 
+const READING = 'A document is being read. Try again once it is on screen.';
+
 /**
  * Run `task` as the `busy` operation: the messages clear as it begins, an
  * error lands on the page (with whatever `describeFailure` adds), and busy
@@ -40,6 +42,12 @@ export { discardAndOpen, followAddress, holdReason, loadDoc } from './forgeAddre
  * one on screen; once the owner starts again, nothing more is dispatched.
  */
 async function attempt(ctx, begin, fallback, task, describeFailure = () => ({})) {
+  // While a document is being read, the one on screen may be about to be
+  // replaced (the URL named another) or refreshed, so nothing acts on it.
+  if (ctx.get().loading) {
+    ctx.dispatch({ type: 'failed', error: READING });
+    return null;
+  }
   const session = sessionOf(ctx);
   const live = () => sessionOf(ctx) === session;
   ctx.dispatch({ type: 'begin', ...begin });
