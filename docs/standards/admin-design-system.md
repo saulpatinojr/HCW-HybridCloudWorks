@@ -173,13 +173,13 @@ only: it points at no real sign-in or server, so do not deploy it, and run
 
 | Blade | Page scanned | What is on it when it is checked |
 |---|---|---|
-| Home | Dashboard | The figure cards and pipeline cards, all at zero |
-| Pipeline | Review Queue | The filters and the Forge form, with an empty list |
+| Home | Dashboard | The figure cards and pipeline cards with counts, the Rejected card in its warning colour, and "Needs a decision" with a row of each priority |
+| Pipeline | Review Queue | The filters, the Forge form and the forged-today count, and four item cards carrying every chip (each source, a publish target, a forge grade, a "sent from" chip) |
 | Enhanced | Labs | The catalogue table: every lab, its chips, links and buttons, under a header that says the lab agent is healthy |
 | Creative | AI Engine | The Priority list, the on/off switches, and a provider card in each state (connected, error, untested, switched off) |
 | Amplify | Calendar | The month with an item of every kind, one that failed and two that clash, the Unscheduled list and one alert card |
 | Spotlight | Certifications | The figures, the search and issuer filter, and a card of each kind (featured, expiring, expired, hidden) |
-| Platform | Health | The cards as they look with nothing stored |
+| Platform | Health | The pulse line with its last beat, every Overview card with numbers (a failed job, a refused agent key, a missing backup container), and the archive card with its switch off |
 
 The list is in
 [`contrast-pages.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/e2e/fixtures/contrast-pages.js),
@@ -187,22 +187,20 @@ beside the pretend sign-in. Three things about it are worth knowing:
 
 - **The records are made up.** The pretend sign-in answers every request
   with nothing, so a Page that lists stored records would show only its
-  "nothing here yet" line. Labs, the AI Engine, the Calendar and
-  Certifications are given a few invented records in that file, enough to
-  draw each state. (The five AI providers keep their real names, because the
-  vendor badge beside each is looked up by the provider's own id. The Labs
+  "nothing here yet" line. Every scanned Page is given a few invented
+  records in that file, enough to draw each state. (The five AI providers
+  keep their real names, because the vendor badge beside each is looked up
+  by the provider's own id. The Labs
   table comes from a file in the repository; the made-up record there is the
-  lab agent.) The Dashboard, the Review Queue and Health are given none, so
-  they are checked as they look with nothing stored. (Health's archive card
-  used to print "Switch (undefined)" and "Archive of undefined" from that
-  empty answer; since #2053 it says the state could not be read instead.)
-  Records for those three are on
-  [#2041](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2041).
+  lab agent.) The Dashboard, the Review Queue and Health were checked with
+  nothing stored until
+  [#2041](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2041)
+  gave them records, so their tables and chips were never drawn before.
 - **The scan waits for every part of the Page, and refuses a Page that is
   not as planned.** A Page makes several requests, and each fills a
-  different part of it. So each of the four Pages with records lists, for
-  every request it makes, something only that answer draws: a table row, a
-  card, a switch, a count in the header. The scan waits for all of them. It
+  different part of it. So each Page lists, for every request it makes,
+  something only that answer draws: a table row, a card, a switch, a count
+  in the header. The scan waits for all of them. It
   then looks for three more things: a spinner still turning inside the Page,
   a message nobody planned (an error box or a status line; a Page that is
   meant to show one says how many, and none does today), and a scrolling
@@ -210,9 +208,9 @@ beside the pretend sign-in. Three things about it are worth knowing:
   puts the Page under `Route errors`, with the reason in words. This was
   tried on 2026-12-01: each answer the list gives was made to fail in turn,
   17 cases over the seven Pages in each theme, and every one put its Page
-  under `Route errors`. For the three Pages without records the scan can
-  only wait for the heading, so the first rule does not protect them; the
-  other three do.
+  under `Route errors`. (That trial was before the Dashboard, the Review
+  Queue and Health had records; since #2041 they too list what each of their
+  requests draws.)
 - **The whole Page is checked, not just the first screen.** An admin Page
   scrolls inside a frame one window tall, and the checker skips text that is
   scrolled out of view. The scan makes its window as tall as the Page first.
