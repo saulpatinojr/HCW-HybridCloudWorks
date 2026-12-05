@@ -235,6 +235,20 @@ describe("the security findings watch", () => {
     expect(notifier.notifyTelegram).toHaveBeenCalledTimes(2);
   });
 
+  it("lets no second run send while a claim is in flight: the claim's write also stamps the attempt", async () => {
+    const { watch, notifier } = setup();
+    let finish;
+    notifier.notifyTelegram.mockImplementationOnce(
+      () => new Promise((resolve) => (finish = resolve)),
+    );
+    const first = watch.checkIfDue();
+    await vi.waitFor(() => expect(notifier.notifyTelegram).toHaveBeenCalledTimes(1));
+    expect(await watch.checkIfDue()).toEqual({ checked: false, reason: "not due" });
+    finish({ sent: true });
+    expect(await first).toMatchObject({ told: true });
+    expect(notifier.notifyTelegram).toHaveBeenCalledTimes(1);
+  });
+
   it("does not fail the run when the confirming write fails; the next run repeats the message once", async () => {
     const { watch, store, notifier, advance } = setup();
     store.replaceDocIfMatch.mockRejectedValueOnce(new Error("store down"));

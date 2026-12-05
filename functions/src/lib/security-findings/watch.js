@@ -24,7 +24,9 @@
  *      and only the run that wins that write sends. A sent message is then
  *      confirmed (`notifySent: true`). A claim that was never confirmed (the
  *      send failed, or the confirming write did) is sent again by the next
- *      run, so an alert can be repeated once but never lost. When nothing
+ *      run, so an alert can be repeated once but never lost.
+ *      The claim's write also stamps `lastAttemptAt`, so while a send is in
+ *      flight any other run reads "not due" and cannot claim it too. When nothing
  *      needs attention the claim is cleared, so a return is told again.
  * Not configured (no key): nothing is read or written. A failed read (an
  * HTTP refusal, a timeout or a network failure, which is status 0) is stored
