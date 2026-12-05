@@ -21,6 +21,8 @@
  * returned; the access token likewise.
  */
 
+import { createHash } from "node:crypto";
+
 export const AIKIDO_REGIONS = Object.freeze({
   eu: "https://app.aikido.dev",
   us: "https://app.us.aikido.dev",
@@ -69,7 +71,9 @@ const REQUEST_TIMEOUT_MS = 15_000;
 export function createAikidoTokenSource({ fetch: fetchImpl, nowMs }) {
   let held = null;
   async function token({ origin, clientId, clientSecret }) {
-    const key = `${origin}|${clientId}`;
+    // A changed secret (a rotation) must sign in again, so it is part of the
+    // key, as a one-way hash that is held in memory only and never logged.
+    const key = `${origin}|${clientId}|${createHash("sha256").update(clientSecret).digest("hex")}`;
     if (held && held.key === key && nowMs() < held.until)
       return { ok: true, token: held.token };
     held = null;

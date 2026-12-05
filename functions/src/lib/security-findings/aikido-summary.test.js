@@ -423,6 +423,21 @@ describe("GET cms/security-findings", () => {
 });
 
 describe("the token source", () => {
+  it("signs in again when the client secret changes, so a rotation takes effect at once", async () => {
+    const fetchImpl = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      text: async () => '{"access_token":"t","expires_in":3600}',
+    }));
+    const token = createAikidoTokenSource({ fetch: fetchImpl, nowMs: () => NOW });
+    const args = { origin: AIKIDO_REGIONS.eu, clientId: ID, clientSecret: SECRET };
+    await token(args);
+    await token(args);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    await token({ ...args, clientSecret: `${SECRET}-rotated` });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
   it("refuses an answer without a token and caches nothing", async () => {
     const fetchImpl = vi.fn(async () => ({
       ok: true,
