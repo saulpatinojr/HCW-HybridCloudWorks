@@ -372,21 +372,21 @@ export function ReadinessPanel({ readiness, compact = false }) {
                   id: req.met ? 'met' : 'open',
                   label: req.met ? 'Met' : 'Open',
                   tone: req.met ? 'ok' : 'warn',
-                  help: `${req.count} of ${req.minCount} needed (weight ${req.weight})`,
+                  help: `Evidence recorded for this requirement: ${req.count} of the ${req.minCount} it asks for (weight ${req.weight})`,
                 }}
               />
               {req.label}
             </span>
             <span className="text-xs text-muted-foreground tabular-nums">
-              {req.count} / {req.minCount}
+              Evidence {req.count} of {req.minCount}
             </span>
           </li>
         ))}
       </ul>
       {!compact && readiness.expiring?.length > 0 && (
         <p className="text-xs text-warn">
-          {readiness.expiring.length} evidence item{readiness.expiring.length === 1 ? '' : 's'} will
-          leave the twelve-month window within sixty days.
+          Evidence leaving the twelve-month window within sixty days: {readiness.expiring.length}{' '}
+          item{readiness.expiring.length === 1 ? '' : 's'}.
         </p>
       )}
     </div>

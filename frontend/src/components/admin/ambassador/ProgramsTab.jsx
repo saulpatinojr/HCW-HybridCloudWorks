@@ -88,8 +88,7 @@ export function ProgramCard({
       <CardContent className="space-y-3">
         <p className="line-clamp-3 text-sm">{program.description}</p>
         <p className="text-xs text-muted-foreground">
-          {requirementCount} requirement
-          {requirementCount === 1 ? '' : 's'}
+          {requirementCount === 1 ? 'Requirement' : 'Requirements'} to meet: {requirementCount}
           {program.applicationWindow?.note ? ` · ${program.applicationWindow.note}` : ''}
         </p>
         {showsUpkeep(program, evidenceRows) && (

@@ -340,7 +340,7 @@ describe('Programs: a held membership’s activity requirement (2026-10-11)', ()
     );
     render(<AmbassadorPage />);
     const line = await panel().findByTestId('program-upkeep');
-    expect(line).toHaveTextContent(`${quarter}: 1 of 2 filed here`);
+    expect(line).toHaveTextContent(`${quarter}: contributions filed here, 1 of 2`);
     expect(within(line).getByRole('link', { name: /Contribution tracker/ })).toHaveAttribute(
       'href',
       'https://example.com/tracker'
@@ -352,8 +352,8 @@ describe('Programs: a held membership’s activity requirement (2026-10-11)', ()
       fireEvent.click(within(card).getByRole('button', { name: 'Details' }));
     });
     const details = await screen.findByTestId('program-upkeep-details');
-    expect(details).toHaveTextContent('At least 2 every quarter. Log each piece.');
-    expect(details).toHaveTextContent(`${quarter}: 1 of 2 filed under this program`);
+    expect(details).toHaveTextContent('Contributions every quarter, at least 2. Log each piece.');
+    expect(details).toHaveTextContent(`${quarter}: contributions filed under this program, 1 of 2`);
   });
 
   it('shows no count on a program that is not held', async () => {

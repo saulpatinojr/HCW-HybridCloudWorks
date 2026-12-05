@@ -165,7 +165,7 @@ export function UpkeepLine({ progress, trackerUrl }) {
       className={`text-xs ${current.met ? 'text-muted-foreground' : 'text-warn'}`}
       data-testid="program-upkeep"
     >
-      {current.label}: {current.count} of {minCount} filed here · due {current.end}
+      {current.label}: contributions filed here, {current.count} of {minCount} · due {current.end}
       {trackerUrl && (
         <>
           {' · '}
@@ -189,17 +189,18 @@ function UpkeepSection({ program, progress }) {
         Activity requirement
       </h4>
       <p className="text-sm">
-        At least {program.upkeep.minCount} every {program.upkeep.period}. {program.upkeep.note}
+        Contributions every {program.upkeep.period}, at least {program.upkeep.minCount}.{' '}
+        {program.upkeep.note}
       </p>
       {held && progress && (
         <ul className="mt-2 space-y-0.5 text-sm">
           <li>
-            {progress.current.label}: {progress.current.count} of {progress.minCount} filed under
-            this program, due {progress.current.end}
+            {progress.current.label}: contributions filed under this program,{' '}
+            {progress.current.count} of {progress.minCount}, due {progress.current.end}
             {progress.current.met ? ' · met' : ''}
           </li>
           <li className="text-muted-foreground">
-            {progress.previous.label}: {progress.previous.count} filed
+            {progress.previous.label}: contributions filed, {progress.previous.count}
             {progress.previous.met ? ' · met' : ''}
           </li>
         </ul>
@@ -276,9 +277,9 @@ export function ProgramDetails({
             <ul className="mt-1 space-y-1 text-sm">
               {(program.requirements || []).map((req) => (
                 <li key={req.id}>
-                  <span className="font-medium">{req.label}</span> — at least {req.minCount} from{' '}
-                  {req.evidenceTypes.map(sourceLabel).join(', ') || 'any source'} (weight{' '}
-                  {req.weight})
+                  <span className="font-medium">{req.label}</span> — from{' '}
+                  {req.evidenceTypes.map(sourceLabel).join(', ') || 'any source'}, at least{' '}
+                  {req.minCount} (weight {req.weight})
                   {req.description && (
                     <p className="text-xs text-muted-foreground">{req.description}</p>
                   )}
