@@ -987,6 +987,12 @@ ADR 0032 rebuilds the host rather than repairing it.
      Terraform forgets it, and the `import` block in `infra-lab/main.tf`
      reads it afresh. This changes nothing on the server and does not
      cancel the subscription; it only rewrites Terraform's record.
+     **Not rehearsed yet.** These sub-steps were written on 2026-12-05
+     from the provider's source, not from a run against the workspace, so
+     the plan in sub-step 5 is the check: nothing is applied unless that
+     plan shows the import and nothing else it does not list as expected.
+     Record the first real run here (date, plan line, and anything that
+     differed), as the rebuild rehearsal in step 7 is recorded.
      1. Set `hostinger_template_id` to the new id at
         `https://app.terraform.io/app/hcw/workspaces/hcw-lab/variables`.
      2. Check the workspace's Terraform version at
