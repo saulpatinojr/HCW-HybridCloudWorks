@@ -20,6 +20,7 @@ import "./admin-uploads-http.js";
 import "./admin-snapshots-http.js";
 import "./cms-http.js";
 import "./code-quality-http.js";
+import "./security-findings-http.js";
 import "./drafts-http.js";
 import "./agent-content-http.js";
 import "./developer-api-http.js";

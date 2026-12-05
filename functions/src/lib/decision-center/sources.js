@@ -45,6 +45,13 @@ import { buildSummary, readSnapshot } from '../cost/snapshot.js';
 import { notable } from '../cost/signals.js';
 import { SERVER_DEPLOY_WATCH_DOC_ID, serverDeployAttention } from '../server-deploy/attention.js';
 import { readServerDeployRecord } from '../server-deploy/reminder-rows.js';
+import {
+  SECURITY_FINDINGS_HREF,
+  SECURITY_FINDINGS_WATCH_DOC_ID,
+  attentionOf,
+  attentionTitle,
+  readSecurityFindingsRecord,
+} from '../security-findings/watch.js';
 import { COST_ALERTS_HREF } from './links.js';
 import {
   FORGE_QUEUE_HREF,
@@ -434,6 +441,40 @@ const serverDeploy = Object.freeze({
   },
 });
 
+// ── security findings ────────────────────────────────────────────────────────
+
+/**
+ * Aikido's open findings, as the security findings watch last stored them
+ * (security-findings/watch.js): one item while critical, high or past-due
+ * findings are open, opening the Health page's Security findings tab. Counts
+ * only; the findings themselves stay on that tab and in Aikido.
+ */
+const securityFindings = Object.freeze({
+  id: 'security-findings',
+  label: 'Security findings open',
+  category: 'governance',
+  role: 'editor',
+  async collect({ store }) {
+    const record = await readSecurityFindingsRecord(store);
+    if (!record || !attentionOf(record).needed) return { items: [], truncated: false };
+    const failed = record.ok === false;
+    const item = decisionItem({
+      id: 'security_findings:aikido',
+      category: 'governance',
+      kind: 'security_findings',
+      title: attentionTitle(record),
+      stage: 'review',
+      status: 'open',
+      waitingSince: record.attentionSince || record.readAt || null,
+      priority: attentionOf(record).critical > 0 ? 'high' : 'normal',
+      href: SECURITY_FINDINGS_HREF,
+      source: { collection: 'admin_config', id: SECURITY_FINDINGS_WATCH_DOC_ID },
+      detail: failed ? `The last read failed (HTTP ${record.status}); these counts are from ${record.readAt}.` : `${record.total} open in all.`,
+    });
+    return { items: [item], truncated: false };
+  },
+});
+
 // ── reminders ────────────────────────────────────────────────────────────────
 
 const OWN_SOURCE_PREFIXES = PROVIDED_ROWS.filter((p) => p.ownDashboardSource).map((p) => p.prefix);
@@ -531,6 +572,7 @@ export const OTHER_SOURCES = Object.freeze([
   unresolvedSecrets,
   cost,
   serverDeploy,
+  securityFindings,
   reminders,
   ambassador,
 ]);

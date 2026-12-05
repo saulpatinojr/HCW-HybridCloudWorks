@@ -330,6 +330,7 @@ describe('collectDecisions — roles', () => {
       'forge-queue',
       'cost',
       'server-deploy',
+      'security-findings',
       'reminders',
       'ambassador',
     ]);

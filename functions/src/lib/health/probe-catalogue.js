@@ -90,6 +90,8 @@ export const HEALTH_PROBES = Object.freeze({
   // (backup/backup-status.js).
   "nightly-export": probe("snapshot", "viewer"),
   qlty: probe("live", "editor"),
+  // The Aikido API client reads the workspace (connection-probe.js `aikido`).
+  aikido: probe("live", "editor"),
   // #1905: the Cloudflare admin token reads the zone (connection-probe.js `cloudflare`).
   cloudflare: probe("live", "editor"),
   // #1909: the API rate limit rule is on, read in a browser through the

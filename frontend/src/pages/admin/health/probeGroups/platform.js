@@ -1,4 +1,4 @@
-/** The Platform hub's probes (ADR 0033 §1 Platform, §8): Cosmos, Blob, configuration, Key Vault, Qlty, Cloudflare, pricing, the session. */
+/** The Platform hub's probes (ADR 0033 §1 Platform, §8): Cosmos, Blob, configuration, Key Vault, Qlty, Aikido, Cloudflare, pricing, the session. */
 import {
   GALLERY,
   IDENTITY,
@@ -133,6 +133,12 @@ export const PLATFORM_PROBES = [
     covers: 'The Code and Security tab.',
     impact: 'That tab says Qlty is not configured.',
     action: 'Rotate the token on Keys.',
+  }),
+  fromService('aikido', {
+    hub: 'platform',
+    covers: 'The Security findings tab.',
+    impact: 'That tab says Aikido is not configured.',
+    action: 'Replace the client ID and client secret on Keys.',
   }),
   // The admin token behind the Networking page and Claude Network Guy (#1905):
   // a read of the zone, which changes nothing and costs nothing.
