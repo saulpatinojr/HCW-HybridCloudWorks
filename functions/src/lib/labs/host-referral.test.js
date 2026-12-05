@@ -63,6 +63,9 @@ describe('the labs-public setting', () => {
     ['a quote', 'https://example.com/a"b'],
     ['an angle bracket', 'https://example.com/<b>'],
     ['too long', `https://example.com/${'a'.repeat(2048)}`],
+    ['a control character', 'https://example.com/a\u0001b'],
+    ['a zero-width space', 'https://example.com/a\u200Bb'],
+    ['a direction override', 'https://example.com/a\u202Eb'],
   ])('refuses %s', (_label, value) => {
     expect(isAcceptableReferralUrl(value)).toBe(false);
     expect(() => normalizeLabsPublic({ hostReferralUrl: value })).toThrow(

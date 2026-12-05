@@ -24,12 +24,16 @@ export const emptyLabsPublic = () => ({ hostReferralUrl: '' });
 /**
  * Whether a value is a referral link the public page may render as an href:
  * an absolute https URL with a host, no user name or password, and none of
- * the characters that would break out of an attribute.
+ * the characters that would break out of an attribute, and no invisible
+ * (control, zero-width or direction-changing) characters.
  */
 export function isAcceptableReferralUrl(value) {
   if (typeof value !== 'string') return false;
   if (value.length === 0 || value.length > MAX_URL_LENGTH) return false;
   if (/[\s<>"'`\\]/.test(value)) return false;
+  // Control, zero-width and direction-changing characters: invisible in a
+  // pasted link, and they would make it fail or read differently.
+  if (/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/.test(value)) return false;
   if (!/^https:\/\/[^/?#]+/.test(value)) return false;
   let parsed;
   try {
