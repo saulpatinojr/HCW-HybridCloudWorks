@@ -433,7 +433,7 @@ jobs:
         id: frontend
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          FILTER: '^(frontend/|\.azure/api-surface\.json|scripts/build-content-manifest\.mjs$|scripts/lib/content-manifest-(items|fetch|designs|sections)\.mjs$|lab-image/(versions\.env|Dockerfile|smoke\.sh)$|vps-agent/lib/(docker-runner|tar-payload)\.js$|\.github/workflows/(deploy-azure-frontend|publish-lab-image)\.yml$|functions/src/lib/((ai|cms|labs|interviews)/|(labs|rss/feeds|addons/registry|admin-crud/certification-rules|admin-secrets|blob-paths|cosmos-call-shape|cosmos-client|cosmos-precondition|job-context|key-verdict|lab-agent|public-reads|public-article-fields|secret-catalog|secret-vault|secrets-health|expected-unresolved|decision-center/(links|items)|health/(status-model|probe-catalogue|pulse-checks)|integrations/(linkie-allowlist|rest-proxy|connection-probe|upstream-error)|community-days/api|cloud-tools/(history|pricing/(baseline|regions))|http/(error-response|fetch-with-timeout|guarded-fetch|read-setting)|timers/agent-health|triggers/fetch-image|ambassador/(readiness|model|import-readers|csv|upkeep)|reminders/(settings|calendar|fields)|page-links/origin-pages|record-sources/sources|agent-content/agent-keys|cloudflare/(protected|prerequisites|dns-routes)|admin-crud/cert-values|health/(pulse-agent-checks|pulse-registry-checks|pulse-words)|http/(admin-handler|fetch-hops|guarded-fetch-stream|url-guard)|integrations/probe-answer|lab-agent-heartbeat|public-read-(audio|content|images|interviews|rules)|secret-state|secret-value-rules|timers/agent-health-plan)\.js$)|lab-host/(coder/launcher/launcher-config\.js|coder/templates/hcw-lab/main\.tf|ansible/roles/coder/templates/10-coder\.caddy\.j2)$)'
+          FILTER: '^(frontend/|\.azure/api-surface\.json|scripts/build-content-manifest\.mjs$|scripts/lib/content-manifest-(items|fetch|designs|sections)\.mjs$|lab-image/(versions\.env|Dockerfile|smoke\.sh)$|vps-agent/lib/(docker-runner|tar-payload)\.js$|\.github/workflows/(deploy-azure-frontend|publish-lab-image)\.yml$|functions/src/lib/((ai|cms|labs|interviews)/|(labs|rss/feeds|addons/registry|admin-crud/certification-rules|admin-secrets|blob-paths|cosmos-call-shape|cosmos-client|cosmos-precondition|job-context|key-verdict|lab-agent|public-reads|public-article-fields|secret-catalog|secret-vault|secrets-health|expected-unresolved|decision-center/(links|items)|health/(status-model|probe-catalogue|pulse-checks)|integrations/(linkie-allowlist|rest-proxy|connection-probe|upstream-error)|security-findings/aikido-api|community-days/api|cloud-tools/(history|pricing/(baseline|regions))|http/(error-response|fetch-with-timeout|guarded-fetch|read-setting)|timers/agent-health|triggers/fetch-image|ambassador/(readiness|model|import-readers|csv|upkeep)|reminders/(settings|calendar|fields)|page-links/origin-pages|record-sources/sources|agent-content/agent-keys|cloudflare/(protected|prerequisites|dns-routes)|admin-crud/cert-values|health/(pulse-agent-checks|pulse-registry-checks|pulse-words)|http/(admin-handler|fetch-hops|guarded-fetch-stream|url-guard)|integrations/probe-answer|lab-agent-heartbeat|public-read-(audio|content|images|interviews|rules)|secret-state|secret-value-rules|timers/agent-health-plan|server-deploy/attention)\.js$)|lab-host/(coder/launcher/launcher-config\.js|coder/templates/hcw-lab/main\.tf|ansible/roles/coder/templates/10-coder\.caddy\.j2)$)'
           # The row's install and run lines are in this file, so an edit to it runs the row.
           WORKFLOW_SELF_TRIGGER: 'true'
         run: |
@@ -885,7 +885,7 @@ jobs:
       # line, so a new row cannot fall back to whatever the runner ships.
       - name: Set up Node.js
         if: matrix.relevant == 'true' || matrix.name == 'scripts (operations)'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: ${{ matrix.node-version || '26' }}
           cache: npm
@@ -1026,7 +1026,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '26'
           cache: npm
@@ -1081,7 +1081,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '26'
           cache: npm
@@ -1174,7 +1174,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '26'
           cache: npm
@@ -1343,7 +1343,7 @@ jobs:
       # lab-images-role test in INDIRECT_RUNTIME, since it cannot read the
       # script, and fails if this step moves below it).
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '26'
 
@@ -1738,7 +1738,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '26'
 
@@ -2248,7 +2248,7 @@ jobs:
       # both answers in one run.
       - name: Set up Node.js
         if: ${{ !cancelled() && steps.qlty-install.outcome == 'success' && steps.base-rules.outcome == 'success' }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '26'
           package-manager-cache: false

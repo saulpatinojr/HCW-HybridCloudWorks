@@ -54,8 +54,11 @@ export default function LinksTab({ recentContent, profileId, profileNotice }) {
   const canWrite = Boolean(profileId);
 
   return (
+    // `min-w-0` on each column: a grid column is otherwise as wide as its
+    // longest line, and a long post title pushed the Page past a phone's
+    // edge (#1951).
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4">
         <PostForm
           form={form}
           setForm={setForm}

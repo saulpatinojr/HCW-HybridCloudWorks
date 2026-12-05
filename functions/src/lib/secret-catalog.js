@@ -73,7 +73,7 @@ export const SECRET_SECTIONS = Object.freeze([
     id: "code-quality",
     title: "Code quality",
     blurb:
-      "Read-only access to the repository’s scanner results, shown on the Health page.",
+      "Read-only access to the repository’s scanner results and security findings, shown on the Health page.",
   },
   {
     id: "platform",
@@ -417,6 +417,32 @@ export const SECRET_CATALOG = Object.freeze([
       "Without it that tab says Qlty is not configured and everything else still works.",
     probe: null,
   },
+  // Aikido's public API: a client-credentials pair from a "Private" app the
+  // owner creates in Aikido (Settings → Integrations → API). The server
+  // exchanges the pair for a short-lived token (lib/security-findings/
+  // aikido-api.js). No `probe` here, as for Podbean: the Integrations
+  // page's own Test (connectionProbe `aikido`) is the check for these two.
+  {
+    setting: "AIKIDO_CLIENT_ID",
+    secret: "AIKIDO-CLIENT-ID",
+    section: "code-quality",
+    label: "Aikido \u2014 client ID",
+    help:
+      "Client ID of the private API app in Aikido (Settings \u2192 Integrations \u2192 API). " +
+      "An identifier, paired with the client secret.",
+    probe: null,
+  },
+  {
+    setting: "AIKIDO_CLIENT_SECRET",
+    secret: "AIKIDO-CLIENT-SECRET",
+    section: "code-quality",
+    label: "Aikido \u2014 client secret",
+    help:
+      "Client secret of the same Aikido app, with the scopes issues:read and basics:read only. " +
+      "Reads the open security findings for the Health page\u2019s Security findings tab. " +
+      "Without it that tab says Aikido is not configured and everything else still works.",
+    probe: null,
+  },
 
   // ── Site platform ────────────────────────────────────────────────
   {
@@ -464,7 +490,7 @@ export const SECRET_CATALOG = Object.freeze([
     help:
       "Read-only API token, from the Cloudflare dashboard (My Profile, API Tokens, with the " +
       "Account Analytics Read permission only). Lets the site read its own monthly page-view " +
-      "count for the Ambassador hub. Until it is set, no monthly audience figure is recorded.",
+      "count for the Ambassador page. Until it is set, no monthly audience figure is recorded.",
     probe: null,
   },
   {

@@ -113,6 +113,7 @@ import {
   removalDetails,
 } from './agent-registry-rules.js';
 import { errorFacts } from '../http/error-response.js';
+import { isAlreadyExists } from '../cosmos-precondition.js';
 
 const json = (status, body) => ({
   status,
@@ -163,7 +164,7 @@ async function createAgent(deps, call, value) {
     });
     return json(201, { ok: true, created: true, changed: true, agent: presentAgent(stored || doc) });
   } catch (error) {
-    if (error?.code !== 409) throw error;
+    if (!isAlreadyExists(error)) throw error;
     return json(409, {
       ok: false,
       error: `${value.agentId} was registered by another request at the same moment. Submit again to update it.`,

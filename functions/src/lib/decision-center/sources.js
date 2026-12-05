@@ -13,6 +13,8 @@
  *   unresolved-secrets   governance  Key Vault references that did not resolve
  *   cost                 governance  cost warnings: a budget past 75 %, credits
  *                                    running out, a renewal due (lib/cost)
+ *   server-deploy        governance  server code on main not deployed yet
+ *                                    (server-deploy/attention.js, #1971)
  *   reminders            other       reminders due today or overdue
  *   ambassador           other       application deadlines within two weeks
  *                                    or past, on an application still open
@@ -41,6 +43,15 @@ import { decisionItem, fromTs, text } from './items.js';
 import { readLedger } from '../cost/ledger-store.js';
 import { buildSummary, readSnapshot } from '../cost/snapshot.js';
 import { notable } from '../cost/signals.js';
+import { SERVER_DEPLOY_WATCH_DOC_ID, serverDeployAttention } from '../server-deploy/attention.js';
+import { readServerDeployRecord } from '../server-deploy/reminder-rows.js';
+import {
+  SECURITY_FINDINGS_HREF,
+  SECURITY_FINDINGS_WATCH_DOC_ID,
+  attentionOf,
+  attentionTitle,
+  readSecurityFindingsRecord,
+} from '../security-findings/watch.js';
 import { COST_ALERTS_HREF } from './links.js';
 import {
   FORGE_QUEUE_HREF,
@@ -393,6 +404,77 @@ const cost = Object.freeze({
   },
 });
 
+// ── server deploy ────────────────────────────────────────────────────────────
+
+/**
+ * Server code on main that the last successful server deploy did not include
+ * (#1971), from the one list the Telegram reminder also reads
+ * (server-deploy/attention.js): one point read of the hourly read's record,
+ * nothing live. Shown from the moment the merge is seen, where the Telegram
+ * row is said the next morning. Its link is the deploy workflow's page on
+ * GitHub, where the owner starts and approves the deploy; the Dashboard
+ * opens that one outside address (frontend/src/lib/itemLinks.js).
+ */
+const serverDeploy = Object.freeze({
+  id: 'server-deploy',
+  label: 'Server deploy waiting',
+  category: 'governance',
+  role: 'editor',
+  async collect({ store, now }) {
+    const record = await readServerDeployRecord(store);
+    const items = serverDeployAttention(record, now().getTime()).map((item) =>
+      decisionItem({
+        id: `server_deploy:${item.key}`,
+        category: 'governance',
+        kind: 'server_deploy',
+        title: item.title,
+        stage: 'deploy',
+        status: 'pending',
+        waitingSince: item.since,
+        priority: item.high ? 'high' : 'normal',
+        href: item.href,
+        source: { collection: 'admin_config', id: SERVER_DEPLOY_WATCH_DOC_ID },
+        detail: item.detail,
+      })
+    );
+    return { items, truncated: false };
+  },
+});
+
+// ── security findings ────────────────────────────────────────────────────────
+
+/**
+ * Aikido's open findings, as the security findings watch last stored them
+ * (security-findings/watch.js): one item while critical, high or past-due
+ * findings are open, opening the Health page's Security findings tab. Counts
+ * only; the findings themselves stay on that tab and in Aikido.
+ */
+const securityFindings = Object.freeze({
+  id: 'security-findings',
+  label: 'Security findings open',
+  category: 'governance',
+  role: 'editor',
+  async collect({ store }) {
+    const record = await readSecurityFindingsRecord(store);
+    if (!record || !attentionOf(record).needed) return { items: [], truncated: false };
+    const failed = record.ok === false;
+    const item = decisionItem({
+      id: 'security_findings:aikido',
+      category: 'governance',
+      kind: 'security_findings',
+      title: attentionTitle(record),
+      stage: 'review',
+      status: 'open',
+      waitingSince: record.attentionSince || record.readAt || null,
+      priority: attentionOf(record).critical > 0 ? 'high' : 'normal',
+      href: SECURITY_FINDINGS_HREF,
+      source: { collection: 'admin_config', id: SECURITY_FINDINGS_WATCH_DOC_ID },
+      detail: failed ? `The last read failed (HTTP ${record.status}); these counts are from ${record.readAt}.` : `${record.total} open in all.`,
+    });
+    return { items: [item], truncated: false };
+  },
+});
+
 // ── reminders ────────────────────────────────────────────────────────────────
 
 const OWN_SOURCE_PREFIXES = PROVIDED_ROWS.filter((p) => p.ownDashboardSource).map((p) => p.prefix);
@@ -489,6 +571,8 @@ export const OTHER_SOURCES = Object.freeze([
   workflowAlerts,
   unresolvedSecrets,
   cost,
+  serverDeploy,
+  securityFindings,
   reminders,
   ambassador,
 ]);

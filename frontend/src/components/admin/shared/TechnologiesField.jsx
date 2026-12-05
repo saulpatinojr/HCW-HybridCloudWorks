@@ -69,7 +69,7 @@ export default function TechnologiesField({
         ))}
       </div>
       {hint && (
-        <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+        <p id={`${id}-hint`} className="mb-0 text-xs text-muted-foreground">
           {hint}
         </p>
       )}

@@ -9,16 +9,10 @@
  */
 import { getCoverImageUrl } from '@/lib/blogUtils';
 import { toDate } from '@/lib/dateUtils';
-import { getContentPublicPath, getPublishTargetForItem } from '@/lib/contentModel';
+import { getPublishTargetForItem } from '@/lib/contentModel';
+import { getLiveUrl, isLiveRecord } from '@/lib/livePages';
 import { getOrderedContentImages } from '@/lib/contentImages';
 
-/** Where a published record's public URL may live, in the order the board trusts them. */
-export const PUBLISHED_URL_KEYS = Object.freeze([
-  'slugPageUrl',
-  'publishedUrl',
-  'blogUrl',
-  'publicUrl',
-]);
 export const TITLE_KEYS = Object.freeze(['Title', 'title']);
 export const CONTENT_KEYS = Object.freeze(['content', 'Content']);
 export const SUMMARY_KEYS = Object.freeze(['Summary', 'summary']);
@@ -66,10 +60,9 @@ export function deriveBlogView(blog = {}) {
   // `published` is the canonical spelling, `published_*` the Firestore-era
   // one (ADR 0033 §1); a review board must read both.
   const isPublishedStatus = status === 'published' || status.startsWith('published_');
-  const explicitPublishedUrl = firstNonEmpty(blog, PUBLISHED_URL_KEYS);
-  const displayUrl = isPublishedLive
-    ? explicitPublishedUrl || getContentPublicPath(blog) || ''
-    : '';
+  // The one address rule and the one live rule (#1991, #1992): the address a
+  // visitor opens, shown only while the public site serves the piece.
+  const displayUrl = isLiveRecord(blog) ? getLiveUrl(blog) : '';
   return {
     status,
     title: firstNonEmpty(blog, TITLE_KEYS, 'Untitled'),

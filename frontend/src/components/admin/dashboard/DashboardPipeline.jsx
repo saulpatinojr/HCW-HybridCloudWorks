@@ -1,9 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { TrendingUp, ChevronRight, ArrowRight } from 'lucide-react';
 import { visibleNavFor } from '@/config/adminNav';
-import InfoCard from '@/components/admin/shared/InfoCard';
+import CardHeading from '@/components/admin/shared/CardHeading';
+import { cn } from '@/lib/utils';
 
 // ── The pipeline ──────────────────────────────────────────────────────────────
 
@@ -63,24 +64,27 @@ const STAGE_CARD = 'border-border bg-card text-foreground hover:bg-muted';
 export function Section({ title, icon: Icon, iconColor, to, children, hint, testId }) {
   return (
     <Card data-testid={testId}>
-      <CardHeader className="pb-3 flex flex-row items-start justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Icon className={`h-4 w-4 ${iconColor}`} aria-hidden="true" />
-            {title}
-          </CardTitle>
-          {/* The hint is one press away, not a line under every heading (#1951). */}
-          {hint && <InfoCard label={`About ${title}`}>{hint}</InfoCard>}
-        </div>
-        {to && (
-          <Link
-            to={to}
-            className="text-xs text-muted-foreground hover:text-primary flex items-center gap-1 transition-colors shrink-0"
-          >
-            View all <ArrowRight className="h-3 w-3" aria-hidden="true" />
-          </Link>
-        )}
-      </CardHeader>
+      {/* The shared heading row (#2054, item 6): the hint is one press away,
+          behind the question mark, and "View all" is the card's one action. */}
+      <CardHeading
+        icon={Icon}
+        iconClassName={cn('h-4 w-4', iconColor)}
+        title={title}
+        titleClassName="text-base"
+        className="pb-3"
+        actions={
+          to && (
+            <Link
+              to={to}
+              className="text-xs text-muted-foreground hover:text-primary flex items-center gap-1 transition-colors"
+            >
+              View all <ArrowRight className="h-3 w-3" aria-hidden="true" />
+            </Link>
+          )
+        }
+      >
+        {hint}
+      </CardHeading>
       <CardContent>{children}</CardContent>
     </Card>
   );

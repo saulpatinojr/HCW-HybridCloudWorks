@@ -9,6 +9,7 @@
 import { json, validBody } from '../http/admin-handler.js';
 import { recordMutationAudit, AUDIT_TTL_SECONDS } from '../audit.js';
 import { errorFacts } from '../http/error-response.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
 const SETTINGS_CONTAINER = 'admin_settings';
 const SETTINGS_DOC_ID = 'integrations';
@@ -161,7 +162,7 @@ async function mergeSaveSettings(store, updates, nowIso) {
     try {
       return { existing, settings: await writeSettingsOnce(store, existing, fields) };
     } catch (err) {
-      if ((err?.code === 412 || err?.code === 409) && attempt < 2) continue;
+      if (isLostWriteRace(err) && attempt < 2) continue;
       throw err;
     }
   }

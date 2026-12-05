@@ -285,6 +285,14 @@ function AdminShell() {
   // `#admin-main` is a div, not a `<main>`: App.jsx already wraps every route
   // in `<main id="main-content">`, and two nested main landmarks is one too
   // many. ScrollToTop resets this container's scroll on route change.
+  //
+  // ONE SCROLL BAR (owner report, 2026-12-05). `relative` makes `#admin-main`
+  // the box that positioned content inside a Page is placed in. Without it a
+  // hidden screen-reader label (`sr-only`, which is `position: absolute`) far
+  // down a Page was placed against App.jsx's outer box instead, made the
+  // window taller than the screen and gave it a second scroll bar (Labs did,
+  // by 267 pixels). index.css also stops the window drawing its always-on
+  // bar on admin Pages.
   return (
     <div className="h-dvh overflow-hidden flex flex-col md:flex-row bg-background">
       {/* ── Phone top bar + drawer (below md) ───────────────────────────── */}
@@ -351,7 +359,7 @@ function AdminShell() {
           steps down on phones. */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <TopBar bladeLabel={blade?.label} pageLabel={page?.label} role={role} />
-        <div id="admin-main" className="min-h-0 flex-1 overflow-y-auto">
+        <div id="admin-main" className="relative min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-6xl p-4 md:p-6">
             <CommandPalette />
             <SidebarTabsContext.Provider value={sidebarTabs}>

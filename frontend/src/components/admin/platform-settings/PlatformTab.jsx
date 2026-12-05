@@ -69,29 +69,31 @@ function AdminTableRow({ admin, onRoleSelect, onStatusClick }) {
   const toggleLabel = admin.active ? `Deactivate ${adminLabel}` : `Activate ${adminLabel}`;
 
   return (
-    <tr className="hover:bg-muted/30">
+    // Two columns, the person and what can be done: with the role and the
+    // state in columns of their own, the role pull-down and the Deactivate
+    // button sat 220 to 420 px past a 360-wide phone, behind a sideways
+    // scroll (#2054, item 10). The role and state now sit under the name.
+    <tr className="align-top hover:bg-muted/30">
       <td className="py-3 px-4">
-        <div className="font-medium text-foreground">{adminLabel}</div>
-        <div className="text-xs text-muted-foreground font-mono">{admin.id}</div>
+        <div className="break-all font-medium text-foreground">{adminLabel}</div>
+        <div className="break-all font-mono text-xs text-muted-foreground">{admin.id}</div>
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          <Badge variant={roleBadgeVariant(admin.role)} className="capitalize">
+            {admin.role?.replace('_', ' ')}
+          </Badge>
+          {admin.active ? (
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-ok">
+              <UserCheck className="h-3.5 w-3.5" /> Active
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+              <UserX className="h-3.5 w-3.5" /> Inactive
+            </span>
+          )}
+        </div>
       </td>
       <td className="py-3 px-4">
-        <Badge variant={roleBadgeVariant(admin.role)} className="capitalize">
-          {admin.role?.replace('_', ' ')}
-        </Badge>
-      </td>
-      <td className="py-3 px-4">
-        {admin.active ? (
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-ok">
-            <UserCheck className="h-3.5 w-3.5" /> Active
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-            <UserX className="h-3.5 w-3.5" /> Inactive
-          </span>
-        )}
-      </td>
-      <td className="py-3 px-4">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <label htmlFor={`role-select-${admin.id}`} className="sr-only">
             Change role for {adminLabel}
           </label>
@@ -292,7 +294,7 @@ export default function PlatformTab() {
               <table className="w-full text-left text-sm" aria-label="Administrators">
                 <thead className="border-b border-border text-xs uppercase text-muted-foreground">
                   <ColumnHeads
-                    labels={['Administrator', 'Role', 'Status', 'Actions']}
+                    labels={['Administrator', 'Actions']}
                     cellClassName="py-3 px-4 font-medium"
                   />
                 </thead>

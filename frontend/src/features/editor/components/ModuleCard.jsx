@@ -20,6 +20,9 @@ export function ModuleCard({
   onAlignChange,
 }) {
   const dragProps = dragHandlers(index);
+  // The pencil and the bin show only an icon, so each says in words what it
+  // does to which module, for a screen reader and as a tooltip.
+  const moduleName = `${String(module.type || 'module').replace(/_/g, ' ')} module ${index + 1}`;
 
   let borderClass = 'border-border';
   if (isDragging) borderClass = 'opacity-40 border-primary/30 scale-95';
@@ -94,6 +97,8 @@ export function ModuleCard({
             variant={isEditing ? 'default' : 'ghost'}
             size="sm"
             className="h-6 px-2"
+            aria-label={`Edit ${moduleName}`}
+            title={`Edit ${moduleName}`}
             onClick={(e) => {
               e.stopPropagation();
               onEdit(index);
@@ -106,6 +111,8 @@ export function ModuleCard({
             variant="ghost"
             size="sm"
             className="h-6 px-2 text-destructive hover:text-destructive"
+            aria-label={`Delete ${moduleName}`}
+            title={`Delete ${moduleName}`}
             onClick={(e) => {
               e.stopPropagation();
               onDelete(index);

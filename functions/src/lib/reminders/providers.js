@@ -10,10 +10,12 @@
  */
 import { syncCredentialReminders } from "../credentials/reminders.js";
 import { syncAmbassadorReminders } from "../ambassador/reminder-rows.js";
+import { syncServerDeployReminders } from "../server-deploy/reminder-rows.js";
 
 export const REMINDER_PROVIDERS = Object.freeze([
   Object.freeze({ id: "credentials", sync: syncCredentialReminders }),
   Object.freeze({ id: "ambassador", sync: syncAmbassadorReminders }),
+  Object.freeze({ id: "server-deploy", sync: syncServerDeployReminders }),
 ]);
 
 /**

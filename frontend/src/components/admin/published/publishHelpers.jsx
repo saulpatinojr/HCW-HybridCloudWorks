@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { getCoverImageUrl } from '@/lib/blogUtils';
 import { byNewest } from '@/lib/dateUtils';
 import { ADMIN_ROUTES } from '@/config/admin';
+import { navItemById } from '@/config/adminNav';
 import { getCanonicalContentType } from '@/lib/contentModel';
 import { firstField } from '@/components/shared/firstField';
 
@@ -59,27 +60,26 @@ export function getItemProvider(item) {
   return item['Cloud Provider'] || item.cloudProvider || 'Unknown';
 }
 
+const ITEM_TYPE_LABELS = {
+  framework: 'Framework',
+  architecture: 'Architecture',
+  coder_corner: 'Coder Corner',
+  interview: 'Interview',
+  news: 'News / RSS',
+};
+
 export function getItemTypeLabel(item) {
-  const type = getCanonicalContentType(item);
-  switch (type) {
-    case 'framework':
-      return 'Framework';
-    case 'architecture':
-      return 'Architecture';
-    case 'coder_corner':
-      return 'Coder Corner';
-    case 'news':
-      return 'News / RSS';
-    case 'blog':
-    default:
-      return 'Blog';
-  }
+  return ITEM_TYPE_LABELS[getCanonicalContentType(item)] ?? 'Blog';
 }
 
 export const PUBLISH_HELP = [
   'What arrives here: items approved in the Review Queue or sent from the Editor (Approved, Forge ready, or Published but not yet live).',
   'What to do: open Images to set the hero and order, check the slug, then Publish. The pre-publish checklist names anything missing before it goes out.',
-  'Publishing writes the public page and sets Live; Unpublish takes a page back to Inspected. Schedule from the Calendar when it should go out later.',
+  'Publishing writes the public page and sets Live. Schedule from the Calendar when it should go out later.',
+  // This Page lists only pages that are not live yet, so it has no Unpublish
+  // of its own; the two Pages that take a live page off the site are named
+  // from the menu list (#2064).
+  `To take a live page off the site, use Unpublish on its row in the ${navItemById('editor').label} list, or Archive on ${navItemById('live-pages').label}.`,
   'Where it goes next: a live page appears on Live Pages with its URL, can be read aloud as a podcast transcript, and is picked up by the newsletter and social tools.',
 ];
 
@@ -126,10 +126,10 @@ export function getPublishErrorMessage(mapping) {
   return '';
 }
 
-export function getPublishButtonContent(isSubmitting, isLive) {
+export function getPublishButtonContent(isSubmitting) {
   if (isSubmitting) {
     return <Loader2 className="h-4 w-4 animate-spin" />;
   }
 
-  return isLive ? 'Published' : 'Publish';
+  return 'Publish';
 }

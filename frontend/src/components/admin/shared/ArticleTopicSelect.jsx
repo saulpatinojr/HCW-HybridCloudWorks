@@ -55,7 +55,7 @@ export default function ArticleTopicSelect({
           </option>
         ))}
       </select>
-      <p id={hintId} className="mt-1 text-xs text-muted-foreground">
+      <p id={hintId} className="mt-1 mb-0 text-xs text-muted-foreground">
         {hint}
       </p>
     </div>

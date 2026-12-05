@@ -3,7 +3,8 @@ import { usePublicData } from '@/hooks/usePublicData';
 import { fetchPublicContentList, PUBLIC_CORPUS_LIMIT } from '@/lib/publicApi';
 import { formatPostDate } from '@/lib/blogUtils';
 import { toMillis } from '@/lib/dateUtils';
-import { getCanonicalContentType, getContentPublicPath } from '@/lib/contentModel';
+import { getCanonicalContentType } from '@/lib/contentModel';
+import { getLiveUrl } from '@/lib/livePages';
 // One canonicaliser for the whole app (T-738). The alias table this file
 // used to own privately — vmware/broadcom, ansible/redhat — is the table
 // every other reader now shares, which is what stops those documents
@@ -23,12 +24,6 @@ const DISPLAY_TYPE_LABELS = {
 };
 
 const SUPPORTED_TYPES = new Set(Object.keys(DISPLAY_TYPE_LABELS));
-
-// `a || b || c` over a list of field names: the first truthy field, or a
-// falsy value when none is.
-function firstTruthyField(doc, fields) {
-  return fields.reduce((found, field) => found || doc[field], undefined);
-}
 
 // Fields read, in order, for a provider name inside a URL, path or title.
 const PROVIDER_TEXT_FIELDS = [
@@ -53,24 +48,12 @@ function inferProviderFromDoc(doc = {}) {
   return inferProviderFromFields(doc, PROVIDER_TEXT_FIELDS);
 }
 
-function curatedPageUrl(curatedSubpagePath) {
-  if (!curatedSubpagePath) return '';
-  const path = String(curatedSubpagePath).startsWith('/')
-    ? curatedSubpagePath
-    : `/${curatedSubpagePath}`;
-  return `https://hybridcloudworks.com${path}`;
-}
-
-function getPublicUrl(doc = {}) {
-  const explicitUrl =
-    firstTruthyField(doc, ['slugPageUrl', 'publishedUrl', 'blogUrl', 'publicUrl']) ||
-    curatedPageUrl(doc.curatedSubpagePath);
-
-  if (explicitUrl) return explicitUrl;
-
-  const publicPath = getContentPublicPath(doc);
-  return publicPath ? `https://hybridcloudworks.com${publicPath}` : '';
-}
+// Where a piece is, for the link on its card: the one rule for a live
+// piece's address (lib/livePages.js getLiveUrl, #1991). It used to hand back
+// the first address field as it was stored, so whatever a field held went
+// straight into a link; now the answer is a whole web address on the site's
+// rule or '', and a card with no address is not shown (hasPublicPage).
+const getPublicUrl = getLiveUrl;
 
 function getRecency(doc = {}) {
   return Math.max(

@@ -7,11 +7,14 @@ import PublishedPage, { getPrePublishFailures, slugRowOverride } from './Publish
 const postJSON = vi.fn();
 const getJSON = vi.fn();
 const logAdminAction = vi.fn();
-const unpublishToInspected = vi.fn();
 const toast = vi.fn();
 
+// One function for every render, as the real hook gives (its `toast` is a
+// module export). A new one each render can make a callback that lists it
+// change every render; on the Recording Hub's test that looped (#2098).
+const stableToast = (...args) => toast(...args);
 vi.mock('@/components/ui/use-toast', () => ({
-  useToast: () => ({ toast: (...args) => toast(...args) }),
+  useToast: () => ({ toast: stableToast }),
 }));
 
 vi.mock('@/hooks/useAuthReady', () => ({
@@ -25,10 +28,6 @@ vi.mock('@/lib/api', () => ({
 
 vi.mock('@/lib/auditLog', () => ({
   logAdminAction: (...args) => logAdminAction(...args),
-}));
-
-vi.mock('@/lib/contentWorkflow', () => ({
-  unpublishToInspected: (...args) => unpublishToInspected(...args),
 }));
 
 vi.mock('@/components/admin/ImageOrderManager', () => ({
@@ -163,7 +162,6 @@ describe('PublishedPage', () => {
   beforeEach(() => {
     postJSON.mockReset();
     logAdminAction.mockReset();
-    unpublishToInspected.mockReset();
     getJSON.mockReset();
     toast.mockReset();
     // The validation step's full-document fetch: the body-length check reads
@@ -298,7 +296,7 @@ describe('PublishedPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('carries the "Images: re-host hotlinked" action, which reads its candidates only when opened (#374)', async () => {
+  it('carries the "List hotlinked images" action, which reads its candidates only when opened (#374)', async () => {
     postJSON.mockImplementation(async (endpoint) => {
       if (endpoint === 'getPublishSnapshot') return sampleSnapshot;
       throw new Error(`Unexpected endpoint ${endpoint}`);
@@ -332,7 +330,7 @@ describe('PublishedPage', () => {
     expect(await screen.findByRole('heading', { name: 'Publish' })).toBeInTheDocument();
     expect(getJSON).not.toHaveBeenCalledWith('cms/content/rehost-images');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Images: re-host hotlinked' }));
+    fireEvent.click(screen.getByRole('button', { name: 'List hotlinked images' }));
     expect(
       await screen.findByText('1 of 22 published articles hotlink third-party images.')
     ).toBeInTheDocument();

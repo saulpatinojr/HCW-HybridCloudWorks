@@ -17,7 +17,7 @@ import { useCallback, useMemo } from 'react';
 import { getJSON, postJSON, sendJSON } from '@/lib/api';
 import useGuardedLoad from '@/components/admin/shared/useGuardedLoad';
 import useWriteGuard from '@/components/admin/shared/useWriteGuard';
-import { ATTACH_WORDS, attachAgainWords } from './attachRecords';
+import { ATTACH_WORDS, attachAgainWords, isStaleCopy } from './attachRecords';
 import useOwnRead from './useOwnRead';
 
 export const NOT_PROVISIONED = 'NOT_PROVISIONED';
@@ -47,16 +47,20 @@ const describeEvidence = describe('evidence');
  *
  * `pick` is also given what the re-read answered, for the one write that
  * hands its re-read rows on. `explain` words a refusal when the error's own
- * sentence is not enough to say what to do next.
+ * sentence is not enough to say what to do next. With `refreshOnStale`, a
+ * refusal because the page's copy is older than what is stored re-reads the
+ * list too, so the page shows what is stored before the owner tries again.
  */
 async function guardedWrite({ claim, release, toast }, key, send, options) {
-  const { refresh, success, failure, explain, pick = (body) => body.item ?? body } = options;
+  const { refresh, success, failure, explain, refreshOnStale = false } = options;
+  const { pick = (body) => body.item ?? body } = options;
   if (!claim(key)) return null;
   try {
     const body = await send();
     if (success) toast?.({ title: success });
     return pick(body, await refresh());
   } catch (err) {
+    if (refreshOnStale && isStaleCopy(err)) await refresh();
     toast?.({
       title: failure,
       description: explain ? explain(err) : err?.message,
@@ -76,12 +80,27 @@ const importRecords = (write, { sourceModule, ids, programIds }, options) =>
     () => postJSON(`${BASE}/evidence/import`, { sourceModule, ids, programIds }),
     options
   );
-const saveApplication = (write, id, body, options) =>
-  write(
-    id,
-    () => sendJSON(`${BASE}/applications/${encodeURIComponent(id)}`, 'PATCH', body),
-    options
-  );
+/**
+ * A save of one application. With `etag`, the version of the application
+ * the page read, the save names it (If-Match), and the server refuses it
+ * when another tab or window has saved since (#1983): the attached list is
+ * saved whole, so a save from an older copy would drop what the other one
+ * attached. The list is then read again and the refusal says so. A server
+ * that does not read If-Match yet saves as it always has.
+ */
+const saveApplication = (write, id, body, { etag = null, ...options }) => {
+  const path = `${BASE}/applications/${encodeURIComponent(id)}`;
+  if (!etag) return write(id, () => sendJSON(path, 'PATCH', body), options);
+  const { explain } = options;
+  return write(id, () => sendJSON(path, 'PATCH', body, { headers: { 'If-Match': etag } }), {
+    ...options,
+    refreshOnStale: true,
+    explain: (err) => {
+      if (isStaleCopy(err)) return ATTACH_WORDS.changed;
+      return explain ? explain(err) : err?.message;
+    },
+  });
+};
 
 export default function useAmbassadorData(authReady, { toast } = {}) {
   const programs = useGuardedLoad(loadPrograms, {
@@ -139,8 +158,9 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
           success: 'Application started',
           failure: 'Could not start the application',
         }),
-      patchApplication: (id, body, { quiet = false } = {}) =>
+      patchApplication: (id, body, { quiet = false, etag = null } = {}) =>
         saveApplication(write, id, body, {
+          etag,
           refresh: applications.refresh,
           success: quiet ? null : 'Application saved',
           failure: 'Could not save the application',
@@ -196,12 +216,13 @@ export default function useAmbassadorData(authReady, { toast } = {}) {
             pick: (body, rows) => ({ ...body, evidence: rows }),
           }
         ),
-      attachEvidence: (id, evidenceIds) =>
+      attachEvidence: (id, evidenceIds, etag = null) =>
         saveApplication(
           write,
           id,
           { evidenceIds },
           {
+            etag,
             refresh: applications.refresh,
             failure: ATTACH_WORDS.notAttached,
             explain: (err) => attachAgainWords(err?.message),

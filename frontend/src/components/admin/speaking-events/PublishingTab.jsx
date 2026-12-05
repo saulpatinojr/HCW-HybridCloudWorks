@@ -38,11 +38,11 @@ function SnapshotCard({ snapshot }) {
   const when = formatWhen(snapshot.data.generatedAt);
   return (
     <Card>
-      <CardContent className="pt-5 space-y-2">
+      <CardContent className="pt-4 space-y-2">
         <h3 className="font-semibold text-sm">Public snapshot</h3>
         <ReadsStatus reads={[snapshot]} label="the public snapshot" />
         {snapshot.loaded && (
-          <p className="text-sm">
+          <p className="text-sm last:mb-0">
             {items.length > 0
               ? `The public speaking page lists ${plural(shown, 'event')}${
                   hidden ? `, hiding ${plural(hidden, 'Sessionize event')}` : ''
@@ -51,10 +51,10 @@ function SnapshotCard({ snapshot }) {
           </p>
         )}
         {snapshot.loaded && when && (
-          <p className="text-xs text-muted-foreground">Last published {when}.</p>
+          <p className="text-xs text-muted-foreground last:mb-0">Last published {when}.</p>
         )}
         {snapshot.loaded && snapshot.data.meta?.speakerId && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-muted-foreground last:mb-0">
             The public widget reads Sessionize speaker <code>{snapshot.data.meta.speakerId}</code>{' '}
             from this snapshot.
           </p>
@@ -73,23 +73,23 @@ function StoredCard({ stored, snapshot }) {
     snapshot.loaded && stored.loaded && items.length === 0 && published + tombstones > 0;
   return (
     <Card>
-      <CardContent className="pt-5 space-y-2">
+      <CardContent className="pt-4 space-y-2">
         <h3 className="font-semibold text-sm">A publish now</h3>
         <ReadsStatus reads={[stored]} label="stored events" />
         {stored.loaded && (
-          <p className="text-sm">
+          <p className="text-sm last:mb-0">
             Would publish {plural(published, 'event')}
             {tombstones ? ` and hide ${plural(tombstones, 'Sessionize event')}` : ''};{' '}
             {plural(withheld, 'stored row')} not shown on site.
           </p>
         )}
         {differs && (
-          <p role="status" className="text-sm text-warn">
+          <p role="status" className="text-sm text-warn last:mb-0">
             The snapshot and the store differ — publish to bring the public page up to date.
           </p>
         )}
         {comparisonUnknown && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground last:mb-0">
             The snapshot returned no rows, so this page cannot confirm whether it differs from
             stored events.
           </p>
@@ -102,7 +102,7 @@ function StoredCard({ stored, snapshot }) {
 export default function PublishingTab({ data }) {
   const snapshot = usePublicSnapshot();
   return (
-    <div className="space-y-6 pt-4">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-end gap-2">
         <RefreshButton onClick={snapshot.refresh} busy={snapshot.pending}>
           Refresh status

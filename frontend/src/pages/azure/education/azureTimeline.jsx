@@ -358,8 +358,13 @@ export function HorizontalTimeline({ events }) {
           </button>
         )}
 
+        {/* Scrolls sideways and holds nothing focusable, so it takes Tab
+            itself and the arrow keys can scroll it (#2029). */}
         <div
           ref={scrollContainerRef}
+          role="region"
+          aria-label="Certification timeline"
+          tabIndex={0}
           className="overflow-x-auto scrollbar-thin scrollbar-thumb-card/60 scrollbar-track-transparent"
         >
           <div style={{ width: totalWidth, minWidth: '100%', position: 'relative' }}>

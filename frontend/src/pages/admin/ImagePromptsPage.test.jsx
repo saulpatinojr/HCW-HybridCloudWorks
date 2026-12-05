@@ -112,6 +112,14 @@ describe('an open set', () => {
     return screen.findByRole('tab', { name: /Pages/ });
   }
 
+  it('says beside Generate that each sample is billed, with nothing pressed (#1951)', async () => {
+    await openAzure();
+    const imagesTab = screen.getByRole('tab', { name: /Images/ });
+    fireEvent.mouseDown(imagesTab);
+    fireEvent.click(imagesTab);
+    expect(await screen.findByText(/Each sample is billed by the image provider/)).toBeVisible();
+  });
+
   it('lists VMware and Ansible pages, and a dropdown change saves nothing until Assign', async () => {
     const pagesTab = await openAzure();
     fireEvent.mouseDown(pagesTab);

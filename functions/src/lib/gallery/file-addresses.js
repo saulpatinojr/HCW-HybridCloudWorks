@@ -34,6 +34,7 @@
  */
 import { mediaUrlFor } from '../blob-paths.js';
 import { parseStorageRef } from './storage-ref.js';
+import { PRODUCTION_ORIGINS } from '../auth/cors.js';
 
 const MEDIA_ROUTE_PREFIX = '/api/public/media/';
 const refKey = (ref) => `${ref.container}/${ref.blobName}`;
@@ -59,14 +60,57 @@ function blobUrlOf(blobUrlFor, ref) {
   }
 }
 
-/** Every spelling this site writes for one stored file. */
-function spellingsOf(ref, blobUrlFor) {
+/** `relative` made whole on `origin`, as `new URL` spells it; '' when it cannot be. */
+function onOrigin(relative, origin) {
+  try {
+    return new URL(relative, origin).href;
+  } catch {
+    return '';
+  }
+}
+
+/** A site path as `new URL` encodes it, or '' when it cannot be parsed. */
+function pathAsUrlWrites(path) {
+  try {
+    return new URL(path, 'https://site.invalid').pathname;
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * The site's https origins a stored value may carry before the media route:
+ * the API's public origin, which the blog image defaults write in front of a
+ * gallery path (rss/source-config.js `blogImageDefaults`, #2030), and the
+ * site's production origins (auth/cors.js), which the image mirror keeps as
+ * a link when a record names a gallery file on one of them (#2094 review).
+ * The mirror's `ownSiteOrigins` reads this list, so the two agree.
+ */
+export function siteOriginsFrom(env = process.env) {
+  const origin = trimmed(env?.PUBLIC_API_ORIGIN);
+  const api = origin.startsWith('https://') ? [origin] : [];
+  return [...new Set([...api, ...PRODUCTION_ORIGINS])];
+}
+
+/**
+ * Every spelling this site writes for one stored file: the storage path, the
+ * media route as written, percent-encoded segment by segment
+ * (`mediaUrlFor`) and as `new URL` encodes it (a screen that makes an
+ * address whole, the newsletter's, encodes fewer characters than
+ * `encodeURIComponent` does, #2030), each media route on the site's origins,
+ * and the storage account's own address.
+ */
+function spellingsOf(ref, blobUrlFor, siteOrigins = []) {
   const path = refKey(ref);
   const blobUrl = blobUrlOf(blobUrlFor, ref);
+  const asWritten = `${MEDIA_ROUTE_PREFIX}${path}`;
+  const encoded = mediaUrlFor(ref.container, ref.blobName);
+  const asUrl = pathAsUrlWrites(asWritten);
+  const routes = [asWritten, encoded, asUrl];
   return [
     path,
-    `${MEDIA_ROUTE_PREFIX}${path}`,
-    mediaUrlFor(ref.container, ref.blobName),
+    ...routes,
+    ...siteOrigins.flatMap((origin) => routes.map((route) => onOrigin(route, origin))),
     blobUrl,
     blobUrl ? encodeURI(blobUrl) : '',
   ];
@@ -79,11 +123,11 @@ function spellingsOf(ref, blobUrlFor) {
  * alone.
  *
  * @param {{ imageUrl?: string, storagePath?: string }} file
- * @param {{ blobUrlFor?: (container: string, blobName: string) => string }} [options]
+ * @param {{ blobUrlFor?: (container: string, blobName: string) => string, siteOrigins?: string[] }} [options]
  * @returns {string[]}
  */
-export function fileAddressesOf(file = {}, { blobUrlFor } = {}) {
-  const spellings = refsOf(file).flatMap((ref) => spellingsOf(ref, blobUrlFor));
+export function fileAddressesOf(file = {}, { blobUrlFor, siteOrigins } = {}) {
+  const spellings = refsOf(file).flatMap((ref) => spellingsOf(ref, blobUrlFor, siteOrigins));
   return [...new Set([trimmed(file.imageUrl), ...spellings].filter(Boolean))];
 }
 
@@ -117,9 +161,10 @@ export function sameFileMatcher(file = {}, options = {}) {
  *
  * @param {{ imageUrl?: string, storagePath?: string }} file
  * @param {{ getBlobUrl?: Function }} [storage]
+ * @param {{ env?: Record<string, string | undefined> }} [settings] where the site's origin is read
  */
-export function describeFile(file = {}, storage) {
-  const options = { blobUrlFor: storage?.getBlobUrl };
+export function describeFile(file = {}, storage, { env = process.env } = {}) {
+  const options = { blobUrlFor: storage?.getBlobUrl, siteOrigins: siteOriginsFrom(env) };
   return {
     imageUrl: trimmed(file.imageUrl),
     storagePath: trimmed(file.storagePath),
@@ -181,10 +226,57 @@ export async function anyDocumentNames(store, container, query, addresses) {
   try {
     for (const address of list) {
       const rows = await store.queryDocs(container, query, [{ name: '@u', value: address }]);
-      if (Array.isArray(rows) && rows.length > 0) return true;
+      // An answer that is not a list could not be read, so it counts as
+      // "named": the callers ask whether a file may be deleted (#1977).
+      if (!Array.isArray(rows) || rows.length > 0) return true;
     }
     return false;
   } catch {
     return true;
   }
+}
+
+/**
+ * The characters that may follow a file's address in a stored value and
+ * still name the same file: a query string (`?v=2`) or a fragment (`#x`).
+ * storage-ref.js `parseStorageRef` reads both as the same file, so every
+ * "starts with" question asks for both (#1977).
+ */
+export const ADDRESS_SUFFIX_STARTS = Object.freeze(['?', '#']);
+
+/**
+ * The addresses with a `?` after each, and again with a `#` after each, for
+ * a query that reads a stored value as STARTING WITH `@u` (cover-field.js
+ * `SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE`): a page that names the file with a
+ * query string (`?v=2`) or a fragment (`#x`) after it. An address that
+ * already carries either is left out.
+ */
+export const withQueryStringStart = (addresses) => {
+  const plain = (Array.isArray(addresses) ? addresses : []).filter((a) => a && !/[?#]/.test(a));
+  return ADDRESS_SUFFIX_STARTS.flatMap((mark) => plain.map((a) => `${a}${mark}`));
+};
+
+/**
+ * `queryEachAddressUpTo` twice, joined: once with `exactQuery` for every
+ * address, once with `queryStringQuery` for every address followed by `?` or `#`
+ * (#2030, #1977). One row per document; "more than `limit`" is proven by either
+ * answer, or by the two joined.
+ *
+ * @returns {Promise<{ rows: object[], more: boolean }>}
+ */
+export async function queryEachSpellingUpTo(store, container, { exactQuery, queryStringQuery }, addresses, limit) {
+  const exact = await queryEachAddressUpTo(store, container, exactQuery, addresses, limit);
+  const withQuery = await queryEachAddressUpTo(
+    store,
+    container,
+    queryStringQuery,
+    withQueryStringStart(addresses),
+    limit
+  );
+  const byId = new Map();
+  for (const row of [...exact.rows, ...withQuery.rows]) {
+    if (row?.id !== undefined && !byId.has(row.id)) byId.set(row.id, row);
+  }
+  const rows = [...byId.values()];
+  return { rows: rows.slice(0, limit), more: exact.more || withQuery.more || rows.length > limit };
 }

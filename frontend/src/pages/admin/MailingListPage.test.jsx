@@ -16,9 +16,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 import MailingListPage from './MailingListPage';
+import { SidebarTabsContext } from '@/components/admin/shell/TabSidebar';
+import { tabsForPage } from '@/config/adminTabs';
 
 const postJSON = vi.fn();
 const runJob = vi.fn();
+const setSearchParams = vi.fn();
 let searchParams = 'tab=settings';
 
 const getJSON = vi.fn();
@@ -35,7 +38,7 @@ vi.mock('react-router', async () => {
   return {
     // PageHeader reads the route to find its purpose sentence.
     useLocation: () => ({ pathname: '/admin/newsletter-hub', search: '' }),
-    useSearchParams: () => [new URLSearchParams(searchParams), vi.fn()],
+    useSearchParams: () => [new URLSearchParams(searchParams), setSearchParams],
     Link: ({ to, children }) => React_.createElement('a', { href: to }, children),
   };
 });
@@ -48,6 +51,7 @@ const domains = (items) => ({ object: 'list', data: items });
 beforeEach(() => {
   postJSON.mockReset();
   runJob.mockReset();
+  setSearchParams.mockReset();
   getJSON.mockReset();
   getJSON.mockImplementation(async (route) =>
     route === 'cms/newsletters' ? { ok: true, issues: [] } : { value: {} }
@@ -286,5 +290,67 @@ describe('The newsletter tab', () => {
         )
       ).toBe(true)
     );
+  });
+});
+
+describe('the Resend connection card (#1951)', () => {
+  it('keeps what the key is behind its question mark', () => {
+    postJSON.mockResolvedValue(envelope(true, 200, domains([])));
+    render(<MailingListPage />);
+    expect(screen.queryByText(/must be made with Full access/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'About Resend connection' }));
+    expect(screen.getByRole('group', { name: 'About Resend connection' })).toHaveTextContent(
+      /kept in Azure Key Vault .* must be made with Full access/
+    );
+  });
+});
+
+describe('inside the admin shell (#1951)', () => {
+  /** The page as the shell draws it on a desktop, with its Tabs sidebar listing this Page. */
+  const renderInShell = () => {
+    const held = { current: null };
+    const value = {
+      tabs: tabsForPage('newsletter-hub'),
+      registerSelect: (onSelect) => {
+        held.current = onSelect;
+        return () => {
+          if (held.current === onSelect) held.current = null;
+        };
+      },
+    };
+    render(
+      <SidebarTabsContext.Provider value={value}>
+        <MailingListPage />
+      </SidebarTabsContext.Provider>
+    );
+    return held;
+  };
+
+  it('hides its own tab bar from md up, because the sidebar lists the same tabs', () => {
+    searchParams = 'tab=audience';
+    postJSON.mockResolvedValue(envelope(true, 200, domains([])));
+    renderInShell();
+    expect(screen.getByRole('tablist').className).toMatch(/(^|\s)md:hidden(\s|$)/);
+    expect(screen.getByRole('tabpanel')).toHaveAttribute(
+      'aria-labelledby',
+      'newsletter-tab-audience'
+    );
+  });
+
+  it('lands an old `?tab=connection` on Settings, as the sidebar marks it', () => {
+    searchParams = 'tab=connection';
+    postJSON.mockResolvedValue(envelope(true, 200, domains([])));
+    renderInShell();
+    expect(screen.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('changes the tab the same way when the sidebar chooses one', () => {
+    searchParams = 'tab=newsletter&issue=issue-2026-09-08';
+    postJSON.mockResolvedValue(envelope(true, 200, domains([])));
+    const held = renderInShell();
+    expect(held.current).toBeTypeOf('function');
+    held.current('drafts');
+    // The page's own rule: a new tab drops the open issue, as its tab bar does.
+    expect(setSearchParams).toHaveBeenCalledWith({ tab: 'drafts' });
   });
 });

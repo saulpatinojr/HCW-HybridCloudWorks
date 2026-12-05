@@ -104,7 +104,7 @@ describe('the readers', () => {
     queryDocs: vi.fn(async () => agents),
   });
 
-  it('are named by the Health Hub probes they answer, live and readable by a viewer', () => {
+  it('are named by the Health page probes they answer, live and readable by a viewer', () => {
     for (const id of [LAB_DRIFT_PROBE, CODER_TEMPLATE_PROBE, LAB_CANARY_PROBE, CODER_TOKEN_PROBE, PORTAINER_PROBE]) {
       expect(HEALTH_PROBES[id], id).toEqual({ kind: 'live', writeRole: 'viewer' });
     }

@@ -1804,6 +1804,7 @@ locals {
     cleanupSoftDeletedContent   = { period = "4h", anchor = "2026-01-01 00:00" }  # 0 0 */4 * * *
     cleanupTempStorage          = { period = "1d", anchor = "2026-01-01 00:00" }  # 0 0 0 * * *
     cleanupUnusedCertImages     = { period = "1d", anchor = "2026-01-01 05:00" }  # 0 0 5 * * *
+    cleanupUnusedMirrorImages   = { period = "1d", anchor = "2026-01-01 05:15" }  # 0 15 5 * * *
     cosmosExportScheduler       = { period = "1d", anchor = "2026-01-01 03:00" }  # 0 0 3 * * *
     fetchBlogListings           = { period = "6h", anchor = "2026-01-01 00:15" }  # 0 15 */6 * * *
     fetchPodcastFeeds           = { period = "2h", anchor = "2026-01-01 00:30" }  # 0 30 */2 * * *

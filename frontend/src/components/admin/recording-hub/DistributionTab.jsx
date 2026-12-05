@@ -38,6 +38,7 @@ import {
   unmatchedLiveRows,
   overviewNotes,
 } from './recordingView';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { HostLine, ReadState } from './shared';
 
 /**
@@ -117,7 +118,9 @@ function TranscriptHostCard({ item, onRetry, retrying, overview }) {
   return (
     <Card>
       <CardContent className="p-3 space-y-1">
-        <p className="text-sm font-medium">{item.title || item.id}</p>
+        {/* `break-words`: a title that is one long word ran 200px past a
+            phone's edge (#1951). */}
+        <p className="break-words text-sm font-medium">{item.title || item.id}</p>
         <HostLine item={item} onRetry={onRetry} retrying={retrying} />
         <LiveLine row={live} days={overview?.data?.days} />
       </CardContent>
@@ -161,19 +164,22 @@ function AlsoOnPodbean({ overview }) {
   if (rows.length === 0) return null;
   return (
     <section className="space-y-2" aria-label="Also on Podbean">
-      <h3 className="font-semibold text-sm flex items-center gap-2 text-muted-foreground">
-        Also on Podbean
-        <Badge variant="secondary" className="text-xs">
-          {rows.length}
-        </Badge>
-      </h3>
-      <p className="text-xs text-muted-foreground">
-        Episodes the show has that were not sent from this hub.
-      </p>
+      <SectionHeading
+        title="Also on Podbean"
+        className="flex items-center gap-2 text-muted-foreground"
+        aside={
+          <Badge variant="secondary" className="text-xs">
+            {rows.length}
+          </Badge>
+        }
+      >
+        Episodes the show has that were not sent from this hub, such as ones published by hand
+        before it existed.
+      </SectionHeading>
       {rows.map((row) => (
         <Card key={row.episodeId}>
           <CardContent className="p-3 space-y-1">
-            <p className="text-sm font-medium">
+            <p className="break-words text-sm font-medium">
               {row.title || row.episodeId}
               {row.publishTime ? (
                 <span className="text-xs text-muted-foreground font-normal">
@@ -254,12 +260,10 @@ function OverviewLine({ overview, onRefresh }) {
 function Header({ feedUrl, loading, onReload }) {
   return (
     <div className="flex items-baseline justify-between gap-4 flex-wrap">
-      <div>
-        <h3 className="font-semibold text-sm">Podbean</h3>
-        <p className="text-xs text-muted-foreground">
-          Approving a transcript queues its publish; this is what happened next.
-        </p>
-      </div>
+      <SectionHeading title="Podbean">
+        Approving a transcript on the Transcripts tab queues its publish to Podbean; this tab shows
+        what happened next, failures first.
+      </SectionHeading>
       <div className="flex items-center gap-2">
         {feedUrl && (
           <a

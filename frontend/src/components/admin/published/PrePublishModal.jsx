@@ -28,7 +28,7 @@ export default function PrePublishModal({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="w-full max-w-md rounded-2xl border bg-background shadow-2xl p-6 space-y-4">
+      <DialogContent className="max-w-md rounded-2xl border bg-background shadow-2xl p-6 space-y-4">
         {/* `min-w-0` lets the header be narrower than its longest line. The
             dialog lays its parts out in a grid, and a grid cell is never
             narrower than its content unless told it may be: without this, a

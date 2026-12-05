@@ -134,7 +134,7 @@ describe('GET cms/community-days/events', () => {
     expect(body.events[0].note).toMatchObject({ status: 'applied', notes: 'Sent two talks.', costs: { travel: 300, lodging: null, other: null } });
     expect(body.events[0].note.etag).toMatch(/^"etag-/);
     expect(body.saved.map((note) => note.eventId)).toEqual(['event-gone']);
-    expect(body.topics).toEqual({ count: 3, hasBio: true, from: ['Speaking hub sessions and topics', 'Talks listed on Community Days', 'Speaker profile bio'] });
+    expect(body.topics).toEqual({ count: 3, hasBio: true, from: ['Speaking page sessions and topics', 'Talks listed on Community Days', 'Speaker profile bio'] });
     expect(response.body).not.toContain(KEY);
     expect(load).toHaveBeenCalledWith(expect.objectContaining({ force: false }));
     expect(ai.generateJsonResponse).not.toHaveBeenCalled();
@@ -271,7 +271,7 @@ describe('POST cms/community-days/events/{eventId}/estimate', () => {
       percent: 62,
       reasons: ['Fits the theme.', 'Close to home.'],
       madeAt: '2026-11-24T12:00:00.000Z',
-      topicsFrom: ['Speaking hub sessions and topics', 'Talks listed on Community Days', 'Speaker profile bio'],
+      topicsFrom: ['Speaking page sessions and topics', 'Talks listed on Community Days', 'Speaker profile bio'],
     });
     expect(store.get('admin_config', noteDocId('event-1')).estimate.percent).toBe(62);
     expect(audits(store)[0]).toMatchObject({ action: AUDIT_ACTIONS.estimated, details: { eventId: 'event-1', percent: 62 } });
@@ -367,7 +367,7 @@ describe('POST cms/community-days/events/{eventId}/estimate', () => {
     const noTopics = setup({ docs: [['admin_config', cacheDoc([cachedEvent()], [])]] });
     const d = await noTopics.handlers.estimate(request({ eventId: 'event-1' }), context());
     expect([d.status, bodyOf(d).code]).toEqual([409, 'NO_TOPICS']);
-    expect(bodyOf(d).error).toMatch(/Speaking hub/);
+    expect(bodyOf(d).error).toMatch(/Speaking page/);
     expect(noTopics.ai.generateJsonResponse).not.toHaveBeenCalled();
   });
 

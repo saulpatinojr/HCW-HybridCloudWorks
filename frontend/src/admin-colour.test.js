@@ -181,6 +181,69 @@ function valueColours(source) {
   return [...(source.match(VALUE_COLOUR) ?? []), ...inside, ...(source.match(NAMED_COLOUR) ?? [])];
 }
 
+/**
+ * The colour names the stylesheet defines: every `--color-<name>:` line in
+ * index.css (#1979). Tailwind makes `text-<name>`, `bg-<name>` and the rest
+ * only for these, and for its own palette, which the check above refuses.
+ */
+const STYLESHEET_COLOURS = new Set(
+  [...readFileSync(join(SRC, 'index.css'), 'utf8').matchAll(/--color-([a-z0-9-]+)\s*:/g)].map(
+    ([, name]) => name
+  )
+);
+
+/**
+ * What may follow a colour utility's name without being a colour: Tailwind's
+ * own words (`text-sm`, `border-dashed`, `bg-cover`, `ring-offset-2`), and the
+ * three that are not a colour of our own (`transparent`, `current`,
+ * `inherit`). A name that is neither these nor a stylesheet colour names a
+ * colour nothing defines: it colours nothing today, and colours a converted
+ * screen the day someone defines it (`text-slate-blue`).
+ */
+const NOT_A_COLOUR = new RegExp(
+  `^(?:${[
+    'transparent|current|inherit|none|auto',
+    // text: size, alignment, wrapping, overflow; text-shadow is its own utility
+    'xs|sm|base|lg|[2-9]?xl|left|center|right|justify|start|end|wrap|nowrap|balance|pretty|ellipsis|clip|shadow(?:-[a-z0-9-]+)?',
+    // bg: attachment, clip, origin, repeat, size, position, blend, gradients
+    'fixed|local|scroll|cover|contain|top|bottom|(?:left|right)-(?:top|bottom)|(?:clip|origin)-[a-z]+|repeat(?:-[a-z]+)?|no-repeat|blend-[a-z-]+|(?:linear|gradient|radial|conic)(?:-[a-z0-9-]+)?',
+    // border, ring and stroke: widths, styles, collapse, spacing, sides alone
+    '\\d+|solid|dashed|dotted|double|hidden|collapse|separate|spacing(?:-[a-z0-9-]+)?|[xytrblse](?:-\\d+)?|inset|offset(?:-\\d+)?',
+  ].join('|')})$`
+);
+
+/**
+ * A colour utility and the name after it, with any variant in front
+ * (`dark:`, `hover:`) and any opacity after (`/40`) left outside the match.
+ * A side of a border (`border-l-`) and a ring's offset (`ring-offset-`) are
+ * part of the utility. An arbitrary value (`text-[11px]`, `bg-(--brand)`)
+ * has no name and is not matched.
+ */
+const COLOUR_UTILITY =
+  /(?<![\w-])(?:text|bg|fill|stroke|ring(?:-offset)?|border(?:-[xytrblse])?)-([a-z][a-z0-9-]*)(?![\w-])/g;
+
+/**
+ * `source` without its comments: a block comment, and a line that is only a
+ * comment. A sentence in a comment ("a form's one text-field component") is
+ * not a class.
+ */
+// A line comment starts at `//` that opens a line or follows a space, so
+// the `//` of an address (`https://`, after a colon) is kept.
+const withoutComments = (source) =>
+  source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
+
+/**
+ * Every colour class in `source` whose colour name the stylesheet does not
+ * define. A palette colour and white or black are left to the two checks
+ * above, which have their own lists of files allowed one.
+ */
+function undefinedColourClasses(source) {
+  return [...withoutComments(source).matchAll(COLOUR_UTILITY)]
+    .filter(([, name]) => !STYLESHEET_COLOURS.has(name) && !NOT_A_COLOUR.test(name))
+    .filter(([whole]) => paletteClasses(whole).length === 0 && valueColours(whole).length === 0)
+    .map(([whole]) => whole);
+}
+
 /** Every picture character in `source`, in the order written. */
 function pictureCharacters(source) {
   return source.match(PICTURE) ?? [];
@@ -351,6 +414,51 @@ describe('valueColours, further inside a string and by name', () => {
   });
 });
 
+describe('undefinedColourClasses (#1979)', () => {
+  it('reads the colour names the stylesheet defines', () => {
+    for (const name of ['muted-foreground', 'border', 'ok', 'warn-soft', 'bad-border', 'scrim']) {
+      expect(STYLESHEET_COLOURS.has(name), name).toBe(true);
+    }
+    expect(STYLESHEET_COLOURS.has('slate-blue')).toBe(false);
+  });
+
+  it('finds a colour class whose name the stylesheet does not define', () => {
+    expect(undefinedColourClasses('text-slate-blue')).toEqual(['text-slate-blue']);
+    expect(
+      undefinedColourClasses(
+        'dark:bg-brand-ink/40 border-l-slate-blue ring-offset-glow fill-ink stroke-lavender'
+      )
+    ).toEqual([
+      'bg-brand-ink',
+      'border-l-slate-blue',
+      'ring-offset-glow',
+      'fill-ink',
+      'stroke-lavender',
+    ]);
+  });
+
+  it('leaves classes that are not colours, the tokens and the palette (refused elsewhere) alone', () => {
+    const clean = [
+      'text-sm text-2xl text-center text-ellipsis text-wrap text-shadow-sm',
+      'border-dashed border-2 border-t-2 border-l border-x-4 border-collapse',
+      'bg-cover bg-center bg-no-repeat bg-linear-to-r bg-left-top bg-clip-text',
+      'ring-2 ring-inset ring-offset-2 fill-current stroke-2 stroke-none',
+      'text-muted-foreground bg-muted border-border text-ok bg-warn-soft ring-ring',
+      'bg-transparent text-inherit border-current',
+      'text-amber-700 text-[11px] bg-(--brand) bg-white text-black/80',
+    ].join(' ');
+    expect(undefinedColourClasses(clean)).toEqual([]);
+  });
+
+  it('reads classes, not comments', () => {
+    const source = "// a text-field component\n/* bg-ink */\nconst x = cn('text-slate-blue');";
+    expect(undefinedColourClasses(source)).toEqual(['text-slate-blue']);
+    const inline =
+      "const y = cn('bg-glow'); // was text-slate-blue\nconst u = 'https://example.com/text-ink';";
+    expect(undefinedColourClasses(inline)).toEqual(['bg-glow', 'text-ink']);
+  });
+});
+
 describe('pictureCharacters', () => {
   it('finds a picture character, alone or inside a sentence', () => {
     expect(pictureCharacters("You're all caught up 🎉")).toEqual(['🎉']);
@@ -379,6 +487,13 @@ describe('admin files name no colour of their own', () => {
     expect(
       offenders(paletteClasses, ALLOWED),
       'These admin files name a colour from the palette. Use a grey token for decoration, or toneClasses() from @/lib/status for a state (docs/standards/admin-design-system.md, "Status colours").'
+    ).toEqual([]);
+  });
+
+  it('has no colour class in any admin file that the stylesheet does not define (#1979)', () => {
+    expect(
+      offenders(undefinedColourClasses, {}),
+      'These admin files name a colour class with nothing behind it: it colours nothing today, and colours the screen the day someone defines it. Use a grey token for decoration, or toneClasses() from @/lib/status for a state.'
     ).toEqual([]);
   });
 
@@ -530,9 +645,10 @@ describe('the scrim behind a hand-made overlay dims the page in both themes', ()
     }
   });
 
-  it('is what the three overlays use, and none uses the rail colour for it', () => {
+  // The Recording Hub's routing box was the third; it became a real dialog
+  // (DraftFromRecordingButton.jsx) in #1951 phase 4.
+  it('is what the two overlays use, and none uses the rail colour for it', () => {
     const overlays = [
-      'components/admin/recording-hub/recordingCards.jsx',
       'components/admin/certifications/shared.jsx',
       'components/admin/blog-review/BlogReviewContent.jsx',
     ];
@@ -731,7 +847,9 @@ describe('the status colours pass WCAG AA in both themes', () => {
 // drawn before the admin shell puts `data-admin` on the page, so they sit on
 // the public site's card, where `destructive` is the public red: 1.9 to 1 on
 // the dark card (#1968). They use the bad status colour instead, which is set
-// for the whole page in both themes. This holds both halves of that.
+// for the whole page in both themes. This holds both halves of that. The
+// "access denied" card's bootstrap message is `bad` when it was refused and
+// `ok` when it was granted (#2029), so `ok` is checked on the same surfaces.
 
 /** The declarations of a block nested one level inside `@layer base`. */
 function nestedDeclarations(marker) {
@@ -762,12 +880,24 @@ describe('the sign-in cards show their error in a red that can be read', () => {
     expect(guard).toMatch(/<p[^>]*className="[^"]*\btext-bad\b[^"]*"[^>]*>\s*\{error\}\s*<\/p>/);
   });
 
+  it('shows the bootstrap message in bad when refused and ok when granted (#2029)', () => {
+    expect(guard).toMatch(
+      /role="alert" className="[^"]*\btext-bad\b[^"]*">\s*\{bootstrapMessage\}/
+    );
+    expect(guard).toMatch(
+      /role="status" className="[^"]*\btext-ok\b[^"]*">\s*\{bootstrapMessage\}/
+    );
+  });
+
   for (const [theme, { site, status }] of Object.entries(PUBLIC)) {
-    it(`${theme}: the bad colour reads on the public card and canvas`, () => {
+    it(`${theme}: the bad and ok colours read on the public card and canvas`, () => {
       for (const [name, surface] of Object.entries({ card: site.card, canvas: site.background })) {
-        expect(contrast(status['status-bad'], surface), `bad on ${name}`).toBeGreaterThanOrEqual(
-          AA_TEXT
-        );
+        for (const tone of ['bad', 'ok']) {
+          expect(
+            contrast(status[`status-${tone}`], surface),
+            `${tone} on ${name}`
+          ).toBeGreaterThanOrEqual(AA_TEXT);
+        }
       }
     });
   }

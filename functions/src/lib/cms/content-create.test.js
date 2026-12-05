@@ -9,6 +9,10 @@ import {
   QUALITY_ENFORCED_STATUSES,
 } from "./content-create.js";
 import { defaultTaxonomy } from "./taxonomy.js";
+import {
+  PIECE_ADDRESS_FIELDS,
+  PIECE_ADDRESS_REASON,
+} from "./content-update-validation.js";
 
 const context = { log: vi.fn(), error: vi.fn() };
 
@@ -93,6 +97,49 @@ describe("createContentItem auth and input", () => {
     const doc = store.upsertDoc.mock.calls[0][1];
     expect(doc.type).toBe("blog");
     expect(doc.contentStatus).toBe("draft");
+  });
+});
+
+describe("createContentItem refuses the address fields (#1993)", () => {
+  it.each(PIECE_ADDRESS_FIELDS)(
+    "refuses %s with the save's reason, and writes nothing",
+    async (field) => {
+      for (const value of [
+        "https://hybridcloudworks.com/azure/blog/x",
+        "",
+        null,
+      ]) {
+        const store = makeStore();
+        const handler = createContentCreateHandler({
+          guard: allowGuard,
+          store,
+          ...fixed,
+        });
+        const res = await handler(
+          makeRequest({ data: { Title: "X", [field]: value } }),
+          context,
+        );
+        expect(res.status).toBe(400);
+        const { error } = JSON.parse(res.body);
+        expect(error).toContain(field);
+        expect(error).toContain(PIECE_ADDRESS_REASON);
+        expect(store.queryDocs).not.toHaveBeenCalled();
+        expect(store.upsertDoc).not.toHaveBeenCalled();
+      }
+    },
+  );
+
+  it("still creates a piece that names no address field", async () => {
+    const store = makeStore();
+    const handler = createContentCreateHandler({
+      guard: allowGuard,
+      store,
+      ...fixed,
+    });
+    const res = await handler(makeRequest({ data: { Title: "X" } }), context);
+    expect(res.status).toBe(200);
+    const doc = store.upsertDoc.mock.calls[0][1];
+    for (const field of PIECE_ADDRESS_FIELDS) expect(doc).not.toHaveProperty(field);
   });
 });
 
@@ -400,6 +447,26 @@ describe("createContentItem document shape", () => {
     expect(doc.imageQuality).toBe(doc.imageReadiness);
     expect(doc.imageLineage).toBeTruthy();
     expect(doc.contentQuality.score).toBeTypeOf("number");
+  });
+
+  it("never stores a recording id the caller sent (#2096)", async () => {
+    const store = makeStore();
+    const handler = createContentCreateHandler({ guard: allowGuard, store, ...fixed });
+    const res = await handler(
+      makeRequest({
+        data: {
+          Title: "A Real Title",
+          postContent: "Body text.",
+          sourceRecordingId: "rec-example",
+          SourceRecordingId: "rec-example",
+          SOURCERECORDINGID: "rec-example",
+        },
+      }),
+      context,
+    );
+    expect(res.status).toBe(200);
+    const [, doc] = store.upsertDoc.mock.calls[0];
+    expect(Object.keys(doc).filter((key) => key.toLowerCase() === "sourcerecordingid")).toEqual([]);
   });
 });
 

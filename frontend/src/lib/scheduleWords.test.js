@@ -56,6 +56,7 @@ const EVERY_SCHEDULE_IN_USE = new Map([
   ['0 30 3 * * *', 'Every day at 03:30 UTC'],
   ['0 0 4 * * *', 'Every day at 04:00 UTC'],
   ['0 0 5 * * *', 'Every day at 05:00 UTC'],
+  ['0 15 5 * * *', 'Every day at 05:15 UTC'],
   ['0 45 6 * * *', 'Every day at 06:45 UTC'],
   ['0 0 7 * * *', 'Every day at 07:00 UTC'],
   ['0 40 12 * * *', 'Every day at 12:40 UTC'],

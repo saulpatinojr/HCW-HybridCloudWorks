@@ -10,6 +10,8 @@ import { applyPublishTimeCoverTrigger } from '../cms/publish.js';
 import { errorFacts } from '../http/error-response.js';
 import { isArticleTopic } from '../cms/article-topics.js';
 import { actorName } from './forge-artifacts.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
+import { ADDRESS_SELECT } from '../cms/piece-address.js';
 
 /** Apply dotted-path increments ('totals.forged': 1) to a plain object, in place. */
 export function applyIncrements(target, increments = {}) {
@@ -33,7 +35,7 @@ export async function fetchPublishedCorpus({ store, log }) {
   try {
     const rows = await store.queryDocs(
       'content',
-      'SELECT TOP 300 c.id, c.Title, c.title, c.keyTopics, c.publishedUrl, c.publicUrl, c.curatedSubpagePath, c.slugPageUrl FROM c WHERE c.Live = true',
+      `SELECT TOP 300 c.id, c.Title, c.title, c.keyTopics, ${ADDRESS_SELECT} FROM c WHERE c.Live = true`,
       []
     );
     return rows || [];
@@ -93,7 +95,7 @@ async function saveSuggestedTopic({ store, log }, contentId, topic) {
     if (!fresh || isArticleTopic(fresh.topic)) return;
     await store.patchDoc('content', contentId, { topic }, { ifMatch: fresh._etag });
   } catch (err) {
-    if (err?.code !== 412 && err?.code !== 404) {
+    if (!isPreconditionFailed(err) && err?.code !== 404) {
       log.warn?.('forge: the suggested address topic was not saved');
     }
   }

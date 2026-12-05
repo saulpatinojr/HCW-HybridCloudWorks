@@ -54,18 +54,37 @@ export function importedSourceIds(evidence, sourceModule) {
     .map((item) => String(item.sourceId));
 }
 
+const countOf = (list) => (Array.isArray(list) ? list.length : 0);
+
+/**
+ * The two parts of an import's answer a server since #1983 adds, in words:
+ * rows entered by hand that were matched to their record (`linked`, also
+ * counted as already recorded), and rows that had been deleted and were
+ * brought back (`restored`, also counted as recorded). An older server
+ * sends neither, and nothing is added.
+ */
+export function importMatchParts(result) {
+  const parts = [];
+  const linked = countOf(result?.linked);
+  const restored = countOf(result?.restored);
+  if (linked) parts.push(`${linked} matched to a row entered by hand`);
+  if (restored) parts.push(`${restored} brought back after being deleted`);
+  return parts;
+}
+
 /**
  * What an import did, in words, from the API's answer
  * (`{ created, existing, missing }`): how many were recorded, how many were
  * skipped because they were already recorded, and how many could not be
- * found any more. A part that is zero is left out, except the first.
+ * found any more, then importMatchParts. A part that is zero is left out,
+ * except the first.
  */
 export function importSummary(result) {
-  const count = (list) => (Array.isArray(list) ? list.length : 0);
-  const parts = [`${count(result?.created)} recorded`];
-  if (count(result?.existing)) parts.push(`${count(result.existing)} skipped, already recorded`);
-  if (count(result?.missing)) parts.push(`${count(result.missing)} not found`);
-  return parts.join(' · ');
+  const parts = [`${countOf(result?.created)} recorded`];
+  if (countOf(result?.existing))
+    parts.push(`${countOf(result.existing)} skipped, already recorded`);
+  if (countOf(result?.missing)) parts.push(`${countOf(result.missing)} not found`);
+  return [...parts, ...importMatchParts(result)].join(' · ');
 }
 
 // ── Group by ──────────────────────────────────────────────────────────────────

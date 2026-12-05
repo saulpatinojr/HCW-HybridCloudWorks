@@ -136,8 +136,7 @@ function KeyCard({ data, busy, onGenerate, onRevoke, secret, onDismissSecret, wo
       >
         <p className="mb-2">{intro}</p>
         <p className="mb-0">
-          Rotating or revoking cuts the old key on its very next request; there is no cache in front
-          of it. Every refused call is written to the audit log without the key.{' '}
+          Every refused call is written to the audit log without the key.{' '}
           {words.writesDrafts ? (
             <>
               Drafts {words.name} writes appear on the{' '}
@@ -205,6 +204,11 @@ function KeyCard({ data, busy, onGenerate, onRevoke, secret, onDismissSecret, wo
             </RoleGate>
           )}
         </div>
+        {/* What Rotate and Revoke do, beside them, as on the Developer API tab (#1951). */}
+        <p className="text-xs text-muted-foreground last:mb-0">
+          Rotating or revoking cuts the old key on its very next request; there is no cache in front
+          of it.
+        </p>
       </CardContent>
       <ConfirmModal
         open={confirm === 'rotate'}
@@ -409,7 +413,9 @@ function Intro({ words, catalogue }) {
     <span>
       {words.description ||
         `${words.name} signs in with the key on this card and reaches only what its switches allow.`}{' '}
-      Its key has its own record, switches and audit trail, apart from every other agent key.{' '}
+      {/* That each key has its own record, switches and audit trail is said
+          once, on Overview, so this card opens without scrolling on a 360 by
+          740 phone (#2054, item 10). */}
       {startingSwitches(words, catalogue)}
     </span>
   );

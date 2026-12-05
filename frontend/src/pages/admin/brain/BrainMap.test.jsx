@@ -12,6 +12,7 @@ const nodes = [
 const edges = [{ from: 'a', to: 'b', kind: 'explicit' }];
 beforeEach(() => {
   localStorage.clear();
+  document.documentElement.classList.remove('dark');
   useReducedMotion.mockReturnValue(true);
 });
 describe('interactive map', () => {
@@ -45,10 +46,44 @@ describe('interactive map', () => {
     expect(screen.getByLabelText('Note color')).toHaveValue('#075985');
     expect(localStorage.getItem('hcw.brain.map.appearance.v1')).not.toContain('Docker release');
     fireEvent.click(screen.getByRole('button', { name: 'Reset appearance' }));
-    expect(screen.getByRole('button', { name: 'Cloud', exact: true })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Automatic', exact: true })).toHaveAttribute(
       'aria-pressed',
       'true'
     );
+  });
+  it('with no scheme chosen, draws Night in the dark theme and Cloud in the light one, and follows a switch (#1987)', async () => {
+    render(<BrainMap nodes={nodes} edges={edges} onSelect={vi.fn()} />);
+    const canvas = screen.getByTestId('map-canvas');
+    expect(canvas).toHaveAttribute('data-palette', 'cloud');
+    document.documentElement.classList.add('dark');
+    await waitFor(() => expect(canvas).toHaveAttribute('data-palette', 'night'));
+    document.documentElement.classList.remove('dark');
+    await waitFor(() => expect(canvas).toHaveAttribute('data-palette', 'cloud'));
+    fireEvent.click(screen.getByText('Appearance', { exact: true }));
+    expect(screen.getByRole('button', { name: 'Automatic', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(localStorage.getItem('hcw.brain.map.appearance.v1')).toBeNull();
+  });
+  it('keeps a scheme the owner chose in both themes (#1987)', async () => {
+    document.documentElement.classList.add('dark');
+    const first = render(<BrainMap nodes={nodes} edges={edges} onSelect={vi.fn()} />);
+    expect(screen.getByTestId('map-canvas')).toHaveAttribute('data-palette', 'night');
+    fireEvent.click(screen.getByText('Appearance', { exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Paper', exact: true }));
+    expect(screen.getByTestId('map-canvas')).toHaveAttribute('data-palette', 'paper');
+    document.documentElement.classList.remove('dark');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Automatic', exact: true })).toBeInTheDocument()
+    );
+    expect(screen.getByTestId('map-canvas')).toHaveAttribute('data-palette', 'paper');
+    first.unmount();
+    render(<BrainMap nodes={nodes} edges={edges} onSelect={vi.fn()} />);
+    expect(screen.getByTestId('map-canvas')).toHaveAttribute('data-palette', 'paper');
+    document.documentElement.classList.add('dark');
+    await new Promise((done) => setTimeout(done, 0));
+    expect(screen.getByTestId('map-canvas')).toHaveAttribute('data-palette', 'paper');
   });
   it('explores a node with the keyboard, isolates its neighborhood and opens its real item', async () => {
     const open = vi.fn();

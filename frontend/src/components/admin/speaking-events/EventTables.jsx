@@ -3,12 +3,15 @@
  * events with their stored override, and manual (stored-only) entries. Each
  * tab passes the rows it owns; Past adds a column of slide and event links.
  * Every row shows its status through the shared StatusBadge (ADR 0033 §2).
+ * A talk's technologies are chips under its name, not a column of their own
+ * (owner decision 2026-12-04, #1967): the tables were already wide.
  */
 
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
+import TechnologyChips from '@/components/admin/shared/TechnologyChips';
 import {
   Check,
   ExternalLink,
@@ -32,7 +35,10 @@ import {
 
 const TH = 'text-left px-4 py-2.5 font-medium text-muted-foreground';
 
-export function SectionHeading({ children }) {
+// A plain heading over a table of events. Named apart from the shared
+// SectionHeading (shared/CardHeading.jsx), which draws a question mark, so an
+// editor's auto-import cannot pick the wrong one (#2054, item 5).
+export function TableGroupHeading({ children }) {
   return (
     <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">
       {children}
@@ -165,6 +171,7 @@ function SessionizeRow({ ev, editor, showLinks }) {
         {fd?.description && (
           <div className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{fd.description}</div>
         )}
+        <TechnologyChips values={fd?.technologies} />
       </td>
       <td className="px-4 py-3">
         <StatusBadge size="xs" status={speakingStatusInfo(sessionizeRowStatus(ev))} />
@@ -207,7 +214,7 @@ function SessionizeRow({ ev, editor, showLinks }) {
 
 export function SessionizeEventsTable({ rows, editor, showLinks = false }) {
   return (
-    <div className="rounded-lg border border-border overflow-x-auto">
+    <div className="rounded-xl border border-border overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="bg-muted/50">
           <tr>
@@ -244,6 +251,7 @@ function ManualRow({ fd, editor, showLinks }) {
             CFP closes {formatShortDate(fd.cfpDeadline)}
           </div>
         )}
+        <TechnologyChips values={fd.technologies} />
       </td>
       <td className="px-4 py-3">
         <StatusBadge size="xs" status={speakingStatusInfo(manualRowStatus(fd))} />
@@ -279,7 +287,7 @@ function ManualRow({ fd, editor, showLinks }) {
 
 export function ManualEntriesTable({ rows, editor, showLinks = false }) {
   return (
-    <div className="rounded-lg border border-border overflow-x-auto">
+    <div className="rounded-xl border border-border overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="bg-muted/50">
           <tr>

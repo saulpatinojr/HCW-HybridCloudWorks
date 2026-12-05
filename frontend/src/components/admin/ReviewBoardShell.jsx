@@ -17,10 +17,20 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-const GRID_COLS = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4', 5: 'grid-cols-5' };
+// Two tabs a row on a phone, all in one row from `sm` up.
+const GRID_COLS = {
+  2: 'sm:grid-cols-2',
+  3: 'sm:grid-cols-3',
+  4: 'sm:grid-cols-4',
+  5: 'sm:grid-cols-5',
+};
+
+/** The scrolling box under the tabs; exported for its test. */
+export const TAB_PANEL = 'flex-1 -ml-1 mt-3 p-1 pr-2 md:min-h-0 md:overflow-y-auto';
 
 /**
  * The first field of `record` that holds a truthy value, else `fallback`.
@@ -90,9 +100,7 @@ export function TextareaCard({
 }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-sm">{title}</CardTitle>
-      </CardHeader>
+      <CardHeading title={title} titleClassName="text-sm" />
       <CardContent>
         <Textarea
           value={value}
@@ -102,7 +110,7 @@ export function TextareaCard({
           placeholder={placeholder}
           spellCheck={spellCheck}
         />
-        {help && <p className="text-xs text-muted-foreground mt-2">{help}</p>}
+        {help && <p className="mt-2 mb-0 text-xs text-muted-foreground">{help}</p>}
       </CardContent>
     </Card>
   );
@@ -143,13 +151,17 @@ export default function ReviewBoardShell({
   const busy = Boolean(saving);
   const spinner = <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" />;
 
+  // On a phone the two columns stack and the page scrolls as one; from `md`
+  // up they sit side by side at a fixed height and each scrolls on its own.
+  // At 360 wide the right column was about 170px, and the action row ran
+  // past it, so Save Draft and Publish could not be reached (#2054, item 17).
   return (
-    <div className="flex h-[calc(100vh-10rem)] gap-6">
-      <div className="w-1/3 flex flex-col gap-4 overflow-y-auto pr-2">{aside}</div>
+    <div className="flex flex-col gap-4 md:h-[calc(100vh-10rem)] md:flex-row">
+      <div className="flex flex-col gap-4 md:w-1/3 md:overflow-y-auto md:pr-2">{aside}</div>
 
-      <div className="flex-1 flex flex-col gap-4 overflow-hidden">
-        <div className="flex items-center justify-between shrink-0">
-          <div className="flex-1 mr-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-4 md:overflow-hidden">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0 flex-1 basis-60">
             <label htmlFor="review-board-title" className="sr-only">
               Title
             </label>
@@ -171,7 +183,7 @@ export default function ReviewBoardShell({
               placeholder={summaryPlaceholder}
             />
           </div>
-          <div className="flex gap-2 shrink-0">
+          <div className="flex flex-wrap gap-2">
             {onDelete && (
               <Button variant="destructive" size="sm" onClick={onDelete} disabled={busy}>
                 {saving === 'delete' ? spinner : <Trash2 className="h-4 w-4 mr-2" />}
@@ -200,9 +212,11 @@ export default function ReviewBoardShell({
         <Tabs
           value={activeTab}
           onValueChange={setActiveTab}
-          className="flex-1 flex flex-col overflow-hidden"
+          className="flex flex-1 flex-col md:min-h-0 md:overflow-hidden"
         >
-          <TabsList className={`grid w-full ${GRID_COLS[tabs.length] || 'grid-cols-4'}`}>
+          <TabsList
+            className={`grid h-auto w-full grid-cols-2 ${GRID_COLS[tabs.length] || 'sm:grid-cols-4'}`}
+          >
             {tabs.map(({ value, label, icon: Icon }) => (
               <TabsTrigger key={value} value={value}>
                 {Icon && <Icon className="h-3 w-3 mr-2" aria-hidden="true" />}
@@ -211,7 +225,11 @@ export default function ReviewBoardShell({
             ))}
           </TabsList>
 
-          <div className="flex-1 overflow-y-auto mt-4 pr-2">
+          {/* The 4px of padding is room for a field's focus ring: the three
+              text boxes that fill their card edge to edge had it cut off by
+              this scrolling box on the left, top and bottom. -ml-1 and mt-3
+              keep the cards where they were. */}
+          <div className={TAB_PANEL}>
             {tabs.map(({ value, content, className }) => (
               <TabsContent key={value} value={value} className={className || 'mt-0 space-y-4'}>
                 {content}

@@ -18,6 +18,7 @@ import { failureFields, errorFacts } from '../../http/error-response.js';
 import { actorName, json } from './config.js';
 import { briefHasSubstance, normalizeBrief, text } from './brief.js';
 import { ASSIST_ACTIONS, parseAssistRequest, refuse, runAssist } from './assist.js';
+import { isPreconditionFailed } from '../../cosmos-precondition.js';
 
 export const MAX_ACTIVITY_ENTRIES = 200;
 export const MAX_SAVE_BODY_CHARS = 400000;
@@ -229,7 +230,7 @@ async function patchUnderEtag(store, contentId, update, etag, context) {
   try {
     return { written: await store.patchDoc('content', contentId, update, { ifMatch: etag }) };
   } catch (error) {
-    if (error?.code === 412) {
+    if (isPreconditionFailed(error)) {
       return refuse(412, {
         ok: false,
         code: 'CONFLICT',

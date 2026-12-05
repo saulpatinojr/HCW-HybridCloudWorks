@@ -79,6 +79,8 @@ describe('ATTACH_WORDS', () => {
       full: 'This application already has 500 items attached, the most it can have. Detach one first.',
       fullAfter:
         "The items are on the Evidence tab, but this application's attached list is full (500). Detach one, then press Attach again.",
+      changed:
+        'This application was changed in another tab or window, so nothing was saved here. The page now shows what is stored: tick or attach again.',
     });
   });
 
@@ -288,6 +290,16 @@ describe('the most an application keeps attached', () => {
     expect(attachRoom(attachedTo(503))).toBe(0);
     expect(attachRoom({ id: 'application-2' })).toBe(500);
     expect(attachRoom(null)).toBe(500);
+  });
+
+  it('counts the ids as the server keeps them: repeats and blanks take no room', () => {
+    const full = attachedTo(500);
+    const withRepeats = { ...full, evidenceIds: [...full.evidenceIds, 'evidence-1', '', '  '] };
+    expect(attachRoom(withRepeats)).toBe(0);
+    const older = { id: 'application-3', evidenceIds: ['a', 'a', ' a ', '', 'b'] };
+    expect(attachRoom(older)).toBe(498);
+    expect(withToggled(older, 'c')).toEqual(['a', 'b', 'c']);
+    expect(withAttached(older, ['b', 'd'])).toEqual(['a', 'b', 'd']);
   });
 
   it('allows 2 chosen with 498 attached, and refuses 2 with 499 and 1 with 500, saying why', () => {

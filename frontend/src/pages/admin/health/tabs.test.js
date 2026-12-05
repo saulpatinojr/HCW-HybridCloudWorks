@@ -8,7 +8,14 @@ import { DEFAULT_TAB, MOVED_TABS, TABS, resolveTab } from './tabs';
 
 describe('resolveTab', () => {
   it('opens each tab by its own id', () => {
-    expect(TABS.map((tab) => tab.id)).toEqual(['overview', 'alerts', 'checks', 'code', 'report']);
+    expect(TABS.map((tab) => tab.id)).toEqual([
+      'overview',
+      'alerts',
+      'checks',
+      'code',
+      'security-findings',
+      'report',
+    ]);
     for (const { id } of TABS) expect(resolveTab(id)).toBe(id);
   });
 
@@ -23,6 +30,10 @@ describe('resolveTab', () => {
     expect(resolveTab('copy')).toBe('report');
     for (const id of ['qlty', 'quality', 'security', 'code-quality']) {
       expect(resolveTab(id)).toBe('code');
+    }
+    // `security` stays on Code and Security: older links already use it.
+    for (const id of ['aikido', 'findings']) {
+      expect(resolveTab(id)).toBe('security-findings');
     }
   });
 

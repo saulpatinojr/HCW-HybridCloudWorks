@@ -12,8 +12,13 @@ const sendJSON = vi.fn();
 const mcpTool = vi.fn();
 const toast = vi.fn();
 
+// One function for every render, as the real hook gives (its `toast` is a
+// module export). A new one each render changed the Library's fetch callback
+// every render, so it fetched and redrew without end, and under load the
+// router's address change never got a turn (#1951 phase 4).
+const stableToast = (...args) => toast(...args);
 vi.mock('@/components/ui/use-toast', () => ({
-  useToast: () => ({ toast: (...args) => toast(...args) }),
+  useToast: () => ({ toast: stableToast }),
 }));
 
 // Mutable so one test can drive the not-ready → ready sequence.
@@ -203,6 +208,7 @@ function routeGets({
   stored = [],
   plaudRefresh = {},
   overview = hostOverview,
+  pieces = [],
 } = {}) {
   getJSON.mockImplementation(async (route) => {
     if (route === 'cms/podcast/transcripts') return { success: true, items, total: items.length };
@@ -230,7 +236,13 @@ function routeGets({
         ],
       };
     }
-    if (route.startsWith('cms/recordings')) return { success: true, items: stored };
+    if (route.startsWith('cms/recordings')) {
+      return { success: true, items: typeof stored === 'function' ? stored() : stored };
+    }
+    if (route.startsWith('cms/content?')) {
+      if (pieces instanceof Error) throw pieces;
+      return { success: true, items: pieces };
+    }
     throw new Error(`unexpected GET ${route}`);
   });
 }
@@ -786,7 +798,7 @@ describe('the duty tabs (#576)', () => {
     renderPage('connect');
     expect(await screen.findByText('How to connect')).toBeInTheDocument();
     // And the Settings-only section that came with the move.
-    expect(screen.getByText('Where the rest is set')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Set elsewhere' })).toBeInTheDocument();
   });
 
   it('shows Transcripts for an unknown tab rather than a header with nothing under it', async () => {
@@ -899,5 +911,299 @@ describe('Distribution tab — the Podbean overview (#1115)', () => {
     // The records come from the transcripts read, which lands on its own schedule beside the overview's.
     expect(await screen.findByRole('region', { name: 'Published to Podbean' })).toBeInTheDocument();
     expect(screen.queryByText(/downloads, last/)).not.toBeInTheDocument();
+  });
+});
+
+describe('a stored recording in the Pipeline (#1951 phase 4)', () => {
+  const STORED = {
+    id: 'stored-1',
+    title: 'Example stored recording',
+    transcript: 'Made-up words that are never shown in a label.',
+    source: 'manual_upload',
+    status: 'routed',
+    createdAt: '2026-11-02T10:00:00.000Z',
+  };
+  const PIECE = {
+    id: 'piece-1',
+    title: 'Example piece from a recording',
+    contentStatus: 'draft',
+    originRef: {
+      page: 'recording-hub',
+      id: 'stored-1',
+      part: null,
+      label: 'Example stored recording',
+    },
+  };
+  const PIECES_ROUTE =
+    'cms/content?originPage=recording-hub&originId=stored-1&sort=updatedAt&limit=500';
+  const renderAt = (search) =>
+    render(
+      <MemoryRouter initialEntries={[`/admin/recording-hub?${search}`]}>
+        <RecordingHubPage />
+      </MemoryRouter>
+    );
+  const toggleOf = (name) => screen.findByRole('button', { name: `In the pipeline: ${name}` });
+
+  it('opens the linked recording with its pieces, read from the content records', async () => {
+    routeGets({ connected: false, stored: [STORED], pieces: [PIECE] });
+    renderAt('tab=recordings&recording=stored-1');
+    const pipeline = await screen.findByTestId('record-pipeline');
+    expect(await within(pipeline).findByText(PIECE.title)).toBeInTheDocument();
+    expect(getJSON).toHaveBeenCalledWith(PIECES_ROUTE);
+    const toggle = await toggleOf('Example stored recording');
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle.closest('[data-linked]')).toHaveAttribute('aria-current', 'true');
+    // The old `routed` mark is a stale copy of one draft's state; it is not shown.
+    expect(screen.queryByText('routed')).toBeNull();
+  });
+
+  it('reads no pipeline until a recording is opened, then reads only that one', async () => {
+    routeGets({ connected: false, stored: [STORED], pieces: [PIECE] });
+    renderAt('tab=recordings');
+    const toggle = await toggleOf('Example stored recording');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle.closest('[data-linked]')).toBeNull();
+    expect(getJSON.mock.calls.some(([route]) => route.startsWith('cms/content?'))).toBe(false);
+    fireEvent.click(toggle);
+    expect(await screen.findByText(PIECE.title)).toBeInTheDocument();
+    expect(getJSON).toHaveBeenCalledWith(PIECES_ROUTE);
+  });
+
+  it('starts one draft with the recording as its origin, however often Create draft is pressed', async () => {
+    routeGets({ connected: false, stored: [STORED], pieces: [] });
+    let answer;
+    postJSON.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        })
+    );
+    renderAt('tab=recordings&recording=stored-1');
+    const pipeline = await screen.findByTestId('record-pipeline');
+    fireEvent.click(
+      within(pipeline).getByRole('button', { name: 'Draft a piece for Example stored recording' })
+    );
+    fireEvent.change(screen.getByLabelText('Working title'), {
+      target: { value: 'Example piece from a recording' },
+    });
+    const create = screen.getByRole('button', { name: 'Create draft' });
+    fireEvent.click(create);
+    fireEvent.click(create);
+    await waitFor(() => expect(create).toBeDisabled());
+    expect(postJSON).toHaveBeenCalledTimes(1);
+    expect(postJSON).toHaveBeenCalledWith('cms/drafts', {
+      fields: { title: 'Example piece from a recording', tags: [] },
+      originRef: { page: 'recording-hub', id: 'stored-1' },
+    });
+    answer({ ok: true, draft: { id: 'draft-1' } });
+    await waitFor(() => expect(screen.queryByLabelText('Working title')).toBeNull());
+    expect(postJSON).toHaveBeenCalledTimes(1);
+    expect(sendJSON).not.toHaveBeenCalled();
+  });
+
+  it('against a server without the Recording Hub hand-off, says so and the Page still works', async () => {
+    const older = 'originRef.page must be one of: ambassador, speaking, certifications';
+    routeGets({
+      connected: false,
+      stored: [STORED],
+      pieces: new Error('originPage must be one of: ambassador, speaking, certifications'),
+    });
+    postJSON.mockImplementation(async (route) => {
+      if (route === 'cms/drafts') throw new Error(older);
+      return { ok: true, jobId: 'job-1' };
+    });
+    renderAt('tab=recordings&recording=stored-1');
+    const pipeline = await screen.findByTestId('record-pipeline');
+    expect(
+      await within(pipeline).findByText(/Could not read the pipeline: originPage must be one of/)
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(pipeline).getByRole('button', { name: 'Draft a piece for Example stored recording' })
+    );
+    fireEvent.change(screen.getByLabelText('Working title'), {
+      target: { value: 'Example piece' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create draft' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(older);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    // The rest of the card still works: Script this queues as before.
+    await waitFor(() => expect(screen.queryByLabelText('Working title')).toBeNull());
+    const scriptButtons = screen.getAllByRole('button', { name: /Script this/ });
+    fireEvent.click(scriptButtons[scriptButtons.length - 1]);
+    await waitFor(() =>
+      expect(postJSON).toHaveBeenCalledWith('cms/podcast/transcripts/generate-from-recording', {
+        storedRecordingId: 'stored-1',
+      })
+    );
+  });
+
+  it('says so when the linked recording is not among the newest stored ones', async () => {
+    routeGets({ connected: false, stored: [STORED] });
+    renderAt('tab=recordings&recording=stored-older');
+    expect(
+      await screen.findByText('The linked recording is not among the 50 newest stored recordings.')
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('record-pipeline')).toBeNull();
+  });
+
+  it('Create Content opens the copy a Plaud recording already has, and stores no second one', async () => {
+    const copy = { ...STORED, id: 'stored-5', title: 'Landing zone review', plaudId: 'rec-1' };
+    routeGets({ connected: true, stored: [copy], pieces: [] });
+    renderAt('tab=recordings');
+    await toggleOf('Landing zone review');
+    fireEvent.click(await screen.findByRole('button', { name: /Create Content/ }));
+    const toggle = await toggleOf('Landing zone review');
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'true'));
+    expect(postJSON).not.toHaveBeenCalledWith('cms/recordings', expect.anything());
+    expect(mcpTool).not.toHaveBeenCalledWith('plaud', 'get_transcript', expect.anything());
+  });
+
+  it('says the stored list could not be read, rather than that nothing is stored', async () => {
+    routeGets({ connected: false });
+    const base = getJSON.getMockImplementation();
+    getJSON.mockImplementation(async (route) => {
+      if (route.startsWith('cms/recordings')) throw new Error('Request failed');
+      return base(route);
+    });
+    renderAt('tab=recordings&recording=stored-1');
+    expect(await screen.findByText('Could not read the stored recordings.')).toBeInTheDocument();
+    expect(screen.queryByText('Nothing stored yet.')).toBeNull();
+    expect(screen.queryByText(/not among the 50 newest/)).toBeNull();
+  });
+
+  it('Create Content stores a copy of a Plaud recording and opens the copy with its box', async () => {
+    let stored = [];
+    routeGets({ connected: true, stored: () => stored, pieces: [] });
+    mcpTool.mockImplementation(async (_server, tool) => {
+      if (tool === 'get_transcript') return { ok: true, result: 'Made-up transcript words.' };
+      return {
+        ok: true,
+        result: JSON.stringify([{ id: 'rec-1', name: 'Landing zone review', duration: 93010 }]),
+      };
+    });
+    postJSON.mockImplementation(async (route) => {
+      if (route === 'cms/recordings') {
+        stored = [{ ...STORED, id: 'stored-9', title: 'Landing zone review', source: 'plaud_mcp' }];
+        return { success: true, id: 'stored-9' };
+      }
+      return { ok: true };
+    });
+    renderAt('tab=recordings');
+    fireEvent.click(await screen.findByRole('button', { name: /Create Content/ }));
+    const toggle = await toggleOf('Landing zone review');
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'true'));
+    await waitFor(() =>
+      expect(getJSON).toHaveBeenCalledWith(
+        'cms/content?originPage=recording-hub&originId=stored-9&sort=updatedAt&limit=500'
+      )
+    );
+    // No AI draft and no `routed` mark from Create Content itself.
+    expect(postJSON).not.toHaveBeenCalledWith('createContentFromRecording', expect.anything());
+    expect(sendJSON).not.toHaveBeenCalled();
+  });
+});
+
+describe('a recording drafted before its list existed (#1951 phase 4, review W-1)', () => {
+  const ROUTED = {
+    id: 'stored-1',
+    title: 'Example stored recording',
+    source: 'plaud_mcp',
+    status: 'routed',
+    contentId: 'c-old',
+    createdAt: '2026-11-02T10:00:00.000Z',
+  };
+  const renderAt = (search) =>
+    render(
+      <MemoryRouter initialEntries={[`/admin/recording-hub?${search}`]}>
+        <RecordingHubPage />
+      </MemoryRouter>
+    );
+
+  it('keeps a link to the draft when the list does not hold it', async () => {
+    routeGets({ connected: false, stored: [ROUTED], pieces: [] });
+    renderAt('tab=recordings&recording=stored-1');
+    const note = await screen.findByTestId('earlier-draft');
+    expect(note).toHaveTextContent('Drafted before this list existed:');
+    expect(within(note).getByRole('link', { name: 'Open in the Editor' })).toHaveAttribute(
+      'href',
+      '/admin/editor/c-old'
+    );
+  });
+
+  it('keeps the link when the list could not be read (the server live today refuses it)', async () => {
+    routeGets({
+      connected: false,
+      stored: [ROUTED],
+      pieces: new Error('originPage must be one of: ambassador, speaking, certifications'),
+    });
+    renderAt('tab=recordings&recording=stored-1');
+    expect(await screen.findByText(/Could not read the pipeline/)).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('earlier-draft')).getByRole('link', { name: 'Open in the Editor' })
+    ).toHaveAttribute('href', '/admin/editor/c-old');
+  });
+
+  it('shows no second link when the list already holds that draft', async () => {
+    const piece = {
+      id: 'c-old',
+      title: 'Example earlier draft',
+      contentStatus: 'draft',
+      originRef: { page: 'recording-hub', id: 'stored-1', part: null, label: 'x' },
+    };
+    routeGets({ connected: false, stored: [ROUTED], pieces: [piece] });
+    renderAt('tab=recordings&recording=stored-1');
+    expect(await screen.findByText('Example earlier draft')).toBeInTheDocument();
+    expect(screen.queryByTestId('earlier-draft')).toBeNull();
+  });
+});
+
+describe('Create Content pressed twice before the list is read again (review W-2)', () => {
+  it('stores one copy and opens it both times', async () => {
+    let reads = 0;
+    routeGets({ connected: true, pieces: [] });
+    const base = getJSON.getMockImplementation();
+    getJSON.mockImplementation(async (route) => {
+      if (route.startsWith('cms/recordings')) {
+        reads += 1;
+        // The first read answers; every later one never does, so the second
+        // press happens before the list has been read again.
+        if (reads === 1) return { success: true, items: [] };
+        return new Promise(() => {});
+      }
+      return base(route);
+    });
+    mcpTool.mockImplementation(async (_server, tool) => {
+      if (tool === 'get_transcript') return { ok: true, result: 'Made-up transcript words.' };
+      return {
+        ok: true,
+        result: JSON.stringify([{ id: 'rec-1', name: 'Landing zone review', duration: 93010 }]),
+      };
+    });
+    postJSON.mockImplementation(async (route) =>
+      route === 'cms/recordings' ? { success: true, id: 'stored-9' } : { ok: true }
+    );
+    render(
+      <MemoryRouter initialEntries={['/admin/recording-hub?tab=recordings']}>
+        <RecordingHubPage />
+      </MemoryRouter>
+    );
+    const create = await screen.findByRole('button', { name: /Create Content/ });
+    fireEvent.click(create);
+    await waitFor(() =>
+      expect(postJSON.mock.calls.filter(([route]) => route === 'cms/recordings')).toHaveLength(1)
+    );
+    await waitFor(() => expect(create).not.toBeDisabled());
+    expect(reads).toBe(2);
+    fireEvent.click(create);
+    // The second press says it opened the copy already stored.
+    await waitFor(() =>
+      expect(toast).toHaveBeenLastCalledWith(
+        expect.objectContaining({ title: 'Opened the stored copy' })
+      )
+    );
+    // Let the second press finish; it must not have stored another copy.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(postJSON.mock.calls.filter(([route]) => route === 'cms/recordings')).toHaveLength(1);
+    expect(mcpTool.mock.calls.filter(([, tool]) => tool === 'get_transcript')).toHaveLength(1);
   });
 });

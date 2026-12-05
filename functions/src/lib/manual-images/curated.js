@@ -13,7 +13,7 @@ import {
 } from '../cms/image-prompts.js';
 import { mediaUrlFor } from '../blob-paths.js';
 import { REPLACEMENT_NOT_FINISHED, hasPendingReplace } from '../gallery/shared.js';
-import { isPreconditionFailed } from '../cosmos-precondition.js';
+import { isAlreadyExists, isPreconditionFailed } from '../cosmos-precondition.js';
 import { generationFailure, json, modelInfo, readNamedSet } from './shared.js';
 
 /** The curated news-grid prompt: the caller's base, themed by provider. */
@@ -71,8 +71,6 @@ function curatedImageDoc({ articleId, articleTitle, body, imageUrl, nowIso, reco
 const CURATED_ROW_CHANGED =
   'The curated image was changed by someone else while a new one was being made, so the gallery record was not updated. Reload the gallery and try again.';
 
-/** HTTP 409 from `createDoc`: a row with that id was made since the read. */
-const ALREADY_MADE = 409;
 /** HTTP 404 from `replaceDocIfMatch`: the row was deleted since the read. */
 const GONE_SINCE_READ = 404;
 
@@ -96,7 +94,7 @@ async function saveCuratedRow(store, current, doc) {
     }
     return null;
   } catch (error) {
-    if (isPreconditionFailed(error) || error?.code === ALREADY_MADE || (current && error?.code === GONE_SINCE_READ)) {
+    if (isPreconditionFailed(error) || isAlreadyExists(error) || (current && error?.code === GONE_SINCE_READ)) {
       return json(409, { error: CURATED_ROW_CHANGED });
     }
     throw error;

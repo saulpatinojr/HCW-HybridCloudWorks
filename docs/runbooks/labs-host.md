@@ -1810,8 +1810,8 @@ sessions.
 **Read it.** You need to be signed in as an admin account at editor level or
 above.
 
-1. Open [the Labs hub Dashboard](https://hybridcloudworks.com/admin/labs?tab=dashboard).
-   You should see the Labs hub with the **Dashboard** tab selected and, under
+1. Open [the Labs page's Dashboard](https://hybridcloudworks.com/admin/labs?tab=dashboard).
+   You should see the Labs page with the **Dashboard** tab selected and, under
    three small boxes (agents online, jobs queued, jobs in flight), a card titled
    **Lab sessions started**. If you are signed out you are
    sent to the sign-in page first; if your account is below editor level the card
@@ -2126,7 +2126,7 @@ is not there, add it with **Add a member** before step 4.
 
 ## The lab canary and the status-token check
 
-Two Health Hub probes watch what #1009 found broken with nothing saying so,
+Two Health page probes watch what #1009 found broken with nothing saying so,
 beside **Lab host runs main** and **Coder template published** (above). All
 four are on the **Checks** tab,
 <https://hybridcloudworks.com/admin/health?tab=checks>, under Enhanced, with
@@ -3218,7 +3218,7 @@ Started** adds this host's Docker, through the socket, as the environment
 **Since 2026-10-19 the host watches Portainer itself (#1282).** The
 `portainer` role's `hcw-portainer-check` reads it on the loopback every 15
 minutes with the owner's access token, `GET` only, and reports counts and
-states to the Health Hub's **Portainer** card on the **Checks** tab,
+states to the Health page's **Portainer** card on the **Checks** tab,
 <https://hybridcloudworks.com/admin/health?tab=checks>, under Enhanced:
 healthy with the version, edition, running count and licence end; degraded
 on an unhealthy or restarting container, a running image with an update or
@@ -3675,19 +3675,19 @@ Success looks like: one line, `hcw-vault-set: set vault_addon_migration_turnstil
 appears on a command line or in output. The `addons` role refuses to start
 the container while this key is unset, naming the key and this line.
 
-**2. Write the digest in.** The add-on's `v0.3.5` release prints
+**2. Write the digest in.** The add-on's `v0.3.6` release prints
 `docker.io/hybridcloudworks/img-mo-lab-addon@sha256:…` in its
 `publish-images` run summary; the same value, read from the registry.
 PowerShell, anywhere with Docker:
 
 ```powershell
-docker buildx imagetools inspect docker.io/hybridcloudworks/img-mo-lab-addon:v0.3.5
+docker buildx imagetools inspect docker.io/hybridcloudworks/img-mo-lab-addon:v0.3.6
 ```
 
 The `Digest:` line is the value for `image_digest` of the `migration` row in
-`lab-host/ansible/group_vars/all.yml`: for `v0.3.5`,
-`sha256:0b7ef06dde10b88c3a3301abbf9a3c85bc744fcb9604f085945364e4b686ca50`,
-read from Docker Hub's tag record on 2026-11-23. A row whose digest is empty deploys nothing and
+`lab-host/ansible/group_vars/all.yml`: for `v0.3.6`,
+`sha256:13b50f1ff80c166b7449071f39058a0405e55e79a4d24aaee095e139cbf48df8`,
+read from Docker Hub's tag record on 2026-12-05. A row whose digest is empty deploys nothing and
 says so.
 Merge, then run the playbook as after any merge. PowerShell:
 

@@ -124,7 +124,14 @@ export default function FeaturedCertSection({
             </span>
             All Certifications
           </h3>
-          <div className="space-y-1 max-h-56 overflow-y-auto pr-1">
+          {/* A list that scrolls and holds nothing focusable: the region takes
+              Tab itself, so the arrow keys can scroll it (#2029). */}
+          <div
+            role="region"
+            aria-label="All certifications"
+            tabIndex={0}
+            className="space-y-1 max-h-56 overflow-y-auto pr-1"
+          >
             {certifications.map((cert) => (
               <CatalogueRow key={cert.id} cert={cert} dot={levelMeta[cert.level].dot} />
             ))}

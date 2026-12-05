@@ -2,7 +2,9 @@ import React from 'react';
 import { cn } from '@/lib/utils';
 
 // The ring's size, by name: `sm` inside a card, `md` for a page, `lg` for the
-// access check that stands in for the whole admin shell.
+// access check that stands in for the whole admin shell. The ring names no
+// colour: it takes the default border colour in index.css, which is what it
+// drew when it named `border-slate-blue`, a class with no colour behind it.
 const SIZES = {
   sm: 'h-5 w-5 border-t-2 border-b-2',
   md: 'h-8 w-8 border-t-2 border-b-2',
@@ -26,7 +28,7 @@ export function Spinner({ label = 'Loading', size = 'md', className }) {
     <div role="status" className={cn('flex items-center justify-center', className)}>
       <span
         aria-hidden="true"
-        className={cn('animate-spin rounded-full border-slate-blue', SIZES[size] || SIZES.md)}
+        className={cn('animate-spin rounded-full', SIZES[size] || SIZES.md)}
       />
       <span className="sr-only">{label}</span>
     </div>

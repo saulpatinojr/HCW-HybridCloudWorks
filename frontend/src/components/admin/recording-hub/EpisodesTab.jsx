@@ -8,14 +8,18 @@
  */
 import React from 'react';
 import { ExternalLink, Loader2 } from 'lucide-react';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { fmtDate } from './recordingView';
 
 /** The show as the public feed presents it. */
 function EpisodeList({ episodes, feedUrl, loading }) {
   return (
     <div className="space-y-2">
-      <div className="flex items-baseline justify-between">
-        <h3 className="font-semibold text-sm">Show episodes</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <SectionHeading title="Show episodes">
+          What the feed already carries, read from the ingested show. Season and episode details are
+          edited on the host, not here.
+        </SectionHeading>
         {feedUrl && (
           <a
             href={feedUrl}
@@ -27,19 +31,17 @@ function EpisodeList({ episodes, feedUrl, loading }) {
           </a>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">
-        What the feed already carries, read from the ingested show. Season and episode metadata are
-        edited on the host, not here.
-      </p>
       {loading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
       {!loading && episodes.length === 0 && (
         <p className="text-xs text-muted-foreground">No episodes ingested for the show yet.</p>
       )}
       {episodes.length > 0 && (
-        <ul className="divide-y border rounded-md text-sm">
+        <ul className="divide-y border rounded-xl text-sm">
           {episodes.map((ep) => (
             <li key={ep.id || ep.guid || ep.title} className="px-3 py-2 flex items-center gap-3">
-              <span className="flex-1 min-w-0 truncate">{ep.title}</span>
+              <span className="flex-1 min-w-0 truncate" title={ep.title}>
+                {ep.title}
+              </span>
               <span className="text-xs text-muted-foreground shrink-0">
                 {fmtDate(ep.publishedAt || ep.pubDate || ep.date)}
               </span>

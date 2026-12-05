@@ -36,6 +36,7 @@
  * passed over for the next field.
  */
 import { getContentPublicPath } from './contentModel.js';
+import { canonicalizeProvider, isCanonicalProvider } from './providers.js';
 
 /** The fields that may already hold the whole address, in the order they are trusted. */
 export const LIVE_URL_FIELDS = Object.freeze([
@@ -69,12 +70,28 @@ export function wholeAddress(value) {
 /**
  * A path on the site (with or without its leading slash) as a whole web
  * address; '' for no path. The curated path is read with this, and so is the
- * path a piece's provider and slug give.
+ * path a piece's provider and slug give. A value that is already a whole web
+ * address is taken as it is and never joined to the site's address (#1991),
+ * as the server's `siteAddress` does.
  */
 export function curatedUrl(path) {
   const text = path ? String(path).trim() : '';
   if (!text) return '';
+  if (/^https?:\/\//i.test(text)) return wholeAddress(text);
   return wholeAddress(`${SITE_ORIGIN}${text.startsWith('/') ? text : `/${text}`}`);
+}
+
+/**
+ * The path a record's provider, kind and slug give, only for a provider the
+ * site has pages for (#1991): `/examplecloud/blog/<slug>` is served by no
+ * route, so a record filed under an unknown provider gets no address from
+ * this step. The server's `derivedPath` (piece-address.js) does the same.
+ */
+function sitePublicPath(item) {
+  const provider = canonicalizeProvider(
+    item['Cloud Provider'] || item.cloudProvider || item.provider || ''
+  );
+  return isCanonicalProvider(provider) ? getContentPublicPath(item) : '';
 }
 
 /**
@@ -88,22 +105,44 @@ function storedAddress(value) {
 }
 
 /**
- * A published live page: content or a blog that is live and not soft-deleted.
+ * The published statuses the public site admits
+ * (functions/src/lib/public-read-rules.js PUBLIC_STATUSES).
+ */
+export const PUBLIC_STATUSES = new Set([
+  'published',
+  'published_blog',
+  'published_news',
+  'published_both',
+]);
+
+/**
+ * A live page: one a visitor can open. This is the public site's own rule
+ * (functions/src/lib/public-read-rules.js isPublicDocument), written again
+ * because the browser cannot load a server file; liveRuleMirror.test.js runs
+ * the two over every shape a record can have and fails when they differ.
  *
- * Soft-deletion is checked first and wins outright — a record can still say
- * `Live` while it is in the delete window, and showing it would offer the
- * operator a page that is about to stop existing.
+ * Soft-deletion is checked first and wins outright: a record can still say
+ * `Live` while it is in the delete window, and the public site no longer
+ * serves it. A draft (`drafting`) is never live, whatever else it says. Then
+ * any of three says live: the `Live` flag, the older `Status: 'Live'`, or a
+ * published status the public site admits.
  *
- * Three spellings say "live": the `Live` flag (the real public gate), the
- * legacy `Status: 'Live'`, and a Firestore-era `published_*` status. The
- * canonical `published` status on its own is NOT live — publishing stages an
- * item as `published` with `Live: false` until it goes out — so it counts
- * only together with the flag, which the first test already covers.
+ * ONE RULE SINCE #1992. Until then this function had its own answer: a bare
+ * `published` status was not live, every `published_*` status was, and a
+ * draft marked Live was live. The public site answered the other way round
+ * on all three, so Live Pages, the Link Hub and the Social Hub could list a
+ * different set of pages from the ones a visitor could open and the ones the
+ * pickers, the evidence import and the next-step links offered. Live Pages
+ * lists what a visitor can open, so it does not list a record that is marked
+ * live but that the public site does not serve (a draft marked Live, or an
+ * unknown `published_*` status without the flag): such a record is not a
+ * page anyone can reach, and the Editor and the Review Queue still show it.
  */
 export function isLiveRecord(item) {
-  const status = String(item?.contentStatus || '');
-  if (item?.softDeletedAt || item?.softDeleteExpiresAt) return false;
-  return item?.Live === true || item?.Status === 'Live' || status.startsWith('published_');
+  if (!item || item.softDeletedAt || item.softDeleteExpiresAt) return false;
+  const status = String(item.contentStatus || '');
+  if (status === 'drafting') return false;
+  return item.Live === true || item.Status === 'Live' || PUBLIC_STATUSES.has(status);
 }
 
 /**
@@ -125,7 +164,7 @@ export function getLiveUrl(item) {
   const candidates = [
     ...LIVE_URL_FIELDS.map((field) => storedAddress(item[field])),
     curatedUrl(item.curatedSubpagePath),
-    curatedUrl(getContentPublicPath(item)),
+    curatedUrl(sitePublicPath(item)),
   ];
   return candidates.find(Boolean) || '';
 }

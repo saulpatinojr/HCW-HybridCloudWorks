@@ -225,6 +225,19 @@ describe('the page chrome', () => {
     expect(screen.getAllByText(/Framework/).length).toBeGreaterThan(0);
   });
 
+  it('names the type once: "Type" and "Target" came from one value and always matched (#2064)', () => {
+    render(
+      <SelectionSummaryCard
+        contentType="framework"
+        resolvedProvider="Azure"
+        resolvedBlogLandingProvider=""
+        previewPath="/azure/frameworks/x"
+      />
+    );
+    expect(screen.getByText(/^Type: /)).toBeInTheDocument();
+    expect(screen.queryByText(/^Target: /)).toBeNull();
+  });
+
   it('links a success banner to the content queue', () => {
     render(<FeedbackCard variant="success" message="Saved." contentId="abc12345" />);
     expect(screen.getByRole('link').getAttribute('href')).toContain('source=content');

@@ -243,7 +243,7 @@ test.describe('the drill-down rail on a desktop', () => {
   });
 });
 
-test.describe('the Health Hub status slot (#1010)', () => {
+test.describe('the Health page status slot (#1010)', () => {
   test.skip(({ isMobile }) => isMobile, 'measured at both widths from the desktop project');
 
   /** Five stored results, one per word, so the badges differ in width. */
@@ -788,6 +788,14 @@ test.describe('a dialog opened while an info card is open', () => {
     await page.keyboard.press('Control+k');
     const palette = page.getByRole('dialog');
     await expect(palette).toBeVisible();
+    // Wait until the palette has stopped moving. It slides down into place
+    // for a fifth of a second, and a point measured mid-slide can sit above
+    // the top of the screen, where nothing is drawn: on a slow runner that
+    // read as five "misses" on the top row (#2118, CI). Same wait as
+    // picker-forms.spec.js.
+    await palette.evaluate((node) =>
+      Promise.all(node.getAnimations().map((moving) => moving.finished))
+    );
 
     // Ask the browser what it paints across the palette: every point is the
     // palette's, whether or not the card is still open underneath.

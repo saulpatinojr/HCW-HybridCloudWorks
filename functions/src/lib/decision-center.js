@@ -31,6 +31,7 @@ import { satisfiesRole } from './auth/roles.js';
 import { CONTENT_SOURCES } from './decision-center/content-sources.js';
 import { OTHER_SOURCES } from './decision-center/sources.js';
 import { byNewest, countByCategory } from './decision-center/items.js';
+import { answerWithoutHiddenOrigins } from './page-links/origin-ref.js';
 
 export { CATEGORIES } from './decision-center/items.js';
 
@@ -116,7 +117,14 @@ export function createDecisionCenterHandlers({
           sources,
           log: context,
         });
-        return json(200, { success: true, generatedAt: now().toISOString(), ...result });
+        // An agent key is not shown which recording a draft came from
+        // (`originRef` or `sourceRecordingId`, #2096), as the content routes
+        // do not show it either.
+        return await answerWithoutHiddenOrigins(
+          store,
+          auth.user,
+          json(200, { success: true, generatedAt: now().toISOString(), ...result })
+        );
       } catch (error) {
         context.error?.(`getDecisionCenter failed: ${error?.name ?? 'Error'}`);
         return json(500, { error: 'Failed to read the decisions waiting' });

@@ -303,7 +303,7 @@ function Notice({ children }) {
 
 function ContactsTable({ contacts, busyIds, onToggle, onRemove }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
+    <div className="overflow-x-auto rounded-xl border border-border">
       <table className="w-full min-w-[40rem] text-left text-sm">
         <thead>
           <tr className="border-b border-border text-xs text-muted-foreground">
@@ -363,7 +363,7 @@ function AudienceToolbar({
           />
           Search the whole list (slower: every page is read)
         </label>
-        <p className="text-xs text-muted-foreground">
+        <p className="mb-0 text-xs text-muted-foreground">
           {wholeList
             ? 'Every match across the list is shown.'
             : 'Searches the contacts loaded in each page, not the whole list. Use Load more to look further.'}

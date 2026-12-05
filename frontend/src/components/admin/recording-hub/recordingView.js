@@ -239,3 +239,15 @@ export function sourceLabel(source) {
   if (source === 'manual_upload') return 'Pasted';
   return source || 'stored';
 }
+
+/**
+ * A stored recording's status as its card shows it, or '' for none.
+ * `routed` is left out (#1951 phase 4): it was a copy of one draft's state,
+ * written until the Recording Hub joined the Pipeline hand-off, and it goes
+ * stale as the draft moves on. The card's "In the pipeline" box reads every
+ * piece's stage from the content records instead.
+ */
+export function storedStatusText(status) {
+  if (!status || status === 'routed') return '';
+  return String(status);
+}

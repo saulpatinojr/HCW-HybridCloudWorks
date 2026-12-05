@@ -62,7 +62,7 @@ export default function DomainAddForm({ onAdded }) {
   };
 
   return (
-    <form onSubmit={submit} className="space-y-2 rounded-lg border border-border p-3">
+    <form onSubmit={submit} className="space-y-2 rounded-xl border border-border p-4">
       <p className="text-sm font-medium">Add a domain</p>
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-[12rem] flex-1 space-y-1">
@@ -99,7 +99,7 @@ export default function DomainAddForm({ onAdded }) {
           Add domain
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-xs text-muted-foreground last:mb-0">
         Publisher only. Resend returns the DNS records to add once the domain is created.
       </p>
       {error && <Notice>{error}</Notice>}

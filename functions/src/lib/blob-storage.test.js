@@ -22,6 +22,7 @@ import {
   commitBlockList,
   containerExists,
   deleteBlob,
+  deleteBlobIfMatch,
   hashBlobSha256,
   listBlobs,
   setBlobAccessTier,
@@ -541,6 +542,44 @@ describe('no shared-key credential path survives', () => {
 
   it('signs SAS tokens with a user delegation key', () => {
     expect(MODULE_CODE).toContain('getUserDelegationKey');
+  });
+});
+
+describe('deleteBlobIfMatch, the clean-up timer\'s conditional delete (#1977)', () => {
+  beforeEach(() => {
+    resetBlobServiceForTests();
+    vi.stubEnv('STORAGE_BLOB_ENDPOINT', 'https://hcwmedia.blob.core.windows.net');
+    deleteSpy.mockReset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    resetBlobServiceForTests();
+  });
+
+  it('deletes only while the blob still has the etag the caller read', async () => {
+    deleteSpy.mockResolvedValueOnce({ succeeded: true });
+    expect(await deleteBlobIfMatch('blogs', 'b1/images/cover.png', '"0x1"')).toBe('deleted');
+    expect(deleteSpy).toHaveBeenCalledWith({ conditions: { ifMatch: '"0x1"' } });
+  });
+
+  it('keeps the blob when it changed since (412) or is gone (404, or nothing to delete)', async () => {
+    deleteSpy.mockRejectedValueOnce(Object.assign(new Error('changed'), { statusCode: 412 }));
+    expect(await deleteBlobIfMatch('blogs', 'a', '"0x1"')).toBe('kept');
+    deleteSpy.mockRejectedValueOnce(Object.assign(new Error('changed'), { code: 'ConditionNotMet' }));
+    expect(await deleteBlobIfMatch('blogs', 'a', '"0x1"')).toBe('kept');
+    deleteSpy.mockRejectedValueOnce(Object.assign(new Error('gone'), { statusCode: 404 }));
+    expect(await deleteBlobIfMatch('blogs', 'a', '"0x1"')).toBe('kept');
+    deleteSpy.mockResolvedValueOnce({ succeeded: false });
+    expect(await deleteBlobIfMatch('blogs', 'a', '"0x1"')).toBe('kept');
+  });
+
+  it('sends no request without an etag, and passes any other failure on', async () => {
+    expect(await deleteBlobIfMatch('blogs', 'a', '')).toBe('kept');
+    expect(await deleteBlobIfMatch('blogs', 'a', undefined)).toBe('kept');
+    expect(deleteSpy).not.toHaveBeenCalled();
+    deleteSpy.mockRejectedValueOnce(Object.assign(new Error('refused'), { statusCode: 403 }));
+    await expect(deleteBlobIfMatch('blogs', 'a', '"0x1"')).rejects.toThrow('refused');
   });
 });
 

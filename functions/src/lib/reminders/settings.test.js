@@ -272,9 +272,9 @@ describe('the credential register’s rows survive any save unchanged (review of
     const limit = MAX_REMINDERS - PROVIDED_RESERVED_ROWS;
     // The owner's own allowance did not shrink when Ambassador joined.
     expect(limit).toBe(180);
-    expect(PROVIDED_RESERVED_ROWS).toBe(REGISTER_RESERVED_ROWS + 20);
+    expect(PROVIDED_RESERVED_ROWS).toBe(REGISTER_RESERVED_ROWS + 20 + 1);
     expect(mergeStoredStamps(own(limit), null).reminders).toHaveLength(limit);
-    expect(() => mergeStoredStamps(own(limit + 1), null)).toThrow(/kept for the credential register and Ambassador/);
+    expect(() => mergeStoredStamps(own(limit + 1), null)).toThrow(/kept for the rows other parts of the platform keep/);
   });
 
   it('keeps Ambassador’s rows as stored, whatever a save sends (#1886)', () => {

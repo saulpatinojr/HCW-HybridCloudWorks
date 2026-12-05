@@ -30,6 +30,7 @@ import {
   ownedCall,
   readJson,
 } from './route-kit.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 
 /** How many times a delete reads the proposal again after losing a race, before it answers 409. */
 const DELETE_ATTEMPTS = 2;
@@ -173,7 +174,7 @@ async function deleteRead(deps, { submissionId, eventId, existing }) {
     return 'deleted';
   } catch (error) {
     if (error?.code === 404) return 'gone';
-    if (error?.code === 412) return 'changed';
+    if (isPreconditionFailed(error)) return 'changed';
     throw error;
   }
 }

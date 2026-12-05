@@ -226,6 +226,21 @@ async function open(name) {
 const from = (dialog, source) =>
   fireEvent.change(dialog.getByRole('combobox', { name: 'From' }), { target: { value: source } });
 
+/**
+ * Press "Select all available" once the list the program's technology asks
+ * for has landed. The dialog first draws the whole list and then asks for
+ * the filtered one, and until that answer is in the button is held back and
+ * a press does nothing (#2035). A test that pressed it straight away passed
+ * or failed by how fast the second answer came, and on a slow runner it
+ * failed later with "called 0 times" (#2064). So the press waits for the
+ * button to be released, every time.
+ */
+async function pressSelectAll(dialog) {
+  const selectAll = dialog.getByRole('button', { name: 'Select all available' });
+  await waitFor(() => expect(selectAll).not.toHaveAttribute('aria-disabled'));
+  fireEvent.click(selectAll);
+}
+
 beforeEach(() => {
   toast.mockReset();
   loadRecords.mockReset().mockImplementation((source) => Promise.resolve(ANSWERS[source]));
@@ -360,7 +375,7 @@ describe('a link picked from another Page', () => {
     render(<Harness />);
     const { button, dialog } = await open('Pick a link');
     expect(await dialog.findByRole('alert')).toHaveTextContent(
-      'Could not read the list: the service is not there yet'
+      'Could not read the list: could not reach the server.'
     );
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     await closed();
@@ -616,7 +631,10 @@ describe('Attach from Pages', () => {
     expect(dialog.getByText(/· 2026-07-01 · Example Cloud · already attached/)).toBeInTheDocument();
     // Nothing chosen yet: nothing to attach.
     expect(attachButton(dialog)).toBeDisabled();
-    fireEvent.click(dialog.getByRole('button', { name: 'Select all available' }));
+    await pressSelectAll(dialog);
+    // Said here, so a press that did nothing fails on this line and not as a
+    // missing call a second later.
+    expect(attachButton(dialog)).toHaveTextContent('Attach 2 items');
     fireEvent.click(attachButton(dialog));
     await waitFor(() => expect(calls.record).toHaveBeenCalledTimes(1));
     expect(calls.record.mock.calls[0][1]).toEqual(['event-2', 'event-3']);
@@ -728,7 +746,7 @@ describe('Attach from Pages', () => {
       expect(calls.patch).toHaveBeenCalledWith(
         'application-1',
         { evidenceIds: ['evidence-1', 'evidence-2'] },
-        { quiet: true }
+        { quiet: true, etag: null }
       )
     );
   });
@@ -813,7 +831,7 @@ describe('the most an application keeps attached', () => {
     ).toBeInTheDocument();
     await box(dialog, 'Second Example Talk');
     // Two could be chosen; "Select all" takes the one there is room for.
-    fireEvent.click(dialog.getByRole('button', { name: 'Select all available' }));
+    await pressSelectAll(dialog);
     expect(attachButton(dialog)).toHaveTextContent('Attach 1 item');
     expect(dialog.getByRole('status')).toHaveTextContent('1 chosen, the most at one time');
     expect(await box(dialog, 'Third Example Talk')).toBeDisabled();
@@ -853,7 +871,8 @@ describe('the most an application keeps attached', () => {
     expect(dialog.getByRole('status')).toHaveTextContent(
       '0 available · 1 already attached · 2 cannot be attached (list is full)'
     );
-    fireEvent.click(dialog.getByRole('button', { name: 'Select all available' }));
+    // Pressed once the list has landed, so "nothing chosen" is the button's answer.
+    await pressSelectAll(dialog);
     expect(attachButton(dialog)).toBeDisabled();
     expect(calls.record).not.toHaveBeenCalled();
   });

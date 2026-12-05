@@ -43,6 +43,10 @@ import {
 } from "../agent-content/admin-access.js";
 import { PUBLISHING_ROLES } from "./content-status-transition.js";
 import {
+  addressFieldNamedIn,
+  PIECE_ADDRESS_REASON,
+} from "./content-update-validation.js";
+import {
   originRefRefusalStatus,
   resolveOriginRef,
 } from "../page-links/origin-ref.js";
@@ -294,6 +298,32 @@ export async function createContentDocument({
  * @param {() => Date} [deps.now]
  * @param {() => string} [deps.uuid]
  */
+/**
+ * What the create route refuses before it reads anything, as the answer, or
+ * null when the body may go on.
+ */
+function refuseCreate(data, role) {
+  // Where a piece lives is written by the publish step and the Slug control
+  // only, so a create may not set it any more than a save may (#1993).
+  const addressField = addressFieldNamedIn(data);
+  if (addressField) {
+    return json(400, {
+      success: false,
+      error: `a new piece cannot set protected field: ${addressField}. ${PIECE_ADDRESS_REASON}`,
+    });
+  }
+  // Creating content that is already public is a publisher's act, as it is
+  // on every other route (#1888).
+  const mayPublish = PUBLISHING_ROLES.includes(String(role || "").toLowerCase());
+  return createsPublicContent(data) && !mayPublish
+    ? json(403, {
+        success: false,
+        error:
+          "publisher access required to create published, live or archived content",
+      })
+    : null;
+}
+
 export function createContentCreateHandler({
   guard,
   store,
@@ -308,26 +338,24 @@ export function createContentCreateHandler({
 
     try {
       const body = await request.json().catch(() => null);
-      const data =
+      const sent =
         body &&
         typeof body.data === "object" &&
         body.data !== null &&
         !Array.isArray(body.data)
           ? body.data
           : {};
+      // Which recording an AI draft was written from is set only by that
+      // writer (content/draft-from-recording.js), which calls
+      // createContentDocument itself. A caller of this route, an agent key
+      // above all, may not plant one (#2096); no screen sends it.
+      // In any capitals (review of #2103).
+      const data = Object.fromEntries(
+        Object.entries(sent).filter(([key]) => key.toLowerCase() !== "sourcerecordingid"),
+      );
 
-      // Creating content that is already public is a publisher's act, as
-      // it is on every other route (#1888).
-      if (
-        createsPublicContent(data) &&
-        !PUBLISHING_ROLES.includes(String(auth.role || "").toLowerCase())
-      ) {
-        return json(403, {
-          success: false,
-          error:
-            "publisher access required to create published, live or archived content",
-        });
-      }
+      const refusal = refuseCreate(data, auth.role);
+      if (refusal) return refusal;
 
       // Where the piece came from (#1886): checked against the record it
       // names before anything else is read or written.

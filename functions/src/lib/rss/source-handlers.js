@@ -9,6 +9,7 @@ import {
 } from './source-config.js';
 import { AUDIT_TTL_SECONDS } from '../audit.js';
 import { errorFacts } from '../http/error-response.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
 const SOURCE_CHANGED = 'This source changed. Refresh before saving.';
 
@@ -111,7 +112,7 @@ async function save(d, request, context) {
   try {
     return await writeSource(d, { request, auth, context, body: settings.body, clean: settings.clean });
   } catch (error) {
-    if ([409, 412].includes(Number(error.code || error.statusCode)))
+    if (isLostWriteRace(error))
       return json(409, { error: SOURCE_CHANGED });
     context.error?.('Blog source could not be saved', errorFacts(error));
     return json(500, { error: 'Blog source could not be saved.' });

@@ -18,6 +18,7 @@
 
 import { AuthoredError } from './http/error-response.js';
 import { sanitizeSubmittedHtml } from './sanitize-html.js';
+import { isLostWriteRace, isPreconditionFailed } from './cosmos-precondition.js';
 
 /** Mirrors MAX_CONTENT_LENGTH in the submission pages. */
 export const MAX_CONTENT_LENGTH = 50000;
@@ -345,7 +346,7 @@ async function tryIncrementInWindow(store, key, { windowFloor, limit }) {
     // rolled over or we are genuinely at the limit, and only a read can say
     // which. Anything else is a real fault and must not be swallowed into
     // "allowed".
-    if (err?.code !== 404 && err?.code !== 412) throw err;
+    if (err?.code !== 404 && !isPreconditionFailed(err)) throw err;
     return false;
   }
 }
@@ -394,7 +395,7 @@ async function tryStartOrResetWindow(store, key, { now, limit }) {
     // 409: someone else created it first. 412: someone else wrote it between
     // our read and our write. Both mean the document now says something we
     // have not seen, so go around again rather than assuming.
-    if (err?.code !== 409 && err?.code !== 412) throw err;
+    if (!isLostWriteRace(err)) throw err;
     return false;
   }
 }

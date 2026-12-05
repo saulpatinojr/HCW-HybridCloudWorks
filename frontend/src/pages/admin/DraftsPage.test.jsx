@@ -18,6 +18,8 @@ import {
   describeSaveState,
   describeMarkdownResult,
   summarizeMarkdownBatch,
+  DRAFT_UNREADABLE,
+  WRITE_ANSWER_INCOMPLETE,
 } from './drafts/draftForm';
 
 const getJSON = vi.fn();
@@ -294,6 +296,37 @@ describe('DraftsPage', () => {
     getJSON.mockClear();
     fireEvent.click(screen.getByRole('button', { name: 'Reload latest' }));
     await waitFor(() => expect(getJSON).toHaveBeenCalledWith('cms/drafts/d1'));
+  });
+
+  it('says a draft could not be read when its read answers without one, and the list stays usable (#1978)', async () => {
+    respond();
+    const plain = getJSON.getMockImplementation();
+    getJSON.mockImplementation(async (route) =>
+      route === 'cms/drafts/d1' ? { ok: true } : plain(route)
+    );
+    renderPage();
+    const list = await screen.findByRole('list', { name: 'Drafts' });
+    fireEvent.click(within(list).getByRole('button', { name: /Landing zones you can read/ }));
+    expect(await screen.findByText(DRAFT_UNREADABLE)).toBeInTheDocument();
+    expect(screen.queryByText(/hit an error/)).toBeNull();
+    expect(screen.queryByLabelText('Title')).toBeNull();
+    // The list is still there, and another draft still opens.
+    expect(within(list).getByText('Landing zones you can read')).toBeInTheDocument();
+    fireEvent.click(within(list).getByRole('button', { name: /^Docker images, built/ }));
+    expect(await screen.findByLabelText('Title')).toHaveValue(FIELDS.title);
+    expect(screen.queryByText(DRAFT_UNREADABLE)).toBeNull();
+  });
+
+  it('keeps the page up when a save answers without the draft (#1978)', async () => {
+    respond();
+    sendJSON.mockResolvedValue({ ok: true });
+    await openFirstDraft();
+    fireEvent.change(screen.getByLabelText('Body (markdown)'), { target: { value: 'New body' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Save$/ }));
+    expect(await screen.findByText(WRITE_ANSWER_INCOMPLETE)).toBeInTheDocument();
+    expect(screen.getByLabelText('Body (markdown)')).toHaveValue('New body');
+    const list = screen.getByRole('list', { name: 'Drafts' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2);
   });
 
   it('creates a new draft on its first save', async () => {
@@ -695,5 +728,29 @@ describe('the markdown upload wording', () => {
     expect(summarizeMarkdownBatch([{ kind: 'created' }], 'pasted draft')).toMatch(
       /^1 pasted draft: 1 created/
     );
+  });
+});
+
+describe('a long unbroken title on a phone (#2064, item 21)', () => {
+  it('breaks the title in the list and the preview, and lets each column shrink', async () => {
+    const word = 'Unbroken'.repeat(11);
+    const long = view({ title: word, fields: { ...FIELDS, title: word, subtitle: word } });
+    respond({ drafts: [long] });
+    renderPage();
+    const list = await screen.findByRole('list', { name: 'Drafts' });
+    const item = await within(list).findByText(word);
+    expect(item).toHaveClass('min-w-0', '[overflow-wrap:anywhere]');
+    fireEvent.click(item);
+    await screen.findByLabelText('Title');
+
+    const preview = screen.getByRole('region', { name: 'Preview' });
+    expect(within(preview).getByRole('heading', { level: 1 })).toHaveClass(
+      '[overflow-wrap:anywhere]'
+    );
+    expect(preview.parentElement).toHaveClass('grid-cols-1', '[&>*]:min-w-0');
+
+    const columns = screen.getByTestId('drafts-columns');
+    expect(columns).toHaveClass('grid-cols-1', '[&>*]:min-w-0');
+    expect(columns.className).toContain('minmax(0,1fr)');
   });
 });

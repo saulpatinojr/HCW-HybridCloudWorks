@@ -1,16 +1,16 @@
 /**
- * The top of the blog review board (ADR 0033, PR #841): the title row with
- * the provider picker, and the publish schedule card.
+ * The top of the blog review board (ADR 0033, PR #841): the provider row
+ * with its picker, and the publish schedule card.
  */
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Label } from '@/components/ui/label';
 import { Calendar, Loader2, Save } from 'lucide-react';
 import { PROVIDER_OPTIONS } from '@/config/admin';
-import StatusBadge from '@/components/admin/shared/StatusBadge';
-import TaxonomyChips from '@/components/admin/shared/TaxonomyChips';
+import CutBadge, { CUT_CHIP_WIDTH } from '@/components/admin/shared/CutBadge';
 import { describeScheduleState } from './blogReviewModel';
 
 function ProviderBadge({ hasProvider, selectedProvider, pickerOpen, onTogglePicker }) {
@@ -25,12 +25,12 @@ function ProviderBadge({ hasProvider, selectedProvider, pickerOpen, onTogglePick
     <button
       type="button"
       onClick={onTogglePicker}
-      className="rounded"
+      className={`min-w-0 rounded ${CUT_CHIP_WIDTH}`}
       aria-haspopup="listbox"
       aria-expanded={pickerOpen}
       aria-label={`Select cloud provider, current provider is ${selectedProvider}`}
     >
-      <Badge variant="outline">{selectedProvider}</Badge>
+      <CutBadge variant="outline" text={selectedProvider} className="max-w-full" />
     </button>
   );
 }
@@ -39,22 +39,25 @@ function ProviderBadge({ hasProvider, selectedProvider, pickerOpen, onTogglePick
  * Every provider an article can be published under is offered here; a post
  * the classifier filed under no known provider cannot reach the publish
  * queue until one is chosen.
+ *
+ * The title, status and kind chips are not drawn here: the Page header above
+ * the board (ReviewPage.jsx) already shows them, and a second `<h1>` with the
+ * same title gave the Page two top-level headings (owner decision, "remove
+ * the repeat"). Only the provider, which the Page header does not show, stays.
  */
-export function ProviderHeader({ blog, view, state, onTogglePicker, onSelectProvider }) {
+export function ProviderHeader({ view, state, onTogglePicker, onSelectProvider }) {
   const showProviderOptions = state.providerPickerOpen || !view.hasProvider;
   return (
     <div className="flex items-center gap-4">
-      <div className="flex-1">
-        <h1 className="text-xl font-bold truncate">{view.title}</h1>
-        <div className="flex items-center gap-2 mt-1">
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2" data-testid="review-header-chips">
+          <span className="text-sm text-muted-foreground">Provider</span>
           <ProviderBadge
             hasProvider={view.hasProvider}
             selectedProvider={view.selectedProvider}
             pickerOpen={state.providerPickerOpen}
             onTogglePicker={onTogglePicker}
           />
-          <StatusBadge content={blog} />
-          <TaxonomyChips item={blog} />
         </div>
         {showProviderOptions && (
           <div className="flex flex-wrap items-center gap-2 mt-3">
@@ -128,12 +131,12 @@ export function ScheduleCard({ state, hasProvider, patch, onSave }) {
   const messageClass = scheduleMessage?.type === 'success' ? 'text-ok' : 'text-destructive';
   return (
     <Card className="bg-muted/50">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-sm flex items-center gap-2">
-          <Calendar className="h-4 w-4" />
-          Publish Queue Schedule
-        </CardTitle>
-      </CardHeader>
+      <CardHeading
+        icon={Calendar}
+        title="Publish Queue Schedule"
+        titleClassName="text-sm"
+        iconClassName="h-4 w-4"
+      />
       <CardContent className="space-y-4">
         <div className="flex items-center space-x-2">
           <input
@@ -160,7 +163,7 @@ export function ScheduleCard({ state, hasProvider, patch, onSave }) {
 
         {scheduleMessage && <p className={`text-xs ${messageClass}`}>{scheduleMessage.text}</p>}
 
-        <p className="text-xs text-muted-foreground">
+        <p className="last:mb-0 text-xs text-muted-foreground">
           {describeScheduleState({ hasProvider, instantPublish, scheduledDate, scheduledTime })}
         </p>
       </CardContent>

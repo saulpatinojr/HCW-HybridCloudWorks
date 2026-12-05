@@ -46,23 +46,6 @@ export const EXPECTED_UNRESOLVED = new Map([
   // The two Podbean secrets and the StreamYard key were on this list while
   // they waited on the owner; by 2026-11-01 all three resolved (the monitor
   // reported them as resolving-but-still-listed), so they came off.
-  // The read-only Cloudflare analytics token (#1302) waits on the owner the
-  // same way: the reference lands with its Terraform run, and the monthly
-  // audience timer stays quiet (one log line, no writes) until
-  // CLOUDFLARE-ANALYTICS-TOKEN is pasted on Integrations -> Keys. Take it
-  // off when the owner seeds it.
-  [
-    "CLOUDFLARE_ANALYTICS_TOKEN",
-    "Cloudflare read-only analytics token, unseeded until the owner mints it and seeds CLOUDFLARE-ANALYTICS-TOKEN on Integrations -> Keys",
-  ],
-  // The Cloudflare admin token (#1905) waits on the owner the same way: the
-  // reference lands with its Terraform run, and the Networking page says it
-  // is not set up (and changes nothing) until CLOUDFLARE-ADMIN-TOKEN is
-  // pasted on Integrations -> Keys. Take it off when the owner seeds it.
-  [
-    "CLOUDFLARE_ADMIN_TOKEN",
-    "Cloudflare admin token for the Networking page, unseeded until the owner makes it (one zone, one-year expiry) and seeds CLOUDFLARE-ADMIN-TOKEN on Integrations -> Keys",
-  ],
   // The visitor session broker's Coder token (#1403) waits on the owner too:
   // the reference lands with its Terraform run, and until the owner has minted
   // the token in Coder and pasted it as CODER-BROKER-TOKEN on Integrations ->
@@ -70,6 +53,12 @@ export const EXPECTED_UNRESOLVED = new Map([
   // sweepVisitorSessions timer logs one Warning and calls nothing. Take it off
   // when the owner seeds it, and from then on an unresolved one is a real
   // finding.
+  // CLOUDFLARE_ANALYTICS_TOKEN (#1302), CLOUDFLARE_ADMIN_TOKEN (#1905),
+  // AIKIDO_CLIENT_ID and AIKIDO_CLIENT_SECRET (#2119) were here from their
+  // Terraform runs until the owner seeded them on Integrations -> Keys; the
+  // monitor's run of 2026-12-05 06:38 UTC reported all four as resolving while
+  // still listed. They must resolve from now on, so an unresolved one is a
+  // real finding.
   [
     "CODER_BROKER_TOKEN",
     "Coder broker token for visitor lab sessions, unseeded until the owner mints it in Coder and seeds CODER-BROKER-TOKEN on Integrations -> Keys",

@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { resolveMediaUrl } from '@/lib/functionsBase';
+import { inUseBadgeWords } from '../imageDetails/imageDetailsFields';
 import {
   imageState,
   inputClass,
@@ -116,7 +117,7 @@ function SamplePanel({ set, prompts, busy, state, actions }) {
   const options = sampleOptions(prompts);
   const locked = state.sampling || busy || Boolean(set?.archivedAt);
   return (
-    <div className="rounded-lg border border-border p-3">
+    <div className="rounded-xl border border-border p-4">
       <p className="flex items-center gap-1 text-sm font-semibold">
         <Sparkles className="h-4 w-4" aria-hidden="true" /> Generate a sample from this set
       </p>
@@ -157,7 +158,7 @@ function SamplePanel({ set, prompts, busy, state, actions }) {
 
 function ImageTile({ image, onOpen }) {
   return (
-    <li className="overflow-hidden rounded-lg border border-border">
+    <li className="overflow-hidden rounded-xl border border-border">
       <button
         type="button"
         className="block w-full focus:outline-none focus:ring-2 focus:ring-ring"
@@ -174,7 +175,7 @@ function ImageTile({ image, onOpen }) {
       <div className="space-y-1 p-2 text-xs">
         <div className="flex flex-wrap gap-1">
           <StatusBadge status={imageState(image)} size="xs" />
-          {image.usageCount > 0 && <Badge variant="secondary">In use ({image.usageCount})</Badge>}
+          {inUseBadgeWords(image) && <Badge variant="secondary">{inUseBadgeWords(image)}</Badge>}
           {image.slot && <Badge variant="outline">{image.slot}</Badge>}
         </div>
         <p className="truncate text-muted-foreground">

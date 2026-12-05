@@ -103,7 +103,7 @@ describe('the Key Vault part is the catalogue, whole', () => {
     });
     expect(entry.source).toEqual({ secret: 'COMMUNITY-DAYS-API-KEY' });
     expect(entry.issuer).toMatch(/Community Days/);
-    expect(entry.consumer).toMatch(/Speaking hub/);
+    expect(entry.consumer).toMatch(/Speaking page/);
     // The rotation sentence says where to paste, to test, and to delete the old key.
     expect(entry.rotate).toMatch(/Integrations → Keys/);
     expect(entry.rotate).toMatch(/Test/);
@@ -193,6 +193,9 @@ describe('the issue’s list', () => {
         // #1848: Firecrawl is a paid service; its key has no expiry at the
         // vendor, so it takes the owner's 180-day rule.
         'kv-firecrawl-api-key',
+        // The Aikido API app the site reads findings with. Aikido states no
+        // expiry; the 180-day rule.
+        'kv-aikido-client-secret',
         'gh-manifest-app-private-key',
         'gh-claude-code-oauth-token',
         'gh-copilot-review-app-private-key',

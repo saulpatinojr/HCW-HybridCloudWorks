@@ -354,7 +354,10 @@ describe('the duty tabs', () => {
   it('Settings shows image rules, verification sources and the hidden list', async () => {
     searchParams = 'tab=settings';
     render(<CertificationsPage />);
-    expect(await panel().findByText(/Hidden from the About page \(1\)/)).toBeInTheDocument();
+    // Was "Hidden from the About page" (#1951: three words at most).
+    expect(
+      await panel().findByRole('heading', { name: 'Hidden from About (1)' })
+    ).toBeInTheDocument();
     expect(panel().getByText('Image rules')).toBeInTheDocument();
     expect(panel().getByText('No verify URL (3)')).toBeInTheDocument();
     expect(panel().getByText('Terraform Associate')).toBeInTheDocument();

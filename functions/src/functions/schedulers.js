@@ -23,8 +23,9 @@
  * `refreshToolServiceCacheScheduled`, demoted with Cloud Tools (T-322) and
  * returned as `refreshToolServiceCache` in cloud-tools-jobs.js (#613), where
  * it enqueues the refresh as a platform job rather than running it inline.
- * Two delete blobs — `cleanupTempStorage`, `cleanupUnusedCertImages` — and
- * both are dry-run until their own `*_DELETE=true` setting (T-302).
+ * Three delete blobs — `cleanupTempStorage`, `cleanupUnusedCertImages`,
+ * `cleanupUnusedMirrorImages` — and each is dry-run until its own
+ * `*_DELETE=true` setting (T-302).
  *
  * Every handler builds its dependencies per invocation, not at module load:
  * this file is imported by index.js on every cold start, including for
@@ -46,11 +47,14 @@ import { createPublishingWatchdog } from '../lib/timers/publishing-watchdog.js';
 import { createLinkCheck } from '../lib/timers/link-check.js';
 import { createCertReverify } from '../lib/timers/cert-reverify.js';
 import { createCertImageCleanup } from '../lib/timers/cert-image-cleanup.js';
+import { createMirrorImageCleanup, mirrorCleanupStorage } from '../lib/timers/mirror-image-cleanup.js';
 import { createSkillsHubScrape } from '../lib/timers/skills-hub.js';
 import { createMcpTokenRefresh } from '../lib/timers/mcp-token-refresh.js';
 import { createAgentHealthCheck } from '../lib/timers/agent-health.js';
 import { createDeliveryMonitorWatch } from '../lib/timers/delivery-monitor-watch.js';
+import { createServerDeployWatch } from '../lib/server-deploy/watch.js';
 import { createCostWatch } from '../lib/cost/watch.js';
+import { createSecurityFindingsWatch } from '../lib/security-findings/watch.js';
 import { createMainHistoryReader } from '../lib/labs/drift.js';
 import { createCoderStatusHandlers } from '../lib/labs/coder-status.js';
 import { createTempStorageCleanup } from '../lib/timers/temp-storage.js';
@@ -229,6 +233,15 @@ timer('cleanupUnusedCertImages', 'CLEANUP_UNUSED_CERT_IMAGES', '0 0 5 * * *', (c
   createCertImageCleanup({ store, storage: storage(), log: context }).run()
 );
 
+timer('cleanupUnusedMirrorImages', 'CLEANUP_UNUSED_MIRROR_IMAGES', '0 15 5 * * *', (context) =>
+  // #1977: talk and older-blog pictures the image mirror downloaded that no
+  // record names any more. Dry-run until MIRROR_IMAGE_CLEANUP_DELETE=true.
+  // Its own storage object: it needs the head read and the conditional
+  // delete (a file rewritten since the list is kept) and the account
+  // address, which the shared storage() above does not carry.
+  createMirrorImageCleanup({ store, storage: mirrorCleanupStorage(blobStorage), log: context }).run()
+);
+
 // ── Certifications ───────────────────────────────────────────────────────────
 
 timer('reVerifyCertifications', 'REVERIFY_CERTIFICATIONS', '0 0 0 * * 0', (context) => {
@@ -292,9 +305,14 @@ timer('checkAgentHealth', 'CHECK_AGENT_HEALTH', '0 */5 * * * *', (context) =>
   // monitor's own runs are read from GitHub's public API and the owner is
   // told on Telegram when it goes red or back to green
   // (timers/delivery-monitor-watch.js; no GitHub secret, no new timer).
+  // Then, once an hour, whether server code on main is waiting for a deploy,
+  // for the Dashboard and the Telegram reminder (server-deploy/watch.js,
+  // #1971; the same public API, no secret, no new timer).
   // Last, the Cost page's snapshot is refreshed every few hours and a budget,
   // credit or renewal warning is said once on Telegram (cost/watch.js, ADR
-  // 0039; same reasoning, no new timer).
+  // 0039; same reasoning, no new timer). And every six hours Aikido's open
+  // findings are read for the Dashboard, and said once on Telegram while
+  // critical, high or past-due ones are open (security-findings/watch.js).
   createAgentHealthCheck({
     store,
     notifier: createNotifier({ store, log: context }),
@@ -306,7 +324,13 @@ timer('checkAgentHealth', 'CHECK_AGENT_HEALTH', '0 */5 * * * *', (context) =>
       notifier: createNotifier({ store, log: context }),
       log: context,
     }),
+    deployWatch: createServerDeployWatch({ store, log: context }),
     costWatch: createCostWatch({
+      store,
+      notifier: createNotifier({ store, log: context }),
+      log: context,
+    }),
+    securityWatch: createSecurityFindingsWatch({
       store,
       notifier: createNotifier({ store, log: context }),
       log: context,

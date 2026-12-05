@@ -21,7 +21,7 @@ document remembers its last ten versions so a change can be undone.
 
 ## What goes here, and what does not
 
-The Ambassador hub has an **Evidence** tab too, and the two are easy to mix up.
+The Ambassador page has an **Evidence** tab too, and the two are easy to mix up.
 They are separate on purpose.
 
 | | **Doc Vault** | **Ambassador → Evidence** |

@@ -18,6 +18,7 @@ import {
   msOf,
   seconds,
 } from './canary-model.js';
+import { isLostWriteRace } from '../cosmos-precondition.js';
 
 const readState = (deps) => deps.store.readDoc('admin_config', LAB_CANARY_DOC_ID, ADMIN_CONFIG_PARTITION);
 
@@ -55,7 +56,7 @@ async function reserve(deps, jobId) {
       else await deps.store.createDoc('admin_config', next);
       return true;
     } catch (error) {
-      if (error?.code !== 412 && error?.code !== 409) throw error;
+      if (!isLostWriteRace(error)) throw error;
     }
   }
   throw Object.assign(new Error('The lab canary record kept changing while it was reserved'), {
@@ -140,7 +141,7 @@ async function record(deps, outcome) {
       else await deps.store.createDoc('admin_config', next);
       return next;
     } catch (error) {
-      if (error?.code !== 412 && error?.code !== 409) throw error;
+      if (!isLostWriteRace(error)) throw error;
     }
   }
   throw Object.assign(new Error('The lab canary record kept changing while it was written'), {

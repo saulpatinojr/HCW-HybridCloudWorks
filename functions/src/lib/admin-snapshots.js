@@ -37,6 +37,7 @@ import {
   summarizeDashboardItems,
   toMillis,
 } from "./admin-snapshot-classify.js";
+import { isLostWriteRace } from "./cosmos-precondition.js";
 
 export {
   DASHBOARD_STATS_DOC_ID,
@@ -288,8 +289,7 @@ const seedFromStats = (stats, totalDocs) => {
 
 /** Times a Recount scans again when the change feed overtakes it. */
 const RECOUNT_ATTEMPTS = 3;
-const isWriteConflict = (error) =>
-  [409, 412].includes(error?.code ?? error?.statusCode);
+const isWriteConflict = (error) => isLostWriteRace(error);
 
 /**
  * One Recount: the counters' ETag, the scan, the markers, then the counters,

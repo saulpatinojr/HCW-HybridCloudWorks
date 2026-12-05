@@ -104,7 +104,7 @@ function HistoryToggle({ history, showHistory, onToggle }) {
 
 function HistoryList({ history, onRestore }) {
   return (
-    <ol className="space-y-2 rounded-lg border border-border p-3 text-xs">
+    <ol className="space-y-2 rounded-xl border border-border p-3 text-xs">
       {history.map((entry) => (
         <li key={`${entry.version}-${entry.savedAt}`} className="space-y-1">
           <p className="font-medium">

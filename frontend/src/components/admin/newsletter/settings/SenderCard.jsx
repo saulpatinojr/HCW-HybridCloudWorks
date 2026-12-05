@@ -8,7 +8,8 @@
  *   PUT cms/newsletter-sender { from }   publisher
  */
 import React, { useEffect, useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -65,18 +66,15 @@ export default function SenderCard() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Sender</CardTitle>
-        <CardDescription>
-          The From address on every newsletter, test send and confirmation email. It must be on a
-          domain Resend sends from; the default is always allowed, another domain must be verified
-          in Resend first.
-        </CardDescription>
-      </CardHeader>
+      <CardHeading title="Sender" titleClassName="text-base">
+        The From address on every newsletter, test send and confirmation email. It must be on a
+        domain Resend sends from: the default is always allowed, and another domain must be verified
+        in Resend first (Sending domains, below).
+      </CardHeading>
       <CardContent>
         {loading && <Spinner size="sm" label="Loading sender" className="justify-start" />}
         {!loading && loadError && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="mb-0 text-sm text-destructive">
             The sender could not be read: {loadError}
           </p>
         )}
@@ -91,7 +89,7 @@ export default function SenderCard() {
                 placeholder={stored.defaultFrom}
                 aria-describedby="nl-sender-help"
               />
-              <p id="nl-sender-help" className="text-xs text-muted-foreground">
+              <p id="nl-sender-help" className="mb-0 break-words text-xs text-muted-foreground">
                 {stored.isDefault ? 'Using the default. ' : `Currently ${stored.from}. `}
                 Write it as <code>Name &lt;address@{stored.sendingDomain}&gt;</code>, or leave empty
                 for the default.
@@ -109,7 +107,7 @@ export default function SenderCard() {
               {notice && (
                 <p
                   role={notice.ok ? 'status' : 'alert'}
-                  className={`text-sm ${notice.ok ? 'text-ok' : 'text-destructive'}`}
+                  className={`mb-0 text-sm ${notice.ok ? 'text-ok' : 'text-destructive'}`}
                 >
                   {notice.message}
                 </p>

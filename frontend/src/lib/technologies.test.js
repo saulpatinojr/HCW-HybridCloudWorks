@@ -12,6 +12,7 @@ import { PROVIDER_OPTIONS } from '@/config/admin';
 import * as talkModel from '@/components/admin/speaking-events/eventModel';
 import {
   TECHNOLOGY_OPTIONS,
+  chosenTechnologyOptions,
   cleanTechnologies,
   sameTechnologies,
   technologiesChange,
@@ -79,5 +80,15 @@ describe('technologiesChange: the part of a save that names technologies', () =>
     expect(technologiesChange({ technologies: ['Example Cloud'] }, { technologies: [] })).toEqual(
       {}
     );
+  });
+});
+
+describe('chosenTechnologyOptions (#1967)', () => {
+  it('gives the chosen entries with the form’s labels, in the list’s order', () => {
+    expect(chosenTechnologyOptions(['Terraform', 'Aws', 'Aws', 'Nope'])).toEqual([
+      { value: 'Aws', label: 'AWS' },
+      { value: 'Terraform', label: 'Terraform' },
+    ]);
+    expect(chosenTechnologyOptions(undefined)).toEqual([]);
   });
 });

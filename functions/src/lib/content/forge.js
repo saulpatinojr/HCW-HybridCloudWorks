@@ -40,6 +40,7 @@ import {
   sumForgeUsage,
 } from './forge-artifacts.js';
 import { bumpForgeStats, fetchPublishedCorpus, saveForgeOutcome } from './forge-store.js';
+import { isLostWriteRace, isPreconditionFailed } from '../cosmos-precondition.js';
 
 // The pure steps are in forge-artifacts.js and the corpus, counters and save
 // in forge-store.js; re-exported here so callers keep one door.
@@ -137,7 +138,7 @@ async function claimInPlace(store, { day, cap, enforce }) {
     // day rolled over or we are genuinely at the limit, and only a read
     // can tell which. Anything else is a real fault; a budget that fails
     // open on an unknown error is not a budget.
-    if (err?.code !== 404 && err?.code !== 412) throw err;
+    if (err?.code !== 404 && !isPreconditionFailed(err)) throw err;
     return null;
   }
 }
@@ -179,7 +180,7 @@ async function claimByRollover(store, { todayKey, day, cap, enforce, date }) {
     }
     return { claimed: true, forgedToday: 1 };
   } catch (err) {
-    if (err?.code !== 409 && err?.code !== 412) throw err;
+    if (!isLostWriteRace(err)) throw err;
     return null;
   }
 }

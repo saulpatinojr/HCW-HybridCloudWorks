@@ -13,7 +13,8 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Download, Loader2, Plus } from 'lucide-react';
 import EventForm from './EventForm';
-import { ManualEntriesTable, SectionHeading } from './EventTables';
+import { SectionHeading } from '@/components/admin/shared/CardHeading';
+import { ManualEntriesTable, TableGroupHeading } from './EventTables';
 import { Dismissible, ReadsStatus, RefreshButton, allLanded, refreshAll } from './TabParts';
 import { canListRows } from './SessionsTab';
 import { syncDifferences } from './eventModel';
@@ -35,10 +36,10 @@ function NameList({ title, events }) {
   if (events.length === 0) return null;
   return (
     <div>
-      <p className="text-xs font-medium text-muted-foreground">{title}</p>
+      <p className="mb-0 text-xs font-medium text-muted-foreground">{title}</p>
       <ul className="mt-1 list-disc pl-5 text-sm">
         {events.map((se) => (
-          <li key={se.id}>
+          <li key={se.id} className="break-words">
             {se.name} <span className="text-xs text-muted-foreground">#{se.id}</span>
           </li>
         ))}
@@ -54,9 +55,9 @@ function SessionizeSource({ sessionize, stored }) {
     // Nothing to compare against: the sync button is disabled above, and the
     // stored rows are all listed as manual entries below until Sessionize answers.
     return (
-      <section className="space-y-3 rounded-lg border border-border p-4">
-        <SectionHeading>Sessionize</SectionHeading>
-        <p className="text-sm text-muted-foreground">
+      <section className="space-y-3 rounded-xl border border-border p-4">
+        <TableGroupHeading>Sessionize</TableGroupHeading>
+        <p className="text-sm text-muted-foreground last:mb-0">
           Sessionize could not be read, so this page cannot say what a sync would change. Every
           stored row is listed below meanwhile.
         </p>
@@ -64,14 +65,16 @@ function SessionizeSource({ sessionize, stored }) {
     );
   }
   return (
-    <section className="space-y-3 rounded-lg border border-border p-4">
-      <SectionHeading>Sessionize</SectionHeading>
+    <section className="space-y-3 rounded-xl border border-border p-4">
+      <TableGroupHeading>Sessionize</TableGroupHeading>
       <p className="text-sm text-muted-foreground">
         {plural(sessionize.data.length, 'event')} read live from Sessionize
         {readAt ? ` at ${readAt}` : ''}.
       </p>
       {toCreate.length === 0 && toPatch.length === 0 ? (
-        <p className="text-sm">Stored records match Sessionize: a sync would change nothing.</p>
+        <p className="text-sm last:mb-0">
+          Stored records match Sessionize: a sync would change nothing.
+        </p>
       ) : (
         <div className="space-y-3">
           <p className="text-sm">
@@ -87,16 +90,25 @@ function SessionizeSource({ sessionize, stored }) {
 }
 
 function ManualSource({ rows, editor, sessionizeDown }) {
+  const title = sessionizeDown ? 'Stored rows' : 'Manual entries';
   return (
-    <section>
-      <SectionHeading>
-        {sessionizeDown ? 'Stored rows' : 'Manual Entries — Stored Only'} (
-        {rows.manualEntries.length})
+    <section className="space-y-3">
+      {/* Was "Manual Entries — Stored Only" (#1951: three words at most);
+          what "stored only" meant is behind the question mark. */}
+      <SectionHeading
+        as="h2"
+        className="uppercase tracking-wide text-muted-foreground"
+        title={title}
+        aside={` (${rows.manualEntries.length})`}
+      >
+        {sessionizeDown
+          ? 'Every stored row, listed here while Sessionize cannot be read.'
+          : 'Stored rows that no Sessionize event matches: talks you added yourself with Manual Entry. They are kept only on this site.'}
       </SectionHeading>
       {rows.manualEntries.length > 0 ? (
         <ManualEntriesTable rows={rows.manualEntries} editor={editor} />
       ) : (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground last:mb-0">
           No manual entries. Add one for a session Sessionize does not list.
         </p>
       )}
@@ -137,7 +149,7 @@ export default function SourcesTab({ data, editor, sync }) {
   const { sessionize, stored } = data;
   const reads = [sessionize, stored];
   return (
-    <div className="space-y-6 pt-4">
+    <div className="space-y-4">
       <SourcesToolbar reads={reads} sync={sync} editor={editor} />
       {sync.error && <Dismissible onDismiss={sync.dismissError}>{sync.error}</Dismissible>}
       {sync.result && <SyncResult result={sync.result} onDismiss={sync.dismissResult} />}
@@ -145,7 +157,7 @@ export default function SourcesTab({ data, editor, sync }) {
       {editor.isOpen && <EventForm editor={editor} />}
       <ReadsStatus reads={reads} label="sources" />
       {canListRows(sessionize, stored) && (
-        <div className="space-y-8">
+        <div className="space-y-4">
           <SessionizeSource sessionize={sessionize} stored={stored} />
           <ManualSource
             rows={data.rows}

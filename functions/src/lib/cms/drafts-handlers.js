@@ -76,6 +76,7 @@ import {
   stripHiddenOrigins,
   resolveOriginRef,
 } from "../page-links/origin-ref.js";
+import { isAlreadyExists, isPreconditionFailed } from "../cosmos-precondition.js";
 
 /** Who to record as the editor: the first identity the sign-in carries. */
 export const editorOf = (user = {}) =>
@@ -226,7 +227,7 @@ function readEtag(body) {
 }
 
 const isPreconditionFailure = (error) =>
-  error?.code === 412 || error?.code === 404;
+  isPreconditionFailed(error) || error?.code === 404;
 
 // ── the store, under the etag ──────────────────────────────────────────────
 // Module-level functions over `deps` (the factory's injected store, clock,
@@ -610,7 +611,7 @@ async function createFromMarkdown(deps, { request, user }) {
   const created = await deps.store.createDoc("content", doc).then(
     (stored) => stored || doc,
     (error) => {
-      if (error?.code === 409) return null;
+      if (isAlreadyExists(error)) return null;
       throw error;
     },
   );

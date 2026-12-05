@@ -25,7 +25,7 @@ vi.mock('@azure/identity', () => ({ DefaultAzureCredential: class {} }));
 
 const { patchDoc } = await import('./cosmos-client.js');
 const shared = await import('./cosmos-precondition.js');
-const { isPreconditionFailed } = shared;
+const { isAlreadyExists, isLostWriteRace, isPreconditionFailed } = shared;
 
 /** An error carrying the given fields, as a library would throw it. */
 const errorWith = (fields) => Object.assign(new Error('the write was refused'), fields);
@@ -35,8 +35,8 @@ describe('isPreconditionFailed', () => {
     expect(isPreconditionFailed(errorWith({ code: 412 }))).toBe(true);
   });
 
-  it('is the only thing the file exports, so no other file can compare with the number by name', () => {
-    expect(Object.keys(shared)).toEqual(['isPreconditionFailed']);
+  it('isAlreadyExists and isLostWriteRace are all the file exports, so no other file can compare with a number by name', () => {
+    expect(Object.keys(shared).sort()).toEqual(['isAlreadyExists', 'isDatabasePreconditionFailed', 'isLostWriteRace', 'isPreconditionFailed']);
   });
 
   it('is true for 412 in `statusCode`, the name the other Azure libraries use', () => {
@@ -63,6 +63,64 @@ describe('isPreconditionFailed', () => {
     for (const value of [null, undefined, '', 0, 412, 'precondition failed', {}]) {
       expect(isPreconditionFailed(value)).toBe(false);
     }
+  });
+});
+
+describe('isDatabasePreconditionFailed', () => {
+  it("is true for the database's 412 in `code` only, not file storage's 412 in `statusCode`", () => {
+    expect(shared.isDatabasePreconditionFailed(errorWith({ code: 412 }))).toBe(true);
+    expect(shared.isDatabasePreconditionFailed(errorWith({ code: 'LeaseIdMissing', statusCode: 412 }))).toBe(false);
+    expect(shared.isDatabasePreconditionFailed(errorWith({ statusCode: 412 }))).toBe(false);
+    expect(shared.isDatabasePreconditionFailed(errorWith({ code: 409 }))).toBe(false);
+    expect(shared.isDatabasePreconditionFailed(undefined)).toBe(false);
+  });
+});
+
+describe('isAlreadyExists', () => {
+  it('is true for 409 in `code` or `statusCode`, and for nothing else', () => {
+    expect(isAlreadyExists(errorWith({ code: 409 }))).toBe(true);
+    expect(isAlreadyExists(errorWith({ statusCode: 409 }))).toBe(true);
+    // 412 is not "already there": a create-only caller stays as narrow as it was.
+    for (const code of [412, 404, 500, 0, '409']) expect(isAlreadyExists(errorWith({ code })), String(code)).toBe(false);
+    for (const value of [null, undefined, 409, {}]) expect(isAlreadyExists(value)).toBe(false);
+  });
+
+  it("recognises the tests' shared store refusing a create whose id is already taken", async () => {
+    const store = memoryStore({ 'content/record-1': { id: 'record-1', title: 'first' } });
+    const taken = await store.createDoc('content', { id: 'record-1', title: 'second' }).catch((error) => error);
+    expect(isAlreadyExists(taken)).toBe(true);
+  });
+});
+
+describe('isLostWriteRace', () => {
+  it('is true for 412 (changed since the read) and 409 (created since a read that found none), in either field', () => {
+    for (const status of [412, 409]) {
+      expect(isLostWriteRace(errorWith({ code: status })), `code ${status}`).toBe(true);
+      expect(isLostWriteRace(errorWith({ statusCode: status })), `statusCode ${status}`).toBe(true);
+    }
+  });
+
+  it('is false for the answers that mean something else', () => {
+    // 404: the record is gone, which a caller that cares names beside its call.
+    for (const code of [404, 424, 500, 0]) {
+      expect(isLostWriteRace(errorWith({ code }))).toBe(false);
+      expect(isLostWriteRace(errorWith({ statusCode: code }))).toBe(false);
+    }
+  });
+
+  it('reads the number only, like isPreconditionFailed', () => {
+    expect(isLostWriteRace(errorWith({ code: '409' }))).toBe(false);
+    expect(isLostWriteRace(new Error('409 Conflict'))).toBe(false);
+    expect(isLostWriteRace(errorWith({ status: 409 }))).toBe(false);
+    for (const value of [null, undefined, '', 409, {}]) expect(isLostWriteRace(value)).toBe(false);
+  });
+
+  it("recognises the tests' shared store refusing a create whose id is already taken", async () => {
+    const store = memoryStore({ 'content/record-1': { id: 'record-1', title: 'first' } });
+    const taken = await store.createDoc('content', { id: 'record-1', title: 'second' }).catch((error) => error);
+    expect(taken).toBeInstanceOf(Error);
+    expect(isLostWriteRace(taken)).toBe(true);
+    expect(isPreconditionFailed(taken)).toBe(false);
   });
 });
 

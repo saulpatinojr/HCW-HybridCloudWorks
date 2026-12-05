@@ -18,7 +18,8 @@ import {
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -244,14 +245,12 @@ function UrlIntake({ onStart, onQueueAdd, queueBusy }) {
 
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base">Forge from a URL</CardTitle>
-        <CardDescription>
-          One URL continues to the brief as before. Paste several, or import .html files saved from
-          a browser, and each becomes a row below; Add all sends them to the Forge Studio Queue,
-          where their fields are completed one at a time or together.
-        </CardDescription>
-      </CardHeader>
+      {/* Was "Forge from a URL" (#1951: three words at most). */}
+      <CardHeading title="From a URL" titleClassName="text-base" about="Forge from a URL">
+        One URL continues to the brief as before. Paste several, or import .html files saved from a
+        browser, and each becomes a row below; Add all sends them to the Forge Studio Queue, where
+        their fields are completed one at a time or together.
+      </CardHeading>
       <CardContent className="space-y-3">
         <form
           className="flex flex-col gap-2"
@@ -418,7 +417,7 @@ export default function StartTab({
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {START_MODES.map((mode) => {
           const Icon = ICONS[mode.id];
           const active = picking === mode.id;
@@ -454,13 +453,10 @@ export default function StartTab({
 
       {picking === 'template' && (
         <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Pick a format</CardTitle>
-            <CardDescription>
-              The forge rotates formats on its own; the one you pick is written into the brief as
-              the requested shape and guides the draft.
-            </CardDescription>
-          </CardHeader>
+          <CardHeading title="Pick a format" titleClassName="text-base">
+            The forge rotates formats on its own; the one you pick is written into the brief as the
+            requested shape and guides the draft.
+          </CardHeading>
           <CardContent>
             <TemplatePicker
               formats={formats}
@@ -472,13 +468,13 @@ export default function StartTab({
 
       {picking === 'existing' && (
         <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Pick the piece to repurpose</CardTitle>
-            <CardDescription>
+          {/* Was "Pick the piece to repurpose" (#1951: three words at most).
+              What picking does stays in view, beside the list. */}
+          <CardHeading title="Pick a piece" titleClassName="text-base" />
+          <CardContent className="space-y-2">
+            <p className="text-sm text-muted-foreground">
               Its text is copied into a new draft as source material. The original stays as it is.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+            </p>
             <ExistingPicker
               onPick={(item) =>
                 onStart('existing', {

@@ -19,10 +19,16 @@ const TYPE_LABELS = {
   framework: 'Framework',
   architecture: 'Architecture',
   coder_corner: 'Coder Corner',
+  interview: 'Interview',
   news: 'News',
   blog: 'Blog',
 };
 
+/**
+ * The type's name as a reader says it ("Coder Corner", not `coder_corner`).
+ * Live Pages and the Editor list both show it, so a piece's type reads the
+ * same on both (#2064).
+ */
 export function getTypeLabel(item) {
   return TYPE_LABELS[getCanonicalContentType(item)] || 'Blog';
 }

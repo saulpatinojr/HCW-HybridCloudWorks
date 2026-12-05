@@ -262,9 +262,20 @@ export default function AdminAuthGuard({ children }) {
               <Button variant="outline" onClick={handleSignOut}>
                 Sign out
               </Button>
-              {bootstrapMessage && (
-                <p className="text-xs text-muted-foreground">{bootstrapMessage}</p>
-              )}
+              {/* A refused attempt is the bad colour and an alert; a granted one
+                  is the ok colour and a status line, so a screen reader says
+                  either when it appears (#2029). Both colours are set for the
+                  whole page, so they read before the admin palette is on. */}
+              {bootstrapMessage &&
+                (bootstrapDenied ? (
+                  <p role="alert" className="text-xs text-bad">
+                    {bootstrapMessage}
+                  </p>
+                ) : (
+                  <p role="status" className="text-xs text-ok">
+                    {bootstrapMessage}
+                  </p>
+                ))}
             </div>
           </CardContent>
         </Card>

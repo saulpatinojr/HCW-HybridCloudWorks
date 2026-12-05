@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardHeader, CardTitle, CardContent, CardSize } from '@/components/ui/card';
+import { Card, CardContent, CardSize } from '@/components/ui/card';
 import { Eye, Code, DollarSign, Layers, FileText, Plus, Trash2, MousePointer } from 'lucide-react';
 import InteractiveDiagram from '@/components/widgets/InteractiveDiagram';
 import DiagramSourcePanel from '@/components/admin/architecture/DiagramSourcePanel';
@@ -14,6 +14,7 @@ import ReviewBoardShell, {
 } from '@/components/admin/ReviewBoardShell';
 import { useResolvedHotspots } from '@/hooks/useResolvedHotspots';
 import ArticleTopicSelect from '@/components/admin/shared/ArticleTopicSelect';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import {
   hasPublishedAddress,
   PUBLISHED_ADDRESS_HINT,
@@ -61,6 +62,10 @@ export function initialBlueprintForm(blog) {
     diagramXml: [['diagramXml'], ''],
   });
 }
+
+/** The Infrastructure tab's card and its content; exported for their test. */
+export const IAC_CARD = 'flex h-full flex-col';
+export const IAC_CONTENT = 'min-h-0 flex-1 p-0';
 
 const COORDINATES = [
   ['x', 'X %'],
@@ -167,11 +172,12 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
   const aside = (
     <>
       <Card className="bg-card/50">
-        <CardHeader>
-          <CardTitle className="text-sm font-semibold flex items-center gap-2">
-            <Eye className="h-4 w-4" /> Blueprint Diagram
-          </CardTitle>
-        </CardHeader>
+        <CardHeading
+          icon={Eye}
+          title="Blueprint Diagram"
+          titleClassName="text-sm font-semibold"
+          iconClassName="h-4 w-4"
+        />
         <CardContent>
           {formData.diagramUrl ? (
             <div className="border border-dashed border-border rounded-lg overflow-hidden bg-muted/20">
@@ -183,7 +189,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
             </div>
           ) : (
             <div className="aspect-video bg-muted/20 rounded-lg flex items-center justify-center border border-dashed border-border">
-              <p className="text-xs text-muted-foreground">No diagram URL</p>
+              <p className="mb-0 text-xs text-muted-foreground">No diagram URL</p>
             </div>
           )}
 
@@ -209,19 +215,22 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
 
       {/* Hotspots Editor */}
       <Card className="bg-card/50">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-semibold flex justify-between items-center">
-            <span className="flex items-center gap-2">
-              <MousePointer className="h-4 w-4" /> Interactive Hotspots
-            </span>
+        <CardHeading
+          icon={MousePointer}
+          title="Interactive Hotspots"
+          titleClassName="text-sm font-semibold"
+          iconClassName="h-4 w-4"
+          actions={
             <Button size="xs" variant="outline" onClick={addHotspot} className="h-6">
               <Plus className="h-3 w-3 mr-1" /> Add
             </Button>
-          </CardTitle>
-        </CardHeader>
+          }
+        />
         <CardContent className="space-y-4">
           {formData.hotspots.length === 0 && (
-            <p className="text-xs text-muted-foreground italic">No hotspots defined yet.</p>
+            <p className="last:mb-0 text-xs text-muted-foreground italic">
+              No hotspots defined yet.
+            </p>
           )}
           {formData.hotspots.map((spot, index) => (
             <div
@@ -276,9 +285,10 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
 
       {/* Audit / Metadata Card */}
       <Card className="bg-card/50">
-        <CardHeader>
-          <CardTitle className="text-sm font-semibold text-muted-foreground">Metadata</CardTitle>
-        </CardHeader>
+        <CardHeading
+          title="Metadata"
+          titleClassName="text-sm font-semibold text-muted-foreground"
+        />
         <CardContent className="space-y-4">
           <MetadataSelect
             id="cloudProvider"
@@ -348,7 +358,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
       content: (
         <>
           <Card>
-            <CardContent className="pt-6">
+            <CardContent className="pt-4">
               <label htmlFor="arch-promise" className="text-sm font-medium">
                 Hero Promise (One-Line Summary)
               </label>
@@ -371,9 +381,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
             help="One step per line"
           />
           <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">Key Services (JSON: name, icon, role)</CardTitle>
-            </CardHeader>
+            <CardHeading title="Key Services (JSON: name, icon, role)" titleClassName="text-sm" />
             <CardContent>
               <Textarea
                 value={JSON.stringify(formData.keyServices || [], null, 2)}
@@ -448,7 +456,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
       content: (
         <>
           <Card>
-            <CardContent className="pt-6">
+            <CardContent className="pt-4">
               <label htmlFor="estimatedCost" className="text-sm font-medium">
                 Estimated Monthly Cost
               </label>
@@ -464,9 +472,7 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
             </CardContent>
           </Card>
           <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">Cost Breakdown (JSON)</CardTitle>
-            </CardHeader>
+            <CardHeading title="Cost Breakdown (JSON)" titleClassName="text-sm" />
             <CardContent>
               <Textarea
                 value={JSON.stringify(formData.costAnalysis?.breakdown || [], null, 2)}
@@ -492,12 +498,16 @@ export default function ArchitectureReviewBoard({ blog, onSave, onPublish, savin
       icon: Code,
       className: 'mt-0 h-full',
       content: (
-        <Card className="h-full">
-          <CardHeader className="flex flex-row items-center justify-between py-2">
-            <CardTitle className="text-sm">Terraform / HCL</CardTitle>
-            <Badge variant="outline">HCL</Badge>
-          </CardHeader>
-          <CardContent className="h-full p-0">
+        // A column, so the text box takes the height left under the heading;
+        // `h-full` on the content made it the whole card's height and the box
+        // ran 37px past the card's bottom edge (#2054, item 17).
+        <Card className={IAC_CARD}>
+          <CardHeading
+            title="Terraform / HCL"
+            titleClassName="text-sm"
+            actions={<Badge variant="outline">HCL</Badge>}
+          />
+          <CardContent className={IAC_CONTENT}>
             <Textarea
               value={formData.terraformCode}
               onChange={(e) => handleChange('terraformCode', e.target.value)}

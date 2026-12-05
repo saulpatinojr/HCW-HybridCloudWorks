@@ -8,19 +8,22 @@
  * answer HEAD with 404 while serving the same URL over GET.
  */
 import { digestDateOf, mergeDigest, raiseAlert } from './workflow-records.js';
+import { ADDRESS_SELECT, pieceAddress } from '../cms/piece-address.js';
 
 const CONCURRENCY = 8;
 const PROBE_TIMEOUT_MS = 10000;
 
+/**
+ * What one live piece asks the check to probe: its page, at the address the
+ * one rule gives (cms/piece-address.js, #1991), and its source. Until #1991
+ * the page's address was worked out here with no `blogUrl` and no
+ * provider-and-slug step, so a piece reachable only that way was never
+ * checked, and a path stored in `slugPageUrl` was probed as a relative
+ * address and reported dead.
+ */
 export function collectLiveLinkTargets(data, docId) {
   const targets = [];
-  const publicUrl =
-    data.slugPageUrl ||
-    data.publishedUrl ||
-    data.publicUrl ||
-    (data.curatedSubpagePath
-      ? `https://hybridcloudworks.com${String(data.curatedSubpagePath).startsWith('/') ? data.curatedSubpagePath : `/${data.curatedSubpagePath}`}`
-      : null);
+  const publicUrl = pieceAddress(data);
   if (publicUrl) targets.push({ docId, kind: 'page', url: publicUrl });
   const sourceUrl = String(data.sourceUrl || data.url || '').trim();
   if (/^https?:\/\//i.test(sourceUrl)) targets.push({ docId, kind: 'source', url: sourceUrl });
@@ -66,7 +69,7 @@ export function createLinkCheck({
   async function run() {
     const rows = await store.queryDocs(
       'content',
-      'SELECT TOP 300 c.id, c.slugPageUrl, c.publishedUrl, c.publicUrl, c.curatedSubpagePath, c.sourceUrl, c.url FROM c WHERE c.Live = true',
+      `SELECT TOP 300 c.id, ${ADDRESS_SELECT}, c.sourceUrl, c.url FROM c WHERE c.Live = true`,
       []
     );
     const targets = (rows || []).flatMap((data) => collectLiveLinkTargets(data, data.id));

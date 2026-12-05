@@ -8,7 +8,12 @@ import {
   MIN_TRANSCRIPT_CHARS,
   MAX_TRANSCRIPT_CHARS,
   RECORDING_DRAFT_HTTP_BUDGET_MS,
+  RECORDING_ORIGIN_PAGE,
+  UNTITLED_DRAFT,
+  MAX_TITLE_CHARS,
+  draftTitleOf,
 } from './draft-from-recording.js';
+import { AGENT_USER } from '../agent-content/keys.js';
 import { createContentDocument } from '../cms/content-create.js';
 import { AFTER_MODEL_MARGIN_MS } from '../ai/time-budget.js';
 import { AiBudgetExhaustedError } from '../ai/router.js';
@@ -197,13 +202,29 @@ describe('createContentFromRecording', () => {
     expect(doc.imageReadiness).toBeDefined();
     expect(doc.titleNormalized ?? doc.dedupTitle ?? true).toBeTruthy();
 
-    // The link back, server-side.
-    expect(store.data.recordings.get('rec-1')).toMatchObject({
-      status: 'routed',
-      contentId: 'content-uuid-1',
-      routedAt: NOW.toISOString(),
-      routedContentType: 'technical_guide',
+    // The link back is the draft's own checked originRef (#1951 phase 4),
+    // labelled with the recording's title, never its transcript.
+    expect(doc.originRef).toEqual({
+      page: RECORDING_ORIGIN_PAGE,
+      id: 'rec-1',
+      part: null,
+      label: 'Landing zones, live',
     });
+    // The recording is left as it was: no stored copy of the draft's state.
+    expect(store.patchDoc).not.toHaveBeenCalled();
+    expect(store.data.recordings.get('rec-1')).toEqual(recording);
+  });
+
+  it('labels the link with the recording id when the recording has no title, never with the transcript', async () => {
+    const untitled = { id: 'rec-2', transcript: TRANSCRIPT, status: 'new' };
+    const { store, handler } = build({ store: memStore({ recordings: [untitled] }) });
+    const res = parse(
+      await handler(request({ recordingId: 'rec-2', contentType: 'blog_post', title: 'Typed title' }), ctx)
+    );
+    expect(res.status).toBe(200);
+    const { originRef } = store.data.content.get('content-uuid-1');
+    expect(originRef).toEqual({ page: RECORDING_ORIGIN_PAGE, id: 'rec-2', part: null, label: 'rec-2' });
+    expect(JSON.stringify(originRef)).not.toContain('landing zones');
   });
 
   it.each([
@@ -229,6 +250,51 @@ describe('createContentFromRecording', () => {
     expect(res.status).toBe(200);
     expect(drafter.generateDraft.mock.calls[0][0].markdown).toBe(TRANSCRIPT.trim());
     expect(drafter.generateDraft.mock.calls[0][0].scrapedTitle).toBe('Landing zones, live');
+  });
+
+  describe("the draft's title never borrows the recording's (#2096)", () => {
+    const withTitle = (title) => ({ generateDraft: vi.fn(async () => ({ ...goodDraft, title })) });
+    const titleAfter = async (drafter, body = {}) => {
+      const { store, handler } = build({ drafter });
+      const res = parse(await handler(request({ recordingId: 'rec-1', contentType: 'blog_post', ...body }), ctx));
+      expect(res.status).toBe(200);
+      const doc = store.data.content.get('content-uuid-1');
+      // The answer names the title that was stored, in both spellings.
+      expect(res.body.draft.title).toBe(doc.Title);
+      expect(doc.title).toBe(doc.Title);
+      return doc.Title;
+    };
+
+    it('uses "Untitled draft" when the model gives no title, still telling the model the recording title', async () => {
+      const drafter = withTitle('  ');
+      expect(await titleAfter(drafter)).toBe(UNTITLED_DRAFT);
+      expect(drafter.generateDraft.mock.calls[0][0].scrapedTitle).toBe('Landing zones, live');
+    });
+
+    it('uses "Untitled draft" when the model gives the recording title back, whatever its capitals or spaces', async () => {
+      expect(await titleAfter(withTitle(' LANDING ZONES, LIVE '))).toBe(UNTITLED_DRAFT);
+    });
+
+    it("keeps the model's own title", async () => {
+      expect(await titleAfter(withTitle('Why hub and spoke still wins'))).toBe('Why hub and spoke still wins');
+    });
+
+    it('keeps the title the request typed in when the model gives none or echoes the recording', async () => {
+      expect(await titleAfter(withTitle(''), { title: 'Typed title' })).toBe('Typed title');
+      expect(await titleAfter(withTitle('Landing zones, live'), { title: 'Typed title' })).toBe('Typed title');
+    });
+
+    it('stores no copy of the recording title anywhere but the link label', async () => {
+      const { store, handler } = build({ drafter: withTitle('') });
+      await handler(request({ recordingId: 'rec-1', contentType: 'blog_post' }), ctx);
+      const { originRef, ...rest } = store.data.content.get('content-uuid-1');
+      expect(originRef.label).toBe('Landing zones, live');
+      expect(JSON.stringify(rest).toLowerCase()).not.toContain('landing zones, live');
+    });
+
+    it('caps the title at the stored length', () => {
+      expect(draftTitleOf({ title: 'x'.repeat(400) }, {}, 'Rec')).toHaveLength(MAX_TITLE_CHARS);
+    });
   });
 
   it('refuses without the editor role, before reading the body', async () => {
@@ -388,25 +454,50 @@ describe('createContentFromRecording', () => {
     });
   });
 
-  it('returns 200 with linked:false when the recording link-back fails after the draft exists', async () => {
-    // A 5xx here would invite a retry that creates a second draft; the client
-    // PATCHes the same fields itself, so the link-back is best-effort.
-    const store = memStore({ recordings: [recording] });
-    store.patchDoc.mockImplementation(async () => {
-      const err = new Error('Request rate is large');
-      err.code = 429;
-      throw err;
-    });
-    const { handler, log } = build({ store });
+  it('drafts without the link, and says so content-free, when the id cannot be named in originRef', async () => {
+    // This route accepts dots and colons in an id; originRef does not. No
+    // writer here makes such an id, so this keeps the route as it was for one.
+    const dotted = { ...recording, id: 'rec.legacy:1' };
+    const { handler, log, store } = build({ store: memStore({ recordings: [dotted] }) });
     const res = parse(
-      await handler(request({ recordingId: 'rec-1', contentType: 'blog_post' }), ctx)
+      await handler(request({ recordingId: 'rec.legacy:1', contentType: 'blog_post' }), ctx)
     );
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ ok: true, contentId: 'content-uuid-1', linked: false });
-    expect(store.data.content.get('content-uuid-1')).toBeDefined();
+    expect(store.data.content.get('content-uuid-1').originRef).toBeUndefined();
     expect(log.warn).toHaveBeenCalledTimes(1);
-    expect(log.warn.mock.calls[0][0]).toMatch(/link-back failed \(429\)/);
-    expect(log.warn.mock.calls[0][0]).not.toContain('rec-1');
+    expect(log.warn.mock.calls[0][0]).not.toContain('rec.legacy');
+    expect(log.warn.mock.calls[0][0]).not.toContain('Landing');
+  });
+
+  it('refuses an agent key outright (403), before the model runs: no switch opens a recording', async () => {
+    const drafter = { generateDraft: vi.fn(async () => goodDraft) };
+    const store = memStore({ recordings: [recording] });
+    const handler = createContentFromRecordingHandler({
+      guard: { requireRole: vi.fn(async () => ({ user: AGENT_USER })) },
+      recordingDrafter: createRecordingDrafter({
+        drafter,
+        store,
+        persist: createContentDocument,
+        now,
+        uuid: () => 'content-uuid-1',
+      }),
+    });
+    const res = parse(await handler(request({ recordingId: 'rec-1', contentType: 'blog_post' }), ctx));
+    expect(res).toMatchObject({ status: 403, body: { code: 'ORIGIN_FORBIDDEN' } });
+    expect(drafter.generateDraft).not.toHaveBeenCalled();
+    expect(store.data.content?.size ?? 0).toBe(0);
+    // Refused before the recording is read, so the answer says nothing about it.
+    expect(store.readDoc.mock.calls.some(([container]) => container === 'recordings')).toBe(false);
+  });
+
+  it('answers a recording marked deleted as not found, before the model runs', async () => {
+    const deleted = { ...recording, softDeletedAt: '2026-11-01T00:00:00.000Z' };
+    const { drafter, handler, store } = build({ store: memStore({ recordings: [deleted] }) });
+    const res = parse(await handler(request({ recordingId: 'rec-1', contentType: 'blog_post' }), ctx));
+    expect(res).toMatchObject({ status: 404, body: { code: 'RECORDING_NOT_FOUND' } });
+    expect(drafter.generateDraft).not.toHaveBeenCalled();
+    expect(store.data.content?.size ?? 0).toBe(0);
   });
 
   it('logs the status and code of a failure, never the message', async () => {

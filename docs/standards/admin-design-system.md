@@ -67,10 +67,11 @@ open.
   one line in `adminTabs.js`. Keep `tabs.js` free of heavy imports: the shell
   loads it on every admin Page.
 
-Three Pages still keep their tab list inside the page file (Platform
-Settings, Newsletter Hub, Search Insights). They keep their in-page tab bar
-and have no Tabs sidebar until their lists move into a `tabs.js`. A test,
-`adminTabs.test.js`, names them.
+Every Page with Tabs now has its list in a `tabs.js` and a Tabs sidebar.
+Platform Settings, Newsletter Hub and Search Insights were the last three
+to move. A test, `adminTabs.test.js`, fails if a page file draws a tab bar
+and its Page is missing from `adminTabs.js`, so a new one cannot be left
+out by accident.
 
 ## Colour
 
@@ -150,10 +151,11 @@ run the scan:
 npm run a11y:contrast
 ```
 
-The scan opens 160 pages: 73 public pages and 7 admin Pages, each in both
-themes. On 2026-12-01 four full runs took between 4 minutes 29 seconds and
-4 minutes 43 seconds, measured on one Windows computer; allow longer on a
-slower one.
+The scan opens 168 pages: 77 public pages and 7 admin Pages, each in both
+themes. On 2026-12-01 four full runs of the 160 pages it had then took
+between 4 minutes 29 seconds and 4 minutes 43 seconds, measured on one
+Windows computer, and on 2026-12-05 a run of all 168 took 4 minutes 3
+seconds on a Linux computer; allow longer on a slower one.
 A clean run ends
 with `Contrast violation nodes: 0` and no line starting `FAIL` or
 `Route errors`. The line after it, `Contrast the checker could not decide`,
@@ -171,13 +173,13 @@ only: it points at no real sign-in or server, so do not deploy it, and run
 
 | Blade | Page scanned | What is on it when it is checked |
 |---|---|---|
-| Home | Dashboard | The figure cards and pipeline cards, all at zero |
-| Pipeline | Review Queue | The filters and the Forge form, with an empty list |
+| Home | Dashboard | The figure cards and pipeline cards with counts, the Rejected card in its warning colour, and "Needs a decision" with a row of each priority |
+| Pipeline | Review Queue | The filters, the Forge form and the forged-today count, and four item cards carrying every chip (each source, a publish target, a forge grade, a "sent from" chip) |
 | Enhanced | Labs | The catalogue table: every lab, its chips, links and buttons, under a header that says the lab agent is healthy |
 | Creative | AI Engine | The Priority list, the on/off switches, and a provider card in each state (connected, error, untested, switched off) |
 | Amplify | Calendar | The month with an item of every kind, one that failed and two that clash, the Unscheduled list and one alert card |
 | Spotlight | Certifications | The figures, the search and issuer filter, and a card of each kind (featured, expiring, expired, hidden) |
-| Platform | Health | The cards as they look with nothing stored |
+| Platform | Health | The pulse line with its last beat, every Overview card with numbers (a failed job, a refused agent key, a missing backup container), and the archive card with its switch off |
 
 The list is in
 [`contrast-pages.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/e2e/fixtures/contrast-pages.js),
@@ -185,21 +187,20 @@ beside the pretend sign-in. Three things about it are worth knowing:
 
 - **The records are made up.** The pretend sign-in answers every request
   with nothing, so a Page that lists stored records would show only its
-  "nothing here yet" line. Labs, the AI Engine, the Calendar and
-  Certifications are given a few invented records in that file, enough to
-  draw each state. (The five AI providers keep their real names, because the
-  vendor badge beside each is looked up by the provider's own id. The Labs
+  "nothing here yet" line. Every scanned Page is given a few invented
+  records in that file, enough to draw each state. (The five AI providers
+  keep their real names, because the vendor badge beside each is looked up
+  by the provider's own id. The Labs
   table comes from a file in the repository; the made-up record there is the
-  lab agent.) The Dashboard, the Review Queue and Health are given none, so
-  they are checked as they look with nothing stored. On Health that includes
-  two lines the owner never sees ("Switch (undefined)" and "Archive of
-  undefined"). Records for those three are on
-  [#2041](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2041).
+  lab agent.) The Dashboard, the Review Queue and Health were checked with
+  nothing stored until
+  [#2041](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2041)
+  gave them records, so their tables and chips were never drawn before.
 - **The scan waits for every part of the Page, and refuses a Page that is
   not as planned.** A Page makes several requests, and each fills a
-  different part of it. So each of the four Pages with records lists, for
-  every request it makes, something only that answer draws: a table row, a
-  card, a switch, a count in the header. The scan waits for all of them. It
+  different part of it. So each Page lists, for every request it makes,
+  something only that answer draws: a table row, a card, a switch, a count
+  in the header. The scan waits for all of them. It
   then looks for three more things: a spinner still turning inside the Page,
   a message nobody planned (an error box or a status line; a Page that is
   meant to show one says how many, and none does today), and a scrolling
@@ -207,9 +208,9 @@ beside the pretend sign-in. Three things about it are worth knowing:
   puts the Page under `Route errors`, with the reason in words. This was
   tried on 2026-12-01: each answer the list gives was made to fail in turn,
   17 cases over the seven Pages in each theme, and every one put its Page
-  under `Route errors`. For the three Pages without records the scan can
-  only wait for the heading, so the first rule does not protect them; the
-  other three do.
+  under `Route errors`. (That trial was before the Dashboard, the Review
+  Queue and Health had records; since #2041 they too list what each of their
+  requests draws.)
 - **The whole Page is checked, not just the first screen.** An admin Page
   scrolls inside a frame one window tall, and the checker skips text that is
   scrolled out of view. The scan makes its window as tall as the Page first.
@@ -238,12 +239,29 @@ Four limits to know about:
   the admin Pages they are five single letters on vendor marks (the AI
   Engine's provider badges, so ten across the two themes). Those were worked
   out by hand in both themes and pass; the lowest is 4.64 to 1.
-  The public pages have many more (7,376 in a run on 2026-12-01),
-  and what to do about them is on
-  [#2041](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2041).
-- **The public routes on the scan's list, not every public route.** Four
-  are not on it yet (`/docker`, `/docker/education`, `/vmware/education` and
-  `/ansible/education`); they are on #2041 too.
+  The public pages have many more (7,376 in a run on 2026-12-01, and 8,076
+  on 2026-12-05 once the four routes below were added). The owner chose to
+  list them, not fail on them
+  ([#2041](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2041)):
+  the scan's report gives each one by element with the reason in plain
+  words, and also names each scrolling box whose hidden part the checker
+  could not reach.
+- **The public routes on the scan's list, not every public route.** Since
+  #2041 the list has `/docker`, `/docker/education`, `/vmware/education` and
+  `/ansible/education`, but the VMware and Ansible landing pages and the
+  three providers' blog and code pages are still not on it.
+
+Anything else the checker reports that is not contrast is listed under
+`Other violation nodes` and does not fail the run. On 2026-12-05 that count
+was 0; the 88 it had been (the Calendar's month grid, whose day cells sat in
+no row, and a marker on Certifications whose spoken name was on an element
+with no role) were fixed in #2041.
+
+An older browser test, `frontend/e2e/contrast.spec.js`
+(`npm run a11y:contrast:e2e`), checks a shorter list of public pages for
+contrast only. It is not run in CI, and it no longer opens any admin Page:
+its three admin checks ran before the Page was drawn, so they were removed
+in #2041 and the admin Pages are checked by this scan alone.
 
 ### Status colours
 
@@ -363,6 +381,14 @@ and the tone's own soft background. Two more are checked by the same test:
 - the grey fill at half strength, `bg-muted/50`, over the card or the canvas
   (a day outside the month on the calendar): 5.99 at worst in light, 5.94 in
   dark.
+
+One place uses a status colour outside the admin shell: the sign-in cards
+(the sign-in card and the "access denied" card), which are drawn before the
+shell turns the admin colours on, so they sit on the public site's card and
+canvas. A failed sign-in, and a refused attempt to set up the first
+administrator, are `bad`; a granted one is `ok`.
+[`admin-colour.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/admin-colour.test.js)
+holds both colours to 4.5 to 1 on those two public surfaces in both themes.
 
 These ratios come from the WCAG formula, worked out from the values in
 `index.css`:
@@ -525,6 +551,12 @@ on:
   start of a string or further inside one, as in `'1px solid #e5e7eb'`),
   `rgb()` and the like given numbers, or a colour given by its name to
   something that takes a colour (`fill="red"`, `color: 'white'`);
+- a colour class whose colour name the stylesheet does not define, such as
+  `text-slate-blue`: a `text-`, `bg-`, `border-`, `ring-`, `fill-` or
+  `stroke-` class is accepted only when its name is a `--color-*` line in
+  `index.css` or one of Tailwind's words that are not colours (`text-sm`,
+  `border-dashed`, `bg-cover`). Such a class colours nothing today, and
+  would bring colour back the day someone defined it (#1979);
 - a picture character (an emoji).
 
 **The count is zero.** By the test's own count the admin folders hold no
@@ -712,18 +744,42 @@ both themes.
   away than a field with no hint, and a box that ends in a line of text has
   16px more at the bottom than at the sides.
 
-  This was applied to the four Pipeline Pages tidied in
-  [#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951)
-  (New Content, Drafts, Interviews and Review Queue). Pages tidied before
-  them were not checked for it, so it is not yet true of the whole portal.
-  Three shared parts still add the 16px wherever they are drawn, and each
-  wants one change of its own: the kind and idea-origin pickers
-  (`TaxonomyPicker`), the hint under the address topic (`ArticleTopicSelect`)
-  and the shared empty box (`EmptyState`).
-- **Cards in a row are the same height.** The grid uses `auto-rows-fr` and
-  each card fills its cell with `h-full`. A grid whose cards hold very
-  different amounts uses `h-full` alone; the reason is under "A grid whose
-  cards hold different amounts" further down this page.
+  This was applied to the Pages tidied in
+  [#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951).
+  **Shared parts switch it off themselves** (decided in
+  [#2064](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2064),
+  item 14): every paragraph a shared admin part draws carries `mb-0`, so a
+  Page gets no stray 16px from one. Today that is the kind and idea-origin
+  pickers (`TaxonomyPicker`), the hint under the address topic
+  (`ArticleTopicSelect`), the shared empty box (`EmptyState`), the
+  technologies hint (`TechnologiesField`), the "Reading the pipeline…",
+  error and empty lines of `PipelinePieces`, the record picker's status line
+  (`RecordPicker`) and the image picker's refusal line (`PickImageButton`).
+  A test
+  ([`paragraphSpacing.test.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/admin/shared/paragraphSpacing.test.jsx))
+  holds the first five; a new shared part with a paragraph does the same,
+  and is added to that test.
+
+  **There is no rule for the whole admin shell, on purpose.** One rule on
+  the shell (every `<p>` inside `/admin` with no bottom margin) was weighed
+  and turned down. The shell also draws previews of public content (the
+  Drafts preview, the Editor's preview panel, the review boards' previews),
+  and those must keep the public 16px so a piece looks as it will on the
+  site; a shell rule would reach them unless each preview undid it, and no
+  test could prove every one does. It would also change, in one go, every
+  Page the spacing pass has not reached, without anyone looking at each.
+  So the rule stays per paragraph: on a Page, the classes above; in a
+  shared part, `mb-0` in the part itself.
+- **Cards in a row are the same height; a grid of unlike cards is not
+  forced to one height.** Each card fills its cell with `h-full`, so the
+  cards in one row match. A strip of like tiles (figures, check cards) also
+  puts `auto-rows-fr` on the grid, which makes every row as tall as the
+  tallest card in the whole grid. A grid whose cards hold different amounts
+  (the Integrations Directory, the AI providers on Cost) leaves
+  `auto-rows-fr` off: with it, that grid had tall, mostly empty cards, and
+  without it a row is only as tall as it needs (merged into one rule in
+  [#2054](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2054),
+  item 9).
 - **Text never breaks the layout.** A label that may be long is cut on one
   line (`truncate`) or two (`line-clamp-2`), with the whole text in its
   `title`.
@@ -784,7 +840,27 @@ both themes.
   line up from card to card.
 - **Content width.** The Page column is at most 1152px wide (`max-w-6xl`),
   which fills a 1440px screen beside the rail (88px) and the Tabs sidebar
-  (208px).
+  (208px). Less its own 24px padding, that leaves 1104px for the Page.
+- **A Page sets no width of its own, and fills the column** (decided in
+  [#2064](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2064),
+  item 15). The column is the one place the width is set, in
+  [`AdminLayout.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/AdminLayout.jsx).
+  A Page's outer box carries no `max-w-*`, no `mx-auto` and no padding of
+  its own, so every Page starts and ends on the same lines as its
+  neighbours. AI Engine, Mailing List, Doc Vault, Forge Studio and the
+  Editor list once set their own width; the spacing pass of #1951 took
+  those off, and #2064 took the last one off (the AI Engine's service
+  documentation page, which set a second 1152px width and a second set of
+  padding, so it sat 32px narrower than the rest). A reading width
+  (`max-w-prose`, `max-w-3xl` or similar) is fine around a block of long
+  running text, such as a Page's description under its title, but never
+  around the whole Page; such a block may be centred when its width is
+  `max-w-prose` or a width in characters (`max-w-[65ch]`). A dialog, sheet
+  or pop-over sets its own width as before; this rule is about Pages. A test
+  ([`pageWidth.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/pageWidth.test.js))
+  fails when an admin file centres a box under a width (`mx-auto` with a
+  `max-w-*`), apart from the column itself and the sign-in screens drawn
+  outside it.
 
 ### The figure card
 
@@ -835,7 +911,7 @@ second time.
 When you add a section, give it a heading and, if it needs explaining, an
 info card. Do not add a line of grey text under the heading.
 
-Six cases the rules above do not spell out, decided during the first spacing
+Five cases the rules above do not spell out, decided during the first spacing
 pass ([#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951)):
 
 - **A heading inside a card is not a card heading.** A list's own heading
@@ -863,20 +939,19 @@ pass ([#1951](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1951))
   sits at the end of the strip (Health → Overview). A line that reports a
   state stays on the page while it is true ("Earlier results could not be
   read this time" on Integrations → Overview).
-- **A grid whose cards hold different amounts is not forced to one height.**
-  `auto-rows-fr` makes every row as tall as the tallest card in the whole
-  grid. That suits a strip of like tiles. In a grid whose cards hold
-  different amounts (the Integrations Directory, the AI providers on Cost) it
-  left tall, mostly empty cards, so those grids use `h-full` on the card
-  alone: the cards in one row match, and a row is only as tall as it needs.
 - **An explanation fits its card on a small phone.** An info card scrolls
   inside itself when it runs out of room, and an explanation that has to be
-  scrolled is too long. Check it on a small screen: the explanations on
-  Health, Integrations, Networking and Search Insights were each opened on
-  one 360 wide and 740 tall, and none scrolls. One that did was shortened by
-  leaving out what the Page already says elsewhere (on Integrations →
-  Credentials, each row says where its date came from and which reminder it
-  has).
+  scrolled is too long. Check it on a small screen: the explanations on all
+  seven Platform Pages were each opened on one 360 wide and 740 tall, and
+  none scrolls. Those that did were shortened by leaving out what the Page
+  already says elsewhere (on Integrations → Credentials, each row says where
+  its date came from and which reminder it has; on Agents, that each key has
+  its own record is said once, on Overview). A browser test,
+  [`platform-phone.spec.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/e2e/platform-phone.spec.js),
+  opens every one on Platform Settings, Agents and Cost at that size
+  ([#2054](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2054),
+  item 10). The long "How this works" card beside a Page's title is not held
+  to this yet: it scrolls on all seven at that size.
 
 On Integrations, a service's card keeps the lines the credential checklist
 asks for (how it is tested or why it cannot be, what it costs, how its key is
@@ -887,6 +962,23 @@ stay; only the sentence saying what the check covers moved.
 
 A line that states a figure, a state or a cost stays on the card: "Stored ·
 updated 3 d ago", "2 items, $21.54 a month", "Replaying costs nothing".
+
+## Focus after a dialog closes
+
+When a dialog closes (Escape, its close button, or a press outside it),
+keyboard focus goes back to the button that opened it, so a keyboard user
+carries on where they were instead of starting again from the top of the
+page ([#2064](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2064)).
+The shared `DialogContent`
+([`dialog.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/components/ui/dialog.jsx))
+does this by itself: it remembers what had focus when the box appeared and
+gives focus back to it if focus would otherwise be left on the page. A Page
+needs no code for it, whether the dialog is opened by its own
+`DialogTrigger` or from state (a button that sets `open`). A dialog that
+wants focus somewhere else passes `onCloseAutoFocus` and calls
+`event.preventDefault()` in it, and its choice wins (the full-screen
+knowledge map does this). If the opener has gone from the page by then (a
+row that was deleted, a menu that closed), focus is left where it is.
 
 ## Motion
 

@@ -16,15 +16,37 @@
  * (`imageUrl`, `ImageUrl`, `thumbnail`, `coverImageUrl`). Documents in the
  * trash count too: keeping a file is the safe answer.
  */
-import { SHOWN_IMAGE_CLAUSE } from './cover-field.js';
-import { anyDocumentNames } from './file-addresses.js';
+import {
+  COMPARE,
+  SHOWN_IMAGE_CLAUSE,
+  SHOWN_IMAGE_ON_ANY_HOST_CLAUSE,
+  SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE,
+} from './cover-field.js';
+import { anyDocumentNames, withQueryStringStart } from './file-addresses.js';
 
 const PLAIN_ADDRESS_FIELDS = Object.freeze(['imageUrl', 'ImageUrl', 'thumbnail', 'coverImageUrl']);
 
-/** Existence only, so one row is enough. */
+/**
+ * Existence only, so one row is enough. A whole address on ANY host whose
+ * path is the file's media route counts too (cover-field.js
+ * `COMPARE.onAnyHost`), as the gallery list counts it (#1977).
+ */
 export const OLDER_RECORD_QUERY =
   `SELECT TOP 1 c.id FROM c WHERE ${SHOWN_IMAGE_CLAUSE} OR ` +
-  PLAIN_ADDRESS_FIELDS.map((field) => `c.${field} = @u`).join(' OR ');
+  PLAIN_ADDRESS_FIELDS.map((field) => `c.${field} = @u`).join(' OR ') +
+  ` OR ${SHOWN_IMAGE_ON_ANY_HOST_CLAUSE} OR ` +
+  PLAIN_ADDRESS_FIELDS.map((field) => COMPARE.onAnyHost(`c.${field}`)).join(' OR ');
+
+/**
+ * The same question for a value that names the file with a query string or
+ * a fragment after the address (`?v=2`, `#x`): `@u` is an address followed
+ * by `?` or `#`, matched as the start of the stored value, or, for a site
+ * path, as the start of the path of a whole address on any host, as the
+ * gallery list counts it (#2094 review, #1977).
+ */
+export const OLDER_RECORD_QUERY_STRING_QUERY =
+  `SELECT TOP 1 c.id FROM c WHERE ${SHOWN_IMAGE_WITH_QUERY_STRING_CLAUSE} OR ` +
+  PLAIN_ADDRESS_FIELDS.map((field) => COMPARE.queryString(`c.${field}`)).join(' OR ');
 
 /** Said after a delete that kept the file. Fixed text: no id, no address. */
 export const FILE_KEPT_FOR_OLDER_RECORD = 'The file was kept because an older record still uses it.';
@@ -55,6 +77,7 @@ export const OLDER_RECORD_USE = Object.freeze({
  * @param {{ queryDocs: Function }} store
  * @param {string[]} addresses from `fileAddressesOf` / `describeFile`
  */
-export function olderRecordUsesImage(store, addresses) {
-  return anyDocumentNames(store, 'blogs', OLDER_RECORD_QUERY, addresses);
+export async function olderRecordUsesImage(store, addresses) {
+  if (await anyDocumentNames(store, 'blogs', OLDER_RECORD_QUERY, addresses)) return true;
+  return anyDocumentNames(store, 'blogs', OLDER_RECORD_QUERY_STRING_QUERY, withQueryStringStart(addresses));
 }

@@ -6,7 +6,7 @@
 import React from 'react';
 import { Loader2 } from 'lucide-react';
 import { resolveMediaUrl } from '@/lib/functionsBase';
-import { formatDate, isKeptUse } from './imageDetailsFields';
+import { formatDate, isKeptUse, usedByCountLabel } from './imageDetailsFields';
 
 function UsageList({ usedBy, onOpenContent }) {
   return (
@@ -41,9 +41,9 @@ export function ImageDetailsUsage({ usage, usageError, usedBy, onOpenContent }) 
   const loading = !usage && !usageError;
   const empty = Boolean(usage) && usedBy.length === 0;
   return (
-    <section aria-labelledby="img-usage-heading" className="rounded-lg border border-border p-3">
+    <section aria-labelledby="img-usage-heading" className="rounded-xl border border-border p-3">
       <h3 id="img-usage-heading" className="text-xs font-semibold">
-        Used by {usage ? `(${usedBy.length})` : ''}
+        Used by {usedByCountLabel(usage, usedBy)}
       </h3>
       {usageError && <p className="mt-1 text-xs text-destructive">{usageError}</p>}
       {loading && (
@@ -64,7 +64,7 @@ export function ImageDetailsUsage({ usage, usageError, usedBy, onOpenContent }) 
 export function ImageDetailsVariants({ variants, onOpenVariant }) {
   if (variants.length === 0) return null;
   return (
-    <section aria-labelledby="img-variants-heading" className="rounded-lg border border-border p-3">
+    <section aria-labelledby="img-variants-heading" className="rounded-xl border border-border p-3">
       <h3 id="img-variants-heading" className="text-xs font-semibold">
         Other versions of this slot ({variants.length})
       </h3>

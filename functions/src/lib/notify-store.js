@@ -6,6 +6,8 @@
  * names.
  */
 
+import { isLostWriteRace, isPreconditionFailed } from './cosmos-precondition.js';
+
 export const COOLDOWN_MS = 15 * 60 * 1000;
 export const NOTIFY_STATE_ID = 'notify_state';
 
@@ -67,7 +69,7 @@ export async function recordSent(store, entry, log) {
       await appendEntry(store, entry);
       return true;
     } catch (error) {
-      const lostRace = error?.code === 412 || error?.code === 409;
+      const lostRace = isLostWriteRace(error);
       if (lostRace && attempt < LOG_WRITE_ATTEMPTS) {
         await jitter();
         continue;
@@ -128,7 +130,7 @@ export async function releaseClaim({ store, log }, id) {
       );
       return;
     } catch (error) {
-      if (error?.code === 412 && attempt < LOG_WRITE_ATTEMPTS) {
+      if (isPreconditionFailed(error) && attempt < LOG_WRITE_ATTEMPTS) {
         await jitter();
         continue;
       }
@@ -160,7 +162,7 @@ export async function claimCooldown({ store, now, log }, state, { source, source
     );
     return true;
   } catch (error) {
-    if (error?.code !== 412) throw error;
+    if (!isPreconditionFailed(error)) throw error;
     log.log?.(`[notify] Another send claimed source="${sourceForLog}" first; skipping Telegram send.`);
     return false;
   }

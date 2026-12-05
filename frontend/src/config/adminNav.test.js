@@ -16,7 +16,6 @@ import {
   visibleNavFor,
 } from './adminNav';
 import { PAGES_WITH_TABS, tabsForPage } from './adminTabs';
-import { TABS as SEARCH_INSIGHTS_TABS } from '@/lib/searchConsole';
 
 describe('navItemFor', () => {
   it('matches a route exactly, then by longest prefix, never the bare /admin for deeper paths', () => {
@@ -172,15 +171,12 @@ describe('no Blade, Page or Tab is named for a vendor (#1951)', () => {
   });
 
   /**
-   * Some Pages keep their tab list where the shell cannot read it: inside
-   * the page file (Platform Settings and the Newsletter Hub do), or in a
-   * library file (Search Insights does). Their Tabs are drawn by the Page's
-   * own tab bar, and the rule covers them all the same.
-   *
-   * The page files are read as text, because loading a whole Page here
-   * would pull its screens into a test about names. Every page file with a
-   * tab list of its own is found by looking, not from a list of file names,
-   * so a Page that gains one later is read too.
+   * Every Page's tab list now lives in a tabs.js the shell reads, so the
+   * test above covers every Tab label (#1951; Platform Settings, the
+   * Newsletter Hub and Search Insights were the last to move). A page file
+   * that writes a tab list of its own again would slip past that test, so
+   * the page files are read as text to make sure none does. They are found
+   * by looking, not from a list of file names, so a new Page is read too.
    */
   const pagesFolder = path.join(
     path.dirname(fileURLToPath(import.meta.url)),
@@ -205,15 +201,10 @@ describe('no Blade, Page or Tab is named for a vendor (#1951)', () => {
     }))
     .filter((page) => page.labels.length > 0);
 
-  it('finds the Pages that write their tab list in the page file, and reads their labels', () => {
-    // If this stops finding them, the check below would pass by reading nothing.
-    const names = pagesWithOwnTabs.map((page) => page.name);
-    expect(names).toContain('PlatformSettingsPage.jsx');
-    expect(names).toContain('MailingListPage.jsx');
-    const settings = pagesWithOwnTabs.find((page) => page.name === 'PlatformSettingsPage.jsx');
-    expect(settings.labels).toContain('Scheduled tasks');
-    expect(settings.labels.length).toBeGreaterThanOrEqual(5);
-    expect(SEARCH_INSIGHTS_TABS.length).toBeGreaterThanOrEqual(2);
+  it('finds no page file that writes a tab list of its own', () => {
+    // Put the list in the Page's tabs.js and join it in config/adminTabs.js,
+    // so the shell lists the Tabs and the label rules above read them.
+    expect(pagesWithOwnTabs.map((page) => page.name)).toEqual([]);
   });
 
   it('reads a tab list the way the page files write it', () => {
@@ -225,16 +216,6 @@ describe('no Blade, Page or Tab is named for a vendor (#1951)', () => {
     ].join('\n');
     expect(inPageTabLabels(sample)).toEqual(['First tab', 'Second tab']);
     expect(inPageTabLabels('const OTHER = [];')).toEqual([]);
-  });
-
-  it('keeps every vendor name out of the Tab labels a Page lists for itself', () => {
-    for (const page of pagesWithOwnTabs) {
-      for (const label of page.labels)
-        expect(vendorsIn(label), `${page.name}: ${label}`).toEqual([]);
-    }
-    for (const tab of SEARCH_INSIGHTS_TABS) {
-      expect(vendorsIn(String(tab.label)), `Search Insights: ${tab.label}`).toEqual([]);
-    }
   });
 
   it('still lists every label the owner chose to keep, so the kept list holds nothing stale', () => {

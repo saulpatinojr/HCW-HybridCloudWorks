@@ -38,6 +38,7 @@ import {
   recordSent,
   releaseClaim,
 } from './notify-store.js';
+import { isPreconditionFailed } from './cosmos-precondition.js';
 
 export {
   COOLDOWN_MS,
@@ -89,6 +90,7 @@ export const SOURCE_DISPLAY_NAMES = Object.freeze({
   content_archive_waiting: 'the yearly content archive',
   content_archive_blocked: 'the yearly content archive',
   'cloudflare-rate-limit': 'the daily Cloudflare rate limit check',
+  security_findings: 'the security findings watch',
 });
 
 export function formatTelegramText({ title, message, severity, source }) {
@@ -284,7 +286,7 @@ async function writeResendClaim(store, doc, entries) {
     );
     return true;
   } catch (error) {
-    if (error?.code !== 412) throw error;
+    if (!isPreconditionFailed(error)) throw error;
     await jitter();
     return false;
   }

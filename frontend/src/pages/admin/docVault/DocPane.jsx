@@ -71,7 +71,7 @@ export default function DocPane({ kind, editor, vault, uploads, onSubmit, onClos
     );
   }
   return (
-    <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+    <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
       Pick a document on the left to read and copy it, or add one with{' '}
       <strong>Paste a document</strong> or <strong>Upload files</strong>.
     </div>

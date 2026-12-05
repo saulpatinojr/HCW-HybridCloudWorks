@@ -15,6 +15,9 @@ describe('hiddenReminderPrefixes', () => {
   it('hides a provider whose switch is off from the agent key only', async () => {
     const off = keyWith({ 'admin.spotlight': false, 'admin.platform': true });
     expect(await hiddenReminderPrefixes(off, AGENT_USER)).toEqual(['ambassador-']);
+    // The server deploy row (#1971) is a Platform row, as the credential register's are.
+    const platformOff = keyWith({ 'admin.spotlight': true, 'admin.platform': false });
+    expect((await hiddenReminderPrefixes(platformOff, AGENT_USER)).sort()).toEqual(['credential-', 'server-deploy-']);
     expect(await hiddenReminderPrefixes(off, { oid: 'person' })).toEqual([]);
     expect(off.readDoc).toHaveBeenCalledTimes(1);
     const on = keyWith({ 'admin.spotlight': true, 'admin.platform': true });
@@ -22,7 +25,7 @@ describe('hiddenReminderPrefixes', () => {
   });
 
   it('hides every provider when the key record is missing', async () => {
-    expect((await hiddenReminderPrefixes(keyWith(null), AGENT_USER)).sort()).toEqual(['ambassador-', 'credential-']);
+    expect((await hiddenReminderPrefixes(keyWith(null), AGENT_USER)).sort()).toEqual(['ambassador-', 'credential-', 'server-deploy-']);
   });
 });
 

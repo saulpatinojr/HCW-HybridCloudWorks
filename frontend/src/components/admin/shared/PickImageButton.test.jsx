@@ -182,6 +182,8 @@ describe('a pick', () => {
     expect(dialog().getByRole('alert')).toHaveTextContent(
       '"Image Without A Link" has no link this field can take. Pick another one.'
     );
+    // No paragraph space under the line, so it sits close to the list (#2064).
+    expect(dialog().getByRole('alert')).toHaveClass('mb-0');
     fireEvent.click(await addButton('Another Example Image'));
     expect(onPick).toHaveBeenCalledWith('https://example.com/another-image.png', OTHER);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
