@@ -728,6 +728,9 @@ export const DECLARED = [
   // diff, and was deleted here. The identity keeps func_cosmos_db["hcw"]
   // alone; the rollback is a revert of #1544 with a declared create of the
   // same address.
+  // #2140's create, tailscale_domain_verification, applied on 2026-12-05 (merge commit
+  // 20be05c; tfc-plan-check run 47583813159 read it as the one DECLARED create beside the
+  // permanent diff) and was deleted here; the TXT then answered with Tailscale's value.
   // #1360's create, notes_obsidian_publish, applied on 2026-10-24 (run-bb1XtRGJEbuK1Cec,
   // read as applied by tfc-plan-check with only the known permanent diff besides it) and was
   // deleted here. notes.hybridcloudworks.com then resolved to Cloudflare addresses on 1.1.1.1
@@ -894,11 +897,6 @@ export const DECLARED = [
     before: undefined,
     after: "eu",
     reason: "Aikido: the workspace's region, var.aikido_region's default",
-  },
-  {
-    address: "cloudflare_dns_record.tailscale_domain_verification",
-    action: "create",
-    reason: "#2140: Tailscale's _tailscale-challenge TXT, the domain's ownership proof",
   },
   // Tailscale (#2140): the two Key Vault references for the read-only OAuth
   // client the Tailscale card's Test signs in with. They resolve once the

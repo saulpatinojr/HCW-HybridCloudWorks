@@ -51,6 +51,7 @@ import { extractProfiles } from '@/lib/linkie';
 import { DEFAULT_SESSIONIZE_SPEAKER_ID } from '@/lib/adminSettings';
 import { AGENT_KEY_TABS, agentKeyTab } from '@/components/admin/ai-engine/agentKeys';
 import { navItemById } from '@/config/adminNav';
+import { testTailscale } from './tailscaleTest';
 
 /**
  * The pages the Cloudflare and agent key cards name, from the nav registry.
@@ -221,32 +222,6 @@ async function testAikido() {
   return typeof name === 'string' && name.trim()
     ? `Connected — ${name.trim()}.`
     : 'Connected to Aikido.';
-}
-
-/**
- * What the Tailscale probe says about the lab host, in words. The probe
- * relays only `online`, `offline` or `not-joined`, never a device's name.
- */
-const TAILSCALE_LAB_HOST = Object.freeze({
-  online: 'the lab host is connected',
-  offline: 'the lab host is on the network but not connected right now',
-  'not-joined': 'the lab host has not joined yet',
-});
-
-/**
- * The Tailscale card's Test: the `tailscale` connection probe, which
- * exchanges the stored OAuth client ID and secret for a one-hour token on the
- * server and reads the device list (#2140). Only three facts come back: how
- * many devices, how many are connected, and the lab host's state.
- */
-async function testTailscale() {
-  const body = unwrapProxy(await postJSON('connectionProbe', { probe: 'tailscale' }), 'Tailscale');
-  const devices = body?.devices;
-  const online = body?.online;
-  const lab = TAILSCALE_LAB_HOST[body?.labHost];
-  if (!Number.isInteger(devices)) return 'Connected to Tailscale.';
-  const count = `${devices} device(s)${Number.isInteger(online) ? `, ${online} connected` : ''}`;
-  return lab ? `Connected — ${count}; ${lab}.` : `Connected — ${count}.`;
 }
 
 async function testReplicate() {
@@ -1344,7 +1319,11 @@ export const SERVICES = Object.freeze([
       'Count the private network’s devices and how many are connected',
       'Say whether the lab host is connected',
     ],
-    usedIn: ['Integrations (this card’s Test)', 'Health (Enhanced)', 'Lab host (joins the network)'],
+    usedIn: [
+      'Integrations (this card’s Test)',
+      'Health (Enhanced)',
+      'Lab host (joins the network)',
+    ],
     // The owner stated the plan on 2026-12-05 (#2140): the Free plan. The
     // card links the ledger so the row is kept there, as for Cloudflare.
     cost: 'Nothing today: the account is on Tailscale’s Free plan. A paid plan would be a subscription.',

@@ -915,7 +915,7 @@ describe('the Tailscale probe (#2140)', () => {
     expect(JSON.stringify(headers)).not.toContain(TAILSCALE_SECRET);
   });
 
-  it('exchanges the client ID and secret as form fields for a token, then reads the device list with it', async () => {
+  it('exchanges the client ID and secret as a client credentials grant for a token, then reads the device list with it', async () => {
     const fetchImpl = sequence(tokenOk, devices([LAB, LAPTOP]));
     const res = await run(fetchImpl);
 
@@ -926,6 +926,11 @@ describe('the Tailscale probe (#2140)', () => {
     expect(tokenInit.method).toBe('POST');
     expect(tokenInit.headers['Content-Type']).toBe('application/x-www-form-urlencoded');
     const form = new URLSearchParams(tokenInit.body);
+    // RFC 6749 §4.4.2: the grant type is required; Tailscale's endpoint takes that
+    // request format, with the client's ID and secret as form fields, not a Basic header.
+    expect(form.get('grant_type')).toBe('client_credentials');
+    expect([...form.keys()].sort()).toEqual(['client_id', 'client_secret', 'grant_type']);
+    expect(tokenInit.headers.Authorization).toBeUndefined();
     expect(form.get('client_id')).toBe(TAILSCALE_ID);
     expect(form.get('client_secret')).toBe(TAILSCALE_SECRET);
     expect(getUrl).toBe('https://api.tailscale.com/api/v2/tailnet/-/devices');
@@ -957,6 +962,7 @@ describe('the Tailscale probe (#2140)', () => {
 
   it('redacts the secret from a token endpoint that echoes the form body back', async () => {
     const echoed = new URLSearchParams({
+      grant_type: 'client_credentials',
       client_id: TAILSCALE_ID,
       client_secret: TAILSCALE_SECRET,
     }).toString();
