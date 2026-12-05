@@ -27,11 +27,13 @@ describe('aikido-findings', () => {
     expect(verdict(count([ISSUES[1]], NOW))).toBe(0);
   });
 
-  it('writes counts only, never what a finding said, and strips markup from an unknown type', () => {
+  it('writes whether attention is needed, and no count, severity, type or detail', () => {
     const md = renderMarkdown(count(ISSUES, NOW), { today: '2026-12-05' });
-    for (const leak of ['Example key', 'src/hidden.js', 'example-package', 'Upgrade', '<type>']) expect(md).not.toContain(leak);
-    expect(md).toContain('| Leaked secrets | 1 |');
-    expect(md).toContain('| weirdtype | 1 |');
+    for (const leak of ['Example key', 'src/hidden.js', 'example-package', 'Upgrade', 'weird', 'secret', 'ritical', 'Low', '| ', ' 1 ', ' 3 ']) {
+      expect(md, leak).not.toContain(leak);
+    }
+    expect(md).toContain('**Attention needed.**');
+    expect(renderMarkdown(count([ISSUES[1]], NOW), { today: '2026-12-05' })).toContain('Nothing needs attention.');
   });
 
   it('picks the region, defaulting to eu', () => {

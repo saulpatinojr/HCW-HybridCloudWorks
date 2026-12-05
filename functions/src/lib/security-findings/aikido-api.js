@@ -20,17 +20,19 @@
  */
 
 export const AIKIDO_REGIONS = Object.freeze({
-  eu: 'https://app.aikido.dev',
-  us: 'https://app.us.aikido.dev',
-  au: 'https://app.au.aikido.dev',
-  me: 'https://app.me.aikido.dev',
+  eu: "https://app.aikido.dev",
+  us: "https://app.us.aikido.dev",
+  au: "https://app.au.aikido.dev",
+  me: "https://app.me.aikido.dev",
 });
 
-export const DEFAULT_REGION = 'eu';
+export const DEFAULT_REGION = "eu";
 
 /** The region's app origin (`https://app.aikido.dev`), from AIKIDO_REGION. */
 export function aikidoOrigin(env = process.env) {
-  const asked = String(env?.AIKIDO_REGION ?? '').trim().toLowerCase();
+  const asked = String(env?.AIKIDO_REGION ?? "")
+    .trim()
+    .toLowerCase();
   return AIKIDO_REGIONS[asked] ?? AIKIDO_REGIONS[DEFAULT_REGION];
 }
 
@@ -39,11 +41,13 @@ export const apiBase = (origin) => `${origin}/api/public/v1`;
 
 /** `Basic base64(id:secret)`, the header Aikido's token endpoint reads. */
 export function basicAuth(clientId, clientSecret) {
-  return Buffer.from(`${clientId}:${clientSecret}`, 'utf8').toString('base64');
+  return Buffer.from(`${clientId}:${clientSecret}`, "utf8").toString("base64");
 }
 
 /** The JSON body of the token request. */
-export const TOKEN_REQUEST_BODY = JSON.stringify({ grant_type: 'client_credentials' });
+export const TOKEN_REQUEST_BODY = JSON.stringify({
+  grant_type: "client_credentials",
+});
 
 /** Refresh a minute before Aikido says the token runs out. */
 const EXPIRY_MARGIN_MS = 60_000;
@@ -52,7 +56,7 @@ const REQUEST_TIMEOUT_MS = 15_000;
 
 /**
  * A token source that asks Aikido once and reuses the token until shortly
- * before it expires. Resolves `{ ok: true, token }` or `{ ok: false, status }`;
+ * before it expires, or until `invalidate()` is called. Resolves `{ ok: true, token }` or `{ ok: false, status }`;
  * never throws for an HTTP status, and never caches a refusal.
  *
  * @param {object} deps
@@ -61,16 +65,17 @@ const REQUEST_TIMEOUT_MS = 15_000;
  */
 export function createAikidoTokenSource({ fetch: fetchImpl, nowMs }) {
   let held = null;
-  return async function token({ origin, clientId, clientSecret }) {
+  async function token({ origin, clientId, clientSecret }) {
     const key = `${origin}|${clientId}`;
-    if (held && held.key === key && nowMs() < held.until) return { ok: true, token: held.token };
+    if (held && held.key === key && nowMs() < held.until)
+      return { ok: true, token: held.token };
     held = null;
     const response = await fetchImpl(tokenUrl(origin), {
-      method: 'POST',
+      method: "POST",
       headers: {
         Authorization: `Basic ${basicAuth(clientId, clientSecret)}`,
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
+        "Content-Type": "application/json",
+        Accept: "application/json",
       },
       body: TOKEN_REQUEST_BODY,
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -81,10 +86,24 @@ export function createAikidoTokenSource({ fetch: fetchImpl, nowMs }) {
     } catch {
       data = null;
     }
-    const value = typeof data?.access_token === 'string' ? data.access_token.trim() : '';
-    if (!response.ok || !value) return { ok: false, status: response.status, unreadable: response.ok };
-    const lifetime = Number.isFinite(data?.expires_in) && data.expires_in > 0 ? data.expires_in : DEFAULT_LIFETIME_S;
-    held = { key, token: value, until: nowMs() + lifetime * 1000 - EXPIRY_MARGIN_MS };
+    const value =
+      typeof data?.access_token === "string" ? data.access_token.trim() : "";
+    if (!response.ok || !value)
+      return { ok: false, status: response.status, unreadable: response.ok };
+    const lifetime =
+      Number.isFinite(data?.expires_in) && data.expires_in > 0
+        ? data.expires_in
+        : DEFAULT_LIFETIME_S;
+    held = {
+      key,
+      token: value,
+      until: nowMs() + lifetime * 1000 - EXPIRY_MARGIN_MS,
+    };
     return { ok: true, token: value };
+  }
+  /** Forget the held token, so the next call signs in again (after Aikido refused it). */
+  token.invalidate = () => {
+    held = null;
   };
+  return token;
 }

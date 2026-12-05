@@ -8,11 +8,11 @@
  *
  * It signs in with the workflow's own Aikido API app (OAuth client
  * credentials, https://apidocs.aikido.dev/reference/authorization), reads
- * `GET /api/public/v1/issues/export?filter_status=open` and writes a summary
- * of COUNTS ONLY: by severity, by type and past due. This repository is
- * public, so no rule name, repository, file, package or fix text is ever
- * written; the detail stays in Aikido and on the admin Health page's
- * Security findings tab.
+ * `GET /api/public/v1/issues/export?filter_status=open`, counts the open
+ * findings in memory and writes ONE public sentence: attention needed, or
+ * not. This repository is public, so no count, severity, type, rule,
+ * repository, file, package or fix text is ever written; the detail stays in
+ * Aikido and on the admin Health page's Security findings tab.
  *
  * Exit codes:
  *   0  no critical or high finding is open and none is past due;
@@ -38,25 +38,6 @@ export const REGIONS = Object.freeze({
 
 export const SEVERITIES = Object.freeze(['critical', 'high', 'medium', 'low']);
 
-const TYPE_LABELS = Object.freeze({
-  open_source: 'Open-source dependencies',
-  app_level_open_source: 'Open-source dependencies (application)',
-  leaked_secret: 'Leaked secrets',
-  sast: 'Code (static analysis)',
-  iac: 'Infrastructure as code',
-  cloud: 'Cloud configuration',
-  cloud_instance: 'Cloud instances',
-  docker_container: 'Container images',
-  eol: 'End-of-life runtimes',
-  malware: 'Malware',
-  license: 'Licences',
-  scm_security: 'Source control settings',
-  surface_monitoring: 'Surface monitoring',
-  mobile: 'Mobile',
-  ai_pentest: 'AI pentest',
-  agentic_review: 'Agentic review',
-});
-
 export const origin = (region) => REGIONS[String(region ?? '').trim().toLowerCase()] ?? REGIONS.eu;
 
 /** Counts from Aikido's open issues. Reads severity, type and deadline only. */
@@ -80,27 +61,27 @@ export function count(issues, nowMs) {
 export const verdict = (counts) =>
   counts.bySeverity.critical + counts.bySeverity.high + counts.overdue > 0 ? 1 : 0;
 
-/** The summary as Markdown: counts and plain labels, nothing an issue said. */
+export const HEALTH_TAB_URL = 'https://hybridcloudworks.com/admin/health?tab=security-findings';
+
+/**
+ * The public text: whether the weekly scan needs attention, and where to read
+ * it. NO counts, severities or types: in a public repository even "1 critical
+ * leaked secret, past due" tells a reader what to go looking for. The counts
+ * stay in Aikido and on the admin Health page's Security findings tab.
+ */
 export function renderMarkdown(counts, { today }) {
-  const lines = [`## Aikido open findings (${today})`, ''];
-  lines.push(`**${counts.total}** open finding${counts.total === 1 ? '' : 's'}; **${counts.overdue}** past the date Aikido set for a fix.`, '');
-  lines.push('| Severity | Open |', '| --- | ---: |');
-  for (const severity of SEVERITIES) lines.push(`| ${severity[0].toUpperCase()}${severity.slice(1)} | ${counts.bySeverity[severity]} |`);
-  if (counts.unclassified) lines.push(`| Without a severity | ${counts.unclassified} |`);
-  const types = Object.entries(counts.byType).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  if (types.length) {
-    lines.push('', '| Type | Open |', '| --- | ---: |');
-    for (const [type, n] of types) lines.push(`| ${TYPE_LABELS[type] ?? type.replace(/[^a-z0-9_]/gi, '')} | ${n} |`);
-  }
-  lines.push(
+  const attention = verdict(counts) === 1;
+  return `${[
+    `## Weekly security scan (${today})`,
     '',
-    verdict(counts)
-      ? '**Action:** critical, high or past-due findings are open. Read them on the admin Health page (Security findings tab) or in Aikido, fix them in a pull request, and let the next Monday run close this issue.'
-      : 'Nothing critical, high or past due is open.',
+    attention
+      ? '**Attention needed.** Read the open findings on the admin Health page (Security findings tab) or in Aikido, fix them in pull requests, and let the next Monday run close this issue.'
+      : 'Nothing needs attention.',
     '',
-    'Counts only: this repository is public, so the findings themselves stay in Aikido.'
-  );
-  return `${lines.join('\n')}\n`;
+    `Health page: ${HEALTH_TAB_URL}`,
+    '',
+    'This repository is public, so this text says only whether attention is needed; the findings stay in Aikido.',
+  ].join('\n')}\n`;
 }
 
 async function readJson(response) {
@@ -145,17 +126,17 @@ async function main(argv) {
   try {
     const result = await readAikido({ env: process.env });
     if (result.notConfigured) {
-      markdown = '## Aikido open findings\n\nNot configured: the Actions secrets AIKIDO_WORKFLOW_CLIENT_ID and AIKIDO_WORKFLOW_CLIENT_SECRET are not set.\n';
+      markdown = '## Weekly security scan\n\nNot configured: the Actions secrets AIKIDO_WORKFLOW_CLIENT_ID and AIKIDO_WORKFLOW_CLIENT_SECRET are not set.\n';
       code = 3;
     } else if (result.failure) {
-      markdown = `## Aikido open findings\n\nAikido could not be read: ${result.failure}. Nothing was counted.\n`;
+      markdown = `## Weekly security scan\n\nAikido could not be read: ${result.failure}. Nothing was counted.\n`;
       code = 2;
     } else {
       markdown = renderMarkdown(result.counts, { today });
       code = verdict(result.counts);
     }
   } catch (error) {
-    markdown = `## Aikido open findings\n\nAikido could not be reached (${error?.name ?? 'Error'}). Nothing was counted.\n`;
+    markdown = `## Weekly security scan\n\nAikido could not be reached (${error?.name ?? 'Error'}). Nothing was counted.\n`;
     code = 2;
   }
   process.stdout.write(markdown);

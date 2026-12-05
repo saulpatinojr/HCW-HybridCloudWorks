@@ -9,6 +9,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 
 import useSecurityFindings, { SECURITY_FINDINGS_ROUTE } from './useSecurityFindings';
+import { NOT_DEPLOYED_MESSAGE } from './useServerSummary';
 
 const getJSON = vi.fn();
 vi.mock('@/lib/api', () => ({ getJSON: (...args) => getJSON(...args) }));
@@ -97,6 +98,15 @@ describe('useSecurityFindings', () => {
     });
     expect(landed).toBe(false);
     expect(result.current.error).toBe('Aikido is busy; try again in 30 seconds.');
+    expect(result.current.data).toBeNull();
+  });
+
+  it('says the server is not deployed yet when the route answers 404', async () => {
+    getJSON.mockRejectedValue(
+      Object.assign(new Error('cms/security-findings failed with HTTP 404.'), { status: 404 })
+    );
+    const { result } = renderHook(() => useSecurityFindings(true));
+    await waitFor(() => expect(result.current.error).toBe(NOT_DEPLOYED_MESSAGE));
     expect(result.current.data).toBeNull();
   });
 

@@ -517,7 +517,7 @@ const OTHER_ENTRIES = [
     renewal: "hand",
     lifetimeDays: HAND_ROTATION_DAYS,
     rotate:
-      "Make a new secret for the workflow's API app in Aikido (Settings → Integrations → API), store it as the Actions secret AIKIDO_WORKFLOW_CLIENT_SECRET, run Aikido findings by hand, then revoke the old secret.",
+      "Make a new secret for the workflow's API app in Aikido (Settings → Integrations → API), store it with `gh secret set AIKIDO_WORKFLOW_CLIENT_SECRET --repo saulpatinojr/HCW-HybridCloudWorks` (it asks for the value), run Aikido findings by hand, then revoke the old secret.",
   },
   {
     id: "gh-copilot-review-app-private-key",

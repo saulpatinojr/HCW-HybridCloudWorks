@@ -21,12 +21,23 @@
  * to add the key. Any other `ok: false` body, and every thrown HTTP failure
  * (401, 403, 429, 502, 500), is `error`.
  *
+ * A 404 means the website is newer than the server: the website deploys on
+ * merge, the server only on the owner's approved run of deploy-functions.yml.
+ * The tab says that instead of the generic "failed with HTTP 404".
+ *
  * `refresh` never throws: true when its read landed, false otherwise.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getJSON } from '@/lib/api';
 import { NOT_CONFIGURED_CODE } from './codeQuality';
+
+export const NOT_DEPLOYED_MESSAGE =
+  'This tab needs a server update that has not been deployed yet. It works once the server deploy (deploy-functions.yml) has run.';
+
+/** The sentence a failed read shows. */
+const failureText = (err, failMessage) =>
+  err?.status === 404 ? NOT_DEPLOYED_MESSAGE : err?.message || failMessage;
 
 /** The body when it is an answer a tab renders; throws for anything else. */
 function acceptBody(body, failMessage) {
@@ -61,7 +72,7 @@ export default function useServerSummary(route, enabled, failMessage) {
       } catch (err) {
         if (current()) {
           setResult(null);
-          setError(err?.message || failMessage);
+          setError(failureText(err, failMessage));
           answered.current = true;
         }
       } finally {

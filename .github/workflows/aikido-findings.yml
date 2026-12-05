@@ -1,4 +1,4 @@
-# Aikido findings — are critical, high or past-due security findings open?
+# Aikido findings — does the weekly security scan need attention?
 #
 # Aikido scans the code, dependencies, containers and cloud setup. Its
 # findings show on the admin Health page's Security findings tab, but a tab
@@ -8,9 +8,11 @@
 # findings, and turns the answer into ONE issue, kept current, that the daily
 # scheduled session works like any other ticket.
 #
-# COUNTS ONLY. This repository is public, so the issue carries counts by
-# severity and type and nothing a finding said (no rule, file, package or
-# fix). The detail stays in Aikido and on the Health page.
+# NOTHING BUT "ATTENTION NEEDED". This repository is public, so the issue, the
+# step summary and the log say only whether attention is needed and link the
+# Health page: no count, severity or type (even "1 critical leaked secret"
+# tells a reader what to hunt for). The detail stays in Aikido and on the
+# Health page.
 #
 # The script exits 0 (nothing critical, high or past due), 1 (some are: open or
 # comment on the issue, and the run fails), 2 (Aikido could not be read: the
@@ -72,7 +74,7 @@ jobs:
           node scripts/aikido-findings.mjs --summary "${RUNNER_TEMP}/aikido.md" > /dev/null || code=$?
           echo "exit=${code}" >> "$GITHUB_OUTPUT"
           if [ ! -s "${RUNNER_TEMP}/aikido.md" ]; then
-            printf '## Aikido open findings\n\nThe count ended with exit %s and wrote no summary; see the step log.\n' "${code}" > "${RUNNER_TEMP}/aikido.md"
+            printf '## Weekly security scan\n\nThe count ended with exit %s and wrote no summary; see the step log.\n' "${code}" > "${RUNNER_TEMP}/aikido.md"
           fi
           cat "${RUNNER_TEMP}/aikido.md" >> "$GITHUB_STEP_SUMMARY"
           exit 0
@@ -89,7 +91,7 @@ jobs:
           COUNT_EXIT: ${{ steps.count.outputs.exit }}
         run: |
           set -euo pipefail
-          title="Aikido: critical, high or past-due security findings are open"
+          title="Weekly security scan needs attention"
           label="Platform"
           existing=$(gh issue list --repo "$REPO" --state open --label "$label" --limit 200 --json number,title | jq -r --arg title "$title" '[.[] | select(.title == $title)][0].number // empty')
           if [ "${COUNT_EXIT}" = "0" ]; then
@@ -118,7 +120,7 @@ jobs:
           if [ "${COUNT_EXIT}" = "2" ]; then
             echo "::error::Aikido could not be read; see the summary."
           else
-            echo "::error::Critical, high or past-due Aikido findings are open; see the summary and the issue."
+            echo "::error::The weekly security scan needs attention; see the issue."
           fi
           exit 1
 

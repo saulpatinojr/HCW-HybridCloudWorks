@@ -317,8 +317,9 @@ export function ReportTab({ report, settling, copyReport }) {
       >
         What Copy report puts on the clipboard: the checks on the Checks tab as they stand, every
         probe&apos;s last status, and the Code and Security and Security findings summaries if those
-        tabs were read. Claim names, booleans, statuses, job ids, and Qlty and Aikido counts only.
-        Print this page for a paper copy.
+        tabs were read: claim names, booleans, statuses, job ids, Qlty and Aikido counts, and the
+        names of Aikido&apos;s top rules. Keep it private: it is not for a public issue or pull
+        request. Print this page for a paper copy.
       </CardHeading>
       <CardContent className="pt-0">
         <pre

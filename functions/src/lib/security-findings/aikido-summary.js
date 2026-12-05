@@ -13,7 +13,7 @@
  * `GET /issues/export?filter_status=open` (scope `issues:read`), which answers
  * every open issue as one JSON array; and `GET /workspace` (scope
  * `basics:read`) for the workspace's name, which is optional: a refusal there
- * leaves the name blank and the counts still show. At most MAX_ROWS issues are
+ * (or a timeout) leaves the name blank and the counts still show. At most MAX_ROWS issues are
  * counted (`truncated: 'rows'` says the cap was hit). The answer is cached per
  * process for CACHE_MS, successes only, so a page left open and refreshed does
  * not call Aikido each time.
@@ -23,11 +23,20 @@
  * headers and are never logged or returned.
  */
 
-import { readKey } from '../ai/router.js';
-import { aikidoOrigin, apiBase, createAikidoTokenSource } from './aikido-api.js';
-import { minimalIssue, summarizeIssues, text } from './aikido-aggregate.js';
+import { readKey } from "../ai/router.js";
+import {
+  aikidoOrigin,
+  apiBase,
+  createAikidoTokenSource,
+} from "./aikido-api.js";
+import { minimalIssue, summarizeIssues, text } from "./aikido-aggregate.js";
 
-export { SEVERITIES, TOP_LIMIT, minimalIssue, summarizeIssues } from './aikido-aggregate.js';
+export {
+  SEVERITIES,
+  TOP_LIMIT,
+  minimalIssue,
+  summarizeIssues,
+} from "./aikido-aggregate.js";
 
 export const CACHE_MS = 10 * 60 * 1000;
 export const MAX_ROWS = 20_000;
@@ -35,11 +44,11 @@ const REQUEST_TIMEOUT_MS = 30_000;
 
 const json = (status, body, headers = {}) => ({
   status,
-  headers: { 'Content-Type': 'application/json', ...headers },
+  headers: { "Content-Type": "application/json", ...headers },
   body: JSON.stringify(body),
 });
 
-const ref = (context) => `[invocation ${context?.invocationId ?? 'unknown'}]`;
+const ref = (context) => `[invocation ${context?.invocationId ?? "unknown"}]`;
 
 const parseJson = (body) => {
   try {
@@ -52,8 +61,8 @@ const parseJson = (body) => {
 /** One authenticated GET: `{ ok, status, retryAfter, data, unreadable }`. Never throws for a status. */
 async function aikidoGet(fetchImpl, url, token, isShape) {
   const response = await fetchImpl(url, {
-    method: 'GET',
-    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    method: "GET",
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   const data = parseJson(await response.text());
@@ -61,7 +70,7 @@ async function aikidoGet(fetchImpl, url, token, isShape) {
   return {
     ok: response.ok && !unreadable,
     status: response.status,
-    retryAfter: response.headers?.get?.('retry-after') ?? null,
+    retryAfter: response.headers?.get?.("retry-after") ?? null,
     data,
     unreadable,
   };
@@ -71,16 +80,23 @@ async function aikidoGet(fetchImpl, url, token, isShape) {
 function refused(route, result, context) {
   const status = result?.status ?? 0;
   const unreadable = result?.unreadable === true;
-  context.warn?.(`${route} Aikido HTTP ${status}${unreadable ? ' unreadable body' : ''} ${ref(context)}`);
+  context.warn?.(
+    `${route} Aikido HTTP ${status}${unreadable ? " unreadable body" : ""} ${ref(context)}`,
+  );
   const error = unreadable
     ? `Aikido answered ${status} with a body this route cannot read`
     : status
       ? `Aikido answered ${status}`
-      : 'No answer from Aikido';
+      : "No answer from Aikido";
   if (status !== 429) return json(502, { ok: false, status, error });
-  const seconds = Number.parseInt(String(result?.retryAfter ?? ''), 10);
-  const retryAfterSeconds = Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds, 3600) : 60;
-  return json(429, { ok: false, status, retryAfterSeconds, error }, { 'Retry-After': String(retryAfterSeconds) });
+  const seconds = Number.parseInt(String(result?.retryAfter ?? ""), 10);
+  const retryAfterSeconds =
+    Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds, 3600) : 60;
+  return json(
+    429,
+    { ok: false, status, retryAfterSeconds, error },
+    { "Retry-After": String(retryAfterSeconds) },
+  );
 }
 
 /**
@@ -97,9 +113,17 @@ export function createSecurityFindingsHandlers({
   now = () => new Date(),
 }) {
   let cache = null;
-  const tokenSource = createAikidoTokenSource({ fetch: fetchImpl, nowMs: () => now().getTime() });
+  const tokenSource = createAikidoTokenSource({
+    fetch: fetchImpl,
+    nowMs: () => now().getTime(),
+  });
 
-  const answer = (entry) => json(200, { ok: true, ...entry.value, cachedAt: new Date(entry.at).toISOString() });
+  const answer = (entry) =>
+    json(200, {
+      ok: true,
+      ...entry.value,
+      cachedAt: new Date(entry.at).toISOString(),
+    });
 
   async function read(origin, credentials) {
     const signedIn = await tokenSource({ origin, ...credentials });
@@ -109,19 +133,29 @@ export function createSecurityFindingsHandlers({
       fetchImpl,
       `${base}/issues/export?format=json&filter_status=open`,
       signedIn.token,
-      Array.isArray
+      Array.isArray,
     );
-    if (!listed.ok) return { refusal: listed };
-    const workspace = await aikidoGet(fetchImpl, `${base}/workspace`, signedIn.token, (d) => d && typeof d === 'object');
+    if (!listed.ok) {
+      // A rotated or revoked secret: drop the token so the next read signs in again.
+      if (listed.status === 401 || listed.status === 403)
+        tokenSource.invalidate();
+      return { refusal: listed };
+    }
+    // Optional: a refusal, a timeout or a network failure here only blanks the name.
+    const workspace = await aikidoGet(
+      fetchImpl,
+      `${base}/workspace`,
+      signedIn.token,
+      (d) => d && typeof d === "object",
+    ).catch(() => ({ ok: false }));
     const rows = listed.data.slice(0, MAX_ROWS).map(minimalIssue);
     const at = now().getTime();
     return {
       value: {
-        workspace: { name: workspace.ok ? text(workspace.data?.name) : '' },
+        workspace: { name: workspace.ok ? text(workspace.data?.name) : "" },
         dashboardUrl: origin,
-        issuesUrl: origin,
         ...summarizeIssues(rows, at),
-        truncated: listed.data.length > MAX_ROWS ? 'rows' : false,
+        truncated: listed.data.length > MAX_ROWS ? "rows" : false,
         fetchedAt: new Date(at).toISOString(),
       },
     };
@@ -129,36 +163,47 @@ export function createSecurityFindingsHandlers({
 
   async function fresh(route, origin, credentials, context) {
     const at = now().getTime();
-    if (cache && cache.origin === origin && at - cache.at < CACHE_MS) return answer(cache);
+    if (cache && cache.origin === origin && at - cache.at < CACHE_MS)
+      return answer(cache);
     try {
       const result = await read(origin, credentials);
       if (result.refusal) return refused(route, result.refusal, context);
       cache = { at, origin, value: result.value };
       return answer(cache);
     } catch (error) {
-      context.error?.(`${route} failed ${text(error?.name, 'Error')} ${ref(context)}`);
-      return json(500, { ok: false, error: 'The Security findings request failed.' });
+      context.error?.(
+        `${route} failed ${text(error?.name, "Error")} ${ref(context)}`,
+      );
+      return json(500, {
+        ok: false,
+        error: "The Security findings request failed.",
+      });
     }
   }
 
   return {
     /** EDITOR. `GET cms/security-findings`: the condensed summary, cached. */
     async summary(request, context) {
-      const auth = await guard.requireRole(request, 'editor');
+      const auth = await guard.requireRole(request, "editor");
       if (auth?.error) return auth.error;
       const origin = aikidoOrigin(env);
-      const clientId = readKey(env, 'AIKIDO_CLIENT_ID');
-      const clientSecret = readKey(env, 'AIKIDO_CLIENT_SECRET');
+      const clientId = readKey(env, "AIKIDO_CLIENT_ID");
+      const clientSecret = readKey(env, "AIKIDO_CLIENT_SECRET");
       if (!clientId || !clientSecret) {
-        const missing = clientId ? 'AIKIDO_CLIENT_SECRET' : 'AIKIDO_CLIENT_ID';
+        const missing = clientId ? "AIKIDO_CLIENT_SECRET" : "AIKIDO_CLIENT_ID";
         return json(200, {
           ok: false,
-          code: 'INTEGRATION_NOT_CONFIGURED',
+          code: "INTEGRATION_NOT_CONFIGURED",
           error: `Aikido is not configured: ${missing} is not set`,
           dashboardUrl: origin,
         });
       }
-      return fresh('securityFindingsSummary', origin, { clientId, clientSecret }, context);
+      return fresh(
+        "securityFindingsSummary",
+        origin,
+        { clientId, clientSecret },
+        context,
+      );
     },
   };
 }

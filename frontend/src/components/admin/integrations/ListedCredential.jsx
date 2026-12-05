@@ -245,8 +245,12 @@ export function AikidoWorkflowNote() {
         Replace: (
           <>
             Make a new secret for the workflow&rsquo;s app in Aikido (Settings → Integrations →
-            API), store it as <code>AIKIDO_WORKFLOW_CLIENT_SECRET</code>, run the workflow once,
-            then revoke the old secret.
+            API), then store it with this one line (bash or PowerShell; it asks for the value, so
+            nothing is typed into a chat):{' '}
+            <code>
+              gh secret set AIKIDO_WORKFLOW_CLIENT_SECRET --repo saulpatinojr/HCW-HybridCloudWorks
+            </code>
+            . Run the workflow once, then revoke the old secret.
           </>
         ),
         Expires: (

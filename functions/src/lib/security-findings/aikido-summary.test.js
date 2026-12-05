@@ -5,141 +5,233 @@
  * package and commit never leave the module, and neither does the client
  * secret or the access token.
  */
-import { describe, expect, it, vi } from 'vitest';
-import { AIKIDO_REGIONS, aikidoOrigin, createAikidoTokenSource } from './aikido-api.js';
-import { CACHE_MS, MAX_ROWS, SEVERITIES, createSecurityFindingsHandlers, minimalIssue, summarizeIssues } from './aikido-summary.js';
+import { describe, expect, it, vi } from "vitest";
+import {
+  AIKIDO_REGIONS,
+  aikidoOrigin,
+  createAikidoTokenSource,
+} from "./aikido-api.js";
+import {
+  CACHE_MS,
+  MAX_ROWS,
+  SEVERITIES,
+  createSecurityFindingsHandlers,
+  minimalIssue,
+  summarizeIssues,
+} from "./aikido-summary.js";
 
-const ID = 'AIK_CLIENT_not-a-real-aikido-client-id-EXAMPLE';
-const SECRET = 'not-a-real-aikido-client-secret-EXAMPLE-VALUE-FOR-TESTS';
-const TOKEN = 'not-a-real-aikido-access-token-EXAMPLE-VALUE';
+const ID = "AIK_CLIENT_not-a-real-aikido-client-id-EXAMPLE";
+const SECRET = "not-a-real-aikido-client-secret-EXAMPLE-VALUE-FOR-TESTS";
+const TOKEN = "not-a-real-aikido-access-token-EXAMPLE-VALUE";
 const ENV = { AIKIDO_CLIENT_ID: ID, AIKIDO_CLIENT_SECRET: SECRET };
-const NOW = Date.parse('2026-12-05T12:00:00Z');
+const NOW = Date.parse("2026-12-05T12:00:00Z");
 
-const allow = { requireRole: vi.fn(async () => ({ user: { role: 'editor' } })) };
-const ctx = () => ({ warn: vi.fn(), error: vi.fn(), invocationId: 'test' });
+const allow = {
+  requireRole: vi.fn(async () => ({ user: { role: "editor" } })),
+};
+const ctx = () => ({ warn: vi.fn(), error: vi.fn(), invocationId: "test" });
 const body = (res) => JSON.parse(res.body);
 
 /** A fictional open issue; the fields the module must drop are filled in so their absence can be checked. */
 const issue = (over = {}) => ({
   id: 1,
-  status: 'open',
-  severity: 'high',
-  type: 'open_source',
-  rule: 'Prototype pollution',
-  affected_package: 'example-package',
-  affected_file: 'src/secret-path/example.js',
-  how_to_fix: 'Upgrade example-package to 9.9.9',
-  code_repo_name: 'hcw-sample-repo',
+  status: "open",
+  severity: "high",
+  type: "open_source",
+  rule: "Prototype pollution",
+  affected_package: "example-package",
+  affected_file: "src/secret-path/example.js",
+  how_to_fix: "Upgrade example-package to 9.9.9",
+  code_repo_name: "hcw-sample-repo",
   sla_remediate_by: Math.floor(NOW / 1000) + 86_400,
   ...over,
 });
 
 const ISSUES = [
   issue(),
-  issue({ id: 2, severity: 'critical', type: 'leaked_secret', rule: 'Example key', sla_remediate_by: Math.floor(NOW / 1000) - 60 }),
-  issue({ id: 3, severity: 'low', type: 'iac', rule: 'Storage without logging', code_repo_name: '', container_repo_name: 'hcw-sample-image' }),
-  issue({ id: 4, severity: 'unknown-level', type: 'cloud', code_repo_name: '' }),
+  issue({
+    id: 2,
+    severity: "critical",
+    type: "leaked_secret",
+    rule: "Example key",
+    sla_remediate_by: Math.floor(NOW / 1000) - 60,
+  }),
+  issue({
+    id: 3,
+    severity: "low",
+    type: "iac",
+    rule: "Storage without logging",
+    code_repo_name: "",
+    container_repo_name: "hcw-sample-image",
+  }),
+  issue({
+    id: 4,
+    severity: "unknown-level",
+    type: "cloud",
+    code_repo_name: "",
+  }),
 ];
 
 /** Fetch that answers by URL: the token endpoint, the export, the workspace. */
-function upstream({ token = { status: 200, text: JSON.stringify({ access_token: TOKEN, expires_in: 3600 }) }, list, workspace } = {}) {
+function upstream({
+  token = {
+    status: 200,
+    text: JSON.stringify({ access_token: TOKEN, expires_in: 3600 }),
+  },
+  list,
+  workspace,
+} = {}) {
   return vi.fn(async (url) => {
     let answer;
-    if (url.endsWith('/api/oauth/token')) answer = token;
-    else if (url.includes('/issues/export')) answer = list ?? { status: 200, text: JSON.stringify(ISSUES) };
-    else if (url.endsWith('/workspace')) answer = workspace ?? { status: 200, text: '{"id":1,"name":"Example Workspace"}' };
+    if (url.endsWith("/api/oauth/token")) answer = token;
+    else if (url.includes("/issues/export"))
+      answer = list ?? { status: 200, text: JSON.stringify(ISSUES) };
+    else if (url.endsWith("/workspace"))
+      answer = workspace ?? {
+        status: 200,
+        text: '{"id":1,"name":"Example Workspace"}',
+      };
     else throw new Error(`unexpected ${url}`);
     return {
       ok: answer.status < 300,
       status: answer.status,
       text: async () => answer.text,
-      headers: { get: (name) => (name === 'retry-after' ? (answer.retryAfter ?? null) : null) },
+      headers: {
+        get: (name) =>
+          name === "retry-after" ? (answer.retryAfter ?? null) : null,
+      },
     };
   });
 }
 
-const build = (fetchImpl, { env = ENV, now = () => new Date(NOW), guard = allow } = {}) =>
-  createSecurityFindingsHandlers({ guard, env, fetch: fetchImpl, now });
+const build = (
+  fetchImpl,
+  { env = ENV, now = () => new Date(NOW), guard = allow } = {},
+) => createSecurityFindingsHandlers({ guard, env, fetch: fetchImpl, now });
 
-describe('the aggregate', () => {
-  it('keeps only severity, type, rule, location and deadline', () => {
+describe("the aggregate", () => {
+  it("keeps only severity, type, rule, location and deadline", () => {
     const kept = minimalIssue(issue());
     expect(kept).toEqual({
-      severity: 'high',
-      type: 'open_source',
-      rule: 'Prototype pollution',
-      location: { name: 'hcw-sample-repo', kind: 'code' },
+      severity: "high",
+      type: "open_source",
+      rule: "Prototype pollution",
+      location: { name: "hcw-sample-repo", kind: "code" },
       remediateBy: issue().sla_remediate_by,
     });
   });
 
-  it('counts by severity with exactly four keys, by type, overdue and the top lists', () => {
+  it("counts by severity with exactly four keys, by type, overdue and the top lists", () => {
     const summary = summarizeIssues(ISSUES.map(minimalIssue), NOW);
     expect(Object.keys(summary.bySeverity)).toEqual([...SEVERITIES]);
-    expect(summary.bySeverity).toEqual({ critical: 1, high: 1, medium: 0, low: 1 });
+    expect(summary.bySeverity).toEqual({
+      critical: 1,
+      high: 1,
+      medium: 0,
+      low: 1,
+    });
     expect(summary.unclassified).toBe(1);
     expect(summary.total).toBe(4);
-    expect(summary.byType).toEqual({ open_source: 1, leaked_secret: 1, iac: 1, cloud: 1 });
+    expect(summary.byType).toEqual({
+      open_source: 1,
+      leaked_secret: 1,
+      iac: 1,
+      cloud: 1,
+    });
     expect(summary.overdue).toBe(1);
-    expect(summary.topRules[0]).toEqual({ rule: 'Example key', type: 'leaked_secret', severity: 'critical', count: 1 });
-    expect(summary.topLocations).toContainEqual({ name: 'hcw-sample-image', kind: 'container', severity: 'low', count: 1 });
-    expect(summary.topLocations).toContainEqual({ name: 'Cloud', kind: 'cloud', severity: 'unknown-level', count: 1 });
+    expect(summary.topRules[0]).toEqual({
+      rule: "Example key",
+      type: "leaked_secret",
+      severity: "critical",
+      count: 1,
+    });
+    expect(summary.topLocations).toContainEqual({
+      name: "hcw-sample-image",
+      kind: "container",
+      severity: "low",
+      count: 1,
+    });
+    expect(summary.topLocations).toContainEqual({
+      name: "Cloud",
+      kind: "cloud",
+      severity: "unknown-level",
+      count: 1,
+    });
   });
 });
 
-describe('aikidoOrigin', () => {
-  it('reads the region, and treats anything outside the list as eu', () => {
+describe("aikidoOrigin", () => {
+  it("reads the region, and treats anything outside the list as eu", () => {
     expect(aikidoOrigin({})).toBe(AIKIDO_REGIONS.eu);
-    expect(aikidoOrigin({ AIKIDO_REGION: 'US' })).toBe('https://app.us.aikido.dev');
-    expect(aikidoOrigin({ AIKIDO_REGION: 'evil.example/' })).toBe(AIKIDO_REGIONS.eu);
+    expect(aikidoOrigin({ AIKIDO_REGION: "US" })).toBe(
+      "https://app.us.aikido.dev",
+    );
+    expect(aikidoOrigin({ AIKIDO_REGION: "evil.example/" })).toBe(
+      AIKIDO_REGIONS.eu,
+    );
   });
 });
 
-describe('GET cms/security-findings', () => {
-  it('checks the role first and calls nothing for a refused caller', async () => {
+describe("GET cms/security-findings", () => {
+  it("checks the role first and calls nothing for a refused caller", async () => {
     const fetchImpl = upstream();
-    const refused = { status: 403, body: '{}' };
-    const res = await build(fetchImpl, { guard: { requireRole: vi.fn(async () => ({ error: refused })) } }).summary({}, ctx());
+    const refused = { status: 403, body: "{}" };
+    const res = await build(fetchImpl, {
+      guard: { requireRole: vi.fn(async () => ({ error: refused })) },
+    }).summary({}, ctx());
     expect(res).toBe(refused);
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
-  it('says which setting is missing, without calling Aikido', async () => {
+  it("says which setting is missing, without calling Aikido", async () => {
     const fetchImpl = upstream();
-    const res = await build(fetchImpl, { env: { AIKIDO_CLIENT_ID: ID } }).summary({}, ctx());
+    const res = await build(fetchImpl, {
+      env: { AIKIDO_CLIENT_ID: ID },
+    }).summary({}, ctx());
     expect(body(res)).toEqual({
       ok: false,
-      code: 'INTEGRATION_NOT_CONFIGURED',
-      error: 'Aikido is not configured: AIKIDO_CLIENT_SECRET is not set',
-      dashboardUrl: 'https://app.aikido.dev',
+      code: "INTEGRATION_NOT_CONFIGURED",
+      error: "Aikido is not configured: AIKIDO_CLIENT_SECRET is not set",
+      dashboardUrl: "https://app.aikido.dev",
     });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
-  it('signs in, reads the open issues, and answers counts with nothing an issue said', async () => {
+  it("signs in, reads the open issues, and answers counts with nothing an issue said", async () => {
     const fetchImpl = upstream();
     const res = await build(fetchImpl).summary({}, ctx());
     const parsed = body(res);
     expect(res.status).toBe(200);
     expect(parsed).toMatchObject({
       ok: true,
-      workspace: { name: 'Example Workspace' },
-      dashboardUrl: 'https://app.aikido.dev',
+      workspace: { name: "Example Workspace" },
+      dashboardUrl: "https://app.aikido.dev",
       total: 4,
       overdue: 1,
       truncated: false,
     });
     const [tokenCall, listCall] = fetchImpl.mock.calls;
-    expect(tokenCall[1].method).toBe('POST');
-    expect(tokenCall[1].headers.Authorization).toBe(`Basic ${Buffer.from(`${ID}:${SECRET}`).toString('base64')}`);
-    expect(listCall[0]).toBe('https://app.aikido.dev/api/public/v1/issues/export?format=json&filter_status=open');
+    expect(tokenCall[1].method).toBe("POST");
+    expect(tokenCall[1].headers.Authorization).toBe(
+      `Basic ${Buffer.from(`${ID}:${SECRET}`).toString("base64")}`,
+    );
+    expect(listCall[0]).toBe(
+      "https://app.aikido.dev/api/public/v1/issues/export?format=json&filter_status=open",
+    );
     expect(listCall[1].headers.Authorization).toBe(`Bearer ${TOKEN}`);
-    for (const leak of [SECRET, TOKEN, 'how_to_fix', 'Upgrade example-package', 'src/secret-path', 'example-package']) {
+    for (const leak of [
+      SECRET,
+      TOKEN,
+      "how_to_fix",
+      "Upgrade example-package",
+      "src/secret-path",
+      "example-package",
+    ]) {
       expect(res.body, leak).not.toContain(leak);
     }
   });
 
-  it('caches a success, and reuses the token after the cache expires', async () => {
+  it("caches a success, and reuses the token after the cache expires", async () => {
     let t = NOW;
     const fetchImpl = upstream();
     const handlers = build(fetchImpl, { now: () => new Date(t) });
@@ -148,42 +240,106 @@ describe('GET cms/security-findings', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(3);
     t += CACHE_MS + 1;
     await handlers.summary({}, ctx());
-    const tokenCalls = fetchImpl.mock.calls.filter(([url]) => url.endsWith('/oauth/token'));
+    const tokenCalls = fetchImpl.mock.calls.filter(([url]) =>
+      url.endsWith("/oauth/token"),
+    );
     expect(tokenCalls).toHaveLength(1);
     expect(fetchImpl).toHaveBeenCalledTimes(5);
   });
 
-  it('keeps the counts when the workspace read is refused', async () => {
-    const res = await build(upstream({ workspace: { status: 403, text: '{}' } })).summary({}, ctx());
-    expect(body(res)).toMatchObject({ ok: true, workspace: { name: '' }, total: 4 });
+  it("keeps the counts when the workspace read is refused", async () => {
+    const res = await build(
+      upstream({ workspace: { status: 403, text: "{}" } }),
+    ).summary({}, ctx());
+    expect(body(res)).toMatchObject({
+      ok: true,
+      workspace: { name: "" },
+      total: 4,
+    });
   });
 
-  it('answers a refused sign-in as 502, logging the status only', async () => {
+  it("keeps the counts when the workspace read times out or fails on the network", async () => {
+    const base = upstream();
+    const fetchImpl = vi.fn(async (url, init) => {
+      if (url.endsWith("/workspace"))
+        throw new DOMException("timed out", "TimeoutError");
+      return base(url, init);
+    });
+    const res = await build(fetchImpl).summary({}, ctx());
+    expect(res.status).toBe(200);
+    expect(body(res)).toMatchObject({
+      ok: true,
+      workspace: { name: "" },
+      total: 4,
+    });
+  });
+
+  it("signs in again after Aikido refuses the held token", async () => {
+    let refuse = true;
+    const base = upstream();
+    const fetchImpl = vi.fn(async (url, init) => {
+      if (url.includes("/issues/export") && refuse) {
+        refuse = false;
+        return {
+          ok: false,
+          status: 401,
+          text: async () => "{}",
+          headers: { get: () => null },
+        };
+      }
+      return base(url, init);
+    });
+    const handlers = build(fetchImpl);
+    expect((await handlers.summary({}, ctx())).status).toBe(502);
+    expect((await handlers.summary({}, ctx())).status).toBe(200);
+    expect(
+      fetchImpl.mock.calls.filter(([url]) => url.endsWith("/oauth/token")),
+    ).toHaveLength(2);
+  });
+
+  it("answers a refused sign-in as 502, logging the status only", async () => {
     const context = ctx();
-    const res = await build(upstream({ token: { status: 401, text: `{"error":"invalid_client","echo":"${SECRET}"}` } })).summary({}, context);
+    const res = await build(
+      upstream({
+        token: {
+          status: 401,
+          text: `{"error":"invalid_client","echo":"${SECRET}"}`,
+        },
+      }),
+    ).summary({}, context);
     expect(res.status).toBe(502);
-    expect(body(res)).toEqual({ ok: false, status: 401, error: 'Aikido answered 401' });
-    expect(context.warn.mock.calls.flat().join(' ')).not.toContain(SECRET);
+    expect(body(res)).toEqual({
+      ok: false,
+      status: 401,
+      error: "Aikido answered 401",
+    });
+    expect(context.warn.mock.calls.flat().join(" ")).not.toContain(SECRET);
   });
 
-  it('never counts an unreadable export as zero, and does not cache it', async () => {
-    const fetchImpl = upstream({ list: { status: 200, text: '{"not":"an array"}' } });
+  it("never counts an unreadable export as zero, and does not cache it", async () => {
+    const fetchImpl = upstream({
+      list: { status: 200, text: '{"not":"an array"}' },
+    });
     const handlers = build(fetchImpl);
     const res = await handlers.summary({}, ctx());
     expect(res.status).toBe(502);
     expect(body(res).error).toMatch(/cannot read/);
     await handlers.summary({}, ctx());
-    expect(fetchImpl.mock.calls.filter(([url]) => url.includes('/issues/export'))).toHaveLength(2);
+    expect(
+      fetchImpl.mock.calls.filter(([url]) => url.includes("/issues/export")),
+    ).toHaveLength(2);
   });
 
-  it('passes Aikido rate limiting on with a bounded Retry-After', async () => {
-    const res = await build(upstream({ list: { status: 429, text: '{}', retryAfter: '99999' } })).summary({}, ctx());
+  it("passes Aikido rate limiting on with a bounded Retry-After", async () => {
+    const res = await build(
+      upstream({ list: { status: 429, text: "{}", retryAfter: "99999" } }),
+    ).summary({}, ctx());
     expect(res.status).toBe(429);
-    expect(res.headers['Retry-After']).toBe('3600');
+    expect(res.headers["Retry-After"]).toBe("3600");
     expect(body(res).retryAfterSeconds).toBe(3600);
   });
 
-  it('answers a network failure as 500 without its text', async () => {
+  it("answers a network failure as 500 without its text", async () => {
     const context = ctx();
     const fetchImpl = vi.fn(async () => {
       throw new TypeError(`fetch failed for ${SECRET}`);
@@ -191,22 +347,44 @@ describe('GET cms/security-findings', () => {
     const res = await build(fetchImpl).summary({}, context);
     expect(res.status).toBe(500);
     expect(res.body).not.toContain(SECRET);
-    expect(context.error.mock.calls.flat().join(' ')).not.toContain(SECRET);
+    expect(context.error.mock.calls.flat().join(" ")).not.toContain(SECRET);
   });
 
-  it('marks a cut-off export', async () => {
-    const many = Array.from({ length: MAX_ROWS + 1 }, (_, i) => ({ id: i, severity: 'low', type: 'sast', rule: 'r' }));
-    const res = await build(upstream({ list: { status: 200, text: JSON.stringify(many) } })).summary({}, ctx());
-    expect(body(res)).toMatchObject({ total: MAX_ROWS, truncated: 'rows' });
+  it("marks a cut-off export", async () => {
+    const many = Array.from({ length: MAX_ROWS + 1 }, (_, i) => ({
+      id: i,
+      severity: "low",
+      type: "sast",
+      rule: "r",
+    }));
+    const res = await build(
+      upstream({ list: { status: 200, text: JSON.stringify(many) } }),
+    ).summary({}, ctx());
+    expect(body(res)).toMatchObject({ total: MAX_ROWS, truncated: "rows" });
   });
 });
 
-describe('the token source', () => {
-  it('refuses an answer without a token and caches nothing', async () => {
-    const fetchImpl = vi.fn(async () => ({ ok: true, status: 200, text: async () => '{}' }));
-    const token = createAikidoTokenSource({ fetch: fetchImpl, nowMs: () => NOW });
-    const args = { origin: AIKIDO_REGIONS.eu, clientId: ID, clientSecret: SECRET };
-    expect(await token(args)).toEqual({ ok: false, status: 200, unreadable: true });
+describe("the token source", () => {
+  it("refuses an answer without a token and caches nothing", async () => {
+    const fetchImpl = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      text: async () => "{}",
+    }));
+    const token = createAikidoTokenSource({
+      fetch: fetchImpl,
+      nowMs: () => NOW,
+    });
+    const args = {
+      origin: AIKIDO_REGIONS.eu,
+      clientId: ID,
+      clientSecret: SECRET,
+    };
+    expect(await token(args)).toEqual({
+      ok: false,
+      status: 200,
+      unreadable: true,
+    });
     await token(args);
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
