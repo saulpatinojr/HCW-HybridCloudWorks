@@ -356,7 +356,9 @@ function InPageNav() {
 
 function ServiceDocsNotFound({ serviceId, onBack }) {
   return (
-    <div className="max-w-2xl mx-auto px-4 py-12 text-center space-y-4">
+    // No width or padding of its own: the admin's content column gives both
+    // (#2064). The short notice is centred in the column instead.
+    <div className="space-y-4 py-12 text-center">
       <AlertTriangle
         className={`h-10 w-10 ${toneClasses('warn').text} mx-auto`}
         aria-hidden="true"
@@ -391,7 +393,10 @@ function ServiceDocsContent({ doc, onBack }) {
   const sectionConfigs = getSectionConfigs(doc);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-6">
+    // No width or padding of its own: the Page fills the admin's content
+    // column like every other Page (#2064). Before, a second 1152px cap and a
+    // second set of padding made it 32px narrower than its neighbours.
+    <div>
       <nav className="flex items-center gap-2 text-xs text-muted-foreground mb-6">
         <Link
           to="/admin/ai-engine"

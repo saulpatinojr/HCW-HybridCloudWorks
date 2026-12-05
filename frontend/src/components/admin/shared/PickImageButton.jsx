@@ -81,7 +81,7 @@ function GalleryChoice({ absolute, provider, onPick, close }) {
   return (
     <>
       {refusal.words && (
-        <p key={refusal.count} role="alert" className="text-sm text-destructive">
+        <p key={refusal.count} role="alert" className="mb-0 text-sm text-destructive">
           {refusal.words}
         </p>
       )}

@@ -55,15 +55,15 @@ export default function PipelinePieces({
 }) {
   if (pieces.loading) {
     return (
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+      <p className="mb-0 flex items-center gap-2 text-sm text-muted-foreground">
         <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> Reading the pipeline…
       </p>
     );
   }
-  if (pieces.error) return <p className="text-sm text-destructive">{pieces.error}</p>;
+  if (pieces.error) return <p className="mb-0 text-sm text-destructive">{pieces.error}</p>;
   // A piece removed from the Pipeline (soft-deleted) no longer counts as one.
   const shown = pieces.data.filter((piece) => !piece.softDeletedAt);
-  if (shown.length === 0) return <p className="text-sm text-muted-foreground">{emptyText}</p>;
+  if (shown.length === 0) return <p className="mb-0 text-sm text-muted-foreground">{emptyText}</p>;
   return (
     <>
       {pieces.data.length >= MAX_PIECES && (
