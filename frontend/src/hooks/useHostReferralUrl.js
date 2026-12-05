@@ -35,7 +35,8 @@ export const HOST_REFERRAL_MAX_LENGTH = 2048;
 /**
  * Whether a link is one the server takes and the page may render: a full
  * https link with a host, no user name or password, no spaces, quotes,
- * angle brackets, backticks or backslashes, and at most 2048 characters.
+ * angle brackets, backticks, backslashes or control and invisible
+ * characters, and at most 2048 characters.
  * The same rule as the server's `normalizeLabsPublic`.
  */
 export function isHostReferralUrl(link) {
@@ -43,7 +44,8 @@ export function isHostReferralUrl(link) {
     typeof link === 'string' &&
     link.length <= HOST_REFERRAL_MAX_LENGTH &&
     /^https:\/\/[^\s/?#@]+(?:[/?#]|$)/.test(link) &&
-    !/[\s<>"'`\\]/.test(link)
+    !/[\s<>"'`\\]/.test(link) &&
+    !/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/.test(link)
   );
 }
 
