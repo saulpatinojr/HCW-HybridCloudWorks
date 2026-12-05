@@ -1791,11 +1791,11 @@ variable "muse_reader_secret_generation" {
 # one server per region (https://apidocs.aikido.dev/reference/getworkspaceinfo-1):
 # eu is app.aikido.dev, us app.us.aikido.dev, au app.au.aikido.dev and me
 # app.me.aikido.dev. The address the owner signs in to Aikido at says which;
-# the owner's workspace is in the US (the owner, 2026-12-05).
+# the owner's workspace is at app.aikido.dev, the EU server (the owner, 2026-12-05).
 variable "aikido_region" {
   description = "Region of the Aikido workspace the Security findings tab reads: eu, us, au or me"
   type        = string
-  default     = "us"
+  default     = "eu"
 
   validation {
     condition     = contains(["eu", "us", "au", "me"], var.aikido_region)

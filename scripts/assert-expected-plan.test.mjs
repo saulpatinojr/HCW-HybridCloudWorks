@@ -1463,14 +1463,14 @@ describe('DECLARED', () => {
     const vault = 'https://kv-site-prod-cus-01.vault.azure.net/secrets/';
     app.after.app_settings.AIKIDO_CLIENT_ID = `@Microsoft.KeyVault(SecretUri=${vault}AIKIDO-CLIENT-ID)`;
     app.after.app_settings.AIKIDO_CLIENT_SECRET = `@Microsoft.KeyVault(SecretUri=${vault}AIKIDO-CLIENT-SECRET)`;
-    app.after.app_settings.AIKIDO_REGION = 'us';
+    app.after.app_settings.AIKIDO_REGION = 'eu';
     expect(checkPlan(plan).ok).toBe(true);
     expect(infraSource).toContain('"AIKIDO_CLIENT_ID"     = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/AIKIDO-CLIENT-ID)"');
     expect(infraSource).toContain('"AIKIDO_CLIENT_SECRET" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/AIKIDO-CLIENT-SECRET)"');
     // Another region is the owner's choice, read by hand, not waved through.
-    const eu = fixture();
-    eu.app.after.app_settings.AIKIDO_REGION = 'eu';
-    expect(checkPlan(eu.plan).ok).toBe(false);
+    const us = fixture();
+    us.app.after.app_settings.AIKIDO_REGION = 'us';
+    expect(checkPlan(us.plan).ok).toBe(false);
   });
 
   it('no longer declares the Community Days key’s app setting: its run has applied, so a plan that adds it again is unexpected (#1823)', () => {
@@ -2132,7 +2132,7 @@ describe('DECLARED', () => {
       `${FUNCTION_APP} app_settings.FEATURE_FLAG_CLEANUP_UNUSED_MIRROR_IMAGES: false -> true`,
       `${FUNCTION_APP} app_settings.AIKIDO_CLIENT_ID: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/AIKIDO-CLIENT-ID)`,
       `${FUNCTION_APP} app_settings.AIKIDO_CLIENT_SECRET: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/AIKIDO-CLIENT-SECRET)`,
-      `${FUNCTION_APP} app_settings.AIKIDO_REGION: undefined -> us`,
+      `${FUNCTION_APP} app_settings.AIKIDO_REGION: undefined -> eu`,
     ]);
     // The two pruned role assignments are still in infra/, counted on their workspace variable, so the prune
     // hides no destroy. The default in the tree stays false (a fresh workspace plans nothing until the owner
