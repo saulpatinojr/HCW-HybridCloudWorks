@@ -66,7 +66,7 @@ export default function BlogReviewBoard({ blog, blogId, onChanged }) {
   const imageSlots = buildImageSlots(blog, { imagePromptPreview, isCoverGenerating });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <ProviderHeader
         blog={blog}
         view={view}
@@ -82,7 +82,7 @@ export default function BlogReviewBoard({ blog, blogId, onChanged }) {
         onSave={schedule.handleSaveSchedule}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <BlogReviewContent
           blog={blog}
           view={view}

@@ -10,6 +10,7 @@ import remarkGfm from 'remark-gfm';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import CardHeading from '@/components/admin/shared/CardHeading';
 import {
   ExternalLink,
   Newspaper,
@@ -79,7 +80,7 @@ function CollapsibleHeader({
   const indicator = <Indicator className="h-4 w-4 text-muted-foreground" />;
   return (
     <CardHeader
-      className="py-3 cursor-pointer hover:bg-muted/50 transition-colors flex flex-row items-center justify-between"
+      className="cursor-pointer hover:bg-muted/50 transition-colors flex flex-row items-center justify-between"
       onClick={onToggle}
     >
       <CardTitle className={`${titleClassName} flex items-center gap-2`}>
@@ -111,7 +112,7 @@ function SummaryCard({ summary, expanded, onToggle }) {
       />
       {expanded && (
         <CardContent className="pt-0 pb-4">
-          <p className="text-sm leading-relaxed text-foreground/90">{summary}</p>
+          <p className="mb-0 text-sm leading-relaxed text-foreground/90">{summary}</p>
         </CardContent>
       )}
     </Card>
@@ -201,7 +202,7 @@ function ImageSlotButton({ slot, index, onExpand }) {
 function CoverStatusLines({ blog, isCoverGenerating }) {
   if (isCoverGenerating) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="last:mb-0 text-xs text-muted-foreground">
         Hero cover regeneration is running. The new image will replace the Hero Cover slot when
         ready.
       </p>
@@ -210,10 +211,12 @@ function CoverStatusLines({ blog, isCoverGenerating }) {
   return (
     <>
       {blog.altCoverImageGeneratedAt && (
-        <p className="text-xs text-ok">Latest AI cover is available in the Hero Cover slot.</p>
+        <p className="last:mb-0 text-xs text-ok">
+          Latest AI cover is available in the Hero Cover slot.
+        </p>
       )}
       {blog.altCoverImageError && (
-        <p className="text-xs text-destructive">
+        <p className="last:mb-0 text-xs text-destructive">
           AI cover generation failed: {blog.altCoverImageError}
         </p>
       )}
@@ -242,9 +245,7 @@ function ImageSlotsCard({ blog, slots, isCoverGenerating, onExpand }) {
 function ImageManagerCard({ images, provider, saving, actions }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-sm">Publish Image Manager</CardTitle>
-      </CardHeader>
+      <CardHeading title="Publish Image Manager" titleClassName="text-sm" />
       <CardContent className="space-y-3">
         <ImageOrderManager
           images={images}
@@ -325,7 +326,7 @@ function MarkdownCard({ icon, title, body, expanded, onToggle, contentClassName 
 function GenerateNowEmpty({ onGenerate }) {
   return (
     <div className="flex flex-col gap-2 items-center justify-center p-8 text-center bg-muted/20 rounded-lg">
-      <p className="text-muted-foreground italic text-sm">No AI generated content yet.</p>
+      <p className="mb-0 text-muted-foreground italic text-sm">No AI generated content yet.</p>
       <Button variant="outline" size="sm" onClick={onGenerate}>
         <Wand2 className="h-3 w-3 mr-2" /> Generate Now
       </Button>
@@ -363,7 +364,7 @@ export function BlogReviewContent({
   onTriggerInspect,
 }) {
   return (
-    <div className="lg:col-span-2 space-y-6">
+    <div className="lg:col-span-2 space-y-4">
       {view.coverUrl && (
         <MediaImage
           src={view.coverUrl}

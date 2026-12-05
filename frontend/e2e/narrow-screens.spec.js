@@ -100,4 +100,46 @@ test.describe('admin screens on a 360-pixel phone (#2064)', () => {
     expect(frame.x).toBeGreaterThan(0);
     expect(frame.x + frame.width).toBeLessThan(PHONE.width);
   });
+
+  // The review board (#2054, items 17 and 18). A long chip pushed the review
+  // page 316 pixels sideways before #2118 cut chips at 16rem; this keeps it so
+  // on every board. On the Architecture and Framework boards the Save Draft
+  // and Publish buttons ended at 390 and 489, past the screen, in a right-hand
+  // column about 170 pixels wide that clipped them rather than scrolled.
+  const LONG = 'Made-up-name-with-no-spaces-that-runs-on-and-on-for-the-test';
+  for (const type of ['blog', 'architecture', 'framework', 'coder_corner']) {
+    test(`the ${type} review board with long chips stays on the screen`, async ({
+      page,
+      identity,
+    }) => {
+      identity.answerApi('cms/content/item', {
+        ok: true,
+        item: {
+          id: 'item-1',
+          type,
+          Title: 'A made-up review item',
+          contentStatus: 'inspected',
+          'Cloud Provider': LONG,
+          language: LONG,
+          kind: `kind-${LONG}`,
+          ideaOrigin: `origin-${LONG}`,
+          summary: 'Made-up summary.',
+          content: 'Made-up words.',
+        },
+      });
+      await identity.signIn('/admin/review-queue/item-1');
+      await expect(
+        // The blog board repeats the title as a second h1; the first is the Page header.
+        page.getByRole('heading', { level: 1, name: /made-up review item/i }).first()
+      ).toBeVisible();
+      await expect(page.locator('[data-kind]').first()).toBeVisible();
+      expect(await overflowPastScreen(page)).toBeLessThanOrEqual(0);
+      for (const name of ['Save Draft', 'Publish']) {
+        const button = page.getByRole('button', { name, exact: true });
+        if ((await button.count()) === 0) continue;
+        const box = await button.boundingBox();
+        expect(box.x + box.width, name).toBeLessThanOrEqual(PHONE.width);
+      }
+    });
+  }
 });
