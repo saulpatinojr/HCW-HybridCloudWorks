@@ -57,14 +57,18 @@ function sameBrief(a = {}, b = {}) {
 }
 
 /**
- * Is there anything on screen a replacement would throw away? The edited
- * title, summary or body of a loaded document, or a title or brief field
- * (a typed one, or a changed choice such as the kind, the idea origin, the
- * channel or the format) that differs from what the start put there.
+ * Is there anything on screen a replacement would throw away that Save
+ * could keep? With a document open, that is its edited title, summary or
+ * body: Save writes only those three, so a brief changed on an open document
+ * cannot be saved and does not hold another document back (#2064). Before
+ * any document exists, it is a title or brief field (a typed one, or a
+ * changed choice such as the kind, the idea origin, the channel or the
+ * format) that differs from what the start put there.
  */
 export function hasUnsavedWork(state) {
+  if (state.doc) return isDirty(state);
   const seed = state.seed || INITIAL.seed;
-  return isDirty(state) || state.title !== seed.title || !sameBrief(state.brief, seed.brief);
+  return state.title !== seed.title || !sameBrief(state.brief, seed.brief);
 }
 
 /** A fresh brief seeded for a start mode; the idea origin follows the mode. */

@@ -98,7 +98,7 @@ function SessionStatus({ session }) {
 /** What a held-back open says, by why it was held (forgeSessionActions.js). */
 const HELD_WORDS = Object.freeze({
   unsaved:
-    'You have changes that are not saved, so the other document was not opened. Save or discard your changes to open the other document.',
+    'You have changes that are not saved, so the document the address names was not opened. Save or discard your changes to open it.',
   busy: 'The other document opens when the step under way finishes.',
 });
 

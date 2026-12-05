@@ -154,9 +154,7 @@ test('unsaved work is kept, the page says why, and discarding it opens the other
   await body.fill('Words the owner has not saved');
 
   await openFromQueue(page, 'Example queue two');
-  await expect(heldNotice(page)).toContainText(
-    'Save or discard your changes to open the other document.'
-  );
+  await expect(heldNotice(page)).toContainText('Save or discard your changes to open it.');
   await expect(body).toHaveValue('Words the owner has not saved');
   expect(reads.c2).toBeUndefined();
 
@@ -165,7 +163,7 @@ test('unsaved work is kept, the page says why, and discarding it opens the other
   await expect(heldNotice(page)).toHaveCount(0);
 });
 
-test('before a document exists, a typed title or a changed choice holds the open', async ({
+test('before a document exists, a changed choice holds the open until it is changed back', async ({
   page,
   identity,
 }) => {
@@ -178,9 +176,19 @@ test('before a document exists, a typed title or a changed choice holds the open
   await expect(heldNotice(page)).toBeVisible();
   await openTab(page, 'Brief');
   await expect(page.getByLabel('Publish to')).toHaveValue('framework');
+  expect(reads.c1).toBeUndefined();
 
-  await page.getByLabel('Publish to').selectOption('blog'); // back as the start seeded it
+  // Back as the start seeded it: nothing is lost, so the document opens.
+  await page.getByLabel('Publish to').selectOption('blog');
   await expect(heldNotice(page)).toHaveCount(0);
+  await expect.poll(() => reads.c1).toBe(1);
+});
+
+test('before a document exists, a typed title holds the open', async ({ page, identity }) => {
+  // Fails if: a typed working title is not counted as unsaved work.
+  const { reads } = await forgeApi(page, identity);
+  await identity.signIn('/admin/forge-studio');
+  await page.getByRole('button', { name: /From an idea/ }).click();
   await page.getByLabel('Working title').fill('An idea of my own');
   await openFromQueue(page, 'Example queue two');
   await expect(heldNotice(page)).toBeVisible();

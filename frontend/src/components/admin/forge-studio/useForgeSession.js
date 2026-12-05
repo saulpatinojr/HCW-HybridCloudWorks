@@ -28,13 +28,17 @@ export { textOf } from './forgeSessionReducer';
  *   not yet saved (see followAddress in forgeSessionActions.js).
  * @param {boolean} [options.enabled] false until the page may call the API
  * @param {string} [options.initialContentId] the id to start on, when the
- *   caller does not follow the URL (defaults to `address`)
+ *   caller does not follow the URL (none by default)
  * @param {(id: string) => void} [options.onContentId] mirror the id to the URL
  */
 export function useForgeSession({
   address,
   enabled = true,
-  initialContentId = address || '',
+  // A session that follows the URL starts on no document: the URL's document
+  // is read by followAddress, and until it is shown the session must not
+  // carry its id, or a Save or Generate made while it is held back would
+  // write onto that document (#2064).
+  initialContentId = '',
   onContentId,
 } = {}) {
   const [state, dispatch] = useReducer(forgeSessionReducer, initialContentId, initialState);

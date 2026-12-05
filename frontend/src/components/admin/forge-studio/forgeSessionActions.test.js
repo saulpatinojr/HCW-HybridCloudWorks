@@ -4,17 +4,25 @@
  * held back, and when the session writes its id into the URL.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { followAddress, loadDoc } from './forgeSessionActions';
+import { followAddress, loadDoc, saveAsDraft } from './forgeSessionActions';
 import { forgeSessionReducer, hasUnsavedWork, initialState } from './forgeSessionReducer';
 
 const getJSON = vi.fn();
-vi.mock('@/lib/api', () => ({ getJSON: (...args) => getJSON(...args), postJSON: vi.fn() }));
+const postJSON = vi.fn();
+vi.mock('@/lib/api', () => ({
+  getJSON: (...args) => getJSON(...args),
+  postJSON: (...args) => postJSON(...args),
+}));
 vi.mock('@/lib/jobs', () => ({ runJob: vi.fn() }));
 
 const doc = (id, Title) => ({ id, Title, Summary: '', content: `${Title} body`, _etag: 'e' });
 
-/** A session as the hook wires it, with the URL held in `address`. */
-function makeCtx(address = '', state = initialState(address)) {
+/**
+ * A session as the hook wires it, with the URL held in `address`. Like the
+ * hook, it starts on no document: the URL's document is opened by
+ * followAddress.
+ */
+function makeCtx(address = '', state = initialState()) {
   const ctx = {
     state,
     written: [],
@@ -53,6 +61,7 @@ function deferredReads() {
 
 beforeEach(() => {
   getJSON.mockReset();
+  postJSON.mockReset();
 });
 
 describe('hasUnsavedWork', () => {
@@ -97,17 +106,13 @@ describe('hasUnsavedWork', () => {
     }
   });
 
-  it('a Reload of the same document keeps a brief change counted; a saved brief clears it', () => {
+  it('with a document open, a changed brief or title field does not hold (Save cannot keep it)', () => {
     const shown = forgeSessionReducer(started, { type: 'showDoc', doc: doc('c1', 'T') });
     const changed = forgeSessionReducer(shown, { type: 'setBrief', field: 'tone', value: 'Calm' });
-    const reloaded = forgeSessionReducer(changed, { type: 'showDoc', doc: doc('c1', 'T') });
-    expect(hasUnsavedWork(reloaded)).toBe(true);
-    const saved = forgeSessionReducer(reloaded, {
-      type: 'briefSaved',
-      title: reloaded.title,
-      brief: reloaded.brief,
-    });
-    expect(hasUnsavedWork(saved)).toBe(false);
+    expect(hasUnsavedWork(changed)).toBe(false);
+    expect(hasUnsavedWork(forgeSessionReducer(changed, { type: 'setTitle', title: 'X' }))).toBe(
+      false
+    );
   });
 });
 
@@ -154,5 +159,30 @@ describe('followAddress (#2064)', () => {
     const fresh = makeCtx('');
     await loadDoc(fresh, 'c1'); // a new draft's first read: the URL named nothing
     expect(fresh.written).toEqual(['c1']);
+  });
+});
+
+describe('a bookmarked document held back while the owner types (#2064)', () => {
+  it('leaves the session on no document, so Save as a draft makes a new one', async () => {
+    const reads = deferredReads();
+    const ctx = makeCtx('c1');
+    const opened = followAddress(ctx, 'c1');
+    ctx.dispatch({ type: 'setTitle', title: 'My own title' });
+    ctx.dispatch({ type: 'setBrief', field: 'objective', value: 'My own objective' });
+    await reads.answer(0, doc('c1', 'Bookmarked'));
+    await opened;
+    expect(ctx.state.opening).toMatchObject({ id: 'c1', status: 'held', reason: 'unsaved' });
+    expect(ctx.state.doc).toBeNull();
+    expect(ctx.state.contentId).toBe('');
+
+    postJSON.mockImplementation(async (route) =>
+      route === 'cms/drafts' ? { ok: true, draft: { id: 'n1' } } : { ok: true, success: true }
+    );
+    getJSON.mockReset();
+    getJSON.mockResolvedValue({ success: true, item: doc('n1', 'My own title') });
+    await saveAsDraft(ctx);
+    const routes = postJSON.mock.calls.map(([route, body]) => [route, body?.contentId]);
+    expect(routes[0]).toEqual(['cms/drafts', undefined]);
+    expect(routes).not.toContainEqual(['cms/forge/brief', 'c1']);
   });
 });

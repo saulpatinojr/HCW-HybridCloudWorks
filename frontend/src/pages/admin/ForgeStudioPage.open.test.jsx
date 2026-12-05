@@ -215,9 +215,7 @@ describe('unsaved work is never replaced (#2064)', () => {
     await openFromQueue('Queue two');
     expect(selectedTab()).toBe('Draft');
     expect(screen.getByLabelText('Body (markdown)')).toHaveValue('My unsaved words');
-    expect(heldNotice()).toHaveTextContent(
-      'Save or discard your changes to open the other document.'
-    );
+    expect(heldNotice()).toHaveTextContent('Save or discard your changes to open it.');
     // Nothing was even asked for: the guard runs before the read.
     expect(readsOf.c2).toBeUndefined();
   });
