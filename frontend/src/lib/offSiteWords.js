@@ -39,9 +39,6 @@ const SAVED_COPY =
 /** The Editor list's confirm step. That Page opens the Review Queue afterwards. */
 export const UNPUBLISH_FROM_EDITOR = `${UNPUBLISH_EFFECT} You are then taken to the ${REVIEW_QUEUE}, where it can be sent to ${PUBLISH} again or rejected. ${SAVED_COPY}`;
 
-/** The Publish page's confirm step. That Page stays open afterwards. */
-export const UNPUBLISH_FROM_PUBLISH = `${UNPUBLISH_EFFECT} You will find it on the ${REVIEW_QUEUE}. ${SAVED_COPY}`;
-
 /** The hover text on the Editor list's Unpublish button. */
 export const UNPUBLISH_HINT = `Unpublish: takes the page off the live site and sends it back to the ${REVIEW_QUEUE}`;
 
