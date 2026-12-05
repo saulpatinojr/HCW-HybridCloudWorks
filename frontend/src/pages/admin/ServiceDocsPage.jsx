@@ -265,15 +265,16 @@ function RequirementsList({ requirements }) {
 
 // ─── In-page nav ─────────────────────────────────────────────────────────────
 
-const NAV_ITEMS = [
-  { id: 'requirements', label: 'Requirements' },
-  { id: 'hcw-uses', label: 'HCW Uses' },
-  { id: 'install', label: 'Install' },
-  { id: 'use', label: 'Use' },
-  { id: 'uninstall', label: 'Uninstall' },
-  { id: 'advanced', label: 'Advanced' },
-  { id: 'references', label: 'References' },
-];
+// Each section's anchor id and the label its link shows, in page order.
+const NAV_ITEMS = Object.entries({
+  requirements: 'Requirements',
+  'hcw-uses': 'HCW Uses',
+  install: 'Install',
+  use: 'Use',
+  uninstall: 'Uninstall',
+  advanced: 'Advanced',
+  references: 'References',
+}).map(([id, label]) => ({ id, label }));
 
 /**
  * A section made of numbered steps (install, use, uninstall, advanced), or
