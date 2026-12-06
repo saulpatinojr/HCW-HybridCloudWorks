@@ -49,15 +49,38 @@ export const ATTACHMENT_KINDS = Object.freeze({
   }),
 });
 
-/** An attachment id as it arrives in a URL. The ids this code makes are UUIDs. */
+/** An attachment id as it arrives in a URL. */
 export const ATTACHMENT_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
-/** The Cosmos id of an attachment's item. '~' is legal in a Cosmos id and in no document id. */
-export const attachmentDocId = (documentId, attachmentId) => `${documentId}~a${attachmentId}`;
+/**
+ * WHY A FILE HAS A SLOT. A document's files fill numbered slots, 0 to 9, and
+ * a file's item is stored under its slot's id, created only if that id is
+ * free. Two uploads that pick the same slot cannot both be written: the
+ * database refuses the second create (409), whichever server instance sends
+ * it, so the limit holds without trusting a list that another instance may
+ * not have seen yet. The attachment id the page uses is `<slot>_<file id>`,
+ * so a read finds the item from the id alone and still checks the whole id.
+ */
+const SLOTTED_ID = /^(\d)_([A-Za-z0-9-]{1,60})$/;
 
-/** The blob an attachment's bytes are kept in. */
-export const attachmentBlobPath = (documentId, attachmentId, kind) =>
-  `${ATTACHMENT_PREFIX}${documentId}/${attachmentId}.${ATTACHMENT_KINDS[kind].extension}`;
+/** The slot an attachment id names, or -1. */
+export const attachmentSlot = (attachmentId) => {
+  const match = SLOTTED_ID.exec(String(attachmentId));
+  return match ? Number(match[1]) : -1;
+};
+
+/** The attachment id for a file in a slot. */
+export const slottedAttachmentId = (slot, fileId) => `${slot}_${fileId}`;
+
+/** The Cosmos id of a slot's item, or null for an id no slot can hold. '~' is in no document id. */
+export function attachmentDocId(documentId, attachmentId) {
+  const slot = attachmentSlot(attachmentId);
+  return slot >= 0 && slot < MAX_ATTACHMENTS ? `${documentId}~s${slot}` : null;
+}
+
+/** The blob a file's bytes are kept in: named by the file id, so a retry in another slot keeps it. */
+export const attachmentBlobPath = (documentId, fileId, kind) =>
+  `${ATTACHMENT_PREFIX}${documentId}/${fileId}.${ATTACHMENT_KINDS[kind].extension}`;
 
 const PDF_MAGIC = Buffer.from('%PDF-', 'latin1');
 const ZIP_MAGIC = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
@@ -146,7 +169,8 @@ export function contentDisposition(name) {
 }
 
 /** The stored item for a new attachment. */
-export function buildAttachment({ documentId, attachmentId, name, kind, bytes, adminId, now }) {
+export function buildAttachment({ documentId, slot, fileId, name, kind, bytes, adminId, now }) {
+  const attachmentId = slottedAttachmentId(slot, fileId);
   return {
     id: attachmentDocId(documentId, attachmentId),
     docType: 'attachment',
@@ -156,7 +180,7 @@ export function buildAttachment({ documentId, attachmentId, name, kind, bytes, a
     kind,
     contentType: ATTACHMENT_KINDS[kind].contentType,
     bytes,
-    blobPath: attachmentBlobPath(documentId, attachmentId, kind),
+    blobPath: attachmentBlobPath(documentId, fileId, kind),
     addedAt: now.toISOString(),
     addedBy: adminId,
   };

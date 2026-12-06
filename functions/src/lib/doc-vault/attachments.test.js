@@ -67,7 +67,7 @@ const parse = (res) => ({
   body: JSON.parse(res.body),
 });
 
-async function setup({ now = () => NOW } = {}) {
+async function setup() {
   let ids = 0;
   const store = vaultStore();
   const blobs = vaultBlobs();
@@ -82,7 +82,7 @@ async function setup({ now = () => NOW } = {}) {
     },
     store,
     blobs,
-    now,
+    now: () => NOW,
     uuid: () => `att-${++ids}`,
     newSalt: () => SALT,
   });
@@ -103,7 +103,7 @@ async function setup({ now = () => NOW } = {}) {
     })
   );
   const doc = created.body.document;
-  // The create used ids for its audit row; the first attachment is att-1.
+  // The create used ids for its audit row; the first file's id is att-1, in slot 0 (`0_att-1`).
   ids = 0;
   const attach = (filename, bytes, id = doc.id) =>
     call('uploadAttachment', request({ id, body: { filename, dataBase64: b64(bytes) } }));
@@ -243,7 +243,7 @@ describe('attaching a file', () => {
     const res = await attach(NAME, PDF);
     expect(res.status).toBe(201);
     expect(res.body.attachment).toEqual({
-      id: 'att-1',
+      id: '0_att-1',
       name: NAME,
       kind: 'pdf',
       contentType: 'application/pdf',
@@ -261,7 +261,7 @@ describe('attaching a file', () => {
       }
     );
     expect(blobs.blobs.get(path).body.equals(PDF)).toBe(true);
-    expect(store.get(attachmentDocId(doc.id, 'att-1'))).toMatchObject({
+    expect(store.get(attachmentDocId(doc.id, '0_att-1'))).toMatchObject({
       docType: 'attachment',
       documentId: doc.id,
       blobPath: path,
@@ -270,7 +270,7 @@ describe('attaching a file', () => {
     const row = store.audit.find((r) => r.action === 'doc_vault_attachment_added');
     expect(row.details).toMatchObject({
       documentId: doc.id,
-      attachmentId: 'att-1',
+      attachmentId: '0_att-1',
       kind: 'pdf',
       bytes: PDF.length,
     });
@@ -371,14 +371,9 @@ describe('attaching a file', () => {
   });
 
   it('keeps the limit when two uploads race for the last place', async () => {
-    // Files added one after another get later times; the two racing uploads share one.
-    let tick = 0;
-    const clock = { racing: false };
-    const now = () => new Date(NOW.getTime() + (clock.racing ? 1000 : (tick += 1)));
-    const { attach, call, doc, blobs } = await setup({ now });
+    const { attach, call, doc, blobs } = await setup();
     for (let i = 0; i < MAX_ATTACHMENTS - 1; i += 1)
       expect((await attach(`f${i}.pdf`, PDF)).status).toBe(201);
-    clock.racing = true;
     const [first, second] = await Promise.all([attach('x.pdf', PDF), attach('y.pdf', PDF)]);
     expect([first.status, second.status].sort()).toEqual([201, 409]);
     expect([first, second].find((r) => r.status === 409).body.code).toBe('TOO_MANY_ATTACHMENTS');
@@ -386,6 +381,32 @@ describe('attaching a file', () => {
     expect(listed.body.attachments).toHaveLength(MAX_ATTACHMENTS);
     // The refused upload took its own bytes out again.
     expect(blobs.deleteBlob).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the limit when the list it read is stale, as on another server instance', async () => {
+    const { attach, call, doc, blobs, store } = await setup();
+    for (let i = 0; i < MAX_ATTACHMENTS; i += 1)
+      expect((await attach(`f${i}.pdf`, PDF)).status).toBe(201);
+    // This upload's list misses every file another instance wrote; each slot's create still refuses.
+    store.queryDocs.mockImplementationOnce(async () => []);
+    const res = await attach('late.pdf', PDF);
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('TOO_MANY_ATTACHMENTS');
+    expect(blobs.deleteBlob).toHaveBeenCalledTimes(1);
+    const listed = await call('listAttachments', request({ id: doc.id }));
+    expect(listed.body.attachments).toHaveLength(MAX_ATTACHMENTS);
+  });
+
+  it('takes the first free slot again after a file is removed', async () => {
+    const { attach, call, doc } = await setup();
+    const ids = [];
+    for (let i = 0; i < 3; i += 1) ids.push((await attach(`f${i}.pdf`, PDF)).body.attachment.id);
+    expect(ids.map((id) => id.split('_')[0])).toEqual(['0', '1', '2']);
+    const removed = await call('deleteAttachment', request({ id: doc.id, attachmentId: ids[1] }));
+    expect(removed.status).toBe(200);
+    const res = await attach('again.pdf', PDF);
+    expect(res.status).toBe(201);
+    expect(res.body.attachment.id).toMatch(/^1_/);
   });
 
   it('refuses a document that is not there, or in Trash', async () => {
@@ -435,7 +456,7 @@ describe('reading and removing a file', () => {
   it('downloads the bytes as a private attachment and records the read', async () => {
     const { attach, raw, store, doc } = await setup();
     await attach(NAME, PDF);
-    const res = await raw('downloadAttachment', request({ id: doc.id, attachmentId: 'att-1' }));
+    const res = await raw('downloadAttachment', request({ id: doc.id, attachmentId: '0_att-1' }));
     expect(res.status).toBe(200);
     expect(Buffer.from(res.body).equals(PDF)).toBe(true);
     expect(res.headers).toEqual({
@@ -448,7 +469,7 @@ describe('reading and removing a file', () => {
     expect(read).toHaveLength(1);
     expect(read[0].details).toMatchObject({
       documentId: doc.id,
-      attachmentId: 'att-1',
+      attachmentId: '0_att-1',
     });
     expect(JSON.stringify(store.audit)).not.toContain('SENTINEL');
   });
@@ -472,17 +493,21 @@ describe('reading and removing a file', () => {
     );
     const foreign = await call(
       'downloadAttachment',
-      request({ id: other.body.document.id, attachmentId: 'att-1' })
+      request({ id: other.body.document.id, attachmentId: '0_att-1' })
     );
     expect(foreign.status).toBe(404);
     expect(
-      (await call('downloadAttachment', request({ id: doc.id, attachmentId: 'att-9' }))).status
+      (await call('downloadAttachment', request({ id: doc.id, attachmentId: '9_att-9' }))).status
+    ).toBe(404);
+    // The right slot with another file's id is not that file.
+    expect(
+      (await call('downloadAttachment', request({ id: doc.id, attachmentId: '0_att-7' }))).status
     ).toBe(404);
     expect(
       (await call('downloadAttachment', request({ id: doc.id, attachmentId: 'a/b' }))).body.code
     ).toBe('BAD_ATTACHMENT_ID');
     blobs.blobs.clear();
-    const gone = await call('downloadAttachment', request({ id: doc.id, attachmentId: 'att-1' }));
+    const gone = await call('downloadAttachment', request({ id: doc.id, attachmentId: '0_att-1' }));
     expect(gone.status).toBe(404);
     expect(gone.body.code).toBe('ATTACHMENT_NOT_FOUND');
     expect(store.audit.filter((r) => r.action === 'doc_vault_read')).toHaveLength(0);
@@ -494,7 +519,7 @@ describe('reading and removing a file', () => {
     const item = store.attachments()[0];
     item.blobPath = 'ambassador/someone-else.pdf';
     blobs.readBlobForDelivery.mockClear();
-    const res = await call('downloadAttachment', request({ id: doc.id, attachmentId: 'att-1' }));
+    const res = await call('downloadAttachment', request({ id: doc.id, attachmentId: '0_att-1' }));
     expect(res.status).toBe(404);
     expect(res.body.code).toBe('ATTACHMENT_NOT_FOUND');
     expect(blobs.readBlobForDelivery).not.toHaveBeenCalled();
@@ -512,8 +537,8 @@ describe('reading and removing a file', () => {
       order.push('item');
       store.docs.delete(id);
     });
-    const res = await call('deleteAttachment', request({ id: doc.id, attachmentId: 'att-1' }));
-    expect(res.body).toEqual({ ok: true, removed: 'att-1' });
+    const res = await call('deleteAttachment', request({ id: doc.id, attachmentId: '0_att-1' }));
+    expect(res.body).toEqual({ ok: true, removed: '0_att-1' });
     expect(order).toEqual(['blob', 'item']);
     expect(blobs.blobs.size).toBe(0);
     expect(store.attachments()).toEqual([]);
@@ -525,12 +550,12 @@ describe('reading and removing a file', () => {
     await attach('a.pdf', PDF);
     await call('remove', request({ id: doc.id, body: { etag: doc.etag } }));
     expect(
-      (await raw('downloadAttachment', request({ id: doc.id, attachmentId: 'att-1' }))).status
+      (await raw('downloadAttachment', request({ id: doc.id, attachmentId: '0_att-1' }))).status
     ).toBe(200);
     expect((await call('listAttachments', request({ id: doc.id }))).body.attachments).toHaveLength(
       1
     );
-    const res = await call('deleteAttachment', request({ id: doc.id, attachmentId: 'att-1' }));
+    const res = await call('deleteAttachment', request({ id: doc.id, attachmentId: '0_att-1' }));
     expect(res.body.code).toBe('IN_TRASH');
   });
 

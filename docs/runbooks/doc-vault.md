@@ -191,8 +191,10 @@ What the vault accepts, and why:
 - **At most 10 MB per file, and 10 files per document.** A letter or an
   application with a few pictures is well under 10 MB. If a document needs
   more than ten files, they probably belong in documents of their own.
-  The limit holds even when two files are attached at the same moment: the
-  one that would make eleven is refused and its copy removed.
+  The limit holds even when two files are attached at the same moment: each
+  file takes one of ten numbered places, the database lets only one file
+  into each place, and the file that would make eleven is refused and its
+  copy removed.
 - **A document in Trash keeps its files.** You can still download them, but
   you cannot add or remove one until you put the document back.
 

@@ -25,6 +25,7 @@
  * can still save its text.
  */
 import { recordMutationAudit } from '../audit.js';
+import { isAlreadyExists } from '../cosmos-precondition.js';
 import { readJsonBodyWithin } from '../http/bounded-body.js';
 import {
   ATTACHMENT_CONTAINER,
@@ -35,6 +36,7 @@ import {
   MAX_ATTACHMENT_BYTES,
   MAX_ATTACHMENT_REQUEST_BYTES,
   attachmentDocId,
+  attachmentSlot,
   buildAttachment,
   contentDisposition,
   readAttachmentName,
@@ -89,7 +91,9 @@ const audit = (deps, action, { user, context, doc, item }) =>
 
 /** The attachment item `attachmentId` names on document `id`, or the 404. */
 async function readAttachment(deps, id, attachmentId) {
-  const item = await readStored(deps, attachmentDocId(id, attachmentId), DOC_TYPES.attachment);
+  const itemId = attachmentDocId(id, attachmentId);
+  refuseIf(!itemId && ATTACHMENT_NOT_FOUND);
+  const item = await readStored(deps, itemId, DOC_TYPES.attachment);
   refuseIf(
     !(item && item.documentId === id && item.attachmentId === attachmentId) && ATTACHMENT_NOT_FOUND
   );
@@ -120,17 +124,45 @@ async function listAttachments(deps, { request }) {
   });
 }
 
-/** The work after the bytes are stored: the item, written create-only; the blob removed again if that fails. */
-async function storeAttachment(deps, { item, bytes }) {
-  await deps.blobs.uploadBlob(ATTACHMENT_CONTAINER, item.blobPath, bytes, item.contentType, {
-    overwrite: false,
-  });
+/** True when the item was written; false when its slot was taken first (by any server instance). */
+async function createInSlot(deps, item) {
   try {
     await deps.store.createDoc(CONTAINER, item);
+    return true;
   } catch (error) {
-    await deps.blobs.deleteBlob(ATTACHMENT_CONTAINER, item.blobPath).catch(() => {});
+    if (isAlreadyExists(error)) return false;
     throw error;
   }
+}
+
+/** The first free slot's item, written create-only, or null when every slot is taken. */
+async function claimSlot(deps, { taken, build }) {
+  const free = [...Array(MAX_ATTACHMENTS).keys()].filter((slot) => !taken.has(slot));
+  for (const item of free.map(build)) {
+    if (await createInSlot(deps, item)) return item;
+  }
+  return null;
+}
+
+/**
+ * The bytes stored once, then the item written into a free slot (see
+ * attachment-file.js, "why a file has a slot"). When no slot is free, or the
+ * write fails, the blob is removed again.
+ */
+async function storeAttachment(deps, { taken, build, bytes }) {
+  const first = build(0);
+  const dropBlob = () =>
+    deps.blobs.deleteBlob(ATTACHMENT_CONTAINER, first.blobPath).catch(() => {});
+  await deps.blobs.uploadBlob(ATTACHMENT_CONTAINER, first.blobPath, bytes, first.contentType, {
+    overwrite: false,
+  });
+  const item = await claimSlot(deps, { taken, build }).catch(async (error) => {
+    await dropBlob();
+    throw error;
+  });
+  if (!item) await dropBlob();
+  refuseIf(!item && TOO_MANY_ATTACHMENTS);
+  return item;
 }
 
 /**
@@ -149,22 +181,6 @@ async function refuseIfDocumentWent(deps, id, item) {
 }
 
 /**
- * Two uploads at the same moment can both pass the count before either is
- * written. So once the file is stored the list is read again, and a file that
- * stands past the limit in the list's fixed order (oldest first, then by id)
- * takes itself out and is refused. Every racing upload reads the same order,
- * so the files kept are the first ones in it, and the document never stays
- * above the limit.
- */
-async function refuseIfPastLimit(deps, id, item) {
-  const items = await listAttachmentItems(deps, id);
-  const place = items.findIndex((row) => row.id === item.id);
-  if (place < MAX_ATTACHMENTS) return;
-  await removeAttachment(deps, item).catch(() => {});
-  refuseIf(TOO_MANY_ATTACHMENTS);
-}
-
-/**
  * POST cms/doc-vault/{id}/attachments — { filename, dataBase64 }. 201 with the
  * new attachment; 400 for a name or id that cannot be right; 404 no such
  * document; 409 the document is in Trash or already holds the most files;
@@ -180,21 +196,26 @@ async function uploadAttachment(deps, { request, context, user }) {
   const bytes = readFileBytes(body, named.kind);
   const doc = await readDocument(deps, id);
   refuseIf(doc.deletedAt && IN_TRASH);
-  // Checked before the write, so the usual refusal costs no upload;
-  // refuseIfPastLimit settles two uploads at the very same moment.
-  refuseIf((await listAttachmentItems(deps, id)).length >= MAX_ATTACHMENTS && TOO_MANY_ATTACHMENTS);
-  const item = buildAttachment({
-    documentId: id,
-    attachmentId: deps.uuid(),
-    name: named.name,
-    kind: named.kind,
-    bytes: bytes.length,
-    adminId: adminIdOf(user),
-    now: deps.now(),
-  });
-  await storeAttachment(deps, { item, bytes });
+  const listed = await listAttachmentItems(deps, id);
+  // Checked before the upload, so the usual refusal stores nothing; the slot
+  // write in storeAttachment is what holds the limit when uploads race.
+  refuseIf(listed.length >= MAX_ATTACHMENTS && TOO_MANY_ATTACHMENTS);
+  const fileId = deps.uuid();
+  const now = deps.now();
+  const build = (slot) =>
+    buildAttachment({
+      documentId: id,
+      slot,
+      fileId,
+      name: named.name,
+      kind: named.kind,
+      bytes: bytes.length,
+      adminId: adminIdOf(user),
+      now,
+    });
+  const taken = new Set(listed.map((row) => attachmentSlot(row.attachmentId)));
+  const item = await storeAttachment(deps, { taken, build, bytes });
   await refuseIfDocumentWent(deps, id, item);
-  await refuseIfPastLimit(deps, id, item);
   await audit(deps, 'doc_vault_attachment_added', { user, context, doc, item });
   return json(201, { ok: true, attachment: toAttachmentView(item) });
 }
