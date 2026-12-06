@@ -27,6 +27,7 @@ import {
   HostingerMcpNote,
   MuseReaderNote,
   ReplicateMcpNote,
+  TailscaleAuthKeyNote,
   TerraformRunIdentityNote,
 } from './ListedCredential';
 import SessionizeSetting, { useSpeakerId } from './SessionizeSetting';
@@ -76,6 +77,7 @@ const KEY_GROUP_PANELS = {
   copilotReview: CopilotReviewNote,
   museReader: MuseReaderNote,
   terraformRunIdentity: TerraformRunIdentityNote,
+  tailscaleAuthKey: TailscaleAuthKeyNote,
   // One box per agent key the site issues, on the Agent keys card.
   ...Object.fromEntries(
     AGENT_KEY_TABS.map((agent) => [

@@ -67,7 +67,14 @@
  */
 import { createKeyVerdictReporter } from '../key-verdict.js';
 import { AuthoredError, authoredMessage, errorCode } from '../http/error-response.js';
-import { PROBE_TIMEOUT_MS, redactSecrets, runProbe, unreachableAnswer } from './probe-answer.js';
+import { PROBE_TIMEOUT_MS, ProbeAuthenticationError, redactSecrets, runProbe, unreachableAnswer } from './probe-answer.js';
+import {
+  TAILSCALE_SETTINGS,
+  authenticateTailscale,
+  summarizeTailscaleDevices,
+  tailscaleDevicesRequest,
+  tailscaleFailureSentence,
+} from './tailscale-probe.js';
 import {
   TOKEN_REQUEST_BODY as AIKIDO_TOKEN_REQUEST_BODY,
   aikidoOrigin,
@@ -76,7 +83,14 @@ import {
   AIKIDO_TOKEN_URL,
 } from '../security-findings/aikido-api.js';
 
-export { PROBE_FAILURE_FIELDS, PROBE_TIMEOUT_MS, probeFailure, redactSecrets } from './probe-answer.js';
+export {
+  PROBE_FAILURE_FIELDS,
+  PROBE_TIMEOUT_MS,
+  ProbeAuthenticationError,
+  probeFailure,
+  redactSecrets,
+} from './probe-answer.js';
+export { TAILSCALE_PROBE, summarizeTailscaleDevices } from './tailscale-probe.js';
 import { API_KEY_SETTING as COMMUNITY_DAYS_KEY_SETTING, PROBE_URL as COMMUNITY_DAYS_PROBE_URL, sentenceForStatus as communityDaysSentence } from '../community-days/api.js';
 
 /**
@@ -223,26 +237,6 @@ export function createProbe({
     failureSentence,
     summarize,
   });
-}
-
-/**
- * A token exchange that was refused, or answered without a token. `status`
- * is the token endpoint's HTTP status (or null), and `detail` its own
- * sentence, built from text that was redacted before it was parsed. The
- * message is this module's (authored, #945); `detail` is the provider's and
- * stays out of the answer.
- */
-export class ProbeAuthenticationError extends AuthoredError {
-  /**
-   * @param {string} message - the authored sentence
-   * @param {{ status?: number|null, detail?: string }} [options] - the endpoint's status and words
-   */
-  constructor(message, { status = null, detail = '' } = {}) {
-    super(message);
-    this.name = 'ProbeAuthenticationError';
-    this.status = status;
-    this.detail = detail;
-  }
 }
 
 /** Podbean's OAuth token endpoint — the one URL `podbean.authenticate` posts to. */
@@ -620,6 +614,39 @@ export const PROBES = Object.freeze({
       status: typeof data?.result?.status === 'string' ? data.result.status : null,
       plan: typeof data?.result?.plan?.name === 'string' ? data.result.plan.name : null,
     }),
+  }),
+
+  /**
+   * `GET /tailnet/-/devices` — the private network's device list, read with
+   * a read-only Tailscale OAuth client (#2140; scope `devices:core:read`,
+   * which allows exactly this list and one device's details:
+   * https://tailscale.com/docs/reference/trust-credentials, read 2026-12-05).
+   *
+   * An OAuth client rather than an API access key because an access key
+   * expires after 90 days at most, while an OAuth client keeps working until
+   * it is revoked; its access tokens last one hour and are minted per call
+   * (https://tailscale.com/docs/features/oauth-clients, read 2026-12-05).
+   * So like Podbean and Aikido this probe has an `authenticate` step: a POST
+   * of `grant_type=client_credentials`, `client_id` and `client_secret` as
+   * form fields to the token endpoint, Tailscale's documented exchange (the
+   * code is in tailscale-probe.js), which mints a one-hour token and changes
+   * nothing in the tailnet. The token travels as a Bearer header and joins
+   * the redaction list at once; the form body, which holds the secret, is
+   * redacted too.
+   *
+   * A success relays three things only (`summarizeTailscaleDevices`): the
+   * device count, how many are connected, and whether the lab host is there
+   * and connected. No key verdict: a refused exchange could be the id or the
+   * secret.
+   */
+  tailscale: createProbe({
+    name: 'tailscale',
+    service: 'Tailscale',
+    settings: TAILSCALE_SETTINGS,
+    authenticate: authenticateTailscale,
+    buildRequest: tailscaleDevicesRequest,
+    failureSentence: tailscaleFailureSentence,
+    summarize: summarizeTailscaleDevices,
   }),
 });
 

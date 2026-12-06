@@ -745,6 +745,19 @@ resource "azurerm_function_app_flex_consumption" "hcw" {
     "AIKIDO_CLIENT_SECRET" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/AIKIDO-CLIENT-SECRET)"
     "AIKIDO_REGION"        = var.aikido_region
 
+    # Tailscale (#2140): read-only access to the private network's device
+    # list, for the Tailscale card's Test on Integrations -> Services
+    # (lib/integrations/connection-probe.js `tailscale`). An OAuth client made
+    # in the Tailscale admin console (Settings -> Trust credentials) with the
+    # devices:core:read scope only; the server exchanges the pair for a
+    # one-hour token at https://api.tailscale.com/api/v2/oauth/token. An OAuth
+    # client rather than an API access key because an access key expires
+    # after 90 days at most and an OAuth client does not. Unseeded, readKey()
+    # treats the references as "not configured" and the card says so; both
+    # names are in lib/expected-unresolved.js until the owner seeds them.
+    "TAILSCALE_CLIENT_ID"     = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/TAILSCALE-CLIENT-ID)"
+    "TAILSCALE_CLIENT_SECRET" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/TAILSCALE-CLIENT-SECRET)"
+
     # Plaud Embedded Transcription API (#442): the direction the Plaud MCP
     # lacks — transcribing audio the owner uploads. A DIFFERENT credential from
     # the MCP OAuth token pair, which lives on the mcp_servers/plaud document

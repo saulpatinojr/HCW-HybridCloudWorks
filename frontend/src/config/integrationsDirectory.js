@@ -277,6 +277,14 @@ export const DIRECTORY = Object.freeze([
     docsUrl: 'https://coder.com/docs',
   },
   {
+    id: 'tailscale',
+    category: 'cloud',
+    summary: 'A private network that joins your own machines without opening public ports.',
+    powers:
+      'The private network the lab host joins; the card reads how many devices are on it and whether the lab host is connected.',
+    docsUrl: 'https://tailscale.com/docs/features/oauth-clients',
+  },
+  {
     id: 'hostinger',
     category: 'cloud',
     summary: 'The hosting company the lab host is rented from.',
