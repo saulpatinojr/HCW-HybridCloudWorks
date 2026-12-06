@@ -6,12 +6,14 @@
  */
 import {
   ESCAPABLE,
+  closingTicks,
   indexWithin,
   isExportableLink,
   isSpace,
   isWordChar,
   markerCounts,
   readLink,
+  runLength,
 } from './docInlineScan';
 
 export { isExportableLink };
@@ -65,15 +67,26 @@ class InlineReader {
     return true;
   }
 
-  /** A code span between backticks. */
+  /**
+   * A code span: it closes on a run of as many backticks as opened it, and
+   * one space each side is dropped when both are there (CommonMark). A run
+   * with no closing run is plain text.
+   */
   code() {
     const { text, i } = this;
     if (text[i] !== '`') return false;
-    const close = indexWithin(text, '`', i + 1);
-    if (close <= i + 1) return false;
+    const length = runLength(text, '`', i);
+    const close = closingTicks(text, i + length, length);
+    if (close < 0) {
+      this.buffer += text.slice(i, i + length);
+      this.i += length;
+      return true;
+    }
+    let value = text.slice(i + length, close);
+    if (/^ [^]*[^ ][^]* $/.test(value)) value = value.slice(1, -1);
     this.flush();
-    this.push(text.slice(i + 1, close), { code: true });
-    this.i = close + 1;
+    this.push(value, { code: true });
+    this.i = close + length;
     return true;
   }
 

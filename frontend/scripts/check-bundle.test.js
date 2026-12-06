@@ -9,7 +9,15 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { checkBundle, entryFiles, packagesOf, staticImports } from './check-bundle.mjs';
+import {
+  LAZY_ONLY,
+  UNMAPPED_LIMIT,
+  checkBundle,
+  entryFiles,
+  packagesOf,
+  staticImports,
+} from './check-bundle.mjs';
+import { LAZY_ONLY_PACKAGES } from './lazy-only-packages.mjs';
 
 const made = [];
 afterEach(() => {
@@ -89,6 +97,41 @@ describe('check-bundle', () => {
     expect(checkBundle(dist)).toContain(
       'no source maps beside the chunks, so nothing could be checked'
     );
+  });
+
+  it('fails when one large chunk has no source map, even when the others do', () => {
+    const dist = makeDist(good());
+    const chunkPath = path.join(dist, 'assets', 'vendor-b.js');
+    fs.appendFileSync(chunkPath, `// ${'x'.repeat(UNMAPPED_LIMIT)}\n`);
+    fs.rmSync(`${chunkPath}.map`);
+    expect(checkBundle(dist)).toEqual([
+      'vendor-b.js has no readable source map, so it could not be checked',
+    ]);
+  });
+
+  it('lets by a small chunk the bundler wrote with no map, such as its runtime', () => {
+    const dist = makeDist(good());
+    fs.rmSync(path.join(dist, 'assets', 'vendor-b.js.map'));
+    expect(checkBundle(dist)).toEqual([]);
+  });
+
+  it('fails when one chunk has a source map that cannot be read', () => {
+    const dist = makeDist(good());
+    fs.writeFileSync(path.join(dist, 'assets', 'vendor-b.js.map'), 'not json');
+    expect(checkBundle(dist)).toEqual([
+      'vendor-b.js has no readable source map, so it could not be checked',
+    ]);
+  });
+
+  it('fails when index.html reaches any package vite.config.js keeps lazy', () => {
+    expect(LAZY_ONLY).toEqual(LAZY_ONLY_PACKAGES);
+    for (const name of ['iobuffer', 'css-line-break', 'raf', 'stackblur-canvas']) {
+      const chunks = good();
+      chunks['vendor-b.js'].sources.push(nm(name));
+      expect(checkBundle(makeDist(chunks))).toEqual([
+        'index.html loads vendor-b.js, which holds a library meant to load only on demand',
+      ]);
+    }
   });
 
   it('does not follow a dynamic import, which is the lazy load it protects', () => {

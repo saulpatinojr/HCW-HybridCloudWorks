@@ -172,10 +172,12 @@ Open a document from the list on the left.
   to make it: the file is built on your computer from the text on the screen
   and saved by the browser's own download. Headings, bold, italic, bulleted
   and numbered lists (a list that starts at another number, such as 5, keeps
-  it), quotes, code with its indents, and links are kept; a picture is written
+  it, at any level), quotes, code with its indents, and links are kept; a picture is written
   as its description, and a table is kept as its lines of text, not as a table. When you are reading an earlier version, that version is
   the one downloaded, and its file name says which.
-  - The **Word** file keeps every character.
+  - The **Word** file keeps every character. Its numbered items are written
+    with their numbers as text, the same numbers the PDF shows, so Word does
+    not renumber them if you add an item later.
   - The **PDF** is drawn with the standard PDF fonts, which hold the Western
     European letters only. Curly quotes, long dashes and the euro sign are
     written as `'`, `"`, `-` and `EUR`; any other character (another alphabet,

@@ -120,10 +120,11 @@ describe('buildDocx', () => {
     expect(core).toContain('Cover letter');
   });
 
-  it('starts a Word list at its first number', async () => {
-    const blob = await buildDocx({ title: 'N', body: '5. first\n6. second\n\n1. other' }, docx);
-    const numbering = strFromU8(unzipSync(await bytesOf(blob))['word/numbering.xml']);
-    expect(numbering).toMatch(/<w:start w:val="5"\/>/);
+  it('numbers a Word list as the PDF does, nested lists and starts included', async () => {
+    const body = '5. first\n6. second\n  3. nested\n  - bullet\n  1. again\n\n1. other';
+    const { document } = await wordXml(await buildDocx({ title: 'N', body }, docx));
+    const numbers = [...document.matchAll(/<w:t[^>]*>(\d+)\.<\/w:t>/g)].map((m) => m[1]);
+    expect(numbers).toEqual(['5', '6', '3', '1', '1']);
   });
 
   it('loads the library itself when none is passed', async () => {

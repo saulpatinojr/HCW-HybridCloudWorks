@@ -12,9 +12,12 @@
  * WHAT IT CHECKS, after every build (`postbuild`, so CI's frontend build runs
  * it), from the files in dist and their source maps (the build writes hidden
  * maps beside each chunk):
+ *   0. Every chunk has a source map that can be read (a chunk of at most
+ *      4 kB the bundler wrote with no map, such as its runtime, is let by).
  *   1. `vendor-zip` exists and holds fflate and nothing else.
  *   2. Nothing `index.html` loads, or anything those files import statically,
- *      holds a lazy-only library (docx, jsPDF and jsPDF's optional imports).
+ *      holds a lazy-only library (scripts/lazy-only-packages.mjs: docx,
+ *      jsPDF and what they use).
  *   3. No chunk built from `src/pages/tools/` imports, statically, a chunk
  *      that holds docx or jsPDF.
  * A dynamic `import()` is not followed: that is the lazy load this protects.
@@ -24,26 +27,33 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LAZY_ONLY_PACKAGES } from './lazy-only-packages.mjs';
 
-export const LAZY_ONLY = ['docx', 'jspdf', 'html2canvas', 'canvg', 'core-js', 'fast-png', 'pako'];
+/** Every package that loads only on demand, the same list vite.config.js keeps out of the vendor chunks. */
+export const LAZY_ONLY = LAZY_ONLY_PACKAGES;
 export const FILE_LIBRARIES = ['docx', 'jspdf'];
 
-/** The packages a chunk is built from, read from its source map; an empty set when it has none. */
+/**
+ * The packages a chunk is built from, read from its source map. `readable` is
+ * false when the map is not JSON with a list of sources, so nothing about
+ * the chunk is known.
+ */
 export function packagesOf(mapText) {
   const out = new Set();
-  let sources = [];
+  let sources;
   try {
-    sources = JSON.parse(mapText).sources ?? [];
+    sources = JSON.parse(mapText).sources;
   } catch {
-    return { packages: out, sources: [] };
+    sources = null;
   }
+  if (!Array.isArray(sources)) return { packages: out, sources: [], readable: false };
   for (const source of sources) {
     const at = source.lastIndexOf('node_modules/');
     if (at < 0) continue;
     const parts = source.slice(at + 'node_modules/'.length).split('/');
     out.add(parts[0].startsWith('@') ? `${parts[0]}/${parts[1]}` : parts[0]);
   }
-  return { packages: out, sources };
+  return { packages: out, sources, readable: true };
 }
 
 /** The chunks a chunk imports statically (`import … from "./x.js"`, `import "./x.js"`). */
@@ -62,7 +72,15 @@ export function entryFiles(html) {
   return found;
 }
 
-const NO_MAP = { packages: new Set(), sources: [] };
+const NO_MAP = { packages: new Set(), sources: [], readable: false, missing: true };
+
+/**
+ * The largest chunk that may have no source map: the bundler writes none for
+ * the few it makes itself (its runtime, its preload helper, a one-line
+ * re-export), which hold no package. docx and jsPDF are hundreds of kB, so a
+ * larger chunk with no map is a chunk that could not be checked.
+ */
+export const UNMAPPED_LIMIT = 4096;
 
 /** Each chunk in `assets` by file name: what it imports statically, and its packages and sources. */
 function readChunks(assets, files) {
@@ -71,7 +89,7 @@ function readChunks(assets, files) {
     const code = fs.readFileSync(path.join(assets, name), 'utf8');
     const mapPath = path.join(assets, `${name}.map`);
     const map = fs.existsSync(mapPath) ? packagesOf(fs.readFileSync(mapPath, 'utf8')) : NO_MAP;
-    chunk.set(name, { imports: staticImports(code), ...map });
+    chunk.set(name, { imports: staticImports(code), size: Buffer.byteLength(code), ...map });
   }
   return chunk;
 }
@@ -93,10 +111,23 @@ function closureOf(chunk, start) {
 const holdingOf = (chunk, names, libraries) =>
   [...names].filter((name) => libraries.some((lib) => chunk.get(name)?.packages.has(lib)));
 
-/** 0. The build wrote source maps, without which nothing below can see a package. */
+/** May this chunk go unread? Only a small one the bundler wrote with no map at all. */
+const unmappedButSmall = (info) => info.missing && info.size <= UNMAPPED_LIMIT;
+
+/**
+ * 0. Every chunk has a source map that can be read, without which nothing
+ * below can see its packages: a chunk that cannot be read fails the build
+ * rather than passing unseen. A map that is there but unreadable always
+ * fails; a missing one only on a chunk larger than UNMAPPED_LIMIT.
+ */
 function mapProblems({ chunk }) {
-  if ([...chunk.values()].some((info) => info.sources.length)) return [];
-  return ['no source maps beside the chunks, so nothing could be checked'];
+  const unread = [...chunk].filter(([, info]) => !info.readable);
+  if (unread.length === chunk.size) {
+    return ['no source maps beside the chunks, so nothing could be checked'];
+  }
+  return unread
+    .filter(([, info]) => !unmappedButSmall(info))
+    .map(([name]) => `${name} has no readable source map, so it could not be checked`);
 }
 
 /** 1. `vendor-zip` exists and holds fflate and nothing else. */

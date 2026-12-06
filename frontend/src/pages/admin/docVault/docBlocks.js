@@ -14,8 +14,8 @@
  * Block shapes:
  *   { type: 'heading', level: 1..6, runs }
  *   { type: 'paragraph', lines: [runs, ...] }
- *   { type: 'list', start?, items: [{ ordered, level: 0..2, runs }, ...] }
- *     (`start` only when the first item is a top-level numbered item other than 1)
+ *   { type: 'list', items: [{ ordered, level: 0..2, runs, start? }, ...] }
+ *     (`start` only on a numbered item whose own number is not 1)
  *   { type: 'quote', lines: [runs, ...] }
  *   { type: 'code', lines: [string, ...] }
  *   { type: 'rule' }
@@ -51,17 +51,24 @@ export function closesFence(line, opener) {
   return Boolean(close) && close[1][0] === opener[0] && close[1].length >= opener.length;
 }
 
-/** A heading's text without its closing `#` marks and the spaces around them, in one pass. */
+/**
+ * A heading's text without its closing `#` marks and the spaces around them,
+ * in one pass. The marks close the heading only when a space or tab comes
+ * before them (CommonMark), so `# C#` keeps its `#`.
+ */
 export function headingText(raw) {
   const text = String(raw ?? '').trimEnd();
   let end = text.length;
   while (end > 0 && text[end - 1] === '#') end -= 1;
+  if (end === 0) return '';
+  if (end === text.length || !/[ \t]/.test(text[end - 1])) return text;
   return text.slice(0, end).trimEnd();
 }
 
 /**
- * The list item a line starts, as { item, number }, or null. Two spaces (or a
- * tab) of indent is one level; `number` is a numbered item's own number.
+ * The list item a line starts, or null. Two spaces (or a tab) of indent is
+ * one level; a numbered item other than 1 keeps its own number as `start`,
+ * which listNumbers uses when a count begins at that item.
  */
 function listItem(line) {
   const numbered = NUMBERED.exec(line);
@@ -73,7 +80,9 @@ function listItem(line) {
     level: Math.min(MAX_LIST_LEVEL, Math.floor(indent / 2)),
     runs: parseInline(match.at(-1)),
   };
-  return { item, number: numbered ? Number(numbered[2]) : null };
+  const number = numbered ? Number(numbered[2]) : 1;
+  if (number !== 1) item.start = number;
+  return item;
 }
 
 /** A line under a list item added to it in place: a fresh copy per line was quadratic in a long item. */
@@ -159,15 +168,11 @@ class BlockReader {
     return true;
   }
 
-  /** A list item. A list whose first item is numbered other than 1 keeps that number as its `start`. */
+  /** A list item. */
   item(line) {
-    const read = listItem(line);
-    if (!read) return false;
-    const list = this.openOf('list', { type: 'list', items: [] });
-    const first = list.items.length === 0;
-    const top = read.item.level === 0;
-    if (first && top && read.number !== null && read.number !== 1) list.start = read.number;
-    list.items.push(read.item);
+    const item = listItem(line);
+    if (!item) return false;
+    this.openOf('list', { type: 'list', items: [] }).items.push(item);
     return true;
   }
 
@@ -208,18 +213,19 @@ export function parseBlocks(markdown) {
  * The number each item of a list shows, or null for a bulleted item, as both
  * downloads draw them. Only numbered items count; a bulleted item starts its
  * level's count again, an item starts the counts of the levels under it again,
- * and the first top-level count starts at the list's `start`.
+ * and a count begins at the `start` of the item it begins with (1 when none),
+ * at any level.
  */
 export function listNumbers(block) {
   const counters = new Array(MAX_LIST_LEVEL + 1).fill(0);
-  counters[0] = (block.start ?? 1) - 1;
   return block.items.map((item) => {
     counters.fill(0, item.level + 1);
     if (!item.ordered) {
       counters[item.level] = 0;
       return null;
     }
-    counters[item.level] += 1;
+    counters[item.level] =
+      counters[item.level] === 0 ? (item.start ?? 1) : counters[item.level] + 1;
     return counters[item.level];
   });
 }

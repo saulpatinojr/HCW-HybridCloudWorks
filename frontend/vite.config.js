@@ -2,6 +2,7 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { cfWebAnalyticsPlugin } from './scripts/cf-web-analytics.mjs';
+import { LAZY_ONLY_PACKAGES } from './scripts/lazy-only-packages.mjs';
 
 // The markdown renderer and the parser packages it is built from.
 const MARKDOWN_PACKAGES = [
@@ -251,32 +252,15 @@ function pickPreloadHelperChunk(id) {
  * bundler's choosing, fflate stays in `vendor-zip`, and jsPDF's optional
  * imports (html2canvas, canvg, core-js and what they use, reached only by its
  * html() and svg() calls, which the vault does not make) stay out of the
- * `vendor` chunk every route loads. scripts/check-bundle.mjs checks it.
+ * `vendor` chunk every route loads. The list is scripts/lazy-only-packages.mjs,
+ * shared with scripts/check-bundle.mjs, which checks it.
  */
-const LAZY_ONLY_PACKAGES = [
-  'docx',
-  'jspdf',
-  'fast-png',
-  'iobuffer',
-  'pako',
-  'html2canvas',
-  'canvg',
-  'core-js',
-  'raf',
-  'performance-now',
-  'rgbcolor',
-  'svg-pathdata',
-  'stackblur-canvas',
-  'css-line-break',
-  'text-segmentation',
-  'utrie',
-  'base64-arraybuffer',
-].map((name) => `node_modules/${name}/`);
+const LAZY_ONLY_PATHS = LAZY_ONLY_PACKAGES.map((name) => `node_modules/${name}/`);
 
 /** The chunk for a node_modules module no earlier rule claimed; `vendor` for all the rest. */
 function pickVendorChunk(id) {
   if (!id.includes('node_modules')) return undefined;
-  if (LAZY_ONLY_PACKAGES.some((name) => id.includes(name))) return null;
+  if (LAZY_ONLY_PATHS.some((name) => id.includes(name))) return null;
   const rule = VENDOR_CHUNK_RULES.find(([, names]) => names.some((name) => id.includes(name)));
   return rule ? rule[0] : 'vendor'; // all other node_modules
 }

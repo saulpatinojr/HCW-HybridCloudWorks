@@ -24,11 +24,56 @@ export function indexWithin(line, char, from) {
   return -1;
 }
 
+/** How many times `char` repeats from `from`. */
+export function runLength(line, char, from) {
+  let end = from;
+  while (line[end] === char) end += 1;
+  return end - from;
+}
+
+/**
+ * Where a run of exactly `length` backticks starts after `from`, looking no
+ * further than SCAN characters, or -1: a code span opened by two backticks
+ * closes only on two, and a single backtick inside it is text.
+ */
+export function closingTicks(line, from, length) {
+  const end = Math.min(line.length, from + SCAN);
+  let i = from;
+  while (i < end) {
+    if (line[i] !== '`') {
+      i += 1;
+      continue;
+    }
+    const run = runLength(line, '`', i);
+    if (run === length) return i;
+    i += run;
+  }
+  return -1;
+}
+
+/**
+ * The `)` that ends a link's address opened at `from`, looking no further
+ * than SCAN characters, or -1. Parentheses inside the address pair up and a
+ * `\)` is text, so `https://example.com/a_(b)` keeps its last `)`.
+ */
+function closingParen(line, from) {
+  const end = Math.min(line.length, from + SCAN);
+  let depth = 0;
+  for (let i = from; i < end; i += 1) {
+    const char = line[i];
+    if (char === '\\') i += 1;
+    else if (char === '(') depth += 1;
+    else if (char === ')' && depth === 0) return i;
+    else if (char === ')') depth -= 1;
+  }
+  return -1;
+}
+
 /** `[text](address)` with its `[` at `start`, as { text, url, end }, or null. */
 export function readLink(line, start) {
   const closeText = indexWithin(line, ']', start + 1);
   if (closeText < 0 || line[closeText + 1] !== '(') return null;
-  const closeUrl = indexWithin(line, ')', closeText + 2);
+  const closeUrl = closingParen(line, closeText + 2);
   if (closeUrl < 0) return null;
   const [url] = line
     .slice(closeText + 2, closeUrl)
