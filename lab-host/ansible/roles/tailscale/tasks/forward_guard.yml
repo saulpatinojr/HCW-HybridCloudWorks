@@ -25,25 +25,47 @@
     mode: "0644"
   register: tailscale_forward_guard_unit_file
 
-- name: Enable the unit that puts the rule back at boot
+# Enabling links the unit into multi-user.target.wants and
+# docker.service.requires (its [Install]). `systemctl enable` adds no link to
+# a unit that is already enabled, so a changed unit file is disabled first
+# (which removes every link to it), then enabled again from its new
+# [Install]. Disabling only removes links: Docker and the rule are untouched.
+- name: Drop the unit's install links when its file changed
+  ansible.builtin.systemd_service:
+    name: "{{ tailscale_forward_guard_unit }}.service"
+    enabled: false
+    daemon_reload: true
+  register: tailscale_forward_guard_unlinked
+  failed_when:
+    - tailscale_forward_guard_unlinked is failed
+    - "'Could not find the requested service' not in (tailscale_forward_guard_unlinked.msg | default(''))"
+  when:
+    - tailscale_forward_guard_unit_file is changed # noqa: no-handler
+    - not ansible_check_mode
+
+# Started as well as enabled, so Docker's Requires= finds it active and a
+# restart of Docker later in the run does not wait on it.
+- name: Enable and start the unit that puts the rule back at boot
   ansible.builtin.systemd_service:
     name: "{{ tailscale_forward_guard_unit }}.service"
     enabled: true
-    daemon_reload: "{{ tailscale_forward_guard_unit_file is changed }}"
+    state: started
   when: not (ansible_check_mode and tailscale_forward_guard_unit_file is changed)
 
 # ufw runs after.init with `start` after every load of its rules, the boot
 # one and each `ufw reload` included, and runs it only while it is
-# executable. A failure is printed, not passed on: ufw's own rules are loaded
-# by then, and the run's own apply below fails loudly instead.
+# executable. By then ufw's own rules and policies are loaded, so the hook
+# failing cannot leave ufw unloaded; the failure is passed on (after.init
+# runs under `set -e`), so ufw's start or reload exits non-zero with the
+# script's message rather than leaving the rule out quietly.
 - name: Put the rule back after every ufw start and reload
   ansible.builtin.blockinfile:
     path: "{{ tailscale_ufw_after_init }}"
     insertafter: '^set -e$'
     marker: "# {mark} HCW tailscale forward guard (roles/tailscale)"
     block: |
-      if [ "${1:-}" = start ] && [ -x {{ tailscale_forward_guard_script }} ]; then
-          {{ tailscale_forward_guard_script }} apply || echo "hcw-tailscale-forward-guard failed" >&2
+      if [ -x {{ tailscale_forward_guard_script }} ]; then
+          {{ tailscale_forward_guard_script }} ufw-after-init "${1:-}"
       fi
     mode: "0755"
 

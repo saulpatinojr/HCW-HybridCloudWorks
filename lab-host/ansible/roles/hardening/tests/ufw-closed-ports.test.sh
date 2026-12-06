@@ -490,6 +490,10 @@ ts_state "${me}" '{"TCP": {"22": {"TCPForward": "127.0.0.1:22", "TerminateTLS": 
 run ts-tls "${tson[@]}"
 check "nor one that terminates TLS on 22, which sshd cannot answer" \
   "[ \"\$(rc ts-tls)\" -eq 0 ] && admits 22" "$(out ts-tls)"
+ts_state "${me}" '{"TCP": {"22": {"TCPForward": "127.0.0.1:22", "ProxyProtocol": 2}}}'
+run ts-proxy "${tson[@]}"
+check "nor one that sends a PROXY protocol header on 22, which sshd cannot answer (review of #2144)" \
+  "[ \"\$(rc ts-proxy)\" -eq 0 ] && admits 22" "$(out ts-proxy)"
 ts_state "${me}" '{"TCP": {"22": {"TCPForward": "127.0.0.1:22"}, "8080": {"TCPForward": "127.0.0.1:8080"}}, "AllowFunnel": {"hcw-lab.tailnet-0000.ts.net:443": true}}'
 run ts-extra "${tson[@]}"
 check "a node that forwards 22 to the loopback and serves more is ready, as the join reads it (it keeps the 22 forward)" \

@@ -68,6 +68,11 @@ state() { cat "${d}/state"; }
 case "${1:-}" in
   status)
     if [ -e "${d}/status-bad" ]; then echo "failed to connect to local tailscaled"; exit 1; fi
+    # lose-tag-after N: from the (N+1)th status read on, the node has lost
+    # its tag, as one changed in the admin console mid-run would.
+    n=$(( $(cat "${d}/statuscount" 2>/dev/null || echo 0) + 1 ))
+    echo "${n}" > "${d}/statuscount"
+    if [ -s "${d}/lose-tag-after" ] && [ "${n}" -gt "$(cat "${d}/lose-tag-after")" ]; then : > "${d}/tags"; fi
     tags="$(sed 's/.*/"&"/' "${d}/tags" 2>/dev/null | paste -sd, -)"
     printf '{"BackendState": "%s", "Self": {"DNSName": "%s", "Tags": [%s]}}\n' "$(state)" "$(cat "${d}/dnsname" 2>/dev/null)" "${tags}"
     ;;
@@ -131,6 +136,9 @@ if off and os.path.exists(os.path.join(d, 'off-fail')):
 if not off and os.path.exists(os.path.join(d, 'serve-fail')):
     print('Serve is not enabled on your tailnet.')
     sys.exit(1)
+if not off and os.path.exists(os.path.join(d, 'serve-fail-cert')):
+    print('error: HTTPS certificates are not enabled for this tailnet')
+    sys.exit(1)
 host = 'hcw-lab.tailnet-0000.ts.net'
 tcp = cfg.setdefault('TCP', {})
 web = cfg.setdefault('Web', {})
@@ -148,6 +156,8 @@ for kind in ('tcp', 'tls-terminated-tcp'):
             print(f'error: port {port} is already serving')
             sys.exit(1)
         tcp[port] = {'TCPForward': target.removeprefix('tcp://')}
+        if 'proxy-protocol' in flags:
+            tcp[port]['ProxyProtocol'] = int(flags['proxy-protocol'])
         if kind == 'tls-terminated-tcp':
             tcp[port]['TerminateTLS'] = host
 for kind in ('https', 'http'):
@@ -383,12 +393,49 @@ run localhost
 check "a forward written back as localhost:22 is left as it is" \
   '[ "$(rc localhost)" -eq 0 ] && [ "$(called localhost "serve --")" -eq 0 ]' "$(cat "${work}/localhost.d/log")"
 
-# 16. The tailnet refuses the forward (HTTPS certificates off). No forward was
-#     in place, so the message says the host is reachable as before.
+# 16. The tailnet refuses the forward. No forward was in place, so the
+#     message says the host is reachable as before. It reports the command's
+#     own error and code and where to read more, and names HTTPS certificates
+#     only when the error does (review of #2144).
 node servefail Running serve-fail
 run servefail
-check "a forward the tailnet refuses stops the run, naming HTTPS certificates" \
-  '[ "$(rc servefail)" -ne 0 ] && says servefail "HTTPS certificates are off" && says servefail "reachable the way it was before the run"' "$(tail -n 20 "${work}/servefail.out")"
+check "a forward the tailnet refuses stops the run with the command's own error and code" \
+  '[ "$(rc servefail)" -ne 0 ] && says servefail "(exit code 1): Serve is not enabled on your tailnet." && says servefail "tailscale serve status" && says servefail "journalctl -u tailscaled" && says servefail "reachable the way it was before the run"' \
+  "$(tail -n 20 "${work}/servefail.out")"
+check "and does not blame HTTPS certificates the error does not name" \
+  '! says servefail "HTTPS certificates are off"' "$(tail -n 20 "${work}/servefail.out")"
+node servecert Running serve-fail-cert
+run servecert
+check "an error that names HTTPS certificates gets the certificates advice" \
+  '[ "$(rc servecert)" -ne 0 ] && says servecert "HTTPS certificates are not enabled" && says servecert "HTTPS certificates are off in the"' \
+  "$(tail -n 20 "${work}/servecert.out")"
+
+# 16a. A forward with a PROXY protocol header on 22 is not a forward sshd
+#      can answer: it is turned off with its own flag and set again plain
+#      (review of #2144).
+node proxy Running
+printf '%s\n' '{"TCP": {"22": {"TCPForward": "127.0.0.1:22", "ProxyProtocol": 2}}}' > "${work}/proxy.d/serve.json"
+run proxy
+check "a PROXY protocol forward on 22 is replaced by the plain forward and the run passes" \
+  '[ "$(rc proxy)" -eq 0 ] && [ "$(cat "${work}/proxy.d/serve.json")" = "${alone}" ]' \
+  "$(cat "${work}/proxy.d/log" "${work}/proxy.d/serve.json"; tail -n 20 "${work}/proxy.out")"
+check "turned off with its own flag first, then set" \
+  '[ "$(grep -E "^serve --" "${work}/proxy.d/log" | paste -sd"|" -)" = "serve --tcp=22 --proxy-protocol=2 off|serve --bg --yes --tcp=22 tcp://127.0.0.1:22" ]' \
+  "$(cat "${work}/proxy.d/log")"
+
+# 16b. Drift with the forward already in place and nothing else served: a
+#      node that has lost its tag since the join's assertion still stops the
+#      run, with the reason, rather than passing because nothing changed
+#      (review of #2144). Status reads: the first, after the join, then
+#      ssh_path.yml's, which sees no tag.
+node drift Running
+printf '%s\n' "${alone}" > "${work}/drift.d/serve.json"
+echo 2 > "${work}/drift.d/lose-tag-after"
+run drift
+check "a node that loses its tag with the forward in place stops the run, saying why" \
+  '[ "$(rc drift)" -ne 0 ] && says drift "The node is not ready for tailnet SSH" && says drift "lacks the tag tag:hcw-lab" && says drift "is in place and this run did not remove it"' \
+  "$(tail -n 20 "${work}/drift.out")"
+check "and touches no serve entry" '[ "$(called drift "serve --")" -eq 0 ]' "$(cat "${work}/drift.d/log")"
 
 # 17. Check mode changes nothing on a logged-out node, and counts the forward
 #     it would make as a change for the drift check.

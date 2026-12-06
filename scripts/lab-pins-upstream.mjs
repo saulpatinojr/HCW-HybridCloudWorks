@@ -62,13 +62,45 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { compareVersions, readPins } from './lib/lab-pins-versions.mjs';
+import { compareVersions, coreVersion, isStable, newest, readPins } from './lib/lab-pins-versions.mjs';
+import { aptIndex, aptStanzas } from './lib/lab-pin-indexes.mjs';
+import { makeHttp } from './lib/lab-pin-registry.mjs';
 import { githubHeaders, makeFetchers, newestAptVersion, newestDockerHubTag, newestGitHubRelease, newestGitHubTag, newestHashicorp, newestNodeLine } from './lib/lab-pins-fetch.mjs';
 // The parts below now live in their own files; they are exported from here too, so callers keep their imports.
 export { coreVersion, compareVersions, newest, scalar, readPins } from './lib/lab-pins-versions.mjs';
 export { RETRY_DELAYS_MS, retryableStatus, JSON_ACCEPT, TRY_TIMEOUT_MS, READ_BUDGET_MS, fetchRetrying, parseJsonFrom, newestAptVersion, newestGitHubRelease, newestGitHubTag, newestHashicorp, newestDockerHubTag, newestNodeLine } from './lib/lab-pins-fetch.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+/** Tailscale's apt repository, and the two Ubuntu releases one tailscale_version serves (group_vars). */
+export const TAILSCALE_APT = 'https://pkgs.tailscale.com/stable/ubuntu';
+export const TAILSCALE_CODENAMES = ['resolute', 'noble'];
+
+/**
+ * The newest stable tailscale in either release's signed index, read the way
+ * the weekly bump reads them (aptIndex: each Packages file must hash to what
+ * its InRelease lists). One tailscale_version serves Ubuntu 26.04 and 24.04,
+ * so the check reads both (review of #2144): an index that does not carry
+ * the pinned version makes the row unreadable, naming the release, because
+ * apt on a host of that release would find nothing to install; and a newer
+ * release in either index makes the pin BEHIND. Whether the bump can take
+ * it is the bump's to say: it moves the pin only to a release both carry,
+ * and makes a note otherwise.
+ */
+export async function newestTailscale(http, pinned) {
+  let all = [];
+  for (const codename of TAILSCALE_CODENAMES) {
+    const index = await aptIndex(http, TAILSCALE_APT, `dists/${codename}`, 'main');
+    const versions = aptStanzas(index.text, 'tailscale')
+      .map((stanza) => coreVersion(stanza.version))
+      .filter((v) => v && isStable(v));
+    if (pinned && !versions.includes(pinned)) {
+      throw new Error(`${index.packagesUrl}: tailscale ${pinned}, the pin, is not in the ${codename} index`);
+    }
+    all = all.concat(versions);
+  }
+  return newest(all);
+}
 const GROUP_VARS = join(REPO, 'lab-host', 'ansible', 'group_vars', 'all.yml');
 
 /**
@@ -77,6 +109,8 @@ const GROUP_VARS = join(REPO, 'lab-host', 'ansible', 'group_vars', 'all.yml');
  */
 export function sources(env = process.env, http = {}) {
   const { fetchText, fetchJson } = makeFetchers(http);
+  // The bump's reader of raw bytes, for the indexes whose hash is checked.
+  const indexHttp = makeHttp(http.fetchImpl ?? fetch, { retry: http.retry });
   // One reader per product: read `url`, pick the newest stable version from
   // it, and name the address when there is none, so a note can say where.
   const reader = (url, pick, { json = true, headers } = {}) => async () => {
@@ -95,7 +129,6 @@ export function sources(env = process.env, http = {}) {
   const ghTags = (repo) => reader(`https://api.github.com/repos/${repo}/tags?per_page=30`, newestGitHubTag, { headers: githubHeaders(env) });
   const dockerApt = 'https://download.docker.com/linux/ubuntu/dists/resolute/stable/binary-amd64/Packages';
   const apt = (name) => reader(dockerApt, (text) => newestAptVersion(text, name), { json: false });
-  const tailscaleApt = 'https://pkgs.tailscale.com/stable/ubuntu/dists/resolute/main/binary-amd64/Packages';
   return {
     dockerEngine: apt('docker-ce'),
     containerd: apt('containerd.io'),
@@ -112,7 +145,12 @@ export function sources(env = process.env, http = {}) {
     nodeExporter: gh('prometheus/node_exporter'),
     node: reader('https://nodejs.org/dist/index.json', (index) => newestNodeLine(index, 26)),
     cosign: gh('sigstore/cosign'),
-    tailscale: reader(tailscaleApt, (text) => newestAptVersion(text, 'tailscale'), { json: false }),
+    // Given the pin, which the check passes to every reader and only this one reads.
+    tailscale: async (pinned) => {
+      const version = await newestTailscale(indexHttp, pinned);
+      if (!version) throw new Error(`${TAILSCALE_APT}: no stable tailscale version found`);
+      return version;
+    },
   };
 }
 
@@ -130,7 +168,7 @@ export const LABELS = {
   nodeExporter: 'node_exporter',
   node: 'Node.js (26 line)',
   cosign: 'Sigstore cosign',
-  tailscale: 'Tailscale (tailscale, Ubuntu 26.04 apt)',
+  tailscale: 'Tailscale (tailscale, Ubuntu 26.04 and 24.04 apt)',
 };
 
 // ── Run ────────────────────────────────────────────────────────────────────
@@ -143,7 +181,7 @@ export async function check({ pins, readers }) {
     let latest = null;
     let error = null;
     try {
-      latest = await readers[key]();
+      latest = await readers[key](pinned);
       if (!latest) throw new Error('no stable version found');
     } catch (e) {
       error = e?.message || String(e);

@@ -8,7 +8,8 @@
 # Ready is: the node reads Running, it is the expected node (it carries the
 # expected tag and its tailnet name starts with the expected host name, the
 # same test join.yml asserts after the join), and tailnet TCP 22 is a plain
-# TCP forward to sshd on the loopback (127.0.0.1:22, or localhost:22, which
+# TCP forward, with no TLS termination and no PROXY protocol header, to sshd
+# on the loopback (127.0.0.1:22, or localhost:22, which
 # the CLI may write back). Without the identity part, a stale or hand-joined
 # node in another tailnet could close 22 to the internet before the join
 # refuses it, and leave no way in (review of #2144). Anything else the node serves does not make it less
@@ -26,7 +27,8 @@
 #   tailscale_ssh_path_forwarded  the 22 forward is as above, whatever the state
 #   tailscale_ssh_path_on22       the `tailscale serve ... off` arguments that
 #                                 clear something else on 22 (a forward
-#                                 elsewhere, a TLS-terminated forward, a web
+#                                 elsewhere, a TLS-terminated forward, one
+#                                 with a PROXY protocol header, a web
 #                                 handler), so 22 can be set
 #   tailscale_ssh_path_extras     the same for everything on another port
 #   tailscale_ssh_path_left       what is served that no `off` here removes (a
@@ -73,7 +75,9 @@
              and (tailscale_ssh_path_self.DNSName | default('')) is match('^' ~ (tailscale_ssh_path_hostname | regex_escape) ~ '[.]') }}
 
     # Port 22's entry is a plain forward: TCPForward to the loopback, and no
-    # TLS termination or web handler on it, which sshd could not answer.
+    # TLS termination, web handler or PROXY protocol header on it, none of
+    # which sshd could answer (a PROXY header arrives before the SSH banner,
+    # and sshd drops the connection; review of #2144).
     - name: Decide whether tailnet SSH is ready
       vars:
         tailscale_ssh_path_22: "{{ (tailscale_ssh_path_serve.TCP | default({})).get('22', {}) }}"
@@ -81,6 +85,7 @@
         tailscale_ssh_path_forwarded: >-
           {{ (tailscale_ssh_path_22.TCPForward | default('')) in ['127.0.0.1:22', 'localhost:22']
              and not (tailscale_ssh_path_22.TerminateTLS | default(''))
+             and not (tailscale_ssh_path_22.ProxyProtocol | default(0) | int)
              and not (tailscale_ssh_path_22.HTTPS | default(false))
              and not (tailscale_ssh_path_22.HTTP | default(false)) }}
 
@@ -99,7 +104,9 @@
           {%- set out = [] -%}
           {%- if not (tailscale_ssh_path_forwarded | bool) -%}
           {%-   for port, entry in tcp.items() if port | string == '22' and entry.TCPForward | default('') -%}
-          {%-     set _ = out.append([('--tls-terminated-tcp=' if entry.TerminateTLS | default('') else '--tcp=') ~ port, 'off']) -%}
+          {%-     set _ = out.append([('--tls-terminated-tcp=' if entry.TerminateTLS | default('') else '--tcp=') ~ port]
+                                 + (['--proxy-protocol=' ~ entry.ProxyProtocol] if entry.ProxyProtocol | default(0) | int else [])
+                                 + ['off']) -%}
           {%-   endfor -%}
           {%-   for site, conf in (cfg.Web | default({})).items() if (site | string).split(':') | last == '22' -%}
           {%-     for path in (conf.Handlers | default({})).keys() -%}
@@ -114,7 +121,9 @@
           {%- set tcp = cfg.TCP | default({}) -%}
           {%- set out = [] -%}
           {%- for port, entry in tcp.items() if port | string != '22' and entry.TCPForward | default('') -%}
-          {%-   set _ = out.append([('--tls-terminated-tcp=' if entry.TerminateTLS | default('') else '--tcp=') ~ port, 'off']) -%}
+          {%-   set _ = out.append([('--tls-terminated-tcp=' if entry.TerminateTLS | default('') else '--tcp=') ~ port]
+                               + (['--proxy-protocol=' ~ entry.ProxyProtocol] if entry.ProxyProtocol | default(0) | int else [])
+                               + ['off']) -%}
           {%- endfor -%}
           {%- for site, conf in (cfg.Web | default({})).items() if (site | string).split(':') | last != '22' -%}
           {%-   set port = (site | string).split(':') | last -%}
@@ -133,6 +142,7 @@
     - name: Read tailnet output that cannot be parsed as not ready
       ansible.builtin.set_fact:
         tailscale_ssh_path_ready: false
+        tailscale_ssh_path_state: ""
         tailscale_ssh_path_identity: false
         tailscale_ssh_path_forwarded: false
         tailscale_ssh_path_serve: {}

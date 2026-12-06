@@ -34,6 +34,11 @@ first `ssh hcw-lab-ts`, are in
    ([serve documentation](https://tailscale.com/kb/1242/tailscale-serve),
    "Turn off", read 2026-12-06). Something no `off` here removes, such as a
    Funnel, stops the run with its name and the forward left in place.
+   "Forwards" means a plain TCP forward: one that terminates TLS or sends a
+   PROXY protocol header on 22 is not something sshd can answer, so it is
+   turned off with its own flags and set again plain. The readiness check
+   runs on every real run, also one that changes nothing, so a node that has
+   lost its state, tag or name since stops the run with the reason.
 
 ## Why a forward and not a listener
 
@@ -53,7 +58,10 @@ loopback, so:
 `tailscale serve` needs HTTPS certificates on in the tailnet (Tailscale's
 [serve documentation](https://tailscale.com/kb/1312/serve), read 2026-12-05).
 Without them the CLI waits on a consent page; the task gives up after
-`tailscale_serve_timeout` seconds and the run says to turn them on.
+`tailscale_serve_timeout` seconds. A failed forward stops the run with the
+command's own error and exit code, and points to `tailscale serve status`
+and `journalctl -u tailscaled`; it names HTTPS certificates only when the
+error does, or the command was cut off waiting.
 
 ## What the node takes and offers
 
@@ -93,6 +101,24 @@ reload`; and at boot by `hcw-tailscale-forward-guard.service`, after ufw and
 before Docker and tailscaled. The rule carries its own comment and the
 script removes only that exact rule, and the addons role's clear script
 removes only rules with its own comment, so neither removes the other's.
+
+Both of the later places fail closed:
+
+- **The hook.** ufw runs `after.init start` only once its own rules and
+  policies are loaded, so a hook that fails cannot leave ufw unloaded. A
+  failed apply fails the hook with a message, and ufw's start or reload
+  then exits with an error that names it (a run's ufw task, or
+  `ufw.service`), instead of carrying on without the rule.
+- **The boot unit.** Docker requires it (`RequiredBy=docker.service`), so if
+  the rule cannot be put in at boot, Docker and every container on the host
+  daemon stay stopped, and `hcw-unit-failed@` raises the lab's unit alert.
+  tailscaled does not require it, only starts after it, so tailnet SSH (sshd
+  on the loopback, no container) is still a way in to fix it. The cost:
+  until it is fixed, Coder, Portainer and the add-ons are down. The unit
+  refuses a manual stop, because stopping it would stop Docker; re-apply it
+  with `sudo systemctl reload hcw-tailscale-forward-guard`. A changed unit
+  file is disabled and enabled again by the run, so a new `[Install]` line
+  gets its link.
 
 ## The listener check
 

@@ -16,6 +16,8 @@
 #   that role runs it, leaves this rule in place;
 # - ufw's after.rules flushing the chain (a reload) and apply putting the rule
 #   back, which is what ufw's after.init hook does;
+# - the hook itself (ufw-after-init): applies on `start` only, and a failed
+#   apply fails it with a message rather than passing quietly;
 # - IPv6 the same way where the kernel has it (skipped, and said, where not).
 #
 # Needs root, iptables and unshare. CI runs it in the `lab-host role tests`
@@ -100,6 +102,28 @@ run apply
 check "apply after the load puts the rule back first, the addons rule kept" \
   '[[ "$(first_rule iptables)" == *"--comment \"${comment}\""* ]] && iptables -w -S DOCKER-USER | grep -qF -- "--comment \"${addons_comment}\""' \
   "$(iptables -w -S DOCKER-USER)"
+
+# 4a. ufw's after.init hook: `start` applies; any other action changes
+#     nothing; a failed apply is passed on, non-zero with a message, so ufw's
+#     start or reload reports it (review of #2144). The hook is run the way
+#     the role's after.init block runs it, under `set -e`.
+hook() { out="$(bash -c 'set -e; if [ -x "$1" ]; then "$1" ufw-after-init "${2:-}"; fi' hook "${guard}" "$1" 2>&1)"; }
+run remove > /dev/null
+hook stop
+check "the hook does nothing on stop" '[ -z "${out}" ] && [ "$(count_ours iptables)" = 0 ]' "${out}"
+hook start
+check "the hook puts the rule in on start" '[ "$(count_ours iptables)" = 1 ]' "${out}"
+fakebin="$(mktemp -d)"
+printf '#!/bin/sh\necho "iptables: simulated failure" >&2\nexit 4\n' > "${fakebin}/iptables"
+cp "${fakebin}/iptables" "${fakebin}/ip6tables"
+chmod 0755 "${fakebin}/iptables" "${fakebin}/ip6tables"
+set +e
+hook_out="$(PATH="${fakebin}:${PATH}" bash -c 'set -e; if [ -x "$1" ]; then "$1" ufw-after-init start; fi; echo after' hook "${guard}" 2>&1)"
+hook_rc=$?
+set -e
+rm -rf "${fakebin}"
+check "a failed apply fails the hook with a message, and stops after.init" \
+  '[ "${hook_rc}" -ne 0 ] && [[ "${hook_out}" == *"could not refuse container traffic into the tailnet"* ]] && [[ "${hook_out}" != *after* ]]' "${hook_out}"
 
 # 5. Usage.
 set +e

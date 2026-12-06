@@ -230,18 +230,38 @@
       changed_when: tailscale_serve_set.rc == 0
       timeout: "{{ tailscale_serve_timeout }}"
 
+  # The command's own words and code, and where to read more. HTTPS
+  # certificates are named only when the error, or a wait cut off by the
+  # timeout (the serve command waits on a consent page while they are off),
+  # points at them; any other cause is the error's own.
   rescue:
     - name: Stop, with tailnet SSH not forwarded
+      vars:
+        tailscale_serve_failed: >-
+          {{ (ansible_failed_result.results | default([ansible_failed_result]))
+             | selectattr('failed', 'defined') | selectattr('failed') | list
+             or [ansible_failed_result] }}
+        tailscale_serve_error: >-
+          {{ tailscale_serve_failed | map(attribute='stderr') | select('defined') | select | join(' ')
+             or tailscale_serve_failed | map(attribute='stdout') | select('defined') | select | join(' ')
+             or tailscale_serve_failed | map(attribute='msg') | select('defined') | select | join(' ') }}
+        tailscale_serve_rc: "{{ tailscale_serve_failed | map(attribute='rc') | select('defined') | first | default('none') }}"
+        tailscale_serve_certs: >-
+          {{ 'The serve command waits on a consent page while HTTPS certificates are off in the tailnet:
+          turn them on under DNS in the Tailscale admin console. '
+          if tailscale_serve_error is search('certificate|HTTPS|expected time frame|timed out', ignorecase=True)
+          else '' }}
       ansible.builtin.fail:
         msg: >-
-          Forwarding tailnet SSH stopped at "{{ ansible_failed_task.name }}". The host is in the
-          tailnet but does not forward SSH on it. The serve command waits on a consent page while
-          HTTPS certificates are off in the tailnet: turn them on under DNS in the Tailscale admin
-          console, then run bootstrap.sh again (docs/runbooks/labs-host.md, "Reach the host over
-          Tailscale"). This role changes neither ufw nor Azure Arc SSH, and no tailnet SSH forward
-          was in place when this run started, so the hardening role did not close port 22 to the
-          internet because of the tailnet in this run: the host is reachable the way it was
-          before the run.
+          Forwarding tailnet SSH stopped at "{{ ansible_failed_task.name }}" (exit code
+          {{ tailscale_serve_rc }}): {{ tailscale_serve_error | trim | truncate(400) }}
+          The host is in the tailnet but does not forward SSH on it. `sudo tailscale serve status`
+          and `sudo journalctl -u tailscaled -n 50` on the host say more.
+          {{ tailscale_serve_certs }}Then run bootstrap.sh again
+          (docs/runbooks/labs-host.md, "Reach the host over Tailscale"). This role changes
+          neither ufw nor Azure Arc SSH, and no tailnet SSH forward was in place when this run
+          started, so the hardening role did not close port 22 to the internet because of the
+          tailnet in this run: the host is reachable the way it was before the run.
 
 # Everything on another port was not made by this role. Each entry is turned
 # off with the command that made it plus `off`; the 22 forward is not touched.
@@ -278,13 +298,26 @@
     - not (tailscale_serve_was_forwarded | bool) or tailscale_serve_extras | length > 0
 
 # A funnel, a service or anything else no `off` above removes stops the run
-# here and is named, with the forward left as it is.
+# here and is named, with the forward left as it is. Readiness is asserted on
+# every real run, also when nothing was changed above: a node that lost its
+# state, tag or name since the join's own assertion stops here, not silently
+# (review of #2144).
 - name: Assert the node forwards tailnet SSH and serves nothing else
   vars:
     tailscale_serve_ports: "{{ tailscale_ssh_path_serve.TCP | default({}) | dict2items | map(attribute='key') | map('string') | list }}"
     tailscale_serve_kept: >-
       {{ 'The forward of tailnet TCP 22 to sshd on the loopback is in place and this run did not remove it.'
          if tailscale_ssh_path_forwarded | bool else 'Tailnet SSH is not forwarded.' }}
+    tailscale_serve_node: >-
+      {{ '' if (tailscale_ssh_path_state == 'Running' and tailscale_ssh_path_identity | bool)
+         else 'The node is not ready for tailnet SSH: it reads ' ~ (tailscale_ssh_path_state or 'nothing')
+              ~ (', and lacks the tag ' ~ tailscale_tag ~ ' or the name ' ~ tailscale_hostname
+                 if not (tailscale_ssh_path_identity | bool) else '') ~ '. `sudo tailscale status` on the host shows it.' }}
+    tailscale_serve_fix: >-
+      {{ '' if (tailscale_serve_ports == ['22'] and tailscale_ssh_path_extras | length == 0
+                and tailscale_ssh_path_left | length == 0 and tailscale_ssh_path_forwarded | bool)
+         else '`sudo tailscale serve status` on the host shows what is served; turn each extra entry off
+         with the command that made it plus `off` (https://tailscale.com/kb/1242/tailscale-serve).' }}
     tailscale_serve_left: >-
       {{ ('Left in place, because no `off` command here removes it: ' ~ (tailscale_ssh_path_left | join(', ')) ~ '.')
          if tailscale_ssh_path_left | length > 0 else '' }}
@@ -295,11 +328,9 @@
       - tailscale_ssh_path_extras | length == 0
       - tailscale_ssh_path_left | length == 0
     fail_msg: >-
-      The node serves {{ tailscale_ssh_path_serve | to_json }}, not tailnet TCP 22 to
-      127.0.0.1:22 alone. {{ tailscale_serve_kept }} {{ tailscale_serve_left }}
-      `sudo tailscale serve status` on the host shows it; turn each extra entry off with the
-      command that made it plus `off` (https://tailscale.com/kb/1242/tailscale-serve), then run
-      bootstrap.sh again.
+      {{ tailscale_serve_node }} The node serves {{ tailscale_ssh_path_serve | to_json }}; tailnet
+      SSH needs tailnet TCP 22 to 127.0.0.1:22 alone. {{ tailscale_serve_kept }} {{ tailscale_serve_left }}
+      {{ tailscale_serve_fix }} Then run bootstrap.sh again.
     quiet: true
   when:
     - not ansible_check_mode
@@ -307,3 +338,4 @@
       not (tailscale_serve_was_forwarded | bool)
       or tailscale_serve_extras | length > 0
       or tailscale_ssh_path_left | length > 0
+      or not (tailscale_ssh_path_ready | bool)

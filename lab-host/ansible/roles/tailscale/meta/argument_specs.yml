@@ -16,10 +16,16 @@ argument_specs:
         chains alone decide what reaches the host and what its containers may reach.
       - Forwards tailnet TCP 22 to sshd on 127.0.0.1 with tailscale serve, which tailscaled
         handles itself. sshd keeps its loopback bind, its pinned key and AllowUsers; no ufw rule
-        opens. Nothing else is served, and anything else found in the serve configuration is
-        reset.
+        opens. Nothing else is served. A working 22 forward is never removed and `tailscale serve
+        reset` never runs while the state is present; anything else found in the serve
+        configuration is turned off one entry at a time with the command that made it plus `off`,
+        and anything no such command removes (a funnel, a service) stops the run, named, with the
+        forward left in place.
+      - Refuses container traffic into the tailnet with a DOCKER-USER rule out through
+        tailscale0, kept by every run, by ufw's after.init and by a boot unit Docker requires.
       - Does nothing while tailscale_enabled is false, including never logging a joined node out.
-        tailscale_state absent, with the switch on, takes the host out of the tailnet.
+        tailscale_state absent, with the switch on, takes the host out of the tailnet, only when
+        the same run leaves another way in (Azure Arc SSH ready, or port 22 opened).
     author: HybridCloudWorks
     options:
       tailscale_enabled:

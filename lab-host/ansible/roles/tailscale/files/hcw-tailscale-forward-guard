@@ -8,6 +8,9 @@
 #   hcw-tailscale-forward-guard apply    put the rule in, once per family
 #   hcw-tailscale-forward-guard check    say what apply would change, change nothing
 #   hcw-tailscale-forward-guard remove   take it out again
+#   hcw-tailscale-forward-guard ufw-after-init ACTION
+#                                        ufw's after.init hook: apply on
+#                                        `start`, nothing on any other action
 #
 # The rule, in DOCKER-USER for IPv4 and IPv6:
 #   -o tailscale0 -m comment --comment "<COMMENT>" -j REJECT
@@ -49,8 +52,20 @@ IFACE=tailscale0
 mode="${1:-}"
 case "${mode}" in
   apply | check | remove) ;;
+  ufw-after-init)
+    # ufw-init runs after.init `start` once its own rules and policies are
+    # loaded (ufw_start in /usr/lib/ufw/ufw-init-functions), so a failure
+    # here cannot leave ufw unloaded: ufw reports the hook's error and its
+    # start or reload exits non-zero, which a run or ufw.service shows.
+    [ "${2:-}" = start ] || exit 0
+    if ! "$0" apply; then
+      echo "hcw-tailscale-forward-guard: could not refuse container traffic into the tailnet" >&2
+      exit 1
+    fi
+    exit 0
+    ;;
   *)
-    echo "usage: $0 apply | check | remove" >&2
+    echo "usage: $0 apply | check | remove | ufw-after-init ACTION" >&2
     exit 2
     ;;
 esac
