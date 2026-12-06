@@ -21,6 +21,7 @@ import {
   MAX_ATTACHMENT_BYTES,
   attachmentDocId,
   contentDisposition,
+  isVaultBlobPath,
   readAttachmentName,
   sniffAttachmentKind,
 } from './attachment-file.js';
@@ -513,16 +514,37 @@ describe('reading and removing a file', () => {
     expect(store.audit.filter((r) => r.action === 'doc_vault_read')).toHaveLength(0);
   });
 
-  it('reads no blob outside the vault folder, whatever the item says', async () => {
+  it.each([
+    ['another folder', 'ambassador/someone-else.pdf'],
+    ['a climb out of the folder', 'doc-vault/../ambassador/someone-else.pdf'],
+    ['a backslash climb', 'doc-vault\\..\\ambassador\\x.pdf'],
+    ['a doubled slash', 'doc-vault//x.pdf'],
+    ['the folder itself', 'doc-vault/'],
+  ])('reads and deletes no blob at %s, whatever the item says', async (_label, path) => {
     const { attach, call, store, blobs, doc } = await setup();
     await attach('a.pdf', PDF);
     const item = store.attachments()[0];
-    item.blobPath = 'ambassador/someone-else.pdf';
+    item.blobPath = path;
     blobs.readBlobForDelivery.mockClear();
-    const res = await call('downloadAttachment', request({ id: doc.id, attachmentId: '0_att-1' }));
-    expect(res.status).toBe(404);
-    expect(res.body.code).toBe('ATTACHMENT_NOT_FOUND');
+    blobs.deleteBlob.mockClear();
+    const ids = request({ id: doc.id, attachmentId: '0_att-1' });
+    for (const route of ['downloadAttachment', 'deleteAttachment']) {
+      const res = await call(route, ids);
+      expect(res.status, route).toBe(404);
+      expect(res.body.code).toBe('ATTACHMENT_NOT_FOUND');
+    }
+    // Delete forever lists the items, and such an item is not one of them.
+    const listed = await call('listAttachments', request({ id: doc.id }));
+    expect(listed.body.attachments).toEqual([]);
     expect(blobs.readBlobForDelivery).not.toHaveBeenCalled();
+    expect(blobs.deleteBlob).not.toHaveBeenCalled();
+  });
+
+  it('tells a vault blob path from one that only starts like one', () => {
+    expect(isVaultBlobPath('doc-vault/abc/0f.pdf')).toBe(true);
+    for (const bad of ['doc-vault/../x.pdf', 'doc-vault/./a.pdf', 'doc-vault/', 'x/doc-vault/a.pdf', null]) {
+      expect(isVaultBlobPath(bad), String(bad)).toBe(false);
+    }
   });
 
   it('removes the blob first, then the item, and records it', async () => {

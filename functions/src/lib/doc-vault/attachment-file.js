@@ -22,6 +22,7 @@
  * than that is a sign the files belong in documents of their own.
  */
 
+import { resolveBlobPath } from '../blob-paths.js';
 import { readZipEntryNames } from './zip-entries.js';
 
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
@@ -77,6 +78,18 @@ export function attachmentDocId(documentId, attachmentId) {
   const slot = attachmentSlot(attachmentId);
   return slot >= 0 && slot < MAX_ATTACHMENTS ? `${documentId}~s${slot}` : null;
 }
+
+/**
+ * True when a stored path names a file in the vault's own folder, compared as
+ * storage resolves it: a path that only starts with `doc-vault/` but climbs
+ * out (`doc-vault/../other/x.pdf`) or is spelled another way (`\`, `.`,
+ * `//`) is not one. Every read and delete of an attachment's blob asks this.
+ */
+export const isVaultBlobPath = (path) =>
+  typeof path === 'string' &&
+  path.length > ATTACHMENT_PREFIX.length &&
+  path.startsWith(ATTACHMENT_PREFIX) &&
+  resolveBlobPath(path) === path;
 
 /** The blob a file's bytes are kept in: named by the file id, so a retry in another slot keeps it. */
 export const attachmentBlobPath = (documentId, fileId, kind) =>

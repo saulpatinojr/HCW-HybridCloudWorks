@@ -30,7 +30,6 @@ import { readJsonBodyWithin } from '../http/bounded-body.js';
 import {
   ATTACHMENT_CONTAINER,
   ATTACHMENT_ID_PATTERN,
-  ATTACHMENT_PREFIX,
   MAX_ATTACHMENTS,
   MAX_ATTACHMENT_BASE64_CHARS,
   MAX_ATTACHMENT_BYTES,
@@ -39,6 +38,7 @@ import {
   attachmentSlot,
   buildAttachment,
   contentDisposition,
+  isVaultBlobPath,
   readAttachmentName,
   sniffAttachmentKind,
   toAttachmentView,
@@ -94,9 +94,14 @@ async function readAttachment(deps, id, attachmentId) {
   const itemId = attachmentDocId(id, attachmentId);
   refuseIf(!itemId && ATTACHMENT_NOT_FOUND);
   const item = await readStored(deps, itemId, DOC_TYPES.attachment);
-  refuseIf(
-    !(item && item.documentId === id && item.attachmentId === attachmentId) && ATTACHMENT_NOT_FOUND
-  );
+  // An item whose blob is not in the vault's own folder (only a hand edit
+  // could make one) is not an attachment: nothing reads or deletes that blob.
+  const ours =
+    item &&
+    item.documentId === id &&
+    item.attachmentId === attachmentId &&
+    isVaultBlobPath(item.blobPath);
+  refuseIf(!ours && ATTACHMENT_NOT_FOUND);
   return item;
 }
 
@@ -225,8 +230,6 @@ async function downloadAttachment(deps, { request, context, user }) {
   const { id, attachmentId } = readIds(request);
   const doc = await readDocument(deps, id);
   const item = await readAttachment(deps, id, attachmentId);
-  // Only a blob in the vault's own folder is ever read, as listing and removing require.
-  refuseIf(!String(item.blobPath ?? '').startsWith(ATTACHMENT_PREFIX) && ATTACHMENT_NOT_FOUND);
   const blob = await deps.blobs.readBlobForDelivery(ATTACHMENT_CONTAINER, item.blobPath);
   refuseIf(!blob && ATTACHMENT_NOT_FOUND);
   // A read of a private file is recorded: who and when, never what.
