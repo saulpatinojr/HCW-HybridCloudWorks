@@ -42,7 +42,7 @@ export function packagesOf(mapText) {
   const out = new Set();
   let sources;
   try {
-    sources = JSON.parse(mapText).sources;
+    ({ sources } = JSON.parse(mapText));
   } catch {
     sources = null;
   }
