@@ -9,7 +9,7 @@
  *             in plain words, is behind the question mark beside the
  *             heading (AgentsOverview.jsx)
  *   one tab per key, in the key list's order (ai-engine/agentKeys.js): Koda,
- *             Claude Publisher, Claude Network Guy. Each is the same
+ *             Claude Publisher, Claude Network Guy, Hermes. Each is the same
  *             component (ai-engine/KodaTab.jsx) over that key's own record,
  *             switches and audit trail: the one place the key is made,
  *             switched, rotated and revoked (ADR 0037).
