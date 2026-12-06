@@ -108,8 +108,7 @@ function zipProblems({ chunk, files }) {
 }
 
 /** 2. Nothing index.html loads, or what that imports statically, holds a lazy-only library. */
-function entryProblems({ chunk, dist }) {
-  const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+function entryProblems({ chunk, html }) {
   const entry = closureOf(chunk, entryFiles(html));
   return holdingOf(chunk, entry, LAZY_ONLY).map(
     (name) => `index.html loads ${name}, which holds a library meant to load only on demand`
@@ -137,7 +136,8 @@ const BUNDLE_CHECKS = [mapProblems, zipProblems, entryProblems, toolsProblems];
 export function checkBundle(dist) {
   const assets = path.join(dist, 'assets');
   const files = fs.readdirSync(assets).filter((name) => name.endsWith('.js'));
-  const build = { dist, files, chunk: readChunks(assets, files) };
+  const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  const build = { html, files, chunk: readChunks(assets, files) };
   return BUNDLE_CHECKS.flatMap((check) => check(build));
 }
 
