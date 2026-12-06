@@ -11,8 +11,12 @@ import {
   MUSE_READER_RUNBOOK_URL,
   MuseReaderNote,
   ReplicateMcpNote,
+  TAILSCALE_AUTH_KEYS_DOCS_URL,
+  TAILSCALE_AUTH_KEY_SET_LINE,
+  TAILSCALE_KEYS_URL,
   TFC_AZURE_RUNS_URL,
   TFC_AZURE_VARIABLES_URL,
+  TailscaleAuthKeyNote,
   TerraformRunIdentityNote,
 } from './ListedCredential';
 
@@ -30,6 +34,7 @@ describe('a listed credential', () => {
     ['Copilot review', CopilotReviewNote],
     ['Muse reader', MuseReaderNote],
     ['Terraform run identity', TerraformRunIdentityNote],
+    ['Tailscale join key', TailscaleAuthKeyNote],
   ])('%s shows all five lines, each with something to read', (_name, Note) => {
     const { container } = renderNote(Note);
     expect(LISTED_FACT_LABELS).toEqual(['Stored in', 'Cost', 'Test', 'Replace', 'Expires']);
@@ -110,5 +115,27 @@ describe('a listed credential', () => {
     const fact = (label) => screen.getByText(label).nextElementSibling;
     expect(fact('Stored in').textContent).toMatch(/there is no password or key/);
     expect(fact('Expires').textContent).toMatch(/does not expire/);
+  });
+  it('says the lab host’s Tailscale join key stays on the lab host, how to replace it, and why it has no reminder (#2140)', () => {
+    const { container } = renderNote(TailscaleAuthKeyNote);
+    const fact = (label) => screen.getByText(label).nextElementSibling;
+    expect(fact('Stored in').textContent).toMatch(/vault_tailscale_auth_key/);
+    expect(fact('Stored in').textContent).toMatch(/Not in Key Vault/);
+    expect(fact('Test').textContent).toMatch(/cannot test it/);
+    // The replace line is the one the owner pastes: PowerShell, the key on the clipboard, no placeholder.
+    expect(TAILSCALE_AUTH_KEY_SET_LINE).toBe(
+      '(Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_tailscale_auth_key"'
+    );
+    expect(within(fact('Replace')).getByText(TAILSCALE_AUTH_KEY_SET_LINE)).toBeTruthy();
+    expect(
+      within(fact('Replace')).getByRole('link', { name: 'Tailscale’s Keys page' })
+    ).toHaveAttribute('href', TAILSCALE_KEYS_URL);
+    expect(within(fact('Expires')).getByRole('link', { name: 'Tailscale’s page' })).toHaveAttribute(
+      'href',
+      TAILSCALE_AUTH_KEYS_DOCS_URL
+    );
+    expect(fact('Expires').textContent).toMatch(/no reminder/);
+    // Never a key: Tailscale's keys start with tskey-.
+    expect(container.textContent).not.toMatch(/tskey-/);
   });
 });

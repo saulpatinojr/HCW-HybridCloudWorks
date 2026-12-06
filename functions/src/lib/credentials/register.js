@@ -383,6 +383,24 @@ const KEY_VAULT_METADATA = Object.freeze({
     rotate:
       "Make a new account-owned token for the site's zone and the lab zone (Manage account → Account API tokens in the Cloudflare dashboard, same permissions and the same two zones, one-year expiry), paste it on Integrations → Keys, press Test on the Cloudflare card, then delete the old token there.",
   },
+  // Tailscale's read-only OAuth client (#2140). Tailscale sets no expiry on
+  // an OAuth client: its secret "can be used to generate access tokens
+  // indefinitely until it is revoked"
+  // (https://tailscale.com/docs/reference/trust-credentials, read
+  // 2026-12-05). So the owner's rule for a hand-renewed credential that
+  // never expires, as for Aikido's API app.
+  "TAILSCALE-CLIENT-ID": {
+    issuer: "Tailscale (admin console, Trust credentials)",
+    consumer: "Tailscale card on Integrations → Services: the private network's device count and the lab host's state",
+    renewal: "none",
+  },
+  "TAILSCALE-CLIENT-SECRET": {
+    issuer: "Tailscale (admin console, Trust credentials)",
+    consumer: "Tailscale card on Integrations → Services: the private network's device count and the lab host's state",
+    lifetimeDays: HAND_ROTATION_DAYS,
+    rotate:
+      "Make a new OAuth client with the Devices Core read scope (Tailscale admin console → Settings → Trust credentials), paste its client ID and secret on Integrations → Keys, press Test on the Tailscale card, then revoke the old client there.",
+  },
 });
 
 /** The Key Vault metadata's names, for register.test.js. */
@@ -785,6 +803,27 @@ const OTHER_ENTRIES = [
     lifetimeDays: null,
     rotate:
       "Minted for one onboarding by scripts/lab/Register-LabArc.ps1, valid for 24 hours, and deleted by its -Connect run.",
+  },
+  // The one-time key the lab host joins the Tailscale network with (#2140).
+  // Only the lab host reads it, so it stays in the lab host's vault and is
+  // never copied to Key Vault. Tailscale auth keys expire after 1 to 90 days
+  // (90 when none is chosen), and a one-off key as soon as it is used; a
+  // device that joined stays joined after its auth key expires
+  // (https://tailscale.com/docs/features/access-control/auth-keys, read
+  // 2026-12-05). It is needed again only to join afresh (a rebuilt host, or
+  // a device removed from the network), so it has no reminder: a reminder
+  // would ask the owner to replace a key that nothing is waiting on.
+  {
+    id: "lab-tailscale-auth-key",
+    name: "vault_tailscale_auth_key",
+    store: "lab-vault",
+    consumer:
+      "The lab host joining the Tailscale network: read at the first join or a re-join only",
+    issuer: "Tailscale (admin console, Settings → Keys)",
+    renewal: "hand",
+    lifetimeDays: null,
+    rotate:
+      'Only when the lab host must join again: make a one-off, pre-approved, tagged auth key on Tailscale\'s Keys page, then (PowerShell, key on the clipboard) (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_tailscale_auth_key" and re-run bootstrap.sh.',
   },
 
   // ── Lab host: files ─────────────────────────────────────────────────────

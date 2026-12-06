@@ -203,6 +203,8 @@ describe('Test all', () => {
         'aikido',
         // #1905: a read of the zone with the Cloudflare admin token.
         'cloudflare',
+        // #2140: a read of the private network's device list.
+        'tailscale',
       ]);
       expect(probes).not.toContain('youtube');
       expect(fetchMock).toHaveBeenCalledTimes(1);
