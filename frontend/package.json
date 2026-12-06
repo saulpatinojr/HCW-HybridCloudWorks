@@ -128,6 +128,9 @@
       "ajv": "6.14.0"
     },
     "nanoid": "^3.3.18",
+    "docx": {
+      "nanoid": "^6.0.1"
+    },
     "eslint-plugin-jsx-a11y": {
       "eslint": "$eslint",
       "minimatch": "^3.1.2",
