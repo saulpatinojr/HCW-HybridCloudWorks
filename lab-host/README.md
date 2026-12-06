@@ -20,6 +20,7 @@ the host has not run yet is
 | `hardening` | `hcwadmin` key-only login with passwordless sudo, sshd drop-in (`PasswordAuthentication no`, `PermitRootLogin no`, `KbdInteractiveAuthentication no`), ufw deny-in/allow-out with TCP 80 and 443 (22 closed once Azure Arc SSH is ready, #953), unattended-upgrades with its own reboot off and `hcw-reboot-when-idle.timer` rebooting at 04:30 only with nobody logged in and no lab job container running, asked twice with new lab jobs held between (LAB-13), fail2ban sshd jail | `/etc/ssh/sshd_config.d/00-hcw-hardening.conf`, `/etc/sudoers.d/90-hcw-admin`, `/etc/apt/apt.conf.d/52hcw-unattended-upgrades`, `/usr/local/sbin/hcw-reboot-when-idle`, `hcw-reboot-when-idle.timer`, `/run/hcw-maintenance/reboot-hold` (only while the idle reboot holds new lab jobs), `/etc/fail2ban/jail.d/hcw-sshd.local` |
 | `vault_tools` | `hcw-vault-set`, which sets one key of the Ansible vault from stdin and prints no value ("The vault", below), and the vault's directory, root-only. The Ansible vault the playbook reads, not HashiCorp Vault, which is the `vault` role | `/usr/local/sbin/hcw-vault-set` (root:root, 0750), `/etc/hcw/ansible` (root:root, 0700) |
 | `arc` | Azure Connected Machine agent 1.68.03532.1399 from Microsoft's apt repository, held, then `azcmagent connect` to `rg-lab-hybrid-prod-cus` as `arcs-lab-hybrid-prod-cus-01` with the onboarding service principal from the vault, skipped once Connected. Nothing until `arc_enabled` is true, which is the host's own switch: the arc fact `scripts/lab/Register-LabArc.ps1 -Connect` writes ("Azure Arc", below) | `/opt/azcmagent/`, `/etc/apt/sources.list.d/microsoft-prod.sources`; the connect configuration is a temporary root-only file deleted in the same run; the switch is `/etc/ansible/facts.d/hcw_arc.fact` |
+| `tailscale` | Tailscale from its stable apt repository at `tailscale_version`, held, joined to the owner's tailnet as `hcw-lab`, tagged `tag:hcw-lab`, with the one-time auth key `vault_tailscale_auth_key` (read only while the node is logged out, passed in a root-only file, never on a command line). It forwards tailnet TCP 22 to sshd on `127.0.0.1:22` and offers nothing else: no firewall rules (netfilter off), no DNS or routes from the tailnet, Tailscale SSH off. Nothing until `tailscale_enabled` is true in `group_vars/all.yml` (issue 2140; `roles/tailscale/README.md`) | `/etc/apt/keyrings/tailscale.asc`, `/etc/apt/sources.list.d/tailscale.sources`, `tailscaled.service`, `/var/lib/tailscale` |
 | `docker` | Docker Engine, buildx, compose and the rootless extras, at the versions `docker_release_pins` in `group_vars/all.yml` names, from Docker's apt repository, held; `json-file` logs 10 MB x 3, `live-restore`, **`userns-remap: default`** with the containerd image store off (LAB-5): a container's root is an unprivileged uid on the host. The run that turns the remap on stops the running containers, restarts the daemon at once and carries Coder's PostgreSQL volume and Portainer's into the new data root (`roles/docker/README.md`, "User namespaces") | `/etc/docker/daemon.json`, `/usr/local/libexec/hcw-docker-volume-carry`, `/var/lib/hcw-docker/userns-carry/` |
 | `node_exporter` | node_exporter at `node_exporter_version` in `group_vars/all.yml`, host-native, SHA256-verified, `127.0.0.1:9100` only | `/usr/local/bin/node_exporter`, `node_exporter.service` |
 | `caddy` | Caddy (`caddy_version`) built with `caddy-dns/cloudflare` (`caddy_cloudflare_module_version`), both in `group_vars/all.yml`, host-native under systemd; TLS for `lab.hybridcloudworks.com`, `*.lab.hybridcloudworks.com` and `*.coder.lab.hybridcloudworks.com` via DNS-01; placeholder response at the apex. Panes only (owner decision 2026-09-28): every name can be framed by the site alone, and a top-level browser visit is redirected to `https://hybridcloudworks.com/education/labs` (`roles/caddy/README.md`, "Panes only") | `/usr/local/bin/caddy`, `/opt/caddy/bin/` (versioned binary and its `.provenance`), `/etc/caddy/Caddyfile`, `/etc/caddy/conf.d/`, `/etc/caddy/env` (root:caddy, 0640), `caddy.service` running as `caddy` |
@@ -304,7 +305,7 @@ republishes the templates that name them). The second is an add-on row's
 digest. The third is a Docker Engine or containerd move from the host pin set
 (the daemon restarts; `labs_agent` restarts the agent's socket proxy onto the
 daemon's new socket). The tags are the role names in `ansible/site.yml`:
-`hardening`, `vault_tools`, `arc`, `docker`, `node_exporter`, `caddy`,
+`hardening`, `vault_tools`, `arc`, `tailscale`, `docker`, `node_exporter`, `caddy`,
 `coder_sandbox`, `host_firewall`, `coder`, `labs_agent`, `lab_images`,
 `addons`, `portainer`, `vault`, `backups`.
 
@@ -465,6 +466,7 @@ The keys:
 | `vault_arc_service_principal_secret` | `arc` | Its client secret, valid for 24 hours. Used once by `azcmagent connect`; written by the same script and deleted, from the vault and from Entra, by its `-Connect` run once the host is Connected |
 | `vault_arc_tenant_id` | `arc` | The Entra tenant id. Written and removed by the same script |
 | `vault_arc_subscription_id` | `arc` | The application subscription's id (`sub-app-site-prod-cus`), resolved by name. Written and removed by the same script |
+| `vault_tailscale_auth_key` | `tailscale` | A one-time, pre-approved auth key tagged `tag:hcw-lab`, made on the Tailscale admin console's Keys page (docs/runbooks/labs-host.md, "Reach the host over Tailscale"). Read only while the node is logged out, so once the host has joined the spent key may stay or be replaced; a run that finds the node logged out and this key unset stops with what to do. Only while `tailscale_enabled` is true |
 
 PowerShell, one line per key set by hand, each with the order above:
 
@@ -1924,7 +1926,7 @@ Most of this is automated (#949). Every Tuesday
 `scripts/lab-pins-upstream.mjs --bump host`, which moves every pin it watches
 that is behind its publisher (Docker Engine, containerd, buildx, compose,
 Caddy and its Cloudflare module, Coder, PostgreSQL, Portainer, Vault,
-node_exporter, Node.js) together with the checksum or digest it read from
+node_exporter, Node.js, Tailscale) together with the checksum or digest it read from
 that publisher. It also re-reads the pins that are current but can be
 rebuilt under the same name, an image tag re-pushed on a patched base or a
 package given a new Debian revision, and moves the digest or revision when
@@ -1979,6 +1981,7 @@ advisories".
 | Collections, including the one transitive dependency | `requirements.yml` | Galaxy |
 | Ansible tooling | `ANSIBLE_CORE_VERSION`, `ANSIBLE_CORE_SHA256` and `ANSIBLE_CORE_DEPS` in `../lab-image/versions.env`, which `bootstrap.sh` installs from (the weekly `chore/lab-pins-image-base` pull request moves them within their line); the pip pins in `ci.yml`; the image digest above | PyPI's JSON API (`https://pypi.org/pypi/<name>/<version>/json`, the wheel's `digests.sha256`); the image's `RepoDigests` |
 | Python and uv | `PYTHON_VERSION`, `UV_VERSION` and `UV_SHA256` at the top of `bootstrap.sh` | https://www.python.org/downloads/ for the newest release; https://github.com/astral-sh/uv/releases for uv, whose `.sha256` asset beside `uv-x86_64-unknown-linux-gnu.tar.gz` is the value |
+| Tailscale | `tailscale_version` (one string for both Ubuntu releases); the key is `tailscale_apt_key_checksum` | `roles/tailscale/README.md`; the weekly check reads both releases' signed indexes (a pin either lacks reads as unreadable, a newer release in either as behind), and the bump moves the version once both carry it. A changed key is a decision, not a refresh |
 | Sigstore cosign | `cosign_version`, `cosign_checksum` in `ansible/group_vars/all.yml`; `COSIGN_VERSION`, `COSIGN_SHA256` at the top of `bootstrap.sh` | https://github.com/sigstore/cosign/releases, whose `cosign_checksums.txt` asset beside `cosign-linux-amd64` is the value (`roles/addons/README.md`) |
 
 All in `ansible/group_vars/all.yml` unless the table says otherwise.

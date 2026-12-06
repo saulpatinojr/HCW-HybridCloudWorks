@@ -64,8 +64,17 @@ argument_specs:
         type: list
         elements: str
         required: false
-        default: [ss, -H, -l, -n, -t, -u]
-        description: The command that lists the listening sockets; a test points it at a fixture.
+        default: [ss, -H, -l, -n, -t, -u, -p]
+        description: The command that lists the listening sockets, with their owning process; a test points it at a fixture.
+      privilege_checks_tailscale_allowed:
+        type: bool
+        required: false
+        default: false
+        description:
+          - Whether tailscaled's own listeners pass the listener check (issue 2140) - its UDP sockets on any
+            address, and its sockets on the node's tailnet address (100.64.0.0/10 or fd7a:115c:a1e0::/48).
+          - Another program listening on a tailnet address is still refused.
+          - The lab host's group_vars follows tailscale_enabled.
       privilege_checks_dnat_argv:
         type: list
         elements: list

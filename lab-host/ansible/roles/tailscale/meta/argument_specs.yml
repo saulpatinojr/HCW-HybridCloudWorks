@@ -1,0 +1,117 @@
+---
+argument_specs:
+  main:
+    short_description: Join the host to a tailnet with a tagged auth key and forward tailnet TCP 22 to sshd on the loopback
+    description:
+      - Adds Tailscale's signed stable apt repository for the running Ubuntu release, refusing a
+        signing key whose SHA256 does not match the pin, installs tailscale at the exact version
+        given and holds it.
+      - Joins the tailnet once, with a one-time, pre-approved, tagged auth key read from the vault
+        (vault_tailscale_auth_key). The key is written to a root-only temporary file, passed as
+        --auth-key=file:PATH, never on the command line, and the file is deleted in the same run.
+        The join runs only while the node is logged out, so a spent or expired key never stops a
+        later run. A tagged node's key does not expire by default.
+      - Accepts nothing from the tailnet that would change the host (no DNS, no routes), advertises
+        nothing, leaves Tailscale SSH off and sets netfilter mode off, so ufw and the host's own
+        chains alone decide what reaches the host and what its containers may reach.
+      - Forwards tailnet TCP 22 to sshd on 127.0.0.1 with tailscale serve, which tailscaled
+        handles itself. sshd keeps its loopback bind, its pinned key and AllowUsers; no ufw rule
+        opens. Nothing else is served. A working 22 forward is never removed and `tailscale serve
+        reset` never runs while the state is present; anything else found in the serve
+        configuration is turned off one entry at a time with the command that made it plus `off`,
+        and anything no such command removes (a funnel, a service) stops the run, named, with the
+        forward left in place.
+      - Refuses container traffic into the tailnet with a DOCKER-USER rule out through
+        tailscale0, kept by every run, by ufw's after.init and by a boot unit Docker requires.
+      - Does nothing while tailscale_enabled is false, including never logging a joined node out.
+        tailscale_state absent, with the switch on, takes the host out of the tailnet, only when
+        the same run leaves another way in (Azure Arc SSH ready, or port 22 opened).
+    author: HybridCloudWorks
+    options:
+      tailscale_enabled:
+        type: bool
+        required: true
+        description:
+          - The switch, in group_vars/all.yml. False (the default there) skips every task.
+      tailscale_state:
+        type: str
+        required: false
+        default: present
+        choices:
+          - present
+          - absent
+        description:
+          - present joins and keeps the host in the tailnet; absent logs it out, removes the
+            serve configuration, the package, its repository, its key and the node's state.
+      tailscale_version:
+        type: str
+        required: true
+        description:
+          - Exact apt version string for the tailscale package, for example "1.106.4". The same
+            string for 26.04 and 24.04.
+      tailscale_apt_key_checksum:
+        type: str
+        required: true
+        description:
+          - sha256:<hex> of the armored key at tailscale_apt_key_url. The key is the root of trust
+            for the version pin, so get_url refuses one that does not match.
+      tailscale_apt_key_url:
+        type: str
+        required: false
+        default: "https://pkgs.tailscale.com/stable/ubuntu/{{ ansible_facts['distribution_release'] }}.gpg"
+        description: The armored signing key for the running release's repository.
+      tailscale_apt_key_path:
+        type: path
+        required: false
+        default: /etc/apt/keyrings/tailscale.asc
+        description: Where the signing key is stored; referenced by Signed-By in the source.
+      tailscale_apt_repository_url:
+        type: str
+        required: false
+        default: https://pkgs.tailscale.com/stable/ubuntu
+        description: The apt repository base URL. The suite is the running release's codename.
+      tailscale_cli_path:
+        type: path
+        required: false
+        default: /usr/bin/tailscale
+        description: The CLI the package installs. The test points it at a stub.
+      tailscale_state_dir:
+        type: path
+        required: false
+        default: /var/lib/tailscale
+        description: Where tailscaled keeps the node's key; removed by tailscale_state absent.
+      tailscale_hostname:
+        type: str
+        required: false
+        default: hcw-lab
+        description:
+          - The node's name in the tailnet, and so its MagicDNS name. The role fails when the
+            tailnet gave the node another name (an older node already holds this one).
+      tailscale_tag:
+        type: str
+        required: false
+        default: "tag:hcw-lab"
+        description:
+          - The one tag the node carries. It must be in the tailnet policy file's tagOwners and on
+            the auth key. The role fails when the node does not carry it after the join.
+      tailscale_up_timeout:
+        type: str
+        required: false
+        default: 60s
+        description: The --timeout given to tailscale up, a Go duration.
+      tailscale_serve_timeout:
+        type: int
+        required: false
+        default: 60
+        description:
+          - Seconds the serve command may take. It waits on a consent page while HTTPS
+            certificates are off in the tailnet; the timeout turns that into a failed run that
+            says which setting to turn on.
+      tailscale_auth_key:
+        type: str
+        required: false
+        default: ""
+        no_log: true
+        description:
+          - The auth key; defaults to vault_tailscale_auth_key. Needed only while the node is
+            logged out. One-time, pre-approved and tagged with tailscale_tag.

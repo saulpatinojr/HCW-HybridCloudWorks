@@ -1,0 +1,87 @@
+---
+# Keeps the host daemon's containers out of the tailnet (review of #2144):
+# a DOCKER-USER rule refusing every forwarded flow out through tailscale0,
+# for IPv4 and IPv6, put in by files/hcw-tailscale-forward-guard. It is
+# applied now, from ufw's after.init on every ufw start and reload (a reload
+# loads after.rules, whose add-ons block declares DOCKER-USER and so flushes
+# it), and at boot from its own unit in case ufw is not running. The script's
+# header says why this is not a block in after.rules.
+
+- name: Install the script that keeps containers out of the tailnet
+  ansible.builtin.copy:
+    src: hcw-tailscale-forward-guard
+    dest: "{{ tailscale_forward_guard_script }}"
+    owner: root
+    group: root
+    mode: "0750"
+  register: tailscale_forward_guard_copy
+
+- name: Install the unit that puts the rule back at boot
+  ansible.builtin.template:
+    src: hcw-tailscale-forward-guard.service.j2
+    dest: "/etc/systemd/system/{{ tailscale_forward_guard_unit }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  register: tailscale_forward_guard_unit_file
+
+# Enabling links the unit into multi-user.target.wants and
+# docker.service.requires (its [Install]). `systemctl enable` adds no link to
+# a unit that is already enabled, so a changed unit file is disabled first
+# (which removes every link to it), then enabled again from its new
+# [Install]. Disabling only removes links: Docker and the rule are untouched.
+- name: Drop the unit's install links when its file changed
+  ansible.builtin.systemd_service:
+    name: "{{ tailscale_forward_guard_unit }}.service"
+    enabled: false
+    daemon_reload: true
+  register: tailscale_forward_guard_unlinked
+  failed_when:
+    - tailscale_forward_guard_unlinked is failed
+    - "'Could not find the requested service' not in (tailscale_forward_guard_unlinked.msg | default(''))"
+  when:
+    - tailscale_forward_guard_unit_file is changed # noqa: no-handler
+    - not ansible_check_mode
+
+# Started as well as enabled, so Docker's Requires= finds it active and a
+# restart of Docker later in the run does not wait on it.
+- name: Enable and start the unit that puts the rule back at boot
+  ansible.builtin.systemd_service:
+    name: "{{ tailscale_forward_guard_unit }}.service"
+    enabled: true
+    state: started
+  when: not (ansible_check_mode and tailscale_forward_guard_unit_file is changed)
+
+# ufw runs after.init with `start` after every load of its rules, the boot
+# one and each `ufw reload` included, and runs it only while it is
+# executable. By then ufw's own rules and policies are loaded, so the hook
+# failing cannot leave ufw unloaded; the failure is passed on (after.init
+# runs under `set -e`), so ufw's start or reload exits non-zero with the
+# script's message rather than leaving the rule out quietly.
+- name: Put the rule back after every ufw start and reload
+  ansible.builtin.blockinfile:
+    path: "{{ tailscale_ufw_after_init }}"
+    insertafter: '^set -e$'
+    marker: "# {mark} HCW tailscale forward guard (roles/tailscale)"
+    block: |
+      if [ -x {{ tailscale_forward_guard_script }} ]; then
+          {{ tailscale_forward_guard_script }} ufw-after-init "${1:-}"
+      fi
+    mode: "0755"
+
+- name: Refuse container traffic into the tailnet now
+  ansible.builtin.command:
+    argv: ["{{ tailscale_forward_guard_script }}", apply]
+  register: tailscale_forward_guard_apply
+  changed_when: tailscale_forward_guard_apply.stdout | length > 0
+  when: not ansible_check_mode
+
+- name: Say whether a real run would change the rule
+  ansible.builtin.command:
+    argv: ["{{ tailscale_forward_guard_script }}", check]
+  register: tailscale_forward_guard_check
+  changed_when: tailscale_forward_guard_check.stdout | length > 0
+  check_mode: false
+  when:
+    - ansible_check_mode
+    - tailscale_forward_guard_copy is not changed

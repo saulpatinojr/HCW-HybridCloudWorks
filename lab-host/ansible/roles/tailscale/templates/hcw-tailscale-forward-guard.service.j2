@@ -1,0 +1,36 @@
+# {{ ansible_managed }}
+# Puts back, at boot, the DOCKER-USER rule that refuses container traffic
+# leaving through tailscale0 (roles/tailscale; #2140, review of #2144). After
+# ufw, whose after.rules load would flush a DOCKER-USER chain declared before
+# it, and before the network, Docker and tailscaled start, so no container
+# flow reaches the tailnet in between.
+#
+# It fails closed for the containers and open for the owner. Docker requires
+# it (RequiredBy= below), so if the rule cannot be put in, Docker and every
+# container on the host daemon stay stopped, and hcw-unit-failed@ says so
+# (alert-lab-unit-failed). tailscaled does not require it, only starts after
+# it, so tailnet SSH, which is sshd on the loopback and no container, stays a
+# way in to fix it. The cost: a guard that fails at boot keeps Coder,
+# Portainer and the add-ons down until it is fixed.
+[Unit]
+Description=HCW Tailscale: no container traffic into the tailnet
+Documentation=man:iptables(8)
+DefaultDependencies=no
+Wants=network-pre.target local-fs.target
+After=local-fs.target ufw.service
+Before=network-pre.target docker.service tailscaled.service
+OnFailure=hcw-unit-failed@%n.service
+# Docker requires this unit, so stopping or restarting it would stop or
+# restart Docker with it, and would not remove the rule. Re-apply with
+# `systemctl reload {{ tailscale_forward_guard_unit }}`, which nothing follows.
+RefuseManualStop=yes
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart={{ tailscale_forward_guard_script }} apply
+ExecReload={{ tailscale_forward_guard_script }} apply
+
+[Install]
+WantedBy=multi-user.target
+RequiredBy=docker.service

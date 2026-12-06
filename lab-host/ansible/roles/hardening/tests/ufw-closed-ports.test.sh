@@ -26,6 +26,15 @@
 #   ssh_off_guard.yml) refuses to turn Arc SSH off while ufw keeps 22 closed
 #   or sshd listens on the loopback alone (a real listener stands in for it)
 #   and lets it once 22 is open;
+# - the tailnet path (issue 2140): with hardening_tailscale_ssh_path on, a
+#   Tailscale node (a stub CLI) that is in and forwards tailnet TCP 22 to the
+#   loopback closes 22 with no Arc agent, keeps it closed while Arc SSH is
+#   turned off, and lets the arc role's guard pass; a node that also serves
+#   other entries is still ready (the tailscale role's join, which reads the
+#   same tasks/ssh_path.yml, keeps the 22 forward and turns only those off); a
+#   node that forwards nothing or elsewhere, terminates TLS on 22, is logged
+#   out, does not answer or is missing is not ready, and with the path off a
+#   ready node changes nothing;
 # - a port in both lists stops the run before any rule changes.
 #
 # As root, for the namespaces and iptables. CI runs it in the
@@ -44,6 +53,9 @@ fi
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 role="$(cd "${here}/.." && pwd)"
 group_vars="$(cd "${role}/../.." && pwd)/group_vars/all.yml"
+# The one definition of "tailnet SSH is ready", which the role's default
+# finds through role_path; this play runs the tasks without the role.
+tailscale_ssh_path="$(cd "${role}/../tailscale/tasks" && pwd)/ssh_path.yml"
 PATH="${PATH}:/usr/sbin:/sbin"
 
 passed=0
@@ -141,7 +153,8 @@ run() {
   set +e
   ANSIBLE_NOCOLOR=1 ANSIBLE_LOCALHOST_WARNING=0 ANSIBLE_INVENTORY_UNPARSED_WARNING=0 \
     ansible-playbook -i localhost, "${work}/play.yml" -e "hardening_arc_azcmagent_path=${agent}" \
-    -e "hardening_sshd_dropin_path=${dropin}" "$@" > "${work}/${name}.out" 2>&1
+    -e "hardening_sshd_dropin_path=${dropin}" -e "hardening_tailscale_ssh_path_tasks=${tailscale_ssh_path}" \
+    "$@" > "${work}/${name}.out" 2>&1
   echo $? > "${work}/${name}.rc"
   set -e
 }
@@ -434,6 +447,87 @@ check "the guard reads nothing while Arc SSH stays on" \
   "[ \"\$(rc guard_on)\" -eq 0 ] && ! says guard_on 'would be left'" "$(out guard_on)"
 run arcback
 check "and with Arc SSH wanted again, the next run closes 22" "[ \"\$(rc arcback)\" -eq 0 ] && ! admits 22" "$(out arcback)"
+
+# 6b. The tailnet path (issue 2140): with hardening_tailscale_ssh_path on, a
+#     Tailscale node in the tailnet that forwards tailnet TCP 22 to sshd on
+#     the loopback closes 22 whatever the Arc agent reads, and lets the arc
+#     role's guard turn Arc SSH off. The CLI is a stub answering from files.
+mkdir -p "${work}/ts"
+cat > "${work}/bin/tailscale" <<EOF
+#!/bin/sh
+case "\$1 \$2 \$3" in
+  "status --json "*) cat "${work}/ts/status" ;;
+  "serve status --json") cat "${work}/ts/serve" ;;
+  *) echo "stub tailscale: unexpected arguments: \$*" >&2; exit 2 ;;
+esac
+EOF
+chmod 0755 "${work}/bin/tailscale"
+# ts_state STATUS SERVE: what the stub prints for each read.
+ts_state() { printf '%s\n' "$1" > "${work}/ts/status"; printf '%s\n' "$2" > "${work}/ts/serve"; }
+# The expected node: Running, tagged tag:hcw-lab and named hcw-lab.
+me='{"BackendState": "Running", "Self": {"DNSName": "hcw-lab.tailnet-0000.ts.net.", "Tags": ["tag:hcw-lab"]}}'
+ts_ready() { ts_state "${me}" '{"TCP": {"22": {"TCPForward": "127.0.0.1:22"}}}'; }
+tailnet='Port 22 is closed to the internet on this run'
+tson=(-e hardening_tailscale_ssh_path=true -e "hardening_tailscale_cli_path=${work}/bin/tailscale")
+
+arc_missing
+ts_ready
+run ts-path-off -e "hardening_tailscale_cli_path=${work}/bin/tailscale"
+check "with the tailnet path off, a ready Tailscale node changes nothing: no agent keeps 22 open" \
+  "[ \"\$(rc ts-path-off)\" -eq 0 ] && admits 22 && says ts-path-off '${waits}' && ! says ts-path-off '${tailnet}'" "$(out ts-path-off)"
+run ts-ready "${tson[@]}"
+check "with it on, a node that forwards tailnet SSH to the loopback closes 22 with no Arc agent, and says why" \
+  "[ \"\$(rc ts-ready)\" -eq 0 ] && ! admits 22 && says ts-ready '${tailnet}' && says ts-ready '${loopback}'" "$(out ts-ready)"
+ts_state "${me}" '{}'
+run ts-noforward "${tson[@]}"
+check "a node that forwards nothing is not ready: 22 opens as the Arc gate decides" \
+  "[ \"\$(rc ts-noforward)\" -eq 0 ] && admits 22 && says ts-noforward '${waits}'" "$(out ts-noforward)"
+ts_state "${me}" '{"TCP": {"22": {"TCPForward": "192.0.2.9:22"}}}'
+run ts-elsewhere "${tson[@]}"
+check "nor is one that forwards 22 somewhere other than the loopback" \
+  "[ \"\$(rc ts-elsewhere)\" -eq 0 ] && admits 22" "$(out ts-elsewhere)"
+ts_state "${me}" '{"TCP": {"22": {"TCPForward": "127.0.0.1:22", "TerminateTLS": "hcw-lab.tailnet-0000.ts.net"}}}'
+run ts-tls "${tson[@]}"
+check "nor one that terminates TLS on 22, which sshd cannot answer" \
+  "[ \"\$(rc ts-tls)\" -eq 0 ] && admits 22" "$(out ts-tls)"
+ts_state "${me}" '{"TCP": {"22": {"TCPForward": "127.0.0.1:22", "ProxyProtocol": 2}}}'
+run ts-proxy "${tson[@]}"
+check "nor one that sends a PROXY protocol header on 22, which sshd cannot answer (review of #2144)" \
+  "[ \"\$(rc ts-proxy)\" -eq 0 ] && admits 22" "$(out ts-proxy)"
+ts_state "${me}" '{"TCP": {"22": {"TCPForward": "127.0.0.1:22"}, "8080": {"TCPForward": "127.0.0.1:8080"}}, "AllowFunnel": {"hcw-lab.tailnet-0000.ts.net:443": true}}'
+run ts-extra "${tson[@]}"
+check "a node that forwards 22 to the loopback and serves more is ready, as the join reads it (it keeps the 22 forward)" \
+  "[ \"\$(rc ts-extra)\" -eq 0 ] && ! admits 22 && says ts-extra '${tailnet}'" "$(out ts-extra)"
+ts_state '{"BackendState": "Running", "Self": {"DNSName": "other-node.tailnet-0000.ts.net.", "Tags": ["tag:hcw-lab"]}}' '{"TCP": {"22": {"TCPForward": "127.0.0.1:22"}}}'
+run ts-othername "${tson[@]}"
+check "nor a node with another tailnet name, however it forwards (review of #2144)" "[ \"\$(rc ts-othername)\" -eq 0 ] && admits 22" "$(out ts-othername)"
+ts_state '{"BackendState": "Running", "Self": {"DNSName": "hcw-lab.tailnet-0000.ts.net.", "Tags": null}}' '{"TCP": {"22": {"TCPForward": "127.0.0.1:22"}}}'
+run ts-untagged "${tson[@]}"
+check "nor an untagged node, as a stale or hand-joined one would be" "[ \"\$(rc ts-untagged)\" -eq 0 ] && admits 22" "$(out ts-untagged)"
+ts_state '{"BackendState": "NeedsLogin"}' '{"TCP": {"22": {"TCPForward": "127.0.0.1:22"}}}'
+run ts-loggedout "${tson[@]}"
+check "nor a node that is logged out" "[ \"\$(rc ts-loggedout)\" -eq 0 ] && admits 22" "$(out ts-loggedout)"
+ts_state 'failed to connect to local tailscaled' '{"TCP": {"22": {"TCPForward": "127.0.0.1:22"}}}'
+run ts-garbled "${tson[@]}"
+check "and a daemon that does not answer with JSON reads as not ready, without failing" \
+  "[ \"\$(rc ts-garbled)\" -eq 0 ] && admits 22" "$(out ts-garbled)"
+run ts-nocli -e hardening_tailscale_ssh_path=true -e "hardening_tailscale_cli_path=${work}/bin/no-tailscale"
+check "and so does no Tailscale at all" "[ \"\$(rc ts-nocli)\" -eq 0 ] && admits 22" "$(out ts-nocli)"
+
+arc_ready
+ts_ready
+run ts-arcoff "${tson[@]}" -e arc_incoming_ssh_enabled=false
+check "turning Arc SSH off with the tailnet path ready keeps 22 closed and sshd on the loopback" \
+  "[ \"\$(rc ts-arcoff)\" -eq 0 ] && ! admits 22 && says ts-arcoff '${loopback}' && ! says ts-arcoff '${waits}'" "$(out ts-arcoff)"
+listen_on 127.0.0.1 ssh
+guard guard_tailnet -e arc_incoming_ssh_enabled=false -e hardening_tailscale_ssh_ready=true
+check "and the arc role's guard lets it, though ufw keeps 22 closed and sshd is on the loopback" \
+  "[ \"\$(rc guard_tailnet)\" -eq 0 ] && says guard_tailnet 'the Tailscale node forwards tailnet SSH to sshd'" "$(out guard_tailnet)"
+guard guard_notailnet -e arc_incoming_ssh_enabled=false -e hardening_tailscale_ssh_ready=false
+check "but not when the tailnet path is not ready" \
+  "[ \"\$(rc guard_notailnet)\" -ne 0 ] && says guard_notailnet 'sshd listens on the loopback alone'" "$(out guard_notailnet)"
+run ts-back
+check "and with the tailnet path off again and Arc ready, 22 stays closed" "[ \"\$(rc ts-back)\" -eq 0 ] && ! admits 22" "$(out ts-back)"
 
 # 7. A port in both lists stops the run before any rule changes.
 before="$(rules)"

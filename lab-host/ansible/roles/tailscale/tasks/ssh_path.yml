@@ -1,0 +1,151 @@
+---
+# Is tailnet SSH ready? The one definition of it (issue 2140, review of the
+# first change): the hardening role reads it to decide whether port 22 may
+# close to the internet (roles/hardening/tasks/arc_gate.yml), and join.yml
+# reads it to decide what to change. Both include this file, so the two can
+# never disagree about a node.
+#
+# Ready is: the node reads Running, it is the expected node (it carries the
+# expected tag and its tailnet name starts with the expected host name, the
+# same test join.yml asserts after the join), and tailnet TCP 22 is a plain
+# TCP forward, with no TLS termination and no PROXY protocol header, to sshd
+# on the loopback (127.0.0.1:22, or localhost:22, which
+# the CLI may write back). Without the identity part, a stale or hand-joined
+# node in another tailnet could close 22 to the internet before the join
+# refuses it, and leave no way in (review of #2144). Anything else the node serves does not make it less
+# ready; join.yml removes it afterwards, one entry at a time, without
+# touching the 22 forward.
+#
+# Inputs: tailscale_ssh_path_cli, the CLI to ask; tailscale_ssh_path_tag and
+# tailscale_ssh_path_hostname, the node it must be. Read-only, so it runs in
+# check mode too. A missing CLI, a daemon that does not answer and output
+# that is not JSON read as not ready.
+#
+# Sets:
+#   tailscale_ssh_path_ready      the answer
+#   tailscale_ssh_path_identity   the node carries the tag and has the name
+#   tailscale_ssh_path_forwarded  the 22 forward is as above, whatever the state
+#   tailscale_ssh_path_on22       the `tailscale serve ... off` arguments that
+#                                 clear something else on 22 (a forward
+#                                 elsewhere, a TLS-terminated forward, one
+#                                 with a PROXY protocol header, a web
+#                                 handler), so 22 can be set
+#   tailscale_ssh_path_extras     the same for everything on another port
+#   tailscale_ssh_path_left       what is served that no `off` here removes (a
+#                                 funnel, a service), by name, for the message
+#   tailscale_ssh_path_serve      what the node serves, {} when unreadable
+- name: Read what tailnet SSH rests on
+  block:
+    - name: Read the Tailscale node's state
+      ansible.builtin.command:
+        argv: ["{{ tailscale_ssh_path_cli }}", status, --json]
+      register: tailscale_ssh_path_status
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Read what the Tailscale node serves to the tailnet
+      ansible.builtin.command:
+        argv: ["{{ tailscale_ssh_path_cli }}", serve, status, --json]
+      register: tailscale_ssh_path_serve_read
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Parse what the node serves
+      ansible.builtin.set_fact:
+        tailscale_ssh_path_serve: >-
+          {{ (tailscale_ssh_path_serve_read.stdout | from_json)
+             if tailscale_ssh_path_serve_read.rc == 0
+                and (tailscale_ssh_path_serve_read.stdout | default('') | trim) is match('^[{]')
+             else {} }}
+        tailscale_ssh_path_status_json: >-
+          {{ (tailscale_ssh_path_status.stdout | from_json)
+             if tailscale_ssh_path_status.rc == 0
+                and (tailscale_ssh_path_status.stdout | default('') | trim) is match('^[{]')
+             else {} }}
+
+    - name: Read the node's state and whether it is the expected node
+      vars:
+        tailscale_ssh_path_self: "{{ tailscale_ssh_path_status_json.Self | default({}) }}"
+      ansible.builtin.set_fact:
+        tailscale_ssh_path_state: "{{ tailscale_ssh_path_status_json.BackendState | default('') }}"
+        tailscale_ssh_path_identity: >-
+          {{ tailscale_ssh_path_tag in (tailscale_ssh_path_self.Tags | default([]) or [])
+             and (tailscale_ssh_path_self.DNSName | default('')) is match('^' ~ (tailscale_ssh_path_hostname | regex_escape) ~ '[.]') }}
+
+    # Port 22's entry is a plain forward: TCPForward to the loopback, and no
+    # TLS termination, web handler or PROXY protocol header on it, none of
+    # which sshd could answer (a PROXY header arrives before the SSH banner,
+    # and sshd drops the connection; review of #2144).
+    - name: Decide whether tailnet SSH is ready
+      vars:
+        tailscale_ssh_path_22: "{{ (tailscale_ssh_path_serve.TCP | default({})).get('22', {}) }}"
+      ansible.builtin.set_fact:
+        tailscale_ssh_path_forwarded: >-
+          {{ (tailscale_ssh_path_22.TCPForward | default('')) in ['127.0.0.1:22', 'localhost:22']
+             and not (tailscale_ssh_path_22.TerminateTLS | default(''))
+             and not (tailscale_ssh_path_22.ProxyProtocol | default(0) | int)
+             and not (tailscale_ssh_path_22.HTTPS | default(false))
+             and not (tailscale_ssh_path_22.HTTP | default(false)) }}
+
+    - name: Name what the node serves besides the forward
+      ansible.builtin.set_fact:
+        tailscale_ssh_path_ready: >-
+          {{ tailscale_ssh_path_state == 'Running'
+             and tailscale_ssh_path_identity | bool
+             and tailscale_ssh_path_forwarded | bool }}
+        # The `off` forms are Tailscale's: the command that made an entry,
+        # with `off` added, every flag kept and the target left out
+        # (https://tailscale.com/kb/1242/tailscale-serve, "Turn off").
+        tailscale_ssh_path_on22: >-
+          {%- set cfg = tailscale_ssh_path_serve -%}
+          {%- set tcp = cfg.TCP | default({}) -%}
+          {%- set out = [] -%}
+          {%- if not (tailscale_ssh_path_forwarded | bool) -%}
+          {%-   for port, entry in tcp.items() if port | string == '22' and entry.TCPForward | default('') -%}
+          {%-     set _ = out.append([('--tls-terminated-tcp=' if entry.TerminateTLS | default('') else '--tcp=') ~ port]
+                                 + (['--proxy-protocol=' ~ entry.ProxyProtocol] if entry.ProxyProtocol | default(0) | int else [])
+                                 + ['off']) -%}
+          {%-   endfor -%}
+          {%-   for site, conf in (cfg.Web | default({})).items() if (site | string).split(':') | last == '22' -%}
+          {%-     for path in (conf.Handlers | default({})).keys() -%}
+          {%-       set _ = out.append([('--http=' if (tcp.get('22', {})).HTTP | default(false) else '--https=') ~ '22',
+                                         '--set-path=' ~ path, 'off']) -%}
+          {%-     endfor -%}
+          {%-   endfor -%}
+          {%- endif -%}
+          {{ out }}
+        tailscale_ssh_path_extras: >-
+          {%- set cfg = tailscale_ssh_path_serve -%}
+          {%- set tcp = cfg.TCP | default({}) -%}
+          {%- set out = [] -%}
+          {%- for port, entry in tcp.items() if port | string != '22' and entry.TCPForward | default('') -%}
+          {%-   set _ = out.append([('--tls-terminated-tcp=' if entry.TerminateTLS | default('') else '--tcp=') ~ port]
+                               + (['--proxy-protocol=' ~ entry.ProxyProtocol] if entry.ProxyProtocol | default(0) | int else [])
+                               + ['off']) -%}
+          {%- endfor -%}
+          {%- for site, conf in (cfg.Web | default({})).items() if (site | string).split(':') | last != '22' -%}
+          {%-   set port = (site | string).split(':') | last -%}
+          {%-   for path in (conf.Handlers | default({})).keys() -%}
+          {%-     set _ = out.append([('--http=' if (tcp.get(port, {})).HTTP | default(false) else '--https=') ~ port,
+                                       '--set-path=' ~ path, 'off']) -%}
+          {%-   endfor -%}
+          {%- endfor -%}
+          {{ out }}
+        tailscale_ssh_path_left: >-
+          {{ tailscale_ssh_path_serve | dict2items
+             | rejectattr('key', 'in', ['TCP', 'Web'])
+             | selectattr('value') | map(attribute='key') | list }}
+
+  rescue:
+    - name: Read tailnet output that cannot be parsed as not ready
+      ansible.builtin.set_fact:
+        tailscale_ssh_path_ready: false
+        tailscale_ssh_path_state: ""
+        tailscale_ssh_path_identity: false
+        tailscale_ssh_path_forwarded: false
+        tailscale_ssh_path_serve: {}
+        tailscale_ssh_path_on22: []
+        tailscale_ssh_path_extras: []
+        tailscale_ssh_path_left: []

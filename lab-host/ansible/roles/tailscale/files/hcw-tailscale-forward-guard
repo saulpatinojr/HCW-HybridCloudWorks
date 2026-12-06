@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Keeps the host daemon's containers out of the tailnet. The tailscale role
+# installs this as /usr/local/libexec/hcw-tailscale-forward-guard, runs it on
+# every run, from /etc/ufw/after.init after every ufw start and reload, and
+# at boot from hcw-tailscale-forward-guard.service (after ufw, before Docker
+# and tailscaled).
+#
+#   hcw-tailscale-forward-guard apply    put the rule in, once per family
+#   hcw-tailscale-forward-guard check    say what apply would change, change nothing
+#   hcw-tailscale-forward-guard remove   take it out again
+#   hcw-tailscale-forward-guard ufw-after-init ACTION
+#                                        ufw's after.init hook: apply on
+#                                        `start`, nothing on any other action
+#
+# The rule, in DOCKER-USER for IPv4 and IPv6:
+#   -o tailscale0 -m comment --comment "<COMMENT>" -j REJECT
+# tailscaled runs with netfilter off (roles/tailscale/vars/main.yml), so it
+# writes no FORWARD rule of its own, and Docker accepts what its bridges
+# forward. Without this, a container on the host daemon's bridges (Coder,
+# Portainer) could open a flow out through tailscale0 into the tailnet. The
+# host routes nothing else, so everything DOCKER-USER sees leaving through
+# tailscale0 is such a flow, and all of it is refused.
+#
+# Why a script and a unit, not a block in /etc/ufw/after.rules as the addons
+# role writes: ufw loads that file with `iptables-restore -n`, and a second
+# `:DOCKER-USER - [0:0]` line in it flushes the chain, rules the first block
+# just added included (read 2026-12-06 against iptables 1.8.10). Two blocks
+# that each declare the chain would wipe each other at boot, and one that
+# does not declare it fails ufw's whole load when the other is absent. So
+# this keeps out of that file and adds its rule after ufw has loaded it:
+# after.init is ufw's own hook for that (man ufw-framework), and it runs
+# again after each `ufw reload`, whose reload of after.rules flushes the
+# chain.
+#
+# A rule is this role's only when its comment is exactly <COMMENT>. The
+# addons role's hcw-addons-egress-clear deletes only rules whose comment is
+# exactly its own, and this deletes only by its own full rule, so neither can
+# remove the other's (tests/hcw-tailscale-forward-guard.test.sh).
+#
+# A missing DOCKER-USER (no Docker yet) is created: Docker keeps a chain it
+# finds and adds its FORWARD jump to it, as it does for the one ufw restores
+# for the add-ons. An IPv6 stack the kernel does not have is skipped.
+#
+# Prints one line per rule inserted or removed, and nothing when there is
+# nothing to do.
+set -euo pipefail
+
+COMMENT='hcw-tailscale no forwarding into the tailnet (roles/tailscale)'
+CHAIN=DOCKER-USER
+IFACE=tailscale0
+
+mode="${1:-}"
+case "${mode}" in
+  apply | check | remove) ;;
+  ufw-after-init)
+    # ufw-init runs after.init `start` once its own rules and policies are
+    # loaded (ufw_start in /usr/lib/ufw/ufw-init-functions), so a failure
+    # here cannot leave ufw unloaded: ufw reports the hook's error and its
+    # start or reload exits non-zero, which a run or ufw.service shows.
+    [ "${2:-}" = start ] || exit 0
+    if ! "$0" apply; then
+      echo "hcw-tailscale-forward-guard: could not refuse container traffic into the tailnet" >&2
+      exit 1
+    fi
+    exit 0
+    ;;
+  *)
+    echo "usage: $0 apply | check | remove | ufw-after-init ACTION" >&2
+    exit 2
+    ;;
+esac
+
+for family in 4 6; do
+  if [ "${family}" = 4 ]; then
+    exe=iptables
+    reject=icmp-port-unreachable
+  else
+    exe=ip6tables
+    reject=icmp6-port-unreachable
+    [ -e /proc/net/if_inet6 ] || continue
+  fi
+  spec=(-o "${IFACE}" -m comment --comment "${COMMENT}" -j REJECT --reject-with "${reject}")
+  case "${mode}" in
+    apply)
+      if ! "${exe}" -w -n -L "${CHAIN}" > /dev/null 2>&1; then
+        "${exe}" -w -N "${CHAIN}"
+        echo "created ${exe} ${CHAIN}"
+      fi
+      if ! "${exe}" -w -C "${CHAIN}" "${spec[@]}" 2> /dev/null; then
+        "${exe}" -w -I "${CHAIN}" 1 "${spec[@]}"
+        echo "inserted ${exe} ${CHAIN}: -o ${IFACE} -j REJECT"
+      fi
+      ;;
+    check)
+      if ! "${exe}" -w -n -L "${CHAIN}" > /dev/null 2>&1; then
+        echo "would create ${exe} ${CHAIN}"
+        echo "would insert ${exe} ${CHAIN}: -o ${IFACE} -j REJECT"
+      elif ! "${exe}" -w -C "${CHAIN}" "${spec[@]}" 2> /dev/null; then
+        echo "would insert ${exe} ${CHAIN}: -o ${IFACE} -j REJECT"
+      fi
+      ;;
+    remove)
+      "${exe}" -w -n -L "${CHAIN}" > /dev/null 2>&1 || continue
+      while "${exe}" -w -C "${CHAIN}" "${spec[@]}" 2> /dev/null; do
+        "${exe}" -w -D "${CHAIN}" "${spec[@]}"
+        echo "removed ${exe} ${CHAIN}: -o ${IFACE} -j REJECT"
+      done
+      ;;
+  esac
+done

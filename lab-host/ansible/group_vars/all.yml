@@ -52,6 +52,18 @@ hardening_ssh_arc_gate: true
 # A run that turns Arc SSH off (arc_incoming_ssh_enabled false) keeps 22 open,
 # so the arc role clearing the agent's ports later in it strands nobody.
 hardening_arc_ssh_wanted: "{{ arc_incoming_ssh_enabled | default(true) }}"
+# The second SSH path (issue 2140): a Tailscale node that forwards tailnet SSH
+# also closes 22, once the owner has turned tailscale_ssh_public_closed on. A
+# run that takes Tailscale off (tailscale_state absent) never counts it.
+hardening_tailscale_ssh_path: >-
+  {{ (tailscale_enabled | bool) and (tailscale_ssh_public_closed | bool)
+     and (tailscale_state | default('present')) == 'present' }}
+# The node that path must be: the one the tailscale role joins.
+hardening_tailscale_tag: "{{ tailscale_tag | default('tag:hcw-lab') }}"
+hardening_tailscale_hostname: "{{ tailscale_hostname | default('hcw-lab') }}"
+# tailscaled's own listeners pass the listener check while Tailscale is on:
+# its UDP port and its peer API on the tailnet address (issue 2140).
+privilege_checks_tailscale_allowed: "{{ tailscale_enabled }}"
 # The listener check admits 22 beyond the loopback only on a run where the Arc
 # gate has sshd listen on every address: while Arc SSH is not ready, as on a
 # rebuilt host before onboarding (roles/hardening/tasks/arc_gate.yml, #1257).
@@ -114,6 +126,37 @@ arc_tags:
   managedBy: ansible
   criticality: high
   dataClassification: internal
+
+# Tailscale (issue 2140): a second way for the owner to reach the host, over
+# the owner's tailnet instead of the internet. Off until the owner turns it on
+# in a pull request, after the steps in docs/runbooks/labs-host.md, "Reach the
+# host over Tailscale" (the tag owner, the access rule, HTTPS certificates,
+# and a one-time, pre-approved auth key tagged tag:hcw-lab in the vault as
+# vault_tailscale_auth_key). Joined as hcw-lab, the node forwards tailnet TCP
+# 22 to sshd on the loopback and offers nothing else; it writes no firewall
+# rule and takes neither DNS nor routes from the tailnet
+# (roles/tailscale/README.md).
+tailscale_enabled: false
+# With Tailscale on and this true, the hardening role's gate also closes 22 to
+# the internet (and keeps sshd on the loopback) whenever the node is in the
+# tailnet and forwarding tailnet SSH, whatever the Arc agent reads, and the
+# arc role lets Arc SSH be turned off. Port 22 is already closed while Arc SSH
+# is ready, so this matters only on a host without Arc SSH; turn it on only
+# once `ssh hcw-lab-ts` has worked.
+tailscale_ssh_public_closed: false
+# From pkgs.tailscale.com/stable/ubuntu, the same version string for both
+# releases (read in each release's binary-amd64 Packages, 2026-12-05). The
+# weekly pin check reads the newest one, and its bump moves this line once the
+# release is in both releases' signed indexes (scripts/lab-pins-upstream.mjs,
+# scripts/lib/lab-pin-bumps.mjs); merging that pull request and running
+# bootstrap.sh installs it.
+tailscale_version: "1.106.4"
+# The sha256sum of the armored key the role fetches
+# (pkgs.tailscale.com/stable/ubuntu/<codename>.gpg, the same file for both
+# releases, read 2026-12-05): fingerprint
+# 2596A99EAAB33821893C0A79458CA832957F5868, "Tailscale Inc. (Package
+# repository signing key)". get_url refuses a key that does not match.
+tailscale_apt_key_checksum: sha256:53c6f7dfbd774839d9f37e6c5022ba952108aba9a0e556a56f292a9eb605d7cf
 
 # Docker Engine from download.docker.com. Docker builds every package once per
 # Ubuntu release and puts the release in the version string

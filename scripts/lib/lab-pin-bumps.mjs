@@ -75,6 +75,8 @@ export { renderPlan, renderEvidence, renderNotes } from './lab-pin-report.mjs';
 export const DOCKER_APT = 'https://download.docker.com/linux/ubuntu';
 const DOCKER_CODENAMES = ['resolute', 'noble'];
 const NODESOURCE = 'https://deb.nodesource.com/node_26.x';
+const TAILSCALE_APT = 'https://pkgs.tailscale.com/stable/ubuntu';
+const TAILSCALE_CODENAMES = ['resolute', 'noble'];
 
 /**
  * Marks a bumper that is also run for a row the check calls current, with the
@@ -258,6 +260,31 @@ export const HOST_BUMPERS = {
       ],
       evidence: [{ item: `${file} (SHA256)`, value: hex, source: url }],
     };
+  },
+  /**
+   * Tailscale: one tailscale_version for both releases, as group_vars says,
+   * so the release must be in each codename's index; a release one of them
+   * lacks is a note. Tailscale's version strings carry no Debian revision, so
+   * the pin is the version itself, and apt on the host verifies the package
+   * against the key tailscale_apt_key_checksum pins.
+   */
+  tailscale: async ({ http, latest }) => {
+    const evidence = [];
+    let version = null;
+    for (const codename of TAILSCALE_CODENAMES) {
+      const index = await aptIndex(http, TAILSCALE_APT, `dists/${codename}`, 'main');
+      const stanza = aptPick(index.text, 'tailscale', latest);
+      if (version && stanza.version !== version) {
+        throw new Error(`tailscale is ${version} in one release's index and ${stanza.version} in ${codename}'s, and one pin serves both`);
+      }
+      version = stanza.version;
+      evidence.push({
+        item: `tailscale ${stanza.version} for ${codename} (.deb SHA256)`,
+        value: stanza.sha256,
+        source: `${index.packagesUrl}, whose SHA256 ${index.indexSha256} is the one ${index.inReleaseUrl} lists`,
+      });
+    }
+    return { edits: [yamlEdit(['tailscale_version'], version)], evidence };
   },
 };
 

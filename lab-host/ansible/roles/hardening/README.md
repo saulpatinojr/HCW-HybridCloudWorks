@@ -99,7 +99,11 @@ the admin Labs page's Setup tab used to ask the owner to do by hand.
    says so in a line beginning `Port 22 is left as ufw has it on this run`.
    Otherwise (no agent on a rebuilt host before `Register-LabArc.ps1
    -Connect`, Expired, unreadable, or Arc SSH off) 22 stays allowed, in a
-   line beginning `Port 22 stays open to the internet on this run`. Docker's iptables rules for a published port come before ufw's, so ufw
+   line beginning `Port 22 stays open to the internet on this run`. With
+   `hardening_tailscale_ssh_path` on as well (issue 2140), a Tailscale node
+   that is Running and forwards tailnet TCP 22 to sshd on the loopback
+   closes 22 whatever the agent reads, in a line beginning `Port 22 is
+   closed to the internet on this run` (`roles/tailscale/README.md`). Docker's iptables rules for a published port come before ufw's, so ufw
    cannot close a port Docker publishes. That is why every publish on this
    host names the loopback: Coder's `127.0.0.1:7080` in its Compose file and
    Portainer's `127.0.0.1:9443`, which the `portainer` role refuses to move.
@@ -131,6 +135,11 @@ the admin Labs page's Setup tab used to ask the owner to do by hand.
 | `hardening_ssh_arc_gate` | `false` | Close 22 only while the Arc agent is Connected with incoming connections on for 22; leave it as it is while Disconnected; keep it allowed otherwise (the lab host's `group_vars`: `true`) |
 | `hardening_arc_ssh_wanted` | `true` | Whether this run leaves Arc SSH on; false (a run turning it off) keeps 22 open whatever the agent reads (the lab host's `group_vars`: `arc_incoming_ssh_enabled`) |
 | `hardening_arc_azcmagent_path` | `/opt/azcmagent/bin/azcmagent` | The Arc agent's CLI, read for that gate; the `arc` role's `arc_azcmagent_path` |
+| `hardening_tailscale_ssh_path` | `false` | Also close 22 while a Tailscale node forwards tailnet 22 to sshd on the loopback (the lab host's `group_vars`: `tailscale_enabled` and `tailscale_ssh_public_closed`) |
+| `hardening_tailscale_cli_path` | `/usr/bin/tailscale` | The Tailscale CLI, read for that path |
+| `hardening_tailscale_tag` | `tag:hcw-lab` | The tag the node must carry for that path to count (the `tailscale` role's `tailscale_tag`) |
+| `hardening_tailscale_hostname` | `hcw-lab` | The tailnet name the node must have for that path to count (the `tailscale` role's `tailscale_hostname`) |
+| `hardening_tailscale_ssh_path_tasks` | `roles/tailscale/tasks/ssh_path.yml` | What "forwards" means for that path; the `tailscale` role's join reads the same file, so the two never disagree |
 | `hardening_ufw_logging` | `low` | ufw logging level |
 | `hardening_unattended_reboot_time` | `04:30` | The hour (HH:MM, host time) `hcw-reboot-when-idle.timer` asks whether the host may reboot |
 | `hardening_unattended_allowed_origins` | Ubuntu's four (`release`, `-security`, ESM apps, ESM infra) | The origins unattended-upgrades may move packages from; rendered into the override, the whole list |
