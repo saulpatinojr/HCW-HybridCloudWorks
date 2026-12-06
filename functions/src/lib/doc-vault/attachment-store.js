@@ -12,7 +12,7 @@
  * item names.
  */
 import { CONTAINER, DOC_TYPES } from './model.js';
-import { ATTACHMENT_CONTAINER, ATTACHMENT_PREFIX } from './attachment-file.js';
+import { ATTACHMENT_CONTAINER, isVaultBlobPath } from './attachment-file.js';
 import { deleteQuietly } from './delete-quietly.js';
 
 export const ATTACHMENTS_QUERY =
@@ -22,8 +22,12 @@ export const ATTACHMENTS_QUERY =
 const isAttachmentRow = (row) =>
   typeof row?.id === 'string' &&
   typeof row.attachmentId === 'string' &&
-  typeof row.blobPath === 'string' &&
-  row.blobPath.startsWith(ATTACHMENT_PREFIX);
+  isVaultBlobPath(row.blobPath);
+
+/** Oldest first; two files added in the same millisecond are put in id order, so every reader agrees. */
+const byAge = (a, b) =>
+  String(a.addedAt || '').localeCompare(String(b.addedAt || '')) ||
+  String(a.attachmentId).localeCompare(String(b.attachmentId));
 
 /** The attachments of a document, oldest first. */
 export async function listAttachmentItems(deps, documentId) {
@@ -33,7 +37,7 @@ export async function listAttachmentItems(deps, documentId) {
   ]);
   return rows
     .filter(isAttachmentRow)
-    .sort((a, b) => String(a.addedAt || '').localeCompare(String(b.addedAt || '')));
+    .sort(byAge);
 }
 
 /**
@@ -44,7 +48,7 @@ export async function listAttachmentItems(deps, documentId) {
  * @param {{ id: string, blobPath: string }} item
  */
 export async function removeAttachment(deps, item) {
-  if (!item.blobPath.startsWith(ATTACHMENT_PREFIX)) throw new Error('not a Doc Vault attachment');
+  if (!isVaultBlobPath(item.blobPath)) throw new Error('not a Doc Vault attachment');
   await deps.blobs.deleteBlob(ATTACHMENT_CONTAINER, item.blobPath);
   await deleteQuietly(deps, item.id);
 }

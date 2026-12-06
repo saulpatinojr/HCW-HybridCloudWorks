@@ -12,6 +12,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { vaultBlobs, vaultStore } from '../../../test/doc-vault-store.js';
+import { makeZip } from '../../../test/zip-fixture.js';
 import { createDocVaultHandlers } from './handlers.js';
 import {
   ATTACHMENT_CONTAINER,
@@ -20,6 +21,7 @@ import {
   MAX_ATTACHMENT_BYTES,
   attachmentDocId,
   contentDisposition,
+  isVaultBlobPath,
   readAttachmentName,
   sniffAttachmentKind,
 } from './attachment-file.js';
@@ -36,18 +38,17 @@ const PDF = Buffer.from(
   '%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer\n%%EOF\n',
   'latin1'
 );
-/** The parts of a .docx the check reads: a ZIP header, the types part and the word/ folder. */
-const DOCX = Buffer.concat([
+/** A Word document as its ZIP index lists it: the content types and the main document. */
+const DOCX = makeZip(['[Content_Types].xml', '_rels/.rels', 'word/document.xml']);
+/** A ZIP that is not a Word document (a spreadsheet's parts instead of word/document.xml). */
+const XLSX = makeZip(['[Content_Types].xml', 'xl/workbook.xml']);
+/** A macro-enabled Word file (.docm) renamed .docx: it carries word/vbaProject.bin. */
+const DOCM = makeZip(['[Content_Types].xml', 'word/document.xml', 'word/vbaProject.bin']);
+/** Not a ZIP at all, though it starts like one and holds the part names as text. */
+const FAKE_DOCX = Buffer.concat([
   Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00]),
   Buffer.from('[Content_Types].xml....word/document.xml....', 'latin1'),
 ]);
-/** A ZIP that is not a Word document (a spreadsheet's folder instead of word/). */
-const XLSX = Buffer.concat([
-  Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00]),
-  Buffer.from('[Content_Types].xml....xl/workbook.xml....', 'latin1'),
-]);
-/** A macro-enabled Word file (.docm) renamed .docx: it carries word/vbaProject.bin. */
-const DOCM = Buffer.concat([DOCX, Buffer.from('word/vbaProject.bin....', 'latin1')]);
 const EXE = Buffer.from('MZ\x90\x00 this program cannot be run in DOS mode', 'latin1');
 
 const b64 = (bytes) => bytes.toString('base64');
@@ -103,7 +104,7 @@ async function setup() {
     })
   );
   const doc = created.body.document;
-  // The create used ids for its audit row; the first attachment is att-1.
+  // The create used ids for its audit row; the first file's id is att-1, in slot 0 (`0_att-1`).
   ids = 0;
   const attach = (filename, bytes, id = doc.id) =>
     call('uploadAttachment', request({ id, body: { filename, dataBase64: b64(bytes) } }));
@@ -116,6 +117,9 @@ describe('the file rules', () => {
     expect(sniffAttachmentKind(DOCX)).toBe('docx');
     expect(sniffAttachmentKind(XLSX)).toBeNull();
     expect(sniffAttachmentKind(DOCM)).toBeNull();
+    expect(sniffAttachmentKind(FAKE_DOCX)).toBeNull();
+    // A real archive cut short loses its index, so it is not read as Word either.
+    expect(sniffAttachmentKind(DOCX.subarray(0, DOCX.length - 10))).toBeNull();
     expect(sniffAttachmentKind(EXE)).toBeNull();
     expect(sniffAttachmentKind(Buffer.from('%PDF'))).toBeNull();
     expect(sniffAttachmentKind('%PDF-1.7 not a buffer')).toBeNull();
@@ -146,6 +150,7 @@ describe('the file rules', () => {
       'a\u0085b.pdf', // a C1 control
       'invoice\u202efdp.docx', // a right-to-left override: reads as "invoicexcod.pdf"
       'a\u200bb.pdf', // a zero-width space
+      'a\ud800b.pdf', // a lone surrogate: half of a pair, which no header can carry
       `${'a'.repeat(200)}.pdf`,
       7,
       null,
@@ -162,6 +167,8 @@ describe('the file rules', () => {
       `attachment; filename="Lettre _finale__ _ envoyer.pdf"; filename*=UTF-8''Lettre%20%22finale%22%3B%20%C3%A0%20envoyer.pdf`
     );
     expect(contentDisposition('a\r\nSet-Cookie: x.pdf')).not.toMatch(/[\r\n]/);
+    // A name stored with a lone surrogate (before such names were refused) still downloads.
+    expect(contentDisposition('a\ud800b.pdf')).toContain(`filename*=UTF-8''a%EF%BF%BDb.pdf`);
   });
 
   it('keeps the bytes in a container the public media route does not serve, in a folder the editor routes refuse', () => {
@@ -237,7 +244,7 @@ describe('attaching a file', () => {
     const res = await attach(NAME, PDF);
     expect(res.status).toBe(201);
     expect(res.body.attachment).toEqual({
-      id: 'att-1',
+      id: '0_att-1',
       name: NAME,
       kind: 'pdf',
       contentType: 'application/pdf',
@@ -255,7 +262,7 @@ describe('attaching a file', () => {
       }
     );
     expect(blobs.blobs.get(path).body.equals(PDF)).toBe(true);
-    expect(store.get(attachmentDocId(doc.id, 'att-1'))).toMatchObject({
+    expect(store.get(attachmentDocId(doc.id, '0_att-1'))).toMatchObject({
       docType: 'attachment',
       documentId: doc.id,
       blobPath: path,
@@ -264,7 +271,7 @@ describe('attaching a file', () => {
     const row = store.audit.find((r) => r.action === 'doc_vault_attachment_added');
     expect(row.details).toMatchObject({
       documentId: doc.id,
-      attachmentId: 'att-1',
+      attachmentId: '0_att-1',
       kind: 'pdf',
       bytes: PDF.length,
     });
@@ -364,6 +371,60 @@ describe('attaching a file', () => {
     expect(res.body.code).toBe('TOO_MANY_ATTACHMENTS');
   });
 
+  it('keeps the limit when two uploads race for the last place', async () => {
+    const { attach, call, doc, blobs } = await setup();
+    for (let i = 0; i < MAX_ATTACHMENTS - 1; i += 1)
+      expect((await attach(`f${i}.pdf`, PDF)).status).toBe(201);
+    const [first, second] = await Promise.all([attach('x.pdf', PDF), attach('y.pdf', PDF)]);
+    expect([first.status, second.status].sort()).toEqual([201, 409]);
+    expect([first, second].find((r) => r.status === 409).body.code).toBe('TOO_MANY_ATTACHMENTS');
+    const listed = await call('listAttachments', request({ id: doc.id }));
+    expect(listed.body.attachments).toHaveLength(MAX_ATTACHMENTS);
+    // The refused upload took its own bytes out again.
+    expect(blobs.deleteBlob).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the limit when the list it read is stale, as on another server instance', async () => {
+    const { attach, call, doc, blobs, store } = await setup();
+    for (let i = 0; i < MAX_ATTACHMENTS; i += 1)
+      expect((await attach(`f${i}.pdf`, PDF)).status).toBe(201);
+    // This upload's list misses every file another instance wrote; each slot's create still refuses.
+    store.queryDocs.mockImplementationOnce(async () => []);
+    const res = await attach('late.pdf', PDF);
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('TOO_MANY_ATTACHMENTS');
+    expect(blobs.deleteBlob).toHaveBeenCalledTimes(1);
+    const listed = await call('listAttachments', request({ id: doc.id }));
+    expect(listed.body.attachments).toHaveLength(MAX_ATTACHMENTS);
+  });
+
+  it('takes the first free slot again after a file is removed', async () => {
+    const { attach, call, doc } = await setup();
+    const ids = [];
+    for (let i = 0; i < 3; i += 1) ids.push((await attach(`f${i}.pdf`, PDF)).body.attachment.id);
+    expect(ids.map((id) => id.split('_')[0])).toEqual(['0', '1', '2']);
+    const removed = await call('deleteAttachment', request({ id: doc.id, attachmentId: ids[1] }));
+    expect(removed.status).toBe(200);
+    const res = await attach('again.pdf', PDF);
+    expect(res.status).toBe(201);
+    expect(res.body.attachment.id).toMatch(/^1_/);
+  });
+
+  it('does not keep a file on a document made again under the same id while the file was on its way', async () => {
+    const { attach, call, doc, store, blobs } = await setup();
+    // While the bytes are stored, the document is deleted for good and made again
+    // with the same title: the same id, a later creation time.
+    blobs.uploadBlob.mockImplementationOnce(async (container, path, bytes) => {
+      blobs.blobs.set(path, { body: Buffer.from(bytes) });
+      const stored = store.docs.get(doc.id);
+      store.docs.set(doc.id, { ...stored, createdAt: '2026-12-05T12:30:00.000Z' });
+    });
+    const res = await attach('a.pdf', PDF);
+    expect(res.status).toBe(404);
+    expect(blobs.blobs.size).toBe(0);
+    expect((await call('listAttachments', request({ id: doc.id }))).body.attachments).toEqual([]);
+  });
+
   it('refuses a document that is not there, or in Trash', async () => {
     const { attach, call, doc } = await setup();
     expect((await attach('a.pdf', PDF, 'no-such-doc')).status).toBe(404);
@@ -411,7 +472,7 @@ describe('reading and removing a file', () => {
   it('downloads the bytes as a private attachment and records the read', async () => {
     const { attach, raw, store, doc } = await setup();
     await attach(NAME, PDF);
-    const res = await raw('downloadAttachment', request({ id: doc.id, attachmentId: 'att-1' }));
+    const res = await raw('downloadAttachment', request({ id: doc.id, attachmentId: '0_att-1' }));
     expect(res.status).toBe(200);
     expect(Buffer.from(res.body).equals(PDF)).toBe(true);
     expect(res.headers).toEqual({
@@ -424,7 +485,7 @@ describe('reading and removing a file', () => {
     expect(read).toHaveLength(1);
     expect(read[0].details).toMatchObject({
       documentId: doc.id,
-      attachmentId: 'att-1',
+      attachmentId: '0_att-1',
     });
     expect(JSON.stringify(store.audit)).not.toContain('SENTINEL');
   });
@@ -448,32 +509,57 @@ describe('reading and removing a file', () => {
     );
     const foreign = await call(
       'downloadAttachment',
-      request({ id: other.body.document.id, attachmentId: 'att-1' })
+      request({ id: other.body.document.id, attachmentId: '0_att-1' })
     );
     expect(foreign.status).toBe(404);
     expect(
-      (await call('downloadAttachment', request({ id: doc.id, attachmentId: 'att-9' }))).status
+      (await call('downloadAttachment', request({ id: doc.id, attachmentId: '9_att-9' }))).status
+    ).toBe(404);
+    // The right slot with another file's id is not that file.
+    expect(
+      (await call('downloadAttachment', request({ id: doc.id, attachmentId: '0_att-7' }))).status
     ).toBe(404);
     expect(
       (await call('downloadAttachment', request({ id: doc.id, attachmentId: 'a/b' }))).body.code
     ).toBe('BAD_ATTACHMENT_ID');
     blobs.blobs.clear();
-    const gone = await call('downloadAttachment', request({ id: doc.id, attachmentId: 'att-1' }));
+    const gone = await call('downloadAttachment', request({ id: doc.id, attachmentId: '0_att-1' }));
     expect(gone.status).toBe(404);
     expect(gone.body.code).toBe('ATTACHMENT_NOT_FOUND');
     expect(store.audit.filter((r) => r.action === 'doc_vault_read')).toHaveLength(0);
   });
 
-  it('reads no blob outside the vault folder, whatever the item says', async () => {
+  it.each([
+    ['another folder', 'ambassador/someone-else.pdf'],
+    ['a climb out of the folder', 'doc-vault/../ambassador/someone-else.pdf'],
+    ['a backslash climb', 'doc-vault\\..\\ambassador\\x.pdf'],
+    ['a doubled slash', 'doc-vault//x.pdf'],
+    ['the folder itself', 'doc-vault/'],
+  ])('reads and deletes no blob at %s, whatever the item says', async (_label, path) => {
     const { attach, call, store, blobs, doc } = await setup();
     await attach('a.pdf', PDF);
     const item = store.attachments()[0];
-    item.blobPath = 'ambassador/someone-else.pdf';
+    item.blobPath = path;
     blobs.readBlobForDelivery.mockClear();
-    const res = await call('downloadAttachment', request({ id: doc.id, attachmentId: 'att-1' }));
-    expect(res.status).toBe(404);
-    expect(res.body.code).toBe('ATTACHMENT_NOT_FOUND');
+    blobs.deleteBlob.mockClear();
+    const ids = request({ id: doc.id, attachmentId: '0_att-1' });
+    for (const route of ['downloadAttachment', 'deleteAttachment']) {
+      const res = await call(route, ids);
+      expect(res.status, route).toBe(404);
+      expect(res.body.code).toBe('ATTACHMENT_NOT_FOUND');
+    }
+    // Delete forever lists the items, and such an item is not one of them.
+    const listed = await call('listAttachments', request({ id: doc.id }));
+    expect(listed.body.attachments).toEqual([]);
     expect(blobs.readBlobForDelivery).not.toHaveBeenCalled();
+    expect(blobs.deleteBlob).not.toHaveBeenCalled();
+  });
+
+  it('tells a vault blob path from one that only starts like one', () => {
+    expect(isVaultBlobPath('doc-vault/abc/0f.pdf')).toBe(true);
+    for (const bad of ['doc-vault/../x.pdf', 'doc-vault/./a.pdf', 'doc-vault/', 'x/doc-vault/a.pdf', null]) {
+      expect(isVaultBlobPath(bad), String(bad)).toBe(false);
+    }
   });
 
   it('removes the blob first, then the item, and records it', async () => {
@@ -488,8 +574,8 @@ describe('reading and removing a file', () => {
       order.push('item');
       store.docs.delete(id);
     });
-    const res = await call('deleteAttachment', request({ id: doc.id, attachmentId: 'att-1' }));
-    expect(res.body).toEqual({ ok: true, removed: 'att-1' });
+    const res = await call('deleteAttachment', request({ id: doc.id, attachmentId: '0_att-1' }));
+    expect(res.body).toEqual({ ok: true, removed: '0_att-1' });
     expect(order).toEqual(['blob', 'item']);
     expect(blobs.blobs.size).toBe(0);
     expect(store.attachments()).toEqual([]);
@@ -501,12 +587,12 @@ describe('reading and removing a file', () => {
     await attach('a.pdf', PDF);
     await call('remove', request({ id: doc.id, body: { etag: doc.etag } }));
     expect(
-      (await raw('downloadAttachment', request({ id: doc.id, attachmentId: 'att-1' }))).status
+      (await raw('downloadAttachment', request({ id: doc.id, attachmentId: '0_att-1' }))).status
     ).toBe(200);
     expect((await call('listAttachments', request({ id: doc.id }))).body.attachments).toHaveLength(
       1
     );
-    const res = await call('deleteAttachment', request({ id: doc.id, attachmentId: 'att-1' }));
+    const res = await call('deleteAttachment', request({ id: doc.id, attachmentId: '0_att-1' }));
     expect(res.body.code).toBe('IN_TRASH');
   });
 

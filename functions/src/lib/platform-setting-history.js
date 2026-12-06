@@ -175,6 +175,8 @@ const AUDIT_SUMMARIES = Object.freeze({
   }),
   // Counts and the next date; titles and notes are content.
   reminders: summarizeReminders,
+  // Whether a referral link is set, never the link: it is the owner's own.
+  'labs-public': (value) => ({ hostReferralUrl: Boolean(value.hostReferralUrl) }),
 });
 
 /** What the audit row records: counts, never contents. */

@@ -200,13 +200,18 @@ What the vault accepts, and why:
 
 - **Only `.docx` and `.pdf`.** The vault checks the file's contents, not just
   its name: a PDF starts with the characters `%PDF-`, and a Word file is a
-  packed folder (a ZIP) with Word's own parts inside. A file whose contents do
+  packed folder (a ZIP) whose own list of contents names Word's parts. A
+  macro-enabled Word file renamed to `.docx` is refused as well. A file whose contents do
   not match its name is refused with "Only Word (.docx) and PDF (.pdf) files
   can be attached", so a renamed program or web page is never kept. An older
   Word file (`.doc`) is refused too: open it in Word and save it as `.docx`.
 - **At most 10 MB per file, and 10 files per document.** A letter or an
   application with a few pictures is well under 10 MB. If a document needs
   more than ten files, they probably belong in documents of their own.
+  The limit holds even when two files are attached at the same moment: each
+  file takes one of ten numbered places, the database lets only one file
+  into each place, and the file that would make eleven is refused and its
+  copy removed.
 - **A document in Trash keeps its files.** You can still download them, but
   you cannot add or remove one until you put the document back.
 
@@ -236,10 +241,8 @@ On the page, the **Attached files** box sits under an open document:
    bytes) and says why when it cannot be attached; nothing is sent then.
 3. When it is kept, it appears in the list with its kind, size and date, and a
    message says "File attached".
-4. **Download** beside a file saves it under its own name (any character a
-   file name must not hold is left out, and it always ends in .docx or .pdf
-   to match the file). **Remove** asks first, then takes the file off the
-   document.
+4. **Download** beside a file saves it under its own name. **Remove** asks
+   first, then takes the file off the document.
 
 The website and the server go live separately: the website when its change
 merges, the server when the owner runs its deploy. Until the server part is

@@ -83,6 +83,7 @@ export const PROTECTED_DNS_NAMES = Object.freeze(
     { name: `go.${ZONE_APEX}`, reason: `The link page. ${FRONTEND}` },
     { name: `_cf-custom-hostname.go.${ZONE_APEX}`, reason: `Proves the link page's domain. ${FRONTEND}` },
     { name: `notes.${ZONE_APEX}`, reason: `The published notes. ${FRONTEND}` },
+    { name: `_tailscale-challenge.${ZONE_APEX}`, reason: `Proves the domain to Tailscale, which checks it again from time to time. ${FRONTEND}` },
     { name: LAB, reason: LAB_RECORD },
     { name: `*.${LAB}`, reason: LAB_RECORD },
     { name: `coder.${LAB}`, reason: LAB_RECORD },

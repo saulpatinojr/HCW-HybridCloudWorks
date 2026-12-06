@@ -6,10 +6,13 @@
  * provider's list) and `LabPanePage.jsx` (each lab's own page) render it;
  * public-copy.test.js allows the vendor's name in this file only.
  *
- * HIDDEN UNTIL THE LINK IS SET. `HOST_REFERRAL_URL` is empty until the owner
- * has the link, and an empty link renders nothing (not even a wrapper), so
- * the pages look exactly as they did before. Setting the link is a one-line
- * change below.
+ * THE LINK LIVES IN THE ADMIN PORTAL, NOT HERE (owner decision 2026-12-05:
+ * anything unique to the owner is kept behind sign-in, never in a public
+ * file). It is set on Admin → Labs → Settings and read from
+ * GET public/labs/host-referral by hooks/useHostReferralUrl.js. Until it is
+ * set, while the answer is on its way, and when the server has no such
+ * route yet (a 404), the link is empty, and an empty link renders nothing
+ * (not even a wrapper), so the pages look exactly as they did before.
  *
  * WHAT IT SAYS, AND WHY.
  *   - The disclosure is in the visible sentence ("our referral link", "earns
@@ -22,25 +25,24 @@
  *   - "server", never the hosting product's own name: public-copy.test.js
  *     refuses that word (`labHost`).
  *
- * Static text and a constant, no clock and no data read, so the pre-rendered
- * HTML and hydration match.
+ * The pre-rendered HTML never has the line: the link is read in an effect,
+ * which does not run while the page is built, so the build and hydration
+ * both start with an empty link and match. The line appears after hydration.
  */
 import React from 'react';
-
-/**
- * The owner's referral link from Hostinger's referral programme (#666).
- * Empty means the line is not shown.
- */
-export const HOST_REFERRAL_URL = '';
+import useHostReferralUrl, { readHostReferralUrl } from '@/hooks/useHostReferralUrl';
 
 /**
  * One quiet line saying where the lab host runs, with the referral link.
  * @param {object} props
- * @param {string} [props.url] the referral link; empty renders nothing
+ * @param {string} [props.url] the referral link; when left out, the one set
+ *   on Admin → Labs → Settings. Empty renders nothing.
  * @param {string} [props.className] spacing the page adds around the line
  */
-export default function HostReferral({ url = HOST_REFERRAL_URL, className = '' }) {
-  if (!url) return null;
+export default function HostReferral({ url, className = '' }) {
+  const configured = useHostReferralUrl();
+  const link = url === undefined ? configured : readHostReferralUrl({ hostReferralUrl: url });
+  if (!link) return null;
   return (
     <aside
       aria-label="Where the lab host runs"
@@ -51,7 +53,7 @@ export default function HostReferral({ url = HOST_REFERRAL_URL, className = '' }
         The Hybrid Lab host is a server rented from Hostinger. If you want one for your own lab,
         this is our{' '}
         <a
-          href={url}
+          href={link}
           target="_blank"
           rel="sponsored noopener noreferrer"
           aria-label="referral link to Hostinger (opens in a new tab)"

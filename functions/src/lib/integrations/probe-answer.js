@@ -7,8 +7,30 @@
  * callers use.
  */
 import { isCredentialRejected } from '../key-verdict.js';
-import { errorCode, logFailure } from '../http/error-response.js';
+import { AuthoredError, errorCode, logFailure } from '../http/error-response.js';
 import { readUpstreamError } from './upstream-error.js';
+
+/**
+ * A token exchange that was refused, or answered without a token. `status`
+ * is the token endpoint's HTTP status (or null), and `detail` its own
+ * sentence, built from text that was redacted before it was parsed. The
+ * message is the probe's own (authored, #945); `detail` is the provider's and
+ * stays out of the answer. It lives here, beside the rest of a probe's
+ * answer, so a probe kept in its own module (tailscale-probe.js) can throw it
+ * without importing the probe table; connection-probe.js re-exports it.
+ */
+export class ProbeAuthenticationError extends AuthoredError {
+  /**
+   * @param {string} message - the authored sentence
+   * @param {{ status?: number|null, detail?: string }} [options] - the endpoint's status and words
+   */
+  constructor(message, { status = null, detail = '' } = {}) {
+    super(message);
+    this.name = 'ProbeAuthenticationError';
+    this.status = status;
+    this.detail = detail;
+  }
+}
 
 const json = (status, body) => ({
   status,

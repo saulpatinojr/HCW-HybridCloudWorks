@@ -35,6 +35,8 @@ export const ADMIN_CONFIG_KEEP = Object.freeze({
     'content_taxonomy',
     'reminders',
     'listen_and_learn_speech',
+    // The labs pages' public settings: the owner's host referral link (labs/public-settings.js).
+    'labs_public',
     // The newsletter's From address (newsletter/sender.js): the site's own.
     'newsletter_sender',
     // Folder names of the image gallery (gallery-images.js).

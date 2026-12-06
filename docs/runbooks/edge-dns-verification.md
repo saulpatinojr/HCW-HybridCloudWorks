@@ -61,8 +61,9 @@ here, and an operator holding it will raise a finding on every single run.
 | `notes.hybridcloudworks.com` | Cloudflare, in front of Obsidian Publish (CNAME to `publish-main.obsidian.md`) | **yes** | `infra/frontend.tf`, `cloudflare_dns_record.notes_obsidian_publish` |
 | `asuid.api-azure.hybridcloudworks.com` | nothing — a TXT record holding Azure's ownership proof | n/a | `infra/frontend.tf`, `cloudflare_dns_record.azure_functions_domain_verification` |
 | `_cf-custom-hostname.go.hybridcloudworks.com` | nothing — a TXT record holding Linkie's ownership proof for `go` | n/a | `infra/frontend.tf`, `cloudflare_dns_record.linkie_go_verification` |
+| `_tailscale-challenge.hybridcloudworks.com` | nothing — a TXT record holding Tailscale's ownership proof for the domain (TTL 3600, as Tailscale asks; stays after verification) | n/a | `infra/frontend.tf`, `cloudflare_dns_record.tailscale_domain_verification` (#2140) |
 
-`infra/frontend.tf` declared exactly seven Cloudflare records until #1929 added the apex and `www`, which makes nine. ADR 0024
+`infra/frontend.tf` declared exactly seven Cloudflare records until #1929 added the apex and `www`, which made nine; #2140 added Tailscale's TXT, which makes ten. ADR 0024
 (written when there was one) names `api-azure` in as many words as *the one
 proxied hostname*; `notes` is the second, added for Obsidian Publish (#1350).
 Four things about that table are deliberate rather than oversight:
@@ -137,6 +138,10 @@ reads ARM rather than asking `/api/health`.
 
 ```powershell
 Resolve-DnsName -Name '_cf-custom-hostname.go.hybridcloudworks.com' -Type TXT | Select-Object Name, Type, Strings
+```
+
+```powershell
+Resolve-DnsName -Name '_tailscale-challenge.hybridcloudworks.com' -Type TXT | Select-Object Name, Type, Strings
 ```
 
 ```powershell

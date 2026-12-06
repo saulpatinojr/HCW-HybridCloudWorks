@@ -25,18 +25,20 @@
  * can still save its text.
  */
 import { recordMutationAudit } from '../audit.js';
+import { isAlreadyExists } from '../cosmos-precondition.js';
 import { readJsonBodyWithin } from '../http/bounded-body.js';
 import {
   ATTACHMENT_CONTAINER,
   ATTACHMENT_ID_PATTERN,
-  ATTACHMENT_PREFIX,
   MAX_ATTACHMENTS,
   MAX_ATTACHMENT_BASE64_CHARS,
   MAX_ATTACHMENT_BYTES,
   MAX_ATTACHMENT_REQUEST_BYTES,
   attachmentDocId,
+  attachmentSlot,
   buildAttachment,
   contentDisposition,
+  isVaultBlobPath,
   readAttachmentName,
   sniffAttachmentKind,
   toAttachmentView,
@@ -89,10 +91,17 @@ const audit = (deps, action, { user, context, doc, item }) =>
 
 /** The attachment item `attachmentId` names on document `id`, or the 404. */
 async function readAttachment(deps, id, attachmentId) {
-  const item = await readStored(deps, attachmentDocId(id, attachmentId), DOC_TYPES.attachment);
-  refuseIf(
-    !(item && item.documentId === id && item.attachmentId === attachmentId) && ATTACHMENT_NOT_FOUND
-  );
+  const itemId = attachmentDocId(id, attachmentId);
+  refuseIf(!itemId && ATTACHMENT_NOT_FOUND);
+  const item = await readStored(deps, itemId, DOC_TYPES.attachment);
+  // An item whose blob is not in the vault's own folder (only a hand edit
+  // could make one) is not an attachment: nothing reads or deletes that blob.
+  const ours =
+    item &&
+    item.documentId === id &&
+    item.attachmentId === attachmentId &&
+    isVaultBlobPath(item.blobPath);
+  refuseIf(!ours && ATTACHMENT_NOT_FOUND);
   return item;
 }
 
@@ -120,31 +129,63 @@ async function listAttachments(deps, { request }) {
   });
 }
 
-/** The work after the bytes are stored: the item, written create-only; the blob removed again if that fails. */
-async function storeAttachment(deps, { item, bytes }) {
-  await deps.blobs.uploadBlob(ATTACHMENT_CONTAINER, item.blobPath, bytes, item.contentType, {
-    overwrite: false,
-  });
+/** True when the item was written; false when its slot was taken first (by any server instance). */
+async function createInSlot(deps, item) {
   try {
     await deps.store.createDoc(CONTAINER, item);
+    return true;
   } catch (error) {
-    await deps.blobs.deleteBlob(ATTACHMENT_CONTAINER, item.blobPath).catch(() => {});
+    if (isAlreadyExists(error)) return false;
     throw error;
   }
+}
+
+/** The first free slot's item, written create-only, or null when every slot is taken. */
+async function claimSlot(deps, { taken, build }) {
+  const free = [...Array(MAX_ATTACHMENTS).keys()].filter((slot) => !taken.has(slot));
+  for (const item of free.map(build)) {
+    if (await createInSlot(deps, item)) return item;
+  }
+  return null;
+}
+
+/**
+ * The bytes stored once, then the item written into a free slot (see
+ * attachment-file.js, "why a file has a slot"). When no slot is free, or the
+ * write fails, the blob is removed again.
+ */
+async function storeAttachment(deps, { taken, build, bytes }) {
+  const first = build(0);
+  const dropBlob = () =>
+    deps.blobs.deleteBlob(ATTACHMENT_CONTAINER, first.blobPath).catch(() => {});
+  await deps.blobs.uploadBlob(ATTACHMENT_CONTAINER, first.blobPath, bytes, first.contentType, {
+    overwrite: false,
+  });
+  const item = await claimSlot(deps, { taken, build }).catch(async (error) => {
+    await dropBlob();
+    throw error;
+  });
+  if (!item) await dropBlob();
+  refuseIf(!item && TOO_MANY_ATTACHMENTS);
+  return item;
 }
 
 /**
  * A document deleted for good (or moved to Trash) while the file was on its
  * way: take the file out again, so nothing is left that no document names.
- * Answers the refusal. A read that fails is not taken for a document that
- * went: the error goes up and the request fails as 500, and the file stays,
- * named by its item (Remove takes it out once the store answers again).
+ * A document's id comes from its category and title, so one deleted for good
+ * and made again with the same title has the same id: it is told apart by
+ * when it was created, and the file meant for the old one is not kept on the
+ * new one. Answers the refusal. A read that fails is not taken for a document
+ * that went: the error goes up and the request fails as 500, and the file
+ * stays, named by its item (Remove takes it out once the store answers again).
  */
-async function refuseIfDocumentWent(deps, id, item) {
-  const now = await readStored(deps, id, DOC_TYPES.document);
-  if (now && !now.deletedAt) return;
+async function refuseIfDocumentWent(deps, doc, item) {
+  const now = await readStored(deps, doc.id, DOC_TYPES.document);
+  const same = now && now.createdAt === doc.createdAt;
+  if (same && !now.deletedAt) return;
   await removeAttachment(deps, item).catch(() => {});
-  refuseIf(!now && NOT_FOUND);
+  refuseIf(!same && NOT_FOUND);
   refuseIf(IN_TRASH);
 }
 
@@ -164,19 +205,26 @@ async function uploadAttachment(deps, { request, context, user }) {
   const bytes = readFileBytes(body, named.kind);
   const doc = await readDocument(deps, id);
   refuseIf(doc.deletedAt && IN_TRASH);
-  // Checked before the write; two uploads at the very same moment could both pass it.
-  refuseIf((await listAttachmentItems(deps, id)).length >= MAX_ATTACHMENTS && TOO_MANY_ATTACHMENTS);
-  const item = buildAttachment({
-    documentId: id,
-    attachmentId: deps.uuid(),
-    name: named.name,
-    kind: named.kind,
-    bytes: bytes.length,
-    adminId: adminIdOf(user),
-    now: deps.now(),
-  });
-  await storeAttachment(deps, { item, bytes });
-  await refuseIfDocumentWent(deps, id, item);
+  const listed = await listAttachmentItems(deps, id);
+  // Checked before the upload, so the usual refusal stores nothing; the slot
+  // write in storeAttachment is what holds the limit when uploads race.
+  refuseIf(listed.length >= MAX_ATTACHMENTS && TOO_MANY_ATTACHMENTS);
+  const fileId = deps.uuid();
+  const now = deps.now();
+  const build = (slot) =>
+    buildAttachment({
+      documentId: id,
+      slot,
+      fileId,
+      name: named.name,
+      kind: named.kind,
+      bytes: bytes.length,
+      adminId: adminIdOf(user),
+      now,
+    });
+  const taken = new Set(listed.map((row) => attachmentSlot(row.attachmentId)));
+  const item = await storeAttachment(deps, { taken, build, bytes });
+  await refuseIfDocumentWent(deps, doc, item);
   await audit(deps, 'doc_vault_attachment_added', { user, context, doc, item });
   return json(201, { ok: true, attachment: toAttachmentView(item) });
 }
@@ -186,8 +234,6 @@ async function downloadAttachment(deps, { request, context, user }) {
   const { id, attachmentId } = readIds(request);
   const doc = await readDocument(deps, id);
   const item = await readAttachment(deps, id, attachmentId);
-  // Only a blob in the vault's own folder is ever read, as listing and removing require.
-  refuseIf(!String(item.blobPath ?? '').startsWith(ATTACHMENT_PREFIX) && ATTACHMENT_NOT_FOUND);
   const blob = await deps.blobs.readBlobForDelivery(ATTACHMENT_CONTAINER, item.blobPath);
   refuseIf(!blob && ATTACHMENT_NOT_FOUND);
   // A read of a private file is recorded: who and when, never what.

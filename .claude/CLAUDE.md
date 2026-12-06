@@ -942,6 +942,47 @@ publishes it.
   and should not drift back. If it fails on your change, move the file to the
   vault; do not add the name to the test's allowed list.
 
+## Anything unique to the owner lives in the admin portal
+
+Owner instruction 2026-12-05, given after a session posted outreach letters in
+issue comments and put the owner's referral link in a source file. This
+repository and its issues and pull requests are public; what is unique to the
+owner is not. It is housed in the admin portal, behind sign-in, the same way
+the owner's articles live on the Drafts page and never in a pull request.
+
+- **What counts.** Anything written by or for the owner personally: letters,
+  applications, outreach drafts, cover notes, documents for a programme or a
+  company, and the owner's own values such as a referral link or an email
+  address. A draft issue report for another organisation's repository is the
+  owner's too until the owner files it.
+- **Where it goes.** A letter, application or other document goes in the
+  [Doc Vault](https://hybridcloudworks.com/admin/doc-vault)
+  ([runbook](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/docs/runbooks/doc-vault.md)),
+  category Letter or Application. The owner wants each one available as a
+  `.docx` or `.pdf`. Keep the text in the vault: an open document's
+  **Download .docx** and **Download .pdf** buttons make either file from it,
+  and a finished file can be kept with the document under **Attached files**
+  (since 2026-12-06; attaching needs the server deploy that carries it). A
+  value the public site shows (a referral link) is an admin setting
+  the site reads at run time, never a constant in code. An article goes to
+  Drafts, as the next section says.
+- **It is written privately.** A session writes the document straight into the
+  vault (through the agent key, when its **Spotlight (Speaking,
+  Certifications, Ambassador, Doc Vault)** switch, `admin.spotlight`, is on;
+  the vault has no switch of its own) or hands the
+  owner a file to add; it never writes the text in an issue, a pull request, a
+  commit, a review reply or a repository file first.
+- **Public text only points at it.** An issue or pull request may say that a
+  letter exists and where ("letter filed in the Doc Vault, titled ..."), and
+  what is left for the owner to do. It never quotes the letter, the link or the
+  owner's addresses.
+- **If it was posted publicly, it is moved and the post deleted.** Save the
+  text, file it in the vault, then delete the comment (an edited comment keeps
+  its old text in a public edit history, so editing is not enough), leave a
+  one-line status in its place, and tell the owner what was public and for how
+  long. Git history cannot be rewritten from a session; say so when a file
+  held it.
+
 ## Owner-facing instructions must be runnable, not descriptive
 
 When telling the owner what to do next, give **commands they can paste**, not a

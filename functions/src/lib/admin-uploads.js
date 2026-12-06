@@ -217,28 +217,32 @@ function refusalBeforeBody(request, container) {
   return null;
 }
 
-/** The body's fields checked before anything is decoded: the refusal, or null. */
-function uploadFieldsRefusal({ container, path, contentType, dataBase64 }) {
-  if (!isValidBlobPath(path)) {
-    return json(400, { error: 'Invalid path' });
-  }
+/**
+ * The body's fields checked before anything is decoded, in order. Each check
+ * answers its refusal, or null when the field passes.
+ */
+const UPLOAD_FIELD_CHECKS = [
+  ({ path }) => (isValidBlobPath(path) ? null : json(400, { error: 'Invalid path' })),
   // A folder another Page keeps for its own route (the Doc Vault's files).
-  if (isReservedBlobPath(path)) {
-    return json(400, { error: 'That folder is reserved' });
-  }
-
-  const mediaType = checkUploadMediaType({ container, path, contentType });
-  if (!mediaType.ok) {
-    return json(415, { error: mediaType.reason });
-  }
-
-  if (!dataBase64) {
-    return json(400, { error: 'dataBase64 is required' });
-  }
+  ({ path }) => (isReservedBlobPath(path) ? json(400, { error: 'That folder is reserved' }) : null),
+  ({ container, path, contentType }) => {
+    const mediaType = checkUploadMediaType({ container, path, contentType });
+    return mediaType.ok ? null : json(415, { error: mediaType.reason });
+  },
+  ({ dataBase64 }) => (dataBase64 ? null : json(400, { error: 'dataBase64 is required' })),
   // Before `Buffer.from`, so an oversized payload costs one comparison
   // rather than a second full-size allocation.
-  if (dataBase64.length > MAX_BASE64_CHARS) {
-    return json(413, { error: 'File exceeds the 15MB upload limit' });
+  ({ dataBase64 }) =>
+    dataBase64.length > MAX_BASE64_CHARS
+      ? json(413, { error: 'File exceeds the 15MB upload limit' })
+      : null,
+];
+
+/** The body's fields checked before anything is decoded: the refusal, or null. */
+function uploadFieldsRefusal(fields) {
+  for (const check of UPLOAD_FIELD_CHECKS) {
+    const refusal = check(fields);
+    if (refusal) return refusal;
   }
   return null;
 }

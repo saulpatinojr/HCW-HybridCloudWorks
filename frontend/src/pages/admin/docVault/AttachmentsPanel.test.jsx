@@ -22,7 +22,7 @@ vi.mock('@/lib/api', () => ({
 
 const LIST_ROUTE = 'cms/doc-vault/doc-1/attachments';
 const LETTER = {
-  id: 'att-1',
+  id: '0_att-1',
   name: 'Signed letter.pdf',
   kind: 'pdf',
   contentType: 'application/pdf',
@@ -86,7 +86,7 @@ describe('AttachmentsPanel', () => {
 
   it('attaches a PDF as base64 and adds it to the list', async () => {
     getJSON.mockResolvedValue(listed([]));
-    const added = { ...LETTER, id: 'att-2', name: 'Form.pdf' };
+    const added = { ...LETTER, id: '1_att-2', name: 'Form.pdf' };
     postJSON.mockResolvedValue({ ok: true, attachment: added });
     renderPanel();
     await screen.findByText('No files attached yet.');
@@ -148,7 +148,7 @@ describe('AttachmentsPanel', () => {
     renderPanel();
     fireEvent.click(await screen.findByRole('button', { name: 'Download Signed letter.pdf' }));
     await waitFor(() => expect(names).toEqual(['Signed letter.pdf']));
-    expect(authedFetch).toHaveBeenCalledWith('cms/doc-vault/doc-1/attachments/att-1', {
+    expect(authedFetch).toHaveBeenCalledWith('cms/doc-vault/doc-1/attachments/0_att-1', {
       method: 'GET',
     });
     expect(URL.createObjectURL).toHaveBeenCalledWith(blob);
@@ -181,7 +181,7 @@ describe('AttachmentsPanel', () => {
   });
 
   it('removes a file only after asking', async () => {
-    sendJSON.mockResolvedValue({ ok: true, removed: 'att-1' });
+    sendJSON.mockResolvedValue({ ok: true, removed: '0_att-1' });
     renderPanel();
     fireEvent.click(await screen.findByRole('button', { name: 'Remove Signed letter.pdf' }));
     expect(sendJSON).not.toHaveBeenCalled();
@@ -189,7 +189,7 @@ describe('AttachmentsPanel', () => {
     expect(within(dialog).getByText('Remove this file?')).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove the file' }));
     await waitFor(() =>
-      expect(sendJSON).toHaveBeenCalledWith('cms/doc-vault/doc-1/attachments/att-1', 'DELETE')
+      expect(sendJSON).toHaveBeenCalledWith('cms/doc-vault/doc-1/attachments/0_att-1', 'DELETE')
     );
     await waitFor(() => expect(screen.queryByText('Signed letter.pdf')).toBeNull());
     expect(screen.getByText('No files attached yet.')).toBeTruthy();

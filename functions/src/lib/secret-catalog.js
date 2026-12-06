@@ -571,6 +571,39 @@ export const SECRET_CATALOG = Object.freeze([
       "not configured, and the lab takes no public jobs.",
     probe: null,
   },
+  // Tailscale, the private network the lab host joins (#2140). A read-only
+  // OAuth client (scope devices:core:read) the Tailscale card's Test signs in
+  // with (integrations/connection-probe.js `tailscale`): an OAuth client, not
+  // an API access key, because an access key lasts 90 days at most while an
+  // OAuth client works until it is revoked
+  // (https://tailscale.com/docs/features/oauth-clients and
+  // https://tailscale.com/docs/reference/trust-credentials, read 2026-12-05).
+  // Two secrets, as for Aikido and Podbean. No `probe`, for the same reason
+  // as theirs: the card's own Test is the check, and a refused exchange could
+  // be either value. The lab host's own auth key is NOT here: only the lab
+  // host reads it, so it stays in the lab host's vault (register.js).
+  {
+    setting: "TAILSCALE_CLIENT_ID",
+    secret: "TAILSCALE-CLIENT-ID",
+    section: "labs",
+    label: "Tailscale — client ID",
+    help:
+      "Client ID of a Tailscale OAuth client (admin console, Settings → Trust credentials), " +
+      "made with the Devices Core read scope only. An identifier, paired with the client secret.",
+    probe: null,
+  },
+  {
+    setting: "TAILSCALE_CLIENT_SECRET",
+    secret: "TAILSCALE-CLIENT-SECRET",
+    section: "labs",
+    label: "Tailscale — client secret",
+    help:
+      "Client secret of the same Tailscale OAuth client, shown once when it is made. Lets the " +
+      "Tailscale card check the private network: how many devices it has and whether the lab " +
+      "host is connected. It can only read the device list. Until it is set the card says " +
+      "Tailscale is not configured and everything else still works.",
+    probe: null,
+  },
 ]);
 
 /** Secrets that may be generated rather than pasted, and why only these. */

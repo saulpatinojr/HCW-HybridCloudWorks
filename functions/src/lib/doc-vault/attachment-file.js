@@ -8,8 +8,8 @@
  *
  * ONLY TWO KINDS, TOLD BY THEIR BYTES. A file is a PDF when its bytes start
  * with `%PDF-`, and a Word document when they are a ZIP archive (`PK\3\4`)
- * that holds `[Content_Types].xml` and a `word/` folder, the parts every
- * .docx has. The file name's extension must say the same kind; a file whose
+ * whose index lists `[Content_Types].xml` and `word/document.xml`, the parts
+ * every .docx has, and no macro part. The file name's extension must say the same kind; a file whose
  * name and bytes disagree is refused, so a renamed program or web page is
  * never stored as a document. The stored type is the kind's own, never the
  * type the browser declared.
@@ -21,6 +21,9 @@
  * room for a letter, its PDF and a few supporting papers per document; more
  * than that is a sign the files belong in documents of their own.
  */
+
+import { resolveBlobPath } from '../blob-paths.js';
+import { readZipEntryNames } from './zip-entries.js';
 
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 export const MAX_ATTACHMENTS = 10;
@@ -47,25 +50,68 @@ export const ATTACHMENT_KINDS = Object.freeze({
   }),
 });
 
-/** An attachment id as it arrives in a URL. The ids this code makes are UUIDs. */
+/** An attachment id as it arrives in a URL. */
 export const ATTACHMENT_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
-/** The Cosmos id of an attachment's item. '~' is legal in a Cosmos id and in no document id. */
-export const attachmentDocId = (documentId, attachmentId) => `${documentId}~a${attachmentId}`;
+/**
+ * WHY A FILE HAS A SLOT. A document's files fill numbered slots, 0 to 9, and
+ * a file's item is stored under its slot's id, created only if that id is
+ * free. Two uploads that pick the same slot cannot both be written: the
+ * database refuses the second create (409), whichever server instance sends
+ * it, so the limit holds without trusting a list that another instance may
+ * not have seen yet. The attachment id the page uses is `<slot>_<file id>`,
+ * so a read finds the item from the id alone and still checks the whole id.
+ */
+const SLOTTED_ID = /^(\d)_([A-Za-z0-9-]{1,60})$/;
 
-/** The blob an attachment's bytes are kept in. */
-export const attachmentBlobPath = (documentId, attachmentId, kind) =>
-  `${ATTACHMENT_PREFIX}${documentId}/${attachmentId}.${ATTACHMENT_KINDS[kind].extension}`;
+/** The slot an attachment id names, or -1. */
+export const attachmentSlot = (attachmentId) => {
+  const match = SLOTTED_ID.exec(String(attachmentId));
+  return match ? Number(match[1]) : -1;
+};
+
+/** The attachment id for a file in a slot. */
+export const slottedAttachmentId = (slot, fileId) => `${slot}_${fileId}`;
+
+/** The Cosmos id of a slot's item, or null for an id no slot can hold. '~' is in no document id. */
+export function attachmentDocId(documentId, attachmentId) {
+  const slot = attachmentSlot(attachmentId);
+  return slot >= 0 && slot < MAX_ATTACHMENTS ? `${documentId}~s${slot}` : null;
+}
+
+/**
+ * True when a stored path names a file in the vault's own folder, compared as
+ * storage resolves it: a path that only starts with `doc-vault/` but climbs
+ * out (`doc-vault/../other/x.pdf`) or is spelled another way (`\`, `.`,
+ * `//`) is not one. Every read and delete of an attachment's blob asks this.
+ */
+export const isVaultBlobPath = (path) =>
+  typeof path === 'string' &&
+  path.length > ATTACHMENT_PREFIX.length &&
+  path.startsWith(ATTACHMENT_PREFIX) &&
+  resolveBlobPath(path) === path;
+
+/** The blob a file's bytes are kept in: named by the file id, so a retry in another slot keeps it. */
+export const attachmentBlobPath = (documentId, fileId, kind) =>
+  `${ATTACHMENT_PREFIX}${documentId}/${fileId}.${ATTACHMENT_KINDS[kind].extension}`;
 
 const PDF_MAGIC = Buffer.from('%PDF-', 'latin1');
 const ZIP_MAGIC = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
-const DOCX_PARTS = [Buffer.from('[Content_Types].xml', 'latin1'), Buffer.from('word/', 'latin1')];
+/** The parts every .docx has: the content types and the main document. */
+const DOCX_PARTS = ['[Content_Types].xml', 'word/document.xml'];
 /** The part a macro-enabled Word file (.docm) carries; such a file renamed .docx is refused. */
-const MACRO_PART = Buffer.from('word/vbaProject.bin', 'latin1');
+const isMacroPart = (name) => name.toLowerCase().endsWith('vbaproject.bin');
+
+/** True when the ZIP's own index lists a Word document's parts and no macros. */
+function isWordArchive(bytes) {
+  const names = readZipEntryNames(bytes);
+  return Boolean(names) && DOCX_PARTS.every((part) => names.includes(part)) && !names.some(isMacroPart);
+}
 
 /**
- * The kind a file's bytes are, or null. The names inside a ZIP are stored as
- * plain text in its headers, so a search of the bytes finds them.
+ * The kind a file's bytes are, or null. A Word file is told by the part names
+ * in the ZIP's central directory (zip-entries.js), not by a search of the raw
+ * bytes, so a buffer that only contains those names is refused.
  *
  * @param {Buffer} bytes
  * @returns {'pdf'|'docx'|null}
@@ -73,13 +119,7 @@ const MACRO_PART = Buffer.from('word/vbaProject.bin', 'latin1');
 export function sniffAttachmentKind(bytes) {
   if (!Buffer.isBuffer(bytes) || bytes.length < 8) return null;
   if (bytes.subarray(0, PDF_MAGIC.length).equals(PDF_MAGIC)) return 'pdf';
-  if (
-    bytes.subarray(0, ZIP_MAGIC.length).equals(ZIP_MAGIC) &&
-    DOCX_PARTS.every((part) => bytes.includes(part)) &&
-    !bytes.includes(MACRO_PART)
-  ) {
-    return 'docx';
-  }
+  if (bytes.subarray(0, ZIP_MAGIC.length).equals(ZIP_MAGIC) && isWordArchive(bytes)) return 'docx';
   return null;
 }
 
@@ -107,7 +147,9 @@ export function readAttachmentName(filename) {
       error: `A file name can be at most ${MAX_ATTACHMENT_NAME_CHARS} characters.`,
     };
   }
-  if (hasBadCharacter(name))
+  // A lone surrogate (half of an emoji's UTF-16 pair) cannot be encoded for
+  // the download's header, so it is refused here rather than stored.
+  if (!name.isWellFormed() || hasBadCharacter(name))
     return { error: 'The file name holds a character that is not allowed.' };
   const dot = name.lastIndexOf('.');
   const extension = dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
@@ -127,10 +169,12 @@ export function readAttachmentName(filename) {
  * @returns {string}
  */
 export function contentDisposition(name) {
-  const ascii = String(name)
+  // toWellFormed: a name stored before ill-formed names were refused still downloads.
+  const text = String(name).toWellFormed();
+  const ascii = text
     .replace(/[^\x20-\x7e]/g, '_')
     .replace(/["\\%;]/g, '_');
-  const encoded = encodeURIComponent(String(name)).replace(
+  const encoded = encodeURIComponent(text).replace(
     /['()*]/g,
     (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`
   );
@@ -138,7 +182,8 @@ export function contentDisposition(name) {
 }
 
 /** The stored item for a new attachment. */
-export function buildAttachment({ documentId, attachmentId, name, kind, bytes, adminId, now }) {
+export function buildAttachment({ documentId, slot, fileId, name, kind, bytes, adminId, now }) {
+  const attachmentId = slottedAttachmentId(slot, fileId);
   return {
     id: attachmentDocId(documentId, attachmentId),
     docType: 'attachment',
@@ -148,7 +193,7 @@ export function buildAttachment({ documentId, attachmentId, name, kind, bytes, a
     kind,
     contentType: ATTACHMENT_KINDS[kind].contentType,
     bytes,
-    blobPath: attachmentBlobPath(documentId, attachmentId, kind),
+    blobPath: attachmentBlobPath(documentId, fileId, kind),
     addedAt: now.toISOString(),
     addedBy: adminId,
   };

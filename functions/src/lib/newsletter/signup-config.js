@@ -18,10 +18,8 @@
  * answer is one point read of a small document, and cached), and a short
  * public Cache-Control so an owner's change reaches visitors within minutes.
  */
-import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
-import { presentSetting } from '../platform-settings.js';
+import { createPublicSettingRead } from '../public-setting-read.js';
 import { DEFAULT_NEWSLETTER_SETTINGS, NEWSLETTER_SETTINGS_CONFIG_ID } from './settings.js';
-import { errorFacts } from '../http/error-response.js';
 
 /** Five minutes: long enough to absorb a busy page, short enough for an edit to show. */
 export const SIGNUP_CONFIG_CACHE_SECONDS = 300;
@@ -35,42 +33,21 @@ export const signupConfigFrom = (settings) => ({
 
 export const DEFAULT_SIGNUP_CONFIG = Object.freeze(signupConfigFrom(DEFAULT_NEWSLETTER_SETTINGS));
 
-const answer = (config) => ({
-  status: 200,
-  headers: {
-    'Content-Type': 'application/json',
-    'Cache-Control': `public, max-age=${SIGNUP_CONFIG_CACHE_SECONDS}`,
-  },
-  body: JSON.stringify(config),
-});
-
 /**
+ * GET /api/public/newsletter/signup-config
  * @param {object} deps
  * @param {{ readDoc: Function }} deps.store
  */
 export function createSignupConfigHandler({ store }) {
-  /** GET /api/public/newsletter/signup-config */
-  return async function getSignupConfig(_request, context) {
-    let presented;
-    try {
-      const doc = await store.readDoc(
-        'admin_config',
-        NEWSLETTER_SETTINGS_CONFIG_ID,
-        ADMIN_CONFIG_PARTITION
-      );
-      presented = presentSetting('newsletter-settings', doc);
-    } catch (error) {
-      context?.warn?.(
-        `getSignupConfig: settings read failed, serving the default signup box: ${errorFacts(error)}`
-      );
-      return answer({ ...DEFAULT_SIGNUP_CONFIG });
-    }
-    if (presented.stored === 'invalid') {
-      // The problem names a field, never a stored value, so it is safe to log.
-      context?.warn?.(
-        `getSignupConfig: stored newsletter settings do not validate, serving the default signup box: ${presented.problem}`
-      );
-    }
-    return answer(signupConfigFrom(presented.value));
-  };
+  return createPublicSettingRead({
+    store,
+    setting: 'newsletter-settings',
+    configId: NEWSLETTER_SETTINGS_CONFIG_ID,
+    project: signupConfigFrom,
+    fallback: DEFAULT_SIGNUP_CONFIG,
+    cacheSeconds: SIGNUP_CONFIG_CACHE_SECONDS,
+    logName: 'getSignupConfig',
+    servingWhat: 'the default signup box',
+    settingsWhat: 'newsletter settings',
+  });
 }

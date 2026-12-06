@@ -131,6 +131,14 @@ export const BRANDS = Object.freeze({
     site: 'https://www.hostinger.com',
     approximate: true,
   },
+  // #2140. No brand colour page was read, hence approximate.
+  tailscale: {
+    name: 'Tailscale',
+    color: '#242424',
+    onDark: '#FFFFFF',
+    site: 'https://tailscale.com',
+    approximate: true,
+  },
 });
 
 /**
