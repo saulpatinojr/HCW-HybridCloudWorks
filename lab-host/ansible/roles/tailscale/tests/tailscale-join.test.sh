@@ -247,12 +247,14 @@ check "the key file was under /run, a tmpfs, not on a disk" '[ "$(dirname "$(cat
 check "the key file is gone after the run" '[ ! -e "$(cat "${work}/join.d/keyfile")" ]'
 check "the key is in no argument of any call" '! grep -qF -- "${key}" "${work}/join.d/log"'
 check "the key is nowhere in the run's output" '! grep -qF -- "${key}" "${work}/join.out"'
-for flag in '--advertise-tags=tag:hcw-lab' '--hostname=hcw-lab' '--accept-dns=false' '--accept-routes=false' '--netfilter-mode=off' '--ssh=false' '--timeout=60s'; do
+for flag in '--advertise-tags=tag:hcw-lab' '--hostname=hcw-lab' '--accept-dns=false' '--accept-routes=false' '--netfilter-mode=off' '--ssh=false' '--advertise-exit-node=false' '--advertise-routes=' '--timeout=60s'; do
   check "up carries ${flag}" 'grep -E "^up " "${work}/join.d/log" | grep -qF -- "${flag}"'
 done
 check "nothing turns Tailscale SSH on, advertises a route or an exit node" \
   '! grep -qE -- "--ssh(=true)?( |$)|--advertise-routes=[^ ]|--advertise-exit-node(=true)?( |$)" "${work}/join.d/log"' "$(cat "${work}/join.d/log")"
 check "set holds the same settings" 'grep -E "^set " "${work}/join.d/log" | grep -qF -- "--netfilter-mode=off --ssh=false"'
+check "up and set both clear advertised routes, since set changes only what it is given (review of #2144)" \
+  '[ "$(grep -cE "^(up|set) .*--advertise-routes=( |$)" "${work}/join.d/log")" -ge 2 ]' "$(cat "${work}/join.d/log")"
 check "the forward is tailnet TCP 22 to sshd on 127.0.0.1:22" \
   'grep -qxF -- "serve --bg --yes --tcp=22 tcp://127.0.0.1:22" "${work}/join.d/log"' "$(cat "${work}/join.d/log")"
 check "and the node serves that alone" '[ "$(cat "${work}/join.d/serve.json")" = "{\"TCP\": {\"22\": {\"TCPForward\": \"127.0.0.1:22\"}}}" ]'

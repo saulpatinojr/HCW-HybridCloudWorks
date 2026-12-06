@@ -5,18 +5,24 @@
 # reads it to decide what to change. Both include this file, so the two can
 # never disagree about a node.
 #
-# Ready is: the node reads Running, and tailnet TCP 22 is a plain TCP
-# forward to sshd on the loopback (127.0.0.1:22, or localhost:22, which the
-# CLI may write back). Anything else the node serves does not make it less
+# Ready is: the node reads Running, it is the expected node (it carries the
+# expected tag and its tailnet name starts with the expected host name, the
+# same test join.yml asserts after the join), and tailnet TCP 22 is a plain
+# TCP forward to sshd on the loopback (127.0.0.1:22, or localhost:22, which
+# the CLI may write back). Without the identity part, a stale or hand-joined
+# node in another tailnet could close 22 to the internet before the join
+# refuses it, and leave no way in (review of #2144). Anything else the node serves does not make it less
 # ready; join.yml removes it afterwards, one entry at a time, without
 # touching the 22 forward.
 #
-# Input: tailscale_ssh_path_cli, the CLI to ask. Read-only, so it runs in
+# Inputs: tailscale_ssh_path_cli, the CLI to ask; tailscale_ssh_path_tag and
+# tailscale_ssh_path_hostname, the node it must be. Read-only, so it runs in
 # check mode too. A missing CLI, a daemon that does not answer and output
 # that is not JSON read as not ready.
 #
 # Sets:
 #   tailscale_ssh_path_ready      the answer
+#   tailscale_ssh_path_identity   the node carries the tag and has the name
 #   tailscale_ssh_path_forwarded  the 22 forward is as above, whatever the state
 #   tailscale_ssh_path_on22       the `tailscale serve ... off` arguments that
 #                                 clear something else on 22 (a forward
@@ -51,11 +57,20 @@
              if tailscale_ssh_path_serve_read.rc == 0
                 and (tailscale_ssh_path_serve_read.stdout | default('') | trim) is match('^[{]')
              else {} }}
-        tailscale_ssh_path_state: >-
-          {{ (tailscale_ssh_path_status.stdout | from_json).BackendState | default('')
+        tailscale_ssh_path_status_json: >-
+          {{ (tailscale_ssh_path_status.stdout | from_json)
              if tailscale_ssh_path_status.rc == 0
                 and (tailscale_ssh_path_status.stdout | default('') | trim) is match('^[{]')
-             else '' }}
+             else {} }}
+
+    - name: Read the node's state and whether it is the expected node
+      vars:
+        tailscale_ssh_path_self: "{{ tailscale_ssh_path_status_json.Self | default({}) }}"
+      ansible.builtin.set_fact:
+        tailscale_ssh_path_state: "{{ tailscale_ssh_path_status_json.BackendState | default('') }}"
+        tailscale_ssh_path_identity: >-
+          {{ tailscale_ssh_path_tag in (tailscale_ssh_path_self.Tags | default([]) or [])
+             and (tailscale_ssh_path_self.DNSName | default('')) is match('^' ~ (tailscale_ssh_path_hostname | regex_escape) ~ '[.]') }}
 
     # Port 22's entry is a plain forward: TCPForward to the loopback, and no
     # TLS termination or web handler on it, which sshd could not answer.
@@ -71,7 +86,10 @@
 
     - name: Name what the node serves besides the forward
       ansible.builtin.set_fact:
-        tailscale_ssh_path_ready: "{{ tailscale_ssh_path_state == 'Running' and tailscale_ssh_path_forwarded | bool }}"
+        tailscale_ssh_path_ready: >-
+          {{ tailscale_ssh_path_state == 'Running'
+             and tailscale_ssh_path_identity | bool
+             and tailscale_ssh_path_forwarded | bool }}
         # The `off` forms are Tailscale's: the command that made an entry,
         # with `off` added, every flag kept and the target left out
         # (https://tailscale.com/kb/1242/tailscale-serve, "Turn off").
@@ -115,6 +133,7 @@
     - name: Read tailnet output that cannot be parsed as not ready
       ansible.builtin.set_fact:
         tailscale_ssh_path_ready: false
+        tailscale_ssh_path_identity: false
         tailscale_ssh_path_forwarded: false
         tailscale_ssh_path_serve: {}
         tailscale_ssh_path_on22: []

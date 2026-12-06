@@ -58,6 +58,9 @@ hardening_arc_ssh_wanted: "{{ arc_incoming_ssh_enabled | default(true) }}"
 hardening_tailscale_ssh_path: >-
   {{ (tailscale_enabled | bool) and (tailscale_ssh_public_closed | bool)
      and (tailscale_state | default('present')) == 'present' }}
+# The node that path must be: the one the tailscale role joins.
+hardening_tailscale_tag: "{{ tailscale_tag | default('tag:hcw-lab') }}"
+hardening_tailscale_hostname: "{{ tailscale_hostname | default('hcw-lab') }}"
 # tailscaled's own listeners pass the listener check while Tailscale is on:
 # its UDP port and its peer API on the tailnet address (issue 2140).
 privilege_checks_tailscale_allowed: "{{ tailscale_enabled }}"

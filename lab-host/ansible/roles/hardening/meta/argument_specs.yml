@@ -126,6 +126,18 @@ argument_specs:
         default: /usr/bin/tailscale
         description:
           - The Tailscale CLI, read for hardening_tailscale_ssh_path. The tailscale role's tailscale_cli_path.
+      hardening_tailscale_tag:
+        type: str
+        required: false
+        default: "tag:hcw-lab"
+        description:
+          - The tag the Tailscale node must carry to count for hardening_tailscale_ssh_path. The tailscale role's tailscale_tag.
+      hardening_tailscale_hostname:
+        type: str
+        required: false
+        default: hcw-lab
+        description:
+          - The tailnet host name the node must have to count for hardening_tailscale_ssh_path. The tailscale role's tailscale_hostname.
       hardening_tailscale_ssh_path_tasks:
         type: path
         required: false

@@ -50,6 +50,11 @@ hardening_arc_azcmagent_path: /opt/azcmagent/bin/azcmagent
 hardening_tailscale_ssh_path: false
 # The Tailscale CLI, read for that path; the tailscale role's tailscale_cli_path.
 hardening_tailscale_cli_path: /usr/bin/tailscale
+# The node that path must be: its tag and tailnet host name, the tailscale
+# role's tailscale_tag and tailscale_hostname. A node in the tailnet that is
+# not this one never closes 22 (review of #2144).
+hardening_tailscale_tag: "tag:hcw-lab"
+hardening_tailscale_hostname: hcw-lab
 # What "ready" means for that path, defined once and read by the tailscale
 # role's join too: its tasks/ssh_path.yml, in this repository beside this role.
 hardening_tailscale_ssh_path_tasks: "{{ role_path }}/../tailscale/tasks/ssh_path.yml"

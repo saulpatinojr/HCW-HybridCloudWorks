@@ -179,6 +179,8 @@
   ansible.builtin.include_tasks: ssh_path.yml
   vars:
     tailscale_ssh_path_cli: "{{ tailscale_cli_path }}"
+    tailscale_ssh_path_tag: "{{ tailscale_tag }}"
+    tailscale_ssh_path_hostname: "{{ tailscale_hostname }}"
 
 - name: Remember what the node served before this run
   ansible.builtin.set_fact:
@@ -269,6 +271,8 @@
   ansible.builtin.include_tasks: ssh_path.yml
   vars:
     tailscale_ssh_path_cli: "{{ tailscale_cli_path }}"
+    tailscale_ssh_path_tag: "{{ tailscale_tag }}"
+    tailscale_ssh_path_hostname: "{{ tailscale_hostname }}"
   when:
     - not ansible_check_mode
     - not (tailscale_serve_was_forwarded | bool) or tailscale_serve_extras | length > 0

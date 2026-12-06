@@ -116,6 +116,8 @@
       ansible.builtin.include_tasks: "{{ hardening_tailscale_ssh_path_tasks }}"
       vars:
         tailscale_ssh_path_cli: "{{ hardening_tailscale_cli_path }}"
+        tailscale_ssh_path_tag: "{{ hardening_tailscale_tag }}"
+        tailscale_ssh_path_hostname: "{{ hardening_tailscale_hostname }}"
       when: hardening_tailscale_ssh_path | bool
 
     - name: Keep the tailnet's answer for the gate and the arc role

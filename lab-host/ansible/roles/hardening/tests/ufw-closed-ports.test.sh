@@ -464,7 +464,9 @@ EOF
 chmod 0755 "${work}/bin/tailscale"
 # ts_state STATUS SERVE: what the stub prints for each read.
 ts_state() { printf '%s\n' "$1" > "${work}/ts/status"; printf '%s\n' "$2" > "${work}/ts/serve"; }
-ts_ready() { ts_state '{"BackendState": "Running"}' '{"TCP": {"22": {"TCPForward": "127.0.0.1:22"}}}'; }
+# The expected node: Running, tagged tag:hcw-lab and named hcw-lab.
+me='{"BackendState": "Running", "Self": {"DNSName": "hcw-lab.tailnet-0000.ts.net.", "Tags": ["tag:hcw-lab"]}}'
+ts_ready() { ts_state "${me}" '{"TCP": {"22": {"TCPForward": "127.0.0.1:22"}}}'; }
 tailnet='Port 22 is closed to the internet on this run'
 tson=(-e hardening_tailscale_ssh_path=true -e "hardening_tailscale_cli_path=${work}/bin/tailscale")
 
@@ -476,22 +478,28 @@ check "with the tailnet path off, a ready Tailscale node changes nothing: no age
 run ts-ready "${tson[@]}"
 check "with it on, a node that forwards tailnet SSH to the loopback closes 22 with no Arc agent, and says why" \
   "[ \"\$(rc ts-ready)\" -eq 0 ] && ! admits 22 && says ts-ready '${tailnet}' && says ts-ready '${loopback}'" "$(out ts-ready)"
-ts_state '{"BackendState": "Running"}' '{}'
+ts_state "${me}" '{}'
 run ts-noforward "${tson[@]}"
 check "a node that forwards nothing is not ready: 22 opens as the Arc gate decides" \
   "[ \"\$(rc ts-noforward)\" -eq 0 ] && admits 22 && says ts-noforward '${waits}'" "$(out ts-noforward)"
-ts_state '{"BackendState": "Running"}' '{"TCP": {"22": {"TCPForward": "192.0.2.9:22"}}}'
+ts_state "${me}" '{"TCP": {"22": {"TCPForward": "192.0.2.9:22"}}}'
 run ts-elsewhere "${tson[@]}"
 check "nor is one that forwards 22 somewhere other than the loopback" \
   "[ \"\$(rc ts-elsewhere)\" -eq 0 ] && admits 22" "$(out ts-elsewhere)"
-ts_state '{"BackendState": "Running"}' '{"TCP": {"22": {"TCPForward": "127.0.0.1:22", "TerminateTLS": "hcw-lab.tailnet-0000.ts.net"}}}'
+ts_state "${me}" '{"TCP": {"22": {"TCPForward": "127.0.0.1:22", "TerminateTLS": "hcw-lab.tailnet-0000.ts.net"}}}'
 run ts-tls "${tson[@]}"
 check "nor one that terminates TLS on 22, which sshd cannot answer" \
   "[ \"\$(rc ts-tls)\" -eq 0 ] && admits 22" "$(out ts-tls)"
-ts_state '{"BackendState": "Running"}' '{"TCP": {"22": {"TCPForward": "127.0.0.1:22"}, "8080": {"TCPForward": "127.0.0.1:8080"}}, "AllowFunnel": {"hcw-lab.tailnet-0000.ts.net:443": true}}'
+ts_state "${me}" '{"TCP": {"22": {"TCPForward": "127.0.0.1:22"}, "8080": {"TCPForward": "127.0.0.1:8080"}}, "AllowFunnel": {"hcw-lab.tailnet-0000.ts.net:443": true}}'
 run ts-extra "${tson[@]}"
 check "a node that forwards 22 to the loopback and serves more is ready, as the join reads it (it keeps the 22 forward)" \
   "[ \"\$(rc ts-extra)\" -eq 0 ] && ! admits 22 && says ts-extra '${tailnet}'" "$(out ts-extra)"
+ts_state '{"BackendState": "Running", "Self": {"DNSName": "other-node.tailnet-0000.ts.net.", "Tags": ["tag:hcw-lab"]}}' '{"TCP": {"22": {"TCPForward": "127.0.0.1:22"}}}'
+run ts-othername "${tson[@]}"
+check "nor a node with another tailnet name, however it forwards (review of #2144)" "[ \"\$(rc ts-othername)\" -eq 0 ] && admits 22" "$(out ts-othername)"
+ts_state '{"BackendState": "Running", "Self": {"DNSName": "hcw-lab.tailnet-0000.ts.net.", "Tags": null}}' '{"TCP": {"22": {"TCPForward": "127.0.0.1:22"}}}'
+run ts-untagged "${tson[@]}"
+check "nor an untagged node, as a stale or hand-joined one would be" "[ \"\$(rc ts-untagged)\" -eq 0 ] && admits 22" "$(out ts-untagged)"
 ts_state '{"BackendState": "NeedsLogin"}' '{"TCP": {"22": {"TCPForward": "127.0.0.1:22"}}}'
 run ts-loggedout "${tson[@]}"
 check "nor a node that is logged out" "[ \"\$(rc ts-loggedout)\" -eq 0 ] && admits 22" "$(out ts-loggedout)"

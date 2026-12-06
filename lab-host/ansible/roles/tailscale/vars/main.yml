@@ -23,8 +23,11 @@
 # - --ssh=false: Tailscale SSH stays off. It would answer port 22 in the
 #   tailnet itself and replace sshd's key check with the tailnet's access
 #   rules; sshd, with its pinned key, stays the only SSH server.
-# - --advertise-exit-node=false and no --advertise-routes: the host offers the
-#   tailnet nothing but the forward.
+# - --advertise-exit-node=false and --advertise-routes= (empty): the host
+#   offers the tailnet nothing but the forward. The empty value is written
+#   out on purpose: `tailscale set` changes only the flags it is given, so a
+#   route a reused node state or a hand change left behind would otherwise
+#   stay advertised (review of #2144).
 # - --shields-up=false: shields up refuses every incoming tailnet connection,
 #   the forward included.
 tailscale_up_flags:
@@ -34,6 +37,8 @@ tailscale_up_flags:
   - --accept-routes=false
   - --netfilter-mode=off
   - --ssh=false
+  - --advertise-exit-node=false
+  - --advertise-routes=
   - "--timeout={{ tailscale_up_timeout }}"
 
 tailscale_set_flags:
@@ -43,4 +48,5 @@ tailscale_set_flags:
   - --netfilter-mode=off
   - --ssh=false
   - --advertise-exit-node=false
+  - --advertise-routes=
   - --shields-up=false
