@@ -136,6 +136,8 @@ describe('readHostReferralUrl', () => {
     ['a user name and password', { hostReferralUrl: 'https://user:pass@example.com/r' }],
     ['a zero-width space', { hostReferralUrl: 'https://example.com/a\u200Bb' }],
     ['a soft hyphen', { hostReferralUrl: 'https://example.com/a\u00ADb' }],
+    ['no host name', { hostReferralUrl: 'https://:443/x' }],
+    ['a link that does not parse', { hostReferralUrl: 'https://[bad/x' }],
     ['a link over 2048 characters', { hostReferralUrl: `https://example.com/${'a'.repeat(2048)}` }],
   ])('answers no link for %s', (_label, body) => {
     expect(readHostReferralUrl(body)).toBe('');

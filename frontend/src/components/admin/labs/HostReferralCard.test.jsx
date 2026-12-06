@@ -126,6 +126,8 @@ describe('isSavableReferralUrl', () => {
     ['example.com/r', false],
     ['https://example.com/a b', false],
     ['https://example.com/"x', false],
+    ['https://:443/x', false],
+    ['https://[bad/x', false],
   ])('%j → %s', (value, expected) => {
     expect(isSavableReferralUrl(value)).toBe(expected);
   });

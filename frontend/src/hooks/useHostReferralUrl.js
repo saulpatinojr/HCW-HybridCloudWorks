@@ -45,8 +45,24 @@ export function isHostReferralUrl(link) {
     link.length <= HOST_REFERRAL_MAX_LENGTH &&
     /^https:\/\/[^\s/?#@]+(?:[/?#]|$)/.test(link) &&
     !/[\s<>"'`\\]/.test(link) &&
-    !/[\p{Cc}\p{Cf}]/u.test(link)
+    !/[\p{Cc}\p{Cf}]/u.test(link) &&
+    parsesWithHost(link)
   );
+}
+
+/** Whether the link parses as an https address with a host name, as the server checks. */
+function parsesWithHost(link) {
+  try {
+    const parsed = new URL(link);
+    return (
+      parsed.protocol === 'https:' &&
+      parsed.hostname !== '' &&
+      !parsed.username &&
+      !parsed.password
+    );
+  } catch {
+    return false;
+  }
 }
 
 /** One request per page load; a failure settles on '' rather than retrying. */
