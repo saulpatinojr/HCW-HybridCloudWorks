@@ -113,6 +113,14 @@ export const ENHANCED_PROBES = [
     impact: 'The labs page says the lab is not provisioned.',
     action: 'Seed CODER-URL and CODER-STATUS-TOKEN on Keys.',
   }),
+  // #2140: the private network the lab host joins, read with a read-only
+  // OAuth client (connection-probe.js `tailscale`); changes nothing.
+  fromService('tailscale', {
+    hub: 'enhanced',
+    covers: 'The private network the lab host joins, and whether the lab host is connected to it.',
+    impact: 'The Tailscale card cannot say whether the lab host is on the private network.',
+    action: 'Replace the Tailscale client ID and client secret on Keys.',
+  }),
   fromService('migration-addon', {
     hub: 'enhanced',
     covers: 'Whether the migration add-on answers its health read.',

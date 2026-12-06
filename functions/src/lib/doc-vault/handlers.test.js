@@ -99,7 +99,21 @@ const upload = (call, filename, text, extra = {}) =>
   call('upload', request({ body: { filename, text, ...extra } }));
 
 describe('the guard', () => {
-  const NAMES = ['list', 'create', 'upload', 'get', 'update', 'remove', 'untrash', 'getVersion', 'restoreVersion'];
+  const NAMES = [
+    'list',
+    'create',
+    'upload',
+    'get',
+    'update',
+    'remove',
+    'untrash',
+    'getVersion',
+    'restoreVersion',
+    'listAttachments',
+    'uploadAttachment',
+    'downloadAttachment',
+    'deleteAttachment',
+  ];
 
   it.each(NAMES)('%s needs the publisher role, and a refusal is the answer', async (name) => {
     for (const status of [401, 403]) {
@@ -112,7 +126,7 @@ describe('the guard', () => {
     }
   });
 
-  it('has exactly the nine routes', () => {
+  it('has exactly the thirteen routes', () => {
     expect(Object.keys(setup().handlers).sort()).toEqual([...NAMES].sort());
   });
 });

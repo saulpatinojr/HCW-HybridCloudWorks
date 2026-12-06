@@ -82,12 +82,9 @@ export const SETTING_LABELS = Object.freeze({
 /**
  * Labels the history list shows that are not offered as a filter.
  * `integrations` is listed by the unfiltered read but is not a registry
- * setting, so asking for it would be a 400. `labs-public` is a registry
- * setting only once the server that knows it is deployed; until then the
- * live server answers a 400 for it too. Take it out of this list after
- * that deploy.
+ * setting, so asking for it would be a 400.
  */
-const NOT_FILTERABLE = new Set(['integrations', 'labs-public']);
+const NOT_FILTERABLE = new Set(['integrations']);
 
 /**
  * The names the history route's `?setting=` filter accepts: the server's

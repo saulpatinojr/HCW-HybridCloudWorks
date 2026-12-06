@@ -262,6 +262,10 @@ export const SUGGESTED_SUBSCRIPTIONS = Object.freeze(
     // suggested by itself, so the vendor whose card links here (#1905) is
     // named here: its plan (Free today) is the owner's to record.
     { name: 'Cloudflare', vendor: 'Cloudflare', category: 'infrastructure', link: '' },
+    // Tailscale's OAuth client is in the Hybrid Lab section, which is not
+    // suggested by itself, so the vendor whose card links here (#2140) is
+    // named here: its plan is the owner's to record.
+    { name: 'Tailscale', vendor: 'Tailscale', category: 'infrastructure', link: '' },
   ].map(Object.freeze)
 );
 

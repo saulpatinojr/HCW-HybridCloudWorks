@@ -74,6 +74,8 @@ describe('the service registry', () => {
       // #1905: every Cloudflare key on one card, the admin token tested.
       'Cloudflare',
       'Hybrid Lab (Coder)',
+      // #2140: the private network the lab host joins.
+      'Tailscale',
       'Hostinger',
       // ADR 0035: the first tool add-on, read through the status proxy.
       'Migration add-on',
@@ -192,8 +194,27 @@ describe('the service registry', () => {
       // #1905: free today; a paid plan would be a subscription.
       'cloudflare',
       'hybrid-lab',
+      // #2140: the Free plan, as the owner stated; the ledger keeps the row.
+      'tailscale',
       'hostinger',
     ]);
+  });
+
+  it('puts both Tailscale credentials on one Hybrid Lab card: the OAuth client held and tested, the lab host’s join key listed (#2140)', () => {
+    const card = SERVICES.find((service) => service.id === 'tailscale');
+    expect(card.group).toBe('labs');
+    expect(card.secrets).toEqual(['TAILSCALE-CLIENT-ID', 'TAILSCALE-CLIENT-SECRET']);
+    expect(card.keyGroups).toEqual([
+      {
+        title: 'OAuth client (the site reads the device list with it)',
+        secrets: ['TAILSCALE-CLIENT-ID', 'TAILSCALE-CLIENT-SECRET'],
+      },
+      { title: 'Lab host join key (held by the lab host)', panel: 'tailscaleAuthKey' },
+    ]);
+    expect(typeof card.test).toBe('function');
+    expect(card.cost).toMatch(/Free plan/);
+    expect(card.costOnLedger).toBe(true);
+    expect(card.securityNote).toMatch(/devices:core:read/);
   });
 
   it('lists the sign-ins the hub does not hold as boxes on their vendor’s card, with no key row', () => {
@@ -249,6 +270,7 @@ describe('the service registry', () => {
       'copilotReview',
       'museReader',
       'terraformRunIdentity',
+      'tailscaleAuthKey',
       ...AGENT_KEY_TABS.map((agent) => agentKeyPanel(agent.id)),
     ];
     for (const service of SERVICES.filter((s) => s.keyGroups)) {
@@ -505,12 +527,32 @@ describe('the service registry', () => {
         ['resend', 'resend'],
         ['qlty', 'qlty'],
         ['aikido', 'aikido'],
+        ['tailscale', 'tailscale'],
         ['community-days', 'communityDays'],
       ]) {
         postJSON.mockResolvedValueOnce({ ok: true, status: 200, data: {} });
         await runnerFor(id)();
         expect(postJSON).toHaveBeenLastCalledWith('connectionProbe', { probe });
       }
+    });
+
+    it('says what the Tailscale probe found: the counts and the lab host, never a device name (#2140)', async () => {
+      postJSON.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        data: { devices: 3, online: 2, labHost: 'online' },
+      });
+      await expect(runnerFor('tailscale')()).resolves.toBe(
+        'Connected — 3 device(s), 2 connected; the lab host is connected.'
+      );
+      postJSON.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        data: { devices: 1, online: 1, labHost: 'not-joined' },
+      });
+      await expect(runnerFor('tailscale')()).resolves.toMatch(/has not joined yet/);
+      postJSON.mockResolvedValueOnce({ ok: true, status: 200, data: {} });
+      await expect(runnerFor('tailscale')()).resolves.toBe('Connected to Tailscale.');
     });
 
     it('throws on a refusal instead of reporting Connected', async () => {
@@ -524,6 +566,7 @@ describe('the service registry', () => {
         'youtube',
         'qlty',
         'aikido',
+        'tailscale',
         'replicate',
         'firecrawl',
       ]) {

@@ -177,6 +177,11 @@ describe('lock 1: nothing outside the Doc Vault names its container or its code'
     // as doc-vault-http.js registers them. It reads nothing of the vault's
     // code or container; the handlers behind those routes do.
     'functions/src/lib/agent-content/admin-access.js',
+    // The list of blob folders no shared route may name (RESERVED_BLOB_PREFIXES)
+    // holds `doc-vault/`, where the vault's attached files are kept, so the
+    // editor's upload route and the gallery refuse it. It reads nothing of
+    // the vault's code, container or files.
+    'functions/src/lib/blob-paths.js',
     // The route inventory, the API contract and the function inventory name
     // routes, not the container.
     'functions/function-inventory.json',
@@ -375,7 +380,7 @@ describe('lock 3: no public route serves a vault document, whatever store it rea
 
   it('serves the vault routes to no anonymous caller', () => {
     const vaultRoutes = [...httpRegistrations.values()].filter((o) => o.route.startsWith('cms/doc-vault'));
-    expect(vaultRoutes.length).toBe(6);
+    expect(vaultRoutes.length).toBe(8);
     expect(vaultRoutes.every((o) => !o.route.startsWith('public/'))).toBe(true);
   });
 });

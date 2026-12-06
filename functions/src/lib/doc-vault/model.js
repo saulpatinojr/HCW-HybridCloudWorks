@@ -94,7 +94,14 @@ export const CONTAINER = 'doc_vault';
  */
 export const DOC_VAULT_ROLE = 'publisher';
 
-export const DOC_TYPES = Object.freeze({ document: 'document', version: 'version', salt: 'salt' });
+export const DOC_TYPES = Object.freeze({
+  document: 'document',
+  version: 'version',
+  salt: 'salt',
+  // A .docx or .pdf file kept with a document: the file's name, kind and size
+  // here, the bytes in private blob storage (attachments.js).
+  attachment: 'attachment',
+});
 
 /**
  * The one item of `docType: 'salt'`: a random secret, made the first time a

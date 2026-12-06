@@ -274,6 +274,11 @@ const PUBLIC_ROUTES = new Set([
   // the response carries names and counts, never the URL or the token —
   // lib/labs/coder-status.js.
   "public/labs/coder-status",
+  // The owner's host referral link for the labs pages (owner decision
+  // 2026-12-05). One field, hostReferralUrl, projected by name from
+  // admin_config/labs_public; a read failure answers an empty link, which
+  // hides the line — lib/labs/host-referral.js.
+  "public/labs/host-referral",
   // Anonymous lab submission (#672, ADR 0032 decision 6): the one public
   // route that queues work on the lab host. CLOSED unless
   // LABS_PUBLIC_SUBMISSION_ENABLED is exactly "true" (the owner revised
@@ -986,6 +991,8 @@ describe("the Doc Vault routes", () => {
     "cms/doc-vault/{id}/untrash": ["POST"],
     "cms/doc-vault/{id}/versions/{version}": ["GET"],
     "cms/doc-vault/{id}/restore-version": ["POST"],
+    "cms/doc-vault/{id}/attachments": ["GET", "POST"],
+    "cms/doc-vault/{id}/attachments/{attachmentId}": ["GET", "DELETE"],
   };
 
   it.each(Object.entries(VERBS))(

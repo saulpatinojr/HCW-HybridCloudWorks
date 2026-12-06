@@ -276,6 +276,66 @@ export function MuseReaderNote() {
   );
 }
 
+/** Tailscale's Keys page, where an auth key is made and revoked. */
+export const TAILSCALE_KEYS_URL = 'https://console.tailscale.com/admin/settings/keys';
+
+/** Tailscale's own page on auth keys: their types, their expiry, and what happens when one expires. */
+export const TAILSCALE_AUTH_KEYS_DOCS_URL =
+  'https://tailscale.com/docs/features/access-control/auth-keys';
+
+/** The one line (PowerShell) that stores a new auth key in the lab host's vault, read from the clipboard. */
+export const TAILSCALE_AUTH_KEY_SET_LINE =
+  '(Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_tailscale_auth_key"';
+
+/**
+ * The key the lab host joins the Tailscale network with (#2140). Only the
+ * lab host reads it, so it stays in the lab host's vault and is never copied
+ * to Key Vault ("never add exposure to make a tab work"). The register row is
+ * `lab-tailscale-auth-key`. Tailscale's facts (1 to 90 days, a one-off key
+ * spent on use, a joined device stays joined) are from its auth keys page,
+ * read 2026-12-05.
+ */
+export function TailscaleAuthKeyNote() {
+  return (
+    <ListedCredential
+      intro="A one-time key (an auth key) that lets the lab host join the private network without anyone signing in on it in a browser. It is used once, when the host joins; after that the host stays on the network by itself."
+      facts={{
+        'Stored in': (
+          <>
+            The lab host’s own vault, as <code>vault_tailscale_auth_key</code>. Not in Key Vault, so
+            it is not on the Keys tab: only the lab host reads it, and a copy here would add a way
+            in that nothing needs.
+          </>
+        ),
+        Cost: 'Nothing: auth keys come with every Tailscale plan.',
+        Test: (
+          <>
+            This page cannot test it, because the site does not hold it. The Test on this card is
+            the check that matters: it says whether the lab host is connected.
+          </>
+        ),
+        Replace: (
+          <>
+            Only when the lab host has to join again (a rebuilt host, or a host removed from the
+            network). Make a one-off, pre-approved key on{' '}
+            <External href={TAILSCALE_KEYS_URL}>Tailscale’s Keys page</External>, copy it, then in
+            PowerShell run <code>{TAILSCALE_AUTH_KEY_SET_LINE}</code> and run the lab host’s
+            playbook again.
+          </>
+        ),
+        Expires: (
+          <>
+            An auth key runs out after 1 to 90 days, and a one-off key as soon as it is used, but
+            the host it let in stays on the network (
+            <External href={TAILSCALE_AUTH_KEYS_DOCS_URL}>Tailscale’s page</External>). So nothing
+            is waiting on it and it has no reminder; its row is on the {credentialsTab}.
+          </>
+        ),
+      }}
+    />
+  );
+}
+
 /** The runbook for the agent keys: what each can reach, how to make, rotate and revoke it. */
 export const AGENT_KEYS_RUNBOOK_URL =
   'https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/docs/runbooks/agent-content-api.md';
