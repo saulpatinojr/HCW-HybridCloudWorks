@@ -7,8 +7,10 @@
  * document by the parts this lists. Reading the index, rather than searching
  * the raw bytes for a part's name, means a file that merely contains the text
  * `word/` is not taken for a Word document. Every offset is checked against
- * the buffer before it is read, and every entry's local header must start
- * with the ZIP signature, so a truncated or made-up archive answers null.
+ * the buffer before it is read, and every entry's whole local header, its
+ * name and its stored bytes must sit before the index, so a truncated or
+ * made-up archive answers null. The end record is the one whose comment
+ * reaches the end of the file, so the signature inside a comment is passed over.
  * ZIP64 (archives over 4 GB, far above the 10 MB attachment limit) is not
  * read and answers null.
  *
@@ -33,7 +35,9 @@ function findEndRecord(bytes) {
   const last = bytes.length - END_RECORD_BYTES;
   const first = Math.max(0, last - MAX_COMMENT_BYTES);
   for (let at = last; at >= first; at -= 1) {
-    if (bytes.readUInt32LE(at) === END_RECORD_SIGNATURE) return at;
+    // A comment may itself hold the signature: the real record's comment ends the file.
+    const endsFile = at + END_RECORD_BYTES + bytes.readUInt16LE(at + 20) === bytes.length;
+    if (endsFile && bytes.readUInt32LE(at) === END_RECORD_SIGNATURE) return at;
   }
   return -1;
 }
@@ -47,9 +51,23 @@ function readDirectory(bytes, end) {
   return fits ? { count, offset, limit: offset + size } : null;
 }
 
-/** True when a local file header starts at `at`, before the central directory. */
-const hasLocalHeader = (bytes, at, limit) =>
-  at + 4 <= limit && bytes.readUInt32LE(at) === LOCAL_HEADER_SIGNATURE;
+const LOCAL_HEADER_BYTES = 30;
+
+/**
+ * True when a whole local file header for `name` starts at `at`: its
+ * signature, its own copy of the name, and the header, name, extra field and
+ * the entry's stored bytes (`size`, from the central header, since a local
+ * header may leave its sizes at zero) all before the central directory.
+ */
+function hasLocalEntry(bytes, { at, name, size }, limit) {
+  if (at + LOCAL_HEADER_BYTES > limit || bytes.readUInt32LE(at) !== LOCAL_HEADER_SIGNATURE) {
+    return false;
+  }
+  const nameBytes = bytes.readUInt16LE(at + 26);
+  const start = at + LOCAL_HEADER_BYTES;
+  const end = start + nameBytes + bytes.readUInt16LE(at + 28) + size;
+  return end <= limit && bytes.toString('utf8', start, start + nameBytes) === name;
+}
 
 /** True when a whole central directory header, with a valid signature, starts at `at`. */
 const hasCentralHeader = (bytes, at, directory) =>
@@ -62,10 +80,10 @@ function readEntry(bytes, at, directory) {
   const nameBytes = bytes.readUInt16LE(at + 28);
   const start = at + CENTRAL_HEADER_BYTES;
   const next = start + nameBytes + bytes.readUInt16LE(at + 30) + bytes.readUInt16LE(at + 32);
-  const sound =
-    next <= directory.limit &&
-    hasLocalHeader(bytes, bytes.readUInt32LE(at + 42), directory.offset);
-  return sound ? { name: bytes.toString('utf8', start, start + nameBytes), next } : null;
+  const name = bytes.toString('utf8', start, Math.min(start + nameBytes, directory.limit));
+  const local = { at: bytes.readUInt32LE(at + 42), name, size: bytes.readUInt32LE(at + 20) };
+  const sound = next <= directory.limit && hasLocalEntry(bytes, local, directory.offset);
+  return sound ? { name, next } : null;
 }
 
 /**

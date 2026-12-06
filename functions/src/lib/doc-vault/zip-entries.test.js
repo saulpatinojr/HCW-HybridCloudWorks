@@ -50,6 +50,28 @@ describe('readZipEntryNames', () => {
     expect(readZipEntryNames(huge)).toBeNull();
   });
 
+  it('passes over the end record signature inside a comment', () => {
+    const zip = makeZip(NAMES);
+    const comment = Buffer.concat([Buffer.from([0x50, 0x4b, 0x05, 0x06]), Buffer.alloc(30)]);
+    zip.writeUInt16LE(comment.length, zip.length - 2);
+    expect(readZipEntryNames(Buffer.concat([zip, comment]))).toEqual(NAMES);
+  });
+
+  it('answers null for an index with no real entries behind it', () => {
+    const real = makeZip(NAMES);
+    const directoryAt = real.readUInt32LE(real.length - 22 + 16);
+    // The index and end record of a real archive, behind a bare 4-byte signature.
+    const fake = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), real.subarray(directoryAt)]);
+    fake.writeUInt32LE(4, fake.length - 22 + 16);
+    expect(readZipEntryNames(fake)).toBeNull();
+  });
+
+  it('answers null when a local header names another file than the index', () => {
+    const zip = makeZip(NAMES);
+    zip.write('X', 30, 'latin1');
+    expect(readZipEntryNames(zip)).toBeNull();
+  });
+
   it('answers null when an entry names a local header that is not there', () => {
     const zip = makeZip(NAMES);
     // The first local header's signature, overwritten.
