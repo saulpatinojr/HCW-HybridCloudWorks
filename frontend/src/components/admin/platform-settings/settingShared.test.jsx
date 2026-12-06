@@ -253,6 +253,9 @@ describe('SETTING_LABELS and HISTORY_FILTERABLE (ADR 0033)', () => {
     expect(SETTING_LABELS['content-taxonomy']).toBe('Content types & idea origins');
     expect(SETTING_LABELS.integrations).toMatch(/Sessionize/);
     expect(HISTORY_FILTERABLE).not.toContain('integrations');
+    // A registry setting on the live server since the deploy of 2026-12-06.
+    expect(HISTORY_FILTERABLE).toContain('labs-public');
+    expect(SETTING_LABELS['labs-public']).toBeTruthy();
     expect(HISTORY_FILTERABLE).toContain('content-taxonomy');
     for (const id of HISTORY_FILTERABLE) expect(SETTING_LABELS[id]).toBeTruthy();
   });

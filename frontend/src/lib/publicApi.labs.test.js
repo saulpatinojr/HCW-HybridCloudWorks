@@ -9,6 +9,7 @@ import {
   clearPublicGetCache,
   fetchCoderStatus,
   fetchLabsEstate,
+  fetchLabsHostReferral,
   fetchVisitorSessionStatus,
   startVisitorSession,
   stopVisitorSession,
@@ -68,6 +69,25 @@ describe.each([
       vi.fn(async () => jsonResponse({ success: true }))
     );
     await expect(fetcher()).rejects.toThrow(`${what} response carried no configured flag`);
+  });
+});
+
+describe('fetchLabsHostReferral', () => {
+  it('GETs public/labs/host-referral once and passes the body through', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse({ hostReferralUrl: 'https://example.com/r' }));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await fetchLabsHostReferral()).toEqual({ hostReferralUrl: 'https://example.com/r' });
+    await fetchLabsHostReferral();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toBe('https://api.test/public/labs/host-referral');
+  });
+
+  it('returns null against a server without the route (404)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse({ error: 'Not found' }, 404))
+    );
+    expect(await fetchLabsHostReferral()).toBeNull();
   });
 });
 

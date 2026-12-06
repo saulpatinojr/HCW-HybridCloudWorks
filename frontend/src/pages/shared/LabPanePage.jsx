@@ -15,7 +15,7 @@
  * one-word workspace state (WorkspaceStatusBadge) from the same status read
  * that decides whether the pane opens, and at the end the lab host's
  * referral line (HostReferral, #666), which renders nothing until its link is
- * set. Stop and reset are the workspace's
+ * set on Admin → Labs → Settings. Stop and reset are the workspace's
  * own: the page says where they are and does not pretend to hold them.
  *
  * WHY A PANE. Owner decision 2026-09-28: the lab is reached only through
