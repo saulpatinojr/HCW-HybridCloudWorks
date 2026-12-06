@@ -89,9 +89,6 @@ describe('the repository', () => {
     expect([...HISTORICAL]).toEqual([
       'CHANGELOG.md',
       'docs/history/',
-      'docs/decisions/',
-      'docs/architecture/architecture-review-2026-08.md',
-      'docs/architecture/resource-validation-report.md',
     ]);
   });
 

@@ -88,9 +88,6 @@ export const CURRENT_OWNER_URL = 'https://github.com/saulpatinojr/HCW-HybridClou
 export const HISTORICAL = Object.freeze([
   'CHANGELOG.md',
   'docs/history/',
-  'docs/decisions/',
-  'docs/architecture/architecture-review-2026-08.md',
-  'docs/architecture/resource-validation-report.md',
 ]);
 
 /** Files allowed to carry the old name, and why. Each must still need it. */

@@ -600,7 +600,7 @@ otherwise.
 > One item from §5.7 outlived the phase and is tracked elsewhere: an
 > out-of-account copy of the data, which no Cosmos or storage setting can
 > provide, is part of
-> [issue #231](https://github.com/HybridCloudWorks/HCW-HybridCloudWorks/issues/231)
+> [issue #231](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/231)
 > with the recovery objectives it should be measured against.
 
 > **Rebaselined 2026-08-20 against Site-Main @ `088f458`.** The 2026-08-05 pass (at `07f3123`)

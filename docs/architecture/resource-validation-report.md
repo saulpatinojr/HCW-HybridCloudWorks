@@ -52,7 +52,7 @@ engineering session (no Azure control plane, no HCP Terraform token):
 
 | Layer | Method | Verdict |
 | --- | --- | --- |
-| External deployed surface | `validate-deployed.yml` run [#32083341003](https://github.com/HybridCloudWorks/HCW-HybridCloudWorks/actions/runs/32083341003) from a GitHub-hosted runner | Live and TLS-healthy; **fully shielded by Cloudflare bot challenge**, which also blocks synthetic validation |
+| External deployed surface | `validate-deployed.yml` run [#32083341003](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/32083341003) from a GitHub-hosted runner | Live and TLS-healthy; **fully shielded by Cloudflare bot challenge**, which also blocks synthetic validation |
 | Plan-vs-code parity | Full comparison of `.azure/infrastructure-plan.json` (v0.1-approved) against `infra/*.tf` | **~40% parity by resource count**; plan and implementation have diverged into two independently-evolved documents |
 | Control plane (TFC plan, az inventory) | — | **Not validated — no credentials in this session.** See "What still needs an operator" |
 
@@ -192,7 +192,7 @@ ran a cold-start check. Verification state per control:
 | T-504 Cosmos firewall — GitHub-runner path (`0.0.0.0` sentinel) | **Unverifiable yet**: `heal-computed-properties` fails at Azure login because the `CLIENT_ID` / `TENANT_ID` / `SUBSCRIPTION_ID` repository variables were never set — run history shows this failure on every run predating the hardening (pre-existing provisioning gap, now CHECKLIST §7). One green heal run after setting them is the closing evidence | Applied; pending repo variables |
 | T-505 observability layer | Applied with the same TFC run; alert ladder + forecast + diagnostics live per plan | Applied |
 | T-506 keyless OpenAI | Account replaced with subdomain endpoint, keys off, RBAC grant live (TFC apply evidence); no runtime consumer to probe | Applied |
-| External surface regression | Post-apply `validate-deployed` run [#32090414219](https://github.com/HybridCloudWorks/HCW-HybridCloudWorks/actions/runs/32090414219): byte-identical to the pre-apply baseline — TLS/DNS green, same Cloudflare-challenge 403s (TODO.md unchanged) | **No regression** |
+| External surface regression | Post-apply `validate-deployed` run [#32090414219](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/runs/32090414219): byte-identical to the pre-apply baseline — TLS/DNS green, same Cloudflare-challenge 403s (TODO.md unchanged) | **No regression** |
 | Everything else on `main` | Repository Policy, IaC Validation, CI, CodeQL all green on the latest merges | **Healthy** |
 
 **Remaining to close the loop:** set the three OIDC repository variables (`CLIENT_ID`, `TENANT_ID`,
