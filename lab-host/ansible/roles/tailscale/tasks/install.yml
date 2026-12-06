@@ -1,0 +1,65 @@
+---
+- name: Install the packages the Tailscale repository needs
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - python3-debian
+    state: present
+
+- name: Create the apt keyring directory
+  ansible.builtin.file:
+    path: "{{ tailscale_apt_key_path | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install Tailscale's apt signing key and refuse one that does not match its pinned checksum
+  ansible.builtin.get_url:
+    url: "{{ tailscale_apt_key_url }}"
+    dest: "{{ tailscale_apt_key_path }}"
+    checksum: "{{ tailscale_apt_key_checksum }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Add Tailscale's stable apt repository
+  ansible.builtin.deb822_repository:
+    name: tailscale
+    types:
+      - deb
+    uris: "{{ tailscale_apt_repository_url }}"
+    suites:
+      - "{{ ansible_facts['distribution_release'] }}"
+    components:
+      - main
+    architectures:
+      - amd64
+    signed_by: "{{ tailscale_apt_key_path }}"
+    state: present
+
+- name: Install tailscale at the pinned version
+  ansible.builtin.apt:
+    name: "tailscale={{ tailscale_version }}"
+    state: present
+    update_cache: true
+    install_recommends: false
+    allow_downgrade: true
+    allow_change_held_packages: true
+
+# Retried: dpkg --set-selections does not wait for the dpkg lock (see the
+# docker role's hold task).
+- name: Hold the pinned tailscale package so apt never moves it
+  ansible.builtin.dpkg_selections:
+    name: tailscale
+    selection: hold
+  register: tailscale_hold
+  until: tailscale_hold is succeeded
+  retries: 30
+  delay: 20
+
+- name: Start tailscaled and start it at boot
+  ansible.builtin.systemd_service:
+    name: tailscaled
+    state: started
+    enabled: true

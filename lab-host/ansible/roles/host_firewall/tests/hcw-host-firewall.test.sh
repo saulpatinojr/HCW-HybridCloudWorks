@@ -542,6 +542,10 @@ sandbox4 "sandbox: 172.16.0.0/12 is refused" HCW-REFUSE "hcw: private or reserve
 sandbox4 "sandbox: 10.0.0.0/8 is refused" HCW-REFUSE "hcw: private or reserved, refused" tcp 10.1.2.3 443
 sandbox4 "sandbox: 192.168.0.0/16 is refused" HCW-REFUSE "hcw: private or reserved, refused" tcp 192.168.1.10 443
 sandbox4 "sandbox: 100.64.0.0/10 is refused" HCW-REFUSE "hcw: private or reserved, refused" tcp 100.64.0.1 443
+# The owner's tailnet (issue 2140): its nodes, and its resolver at
+# 100.100.100.100, are in 100.64.0.0/10, so a workspace reaches none of them.
+sandbox4 "sandbox: a tailnet node (in 100.64.0.0/10) is refused" HCW-REFUSE "hcw: private or reserved, refused" tcp 100.101.102.103 22
+sandbox4 "sandbox: the tailnet's resolver, 100.100.100.100, is refused" HCW-REFUSE "hcw: private or reserved, refused" udp 100.100.100.100 53
 sandbox4 "sandbox: the link-local metadata address is refused" HCW-REFUSE "hcw: private or reserved, refused" tcp 169.254.169.254 80
 sandbox4 "sandbox: multicast is refused" HCW-REFUSE "hcw: private or reserved, refused" udp 224.0.0.251 5353
 sandbox4 "sandbox: 240.0.0.0/4 is refused" HCW-REFUSE "hcw: private or reserved, refused" tcp 240.0.0.1 443
@@ -557,6 +561,7 @@ sandbox6 "sandbox v6: SSH to the host's own address is refused" HCW-REFUSE "hcw:
 sandbox6 "sandbox v6: ::1 is refused" HCW-REFUSE "hcw: host-local, refused" tcp ::1 9000
 sandbox6 "sandbox v6: HTTPS on ::1 is refused" HCW-REFUSE "hcw: host-local, refused" tcp ::1 443
 sandbox6 "sandbox v6: fc00::/7 is refused" HCW-REFUSE "hcw: private or reserved, refused" tcp fd00::1 443
+sandbox6 "sandbox v6: a tailnet node (fd7a:115c:a1e0::/48, in fc00::/7) is refused" HCW-REFUSE "hcw: private or reserved, refused" tcp fd7a:115c:a1e0::1:2 22
 sandbox6 "sandbox v6: fe80::/10 is refused" HCW-REFUSE "hcw: private or reserved, refused" tcp fe80::99 443 hcw0
 sandbox6 "sandbox v6: ff00::/8 is refused" HCW-REFUSE "hcw: private or reserved, refused" udp ff02::fb 5353 hcw0
 sandbox6 "sandbox v6: HTTPS to a public address is allowed" RETURN "hcw: web egress" tcp 2001:db8:1::5 443

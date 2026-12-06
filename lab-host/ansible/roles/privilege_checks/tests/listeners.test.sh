@@ -11,7 +11,11 @@
 # - a public port over UDP refused, since only TCP 22, 80 and 443 may listen;
 # - the loopback in every form ss prints (127.0.0.1, 127.0.0.53%lo, ::1,
 #   ::ffff:127.0.0.1) passed;
-# - no listener at all passed, and check mode refuses nothing.
+# - no listener at all passed, and check mode refuses nothing;
+# - tailscaled's UDP sockets and anything on a tailnet address refused while
+#   the tailscale allowance is off, passed while it is on (issue 2140); with it
+#   on, another program's UDP, tailscaled's TCP beyond the tailnet and an
+#   address just past 100.64.0.0/10 still refused.
 #
 # No root and no Docker; ansible-core on PATH. CI runs it in the
 # `lab-host role tests` job.
@@ -141,6 +145,30 @@ check "check mode refuses nothing" '[ "$(rc checkmode)" -eq 0 ]' "$(tail -n 5 "$
 run port22closed "$(fixture port22closed 'tcp LISTEN 0 4096 0.0.0.0:22 0.0.0.0:*')"
 check "with 22 off the public list (#1257), sshd on 0.0.0.0 is refused" \
   '[ "$(rc port22closed)" -ne 0 ] && says port22closed "tcp 0.0.0.0:22"'
+
+# tailscaled's own listeners (issue 2140), as ss -p prints them. Made-up
+# tailnet addresses; 100.100.1.2 and fd7a:115c:a1e0::1:2 are in Tailscale's
+# ranges, 100.128.0.1 just past the IPv4 one.
+tsfix="$(fixture tailscaled \
+  'udp UNCONN 0 0 0.0.0.0:41641 0.0.0.0:* users:(("tailscaled",pid=900,fd=17))' \
+  'udp UNCONN 0 0 [::]:41641 [::]:* users:(("tailscaled",pid=900,fd=18))' \
+  'udp UNCONN 0 0 0.0.0.0:51820 0.0.0.0:* users:(("tailscaled",pid=900,fd=21))' \
+  'tcp LISTEN 0 4096 100.100.1.2:43210 0.0.0.0:* users:(("tailscaled",pid=900,fd=25))' \
+  'tcp LISTEN 0 4096 [fd7a:115c:a1e0::1:2]:43210 [::]:* users:(("tailscaled",pid=900,fd=26))')"
+run ts-off "${tsfix}"
+check "with Tailscale off, tailscaled's listeners are refused like any other" \
+  '[ "$(rc ts-off)" -ne 0 ] && says ts-off "udp 0.0.0.0:41641" && says ts-off "tcp 100.100.1.2:43210"' "named: $(named ts-off)"
+run ts-on "${tsfix}" -e '{"privilege_checks_tailscale_allowed": true}'
+check "with Tailscale on, its UDP sockets and its tailnet-address listeners pass" \
+  '[ "$(rc ts-on)" -eq 0 ]' "$(tail -n 5 "${work}/ts-on.out")"
+
+run ts-other "$(fixture ts-other \
+  'udp UNCONN 0 0 0.0.0.0:5353 0.0.0.0:* users:(("avahi-daemon",pid=700,fd=12))' \
+  'tcp LISTEN 0 4096 0.0.0.0:41641 0.0.0.0:* users:(("tailscaled",pid=900,fd=30))' \
+  'tcp LISTEN 0 4096 100.128.0.1:8080 0.0.0.0:* users:(("python3",pid=800,fd=3))')" \
+  -e '{"privilege_checks_tailscale_allowed": true}'
+check "with Tailscale on, another program's UDP, tailscaled's TCP beyond the tailnet and an address past 100.64.0.0/10 are still refused" \
+  '[ "$(rc ts-other)" -ne 0 ] && [ "$(named ts-other)" = "udp 0.0.0.0:5353, tcp 0.0.0.0:41641, tcp 100.128.0.1:8080" ]' "named: $(named ts-other)"
 
 # Published ports, from the rules that carry them (#1252 review).
 # dnat NAME IPV4_FILE IPV6_FILE: run with no listeners and these DOCKER chains.

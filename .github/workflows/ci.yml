@@ -1364,6 +1364,17 @@ jobs:
       - name: hcw-vault-set test
         run: sudo env "PATH=$PATH" bash roles/vault_tools/tests/hcw-vault-set.test.sh
 
+      # The tailscale role joins the tailnet with a one-time auth key (issue
+      # 2140), so its join is run against a stub tailscale CLI: the key only
+      # in a root-only file passed as file:PATH, never in an argument or the
+      # output, the file deleted on success and failure; the tag, the name,
+      # no DNS, no routes, netfilter off, Tailscale SSH off; tailnet TCP 22
+      # forwarded to sshd on the loopback and nothing else served; a second
+      # run and check mode change nothing; each refusal says what to do. As
+      # root, because the key file is written root:root; no Docker.
+      - name: tailscale-join test
+        run: sudo env "PATH=$PATH" bash roles/tailscale/tests/tailscale-join.test.sh
+
       # /usr/local/sbin/hcw-coder-template-push is handed a token that can
       # publish templates, so the helper the coder role renders is rendered
       # here with the role's defaults (this job's Jinja2) and run against a

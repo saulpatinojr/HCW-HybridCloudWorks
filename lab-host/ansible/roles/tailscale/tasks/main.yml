@@ -1,0 +1,30 @@
+---
+# Off until tailscale_enabled is true (group_vars/all.yml). While it is false
+# the role changes nothing: it does not install tailscaled, and it does not
+# log out a node that has joined, because leaving the tailnet is a decision
+# (tailscale_state: absent, README.md), never a side effect of a switch.
+- name: Refuse a tailscale_state other than present or absent
+  ansible.builtin.assert:
+    that:
+      - tailscale_state in ['present', 'absent']
+    fail_msg: "tailscale_state is '{{ tailscale_state }}'; it is present or absent."
+    quiet: true
+  when: tailscale_enabled | bool
+
+- name: Install tailscale at the pinned version
+  ansible.builtin.import_tasks: install.yml
+  when:
+    - tailscale_enabled | bool
+    - tailscale_state == 'present'
+
+- name: Join the tailnet and forward tailnet SSH to sshd on the loopback
+  ansible.builtin.import_tasks: join.yml
+  when:
+    - tailscale_enabled | bool
+    - tailscale_state == 'present'
+
+- name: Take the host out of the tailnet
+  ansible.builtin.import_tasks: absent.yml
+  when:
+    - tailscale_enabled | bool
+    - tailscale_state == 'absent'

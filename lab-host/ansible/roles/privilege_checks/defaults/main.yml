@@ -21,8 +21,13 @@ privilege_checks_userns_required: "{{ docker_userns_remap | default(true) }}"
 # The lab host's group_vars adds 22 for a run in which the hardening role's
 # Arc gate has sshd listen on every address (Arc SSH not ready yet).
 privilege_checks_public_tcp_ports: [80, 443]
-# How the listeners are read; a test points it at a fixture.
-privilege_checks_listeners_argv: [ss, -H, -l, -n, -t, -u]
+# How the listeners are read; a test points it at a fixture. -p adds the
+# owning process, which the tailscale allowance below reads.
+privilege_checks_listeners_argv: [ss, -H, -l, -n, -t, -u, -p]
+# Whether tailscaled's own listeners pass (tasks/listeners.yml, issue 2140):
+# its UDP sockets on any address, and anything on the node's tailnet address.
+# The lab host's group_vars follows tailscale_enabled.
+privilege_checks_tailscale_allowed: false
 # How the host daemon's published-port rules are read, IPv4 then IPv6; a test
 # points them at fixtures.
 privilege_checks_dnat_argv:

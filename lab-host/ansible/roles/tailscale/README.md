@@ -1,0 +1,137 @@
+# tailscale
+
+A second way for the owner to reach the lab host: over the owner's tailnet
+(the private network Tailscale builds between the owner's own devices)
+instead of the internet (issue 2140). Off until `tailscale_enabled` is true in
+`group_vars/all.yml`; the owner's steps, from the tailnet settings to the
+first `ssh hcw-lab-ts`, are in
+[docs/runbooks/labs-host.md, "Reach the host over Tailscale"](../../../../docs/runbooks/labs-host.md#reach-the-host-over-tailscale).
+
+## What it does
+
+1. Installs `tailscale` from Tailscale's stable apt repository for the running
+   Ubuntu release, at the version pinned in `tailscale_version`, and holds it
+   there. The repository's signing key is refused unless its sha256 matches
+   `tailscale_apt_key_checksum`.
+2. Starts `tailscaled` and starts it at boot.
+3. Reads the node's state. Only when the node is logged out does it read the
+   auth key (`vault_tailscale_auth_key`, from the vault) and run
+   `tailscale up` with it, so a spent one-time key never stops a later run.
+   The key goes into a root-only temporary file passed as
+   `--auth-key=file:PATH`, never onto the command line, where `ps` would show
+   it, and the file is deleted whether the join works or not. The task that
+   writes it is `no_log`.
+4. Joins as `hcw-lab`, tagged `tag:hcw-lab`, and holds the node's settings on
+   every run with `tailscale set` (below).
+5. Reads the node back and fails, saying what to do, unless it is Running,
+   carries the tag and has the name.
+6. Forwards tailnet TCP 22 to sshd on `127.0.0.1:22` with
+   `tailscale serve --bg --tcp=22`, and serves nothing else: any other
+   serve or Funnel entry is reset.
+
+## Why a forward and not a listener
+
+The hardening role's Arc gate has sshd listen on the loopback alone whenever
+Azure Arc SSH is ready, and closes port 22 at ufw. A ufw rule admitting 22 on
+`tailscale0` would reach nothing, because nothing listens there, and moving
+sshd back onto every address would undo #1257. `tailscale serve` takes the
+tailnet connection inside `tailscaled` and opens a new one to sshd on the
+loopback, so:
+
+- sshd keeps listening on the loopback alone, and ufw is not changed;
+- sshd still checks the owner's key: Tailscale SSH (`--ssh`) stays off;
+- a tailnet login reaches sshd from `127.0.0.1`, as an Arc login does, so the
+  `alert-lab-ssh-login` alert does not page for it. The other side of that:
+  in the host's logs a tailnet login and an Arc login look the same.
+
+`tailscale serve` needs HTTPS certificates on in the tailnet (Tailscale's
+[serve documentation](https://tailscale.com/kb/1312/serve), read 2026-12-05).
+Without them the CLI waits on a consent page; the task gives up after
+`tailscale_serve_timeout` seconds and the run says to turn them on.
+
+## What the node takes and offers
+
+Set in `vars/main.yml` (a security decision, not a per-run choice), on `up`
+and again with `tailscale set` every run:
+
+| Setting | Why |
+| --- | --- |
+| `--netfilter-mode=off` | In its default mode tailscaled puts jumps at the top of `INPUT` and `FORWARD` that accept everything on `tailscale0` and everything forwarded out of it ([netfilter modes](https://tailscale.com/docs/reference/netfilter-modes)). That would let the tailnet past ufw, and the host daemon's containers into the tailnet past the add-ons' `DOCKER-USER` rules. Off, ufw and the `host_firewall` chains decide alone. |
+| `--accept-dns=false` | The host keeps systemd-resolved's stub; `host_firewall` refuses any other nameserver. |
+| `--accept-routes=false` | No subnet route from another node is installed. |
+| `--ssh=false` | sshd, with its pinned key, stays the only SSH server. |
+| `--advertise-exit-node=false`, no routes | The host offers the tailnet nothing but the forward. |
+| `--shields-up=false` | Shields up would refuse the forward too. |
+
+The workspaces cannot reach the tailnet: `host_firewall` refuses
+`100.64.0.0/10` and `fc00::/7` (which holds Tailscale's
+`fd7a:115c:a1e0::/48`) to the sandbox user, and its test probes both. Lab
+jobs run with no network. The add-ons' `DOCKER-USER` rules allow them
+Cloudflare on 443 alone. Coder's and Portainer's containers are on the host
+daemon's bridges, whose forwarding Docker accepts, so with netfilter off they
+could open a connection into the tailnet; the tailnet's access rules are what
+stops that, so the runbook's rule gives `tag:hcw-lab` nothing as a source.
+
+## The listener check
+
+`tailscaled` listens on UDP 41641 on every address, opens short-lived UDP
+ports to map it through a router, and runs its peer API on the tailnet
+address. `privilege_checks` lets exactly those through while
+`privilege_checks_tailscale_allowed` (group_vars: `tailscale_enabled`) is on:
+UDP sockets `ss -p` names as `tailscaled`, and anything on a tailnet address.
+TCP that `tailscaled` opens anywhere else is still refused.
+
+## Closing port 22 with the tailnet
+
+`tailscale_ssh_public_closed` (group_vars) makes the hardening role's gate
+close 22 to the internet whenever this node is Running and forwards tailnet
+22 to the loopback, whatever the Arc agent says, and lets the arc role turn
+Arc SSH off (`hardening_tailscale_ssh_path`, read in
+`roles/hardening/tasks/arc_gate.yml` before this role runs, so the run that
+installs Tailscale leaves 22 as the Arc gate decides and the next one
+closes it). Port 22 is already closed while Arc SSH is ready, so it matters
+only without Arc SSH. Turn it on only after `ssh hcw-lab-ts` has worked.
+
+## Taking it off
+
+`-e tailscale_state=absent` with `tailscale_enabled` still true: clears the
+forward, logs out, unholds and purges the package, removes the repository,
+the key and `/var/lib/tailscale`. The node stays listed on the admin
+console's Machines page until the owner removes it there. Then set
+`tailscale_enabled` to false. With `tailscale_enabled` false the role does
+nothing at all, including removing an earlier install.
+
+## Check mode
+
+Reads only. The status and serve reads run in check mode, so the drift check
+sees a node that is logged out or serves something else; the join, `set` and
+the forward do not run.
+
+## Tests
+
+`tests/tailscale-join.test.sh` runs `tasks/join.yml` against a stub
+`tailscale` CLI (as root; CI's `lab-host role tests` job). The tailnet path
+of the Arc gate is in `roles/hardening/tests/ufw-closed-ports.test.sh`; the
+listener allowance in `roles/privilege_checks/tests/listeners.test.sh`.
+
+## Variables
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `tailscale_enabled` | required | Whether the role does anything |
+| `tailscale_version` | required | Package version, the same string for every release |
+| `tailscale_apt_key_checksum` | required | `sha256:<hex>` of the armored repository key |
+| `tailscale_state` | `present` | `absent` takes Tailscale off the host |
+| `tailscale_auth_key` | `vault_tailscale_auth_key` | One-time, pre-approved, tagged auth key; read only to join |
+| `tailscale_hostname` | `hcw-lab` | The node's name in the tailnet |
+| `tailscale_tag` | `tag:hcw-lab` | The tag the key must carry |
+| `tailscale_ssh_port` | `22` | Tailnet port forwarded |
+| `tailscale_ssh_target` | `127.0.0.1:22` | Where it is forwarded |
+| `tailscale_up_timeout` | `60s` | `tailscale up --timeout` |
+| `tailscale_serve_timeout` | `60` | Seconds before the forward is given up |
+| `tailscale_apt_key_url`, `tailscale_apt_key_path`, `tailscale_apt_repository_url`, `tailscale_cli_path`, `tailscale_state_dir` | see `defaults/main.yml` | Paths and sources |
+
+To bump, change `tailscale_version` in `group_vars/all.yml` after reading the
+newest version in both releases' Packages index on
+[pkgs.tailscale.com/stable](https://pkgs.tailscale.com/stable/). The weekly
+pin bump does not move it yet.

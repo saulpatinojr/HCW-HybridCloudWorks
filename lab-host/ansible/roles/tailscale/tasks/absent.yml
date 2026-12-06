@@ -1,0 +1,57 @@
+---
+# tailscale_state absent, with tailscale_enabled true: the host leaves the
+# tailnet and nothing of Tailscale is left on it. The node also stays listed
+# on the Machines page of the Tailscale admin console until the owner removes
+# it there (docs/runbooks/labs-host.md, "Taking Tailscale off the host").
+- name: Find the tailscale CLI
+  ansible.builtin.stat:
+    path: "{{ tailscale_cli_path }}"
+  register: tailscale_cli
+
+# Each answers non-zero on a node that is already logged out or serves
+# nothing, which is the state wanted, so neither fails the run.
+- name: Clear what the node serves to the tailnet
+  ansible.builtin.command:
+    argv: ["{{ tailscale_cli_path }}", serve, reset]
+  register: tailscale_serve_cleared
+  changed_when: tailscale_serve_cleared.rc == 0
+  failed_when: false
+  when: tailscale_cli.stat.exists
+
+- name: Log the node out of the tailnet
+  ansible.builtin.command:
+    argv: ["{{ tailscale_cli_path }}", logout]
+  register: tailscale_logout
+  changed_when: tailscale_logout.rc == 0
+  failed_when: false
+  when: tailscale_cli.stat.exists
+
+# Retried for the dpkg lock, as the hold in install.yml is.
+- name: Release the hold on the tailscale package
+  ansible.builtin.dpkg_selections:
+    name: tailscale
+    selection: install
+  register: tailscale_unhold
+  until: tailscale_unhold is succeeded
+  retries: 30
+  delay: 20
+  when: tailscale_cli.stat.exists
+
+- name: Remove the tailscale package and its configuration
+  ansible.builtin.apt:
+    name: tailscale
+    state: absent
+    purge: true
+
+- name: Remove Tailscale's apt repository
+  ansible.builtin.deb822_repository:
+    name: tailscale
+    state: absent
+
+- name: Remove Tailscale's apt signing key and the node's state
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ tailscale_apt_key_path }}"
+    - "{{ tailscale_state_dir }}"

@@ -1,0 +1,257 @@
+---
+# The join and the forward. Read first, change only what differs, then read
+# back and fail with what to do. tests/tailscale-join.test.sh runs this file
+# against a stub tailscale CLI.
+
+# Read-only, so it runs in check mode too. A daemon that does not answer, or
+# output that is not JSON, reads as Unreadable and stops the run below rather
+# than being taken for either state.
+- name: Read the node's state
+  ansible.builtin.command:
+    argv: ["{{ tailscale_cli_path }}", status, --json]
+  register: tailscale_status
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Read the node's state from its JSON
+  block:
+    - name: Parse the node's state
+      ansible.builtin.set_fact:
+        tailscale_backend_state: >-
+          {{ (tailscale_status.stdout | from_json).BackendState | default('Unreadable')
+             if (tailscale_status.stdout | default('') | trim) is match('^[{]') else 'Unreadable' }}
+  rescue:
+    - name: Read output that is not JSON as Unreadable
+      ansible.builtin.set_fact:
+        tailscale_backend_state: Unreadable
+
+- name: Refuse a node whose state cannot be read
+  ansible.builtin.assert:
+    that:
+      - tailscale_backend_state != 'Unreadable'
+    fail_msg: >-
+      `tailscale status --json` did not answer with the node's state (rc {{ tailscale_status.rc }}),
+      so this run changes nothing in the tailnet. `sudo systemctl status tailscaled` and
+      `sudo journalctl -u tailscaled -n 50` on the host say why.
+    quiet: true
+
+# Device approval is on in the tailnet and this node is waiting for it: the
+# auth key was not pre-approved. Approving it is the owner's click.
+- name: Refuse a node that waits for device approval
+  ansible.builtin.assert:
+    that:
+      - tailscale_backend_state != 'NeedsMachineAuth'
+    fail_msg: >-
+      The node has joined the tailnet but waits for device approval. Approve hcw-lab on the
+      Machines page of the Tailscale admin console, then run bootstrap.sh again; next time make the
+      auth key with Pre-approved on (docs/runbooks/labs-host.md, "Reach the host over Tailscale").
+    quiet: true
+
+# Logged out: a fresh install, a node whose key was removed in the admin
+# console, or one that logged out. Only then is the auth key read, so a spent
+# one-time key never stops a run once the node is in.
+- name: Refuse to join without the auth key
+  ansible.builtin.assert:
+    that:
+      - tailscale_auth_key | length > 0
+    fail_msg: >-
+      tailscale_enabled is true and the node is logged out ({{ tailscale_backend_state }}), and
+      vault_tailscale_auth_key is unset. Make a one-time, pre-approved auth key tagged
+      {{ tailscale_tag }} and set it with hcw-vault-set (docs/runbooks/labs-host.md, "Reach the
+      host over Tailscale"), or set tailscale_enabled to false.
+    quiet: true
+  when: tailscale_backend_state in ['NeedsLogin', 'NoState']
+
+- name: Join the tailnet with the auth key
+  when:
+    - tailscale_backend_state in ['NeedsLogin', 'NoState']
+    - not ansible_check_mode
+  block:
+    - name: Create a private file for the auth key
+      ansible.builtin.tempfile:
+        state: file
+        suffix: .tailscale-auth
+      register: tailscale_auth_file
+
+    # The key goes into a root-only temporary file passed as file:PATH, never
+    # onto the command line, where `ps` would show it; the always: below
+    # deletes the file whether the join succeeds or not.
+    - name: Write the auth key
+      ansible.builtin.copy:
+        dest: "{{ tailscale_auth_file.path }}"
+        content: "{{ tailscale_auth_key | trim }}\n"
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+
+    - name: Run tailscale up with the auth key
+      ansible.builtin.command:
+        argv: "{{ [tailscale_cli_path, 'up', '--auth-key=file:' ~ tailscale_auth_file.path] + tailscale_up_flags }}"
+      register: tailscale_up
+      changed_when: tailscale_up.rc == 0
+
+  # Not a recovery: the run still stops, and the always: below still deletes
+  # the file. The rescue only says what to do next. Ansible prints the failed
+  # task's own output above this message.
+  rescue:
+    - name: Stop, with the host not in the tailnet
+      ansible.builtin.fail:
+        msg: >-
+          Joining the tailnet stopped at "{{ ansible_failed_task.name }}", so the host is not in
+          it. The auth key file is deleted next all the same. A key that is spent, expired or
+          revoked, or one without the tag {{ tailscale_tag }}, fails here: make a new one and set
+          it with hcw-vault-set (docs/runbooks/labs-host.md, "Reach the host over Tailscale").
+
+  always:
+    - name: Delete the auth key file
+      ansible.builtin.file:
+        path: "{{ tailscale_auth_file.path }}"
+        state: absent
+      when: tailscale_auth_file.path is defined
+
+# Logged in but down (someone ran `tailscale down`): up again with the same
+# settings. The node's own key is used; no auth key is read.
+- name: Bring a stopped node up again
+  ansible.builtin.command:
+    argv: "{{ [tailscale_cli_path, 'up'] + tailscale_up_flags }}"
+  register: tailscale_up_again
+  changed_when: tailscale_up_again.rc == 0
+  when:
+    - tailscale_backend_state == 'Stopped'
+    - not ansible_check_mode
+
+# The settings, every run, on a node that is in: the join set them, and this
+# puts back any changed by hand since. `tailscale set` changes only what it is
+# given and prints nothing either way, so it cannot say whether anything
+# changed; it reports ok, and it does not run in check mode.
+- name: Hold the node's settings
+  ansible.builtin.command:
+    argv: "{{ [tailscale_cli_path, 'set'] + tailscale_set_flags }}"
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Read the node's state after the join
+  ansible.builtin.command:
+    argv: ["{{ tailscale_cli_path }}", status, --json]
+  register: tailscale_status_after
+  changed_when: false
+  check_mode: false
+  until: >-
+    tailscale_status_after.rc == 0
+    and (tailscale_status_after.stdout | default('') | trim) is match('^[{]')
+    and (tailscale_status_after.stdout | from_json).BackendState | default('') == 'Running'
+  retries: 6
+  delay: 5
+  when: not ansible_check_mode
+
+- name: Assert the node is in the tailnet, tagged and named as expected
+  vars:
+    tailscale_self: "{{ (tailscale_status_after.stdout | from_json).Self | default({}) }}"
+    tailscale_state_after: "{{ (tailscale_status_after.stdout | from_json).BackendState | default('nothing') }}"
+    tailscale_tagged: "{{ tailscale_tag in (tailscale_self.Tags | default([])) }}"
+    tailscale_named: >-
+      {{ (tailscale_self.DNSName | default('')) is match('^' ~ (tailscale_hostname | regex_escape) ~ '[.]') }}
+  ansible.builtin.assert:
+    that:
+      - tailscale_state_after == 'Running'
+      - tailscale_tagged | bool
+      - tailscale_named | bool
+    fail_msg: >-
+      After the join the node reads {{ tailscale_state_after }},
+      {{ 'carries the tag ' if tailscale_tagged | bool else 'does not carry the tag ' }}{{ tailscale_tag }},
+      and {{ 'has the name ' if tailscale_named | bool else 'was given another name than ' }}{{ tailscale_hostname }}.
+      A missing tag means the auth key was made without it; another name means an older node
+      still holds {{ tailscale_hostname }}: remove that one on the Machines page of the Tailscale
+      admin console (docs/runbooks/labs-host.md, "Reach the host over Tailscale").
+    success_msg: Tailscale is up as {{ tailscale_hostname }}, tagged {{ tailscale_tag }}.
+  when: not ansible_check_mode
+
+# The forward. Read in check mode too, so the drift check sees a difference
+# even though it changes nothing.
+- name: Read what the node serves to the tailnet
+  ansible.builtin.command:
+    argv: ["{{ tailscale_cli_path }}", serve, status, --json]
+  register: tailscale_serve_status
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# Exactly one thing: tailnet TCP 22 to sshd on the loopback. A web handler,
+# a funnel or any other port found here was not made by this role, and the
+# set below resets it. The CLI may write the target back as it was given or
+# with localhost, so both spellings of the loopback are read as the same.
+- name: Decide whether the forward is as it should be
+  ansible.builtin.set_fact:
+    tailscale_serve_ok: >-
+      {{ tailscale_serve_status.rc == 0
+         and (tailscale_serve_status.stdout | default('') | trim) is match('^[{]')
+         and ((tailscale_serve_status.stdout | from_json).TCP | default({}) | dict2items | map(attribute='key') | map('string') | list)
+             == [tailscale_ssh_port | string]
+         and ((tailscale_serve_status.stdout | from_json).TCP[tailscale_ssh_port | string].TCPForward | default(''))
+             in [tailscale_ssh_target, tailscale_ssh_target | regex_replace('^127[.]0[.]0[.]1:', 'localhost:')]
+         and not ((tailscale_serve_status.stdout | from_json).Web | default({}))
+         and not ((tailscale_serve_status.stdout | from_json).AllowFunnel | default({})) }}
+
+- name: Forward tailnet SSH to sshd on the loopback, and nothing else
+  when:
+    - not (tailscale_serve_ok | bool)
+    - not ansible_check_mode
+  block:
+    - name: Clear what the node serves
+      ansible.builtin.command:
+        argv: ["{{ tailscale_cli_path }}", serve, reset]
+      register: tailscale_serve_reset
+      changed_when: tailscale_serve_reset.rc == 0
+
+    - name: Forward tailnet TCP to sshd on the loopback
+      ansible.builtin.command:
+        argv:
+          - "{{ tailscale_cli_path }}"
+          - serve
+          - --bg
+          - --yes
+          - "--tcp={{ tailscale_ssh_port }}"
+          - "tcp://{{ tailscale_ssh_target }}"
+      register: tailscale_serve_set
+      changed_when: tailscale_serve_set.rc == 0
+      timeout: "{{ tailscale_serve_timeout }}"
+
+  rescue:
+    - name: Stop, with tailnet SSH not forwarded
+      ansible.builtin.fail:
+        msg: >-
+          Forwarding tailnet SSH stopped at "{{ ansible_failed_task.name }}". The host is in the
+          tailnet but answers nothing on it. The serve command waits on a consent page while
+          HTTPS certificates are off in the tailnet: turn them on under DNS in the Tailscale admin
+          console, then run bootstrap.sh again (docs/runbooks/labs-host.md, "Reach the host over
+          Tailscale"). Port 22 to the internet and Azure Arc SSH are unchanged.
+
+- name: Read what the node serves after the change
+  ansible.builtin.command:
+    argv: ["{{ tailscale_cli_path }}", serve, status, --json]
+  register: tailscale_serve_after
+  changed_when: false
+  when:
+    - not (tailscale_serve_ok | bool)
+    - not ansible_check_mode
+
+- name: Assert the node forwards tailnet SSH and serves nothing else
+  vars:
+    tailscale_serve_now: "{{ tailscale_serve_after.stdout | default('{}') | from_json }}"
+  ansible.builtin.assert:
+    that:
+      - (tailscale_serve_now.TCP | default({}) | dict2items | map(attribute='key') | map('string') | list) == [tailscale_ssh_port | string]
+      - >-
+        (tailscale_serve_now.TCP[tailscale_ssh_port | string].TCPForward | default(''))
+        in [tailscale_ssh_target, tailscale_ssh_target | regex_replace('^127[.]0[.]0[.]1:', 'localhost:')]
+      - not (tailscale_serve_now.Web | default({}))
+      - not (tailscale_serve_now.AllowFunnel | default({}))
+    fail_msg: >-
+      After the change the node serves {{ tailscale_serve_now }}, not tailnet TCP {{ tailscale_ssh_port }}
+      to {{ tailscale_ssh_target }} alone. `sudo tailscale serve status` on the host shows it.
+    quiet: true
+  when:
+    - not (tailscale_serve_ok | bool)
+    - not ansible_check_mode

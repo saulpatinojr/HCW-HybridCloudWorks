@@ -1,7 +1,8 @@
 # Labs host — desktop access and Azure Arc onboarding
 
 How to reach the Hostinger lab host from a desktop over SSH and VS Code (the
-first section); how to run one of three fixed commands on it through Azure
+first section); how to reach it over the owner's Tailscale tailnet instead
+("Reach the host over Tailscale", issue 2140); how to run one of three fixed commands on it through Azure
 Arc from a GitHub Actions workflow, without the SSH key ("Run a fixed
 command on the host through Azure Arc", #1590); how to reinstall it, and what the first `bootstrap.sh` run
 checks before it changes anything; how the lab agent goes live, which is one
@@ -530,6 +531,206 @@ Console**, signed in as `root`.
    `Connect-Lab.ps1 -Arc`): run `bootstrap.sh` as in "Closing port 22: the
    first run". It deletes the rule and binds sshd to the loopback again, and
    fails rather than leave the rule if it cannot.
+
+## Reach the host over Tailscale
+
+Tailscale builds a private network, a tailnet, between the devices you sign
+in to it. With the `tailscale` role on (issue 2140), the lab host joins your
+tailnet as `hcw-lab`, and `ssh hcw-lab-ts` reaches it from any of your own
+devices without the internet's port 22 and without Azure Arc. It is a second
+way in beside Arc SSH, not a replacement: everything in "Connect through
+Azure Arc" keeps working.
+
+How it works, in short. The host runs `tailscaled`, which holds the tailnet
+connection. When one of your devices opens port 22 on `hcw-lab` in the
+tailnet, `tailscaled` hands the connection to sshd on the host's loopback,
+the same place Arc's relay hands it. sshd still checks your key
+(`~/.ssh/hcw-lab_ed25519`) and still lets in `hcwadmin` alone. The host adds
+no firewall rule, takes no DNS or routes from the tailnet, and offers the
+tailnet nothing else. The details are in
+[`lab-host/ansible/roles/tailscale/README.md`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/lab-host/ansible/roles/tailscale/README.md).
+
+Two things to know first:
+
+- **The host is tagged `tag:hcw-lab`.** A tagged device belongs to the tag,
+  not to you, so its key does not expire and it does not count as one of
+  your devices in the tailnet's rules. Step 2 uses that to let your devices
+  reach the host while the host reaches none of yours
+  ([Tailscale: tags](https://tailscale.com/kb/1068/tags)).
+- **A login over the tailnet looks like an Arc login** in the host's logs:
+  both reach sshd from `127.0.0.1`. So the `alert-lab-ssh-login` alert does
+  not page for either.
+
+### Turning it on
+
+Steps 1 to 4 are in the Tailscale admin console, signed in as the tailnet's
+owner. Step 5 stores the key on the host. Steps 6 to 10 turn the role on and
+check it.
+
+1. **Make the tag.** Open the access controls,
+   https://console.tailscale.com/admin/acls/file, and add this to the policy
+   file (inside the outer `{ }`, beside the other top-level entries; if a
+   `"tagOwners"` entry is already there, add the one line inside it instead).
+   It says that only the tailnet's admins may give a device the tag:
+
+   ```json
+   "tagOwners": {
+     "tag:hcw-lab": ["autogroup:admin"],
+   },
+   ```
+
+   Press **Save**. Success is the page saving with no red error.
+2. **Let your devices reach the host, and the host reach nothing.** In the
+   same file, find `"grants"`. If it still holds Tailscale's starting rule,
+   which lets every device reach every other, `{"src": ["*"], "dst": ["*"],
+   "ip": ["*"]}`, replace that one rule with the first line below. It keeps
+   every one of your own devices reaching each other as before, and leaves
+   tagged devices such as the host out. Then add the second line, which lets
+   your devices open SSH on the host:
+
+   ```json
+   {"src": ["autogroup:member"], "dst": ["*"], "ip": ["*"]},
+   {"src": ["autogroup:member"], "dst": ["tag:hcw-lab"], "ip": ["tcp:22"]},
+   ```
+
+   Do not add any rule with `tag:hcw-lab` as its `src`. Press **Save**. If
+   your file has rules of its own instead of the starting one, keep them,
+   add the second line, and check that none of them names `*` or
+   `tag:hcw-lab` as a source for the host. (The first line's `dst` `*`
+   covers the host too, which is fine: only your own devices are its
+   source.)
+3. **Turn on MagicDNS and HTTPS certificates.** Open the DNS page,
+   https://console.tailscale.com/admin/dns. Turn on **MagicDNS** if it is
+   off (it lets your devices find the host by the name `hcw-lab`), then,
+   further down, **Enable HTTPS**. The host's SSH forward is a Tailscale
+   "serve" entry, and Tailscale only allows those with HTTPS certificates on
+   ([Tailscale: serve](https://tailscale.com/kb/1312/serve)). Nothing is
+   published to the internet by this: Funnel, which would, stays off.
+4. **Make a one-time auth key.** Open
+   https://console.tailscale.com/admin/settings/keys and press **Generate
+   auth key...**. Fill the form exactly so:
+
+   | Field | Value |
+   | --- | --- |
+   | Description | `hcw-lab lab host, one-time join` |
+   | Reusable | **off** |
+   | Expiration | `1` day (the key is spent at the join anyway) |
+   | Ephemeral | **off** (an ephemeral node is removed when it goes offline) |
+   | Pre-approved | **on** (so the host is not left waiting for device approval) |
+   | Tags | **on**, and choose `tag:hcw-lab` |
+
+   Press **Generate key**, then **Copy**. The key is shown once. Do not
+   paste it anywhere but step 5: not in chat, an issue or a file
+   ([Tailscale: auth keys](https://tailscale.com/kb/1085/auth-keys)).
+5. **Store the key in the host's vault.** With the key on the clipboard,
+   PowerShell, on a desktop where `ssh hcw-lab` already works through Arc:
+
+   ```powershell
+   (Get-Clipboard -Raw) | ssh hcw-lab "sudo -n /usr/local/sbin/hcw-vault-set vault_tailscale_auth_key"
+   ```
+
+   Success is `hcw-vault-set: set vault_tailscale_auth_key (value not
+   shown)`, followed by the names of the keys in the vault. Then clear the
+   clipboard (copy something else).
+6. **Turn the role on.** It is one line in
+   [`lab-host/ansible/group_vars/all.yml`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/lab-host/ansible/group_vars/all.yml):
+   `tailscale_enabled: false` becomes `tailscale_enabled: true`, in a pull
+   request. Ask a session to "turn Tailscale on for the lab host"; it opens
+   and merges that pull request.
+7. **Run the playbook** once the pull request has merged. PowerShell, from
+   a desktop where `ssh hcw-lab` works:
+
+   ```powershell
+   ssh -t hcw-lab "sudo /opt/hcw-src/lab-host/bootstrap.sh"
+   ```
+
+   Success is a recap with `failed=0` and the line `Tailscale is up as
+   hcw-lab, tagged tag:hcw-lab.` If it stops instead, its message says what
+   to change: a key that is spent, expired or made without the tag (make a
+   new one, step 4 and 5, and run again); the node waiting for device
+   approval (approve `hcw-lab` on
+   https://console.tailscale.com/admin/machines, and make the next key
+   pre-approved); another name than `hcw-lab` (an older `hcw-lab` is still
+   on the Machines page: remove it there and run again); or HTTPS
+   certificates off (step 3). The host keeps Arc SSH whatever happens here.
+8. **Put Tailscale on your desktop**, if it is not there yet, from
+   https://tailscale.com/download, and sign in to the same tailnet. Then,
+   PowerShell, this lists `hcw-lab` with a `100.` address and `tagged-devices`
+   as its owner:
+
+   ```powershell
+   tailscale status
+   ```
+9. **Give the desktop a name for the tailnet path.** PowerShell, one line.
+   It adds a `Host hcw-lab-ts` block to your SSH configuration after a
+   dated backup, and does nothing if the block is already there.
+   `Connect-Lab.ps1` keeps managing its own `Host hcw-lab` block and leaves
+   this one alone:
+
+   ```powershell
+   $c = Join-Path $HOME '.ssh\config'; if (Select-String -Path $c -Pattern '^Host hcw-lab-ts$' -Quiet) { 'hcw-lab-ts is already in the SSH configuration' } else { Copy-Item $c ('{0}.bak-{1}' -f $c, (Get-Date -Format yyyyMMddHHmmss)); Add-Content -Path $c -Value "`nHost hcw-lab-ts`n  HostName hcw-lab`n  User hcwadmin`n  IdentityFile ~/.ssh/hcw-lab_ed25519`n  IdentitiesOnly yes"; 'Added Host hcw-lab-ts' }
+   ```
+
+   Success is `Added Host hcw-lab-ts`. On a desktop that has never run
+   `Connect-Lab.ps1` there is no key and no configuration file yet: run it
+   first ("Connect from a desktop").
+10. **Connect over the tailnet.** First read the host's key fingerprint
+    through Arc, PowerShell:
+
+    ```powershell
+    ssh hcw-lab "ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub"
+    ```
+
+    Then connect over the tailnet, PowerShell:
+
+    ```powershell
+    ssh hcw-lab-ts hostname
+    ```
+
+    The first time, ssh asks whether to trust the host and shows an
+    `ED25519 key fingerprint is SHA256:...`. Answer `yes` only if it is the
+    same `SHA256:...` the first command printed; if it differs, answer `no`
+    and stop. Success is the host's name. VS Code's **Remote - SSH** now
+    lists `hcw-lab-ts` beside `hcw-lab`.
+
+### Closing port 22 with the tailnet
+
+Port 22 is already closed to the internet while Arc SSH is ready, so this
+is not needed today. It matters on a host where Arc SSH is not ready (a
+rebuilt one, or one whose agent has Expired), where the hardening role's
+gate otherwise leaves 22 open. With `tailscale_ssh_public_closed: true` in
+`group_vars/all.yml`, a run that finds the node in the tailnet and
+forwarding SSH closes 22 and keeps sshd on the loopback, whatever the Arc
+agent says, and the arc role lets Arc SSH be turned off. Turn it on (a
+one-line pull request, as in step 6) only after `ssh hcw-lab-ts hostname`
+has worked, and run the playbook as in step 7. Success is a recap with
+`failed=0` and a line beginning `Port 22 is closed to the internet on this
+run`. If the tailnet path then breaks while Arc SSH is not ready, hPanel's
+Web Console is the way back, as in "When Arc SSH is down".
+
+### Changing the key
+
+The auth key is only read while the host is logged out of the tailnet, so a
+spent key in the vault does no harm. A new one is needed only after the host
+was removed from the tailnet, or rebuilt: steps 4, 5 and 7.
+
+### Taking Tailscale off the host
+
+1. Run the playbook with the role told to remove itself, PowerShell:
+
+   ```powershell
+   ssh -t hcw-lab "sudo /opt/hcw-src/lab-host/bootstrap.sh -e tailscale_state=absent"
+   ```
+
+   It logs the host out, removes the package, its repository and its key,
+   and deletes `/var/lib/tailscale`. Success is a recap with `failed=0`.
+2. Remove `hcw-lab` on https://console.tailscale.com/admin/machines (its
+   **...** menu, **Remove**).
+3. Ask a session to set `tailscale_enabled` back to `false` (and
+   `tailscale_ssh_public_closed` to `false` if it was on), then run the
+   playbook as in step 7.
+4. Delete the `Host hcw-lab-ts` block from `$HOME\.ssh\config` on each
+   desktop, in any editor.
 
 ## Run a fixed command on the host through Azure Arc
 

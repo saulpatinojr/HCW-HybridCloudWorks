@@ -1,0 +1,46 @@
+---
+# The node's settings. Not meant to be overridden, which is why they are vars
+# and not defaults: what the host takes from the tailnet and offers it is a
+# security decision made in a reviewed pull request (issue 2140), never per
+# run. The flags are the ones Tailscale's CLI reference lists for
+# `tailscale up` and `tailscale set`
+# (https://tailscale.com/docs/reference/tailscale-cli, read 2026-12-05).
+#
+# - --accept-dns=false: the host keeps systemd-resolved's stub as its only
+#   nameserver. The host_firewall role refuses a resolv.conf that names any
+#   other, and the sandbox's DNS depends on it.
+# - --accept-routes=false: no subnet route another node advertises is
+#   installed on the host.
+# - --netfilter-mode=off: tailscaled writes no iptables rule. In its default
+#   mode it puts jumps at the top of INPUT and FORWARD that accept everything
+#   arriving on tailscale0 and everything forwarded out of it, and puts them
+#   back on top when moved (https://tailscale.com/docs/reference/netfilter-modes,
+#   read 2026-12-05). That would let the tailnet past ufw, and the host
+#   daemon's containers into the tailnet past the add-ons' DOCKER-USER rules.
+#   Off, ufw and the host_firewall chains decide alone, as they do for every
+#   other interface. Nothing is lost: the host routes nothing, and the SSH
+#   forward is taken by tailscaled itself, not by the kernel.
+# - --ssh=false: Tailscale SSH stays off. It would answer port 22 in the
+#   tailnet itself and replace sshd's key check with the tailnet's access
+#   rules; sshd, with its pinned key, stays the only SSH server.
+# - --advertise-exit-node=false and no --advertise-routes: the host offers the
+#   tailnet nothing but the forward.
+# - --shields-up=false: shields up refuses every incoming tailnet connection,
+#   the forward included.
+tailscale_up_flags:
+  - "--advertise-tags={{ tailscale_tag }}"
+  - "--hostname={{ tailscale_hostname }}"
+  - --accept-dns=false
+  - --accept-routes=false
+  - --netfilter-mode=off
+  - --ssh=false
+  - "--timeout={{ tailscale_up_timeout }}"
+
+tailscale_set_flags:
+  - "--hostname={{ tailscale_hostname }}"
+  - --accept-dns=false
+  - --accept-routes=false
+  - --netfilter-mode=off
+  - --ssh=false
+  - --advertise-exit-node=false
+  - --shields-up=false

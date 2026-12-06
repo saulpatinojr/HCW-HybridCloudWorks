@@ -42,6 +42,14 @@ hardening_ssh_arc_gate: false
 hardening_arc_ssh_wanted: true
 # The Arc agent's CLI, read for that gate; the arc role's arc_azcmagent_path.
 hardening_arc_azcmagent_path: /opt/azcmagent/bin/azcmagent
+# A second way to close 22 (issue 2140): a Tailscale node that is in the
+# tailnet and forwards tailnet TCP 22 to sshd on the loopback closes it too,
+# whatever the Arc agent reads. Read only with the Arc gate on and 22 in the
+# closed list; group_vars follows tailscale_enabled and
+# tailscale_ssh_public_closed.
+hardening_tailscale_ssh_path: false
+# The Tailscale CLI, read for that path; the tailscale role's tailscale_cli_path.
+hardening_tailscale_cli_path: /usr/bin/tailscale
 # Whether sshd listens on the loopback alone (#1257). With the Arc gate on,
 # tasks/arc_gate.yml sets it from the agent on every run, as it does port 22;
 # this default holds only with the gate off or 22 not in the closed list.

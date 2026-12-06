@@ -12,6 +12,15 @@
 # 127.0.0.53%lo:53, [::ffff:127.0.0.1]:4317, *:443 or 0.0.0.0:22. The
 # address is everything before the last colon, its brackets and %interface
 # removed; loopback is 127.0.0.0/8, ::1 or an IPv4-mapped 127 address.
+#
+# While the tailscale role is on (privilege_checks_tailscale_allowed, issue
+# 2140) two more pass. A listener on the node's own tailnet address
+# (100.64.0.0/10, or Tailscale's fd7a:115c:a1e0::/48), which only the tailnet
+# reaches: tailscaled's peer API. And a UDP socket on any address that ss's
+# seventh field (-p) says tailscaled owns: its WireGuard port, 41641, and the
+# short-lived ports it opens to map that port through a router. TCP owned by
+# tailscaled on any other address is still refused: the SSH forward is taken
+# inside tailscaled and opens no kernel socket.
 
 - name: Read every listening TCP and UDP socket
   ansible.builtin.command:
@@ -30,7 +39,12 @@
       {%-   set port = fields[4] | regex_replace('^.*:([^:]*)$', '\\1') -%}
       {%-   set loopback = host is match('^(127\\.|::1$|::ffff:127\\.)') -%}
       {%-   set public = fields[0] == 'tcp' and (port | int) in privilege_checks_public_tcp_ports -%}
-      {%-   if not loopback and not public -%}
+      {%-   set owner = fields[6] if fields | length > 6 else '' -%}
+      {%-   set tailnet = (privilege_checks_tailscale_allowed | bool)
+                          and (host is match('^100\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.')
+                               or host is match('^fd7a:115c:a1e0:', ignorecase=true)
+                               or (fields[0] == 'udp' and owner is search('[(][(]"tailscaled",'))) -%}
+      {%-   if not loopback and not public and not tailnet -%}
       {%-     set _ = exposed.append(fields[0] ~ ' ' ~ fields[4]) -%}
       {%-   endif -%}
       {%- endfor -%}
