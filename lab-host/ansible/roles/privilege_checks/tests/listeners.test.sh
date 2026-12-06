@@ -155,12 +155,14 @@ tsfix="$(fixture tailscaled \
   'udp UNCONN 0 0 [::]:41641 [::]:* users:(("tailscaled",pid=900,fd=18))' \
   'udp UNCONN 0 0 0.0.0.0:51820 0.0.0.0:* users:(("tailscaled",pid=900,fd=21))' \
   'tcp LISTEN 0 4096 100.100.1.2:43210 0.0.0.0:* users:(("tailscaled",pid=900,fd=25))' \
-  'tcp LISTEN 0 4096 [fd7a:115c:a1e0::1:2]:43210 [::]:* users:(("tailscaled",pid=900,fd=26))')"
+  'tcp LISTEN 0 4096 [fd7a:115c:a1e0::1:2]:43210 [::]:* users:(("tailscaled",pid=900,fd=26))' \
+  'tcp LISTEN 0 4096 [fd7a:115c:a1e0::1:2]%tailscale0:22 [::]:* users:(("tailscaled",pid=900,fd=27))' \
+  'tcp LISTEN 0 4096 100.100.1.2%tailscale0:22 0.0.0.0:* users:(("tailscaled",pid=900,fd=28))')"
 run ts-off "${tsfix}"
 check "with Tailscale off, tailscaled's listeners are refused like any other" \
   '[ "$(rc ts-off)" -ne 0 ] && says ts-off "udp 0.0.0.0:41641" && says ts-off "tcp 100.100.1.2:43210"' "named: $(named ts-off)"
 run ts-on "${tsfix}" -e '{"privilege_checks_tailscale_allowed": true}'
-check "with Tailscale on, its UDP sockets and its tailnet-address listeners pass" \
+check "with Tailscale on, its UDP sockets and its tailnet-address listeners pass, the SSH forward with its %tailscale0 included" \
   '[ "$(rc ts-on)" -eq 0 ]' "$(tail -n 5 "${work}/ts-on.out")"
 
 run ts-other "$(fixture ts-other \
@@ -168,10 +170,11 @@ run ts-other "$(fixture ts-other \
   'tcp LISTEN 0 4096 0.0.0.0:41641 0.0.0.0:* users:(("tailscaled",pid=900,fd=30))' \
   'tcp LISTEN 0 4096 100.128.0.1:8080 0.0.0.0:* users:(("python3",pid=800,fd=3))' \
   'tcp LISTEN 0 4096 100.100.1.2:8081 0.0.0.0:* users:(("python3",pid=801,fd=3))' \
-  'udp UNCONN 0 0 [fd7a:115c:a1e0::1:2]:5354 [::]:* users:(("python3",pid=802,fd=4))')" \
+  'udp UNCONN 0 0 [fd7a:115c:a1e0::1:2]:5354 [::]:* users:(("python3",pid=802,fd=4))' \
+  'tcp LISTEN 0 4096 [fd7a:115c:a1e0::1:2]%tailscale0:2222 [::]:* users:(("python3",pid=803,fd=5))')" \
   -e '{"privilege_checks_tailscale_allowed": true}'
 check "with Tailscale on, another program's UDP, tailscaled's TCP beyond the tailnet, an address past 100.64.0.0/10 and another program on a tailnet address are still refused" \
-  '[ "$(rc ts-other)" -ne 0 ] && [ "$(named ts-other)" = "udp 0.0.0.0:5353, tcp 0.0.0.0:41641, tcp 100.128.0.1:8080, tcp 100.100.1.2:8081, udp [fd7a:115c:a1e0::1:2]:5354" ]' "named: $(named ts-other)"
+  '[ "$(rc ts-other)" -ne 0 ] && [ "$(named ts-other)" = "udp 0.0.0.0:5353, tcp 0.0.0.0:41641, tcp 100.128.0.1:8080, tcp 100.100.1.2:8081, udp [fd7a:115c:a1e0::1:2]:5354, tcp [fd7a:115c:a1e0::1:2]%tailscale0:2222" ]' "named: $(named ts-other)"
 
 # Published ports, from the rules that carry them (#1252 review).
 # dnat NAME IPV4_FILE IPV6_FILE: run with no listeners and these DOCKER chains.
