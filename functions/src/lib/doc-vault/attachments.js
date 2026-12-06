@@ -173,15 +173,19 @@ async function storeAttachment(deps, { taken, build, bytes }) {
 /**
  * A document deleted for good (or moved to Trash) while the file was on its
  * way: take the file out again, so nothing is left that no document names.
- * Answers the refusal. A read that fails is not taken for a document that
- * went: the error goes up and the request fails as 500, and the file stays,
- * named by its item (Remove takes it out once the store answers again).
+ * A document's id comes from its category and title, so one deleted for good
+ * and made again with the same title has the same id: it is told apart by
+ * when it was created, and the file meant for the old one is not kept on the
+ * new one. Answers the refusal. A read that fails is not taken for a document
+ * that went: the error goes up and the request fails as 500, and the file
+ * stays, named by its item (Remove takes it out once the store answers again).
  */
-async function refuseIfDocumentWent(deps, id, item) {
-  const now = await readStored(deps, id, DOC_TYPES.document);
-  if (now && !now.deletedAt) return;
+async function refuseIfDocumentWent(deps, doc, item) {
+  const now = await readStored(deps, doc.id, DOC_TYPES.document);
+  const same = now && now.createdAt === doc.createdAt;
+  if (same && !now.deletedAt) return;
   await removeAttachment(deps, item).catch(() => {});
-  refuseIf(!now && NOT_FOUND);
+  refuseIf(!same && NOT_FOUND);
   refuseIf(IN_TRASH);
 }
 
@@ -220,7 +224,7 @@ async function uploadAttachment(deps, { request, context, user }) {
     });
   const taken = new Set(listed.map((row) => attachmentSlot(row.attachmentId)));
   const item = await storeAttachment(deps, { taken, build, bytes });
-  await refuseIfDocumentWent(deps, id, item);
+  await refuseIfDocumentWent(deps, doc, item);
   await audit(deps, 'doc_vault_attachment_added', { user, context, doc, item });
   return json(201, { ok: true, attachment: toAttachmentView(item) });
 }

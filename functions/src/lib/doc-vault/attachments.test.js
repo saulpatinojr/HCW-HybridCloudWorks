@@ -410,6 +410,21 @@ describe('attaching a file', () => {
     expect(res.body.attachment.id).toMatch(/^1_/);
   });
 
+  it('does not keep a file on a document made again under the same id while the file was on its way', async () => {
+    const { attach, call, doc, store, blobs } = await setup();
+    // While the bytes are stored, the document is deleted for good and made again
+    // with the same title: the same id, a later creation time.
+    blobs.uploadBlob.mockImplementationOnce(async (container, path, bytes) => {
+      blobs.blobs.set(path, { body: Buffer.from(bytes) });
+      const stored = store.docs.get(doc.id);
+      store.docs.set(doc.id, { ...stored, createdAt: '2026-12-05T12:30:00.000Z' });
+    });
+    const res = await attach('a.pdf', PDF);
+    expect(res.status).toBe(404);
+    expect(blobs.blobs.size).toBe(0);
+    expect((await call('listAttachments', request({ id: doc.id }))).body.attachments).toEqual([]);
+  });
+
   it('refuses a document that is not there, or in Trash', async () => {
     const { attach, call, doc } = await setup();
     expect((await attach('a.pdf', PDF, 'no-such-doc')).status).toBe(404);
