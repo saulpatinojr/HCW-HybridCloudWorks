@@ -8,6 +8,9 @@
     path: "{{ tailscale_cli_path }}"
   register: tailscale_cli
 
+- name: Refuse to leave the tailnet without another way into the host
+  ansible.builtin.import_tasks: absent_guard.yml
+
 # Each answers non-zero on a node that is already logged out or serves
 # nothing, which is the state wanted, so neither fails the run.
 - name: Clear what the node serves to the tailnet
@@ -25,6 +28,49 @@
   changed_when: tailscale_logout.rc == 0
   failed_when: false
   when: tailscale_cli.stat.exists
+
+# The container rule goes with the node (tasks/forward_guard.yml): ufw's hook
+# first, so a reload cannot put it back, then the rule, then the unit and the
+# script. A script that is not there means the rule was never put in.
+- name: Stop ufw putting the container rule back
+  ansible.builtin.blockinfile:
+    path: "{{ tailscale_ufw_after_init }}"
+    marker: "# {mark} HCW tailscale forward guard (roles/tailscale)"
+    state: absent
+
+- name: Find the script that keeps containers out of the tailnet
+  ansible.builtin.stat:
+    path: "{{ tailscale_forward_guard_script }}"
+  register: tailscale_forward_guard_stat
+
+- name: Remove the rule that keeps containers out of the tailnet
+  ansible.builtin.command:
+    argv: ["{{ tailscale_forward_guard_script }}", remove]
+  register: tailscale_forward_guard_removed
+  changed_when: tailscale_forward_guard_removed.stdout | length > 0
+  when: tailscale_forward_guard_stat.stat.exists
+
+- name: Disable the unit that put the rule back at boot
+  ansible.builtin.systemd_service:
+    name: "{{ tailscale_forward_guard_unit }}.service"
+    enabled: false
+  register: tailscale_forward_guard_disabled
+  failed_when:
+    - tailscale_forward_guard_disabled is failed
+    - "'Could not find the requested service' not in (tailscale_forward_guard_disabled.msg | default(''))"
+
+- name: Remove the unit and the script
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "/etc/systemd/system/{{ tailscale_forward_guard_unit }}.service"
+    - "{{ tailscale_forward_guard_script }}"
+  register: tailscale_forward_guard_files
+
+- name: Let systemd forget the unit
+  ansible.builtin.systemd_service:
+    daemon_reload: "{{ tailscale_forward_guard_files is changed }}"
 
 # Retried for the dpkg lock, as the hold in install.yml is.
 - name: Release the hold on the tailscale package

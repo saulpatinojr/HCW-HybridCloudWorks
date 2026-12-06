@@ -28,6 +28,12 @@
 #   out on purpose: `tailscale set` changes only the flags it is given, so a
 #   route a reused node state or a hand change left behind would otherwise
 #   stay advertised (review of #2144).
+# - --exit-node= (empty): the host sends nothing through another node. An
+#   exit node, once selected (by hand, or kept in a reused node state), would
+#   carry all of the host's internet traffic, the lab jobs' and the
+#   containers' included, through that node. Written out empty on both
+#   commands for the same reason as --advertise-routes=: `tailscale set`
+#   leaves a flag it is not given as it was (review of #2144).
 # - --shields-up=false: shields up refuses every incoming tailnet connection,
 #   the forward included.
 tailscale_up_flags:
@@ -39,6 +45,7 @@ tailscale_up_flags:
   - --ssh=false
   - --advertise-exit-node=false
   - --advertise-routes=
+  - --exit-node=
   - "--timeout={{ tailscale_up_timeout }}"
 
 tailscale_set_flags:
@@ -49,4 +56,12 @@ tailscale_set_flags:
   - --ssh=false
   - --advertise-exit-node=false
   - --advertise-routes=
+  - --exit-node=
   - --shields-up=false
+
+# The script and unit that keep the host daemon's containers out of the
+# tailnet (tasks/forward_guard.yml), and ufw's hook that runs the script after
+# every load of ufw's rules.
+tailscale_forward_guard_script: /usr/local/libexec/hcw-tailscale-forward-guard
+tailscale_forward_guard_unit: hcw-tailscale-forward-guard
+tailscale_ufw_after_init: /etc/ufw/after.init

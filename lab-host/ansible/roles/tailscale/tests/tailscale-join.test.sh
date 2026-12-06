@@ -19,7 +19,9 @@
 #   that fails stops the run with the forward in place;
 # - check mode changes nothing and reports what it would change, and on a
 #   host without the package, through main.yml, reports "would install"
-#   instead of failing.
+#   instead of failing;
+# - taking the node out (../tasks/absent_guard.yml) is refused unless the
+#   hardening role's Arc gate leaves another way in on the same run.
 #
 # No Docker and no tailscaled; ansible-core on PATH. As root, because the
 # role writes the key file root:root. CI runs it in the `lab-host role tests`
@@ -247,7 +249,7 @@ check "the key file was under /run, a tmpfs, not on a disk" '[ "$(dirname "$(cat
 check "the key file is gone after the run" '[ ! -e "$(cat "${work}/join.d/keyfile")" ]'
 check "the key is in no argument of any call" '! grep -qF -- "${key}" "${work}/join.d/log"'
 check "the key is nowhere in the run's output" '! grep -qF -- "${key}" "${work}/join.out"'
-for flag in '--advertise-tags=tag:hcw-lab' '--hostname=hcw-lab' '--accept-dns=false' '--accept-routes=false' '--netfilter-mode=off' '--ssh=false' '--advertise-exit-node=false' '--advertise-routes=' '--timeout=60s'; do
+for flag in '--advertise-tags=tag:hcw-lab' '--hostname=hcw-lab' '--accept-dns=false' '--accept-routes=false' '--netfilter-mode=off' '--ssh=false' '--advertise-exit-node=false' '--advertise-routes=' '--exit-node=' '--timeout=60s'; do
   check "up carries ${flag}" 'grep -E "^up " "${work}/join.d/log" | grep -qF -- "${flag}"'
 done
 check "nothing turns Tailscale SSH on, advertises a route or an exit node" \
@@ -255,6 +257,8 @@ check "nothing turns Tailscale SSH on, advertises a route or an exit node" \
 check "set holds the same settings" 'grep -E "^set " "${work}/join.d/log" | grep -qF -- "--netfilter-mode=off --ssh=false"'
 check "up and set both clear advertised routes, since set changes only what it is given (review of #2144)" \
   '[ "$(grep -cE "^(up|set) .*--advertise-routes=( |$)" "${work}/join.d/log")" -ge 2 ]' "$(cat "${work}/join.d/log")"
+check "up and set both clear a selected exit node, for the same reason (review of #2144)" \
+  '[ "$(grep -E "^up " "${work}/join.d/log" | grep -cE -- "--exit-node=( |$)")" -ge 1 ] && [ "$(grep -E "^set " "${work}/join.d/log" | grep -cE -- "--exit-node=( |$)")" -ge 1 ] && ! grep -qE -- "--exit-node=[^ ]" "${work}/join.d/log"' "$(cat "${work}/join.d/log")"
 check "the forward is tailnet TCP 22 to sshd on 127.0.0.1:22" \
   'grep -qxF -- "serve --bg --yes --tcp=22 tcp://127.0.0.1:22" "${work}/join.d/log"' "$(cat "${work}/join.d/log")"
 check "and the node serves that alone" '[ "$(cat "${work}/join.d/serve.json")" = "{\"TCP\": {\"22\": {\"TCPForward\": \"127.0.0.1:22\"}}}" ]'
@@ -427,6 +431,58 @@ set -e
 check "check mode on a host without the package says it would install, as one change, and passes" \
   '[ "$(rc notinstalled)" -eq 0 ] && says notinstalled "A real run would install tailscale 1.0.0" && [ "$(changed notinstalled)" = 1 ]' \
   "$(tail -n 30 "${work}/notinstalled.out")"
+
+# 19. Taking the node out (tailscale_state absent) stops before `serve reset`
+#     and the logout unless this run leaves another way in, as the hardening
+#     role's Arc gate decided it (review of #2144). tasks/absent_guard.yml runs
+#     on its own here, with the gate's facts given: absent.yml itself purges a
+#     package, which a test cannot do.
+cat > "${work}/guard-play.yml" <<EOF
+- name: Run the removal guard with the Arc gate's facts given
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    tailscale_cli:
+      stat:
+        exists: true
+  tasks:
+    - name: The guard
+      ansible.builtin.import_tasks: ${role}/tasks/absent_guard.yml
+EOF
+guard() {
+  local name="$1"
+  shift
+  set +e
+  ANSIBLE_NOCOLOR=1 ANSIBLE_LOCALHOST_WARNING=0 ANSIBLE_INVENTORY_UNPARSED_WARNING=0 \
+    ansible-playbook -i localhost, "${work}/guard-play.yml" "$@" > "${work}/${name}.out" 2>&1
+  echo $? > "${work}/${name}.rc"
+  set -e
+}
+guard guard-hold -e '{"hardening_ufw_ssh_gate": "hold", "hardening_ufw_allow_now": [443], "hardening_sshd_loopback_only": true}'
+check "removal is refused while the Arc agent is Disconnected and 22 stays closed, saying what to do" \
+  '[ "$(rc guard-hold)" -ne 0 ] && says guard-hold "this run leaves no other way into the host" && says guard-hold "When Arc SSH is down"' \
+  "$(tail -n 20 "${work}/guard-hold.out")"
+guard guard-none
+check "removal is refused when the hardening role's gate did not run" \
+  '[ "$(rc guard-none)" -ne 0 ] && says guard-none "the Arc gate reads '"'"'not run'"'"'"' \
+  "$(tail -n 20 "${work}/guard-none.out")"
+guard guard-open-loopback -e '{"hardening_ufw_ssh_gate": "open", "hardening_ufw_allow_now": [22, 443], "hardening_sshd_loopback_only": true}'
+check "removal is refused when 22 is open at ufw but sshd listens on the loopback alone" \
+  '[ "$(rc guard-open-loopback)" -ne 0 ]' "$(tail -n 20 "${work}/guard-open-loopback.out")"
+guard guard-arc -e '{"hardening_ufw_ssh_gate": "close", "hardening_ufw_allow_now": [443], "hardening_sshd_loopback_only": true}'
+check "removal goes ahead when Azure Arc SSH is ready" \
+  '[ "$(rc guard-arc)" -eq 0 ]' "$(tail -n 20 "${work}/guard-arc.out")"
+guard guard-open -e '{"hardening_ufw_ssh_gate": "open", "hardening_ufw_allow_now": [22, 443], "hardening_sshd_loopback_only": false}'
+check "removal goes ahead when this run opens 22 and sshd listens on every address" \
+  '[ "$(rc guard-open)" -eq 0 ]' "$(tail -n 20 "${work}/guard-open.out")"
+guard guard-nocli -e '{"tailscale_cli": {"stat": {"exists": false}}}'
+check "with no CLI there is no node to lose, and the guard passes" \
+  '[ "$(rc guard-nocli)" -eq 0 ]' "$(tail -n 20 "${work}/guard-nocli.out")"
+absent_tasks="$(grep -n 'name:' "${role}/tasks/absent.yml")"
+check "absent.yml runs the guard before serve reset and the logout" \
+  '[ "$(grep -n "absent_guard.yml" "${role}/tasks/absent.yml" | cut -d: -f1)" -lt "$(grep -n "serve, reset" "${role}/tasks/absent.yml" | cut -d: -f1)" ]' \
+  "${absent_tasks}"
 
 if [ "${failed}" -eq 0 ]; then
   echo "tailscale-join.test.sh: all ${passed} checks passed"

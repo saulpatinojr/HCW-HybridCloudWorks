@@ -811,8 +811,17 @@ was removed from the tailnet, or rebuilt: steps 4, 5 and 7.
    ssh -t hcw-lab "sudo /opt/hcw-src/lab-host/bootstrap.sh -e tailscale_state=absent"
    ```
 
-   It logs the host out, removes the package, its repository and its key,
-   and deletes `/var/lib/tailscale`. Success is a recap with `failed=0`.
+   It logs the host out, removes the rule that keeps containers out of the
+   tailnet, removes the package, its repository and its key, and deletes
+   `/var/lib/tailscale`. Success is a recap with `failed=0`.
+
+   It first checks that the host keeps another way in once the tailnet is
+   gone, because that path may be the only one: Azure Arc SSH must be ready,
+   or the run must be one that opens port 22 to the internet. If the run
+   stops at **Refuse to leave the tailnet without another way into the
+   host**, nothing has changed and the tailnet path still works: follow
+   [When Arc SSH is down](#when-arc-ssh-is-down) until Arc SSH works, then
+   run this step again.
 2. Remove `hcw-lab` on https://console.tailscale.com/admin/machines (its
    **...** menu, **Remove**).
 3. Ask a session to set `tailscale_enabled` back to `false` (and

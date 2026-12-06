@@ -28,8 +28,8 @@
   ansible.builtin.debug:
     msg: >-
       Tailscale is not installed. A real run would install tailscale {{ tailscale_version }},
-      join the tailnet as {{ tailscale_hostname }} and forward tailnet TCP 22 to sshd on
-      127.0.0.1:22.
+      refuse container traffic into the tailnet, join the tailnet as {{ tailscale_hostname }}
+      and forward tailnet TCP 22 to sshd on 127.0.0.1:22.
   changed_when: true
   when:
     - tailscale_enabled | bool
@@ -39,6 +39,14 @@
 
 - name: Install tailscale at the pinned version
   ansible.builtin.import_tasks: install.yml
+  when:
+    - tailscale_enabled | bool
+    - tailscale_state == 'present'
+    - not ansible_check_mode or tailscale_cli.stat.exists
+
+# Before the join, so no container flow reaches the tailnet once it is up.
+- name: Keep the host daemon's containers out of the tailnet
+  ansible.builtin.import_tasks: forward_guard.yml
   when:
     - tailscale_enabled | bool
     - tailscale_state == 'present'

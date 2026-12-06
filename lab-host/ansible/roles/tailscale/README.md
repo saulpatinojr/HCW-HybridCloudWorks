@@ -67,6 +67,7 @@ and again with `tailscale set` every run:
 | `--accept-routes=false` | No subnet route from another node is installed. |
 | `--ssh=false` | sshd, with its pinned key, stays the only SSH server. |
 | `--advertise-exit-node=false`, no routes | The host offers the tailnet nothing but the forward. |
+| `--exit-node=` (empty) | The host sends nothing through another node: an exit node would carry all its internet traffic. Written out empty on `up` and `set`, as `--advertise-routes=` is, because `set` leaves a flag it is not given as it was. |
 | `--shields-up=false` | Shields up would refuse the forward too. |
 
 The workspaces cannot reach the tailnet: `host_firewall` refuses
@@ -75,8 +76,23 @@ The workspaces cannot reach the tailnet: `host_firewall` refuses
 jobs run with no network. The add-ons' `DOCKER-USER` rules allow them
 Cloudflare on 443 alone. Coder's and Portainer's containers are on the host
 daemon's bridges, whose forwarding Docker accepts, so with netfilter off they
-could open a connection into the tailnet; the tailnet's access rules are what
-stops that, so the runbook's rule gives `tag:hcw-lab` nothing as a source.
+could otherwise open a connection into the tailnet. This role stops that on
+the host: a `DOCKER-USER` rule, first in the chain, refuses every forwarded
+flow out through `tailscale0`, for IPv4 and for IPv6 where the kernel has it
+(`files/hcw-tailscale-forward-guard`, put in before the join). The tailnet's
+access rules stop it a second time: the runbook's rule gives `tag:hcw-lab`
+nothing as a source.
+
+The rule is kept in three places, because ufw's `after.rules` cannot hold it:
+ufw loads that file with `iptables-restore -n`, and the add-ons' block in it
+declares `DOCKER-USER`, which empties the chain on every load. A second block
+there would empty the add-ons' rules in turn, or fail ufw's whole load on a
+host without the add-ons. So the rule is put in by every run; again by
+`/etc/ufw/after.init`, ufw's own hook, after every ufw start and `ufw
+reload`; and at boot by `hcw-tailscale-forward-guard.service`, after ufw and
+before Docker and tailscaled. The rule carries its own comment and the
+script removes only that exact rule, and the addons role's clear script
+removes only rules with its own comment, so neither removes the other's.
 
 ## The listener check
 
@@ -105,8 +121,19 @@ only without Arc SSH. Turn it on only after `ssh hcw-lab-ts` has worked.
 ## Taking it off
 
 `-e tailscale_state=absent` with `tailscale_enabled` still true: clears the
-forward, logs out, unholds and purges the package, removes the repository,
-the key and `/var/lib/tailscale`. The node stays listed on the admin
+forward, logs out, removes the container rule with its hook, unit and script,
+unholds and purges the package, removes the repository, the key and
+`/var/lib/tailscale`.
+
+The run first checks that the host keeps another way in, because without the
+tailnet the host may have none: with 22 closed to the internet and sshd on
+the loopback alone, a removal could leave no way to log in. It goes ahead
+only when the hardening role's Arc gate, which has already decided this
+run's port 22, reads Azure Arc SSH as ready (`close`), or opens 22 at ufw
+with sshd on every address (`open`). On an absent run the gate reads Arc
+alone, so a host whose Arc agent reads Disconnected (`hold`) is refused
+before anything is changed in the tailnet, with what to do: make Arc SSH
+ready first (`tasks/absent_guard.yml`). The node stays listed on the admin
 console's Machines page until the owner removes it there. Then set
 `tailscale_enabled` to false. With `tailscale_enabled` false the role does
 nothing at all, including removing an earlier install.
@@ -124,7 +151,10 @@ join, `set` and the forward do not run.
 ## Tests
 
 `tests/tailscale-join.test.sh` runs `tasks/join.yml` against a stub
-`tailscale` CLI (as root; CI's `lab-host role tests` job). The tailnet path
+`tailscale` CLI (as root; CI's `lab-host role tests` job), and the removal
+guard with the gate's facts given. `tests/hcw-tailscale-forward-guard.test.sh`
+runs the container rule's script against real iptables in a network
+namespace of its own, beside the addons role's rules. The tailnet path
 of the Arc gate is in `roles/hardening/tests/ufw-closed-ports.test.sh`; the
 listener allowance in `roles/privilege_checks/tests/listeners.test.sh`.
 

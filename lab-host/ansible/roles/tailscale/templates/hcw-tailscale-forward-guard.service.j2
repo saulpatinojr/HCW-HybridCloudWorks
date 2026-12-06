@@ -1,0 +1,23 @@
+# {{ ansible_managed }}
+# Puts back, at boot, the DOCKER-USER rule that refuses container traffic
+# leaving through tailscale0 (roles/tailscale; #2140, review of #2144). After
+# ufw, whose after.rules load would flush a DOCKER-USER chain declared before
+# it, and before the network, Docker and tailscaled start, so no container
+# flow reaches the tailnet in between. If it fails, hcw-unit-failed@ says so
+# (alert-lab-unit-failed).
+[Unit]
+Description=HCW Tailscale: no container traffic into the tailnet
+Documentation=man:iptables(8)
+DefaultDependencies=no
+Wants=network-pre.target local-fs.target
+After=local-fs.target ufw.service
+Before=network-pre.target docker.service tailscaled.service
+OnFailure=hcw-unit-failed@%n.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart={{ tailscale_forward_guard_script }} apply
+
+[Install]
+WantedBy=multi-user.target

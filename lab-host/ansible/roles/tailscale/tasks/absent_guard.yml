@@ -1,0 +1,34 @@
+---
+# Taking the node out of the tailnet removes the tailnet SSH path. While ufw
+# keeps 22 closed to the internet and sshd listens on the loopback alone, that
+# can be the host's only way in, so the removal goes ahead only when this run
+# leaves another (review of #2144). The hardening role's Arc gate has already
+# decided this run's port 22, before any role acts, and on an absent run it
+# reads Arc alone (group_vars: hardening_tailscale_ssh_path needs
+# tailscale_state present), so:
+#
+# - gate 'close': Azure Arc SSH is ready (the agent Connected, incoming
+#   connections on, 22 allowed), so Arc is the way in;
+# - gate 'open': this run allows 22 at ufw and sshd listens on every address,
+#   so plain SSH is the way in;
+# - gate 'hold' (the Arc agent Disconnected), or no gate at all (a run that
+#   skipped the hardening role's facts): no other way in is known, so the run
+#   stops before `serve reset` and the logout, with the tailnet path in place.
+#
+# Only when the CLI is there: without it no node is joined and nothing would
+# be lost. tests/tailscale-join.test.sh runs this file on its own.
+- name: Refuse to leave the tailnet without another way into the host
+  ansible.builtin.assert:
+    that:
+      - >-
+        (hardening_ufw_ssh_gate | default('')) == 'close'
+        or ((hardening_ufw_ssh_gate | default('')) == 'open'
+            and 22 in (hardening_ufw_allow_now | default([]) | map('int') | list)
+            and not (hardening_sshd_loopback_only | default(true) | bool))
+    fail_msg: >-
+      tailscale_state is absent, but this run leaves no other way into the host: Azure Arc SSH is
+      not ready (the Arc gate reads '{{ hardening_ufw_ssh_gate | default('not run') }}') and port 22
+      stays closed to the internet. Nothing was changed in the tailnet. Make Arc SSH ready first
+      (docs/runbooks/labs-host.md, "When Arc SSH is down"), then run again.
+    quiet: true
+  when: tailscale_cli.stat.exists

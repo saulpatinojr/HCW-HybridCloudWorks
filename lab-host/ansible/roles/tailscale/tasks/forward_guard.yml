@@ -1,0 +1,65 @@
+---
+# Keeps the host daemon's containers out of the tailnet (review of #2144):
+# a DOCKER-USER rule refusing every forwarded flow out through tailscale0,
+# for IPv4 and IPv6, put in by files/hcw-tailscale-forward-guard. It is
+# applied now, from ufw's after.init on every ufw start and reload (a reload
+# loads after.rules, whose add-ons block declares DOCKER-USER and so flushes
+# it), and at boot from its own unit in case ufw is not running. The script's
+# header says why this is not a block in after.rules.
+
+- name: Install the script that keeps containers out of the tailnet
+  ansible.builtin.copy:
+    src: hcw-tailscale-forward-guard
+    dest: "{{ tailscale_forward_guard_script }}"
+    owner: root
+    group: root
+    mode: "0750"
+  register: tailscale_forward_guard_copy
+
+- name: Install the unit that puts the rule back at boot
+  ansible.builtin.template:
+    src: hcw-tailscale-forward-guard.service.j2
+    dest: "/etc/systemd/system/{{ tailscale_forward_guard_unit }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  register: tailscale_forward_guard_unit_file
+
+- name: Enable the unit that puts the rule back at boot
+  ansible.builtin.systemd_service:
+    name: "{{ tailscale_forward_guard_unit }}.service"
+    enabled: true
+    daemon_reload: "{{ tailscale_forward_guard_unit_file is changed }}"
+  when: not (ansible_check_mode and tailscale_forward_guard_unit_file is changed)
+
+# ufw runs after.init with `start` after every load of its rules, the boot
+# one and each `ufw reload` included, and runs it only while it is
+# executable. A failure is printed, not passed on: ufw's own rules are loaded
+# by then, and the run's own apply below fails loudly instead.
+- name: Put the rule back after every ufw start and reload
+  ansible.builtin.blockinfile:
+    path: "{{ tailscale_ufw_after_init }}"
+    insertafter: '^set -e$'
+    marker: "# {mark} HCW tailscale forward guard (roles/tailscale)"
+    block: |
+      if [ "${1:-}" = start ] && [ -x {{ tailscale_forward_guard_script }} ]; then
+          {{ tailscale_forward_guard_script }} apply || echo "hcw-tailscale-forward-guard failed" >&2
+      fi
+    mode: "0755"
+
+- name: Refuse container traffic into the tailnet now
+  ansible.builtin.command:
+    argv: ["{{ tailscale_forward_guard_script }}", apply]
+  register: tailscale_forward_guard_apply
+  changed_when: tailscale_forward_guard_apply.stdout | length > 0
+  when: not ansible_check_mode
+
+- name: Say whether a real run would change the rule
+  ansible.builtin.command:
+    argv: ["{{ tailscale_forward_guard_script }}", check]
+  register: tailscale_forward_guard_check
+  changed_when: tailscale_forward_guard_check.stdout | length > 0
+  check_mode: false
+  when:
+    - ansible_check_mode
+    - tailscale_forward_guard_copy is not changed
