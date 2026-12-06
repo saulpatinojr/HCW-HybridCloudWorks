@@ -6,12 +6,15 @@
  * clicked, and the address let go a moment later; nothing is sent anywhere.
  */
 const MAX_NAME_CHARS = 100;
+/** A name Windows keeps for a device (CON, NUL, COM1 and the like), before any dot: it gets a `_`. */
+const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?=\.|$)/i;
 
 /**
  * A file name the browser saves as given: the characters Windows and macOS
  * refuse, control characters and Unicode format characters (a bidi override
  * that would show `fdp.docx` as `xcod.pdf`) are dropped, spaces are squeezed,
- * leading and trailing dots go, and an empty result is "document". The
+ * leading and trailing dots go, a name Windows keeps for a device gets a
+ * `_` (`CON` becomes `CON_`), and an empty result is "document". The
  * extension is added after the cleaning, so it is always the one asked for.
  * @param {string} base the name without its extension
  * @param {'docx'|'pdf'} extension
@@ -21,10 +24,14 @@ export function safeFileName(base, extension) {
     .normalize('NFC')
     .replace(/[\p{Cc}\p{Cf}\\/:*?"<>|]+/gu, ' ')
     .replace(/\s+/g, ' ')
-    .trim()
+    .trim();
+  // Cut by characters, not UTF-16 units, so an emoji is never cut in half.
+  const cut = [...clean]
     .slice(0, MAX_NAME_CHARS)
-    .replace(/^[.\s]+|[.\s]+$/g, '');
-  return `${clean || 'document'}.${extension}`;
+    .join('')
+    .replace(/^[.\s]+|[.\s]+$/g, '')
+    .replace(WINDOWS_RESERVED, '$1_');
+  return `${cut || 'document'}.${extension}`;
 }
 
 /**

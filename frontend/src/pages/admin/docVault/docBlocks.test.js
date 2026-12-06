@@ -3,7 +3,15 @@
  * read from a document's Markdown.
  */
 import { describe, expect, it } from 'vitest';
-import { isExportableLink, parseBlocks, parseInline, runsText } from './docBlocks';
+import {
+  closesFence,
+  headingText,
+  isExportableLink,
+  listNumbers,
+  parseBlocks,
+  parseInline,
+  runsText,
+} from './docBlocks';
 
 describe('parseInline', () => {
   it('reads bold, italic, code and a link', () => {
@@ -127,6 +135,49 @@ describe('parseBlocks', () => {
     expect(parseBlocks('## Title ##')).toEqual([
       { type: 'heading', level: 2, runs: [{ text: 'Title' }] },
     ]);
+  });
+
+  it("keeps an ordered list's first number as its start", () => {
+    const [list] = parseBlocks('5. first\n6. second');
+    expect(list.start).toBe(5);
+    expect(listNumbers(list)).toEqual([5, 6]);
+    expect(parseBlocks('1. one\n2. two')[0].start).toBeUndefined();
+    expect(parseBlocks('- a\n3. b')[0].start).toBeUndefined();
+  });
+
+  it('counts only numbered items, and a bullet starts its level again', () => {
+    const [list] = parseBlocks(
+      '- a\n- b\n1. first\n2. second\n- c\n1. again\n  1. inner\n  - x\n  1. inner again'
+    );
+    expect(listNumbers(list)).toEqual([null, null, 1, 2, null, 1, 1, null, 1]);
+  });
+
+  it('closes a fence only on the same mark, as long or longer, with nothing after it', () => {
+    const [code] = parseBlocks('```\n```js\n~~~\n``\n``` x\n````\nafter');
+    expect(code).toEqual({ type: 'code', lines: ['```js', '~~~', '``', '``` x'] });
+    expect(closesFence('```  ', '```')).toBe(true);
+    expect(closesFence('   ~~~~', '~~~')).toBe(true);
+    expect(closesFence('    ```', '```')).toBe(false);
+    expect(closesFence('```', '````')).toBe(false);
+    expect(closesFence('~~~', '```')).toBe(false);
+  });
+
+  it('reads a heading with a long run of spaces inside it in bounded time', () => {
+    const line = `# a${' '.repeat(50000)}b`;
+    const started = performance.now();
+    const blocks = parseBlocks(line);
+    expect(performance.now() - started).toBeLessThan(200);
+    expect(blocks).toHaveLength(1);
+    expect(runsText(blocks[0].runs)).toBe(`a${' '.repeat(50000)}b`);
+  });
+
+  it('cuts only the closing marks and the spaces around them from a heading', () => {
+    expect(parseBlocks('# Title #   ')[0].runs).toEqual([{ text: 'Title' }]);
+    expect(parseBlocks('### C# notes')[0].runs).toEqual([{ text: 'C# notes' }]);
+    expect(parseBlocks('#\t Tabbed')[0].runs).toEqual([{ text: 'Tabbed' }]);
+    expect(parseBlocks('##')).toEqual([{ type: 'heading', level: 2, runs: [] }]);
+    expect(headingText(`a${' '.repeat(10)}#####`)).toBe('a');
+    expect(headingText(undefined)).toBe('');
   });
 
   it('reads a long run of marks in bounded time', () => {

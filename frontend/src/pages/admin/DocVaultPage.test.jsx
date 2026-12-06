@@ -885,7 +885,7 @@ describe('delete, Trash, put back and delete for good', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete forever' }));
     expect(await screen.findByText('Delete this document for good?')).toBeTruthy();
     expect(screen.getByText(/cannot be undone/)).toBeTruthy();
-    expect(screen.getByText(/Backup copies are kept for up to 35 days/)).toBeTruthy();
+    expect(screen.getByText(/Backup copies of the text are kept for up to 35 days/)).toBeTruthy();
     expect(sendJSON).not.toHaveBeenCalled();
     fireEvent.click(screen.getAllByRole('button', { name: 'Delete forever' }).at(-1));
     await waitFor(() => expect(sendJSON).toHaveBeenCalledTimes(1));
@@ -896,7 +896,9 @@ describe('delete, Trash, put back and delete for good', () => {
     expect(toast).toHaveBeenCalledWith(
       expect.objectContaining({
         title: 'Deleted for good',
-        description: expect.stringContaining('Backup copies are kept for up to 35 days'),
+        description: expect.stringContaining(
+          'Backup copies of the text are kept for up to 35 days'
+        ),
       })
     );
   });

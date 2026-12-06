@@ -79,6 +79,22 @@ describe('fileNameFor', () => {
     expect(fileNameFor('', 'docx')).toBe('document.docx');
     expect(fileNameFor('x'.repeat(300), 'pdf')).toBe(`${'x'.repeat(100)}.pdf`);
   });
+
+  it('cuts a long name by characters, so an emoji is never cut in half', () => {
+    const name = fileNameFor(`${'x'.repeat(99)}\u{1F600}\u{1F600}`, 'pdf');
+    expect(name).toBe(`${'x'.repeat(99)}\u{1F600}.pdf`);
+    expect(name.isWellFormed()).toBe(true);
+  });
+
+  it('adds _ to a name Windows keeps for a device', () => {
+    for (const reserved of ['CON', 'prn', 'Aux', 'nul', 'COM1', 'com9', 'LPT1', 'lpt9']) {
+      expect(fileNameFor(reserved, 'pdf')).toBe(`${reserved}_.pdf`);
+    }
+    expect(fileNameFor('con.backup', 'docx')).toBe('con_.backup.docx');
+    expect(fileNameFor('Console', 'pdf')).toBe('Console.pdf');
+    expect(fileNameFor('COM10', 'pdf')).toBe('COM10.pdf');
+    expect(fileNameFor('COM0', 'pdf')).toBe('COM0.pdf');
+  });
 });
 
 describe('toPdfText', () => {
@@ -104,6 +120,12 @@ describe('buildDocx', () => {
     expect(core).toContain('Cover letter');
   });
 
+  it('starts a Word list at its first number', async () => {
+    const blob = await buildDocx({ title: 'N', body: '5. first\n6. second\n\n1. other' }, docx);
+    const numbering = strFromU8(unzipSync(await bytesOf(blob))['word/numbering.xml']);
+    expect(numbering).toMatch(/<w:start w:val="5"\/>/);
+  });
+
   it('loads the library itself when none is passed', async () => {
     const blob = await buildDocx({ title: 'T', body: 'Hello' });
     const { document } = await wordXml(blob);
@@ -120,6 +142,27 @@ describe('buildPdf', () => {
     expect(text).toContain('it\'s "great", caf');
     expect(text).toContain('/URI (https://example.com/role)');
     expect(text).toContain('/Title (Cover letter)');
+  });
+
+  it('keeps the spaces of code and squeezes only those of prose', async () => {
+    const body = 'Two   spaces here.\n\n```\nif (x) {\n    indented();\n}\n```';
+    const text = await pdfText(await buildPdf({ title: 'Code', body }, jsPDF));
+    expect(text).toContain('(    indented\\(\\);) Tj');
+    expect(text).toContain('(Two spaces here.) Tj');
+  });
+
+  it('numbers a list from its first number, counting numbered items only', async () => {
+    const started = await pdfText(
+      await buildPdf({ title: 'N', body: '5. first\n6. second' }, jsPDF)
+    );
+    expect(started).toContain('(5.) Tj');
+    expect(started).toContain('(6.) Tj');
+    const mixed = await pdfText(
+      await buildPdf({ title: 'N', body: '- a\n- b\n1. first\n2. second' }, jsPDF)
+    );
+    expect(mixed).toContain('(1.) Tj');
+    expect(mixed).toContain('(2.) Tj');
+    expect(mixed).not.toContain('(3.) Tj');
   });
 
   it('adds pages when the text is longer than one', async () => {

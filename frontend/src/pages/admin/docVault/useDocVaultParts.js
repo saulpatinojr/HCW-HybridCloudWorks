@@ -291,7 +291,7 @@ export function useVaultWrites({ listPart, docPart, view, toast }) {
           {
             title: 'Deleted for good',
             description:
-              'The document and its history are gone from the vault. Backup copies are kept for up to 35 days, then deleted automatically.',
+              'The document, its history and its attached files are gone from the vault. Backup copies of the text are kept for up to 35 days, and of the attached files for up to about 37 days, then deleted automatically.',
           },
           true
         )

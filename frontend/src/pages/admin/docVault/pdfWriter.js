@@ -42,7 +42,7 @@ export class PdfWriter {
     }
   }
 
-  /** The runs cut into words and spaces, each with its style, a long word cut to fit. */
+  /** The runs cut into words and spaces, each with its style, a long word cut to fit; code keeps its spaces. */
   pieces(runs, size, width, extra) {
     const out = [];
     for (const run of runs) {
@@ -51,7 +51,7 @@ export class PdfWriter {
         if (!part) continue;
         this.setFont(style, size);
         if (/^\s+$/.test(part)) {
-          out.push({ text: ' ', style, space: true, width: this.pdf.getTextWidth(' ') });
+          out.push(this.spacePiece(part, style));
           continue;
         }
         for (const text of this.cutToFit(part, width)) {
@@ -60,6 +60,16 @@ export class PdfWriter {
       }
     }
     return out;
+  }
+
+  /**
+   * Whitespace in the current font. In prose a run of it is one space a line
+   * may break at and drops at its ends; in code it is kept as written, so an
+   * indent survives, and it is drawn like any other text.
+   */
+  spacePiece(part, style) {
+    const text = style.code ? part : ' ';
+    return { text, style, space: !style.code, width: this.pdf.getTextWidth(text) };
   }
 
   /**

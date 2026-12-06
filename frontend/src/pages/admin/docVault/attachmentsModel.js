@@ -13,6 +13,8 @@ export const attachmentRoute = (id, attachmentId) =>
 /** The most one file may be, and the most files one document may hold (the API's own numbers). */
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 export const MAX_ATTACHMENTS = 10;
+/** The longest file name the API takes, in UTF-16 units as it counts them. */
+export const MAX_ATTACHMENT_NAME_CHARS = 200;
 
 /** What the file picker offers. */
 export const ATTACHMENT_ACCEPT =
@@ -61,12 +63,40 @@ const read = (blob) =>
       });
 
 /**
- * The checks made before a file's bytes are read, in order; the first that
+ * A control or Unicode format character (a bidi override can make
+ * `invoice\u202efdp.docx` read as a PDF), or one a file name may not hold.
+ */
+const hasBadCharacter = (text) => /[\p{Cc}\p{Cf}<>:"|?*]/u.test(text);
+
+/** The name as the API reads it: any folder in front dropped, spaces trimmed. */
+const nameOf = (file) =>
+  String(file?.name ?? '')
+    .split(/[\\/]/)
+    .pop()
+    .trim();
+
+/**
+ * The checks made before a file's bytes are read, in order (the name's
+ * mirror functions/src/lib/doc-vault/attachment-file.js readAttachmentName); the first that
  * fails gives the sentence. `kind` is read from the file's name.
  */
 const ROOM_CHECKS = [
   {
-    fails: ({ kind }) => !kind,
+    fails: ({ name }) => !name,
+    says: () => 'A file name is required.',
+  },
+  {
+    fails: ({ name }) => name.length > MAX_ATTACHMENT_NAME_CHARS,
+    says: () => `A file name can be at most ${MAX_ATTACHMENT_NAME_CHARS} characters.`,
+  },
+  {
+    // A lone surrogate (half of an emoji's pair) cannot go in the download's header.
+    fails: ({ name }) => !name.isWellFormed() || hasBadCharacter(name),
+    says: () => 'The file name holds a character that is not allowed.',
+  },
+  {
+    // A name before the extension: a bare `.pdf` is refused, as the API does.
+    fails: ({ name, kind }) => !kind || name.lastIndexOf('.') <= 0,
     says: () => 'Only Word (.docx) and PDF (.pdf) files can be attached.',
   },
   {
@@ -91,7 +121,8 @@ export async function attachmentProblem(
   file,
   { count, limit = MAX_ATTACHMENTS, maxBytes = MAX_ATTACHMENT_BYTES }
 ) {
-  const context = { file, kind: kindFromName(file?.name), count, limit, maxBytes };
+  const name = nameOf(file);
+  const context = { file, name, kind: kindFromName(name), count, limit, maxBytes };
   const failed = ROOM_CHECKS.find((check) => check.fails(context));
   if (failed) return failed.says(context);
   const { kind } = context;

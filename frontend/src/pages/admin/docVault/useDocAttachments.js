@@ -25,6 +25,9 @@ import {
 } from './attachmentsModel';
 import { attachmentFileName, saveBlob } from './saveBlob';
 
+/** Said when the browser could not read the chosen file. */
+export const UNREADABLE = 'This file could not be read.';
+
 const sentence = (error) => error?.message || 'Something went wrong; nothing was changed.';
 
 /** A 404 from a server that has no attachments route: no refusal code of the API's own. */
@@ -119,7 +122,8 @@ function useAttach(documentId, { state, setState, toast, work }) {
     async (file) => {
       if (!file) return false;
       work.setProblem(null);
-      const why = await attachmentProblem(file, { count, limit, maxBytes });
+      // Reading the first bytes can fail (the file moved, or the browser refused it).
+      const why = await attachmentProblem(file, { count, limit, maxBytes }).catch(() => UNREADABLE);
       if (why) {
         work.setProblem(why);
         return false;

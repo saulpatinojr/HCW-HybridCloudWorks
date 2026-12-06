@@ -70,6 +70,23 @@ describe('attachmentProblem', () => {
       /not a Word file inside/
     );
   });
+
+  it('refuses a name the API would refuse, before reading the file', async () => {
+    const refused = (name) => attachmentProblem(fileOf(PDF, name), { count: 0 });
+    expect(await refused('   ')).toMatch(/A file name is required/);
+    expect(await refused(`${'a'.repeat(197)}.pdf`)).toMatch(/at most 200 characters/);
+    expect(await refused(`${'a'.repeat(196)}.pdf`)).toBeNull();
+    expect(await refused('a\u0007b.pdf')).toMatch(/character that is not allowed/);
+    expect(await refused('invoice\u202efdp.pdf')).toMatch(/character that is not allowed/);
+    for (const char of '<>:"|?*') {
+      expect(await refused(`a${char}b.pdf`)).toMatch(/character that is not allowed/);
+    }
+    // A File's name is made well-formed by the browser, so a lone surrogate is tried on a stand-in.
+    const half = { name: 'half\ud83d.pdf', size: PDF.length, slice: () => new Blob([PDF]) };
+    expect(await attachmentProblem(half, { count: 0 })).toMatch(/character that is not allowed/);
+    expect(await refused('.pdf')).toMatch(/Only Word \(\.docx\) and PDF/);
+    expect(await refused('Letter .pdf')).toBeNull();
+  });
 });
 
 describe('fileToBase64', () => {

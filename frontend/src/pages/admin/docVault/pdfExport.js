@@ -4,17 +4,15 @@
  * page loads, and loads this one with it; jsPDF itself is loaded only when a
  * file is made.
  */
-import { parseBlocks } from './docBlocks';
+import { listNumbers, parseBlocks } from './docBlocks';
 import { toPdfText } from './pdfText';
 import { BODY_SIZE, HEADING_SIZES, INDENT, PAGE, PdfWriter } from './pdfWriter';
 
 export { toPdfText };
 
 function writeList(writer, block) {
-  const counters = [0, 0, 0];
-  for (const item of block.items) {
-    counters[item.level] += 1;
-    counters.fill(0, item.level + 1);
+  const numbers = listNumbers(block);
+  block.items.forEach((item, index) => {
     const left = PAGE.margin + INDENT * (item.level + 1);
     const first = writer.write(item.runs, { left });
     // The marker sits beside the item's first line, on the page that line went to.
@@ -22,12 +20,12 @@ function writeList(writer, block) {
     writer.pdf.setPage(first.page);
     writer.setFont({}, BODY_SIZE);
     if (item.ordered) {
-      writer.pdf.text(`${counters[item.level]}.`, left - 4, first.baseline, { align: 'right' });
+      writer.pdf.text(`${numbers[index]}.`, left - 4, first.baseline, { align: 'right' });
     } else {
       writer.pdf.circle(left - 8, first.baseline - BODY_SIZE * 0.3, 1.6, 'F');
     }
     writer.pdf.setPage(current);
-  }
+  });
 }
 
 const PARAGRAPH_GAP = BODY_SIZE * 0.6;

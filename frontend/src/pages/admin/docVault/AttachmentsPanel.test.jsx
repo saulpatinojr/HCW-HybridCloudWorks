@@ -112,6 +112,20 @@ describe('AttachmentsPanel', () => {
     expect(postJSON).not.toHaveBeenCalled();
   });
 
+  it('says a file could not be read when the browser cannot read its first bytes', async () => {
+    renderPanel();
+    await screen.findByText('Signed letter.pdf');
+    const unreadable = new File([PDF_BYTES], 'Moved.pdf');
+    unreadable.slice = () => {
+      throw new Error('NotReadableError');
+    };
+    choose(unreadable);
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toMatch(/This file could not be read\./)
+    );
+    expect(postJSON).not.toHaveBeenCalled();
+  });
+
   it("shows the server's refusal of an upload", async () => {
     postJSON.mockRejectedValue(
       refusal(415, 'WRONG_TYPE', 'Only Word (.docx) and PDF (.pdf) files can be attached.')
