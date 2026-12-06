@@ -128,15 +128,15 @@ arc_tags:
   dataClassification: internal
 
 # Tailscale (issue 2140): a second way for the owner to reach the host, over
-# the owner's tailnet instead of the internet. Off until the owner turns it on
-# in a pull request, after the steps in docs/runbooks/labs-host.md, "Reach the
-# host over Tailscale" (the tag owner, the access rule, HTTPS certificates,
+# the owner's tailnet instead of the internet. On since 2026-12-06, when the
+# owner had done the steps in docs/runbooks/labs-host.md, "Reach the host over
+# Tailscale" (the tag owner, the access rule, HTTPS certificates,
 # and a one-time, pre-approved auth key tagged tag:hcw-lab in the vault as
 # vault_tailscale_auth_key). Joined as hcw-lab, the node forwards tailnet TCP
 # 22 to sshd on the loopback and offers nothing else; it writes no firewall
 # rule and takes neither DNS nor routes from the tailnet
 # (roles/tailscale/README.md).
-tailscale_enabled: false
+tailscale_enabled: true
 # With Tailscale on and this true, the hardening role's gate also closes 22 to
 # the internet (and keeps sshd on the loopback) whenever the node is in the
 # tailnet and forwarding tailnet SSH, whatever the Arc agent reads, and the
