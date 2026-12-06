@@ -41,9 +41,10 @@
       {%-   set public = fields[0] == 'tcp' and (port | int) in privilege_checks_public_tcp_ports -%}
       {%-   set owner = fields[6] if fields | length > 6 else '' -%}
       {%-   set tailnet = (privilege_checks_tailscale_allowed | bool)
-                          and (host is match('^100\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.')
-                               or host is match('^fd7a:115c:a1e0:', ignorecase=true)
-                               or (fields[0] == 'udp' and owner is search('[(][(]"tailscaled",'))) -%}
+                          and owner is search('[(][(]"tailscaled",')
+                          and (fields[0] == 'udp'
+                               or host is match('^100\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.')
+                               or host is match('^fd7a:115c:a1e0:', ignorecase=true)) -%}
       {%-   if not loopback and not public and not tailnet -%}
       {%-     set _ = exposed.append(fields[0] ~ ' ' ~ fields[4]) -%}
       {%-   endif -%}

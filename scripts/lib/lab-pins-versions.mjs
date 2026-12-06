@@ -56,5 +56,6 @@ export function readPins(text) {
     nodeExporter: coreVersion(scalar(text, 'node_exporter_version')),
     node: coreVersion(scalar(text, 'labs_agent_node_version')),
     cosign: coreVersion(scalar(text, 'cosign_version')),
+    tailscale: coreVersion(scalar(text, 'tailscale_version')),
   };
 }

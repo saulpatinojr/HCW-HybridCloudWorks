@@ -29,14 +29,11 @@ tailscale_state_dir: /var/lib/tailscale
 tailscale_hostname: hcw-lab
 tailscale_tag: "tag:hcw-lab"
 
-# The one thing the host offers the tailnet: TCP 22 in the tailnet, forwarded
-# by tailscaled to sshd on the loopback, where Azure Arc SSH already hands its
-# sessions. sshd keeps its loopback bind, its key and its AllowUsers; no port
-# opens at ufw for it, and tailscaled takes it in user space, before the
-# host's firewall would see a packet (README.md, "Why a forward and not a
-# listener").
-tailscale_ssh_port: 22
-tailscale_ssh_target: "127.0.0.1:22"
+# The one thing the host offers the tailnet, TCP 22 forwarded by tailscaled to
+# sshd on 127.0.0.1:22, is fixed in tasks/ssh_path.yml and tasks/join.yml, not
+# a setting: the hardening role's gate reads the same file to decide whether
+# 22 may close to the internet, and a forward anywhere else would not count
+# (README.md, "Why a forward and not a listener").
 
 # How long `tailscale up` waits for the node to come up, and how long the
 # serve command may take before it is stopped. The serve command opens a

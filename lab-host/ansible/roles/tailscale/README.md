@@ -17,17 +17,23 @@ first `ssh hcw-lab-ts`, are in
 3. Reads the node's state. Only when the node is logged out does it read the
    auth key (`vault_tailscale_auth_key`, from the vault) and run
    `tailscale up` with it, so a spent one-time key never stops a later run.
-   The key goes into a root-only temporary file passed as
-   `--auth-key=file:PATH`, never onto the command line, where `ps` would show
-   it, and the file is deleted whether the join works or not. The task that
-   writes it is `no_log`.
+   The key goes into a root-only temporary file under `/run` (a tmpfs, so it
+   never reaches a disk) passed as `--auth-key=file:PATH`, never onto the
+   command line, where `ps` would show it, and the file is deleted whether
+   the join works or not. The task that writes it is `no_log`.
 4. Joins as `hcw-lab`, tagged `tag:hcw-lab`, and holds the node's settings on
    every run with `tailscale set` (below).
 5. Reads the node back and fails, saying what to do, unless it is Running,
    carries the tag and has the name.
 6. Forwards tailnet TCP 22 to sshd on `127.0.0.1:22` with
-   `tailscale serve --bg --tcp=22`, and serves nothing else: any other
-   serve or Funnel entry is reset.
+   `tailscale serve --bg --tcp=22`, and serves nothing else. The order keeps
+   a working path working: 22 is set or confirmed first, and a forward that
+   is already there is never removed (`tailscale serve reset`, which would
+   remove it with everything else, is never run). Then every other entry is
+   turned off one at a time, with the command that made it plus `off`
+   ([serve documentation](https://tailscale.com/kb/1242/tailscale-serve),
+   "Turn off", read 2026-12-06). Something no `off` here removes, such as a
+   Funnel, stops the run with its name and the forward left in place.
 
 ## Why a forward and not a listener
 
@@ -56,7 +62,7 @@ and again with `tailscale set` every run:
 
 | Setting | Why |
 | --- | --- |
-| `--netfilter-mode=off` | In its default mode tailscaled puts jumps at the top of `INPUT` and `FORWARD` that accept everything on `tailscale0` and everything forwarded out of it ([netfilter modes](https://tailscale.com/docs/reference/netfilter-modes)). That would let the tailnet past ufw, and the host daemon's containers into the tailnet past the add-ons' `DOCKER-USER` rules. Off, ufw and the `host_firewall` chains decide alone. |
+| `--netfilter-mode=off` | In its default mode tailscaled puts jumps at the top of `INPUT` and `FORWARD` that accept everything on `tailscale0` and everything forwarded out of it ([netfilter modes](https://tailscale.com/docs/reference/netfilter-modes)). That would let the tailnet past ufw, and the host daemon's containers into the tailnet past the add-ons' `DOCKER-USER` rules. Off, ufw and the `host_firewall` chains decide alone. The same rules also drop packets that claim a `100.64.0.0/10` source on any interface other than `tailscale0` (a spoofed tailnet address); off, that filter is gone too. Nothing replaces it, and nothing needs to: no ufw rule names that range, so ufw's default refusal of incoming connections still drops such a packet, and the forward, the one thing offered to the tailnet, is taken by tailscaled from `tailscale0` itself, never from another interface. |
 | `--accept-dns=false` | The host keeps systemd-resolved's stub; `host_firewall` refuses any other nameserver. |
 | `--accept-routes=false` | No subnet route from another node is installed. |
 | `--ssh=false` | sshd, with its pinned key, stays the only SSH server. |
@@ -78,8 +84,9 @@ stops that, so the runbook's rule gives `tag:hcw-lab` nothing as a source.
 ports to map it through a router, and runs its peer API on the tailnet
 address. `privilege_checks` lets exactly those through while
 `privilege_checks_tailscale_allowed` (group_vars: `tailscale_enabled`) is on:
-UDP sockets `ss -p` names as `tailscaled`, and anything on a tailnet address.
-TCP that `tailscaled` opens anywhere else is still refused.
+UDP sockets `ss -p` names as `tailscaled`, and sockets on a tailnet address
+that `ss -p` also names as `tailscaled`. Anything else on a tailnet address,
+and TCP that `tailscaled` opens anywhere else, is still refused.
 
 ## Closing port 22 with the tailnet
 
@@ -87,7 +94,10 @@ TCP that `tailscaled` opens anywhere else is still refused.
 close 22 to the internet whenever this node is Running and forwards tailnet
 22 to the loopback, whatever the Arc agent says, and lets the arc role turn
 Arc SSH off (`hardening_tailscale_ssh_path`, read in
-`roles/hardening/tasks/arc_gate.yml` before this role runs, so the run that
+`roles/hardening/tasks/arc_gate.yml` before this role runs). "Forwards" is
+decided by one file, `tasks/ssh_path.yml`, which the gate and this role's
+join both include, so the gate never counts on a forward this role would
+then remove. The gate reads it before this role runs, so the run that
 installs Tailscale leaves 22 as the Arc gate decides and the next one
 closes it). Port 22 is already closed while Arc SSH is ready, so it matters
 only without Arc SSH. Turn it on only after `ssh hcw-lab-ts` has worked.
@@ -103,9 +113,13 @@ nothing at all, including removing an earlier install.
 
 ## Check mode
 
-Reads only. The status and serve reads run in check mode, so the drift check
-sees a node that is logged out or serves something else; the join, `set` and
-the forward do not run.
+Changes nothing. On a host without the package (the first check after
+`tailscale_enabled` is turned on, before any real run), the role says it
+would install Tailscale and join, counts that as one change, and reads
+nothing else, since there is no CLI to ask. With the package in place, the
+status and serve reads run in check mode, and a node that is logged out, does
+not forward tailnet SSH, or serves something else shows as changed; the
+join, `set` and the forward do not run.
 
 ## Tests
 
@@ -125,13 +139,15 @@ listener allowance in `roles/privilege_checks/tests/listeners.test.sh`.
 | `tailscale_auth_key` | `vault_tailscale_auth_key` | One-time, pre-approved, tagged auth key; read only to join |
 | `tailscale_hostname` | `hcw-lab` | The node's name in the tailnet |
 | `tailscale_tag` | `tag:hcw-lab` | The tag the key must carry |
-| `tailscale_ssh_port` | `22` | Tailnet port forwarded |
-| `tailscale_ssh_target` | `127.0.0.1:22` | Where it is forwarded |
 | `tailscale_up_timeout` | `60s` | `tailscale up --timeout` |
 | `tailscale_serve_timeout` | `60` | Seconds before the forward is given up |
 | `tailscale_apt_key_url`, `tailscale_apt_key_path`, `tailscale_apt_repository_url`, `tailscale_cli_path`, `tailscale_state_dir` | see `defaults/main.yml` | Paths and sources |
 
-To bump, change `tailscale_version` in `group_vars/all.yml` after reading the
-newest version in both releases' Packages index on
-[pkgs.tailscale.com/stable](https://pkgs.tailscale.com/stable/). The weekly
-pin bump does not move it yet.
+The weekly pin check (`scripts/lab-pins-upstream.mjs`) reads the newest
+`tailscale` in the resolute Packages index on
+[pkgs.tailscale.com/stable](https://pkgs.tailscale.com/stable/), and its bump
+moves `tailscale_version` in `group_vars/all.yml` once that release is in both
+releases' indexes, each checked against the SHA256 its `InRelease` lists. The
+host gets it when that pull request merges and `bootstrap.sh` runs; apt
+upgrading the package restarts `tailscaled`, which drops tailnet sessions for a
+moment (`docs/runbooks/labs-host.md`, "Running bootstrap over the tailnet").

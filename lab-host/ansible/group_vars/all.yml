@@ -142,9 +142,11 @@ tailscale_enabled: false
 # once `ssh hcw-lab-ts` has worked.
 tailscale_ssh_public_closed: false
 # From pkgs.tailscale.com/stable/ubuntu, the same version string for both
-# releases (read in each release's binary-amd64 Packages, 2026-12-05). Not
-# moved by the weekly pin bump yet; bump it by hand: the version, merge, run
-# bootstrap.sh.
+# releases (read in each release's binary-amd64 Packages, 2026-12-05). The
+# weekly pin check reads the newest one, and its bump moves this line once the
+# release is in both releases' signed indexes (scripts/lab-pins-upstream.mjs,
+# scripts/lib/lab-pin-bumps.mjs); merging that pull request and running
+# bootstrap.sh installs it.
 tailscale_version: "1.106.4"
 # The sha256sum of the armored key the role fetches
 # (pkgs.tailscale.com/stable/ubuntu/<codename>.gpg, the same file for both

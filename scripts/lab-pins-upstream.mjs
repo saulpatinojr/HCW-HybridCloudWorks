@@ -3,12 +3,12 @@
  *
  * Everything on the lab host is pinned and held: Docker Engine and containerd
  * (which carries runc), Caddy and its Cloudflare module, Coder, PostgreSQL,
- * Portainer, Vault, node_exporter, Node.js. That is right for a host that runs
- * untrusted code — nothing moves without a reviewed change — and it has a
- * cost the 2026-10-06 estate review named (finding LAB-3): no mechanism
- * noticed when a pin fell behind, so a runc or containerd advisory after the
- * pin date stayed unpatched until a human happened to look. Dependabot cannot
- * read Ansible group_vars.
+ * Portainer, Vault, node_exporter, Node.js, Tailscale. That is right for a
+ * host that runs untrusted code — nothing moves without a reviewed change —
+ * and it has a cost the 2026-10-06 estate review named (finding LAB-3): no
+ * mechanism noticed when a pin fell behind, so a runc or containerd advisory
+ * after the pin date stayed unpatched until a human happened to look.
+ * Dependabot cannot read Ansible group_vars.
  *
  * This script is that mechanism's eyes. It reads the pins from
  * lab-host/ansible/group_vars/all.yml (by regex over the lines the pins are
@@ -95,6 +95,7 @@ export function sources(env = process.env, http = {}) {
   const ghTags = (repo) => reader(`https://api.github.com/repos/${repo}/tags?per_page=30`, newestGitHubTag, { headers: githubHeaders(env) });
   const dockerApt = 'https://download.docker.com/linux/ubuntu/dists/resolute/stable/binary-amd64/Packages';
   const apt = (name) => reader(dockerApt, (text) => newestAptVersion(text, name), { json: false });
+  const tailscaleApt = 'https://pkgs.tailscale.com/stable/ubuntu/dists/resolute/main/binary-amd64/Packages';
   return {
     dockerEngine: apt('docker-ce'),
     containerd: apt('containerd.io'),
@@ -111,6 +112,7 @@ export function sources(env = process.env, http = {}) {
     nodeExporter: gh('prometheus/node_exporter'),
     node: reader('https://nodejs.org/dist/index.json', (index) => newestNodeLine(index, 26)),
     cosign: gh('sigstore/cosign'),
+    tailscale: reader(tailscaleApt, (text) => newestAptVersion(text, 'tailscale'), { json: false }),
   };
 }
 
@@ -128,6 +130,7 @@ export const LABELS = {
   nodeExporter: 'node_exporter',
   node: 'Node.js (26 line)',
   cosign: 'Sigstore cosign',
+  tailscale: 'Tailscale (tailscale, Ubuntu 26.04 apt)',
 };
 
 // ── Run ────────────────────────────────────────────────────────────────────

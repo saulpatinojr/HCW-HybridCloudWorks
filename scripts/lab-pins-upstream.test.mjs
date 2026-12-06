@@ -111,6 +111,11 @@ describe('upstream readers', () => {
   it('reads the newest release in one Node.js line', () => {
     expect(newestNodeLine([{ version: 'v27.0.0' }, { version: 'v26.10.0' }, { version: 'v26.11.1' }], 26)).toBe('26.11.1');
   });
+  it("reads Tailscale's version, which carries no Debian revision, from its Packages index", () => {
+    const index = ['Package: tailscale\nVersion: 1.106.4\nArchitecture: amd64', 'Package: tailscale\nVersion: 1.108.0\nArchitecture: amd64'].join('\n\n');
+    expect(newestAptVersion(index, 'tailscale')).toBe('1.108.0');
+    expect(newestAptVersion('Package: tailscale-archive-keyring\nVersion: 1.35.181\n', 'tailscale')).toBeNull();
+  });
   it('has one source per watched pin', () => {
     expect(Object.keys(sources({})).sort()).toEqual(Object.keys(LABELS).sort());
   });
@@ -637,6 +642,12 @@ describe('a weekly bump of the real lab host files', () => {
     const nodejs = `Package: nodejs\nVersion: ${NEXT}-1nodesource1\nSHA256: ${hex('7')}\n`;
     routes[`${nodesource}/main/binary-amd64/Packages`] = nodejs;
     routes[`${nodesource}/InRelease`] = `SHA256:\n ${sha(nodejs).slice(7)} 1 main/binary-amd64/Packages\n`;
+    for (const codename of ['resolute', 'noble']) {
+      const tailscale = `Package: tailscale\nVersion: ${NEXT}\nSHA256: ${hex('8')}\n`;
+      routes[`https://pkgs.tailscale.com/stable/ubuntu/dists/${codename}/main/binary-amd64/Packages`] = tailscale;
+      routes[`https://pkgs.tailscale.com/stable/ubuntu/dists/${codename}/InRelease`] =
+        `SHA256:\n ${sha(tailscale).slice(7)} 1 main/binary-amd64/Packages\n`;
+    }
 
     const image = (registry, repository, tag) => {
       const manifest = JSON.stringify({ schemaVersion: 2, manifests: [], repository, tag });
@@ -724,6 +735,7 @@ describe('a weekly bump of the real lab host files', () => {
       'labs_agent_node_version',
       'cosign_version',
       'cosign_checksum',
+      'tailscale_version',
     ].map((key) => [GROUP_VARS_PATH, key]),
     [CADDY_TEST_PATH, 'CADDY_SHA512'],
     [BOOTSTRAP_PATH, 'COSIGN_VERSION'],
@@ -797,6 +809,7 @@ describe('a weekly bump of the real lab host files', () => {
     expect(plan.files[GROUP_VARS_PATH]).toContain(`caddy_version: v${NEXT}\n`);
     expect(plan.files[GROUP_VARS_PATH]).toContain(`labs_agent_node_version: "${NEXT}-1nodesource1"\n`);
     expect(plan.files[BOOTSTRAP_PATH]).toContain(`COSIGN_VERSION=${NEXT}\n`);
+    expect(plan.files[GROUP_VARS_PATH]).toContain(`tailscale_version: "${NEXT}"\n`);
   });
 
   it('has no comment beside a pin that names a version or a digest today (the bot pull request #1423 had three that contradicted its pins)', async () => {

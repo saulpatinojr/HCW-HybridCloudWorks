@@ -126,6 +126,12 @@ argument_specs:
         default: /usr/bin/tailscale
         description:
           - The Tailscale CLI, read for hardening_tailscale_ssh_path. The tailscale role's tailscale_cli_path.
+      hardening_tailscale_ssh_path_tasks:
+        type: path
+        required: false
+        description: >-
+          The tailscale role's tasks/ssh_path.yml, the one definition of "tailnet SSH is ready" that
+          the gate and the tailscale role's join both read.
       hardening_sshd_loopback_only:
         type: bool
         required: false

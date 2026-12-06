@@ -50,6 +50,9 @@ hardening_arc_azcmagent_path: /opt/azcmagent/bin/azcmagent
 hardening_tailscale_ssh_path: false
 # The Tailscale CLI, read for that path; the tailscale role's tailscale_cli_path.
 hardening_tailscale_cli_path: /usr/bin/tailscale
+# What "ready" means for that path, defined once and read by the tailscale
+# role's join too: its tasks/ssh_path.yml, in this repository beside this role.
+hardening_tailscale_ssh_path_tasks: "{{ role_path }}/../tailscale/tasks/ssh_path.yml"
 # Whether sshd listens on the loopback alone (#1257). With the Arc gate on,
 # tasks/arc_gate.yml sets it from the agent on every run, as it does port 22;
 # this default holds only with the gate off or 22 not in the closed list.

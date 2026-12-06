@@ -14,8 +14,9 @@
 # - no listener at all passed, and check mode refuses nothing;
 # - tailscaled's UDP sockets and anything on a tailnet address refused while
 #   the tailscale allowance is off, passed while it is on (issue 2140); with it
-#   on, another program's UDP, tailscaled's TCP beyond the tailnet and an
-#   address just past 100.64.0.0/10 still refused.
+#   on, another program's UDP, tailscaled's TCP beyond the tailnet, an
+#   address just past 100.64.0.0/10 and another program on a tailnet address
+#   still refused.
 #
 # No root and no Docker; ansible-core on PATH. CI runs it in the
 # `lab-host role tests` job.
@@ -165,10 +166,12 @@ check "with Tailscale on, its UDP sockets and its tailnet-address listeners pass
 run ts-other "$(fixture ts-other \
   'udp UNCONN 0 0 0.0.0.0:5353 0.0.0.0:* users:(("avahi-daemon",pid=700,fd=12))' \
   'tcp LISTEN 0 4096 0.0.0.0:41641 0.0.0.0:* users:(("tailscaled",pid=900,fd=30))' \
-  'tcp LISTEN 0 4096 100.128.0.1:8080 0.0.0.0:* users:(("python3",pid=800,fd=3))')" \
+  'tcp LISTEN 0 4096 100.128.0.1:8080 0.0.0.0:* users:(("python3",pid=800,fd=3))' \
+  'tcp LISTEN 0 4096 100.100.1.2:8081 0.0.0.0:* users:(("python3",pid=801,fd=3))' \
+  'udp UNCONN 0 0 [fd7a:115c:a1e0::1:2]:5354 [::]:* users:(("python3",pid=802,fd=4))')" \
   -e '{"privilege_checks_tailscale_allowed": true}'
-check "with Tailscale on, another program's UDP, tailscaled's TCP beyond the tailnet and an address past 100.64.0.0/10 are still refused" \
-  '[ "$(rc ts-other)" -ne 0 ] && [ "$(named ts-other)" = "udp 0.0.0.0:5353, tcp 0.0.0.0:41641, tcp 100.128.0.1:8080" ]' "named: $(named ts-other)"
+check "with Tailscale on, another program's UDP, tailscaled's TCP beyond the tailnet, an address past 100.64.0.0/10 and another program on a tailnet address are still refused" \
+  '[ "$(rc ts-other)" -ne 0 ] && [ "$(named ts-other)" = "udp 0.0.0.0:5353, tcp 0.0.0.0:41641, tcp 100.128.0.1:8080, tcp 100.100.1.2:8081, udp [fd7a:115c:a1e0::1:2]:5354" ]' "named: $(named ts-other)"
 
 # Published ports, from the rules that carry them (#1252 review).
 # dnat NAME IPV4_FILE IPV6_FILE: run with no listeners and these DOCKER chains.

@@ -25,7 +25,8 @@ privilege_checks_public_tcp_ports: [80, 443]
 # owning process, which the tailscale allowance below reads.
 privilege_checks_listeners_argv: [ss, -H, -l, -n, -t, -u, -p]
 # Whether tailscaled's own listeners pass (tasks/listeners.yml, issue 2140):
-# its UDP sockets on any address, and anything on the node's tailnet address.
+# its UDP sockets on any address, and its sockets on the node's tailnet
+# address. Another program on a tailnet address is still refused.
 # The lab host's group_vars follows tailscale_enabled.
 privilege_checks_tailscale_allowed: false
 # How the host daemon's published-port rules are read, IPv4 then IPv6; a test

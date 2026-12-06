@@ -137,6 +137,7 @@ the admin Labs page's Setup tab used to ask the owner to do by hand.
 | `hardening_arc_azcmagent_path` | `/opt/azcmagent/bin/azcmagent` | The Arc agent's CLI, read for that gate; the `arc` role's `arc_azcmagent_path` |
 | `hardening_tailscale_ssh_path` | `false` | Also close 22 while a Tailscale node forwards tailnet 22 to sshd on the loopback (the lab host's `group_vars`: `tailscale_enabled` and `tailscale_ssh_public_closed`) |
 | `hardening_tailscale_cli_path` | `/usr/bin/tailscale` | The Tailscale CLI, read for that path |
+| `hardening_tailscale_ssh_path_tasks` | `roles/tailscale/tasks/ssh_path.yml` | What "forwards" means for that path; the `tailscale` role's join reads the same file, so the two never disagree |
 | `hardening_ufw_logging` | `low` | ufw logging level |
 | `hardening_unattended_reboot_time` | `04:30` | The hour (HH:MM, host time) `hcw-reboot-when-idle.timer` asks whether the host may reboot |
 | `hardening_unattended_allowed_origins` | Ubuntu's four (`release`, `-security`, ESM apps, ESM infra) | The origins unattended-upgrades may move packages from; rendered into the override, the whole list |

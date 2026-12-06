@@ -29,9 +29,12 @@
 # - the tailnet path (issue 2140): with hardening_tailscale_ssh_path on, a
 #   Tailscale node (a stub CLI) that is in and forwards tailnet TCP 22 to the
 #   loopback closes 22 with no Arc agent, keeps it closed while Arc SSH is
-#   turned off, and lets the arc role's guard pass; a node that forwards
-#   nothing or elsewhere, is logged out, does not answer or is missing is not
-#   ready, and with the path off a ready node changes nothing;
+#   turned off, and lets the arc role's guard pass; a node that also serves
+#   other entries is still ready (the tailscale role's join, which reads the
+#   same tasks/ssh_path.yml, keeps the 22 forward and turns only those off); a
+#   node that forwards nothing or elsewhere, terminates TLS on 22, is logged
+#   out, does not answer or is missing is not ready, and with the path off a
+#   ready node changes nothing;
 # - a port in both lists stops the run before any rule changes.
 #
 # As root, for the namespaces and iptables. CI runs it in the
@@ -50,6 +53,9 @@ fi
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 role="$(cd "${here}/.." && pwd)"
 group_vars="$(cd "${role}/../.." && pwd)/group_vars/all.yml"
+# The one definition of "tailnet SSH is ready", which the role's default
+# finds through role_path; this play runs the tasks without the role.
+tailscale_ssh_path="$(cd "${role}/../tailscale/tasks" && pwd)/ssh_path.yml"
 PATH="${PATH}:/usr/sbin:/sbin"
 
 passed=0
@@ -147,7 +153,8 @@ run() {
   set +e
   ANSIBLE_NOCOLOR=1 ANSIBLE_LOCALHOST_WARNING=0 ANSIBLE_INVENTORY_UNPARSED_WARNING=0 \
     ansible-playbook -i localhost, "${work}/play.yml" -e "hardening_arc_azcmagent_path=${agent}" \
-    -e "hardening_sshd_dropin_path=${dropin}" "$@" > "${work}/${name}.out" 2>&1
+    -e "hardening_sshd_dropin_path=${dropin}" -e "hardening_tailscale_ssh_path_tasks=${tailscale_ssh_path}" \
+    "$@" > "${work}/${name}.out" 2>&1
   echo $? > "${work}/${name}.rc"
   set -e
 }
@@ -477,6 +484,14 @@ ts_state '{"BackendState": "Running"}' '{"TCP": {"22": {"TCPForward": "192.0.2.9
 run ts-elsewhere "${tson[@]}"
 check "nor is one that forwards 22 somewhere other than the loopback" \
   "[ \"\$(rc ts-elsewhere)\" -eq 0 ] && admits 22" "$(out ts-elsewhere)"
+ts_state '{"BackendState": "Running"}' '{"TCP": {"22": {"TCPForward": "127.0.0.1:22", "TerminateTLS": "hcw-lab.tailnet-0000.ts.net"}}}'
+run ts-tls "${tson[@]}"
+check "nor one that terminates TLS on 22, which sshd cannot answer" \
+  "[ \"\$(rc ts-tls)\" -eq 0 ] && admits 22" "$(out ts-tls)"
+ts_state '{"BackendState": "Running"}' '{"TCP": {"22": {"TCPForward": "127.0.0.1:22"}, "8080": {"TCPForward": "127.0.0.1:8080"}}, "AllowFunnel": {"hcw-lab.tailnet-0000.ts.net:443": true}}'
+run ts-extra "${tson[@]}"
+check "a node that forwards 22 to the loopback and serves more is ready, as the join reads it (it keeps the 22 forward)" \
+  "[ \"\$(rc ts-extra)\" -eq 0 ] && ! admits 22 && says ts-extra '${tailnet}'" "$(out ts-extra)"
 ts_state '{"BackendState": "NeedsLogin"}' '{"TCP": {"22": {"TCPForward": "127.0.0.1:22"}}}'
 run ts-loggedout "${tson[@]}"
 check "nor a node that is logged out" "[ \"\$(rc ts-loggedout)\" -eq 0 ] && admits 22" "$(out ts-loggedout)"

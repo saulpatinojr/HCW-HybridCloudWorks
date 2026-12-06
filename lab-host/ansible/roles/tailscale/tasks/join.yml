@@ -68,9 +68,12 @@
     - tailscale_backend_state in ['NeedsLogin', 'NoState']
     - not ansible_check_mode
   block:
+    # Under /run, a tmpfs, so the key is never written to a disk, even for
+    # the moment before the always: below deletes it.
     - name: Create a private file for the auth key
       ansible.builtin.tempfile:
         state: file
+        path: /run
         suffix: .tailscale-auth
       register: tailscale_auth_file
 
@@ -168,52 +171,59 @@
     success_msg: Tailscale is up as {{ tailscale_hostname }}, tagged {{ tailscale_tag }}.
   when: not ansible_check_mode
 
-# The forward. Read in check mode too, so the drift check sees a difference
-# even though it changes nothing.
-- name: Read what the node serves to the tailnet
-  ansible.builtin.command:
-    argv: ["{{ tailscale_cli_path }}", serve, status, --json]
-  register: tailscale_serve_status
-  changed_when: false
-  failed_when: false
-  check_mode: false
+# The forward. What tailnet SSH rests on is read by ssh_path.yml, the same
+# file the hardening role's gate reads before it closes 22 to the internet, so
+# "ready" means one thing in both. Read in check mode too, so the drift check
+# sees a difference even though it changes nothing.
+- name: Read whether tailnet SSH is forwarded
+  ansible.builtin.include_tasks: ssh_path.yml
+  vars:
+    tailscale_ssh_path_cli: "{{ tailscale_cli_path }}"
 
-# Exactly one thing: tailnet TCP 22 to sshd on the loopback. A web handler,
-# a funnel or any other port found here was not made by this role, and the
-# set below resets it. The CLI may write the target back as it was given or
-# with localhost, so both spellings of the loopback are read as the same.
-- name: Decide whether the forward is as it should be
+- name: Remember what the node served before this run
   ansible.builtin.set_fact:
-    tailscale_serve_ok: >-
-      {{ tailscale_serve_status.rc == 0
-         and (tailscale_serve_status.stdout | default('') | trim) is match('^[{]')
-         and ((tailscale_serve_status.stdout | from_json).TCP | default({}) | dict2items | map(attribute='key') | map('string') | list)
-             == [tailscale_ssh_port | string]
-         and ((tailscale_serve_status.stdout | from_json).TCP[tailscale_ssh_port | string].TCPForward | default(''))
-             in [tailscale_ssh_target, tailscale_ssh_target | regex_replace('^127[.]0[.]0[.]1:', 'localhost:')]
-         and not ((tailscale_serve_status.stdout | from_json).Web | default({}))
-         and not ((tailscale_serve_status.stdout | from_json).AllowFunnel | default({})) }}
+    tailscale_serve_was_forwarded: "{{ tailscale_ssh_path_forwarded | bool }}"
+    tailscale_serve_on22: "{{ tailscale_ssh_path_on22 }}"
+    tailscale_serve_extras: "{{ tailscale_ssh_path_extras }}"
 
-- name: Forward tailnet SSH to sshd on the loopback, and nothing else
+# Check mode changes nothing below, so it says here what a real run would
+# change, and counts it as changed for the scheduled drift check.
+- name: Say what a real run would change in what the node serves
+  ansible.builtin.debug:
+    msg: >-
+      A real run would {{ 'forward tailnet TCP 22 to 127.0.0.1:22'
+      if not (tailscale_serve_was_forwarded | bool) else 'leave the tailnet SSH forward as it is' }}
+      and turn off {{ tailscale_serve_on22 | length + tailscale_serve_extras | length }} other served entries.
+  changed_when: true
   when:
-    - not (tailscale_serve_ok | bool)
+    - ansible_check_mode
+    - not (tailscale_serve_was_forwarded | bool) or tailscale_serve_extras | length > 0
+
+# The order keeps a working path working. 22 is set (or confirmed) first; a
+# forward to sshd on the loopback that is already there is never removed, and
+# `tailscale serve reset`, which would remove it with everything else, is
+# never run. Only then is anything else turned off, one entry at a time with
+# its own `off` command. When the 22 forward is already in place, this run's
+# hardening gate may have closed 22 to the internet because of it, which is
+# why it stays.
+- name: Forward tailnet SSH to sshd on the loopback
+  when:
+    - not (tailscale_serve_was_forwarded | bool)
     - not ansible_check_mode
   block:
-    - name: Clear what the node serves
+    # Something else on 22 (a forward elsewhere, a TLS-terminated forward, a
+    # web handler) is turned off first; nothing on 22 was reaching sshd.
+    - name: Turn off what else is on tailnet port 22
       ansible.builtin.command:
-        argv: ["{{ tailscale_cli_path }}", serve, reset]
-      register: tailscale_serve_reset
-      changed_when: tailscale_serve_reset.rc == 0
+        argv: "{{ [tailscale_cli_path, 'serve'] + item }}"
+      loop: "{{ tailscale_serve_on22 }}"
+      register: tailscale_serve_off22
+      changed_when: tailscale_serve_off22.rc == 0
+      timeout: "{{ tailscale_serve_timeout }}"
 
-    - name: Forward tailnet TCP to sshd on the loopback
+    - name: Forward tailnet TCP 22 to sshd on the loopback
       ansible.builtin.command:
-        argv:
-          - "{{ tailscale_cli_path }}"
-          - serve
-          - --bg
-          - --yes
-          - "--tcp={{ tailscale_ssh_port }}"
-          - "tcp://{{ tailscale_ssh_target }}"
+        argv: ["{{ tailscale_cli_path }}", serve, --bg, --yes, --tcp=22, "tcp://127.0.0.1:22"]
       register: tailscale_serve_set
       changed_when: tailscale_serve_set.rc == 0
       timeout: "{{ tailscale_serve_timeout }}"
@@ -223,35 +233,73 @@
       ansible.builtin.fail:
         msg: >-
           Forwarding tailnet SSH stopped at "{{ ansible_failed_task.name }}". The host is in the
-          tailnet but answers nothing on it. The serve command waits on a consent page while
+          tailnet but does not forward SSH on it. The serve command waits on a consent page while
           HTTPS certificates are off in the tailnet: turn them on under DNS in the Tailscale admin
           console, then run bootstrap.sh again (docs/runbooks/labs-host.md, "Reach the host over
-          Tailscale"). Port 22 to the internet and Azure Arc SSH are unchanged.
+          Tailscale"). This role changes neither ufw nor Azure Arc SSH, and no tailnet SSH forward
+          was in place when this run started, so the hardening role did not close port 22 to the
+          internet because of the tailnet in this run: the host is reachable the way it was
+          before the run.
 
-- name: Read what the node serves after the change
-  ansible.builtin.command:
-    argv: ["{{ tailscale_cli_path }}", serve, status, --json]
-  register: tailscale_serve_after
-  changed_when: false
+# Everything on another port was not made by this role. Each entry is turned
+# off with the command that made it plus `off`; the 22 forward is not touched.
+- name: Turn off what the node serves besides tailnet SSH
+  when: not ansible_check_mode
+  block:
+    - name: Turn off one thing the node serves besides tailnet SSH
+      ansible.builtin.command:
+        argv: "{{ [tailscale_cli_path, 'serve'] + item }}"
+      loop: "{{ tailscale_serve_extras }}"
+      register: tailscale_serve_off
+      changed_when: tailscale_serve_off.rc == 0
+      timeout: "{{ tailscale_serve_timeout }}"
+
+  rescue:
+    - name: Stop, with tailnet SSH still forwarded
+      ansible.builtin.fail:
+        msg: >-
+          Turning off something the node serves besides tailnet SSH stopped at
+          "{{ ansible_failed_task.name }}". The forward of tailnet TCP 22 to sshd on the loopback
+          is in place and this step does not touch it, so `ssh hcw-lab-ts` works as before.
+          `sudo tailscale serve status` on the host shows what is left; turn each entry off with
+          the command that made it plus `off` (https://tailscale.com/kb/1242/tailscale-serve),
+          then run bootstrap.sh again.
+
+- name: Read whether tailnet SSH is forwarded after the change
+  ansible.builtin.include_tasks: ssh_path.yml
+  vars:
+    tailscale_ssh_path_cli: "{{ tailscale_cli_path }}"
   when:
-    - not (tailscale_serve_ok | bool)
     - not ansible_check_mode
+    - not (tailscale_serve_was_forwarded | bool) or tailscale_serve_extras | length > 0
 
+# A funnel, a service or anything else no `off` above removes stops the run
+# here and is named, with the forward left as it is.
 - name: Assert the node forwards tailnet SSH and serves nothing else
   vars:
-    tailscale_serve_now: "{{ tailscale_serve_after.stdout | default('{}') | from_json }}"
+    tailscale_serve_ports: "{{ tailscale_ssh_path_serve.TCP | default({}) | dict2items | map(attribute='key') | map('string') | list }}"
+    tailscale_serve_kept: >-
+      {{ 'The forward of tailnet TCP 22 to sshd on the loopback is in place and this run did not remove it.'
+         if tailscale_ssh_path_forwarded | bool else 'Tailnet SSH is not forwarded.' }}
+    tailscale_serve_left: >-
+      {{ ('Left in place, because no `off` command here removes it: ' ~ (tailscale_ssh_path_left | join(', ')) ~ '.')
+         if tailscale_ssh_path_left | length > 0 else '' }}
   ansible.builtin.assert:
     that:
-      - (tailscale_serve_now.TCP | default({}) | dict2items | map(attribute='key') | map('string') | list) == [tailscale_ssh_port | string]
-      - >-
-        (tailscale_serve_now.TCP[tailscale_ssh_port | string].TCPForward | default(''))
-        in [tailscale_ssh_target, tailscale_ssh_target | regex_replace('^127[.]0[.]0[.]1:', 'localhost:')]
-      - not (tailscale_serve_now.Web | default({}))
-      - not (tailscale_serve_now.AllowFunnel | default({}))
+      - tailscale_ssh_path_ready | bool
+      - tailscale_serve_ports == ['22']
+      - tailscale_ssh_path_extras | length == 0
+      - tailscale_ssh_path_left | length == 0
     fail_msg: >-
-      After the change the node serves {{ tailscale_serve_now }}, not tailnet TCP {{ tailscale_ssh_port }}
-      to {{ tailscale_ssh_target }} alone. `sudo tailscale serve status` on the host shows it.
+      The node serves {{ tailscale_ssh_path_serve | to_json }}, not tailnet TCP 22 to
+      127.0.0.1:22 alone. {{ tailscale_serve_kept }} {{ tailscale_serve_left }}
+      `sudo tailscale serve status` on the host shows it; turn each extra entry off with the
+      command that made it plus `off` (https://tailscale.com/kb/1242/tailscale-serve), then run
+      bootstrap.sh again.
     quiet: true
   when:
-    - not (tailscale_serve_ok | bool)
     - not ansible_check_mode
+    - >-
+      not (tailscale_serve_was_forwarded | bool)
+      or tailscale_serve_extras | length > 0
+      or tailscale_ssh_path_left | length > 0

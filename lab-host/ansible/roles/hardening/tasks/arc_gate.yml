@@ -107,40 +107,20 @@
     # it is when this role runs, before the tailscale role in site.yml, so the
     # first run that installs Tailscale leaves 22 as the Arc agent decides and
     # the next one closes it. A missing CLI, a daemon that does not answer or
-    # output that is not JSON reads as not ready.
+    # output that is not JSON reads as not ready. "Ready" is defined once, in
+    # the tailscale role's tasks/ssh_path.yml, which that role's join reads
+    # too: so the gate never closes 22 on a forward the join would then take
+    # away (the join never removes a forward that is ready; it only turns off
+    # other entries).
     - name: Read whether tailnet SSH is ready to replace port 22
+      ansible.builtin.include_tasks: "{{ hardening_tailscale_ssh_path_tasks }}"
+      vars:
+        tailscale_ssh_path_cli: "{{ hardening_tailscale_cli_path }}"
       when: hardening_tailscale_ssh_path | bool
-      block:
-        - name: Read the Tailscale node's state
-          ansible.builtin.command:
-            argv: ["{{ hardening_tailscale_cli_path }}", status, --json]
-          register: hardening_tailscale_status
-          changed_when: false
-          failed_when: false
-          check_mode: false
 
-        - name: Read what the Tailscale node forwards
-          ansible.builtin.command:
-            argv: ["{{ hardening_tailscale_cli_path }}", serve, status, --json]
-          register: hardening_tailscale_serve
-          changed_when: false
-          failed_when: false
-          check_mode: false
-
-        - name: Decide whether tailnet SSH is ready
-          ansible.builtin.set_fact:
-            hardening_tailscale_ssh_ready: >-
-              {{ hardening_tailscale_status.rc == 0
-                 and hardening_tailscale_serve.rc == 0
-                 and (hardening_tailscale_status.stdout | trim) is match('^[{]')
-                 and (hardening_tailscale_serve.stdout | trim) is match('^[{]')
-                 and (hardening_tailscale_status.stdout | from_json).BackendState | default('') == 'Running'
-                 and (((hardening_tailscale_serve.stdout | from_json).TCP | default({})).get('22', {}).TCPForward | default(''))
-                     in ['127.0.0.1:22', 'localhost:22'] }}
-      rescue:
-        - name: Read tailnet output that cannot be parsed as not ready
-          ansible.builtin.set_fact:
-            hardening_tailscale_ssh_ready: false
+    - name: Keep the tailnet's answer for the gate and the arc role
+      ansible.builtin.set_fact:
+        hardening_tailscale_ssh_ready: "{{ hardening_tailscale_ssh_path | bool and tailscale_ssh_path_ready | default(false) | bool }}"
 
     # A run that turns Arc SSH off (hardening_arc_ssh_wanted false, from
     # arc_incoming_ssh_enabled) opens 22 here, before the arc role clears the

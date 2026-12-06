@@ -571,34 +571,67 @@ check it.
    https://console.tailscale.com/admin/acls/file, and add this to the policy
    file (inside the outer `{ }`, beside the other top-level entries; if a
    `"tagOwners"` entry is already there, add the one line inside it instead).
-   It says that only the tailnet's admins may give a device the tag:
+   It says that only the tailnet's owner and admins may give a device the
+   tag:
 
    ```json
    "tagOwners": {
-     "tag:hcw-lab": ["autogroup:admin"],
+     "tag:hcw-lab": ["autogroup:owner", "autogroup:admin"],
    },
    ```
 
    Press **Save**. Success is the page saving with no red error.
-2. **Let your devices reach the host, and the host reach nothing.** In the
-   same file, find `"grants"`. If it still holds Tailscale's starting rule,
-   which lets every device reach every other, `{"src": ["*"], "dst": ["*"],
-   "ip": ["*"]}`, replace that one rule with the first line below. It keeps
-   every one of your own devices reaching each other as before, and leaves
-   tagged devices such as the host out. Then add the second line, which lets
-   your devices open SSH on the host:
+2. **Let your devices reach the host, and the host reach nothing.** The
+   policy file holds its access rules in one of two forms: a `"grants"`
+   list (the newer form) or an `"acls"` list (the older one). Look for
+   whichever your file has, and follow the matching part below. Either way
+   the result is the same, and it is least privilege (each device gets only
+   what it needs):
+
+   - your own devices keep reaching each other as before;
+   - only the tailnet's owner and admins may open SSH (TCP 22) on the host,
+     and nothing else on it;
+   - `tag:hcw-lab` is in no rule's `src` (source), so the host can open a
+     connection to nothing in the tailnet.
+
+   Tailscale's starting rule lets every device reach every other. Its `src`
+   of `*` takes in tagged devices too, the host included, so it has to go:
+   the host would otherwise reach every device you own. The names below are
+   Tailscale's built-in groups: `autogroup:member` is every person's own
+   devices, and `autogroup:owner` and `autogroup:admin` are the people with
+   those roles ([Tailscale: targets and selectors](https://tailscale.com/docs/reference/targets-and-selectors)).
+
+   **If your file has `"grants"`**, make the whole list exactly this (the
+   first rule takes the place of the starting rule `{"src": ["*"], "dst":
+   ["*"], "ip": ["*"]}`):
 
    ```json
-   {"src": ["autogroup:member"], "dst": ["*"], "ip": ["*"]},
-   {"src": ["autogroup:member"], "dst": ["tag:hcw-lab"], "ip": ["tcp:22"]},
+   "grants": [
+     {"src": ["autogroup:member"], "dst": ["autogroup:member"], "ip": ["*"]},
+     {"src": ["autogroup:owner", "autogroup:admin"], "dst": ["tag:hcw-lab"], "ip": ["tcp:22"]},
+   ],
    ```
 
-   Do not add any rule with `tag:hcw-lab` as its `src`. Press **Save**. If
-   your file has rules of its own instead of the starting one, keep them,
-   add the second line, and check that none of them names `*` or
-   `tag:hcw-lab` as a source for the host. (The first line's `dst` `*`
-   covers the host too, which is fine: only your own devices are its
-   source.)
+   **If your file has `"acls"`**, make the whole list exactly this (the first
+   rule takes the place of the starting rule `{"action": "accept", "src":
+   ["*"], "dst": ["*:*"]}`):
+
+   ```json
+   "acls": [
+     {"action": "accept", "src": ["autogroup:member"], "dst": ["autogroup:member:*"]},
+     {"action": "accept", "src": ["autogroup:owner", "autogroup:admin"], "dst": ["tag:hcw-lab:22"]},
+   ],
+   ```
+
+   Press **Save**. Success is the page saving with no red error. Then
+   search the file for `tag:hcw-lab` once more: it should appear only in
+   `tagOwners` and as a `dst` (destination), never in a `src`. If your file
+   had rules of its own besides the starting one, keep them, add the second
+   rule above, and check that none of them has `*`, `autogroup:tagged` or
+   `tag:hcw-lab` as a `src` with the host in its `dst`. Other tagged devices
+   you already had (a server, a printer) were reachable through the
+   starting rule; after this change they need a rule of their own, so check
+   them once with `tailscale status` from your desktop.
 3. **Turn on MagicDNS and HTTPS certificates.** Open the DNS page,
    https://console.tailscale.com/admin/dns. Turn on **MagicDNS** if it is
    off (it lets your devices find the host by the name `hcw-lab`), then,
@@ -606,6 +639,17 @@ check it.
    "serve" entry, and Tailscale only allows those with HTTPS certificates on
    ([Tailscale: serve](https://tailscale.com/kb/1312/serve)). Nothing is
    published to the internet by this: Funnel, which would, stays off.
+
+   One trade-off is yours to accept here. Turning HTTPS on asks you to agree
+   that whenever a certificate is issued for a device, that device's name and
+   your tailnet's DNS name (the `tailnet-....ts.net` part) are written to the
+   public Certificate Transparency logs, where anyone can read them
+   ([Tailscale: enabling HTTPS](https://tailscale.com/kb/1153/enabling-https),
+   read 2026-12-06). The host's forward is plain TCP and asks for no
+   certificate, so nothing this role does issues one; a name reaches the logs
+   only on a device where a certificate is requested (`tailscale cert`, or a
+   web `serve` entry). If publishing those names is not acceptable, stop
+   here and leave Tailscale off.
 4. **Make a one-time auth key.** Open
    https://console.tailscale.com/admin/settings/keys and press **Generate
    auth key...**. Fill the form exactly so:
@@ -653,6 +697,9 @@ check it.
    pre-approved); another name than `hcw-lab` (an older `hcw-lab` is still
    on the Machines page: remove it there and run again); or HTTPS
    certificates off (step 3). The host keeps Arc SSH whatever happens here.
+   This step goes through Arc (`hcw-lab`). Once the tailnet path works, a
+   run over it (`hcw-lab-ts`) is started differently: see "Running bootstrap
+   over the tailnet" below.
 8. **Put Tailscale on your desktop**, if it is not there yet, from
    https://tailscale.com/download, and sign in to the same tailnet. Then,
    PowerShell, this lists `hcw-lab` with a `100.` address and `tagged-devices`
@@ -692,6 +739,48 @@ check it.
     same `SHA256:...` the first command printed; if it differs, answer `no`
     and stop. Success is the host's name. VS Code's **Remote - SSH** now
     lists `hcw-lab-ts` beside `hcw-lab`.
+
+### Running bootstrap over the tailnet
+
+A run of `bootstrap.sh` can cut the tailnet connection it was started from.
+The role itself never restarts `tailscaled` and never removes a working
+forward, but when the weekly pin bump has moved `tailscale_version`, apt
+upgrading the package restarts `tailscaled`, which drops every tailnet
+session for a few seconds. An SSH session that drops takes a run started in
+it down with it, half done. So over the tailnet, start the run as its own
+short-lived service on the host (`systemd-run`), which carries on whatever
+happens to your connection, and read its output from the host's journal.
+Over Arc (`hcw-lab`) the plain `ssh -t` line in step 7 is still fine.
+
+1. Start the run, PowerShell:
+
+   ```powershell
+   ssh hcw-lab-ts "sudo -n systemd-run --unit=hcw-bootstrap-tailnet --collect --setenv=HOME=/root /opt/hcw-src/lab-host/bootstrap.sh"
+   ```
+
+   Success is one line, `Running as unit: hcw-bootstrap-tailnet.service`,
+   and your prompt back at once. If it says the unit `was already loaded`,
+   a run started this way is still going: follow it (step 2) instead of
+   starting another.
+2. Follow it, PowerShell (press **Ctrl+C** to stop following; the run
+   itself carries on):
+
+   ```powershell
+   ssh hcw-lab-ts "sudo -n journalctl -u hcw-bootstrap-tailnet -f -o cat"
+   ```
+
+   If the connection drops part way (the upgrade restarting `tailscaled`),
+   wait ten seconds and run the same line again.
+3. When it has finished, read its end, PowerShell:
+
+   ```powershell
+   ssh hcw-lab-ts "sudo -n journalctl -u hcw-bootstrap-tailnet -n 40 -o cat"
+   ```
+
+   Success is the recap with `failed=0`, then
+   `hcw-bootstrap-tailnet.service: Deactivated successfully.` A line saying
+   `Failed with result 'exit-code'` means the run stopped: the lines above
+   it say where and what to do, as in step 7.
 
 ### Closing port 22 with the tailnet
 

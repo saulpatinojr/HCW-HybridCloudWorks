@@ -88,18 +88,6 @@ argument_specs:
         description:
           - The one tag the node carries. It must be in the tailnet policy file's tagOwners and on
             the auth key. The role fails when the node does not carry it after the join.
-      tailscale_ssh_port:
-        type: int
-        required: false
-        default: 22
-        description: The tailnet TCP port forwarded to sshd.
-      tailscale_ssh_target:
-        type: str
-        required: false
-        default: "127.0.0.1:22"
-        description:
-          - Where tailscaled forwards that port. sshd's loopback listener, where Azure Arc SSH
-            hands its sessions too.
       tailscale_up_timeout:
         type: str
         required: false

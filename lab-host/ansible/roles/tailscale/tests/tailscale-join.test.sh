@@ -12,9 +12,14 @@
 #   daemon that does not answer, a failed join, a key without the tag, a name
 #   another node already holds, and a forward the tailnet refuses (HTTPS
 #   certificates off) each stop the run with what to do;
-# - a stopped node comes up again without the key; a serve configuration this
-#   role did not make is reset to the forward alone; check mode changes
-#   nothing.
+# - a stopped node comes up again without the key;
+# - a working 22 forward is never removed and `serve reset` never runs:
+#   other entries are turned off one by one with their own `off`, a forward
+#   of 22 elsewhere is turned off before 22 is set, and a funnel or an `off`
+#   that fails stops the run with the forward in place;
+# - check mode changes nothing and reports what it would change, and on a
+#   host without the package, through main.yml, reports "would install"
+#   instead of failing.
 #
 # No Docker and no tailscaled; ansible-core on PATH. As root, because the
 # role writes the key file root:root. CI runs it in the `lab-host role tests`
@@ -87,20 +92,78 @@ case "${1:-}" in
   set) ;;
   serve)
     shift
-    case "${1:-}" in
-      status) cat "${d}/serve.json" 2>/dev/null || echo '{}' ;;
-      reset) echo '{}' > "${d}/serve.json" ;;
-      *)
-        if [ -e "${d}/serve-fail" ]; then echo "Serve is not enabled on your tailnet."; exit 1; fi
-        for a in "$@"; do
-          case "${a}" in
-            --tcp=*) port="${a#--tcp=}" ;;
-            tcp://*) target="${a#tcp://}" ;;
-          esac
-        done
-        printf '{"TCP": {"%s": {"TCPForward": "%s"}}}\n' "${port}" "${target}" > "${d}/serve.json"
-        ;;
-    esac
+    # The serve configuration as Tailscale's `serve status --json` prints it,
+    # changed the way the CLI changes it: --tcp, --tls-terminated-tcp and a
+    # web handler's --https/--http with --set-path, each turned off by the
+    # same flags plus `off`. Setting a port that already serves something is
+    # refused, as the CLI refuses a port in use, so a test sees what was
+    # turned off first.
+    exec python3 -I - "${d}" "$@" <<'PY'
+import json, os, sys
+d, args = sys.argv[1], sys.argv[2:]
+path = os.path.join(d, 'serve.json')
+try:
+    with open(path) as f:
+        cfg = json.load(f)
+except (OSError, ValueError):
+    cfg = {}
+def save():
+    for key in ('TCP', 'Web'):
+        if key in cfg and not cfg[key]:
+            del cfg[key]
+    with open(path, 'w') as f:
+        f.write(json.dumps(cfg) + '\n')
+if args[:1] == ['status']:
+    print(json.dumps(cfg))
+    sys.exit(0)
+if args[:1] == ['reset']:
+    cfg = {}
+    save()
+    sys.exit(0)
+off = args[-1:] == ['off']
+flags = dict(a[2:].split('=', 1) for a in args if a.startswith('--') and '=' in a)
+target = next((a for a in args if not a.startswith('-') and a != 'off'), '')
+if off and os.path.exists(os.path.join(d, 'off-fail')):
+    print('error: could not turn it off')
+    sys.exit(1)
+if not off and os.path.exists(os.path.join(d, 'serve-fail')):
+    print('Serve is not enabled on your tailnet.')
+    sys.exit(1)
+host = 'hcw-lab.tailnet-0000.ts.net'
+tcp = cfg.setdefault('TCP', {})
+web = cfg.setdefault('Web', {})
+for kind in ('tcp', 'tls-terminated-tcp'):
+    port = flags.get(kind)
+    if port is None:
+        continue
+    if off:
+        if port not in tcp:
+            print(f'error: nothing is served on {port}')
+            sys.exit(1)
+        del tcp[port]
+    else:
+        if port in tcp:
+            print(f'error: port {port} is already serving')
+            sys.exit(1)
+        tcp[port] = {'TCPForward': target.removeprefix('tcp://')}
+        if kind == 'tls-terminated-tcp':
+            tcp[port]['TerminateTLS'] = host
+for kind in ('https', 'http'):
+    port = flags.get(kind)
+    if port is None:
+        continue
+    site = f'{host}:{port}'
+    handlers = web.get(site, {}).get('Handlers', {})
+    mount = flags.get('set-path', '/')
+    if not off or mount not in handlers:
+        print(f'error: no handler {mount} on {port}')
+        sys.exit(1)
+    del handlers[mount]
+    if not handlers:
+        del web[site]
+        tcp.pop(port, None)
+save()
+PY
     ;;
   *) echo "stub: unexpected $*" >&2; exit 2 ;;
 esac
@@ -180,6 +243,7 @@ check "a logged-out node with the key joins and the run passes" '[ "$(rc join)" 
 check "tailscale up ran once" '[ "$(called join "up ")" -eq 1 ]' "$(cat "${work}/join.d/log")"
 check "the key reached up as a file, whole" '[ "$(cat "${work}/join.d/keyseen")" = "${key}" ]'
 check "the key file was root-only while up read it" '[ "$(cat "${work}/join.d/keymode")" = "600 root" ]' "$(cat "${work}/join.d/keymode")"
+check "the key file was under /run, a tmpfs, not on a disk" '[ "$(dirname "$(cat "${work}/join.d/keyfile")")" = /run ]' "$(cat "${work}/join.d/keyfile")"
 check "the key file is gone after the run" '[ ! -e "$(cat "${work}/join.d/keyfile")" ]'
 check "the key is in no argument of any call" '! grep -qF -- "${key}" "${work}/join.d/log"'
 check "the key is nowhere in the run's output" '! grep -qF -- "${key}" "${work}/join.out"'
@@ -255,32 +319,112 @@ run stopped
 check "a stopped node comes up again without the key" \
   '[ "$(rc stopped)" -eq 0 ] && [ "$(called stopped "up ")" -eq 1 ] && [ "$(called stopped "--auth-key")" -eq 0 ]' "$(cat "${work}/stopped.d/log")"
 
-# 11. Something else is served: reset to the forward alone.
-node extra Running
-printf '{"TCP": {"22": {"TCPForward": "127.0.0.1:22"}, "443": {"HTTPS": true}}, "Web": {"hcw-lab.tailnet-0000.ts.net:443": {}}, "AllowFunnel": {"hcw-lab.tailnet-0000.ts.net:443": true}}\n' > "${work}/extra.d/serve.json"
-run extra
-check "a serve configuration with more than the forward is reset to the forward alone" \
-  '[ "$(rc extra)" -eq 0 ] && [ "$(called extra "serve reset")" -eq 1 ] && [ "$(cat "${work}/extra.d/serve.json")" = "{\"TCP\": {\"22\": {\"TCPForward\": \"127.0.0.1:22\"}}}" ]' "$(cat "${work}/extra.d/log")"
+# The forward alone, as the stub writes it; read by the checks' eval below.
+# shellcheck disable=SC2034
+alone='{"TCP": {"22": {"TCPForward": "127.0.0.1:22"}}}'
 
-# 12. A forward kept as localhost:22 is the same forward.
+# 11. Something else is served beside a working forward: each extra entry is
+#     turned off with its own `off`, and the 22 forward, which this run's
+#     hardening gate may have closed 22 to the internet on, is never touched.
+node extra Running
+printf '%s\n' '{"TCP": {"22": {"TCPForward": "127.0.0.1:22"}, "8080": {"TCPForward": "127.0.0.1:8080"}, "8443": {"TCPForward": "127.0.0.1:8443", "TerminateTLS": "hcw-lab.tailnet-0000.ts.net"}, "443": {"HTTPS": true}}, "Web": {"hcw-lab.tailnet-0000.ts.net:443": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:3000"}, "/files": {"Path": "/srv"}}}}}' > "${work}/extra.d/serve.json"
+run extra
+check "extra entries beside a working forward are turned off and the run passes" \
+  '[ "$(rc extra)" -eq 0 ] && [ "$(cat "${work}/extra.d/serve.json")" = "${alone}" ]' "$(cat "${work}/extra.d/log" "${work}/extra.d/serve.json"; tail -n 20 "${work}/extra.out")"
+check "each with its own off command" \
+  'grep -qxF -- "serve --tcp=8080 off" "${work}/extra.d/log" && grep -qxF -- "serve --tls-terminated-tcp=8443 off" "${work}/extra.d/log" && grep -qxF -- "serve --https=443 --set-path=/ off" "${work}/extra.d/log" && grep -qxF -- "serve --https=443 --set-path=/files off" "${work}/extra.d/log"' \
+  "$(cat "${work}/extra.d/log")"
+check "and neither serve reset nor any change to tailnet port 22" \
+  '[ "$(called extra "serve reset")" -eq 0 ] && [ "$(called extra "--tcp=22")" -eq 0 ]' "$(cat "${work}/extra.d/log")"
+
+# 12. A funnel beside a working forward: no `off` here removes it, so the run
+#     stops and names it, and the forward stays.
+node funnel Running
+printf '%s\n' '{"TCP": {"22": {"TCPForward": "127.0.0.1:22"}}, "AllowFunnel": {"hcw-lab.tailnet-0000.ts.net:443": true}}' > "${work}/funnel.d/serve.json"
+run funnel
+check "a funnel beside the forward stops the run, naming it, and says the forward is in place" \
+  '[ "$(rc funnel)" -ne 0 ] && says funnel "AllowFunnel" && says funnel "is in place and this run did not remove it"' "$(tail -n 20 "${work}/funnel.out")"
+check "and the forward is still there, with no reset" \
+  'grep -qF -- "\"22\": {\"TCPForward\": \"127.0.0.1:22\"}" "${work}/funnel.d/serve.json" && [ "$(called funnel "serve reset")" -eq 0 ] && [ "$(called funnel "--tcp=22")" -eq 0 ]' \
+  "$(cat "${work}/funnel.d/log" "${work}/funnel.d/serve.json")"
+
+# 13. Turning an extra entry off fails: the run stops, saying the forward is
+#     in place, and the forward is.
+node offfail Running off-fail
+printf '%s\n' '{"TCP": {"22": {"TCPForward": "127.0.0.1:22"}, "8080": {"TCPForward": "127.0.0.1:8080"}}}' > "${work}/offfail.d/serve.json"
+run offfail
+check "an extra entry that cannot be turned off stops the run, saying tailnet SSH still works" \
+  '[ "$(rc offfail)" -ne 0 ] && says offfail "works as before"' "$(tail -n 20 "${work}/offfail.out")"
+check "and the forward is still there" \
+  'grep -qF -- "\"22\": {\"TCPForward\": \"127.0.0.1:22\"}" "${work}/offfail.d/serve.json" && [ "$(called offfail "--tcp=22")" -eq 0 ]' "$(cat "${work}/offfail.d/log")"
+
+# 14. Port 22 forwarded somewhere else: that forward is turned off, then 22 is
+#     set to the loopback, then the rest is turned off, in that order.
+node elsewhere Running
+printf '%s\n' '{"TCP": {"22": {"TCPForward": "192.0.2.9:22"}, "8080": {"TCPForward": "127.0.0.1:8080"}}}' > "${work}/elsewhere.d/serve.json"
+run elsewhere
+check "a forward of 22 elsewhere is replaced by the loopback forward, and the rest turned off" \
+  '[ "$(rc elsewhere)" -eq 0 ] && [ "$(cat "${work}/elsewhere.d/serve.json")" = "${alone}" ] && [ "$(called elsewhere "serve reset")" -eq 0 ]' \
+  "$(cat "${work}/elsewhere.d/log"; tail -n 20 "${work}/elsewhere.out")"
+check "22 first (off, then set), the other entry after" \
+  '[ "$(grep -E "^serve --" "${work}/elsewhere.d/log" | paste -sd"|" -)" = "serve --tcp=22 off|serve --bg --yes --tcp=22 tcp://127.0.0.1:22|serve --tcp=8080 off" ]' \
+  "$(cat "${work}/elsewhere.d/log")"
+
+# 15. A forward kept as localhost:22 is the same forward.
 node localhost Running
 printf '{"TCP": {"22": {"TCPForward": "localhost:22"}}}\n' > "${work}/localhost.d/serve.json"
 run localhost
 check "a forward written back as localhost:22 is left as it is" \
-  '[ "$(rc localhost)" -eq 0 ] && [ "$(called localhost "serve reset")" -eq 0 ]' "$(cat "${work}/localhost.d/log")"
+  '[ "$(rc localhost)" -eq 0 ] && [ "$(called localhost "serve --")" -eq 0 ]' "$(cat "${work}/localhost.d/log")"
 
-# 13. The tailnet refuses the forward (HTTPS certificates off).
+# 16. The tailnet refuses the forward (HTTPS certificates off). No forward was
+#     in place, so the message says the host is reachable as before.
 node servefail Running serve-fail
 run servefail
 check "a forward the tailnet refuses stops the run, naming HTTPS certificates" \
-  '[ "$(rc servefail)" -ne 0 ] && says servefail "HTTPS certificates are off"' "$(tail -n 20 "${work}/servefail.out")"
+  '[ "$(rc servefail)" -ne 0 ] && says servefail "HTTPS certificates are off" && says servefail "reachable the way it was before the run"' "$(tail -n 20 "${work}/servefail.out")"
 
-# 14. Check mode changes nothing on a logged-out node.
+# 17. Check mode changes nothing on a logged-out node, and counts the forward
+#     it would make as a change for the drift check.
 node checkmode NeedsLogin
 run checkmode -e "$(withkey)" --check
 check "check mode joins nothing and forwards nothing" \
-  '[ "$(rc checkmode)" -eq 0 ] && [ "$(called checkmode "up ")" -eq 0 ] && [ "$(called checkmode "serve reset")" -eq 0 ] && [ "$(called checkmode "set ")" -eq 0 ]' \
+  '[ "$(rc checkmode)" -eq 0 ] && [ "$(called checkmode "up ")" -eq 0 ] && [ "$(called checkmode "serve --")" -eq 0 ] && [ "$(called checkmode "set ")" -eq 0 ]' \
   "$(cat "${work}/checkmode.d/log"; tail -n 20 "${work}/checkmode.out")"
+check "and says what a real run would forward, as a change" \
+  'says checkmode "A real run would forward tailnet TCP 22 to 127.0.0.1:22" && [ "$(changed checkmode)" -ge 1 ]' "$(tail -n 20 "${work}/checkmode.out")"
+
+# 18. Check mode through the role's main.yml on a host that has never had the
+#     package (the scheduled drift check right after tailscale_enabled is
+#     turned on): it reports "would install" as one change instead of failing.
+cat > "${work}/main-play.yml" <<EOF
+- name: Run the role's main tasks with no Tailscale installed
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ${role}/defaults/main.yml
+    - ${role}/vars/main.yml
+    - ${work}/stub-vars.yml
+    - ${work}/missing-vars.yml
+  tasks:
+    - name: The role
+      ansible.builtin.import_tasks: ${role}/tasks/main.yml
+EOF
+cat > "${work}/missing-vars.yml" <<EOF
+tailscale_enabled: true
+tailscale_version: "1.0.0"
+tailscale_apt_key_checksum: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+tailscale_cli_path: ${work}/no-tailscale
+EOF
+set +e
+ANSIBLE_NOCOLOR=1 ANSIBLE_LOCALHOST_WARNING=0 ANSIBLE_INVENTORY_UNPARSED_WARNING=0 \
+  ansible-playbook -i localhost, "${work}/main-play.yml" --check > "${work}/notinstalled.out" 2>&1
+echo $? > "${work}/notinstalled.rc"
+set -e
+check "check mode on a host without the package says it would install, as one change, and passes" \
+  '[ "$(rc notinstalled)" -eq 0 ] && says notinstalled "A real run would install tailscale 1.0.0" && [ "$(changed notinstalled)" = 1 ]' \
+  "$(tail -n 30 "${work}/notinstalled.out")"
 
 if [ "${failed}" -eq 0 ]; then
   echo "tailscale-join.test.sh: all ${passed} checks passed"
