@@ -82,6 +82,13 @@
     # It does nothing while arc_enabled is false.
     - role: arc
       tags: [arc]
+    # The owner's second way in, over the tailnet (issue 2140), for the same
+    # reason as arc: a host service that needs nothing the later roles
+    # install, so the host is reachable even when a later role fails. It
+    # writes no firewall rule, so its place among the firewall roles does not
+    # matter. It does nothing while tailscale_enabled is false.
+    - role: tailscale
+      tags: [tailscale]
     # Restarts the daemon at once when its configuration changes (user
     # namespaces since 2026-10-07, LAB-5), so every role after it creates its
     # containers in the daemon's current data root.

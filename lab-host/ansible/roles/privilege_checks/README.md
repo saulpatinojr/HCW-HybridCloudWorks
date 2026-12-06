@@ -62,7 +62,11 @@ anything but the one script the role installs.
    has left the list. The exception is a run in which the hardening role's
    Arc gate has sshd listen on every address, because Arc SSH is not ready,
    as on a rebuilt host before onboarding. The lab host's `group_vars` then
-   lists 22 too (`hardening_sshd_loopback_only`). The host daemon's published ports are also read from
+   lists 22 too (`hardening_sshd_loopback_only`). While Tailscale is on
+   (`privilege_checks_tailscale_allowed`, issue 2140), `tailscaled`'s UDP
+   sockets on any address (`ss -p` names the owner) and its sockets on the
+   node's tailnet address (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`) pass too;
+   another program there, and its TCP anywhere else, do not. The host daemon's published ports are also read from
    the `nat` table's `DOCKER` chain, IPv4 and IPv6. Every `DNAT` rule must
    name a loopback destination, which holds even with Docker's userland
    proxy off, when a published port has no listener. `tests/listeners.test.sh`

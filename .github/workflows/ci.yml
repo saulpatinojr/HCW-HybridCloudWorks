@@ -1364,6 +1364,26 @@ jobs:
       - name: hcw-vault-set test
         run: sudo env "PATH=$PATH" bash roles/vault_tools/tests/hcw-vault-set.test.sh
 
+      # The tailscale role joins the tailnet with a one-time auth key (issue
+      # 2140), so its join is run against a stub tailscale CLI: the key only
+      # in a root-only file passed as file:PATH, never in an argument or the
+      # output, the file deleted on success and failure; the tag, the name,
+      # no DNS, no routes, netfilter off, Tailscale SSH off; tailnet TCP 22
+      # forwarded to sshd on the loopback and nothing else served; a second
+      # run and check mode change nothing; each refusal says what to do. As
+      # root, because the key file is written root:root; no Docker.
+      - name: tailscale-join test
+        run: sudo env "PATH=$PATH" bash roles/tailscale/tests/tailscale-join.test.sh
+
+      # /usr/local/libexec/hcw-tailscale-forward-guard keeps the host daemon's
+      # containers out of the tailnet with a DOCKER-USER rule refusing flows
+      # out through tailscale0. Against real iptables, in a network namespace
+      # of its own: apply is idempotent and creates a missing chain, remove
+      # takes out only its own rule, and the addons role's clear script leaves
+      # it in place. As root, because it writes iptables.
+      - name: hcw-tailscale-forward-guard test
+        run: sudo bash roles/tailscale/tests/hcw-tailscale-forward-guard.test.sh
+
       # /usr/local/sbin/hcw-coder-template-push is handed a token that can
       # publish templates, so the helper the coder role renders is rendered
       # here with the role's defaults (this job's Jinja2) and run against a

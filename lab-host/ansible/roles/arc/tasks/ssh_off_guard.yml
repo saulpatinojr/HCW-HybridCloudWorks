@@ -19,6 +19,24 @@
 #   first matching rule and a deny may come first. Rule order is not
 #   modelled: any deny refuses. An installed ufw that does not answer
 #   `ufw status` refuses too.
+#
+# The other path (issue 2140): when the hardening role's gate read the
+# Tailscale node in the tailnet, forwarding tailnet TCP 22 to sshd on the
+# loopback (hardening_tailscale_ssh_ready, set only with
+# tailscale_ssh_public_closed on), the host keeps an SSH path without Arc,
+# and nothing here is read.
+
+- name: Say that tailnet SSH stays when Arc SSH is turned off
+  ansible.builtin.debug:
+    msg: >-
+      Azure Arc SSH is being turned off and port 22 stays closed to the internet: the Tailscale node
+      forwards tailnet SSH to sshd, which is the host's SSH path from now on
+      (docs/runbooks/labs-host.md, "Reach the host over Tailscale").
+  when:
+    - not (arc_incoming_ssh_enabled | bool)
+    - arc_incoming_current == 'true'
+    - "'22' in arc_ports_current"
+    - hardening_tailscale_ssh_ready | default(false) | bool
 
 - name: Find ufw before Arc SSH is turned off
   ansible.builtin.stat:
@@ -28,6 +46,7 @@
     - not (arc_incoming_ssh_enabled | bool)
     - arc_incoming_current == 'true'
     - "'22' in arc_ports_current"
+    - not (hardening_tailscale_ssh_ready | default(false) | bool)
 
 - name: Read whether ufw admits port 22 before Arc SSH is turned off
   ansible.builtin.command:

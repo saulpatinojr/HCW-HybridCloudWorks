@@ -99,15 +99,42 @@
               | regex_replace('^[^:]*:', '') | regex_replace('[\[\]"\s]', '')).split(',')
              | reject('eq', '') | list }}
 
+    # The second path (issue 2140): with hardening_tailscale_ssh_path on
+    # (group_vars: tailscale_enabled and tailscale_ssh_public_closed), a node
+    # that is in the tailnet and forwards tailnet TCP 22 to sshd on the
+    # loopback is enough to close 22 to the internet, whatever the Arc agent
+    # says, and also lets the arc role turn Arc SSH off. Read from the node as
+    # it is when this role runs, before the tailscale role in site.yml, so the
+    # first run that installs Tailscale leaves 22 as the Arc agent decides and
+    # the next one closes it. A missing CLI, a daemon that does not answer or
+    # output that is not JSON reads as not ready. "Ready" is defined once, in
+    # the tailscale role's tasks/ssh_path.yml, which that role's join reads
+    # too: so the gate never closes 22 on a forward the join would then take
+    # away (the join never removes a forward that is ready; it only turns off
+    # other entries).
+    - name: Read whether tailnet SSH is ready to replace port 22
+      ansible.builtin.include_tasks: "{{ hardening_tailscale_ssh_path_tasks }}"
+      vars:
+        tailscale_ssh_path_cli: "{{ hardening_tailscale_cli_path }}"
+        tailscale_ssh_path_tag: "{{ hardening_tailscale_tag }}"
+        tailscale_ssh_path_hostname: "{{ hardening_tailscale_hostname }}"
+      when: hardening_tailscale_ssh_path | bool
+
+    - name: Keep the tailnet's answer for the gate and the arc role
+      ansible.builtin.set_fact:
+        hardening_tailscale_ssh_ready: "{{ hardening_tailscale_ssh_path | bool and tailscale_ssh_path_ready | default(false) | bool }}"
+
     # A run that turns Arc SSH off (hardening_arc_ssh_wanted false, from
     # arc_incoming_ssh_enabled) opens 22 here, before the arc role clears the
     # agent's ports later in the same run, so the run never ends with neither
-    # path (CodeRabbit on #1258). The arc role refuses to turn Arc SSH off
-    # while ufw keeps 22 closed, which covers a run narrowed to its tag.
+    # path (CodeRabbit on #1258), unless tailnet SSH is ready above. The arc
+    # role refuses to turn Arc SSH off while ufw keeps 22 closed and the
+    # tailnet path is not ready, which covers a run narrowed to its tag.
     - name: Decide what this run does with port 22
       ansible.builtin.set_fact:
         hardening_ufw_ssh_gate: >-
-          {{ 'open' if not (hardening_arc_ssh_wanted | bool)
+          {{ 'open' if not (hardening_arc_ssh_wanted | bool) and not (hardening_tailscale_ssh_ready | default(false) | bool)
+             else 'close' if hardening_tailscale_ssh_ready | default(false) | bool
              else 'close' if hardening_arc_status == 'Connected'
                             and hardening_arc_incoming_enabled == 'true'
                             and '22' in hardening_arc_incoming_ports
@@ -182,6 +209,15 @@
       the agent is Connected with incoming connections on for port 22 (docs/runbooks/labs-host.md,
       "Arc onboarding" and "Connect through Azure Arc").
   when: hardening_ufw_ssh_gate | default('close') == 'open'
+
+- name: Say that SSH is closed to the internet because tailnet SSH is ready
+  ansible.builtin.debug:
+    msg: >-
+      Port 22 is closed to the internet on this run, and sshd listens on the loopback alone: the
+      Tailscale node is in the tailnet and forwards tailnet TCP 22 to sshd on the loopback
+      (tailscale_ssh_public_closed is true), whatever the Azure Arc agent reports
+      (docs/runbooks/labs-host.md, "Reach the host over Tailscale").
+  when: hardening_tailscale_ssh_ready | default(false) | bool
 
 - name: Say that SSH is left as it is while the Arc agent is Disconnected
   ansible.builtin.debug:

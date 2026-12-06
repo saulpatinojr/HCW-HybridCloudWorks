@@ -447,6 +447,33 @@ describe('the host plan', () => {
     expect(plan.applied[0].evidence.map((e) => e.item)).toContain(`docker-ce-rootless-extras 5:${nextEngine}-1~ubuntu.26.04~resolute (.deb SHA256)`);
   });
 
+  it('moves tailscale_version from both codenames\' signed index chain, and leaves a note when one codename lacks the release', async () => {
+    const pinnedTailscale = text.match(/^tailscale_version: "([0-9.]+)"$/m)[1];
+    const base = 'https://pkgs.tailscale.com/stable/ubuntu/dists';
+    const routesWith = (noble) => {
+      const routes = {};
+      for (const [codename, version] of [
+        ['resolute', '9.9.9'],
+        ['noble', noble],
+      ]) {
+        const packages = `Package: tailscale\nVersion: ${version}\nSHA256: ${hex('9')}\n`;
+        routes[`${base}/${codename}/main/binary-amd64/Packages`] = packages;
+        routes[`${base}/${codename}/InRelease`] = `SHA256:\n ${sha(packages).slice(7)} 1 main/binary-amd64/Packages\n`;
+      }
+      return routes;
+    };
+    const plan = await planHost({ text, rows: [row('tailscale', pinnedTailscale, '9.9.9')], http: makeHttp(fakeFetch(routesWith('9.9.9'))) });
+    expect(plan.notes).toEqual([]);
+    expect(plan.files[GROUP_VARS_PATH]).toContain('tailscale_version: "9.9.9"\n');
+    expect(plan.applied[0].evidence.map((e) => e.item)).toEqual(['tailscale 9.9.9 for resolute (.deb SHA256)', 'tailscale 9.9.9 for noble (.deb SHA256)']);
+    expect(HOST_BUMPERS.tailscale.refresh).toBeUndefined();
+
+    const behind = await planHost({ text, rows: [row('tailscale', pinnedTailscale, '9.9.9')], http: makeHttp(fakeFetch(routesWith('9.9.8'))) });
+    expect(behind.applied).toEqual([]);
+    expect(behind.files[GROUP_VARS_PATH]).toBe(text);
+    expect(behind.notes[0].reason).toMatch(/tailscale 9\.9\.9 is not in the index/);
+  });
+
   it('moves Caddy with the SHA512 the caddy test verifies its release against, or nothing when that file was not read', async () => {
     const manifest = JSON.stringify({ schemaVersion: 2, manifests: [] });
     const sums = `${'c'.repeat(128)}  caddy_9.9.9_linux_amd64.tar.gz\n${'d'.repeat(128)}  caddy_9.9.9_linux_arm64.tar.gz\n`;

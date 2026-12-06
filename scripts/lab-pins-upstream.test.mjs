@@ -111,6 +111,11 @@ describe('upstream readers', () => {
   it('reads the newest release in one Node.js line', () => {
     expect(newestNodeLine([{ version: 'v27.0.0' }, { version: 'v26.10.0' }, { version: 'v26.11.1' }], 26)).toBe('26.11.1');
   });
+  it("reads Tailscale's version, which carries no Debian revision, from its Packages index", () => {
+    const index = ['Package: tailscale\nVersion: 1.106.4\nArchitecture: amd64', 'Package: tailscale\nVersion: 1.108.0\nArchitecture: amd64'].join('\n\n');
+    expect(newestAptVersion(index, 'tailscale')).toBe('1.108.0');
+    expect(newestAptVersion('Package: tailscale-archive-keyring\nVersion: 1.35.181\n', 'tailscale')).toBeNull();
+  });
   it('has one source per watched pin', () => {
     expect(Object.keys(sources({})).sort()).toEqual(Object.keys(LABELS).sort());
   });
@@ -404,6 +409,58 @@ describe('trying a failed read again', () => {
   });
 });
 
+// ── Tailscale: one pin, two releases' signed indexes (review of #2144) ─────
+
+describe('the Tailscale row reads both Ubuntu releases', () => {
+  const sha = (s) => createHash('sha256').update(s).digest('hex');
+  const base = 'https://pkgs.tailscale.com/stable/ubuntu/dists';
+  /** A fetch serving each codename's Packages (its versions) and an InRelease listing its hash, or `wrongHash`. */
+  function indexes(byCodename, { wrongHash } = {}) {
+    const routes = {};
+    for (const [codename, versions] of Object.entries(byCodename)) {
+      const packages = versions.map((v) => `Package: tailscale\nVersion: ${v}\nSHA256: ${'8'.repeat(64)}\n`).join('\n');
+      routes[`${base}/${codename}/main/binary-amd64/Packages`] = packages;
+      const listed = codename === wrongHash ? '0'.repeat(64) : sha(packages);
+      routes[`${base}/${codename}/InRelease`] = `SHA256:\n ${listed} 1 main/binary-amd64/Packages\n`;
+    }
+    return async (url) => (url in routes ? new Response(routes[url], { status: 200 }) : new Response('not found', { status: 404 }));
+  }
+  const row = async (fetchImpl, pinned = '1.106.4') => {
+    const { retry } = noWait();
+    const pins = Object.fromEntries(Object.keys(LABELS).map((k) => [k, '1.0.0']));
+    const readers = Object.fromEntries(Object.keys(LABELS).map((k) => [k, async () => '1.0.0']));
+    pins.tailscale = pinned;
+    readers.tailscale = sources({}, { fetchImpl, retry }).tailscale;
+    return (await check({ pins, readers })).rows.find((r) => r.key === 'tailscale');
+  };
+
+  it('is current when both indexes carry the pin and nothing newer', async () => {
+    const r = await row(indexes({ resolute: ['1.104.0', '1.106.4'], noble: ['1.106.4'] }));
+    expect(r).toMatchObject({ status: 'current', latest: '1.106.4' });
+    expect(LABELS.tailscale).toContain('26.04 and 24.04');
+  });
+
+  it('is BEHIND when either index carries a newer release, noble included', async () => {
+    expect(await row(indexes({ resolute: ['1.106.4'], noble: ['1.106.4', '1.108.0'] }))).toMatchObject({ status: 'BEHIND', latest: '1.108.0' });
+    expect(await row(indexes({ resolute: ['1.106.4', '1.108.0'], noble: ['1.106.4'] }))).toMatchObject({ status: 'BEHIND', latest: '1.108.0' });
+  });
+
+  it('is unreadable, naming the release, when one index lacks the pinned version', async () => {
+    const r = await row(indexes({ resolute: ['1.106.4'], noble: ['1.104.0'] }));
+    expect(r.status).toBe(`unreadable: ${base}/noble/main/binary-amd64/Packages: tailscale 1.106.4, the pin, is not in the noble index`);
+  });
+
+  it('is unreadable when an index does not hash to what its InRelease lists, as the bump refuses it', async () => {
+    const r = await row(indexes({ resolute: ['1.106.4'], noble: ['1.106.4'] }, { wrongHash: 'noble' }));
+    expect(r.status).toMatch(/^unreadable: .*noble\/main\/binary-amd64\/Packages hashes to [0-9a-f]{64}, but .*noble\/InRelease lists 0{64} for it$/);
+  });
+
+  it('is unreadable when one release is not served at all', async () => {
+    const r = await row(indexes({ resolute: ['1.106.4'] }));
+    expect(r.status).toMatch(/^unreadable: .*noble/);
+  });
+});
+
 // ── The comments beside a pin (#1444) ──────────────────────────────────────
 
 describe('comments beside a pin the weekly bump moves', () => {
@@ -637,6 +694,12 @@ describe('a weekly bump of the real lab host files', () => {
     const nodejs = `Package: nodejs\nVersion: ${NEXT}-1nodesource1\nSHA256: ${hex('7')}\n`;
     routes[`${nodesource}/main/binary-amd64/Packages`] = nodejs;
     routes[`${nodesource}/InRelease`] = `SHA256:\n ${sha(nodejs).slice(7)} 1 main/binary-amd64/Packages\n`;
+    for (const codename of ['resolute', 'noble']) {
+      const tailscale = `Package: tailscale\nVersion: ${NEXT}\nSHA256: ${hex('8')}\n`;
+      routes[`https://pkgs.tailscale.com/stable/ubuntu/dists/${codename}/main/binary-amd64/Packages`] = tailscale;
+      routes[`https://pkgs.tailscale.com/stable/ubuntu/dists/${codename}/InRelease`] =
+        `SHA256:\n ${sha(tailscale).slice(7)} 1 main/binary-amd64/Packages\n`;
+    }
 
     const image = (registry, repository, tag) => {
       const manifest = JSON.stringify({ schemaVersion: 2, manifests: [], repository, tag });
@@ -724,6 +787,7 @@ describe('a weekly bump of the real lab host files', () => {
       'labs_agent_node_version',
       'cosign_version',
       'cosign_checksum',
+      'tailscale_version',
     ].map((key) => [GROUP_VARS_PATH, key]),
     [CADDY_TEST_PATH, 'CADDY_SHA512'],
     [BOOTSTRAP_PATH, 'COSIGN_VERSION'],
@@ -797,6 +861,7 @@ describe('a weekly bump of the real lab host files', () => {
     expect(plan.files[GROUP_VARS_PATH]).toContain(`caddy_version: v${NEXT}\n`);
     expect(plan.files[GROUP_VARS_PATH]).toContain(`labs_agent_node_version: "${NEXT}-1nodesource1"\n`);
     expect(plan.files[BOOTSTRAP_PATH]).toContain(`COSIGN_VERSION=${NEXT}\n`);
+    expect(plan.files[GROUP_VARS_PATH]).toContain(`tailscale_version: "${NEXT}"\n`);
   });
 
   it('has no comment beside a pin that names a version or a digest today (the bot pull request #1423 had three that contradicted its pins)', async () => {

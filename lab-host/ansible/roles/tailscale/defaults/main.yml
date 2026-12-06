@@ -1,0 +1,50 @@
+---
+# tailscale_enabled, tailscale_version and tailscale_apt_key_checksum are the
+# switch and the pins; they live in group_vars/all.yml and
+# meta/argument_specs.yml marks them required.
+
+# present joins the host to the tailnet and keeps it there; absent takes it
+# out again (logs out, removes the package, its repository, its key and its
+# state). Either acts only while tailscale_enabled is true: with the switch
+# off the role changes nothing at all (README.md, "Turning it off").
+tailscale_state: present
+
+# Tailscale's stable apt repository for the running Ubuntu release, and the
+# key that signs it (https://pkgs.tailscale.com/stable/, the Ubuntu section).
+# The armored key is the same file for 26.04 and 24.04, so one checksum is
+# pinned in group_vars. It is stored as .asc, which apt reads as an armored
+# key, the way the docker role stores Docker's.
+tailscale_apt_key_url: "https://pkgs.tailscale.com/stable/ubuntu/{{ ansible_facts['distribution_release'] }}.gpg"
+tailscale_apt_key_path: /etc/apt/keyrings/tailscale.asc
+tailscale_apt_repository_url: https://pkgs.tailscale.com/stable/ubuntu
+
+# The CLI the package installs, and where tailscaled keeps the node's key.
+tailscale_cli_path: /usr/bin/tailscale
+tailscale_state_dir: /var/lib/tailscale
+
+# The node's name in the tailnet (its MagicDNS name) and the one tag it
+# carries. The tag must be in the tailnet policy file's tagOwners, and the
+# auth key must carry it too (docs/runbooks/labs-host.md, "Reach the host over
+# Tailscale"). A tagged node's key does not expire by default.
+tailscale_hostname: hcw-lab
+tailscale_tag: "tag:hcw-lab"
+
+# The one thing the host offers the tailnet, TCP 22 forwarded by tailscaled to
+# sshd on 127.0.0.1:22, is fixed in tasks/ssh_path.yml and tasks/join.yml, not
+# a setting: the hardening role's gate reads the same file to decide whether
+# 22 may close to the internet, and a forward anywhere else would not count
+# (README.md, "Why a forward and not a listener").
+
+# How long `tailscale up` waits for the node to come up, and how long the
+# serve command may take before it is stopped. The serve command opens a
+# consent page and waits when HTTPS certificates are off in the tailnet, which
+# is the owner's one-time setting; the timeout turns that wait into a failed
+# run that says what to do.
+tailscale_up_timeout: 60s
+tailscale_serve_timeout: 60
+
+# The one-time, pre-approved, tagged auth key, from the vault file
+# bootstrap.sh passes with -e. Read only while the node is logged out, so a
+# spent or expired key never stops a later run. The owner sets it with
+# hcw-vault-set (README.md, "The auth key").
+tailscale_auth_key: "{{ vault_tailscale_auth_key | default('') }}"
