@@ -184,7 +184,7 @@ export function agentIdOfRecord(record) {
  * What a new key gets: the capabilities its row lists (agent-keys.js
  * `switchesOnWhenMade`; Koda's lists the nine that existed before the
  * Cloudflare switches, Claude Publisher's reading and writing drafts, Claude
- * Network Guy's reading Cloudflare, Hermes's the four draft and published
+ * Network Guy's reading Cloudflare, Hermes's four draft and published
  * switches), and none for an id the list
  * does not have. There is no delete switch to turn on: the key
  * never deletes (owner instruction 2026-11-01: create, produce and review,
