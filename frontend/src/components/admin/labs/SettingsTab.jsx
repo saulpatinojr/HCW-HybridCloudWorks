@@ -9,11 +9,15 @@
  * does them in order, and the only hand step is registering the agent on
  * the Agents tab. The list is for reading what the play does, and for a host
  * that is not that one.
+ *
+ * Above the steps, the host referral link (HostReferralCard): the one
+ * setting here the public labs pages read (owner decision 2026-12-05).
  */
 import React from 'react';
 import { Card } from '@/components/ui/card';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { tabHref } from './tabs';
+import HostReferralCard from './HostReferralCard';
 
 export const SETUP_STEPS = Object.freeze([
   {
@@ -45,6 +49,8 @@ export const SETUP_STEPS = Object.freeze([
 export default function SettingsTab() {
   return (
     <div className="space-y-4">
+      <HostReferralCard />
+
       <SectionHeading as="h2" title="Provisioning steps">
         <p>
           Setting up a new agent, in order. On the lab host all of it is one run of{' '}

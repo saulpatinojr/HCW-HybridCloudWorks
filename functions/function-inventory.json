@@ -96,6 +96,8 @@
     "cmsDeveloperApiProposal",
     "cmsDeveloperApiProposalSearch",
     "cmsDocVault",
+    "cmsDocVaultAttachment",
+    "cmsDocVaultAttachments",
     "cmsDocVaultItem",
     "cmsDocVaultRestoreVersion",
     "cmsDocVaultUntrash",

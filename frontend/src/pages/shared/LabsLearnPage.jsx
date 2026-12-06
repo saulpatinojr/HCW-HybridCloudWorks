@@ -36,7 +36,8 @@
  *   - Under the intro, on the index and on each provider's list,
  *     `HostReferral` says where the lab host is rented and carries the
  *     owner's referral link, disclosed and marked sponsored (owner decision
- *     2026-12-05, #666). It renders nothing until that link is set.
+ *     2026-12-05, #666). It renders nothing until that link is set on
+ *     Admin → Labs → Settings, and appears only after hydration.
  *
  * EACH CARD OPENS ITS LAB'S PAGE under the provider showing it, or under the
  * lab's home provider from the index (LabPanePage.jsx, #751). The index is

@@ -26,6 +26,7 @@ export {
 export {
   fetchLabsEstate,
   fetchCoderStatus,
+  fetchLabsHostReferral,
   fetchAddonStatus,
   fetchLabSubmissionStatus,
   submitLabValidation,

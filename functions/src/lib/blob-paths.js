@@ -85,6 +85,43 @@ export function isValidBlobPath(path) {
   return hasBlobPathLength(path) && PATH_PATTERN.test(path) && !path.includes('..') && !path.endsWith('/');
 }
 
+/**
+ * Folders that belong to one Page's own routes and that no shared route may
+ * name, in any container. `doc-vault/` holds the Doc Vault's attached .docx
+ * and .pdf files in the private `content` container (doc-vault/
+ * attachment-file.js): the Doc Vault is for publishers, while the upload
+ * route and the gallery that also reach `content` are open to editors, so
+ * those refuse a path here (admin-uploads.js, gallery/storage-ref.js).
+ */
+export const RESERVED_BLOB_PREFIXES = Object.freeze(['doc-vault/']);
+
+/**
+ * A blob path as storage resolves it: `\` read as `/`, empty and `.`
+ * segments dropped, and `..` taking away the segment before it. The Azure
+ * SDK does the same to a blob name, so `./doc-vault/a.pdf`,
+ * `x/../doc-vault/a.pdf` and `doc-vault\a.pdf` all name `doc-vault/a.pdf`.
+ */
+export function resolveBlobPath(path) {
+  const segments = [];
+  for (const segment of String(path ?? '').split(/[\\/]+/)) {
+    if (segment === '' || segment === '.') continue;
+    if (segment === '..') segments.pop();
+    else segments.push(segment);
+  }
+  return segments.join('/');
+}
+
+/**
+ * True when a blob path sits in a reserved folder (see above), compared as
+ * storage resolves it (resolveBlobPath), so no `.`, `..` or `\` reaches the
+ * folder by another spelling. Case is ignored: `Doc-Vault/` is the same
+ * folder to a person.
+ */
+export const isReservedBlobPath = (path) => {
+  const resolved = `${resolveBlobPath(path).toLowerCase()}/`;
+  return RESERVED_BLOB_PREFIXES.some((prefix) => resolved.startsWith(prefix));
+};
+
 /** A string of 1 to MAX_PATH_LENGTH characters. */
 const hasBlobPathLength = (path) =>
   typeof path === 'string' && path.length > 0 && path.length <= MAX_PATH_LENGTH;
