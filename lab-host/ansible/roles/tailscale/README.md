@@ -200,10 +200,11 @@ listener allowance in `roles/privilege_checks/tests/listeners.test.sh`.
 | `tailscale_apt_key_url`, `tailscale_apt_key_path`, `tailscale_apt_repository_url`, `tailscale_cli_path`, `tailscale_state_dir` | see `defaults/main.yml` | Paths and sources |
 
 The weekly pin check (`scripts/lab-pins-upstream.mjs`) reads the newest
-`tailscale` in the resolute Packages index on
+`tailscale` in both the resolute and the noble Packages indexes on
 [pkgs.tailscale.com/stable](https://pkgs.tailscale.com/stable/), and its bump
 moves `tailscale_version` in `group_vars/all.yml` once that release is in both
-releases' indexes, each checked against the SHA256 its `InRelease` lists. The
+releases' indexes, each checked against the SHA256 its `InRelease` lists. A
+pin that either index lacks reads as unreadable, naming that release. The
 host gets it when that pull request merges and `bootstrap.sh` runs; apt
 upgrading the package restarts `tailscaled`, which drops tailnet sessions for a
 moment (`docs/runbooks/labs-host.md`, "Running bootstrap over the tailnet").

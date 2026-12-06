@@ -37,16 +37,20 @@
     - ansible_check_mode
     - not tailscale_cli.stat.exists
 
-- name: Install tailscale at the pinned version
-  ansible.builtin.import_tasks: install.yml
+# Before the install, which starts tailscaled: a node with saved state
+# reconnects as soon as the daemon starts, so the container rule is in place
+# before the first tailnet connection, and a run cut off between the two
+# leaves the rule without the daemon, never the daemon without the rule
+# (review of #2144). The guard needs nothing from the package.
+- name: Keep the host daemon's containers out of the tailnet
+  ansible.builtin.import_tasks: forward_guard.yml
   when:
     - tailscale_enabled | bool
     - tailscale_state == 'present'
     - not ansible_check_mode or tailscale_cli.stat.exists
 
-# Before the join, so no container flow reaches the tailnet once it is up.
-- name: Keep the host daemon's containers out of the tailnet
-  ansible.builtin.import_tasks: forward_guard.yml
+- name: Install tailscale at the pinned version
+  ansible.builtin.import_tasks: install.yml
   when:
     - tailscale_enabled | bool
     - tailscale_state == 'present'

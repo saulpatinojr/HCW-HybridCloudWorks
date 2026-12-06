@@ -15,8 +15,17 @@
 #   skipped the hardening role's facts): no other way in is known, so the run
 #   stops before `serve reset` and the logout, with the tailnet path in place.
 #
-# Only when the CLI is there: without it no node is joined and nothing would
-# be lost. tests/tailscale-join.test.sh runs this file on its own.
+# Only when the CLI or the node's state directory is there: without both no
+# node is joined and nothing would be lost. tests/tailscale-join.test.sh
+# runs this file on its own.
+# A missing CLI is not proof that no node exists: the daemon's state
+# directory, which absent.yml deletes, can still hold a joined node (review
+# of #2144). Either one present means a tailnet path may be lost.
+- name: Find the node's saved state
+  ansible.builtin.stat:
+    path: "{{ tailscale_state_dir }}"
+  register: tailscale_absent_guard_state
+
 - name: Refuse to leave the tailnet without another way into the host
   ansible.builtin.assert:
     that:
@@ -31,4 +40,4 @@
       stays closed to the internet. Nothing was changed in the tailnet. Make Arc SSH ready first
       (docs/runbooks/labs-host.md, "When Arc SSH is down"), then run again.
     quiet: true
-  when: tailscale_cli.stat.exists
+  when: tailscale_cli.stat.exists or tailscale_absent_guard_state.stat.exists

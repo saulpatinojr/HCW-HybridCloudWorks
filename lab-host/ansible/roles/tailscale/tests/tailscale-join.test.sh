@@ -493,6 +493,7 @@ cat > "${work}/guard-play.yml" <<EOF
     tailscale_cli:
       stat:
         exists: true
+    tailscale_state_dir: ${work}/guard-state
   tasks:
     - name: The guard
       ansible.builtin.import_tasks: ${role}/tasks/absent_guard.yml
@@ -524,8 +525,14 @@ guard guard-open -e '{"hardening_ufw_ssh_gate": "open", "hardening_ufw_allow_now
 check "removal goes ahead when this run opens 22 and sshd listens on every address" \
   '[ "$(rc guard-open)" -eq 0 ]' "$(tail -n 20 "${work}/guard-open.out")"
 guard guard-nocli -e '{"tailscale_cli": {"stat": {"exists": false}}}'
-check "with no CLI there is no node to lose, and the guard passes" \
+check "with no CLI and no saved node state there is no node to lose, and the guard passes" \
   '[ "$(rc guard-nocli)" -eq 0 ]' "$(tail -n 20 "${work}/guard-nocli.out")"
+mkdir -p "${work}/guard-state"
+guard guard-nocli-state -e '{"tailscale_cli": {"stat": {"exists": false}}, "hardening_ufw_ssh_gate": "hold"}'
+check "a missing CLI with the node's state still on disk is refused all the same (review of #2144)" \
+  '[ "$(rc guard-nocli-state)" -ne 0 ] && says guard-nocli-state "this run leaves no other way into the host"' \
+  "$(tail -n 20 "${work}/guard-nocli-state.out")"
+rmdir "${work}/guard-state"
 absent_tasks="$(grep -n 'name:' "${role}/tasks/absent.yml")"
 check "absent.yml runs the guard before serve reset and the logout" \
   '[ "$(grep -n "absent_guard.yml" "${role}/tasks/absent.yml" | cut -d: -f1)" -lt "$(grep -n "serve, reset" "${role}/tasks/absent.yml" | cut -d: -f1)" ]' \
