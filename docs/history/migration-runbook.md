@@ -60,7 +60,7 @@ Site-Main, widen it to both repositories.
 
 Evidence: repository variables `GCP_WORKLOAD_IDENTITY_PROVIDER` (the full provider resource name)
 and `GCP_SERVICE_ACCOUNT` (the email), set through
-[`scripts/set-github-variables.ps1`](https://github.com/HybridCloudWorks/HCW-HybridCloudWorks/blob/main/scripts/set-github-variables.ps1) wave 1.
+[`scripts/set-github-variables.ps1`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/set-github-variables.ps1) wave 1.
 
 ### 3. [OP, GitHub] Environment and the remaining variables
 

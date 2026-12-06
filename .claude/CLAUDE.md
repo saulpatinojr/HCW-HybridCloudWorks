@@ -762,11 +762,20 @@ There are two kinds.
   (each branch merges the one before it) or merged one at a time.
 - **An owner-action task** is something only the owner can do for a program
   (an application, a pitch, a quarter's contributions). It also carries
-  `owner-gated` and stays open until the owner records the outcome on it. A
-  session works it by checking the program's dates and posting a short,
-  dated status comment saying what is due next, with links. A session never
-  sends anything, applies or acts in the owner's name, and never puts
-  personal data, a member-only link or a private detail in the comment.
+  `owner-gated`. Owner instruction 2026-12-06: the session's job is to give
+  the owner what they need to do it, a working way to do it on the site or
+  the documents themselves, and then to close the ticket. Documents go in
+  the [Doc Vault](https://hybridcloudworks.com/admin/doc-vault) (a letter,
+  an application, form answers, notes) or, for an article, on the
+  [Drafts](https://hybridcloudworks.com/admin/drafts) page, each with
+  `[OWNER: …]` where only the owner can fill something in. Once they are
+  filed, the session closes the ticket as completed, with a one-line comment
+  saying the material is prepared privately in the admin portal. Sending,
+  publishing and the outcome are the owner's, done in their own time, and
+  are not tracked on GitHub: no status comments, no reminders, no follow-up
+  ticket. A session never sends anything, applies or acts in the owner's
+  name, and never puts personal data, a member-only link or a private
+  detail in the comment.
 
 ## Everything named to the owner carries its link
 

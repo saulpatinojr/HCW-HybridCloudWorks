@@ -242,7 +242,7 @@ clean deployment.
    the Arc machine's managed identity, would end the owner step after every
    restart. It must use a lab-only key vault and a grant on one key, never
    `kv-site-prod-cus-01`. That is
-   [#726](https://github.com/HybridCloudWorks/HCW-HybridCloudWorks/issues/726),
+   [#726](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/726),
    P3 on the board.
    (Accepted and live on the host 2026-09-29: the
    [amendment of that date](#amendment-2026-09-29-vault-auto-unseal-through-the-arc-identity).)

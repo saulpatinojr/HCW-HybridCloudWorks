@@ -133,7 +133,7 @@ rather than a drift.
 
 ### T-707 — Cosmos recovery is a 7-day window with no out-of-account copy (High, verified)
 
-> **Status (2026-08-28):** **PARTLY FIXED; remainder on [issue #231](https://github.com/HybridCloudWorks/HCW-HybridCloudWorks/issues/231).** Backup tier 7 → 30 days. The out-of-account copy cannot be closed by any account setting, so it belongs with the recovery objectives; it is also gated behind T-518.
+> **Status (2026-08-28):** **PARTLY FIXED; remainder on [issue #231](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/231).** Backup tier 7 → 30 days. The out-of-account copy cannot be closed by any account setting, so it belongs with the recovery objectives; it is also gated behind T-518.
 
 `infra/main.tf:284-287,203-217` · `docs/decisions/0023-migration-estate-retirement.md:79-81`
 
