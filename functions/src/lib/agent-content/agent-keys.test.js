@@ -599,6 +599,28 @@ describe('Hermes’s key (#2149)', () => {
     expect(roleGuard.requireRole).not.toHaveBeenCalled();
   });
 
+  it('lists drafts through the real Drafts handler with its key, and is refused publishing', async () => {
+    const store = memoryStore(kodaRecord(), claudeRecord(), hermesRecord());
+    store.queryDocs = vi.fn(async () => []);
+    const handlers = createAgentContentHandlers({
+      guard: guardOver(store),
+      store,
+      publicStore: store,
+      now: () => new Date(T0),
+      uuid: () => 'id-1',
+      log: { log: vi.fn(), warn: vi.fn(), error: vi.fn() },
+    });
+    const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    const res = await handlers.listDrafts(
+      request(HERMES_SECRET, { url: 'https://api.local/api/agent-content/v1/drafts' }),
+      context,
+    );
+    expect(res.status).toBe(200);
+    expect(JSON.parse(res.body).drafts).toEqual([]);
+    expect(store.queryDocs).toHaveBeenCalled();
+    expect(handlers).not.toHaveProperty('publishDraft');
+  });
+
   it('answers the status call as "hermes" with exactly its four switches', async () => {
     const store = memoryStore(kodaRecord(), claudeRecord(), hermesRecord());
     const handlers = createAgentContentHandlers({

@@ -292,7 +292,8 @@ makes, switches, rotates and revokes.
 
 Each key has its own row on the
 [Credentials tab](https://hybridcloudworks.com/admin/integrations?tab=credentials)
-(`agent-key-koda`, `agent-key-claude`) with the 180-day reminder, and its own
+(`agent-key-koda`, `agent-key-claude`, `agent-key-claude-network` and
+`agent-key-hermes`) with the 180-day reminder, and its own
 box on the **Agent keys** card under
 [Integrations → Services → Site platform](https://hybridcloudworks.com/admin/integrations?tab=services&group=platform).
 
