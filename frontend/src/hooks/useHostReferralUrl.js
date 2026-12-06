@@ -40,23 +40,24 @@ export const HOST_REFERRAL_MAX_LENGTH = 2048;
  * The same rule as the server's `normalizeLabsPublic`.
  */
 export function isHostReferralUrl(link) {
-  return (
-    typeof link === 'string' &&
-    link.length <= HOST_REFERRAL_MAX_LENGTH &&
-    /^https:\/\/[^\s/?#@]+(?:[/?#]|$)/.test(link) &&
-    !/[\s<>"'`\\]/.test(link) &&
-    !/[\p{Cc}\p{Cf}]/u.test(link) &&
-    parsesWithHost(link)
-  );
+  return typeof link === 'string' && LINK_CHECKS.every((check) => check(link));
 }
+
+/** Each rule a link must pass, in the order they are cheapest to run. */
+const LINK_CHECKS = [
+  (link) => link.length <= HOST_REFERRAL_MAX_LENGTH,
+  (link) => /^https:\/\/[^\s/?#@]+(?:[/?#]|$)/.test(link),
+  (link) => !/[\s<>"'`\\]/.test(link),
+  (link) => !/[\p{Cc}\p{Cf}]/u.test(link),
+  (link) => parsesWithHost(link),
+];
 
 /** Whether the link parses as an https address with a host name, as the server checks. */
 function parsesWithHost(link) {
   try {
     const parsed = new URL(link);
-    return (
-      parsed.protocol === 'https:' && parsed.hostname !== '' && !parsed.username && !parsed.password
-    );
+    const credentials = parsed.username || parsed.password;
+    return parsed.protocol === 'https:' && parsed.hostname !== '' && !credentials;
   } catch {
     return false;
   }
