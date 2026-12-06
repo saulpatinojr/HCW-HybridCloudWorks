@@ -1031,7 +1031,7 @@ vendor's service.
 Kept as they are, by the owner's choice (the same record of 2026-11-30):
 
 - The Tabs on the Agents Page named after the agents themselves (**Koda**,
-  **Claude Publisher** and **Claude Network Guy**): each is that agent's own
+  **Claude Publisher**, **Claude Network Guy** and **Hermes**): each is that agent's own
   name.
 - The Page **Coder Corner**: it reads as a corner for people who write code,
   not as the vendor's product.

@@ -22,6 +22,7 @@ import {
 } from './keys.js';
 import { createAgentContentGuard } from './guard.js';
 import { createAgentContentAdminHandlers } from './admin-handlers.js';
+import { createAgentContentHandlers } from './handlers.js';
 import { withAgentAccess } from './admin-access.js';
 import { agentSwitchesOn, hiddenOriginPages } from '../page-links/origin-ref.js';
 import { ORIGIN_PAGE_IDS, ORIGIN_PAGES } from '../page-links/origin-pages.js';
@@ -140,7 +141,7 @@ beforeEach(() => {
 
 describe('the list of agent keys', () => {
   it('keeps Koda first with the nine switches it always had, a second key that starts with only reading and writing drafts on, and a third that starts with only reading Cloudflare', () => {
-    expect(AGENT_KEY_IDS).toEqual(['koda', 'claude', 'claude-network']);
+    expect(AGENT_KEY_IDS).toEqual(['koda', 'claude', 'claude-network', 'hermes']);
     expect(AGENT_KEYS[0]).toEqual({ id: 'koda', displayName: 'Koda', recordId: KEY_RECORD_ID, switchesOnWhenMade: KODA_NINE });
     expect(AGENT_ID).toBe('koda');
     expect(KEY_RECORD_ID).toBe('agent_content_key:koda');
@@ -546,5 +547,99 @@ describe('what each key may see on other Pages', () => {
     expect(await agentSwitchesOn(store, undefined)).toEqual([]);
     expect((await hiddenOriginPages(store, { agent: 'nobody' })).sort()).toEqual([...ORIGIN_PAGE_IDS].sort());
     expect(await hiddenOriginPages(store, { oid: 'person' })).toEqual([]);
+  });
+});
+
+describe('Hermes’s key (#2149)', () => {
+  const HERMES = agentKeyById('hermes');
+  const HERMES_SECRET = generateKey();
+  const HERMES_FOUR = ['drafts.read', 'drafts.write', 'drafts.review', 'published.read'];
+  const HERMES_ONLY = Object.fromEntries(CAPABILITY_IDS.map((id) => [id, HERMES_FOUR.includes(id)]));
+  const hermesRecord = () =>
+    buildKeyRecord({ secret: HERMES_SECRET, actor: 'owner@hcw.dev', now: () => new Date(T0 - 60_000), agentId: 'hermes' });
+
+  it('is its own row and record, starting with exactly the four draft and published switches on', () => {
+    expect(HERMES).toEqual({
+      id: 'hermes',
+      displayName: 'Hermes',
+      recordId: 'agent_content_key:hermes',
+      switchesOnWhenMade: HERMES_FOUR,
+    });
+    expect(Object.isFrozen(HERMES)).toBe(true);
+    expect(defaultCapabilities('hermes')).toEqual(HERMES_ONLY);
+    expect(hermesRecord().capabilities).toEqual(HERMES_ONLY);
+    expect(enabledCapabilities({ id: 'agent_content_key:hermes' })).toEqual(HERMES_FOUR);
+    expect(presentKeyRecord(null, 'hermes').capabilities).toEqual(HERMES_ONLY);
+    expect(agentUserOf(HERMES)).toMatchObject({ oid: 'agent:hermes', preferred_username: 'hermes (agent)', agent: 'hermes' });
+  });
+
+  it('passes its four switches, is refused every other, and is refused the Pipeline, Second Brain and Platform admin routes', async () => {
+    const store = memoryStore(kodaRecord(), claudeRecord(), hermesRecord());
+    const guard = guardOver(store);
+    for (const capability of HERMES_FOUR) {
+      expect((await guard.requireCapability(request(HERMES_SECRET), capability)).error, capability).toBeNull();
+    }
+    for (const capability of CAPABILITY_IDS.filter((id) => !HERMES_FOUR.includes(id))) {
+      expect((await guard.requireCapability(request(HERMES_SECRET), capability)).error.status, capability).toBe(403);
+    }
+    const roleGuard = { requireRole: vi.fn(), requireUser: vi.fn() };
+    const guarded = withAgentAccess(roleGuard, { agentGuard: guard, auditDenial });
+    for (const [path, section] of [
+      ['cms/drafts', 'admin.pipeline'],
+      ['cms/brain/status', 'admin.brain'],
+      ['cms/integration-status', 'admin.platform'],
+    ]) {
+      const res = await guarded.requireRole(
+        { ...request(HERMES_SECRET, { url: `https://api.local/api/${path}` }), method: 'GET' },
+        'editor'
+      );
+      expect(res.error.status, path).toBe(403);
+      expect(audits.at(-1)).toMatchObject({ agent: 'hermes', reason: 'section-off', section });
+    }
+    expect(roleGuard.requireRole).not.toHaveBeenCalled();
+  });
+
+  it('answers the status call as "hermes" with exactly its four switches', async () => {
+    const store = memoryStore(kodaRecord(), claudeRecord(), hermesRecord());
+    const handlers = createAgentContentHandlers({
+      guard: guardOver(store),
+      store,
+      publicStore: store,
+      now: () => new Date(T0),
+      uuid: () => 'id-1',
+      log: { log: vi.fn(), warn: vi.fn(), error: vi.fn() },
+    });
+    const res = await handlers.status(request(HERMES_SECRET), { log: vi.fn(), warn: vi.fn(), error: vi.fn() });
+    expect(res.status).toBe(200);
+    const body = JSON.parse(res.body);
+    expect(body.agent).toBe('hermes');
+    expect(body.capabilities).toEqual(HERMES_FOUR);
+    expect(JSON.stringify(body)).not.toContain(HERMES_SECRET);
+  });
+
+  it('makes, rotates and revokes only its own record on its tab’s admin route, super_admin only', async () => {
+    const store = memoryStore(kodaRecord(), claudeRecord());
+    const handlers = createAgentContentAdminHandlers({
+      guard: { requireRole: vi.fn(async () => ({ user: { email: 'owner@hcw.dev' }, role: 'super_admin', error: null })) },
+      store,
+      now: () => new Date(T0),
+      uuid: () => 'audit-1',
+      generate: () => HERMES_SECRET,
+    });
+    const call = (method) => ({
+      method,
+      url: 'https://api.local/api/cms/agent-content/key?agent=hermes',
+      headers: { get: () => null },
+      json: async () => ({}),
+    });
+    const made = await handlers.generateKey(call('POST'));
+    expect(made.status).toBe(201);
+    expect(JSON.parse(made.body).secret).toBe(HERMES_SECRET);
+    expect(store.docs.get('agent_content_key:hermes').capabilities).toEqual(HERMES_ONLY);
+    expect(store.docs.get(KEY_RECORD_ID)).toEqual(kodaRecord());
+    const revoked = await handlers.revokeKey(call('DELETE'));
+    expect(JSON.parse(revoked.body).key.active).toBe(false);
+    expect(store.docs.get('agent_content_key:hermes').keyHash).toBeUndefined();
+    expect(store.docs.get('agent_content_key:claude').keyHash).toBe(hashKey(CLAUDE_SECRET));
   });
 });

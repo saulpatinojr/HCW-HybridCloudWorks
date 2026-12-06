@@ -30,5 +30,7 @@ describe('the Agents tabs', () => {
   it('take the page’s route from the nav registry', () => {
     expect(tabs.AGENTS_PATH).toBe(navItemById('agents').to);
     expect(tabs.agentKeyTabHref('claude-network')).toBe('/admin/agents?tab=claude-network');
+    expect(tabs.resolveTab('hermes')).toBe('hermes');
+    expect(tabs.agentKeyTabHref('hermes')).toBe('/admin/agents?tab=hermes');
   });
 });

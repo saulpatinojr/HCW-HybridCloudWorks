@@ -262,7 +262,7 @@ const PAGES = [
       'history',
     ],
   ],
-  ['/admin/agents', ['overview', 'koda', 'claude', 'claude-network']],
+  ['/admin/agents', ['overview', 'koda', 'claude', 'claude-network', 'hermes']],
   ['/admin/cost', ['overview', 'azure', 'ai', 'services', 'alerts']],
 ];
 

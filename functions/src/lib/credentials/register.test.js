@@ -218,6 +218,7 @@ describe('the issue’s list', () => {
         'agent-key-koda',
         'agent-key-claude',
         'agent-key-claude-network',
+        'agent-key-hermes',
       ].sort()
     );
   });

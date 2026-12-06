@@ -56,6 +56,20 @@ export const AGENT_KEY_TABS = Object.freeze(
         'Claude Network Guy looks after the site’s Cloudflare zone through the key on this card, using the same routes as the Networking page. It can never delete a DNS record, and the records and rules that keep the site running are locked against it.',
       secureField: 'the secure field Claude Network Guy asks for',
     },
+    {
+      id: 'hermes',
+      displayName: 'Hermes',
+      switchesOnWhenMade: Object.freeze([
+        'drafts.read',
+        'drafts.write',
+        'drafts.review',
+        'published.read',
+      ]),
+      job: 'A drafting agent run on the owner’s own computer: it writes drafts, sends them to review and back, and reads published posts.',
+      description:
+        'Hermes is a drafting agent that runs on your own computer. It writes and edits drafts on the Drafts page, sends them to review and back, and reads published posts, through the key on this card. It cannot publish, schedule or delete, and it reaches no admin section unless you turn on another switch.',
+      secureField: 'the secure field Hermes asks for',
+    },
   ].map(Object.freeze)
 );
 

@@ -327,6 +327,34 @@ there.
 Making the site's Cloudflare token and giving the key to a Claude session
 are in the [Cloudflare admin runbook](cloudflare-admin.md), parts 2 and 3.
 
+## 10. Hermes's key: a fourth agent key
+
+The fourth key is **Hermes**'s (id `hermes`, added in
+[#2149](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2149)).
+Hermes is a drafting agent the owner runs on their own computer. Its tab is
+<https://hybridcloudworks.com/admin/agents?tab=hermes>, the same tab as the
+others over its own record, so parts 1, 3, 4 and 5 work the same way there.
+It never shares Koda's or Claude Publisher's key.
+
+- **No key exists until you make one.** The tab says **No key yet** until
+  you press **Generate key**.
+- **Four switches start on, and only four.** **Read drafts**
+  (`drafts.read`), **Create and edit drafts** (`drafts.write`), **Send to
+  review and back** (`drafts.review`) and **Read published posts**
+  (`published.read`). The five admin sections (Pipeline, Enhanced, Second
+  Brain, Spotlight, Platform) and the four Cloudflare switches start off.
+  This is Hermes's own starting list, not Koda's nine.
+- **What that opens:** the agent API's draft routes (list, read, create,
+  create from markdown, save), sending a draft to review and back, and the
+  published reads. Every admin route is refused with `403`.
+- **What it can never do, whatever its switches say:** publish, schedule or
+  delete, because no route an agent key can reach does.
+- **The first test call** is the same `GET …/agent-content/v1/status`; a
+  good answer has `"agent": "hermes"` and exactly those four capabilities.
+- **Drafts Hermes writes** carry `hermes (agent)` as their author.
+
+Its credential register row is `agent-key-hermes`, with the 180-day reminder.
+
 ## What the API expects from Koda, in brief
 
 - Drafts are addressed by `id`, not slug. `GET drafts` returns the list with

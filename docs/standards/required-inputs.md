@@ -731,10 +731,11 @@ how to make, rotate and revoke one is in the
 | Koda's key (`agent_content_key:koda`) | [Agents → Koda](https://hybridcloudworks.com/admin/agents?tab=koda) | Owner's; the tab says whether one is active | Koda's calls to the agent API and the admin routes its switches open |
 | Claude Publisher's key (`agent_content_key:claude`) | [Agents → Claude Publisher](https://hybridcloudworks.com/admin/agents?tab=claude) | **NOT SET** until the owner presses Generate key | Claude Publisher creates drafts: it reads, writes and edits drafts through the agent API; a new key starts with only `drafts.read` and `drafts.write` on |
 | Claude Network Guy's key (`agent_content_key:claude-network`) | [Agents → Claude Network Guy](https://hybridcloudworks.com/admin/agents?tab=claude-network) | **NOT SET** until the owner presses Generate key (#1905) | Claude Network Guy administers the site's Cloudflare zone through `/api/cms/cloudflare/`; a new key starts with only `admin.cloudflare` (read) on, and each kind of change is its own switch ([ADR 0047](../decisions/0047-cloudflare-admin-and-network-agent.md)) |
+| Hermes's key (`agent_content_key:hermes`) | [Agents → Hermes](https://hybridcloudworks.com/admin/agents?tab=hermes) | **NOT SET** until the owner presses Generate key (#2149) | Hermes, a drafting agent the owner runs on their own computer: a new key starts with only `drafts.read`, `drafts.write`, `drafts.review` and `published.read` on, and every admin section and Cloudflare switch off |
 
-All three are hand-rotated on the 180-day rule, with a reminder from the
-credential register rows `agent-key-koda`, `agent-key-claude` and
-`agent-key-claude-network`.
+All four are hand-rotated on the 180-day rule, with a reminder from the
+credential register rows `agent-key-koda`, `agent-key-claude`,
+`agent-key-claude-network` and `agent-key-hermes`.
 
 ## 4.12 Private Second Brain
 

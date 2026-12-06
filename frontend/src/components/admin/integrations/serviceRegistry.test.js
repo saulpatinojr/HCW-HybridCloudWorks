@@ -301,6 +301,7 @@ describe('the service registry', () => {
       'Koda key (made on its Agents tab)',
       'Claude Publisher key (made on its Agents tab)',
       'Claude Network Guy key (made on its Agents tab)',
+      'Hermes key (made on its Agents tab)',
     ]);
     expect(card.cost).toMatch(/^Nothing/);
     expect(card.costOnLedger).toBeUndefined();

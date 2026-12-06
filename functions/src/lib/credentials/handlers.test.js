@@ -272,7 +272,7 @@ describe('PUT cms/credentials', () => {
     );
     // One row for each reminder-bearing credential: this one dated, the rest asking for a date.
     const rows = store.get('admin_config', 'reminders').reminders;
-    expect(rows).toHaveLength(21);
+    expect(rows).toHaveLength(22);
     expect(rows.find((r) => r.id === 'credential-lab-agent-certificate')).toMatchObject({
       dueDate: '2027-03-28',
       title: expect.stringMatching(/^Rotate /),
