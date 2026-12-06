@@ -12,7 +12,7 @@
  * (scripts/check-bundle.mjs checks that after every build).
  *
  * The text is read once as blocks (docBlocks.js); buildDocx (docxExport.js)
- * and buildPdf (pdfExport.js, with pdfWriter.js and pdfText.js) lay those
+ * and buildPdf (pdfExport.js, with pdfWriter.js, pdfPieces.js and pdfText.js) lay those
  * blocks out. A Word file keeps every character. A PDF is drawn with
  * the standard PDF fonts, which have the Western European letters only
  * (Latin-1): typographic quotes, dashes and the euro sign are written as
