@@ -62,6 +62,74 @@ export function entryFiles(html) {
   return found;
 }
 
+const NO_MAP = { packages: new Set(), sources: [] };
+
+/** Each chunk in `assets` by file name: what it imports statically, and its packages and sources. */
+function readChunks(assets, files) {
+  const chunk = new Map();
+  for (const name of files) {
+    const code = fs.readFileSync(path.join(assets, name), 'utf8');
+    const mapPath = path.join(assets, `${name}.map`);
+    const map = fs.existsSync(mapPath) ? packagesOf(fs.readFileSync(mapPath, 'utf8')) : NO_MAP;
+    chunk.set(name, { imports: staticImports(code), ...map });
+  }
+  return chunk;
+}
+
+/** Every chunk `start` reaches through static imports, `start` included. */
+function closureOf(chunk, start) {
+  const seen = new Set();
+  const queue = [...start];
+  while (queue.length) {
+    const name = queue.pop();
+    if (seen.has(name) || !chunk.has(name)) continue;
+    seen.add(name);
+    queue.push(...chunk.get(name).imports);
+  }
+  return seen;
+}
+
+/** The chunks among `names` that hold any of `libraries`. */
+const holdingOf = (chunk, names, libraries) =>
+  [...names].filter((name) => libraries.some((lib) => chunk.get(name)?.packages.has(lib)));
+
+/** 0. The build wrote source maps, without which nothing below can see a package. */
+function mapProblems({ chunk }) {
+  if ([...chunk.values()].some((info) => info.sources.length)) return [];
+  return ['no source maps beside the chunks, so nothing could be checked'];
+}
+
+/** 1. `vendor-zip` exists and holds fflate and nothing else. */
+function zipProblems({ chunk, files }) {
+  const zip = files.filter((name) => /^vendor-zip-[\w-]+\.js$/.test(name));
+  if (zip.length !== 1) return [`expected one vendor-zip chunk, found ${zip.length}`];
+  const others = [...chunk.get(zip[0]).packages].filter((name) => name !== 'fflate');
+  return others.length ? [`vendor-zip holds more than fflate: ${others.join(', ')}`] : [];
+}
+
+/** 2. Nothing index.html loads, or what that imports statically, holds a lazy-only library. */
+function entryProblems({ chunk, dist }) {
+  const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  const entry = closureOf(chunk, entryFiles(html));
+  return holdingOf(chunk, entry, LAZY_ONLY).map(
+    (name) => `index.html loads ${name}, which holds a library meant to load only on demand`
+  );
+}
+
+/** 3. No chunk built from src/pages/tools/ imports, statically, a chunk holding docx or jsPDF. */
+function toolsProblems({ chunk }) {
+  const problems = [];
+  for (const [name, info] of chunk) {
+    if (!info.sources.some((source) => source.includes('src/pages/tools/'))) continue;
+    for (const heavy of holdingOf(chunk, closureOf(chunk, [name]), FILE_LIBRARIES)) {
+      problems.push(`${name} (a tools page) imports ${heavy}, which holds docx or jsPDF`);
+    }
+  }
+  return problems;
+}
+
+const BUNDLE_CHECKS = [mapProblems, zipProblems, entryProblems, toolsProblems];
+
 /**
  * Every problem with the build in `dist`, as sentences; empty when it is fine.
  * @param {string} dist
@@ -69,54 +137,8 @@ export function entryFiles(html) {
 export function checkBundle(dist) {
   const assets = path.join(dist, 'assets');
   const files = fs.readdirSync(assets).filter((name) => name.endsWith('.js'));
-  const chunk = new Map();
-  for (const name of files) {
-    const code = fs.readFileSync(path.join(assets, name), 'utf8');
-    const mapPath = path.join(assets, `${name}.map`);
-    const map = fs.existsSync(mapPath)
-      ? packagesOf(fs.readFileSync(mapPath, 'utf8'))
-      : { packages: new Set(), sources: [] };
-    chunk.set(name, { imports: staticImports(code), ...map });
-  }
-  const closure = (start) => {
-    const seen = new Set();
-    const queue = [...start];
-    while (queue.length) {
-      const name = queue.pop();
-      if (seen.has(name) || !chunk.has(name)) continue;
-      seen.add(name);
-      queue.push(...chunk.get(name).imports);
-    }
-    return seen;
-  };
-  const holding = (names, libraries) =>
-    [...names].filter((name) => libraries.some((lib) => chunk.get(name)?.packages.has(lib)));
-
-  const problems = [];
-  if (![...chunk.values()].some((info) => info.sources.length)) {
-    problems.push('no source maps beside the chunks, so nothing could be checked');
-  }
-  const zip = files.filter((name) => /^vendor-zip-[\w-]+\.js$/.test(name));
-  if (zip.length !== 1) {
-    problems.push(`expected one vendor-zip chunk, found ${zip.length}`);
-  } else {
-    const others = [...chunk.get(zip[0]).packages].filter((name) => name !== 'fflate');
-    if (others.length) problems.push(`vendor-zip holds more than fflate: ${others.join(', ')}`);
-  }
-
-  const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
-  const entry = closure(entryFiles(html));
-  for (const name of holding(entry, LAZY_ONLY)) {
-    problems.push(`index.html loads ${name}, which holds a library meant to load only on demand`);
-  }
-
-  for (const [name, info] of chunk) {
-    if (!info.sources.some((source) => source.includes('src/pages/tools/'))) continue;
-    for (const heavy of holding(closure([name]), FILE_LIBRARIES)) {
-      problems.push(`${name} (a tools page) imports ${heavy}, which holds docx or jsPDF`);
-    }
-  }
-  return problems;
+  const build = { dist, files, chunk: readChunks(assets, files) };
+  return BUNDLE_CHECKS.flatMap((check) => check(build));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -26,14 +26,19 @@ export function kindFromName(name) {
   return match ? match[1].toLowerCase() : null;
 }
 
+/** The first bytes of each kind: a PDF starts %PDF-, a .docx is a zip (PK, 03, 04). */
+const SIGNATURES = [
+  { kind: 'pdf', bytes: [0x25, 0x50, 0x44, 0x46, 0x2d] },
+  { kind: 'docx', bytes: [0x50, 0x4b, 0x03, 0x04] },
+];
+
+const startsWith = (bytes, signature) =>
+  bytes.length >= signature.length && signature.every((byte, at) => bytes[at] === byte);
+
 /** 'pdf' or 'docx' from a file's first bytes, or null: a PDF starts %PDF-, a .docx is a zip (PK). */
 export function kindFromBytes(bytes) {
   const b = bytes ?? new Uint8Array();
-  if (b.length >= 5 && String.fromCharCode(...b.slice(0, 5)) === '%PDF-') return 'pdf';
-  if (b.length >= 4 && b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04) {
-    return 'docx';
-  }
-  return null;
+  return SIGNATURES.find((signature) => startsWith(b, signature.bytes))?.kind ?? null;
 }
 
 /** `532 bytes`, `12.3 KB`, `4.2 MB`. */
@@ -56,6 +61,27 @@ const read = (blob) =>
       });
 
 /**
+ * The checks made before a file's bytes are read, in order; the first that
+ * fails gives the sentence. `kind` is read from the file's name.
+ */
+const ROOM_CHECKS = [
+  {
+    fails: ({ kind }) => !kind,
+    says: () => 'Only Word (.docx) and PDF (.pdf) files can be attached.',
+  },
+  {
+    fails: ({ count, limit }) => count >= limit,
+    says: ({ limit }) => `A document can hold at most ${limit} files. Remove one first.`,
+  },
+  { fails: ({ file }) => file.size === 0, says: () => 'That file is empty.' },
+  {
+    fails: ({ file, maxBytes }) => file.size > maxBytes,
+    says: ({ file, maxBytes }) =>
+      `That file is ${formatFileSize(file.size)}; a file can be at most ${formatFileSize(maxBytes)}.`,
+  },
+];
+
+/**
  * Why this file cannot be attached, as a sentence, or null when it can.
  * Checks the name, the size, the count and the first bytes.
  * @param {File} file
@@ -65,18 +91,14 @@ export async function attachmentProblem(
   file,
   { count, limit = MAX_ATTACHMENTS, maxBytes = MAX_ATTACHMENT_BYTES }
 ) {
-  const kind = kindFromName(file?.name);
-  if (!kind) return 'Only Word (.docx) and PDF (.pdf) files can be attached.';
-  if (count >= limit) return `A document can hold at most ${limit} files. Remove one first.`;
-  if (file.size === 0) return 'That file is empty.';
-  if (file.size > maxBytes) {
-    return `That file is ${formatFileSize(file.size)}; a file can be at most ${formatFileSize(maxBytes)}.`;
-  }
+  const context = { file, kind: kindFromName(file?.name), count, limit, maxBytes };
+  const failed = ROOM_CHECKS.find((check) => check.fails(context));
+  if (failed) return failed.says(context);
+  const { kind } = context;
   const head = new Uint8Array(await read(file.slice(0, 8)));
-  if (kindFromBytes(head) !== kind) {
-    return `That file is named .${kind} but is not a ${KIND_LABELS[kind]} file inside. Save it again as .${kind} and try again.`;
-  }
-  return null;
+  return kindFromBytes(head) === kind
+    ? null
+    : `That file is named .${kind} but is not a ${KIND_LABELS[kind]} file inside. Save it again as .${kind} and try again.`;
 }
 
 /** A file's bytes as base64, read in pieces so a large file does not overflow the call stack. */

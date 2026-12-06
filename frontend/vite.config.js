@@ -281,6 +281,20 @@ function pickVendorChunk(id) {
   return rule ? rule[0] : 'vendor'; // all other node_modules
 }
 
+/**
+ * The chunk pickers, in order; the first to name a chunk wins, and a later
+ * one is not asked. React first, always. Order is load-bearing here: whichever
+ * predicate claims the shared runtime pulls its whole chunk onto the entry's
+ * static import graph (T-715).
+ */
+const CHUNK_PICKERS = [
+  pickReactChunk,
+  pickPreloadHelperChunk,
+  pickMarkdownChunk,
+  pickChartsChunk,
+  pickVendorChunk,
+];
+
 export default defineConfig(({ mode }) => {
   // Load environment variables.
   // 1. System environment variables (process.env)
@@ -370,16 +384,8 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
-            // React first, always. Order is load-bearing here: whichever
-            // predicate claims the shared runtime pulls its whole chunk onto
-            // the entry's static import graph (T-715).
-            return (
-              pickReactChunk(id) ||
-              pickPreloadHelperChunk(id) ||
-              pickMarkdownChunk(id) ||
-              pickChartsChunk(id) ||
-              pickVendorChunk(id)
-            );
+            // The first picker that names a chunk wins (CHUNK_PICKERS).
+            return CHUNK_PICKERS.reduce((chosen, pick) => chosen || pick(id), undefined);
           },
         },
       },

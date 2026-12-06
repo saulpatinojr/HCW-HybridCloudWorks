@@ -13,7 +13,7 @@
  * A file's bytes are read only to send them or to save them, and are never
  * kept in state.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { authedFetch, getJSON, postJSON, sendJSON } from '@/lib/api';
 import {
   MAX_ATTACHMENTS,
@@ -32,54 +32,57 @@ export const routeMissing = (error) => error?.status === 404 && !error?.code;
 
 const EMPTY = { attachments: [], limit: MAX_ATTACHMENTS, maxBytes: MAX_ATTACHMENT_BYTES };
 
+/** The panel's state from the list the server answered, each part defaulted when it is missing. */
+export function listState(answer) {
+  return {
+    status: 'ready',
+    attachments: Array.isArray(answer?.attachments) ? answer.attachments : [],
+    limit: Number.isFinite(answer?.limit) ? answer.limit : MAX_ATTACHMENTS,
+    maxBytes: Number.isFinite(answer?.maxBytes) ? answer.maxBytes : MAX_ATTACHMENT_BYTES,
+    error: null,
+  };
+}
+
+/** The panel's state when the list could not be read. */
+export function failedListState(error) {
+  const missing = routeMissing(error);
+  return {
+    status: missing ? 'unavailable' : 'error',
+    ...EMPTY,
+    error: missing ? null : sentence(error),
+  };
+}
+
 /**
- * One document's files. The panel is keyed by the document's id
- * (DocViewer.jsx), so another document starts this hook afresh; an answer
- * that arrives after the panel has gone, or after a newer list request, is
- * dropped.
- * @param {string} documentId the open document
- * @param {{ toast?: (message: object) => void }} [deps]
+ * The list: read when the panel opens and again on reload. An answer that
+ * arrives after the panel has gone, or after a newer request, is dropped.
  */
-export function useDocAttachments(documentId, { toast } = {}) {
+function useAttachmentList(documentId, aliveRef) {
   const [state, setState] = useState({ status: 'loading', ...EMPTY, error: null });
-  const [busy, setBusy] = useState(null); // 'upload', or the id of the file being read or removed
-  const [problem, setProblem] = useState(null);
   const token = useRef(0);
-  const alive = useRef(true);
 
   const fetchList = useCallback(async () => {
     const mine = (token.current += 1);
+    const current = () => mine === token.current && aliveRef.current;
     try {
       const answer = await getJSON(attachmentsRoute(documentId));
-      if (mine !== token.current || !alive.current) return;
-      setState({
-        status: 'ready',
-        attachments: Array.isArray(answer?.attachments) ? answer.attachments : [],
-        limit: Number.isFinite(answer?.limit) ? answer.limit : MAX_ATTACHMENTS,
-        maxBytes: Number.isFinite(answer?.maxBytes) ? answer.maxBytes : MAX_ATTACHMENT_BYTES,
-        error: null,
-      });
+      if (current()) setState(listState(answer));
     } catch (error) {
-      if (mine !== token.current || !alive.current) return;
-      setState({
-        status: routeMissing(error) ? 'unavailable' : 'error',
-        ...EMPTY,
-        error: routeMissing(error) ? null : sentence(error),
-      });
+      if (current()) setState(failedListState(error));
     }
-  }, [documentId]);
+  }, [documentId, aliveRef]);
 
   useEffect(() => {
-    alive.current = true;
+    aliveRef.current = true;
     // Started from an async function, as useVaultList does: the list's own
     // setState calls come after the request, not in the effect's body.
     (async () => {
       await fetchList();
     })();
     return () => {
-      alive.current = false;
+      aliveRef.current = false;
     };
-  }, [fetchList]);
+  }, [fetchList, aliveRef]);
 
   /** Read the list again (the Try again button). */
   const reload = useCallback(() => {
@@ -87,28 +90,47 @@ export function useDocAttachments(documentId, { toast } = {}) {
     return fetchList();
   }, [fetchList]);
 
-  /** Check and send one chosen file. Resolves to true when it was attached. */
-  const attach = useCallback(
+  return { state, setState, reload };
+}
+
+/**
+ * Runs one request with `busy` set to `id` and any earlier problem cleared.
+ * A failure becomes the problem sentence, or goes to `onError` when given;
+ * nothing is set once the panel has gone. Resolves to what `request` answers,
+ * or false when it failed.
+ */
+async function busyWhile({ alive, setBusy, setProblem }, id, request, onError) {
+  setBusy(id);
+  try {
+    return await request();
+  } catch (error) {
+    if (alive.current) (onError ?? ((failed) => setProblem(sentence(failed))))(error);
+    return false;
+  } finally {
+    if (alive.current) setBusy(null);
+  }
+}
+
+/** Check and send one chosen file. Resolves to true when it was attached. */
+function useAttach(documentId, { state, setState, toast, work }) {
+  const count = state.attachments.length;
+  const { limit, maxBytes } = state;
+  return useCallback(
     async (file) => {
       if (!file) return false;
-      setProblem(null);
-      const why = await attachmentProblem(file, {
-        count: state.attachments.length,
-        limit: state.limit,
-        maxBytes: state.maxBytes,
-      });
+      work.setProblem(null);
+      const why = await attachmentProblem(file, { count, limit, maxBytes });
       if (why) {
-        setProblem(why);
+        work.setProblem(why);
         return false;
       }
-      setBusy('upload');
-      try {
+      const send = async () => {
         const dataBase64 = await fileToBase64(file);
         const answer = await postJSON(attachmentsRoute(documentId), {
           filename: file.name,
           dataBase64,
         });
-        if (!alive.current) return false;
+        if (!work.alive.current) return false;
         setState((before) => ({
           ...before,
           attachments: [...before.attachments, answer.attachment].filter(Boolean),
@@ -118,61 +140,68 @@ export function useDocAttachments(documentId, { toast } = {}) {
           description: 'It is kept privately with this document.',
         });
         return true;
-      } catch (error) {
-        if (!alive.current) return false;
+      };
+      const failed = (error) => {
         if (routeMissing(error)) setState({ status: 'unavailable', ...EMPTY, error: null });
-        else setProblem(sentence(error));
-        return false;
-      } finally {
-        if (alive.current) setBusy(null);
-      }
+        else work.setProblem(sentence(error));
+      };
+      return busyWhile(work, 'upload', send, failed);
     },
-    [documentId, state.attachments.length, state.limit, state.maxBytes, toast]
+    [documentId, count, limit, maxBytes, setState, toast, work]
   );
+}
 
-  /** Fetch one file and hand it to the browser's download. */
-  const download = useCallback(
+/** Fetch one file and hand it to the browser's download. */
+function useDownload(documentId, work) {
+  return useCallback(
     async (attachment) => {
-      setProblem(null);
-      setBusy(attachment.id);
-      try {
+      work.setProblem(null);
+      await busyWhile(work, attachment.id, async () => {
         const response = await authedFetch(attachmentRoute(documentId, attachment.id), {
           method: 'GET',
         });
         // Named from the list the server answered, cleaned; never from the response's headers.
         saveBlob(await response.blob(), attachmentFileName(attachment));
-      } catch (error) {
-        if (alive.current) setProblem(sentence(error));
-      } finally {
-        if (alive.current) setBusy(null);
-      }
+      });
     },
-    [documentId]
+    [documentId, work]
   );
+}
 
-  /** Remove one file. Resolves to true when it is gone. */
-  const remove = useCallback(
+/** Remove one file. Resolves to true when it is gone. */
+function useRemove(documentId, { setState, toast, work }) {
+  return useCallback(
     async (attachment) => {
-      setProblem(null);
-      setBusy(attachment.id);
-      try {
+      work.setProblem(null);
+      return busyWhile(work, attachment.id, async () => {
         await sendJSON(attachmentRoute(documentId, attachment.id), 'DELETE');
-        if (!alive.current) return false;
+        if (!work.alive.current) return false;
         setState((before) => ({
           ...before,
           attachments: before.attachments.filter((item) => item.id !== attachment.id),
         }));
         toast?.({ title: 'File removed' });
         return true;
-      } catch (error) {
-        if (alive.current) setProblem(sentence(error));
-        return false;
-      } finally {
-        if (alive.current) setBusy(null);
-      }
+      });
     },
-    [documentId, toast]
+    [documentId, setState, toast, work]
   );
+}
+
+/**
+ * One document's files. The panel is keyed by the document's id
+ * (DocViewer.jsx), so another document starts this hook afresh; an answer
+ * that arrives after the panel has gone, or after a newer list request, is
+ * dropped.
+ * @param {string} documentId the open document
+ * @param {{ toast?: (message: object) => void }} [deps]
+ */
+export function useDocAttachments(documentId, { toast } = {}) {
+  const [busy, setBusy] = useState(null); // 'upload', or the id of the file being read or removed
+  const [problem, setProblem] = useState(null);
+  const alive = useRef(true);
+  const work = useMemo(() => ({ alive, setBusy, setProblem }), []);
+  const { state, setState, reload } = useAttachmentList(documentId, alive);
 
   return {
     ...state,
@@ -180,8 +209,8 @@ export function useDocAttachments(documentId, { toast } = {}) {
     problem,
     clearProblem: () => setProblem(null),
     reload,
-    attach,
-    download,
-    remove,
+    attach: useAttach(documentId, { state, setState, toast, work }),
+    download: useDownload(documentId, work),
+    remove: useRemove(documentId, { setState, toast, work }),
   };
 }
