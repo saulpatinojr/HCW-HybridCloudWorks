@@ -862,7 +862,7 @@ describe('newsletter settings', () => {
 });
 
 describe('presentSetting', () => {
-  it('names the seven settings and nothing else — the Listen & Learn voice left for AI Engine → Tasks (ADR 0034 slice 5); reminders joined 2026-10-06', () => {
+  it('names the eight settings and nothing else — the Listen & Learn voice left for AI Engine → Tasks (ADR 0034 slice 5); reminders joined 2026-10-06, labs-public 2026-12-05', () => {
     expect(PLATFORM_SETTING_NAMES).toEqual([
       'default-heroes',
       'social-autopost',
@@ -871,6 +871,7 @@ describe('presentSetting', () => {
       'newsletter-settings',
       'content-taxonomy',
       'reminders',
+      'labs-public',
     ]);
   });
 
@@ -1236,7 +1237,7 @@ describe('handlers', () => {
       const { put, written } = await save(rows);
       expect(put.status).toBe(400);
       // The owner's share runs out first: the providers' rows stay theirs (review of #1039, #1886).
-      expect(parse(put).error).toMatch(/at most 180 of your own entries; 41 are kept for the rows other parts of the platform keep/);
+      expect(parse(put).error).toMatch(/at most 180 of your own entries; 42 are kept for the rows other parts of the platform keep/);
       expect(written).toBeUndefined();
     });
   });

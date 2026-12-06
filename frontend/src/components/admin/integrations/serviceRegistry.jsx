@@ -33,6 +33,7 @@ import {
   Link2,
   Mail,
   Mic,
+  Network,
   Podcast,
   Radio,
   ScanText,
@@ -50,6 +51,7 @@ import { extractProfiles } from '@/lib/linkie';
 import { DEFAULT_SESSIONIZE_SPEAKER_ID } from '@/lib/adminSettings';
 import { AGENT_KEY_TABS, agentKeyTab } from '@/components/admin/ai-engine/agentKeys';
 import { navItemById } from '@/config/adminNav';
+import { testTailscale } from './tailscaleTest';
 
 /**
  * The pages the Cloudflare and agent key cards name, from the nav registry.
@@ -1288,6 +1290,48 @@ export const SERVICES = Object.freeze([
       'Inbound: workspace status comes from Coder, and the lab host hands over a renewed status token.',
     securityNote:
       'The status token is read-only in Coder and never reaches a browser; a renewed one from the lab host is stored only after Coder shows it is a working, read-only key of the status user.',
+  },
+  {
+    // #2140: the private network the lab host joins so the estate's machines
+    // reach each other without public ports. Two boxes: the read-only OAuth
+    // client the site holds (Key Vault, tested here), and the lab host's own
+    // join key, which only the lab host reads and so is listed, not held.
+    id: 'tailscale',
+    group: 'labs',
+    icon: Network,
+    name: 'Tailscale',
+    description:
+      'A private network (a "tailnet") that lets the estate’s own machines, starting with the lab host, reach each other without opening public ports. The site only reads it.',
+    // Where the OAuth client (client ID and secret) is made.
+    url: 'https://console.tailscale.com/admin/settings/trust-credentials',
+    // Server-side: the pair is exchanged for a one-hour token, then the
+    // device list is read. Neither reaches a browser.
+    test: testTailscale,
+    secrets: ['TAILSCALE-CLIENT-ID', 'TAILSCALE-CLIENT-SECRET'],
+    keyGroups: [
+      {
+        title: 'OAuth client (the site reads the device list with it)',
+        secrets: ['TAILSCALE-CLIENT-ID', 'TAILSCALE-CLIENT-SECRET'],
+      },
+      { title: 'Lab host join key (held by the lab host)', panel: 'tailscaleAuthKey' },
+    ],
+    capabilities: [
+      'Count the private network’s devices and how many are connected',
+      'Say whether the lab host is connected',
+    ],
+    usedIn: [
+      'Integrations (this card’s Test)',
+      'Health (Enhanced)',
+      'Lab host (joins the network)',
+    ],
+    // The owner stated the plan on 2026-12-05 (#2140): the Free plan. The
+    // card links the ledger so the row is kept there, as for Cloudflare.
+    cost: 'Nothing today: the account is on Tailscale’s Free plan. A paid plan would be a subscription.',
+    costOnLedger: true,
+    dataDirection:
+      'Inbound: the device list comes from Tailscale; only the count and the lab host’s state are kept, and nothing goes out.',
+    securityNote:
+      'The OAuth client has one read-only scope, devices:core:read: it can list devices and read one device, and cannot add, remove or change anything. It is held in Key Vault and used only by the server. The lab host’s join key never leaves the lab host.',
   },
   {
     // Listed, not held (2026-11-22): the AI Engine keeps this connection.

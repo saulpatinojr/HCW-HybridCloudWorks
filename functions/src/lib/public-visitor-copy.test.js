@@ -150,6 +150,7 @@ const PUBLIC_ROUTE_MODULES = Object.freeze({
   ],
   "functions/labs-public-http.js": [
     "lib/labs/estate.js",
+    "lib/labs/host-referral.js",
     "lib/labs/coder-status.js",
     "lib/labs/coder-api.js",
     "lib/labs/coder-detail.js",

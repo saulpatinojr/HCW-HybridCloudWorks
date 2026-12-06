@@ -92,6 +92,7 @@ describe('the DNS lock matches the server’s check exactly', () => {
     '_acme-challenge.blog',
     '_acme-challenge-2.blog',
     '_cf-custom-hostname.go',
+    '_tailscale-challenge',
     'www.go',
     '*',
     '*.blog',

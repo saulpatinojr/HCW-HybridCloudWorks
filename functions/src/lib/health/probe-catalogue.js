@@ -73,6 +73,9 @@ export const HEALTH_PROBES = Object.freeze({
   "labs-noop": probe("session", "editor"),
   "labs-unauth": probe("session", "viewer"),
   "hybrid-lab": probe("live", "viewer"),
+  // #2140: the Tailscale OAuth client reads the device list
+  // (connection-probe.js `tailscale`); editor, as connectionProbe is.
+  tailscale: probe("live", "editor"),
   "migration-addon": probe("live", "viewer"),
   // Spotlight
   sessionize: probe("live", "viewer"),
