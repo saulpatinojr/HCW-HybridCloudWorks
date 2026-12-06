@@ -69,7 +69,7 @@ const QUESTIONS = {
   forever: {
     title: 'Delete this document for good?',
     description:
-      'The document and all of its earlier versions are removed from the vault now. This cannot be undone. Backup copies are kept for up to 35 days, then deleted automatically.',
+      'The document, all of its earlier versions and its attached files are removed from the vault now. This cannot be undone. Backup copies of the text are kept for up to 35 days, and of the attached files for up to about 37 days, then deleted automatically.',
     confirmLabel: 'Delete forever',
     destructive: true,
   },
@@ -240,6 +240,7 @@ function DocVaultDesk() {
                 onSubmit={submit}
                 onCloseUpload={() => setPane('view')}
                 onAsk={setQuestion}
+                toast={toast}
               />
             </div>
           </div>

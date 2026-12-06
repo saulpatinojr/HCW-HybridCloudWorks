@@ -959,10 +959,11 @@ the owner's articles live on the Drafts page and never in a pull request.
   [Doc Vault](https://hybridcloudworks.com/admin/doc-vault)
   ([runbook](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/docs/runbooks/doc-vault.md)),
   category Letter or Application. The owner wants each one available as a
-  `.docx` or `.pdf`: until the vault can export and hold those files (being
-  built since 2026-12-05; this line changes when it merges), keep the text in
-  the vault and say in the closing summary that the file still has to be
-  made from it. A value the public site shows (a referral link) is an admin setting
+  `.docx` or `.pdf`. Keep the text in the vault: an open document's
+  **Download .docx** and **Download .pdf** buttons make either file from it,
+  and a finished file can be kept with the document under **Attached files**
+  (since 2026-12-06; attaching needs the server deploy that carries it). A
+  value the public site shows (a referral link) is an admin setting
   the site reads at run time, never a constant in code. An article goes to
   Drafts, as the next section says.
 - **It is written privately.** A session writes the document straight into the

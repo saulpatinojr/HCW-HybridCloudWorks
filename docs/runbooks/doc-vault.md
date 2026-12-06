@@ -117,8 +117,10 @@ A good plan lists the one container to add.
 ### Upload files
 
 1. Press **Upload files**, choose one or many `.md`, `.markdown`, `.txt` or
-   `.text` files (a Word or PDF file cannot be read: paste its text instead),
-   and choose the category for files that do not name one.
+   `.text` files, and choose the category for files that do not name one.
+   A Word or PDF file is not read into text here: paste its text as a
+   document, then keep the file itself with it under
+   [Attached Word and PDF files](#attached-word-and-pdf-files).
 2. Press **Upload**. The files go one at a time and each gets a line saying what
    happened. A file with a problem is reported and the rest carry on.
 
@@ -165,6 +167,24 @@ Open a document from the list on the left.
   refusal, but they run in a test browser, not in Edge, Chrome and Firefox on
   Windows: if Copy does nothing on yours, the page says so, and the text stays
   in a box you can select with Ctrl+A and copy with Ctrl+C.
+- **Download .docx** and **Download .pdf** make a Word or a PDF file of the
+  text shown, in your browser, named after the title. Nothing is sent anywhere
+  to make it: the file is built on your computer from the text on the screen
+  and saved by the browser's own download. Headings, bold, italic, bulleted
+  and numbered lists (a list that starts at another number, such as 5, keeps
+  it, at any level), quotes, code with its indents, and links are kept; a picture is written
+  as its description, and a table is kept as its lines of text, not as a table. When you are reading an earlier version, that version is
+  the one downloaded, and its file name says which.
+  - The **Word** file keeps every character. Its numbered items are written
+    with their numbers as text, the same numbers the PDF shows, so Word does
+    not renumber them if you add an item later.
+  - The **PDF** is drawn with the standard PDF fonts, which hold the Western
+    European letters only. Curly quotes, long dashes and the euro sign are
+    written as `'`, `"`, `-` and `EUR`; any other character (another alphabet,
+    an emoji) shows as `?`. For such a text, download the Word file and save
+    it as PDF from Word.
+  - The code that makes these files loads only when you press one of the two
+    buttons, so the rest of the admin is no slower for it.
 - **Edit** opens the form. Saving keeps the text it replaces in History. Spell
   check is switched off in the text box on purpose: some browsers send what you
   type to a cloud service to check it, and these are private letters.
@@ -216,10 +236,21 @@ saying who and when, and which file by its id, never its name or contents.
 Adding a file does not change the document itself, so if the same document is
 open in another tab, that tab can still save its text.
 
-The page's part of this (the **Attached files** panel under an open document)
-arrives with the website change that follows the server change. Until the
-server part is deployed, the panel says attached files are not available yet,
-and everything else on the page works as before.
+On the page, the **Attached files** box sits under an open document:
+
+1. Open the document from the list on the left.
+2. In **Attached files**, press **Attach a file** and choose one `.docx` or
+   `.pdf` file. The page checks it first (its name, its size and its first
+   bytes) and says why when it cannot be attached; nothing is sent then.
+3. When it is kept, it appears in the list with its kind, size and date, and a
+   message says "File attached".
+4. **Download** beside a file saves it under its own name. **Remove** asks
+   first, then takes the file off the document.
+
+The website and the server go live separately: the website when its change
+merges, the server when the owner runs its deploy. Until the server part is
+deployed, the box says "Attached files are not available yet", and everything
+else on the page works as before.
 
 ## Versions
 
@@ -342,6 +373,11 @@ browsers and proxies not to keep a copy.
 | A file line says "Only text files are read here" | The file is not `.md`, `.markdown`, `.txt` or `.text` | Paste its text instead |
 | A file line says "Not added: the file holds binary data" | The file is not text | Open it in a text editor and paste |
 | The list says "Only the newest 500 documents are listed" | The vault is bigger than one list | Search by title, tag or category |
+| "Attached files are not available yet" | The website is newer than the server, which has no attached-files routes yet | Nothing to fix on the page: it works once the server is deployed (the owner's run of the server deploy) |
+| "is named .pdf but is not a PDF file inside" (or .docx) | The file was renamed, or saved in another format | Open it in Word or a PDF reader and save it again as `.docx` or `.pdf` |
+| "A document can hold at most 10 files" | The document already holds ten | Remove one, or keep the new file with a document of its own |
+| A downloaded PDF shows `?` in place of some letters | The text has characters the standard PDF fonts do not hold | Download the Word file instead, and save it as PDF from Word |
+| "The file could not be made in this browser" | The download code did not load (a lost connection, or the site updated since the page was opened) | Reload the page and press the button again; Copy still works |
 
 ## Where the code is
 
@@ -352,6 +388,8 @@ browsers and proxies not to keep a copy.
 | Attached files: what is accepted, where it is kept | [`functions/src/lib/doc-vault/attachment-file.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/attachment-file.js) and the routes in [`attachments.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/attachments.js) |
 | The routes | [`functions/src/lib/doc-vault/handlers.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/handlers.js) and [`functions/src/functions/doc-vault-http.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/functions/doc-vault-http.js) |
 | The page | [`frontend/src/pages/admin/DocVaultPage.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/DocVaultPage.jsx) and the `docVault/` folder beside it |
+| Download .docx and .pdf | [`frontend/src/pages/admin/docVault/docBlocks.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/docVault/docBlocks.js) (reading the text, with `docInline.js` and `docInlineScan.js` for a line's own text) and [`docExport.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/docVault/docExport.js) (making the files: `docxExport.js` with the [docx](https://docx.js.org/) library, `pdfExport.js`, `pdfWriter.js` and `pdfText.js` with [jsPDF](https://github.com/parallax/jsPDF)) |
+| The Attached files box | [`frontend/src/pages/admin/docVault/AttachmentsPanel.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/docVault/AttachmentsPanel.jsx) and [`useDocAttachments.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/docVault/useDocAttachments.js) |
 | The container | `doc_vault` in [`infra/cosmos-containers.json`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/infra/cosmos-containers.json), made from [`scripts/lib/migration-manifest.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/lib/migration-manifest.mjs) |
 | The "never public" test | [`functions/src/lib/doc-vault/no-leak.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/no-leak.test.js) |
 

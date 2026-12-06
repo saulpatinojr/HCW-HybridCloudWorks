@@ -19,6 +19,7 @@ import { AdminRoleProvider } from '@/hooks/useAdminRole';
 const getJSON = vi.fn();
 const postJSON = vi.fn();
 const sendJSON = vi.fn();
+const authedFetch = vi.fn();
 const toast = vi.fn();
 
 vi.mock('@/hooks/useAuthReady', () => ({ useAuthReady: () => ({ authReady: true }) }));
@@ -27,6 +28,7 @@ vi.mock('@/lib/api', () => ({
   getJSON: (...args) => getJSON(...args),
   postJSON: (...args) => postJSON(...args),
   sendJSON: (...args) => sendJSON(...args),
+  authedFetch: (...args) => authedFetch(...args),
 }));
 
 // ── a fake API ─────────────────────────────────────────────────────────────
@@ -175,6 +177,10 @@ beforeEach(() => {
         version: { ...entry, tags: ['old-tag'], relatedLink: null, body, current: false },
       };
     }
+    // The attached files: none here; AttachmentsPanel.test.jsx covers the panel.
+    if (/^cms\/doc-vault\/[^/]+\/attachments$/.test(route)) {
+      return { ok: true, attachments: [], limit: 10, maxBytes: 10 * 1024 * 1024 };
+    }
     const id = decodeURIComponent(route.split('/')[2]);
     const doc = findDoc(id);
     if (!doc) throw refusal(404, 'NOT_FOUND', 'No such document.');
@@ -182,6 +188,7 @@ beforeEach(() => {
   });
   postJSON.mockReset();
   sendJSON.mockReset();
+  authedFetch.mockReset();
   toast.mockReset();
 });
 
@@ -878,7 +885,7 @@ describe('delete, Trash, put back and delete for good', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete forever' }));
     expect(await screen.findByText('Delete this document for good?')).toBeTruthy();
     expect(screen.getByText(/cannot be undone/)).toBeTruthy();
-    expect(screen.getByText(/Backup copies are kept for up to 35 days/)).toBeTruthy();
+    expect(screen.getByText(/Backup copies of the text are kept for up to 35 days/)).toBeTruthy();
     expect(sendJSON).not.toHaveBeenCalled();
     fireEvent.click(screen.getAllByRole('button', { name: 'Delete forever' }).at(-1));
     await waitFor(() => expect(sendJSON).toHaveBeenCalledTimes(1));
@@ -889,7 +896,9 @@ describe('delete, Trash, put back and delete for good', () => {
     expect(toast).toHaveBeenCalledWith(
       expect.objectContaining({
         title: 'Deleted for good',
-        description: expect.stringContaining('Backup copies are kept for up to 35 days'),
+        description: expect.stringContaining(
+          'Backup copies of the text are kept for up to 35 days'
+        ),
       })
     );
   });

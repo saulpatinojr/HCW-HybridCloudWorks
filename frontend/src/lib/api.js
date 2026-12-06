@@ -131,6 +131,10 @@ const PATTERN_TIMEOUT_MS = [
   [/^cms\/cloudflare\/settings\/[^/]+$/, 50000],
   [/^cms\/cloudflare\/dns\/[^/]+$/, 50000],
   [/^cms\/cloudflare\/rulesets\/phases\/[^/]+$/, 50000],
+  // A Doc Vault attached file: up to 10 MB each way (about 13.4 MB as the
+  // base64 an upload sends), over a slow uplink. Not retried: an upload sent
+  // twice would attach the file twice.
+  [/^cms\/doc-vault\/[^/]+\/attachments(\/[^/]+)?$/, 120000],
 ];
 
 export function timeoutForFunction(fnName) {

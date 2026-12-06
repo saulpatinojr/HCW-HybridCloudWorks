@@ -152,6 +152,10 @@ describe('the Networking page’s timeouts (#1905)', () => {
     expect(timeoutForFunction('cms/cloudflare/dns?page=2')).toBe(50000);
     // The Doc Vault's trash list rides on the same rule: 45 s, as `cms/doc-vault`.
     expect(timeoutForFunction('cms/doc-vault?view=trash')).toBe(45000);
+    // An attached file, either way, waits up to two minutes; the document itself does not.
+    expect(timeoutForFunction('cms/doc-vault/doc-1/attachments')).toBe(120000);
+    expect(timeoutForFunction('cms/doc-vault/doc-1/attachments/att-1')).toBe(120000);
+    expect(timeoutForFunction('cms/doc-vault/doc-1')).toBe(20000);
     expect(timeoutForFunction('cms/cloudflare/dns?zone=example.com&page=3')).toBe(50000);
     expect(timeoutForFunction('cms/cloudflare/status?zone=example.com')).toBe(35000);
     expect(timeoutForFunction(`cms/cloudflare/dns/${'a'.repeat(32)}?zone=example.com`)).toBe(50000);

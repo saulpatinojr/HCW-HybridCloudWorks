@@ -2,6 +2,7 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { cfWebAnalyticsPlugin } from './scripts/cf-web-analytics.mjs';
+import { LAZY_ONLY_PACKAGES } from './scripts/lazy-only-packages.mjs';
 
 // The markdown renderer and the parser packages it is built from.
 const MARKDOWN_PACKAGES = [
@@ -226,12 +227,57 @@ const VENDOR_CHUNK_RULES = [
   ['vendor-react', ['node_modules/react/', 'node_modules/react-dom/', 'node_modules/scheduler/']],
 ];
 
+/**
+ * Vite's own helper for dynamic imports (`vite/preload-helper`), in a chunk of
+ * its own, which is where rolldown put it until jsPDF arrived (2026-12-05).
+ * jsPDF is the first library here with dynamic imports of its own, and left
+ * alone rolldown moved the helper into jsPDF's chunk, which every page then
+ * loaded up front to reach the helper. Naming the chunk keeps it where it was.
+ */
+function pickPreloadHelperChunk(id) {
+  return id.includes('vite/preload-helper') ? 'preload-helper' : null;
+}
+
+/**
+ * Packages reached only behind a dynamic import of a single feature, left out
+ * of the named chunks entirely so the bundler's own splitting places them
+ * with the import that needs them.
+ *
+ * The Doc Vault's Download .docx and Download .pdf (owner decision
+ * 2026-12-05) load docx and jsPDF on the button only. They are not given
+ * named chunks of their own: a named chunk pulls in what its modules import
+ * (rolldown's includeDependenciesRecursively), and both import fflate, which
+ * then left `vendor-zip` and dragged the whole jsPDF chunk into the public
+ * Landing Zone Builder. Left out here, they land in lazy chunks of the
+ * bundler's choosing, fflate stays in `vendor-zip`, and jsPDF's optional
+ * imports (html2canvas, canvg, core-js and what they use, reached only by its
+ * html() and svg() calls, which the vault does not make) stay out of the
+ * `vendor` chunk every route loads. The list is scripts/lazy-only-packages.mjs,
+ * shared with scripts/check-bundle.mjs, which checks it.
+ */
+const LAZY_ONLY_PATHS = LAZY_ONLY_PACKAGES.map((name) => `node_modules/${name}/`);
+
 /** The chunk for a node_modules module no earlier rule claimed; `vendor` for all the rest. */
 function pickVendorChunk(id) {
   if (!id.includes('node_modules')) return undefined;
+  if (LAZY_ONLY_PATHS.some((name) => id.includes(name))) return null;
   const rule = VENDOR_CHUNK_RULES.find(([, names]) => names.some((name) => id.includes(name)));
   return rule ? rule[0] : 'vendor'; // all other node_modules
 }
+
+/**
+ * The chunk pickers, in order; the first to name a chunk wins, and a later
+ * one is not asked. React first, always. Order is load-bearing here: whichever
+ * predicate claims the shared runtime pulls its whole chunk onto the entry's
+ * static import graph (T-715).
+ */
+const CHUNK_PICKERS = [
+  pickReactChunk,
+  pickPreloadHelperChunk,
+  pickMarkdownChunk,
+  pickChartsChunk,
+  pickVendorChunk,
+];
 
 export default defineConfig(({ mode }) => {
   // Load environment variables.
@@ -322,15 +368,8 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
-            // React first, always. Order is load-bearing here: whichever
-            // predicate claims the shared runtime pulls its whole chunk onto
-            // the entry's static import graph (T-715).
-            return (
-              pickReactChunk(id) ||
-              pickMarkdownChunk(id) ||
-              pickChartsChunk(id) ||
-              pickVendorChunk(id)
-            );
+            // The first picker that names a chunk wins (CHUNK_PICKERS).
+            return CHUNK_PICKERS.reduce((chosen, pick) => chosen || pick(id), undefined);
           },
         },
       },

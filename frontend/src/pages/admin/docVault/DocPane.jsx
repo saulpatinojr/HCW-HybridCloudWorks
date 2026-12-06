@@ -26,9 +26,19 @@ export function paneKind({ formMode, pane, opening, hasDocument }) {
  *   onSubmit: () => void,
  *   onCloseUpload: () => void,
  *   onAsk: (question: { name: string, version?: number }) => void,
+ *   toast?: (message: object) => void,
  * }} props
  */
-export default function DocPane({ kind, editor, vault, uploads, onSubmit, onCloseUpload, onAsk }) {
+export default function DocPane({
+  kind,
+  editor,
+  vault,
+  uploads,
+  onSubmit,
+  onCloseUpload,
+  onAsk,
+  toast,
+}) {
   const { current } = vault;
   if (kind === 'form') {
     return (
@@ -67,6 +77,7 @@ export default function DocPane({ kind, editor, vault, uploads, onSubmit, onClos
           version === null ? vault.closePreview() : vault.viewVersion(version)
         }
         onRestoreVersion={(version) => onAsk({ name: 'restore', version })}
+        toast={toast}
       />
     );
   }
