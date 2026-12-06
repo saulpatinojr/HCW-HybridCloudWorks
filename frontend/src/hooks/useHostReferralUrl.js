@@ -55,10 +55,7 @@ function parsesWithHost(link) {
   try {
     const parsed = new URL(link);
     return (
-      parsed.protocol === 'https:' &&
-      parsed.hostname !== '' &&
-      !parsed.username &&
-      !parsed.password
+      parsed.protocol === 'https:' && parsed.hostname !== '' && !parsed.username && !parsed.password
     );
   } catch {
     return false;
