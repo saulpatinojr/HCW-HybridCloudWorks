@@ -6,6 +6,7 @@
  */
 import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { KEPT_VERSIONS, MAX_BODY_BYTES } from './model.js';
+import { MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES } from './attachment-file.js';
 
 // ── answers ────────────────────────────────────────────────────────────────
 
@@ -75,6 +76,40 @@ export const NOT_PROVISIONED = {
   error:
     'The Doc Vault has no storage yet: the doc_vault container has not been created. See docs/runbooks/doc-vault.md.',
 };
+// ── attachments (attachments.js) ───────────────────────────────────────────
+
+export const BAD_ATTACHMENT_ID = {
+  status: 400,
+  code: 'BAD_ATTACHMENT_ID',
+  error: 'An attachment id is required.',
+};
+export const ATTACHMENT_NOT_FOUND = {
+  status: 404,
+  code: 'ATTACHMENT_NOT_FOUND',
+  error: 'No such attached file on this document.',
+};
+export const ATTACHMENT_TOO_LARGE = {
+  status: 413,
+  code: 'TOO_LARGE',
+  error: `That file is too large to attach (at most ${MAX_ATTACHMENT_BYTES / (1024 * 1024)} MB). Nothing was saved.`,
+};
+export const TOO_MANY_ATTACHMENTS = {
+  status: 409,
+  code: 'TOO_MANY_ATTACHMENTS',
+  error: `A document can hold at most ${MAX_ATTACHMENTS} attached files. Remove one first.`,
+};
+export const NOT_A_DOCUMENT_FILE = {
+  status: 415,
+  code: 'WRONG_TYPE',
+  error:
+    'Only Word (.docx) and PDF (.pdf) files can be attached, and the file must really be one: its contents did not match its name. Nothing was saved.',
+};
+export const EMPTY_FILE = {
+  status: 400,
+  code: 'EMPTY_FILE',
+  error: 'The file is empty or could not be read.',
+};
+
 export const CONFLICT_MESSAGE =
   'This document changed in another tab or on another device since you opened it. Nothing was saved; reload it to see the latest version.';
 

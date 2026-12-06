@@ -29,7 +29,7 @@ They are separate on purpose.
 | What it holds | Your own templates, applications, letters and notes: text you wrote and want to reuse | Proof of a contribution to a programme: a talk, a certification, an article, with a link and a date |
 | Who it is for | You, as a place to keep and copy from | A programme's review, as a record that you met its requirements |
 | How it is organised | Category, tags and title | By programme, requirement and year |
-| Adding to it | Paste a document, or upload text and markdown files | Add by hand, or import from Speaking, Certifications and Published content |
+| Adding to it | Paste a document, upload text and markdown files, or attach Word and PDF files to a document | Add by hand, or import from Speaking, Certifications and Published content |
 | Page | [Admin → Doc Vault](https://hybridcloudworks.com/admin/doc-vault) | [Admin → Ambassador](https://hybridcloudworks.com/admin/ambassador), the Evidence tab |
 
 A rule of thumb: if you would paste it into a form or an email, it goes in the
@@ -171,6 +171,56 @@ Open a document from the list on the left.
 - Search the list by title, tag or category, or narrow it with the category and
   tag filters.
 
+## Attached Word and PDF files
+
+Owner decision 2026-12-05: every letter, application and similar document a
+pull request or an issue produces is kept here privately, as a Word (`.docx`)
+or PDF (`.pdf`) file. So besides its text, a document can hold **attached
+files**: the finished letter as it was sent, a signed PDF, the application form
+you filled in.
+
+What the vault accepts, and why:
+
+- **Only `.docx` and `.pdf`.** The vault checks the file's contents, not just
+  its name: a PDF starts with the characters `%PDF-`, and a Word file is a
+  packed folder (a ZIP) whose own list of contents names Word's parts. A
+  macro-enabled Word file renamed to `.docx` is refused as well. A file whose contents do
+  not match its name is refused with "Only Word (.docx) and PDF (.pdf) files
+  can be attached", so a renamed program or web page is never kept. An older
+  Word file (`.doc`) is refused too: open it in Word and save it as `.docx`.
+- **At most 10 MB per file, and 10 files per document.** A letter or an
+  application with a few pictures is well under 10 MB. If a document needs
+  more than ten files, they probably belong in documents of their own.
+  The limit holds even when two files are attached at the same moment: each
+  file takes one of ten numbered places, the database lets only one file
+  into each place, and the file that would make eleven is refused and its
+  copy removed.
+- **A document in Trash keeps its files.** You can still download them, but
+  you cannot add or remove one until you put the document back.
+
+Where the files are kept: in the site's private blob storage (Azure's file
+store for the site), in the `content` container under a `doc-vault/` folder.
+That container is never served to visitors, and the folder is reserved: the
+upload route editors use, and the Image Gallery, refuse to touch it, so only
+the vault's own routes (publisher role) can read, add or remove these files.
+The check compares a path the way storage reads it, so another spelling of
+the folder (`./doc-vault/`, `x/../doc-vault/`, `doc-vault\`) is refused too,
+and the gallery does not hand on a path with a `.` or `..` part or a
+backslash at all.
+The file's name, kind and size are kept beside the document in the vault's
+database container; the name is never written to a log line or an audit row.
+
+Every download is recorded the same way opening a document is: an audit row
+saying who and when, and which file by its id, never its name or contents.
+
+Adding a file does not change the document itself, so if the same document is
+open in another tab, that tab can still save its text.
+
+The page's part of this (the **Attached files** panel under an open document)
+arrives with the website change that follows the server change. Until the
+server part is deployed, the panel says attached files are not available yet,
+and everything else on the page works as before.
+
 ## Versions
 
 Each document keeps its newest ten versions, the current one included. Open
@@ -199,6 +249,26 @@ full copy and daily changes kept in a locked-down storage container for 35 days.
 A deleted document can therefore still be in a backup for up to 35 days, and
 restoring a backup brings back what was in the vault when it was taken. The
 backup copies are deleted automatically when their time is up.
+
+**Attached files go with the document.** Delete forever removes each attached
+file first, then the document. Removing one file (its **Remove** button) works
+the same way. The database backups above keep the record of a file (its name,
+kind and size) but not the file itself. The file's bytes live in blob storage,
+which keeps its own short safety net. The storage account keeps versions
+(a copy of a file each time it is replaced or deleted), so Remove and
+**Delete forever** leave the file's previous version behind for up to about
+30 days (the `expire-noncurrent-versions` rule in
+[`infra/storage.tf`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/infra/storage.tf)),
+and a deleted version stays recoverable for a further 7 days (blob soft
+delete). So a removed file can be recovered by someone with storage rights
+for up to about 37 days, and after that it is gone for good.
+
+This is not how interview recordings are deleted: their delete also removes
+every earlier version at once (`deleteBlobWithVersions` in
+`functions/src/lib/interviews/interview-assets.js`). Doing the same here would
+need the site's storage permission changed to allow deleting versions, which
+is the owner's decision, so nothing was changed. If you want a removed letter
+gone at once rather than after about 37 days, say so and it can be added.
 
 Why Trash and not a plain delete: the vault is the primary home of this
 writing, so one wrong click on a letter should not be the end of it.
@@ -236,6 +306,13 @@ each have a test (`functions/src/lib/doc-vault/no-leak.test.js`):
 4. **The page is under `/admin`.** It is behind the sign-in, disallowed to
    crawlers, and absent from the sitemap.
 
+Attached Word and PDF files live outside the `doc_vault` container, in blob
+storage, so they have their own two locks: the `content` blob container they
+are in is not one the public media route serves (`PUBLIC_MEDIA_CONTAINERS` in
+`functions/src/lib/blob-paths.js`), and their `doc-vault/` folder is reserved
+there, so no route but the vault's own can name it. Both are tested in
+`functions/src/lib/doc-vault/attachments.test.js`.
+
 What the vault never writes down: the text, the title, the tags and the link of
 a document are never put in a log line, an audit row or an error message. An
 audit row (kept 90 days) holds only the document's id, its version, its
@@ -272,6 +349,7 @@ browsers and proxies not to keep a copy.
 |---|---|
 | Rules (fields, ids, versions) | [`functions/src/lib/doc-vault/model.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/model.js) |
 | Reading an uploaded file | [`functions/src/lib/doc-vault/markdown.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/markdown.js) |
+| Attached files: what is accepted, where it is kept | [`functions/src/lib/doc-vault/attachment-file.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/attachment-file.js) and the routes in [`attachments.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/attachments.js) |
 | The routes | [`functions/src/lib/doc-vault/handlers.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/doc-vault/handlers.js) and [`functions/src/functions/doc-vault-http.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/functions/doc-vault-http.js) |
 | The page | [`frontend/src/pages/admin/DocVaultPage.jsx`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/pages/admin/DocVaultPage.jsx) and the `docVault/` folder beside it |
 | The container | `doc_vault` in [`infra/cosmos-containers.json`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/infra/cosmos-containers.json), made from [`scripts/lib/migration-manifest.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/lib/migration-manifest.mjs) |

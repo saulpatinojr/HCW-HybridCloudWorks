@@ -12,6 +12,10 @@
  *   POST   cms/doc-vault/{id}/untrash                      out of Trash { etag }
  *   GET    cms/doc-vault/{id}/versions/{version}           one earlier version, with its text
  *   POST   cms/doc-vault/{id}/restore-version              make an earlier version the newest { version, etag }
+ *   GET    cms/doc-vault/{id}/attachments                  the files kept with a document (attachments.js)
+ *   POST   cms/doc-vault/{id}/attachments                  attach one .docx or .pdf { filename, dataBase64 }
+ *   GET    cms/doc-vault/{id}/attachments/{attachmentId}   one attached file, as a download
+ *   DELETE cms/doc-vault/{id}/attachments/{attachmentId}   remove one attached file
  *
  * Every route is behind requireRole at publisher (model.js DOC_VAULT_ROLE says
  * why): reads and writes alike, since a private letter is as private to read
@@ -114,6 +118,7 @@ import {
   withinWindow,
 } from './vault-store.js';
 import { addVersion, refuseIfKeyTaken, saveDocument } from './vault-save.js';
+import { ATTACHMENT_ROUTES } from './attachments.js';
 
 export {
   EXPIRED_TRASH_QUERY,
@@ -483,6 +488,7 @@ const ROUTES = Object.freeze({
   untrash: ['put the document back', untrashDocument],
   getVersion: ['read the version', getVersion],
   restoreVersion: ['restore the version', restoreVersion],
+  ...ATTACHMENT_ROUTES,
 });
 
 /**
@@ -492,6 +498,8 @@ const ROUTES = Object.freeze({
  *   replaceDocIfMatch: Function, patchDoc: Function, deleteDoc: Function,
  *   deleteDocIfMatch: Function }} deps.store
  *   `createDoc` is create-only (409 when the id exists); `upsertDoc` writes the archived versions and the audit rows.
+ * @param {{ uploadBlob: Function, readBlobForDelivery: Function, deleteBlob: Function }} [deps.blobs]
+ *   private blob storage for attached files (blob-storage.js); deleting a document for good removes its files there too.
  * @param {() => Date} [deps.now]
  * @param {() => string} [deps.uuid]
  * @param {() => string} [deps.newSalt] a fresh secret for the id salt, the first time one is needed
@@ -500,11 +508,12 @@ const ROUTES = Object.freeze({
 export function createDocVaultHandlers({
   guard,
   store,
+  blobs,
   now = () => new Date(),
   uuid = randomUUID,
   newSalt = () => randomBytes(32).toString('hex'),
 }) {
-  const deps = { guard, store, now, uuid, newSalt };
+  const deps = { guard, store, blobs, now, uuid, newSalt };
   return Object.fromEntries(
     Object.entries(ROUTES).map(([name, [what, work]]) => [name, route(deps, what, work)])
   );
