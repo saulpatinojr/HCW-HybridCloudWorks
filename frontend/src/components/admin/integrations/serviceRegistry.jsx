@@ -1193,7 +1193,7 @@ export const SERVICES = Object.freeze([
       'Inbound: whoever holds a key calls this site with it. Nothing is sent out, and the key never leaves the tab that shows it once.',
     cost: 'Nothing: the site makes these keys itself, and no outside service bills for them.',
     securityNote:
-      'Each key is shown once when it is made and kept only as a SHA-256 hash in the site’s database. Each reaches only what its own switches allow: Claude Publisher’s key starts with only reading and writing drafts on, Claude Network Guy’s with only reading Cloudflare, and a revoked key is refused on its next request.',
+      'Each key is shown once when it is made and kept only as a SHA-256 hash in the site’s database. Each reaches only what its own switches allow: Claude Publisher’s key starts with only reading and writing drafts on, Claude Network Guy’s with only reading Cloudflare, Hermes’s with only reading and writing drafts, sending them to review and back, and reading published posts, and a revoked key is refused on its next request.',
   },
 
   {

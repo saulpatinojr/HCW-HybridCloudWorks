@@ -478,6 +478,7 @@ describe('getOpsHealthSnapshot', () => {
       ['koda', 'Koda'],
       ['claude', 'Claude Publisher'],
       ['claude-network', 'Claude Network Guy'],
+      ['hermes', 'Hermes'],
     ]);
     // `agent` stays Koda's block for every older reader.
     expect(body.agent).toEqual(body.agents[0]);
@@ -492,7 +493,7 @@ describe('getOpsHealthSnapshot', () => {
     // Claude Network Guy has no record here: no key, and no switches reported off.
     expect(network.key).toMatchObject({ present: false });
     expect(network.sectionsOff).toEqual([]);
-    expect(audits.map(([, , params]) => params.find((p) => p.name === '@agent').value).sort()).toEqual(['claude', 'claude-network', 'koda']);
+    expect(audits.map(([, , params]) => params.find((p) => p.name === '@agent').value).sort()).toEqual(['claude', 'claude-network', 'hermes', 'koda']);
     expect(JSON.stringify(body)).not.toContain('claude-hash-never-shown');
     expect(JSON.stringify(body)).not.toContain('hcwk_cla');
   });

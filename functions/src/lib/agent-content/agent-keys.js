@@ -24,7 +24,9 @@
  *                       switches start off for Koda (#1905). Claude
  *                       Publisher's key creates drafts, so only reading and
  *                       writing drafts start on. Claude Network Guy's key
- *                       starts with only reading Cloudflare on.
+ *                       starts with only reading Cloudflare on. Hermes's
+ *                       key starts with the four draft and published
+ *                       switches on and nothing else.
  *
  * It imports nothing, so the browser's mirror test can read it
  * (frontend/src/components/admin/ai-engine/agentKeys.test.js), the way
@@ -79,6 +81,21 @@ export const AGENT_KEYS = Object.freeze(
       displayName: 'Claude Network Guy',
       recordId: 'agent_content_key:claude-network',
       switchesOnWhenMade: Object.freeze(['admin.cloudflare']),
+    },
+    {
+      // A drafting agent the owner runs on their own computer (#2149). It
+      // reads, writes and edits drafts, sends them to review and back, and
+      // reads published posts; every admin section and every Cloudflare
+      // switch starts off. Its own key, never shared with another agent.
+      id: 'hermes',
+      displayName: 'Hermes',
+      recordId: 'agent_content_key:hermes',
+      switchesOnWhenMade: Object.freeze([
+        'drafts.read',
+        'drafts.write',
+        'drafts.review',
+        'published.read',
+      ]),
     },
   ].map(Object.freeze),
 );

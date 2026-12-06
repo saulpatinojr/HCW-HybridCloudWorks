@@ -48,11 +48,13 @@ describe('the agent key tabs', () => {
     expect(agentKeyTab('claude').description).toMatch(/cannot publish, schedule or delete/);
     expect(agentKeyTab('claude-network').description).toMatch(/Cloudflare/);
     expect(agentKeyTab('claude-network').description).toMatch(/never delete/);
+    expect(agentKeyTab('hermes').description).toMatch(/cannot publish, schedule or delete/);
   });
 
   it('find a key by id and nothing else', () => {
     expect(agentKeyTab('claude')?.displayName).toBe('Claude Publisher');
     expect(agentKeyTab('claude-network')?.displayName).toBe('Claude Network Guy');
+    expect(agentKeyTab('hermes')?.displayName).toBe('Hermes');
     expect(agentKeyTab('constructor')).toBeNull();
     expect(agentKeyTab(undefined)).toBeNull();
   });

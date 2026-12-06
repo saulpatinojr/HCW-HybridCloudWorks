@@ -65,7 +65,7 @@ function renderAt(path, role = 'editor') {
 beforeEach(() => {
   readKodaKey.mockReset().mockImplementation(async (agent) => {
     if (agent === 'claude') throw new Error('HTTP 500');
-    if (agent === 'claude-network') {
+    if (agent === 'claude-network' || agent === 'hermes') {
       return answer(agent, { present: false, active: false, capabilities: {} });
     }
     return answer('koda', ACTIVE);
@@ -82,6 +82,7 @@ describe('the Agents page', () => {
       'Koda',
       'Claude Publisher',
       'Claude Network Guy',
+      'Hermes',
     ]);
     expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Overview');
   });
@@ -119,6 +120,7 @@ describe('the Agents page', () => {
       'koda',
       'claude',
       'claude-network',
+      'hermes',
     ]);
   });
 

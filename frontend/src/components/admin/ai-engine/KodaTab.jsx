@@ -10,7 +10,7 @@
  * that key is made, switched and revoked, and the only place its value is
  * ever shown: once, right after Generate, for the owner to paste into Muse's
  * secure connector page. After that the site holds a hash and shows a hint.
- * Another key's tab (Claude Publisher's, Claude Network Guy's) says the
+ * Another key's tab (Claude Publisher's, Claude Network Guy's, Hermes's) says the
  * same with its own name and description, and says which switches its key
  * starts with. A key whose job is not drafts (Claude Network Guy's) is not
  * told about the Drafts page.
