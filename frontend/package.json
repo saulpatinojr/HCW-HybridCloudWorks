@@ -63,7 +63,7 @@
     "clsx": "^2.0.0",
     "d3-force": "^3.0.1",
     "date-fns": "^4.1.0",
-    "docx": "9.16.0",
+    "docx": "9.16.2",
     "dompurify": "^3.5.1",
     "fflate": "^0.8.3",
     "framer-motion": "^14.14.0",
