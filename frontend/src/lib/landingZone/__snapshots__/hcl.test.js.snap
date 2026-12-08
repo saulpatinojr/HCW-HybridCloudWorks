@@ -14,7 +14,7 @@ have read.
 
 ## What is in this build
 
-- **Management groups**: The tree of management groups every subscription is placed in. — \`Azure/avm-ptn-alz/azurerm\` 0.23.0
+- **Management groups**: The tree of management groups every subscription is placed in. — \`Azure/avm-ptn-alz/azurerm\` 0.24.0
 - **Policy baseline**: The Azure Policy assignments the alz architecture makes on each management group.
 - **Management**: The Log Analytics workspace and Automation account that collect every subscription’s telemetry. — \`Azure/avm-ptn-alz-management/azurerm\` 0.10.0
 - **Connectivity hub**: The hub virtual network, Bastion and DNS that every landing zone peers into. — \`Azure/avm-ptn-alz-connectivity-hub-and-spoke-vnet/azurerm\` 0.18.4
@@ -61,9 +61,9 @@ selected; online spokes egress directly.
 
 ## Module versions
 
-Pinned to the versions the Terraform Registry listed on 2026-12-01:
+Pinned to the versions the Terraform Registry listed on 2026-12-08:
 
-- \`Azure/avm-ptn-alz/azurerm\` 0.23.0
+- \`Azure/avm-ptn-alz/azurerm\` 0.24.0
 - \`Azure/avm-ptn-alz-management/azurerm\` 0.10.0
 - \`Azure/avm-ptn-alz-connectivity-hub-and-spoke-vnet/azurerm\` 0.18.4
 - \`Azure/avm-res-network-virtualnetwork/azurerm\` 0.23.0
@@ -98,7 +98,7 @@ data "azapi_client_config" "current" {}
 
 module "alz" {
   source  = "Azure/avm-ptn-alz/azurerm"
-  version = "0.23.0"
+  version = "0.24.0"
 
   # parent_resource_id is the parent management group NAME, not its resource id: the
   # module rejects a value containing "/" and prepends
@@ -785,7 +785,7 @@ have read.
 
 ## What is in this build
 
-- **Management groups**: The tree of management groups every subscription is placed in. — \`Azure/avm-ptn-alz/azurerm\` 0.23.0
+- **Management groups**: The tree of management groups every subscription is placed in. — \`Azure/avm-ptn-alz/azurerm\` 0.24.0
 
 ## Files
 
@@ -820,9 +820,9 @@ selected; online spokes egress directly.
 
 ## Module versions
 
-Pinned to the versions the Terraform Registry listed on 2026-12-01:
+Pinned to the versions the Terraform Registry listed on 2026-12-08:
 
-- \`Azure/avm-ptn-alz/azurerm\` 0.23.0
+- \`Azure/avm-ptn-alz/azurerm\` 0.24.0
 - \`Azure/avm-ptn-alz-management/azurerm\` 0.10.0
 - \`Azure/avm-ptn-alz-connectivity-hub-and-spoke-vnet/azurerm\` 0.18.4
 - \`Azure/avm-res-network-virtualnetwork/azurerm\` 0.23.0
@@ -853,7 +853,7 @@ data "azapi_client_config" "current" {}
 
 module "alz" {
   source  = "Azure/avm-ptn-alz/azurerm"
-  version = "0.23.0"
+  version = "0.24.0"
 
   # parent_resource_id is the parent management group NAME, not its resource id: the
   # module rejects a value containing "/" and prepends
