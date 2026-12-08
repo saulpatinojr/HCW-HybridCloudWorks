@@ -22,7 +22,7 @@
  * that module requires, because once a block carries a `providers` argument
  * Terraform stops inheriting defaults for the providers it leaves out.
  */
-export const AVM_VERIFIED_ON = '2026-12-01';
+export const AVM_VERIFIED_ON = '2026-12-08';
 
 const registryUrl = (name) => `https://registry.terraform.io/modules/Azure/${name}/azurerm`;
 const repositoryUrl = (name) => `https://github.com/Azure/terraform-azurerm-${name}`;
@@ -40,7 +40,7 @@ const avm = (name, version, requiredProviders) =>
 
 /** Keyed by module name; every `version` is a published release string. */
 export const AVM_MODULES = Object.freeze({
-  'avm-ptn-alz': avm('avm-ptn-alz', '0.23.0', ['alz', 'azapi', 'time']),
+  'avm-ptn-alz': avm('avm-ptn-alz', '0.24.0', ['alz', 'azapi', 'time']),
   'avm-ptn-alz-management': avm('avm-ptn-alz-management', '0.10.0', ['azapi', 'azurerm']),
   'avm-ptn-alz-connectivity-hub-and-spoke-vnet': avm(
     'avm-ptn-alz-connectivity-hub-and-spoke-vnet',
