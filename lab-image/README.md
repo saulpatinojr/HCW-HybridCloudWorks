@@ -491,7 +491,7 @@ and attests. Where each sum comes from:
   and push again. When the last line goes, leave the empty block or delete
   it; both build. `scripts/lab-image-azure-cli-overrides.test.mjs` checks the
   shape of every line.
-- urllib3 2.8.0, one of those replacements, keeps a proxy's TLS settings
+- urllib3 2.8.0, shipped by Azure CLI 2.94.1, keeps a proxy's TLS settings
   apart from the destination's
   ([GHSA-8988-9cw3-xx77](https://github.com/urllib3/urllib3/security/advisories/GHSA-8988-9cw3-xx77)).
   For the Azure CLI behind a proxy this changes nothing: it reaches HTTPS
