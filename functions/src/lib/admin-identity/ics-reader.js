@@ -72,22 +72,10 @@ function realTime(hh, mi, ss) {
   return `${hh}:${mi}:${ss === '60' ? '59' : ss}`;
 }
 
-/**
- * A DTSTART or DTEND as `{ day, allDay, startsAt }`, or null when it cannot
- * be read. `startsAt` is the time as written: an ISO instant for UTC, a
- * local `YYYY-MM-DDTHH:MM:SS` with the zone's name beside it otherwise.
- */
-export function parseIcsDate(prop) {
-  if (!prop) return null;
-  const value = String(prop.value).trim();
-  const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec(value);
-  if (!m) return null;
-  const [, y, mo, d, hh, mi, ss, z] = m;
-  const day = realDay(Number(y), Number(mo), Number(d));
-  if (!day) return null;
-  if (hh === undefined || prop.params.VALUE === 'DATE') {
-    return { day, allDay: true, startsAt: null, timeZone: null };
-  }
+const ICS_DATE = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/;
+
+/** A timed value on a real day, or null when its time cannot be real. */
+function timedValue(day, prop, [hh, mi, ss, z]) {
   const time = realTime(hh, mi, ss);
   if (!time) return null;
   const local = `${day}T${time}`;
@@ -97,6 +85,21 @@ export function parseIcsDate(prop) {
     startsAt: z ? `${local}Z` : local,
     timeZone: z ? 'UTC' : prop.params.TZID || null,
   };
+}
+
+/**
+ * A DTSTART or DTEND as `{ day, allDay, startsAt }`, or null when it cannot
+ * be read. `startsAt` is the time as written: an ISO instant for UTC, a
+ * local `YYYY-MM-DDTHH:MM:SS` with the zone's name beside it otherwise.
+ */
+export function parseIcsDate(prop) {
+  const parts = prop ? ICS_DATE.exec(String(prop.value).trim()) : null;
+  const day = parts && realDay(Number(parts[1]), Number(parts[2]), Number(parts[3]));
+  if (!day) return null;
+  if (parts[4] === undefined || prop.params.VALUE === 'DATE') {
+    return { day, allDay: true, startsAt: null, timeZone: null };
+  }
+  return timedValue(day, prop, parts.slice(4));
 }
 
 /**
