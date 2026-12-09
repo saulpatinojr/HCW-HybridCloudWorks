@@ -3,7 +3,7 @@
  * (#2161). Registration only; semantics in lib/session-catalog/handlers.js.
  *
  * Two templates, so two registrations, each through httpRouteByMethod. Every
- * route asks for the editor role (lib/session-catalog/model.js CATALOG_ROLE),
+ * route asks for the super_admin role (lib/session-catalog/model.js CATALOG_ROLE),
  * reads included, and none is public.
  */
 import { httpRouteByMethod } from '../lib/auth/http-route.js';
@@ -12,7 +12,6 @@ import {
   createDoc,
   deleteDocIfMatch,
   queryDocs,
-  readDoc,
   replaceDocIfMatch,
   upsertDoc,
 } from '../lib/cosmos-client.js';
@@ -21,7 +20,7 @@ import { createSessionCatalogHandlers } from '../lib/session-catalog/handlers.js
 const handlers = () =>
   createSessionCatalogHandlers({
     guard: getDefaultGuard(),
-    store: { queryDocs, readDoc, createDoc, replaceDocIfMatch, deleteDocIfMatch, upsertDoc },
+    store: { queryDocs, createDoc, replaceDocIfMatch, deleteDocIfMatch, upsertDoc },
   });
 
 httpRouteByMethod('cmsSessionCatalog', {

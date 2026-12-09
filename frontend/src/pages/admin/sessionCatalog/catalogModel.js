@@ -9,7 +9,7 @@ export const CATALOG_ROUTE = 'cms/session-catalog';
 export const entryRoute = (catalogId) => `${CATALOG_ROUTE}/${encodeURIComponent(catalogId)}`;
 
 /** The lowest role that may open the catalog (functions/src/lib/session-catalog/model.js CATALOG_ROLE). */
-export const CATALOG_MIN_ROLE = 'editor';
+export const CATALOG_MIN_ROLE = 'super_admin';
 
 export const STATUSES = Object.freeze(['primary', 'alternate', 'supporting', 'retired']);
 export const LEVELS = Object.freeze([100, 200, 300, 400]);
@@ -159,6 +159,19 @@ const splitLines = (text) =>
     .map((l) => l.trim())
     .filter(Boolean);
 
+/**
+ * The score box as the API's value. Blank is "no score" (null). A number is
+ * sent as a number. Anything else is sent as typed, so the server refuses it
+ * with its own message: Number('abc') is NaN, which JSON sends as null, and
+ * that would quietly clear the score instead of saying it was wrong.
+ */
+export function scoreFromForm(value) {
+  const typed = String(value ?? '').trim();
+  if (typed === '') return null;
+  const n = Number(typed);
+  return Number.isFinite(n) ? n : typed;
+}
+
 /** The form as the API's `fields`. The server checks every value again. */
 export function payloadFromForm(form) {
   const fields = {
@@ -171,7 +184,7 @@ export function payloadFromForm(form) {
     level: form.level ? Number(form.level) : null,
     tracks: form.tracks,
     suggestedTrack: form.suggestedTrack || null,
-    acceptanceScore: form.acceptanceScore === '' ? null : Number(form.acceptanceScore),
+    acceptanceScore: scoreFromForm(form.acceptanceScore),
   };
   for (const name of TEXT_FIELDS) fields[name] = form[name];
   for (const name of LINE_LIST_FIELDS) fields[name] = splitLines(form[name]);

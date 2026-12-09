@@ -314,7 +314,7 @@ export default function SessionCatalogPage() {
       <PrivateBanner />
       <EmptyState
         icon={ShieldAlert}
-        title="The Session Catalog is for editors and above"
+        title="The Session Catalog is the owner's alone"
         description="Ask the owner if you need access."
       />
     </div>

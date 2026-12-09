@@ -4,7 +4,14 @@
  * functions/src/lib/session-catalog/lists-mirror.test.js.
  */
 import { describe, expect, it } from 'vitest';
-import { emptyForm, formFromItem, isDirty, payloadFromForm, slugFromTitle } from './catalogModel';
+import {
+  emptyForm,
+  formFromItem,
+  isDirty,
+  payloadFromForm,
+  scoreFromForm,
+  slugFromTitle,
+} from './catalogModel';
 
 describe('slugFromTitle', () => {
   it('makes a catalog id from a title', () => {
@@ -85,5 +92,23 @@ describe('form and payload', () => {
     const form = formFromItem(ITEM);
     expect(isDirty(form, formFromItem(ITEM))).toBe(false);
     expect(isDirty({ ...form, title: 'Changed' }, formFromItem(ITEM))).toBe(true);
+  });
+});
+
+describe('scoreFromForm', () => {
+  it('sends a blank box as no score', () => {
+    expect(scoreFromForm('')).toBeNull();
+    expect(scoreFromForm('   ')).toBeNull();
+  });
+
+  it('sends a number as a number', () => {
+    expect(scoreFromForm('64.5')).toBe(64.5);
+    expect(scoreFromForm(' 0 ')).toBe(0);
+  });
+
+  it('sends anything else as typed, so the server refuses it rather than clearing the score', () => {
+    expect(scoreFromForm('abc')).toBe('abc');
+    expect(JSON.parse(JSON.stringify({ s: scoreFromForm('abc') })).s).toBe('abc');
+    expect(payloadFromForm({ ...emptyForm(), acceptanceScore: '12x' }).acceptanceScore).toBe('12x');
   });
 });

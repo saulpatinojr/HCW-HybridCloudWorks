@@ -41,7 +41,17 @@ import {
 export const MAX_REQUEST_BYTES = 512 * 1024;
 export const MAX_LISTED = 500;
 
-export const LIST_QUERY = `SELECT TOP ${MAX_LISTED} c.id, c.title, c.status, c.sessionFormat, c.level, c.durations, c.tracks, c.version, c.updatedAt FROM c`;
+export const LIST_QUERY = `SELECT TOP ${MAX_LISTED} c.id, c.title, c.status, c.sessionFormat, c.level, c.durations, c.tracks, c.version, c.updatedAt FROM c ORDER BY c.updatedAt DESC`;
+
+/**
+ * One entry by id, as a query scoped to its own partition rather than a
+ * point read. The shared readDoc turns every 404 into null, including the
+ * 404 Cosmos gives when the container itself is missing, which would make a
+ * store that is not set up yet look like "no entry has that id". A query
+ * against a missing container throws instead, and answerFor turns that into
+ * 503 NOT_PROVISIONED, the same as the list and create routes.
+ */
+export const ENTRY_QUERY = 'SELECT * FROM c WHERE c.id = @id';
 
 const reply = (status, body) => ({
   status,
@@ -101,7 +111,9 @@ const CHANGED = () =>
   );
 
 async function readEntry(store, id) {
-  const doc = await store.readDoc(CONTAINER, id, id);
+  const [doc] = await store.queryDocs(CONTAINER, ENTRY_QUERY, [{ name: '@id', value: id }], {
+    partitionKey: id,
+  });
   if (!doc) throw new Refusal(404, 'NOT_FOUND', 'No catalog entry has that id.');
   return doc;
 }
@@ -131,6 +143,8 @@ function guarded(ctx, what, work) {
 
 async function list(ctx) {
   const rows = await ctx.store.queryDocs(CONTAINER, LIST_QUERY, []);
+  // The query is already newest first, so TOP keeps the newest entries; the
+  // sort here only guards against a store that ignores ORDER BY.
   const items = rows
     .map(toSummary)
     .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
@@ -199,7 +213,7 @@ async function remove(ctx, request, context, user) {
 /**
  * @param {object} deps
  * @param {{ requireRole: Function }} deps.guard
- * @param {{ queryDocs: Function, readDoc: Function, createDoc: Function, replaceDocIfMatch: Function, deleteDocIfMatch: Function, upsertDoc: Function }} deps.store
+ * @param {{ queryDocs: Function, createDoc: Function, replaceDocIfMatch: Function, deleteDocIfMatch: Function, upsertDoc: Function }} deps.store
  * @param {() => Date} [deps.now]
  */
 export function createSessionCatalogHandlers({ guard, store, now = () => new Date() }) {

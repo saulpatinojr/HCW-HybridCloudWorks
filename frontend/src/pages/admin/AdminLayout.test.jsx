@@ -581,10 +581,10 @@ describe('the admin rail', () => {
       ).toBeInTheDocument();
     });
 
-    it('shows a publisher every Page', () => {
+    it('shows a publisher every Page but the owner-only ones', () => {
       const { container } = renderAdmin('/admin', 'publisher');
       const expected = NAV_GROUPS.flatMap((g) => g.items)
-        .filter((i) => !i.requiresBrain)
+        .filter((i) => !i.requiresBrain && i.minRole !== 'super_admin')
         .map((i) => i.to);
       expect(everyRailHref().sort()).toEqual(expected.sort());
       expect(
@@ -592,15 +592,16 @@ describe('the admin rail', () => {
       ).toBeInTheDocument();
     });
 
-    it('shows an editor everything but Publish and the Doc Vault', () => {
+    it('shows an editor everything but Publish, the Doc Vault and the Session Catalog', () => {
       renderAdmin('/admin', 'editor');
       const hrefs = everyRailHref();
       expect(hrefs).not.toContain('/admin/publish');
       expect(hrefs).not.toContain('/admin/doc-vault');
+      expect(hrefs).not.toContain('/admin/session-catalog');
       expect(hrefs).toContain('/admin/integrations');
       expect(hrefs).toContain('/admin/review-queue');
       expect(hrefs).toHaveLength(
-        NAV_GROUPS.flatMap((g) => g.items).filter((i) => !i.requiresBrain).length - 2
+        NAV_GROUPS.flatMap((g) => g.items).filter((i) => !i.requiresBrain).length - 3
       );
     });
 

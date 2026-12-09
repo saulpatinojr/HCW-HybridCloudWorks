@@ -4,7 +4,7 @@
  * placeholder; no real talk, person or address.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createSessionCatalogHandlers, LIST_QUERY } from './handlers.js';
+import { createSessionCatalogHandlers, ENTRY_QUERY, LIST_QUERY } from './handlers.js';
 import { CONTAINER, INTERNAL_FIELDS, MAX_CHANGE_LOG } from './model.js';
 
 const USER = { oid: 'admin-oid-1', sub: 'admin-sub-1' };
@@ -42,8 +42,12 @@ function memoryStore() {
   return {
     docs,
     audits,
-    readDoc: vi.fn(async (c, id) => (c === CONTAINER && docs.has(id) ? structuredClone(docs.get(id)) : null)),
-    queryDocs: vi.fn(async () => [...docs.values()].map((d) => structuredClone(d))),
+    // A query naming @id answers that one entry (the routes' single-entry read); any other is the list.
+    queryDocs: vi.fn(async (c, query, params = []) => {
+      const id = params.find((p) => p.name === '@id')?.value;
+      if (id !== undefined) return c === CONTAINER && docs.has(id) ? [structuredClone(docs.get(id))] : [];
+      return [...docs.values()].map((d) => structuredClone(d));
+    }),
     createDoc: vi.fn(async (c, doc) => {
       if (docs.has(doc.id)) throw err(409);
       docs.set(doc.id, stamp(doc));
@@ -132,6 +136,7 @@ describe('create', () => {
     ['a 750 version longer than 750', { catalogId: 'p', fields: { ...PLACEHOLDER, shortDescription750: 'x'.repeat(751) } }],
     ['a link that is not http(s)', { catalogId: 'p', fields: { ...PLACEHOLDER, labRepoUrl: 'javascript:alert(1)' } }],
     ['a score above 100', { catalogId: 'p', fields: { ...PLACEHOLDER, acceptanceScore: 101 } }],
+    ['a score that is not a number', { catalogId: 'p', fields: { ...PLACEHOLDER, acceptanceScore: 'abc' } }],
     ['a speaker email that is not one', { catalogId: 'p', fields: { ...PLACEHOLDER, speaker: { displayEmail: 'not-an-email' } } }],
   ])('refuses %s with 400 INVALID and writes nothing', async (_, body) => {
     const res = await h.create(req({ body }), context());
@@ -153,6 +158,11 @@ describe('read', () => {
     for (const field of [...INTERNAL_FIELDS, 'abstract', 'speaker']) expect(items[0]).not.toHaveProperty(field);
     expect(LIST_QUERY).not.toMatch(/SELECT\s+(TOP\s+\d+\s+)?\*/);
     for (const field of INTERNAL_FIELDS) expect(LIST_QUERY).not.toContain(field);
+  });
+
+  it('asks the store for the newest entries first, so TOP keeps the newest', () => {
+    // Without ORDER BY, Cosmos may return any 500 entries once there are more.
+    expect(LIST_QUERY).toMatch(/^SELECT TOP \d+ .* FROM c ORDER BY c\.updatedAt DESC$/);
   });
 
   it('reads one entry with every field, the change log and the etag', async () => {
@@ -279,7 +289,7 @@ describe('who may call it', () => {
       expect(res.status).toBe(403);
       expect(res.body).not.toContain('SENTINEL');
     }
-    expect(deny.requireRole.mock.calls.every(([, role]) => role === 'editor')).toBe(true);
+    expect(deny.requireRole.mock.calls.every(([, role]) => role === 'super_admin')).toBe(true);
     expect(store.docs.size).toBe(1);
   });
 });
@@ -304,8 +314,37 @@ describe('what never leaves an entry', () => {
     expect(parse(res).code).toBe('NOT_PROVISIONED');
   });
 
+  it.each([
+    ['get', (h) => h.get(req({ id: 'placeholder-session' }), context())],
+    ['update', (h) => h.update(req({ id: 'placeholder-session', body: { fields: PLACEHOLDER, etag: 'e' } }), context())],
+    ['remove', (h) => h.remove(req({ id: 'placeholder-session', body: { etag: 'e' } }), context())],
+  ])('answers %s with 503 NOT_PROVISIONED, not 404, when the container is missing', async (_name, call) => {
+    // What Cosmos throws when the container itself does not exist.
+    store.queryDocs.mockRejectedValueOnce(
+      Object.assign(new Error('Owner resource does not exist'), { code: 404 })
+    );
+    const res = await call(h);
+    expect(res.status).toBe(503);
+    expect(parse(res).code).toBe('NOT_PROVISIONED');
+  });
+
+  it('still answers 404 NOT_FOUND for an id the store does not have', async () => {
+    const res = await h.get(req({ id: 'no-such-entry' }), context());
+    expect(res.status).toBe(404);
+    expect(parse(res).code).toBe('NOT_FOUND');
+  });
+
+  it('reads one entry from its own partition only', async () => {
+    await h.create(req({ body: { catalogId: 'placeholder-session', fields: PLACEHOLDER } }), context());
+    await h.get(req({ id: 'placeholder-session' }), context());
+    const [, query, params, options] = store.queryDocs.mock.calls.at(-1);
+    expect(query).toBe(ENTRY_QUERY);
+    expect(params).toEqual([{ name: '@id', value: 'placeholder-session' }]);
+    expect(options).toEqual({ partitionKey: 'placeholder-session' });
+  });
+
   it('answers an unexpected failure with a fixed sentence', async () => {
-    store.readDoc.mockRejectedValueOnce(new Error('INTERNAL-SENTINEL database said something'));
+    store.queryDocs.mockRejectedValueOnce(new Error('INTERNAL-SENTINEL database said something'));
     const res = await h.get(req({ id: 'placeholder-session' }), context());
     expect(res.status).toBe(500);
     expect(res.body).not.toContain('SENTINEL');

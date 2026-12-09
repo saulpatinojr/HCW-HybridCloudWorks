@@ -298,7 +298,7 @@ describe('minRole on every item', () => {
     }
   });
 
-  it('reads the server: the Dashboard and Health are viewer reads, Publish and the Doc Vault are publisher, the rest is editor', () => {
+  it('reads the server: the Dashboard and Health are viewer reads, Publish and the Doc Vault are publisher, the Session Catalog is super_admin, the rest is editor', () => {
     /** An item's role by its label, so the assertions read as the table above ITEMS does. */
     const roleOf = (label) => NAV_ITEMS.find((item) => item.label === label).minRole;
     expect(roleOf('Dashboard')).toBe('viewer');
@@ -306,11 +306,14 @@ describe('minRole on every item', () => {
     expect(roleOf('Publish')).toBe('publisher');
     // Private letters and applications: above the editor role collaborators hold (doc-vault/model.js).
     expect(roleOf('Doc Vault')).toBe('publisher');
+    // The owner's private reviewer notes and scores: the owner's own role (session-catalog/model.js).
+    expect(roleOf('Session Catalog')).toBe('super_admin');
     for (const label of ['Review Queue', 'Live Pages', 'Integrations', 'Platform Settings']) {
       expect(roleOf(label), label).toBe('editor');
     }
     const rest = NAV_ITEMS.filter(
-      (item) => !['Dashboard', 'Health', 'Publish', 'Doc Vault'].includes(item.label)
+      (item) =>
+        !['Dashboard', 'Health', 'Publish', 'Doc Vault', 'Session Catalog'].includes(item.label)
     );
     expect(rest.every((item) => item.minRole === 'editor')).toBe(true);
   });
@@ -327,22 +330,24 @@ describe('visibleNavFor', () => {
     expect(groupIds('viewer')).toEqual(['home', 'platform']);
   });
 
-  it('shows an editor everything but Publish and the Doc Vault, in registry order', () => {
+  it('shows an editor everything but Publish, the Doc Vault and the Session Catalog, in registry order', () => {
     const editor = labels('editor');
     expect(editor).not.toContain('Publish');
     expect(editor).not.toContain('Doc Vault');
+    expect(editor).not.toContain('Session Catalog');
     expect(editor).toEqual(
       NAV_ITEMS.filter((i) => !i.requiresBrain)
         .map((i) => i.label)
-        .filter((l) => l !== 'Publish' && l !== 'Doc Vault')
+        .filter((l) => !['Publish', 'Doc Vault', 'Session Catalog'].includes(l))
     );
     expect(groupIds('editor')).toEqual(NAV_GROUPS.map((g) => g.id));
   });
 
-  it('shows a publisher and a super_admin the whole registry', () => {
+  it('shows a publisher every Page but the owner-only ones, and a super_admin the whole registry', () => {
     expect(labels('publisher')).toEqual(
-      NAV_ITEMS.filter((i) => !i.requiresBrain).map((i) => i.label)
+      NAV_ITEMS.filter((i) => !i.requiresBrain && i.minRole !== 'super_admin').map((i) => i.label)
     );
+    expect(labels('publisher')).not.toContain('Session Catalog');
     expect(labels('super_admin')).toEqual(
       NAV_ITEMS.filter((i) => !i.requiresBrain).map((i) => i.label)
     );

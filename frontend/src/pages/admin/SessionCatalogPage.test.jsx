@@ -233,11 +233,9 @@ describe('SessionCatalogPage', () => {
     expect(await screen.findByText('The Session Catalog has no storage yet')).toBeInTheDocument();
   });
 
-  it('asks a viewer for nothing and says why', async () => {
-    renderPage({ role: 'viewer' });
-    expect(
-      await screen.findByText('The Session Catalog is for editors and above')
-    ).toBeInTheDocument();
+  it.each(['viewer', 'editor', 'publisher'])('asks a %s for nothing and says why', async (role) => {
+    renderPage({ role });
+    expect(await screen.findByText("The Session Catalog is the owner's alone")).toBeInTheDocument();
     expect(getJSON).not.toHaveBeenCalled();
   });
 });

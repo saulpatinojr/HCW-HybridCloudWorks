@@ -28,12 +28,15 @@ import { FORMATS, LEVELS, SHORT_750_MAX, STATUSES, TRACKS } from './lists.js';
 export const CONTAINER = 'session_catalog';
 
 /**
- * The lowest role that reads or writes the catalog. The issue asks for the
- * editor role, the same as the Speaking Page. If the owner ever wants the
- * catalog to be theirs alone, raise this to 'super_admin' together with the
- * Session Catalog row of frontend/src/config/adminNav.js.
+ * The lowest role that reads or writes the catalog: super_admin, the owner's
+ * own role. The catalog holds the owner's private reviewer notes and scores,
+ * so it is the owner's alone (PR #2164 review), not every editor's. The
+ * browser's copy is CATALOG_MIN_ROLE in
+ * frontend/src/pages/admin/sessionCatalog/catalogModel.js and the Session
+ * Catalog row of frontend/src/config/adminNav.js; lists-mirror.test.js holds
+ * the first to this value.
  */
-export const CATALOG_ROLE = 'editor';
+export const CATALOG_ROLE = 'super_admin';
 
 export {
   FORMATS,
