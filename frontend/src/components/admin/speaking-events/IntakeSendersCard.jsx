@@ -29,52 +29,58 @@ import {
 
 const INPUT = 'w-full text-sm border border-border rounded-md px-3 py-1.5 bg-background';
 
-export default function IntakeSendersCard() {
+/** The stored list, read once auth is ready; only the newest read counts. */
+function useSenderList() {
   const { authReady } = useAuthReady();
-  const { toast } = useToast();
   const [senders, setSenders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [kind, setKind] = useState('email');
-  const [value, setValue] = useState('');
-  const [note, setNote] = useState('');
-  const [busy, setBusy] = useState(null);
-  const busyRef = useRef(false);
   const generation = useRef(0);
 
   const load = useCallback(() => {
     const mine = ++generation.current;
+    const current = () => mine === generation.current;
     fetchSenders()
       .then((list) => {
-        if (mine !== generation.current) return;
+        if (!current()) return;
         setSenders(list);
         setLoadError('');
       })
       .catch((err) => {
-        if (mine === generation.current)
-          setLoadError(err?.message || 'The sender list could not be read.');
+        if (current()) setLoadError(err?.message || 'The sender list could not be read.');
       })
       .finally(() => {
-        if (mine === generation.current) setLoading(false);
+        if (current()) setLoading(false);
       });
   }, []);
 
   useEffect(() => {
-    if (!authReady) return undefined;
-    load();
+    if (authReady) load();
     return () => {
       generation.current += 1;
     };
   }, [authReady, load]);
 
-  /** One change at a time: a button is off while its request is out. */
+  const retry = () => {
+    setLoading(true);
+    load();
+  };
+
+  return { senders, setSenders, loading, loadError, retry };
+}
+
+/** One change at a time: every button is off while a request is out. */
+function useOneAtATime() {
+  const { toast } = useToast();
+  const [busy, setBusy] = useState(null);
+  const busyRef = useRef(false);
+
   const run = async (key, action, done) => {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(key);
     try {
-      const result = await action();
-      done?.(result);
+      done?.(await action());
     } catch (err) {
       toast({ title: 'Not saved', description: err?.message, variant: 'destructive' });
     } finally {
@@ -83,108 +89,190 @@ export default function IntakeSendersCard() {
     }
   };
 
-  const add = (event) => {
+  return { busy, run, toast };
+}
+
+const senderLabel = (row) => (row.kind === 'domain' ? `@${row.value}` : row.value);
+
+const senderDetail = (row) =>
+  [
+    row.kind === 'domain' ? 'whole domain' : 'one address',
+    row.note,
+    row.enabled ? '' : 'switched off',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+function SenderRow({ row, disabled, onToggle, onRemove }) {
+  return (
+    <li className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
+      <span className="font-mono break-all">{senderLabel(row)}</span>
+      <span className="text-xs text-muted-foreground">{senderDetail(row)}</span>
+      <span className="ml-auto flex gap-1">
+        <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={onToggle}>
+          {row.enabled ? 'Switch off' : 'Switch on'}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="h-8 px-2 text-destructive"
+          aria-label={`Remove ${row.value}`}
+          disabled={disabled}
+          onClick={onRemove}
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </Button>
+      </span>
+    </li>
+  );
+}
+
+function SenderList({ list, busy, onToggle, onRemove }) {
+  const { senders, loading, loadError, retry } = list;
+  if (loading) return <TabLoading>Loading the sender list…</TabLoading>;
+  if (loadError) {
+    return (
+      <p className="text-sm text-destructive" role="alert">
+        {loadError}{' '}
+        <button type="button" className="underline" onClick={retry}>
+          Try again
+        </button>
+      </p>
+    );
+  }
+  if (senders.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        No senders yet, so every speaking email is turned away. Add one above.
+      </p>
+    );
+  }
+  return (
+    <ul
+      className="divide-y divide-border rounded-md border border-border"
+      aria-label="Email intake senders"
+    >
+      {senders.map((row) => (
+        <SenderRow
+          key={row.id}
+          row={row}
+          disabled={busy !== null}
+          onToggle={() => onToggle(row)}
+          onRemove={() => onRemove(row)}
+        />
+      ))}
+    </ul>
+  );
+}
+
+function AddSenderForm({ busy, onAdd }) {
+  const [kind, setKind] = useState('email');
+  const [value, setValue] = useState('');
+  const [note, setNote] = useState('');
+  const placeholder = SENDER_KINDS.find((k) => k.id === kind)?.placeholder;
+
+  const submit = (event) => {
     event.preventDefault();
     if (!value.trim()) return;
+    onAdd({ kind, value: value.trim(), note: note.trim() }, () => {
+      setValue('');
+      setNote('');
+    });
+  };
+
+  return (
+    <form
+      className="grid gap-2 md:grid-cols-[10rem_1fr_1fr_auto] items-end"
+      onSubmit={submit}
+      aria-label="Add an email intake sender"
+    >
+      <div className="space-y-1">
+        <label htmlFor="intake-sender-kind" className="text-xs font-medium text-muted-foreground">
+          Kind
+        </label>
+        <select
+          id="intake-sender-kind"
+          className={INPUT}
+          value={kind}
+          onChange={(e) => setKind(e.target.value)}
+        >
+          {SENDER_KINDS.map((k) => (
+            <option key={k.id} value={k.id}>
+              {k.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="space-y-1">
+        <label htmlFor="intake-sender-value" className="text-xs font-medium text-muted-foreground">
+          {kind === 'email' ? 'Email address' : 'Domain'}
+        </label>
+        <input
+          id="intake-sender-value"
+          className={INPUT}
+          placeholder={placeholder}
+          value={value}
+          maxLength={254}
+          onChange={(e) => setValue(e.target.value)}
+        />
+      </div>
+      <div className="space-y-1">
+        <label htmlFor="intake-sender-note" className="text-xs font-medium text-muted-foreground">
+          Note (optional)
+        </label>
+        <input
+          id="intake-sender-note"
+          className={INPUT}
+          value={note}
+          maxLength={200}
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </div>
+      <Button type="submit" size="sm" disabled={busy !== null || !value.trim()}>
+        {busy === 'add' ? (
+          <Loader2 className="h-4 w-4 animate-spin mr-1" />
+        ) : (
+          <Plus className="h-4 w-4 mr-1" />
+        )}
+        Add sender
+      </Button>
+    </form>
+  );
+}
+
+export default function IntakeSendersCard() {
+  const list = useSenderList();
+  const { setSenders } = list;
+  const { busy, run, toast } = useOneAtATime();
+
+  const add = (entry, clear) =>
     run(
       'add',
-      () => addSender({ kind, value: value.trim(), note: note.trim() }),
+      () => addSender(entry),
       (saved) => {
-        setSenders((list) => (list.some((row) => row.id === saved.id) ? list : [...list, saved]));
-        setValue('');
-        setNote('');
+        setSenders((rows) => (rows.some((row) => row.id === saved.id) ? rows : [...rows, saved]));
+        clear();
         toast({
           title: 'Sender added',
           description: `${saved.value} can now send speaking emails.`,
         });
       }
     );
-  };
 
   const toggle = (row) =>
     run(
       row.id,
       () => updateSender(row.id, { enabled: !row.enabled }),
-      (saved) => setSenders((list) => list.map((entry) => (entry.id === saved.id ? saved : entry)))
+      (saved) => setSenders((rows) => rows.map((entry) => (entry.id === saved.id ? saved : entry)))
     );
 
   const remove = (row) =>
     run(
       row.id,
       () => removeSender(row.id),
-      () => setSenders((list) => list.filter((entry) => entry.id !== row.id))
+      () => setSenders((rows) => rows.filter((entry) => entry.id !== row.id))
     );
-
-  let body;
-  if (loading) {
-    body = <TabLoading>Loading the sender list…</TabLoading>;
-  } else if (loadError) {
-    body = (
-      <p className="text-sm text-destructive" role="alert">
-        {loadError}{' '}
-        <button
-          type="button"
-          className="underline"
-          onClick={() => {
-            setLoading(true);
-            load();
-          }}
-        >
-          Try again
-        </button>
-      </p>
-    );
-  } else if (senders.length === 0) {
-    body = (
-      <p className="text-sm text-muted-foreground">
-        No senders yet, so every speaking email is turned away. Add one above.
-      </p>
-    );
-  } else {
-    body = (
-      <ul
-        className="divide-y divide-border rounded-md border border-border"
-        aria-label="Email intake senders"
-      >
-        {senders.map((row) => (
-          <li key={row.id} className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
-            <span className="font-mono break-all">
-              {row.kind === 'domain' ? `@${row.value}` : row.value}
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {row.kind === 'domain' ? 'whole domain' : 'one address'}
-              {row.note ? ` · ${row.note}` : ''}
-              {row.enabled ? '' : ' · switched off'}
-            </span>
-            <span className="ml-auto flex gap-1">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={busy !== null}
-                onClick={() => toggle(row)}
-              >
-                {row.enabled ? 'Switch off' : 'Switch on'}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="h-8 px-2 text-destructive"
-                aria-label={`Remove ${row.value}`}
-                disabled={busy !== null}
-                onClick={() => remove(row)}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </Button>
-            </span>
-          </li>
-        ))}
-      </ul>
-    );
-  }
-
-  const placeholder = SENDER_KINDS.find((k) => k.id === kind)?.placeholder;
 
   return (
     <Card className="md:col-span-2">
@@ -195,74 +283,8 @@ export default function IntakeSendersCard() {
           acceptance that names a stored talk marks it Accepted. Email from anyone else is turned
           away and recorded only as “turned away” in Change history. The list starts empty.
         </SectionHeading>
-
-        <form
-          className="grid gap-2 md:grid-cols-[10rem_1fr_1fr_auto] items-end"
-          onSubmit={add}
-          aria-label="Add an email intake sender"
-        >
-          <div className="space-y-1">
-            <label
-              htmlFor="intake-sender-kind"
-              className="text-xs font-medium text-muted-foreground"
-            >
-              Kind
-            </label>
-            <select
-              id="intake-sender-kind"
-              className={INPUT}
-              value={kind}
-              onChange={(e) => setKind(e.target.value)}
-            >
-              {SENDER_KINDS.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-1">
-            <label
-              htmlFor="intake-sender-value"
-              className="text-xs font-medium text-muted-foreground"
-            >
-              {kind === 'email' ? 'Email address' : 'Domain'}
-            </label>
-            <input
-              id="intake-sender-value"
-              className={INPUT}
-              placeholder={placeholder}
-              value={value}
-              maxLength={254}
-              onChange={(e) => setValue(e.target.value)}
-            />
-          </div>
-          <div className="space-y-1">
-            <label
-              htmlFor="intake-sender-note"
-              className="text-xs font-medium text-muted-foreground"
-            >
-              Note (optional)
-            </label>
-            <input
-              id="intake-sender-note"
-              className={INPUT}
-              value={note}
-              maxLength={200}
-              onChange={(e) => setNote(e.target.value)}
-            />
-          </div>
-          <Button type="submit" size="sm" disabled={busy !== null || !value.trim()}>
-            {busy === 'add' ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-1" />
-            ) : (
-              <Plus className="h-4 w-4 mr-1" />
-            )}
-            Add sender
-          </Button>
-        </form>
-
-        {body}
+        <AddSenderForm busy={busy} onAdd={add} />
+        <SenderList list={list} busy={busy} onToggle={toggle} onRemove={remove} />
       </CardContent>
     </Card>
   );

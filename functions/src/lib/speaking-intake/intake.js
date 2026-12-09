@@ -91,20 +91,22 @@ export function intakeDocId({ messageId, from, subject, text }) {
 export function decideIntake(email, events) {
   const acceptance = readsAsAcceptance(email.subject, email.text);
   const matches = matchingEvents(events, email.subject);
-  const candidateIds = matches.map((event) => event.id);
-  const create = (reasonKey) => ({
+  const event = acceptance && matches.length === 1 ? matches[0] : null;
+
+  if (event?.status === 'accepted') return { action: 'unchanged', event };
+  if (event && OPEN_STATUSES.has(event.status || 'idea')) return { action: 'accept', event };
+  const reasonKey = reviewReasonKey(acceptance, matches.length);
+  return {
     action: 'create',
     needsReview: Boolean(reasonKey),
     reason: reasonKey ? REVIEW_REASONS[reasonKey] : null,
-    candidateIds,
-  });
+    candidateIds: matches.map((match) => match.id),
+  };
+}
 
-  if (matches.length > 1) return create('severalMatches');
-  if (!acceptance) return create(matches.length === 1 ? 'mentionsStoredTalk' : null);
-  if (matches.length === 0) return create('acceptanceWithoutMatch');
-
-  const [event] = matches;
-  if (event.status === 'accepted') return { action: 'unchanged', event };
-  if (OPEN_STATUSES.has(event.status || 'idea')) return { action: 'accept', event };
-  return create('statusNotOpen');
+/** Why a new talk needs review (a key of REVIEW_REASONS), or null when it does not. */
+function reviewReasonKey(acceptance, matchCount) {
+  if (matchCount > 1) return 'severalMatches';
+  if (!acceptance) return matchCount === 1 ? 'mentionsStoredTalk' : null;
+  return matchCount === 0 ? 'acceptanceWithoutMatch' : 'statusNotOpen';
 }

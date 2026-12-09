@@ -34,14 +34,15 @@
  * the talk it wrote by its id, as the speaker-event saves do.
  */
 import { recordMutationAudit } from '../audit.js';
-import { AuthoredError } from '../http/error-response.js';
 import { readKey } from '../ai/router.js';
 import { isAlreadyExists, isLostWriteRace } from '../cosmos-precondition.js';
 import { secretMatches } from '../telegram/bot.js';
-import { validateSpeakerEventData } from '../admin-identity/speaker-event-rules.js';
-import { decideIntake, cleanSubject, intakeDocId } from './intake.js';
-import { isAllowedSender, normalizeEmail, readSenderList } from './senders.js';
+import { decideIntake, intakeDocId } from './intake.js';
+import { LIMITS, newTalk, parseIntakeBody } from './intake-email.js';
+import { isAllowedSender, readSenderList } from './senders.js';
 import { failed, privateJson } from './sender-handlers.js';
+
+export { LIMITS, parseIntakeBody } from './intake-email.js';
 
 export const INTAKE_SECRET_SETTING = 'SPEAKING_INTAKE_SECRET';
 export const INTAKE_SECRET_HEADER = 'x-hcw-intake-secret';
@@ -55,70 +56,138 @@ export const INTAKE_AUDIT_ACTIONS = Object.freeze({
 /** Who the audit rows name: the service, never a person. */
 const INTAKE_ACTOR = Object.freeze({ id: 'speaking-email-intake', name: 'Speaking email intake' });
 
-export const LIMITS = Object.freeze({ bodyBytes: 200_000, from: 320, subject: 1_000, text: 100_000, messageId: 998, icsUrl: 2_000 });
-
 /** How many stored talks are read to match a subject against. */
 export const EVENTS_WINDOW = 500;
 const ACCEPT_ATTEMPTS = 3;
 
-/** A refusal of the posted email, with its own sentence (#945). */
-class IntakeInputError extends AuthoredError {
-  constructor(message) {
-    super(message, { code: 'INVALID_INTAKE_EMAIL', status: 400 });
+/** What a new talk records when the talk an acceptance named was deleted meanwhile. */
+const GONE_DECISION = Object.freeze({
+  action: 'create',
+  needsReview: true,
+  reason: 'The talk it named was deleted.',
+  candidateIds: [],
+});
+
+/** The answer that refuses the caller, or null when its secret matches. */
+function refuseCaller(request, env) {
+  const expected = readKey(env, INTAKE_SECRET_SETTING);
+  if (!expected) {
+    return privateJson(503, { ok: false, error: 'Email intake is not set up: no intake secret is stored.' });
   }
+  if (!secretMatches(request.headers?.get?.(INTAKE_SECRET_HEADER) ?? '', expected)) {
+    return privateJson(401, { ok: false, error: 'The intake secret is missing or wrong.' });
+  }
+  return null;
 }
 
-const optionalText = (body, key, max) => {
-  const value = body[key];
-  if (value === undefined || value === null) return '';
-  if (typeof value !== 'string') throw new IntakeInputError(`${key} must be text.`);
-  if (value.length > max) throw new IntakeInputError(`${key} is longer than ${max} characters.`);
-  return value;
-};
-
-/** The posted email, checked. */
-export function parseIntakeBody(body) {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new IntakeInputError('The body must be a JSON object.');
-  const from = optionalText(body, 'from', LIMITS.from);
-  if (!from) throw new IntakeInputError('from is required.');
-  const icsUrl = optionalText(body, 'icsUrl', LIMITS.icsUrl).trim();
-  if (icsUrl && !/^https:\/\//i.test(icsUrl)) throw new IntakeInputError('icsUrl must be an https link.');
-  if (body.senderVerified !== undefined && typeof body.senderVerified !== 'boolean') {
-    throw new IntakeInputError('senderVerified must be true or false.');
-  }
-  return {
-    from,
-    subject: optionalText(body, 'subject', LIMITS.subject),
-    text: optionalText(body, 'text', LIMITS.text),
-    messageId: optionalText(body, 'messageId', LIMITS.messageId).trim(),
-    icsUrl,
-    senderVerified: body.senderVerified !== false,
-  };
+/** Whether the request says, before it is read, that it is too large. */
+function declaredTooLarge(request) {
+  const declared = Number(request.headers?.get?.('content-length'));
+  return Number.isFinite(declared) && declared > LIMITS.bodyBytes;
 }
 
-/** The new talk for an email, checked by the same rules as a form save. */
-function newTalk(email, decision, at) {
-  const subject = cleanSubject(email.subject).slice(0, 300).trim();
-  const checked = validateSpeakerEventData({
-    eventName: subject || 'Untitled opportunity (by email)',
-    description: email.text.trim().slice(0, 10_000),
-    status: 'idea',
-    display: false,
+/** The stored talks an email's subject is matched against, newest first. */
+async function readStoredTalks(store) {
+  const events = await store.queryDocs(
+    'speakerevents',
+    `SELECT TOP ${EVENTS_WINDOW} c.id, c.eventName, c.name, c.status FROM c ORDER BY c._ts DESC`,
+    []
+  );
+  return Array.isArray(events) ? events : [];
+}
+
+/** Marks a stored talk accepted under a conditional write, retried on a lost race. */
+async function markAccepted(store, event, at) {
+  for (let attempt = 0; attempt < ACCEPT_ATTEMPTS; attempt += 1) {
+    const stored = await store.readDoc('speakerevents', event.id, event.id);
+    if (!stored) return 'gone';
+    if (stored.status === 'accepted') return 'unchanged';
+    try {
+      await store.patchDoc(
+        'speakerevents',
+        event.id,
+        { status: 'accepted', updatedAt: at, updatedBy: INTAKE_ACTOR.id },
+        { ifMatch: stored._etag }
+      );
+      return 'accepted';
+    } catch (error) {
+      if (!isLostWriteRace(error)) throw error;
+    }
+  }
+  return 'conflict';
+}
+
+/** A turned-away email: one audit row, no record. */
+async function turnAway({ audit }, email, context) {
+  const reason = email.senderVerified ? 'sender_not_listed' : 'sender_not_verified';
+  context?.log?.('Speaking intake: an email was turned away; nothing was recorded');
+  await audit(INTAKE_AUDIT_ACTIONS.rejected, { reason }, context);
+  return privateJson(200, {
+    ok: true,
+    outcome: 'rejected',
+    message: 'The sender is not on the Speaking email intake list, so nothing was recorded.',
   });
-  if (checked.error) throw new IntakeInputError(checked.error);
-  const address = normalizeEmail(email.from);
-  return {
-    ...checked.value,
-    meta: {
-      source: 'email-intake',
-      receivedAt: at,
-      senderDomain: address.slice(address.lastIndexOf('@') + 1),
-      needsReview: decision.needsReview,
-      reviewReason: decision.reason,
-      candidateIds: decision.candidateIds,
-      ...(email.icsUrl ? { icsUrl: email.icsUrl } : {}),
-    },
-  };
+}
+
+/** The answer for an acceptance of a stored talk, or null when that talk is gone. */
+async function takeAcceptance({ store, audit }, event, at, context) {
+  const outcome = await markAccepted(store, event, at);
+  if (outcome === 'conflict') {
+    return privateJson(409, { ok: false, error: 'The talk changed while the email was being taken in. Send it again.' });
+  }
+  if (outcome === 'accepted') {
+    await audit(INTAKE_AUDIT_ACTIONS.accepted, { status: 'accepted' }, context, `speakerevents:${event.id}`);
+  }
+  return outcome === 'gone' ? null : privateJson(200, { ok: true, outcome, docId: event.id });
+}
+
+/** The answer when the email is about a stored talk, or null when it becomes a new one. */
+async function settleStoredTalk(deps, decision, at, context) {
+  if (decision.action === 'unchanged') {
+    return privateJson(200, { ok: true, outcome: 'unchanged', docId: decision.event.id });
+  }
+  return decision.action === 'accept' ? takeAcceptance(deps, decision.event, at, context) : null;
+}
+
+async function createTalk({ store, audit }, email, decision, at, context) {
+  const docId = intakeDocId(email);
+  const talk = newTalk(email, decision, at);
+  try {
+    await store.createDoc('speakerevents', {
+      id: docId,
+      ...talk,
+      createdAt: at,
+      createdBy: INTAKE_ACTOR.id,
+      updatedAt: at,
+      updatedBy: INTAKE_ACTOR.id,
+    });
+  } catch (error) {
+    if (!isAlreadyExists(error)) throw error;
+    return privateJson(200, { ok: true, outcome: 'duplicate', docId });
+  }
+  await audit(
+    INTAKE_AUDIT_ACTIONS.created,
+    { status: 'idea', needsReview: decision.needsReview },
+    context,
+    `speakerevents:${docId}`
+  );
+  return privateJson(201, { ok: true, outcome: 'created', docId, needsReview: decision.needsReview });
+}
+
+async function takeIn(deps, request, context) {
+  if (declaredTooLarge(request)) {
+    return privateJson(413, { ok: false, error: 'The email is too large to take in.' });
+  }
+  const email = parseIntakeBody(await request.json().catch(() => null));
+  const senders = await readSenderList(deps.store);
+  if (!email.senderVerified || !isAllowedSender(senders, email.from)) return turnAway(deps, email, context);
+
+  const decision = decideIntake(email, await readStoredTalks(deps.store));
+  const at = deps.now().toISOString();
+  const settled = await settleStoredTalk(deps, decision, at, context);
+  // A null after an acceptance means its talk was deleted since the list
+  // was read: take the email in as a new talk for review.
+  return settled ?? createTalk(deps, email, decision.action === 'create' ? decision : GONE_DECISION, at, context);
 }
 
 /**
@@ -132,100 +201,11 @@ export function createIntakeHandler({ store, env = process.env, now = () => new 
   const audit = (action, details, context, resource = null) =>
     recordMutationAudit(store, { action, actor: INTAKE_ACTOR, resource, details, now, ...(uuid ? { uuid } : {}), context });
 
-  async function accept(event, at) {
-    for (let attempt = 0; attempt < ACCEPT_ATTEMPTS; attempt += 1) {
-      const stored = await store.readDoc('speakerevents', event.id, event.id);
-      if (!stored) return 'gone';
-      if (stored.status === 'accepted') return 'unchanged';
-      try {
-        await store.patchDoc(
-          'speakerevents',
-          event.id,
-          { status: 'accepted', updatedAt: at, updatedBy: INTAKE_ACTOR.id },
-          { ifMatch: stored._etag }
-        );
-        return 'accepted';
-      } catch (error) {
-        if (!isLostWriteRace(error)) throw error;
-      }
-    }
-    return 'conflict';
-  }
-
   return async function speakingIntake(request, context) {
-    const expected = readKey(env, INTAKE_SECRET_SETTING);
-    if (!expected) {
-      return privateJson(503, { ok: false, error: 'Email intake is not set up: no intake secret is stored.' });
-    }
-    if (!secretMatches(request.headers?.get?.(INTAKE_SECRET_HEADER) ?? '', expected)) {
-      return privateJson(401, { ok: false, error: 'The intake secret is missing or wrong.' });
-    }
-
+    const refused = refuseCaller(request, env);
+    if (refused) return refused;
     try {
-      const declared = Number(request.headers?.get?.('content-length'));
-      if (Number.isFinite(declared) && declared > LIMITS.bodyBytes) {
-        return privateJson(413, { ok: false, error: 'The email is too large to take in.' });
-      }
-      const email = parseIntakeBody(await request.json().catch(() => null));
-
-      const senders = await readSenderList(store);
-      if (!email.senderVerified || !isAllowedSender(senders, email.from)) {
-        const reason = email.senderVerified ? 'sender_not_listed' : 'sender_not_verified';
-        context?.log?.('Speaking intake: an email was turned away; nothing was recorded');
-        await audit(INTAKE_AUDIT_ACTIONS.rejected, { reason }, context);
-        return privateJson(200, {
-          ok: true,
-          outcome: 'rejected',
-          message: 'The sender is not on the Speaking email intake list, so nothing was recorded.',
-        });
-      }
-
-      const events = await store.queryDocs(
-        'speakerevents',
-        `SELECT TOP ${EVENTS_WINDOW} c.id, c.eventName, c.name, c.status FROM c ORDER BY c._ts DESC`,
-        []
-      );
-      const decision = decideIntake(email, Array.isArray(events) ? events : []);
-      const at = now().toISOString();
-
-      if (decision.action === 'unchanged') {
-        return privateJson(200, { ok: true, outcome: 'unchanged', docId: decision.event.id });
-      }
-      if (decision.action === 'accept') {
-        const outcome = await accept(decision.event, at);
-        if (outcome === 'conflict') {
-          return privateJson(409, { ok: false, error: 'The talk changed while the email was being taken in. Send it again.' });
-        }
-        if (outcome === 'accepted') {
-          await audit(INTAKE_AUDIT_ACTIONS.accepted, { status: 'accepted' }, context, `speakerevents:${decision.event.id}`);
-        }
-        if (outcome !== 'gone') return privateJson(200, { ok: true, outcome, docId: decision.event.id });
-        // Deleted since the list was read: take the email in as a new talk for review.
-        Object.assign(decision, { action: 'create', needsReview: true, reason: 'The talk it named was deleted.', candidateIds: [] });
-      }
-
-      const docId = intakeDocId(email);
-      const talk = newTalk(email, decision, at);
-      try {
-        await store.createDoc('speakerevents', {
-          id: docId,
-          ...talk,
-          createdAt: at,
-          createdBy: INTAKE_ACTOR.id,
-          updatedAt: at,
-          updatedBy: INTAKE_ACTOR.id,
-        });
-      } catch (error) {
-        if (!isAlreadyExists(error)) throw error;
-        return privateJson(200, { ok: true, outcome: 'duplicate', docId });
-      }
-      await audit(
-        INTAKE_AUDIT_ACTIONS.created,
-        { status: 'idea', needsReview: decision.needsReview },
-        context,
-        `speakerevents:${docId}`
-      );
-      return privateJson(201, { ok: true, outcome: 'created', docId, needsReview: decision.needsReview });
+      return await takeIn({ store, audit, now }, request, context);
     } catch (error) {
       return failed(context, request, 'Failed to take in the speaking email', error);
     }

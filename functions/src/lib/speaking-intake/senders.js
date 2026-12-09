@@ -111,8 +111,9 @@ export function parsePatchBody(body) {
   return patch;
 }
 
+const isRecord = (row) => Boolean(row) && typeof row === 'object';
 const isEntry = (row) =>
-  row && typeof row === 'object' && isSenderId(row.id) && SENDER_KINDS.includes(row.kind) && typeof row.value === 'string';
+  isRecord(row) && isSenderId(row.id) && SENDER_KINDS.includes(row.kind) && typeof row.value === 'string';
 
 /** The stored list, with anything that is not an entry left out. */
 export function readSenders(doc) {
