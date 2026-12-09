@@ -275,7 +275,7 @@ describe('delete', () => {
 });
 
 describe('who may call it', () => {
-  it('asks for the editor role on every route and answers the guard refusal unchanged', async () => {
+  it('asks for the super_admin role on every route and answers the guard refusal unchanged', async () => {
     await createPlaceholder();
     const closed = createSessionCatalogHandlers({ guard: deny, store });
     const calls = [

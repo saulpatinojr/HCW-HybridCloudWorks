@@ -426,7 +426,7 @@ export const COLLECTIONS = [
   {
     name: 'session_catalog',
     disposition: 'azure-only',
-    note: 'Session Catalog (#2161): the owner\'s reusable talks, copied into conference calls for papers. Admin-only (editor), never on the public site; its own container so no public read can reach it by naming another. One document per entry, id = the entry\'s slug (`catalogId`), partitioned on /id. Holds internal editorial fields (title rationale, acceptance score, reviewer notes).',
+    note: 'Session Catalog (#2161): the owner\'s reusable talks, copied into conference calls for papers. Owner-only (super_admin), never on the public site; its own container so no public read can reach it by naming another. One document per entry, id = the entry\'s slug (`catalogId`), partitioned on /id. Holds internal editorial fields (title rationale, acceptance score, reviewer notes).',
   },
 
   // --- Social --------------------------------------------------------------
