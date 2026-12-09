@@ -63,6 +63,16 @@ function realDay(y, m, d) {
 }
 
 /**
+ * A real time of day as `HH:MM:SS`, or null for one such as 25:61:00. RFC
+ * 5545 §3.3.12 allows second 60 for a leap second; it is kept as :59, because
+ * nothing downstream can read a :60.
+ */
+function realTime(hh, mi, ss) {
+  if (Number(hh) > 23 || Number(mi) > 59 || Number(ss) > 60) return null;
+  return `${hh}:${mi}:${ss === '60' ? '59' : ss}`;
+}
+
+/**
  * A DTSTART or DTEND as `{ day, allDay, startsAt }`, or null when it cannot
  * be read. `startsAt` is the time as written: an ISO instant for UTC, a
  * local `YYYY-MM-DDTHH:MM:SS` with the zone's name beside it otherwise.
@@ -78,7 +88,9 @@ export function parseIcsDate(prop) {
   if (hh === undefined || prop.params.VALUE === 'DATE') {
     return { day, allDay: true, startsAt: null, timeZone: null };
   }
-  const local = `${day}T${hh}:${mi}:${ss}`;
+  const time = realTime(hh, mi, ss);
+  if (!time) return null;
+  const local = `${day}T${time}`;
   return {
     day,
     allDay: false,

@@ -82,6 +82,30 @@ describe('speaker-event-ics: reading the lines', () => {
     expect(parseIcsDate({ params: {}, value: '20300230' })).toBeNull();
     expect(parseIcsDate({ params: {}, value: 'tomorrow' })).toBeNull();
   });
+
+  it('refuses an impossible time, and keeps a leap second as :59', () => {
+    expect(parseIcsDate({ params: {}, value: '20300920T250000' })).toBeNull();
+    expect(parseIcsDate({ params: {}, value: '20300914T256199' })).toBeNull();
+    expect(parseIcsDate({ params: {}, value: '20300914T106000Z' })).toBeNull();
+    expect(parseIcsDate({ params: {}, value: '20300914T100061' })).toBeNull();
+    expect(parseIcsDate({ params: {}, value: '20300914T235960Z' }).startsAt).toBe('2030-09-14T23:59:59Z');
+    expect(parseIcsDate({ params: {}, value: '20300914T000000' }).startsAt).toBe('2030-09-14T00:00:00');
+  });
+
+  it('skips an event whose start time is impossible, instead of storing it', () => {
+    const bad = [
+      'BEGIN:VEVENT',
+      'UID:example-badtime@example.com',
+      'DTSTART:20300920T250000',
+      'SUMMARY:Example Bad Time',
+      'END:VEVENT',
+    ];
+    const { events, problems } = parseSpeakerEventsIcs(ics(bad, ALL_DAY));
+    expect(events.map((e) => e.uid)).toEqual(['example-allday@example.com']);
+    expect(problems).toEqual([
+      'An event in the file has a start date that cannot be read, so it was skipped.',
+    ]);
+  });
 });
 
 describe('speaker-event-ics: a file into talk records', () => {

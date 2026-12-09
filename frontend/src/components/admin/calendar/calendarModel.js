@@ -234,14 +234,40 @@ export function rangeLabel(view, cursor) {
   return `${short.format(from)} – ${short.format(addDays(to, -1))}, ${to.getFullYear()}`;
 }
 
+/** The most days one item is drawn on; a longer range is a bad record, not a talk. */
+export const MAX_SPAN_DAYS = 62;
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Every day an item is drawn on. An all-day item with an `end` on a later
+ * date (a talk over several days, #2162) is on each day from its start to its
+ * end, both included; anything else is on its one day. A timed `end` (an
+ * alert's half hour) never spreads an item onto the next day.
+ */
+export function itemDayKeys(item) {
+  const first = itemDayKey(item);
+  if (!first) return [];
+  const last = item.allDay && item.end ? String(item.end).slice(0, 10) : first;
+  const keys = [first];
+  const start = Date.parse(`${first}T00:00:00.000Z`);
+  if (!DAY_KEY.test(last) || Number.isNaN(start)) return keys;
+  for (let at = start; keys.length < MAX_SPAN_DAYS;) {
+    at += 86_400_000;
+    const key = new Date(at).toISOString().slice(0, 10);
+    if (key > last) break;
+    keys.push(key);
+  }
+  return keys;
+}
+
 /** Items grouped by local day key, each day's list by start time. */
 export function groupByDay(items) {
   const days = new Map();
   for (const item of items || []) {
-    const key = itemDayKey(item);
-    if (!key) continue;
-    if (!days.has(key)) days.set(key, []);
-    days.get(key).push(item);
+    for (const key of itemDayKeys(item)) {
+      if (!days.has(key)) days.set(key, []);
+      days.get(key).push(item);
+    }
   }
   for (const list of days.values()) list.sort(byStart);
   return days;

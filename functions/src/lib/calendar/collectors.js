@@ -12,6 +12,7 @@ import { ambassadorHref } from '../decision-center/links.js';
 import {
   PER_SOURCE_LIMIT,
   dayParams,
+  inWindow,
   item,
   itemsPerDate,
   rowsInWindow,
@@ -241,14 +242,40 @@ function speakingItem(row, when, field) {
   });
 }
 
-/** Speaking events by date, and their CFP deadlines when recorded. */
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * True when a talk is on at least one day of the window: it starts inside it,
+ * or it started earlier and its last day (the whole of that day) reaches into
+ * it. So a three-day conference that began last week still shows this week.
+ */
+function talkInWindow(row, when, { from, to }) {
+  if (inWindow(when, from, to)) return true;
+  const end = endOf(row, when);
+  return Boolean(end) && Date.parse(when.iso) < to.getTime() && Date.parse(end) + DAY_MS > from.getTime();
+}
+
+/** The talk itself when it overlaps the window, and its CFP deadline when that falls inside it. */
+function speakingItemsOf(row, window) {
+  const out = [];
+  const when = toInstant(row.date);
+  if (when && talkInWindow(row, when, window)) out.push(speakingItem(row, when, 'date'));
+  const cfp = toInstant(row.cfpDeadline);
+  if (cfp && inWindow(cfp, window.from, window.to)) out.push(speakingItem(row, cfp, 'cfpDeadline'));
+  return out;
+}
+
+/**
+ * Speaking events whose days overlap the window (a talk over several days
+ * that began before it included), and their CFP deadlines when recorded.
+ */
 export async function collectSpeakingEvents({ store, from, to }) {
   const rows = await store.queryDocs(
     'speakerevents',
-    `SELECT TOP ${PER_SOURCE_LIMIT} c.id, c.eventName, c.name, c.date, c.endDate, c.cfpDeadline, c.status, c.location, c.display, c.icsUid FROM c WHERE (IS_STRING(c.date) AND c.date >= @fromDay AND c.date < @toDay) OR (IS_STRING(c.cfpDeadline) AND c.cfpDeadline >= @fromDay AND c.cfpDeadline < @toDay)`,
+    `SELECT TOP ${PER_SOURCE_LIMIT} c.id, c.eventName, c.name, c.date, c.endDate, c.cfpDeadline, c.status, c.location, c.display, c.icsUid FROM c WHERE (IS_STRING(c.date) AND c.date < @toDay AND (c.date >= @fromDay OR (IS_STRING(c.endDate) AND c.endDate >= @fromDay))) OR (IS_STRING(c.cfpDeadline) AND c.cfpDeadline >= @fromDay AND c.cfpDeadline < @toDay)`,
     dayParams(from, to)
   );
-  return itemsPerDate(rows, { from, to }, ['date', 'cfpDeadline'], speakingItem);
+  return (rows || []).flatMap((row) => speakingItemsOf(row, { from, to }));
 }
 
 // ── certifications ───────────────────────────────────────────────────────────
