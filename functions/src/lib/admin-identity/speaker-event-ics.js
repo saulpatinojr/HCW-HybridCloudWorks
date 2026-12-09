@@ -19,6 +19,17 @@
 import { createHash } from 'node:crypto';
 import { SPEAKER_EVENT_TEXT_LIMITS } from './speaker-event-rules.js';
 import { isHttpUrl } from './speaker-event-lists.js';
+import { parseIcsDate, readIcsEvents, unescapeIcsText } from './ics-reader.js';
+
+// The plain iCalendar reading lives in ./ics-reader.js; it is answered from here
+// too, so a caller (and the tests) has one place to import the reader from.
+export {
+  parseIcsDate,
+  parseIcsLine,
+  readIcsEvents,
+  unescapeIcsText,
+  unfoldIcsLines,
+} from './ics-reader.js';
 
 /** The most events one file may hold; a file with more is refused, not cut. */
 export const ICS_MAX_EVENTS = 50;
@@ -31,81 +42,6 @@ export const ICS_UID_MAX_CHARS = 500;
 
 /** The longest web address kept, the talk form's own limit. */
 const URL_MAX_CHARS = 2048;
-
-/**
- * The file's lines with folded lines joined (RFC 5545 §3.1: a line that
- * starts with a space or a tab continues the one before it).
- */
-export function unfoldIcsLines(textBody) {
-  return String(textBody)
-    .replace(/\r\n|\r/g, '\n')
-    .replace(/\n[ \t]/g, '')
-    .split('\n');
-}
-
-/** Where the value starts: the first colon that is not inside a quoted parameter. */
-function valueStart(line) {
-  let quoted = false;
-  for (let i = 0; i < line.length; i += 1) {
-    if (line[i] === '"') quoted = !quoted;
-    else if (line[i] === ':' && !quoted) return i;
-  }
-  return -1;
-}
-
-/** One content line as `{ name, params, value }`, or null when it is not one. */
-export function parseIcsLine(line) {
-  const at = valueStart(line);
-  if (at <= 0) return null;
-  const [rawName, ...rawParams] = line.slice(0, at).split(';');
-  const params = {};
-  for (const param of rawParams) {
-    const eq = param.indexOf('=');
-    if (eq > 0) {
-      params[param.slice(0, eq).toUpperCase()] = param.slice(eq + 1).replace(/^"|"$/g, '');
-    }
-  }
-  return { name: rawName.trim().toUpperCase(), params, value: line.slice(at + 1) };
-}
-
-/** A TEXT value with its escapes read (RFC 5545 §3.3.11). */
-export function unescapeIcsText(value) {
-  return String(value).replace(/\\([\\;,nN])/g, (_, ch) => (ch === 'n' || ch === 'N' ? '\n' : ch));
-}
-
-const pad = (n) => String(n).padStart(2, '0');
-
-/** A real calendar day, or null for one such as 02-30. */
-function realDay(y, m, d) {
-  const probe = new Date(Date.UTC(y, m - 1, d));
-  const day = `${y}-${pad(m)}-${pad(d)}`;
-  return probe.toISOString().slice(0, 10) === day ? day : null;
-}
-
-/**
- * A DTSTART or DTEND as `{ day, allDay, startsAt }`, or null when it cannot
- * be read. `startsAt` is the time as written: an ISO instant for UTC, a
- * local `YYYY-MM-DDTHH:MM:SS` with the zone's name beside it otherwise.
- */
-export function parseIcsDate(prop) {
-  if (!prop) return null;
-  const value = String(prop.value).trim();
-  const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec(value);
-  if (!m) return null;
-  const [, y, mo, d, hh, mi, ss, z] = m;
-  const day = realDay(Number(y), Number(mo), Number(d));
-  if (!day) return null;
-  if (hh === undefined || prop.params.VALUE === 'DATE') {
-    return { day, allDay: true, startsAt: null, timeZone: null };
-  }
-  const local = `${day}T${hh}:${mi}:${ss}`;
-  return {
-    day,
-    allDay: false,
-    startsAt: z ? `${local}Z` : local,
-    timeZone: z ? 'UTC' : prop.params.TZID || null,
-  };
-}
 
 /** The day before a `YYYY-MM-DD`. */
 const dayBefore = (day) =>
@@ -124,38 +60,6 @@ function clip(value, max) {
   if (value === undefined) return undefined;
   const textValue = unescapeIcsText(value).trim();
   return textValue ? textValue.slice(0, max) : undefined;
-}
-
-/**
- * The VEVENT blocks of a file, each as a map of its first property of each
- * name. Lines inside a block nested in an event (VALARM) are not the event's.
- */
-export function readIcsEvents(textBody) {
-  const events = [];
-  const stack = [];
-  let current = null;
-  for (const line of unfoldIcsLines(textBody)) {
-    const prop = parseIcsLine(line);
-    if (!prop) continue;
-    if (prop.name === 'BEGIN') {
-      const block = prop.value.trim().toUpperCase();
-      stack.push(block);
-      if (block === 'VEVENT' && stack.length <= 2) current = {};
-      continue;
-    }
-    if (prop.name === 'END') {
-      const block = stack.pop();
-      if (block === 'VEVENT' && current) {
-        events.push(current);
-        current = null;
-      }
-      continue;
-    }
-    if (current && stack[stack.length - 1] === 'VEVENT' && !current[prop.name]) {
-      current[prop.name] = prop;
-    }
-  }
-  return events;
 }
 
 /** The record id for a UID: the same UID gives the same id, so a second import updates. */
@@ -198,26 +102,32 @@ export function speakerEventFromVevent(event) {
 }
 
 /**
- * A whole file as `{ events, problems }`, or `{ error }` when the file is not
- * one that can be read at all. `problems` are the per-event sentences.
+ * The checks a whole file must pass, in order, each with the sentence shown
+ * when it fails. None repeats anything from the file.
  */
-export function parseSpeakerEventsIcs(textBody) {
-  if (typeof textBody !== 'string' || !textBody.trim()) {
-    return { error: 'Choose a calendar file (.ics) to import.' };
-  }
-  if (textBody.length > ICS_MAX_CHARS) {
-    return { error: 'The calendar file is larger than 1 MB, so nothing was imported.' };
-  }
-  if (!/^\s*BEGIN:VCALENDAR/i.test(textBody)) {
-    return { error: 'The file is not a calendar file (.ics), so nothing was imported.' };
-  }
-  const vevents = readIcsEvents(textBody);
-  if (vevents.length === 0) return { error: 'The calendar file holds no events.' };
-  if (vevents.length > ICS_MAX_EVENTS) {
-    return {
-      error: `The calendar file holds more than ${ICS_MAX_EVENTS} events. Export fewer and import them in parts.`,
-    };
-  }
+const FILE_CHECKS = [
+  [(textBody) => typeof textBody !== 'string' || !textBody.trim(), 'Choose a calendar file (.ics) to import.'],
+  [(textBody) => textBody.length > ICS_MAX_CHARS, 'The calendar file is larger than 1 MB, so nothing was imported.'],
+  [
+    (textBody) => !/^\s*BEGIN:VCALENDAR/i.test(textBody),
+    'The file is not a calendar file (.ics), so nothing was imported.',
+  ],
+];
+
+/** The checks on how many events the file holds. */
+const EVENT_COUNT_CHECKS = [
+  [(vevents) => vevents.length === 0, 'The calendar file holds no events.'],
+  [
+    (vevents) => vevents.length > ICS_MAX_EVENTS,
+    `The calendar file holds more than ${ICS_MAX_EVENTS} events. Export fewer and import them in parts.`,
+  ],
+];
+
+/** The sentence of the first check that fails, or null when all pass. */
+const firstFailure = (checks, value) => checks.find(([fails]) => fails(value))?.[1] ?? null;
+
+/** Each event read as a talk, with a sentence for each one skipped and each repeat. */
+function talksFromVevents(vevents) {
   const events = [];
   const problems = [];
   const seen = new Set();
@@ -231,4 +141,17 @@ export function parseSpeakerEventsIcs(textBody) {
     }
   }
   return { events, problems };
+}
+
+/**
+ * A whole file as `{ events, problems }`, or `{ error }` when the file is not
+ * one that can be read at all. `problems` are the per-event sentences.
+ */
+export function parseSpeakerEventsIcs(textBody) {
+  const fileError = firstFailure(FILE_CHECKS, textBody);
+  if (fileError) return { error: fileError };
+  const vevents = readIcsEvents(textBody);
+  const countError = firstFailure(EVENT_COUNT_CHECKS, vevents);
+  if (countError) return { error: countError };
+  return talksFromVevents(vevents);
 }
