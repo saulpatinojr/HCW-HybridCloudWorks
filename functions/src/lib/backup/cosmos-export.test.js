@@ -138,19 +138,19 @@ describe('createExportScheduler', () => {
 
   // Ambassador and Doc Vault each added one authored container; Second Brain
   // adds brain_records, bringing the full/delta plans to 64/57 containers; developer_events
-  // (ADR 0042) brings them to 65/58.
-  it('Sunday: one job document and one queue message per container of the full plan, 65 of them', async () => {
+  // (ADR 0042) brings them to 65/58; session_catalog (#2161) brings them to 66/59.
+  it('Sunday: one job document and one queue message per container of the full plan, 66 of them', async () => {
     const { s, store, messages, blobs } = scheduler(SUNDAY);
     const result = await s.run();
     expect(result).toEqual({
       runId: '2026-09-13',
       mode: 'full',
-      containers: 65,
-      enqueued: 65,
+      containers: 66,
+      enqueued: 66,
       skipped: false,
     });
-    expect(store.upsertDoc).toHaveBeenCalledTimes(65);
-    expect(messages).toHaveLength(65);
+    expect(store.upsertDoc).toHaveBeenCalledTimes(66);
+    expect(messages).toHaveLength(66);
     expect(messages[0]).toEqual({ jobId: 'job-1', type: EXPORT_JOB_TYPE });
 
     const [container, doc] = store.upsertDoc.mock.calls[0];
@@ -176,9 +176,9 @@ describe('createExportScheduler', () => {
     });
   });
 
-  it('a weekday: the delta plan, 58 containers, without class C', async () => {
+  it('a weekday: the delta plan, 59 containers, without class C', async () => {
     const { s, store } = scheduler(MONDAY);
-    expect(await s.run()).toMatchObject({ mode: 'delta', containers: 58, enqueued: 58 });
+    expect(await s.run()).toMatchObject({ mode: 'delta', containers: 59, enqueued: 59 });
     const containers = store.upsertDoc.mock.calls.map(([, d]) => d.payload.container);
     for (const name of OPERATIONAL) expect(containers).not.toContain(name);
   });
@@ -191,7 +191,7 @@ describe('createExportScheduler', () => {
     expect(await second.s.run()).toEqual({
       runId: '2026-09-14',
       mode: 'delta',
-      containers: 58,
+      containers: 59,
       enqueued: 0,
       skipped: true,
     });
@@ -538,6 +538,6 @@ describe('run completion', () => {
     });
     const result = await exporter.completeRunIfLast(run);
     expect(result).toEqual({ written: true, tracked: true });
-    expect((await blobs.readJson('delta/2026-09-14/manifest.json')).containers).toHaveLength(58);
+    expect((await blobs.readJson('delta/2026-09-14/manifest.json')).containers).toHaveLength(59);
   });
 });

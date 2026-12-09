@@ -71,6 +71,8 @@ describe('the navigation registry', () => {
     ]);
     expect(group('Spotlight').items.map((i) => i.label)).toEqual([
       'Speaking',
+      // #2161: the talks themselves, beside the events.
+      'Session Catalog',
       'Certifications',
       'Ambassador',
       'Doc Vault',

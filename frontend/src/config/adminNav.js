@@ -68,6 +68,7 @@ import {
   Palette,
   PenLine,
   Plug,
+  Presentation,
   Radio,
   SearchCheck,
   Server,
@@ -221,6 +222,8 @@ export function roleLabel(role) {
  *   Recording Hub      editor     cms/recordings (admin-integrations.js), cms/podcast/transcripts (podcast/handlers.js);
  *                                 the transcript review and the host publish retry are publisher (podcast/handlers.js), gated
  *   Speaking           editor     cms/speakerevents (admin-integrations.js), upsertSpeakerEvent (admin-identity/speaker-events.js)
+ *   Session Catalog    editor     cms/session-catalog (session-catalog/handlers.js), every route, reads included; never
+ *                                 public (session-catalog/no-leak.test.js)
  *   Certifications     editor     cms/certifications (admin-crud/certifications.js), publishSnapshot (snapshots-publish.js)
  *   Ambassador         editor     cms/ambassador/programs, applications, evidence (ambassador/handlers.js); deletes are publisher
  *   Platform Settings  editor     cms/platform-settings/{setting} (platform-settings.js)
@@ -443,6 +446,14 @@ const ITEMS = [
     Mic,
     'Speaking',
     'Talks, proposals and deadlines, synced from Sessionize and published to About.',
+    { minRole: 'editor' },
+  ],
+  [
+    'spotlight',
+    '/admin/session-catalog',
+    Presentation,
+    'Session Catalog',
+    'Your reusable talks, with every field a call for papers asks for, to copy into any form. Private: not shown on the site.',
     { minRole: 'editor' },
   ],
   [

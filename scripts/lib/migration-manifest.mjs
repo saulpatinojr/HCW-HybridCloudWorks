@@ -422,6 +422,13 @@ export const COLLECTIONS = [
     note: 'Doc Vault (owner request 2026-10-26): the owner\'s own templates, applications, letters and notes, admin-only (publisher), never on the public site. Its own container so that no public read, and no other feature, can reach it by naming another one. Documents told apart by `docType`: `document` (the current version), `version` (an earlier one, id `<documentId>~v<n>`) and one `salt` item (`vault-id-salt`, the secret every document id is derived from). Partitioned on /id; the text (`/body/*`) is not indexed.',
   },
 
+  // --- Session Catalog -------------------------------------------------------
+  {
+    name: 'session_catalog',
+    disposition: 'azure-only',
+    note: 'Session Catalog (#2161): the owner\'s reusable talks, copied into conference calls for papers. Admin-only (editor), never on the public site; its own container so no public read can reach it by naming another. One document per entry, id = the entry\'s slug (`catalogId`), partitioned on /id. Holds internal editorial fields (title rationale, acceptance score, reviewer notes).',
+  },
+
   // --- Social --------------------------------------------------------------
   { name: 'social_posts', disposition: 'migrate', note: '~15 docs. 5 call sites — the only live one of the social_* set.' },
   // The remaining social_* collections have a firestore.rules match

@@ -624,7 +624,7 @@ describe('the two admin routes', () => {
       lastArchive: null,
       run: null,
       latestBackup: { runId: SUNDAY, containers: 1 },
-      classification: { asIs: 54, leftOut: 19, unclassified: [], ownerAccepted: { date: '2026-11-24', wereWaiting: 21 } },
+      classification: { asIs: 55, leftOut: 19, unclassified: [], ownerAccepted: { date: '2026-11-24', wereWaiting: 21 } },
       latest: null,
       reports: { container: 'cosmos-export-state', prefix: 'state/archive-report/', keepDays: REPORT_KEEP_DAYS, staleMinutes: RUN_STALE_MINUTES },
     });

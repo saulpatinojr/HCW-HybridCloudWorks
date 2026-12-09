@@ -114,6 +114,8 @@ export const ARCHIVE_AS_IS = freeze([
   'certifications',
   'certEvents',
   'speakerevents',
+  // The Session Catalog (#2161): the owner's own talks, typed in the admin portal.
+  'session_catalog',
   'podcasts',
   'episodes',
   // Owner's answer to question 5 of ADR 0046 (2026-11-24): "MINE". Only the
