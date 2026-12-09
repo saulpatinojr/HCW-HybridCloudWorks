@@ -476,6 +476,23 @@ export const SECRET_CATALOG = Object.freeze([
       "every preview link already shared stop working.",
     probe: null,
   },
+  // Speaking email intake (#2163): the shared secret the inbound mail service
+  // sends in the x-hcw-intake-secret header (lib/speaking-intake). Pasted,
+  // not generated: the same value must also be typed into the mail service,
+  // and Generate never shows the value it made. No probe: the only party
+  // that can test it is the mail service.
+  {
+    setting: "SPEAKING_INTAKE_SECRET",
+    secret: "SPEAKING-INTAKE-SECRET",
+    section: "platform",
+    label: "Speaking email intake secret",
+    help:
+      "Random value you make (32 or more characters). The mail service that forwards speaking " +
+      "emails sends it with each email, so the site knows the email came from that service. " +
+      "Until it is set, emailed speaking opportunities are refused. Changing it means changing " +
+      "it in the mail service too.",
+    probe: null,
+  },
   // The read-only Cloudflare API token the monthly audience timer reads page
   // views with (#1302, lib/timers/ambassador-audience.js): Account →
   // Account Analytics → Read, and nothing else. The site tag and the account

@@ -48,6 +48,8 @@ export const ADMIN_CONFIG_KEEP = Object.freeze({
     'forge_stats',
     // The owner's calendar alerts (calendar-alerts/model.js).
     'calendar_alerts',
+    // Who may create speaking records by email (speaking-intake/senders.js). The owner's own list.
+    'speaking_email_whitelist',
     // The subscriptions ledger: what the owner pays (cost/ledger-store.js). The owner's own.
     'cost_ledger',
     // The date each credential was last replaced, by name only, never a value (credentials/sources.js).

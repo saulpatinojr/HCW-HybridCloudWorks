@@ -32,6 +32,7 @@ import { useSpeakerId } from '@/components/admin/integrations/SessionizeSetting'
 import { tabHref as integrationsTabHref } from '@/components/admin/integrations/tabs';
 import { TabLoading } from '@/components/admin/integrations/TabNotice';
 import { sessionizeUrl } from './eventModel';
+import IntakeSendersCard from './IntakeSendersCard';
 
 export const SESSIONIZE_CARD_HREF = `${integrationsTabHref('services')}&group=content`;
 
@@ -322,6 +323,7 @@ export default function SettingsTab() {
       <SpeakerProfile />
       <DisplayRules />
       <PublicProfileCard />
+      <IntakeSendersCard />
     </div>
   );
 }
