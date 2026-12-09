@@ -47,10 +47,13 @@ const URL_MAX_CHARS = 2048;
 const dayBefore = (day) =>
   new Date(Date.parse(`${day}T00:00:00.000Z`) - 86_400_000).toISOString().slice(0, 10);
 
-/** The talk's last day: DTEND read as RFC 5545 means it, never before the first day. */
+/**
+ * The talk's last day: DTEND read as RFC 5545 means it, never before the
+ * first day. With no DTEND, or one that cannot be read, there is no last day
+ * to write, so a re-import keeps the range the owner set in the hub.
+ */
 function lastDay(start, end) {
-  if (!start) return null;
-  if (!end) return start.day;
+  if (!start || !end) return undefined;
   const day = end.allDay ? dayBefore(end.day) : end.day;
   return day >= start.day ? day : start.day;
 }

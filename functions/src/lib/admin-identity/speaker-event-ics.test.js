@@ -140,6 +140,23 @@ describe('speaker-event-ics: a file into talk records', () => {
     expect(events[0].data).not.toHaveProperty('location');
   });
 
+  it('leaves the last day out when DTEND is missing or unreadable, so a re-import keeps the range', () => {
+    const noEnd = ['BEGIN:VEVENT', 'UID:example-noend@example.com', 'DTSTART;VALUE=DATE:20300914', 'END:VEVENT'];
+    const badEnd = [
+      'BEGIN:VEVENT',
+      'UID:example-badend@example.com',
+      'DTSTART;VALUE=DATE:20300914',
+      'DTEND:20300916T250000',
+      'END:VEVENT',
+    ];
+    const { events } = parseSpeakerEventsIcs(ics(noEnd, badEnd));
+    expect(events).toHaveLength(2);
+    for (const event of events) {
+      expect(event.data.date).toBe('2030-09-14');
+      expect(event.data).not.toHaveProperty('endDate');
+    }
+  });
+
   it('gives the same id to the same UID, and a different one to another', () => {
     expect(icsDocId('example-allday@example.com')).toBe(icsDocId('example-allday@example.com'));
     expect(icsDocId('example-allday@example.com')).not.toBe(icsDocId('example-timed@example.com'));
