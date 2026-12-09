@@ -26,9 +26,11 @@
  * and whether it needs review and why. The sender's full address is not
  * stored; the owner has the email itself.
  *
- * NO OUTBOUND MAIL. The minimal version sends no confirmation email; the
- * record shows on the Speaking page. Any later email goes through the
- * existing Resend client (newsletter/resend-client.js, ADR 0030).
+ * ONE OUTBOUND EMAIL, AND ONLY WHEN TURNED ON. When the owner has switched
+ * receipts on (Speaking → Settings), a listed sender whose email created or
+ * accepted a talk gets a short receipt through the existing Resend client
+ * (receipt.js). The answer's `receipt` says off, sent, failed or
+ * not_configured; a failed receipt never fails the intake.
  *
  * Logs and audit rows carry no address, subject or body; an audit row names
  * the talk it wrote by its id, as the speaker-event saves do.
@@ -40,7 +42,8 @@ import { isAlreadyExists, isLostWriteRace } from '../cosmos-precondition.js';
 import { secretMatches } from '../telegram/bot.js';
 import { validateSpeakerEventData } from '../admin-identity/speaker-event-rules.js';
 import { decideIntake, cleanSubject, intakeDocId } from './intake.js';
-import { isAllowedSender, normalizeEmail, readSenderList } from './senders.js';
+import { isAllowedSender, normalizeEmail, readIntakeConfig } from './senders.js';
+import { defaultCreateResend, sendReceipt } from './receipt.js';
 import { failed, privateJson } from './sender-handlers.js';
 
 export const INTAKE_SECRET_SETTING = 'SPEAKING_INTAKE_SECRET';
@@ -127,8 +130,15 @@ function newTalk(email, decision, at) {
  * @param {Record<string, string|undefined>} [deps.env]
  * @param {() => Date} [deps.now]
  * @param {() => string} [deps.uuid]
+ * @param {(apiKey: string) => { sendEmail: Function }} [deps.createResend] the existing Resend client, by default
  */
-export function createIntakeHandler({ store, env = process.env, now = () => new Date(), uuid }) {
+export function createIntakeHandler({
+  store,
+  env = process.env,
+  now = () => new Date(),
+  uuid,
+  createResend = defaultCreateResend,
+}) {
   const audit = (action, details, context, resource = null) =>
     recordMutationAudit(store, { action, actor: INTAKE_ACTOR, resource, details, now, ...(uuid ? { uuid } : {}), context });
 
@@ -168,7 +178,9 @@ export function createIntakeHandler({ store, env = process.env, now = () => new 
       }
       const email = parseIntakeBody(await request.json().catch(() => null));
 
-      const senders = await readSenderList(store);
+      const { senders, sendReceipts } = await readIntakeConfig(store);
+      const receipt = (outcome) =>
+        sendReceipt({ store, env, createResend }, { sendReceipts, from: email.from, subject: email.subject, outcome }, context);
       if (!email.senderVerified || !isAllowedSender(senders, email.from)) {
         const reason = email.senderVerified ? 'sender_not_listed' : 'sender_not_verified';
         context?.log?.('Speaking intake: an email was turned away; nothing was recorded');
@@ -199,6 +211,9 @@ export function createIntakeHandler({ store, env = process.env, now = () => new 
         if (outcome === 'accepted') {
           await audit(INTAKE_AUDIT_ACTIONS.accepted, { status: 'accepted' }, context, `speakerevents:${decision.event.id}`);
         }
+        if (outcome === 'accepted') {
+          return privateJson(200, { ok: true, outcome, docId: decision.event.id, receipt: await receipt('accepted') });
+        }
         if (outcome !== 'gone') return privateJson(200, { ok: true, outcome, docId: decision.event.id });
         // Deleted since the list was read: take the email in as a new talk for review.
         Object.assign(decision, { action: 'create', needsReview: true, reason: 'The talk it named was deleted.', candidateIds: [] });
@@ -225,7 +240,13 @@ export function createIntakeHandler({ store, env = process.env, now = () => new 
         context,
         `speakerevents:${docId}`
       );
-      return privateJson(201, { ok: true, outcome: 'created', docId, needsReview: decision.needsReview });
+      return privateJson(201, {
+        ok: true,
+        outcome: 'created',
+        docId,
+        needsReview: decision.needsReview,
+        receipt: await receipt('created'),
+      });
     } catch (error) {
       return failed(context, request, 'Failed to take in the speaking email', error);
     }

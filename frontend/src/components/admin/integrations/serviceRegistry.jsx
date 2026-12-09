@@ -590,11 +590,17 @@ export const SERVICES = Object.freeze([
     // Server-side: GET /domains, which a sending-only key cannot pass.
     test: testResend,
     secrets: ['RESEND-API-KEY'],
-    capabilities: ['Manage contacts', 'Create and send broadcasts', 'Send the confirmation email'],
-    usedIn: ['Newsletter Hub'],
+    capabilities: [
+      'Manage contacts',
+      'Create and send broadcasts',
+      'Send the confirmation email',
+      'Send the Speaking email intake receipt (when switched on)',
+    ],
+    usedIn: ['Newsletter Hub', 'Speaking'],
     cost: 'Free up to 1,000 newsletter contacts. Above that, a monthly plan (USD 40 for 5,000 when the provider was chosen).',
     costOnLedger: true,
-    dataDirection: 'Outbound: subscriber addresses and issue HTML go to Resend.',
+    dataDirection:
+      "Outbound: subscriber addresses and issue HTML go to Resend, and, when Speaking receipts are on, a listed sender's address and a one-line receipt.",
     securityNote:
       'A Full access key, read on the server only; the test refuses a key minted with sending access alone.',
   },

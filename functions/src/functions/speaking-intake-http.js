@@ -41,6 +41,14 @@ httpRouteByMethod('cmsSpeakingIntakeSenderById', {
   },
 });
 
+httpRouteByMethod('cmsSpeakingIntakeSettings', {
+  authLevel: 'anonymous',
+  route: 'cms/speaking-intake/settings',
+  handlers: {
+    PATCH: (request, context) => senders().settings(request, context),
+  },
+});
+
 httpRoute('speakingIntakeEmail', {
   methods: ['POST'],
   authLevel: 'anonymous',

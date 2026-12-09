@@ -69,4 +69,24 @@ describe('IntakeSendersCard', () => {
     await waitFor(() => expect(screen.queryByText('organizer@example.net')).toBeNull());
     await screen.findByText(/No senders yet/);
   });
+
+  it('turns receipts on, and leaves the switch out for an older server', async () => {
+    getJSON.mockResolvedValue({ ok: true, senders: [SENDER], sendReceipts: false });
+    const { unmount } = render(<IntakeSendersCard />);
+    const box = await screen.findByRole('checkbox', { name: /Send a receipt by email/ });
+    expect(box.checked).toBe(false);
+
+    sendJSON.mockResolvedValueOnce({ ok: true, sendReceipts: true });
+    fireEvent.click(box);
+    await waitFor(() => expect(box.checked).toBe(true));
+    expect(sendJSON).toHaveBeenLastCalledWith('cms/speaking-intake/settings', 'PATCH', {
+      sendReceipts: true,
+    });
+    unmount();
+
+    getJSON.mockResolvedValue({ ok: true, senders: [SENDER] });
+    render(<IntakeSendersCard />);
+    await screen.findByText('organizer@example.net');
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
 });

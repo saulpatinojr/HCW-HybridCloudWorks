@@ -6,6 +6,7 @@
  *   POST   cms/speaking-intake/senders              add one           editor
  *   PATCH  cms/speaking-intake/senders/{senderId}   note, on or off   editor
  *   DELETE cms/speaking-intake/senders/{senderId}   remove one        editor
+ *   PATCH  cms/speaking-intake/settings             receipts on/off   editor
  *
  * Editor and above, like the Calendar Alerts routes this copies. An audit row
  * records each change by the entry's id and kind only: an address is a
@@ -24,8 +25,9 @@ import {
   isSenderId,
   parseCreateBody,
   parsePatchBody,
+  parseSettingsBody,
   presentSender,
-  readSenderList,
+  readIntakeConfig,
 } from './senders.js';
 
 export const SENDERS_ROLE = 'editor';
@@ -34,6 +36,7 @@ export const AUDIT_ACTIONS = Object.freeze({
   created: 'speaking_intake_sender_added',
   updated: 'speaking_intake_sender_updated',
   deleted: 'speaking_intake_sender_removed',
+  settings: 'speaking_intake_settings_updated',
 });
 
 /** A request body past this many bytes is refused before it is parsed. */
@@ -96,8 +99,9 @@ export function createSenderHandlers({ guard, store, now = () => new Date(), uui
       const auth = await guard.requireRole(request, SENDERS_ROLE);
       if (auth.error) return auth.error;
       try {
-        const senders = (await readSenderList(store)).map(presentSender);
-        return privateJson(200, { ok: true, senders, total: senders.length });
+        const config = await readIntakeConfig(store);
+        const senders = config.senders.map(presentSender);
+        return privateJson(200, { ok: true, senders, total: senders.length, sendReceipts: config.sendReceipts });
       } catch (error) {
         return failed(context, request, 'Failed to read the email intake senders', error);
       }
@@ -172,6 +176,27 @@ export function createSenderHandlers({ guard, store, now = () => new Date(), uui
         return privateJson(200, { ok: true, id });
       } catch (error) {
         return failed(context, request, 'Failed to remove the email intake sender', error);
+      }
+    },
+
+    async settings(request, context) {
+      const auth = await guard.requireRole(request, SENDERS_ROLE);
+      if (auth.error) return auth.error;
+      try {
+        const next = parseSettingsBody(await readBody(request));
+        await changeSenders(store, (senders) => ({ senders, result: null, settings: next }), { now });
+        await recordMutationAudit(store, {
+          action: AUDIT_ACTIONS.settings,
+          actor: auth.user,
+          resource: 'admin_config:speaking_email_whitelist',
+          details: { sendReceipts: next.sendReceipts },
+          now,
+          uuid,
+          context,
+        });
+        return privateJson(200, { ok: true, sendReceipts: next.sendReceipts });
+      } catch (error) {
+        return failed(context, request, 'Failed to save the email intake settings', error);
       }
     },
   };

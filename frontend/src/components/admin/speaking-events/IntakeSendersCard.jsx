@@ -10,6 +10,10 @@
  * An entry is one address or one whole domain (exactly that domain; a
  * sub-domain is not included). Switching an entry off keeps it on the list
  * without letting it through.
+ *
+ * One switch, off until the owner turns it on: send each listed sender a
+ * short receipt by email, through the site's existing Resend account. It is
+ * left out when the server is older than the switch.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Plus, Trash2 } from 'lucide-react';
@@ -22,8 +26,9 @@ import { useAuthReady } from '@/hooks/useAuthReady';
 import {
   SENDER_KINDS,
   addSender,
-  fetchSenders,
+  fetchIntakeConfig,
   removeSender,
+  saveSendReceipts,
   updateSender,
 } from '@/lib/speakingIntake';
 
@@ -33,6 +38,7 @@ export default function IntakeSendersCard() {
   const { authReady } = useAuthReady();
   const { toast } = useToast();
   const [senders, setSenders] = useState([]);
+  const [sendReceipts, setSendReceipts] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [kind, setKind] = useState('email');
@@ -44,10 +50,11 @@ export default function IntakeSendersCard() {
 
   const load = useCallback(() => {
     const mine = ++generation.current;
-    fetchSenders()
-      .then((list) => {
+    fetchIntakeConfig()
+      .then((config) => {
         if (mine !== generation.current) return;
-        setSenders(list);
+        setSenders(config.senders);
+        setSendReceipts(config.sendReceipts);
         setLoadError('');
       })
       .catch((err) => {
@@ -113,6 +120,21 @@ export default function IntakeSendersCard() {
       row.id,
       () => removeSender(row.id),
       () => setSenders((list) => list.filter((entry) => entry.id !== row.id))
+    );
+
+  const toggleReceipts = () =>
+    run(
+      'receipts',
+      () => saveSendReceipts(!sendReceipts),
+      (saved) => {
+        setSendReceipts(saved);
+        toast({
+          title: saved ? 'Receipts on' : 'Receipts off',
+          description: saved
+            ? 'Listed senders now get a short receipt by email.'
+            : 'No receipts are sent.',
+        });
+      }
     );
 
   let body;
@@ -263,6 +285,26 @@ export default function IntakeSendersCard() {
         </form>
 
         {body}
+
+        {!loading && !loadError && sendReceipts !== null ? (
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={sendReceipts}
+              disabled={busy !== null}
+              onChange={toggleReceipts}
+            />
+            <span>
+              Send a receipt by email
+              <span className="block text-xs text-muted-foreground">
+                When on, a listed sender whose email adds or accepts a talk gets a short “received”
+                email, sent from the newsletter’s address through Resend. Nobody else is ever
+                emailed. Off unless you turn it on.
+              </span>
+            </span>
+          </label>
+        ) : null}
       </CardContent>
     </Card>
   );

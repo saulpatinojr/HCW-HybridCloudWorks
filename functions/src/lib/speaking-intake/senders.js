@@ -145,26 +145,46 @@ export function isAllowedSender(senders, from) {
   );
 }
 
+/** Whether receipts are on: only a stored `true` is on. */
+export const readSendReceipts = (doc) => doc?.sendReceipts === true;
+
 /** The stored list. */
 export async function readSenderList(store) {
   return readSenders(await store.readDoc(CONTAINER, SENDERS_DOC_ID, ADMIN_CONFIG_PARTITION));
 }
 
+/** The stored list and the receipt switch, from one read. */
+export async function readIntakeConfig(store) {
+  const doc = await store.readDoc(CONTAINER, SENDERS_DOC_ID, ADMIN_CONFIG_PARTITION);
+  return { senders: readSenders(doc), sendReceipts: readSendReceipts(doc) };
+}
+
+/** The body of a settings change, checked: `{ sendReceipts }`. */
+export function parseSettingsBody(body) {
+  const unknown = Object.keys(body).filter((key) => key !== 'sendReceipts');
+  if (unknown.length) fail('The request names a setting the email intake does not have.');
+  if (typeof body.sendReceipts !== 'boolean') fail('Receipts on or off must be true or false.');
+  return { sendReceipts: body.sendReceipts };
+}
+
 /**
- * Apply `change(senders)` → `{ senders, result }` to the stored list and
- * write it under the ETag it was read at; a lost race reads again and
+ * Apply `change(senders, settings)` → `{ senders, result, settings? }` to the
+ * stored list and write it under the ETag it was read at; a lost race reads again and
  * applies the change again. `change` must be pure for that reason, and may
  * throw an AuthoredError to refuse, which writes nothing.
  */
 export async function changeSenders(store, change, { now = () => new Date() } = {}) {
   for (let attempt = 1; attempt <= WRITE_ATTEMPTS; attempt += 1) {
     const stored = await store.readDoc(CONTAINER, SENDERS_DOC_ID, ADMIN_CONFIG_PARTITION);
-    const outcome = change(readSenders(stored));
+    const settings = { sendReceipts: readSendReceipts(stored) };
+    const outcome = change(readSenders(stored), settings);
     const doc = {
       id: SENDERS_DOC_ID,
       configScope: ADMIN_CONFIG_PARTITION,
       docType: SENDERS_DOC_TYPE,
       senders: outcome.senders,
+      // Kept on every write; changed only when the change returns settings.
+      sendReceipts: (outcome.settings ?? settings).sendReceipts === true,
       updatedAt: now().toISOString(),
     };
     try {
