@@ -11,7 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createSenderHandlers, AUDIT_ACTIONS } from './sender-handlers.js';
 import { createIntakeHandler, EVENTS_WINDOW, INTAKE_AUDIT_ACTIONS, INTAKE_SECRET_HEADER } from './intake-handler.js';
 import { SENDERS_DOC_ID, isAllowedSender } from './senders.js';
-import { REVIEW_REASONS, decideIntake, readsAsAcceptance } from './intake.js';
+import { REVIEW_REASONS, decideIntake, intakeDocId, matchingEvents, readsAsAcceptance } from './intake.js';
 
 const NOW = new Date('2026-12-09T09:00:00.000Z');
 const SECRET = 'test-intake-secret-not-real';
@@ -294,6 +294,62 @@ describe('the intake endpoint', () => {
     expect(store.audits.map((a) => a.action)).toEqual([INTAKE_AUDIT_ACTIONS.created]);
   });
 
+  it('never marks a talk an editor renamed while the acceptance was being written', async () => {
+    const { post, store } = await intakeSetup({ senders: LISTED, events: [EXAMPLE_EVENT] });
+    const patch = store.patchDoc.getMockImplementation();
+    store.patchDoc.mockImplementationOnce(async (c, id, updates, options) => {
+      const stored = store.containers.get(c).get(id);
+      store.containers.get(c).set(id, { ...stored, eventName: 'Example Summit', _etag: '"editor"' });
+      return patch(c, id, updates, options);
+    });
+    const { status, body } = await post({
+      from: 'organizer@example.net',
+      subject: 'Example Conference',
+      text: 'Congratulations! Your session has been accepted.',
+    });
+    expect(status).toBe(201);
+    expect(body).toMatchObject({ outcome: 'created', needsReview: true });
+    expect(store.containers.get('speakerevents').get('event-example')).toMatchObject({ status: 'proposed', eventName: 'Example Summit' });
+  });
+
+  it('a second delivery of an acceptance that matched nothing is a duplicate, not an acceptance of the first', async () => {
+    const { post, store } = await intakeSetup({ senders: LISTED });
+    const email = { from: 'organizer@example.net', subject: 'Example Conference', text: 'Congratulations! Your session has been accepted.' };
+    const first = await post(email);
+    expect(first.body).toMatchObject({ outcome: 'created', needsReview: true });
+    const second = await post(email);
+    expect(second.body).toMatchObject({ outcome: 'duplicate', docId: first.body.docId });
+    const docs = store.docs('speakerevents');
+    expect(docs).toHaveLength(1);
+    expect(docs[0].status).toBe('idea');
+    expect(store.audits.map((a) => a.action)).toEqual([INTAKE_AUDIT_ACTIONS.created]);
+  });
+
+  it('refuses a body larger than the limit while it arrives, with no Content-Length', async () => {
+    const { store } = await intakeSetup({ senders: LISTED });
+    const handler = createIntakeHandler({ store, env: { SPEAKING_INTAKE_SECRET: SECRET }, now: () => NOW });
+    const chunk = new Uint8Array(64 * 1024).fill(32);
+    let sent = 0;
+    const cancel = vi.fn(async () => {});
+    const streamed = {
+      params: {},
+      headers: { get: (name) => (name.toLowerCase() === INTAKE_SECRET_HEADER ? SECRET : null) },
+      body: {
+        getReader: () => ({
+          read: async () => (sent++ < 100 ? { done: false, value: chunk } : { done: true }),
+          cancel,
+        }),
+      },
+      json: vi.fn(),
+    };
+    const { status } = read(await handler(streamed, makeContext()));
+    expect(status).toBe(413);
+    expect(cancel).toHaveBeenCalled();
+    expect(sent).toBeLessThan(10);
+    expect(streamed.json).not.toHaveBeenCalled();
+    expect(store.docs('speakerevents')).toEqual([]);
+  });
+
   it('flags a new talk for review when more talks are stored than it reads', async () => {
     const { post, store } = await intakeSetup({ senders: LISTED });
     const many = Array.from({ length: EVENTS_WINDOW + 1 }, (_, i) => ({ id: `event-${i}`, eventName: `Other Event ${i}`, status: 'idea' }));
@@ -313,11 +369,11 @@ describe('the intake endpoint', () => {
   it('an ambiguous match creates the opportunity flagged needsReview instead of guessing', async () => {
     const { post, store } = await intakeSetup({
       senders: LISTED,
-      events: [EXAMPLE_EVENT, { id: 'event-example-2027', eventName: 'Example Conference 2027', status: 'idea' }],
+      events: [EXAMPLE_EVENT, { id: 'event-example-workshop', eventName: 'Example Conference Workshop', status: 'idea' }],
     });
     const { status, body } = await post({
       from: 'organizer@example.net',
-      subject: 'Example Conference 2027 speaker news',
+      subject: 'Example Conference Workshop speaker news',
       text: 'We are pleased to inform you that your talk was accepted.',
     });
     expect(status).toBe(201);
@@ -325,7 +381,7 @@ describe('the intake endpoint', () => {
     const created = store.docs('speakerevents').find((doc) => doc.meta?.source === 'email-intake');
     expect(created.status).toBe('idea');
     expect(created.meta.needsReview).toBe(true);
-    expect(created.meta.candidateIds.sort()).toEqual(['event-example', 'event-example-2027']);
+    expect(created.meta.candidateIds.sort()).toEqual(['event-example', 'event-example-workshop']);
     // Neither stored talk was changed.
     expect(store.docs('speakerevents').filter((d) => d.status === 'accepted')).toEqual([]);
   });
@@ -353,6 +409,23 @@ describe('decideIntake', () => {
       needsReview: true,
       candidateIds: ['event-example'],
     });
+  });
+
+  it('does not read a later edition of an event as the stored one', () => {
+    expect(matchingEvents([EXAMPLE_EVENT], 'Example Conference 2027 - your session')).toEqual([]);
+    expect(matchingEvents([EXAMPLE_EVENT], 'Re: Example Conference - your session')).toEqual([EXAMPLE_EVENT]);
+    expect(matchingEvents([EXAMPLE_EVENT], 'Example Conference 2027 and Example Conference')).toEqual([EXAMPLE_EVENT]);
+    expect(
+      decideIntake({ subject: 'Example Conference 2027', text: 'Your talk is accepted' }, [EXAMPLE_EVENT])
+    ).toMatchObject({ action: 'create', needsReview: true, reason: REVIEW_REASONS.acceptanceWithoutMatch });
+  });
+
+  it('keeps two emails apart that differ only in their calendar link', () => {
+    const email = { from: 'organizer@example.net', subject: 'Example Conference', text: 'Details' };
+    expect(intakeDocId({ ...email, icsUrl: 'https://example.net/a.ics' })).not.toBe(
+      intakeDocId({ ...email, icsUrl: 'https://example.net/b.ics' })
+    );
+    expect(intakeDocId(email)).toBe(intakeDocId({ ...email, icsUrl: '' }));
   });
 
   it('flags a talk that matched nothing only when not every stored talk was read', () => {

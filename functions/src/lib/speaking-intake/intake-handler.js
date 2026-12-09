@@ -36,8 +36,9 @@
 import { recordMutationAudit } from '../audit.js';
 import { readKey } from '../ai/router.js';
 import { isAlreadyExists, isLostWriteRace } from '../cosmos-precondition.js';
+import { readJsonBodyWithin } from '../http/bounded-body.js';
 import { secretMatches } from '../telegram/bot.js';
-import { REVIEW_REASONS, decideIntake, intakeDocId, isOpenStatus } from './intake.js';
+import { REVIEW_REASONS, decideIntake, intakeDocId, isOpenStatus, matchingEvents } from './intake.js';
 import { LIMITS, newTalk, parseIntakeBody } from './intake-email.js';
 import { isAllowedSender, readSenderList } from './senders.js';
 import { failed, privateJson } from './sender-handlers.js';
@@ -67,17 +68,15 @@ const ACCEPT_ATTEMPTS = 3;
 
 /**
  * What a new talk records when the talk an acceptance named changed before it
- * could be marked: deleted, or moved by an editor to a status an acceptance
- * may not overwrite (declined, delivered). The owner decides.
+ * could be marked: deleted, moved by an editor to a status an acceptance may
+ * not overwrite (declined, delivered), or renamed so the subject no longer
+ * names it. The owner decides.
  */
+const reviewFor = (reason, event) => ({ action: 'create', needsReview: true, reason, candidateIds: event ? [event.id] : [] });
 const FALLBACK_DECISIONS = Object.freeze({
-  gone: () => ({ action: 'create', needsReview: true, reason: 'The talk it named was deleted.', candidateIds: [] }),
-  notOpen: (event) => ({
-    action: 'create',
-    needsReview: true,
-    reason: REVIEW_REASONS.statusNotOpen,
-    candidateIds: [event.id],
-  }),
+  gone: () => reviewFor('The talk it named was deleted.'),
+  notOpen: (event) => reviewFor(REVIEW_REASONS.statusNotOpen, event),
+  renamed: (event) => reviewFor('The talk it named was renamed while the email was being taken in.', event),
 });
 
 /** The answer that refuses the caller, or null when its secret matches. */
@@ -90,12 +89,6 @@ function refuseCaller(request, env) {
     return privateJson(401, { ok: false, error: 'The intake secret is missing or wrong.' });
   }
   return null;
-}
-
-/** Whether the request says, before it is read, that it is too large. */
-function declaredTooLarge(request) {
-  const declared = Number(request.headers?.get?.('content-length'));
-  return Number.isFinite(declared) && declared > LIMITS.bodyBytes;
 }
 
 /**
@@ -113,15 +106,24 @@ async function readStoredTalks(store) {
   return { events: events.slice(0, EVENTS_WINDOW), complete: events.length <= EVENTS_WINDOW };
 }
 
+/**
+ * Why a talk, as read just now, may not be marked accepted, or null when it
+ * may. Read again on every try: an editor may have declined, delivered or
+ * renamed it since the list was read, and that newer edit is never overwritten.
+ */
+function notAcceptable(stored, subject) {
+  if (!stored) return 'gone';
+  if (stored.status === 'accepted') return 'unchanged';
+  if (!isOpenStatus(stored.status)) return 'notOpen';
+  return matchingEvents([stored], subject).length === 1 ? null : 'renamed';
+}
+
 /** Marks a stored talk accepted under a conditional write, retried on a lost race. */
-async function markAccepted(store, event, at) {
+async function markAccepted(store, event, subject, at) {
   for (let attempt = 0; attempt < ACCEPT_ATTEMPTS; attempt += 1) {
     const stored = await store.readDoc('speakerevents', event.id, event.id);
-    if (!stored) return 'gone';
-    if (stored.status === 'accepted') return 'unchanged';
-    // Read again on every try: an editor may have declined or delivered the
-    // talk since the list was read, and that newer decision is never overwritten.
-    if (!isOpenStatus(stored.status)) return 'notOpen';
+    const refusal = notAcceptable(stored, subject);
+    if (refusal) return refusal;
     try {
       await store.patchDoc(
         'speakerevents',
@@ -153,8 +155,8 @@ async function turnAway({ audit }, email, context) {
  * `{ reply }` for an acceptance of a stored talk, or `{ create }` with the
  * decision for a new talk when that talk was deleted or is no longer open.
  */
-async function takeAcceptance({ store, audit }, event, at, context) {
-  const outcome = await markAccepted(store, event, at);
+async function takeAcceptance({ store, audit }, email, event, at, context) {
+  const outcome = await markAccepted(store, event, email.subject, at);
   if (FALLBACK_DECISIONS[outcome]) return { create: FALLBACK_DECISIONS[outcome](event) };
   if (outcome === 'conflict') {
     return { reply: privateJson(409, { ok: false, error: 'The talk changed while the email was being taken in. Send it again.' }) };
@@ -166,11 +168,11 @@ async function takeAcceptance({ store, audit }, event, at, context) {
 }
 
 /** `{ reply }` when the email is about a stored talk, or `{ create }` when it becomes a new one. */
-async function settleStoredTalk(deps, decision, at, context) {
+async function settleStoredTalk(deps, email, decision, at, context) {
   if (decision.action === 'unchanged') {
     return { reply: privateJson(200, { ok: true, outcome: 'unchanged', docId: decision.event.id }) };
   }
-  return decision.action === 'accept' ? takeAcceptance(deps, decision.event, at, context) : { create: decision };
+  return decision.action === 'accept' ? takeAcceptance(deps, email, decision.event, at, context) : { create: decision };
 }
 
 async function createTalk({ store, audit }, email, decision, at, context) {
@@ -199,17 +201,24 @@ async function createTalk({ store, audit }, email, decision, at, context) {
 }
 
 async function takeIn(deps, request, context) {
-  if (declaredTooLarge(request)) {
-    return privateJson(413, { ok: false, error: 'The email is too large to take in.' });
-  }
-  const email = parseIntakeBody(await request.json().catch(() => null));
+  // Counted as it arrives, so a body with no or a false Content-Length is
+  // still never buffered past the limit.
+  const read = await readJsonBodyWithin(request, LIMITS.bodyBytes);
+  if (read.tooLarge) return privateJson(413, { ok: false, error: 'The email is too large to take in.' });
+  const email = parseIntakeBody(read.body);
   const senders = await readSenderList(deps.store);
   if (!email.senderVerified || !isAllowedSender(senders, email.from)) return turnAway(deps, email, context);
 
+  // An email already taken in is answered as a duplicate before anything is
+  // matched, so a second delivery never matches the talk the first one made.
+  const docId = intakeDocId(email);
+  if (await deps.store.readDoc('speakerevents', docId, docId)) {
+    return privateJson(200, { ok: true, outcome: 'duplicate', docId });
+  }
   const { events, complete } = await readStoredTalks(deps.store);
   const decision = decideIntake(email, events, { complete });
   const at = deps.now().toISOString();
-  const settled = await settleStoredTalk(deps, decision, at, context);
+  const settled = await settleStoredTalk(deps, email, decision, at, context);
   return settled.reply ?? createTalk(deps, email, settled.create, at, context);
 }
 

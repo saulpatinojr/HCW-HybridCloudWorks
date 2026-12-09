@@ -13,7 +13,8 @@
  *     owner decides instead of the code guessing.
  *
  * Matching is on the talk's event name appearing in the subject as whole
- * words, ignoring case and punctuation. The acceptance check is a short list
+ * words, ignoring case and punctuation, and not followed straight away by a
+ * number (a later edition of the same event). The acceptance check is a short list
  * of phrases; any wording of a refusal ("unfortunately", "not selected")
  * stops an email from reading as an acceptance.
  */
@@ -67,12 +68,24 @@ export function readsAsAcceptance(subject, text) {
   return ACCEPT_RE.test(all) && !REFUSAL_RE.test(all);
 }
 
+/**
+ * Whether `name` (padded whole words) appears in `haystack` without a number
+ * straight after it: "Example Conference 2027" names a later edition, not the
+ * stored "Example Conference".
+ */
+function namedIn(haystack, name) {
+  for (let at = haystack.indexOf(name); at !== -1; at = haystack.indexOf(name, at + 1)) {
+    if (!/\d/.test(haystack.charAt(at + name.length))) return true;
+  }
+  return false;
+}
+
 /** The stored talks whose event name appears in the subject. */
 export function matchingEvents(events, subject) {
   const haystack = words(cleanSubject(subject));
   return events.filter((event) => {
     const name = words(event?.eventName || event?.name);
-    return name.trim().length >= MIN_MATCH_CHARS && haystack.includes(name);
+    return name.trim().length >= MIN_MATCH_CHARS && namedIn(haystack, name);
   });
 }
 
@@ -80,8 +93,10 @@ export function matchingEvents(events, subject) {
  * The same id every time for the same email, so a webhook that is sent twice
  * finds the first record instead of making a second (`createDoc` answers 409).
  */
-export function intakeDocId({ messageId, from, subject, text }) {
-  const key = messageId ? `m:${messageId}` : `b:${from}\n${subject}\n${text}`;
+export function intakeDocId({ messageId, from, subject, text, icsUrl }) {
+  // Without a message id, everything the email carries is the key, its
+  // calendar link included, so two emails that differ only there stay two.
+  const key = messageId ? `m:${messageId}` : `b:${from}\n${subject}\n${text}\n${icsUrl ?? ''}`;
   return `email-${createHash('sha256').update(key).digest('hex').slice(0, 24)}`;
 }
 
