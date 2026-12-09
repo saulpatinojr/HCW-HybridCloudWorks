@@ -1,38 +1,10 @@
 /**
- * The Session Catalog page's rules (#2161): its fixed lists are the server's,
- * and a stored entry survives the form unchanged.
+ * The Session Catalog page's rules (#2161): a stored entry survives the form
+ * unchanged. That its fixed lists are the server's is held by
+ * functions/src/lib/session-catalog/lists-mirror.test.js.
  */
 import { describe, expect, it } from 'vitest';
-import * as serverLists from '../../../../../functions/src/lib/session-catalog/lists.js';
-import {
-  FORMATS,
-  INTERNAL_FIELDS,
-  LEVELS,
-  SHORT_750_MAX,
-  STATUSES,
-  TRACKS,
-  emptyForm,
-  formFromItem,
-  isDirty,
-  payloadFromForm,
-  slugFromTitle,
-} from './catalogModel';
-
-describe('the browser copy of the server lists', () => {
-  it.each([
-    ['STATUSES', STATUSES],
-    ['LEVELS', LEVELS],
-    ['FORMATS', FORMATS],
-    ['TRACKS', TRACKS],
-    ['INTERNAL_FIELDS', INTERNAL_FIELDS],
-  ])('%s matches functions/src/lib/session-catalog/lists.js', (name, list) => {
-    expect([...list]).toEqual([...serverLists[name]]);
-  });
-
-  it('has the same 750 limit', () => {
-    expect(SHORT_750_MAX).toBe(serverLists.SHORT_750_MAX);
-  });
-});
+import { emptyForm, formFromItem, isDirty, payloadFromForm, slugFromTitle } from './catalogModel';
 
 describe('slugFromTitle', () => {
   it('makes a catalog id from a title', () => {
