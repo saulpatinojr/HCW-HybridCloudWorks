@@ -311,6 +311,35 @@ describe('the intake endpoint', () => {
     expect(store.docs('speakerevents').filter((d) => d.status === 'accepted')).toEqual([]);
   });
 
+  it('a repeat of an acceptance that matched nothing never accepts the talk it made', async () => {
+    const { post, store } = await intakeSetup({ senders: LISTED });
+    const email = {
+      from: 'organizer@example.net',
+      subject: 'Example Conference',
+      text: 'Congratulations, your session was accepted.',
+      messageId: '<msg-accept@example.net>',
+    };
+    expect((await post(email)).body).toMatchObject({ outcome: 'created', needsReview: true });
+    expect((await post(email)).body.outcome).toBe('duplicate');
+    // The same words again under a new Message-ID still leave it for review.
+    expect((await post({ ...email, messageId: '<msg-accept-2@example.net>' })).body.outcome).toBe('created');
+    expect(store.docs('speakerevents').filter((d) => d.status === 'accepted')).toEqual([]);
+  });
+
+  it('a talk the owner closed after the list was read is not reopened as accepted', async () => {
+    const { post, store } = await intakeSetup({ senders: LISTED, events: [EXAMPLE_EVENT] });
+    const original = store.readDoc.getMockImplementation();
+    // The list says proposed; the fresh read before the write says declined.
+    store.readDoc.mockImplementation(async (c, id, pk) => {
+      const doc = await original(c, id, pk);
+      return c === 'speakerevents' && id === 'event-example' ? { ...doc, status: 'declined' } : doc;
+    });
+    const { status, body } = await post({ from: 'organizer@example.net', subject: 'Example Conference', text: 'Your talk is accepted.' });
+    expect(status).toBe(201);
+    expect(body).toMatchObject({ outcome: 'created', needsReview: true });
+    expect(store.docs('speakerevents').find((d) => d.id === 'event-example').status).toBe('proposed');
+  });
+
   it('refuses a body without a sender', async () => {
     const { post } = await intakeSetup({ senders: LISTED });
     expect((await post({ subject: 'Example Conference' })).status).toBe(400);
@@ -386,6 +415,9 @@ describe('decideIntake', () => {
   it('never reads a refusal as an acceptance', () => {
     expect(readsAsAcceptance('Example Conference', 'Unfortunately your talk was not accepted.')).toBe(false);
     expect(readsAsAcceptance('Example Conference', 'Congratulations, you have been selected!')).toBe(true);
+    expect(
+      readsAsAcceptance('Example Conference', 'Sadly your talk was not chosen. Congratulations to all selected speakers.')
+    ).toBe(false);
   });
 
   it('flags an acceptance that names no stored talk, and one that names a talk without accepting', () => {

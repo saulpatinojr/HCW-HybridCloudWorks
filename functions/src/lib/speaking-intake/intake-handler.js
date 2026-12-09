@@ -41,7 +41,7 @@ import { readKey } from '../ai/router.js';
 import { isAlreadyExists, isLostWriteRace } from '../cosmos-precondition.js';
 import { secretMatches } from '../telegram/bot.js';
 import { validateSpeakerEventData } from '../admin-identity/speaker-event-rules.js';
-import { decideIntake, cleanSubject, intakeDocId } from './intake.js';
+import { OPEN_STATUSES, REVIEW_REASONS, decideIntake, cleanSubject, intakeDocId } from './intake.js';
 import { isAllowedSender, normalizeEmail, readIntakeConfig } from './senders.js';
 import { defaultCreateResend, sendReceipt } from './receipt.js';
 import { failed, privateJson } from './sender-handlers.js';
@@ -147,6 +147,8 @@ export function createIntakeHandler({
       const stored = await store.readDoc('speakerevents', event.id, event.id);
       if (!stored) return 'gone';
       if (stored.status === 'accepted') return 'unchanged';
+      // The owner may have changed it since the list was read.
+      if (!OPEN_STATUSES.has(stored.status || 'idea')) return 'closed';
       try {
         await store.patchDoc(
           'speakerevents',
@@ -194,9 +196,15 @@ export function createIntakeHandler({
 
       const events = await store.queryDocs(
         'speakerevents',
-        `SELECT TOP ${EVENTS_WINDOW} c.id, c.eventName, c.name, c.status FROM c ORDER BY c._ts DESC`,
+        `SELECT TOP ${EVENTS_WINDOW} c.id, c.eventName, c.name, c.status, c.meta FROM c ORDER BY c._ts DESC`,
         []
       );
+      const docId = intakeDocId(email);
+      // The same email again: answered before anything is decided, so a
+      // repeat can never accept a talk or send a second receipt.
+      if (await store.readDoc('speakerevents', docId, docId)) {
+        return privateJson(200, { ok: true, outcome: 'duplicate', docId });
+      }
       const decision = decideIntake(email, Array.isArray(events) ? events : []);
       const at = now().toISOString();
 
@@ -214,12 +222,17 @@ export function createIntakeHandler({
         if (outcome === 'accepted') {
           return privateJson(200, { ok: true, outcome, docId: decision.event.id, receipt: await receipt('accepted') });
         }
-        if (outcome !== 'gone') return privateJson(200, { ok: true, outcome, docId: decision.event.id });
-        // Deleted since the list was read: take the email in as a new talk for review.
-        Object.assign(decision, { action: 'create', needsReview: true, reason: 'The talk it named was deleted.', candidateIds: [] });
+        if (outcome === 'unchanged') return privateJson(200, { ok: true, outcome, docId: decision.event.id });
+        // Deleted, or no longer open, since the list was read: take the email
+        // in as a new talk for review instead.
+        Object.assign(
+          decision,
+          outcome === 'gone'
+            ? { action: 'create', needsReview: true, reason: 'The talk it named was deleted.', candidateIds: [] }
+            : { action: 'create', needsReview: true, reason: REVIEW_REASONS.statusNotOpen, candidateIds: [decision.event.id] }
+        );
       }
 
-      const docId = intakeDocId(email);
       const talk = newTalk(email, decision, at);
       try {
         await store.createDoc('speakerevents', {
