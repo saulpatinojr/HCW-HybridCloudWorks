@@ -147,6 +147,8 @@ describe('lock 1: nothing outside the Session Catalog names its container or its
     // The container list and its generated form (Terraform reads the JSON).
     'scripts/lib/migration-manifest.mjs',
     'infra/cosmos-containers.json',
+    // The plan check declares the container's one-off create until it applies.
+    'scripts/assert-expected-plan.mjs',
     // The route inventory, the API contract and the function inventory name routes.
     'functions/function-inventory.json',
     '.azure/api-surface.json',
