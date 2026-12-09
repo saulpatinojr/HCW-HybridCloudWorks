@@ -805,6 +805,11 @@ resource "azurerm_function_app_flex_consumption" "hcw" {
     # and the preview route answers 404 — the loop arms itself when seeded.
     "PREVIEW_SIGNING_SECRET" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/PREVIEW-SIGNING-SECRET)"
 
+    # Speaking email intake (#2163): the shared secret the inbound mail service
+    # sends in the x-hcw-intake-secret header. Until it is seeded, readKey()
+    # sees the unresolved reference as unconfigured and the intake answers 503.
+    "SPEAKING_INTAKE_SECRET" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/SPEAKING-INTAKE-SECRET)"
+
     # Hybrid Lab — Coder status proxy (ADR 0032 decision 4, #680). The public
     # labs page shows Coder's templates and running-workspace count through
     # lib/labs/coder-status.js, a server-side read with a read-only token, so

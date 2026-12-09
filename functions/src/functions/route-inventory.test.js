@@ -164,6 +164,12 @@ const PUBLIC_ROUTES = new Set([
   // sha256(TELEGRAM_BOT_TOKEN), plus a second check that the sending chat id
   // matches TELEGRAM_CHAT_ID. See functions/telegram-http.js (T-512).
   "telegram/webhook",
+  // The inbound mail service cannot send a bearer token either (#2163).
+  // Guarded instead by the x-hcw-intake-secret header, compared in constant
+  // time against SPEAKING_INTAKE_SECRET; a sender must also be on the
+  // owner's list before anything is written. See
+  // lib/speaking-intake/intake-handler.js.
+  "speaking-intake/email",
   "health", // liveness probe; returns no data
   "public/content", // published documents only — lib/public-reads.js
   // The pre-render manifest's source (T-718). Published documents only,

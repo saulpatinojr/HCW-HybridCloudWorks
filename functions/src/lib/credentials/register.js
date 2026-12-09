@@ -323,6 +323,16 @@ const KEY_VAULT_METADATA = Object.freeze({
     consumer: "Visitor rate limits",
     rotate: "Press Generate on Integrations → Keys. Every rate limit resets.",
   },
+  // Speaking email intake (#2163): a value the owner makes and types into two
+  // places (Integrations → Keys and the inbound mail service). Nothing issues
+  // it and it never expires, so, like the preview signing secret below, it
+  // has no lifetime and no reminder row.
+  "SPEAKING-INTAKE-SECRET": {
+    issuer: "This estate (made by the owner)",
+    consumer: "Speaking email intake (the inbound mail service sends it)",
+    rotate:
+      "Make a new random value, paste it on Integrations → Keys, then put the same value in the mail service's forwarding header. Emails are refused between the two steps.",
+  },
   "PREVIEW-SIGNING-SECRET": {
     issuer: "This estate (generated)",
     consumer: "Private preview links",
