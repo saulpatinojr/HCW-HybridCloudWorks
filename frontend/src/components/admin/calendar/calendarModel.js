@@ -12,6 +12,7 @@ import {
   Award,
   BadgeCheck,
   BellRing,
+  CalendarClock,
   CalendarDays,
   FileText,
   Headphones,
@@ -45,6 +46,12 @@ export const KIND_META = Object.freeze({
   speaking: {
     label: 'Speaking',
     Icon: Mic2,
+  },
+  // A talk's call-for-papers deadline (#2162): sent by the speaking source,
+  // its own kind so it can be shown or hidden apart from the talks.
+  'cfp-deadline': {
+    label: 'CFP deadline',
+    Icon: CalendarClock,
   },
   certification: {
     label: 'Certification',
@@ -117,6 +124,15 @@ export function itemStatus(item) {
       label: 'Deadline',
       tone: 'warn',
       help: 'A date to act by, not a publish.',
+    },
+    // A talk on the Calendar (#2162): accepted is APPROVED, an idea or a
+    // proposal still waiting is PENDING.
+    approved: { id: 'approved', label: 'Approved', tone: 'ok', help: 'The talk was accepted.' },
+    pending: {
+      id: 'pending',
+      label: 'Pending',
+      tone: 'warn',
+      help: 'An idea or a proposal not yet decided.',
     },
     accepted: { id: 'accepted', label: 'Accepted', tone: 'ok', help: 'The talk was accepted.' },
     proposed: {
