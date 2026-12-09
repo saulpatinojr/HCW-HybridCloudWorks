@@ -916,6 +916,17 @@ export const DECLARED = [
     after: "@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/TAILSCALE-CLIENT-SECRET)",
     reason: "Tailscale: the Key Vault reference for the read-only OAuth client's secret",
   },
+  // Speaking email intake (#2163): the Key Vault reference for the shared
+  // secret the inbound mail service sends. It resolves once the owner seeds
+  // SPEAKING-INTAKE-SECRET on the Keys tab (expected-unresolved.js lists it
+  // until then). Delete this once the run has applied.
+  {
+    address: "azurerm_function_app_flex_consumption.hcw",
+    path: "app_settings.SPEAKING_INTAKE_SECRET",
+    before: undefined,
+    after: "@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/SPEAKING-INTAKE-SECRET)",
+    reason: "Speaking email intake: the Key Vault reference for the inbound mail service's shared secret",
+  },
 ];
 
 /** The keys an update must carry for its values to be printed safely. */

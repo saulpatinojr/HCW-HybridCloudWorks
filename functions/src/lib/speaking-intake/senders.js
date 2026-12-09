@@ -152,15 +152,18 @@ export async function readSenderList(store) {
 }
 
 /**
- * Apply `change(senders)` → `{ senders, result }` to the stored list and
+ * Apply `change(senders)` → `{ senders, result, write? }` to the stored list and
  * write it under the ETag it was read at; a lost race reads again and
  * applies the change again. `change` must be pure for that reason, and may
- * throw an AuthoredError to refuse, which writes nothing.
+ * throw an AuthoredError to refuse, which writes nothing. A change that
+ * returns `write: false` (nothing to change) writes nothing either.
  */
 export async function changeSenders(store, change, { now = () => new Date() } = {}) {
   for (let attempt = 1; attempt <= WRITE_ATTEMPTS; attempt += 1) {
     const stored = await store.readDoc(CONTAINER, SENDERS_DOC_ID, ADMIN_CONFIG_PARTITION);
     const outcome = change(readSenders(stored));
+    // A change that leaves the list as it was writes nothing.
+    if (outcome.write === false) return outcome;
     const doc = {
       id: SENDERS_DOC_ID,
       configScope: ADMIN_CONFIG_PARTITION,

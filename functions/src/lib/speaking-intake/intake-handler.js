@@ -37,7 +37,7 @@ import { recordMutationAudit } from '../audit.js';
 import { readKey } from '../ai/router.js';
 import { isAlreadyExists, isLostWriteRace } from '../cosmos-precondition.js';
 import { secretMatches } from '../telegram/bot.js';
-import { decideIntake, intakeDocId } from './intake.js';
+import { REVIEW_REASONS, decideIntake, intakeDocId, isOpenStatus } from './intake.js';
 import { LIMITS, newTalk, parseIntakeBody } from './intake-email.js';
 import { isAllowedSender, readSenderList } from './senders.js';
 import { failed, privateJson } from './sender-handlers.js';
@@ -56,16 +56,28 @@ export const INTAKE_AUDIT_ACTIONS = Object.freeze({
 /** Who the audit rows name: the service, never a person. */
 const INTAKE_ACTOR = Object.freeze({ id: 'speaking-email-intake', name: 'Speaking email intake' });
 
-/** How many stored talks are read to match a subject against. */
-export const EVENTS_WINDOW = 500;
+/**
+ * How many stored talks are read to match a subject against, newest first.
+ * Far above any one speaker's list; only four short fields are read per talk.
+ * Past it the read is incomplete, and decideIntake flags a new talk that
+ * matched nothing for review rather than passing it as new.
+ */
+export const EVENTS_WINDOW = 5_000;
 const ACCEPT_ATTEMPTS = 3;
 
-/** What a new talk records when the talk an acceptance named was deleted meanwhile. */
-const GONE_DECISION = Object.freeze({
-  action: 'create',
-  needsReview: true,
-  reason: 'The talk it named was deleted.',
-  candidateIds: [],
+/**
+ * What a new talk records when the talk an acceptance named changed before it
+ * could be marked: deleted, or moved by an editor to a status an acceptance
+ * may not overwrite (declined, delivered). The owner decides.
+ */
+const FALLBACK_DECISIONS = Object.freeze({
+  gone: () => ({ action: 'create', needsReview: true, reason: 'The talk it named was deleted.', candidateIds: [] }),
+  notOpen: (event) => ({
+    action: 'create',
+    needsReview: true,
+    reason: REVIEW_REASONS.statusNotOpen,
+    candidateIds: [event.id],
+  }),
 });
 
 /** The answer that refuses the caller, or null when its secret matches. */
@@ -86,14 +98,19 @@ function declaredTooLarge(request) {
   return Number.isFinite(declared) && declared > LIMITS.bodyBytes;
 }
 
-/** The stored talks an email's subject is matched against, newest first. */
+/**
+ * The stored talks an email's subject is matched against, newest first, and
+ * whether that is all of them (one more than the window is asked for, so a
+ * full window is told apart from an exact one).
+ */
 async function readStoredTalks(store) {
-  const events = await store.queryDocs(
+  const rows = await store.queryDocs(
     'speakerevents',
-    `SELECT TOP ${EVENTS_WINDOW} c.id, c.eventName, c.name, c.status FROM c ORDER BY c._ts DESC`,
+    `SELECT TOP ${EVENTS_WINDOW + 1} c.id, c.eventName, c.name, c.status FROM c ORDER BY c._ts DESC`,
     []
   );
-  return Array.isArray(events) ? events : [];
+  const events = Array.isArray(rows) ? rows : [];
+  return { events: events.slice(0, EVENTS_WINDOW), complete: events.length <= EVENTS_WINDOW };
 }
 
 /** Marks a stored talk accepted under a conditional write, retried on a lost race. */
@@ -102,6 +119,9 @@ async function markAccepted(store, event, at) {
     const stored = await store.readDoc('speakerevents', event.id, event.id);
     if (!stored) return 'gone';
     if (stored.status === 'accepted') return 'unchanged';
+    // Read again on every try: an editor may have declined or delivered the
+    // talk since the list was read, and that newer decision is never overwritten.
+    if (!isOpenStatus(stored.status)) return 'notOpen';
     try {
       await store.patchDoc(
         'speakerevents',
@@ -129,24 +149,28 @@ async function turnAway({ audit }, email, context) {
   });
 }
 
-/** The answer for an acceptance of a stored talk, or null when that talk is gone. */
+/**
+ * `{ reply }` for an acceptance of a stored talk, or `{ create }` with the
+ * decision for a new talk when that talk was deleted or is no longer open.
+ */
 async function takeAcceptance({ store, audit }, event, at, context) {
   const outcome = await markAccepted(store, event, at);
+  if (FALLBACK_DECISIONS[outcome]) return { create: FALLBACK_DECISIONS[outcome](event) };
   if (outcome === 'conflict') {
-    return privateJson(409, { ok: false, error: 'The talk changed while the email was being taken in. Send it again.' });
+    return { reply: privateJson(409, { ok: false, error: 'The talk changed while the email was being taken in. Send it again.' }) };
   }
   if (outcome === 'accepted') {
     await audit(INTAKE_AUDIT_ACTIONS.accepted, { status: 'accepted' }, context, `speakerevents:${event.id}`);
   }
-  return outcome === 'gone' ? null : privateJson(200, { ok: true, outcome, docId: event.id });
+  return { reply: privateJson(200, { ok: true, outcome, docId: event.id }) };
 }
 
-/** The answer when the email is about a stored talk, or null when it becomes a new one. */
+/** `{ reply }` when the email is about a stored talk, or `{ create }` when it becomes a new one. */
 async function settleStoredTalk(deps, decision, at, context) {
   if (decision.action === 'unchanged') {
-    return privateJson(200, { ok: true, outcome: 'unchanged', docId: decision.event.id });
+    return { reply: privateJson(200, { ok: true, outcome: 'unchanged', docId: decision.event.id }) };
   }
-  return decision.action === 'accept' ? takeAcceptance(deps, decision.event, at, context) : null;
+  return decision.action === 'accept' ? takeAcceptance(deps, decision.event, at, context) : { create: decision };
 }
 
 async function createTalk({ store, audit }, email, decision, at, context) {
@@ -182,12 +206,11 @@ async function takeIn(deps, request, context) {
   const senders = await readSenderList(deps.store);
   if (!email.senderVerified || !isAllowedSender(senders, email.from)) return turnAway(deps, email, context);
 
-  const decision = decideIntake(email, await readStoredTalks(deps.store));
+  const { events, complete } = await readStoredTalks(deps.store);
+  const decision = decideIntake(email, events, { complete });
   const at = deps.now().toISOString();
   const settled = await settleStoredTalk(deps, decision, at, context);
-  // A null after an acceptance means its talk was deleted since the list
-  // was read: take the email in as a new talk for review.
-  return settled ?? createTalk(deps, email, decision.action === 'create' ? decision : GONE_DECISION, at, context);
+  return settled.reply ?? createTalk(deps, email, settled.create, at, context);
 }
 
 /**

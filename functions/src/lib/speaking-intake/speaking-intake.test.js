@@ -9,9 +9,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createSenderHandlers, AUDIT_ACTIONS } from './sender-handlers.js';
-import { createIntakeHandler, INTAKE_AUDIT_ACTIONS, INTAKE_SECRET_HEADER } from './intake-handler.js';
+import { createIntakeHandler, EVENTS_WINDOW, INTAKE_AUDIT_ACTIONS, INTAKE_SECRET_HEADER } from './intake-handler.js';
 import { SENDERS_DOC_ID, isAllowedSender } from './senders.js';
-import { decideIntake, readsAsAcceptance } from './intake.js';
+import { REVIEW_REASONS, decideIntake, readsAsAcceptance } from './intake.js';
 
 const NOW = new Date('2026-12-09T09:00:00.000Z');
 const SECRET = 'test-intake-secret-not-real';
@@ -123,6 +123,20 @@ describe('the sender list routes', () => {
     ]);
     // An address is a person's: it never reaches an audit row.
     expect(JSON.stringify(store.audits)).not.toContain('speaker@example.com');
+  });
+
+  it('adding a sender that is already listed writes nothing', async () => {
+    const { handlers, store, context } = senderSetup();
+    await handlers.create(request({ body: { kind: 'domain', value: 'example.net' } }), context);
+    const before = store.containers.get('admin_config').get(SENDERS_DOC_ID);
+    const writes = store.replaceDocIfMatch.mock.calls.length + store.createDoc.mock.calls.length;
+
+    const again = read(await handlers.create(request({ body: { kind: 'domain', value: 'Example.NET' } }), context));
+    expect(again.status).toBe(200);
+    expect(again.body).toMatchObject({ added: false, sender: { value: 'example.net' } });
+    expect(store.replaceDocIfMatch.mock.calls.length + store.createDoc.mock.calls.length).toBe(writes);
+    expect(store.containers.get('admin_config').get(SENDERS_DOC_ID)).toEqual(before);
+    expect(store.audits).toHaveLength(1);
   });
 
   it('refuses what is not an address or a domain, and an id that names nothing', async () => {
@@ -258,6 +272,44 @@ describe('the intake endpoint', () => {
     expect(again.body.outcome).toBe('unchanged');
   });
 
+  it('never overwrites a talk an editor declined while the acceptance was being written', async () => {
+    const { post, store } = await intakeSetup({ senders: LISTED, events: [EXAMPLE_EVENT] });
+    // The first conditional write loses to an editor who declines the talk.
+    const patch = store.patchDoc.getMockImplementation();
+    store.patchDoc.mockImplementationOnce(async (c, id, updates, options) => {
+      const stored = store.containers.get(c).get(id);
+      store.containers.get(c).set(id, { ...stored, status: 'declined', _etag: '"editor"' });
+      return patch(c, id, updates, options);
+    });
+    const { status, body } = await post({
+      from: 'organizer@example.net',
+      subject: 'Example Conference',
+      text: 'Congratulations! Your session has been accepted.',
+    });
+    expect(status).toBe(201);
+    expect(body).toMatchObject({ outcome: 'created', needsReview: true });
+    expect(store.containers.get('speakerevents').get('event-example').status).toBe('declined');
+    const created = store.docs('speakerevents').find((doc) => doc.meta?.source === 'email-intake');
+    expect(created.meta).toMatchObject({ reviewReason: REVIEW_REASONS.statusNotOpen, candidateIds: ['event-example'] });
+    expect(store.audits.map((a) => a.action)).toEqual([INTAKE_AUDIT_ACTIONS.created]);
+  });
+
+  it('flags a new talk for review when more talks are stored than it reads', async () => {
+    const { post, store } = await intakeSetup({ senders: LISTED });
+    const many = Array.from({ length: EVENTS_WINDOW + 1 }, (_, i) => ({ id: `event-${i}`, eventName: `Other Event ${i}`, status: 'idea' }));
+    store.queryDocs.mockImplementationOnce(async () => many);
+    const { status, body } = await post({
+      from: 'organizer@example.net',
+      subject: 'Example Conference',
+      text: 'Congratulations! Your session has been accepted.',
+    });
+    expect(status).toBe(201);
+    expect(body).toMatchObject({ outcome: 'created', needsReview: true });
+    expect(store.queryDocs.mock.calls.at(-1)[1]).toContain(`TOP ${EVENTS_WINDOW + 1} `);
+    const [created] = store.docs('speakerevents');
+    expect(created.meta.reviewReason).toBe(REVIEW_REASONS.notAllTalksRead);
+  });
+
   it('an ambiguous match creates the opportunity flagged needsReview instead of guessing', async () => {
     const { post, store } = await intakeSetup({
       senders: LISTED,
@@ -301,5 +353,18 @@ describe('decideIntake', () => {
       needsReview: true,
       candidateIds: ['event-example'],
     });
+  });
+
+  it('flags a talk that matched nothing only when not every stored talk was read', () => {
+    const email = { subject: 'Example Conference call for speakers', text: 'Submit a session.' };
+    expect(decideIntake(email, [])).toMatchObject({ action: 'create', needsReview: false });
+    expect(decideIntake(email, [], { complete: false })).toMatchObject({
+      action: 'create',
+      needsReview: true,
+      reason: REVIEW_REASONS.notAllTalksRead,
+    });
+    // A match in what was read still decides, read in full or not.
+    const accepted = { subject: 'Example Conference', text: 'Your talk is accepted' };
+    expect(decideIntake(accepted, [EXAMPLE_EVENT], { complete: false })).toMatchObject({ action: 'accept' });
   });
 });

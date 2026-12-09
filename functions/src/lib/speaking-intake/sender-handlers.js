@@ -113,9 +113,10 @@ export function createSenderHandlers({ guard, store, now = () => new Date(), uui
         const { result } = await changeSenders(
           store,
           (senders) => {
-            // Adding the same address or domain twice finds the first entry.
+            // Adding the same address or domain twice finds the first entry
+            // and writes nothing, so it cannot race a real edit.
             const same = senders.find((row) => row.kind === fields.kind && row.value === fields.value);
-            if (same) return { senders, result: { row: same, added: false } };
+            if (same) return { senders, result: { row: same, added: false }, write: false };
             if (senders.length >= MAX_SENDERS) {
               throw new SenderValidationError(`The list holds at most ${MAX_SENDERS} senders. Remove one first.`);
             }

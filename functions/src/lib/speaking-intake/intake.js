@@ -33,12 +33,16 @@ export const MIN_MATCH_CHARS = 4;
 /** The statuses an acceptance may move a talk out of. */
 const OPEN_STATUSES = new Set(['idea', 'proposed']);
 
+/** Whether an acceptance may still move a talk with this status to accepted (no status reads as idea). */
+export const isOpenStatus = (status) => OPEN_STATUSES.has(status || 'idea');
+
 /** Why a new talk was flagged for review, in the words the owner reads. */
 export const REVIEW_REASONS = Object.freeze({
   severalMatches: 'The subject names more than one stored talk.',
   acceptanceWithoutMatch: 'It reads as an acceptance, but the subject names no stored talk.',
   mentionsStoredTalk: 'The subject names a talk that is already stored.',
   statusNotOpen: 'It reads as an acceptance for a talk whose status is no longer idea or proposed.',
+  notAllTalksRead: 'Too many talks are stored to check them all, so it may be about an older talk.',
 });
 
 const words = (value) =>
@@ -86,16 +90,19 @@ export function intakeDocId({ messageId, from, subject, text }) {
  *
  * @param {{ subject: string, text: string }} email
  * @param {object[]} events - the stored talks: `{ id, eventName?, name?, status? }`
+ * @param {{ complete?: boolean }} [options] - `complete: false` when `events`
+ *        is not every stored talk; a new talk that matched none of them is
+ *        then flagged for review instead of passing as new
  * @returns {{ action: 'accept'|'unchanged', event: object } | { action: 'create', needsReview: boolean, reason: string|null, candidateIds: string[] }}
  */
-export function decideIntake(email, events) {
+export function decideIntake(email, events, { complete = true } = {}) {
   const acceptance = readsAsAcceptance(email.subject, email.text);
   const matches = matchingEvents(events, email.subject);
   const event = acceptance && matches.length === 1 ? matches[0] : null;
 
   if (event?.status === 'accepted') return { action: 'unchanged', event };
-  if (event && OPEN_STATUSES.has(event.status || 'idea')) return { action: 'accept', event };
-  const reasonKey = reviewReasonKey(acceptance, matches.length);
+  if (event && isOpenStatus(event.status)) return { action: 'accept', event };
+  const reasonKey = reviewReasonKey(acceptance, matches.length, complete);
   return {
     action: 'create',
     needsReview: Boolean(reasonKey),
@@ -105,8 +112,9 @@ export function decideIntake(email, events) {
 }
 
 /** Why a new talk needs review (a key of REVIEW_REASONS), or null when it does not. */
-function reviewReasonKey(acceptance, matchCount) {
+function reviewReasonKey(acceptance, matchCount, complete) {
   if (matchCount > 1) return 'severalMatches';
+  if (matchCount === 0 && !complete) return 'notAllTalksRead';
   if (!acceptance) return matchCount === 1 ? 'mentionsStoredTalk' : null;
   return matchCount === 0 ? 'acceptanceWithoutMatch' : 'statusNotOpen';
 }
