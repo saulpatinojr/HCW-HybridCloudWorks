@@ -33,6 +33,20 @@ const REFUSAL_RE =
   /\b(not (?:been )?(?:accepted|selected|approved|chosen|successful)|unfortunately|sadly|we regret|regret to|declined|unable to (?:accept|offer|include)|were not able|was not able|not be able|will not be|won't be|waitlist(?:ed)?|wait list)\b/i;
 
 /** The shortest event name that is matched; shorter names match too much. */
+/** The name the intake writes as `createdBy` and `updatedBy` on what it stores. */
+export const INTAKE_ACTOR_ID = 'speaking-email-intake';
+
+/**
+ * Whether a talk is one the intake made that no person has saved since: it
+ * still names the intake as its last editor, or it is flagged for review.
+ * Saving the talk on the Speaking page makes a person its last editor, which
+ * is the owner's review.
+ */
+export function isUnreviewedIntakeTalk(event) {
+  if (event?.meta?.source !== 'email-intake') return false;
+  return Boolean(event.meta.needsReview) || !event.updatedBy || event.updatedBy === INTAKE_ACTOR_ID;
+}
+
 export const MIN_MATCH_CHARS = 4;
 
 /** The statuses an acceptance may move a talk out of. */
@@ -111,7 +125,7 @@ export function intakeDocId({ messageId, from, subject, text, icsUrl }) {
  * The outcome for one email from an allowed sender.
  *
  * @param {{ subject: string, text: string }} email
- * @param {object[]} events - the stored talks: `{ id, eventName?, name?, status? }`
+ * @param {object[]} events - the stored talks: `{ id, eventName?, name?, status?, meta?, updatedBy? }`
  * @param {{ complete?: boolean }} [options] - `complete: false` when `events`
  *        is not every stored talk; a new talk that matched none of them is
  *        then flagged for review instead of passing as new
@@ -119,10 +133,10 @@ export function intakeDocId({ messageId, from, subject, text, icsUrl }) {
  */
 export function decideIntake(email, events, { complete = true } = {}) {
   const acceptance = readsAsAcceptance(email.subject, email.text);
-  // A talk the intake made itself and the owner has not reviewed is never
-  // matched: its name is an earlier email's subject, so a repeat of that
-  // email would otherwise accept it.
-  const reviewed = events.filter((event) => !(event?.meta?.source === 'email-intake' && event?.meta?.needsReview));
+  // A talk the intake made itself is never matched until a person has saved
+  // it: its name is an earlier email's subject, so a later email naming that
+  // subject would otherwise accept a hidden talk the owner has not seen.
+  const reviewed = events.filter((event) => !isUnreviewedIntakeTalk(event));
   const matches = matchingEvents(reviewed, email.subject);
   const event = acceptance && matches.length === 1 ? matches[0] : null;
 

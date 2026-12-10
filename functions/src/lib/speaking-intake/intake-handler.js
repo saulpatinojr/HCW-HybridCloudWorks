@@ -42,7 +42,7 @@ import { recordMutationAudit } from '../audit.js';
 import { readKey } from '../ai/router.js';
 import { isAlreadyExists, isLostWriteRace } from '../cosmos-precondition.js';
 import { readJsonBodyWithin } from '../http/bounded-body.js';
-import { REVIEW_REASONS, decideIntake, intakeDocId, isOpenStatus, matchingEvents } from './intake.js';
+import { INTAKE_ACTOR_ID, REVIEW_REASONS, decideIntake, intakeDocId, isOpenStatus, matchingEvents } from './intake.js';
 import { LIMITS, newTalk, parseIntakeBody } from './intake-email.js';
 import { defaultCreateResend, sendReceipt } from './receipt.js';
 import { isAllowedSender, readIntakeConfig } from './senders.js';
@@ -60,7 +60,7 @@ export const INTAKE_AUDIT_ACTIONS = Object.freeze({
 });
 
 /** Who the audit rows name: the service, never a person. */
-const INTAKE_ACTOR = Object.freeze({ id: 'speaking-email-intake', name: 'Speaking email intake' });
+const INTAKE_ACTOR = Object.freeze({ id: INTAKE_ACTOR_ID, name: 'Speaking email intake' });
 
 /**
  * How many stored talks are read to match a subject against, newest first.
@@ -112,7 +112,7 @@ function refuseCaller(request, env) {
 async function readStoredTalks(store) {
   const rows = await store.queryDocs(
     'speakerevents',
-    `SELECT TOP ${EVENTS_WINDOW + 1} c.id, c.eventName, c.name, c.status, c.meta FROM c ORDER BY c._ts DESC`,
+    `SELECT TOP ${EVENTS_WINDOW + 1} c.id, c.eventName, c.name, c.status, c.meta, c.updatedBy FROM c ORDER BY c._ts DESC`,
     []
   );
   const events = Array.isArray(rows) ? rows : [];

@@ -11,7 +11,15 @@ import { describe, expect, it, vi } from 'vitest';
 import { createSenderHandlers, AUDIT_ACTIONS } from './sender-handlers.js';
 import { createIntakeHandler, EVENTS_WINDOW, INTAKE_AUDIT_ACTIONS, INTAKE_SECRET_HEADER, intakeSecretMatches } from './intake-handler.js';
 import { SENDERS_DOC_ID, isAllowedSender } from './senders.js';
-import { REVIEW_REASONS, decideIntake, intakeDocId, matchingEvents, readsAsAcceptance } from './intake.js';
+import {
+  INTAKE_ACTOR_ID,
+  REVIEW_REASONS,
+  decideIntake,
+  intakeDocId,
+  isUnreviewedIntakeTalk,
+  matchingEvents,
+  readsAsAcceptance,
+} from './intake.js';
 import { RECEIPT, receiptMessage } from './receipt.js';
 import { DEFAULT_NEWSLETTER_FROM } from '../newsletter/sender.js';
 
@@ -444,6 +452,15 @@ describe('the intake endpoint', () => {
     expect(store.docs('speakerevents').filter((d) => d.status === 'accepted')).toEqual([]);
   });
 
+  it('a later acceptance never accepts a talk the intake made that no person has saved', async () => {
+    const { post, store } = await intakeSetup({ senders: LISTED });
+    const first = { from: 'organizer@example.net', subject: 'Example Summit', text: 'Call for speakers is open.', messageId: '<m1@example.net>' };
+    expect((await post(first)).body).toMatchObject({ outcome: 'created', needsReview: false });
+    const accept = { ...first, text: 'Congratulations, your session was accepted.', messageId: '<m2@example.net>' };
+    expect((await post(accept)).body).toMatchObject({ outcome: 'created', needsReview: true });
+    expect(store.docs('speakerevents').filter((d) => d.status === 'accepted')).toEqual([]);
+  });
+
   it('a talk the owner closed after the list was read is not reopened as accepted', async () => {
     const { post, store } = await intakeSetup({ senders: LISTED, events: [EXAMPLE_EVENT] });
     const original = store.readDoc.getMockImplementation();
@@ -548,6 +565,25 @@ describe('decideIntake', () => {
       needsReview: true,
       candidateIds: ['event-example'],
     });
+  });
+
+  it('matches a talk the intake made only once a person has saved it', () => {
+    const made = {
+      id: 'event-intake',
+      eventName: 'Example Summit',
+      status: 'idea',
+      updatedBy: INTAKE_ACTOR_ID,
+      meta: { source: 'email-intake', needsReview: false },
+    };
+    const accept = { subject: 'Example Summit', text: 'Your talk is accepted' };
+    expect(isUnreviewedIntakeTalk(made)).toBe(true);
+    expect(isUnreviewedIntakeTalk({ ...made, updatedBy: undefined })).toBe(true);
+    expect(isUnreviewedIntakeTalk({ ...made, updatedBy: 'owner-id', meta: { ...made.meta, needsReview: true } })).toBe(true);
+    expect(isUnreviewedIntakeTalk({ ...EXAMPLE_EVENT })).toBe(false);
+    expect(decideIntake(accept, [made])).toMatchObject({ action: 'create', needsReview: true });
+    const saved = { ...made, updatedBy: 'owner-id' };
+    expect(isUnreviewedIntakeTalk(saved)).toBe(false);
+    expect(decideIntake(accept, [saved])).toMatchObject({ action: 'accept', event: saved });
   });
 
   it('does not read a later edition of an event as the stored one', () => {
