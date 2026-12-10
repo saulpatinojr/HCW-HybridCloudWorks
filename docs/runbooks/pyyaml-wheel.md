@@ -56,7 +56,8 @@ was checked on 2026-11-23, before anything was deleted:
 - The host runs the same Python line as the image (`PYTHON_VERSION` at the
   top of
   [`lab-host/bootstrap.sh`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/lab-host/bootstrap.sh)
-  and `BASE_PYTHON_VERSION` in `versions.env` are both 3.15.2), on the same
+  and `BASE_PYTHON_VERSION` in `versions.env` are both on the 3.15 line: the
+  host at 3.15.2 until uv offers 3.15.3, the image at 3.15.3), on the same
   kind of processor, so the one pinned wheel serves both. The host reads
   the same `ANSIBLE_CORE_DEPS` lines and installs them with
   `uv pip install --require-hashes --only-binary :all:`, so it cannot take

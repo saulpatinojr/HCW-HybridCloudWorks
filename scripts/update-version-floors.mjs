@@ -128,12 +128,8 @@ async function readSources() {
 }
 
 /** Every finding the floors leave in the tree as it is now. */
-const findingsAt = (floors) =>
-  findViolations(floors, collectPins(ROOT, floors), {
-    enginesExempt: ENGINES_EXEMPT,
-    pinExceptions: PIN_EXCEPTIONS,
-    today: new Date().toISOString().slice(0, 10),
-  });
+const findingsAt = (floors, today) =>
+  findViolations(floors, collectPins(ROOT, floors), { enginesExempt: ENGINES_EXEMPT, pinExceptions: PIN_EXCEPTIONS, today });
 
 /**
  * Move each pin proposeMove() can move, in its package.json and, when one is
@@ -187,11 +183,11 @@ async function run(args) {
   const write = !args.flags['dry-run'];
   const current = JSON.parse(await fs.readFile(FLOORS_PATH, 'utf8'));
   const proposal = proposeFloors(current, await readSources(), today);
-  const found = findingsAt(proposal.next);
+  const found = findingsAt(proposal.next, today);
   // Pins move only with a floor: a quiet week writes nothing at all.
   const moved = proposal.changes.length ? await movePins(proposal.next, found, { write }) : [];
   // Judged again from the tree once written, so "still behind" is read, not assumed.
-  const behind = write && moved.length ? findingsAt(proposal.next) : found.filter((f) => !moved.some((m) => m.where === f.where));
+  const behind = write && moved.length ? findingsAt(proposal.next, today) : found.filter((f) => !moved.some((m) => m.where === f.where));
   const summary = renderSummary({ ...proposal, moved, behind, today });
   process.stdout.write(summary);
   for (const note of proposal.notes.filter((n) => /could not be read/.test(n))) console.error(`::warning::${note}`);
