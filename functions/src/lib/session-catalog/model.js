@@ -135,7 +135,8 @@ function score(value) {
 
 function durations(value) {
   return list(value, 'Durations', (v, n) => {
-    const d = Number(v);
+    // A number, or a string of digits from a form; never a boolean, which Number() reads as 0 or 1.
+    const d = typeof v === 'number' || (typeof v === 'string' && v.trim() !== '') ? Number(v) : NaN;
     if (!Number.isInteger(d) || d < 1 || d > 600) fail(`${n} must be a whole number of minutes from 1 to 600.`);
     return d;
   });

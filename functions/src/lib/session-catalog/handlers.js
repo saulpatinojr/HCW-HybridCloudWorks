@@ -129,10 +129,16 @@ const audit = (ctx, action, { user, context, doc, fields = null }) =>
     context,
   });
 
+/** A refusal from the shared role check, with the catalog's no-store header added. */
+const withNoStore = (answer) => ({
+  ...answer,
+  headers: { ...(answer.headers || {}), 'Cache-Control': 'private, no-store' },
+});
+
 function guarded(ctx, what, work) {
   return async (request, context) => {
     const auth = await ctx.guard.requireRole(request, CATALOG_ROLE);
-    if (auth.error) return auth.error;
+    if (auth.error) return withNoStore(auth.error);
     try {
       return await work(request, context, auth.user);
     } catch (error) {

@@ -118,6 +118,12 @@ describe('create', () => {
     for (const key of ['Live', 'contentStatus', 'slug', '__extra']) expect(stored).not.toHaveProperty(key);
   });
 
+  it('refuses a duration that is a boolean rather than a number of minutes', async () => {
+    const res = await createPlaceholder({ ...PLACEHOLDER, durations: [true] });
+    expect(res.status).toBe(400);
+    expect(store.docs.size).toBe(0);
+  });
+
   it('refuses a catalog id already in use with 409, and leaves the first alone', async () => {
     await createPlaceholder();
     const res = await createPlaceholder({ ...PLACEHOLDER, title: 'Another Placeholder' });
@@ -275,7 +281,7 @@ describe('delete', () => {
 });
 
 describe('who may call it', () => {
-  it('asks for the super_admin role on every route and answers the guard refusal unchanged', async () => {
+  it('asks for the super_admin role on every route and answers the guard refusal, marked no-store', async () => {
     await createPlaceholder();
     const closed = createSessionCatalogHandlers({ guard: deny, store });
     const calls = [
@@ -287,6 +293,7 @@ describe('who may call it', () => {
     ];
     for (const res of await Promise.all(calls)) {
       expect(res.status).toBe(403);
+      expect(res.headers['Cache-Control']).toBe('private, no-store');
       expect(res.body).not.toContain('SENTINEL');
     }
     expect(deny.requireRole.mock.calls.every(([, role]) => role === 'super_admin')).toBe(true);

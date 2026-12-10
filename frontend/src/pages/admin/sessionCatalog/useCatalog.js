@@ -46,9 +46,15 @@ function applyList(answer, failure, { setItems, setNotProvisioned, setServerMiss
     setItems(answer.items || []);
     setNotProvisioned(false);
     setServerMissing(false);
-  } else if (routeMissing(failure)) setServerMissing(true);
-  else if (isNotProvisioned(failure)) setNotProvisioned(true);
-  else setError(sentence(failure, 'The catalog could not be loaded.'));
+    setError(null);
+    return;
+  }
+  // Each failure shows only its own state, so a retry never leaves an older one on screen.
+  setServerMissing(routeMissing(failure));
+  setNotProvisioned(!routeMissing(failure) && isNotProvisioned(failure));
+  if (!routeMissing(failure) && !isNotProvisioned(failure)) {
+    setError(sentence(failure, 'The catalog could not be loaded.'));
+  }
 }
 
 /** The list. The newest request wins: a slow answer must not replace a newer one. */
@@ -99,6 +105,8 @@ function useCatalogEntry(setError, setServerMissing) {
   const open = useCallback(
     async (catalogId) => {
       const ticket = ++latestOpen.current;
+      // The entry on screen goes first, so a failed open never leaves Edit and Delete on the old one.
+      setCurrent(null);
       setOpening(true);
       setError(null);
       try {
