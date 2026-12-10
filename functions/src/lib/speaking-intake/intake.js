@@ -26,7 +26,15 @@ const senderKey = (from) => normalizeEmail(from) || String(from ?? '').trim().to
 
 /** Words that make an email read as an acceptance. */
 const ACCEPT_RE =
-  /\b(accepted|approved|selected|congratulations|confirmed as (?:a )?speaker|(?:pleased|happy|delighted|thrilled) to (?:inform|confirm|let you know|welcome))\b/i;
+  /\b(accepted|approved|selected|congratulations|confirmed as (?:a )?speaker|(?:pleased|happy|delighted|thrilled) to (?:welcome|confirm) you as (?:a |an |our )?speaker)\b/i;
+
+/**
+ * Words that announce an open call rather than answer a proposal ("submissions
+ * are now open", "proposals accepted until"). They stop an email from reading
+ * as an acceptance, so it becomes a talk for the owner to review instead.
+ */
+const OPEN_CALL_RE =
+  /\b(submissions? (?:are |is )?(?:now )?open|(?:now|currently) accepting|(?:are|is) being accepted|accepted (?:until|through|by)|call for (?:speakers|papers|proposals|sessions|presentations) (?:is |are )?(?:now )?open)\b/i;
 
 /** Words that make it read as a refusal, which is never an acceptance. */
 const REFUSAL_RE =
@@ -83,7 +91,7 @@ export function cleanSubject(subject) {
 /** Whether the subject and body read as an acceptance. */
 export function readsAsAcceptance(subject, text) {
   const all = `${subject ?? ''}\n${text ?? ''}`;
-  return ACCEPT_RE.test(all) && !REFUSAL_RE.test(all);
+  return ACCEPT_RE.test(all) && !REFUSAL_RE.test(all) && !OPEN_CALL_RE.test(all);
 }
 
 /**
@@ -138,7 +146,9 @@ export function decideIntake(email, events, { complete = true } = {}) {
   // subject would otherwise accept a hidden talk the owner has not seen.
   const reviewed = events.filter((event) => !isUnreviewedIntakeTalk(event));
   const matches = matchingEvents(reviewed, email.subject);
-  const event = acceptance && matches.length === 1 ? matches[0] : null;
+  // One match among some of the talks is not one match among all of them, so
+  // an acceptance is applied only when every stored talk was read.
+  const event = acceptance && complete && matches.length === 1 ? matches[0] : null;
 
   if (event?.status === 'accepted') return { action: 'unchanged', event };
   if (event && isOpenStatus(event.status)) return { action: 'accept', event };
@@ -154,7 +164,7 @@ export function decideIntake(email, events, { complete = true } = {}) {
 /** Why a new talk needs review (a key of REVIEW_REASONS), or null when it does not. */
 function reviewReasonKey(acceptance, matchCount, complete) {
   if (matchCount > 1) return 'severalMatches';
-  if (matchCount === 0 && !complete) return 'notAllTalksRead';
+  if (!complete && (matchCount === 0 || acceptance)) return 'notAllTalksRead';
   if (!acceptance) return matchCount === 1 ? 'mentionsStoredTalk' : null;
   return matchCount === 0 ? 'acceptanceWithoutMatch' : 'statusNotOpen';
 }

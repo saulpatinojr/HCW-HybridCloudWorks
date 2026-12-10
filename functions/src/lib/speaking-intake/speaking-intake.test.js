@@ -555,6 +555,32 @@ describe('decideIntake', () => {
     ).toBe(false);
   });
 
+  it('never reads an announcement of an open call as an acceptance', () => {
+    for (const text of [
+      'We are pleased to inform you that submissions are now open.',
+      'Proposals accepted until 1 March.',
+      'The call for speakers is now open. We are now accepting sessions.',
+    ]) {
+      expect(readsAsAcceptance('Example Conference call for speakers', text)).toBe(false);
+    }
+    expect(readsAsAcceptance('Example Conference', 'We are delighted to welcome you as a speaker.')).toBe(true);
+    expect(decideIntake({ subject: 'Example Conference', text: 'We are pleased to inform you that submissions are now open.' }, [EXAMPLE_EVENT])).toMatchObject({
+      action: 'create',
+      needsReview: true,
+    });
+  });
+
+  it('never accepts a single match when not every stored talk was read', () => {
+    const accept = { subject: 'Example Conference', text: 'Your talk is accepted' };
+    expect(decideIntake(accept, [EXAMPLE_EVENT])).toMatchObject({ action: 'accept' });
+    expect(decideIntake(accept, [EXAMPLE_EVENT], { complete: false })).toMatchObject({
+      action: 'create',
+      needsReview: true,
+      reason: REVIEW_REASONS.notAllTalksRead,
+      candidateIds: [EXAMPLE_EVENT.id],
+    });
+  });
+
   it('flags an acceptance that names no stored talk, and one that names a talk without accepting', () => {
     expect(decideIntake({ subject: 'Example Conference', text: 'Your talk is accepted' }, [])).toMatchObject({
       action: 'create',
@@ -621,8 +647,12 @@ describe('decideIntake', () => {
       needsReview: true,
       reason: REVIEW_REASONS.notAllTalksRead,
     });
-    // A match in what was read still decides, read in full or not.
+    // An acceptance needs every stored talk read: one match among some of them
+    // may not be the only one, so it is flagged for review instead.
     const accepted = { subject: 'Example Conference', text: 'Your talk is accepted' };
-    expect(decideIntake(accepted, [EXAMPLE_EVENT], { complete: false })).toMatchObject({ action: 'accept' });
+    expect(decideIntake(accepted, [EXAMPLE_EVENT], { complete: false })).toMatchObject({
+      action: 'create',
+      needsReview: true,
+    });
   });
 });
