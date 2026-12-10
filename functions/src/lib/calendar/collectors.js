@@ -12,10 +12,12 @@ import { ambassadorHref } from '../decision-center/links.js';
 import {
   PER_SOURCE_LIMIT,
   dayParams,
+  inWindow,
   item,
   itemsPerDate,
   rowsInWindow,
   text,
+  toInstant,
   windowParams,
 } from './items.js';
 
@@ -169,16 +171,46 @@ export async function collectSocialPosts({ store, from, to }) {
 // ── speaking ─────────────────────────────────────────────────────────────────
 
 /**
- * One speaking date as a calendar item, the talk or its CFP deadline, opening
- * the Speaking page.
+ * A talk's status as the Calendar shows it (#2162): an accepted talk is
+ * APPROVED, an idea or a proposal still waiting is PENDING, and declined or
+ * delivered keep their own word. The stored status rides along in `meta`, so
+ * the hub stays the one place it is changed and the Calendar only reads it.
+ */
+export const SPEAKING_STATUS_LABELS = Object.freeze({
+  accepted: { status: 'approved', label: 'APPROVED' },
+  idea: { status: 'pending', label: 'PENDING' },
+  proposed: { status: 'pending', label: 'PENDING' },
+  declined: { status: 'declined', label: 'DECLINED' },
+  delivered: { status: 'delivered', label: 'DELIVERED' },
+});
+
+/** A talk with no status yet is a plan, so it is PENDING too. */
+function speakingStatus(row) {
+  return SPEAKING_STATUS_LABELS[row.status] || SPEAKING_STATUS_LABELS.idea;
+}
+
+/** The talk's own entry on the Speaking page (`?talk=`, read by useLinkedTalk). */
+export const speakingHref = (id) => `/admin/speaking?talk=${encodeURIComponent(id)}`;
+
+/** The last day of a talk that runs over several, when the record has one after its first. */
+function endOf(row, when) {
+  const end = toInstant(row.endDate);
+  return end && Date.parse(end.iso) > Date.parse(when.iso) ? end.iso : null;
+}
+
+/**
+ * One speaking date as a calendar item: the talk itself (kind `speaking`) or
+ * its call-for-papers deadline (kind `cfp-deadline`, all day). Both open the
+ * talk on the Speaking page and point at the one `speakerevents` record, so a
+ * change made in the hub shows here at the next read and nothing is copied.
  */
 function speakingItem(row, when, field) {
   const title = row.eventName || row.name || 'Speaking event';
+  const { status, label } = speakingStatus(row);
   const common = {
-    kind: 'speaking',
     start: when.iso,
     allDay: when.allDay,
-    href: '/admin/speaking',
+    href: speakingHref(row.id),
     sourceId: row.id,
     sourceCollection: 'speakerevents',
   };
@@ -186,28 +218,64 @@ function speakingItem(row, when, field) {
     return item({
       ...common,
       id: `speaking:${row.id}:cfp`,
+      kind: 'cfp-deadline',
       title: `CFP deadline: ${title}`,
+      allDay: true,
       status: 'deadline',
-      meta: { deadline: 'cfp' },
+      meta: { deadline: 'cfp', talkStatus: row.status || null, label },
     });
   }
   return item({
     ...common,
     id: `speaking:${row.id}`,
+    kind: 'speaking',
     title,
-    status: row.status || (row.display === false ? 'hidden' : 'scheduled'),
-    meta: { location: row.location || null },
+    end: endOf(row, when),
+    status,
+    meta: {
+      label,
+      talkStatus: row.status || null,
+      location: row.location || null,
+      hidden: row.display === false,
+      imported: Boolean(row.icsUid),
+    },
   });
 }
 
-/** Speaking events by date, and their CFP deadlines when recorded. */
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * True when a talk is on at least one day of the window: it starts inside it,
+ * or it started earlier and its last day (the whole of that day) reaches into
+ * it. So a three-day conference that began last week still shows this week.
+ */
+function talkInWindow(row, when, { from, to }) {
+  if (inWindow(when, from, to)) return true;
+  const end = endOf(row, when);
+  return Boolean(end) && Date.parse(when.iso) < to.getTime() && Date.parse(end) + DAY_MS > from.getTime();
+}
+
+/** The talk itself when it overlaps the window, and its CFP deadline when that falls inside it. */
+function speakingItemsOf(row, window) {
+  const out = [];
+  const when = toInstant(row.date);
+  if (when && talkInWindow(row, when, window)) out.push(speakingItem(row, when, 'date'));
+  const cfp = toInstant(row.cfpDeadline);
+  if (cfp && inWindow(cfp, window.from, window.to)) out.push(speakingItem(row, cfp, 'cfpDeadline'));
+  return out;
+}
+
+/**
+ * Speaking events whose days overlap the window (a talk over several days
+ * that began before it included), and their CFP deadlines when recorded.
+ */
 export async function collectSpeakingEvents({ store, from, to }) {
   const rows = await store.queryDocs(
     'speakerevents',
-    `SELECT TOP ${PER_SOURCE_LIMIT} c.id, c.eventName, c.name, c.date, c.cfpDeadline, c.status, c.location, c.display FROM c WHERE (IS_STRING(c.date) AND c.date >= @fromDay AND c.date < @toDay) OR (IS_STRING(c.cfpDeadline) AND c.cfpDeadline >= @fromDay AND c.cfpDeadline < @toDay)`,
+    `SELECT TOP ${PER_SOURCE_LIMIT} c.id, c.eventName, c.name, c.date, c.endDate, c.cfpDeadline, c.status, c.location, c.display, c.icsUid FROM c WHERE (IS_STRING(c.date) AND c.date < @toDay AND (c.date >= @fromDay OR (IS_STRING(c.endDate) AND c.endDate >= @fromDay))) OR (IS_STRING(c.cfpDeadline) AND c.cfpDeadline >= @fromDay AND c.cfpDeadline < @toDay)`,
     dayParams(from, to)
   );
-  return itemsPerDate(rows, { from, to }, ['date', 'cfpDeadline'], speakingItem);
+  return (rows || []).flatMap((row) => speakingItemsOf(row, { from, to }));
 }
 
 // ── certifications ───────────────────────────────────────────────────────────
@@ -322,6 +390,8 @@ export const COLLECTORS = Object.freeze({
   content: collectContentSchedules,
   newsletter: collectNewsletterIssues,
   social: collectSocialPosts,
+  // Talks (kind speaking) and their CFP deadlines (kind cfp-deadline): one
+  // source, so `?kinds=speaking` brings both.
   speaking: collectSpeakingEvents,
   certification: collectCertifications,
   ambassador: collectAmbassadorDeadlines,

@@ -79,6 +79,7 @@ import "./social-caption-http.js";
 import "./streamyard-http.js";
 import "./telegram-http.js";
 import "./doc-vault-http.js";
+import "./session-catalog-http.js";
 import "./calendar-alerts-http.js";
 import "./speaking-intake-http.js";
 import "./cost-http.js";

@@ -68,6 +68,7 @@ import {
   Palette,
   PenLine,
   Plug,
+  Presentation,
   Radio,
   SearchCheck,
   Server,
@@ -220,7 +221,10 @@ export function roleLabel(role) {
  *                                 Named Linkie Hub until #1951: no Page is named for a vendor
  *   Recording Hub      editor     cms/recordings (admin-integrations.js), cms/podcast/transcripts (podcast/handlers.js);
  *                                 the transcript review and the host publish retry are publisher (podcast/handlers.js), gated
- *   Speaking           editor     cms/speakerevents (admin-integrations.js), upsertSpeakerEvent (admin-identity/speaker-events.js)
+ *   Speaking           editor     cms/speakerevents (admin-integrations.js), upsertSpeakerEvent (admin-identity/speaker-events.js),
+ *                                 importSpeakerEventsIcs (admin-identity/speaker-event-import.js)
+ *   Session Catalog    super_admin cms/session-catalog (session-catalog/handlers.js), every route, reads included; never
+ *                                 public (session-catalog/no-leak.test.js)
  *   Certifications     editor     cms/certifications (admin-crud/certifications.js), publishSnapshot (snapshots-publish.js)
  *   Ambassador         editor     cms/ambassador/programs, applications, evidence (ambassador/handlers.js); deletes are publisher
  *   Platform Settings  editor     cms/platform-settings/{setting} (platform-settings.js)
@@ -444,6 +448,14 @@ const ITEMS = [
     'Speaking',
     'Talks, proposals and deadlines, synced from Sessionize and published to About.',
     { minRole: 'editor' },
+  ],
+  [
+    'spotlight',
+    '/admin/session-catalog',
+    Presentation,
+    'Session Catalog',
+    'Your reusable talks, with every field a call for papers asks for, to copy into any form. Private: not shown on the site.',
+    { minRole: 'super_admin' },
   ],
   [
     'spotlight',

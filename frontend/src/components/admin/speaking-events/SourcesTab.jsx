@@ -1,6 +1,7 @@
 /**
  * Sources (#573): where rows come from. Sessionize — when it was last read,
- * what a sync would change, and "Sync from Sessionize" — and manual entries,
+ * what a sync would change, and "Sync from Sessionize" — "Import .ics", which
+ * adds talks from a calendar file (#2162), and manual entries,
  * the stored-only rows no Sessionize event matches, with "Manual Entry".
  *
  * The sync's rules and the manual entry form are the one-scroll page's,
@@ -18,6 +19,8 @@ import { ManualEntriesTable, TableGroupHeading } from './EventTables';
 import { Dismissible, ReadsStatus, RefreshButton, allLanded, refreshAll } from './TabParts';
 import { canListRows } from './SessionsTab';
 import { syncDifferences } from './eventModel';
+import { IcsImportButton, IcsImportNotices } from './IcsImport';
+import useIcsImport from './useIcsImport';
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
@@ -116,7 +119,7 @@ function ManualSource({ rows, editor, sessionizeDown }) {
   );
 }
 
-function SourcesToolbar({ reads, sync, editor }) {
+function SourcesToolbar({ reads, sync, editor, icsImport }) {
   const busy = reads.some((read) => read.pending);
   return (
     <div className="flex flex-wrap justify-end gap-2">
@@ -137,6 +140,7 @@ function SourcesToolbar({ reads, sync, editor }) {
         )}
         Sync from Sessionize
       </Button>
+      <IcsImportButton icsImport={icsImport} disabled={busy || sync.syncing} />
       <Button size="sm" onClick={editor.openManual}>
         <Plus className="h-4 w-4 mr-1" />
         Manual Entry
@@ -148,9 +152,11 @@ function SourcesToolbar({ reads, sync, editor }) {
 export default function SourcesTab({ data, editor, sync }) {
   const { sessionize, stored } = data;
   const reads = [sessionize, stored];
+  const icsImport = useIcsImport(stored);
   return (
     <div className="space-y-4">
-      <SourcesToolbar reads={reads} sync={sync} editor={editor} />
+      <SourcesToolbar reads={reads} sync={sync} editor={editor} icsImport={icsImport} />
+      <IcsImportNotices icsImport={icsImport} />
       {sync.error && <Dismissible onDismiss={sync.dismissError}>{sync.error}</Dismissible>}
       {sync.result && <SyncResult result={sync.result} onDismiss={sync.dismissResult} />}
       {editor.error && <Dismissible onDismiss={editor.clearError}>{editor.error}</Dismissible>}

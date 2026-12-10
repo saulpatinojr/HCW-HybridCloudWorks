@@ -134,6 +134,7 @@ const EXPECTED_SHIM_FILES = [
   "schedulers.js",
   "search-console-http.js",
   "security-findings-http.js",
+  "session-catalog-http.js",
   "social-caption-http.js",
   "speaking-intake-http.js",
   "streamyard-http.js",

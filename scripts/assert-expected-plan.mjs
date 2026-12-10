@@ -927,6 +927,14 @@ export const DECLARED = [
     after: "@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/SPEAKING-INTAKE-SECRET)",
     reason: "Speaking email intake: the Key Vault reference for the inbound mail service's shared secret",
   },
+  // Session Catalog (#2161): its own Cosmos DB container, one more entry in
+  // infra/cosmos-containers.json, which the for_each in infra/cosmos.tf turns
+  // into a create. Delete this entry once the run has applied.
+  {
+    address: 'azurerm_cosmosdb_sql_container.hcw["session_catalog"]',
+    action: "create",
+    reason: "#2161: the Session Catalog's own container, session_catalog",
+  },
 ];
 
 /** The keys an update must carry for its values to be printed safely. */

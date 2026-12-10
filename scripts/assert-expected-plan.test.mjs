@@ -2162,6 +2162,7 @@ describe('DECLARED', () => {
       `${FUNCTION_APP} app_settings.TAILSCALE_CLIENT_ID: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/TAILSCALE-CLIENT-ID)`,
       `${FUNCTION_APP} app_settings.TAILSCALE_CLIENT_SECRET: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/TAILSCALE-CLIENT-SECRET)`,
       `${FUNCTION_APP} app_settings.SPEAKING_INTAKE_SECRET: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/SPEAKING-INTAKE-SECRET)`,
+      'azurerm_cosmosdb_sql_container.hcw["session_catalog"] create',
     ]);
     // The two pruned role assignments are still in infra/, counted on their workspace variable, so the prune
     // hides no destroy. The default in the tree stays false (a fresh workspace plans nothing until the owner

@@ -209,6 +209,7 @@ const AdminLabsPage = lazyPage(() => import('@/pages/admin/LabsPage'));
 const AdminListenAndLearnPage = lazyPage(() => import('@/pages/admin/ListenAndLearnPage'));
 const AdminAmbassadorPage = lazyPage(() => import('@/pages/admin/AmbassadorPage'));
 const AdminDocVaultPage = lazyPage(() => import('@/pages/admin/DocVaultPage'));
+const AdminSessionCatalogPage = lazyPage(() => import('@/pages/admin/SessionCatalogPage'));
 
 // Placeholder loader
 // Shown on every lazy route. It was a bare spinning div: no role, no
@@ -542,6 +543,7 @@ function App() {
                 <Route path="blogs" element={<AdminBlogsPage />} />
                 <Route path="coder-corner" element={<AdminCoderCornerPage />} />
                 <Route path="speaking" element={<AdminSpeakingEventsPage />} />
+                <Route path="session-catalog" element={<AdminSessionCatalogPage />} />
                 <Route path="certifications" element={<AdminCertificationsPage />} />
                 <Route path="ambassador" element={<AdminAmbassadorPage />} />
                 <Route path="image-prompts" element={<AdminImagePromptsPage />} />

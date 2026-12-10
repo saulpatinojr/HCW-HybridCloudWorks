@@ -12,6 +12,7 @@ import {
   Award,
   BadgeCheck,
   BellRing,
+  CalendarClock,
   CalendarDays,
   FileText,
   Headphones,
@@ -45,6 +46,12 @@ export const KIND_META = Object.freeze({
   speaking: {
     label: 'Speaking',
     Icon: Mic2,
+  },
+  // A talk's call-for-papers deadline (#2162): sent by the speaking source,
+  // its own kind so it can be shown or hidden apart from the talks.
+  'cfp-deadline': {
+    label: 'CFP deadline',
+    Icon: CalendarClock,
   },
   certification: {
     label: 'Certification',
@@ -117,6 +124,15 @@ export function itemStatus(item) {
       label: 'Deadline',
       tone: 'warn',
       help: 'A date to act by, not a publish.',
+    },
+    // A talk on the Calendar (#2162): accepted is APPROVED, an idea or a
+    // proposal still waiting is PENDING.
+    approved: { id: 'approved', label: 'Approved', tone: 'ok', help: 'The talk was accepted.' },
+    pending: {
+      id: 'pending',
+      label: 'Pending',
+      tone: 'warn',
+      help: 'An idea or a proposal not yet decided.',
     },
     accepted: { id: 'accepted', label: 'Accepted', tone: 'ok', help: 'The talk was accepted.' },
     proposed: {
@@ -218,14 +234,65 @@ export function rangeLabel(view, cursor) {
   return `${short.format(from)} – ${short.format(addDays(to, -1))}, ${to.getFullYear()}`;
 }
 
+/** A talk status from a server deployed before #2162, as the Calendar now names it. */
+const OLDER_TALK_STATUS = Object.freeze({
+  accepted: 'approved',
+  declined: 'declined',
+  delivered: 'delivered',
+});
+
+/**
+ * A speaking item read from a server deployed before #2162, in the shape the
+ * current server sends, so the page works the same against either. That
+ * server sent a talk's CFP deadline as kind `speaking` (marked by
+ * `meta.deadline`) and the talk's stored status as it was; the current server
+ * sends kind `cfp-deadline`, the Approved/Pending words and `meta.label`,
+ * which is how an item from the older server is told apart. Such an item is
+ * marked `meta.olderServer`, so the page can say what still waits for the
+ * server deploy (a talk over several days is on its first day only).
+ */
+export function fromOlderServer(item) {
+  if (item?.kind !== 'speaking' || item.meta?.label) return item;
+  const meta = { ...(item.meta || {}), olderServer: true };
+  if (meta.deadline === 'cfp') return { ...item, kind: 'cfp-deadline', allDay: true, meta };
+  meta.hidden = item.status === 'hidden';
+  return { ...item, status: OLDER_TALK_STATUS[item.status] || 'pending', meta };
+}
+
+/** The most days one item is drawn on; a longer range is a bad record, not a talk. */
+export const MAX_SPAN_DAYS = 62;
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Every day an item is drawn on. An all-day item with an `end` on a later
+ * date (a talk over several days, #2162) is on each day from its start to its
+ * end, both included; anything else is on its one day. A timed `end` (an
+ * alert's half hour) never spreads an item onto the next day.
+ */
+export function itemDayKeys(item) {
+  const first = itemDayKey(item);
+  if (!first) return [];
+  const last = item.allDay && item.end ? String(item.end).slice(0, 10) : first;
+  const keys = [first];
+  const start = Date.parse(`${first}T00:00:00.000Z`);
+  if (!DAY_KEY.test(last) || Number.isNaN(start)) return keys;
+  for (let at = start; keys.length < MAX_SPAN_DAYS;) {
+    at += 86_400_000;
+    const key = new Date(at).toISOString().slice(0, 10);
+    if (key > last) break;
+    keys.push(key);
+  }
+  return keys;
+}
+
 /** Items grouped by local day key, each day's list by start time. */
 export function groupByDay(items) {
   const days = new Map();
   for (const item of items || []) {
-    const key = itemDayKey(item);
-    if (!key) continue;
-    if (!days.has(key)) days.set(key, []);
-    days.get(key).push(item);
+    for (const key of itemDayKeys(item)) {
+      if (!days.has(key)) days.set(key, []);
+      days.get(key).push(item);
+    }
   }
   for (const list of days.values()) list.sort(byStart);
   return days;

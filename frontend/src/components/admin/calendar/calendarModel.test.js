@@ -15,6 +15,9 @@ import {
   isPastDay,
   isUnscheduled,
   itemDayKey,
+  itemDayKeys,
+  fromOlderServer,
+  MAX_SPAN_DAYS,
   itemStatus,
   kindMeta,
   monthGridDays,
@@ -51,6 +54,57 @@ describe('days and windows', () => {
       item({ id: 'c', allDay: true, start: '2026-10-05T00:00:00.000Z' }),
     ]);
     expect(days.get('2026-10-05').map((i) => i.id)).toEqual(['c', 'a', 'b']);
+  });
+
+  it('draws an all-day item with a later end on every day it covers, and nothing else spreads', () => {
+    const talk = item({
+      id: 'talk',
+      kind: 'speaking',
+      allDay: true,
+      start: '2026-10-30T00:00:00.000Z',
+      end: '2026-11-02T00:00:00.000Z',
+    });
+    expect(itemDayKeys(talk)).toEqual(['2026-10-30', '2026-10-31', '2026-11-01', '2026-11-02']);
+    const days = groupByDay([talk]);
+    expect([...days.keys()]).toEqual(['2026-10-30', '2026-10-31', '2026-11-01', '2026-11-02']);
+    expect(days.get('2026-11-01').map((i) => i.id)).toEqual(['talk']);
+    // A timed end (an alert's half hour) stays on its one day.
+    expect(
+      itemDayKeys(item({ start: local(2026, 9, 5, 23), end: local(2026, 9, 6, 1) }))
+    ).toHaveLength(1);
+    // An end before the start, or one that cannot be read, is the start day only.
+    expect(itemDayKeys({ ...talk, end: '2026-10-01T00:00:00.000Z' })).toEqual(['2026-10-30']);
+    expect(itemDayKeys({ ...talk, end: 'garbage' })).toEqual(['2026-10-30']);
+    // A range longer than any talk is cut at the cap.
+    expect(itemDayKeys({ ...talk, end: '2030-01-01T00:00:00.000Z' })).toHaveLength(MAX_SPAN_DAYS);
+  });
+
+  it('reads a speaking item from a server deployed before #2162 in the current shape', () => {
+    const talk = item({
+      id: 'speaking:e1',
+      kind: 'speaking',
+      allDay: true,
+      status: 'accepted',
+      meta: {},
+    });
+    expect(fromOlderServer(talk)).toMatchObject({
+      status: 'approved',
+      meta: { olderServer: true },
+    });
+    expect(fromOlderServer({ ...talk, status: 'idea' }).status).toBe('pending');
+    expect(fromOlderServer({ ...talk, status: 'scheduled' }).status).toBe('pending');
+    expect(fromOlderServer({ ...talk, status: 'hidden' })).toMatchObject({
+      status: 'pending',
+      meta: { hidden: true },
+    });
+    expect(fromOlderServer({ ...talk, status: 'delivered' }).status).toBe('delivered');
+    const cfp = { ...talk, id: 'speaking:e1:cfp', status: 'deadline', meta: { deadline: 'cfp' } };
+    expect(fromOlderServer(cfp)).toMatchObject({ kind: 'cfp-deadline', status: 'deadline' });
+    // The current server's items, and every other kind, pass through unchanged.
+    const current = { ...talk, status: 'approved', meta: { label: 'APPROVED' } };
+    expect(fromOlderServer(current)).toBe(current);
+    const content = item({ kind: 'content', status: 'scheduled' });
+    expect(fromOlderServer(content)).toBe(content);
   });
 
   it('a month grid starts on the Sunday before the first and covers the last day', () => {
