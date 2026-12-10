@@ -46,13 +46,14 @@ export const INTAKE_ACTOR_ID = 'speaking-email-intake';
 
 /**
  * Whether a talk is one the intake made that no person has saved since: it
- * still names the intake as its last editor, or it is flagged for review.
- * Saving the talk on the Speaking page makes a person its last editor, which
- * is the owner's review.
+ * still names the intake (or no one) as its last editor. Saving the talk on
+ * the Speaking page makes a person its last editor, which is the owner's
+ * review. `meta.needsReview` is not read here: the Speaking page does not
+ * clear it, so a flagged talk would stay unmatched after the owner saved it.
  */
 export function isUnreviewedIntakeTalk(event) {
   if (event?.meta?.source !== 'email-intake') return false;
-  return Boolean(event.meta.needsReview) || !event.updatedBy || event.updatedBy === INTAKE_ACTOR_ID;
+  return !event.updatedBy || event.updatedBy === INTAKE_ACTOR_ID;
 }
 
 export const MIN_MATCH_CHARS = 4;

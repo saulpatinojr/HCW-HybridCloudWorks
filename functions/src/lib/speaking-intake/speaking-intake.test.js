@@ -135,6 +135,30 @@ describe('the sender list routes', () => {
     expect(JSON.stringify(store.audits)).not.toContain('speaker@example.com');
   });
 
+  it('refuses a sender body larger than the limit while it arrives, with no Content-Length', async () => {
+    const { handlers, store, context } = senderSetup();
+    const chunk = new Uint8Array(1024).fill(32);
+    let sent = 0;
+    const cancel = vi.fn(async () => {});
+    const streamed = {
+      params: {},
+      headers: { get: () => null },
+      body: {
+        getReader: () => ({
+          read: async () => (sent++ < 100 ? { done: false, value: chunk } : { done: true }),
+          cancel,
+        }),
+      },
+      json: vi.fn(),
+    };
+    const { status } = read(await handlers.create(streamed, context));
+    expect(status).toBe(400);
+    expect(cancel).toHaveBeenCalled();
+    expect(sent).toBeLessThan(10);
+    expect(streamed.json).not.toHaveBeenCalled();
+    expect(store.containers.get('admin_config')?.has(SENDERS_DOC_ID) ?? false).toBe(false);
+  });
+
   it('adding a sender that is already listed writes nothing', async () => {
     const { handlers, store, context } = senderSetup();
     await handlers.create(request({ body: { kind: 'domain', value: 'example.net' } }), context);
@@ -604,7 +628,9 @@ describe('decideIntake', () => {
     const accept = { subject: 'Example Summit', text: 'Your talk is accepted' };
     expect(isUnreviewedIntakeTalk(made)).toBe(true);
     expect(isUnreviewedIntakeTalk({ ...made, updatedBy: undefined })).toBe(true);
-    expect(isUnreviewedIntakeTalk({ ...made, updatedBy: 'owner-id', meta: { ...made.meta, needsReview: true } })).toBe(true);
+    // A flag the Speaking page never clears does not keep a saved talk unmatched.
+    expect(isUnreviewedIntakeTalk({ ...made, updatedBy: 'owner-id', meta: { ...made.meta, needsReview: true } })).toBe(false);
+    expect(isUnreviewedIntakeTalk({ ...made, meta: { ...made.meta, needsReview: true } })).toBe(true);
     expect(isUnreviewedIntakeTalk({ ...EXAMPLE_EVENT })).toBe(false);
     expect(decideIntake(accept, [made])).toMatchObject({ action: 'create', needsReview: true });
     const saved = { ...made, updatedBy: 'owner-id' };

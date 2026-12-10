@@ -16,6 +16,7 @@
 import { randomUUID } from "node:crypto";
 
 import { recordMutationAudit } from "../audit.js";
+import { readJsonBodyWithin } from "../http/bounded-body.js";
 import {
   authoredMessage,
   errorResponse,
@@ -70,16 +71,17 @@ export function failed(context, request, sentence, error) {
   return errorResponse(context, sentence, error, 500, request);
 }
 
+/**
+ * The body, counted as it arrives, so one with no or a false Content-Length
+ * is still never buffered past the limit. Anything that is not a JSON object
+ * reads as {} and is then refused by the sender checks for what it lacks.
+ */
 async function readBody(request) {
-  const declared = Number(request.headers?.get?.("content-length"));
-  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
+  const read = await readJsonBodyWithin(request, MAX_BODY_BYTES);
+  if (read.tooLarge) {
     throw new SenderValidationError("The request is too large to be a sender.");
   }
-  const body = await request.json().catch(() => null);
-  if (body === null || typeof body !== "object" || Array.isArray(body)) {
-    throw new SenderValidationError("The body must be a JSON object.");
-  }
-  return body;
+  return read.body;
 }
 
 function senderIdOf(request) {
