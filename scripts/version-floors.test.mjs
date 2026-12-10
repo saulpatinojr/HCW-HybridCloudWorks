@@ -712,6 +712,14 @@ describe('pins allowed below their floor for a while', () => {
     expect(() => run([pin], '2026-02-30')).toThrow(/needs today/);
   });
 
+  it('refuses two entries for the same pin and version, whichever comes first', () => {
+    const expired = { ...exception, until: '2026-09-30' };
+    expect(() => run([pin], '2026-10-01', [exception, expired])).toThrow(/two exceptions name/);
+    expect(() => run([pin], '2026-10-01', [expired, exception])).toThrow(/two exceptions name/);
+    // The same pin at another version is a different entry, not a duplicate.
+    expect(() => run([pin], '2026-10-01', [exception, { ...exception, version: '3.14.3' }])).not.toThrow();
+  });
+
   it('refuses a last day that does not exist, rather than comparing it as text', () => {
     for (const until of ['2027-02-31', '2026-13-01', '2026-10-1', '20261031', undefined]) {
       expect(() => run([pin], '2026-10-01', [{ ...exception, until }]), String(until)).toThrow(/not a real YYYY-MM-DD date/);

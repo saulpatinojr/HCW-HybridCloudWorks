@@ -280,6 +280,9 @@ export function findViolations(floors, { pins, problems }, { enginesExempt = {},
   }
   const badDate = pinExceptions.find((e) => !isCalendarDate(e.until));
   if (badDate) throw new Error(`findViolations: the exception for ${badDate.where} has until "${badDate.until}", not a real YYYY-MM-DD date`);
+  const keys = pinExceptions.map((e) => `${e.where}\u0000${e.kind}\u0000${e.version}`);
+  const twice = pinExceptions.find((e, i) => keys.indexOf(keys[i]) !== i);
+  if (twice) throw new Error(`findViolations: two exceptions name ${twice.where} (${twice.kind}) at ${twice.version}; keep one, so its last day decides`);
   return [
     ...pins.map((pin) => pinFinding(pin, floors, enginesExempt, pinExceptions, today)).filter(Boolean),
     ...problems,
