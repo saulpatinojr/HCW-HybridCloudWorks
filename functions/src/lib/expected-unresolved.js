@@ -72,6 +72,15 @@ export const EXPECTED_UNRESOLVED = new Map([
     "TAILSCALE_CLIENT_SECRET",
     "Tailscale OAuth client secret for the Tailscale card's Test, unseeded until the owner makes the read-only OAuth client in Tailscale and seeds TAILSCALE-CLIENT-SECRET on Integrations -> Keys",
   ],
+  // The Speaking email intake's shared secret (#2163) waits on the owner the
+  // same way: the reference lands with its Terraform run, and the intake
+  // route answers 503 and records nothing until the owner generates a value,
+  // pastes it as SPEAKING-INTAKE-SECRET on Integrations -> Keys and gives the
+  // same value to the inbound mail service. Take it off when it is seeded.
+  [
+    "SPEAKING_INTAKE_SECRET",
+    "Speaking email intake shared secret, unseeded until the owner generates one, seeds SPEAKING-INTAKE-SECRET on Integrations -> Keys and sets it in the inbound mail service",
+  ],
   [
     "CODER_BROKER_TOKEN",
     "Coder broker token for visitor lab sessions, unseeded until the owner mints it in Coder and seeds CODER-BROKER-TOKEN on Integrations -> Keys",

@@ -147,7 +147,9 @@ export const BRANDS = Object.freeze({
  * once, the Hybrid Lab card is Coder on this site's own rented host (its
  * Cloudflare check is on the Cloudflare card, which has the `cloudflare`
  * badge, since #1905), and the migration add-on (ADR 0035) is this site's own
- * image on that host, and the agent keys are keys this site issues itself.
+ * image on that host, the agent keys are keys this site issues itself, and
+ * the speaking email intake is a secret this site makes for whichever mail
+ * service the owner chooses (none is chosen yet, #2163).
  * They get no badge, by decision rather than omission.
  */
 export const COMPOSITE_SERVICES = Object.freeze([
@@ -155,6 +157,7 @@ export const COMPOSITE_SERVICES = Object.freeze([
   'hybrid-lab',
   'migration-addon',
   'agent-keys',
+  'speaking-email-intake',
 ]);
 
 /** Brightness as WCAG defines it (relative luminance) for a `#RRGGBB` colour. */

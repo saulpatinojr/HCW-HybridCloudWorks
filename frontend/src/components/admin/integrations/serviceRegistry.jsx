@@ -590,11 +590,17 @@ export const SERVICES = Object.freeze([
     // Server-side: GET /domains, which a sending-only key cannot pass.
     test: testResend,
     secrets: ['RESEND-API-KEY'],
-    capabilities: ['Manage contacts', 'Create and send broadcasts', 'Send the confirmation email'],
-    usedIn: ['Newsletter Hub'],
+    capabilities: [
+      'Manage contacts',
+      'Create and send broadcasts',
+      'Send the confirmation email',
+      'Send the Speaking email intake receipt (when switched on)',
+    ],
+    usedIn: ['Newsletter Hub', 'Speaking'],
     cost: 'Free up to 1,000 newsletter contacts. Above that, a monthly plan (USD 40 for 5,000 when the provider was chosen).',
     costOnLedger: true,
-    dataDirection: 'Outbound: subscriber addresses and issue HTML go to Resend.',
+    dataDirection:
+      "Outbound: subscriber addresses and issue HTML go to Resend, and, when Speaking receipts are on, a listed sender's address and a one-line receipt.",
     securityNote:
       'A Full access key, read on the server only; the test refuses a key minted with sending access alone.',
   },
@@ -633,6 +639,39 @@ export const SERVICES = Object.freeze([
     dataDirection: 'Two-way: notices go out; approve / reject commands come back on the webhook.',
     securityNote:
       'The token sits in the request path, so no probe ever quotes its URL; the chat id is never tested, only used.',
+  },
+
+  // #2163: the shared secret an inbound mail service sends when it forwards a
+  // speaking email. Not a vendor's key: the owner makes the value and types it
+  // into two places, so nothing can test it but the mail service itself.
+  {
+    id: 'speaking-email-intake',
+    group: 'communication',
+    icon: Mail,
+    name: 'Speaking email intake',
+    description:
+      'Takes in speaking emails your mail service forwards, from senders you list on Speaking → Settings.',
+    // The page that manages it: the secret is pasted on the Keys tab, and the
+    // senders it lets through are listed on Speaking → Settings.
+    url: 'https://hybridcloudworks.com/admin/integrations?tab=keys',
+    test: null,
+    untestedReason:
+      'Only the mail service that forwards the emails can prove the value matches. The Keys tab shows whether a value is stored; until one is, every forwarded email is refused automatically.',
+    secrets: ['SPEAKING-INTAKE-SECRET'],
+    credentialNote:
+      'Not tested here (see above). Expires: never; nothing issues it. Replaced when you choose, in two places at once.',
+    rotateNote:
+      'Make a new random value (openssl rand -hex 32 in Git Bash), paste it here, then put the same value in the mail service’s x-hcw-intake-secret header. Emails are refused between the two steps.',
+    capabilities: [
+      'Create a hidden Idea talk from a listed sender’s email',
+      'Mark a stored talk Accepted when the email says so',
+    ],
+    usedIn: ['Speaking'],
+    cost: 'Nothing: it is a value you make. The mail service you choose may have its own plan.',
+    dataDirection:
+      'Inbound: the mail service posts each email (sender, subject, text) to the site. Nothing goes back, except the optional receipt sent through Resend.',
+    securityNote:
+      'Read on the server only and compared in constant time. Email from a sender who is not listed creates nothing and is never answered.',
   },
 
   // ── Content ──────────────────────────────────────────────────────────────

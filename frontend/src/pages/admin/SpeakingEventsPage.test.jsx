@@ -97,6 +97,7 @@ beforeEach(() => {
   getJSON.mockReset().mockImplementation(async (route) => {
     if (route === 'cms/speakerevents') return STORED;
     if (route.startsWith('cms/content?')) return { success: true, items: [] };
+    if (route === 'cms/speaking-intake/senders') return { senders: [] };
     throw new Error(`unexpected route ${route}`);
   });
   fetchPublicSnapshotItems.mockReset().mockResolvedValue([{ id: 'event-102' }]);
@@ -491,7 +492,12 @@ describe('per-tab loading and error isolation', () => {
   });
 
   it('keeps Publishing and Settings working when the stored overrides fail', async () => {
-    getJSON.mockRejectedValue(new Error('store refused'));
+    // Only the stored event data fails; the Settings tab's email intake
+    // sender list (#2163) is a separate read with its own error line.
+    getJSON.mockImplementation(async (route) => {
+      if (route === 'cms/speaking-intake/senders') return { senders: [] };
+      throw new Error('store refused');
+    });
     searchParams = 'tab=publishing';
     const { unmount } = render(<SpeakingEventsPage />);
     expect(await panel().findByText(/The public speaking page lists 1 event/)).toBeTruthy();

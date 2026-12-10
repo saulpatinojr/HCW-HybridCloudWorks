@@ -81,6 +81,7 @@ import "./telegram-http.js";
 import "./doc-vault-http.js";
 import "./session-catalog-http.js";
 import "./calendar-alerts-http.js";
+import "./speaking-intake-http.js";
 import "./cost-http.js";
 import "./community-days-http.js";
 import "./interviews-jobs.js";
