@@ -3,12 +3,20 @@
  * writes. A save and a delete carry the etag of the entry on screen; the API
  * answers 412 (code CONFLICT) when another tab saved first, and the page
  * keeps the owner's text and offers a reload. Nothing here retries a write.
+ *
+ * The website goes live when it merges and the server only when the owner
+ * runs its deploy, so this page can meet a server that has no catalog routes
+ * yet. That server answers with a plain 404 and no code of the API's own
+ * (the API's own 404 always carries NOT_FOUND), and the page then says the
+ * server has not been updated yet instead of showing an error.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getJSON, postJSON, sendJSON } from '@/lib/api';
 import { CATALOG_ROUTE, entryRoute } from './catalogModel';
 
 const isNotProvisioned = (error) => error?.code === 'NOT_PROVISIONED';
+/** A 404 from a server that has no catalog routes yet: no refusal code of the API's own. */
+export const routeMissing = (error) => error?.status === 404 && !error?.code;
 const isConflict = (error) => error?.status === 412 || error?.code === 'CONFLICT';
 const sentence = (error, fallback) => error?.message || fallback;
 
@@ -16,14 +24,15 @@ const sentence = (error, fallback) => error?.message || fallback;
  * Run one write: the page is busy meanwhile and the old messages go. Answers
  * the API's answer, or null when it was refused (a 412 becomes `conflict`).
  */
-async function runWrite(call, fallback, { setBusy, setError, setConflict }) {
+async function runWrite(call, fallback, { setBusy, setError, setConflict, setServerMissing }) {
   setBusy(true);
   setError(null);
   setConflict(null);
   try {
     return await call();
   } catch (e) {
-    if (isConflict(e)) setConflict(sentence(e, 'This entry was changed somewhere else.'));
+    if (routeMissing(e)) setServerMissing(true);
+    else if (isConflict(e)) setConflict(sentence(e, 'This entry was changed somewhere else.'));
     else setError(sentence(e, fallback));
     return null;
   } finally {
@@ -32,16 +41,18 @@ async function runWrite(call, fallback, { setBusy, setError, setConflict }) {
 }
 
 /** A list answer (or its failure) as the list's state. */
-function applyList(answer, failure, { setItems, setNotProvisioned, setError }) {
+function applyList(answer, failure, { setItems, setNotProvisioned, setServerMissing, setError }) {
   if (!failure) {
     setItems(answer.items || []);
     setNotProvisioned(false);
-  } else if (isNotProvisioned(failure)) setNotProvisioned(true);
+    setServerMissing(false);
+  } else if (routeMissing(failure)) setServerMissing(true);
+  else if (isNotProvisioned(failure)) setNotProvisioned(true);
   else setError(sentence(failure, 'The catalog could not be loaded.'));
 }
 
 /** The list. The newest request wins: a slow answer must not replace a newer one. */
-function useCatalogList(authReady, setError) {
+function useCatalogList(authReady, setError, setServerMissing) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notProvisioned, setNotProvisioned] = useState(false);
@@ -57,9 +68,9 @@ function useCatalogList(authReady, setError) {
       failure = e;
     }
     if (token !== listToken.current) return;
-    applyList(answer, failure, { setItems, setNotProvisioned, setError });
+    applyList(answer, failure, { setItems, setNotProvisioned, setServerMissing, setError });
     setLoading(false);
-  }, [setError]);
+  }, [setError, setServerMissing]);
 
   useEffect(() => {
     // Started from an async function, as the Doc Vault's list does: the
@@ -80,7 +91,7 @@ function useCatalogList(authReady, setError) {
 }
 
 /** The open entry. Only the newest open counts; closing drops any still on its way. */
-function useCatalogEntry(setError) {
+function useCatalogEntry(setError, setServerMissing) {
   const [current, setCurrent] = useState(null);
   const [opening, setOpening] = useState(false);
   const latestOpen = useRef(0);
@@ -94,12 +105,14 @@ function useCatalogEntry(setError) {
         const answer = await getJSON(entryRoute(catalogId));
         if (ticket === latestOpen.current) setCurrent(answer.item);
       } catch (e) {
-        if (ticket === latestOpen.current) setError(sentence(e, 'The entry could not be opened.'));
+        if (ticket !== latestOpen.current) return;
+        if (routeMissing(e)) setServerMissing(true);
+        else setError(sentence(e, 'The entry could not be opened.'));
       } finally {
         if (ticket === latestOpen.current) setOpening(false);
       }
     },
-    [setError]
+    [setError, setServerMissing]
   );
 
   const close = useCallback(() => {
@@ -115,10 +128,11 @@ export function useCatalog({ authReady }) {
   const [error, setError] = useState(null);
   const [conflict, setConflict] = useState(null);
   const [busy, setBusy] = useState(false);
-  const list = useCatalogList(authReady, setError);
-  const entry = useCatalogEntry(setError);
+  const [serverMissing, setServerMissing] = useState(false);
+  const list = useCatalogList(authReady, setError, setServerMissing);
+  const entry = useCatalogEntry(setError, setServerMissing);
   const { current, setCurrent, close } = entry;
-  const setters = { setBusy, setError, setConflict };
+  const setters = { setBusy, setError, setConflict, setServerMissing };
 
   const create = async (catalogId, fields) => {
     const answer = await runWrite(
@@ -166,6 +180,7 @@ export function useCatalog({ authReady }) {
     items: list.items,
     loading: list.loading,
     notProvisioned: list.notProvisioned,
+    serverMissing,
     error,
     conflict,
     current,

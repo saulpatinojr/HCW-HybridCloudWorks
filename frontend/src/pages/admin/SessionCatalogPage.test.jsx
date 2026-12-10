@@ -233,6 +233,43 @@ describe('SessionCatalogPage', () => {
     expect(await screen.findByText('The Session Catalog has no storage yet')).toBeInTheDocument();
   });
 
+  it('says the server is not updated yet when it has no catalog routes, and recovers once it has', async () => {
+    // A server deployed before the catalog answers its routes with a plain
+    // 404 and no code of the API's own.
+    getJSON.mockRejectedValue(refusal(404, undefined, 'cms/session-catalog failed with HTTP 404.'));
+    renderPage();
+    expect(
+      await screen.findByText('The server has not been updated for the Session Catalog yet')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(/HTTP 404/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /New entry/ })).toBeDisabled();
+    expect(screen.getByRole('link', { name: /server deploy workflow/ })).toHaveAttribute(
+      'href',
+      'https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml'
+    );
+
+    getJSON.mockResolvedValue({ ok: true, items: [summary(stored)], total: 1 });
+    fireEvent.click(screen.getByRole('button', { name: /Try again/ }));
+    expect(await screen.findByText('Placeholder Session Title')).toBeInTheDocument();
+    expect(
+      screen.queryByText('The server has not been updated for the Session Catalog yet')
+    ).not.toBeInTheDocument();
+  });
+
+  it("still shows the API's own 404 for an entry as what it says", async () => {
+    getJSON.mockImplementation(async (route) => {
+      if (route === 'cms/session-catalog') return { ok: true, items: [summary(stored)], total: 1 };
+      throw refusal(404, 'NOT_FOUND', 'No catalog entry has that id.');
+    });
+    renderPage();
+    fireEvent.click(await screen.findByText('Placeholder Session Title'));
+    expect(await screen.findByText('No catalog entry has that id.')).toBeInTheDocument();
+    expect(
+      screen.queryByText('The server has not been updated for the Session Catalog yet')
+    ).not.toBeInTheDocument();
+  });
+
   it.each(['viewer', 'editor', 'publisher'])('asks a %s for nothing and says why', async (role) => {
     renderPage({ role });
     expect(await screen.findByText("The Session Catalog is the owner's alone")).toBeInTheDocument();

@@ -13,7 +13,7 @@
  * the entry's change log naming the fields that changed.
  */
 import React, { useMemo, useState } from 'react';
-import { Database, Lock, Plus, RefreshCw, ShieldAlert } from 'lucide-react';
+import { Database, Lock, Plus, RefreshCw, Server, ShieldAlert } from 'lucide-react';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import SharedPageHeader from '@/components/admin/shared/PageHeader';
@@ -42,6 +42,42 @@ const HELP = [
 
 /** The runs list of the workspace that holds the estate's Terraform. */
 const RUNS_URL = 'https://app.terraform.io/app/hcw/workspaces/hcw-azure/runs';
+
+/** The workflow that deploys the server code (the Azure Functions app). */
+const SERVER_DEPLOY_URL =
+  'https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/deploy-functions.yml';
+
+/**
+ * Shown when the server answers the catalog's routes with a plain 404: the
+ * website is newer than the server, which has not been deployed since the
+ * catalog was added. Nothing can be read or saved until it is.
+ */
+function ServerNotUpdated({ onRetry }) {
+  return (
+    <EmptyState
+      icon={Server}
+      title="The server has not been updated for the Session Catalog yet"
+      onRetry={onRetry}
+      description={
+        <>
+          This page is live, but the server it talks to is an older version that does not have the
+          catalog yet, so nothing can be read or saved here. It works once the server deploy has
+          run: in{' '}
+          <a
+            href={SERVER_DEPLOY_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline"
+          >
+            the server deploy workflow (opens in a new tab)
+          </a>
+          , press Run workflow on the main branch, then approve the deployment. When it has
+          finished, press Try again.
+        </>
+      }
+    />
+  );
+}
 
 function PrivateBanner() {
   return (
@@ -140,6 +176,29 @@ function Pane({ mode, form, setForm, catalog, onSubmit, onCancel, onEdit, onDele
   );
 }
 
+/** Shown before the catalog's Cosmos DB container exists. */
+function NoStorage({ onRetry }) {
+  return (
+    <EmptyState
+      icon={Database}
+      title="The Session Catalog has no storage yet"
+      onRetry={onRetry}
+      description={
+        <>
+          The catalog keeps its entries in its own Cosmos DB container, <code>session_catalog</code>
+          , which is created by a Terraform apply. In{' '}
+          <a href={RUNS_URL} target="_blank" rel="noopener noreferrer" className="underline">
+            HCP Terraform (opens in a new tab)
+          </a>
+          , open the latest run for the main branch, check that it adds the{' '}
+          <code>session_catalog</code> container and changes or destroys nothing else, then confirm
+          it. When it has applied, press Try again.
+        </>
+      }
+    />
+  );
+}
+
 function CatalogDesk() {
   const { authReady } = useAuthReady();
   const catalog = useCatalog({ authReady });
@@ -212,7 +271,12 @@ function CatalogDesk() {
         help={HELP}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" onClick={startNew} className="gap-1">
+            <Button
+              size="sm"
+              onClick={startNew}
+              disabled={catalog.serverMissing || catalog.notProvisioned}
+              className="gap-1"
+            >
               <Plus className="h-4 w-4" aria-hidden="true" /> New entry
             </Button>
             <Button
@@ -228,25 +292,9 @@ function CatalogDesk() {
         }
       />
       <PrivateBanner />
-      {catalog.notProvisioned ? (
-        <EmptyState
-          icon={Database}
-          title="The Session Catalog has no storage yet"
-          onRetry={catalog.reload}
-          description={
-            <>
-              The catalog keeps its entries in its own Cosmos DB container,{' '}
-              <code>session_catalog</code>, which is created by a Terraform apply. In{' '}
-              <a href={RUNS_URL} target="_blank" rel="noopener noreferrer" className="underline">
-                HCP Terraform (opens in a new tab)
-              </a>
-              , open the latest run for the main branch, check that it adds the{' '}
-              <code>session_catalog</code> container and changes or destroys nothing else, then
-              confirm it. When it has applied, press Try again.
-            </>
-          }
-        />
-      ) : (
+      {catalog.serverMissing && <ServerNotUpdated onRetry={catalog.reload} />}
+      {!catalog.serverMissing && catalog.notProvisioned && <NoStorage onRetry={catalog.reload} />}
+      {!catalog.serverMissing && !catalog.notProvisioned && (
         <>
           {catalog.error && <Alert>{catalog.error}</Alert>}
           {catalog.conflict && (
