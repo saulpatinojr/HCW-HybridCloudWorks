@@ -32,7 +32,7 @@
 # except what later stages COPY out of /out. The base already carries
 # ca-certificates and python3 with pip.
 # ---------------------------------------------------------------------------
-FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS fetch
+FROM python:3.15.3-slim-trixie@sha256:3d798c82cc312c95993cb79b1b22b02c838fc5fa6f43beb5cffe75d067cadc4e AS fetch
 
 # Every RUN below is bash with pipefail (hadolint DL4006, #1575): a failing
 # command on the left of a pipe fails the step instead of being hidden by
@@ -275,7 +275,7 @@ RUN set -eu; . /build/versions.env; \
 # ---------------------------------------------------------------------------
 # runner
 # ---------------------------------------------------------------------------
-FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS runner
+FROM python:3.15.3-slim-trixie@sha256:3d798c82cc312c95993cb79b1b22b02c838fc5fa6f43beb5cffe75d067cadc4e AS runner
 
 # Every RUN in this stage and `full` is bash with pipefail (hadolint DL4006, #1575): a failing
 # command on the left of a pipe fails the step instead of being hidden by

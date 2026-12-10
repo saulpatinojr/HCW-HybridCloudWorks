@@ -18,8 +18,8 @@ setup and the checks.
 | `runner` | `docker.io/hybridcloudworks/hcw-lab-runner` | terraform, kubeconform, helm, ansible-core; a Terraform provider filesystem mirror at `/opt/terraform/mirror`; every Azure Verified Module the Landing Zone Builder emits, at the version it emits, and every registry module those call, at `/opt/avm/<name>@<version>`; one release of the Kubernetes JSON schemas at `/opt/kubeconform/schemas`; the three capability commands in [`bin/`](bin/). Runs as uid 65534 (`nobody`) with `/workspace` mounted read-only. This is what `vps-agent` runs jobs in. |
 | `full`   | `docker.io/hybridcloudworks/hcw-lab`        | Everything in `runner`, plus Azure CLI, kubectl, git, curl, jq and the three packages code-server needs (`ca-certificates`, `libatomic1`, `procps`); uid 65534's shell is `bash` and its home `/tmp/home`, because Coder runs everything through the passwd shell (#693). `CMD` is `bash`. This is what a lab page tells a learner to pull, and the base of the Coder template.                                                            |
 
-Both targets are built on the official `python:3.15.2-slim-trixie` image,
-pinned by index digest: CPython 3.15.2 on Debian 13 (trixie). ansible-core,
+Both targets are built on the official `python:3.15.3-slim-trixie` image,
+pinned by index digest: CPython 3.15.3 on Debian 13 (trixie). ansible-core,
 `hcw-terraform-validate` and the build-time vendoring all run on that
 Python; no Debian `python3` package is installed, and the image carries no
 `pip` command. [`versions.env`](versions.env) says why every stage, the

@@ -40,6 +40,64 @@ export const ENGINES_EXEMPT = {
     'A Cloudflare Worker: it runs on workerd, not Node.js, so an engines.node range would describe nothing that runs in production. Its node:test suite runs on the CI row, whose node-version this check governs.',
 };
 
+/**
+ * Pins allowed to sit below their floor for a while, each with the reason and
+ * the last day it holds. One entry covers one pin (its `where` and `kind`) at
+ * one exact version, so it cannot hide any other pin, or the same pin once it
+ * moves. It is not a ceiling: a ceiling is a lasting platform limit the weekly
+ * job moves on its own, while an entry here waits for one thing to happen and
+ * then goes. findViolations reports an entry that has expired, one whose pin
+ * no longer needs it, and one that matches no pin, so none can be forgotten.
+ */
+export const PIN_EXCEPTIONS = [
+  {
+    where: 'lab-host/bootstrap.sh > PYTHON_VERSION',
+    kind: 'python',
+    version: '3.15.2',
+    until: '2027-01-08',
+    reason:
+      'bootstrap.sh installs this Python with uv, and the newest uv (0.13.13, read 2026-12-10 with `uv python list --only-downloads`) offers CPython 3.15.2 at most, so 3.15.3 cannot be installed this way yet. When a uv release offers 3.15.3, move UV_VERSION, UV_SHA256 and PYTHON_VERSION together and delete this entry. Owner decision 2026-12-10 on #2167.',
+  },
+];
+
+/** A YYYY-MM-DD string naming a day that exists (2027-02-31 does not), so a string compare of two is a date compare. */
+export function isCalendarDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const day = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === value;
+}
+
+/** The exception that covers this exact pin, if any. */
+const exceptionFor = (pin, exceptions) =>
+  exceptions.find((e) => e.where === pin.where && e.kind === pin.kind && e.version === pin.version);
+
+/**
+ * True only when the floor is this pin's one problem: an exact version below
+ * its kind's floor, under no platform ceiling, that would pass if it were the
+ * floor. An exception excuses that and nothing else, so a ceiling breach or an
+ * unreadable pin is still reported however an entry names it.
+ */
+function onlyBelowFloor(pin, floors) {
+  const kind = floors.kinds[pin.kind];
+  if (!kind || pin.version === undefined || pin.range !== undefined || pin.constraint !== undefined) return false;
+  if (ceilingFor(pin, floors) || !parseVersion(pin.version) || meetsFloor(pin.version, kind.floor)) return false;
+  return judge({ ...pin, version: kind.floor }, floors) === null;
+}
+
+/** Exceptions that matched no pin whose only problem is its floor: it moved, was renamed or now meets its floor. */
+function staleExceptions(exceptions, pins, floors) {
+  return exceptions
+    .filter((e) => !pins.some((p) => exceptionFor(p, [e]) && onlyBelowFloor(p, floors)))
+    .map((e) => ({
+      file: 'scripts/version-floors.mjs',
+      line: 0,
+      where: `PIN_EXCEPTIONS > ${e.where}`,
+      kind: e.kind,
+      raw: e.version,
+      message: `the exception for ${e.where} at ${e.version} is no longer needed (the pin moved, was renamed or meets its floor), or its pin fails for a reason an exception cannot excuse; delete it`,
+    }));
+}
+
 /** Load scripts/version-floors.json from the repository root. */
 export function loadFloors(root) {
   return JSON.parse(readFileSync(join(root, 'scripts', 'version-floors.json'), 'utf8'));
@@ -209,25 +267,40 @@ function staleSelectors(floors, pins) {
 }
 
 /** A package.json with no engines.node that is not exempt, or any pin its rule rejects. */
-function pinFinding(pin, floors, enginesExempt) {
+function pinFinding(pin, floors, enginesExempt, exceptions, today) {
   if (pin.missing) {
     return Object.hasOwn(enginesExempt, pin.file)
       ? null
       : { ...pin, message: 'no engines.node: every package declares the Node.js floor it runs on' };
   }
   const message = judge(pin, floors);
-  return message ? { ...pin, message } : null;
+  if (!message) return null;
+  const exception = onlyBelowFloor(pin, floors) ? exceptionFor(pin, exceptions) : undefined;
+  if (!exception) return { ...pin, message };
+  if (today <= exception.until) return null;
+  return { ...pin, message: `${message}; its exception in PIN_EXCEPTIONS expired after ${exception.until}: move the pin, or renew the exception with a new date and reason` };
 }
 
 /**
- * Every finding in the tree: pins below their floor, pins that cannot be
- * read, and ceiling selectors that no longer match anything.
+ * Every finding in the tree: pins below their floor (unless a current entry
+ * in `pinExceptions` covers them), pins that cannot be read, ceiling
+ * selectors that no longer match anything and exceptions no longer needed.
+ * `today` (YYYY-MM-DD) is required with exceptions: this module reads no clock.
  */
-export function findViolations(floors, { pins, problems }, { enginesExempt = {} } = {}) {
+export function findViolations(floors, { pins, problems }, { enginesExempt = {}, pinExceptions = [], today } = {}) {
+  if (pinExceptions.length && !isCalendarDate(today)) {
+    throw new Error('findViolations: pinExceptions needs today as a real YYYY-MM-DD date');
+  }
+  const badDate = pinExceptions.find((e) => !isCalendarDate(e.until));
+  if (badDate) throw new Error(`findViolations: the exception for ${badDate.where} has until "${badDate.until}", not a real YYYY-MM-DD date`);
+  const keys = pinExceptions.map((e) => `${e.where}\u0000${e.kind}\u0000${e.version}`);
+  const twice = pinExceptions.find((e, i) => keys.indexOf(keys[i]) !== i);
+  if (twice) throw new Error(`findViolations: two exceptions name ${twice.where} (${twice.kind}) at ${twice.version}; keep one, so its last day decides`);
   return [
-    ...pins.map((pin) => pinFinding(pin, floors, enginesExempt)).filter(Boolean),
+    ...pins.map((pin) => pinFinding(pin, floors, enginesExempt, pinExceptions, today)).filter(Boolean),
     ...problems,
     ...staleSelectors(floors, pins),
+    ...staleExceptions(pinExceptions, pins, floors),
   ];
 }
 
