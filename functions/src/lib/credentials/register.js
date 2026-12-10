@@ -206,7 +206,7 @@ const KEY_VAULT_METADATA = Object.freeze({
   },
   "RESEND-API-KEY": {
     issuer: "Resend",
-    consumer: "Newsletter list and sending",
+    consumer: "Newsletter list and sending; Speaking email intake receipts",
   },
   "LINKIE-API-KEY": { issuer: "Linkie", consumer: "Link-in-bio page" },
   "TELEGRAM-BOT-TOKEN": {

@@ -167,6 +167,7 @@
     "cmsSocialPosts",
     "cmsSpeakingIntakeSenderById",
     "cmsSpeakingIntakeSenders",
+    "cmsSpeakingIntakeSettings",
     "cmsTransformGalleryImage",
     "cmsUploadFile",
     "codeQualitySummary",

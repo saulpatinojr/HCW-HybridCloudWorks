@@ -64,7 +64,8 @@ export const DIRECTORY = Object.freeze([
     id: 'resend',
     category: 'communication',
     summary: 'Transactional and newsletter email delivery.',
-    powers: 'The newsletter issues and the signup confirmations.',
+    powers:
+      'The newsletter issues, the signup confirmations, and the Speaking email intake receipt when it is switched on.',
     docsUrl: 'https://resend.com/docs',
   },
   {

@@ -26,9 +26,11 @@
  * and whether it needs review and why. The sender's full address is not
  * stored; the owner has the email itself.
  *
- * NO OUTBOUND MAIL. The minimal version sends no confirmation email; the
- * record shows on the Speaking page. Any later email goes through the
- * existing Resend client (newsletter/resend-client.js, ADR 0030).
+ * ONE OUTBOUND EMAIL, AND ONLY WHEN TURNED ON. When the owner has switched
+ * receipts on (Speaking → Settings), a listed sender whose email created or
+ * accepted a talk gets a short receipt through the existing Resend client
+ * (receipt.js). The answer's `receipt` says off, sent, failed or
+ * not_configured; a failed receipt never fails the intake.
  *
  * Logs and audit rows carry no address, subject or body; an audit row names
  * the talk it wrote by its id, as the speaker-event saves do.
@@ -40,7 +42,8 @@ import { readJsonBodyWithin } from '../http/bounded-body.js';
 import { secretMatches } from '../telegram/bot.js';
 import { REVIEW_REASONS, decideIntake, intakeDocId, isOpenStatus, matchingEvents } from './intake.js';
 import { LIMITS, newTalk, parseIntakeBody } from './intake-email.js';
-import { isAllowedSender, readSenderList } from './senders.js';
+import { defaultCreateResend, sendReceipt } from './receipt.js';
+import { isAllowedSender, readIntakeConfig } from './senders.js';
 import { failed, privateJson } from './sender-handlers.js';
 
 export { LIMITS, parseIntakeBody } from './intake-email.js';
@@ -99,7 +102,7 @@ function refuseCaller(request, env) {
 async function readStoredTalks(store) {
   const rows = await store.queryDocs(
     'speakerevents',
-    `SELECT TOP ${EVENTS_WINDOW + 1} c.id, c.eventName, c.name, c.status FROM c ORDER BY c._ts DESC`,
+    `SELECT TOP ${EVENTS_WINDOW + 1} c.id, c.eventName, c.name, c.status, c.meta FROM c ORDER BY c._ts DESC`,
     []
   );
   const events = Array.isArray(rows) ? rows : [];
@@ -155,16 +158,15 @@ async function turnAway({ audit }, email, context) {
  * `{ reply }` for an acceptance of a stored talk, or `{ create }` with the
  * decision for a new talk when that talk was deleted or is no longer open.
  */
-async function takeAcceptance({ store, audit }, email, event, at, context) {
+async function takeAcceptance({ store, audit, receipt }, email, event, at, context) {
   const outcome = await markAccepted(store, event, email.subject, at);
   if (FALLBACK_DECISIONS[outcome]) return { create: FALLBACK_DECISIONS[outcome](event) };
   if (outcome === 'conflict') {
     return { reply: privateJson(409, { ok: false, error: 'The talk changed while the email was being taken in. Send it again.' }) };
   }
-  if (outcome === 'accepted') {
-    await audit(INTAKE_AUDIT_ACTIONS.accepted, { status: 'accepted' }, context, `speakerevents:${event.id}`);
-  }
-  return { reply: privateJson(200, { ok: true, outcome, docId: event.id }) };
+  if (outcome !== 'accepted') return { reply: privateJson(200, { ok: true, outcome, docId: event.id }) };
+  await audit(INTAKE_AUDIT_ACTIONS.accepted, { status: 'accepted' }, context, `speakerevents:${event.id}`);
+  return { reply: privateJson(200, { ok: true, outcome, docId: event.id, receipt: await receipt('accepted') }) };
 }
 
 /** `{ reply }` when the email is about a stored talk, or `{ create }` when it becomes a new one. */
@@ -175,7 +177,7 @@ async function settleStoredTalk(deps, email, decision, at, context) {
   return decision.action === 'accept' ? takeAcceptance(deps, email, decision.event, at, context) : { create: decision };
 }
 
-async function createTalk({ store, audit }, email, decision, at, context) {
+async function createTalk({ store, audit, receipt }, email, decision, at, context) {
   const docId = intakeDocId(email);
   const talk = newTalk(email, decision, at);
   try {
@@ -197,7 +199,13 @@ async function createTalk({ store, audit }, email, decision, at, context) {
     context,
     `speakerevents:${docId}`
   );
-  return privateJson(201, { ok: true, outcome: 'created', docId, needsReview: decision.needsReview });
+  return privateJson(201, {
+    ok: true,
+    outcome: 'created',
+    docId,
+    needsReview: decision.needsReview,
+    receipt: await receipt('created'),
+  });
 }
 
 async function takeIn(deps, request, context) {
@@ -206,11 +214,17 @@ async function takeIn(deps, request, context) {
   const read = await readJsonBodyWithin(request, LIMITS.bodyBytes);
   if (read.tooLarge) return privateJson(413, { ok: false, error: 'The email is too large to take in.' });
   const email = parseIntakeBody(read.body);
-  const senders = await readSenderList(deps.store);
+  const { senders, sendReceipts } = await readIntakeConfig(deps.store);
+  // Checked before anything else, so a sender who is turned away never
+  // reaches the receipt below: the site never emails an address nobody listed.
   if (!email.senderVerified || !isAllowedSender(senders, email.from)) return turnAway(deps, email, context);
+  const { store, env, createResend } = deps;
+  const receipt = (outcome) =>
+    sendReceipt({ store, env, createResend }, { sendReceipts, from: email.from, subject: email.subject, outcome }, context);
 
   // An email already taken in is answered as a duplicate before anything is
-  // matched, so a second delivery never matches the talk the first one made.
+  // matched, so a second delivery never matches the talk the first one made
+  // and never sends a second receipt.
   const docId = intakeDocId(email);
   if (await deps.store.readDoc('speakerevents', docId, docId)) {
     return privateJson(200, { ok: true, outcome: 'duplicate', docId });
@@ -218,8 +232,9 @@ async function takeIn(deps, request, context) {
   const { events, complete } = await readStoredTalks(deps.store);
   const decision = decideIntake(email, events, { complete });
   const at = deps.now().toISOString();
-  const settled = await settleStoredTalk(deps, email, decision, at, context);
-  return settled.reply ?? createTalk(deps, email, settled.create, at, context);
+  const withReceipt = { ...deps, receipt };
+  const settled = await settleStoredTalk(withReceipt, email, decision, at, context);
+  return settled.reply ?? createTalk(withReceipt, email, settled.create, at, context);
 }
 
 /**
@@ -228,8 +243,15 @@ async function takeIn(deps, request, context) {
  * @param {Record<string, string|undefined>} [deps.env]
  * @param {() => Date} [deps.now]
  * @param {() => string} [deps.uuid]
+ * @param {(apiKey: string) => { sendEmail: Function }} [deps.createResend] the existing Resend client, by default
  */
-export function createIntakeHandler({ store, env = process.env, now = () => new Date(), uuid }) {
+export function createIntakeHandler({
+  store,
+  env = process.env,
+  now = () => new Date(),
+  uuid,
+  createResend = defaultCreateResend,
+}) {
   const audit = (action, details, context, resource = null) =>
     recordMutationAudit(store, { action, actor: INTAKE_ACTOR, resource, details, now, ...(uuid ? { uuid } : {}), context });
 
@@ -237,7 +259,7 @@ export function createIntakeHandler({ store, env = process.env, now = () => new 
     const refused = refuseCaller(request, env);
     if (refused) return refused;
     try {
-      return await takeIn({ store, audit, now }, request, context);
+      return await takeIn({ store, audit, now, env, createResend }, request, context);
     } catch (error) {
       return failed(context, request, 'Failed to take in the speaking email', error);
     }

@@ -10,6 +10,16 @@
  * An entry is one address or one whole domain (exactly that domain; a
  * sub-domain is not included). Switching an entry off keeps it on the list
  * without letting it through.
+ *
+ * One switch, off until the owner turns it on: send each listed sender a
+ * short receipt by email, through the site's existing Resend account. It is
+ * left out when the server is older than the switch.
+ *
+ * The website is deployed on merge and the server by hand later, so for a
+ * while the live server may not have these routes at all. Its read then
+ * answers 404, and the card says the server has not been updated yet instead
+ * of showing an error or a form that cannot save; nothing else on the
+ * Speaking page is affected.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Plus, Trash2 } from 'lucide-react';
@@ -22,10 +32,15 @@ import { useAuthReady } from '@/hooks/useAuthReady';
 import {
   SENDER_KINDS,
   addSender,
-  fetchSenders,
+  fetchIntakeConfig,
   removeSender,
+  saveSendReceipts,
   updateSender,
 } from '@/lib/speakingIntake';
+
+/** What the card says while the live server does not have the sender list yet. */
+export const NOT_AVAILABLE_YET =
+  'Email intake is not available yet: the server has not been updated with it. Nothing can be added here until it is, and nothing else on the Speaking page is affected.';
 
 const INPUT = 'w-full text-sm border border-border rounded-md px-3 py-1.5 bg-background';
 
@@ -33,6 +48,8 @@ const INPUT = 'w-full text-sm border border-border rounded-md px-3 py-1.5 bg-bac
 function useSenderList() {
   const { authReady } = useAuthReady();
   const [senders, setSenders] = useState([]);
+  const [sendReceipts, setSendReceipts] = useState(null);
+  const [notYet, setNotYet] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const generation = useRef(0);
@@ -40,14 +57,19 @@ function useSenderList() {
   const load = useCallback(() => {
     const mine = ++generation.current;
     const current = () => mine === generation.current;
-    fetchSenders()
-      .then((list) => {
+    fetchIntakeConfig()
+      .then((config) => {
         if (!current()) return;
-        setSenders(list);
+        setSenders(config.senders);
+        setSendReceipts(config.sendReceipts);
+        setNotYet(false);
         setLoadError('');
       })
       .catch((err) => {
-        if (current()) setLoadError(err?.message || 'The sender list could not be read.');
+        if (!current()) return;
+        // 404: the live server is older than these routes (deployed later).
+        setNotYet(err?.status === 404);
+        setLoadError(err?.message || 'The sender list could not be read.');
       })
       .finally(() => {
         if (current()) setLoading(false);
@@ -66,7 +88,7 @@ function useSenderList() {
     load();
   };
 
-  return { senders, setSenders, loading, loadError, retry };
+  return { senders, setSenders, sendReceipts, setSendReceipts, notYet, loading, loadError, retry };
 }
 
 /** One change at a time: every button is off while a request is out. */
@@ -241,9 +263,31 @@ function AddSenderForm({ busy, onAdd }) {
   );
 }
 
+function ReceiptSwitch({ checked, disabled, onChange }) {
+  return (
+    <label className="flex items-start gap-2 text-sm">
+      <input
+        type="checkbox"
+        className="mt-1"
+        checked={checked}
+        disabled={disabled}
+        onChange={onChange}
+      />
+      <span>
+        Send a receipt by email
+        <span className="block text-xs text-muted-foreground">
+          When on, a listed sender whose email adds or accepts a talk gets a short “received” email,
+          sent from the newsletter’s address through Resend. Nobody else is ever emailed. Off unless
+          you turn it on.
+        </span>
+      </span>
+    </label>
+  );
+}
+
 export default function IntakeSendersCard() {
   const list = useSenderList();
-  const { setSenders } = list;
+  const { setSenders, sendReceipts, setSendReceipts, notYet, loading, loadError } = list;
   const { busy, run, toast } = useOneAtATime();
 
   const add = (entry, clear) =>
@@ -274,6 +318,23 @@ export default function IntakeSendersCard() {
       () => setSenders((rows) => rows.filter((entry) => entry.id !== row.id))
     );
 
+  const toggleReceipts = () =>
+    run(
+      'receipts',
+      () => saveSendReceipts(!sendReceipts),
+      (saved) => {
+        setSendReceipts(saved);
+        toast({
+          title: saved ? 'Receipts on' : 'Receipts off',
+          description: saved
+            ? 'Listed senders now get a short receipt by email.'
+            : 'No receipts are sent.',
+        });
+      }
+    );
+
+  const showReceipts = !loading && !loadError && sendReceipts !== null;
+
   return (
     <Card className="md:col-span-2">
       <CardContent className="pt-4 space-y-3">
@@ -283,8 +344,23 @@ export default function IntakeSendersCard() {
           acceptance that names a stored talk marks it Accepted. Email from anyone else is turned
           away and recorded only as “turned away” in Change history. The list starts empty.
         </SectionHeading>
-        <AddSenderForm busy={busy} onAdd={add} />
-        <SenderList list={list} busy={busy} onToggle={toggle} onRemove={remove} />
+        {notYet ? (
+          <p className="text-sm text-muted-foreground" data-testid="intake-senders-not-yet">
+            {NOT_AVAILABLE_YET}
+          </p>
+        ) : (
+          <>
+            <AddSenderForm busy={busy} onAdd={add} />
+            <SenderList list={list} busy={busy} onToggle={toggle} onRemove={remove} />
+            {showReceipts ? (
+              <ReceiptSwitch
+                checked={sendReceipts}
+                disabled={busy !== null}
+                onChange={toggleReceipts}
+              />
+            ) : null}
+          </>
+        )}
       </CardContent>
     </Card>
   );

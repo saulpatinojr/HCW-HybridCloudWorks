@@ -20,19 +20,23 @@
  */
 import { createHash } from 'node:crypto';
 
+import { normalizeEmail } from './senders.js';
+
+const senderKey = (from) => normalizeEmail(from) || String(from ?? '').trim().toLowerCase();
+
 /** Words that make an email read as an acceptance. */
 const ACCEPT_RE =
   /\b(accepted|approved|selected|congratulations|confirmed as (?:a )?speaker|(?:pleased|happy|delighted|thrilled) to (?:inform|confirm|let you know|welcome))\b/i;
 
 /** Words that make it read as a refusal, which is never an acceptance. */
 const REFUSAL_RE =
-  /\b(not (?:been )?(?:accepted|selected|approved)|unfortunately|we regret|regret to|declined|unable to (?:accept|offer|include)|were not able|was not able)\b/i;
+  /\b(not (?:been )?(?:accepted|selected|approved|chosen|successful)|unfortunately|sadly|we regret|regret to|declined|unable to (?:accept|offer|include)|were not able|was not able|not be able|will not be|won't be|waitlist(?:ed)?|wait list)\b/i;
 
 /** The shortest event name that is matched; shorter names match too much. */
 export const MIN_MATCH_CHARS = 4;
 
 /** The statuses an acceptance may move a talk out of. */
-const OPEN_STATUSES = new Set(['idea', 'proposed']);
+export const OPEN_STATUSES = new Set(['idea', 'proposed']);
 
 /** Whether an acceptance may still move a talk with this status to accepted (no status reads as idea). */
 export const isOpenStatus = (status) => OPEN_STATUSES.has(status || 'idea');
@@ -94,9 +98,12 @@ export function matchingEvents(events, subject) {
  * finds the first record instead of making a second (`createDoc` answers 409).
  */
 export function intakeDocId({ messageId, from, subject, text, icsUrl }) {
+  // Tied to the sender's address as written in lower case, so one sender
+  // cannot make another's email count as a repeat by reusing its Message-ID.
   // Without a message id, everything the email carries is the key, its
   // calendar link included, so two emails that differ only there stay two.
-  const key = messageId ? `m:${messageId}` : `b:${from}\n${subject}\n${text}\n${icsUrl ?? ''}`;
+  const sender = senderKey(from);
+  const key = messageId ? `m:${sender}\n${messageId}` : `b:${sender}\n${subject}\n${text}\n${icsUrl ?? ''}`;
   return `email-${createHash('sha256').update(key).digest('hex').slice(0, 24)}`;
 }
 
@@ -112,7 +119,11 @@ export function intakeDocId({ messageId, from, subject, text, icsUrl }) {
  */
 export function decideIntake(email, events, { complete = true } = {}) {
   const acceptance = readsAsAcceptance(email.subject, email.text);
-  const matches = matchingEvents(events, email.subject);
+  // A talk the intake made itself and the owner has not reviewed is never
+  // matched: its name is an earlier email's subject, so a repeat of that
+  // email would otherwise accept it.
+  const reviewed = events.filter((event) => !(event?.meta?.source === 'email-intake' && event?.meta?.needsReview));
+  const matches = matchingEvents(reviewed, email.subject);
   const event = acceptance && matches.length === 1 ? matches[0] : null;
 
   if (event?.status === 'accepted') return { action: 'unchanged', event };

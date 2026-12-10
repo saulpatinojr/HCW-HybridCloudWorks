@@ -371,7 +371,7 @@ describe('what a card says about itself (ADR 0033)', () => {
     // The most recent verdict is the badge, with nothing tested this session.
     expect(within(card).getByText('Critical')).toBeTruthy();
     expect(within(card).getByText('Used in')).toBeTruthy();
-    expect(within(card).getByText('Newsletter Hub')).toBeTruthy();
+    expect(within(card).getByText('Newsletter Hub, Speaking')).toBeTruthy();
     expect(within(card).getByText(/cannot delete from it/)).toBeTruthy();
     fireEvent.click(within(card).getByRole('button', { name: /Rotate or replace the key/ }));
     expect(onOpenKeys).toHaveBeenCalled();

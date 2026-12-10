@@ -17,7 +17,7 @@ vi.mock('@/lib/api', () => ({
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/hooks/useAuthReady', () => ({ useAuthReady: () => ({ authReady: true }) }));
 
-import IntakeSendersCard from './IntakeSendersCard';
+import IntakeSendersCard, { NOT_AVAILABLE_YET } from './IntakeSendersCard';
 
 const SENDER = {
   id: 'id-1',
@@ -67,6 +67,50 @@ describe('IntakeSendersCard', () => {
     sendJSON.mockResolvedValueOnce({ ok: true, id: 'id-1' });
     fireEvent.click(screen.getByRole('button', { name: 'Remove organizer@example.net' }));
     await waitFor(() => expect(screen.queryByText('organizer@example.net')).toBeNull());
+    await screen.findByText(/No senders yet/);
+  });
+
+  it('turns receipts on, and leaves the switch out for an older server', async () => {
+    getJSON.mockResolvedValue({ ok: true, senders: [SENDER], sendReceipts: false });
+    const { unmount } = render(<IntakeSendersCard />);
+    const box = await screen.findByRole('checkbox', { name: /Send a receipt by email/ });
+    expect(box.checked).toBe(false);
+
+    sendJSON.mockResolvedValueOnce({ ok: true, sendReceipts: true });
+    fireEvent.click(box);
+    await waitFor(() => expect(box.checked).toBe(true));
+    expect(sendJSON).toHaveBeenLastCalledWith('cms/speaking-intake/settings', 'PATCH', {
+      sendReceipts: true,
+    });
+    unmount();
+
+    getJSON.mockResolvedValue({ ok: true, senders: [SENDER] });
+    render(<IntakeSendersCard />);
+    await screen.findByText('organizer@example.net');
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+
+  it('says the server is not updated yet when the live server has no sender routes', async () => {
+    const missing = Object.assign(new Error('cms/speaking-intake/senders failed with HTTP 404.'), {
+      status: 404,
+    });
+    getJSON.mockRejectedValue(missing);
+    render(<IntakeSendersCard />);
+    expect(await screen.findByTestId('intake-senders-not-yet')).toHaveTextContent(
+      NOT_AVAILABLE_YET
+    );
+    // No form that could only fail, no alert, no receipt switch.
+    expect(screen.queryByRole('button', { name: /Add sender/ })).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+
+  it('shows any other read failure with a way to try again', async () => {
+    getJSON.mockRejectedValueOnce(Object.assign(new Error('Server busy'), { status: 503 }));
+    getJSON.mockResolvedValueOnce({ ok: true, senders: [] });
+    render(<IntakeSendersCard />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server busy');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await screen.findByText(/No senders yet/);
   });
 });
