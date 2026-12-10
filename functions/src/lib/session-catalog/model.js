@@ -126,17 +126,22 @@ function oneOf(value, name, allowed, { optional = false } = {}) {
   return value;
 }
 
+/**
+ * A JSON number, or a non-empty string a form sent. Anything else (a boolean,
+ * an array, an object) is NaN, because Number() would read true as 1 and [50] as 50.
+ */
+const asNumber = (v) => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '') ? Number(v) : NaN);
+
 function score(value) {
   if (value === undefined || value === null || value === '') return null;
-  const n = Number(value);
+  const n = asNumber(value);
   if (!Number.isFinite(n) || n < 0 || n > 100) fail('Acceptance score must be a number from 0 to 100.');
   return Math.round(n * 10) / 10;
 }
 
 function durations(value) {
   return list(value, 'Durations', (v, n) => {
-    // A number, or a string of digits from a form; never a boolean, which Number() reads as 0 or 1.
-    const d = typeof v === 'number' || (typeof v === 'string' && v.trim() !== '') ? Number(v) : NaN;
+    const d = asNumber(v);
     if (!Number.isInteger(d) || d < 1 || d > 600) fail(`${n} must be a whole number of minutes from 1 to 600.`);
     return d;
   });
@@ -153,7 +158,7 @@ const FIELD_CHECKS = Object.freeze({
   acceptanceScore: score,
   sessionFormat: (v) => oneOf(v, 'Session format', FORMATS, { optional: true }),
   durations,
-  level: (v) => (v === undefined || v === null || v === '' ? null : oneOf(Number(v), 'Level', LEVELS)),
+  level: (v) => (v === undefined || v === null || v === '' ? null : oneOf(asNumber(v), 'Level', LEVELS)),
   tracks: (v) => list(v, 'Tracks', (t, n) => oneOf(t, n, TRACKS)),
   suggestedTrack: (v) => oneOf(v, 'Suggested track', TRACKS, { optional: true }),
   solutionAreas: (v) => textList(v, 'Solution areas'),

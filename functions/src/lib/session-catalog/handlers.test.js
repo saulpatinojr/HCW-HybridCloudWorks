@@ -118,6 +118,14 @@ describe('create', () => {
     for (const key of ['Live', 'contentStatus', 'slug', '__extra']) expect(stored).not.toHaveProperty(key);
   });
 
+  it('refuses a score or a level that is a boolean or an array rather than a number', async () => {
+    for (const bad of [{ acceptanceScore: true }, { acceptanceScore: [50] }, { level: [100] }, { level: true }]) {
+      const res = await createPlaceholder({ ...PLACEHOLDER, ...bad });
+      expect(res.status).toBe(400);
+    }
+    expect(store.docs.size).toBe(0);
+  });
+
   it('refuses a duration that is a boolean rather than a number of minutes', async () => {
     const res = await createPlaceholder({ ...PLACEHOLDER, durations: [true] });
     expect(res.status).toBe(400);
