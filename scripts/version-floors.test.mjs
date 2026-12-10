@@ -17,6 +17,7 @@ import {
   BUILT_HERE,
   ENGINES_EXEMPT,
   JOB_IMAGES_FILE,
+  PIN_EXCEPTIONS,
   collectPins,
   compareVersions,
   findViolations,
@@ -29,6 +30,7 @@ import {
   npmRangeAdmits,
   npmRangeMinimum,
   parseNpmRange,
+  parseVersion,
   patchFloor,
   proposeMove,
   readDockerfile,
@@ -674,6 +676,50 @@ describe('the rules', () => {
   });
 });
 
+describe('pins allowed below their floor for a while', () => {
+  // Frozen floors: Python's floor is 3.14.5 there, so 3.14.4 is below it.
+  const floors = frozenFloors;
+  const where = 'lab-host/bootstrap.sh > PYTHON_VERSION';
+  const pin = { file: 'lab-host/bootstrap.sh', line: 67, where, kind: 'python', raw: '3.14.4', version: '3.14.4' };
+  const exception = { where, kind: 'python', version: '3.14.4', until: '2026-10-31', reason: 'an example reason' };
+  // Only Python findings: with no Node.js pins the ceiling selectors report themselves, which is not this test's subject.
+  const run = (pins, today, pinExceptions = [exception]) =>
+    findViolations(floors, { pins, problems: [] }, { pinExceptions, today }).filter((f) => f.kind === 'python');
+
+  it('lets the one pin it names through until its last day, and no later', () => {
+    expect(run([pin], '2026-10-31')).toEqual([]);
+    const [expired] = run([pin], '2026-11-01');
+    expect(expired.where).toBe(where);
+    expect(expired.message).toMatch(/3\.14\.4 is below the floor 3\.14\.5; its exception in PIN_EXCEPTIONS expired after 2026-10-31/);
+  });
+
+  it('covers no other pin, and not the same pin at another version', () => {
+    const other = { ...pin, where: 'lab-image/Dockerfile > runner', file: 'lab-image/Dockerfile' };
+    expect(run([pin, other], '2026-10-01').map((f) => f.where)).toEqual([other.where]);
+    const moved = { ...pin, raw: '3.14.3', version: '3.14.3' };
+    expect(run([moved], '2026-10-01').map((f) => f.where)).toEqual([where, `PIN_EXCEPTIONS > ${where}`]);
+  });
+
+  it('reports an exception no longer needed: its pin meets the floor, or is gone', () => {
+    const current = { ...pin, raw: '3.14.5', version: '3.14.5' };
+    expect(run([{ ...current }], '2026-10-01', [{ ...exception, version: '3.14.5' }])[0].message).toMatch(/no longer needed/);
+    expect(run([], '2026-10-01')[0].message).toMatch(/no longer needed/);
+  });
+
+  it('needs today, because the check reads no clock', () => {
+    expect(() => run([pin], undefined)).toThrow(/needs today/);
+  });
+
+  it('gives every live entry an exact version, a last day and a reason', () => {
+    for (const e of PIN_EXCEPTIONS) {
+      expect(parseVersion(e.version), JSON.stringify(e)).toBeTruthy();
+      expect(e.until).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(e.reason.length).toBeGreaterThan(40);
+      expect(Object.keys(floors.kinds)).toContain(e.kind);
+    }
+  });
+});
+
 describe('scripts/version-floors.json', () => {
   const kinds = floors.kinds;
 
@@ -825,7 +871,8 @@ describe('every pin in the repository meets its floor', () => {
    * move, not as a diff of objects.
    */
   it('has no pin below its floor, and none it cannot read', () => {
-    const findings = findViolations(floors, collected, { enginesExempt: ENGINES_EXEMPT });
+    const today = new Date().toISOString().slice(0, 10);
+    const findings = findViolations(floors, collected, { enginesExempt: ENGINES_EXEMPT, pinExceptions: PIN_EXCEPTIONS, today });
     expect(formatFindings(findings)).toBe('');
   });
 });

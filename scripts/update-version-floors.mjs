@@ -72,7 +72,7 @@ import {
   serialise,
 } from './lib/version-floor-proposals.mjs';
 import { moveLockfileRange, moveManifestRange } from './lib/version-floor-moves.mjs';
-import { ENGINES_EXEMPT, collectPins, findViolations, proposeMove, trackedFiles } from './version-floors.mjs';
+import { ENGINES_EXEMPT, PIN_EXCEPTIONS, collectPins, findViolations, proposeMove, trackedFiles } from './version-floors.mjs';
 
 export * from './lib/version-floor-proposals.mjs';
 export * from './lib/version-floor-moves.mjs';
@@ -128,7 +128,12 @@ async function readSources() {
 }
 
 /** Every finding the floors leave in the tree as it is now. */
-const findingsAt = (floors) => findViolations(floors, collectPins(ROOT, floors), { enginesExempt: ENGINES_EXEMPT });
+const findingsAt = (floors) =>
+  findViolations(floors, collectPins(ROOT, floors), {
+    enginesExempt: ENGINES_EXEMPT,
+    pinExceptions: PIN_EXCEPTIONS,
+    today: new Date().toISOString().slice(0, 10),
+  });
 
 /**
  * Move each pin proposeMove() can move, in its package.json and, when one is
