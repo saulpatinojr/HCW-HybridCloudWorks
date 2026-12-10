@@ -168,8 +168,9 @@ describe('collectors', () => {
       speakerevents: [
         {
           id: 'e1',
-          eventName: 'KubeCon',
+          eventName: 'Example Conference',
           date: '2026-10-20',
+          endDate: '2026-10-21',
           cfpDeadline: '2026-10-05',
           status: 'accepted',
         },
@@ -179,20 +180,74 @@ describe('collectors', () => {
     expect(items).toHaveLength(2);
     expect(items[0]).toMatchObject({
       id: 'speaking:e1',
+      kind: 'speaking',
       allDay: true,
       start: '2026-10-20T00:00:00.000Z',
-      status: 'accepted',
+      end: '2026-10-21T00:00:00.000Z',
+      status: 'approved',
+      href: '/admin/speaking?talk=e1',
+      sourceId: 'e1',
+      sourceCollection: 'speakerevents',
+      meta: { label: 'APPROVED', talkStatus: 'accepted' },
     });
     expect(items[1]).toMatchObject({
       id: 'speaking:e1:cfp',
-      title: 'CFP deadline: KubeCon',
+      kind: 'cfp-deadline',
+      title: 'CFP deadline: Example Conference',
+      allDay: true,
       status: 'deadline',
+      href: '/admin/speaking?talk=e1',
+      sourceId: 'e1',
+      sourceCollection: 'speakerevents',
     });
     const [, , params] = store.queryDocs.mock.calls[0];
     expect(params).toEqual([
       { name: '@fromDay', value: '2026-10-01' },
       { name: '@toDay', value: '2026-11-02' },
     ]);
+  });
+
+  it('speaking: idea and proposed show as PENDING, accepted as APPROVED, others keep their word', async () => {
+    const talk = (id, status) => ({ id, eventName: `Example ${id}`, date: '2026-10-10', status });
+    const store = storeOf({
+      speakerevents: [
+        talk('a', 'idea'),
+        talk('b', 'proposed'),
+        talk('c', 'accepted'),
+        talk('d', 'declined'),
+        talk('e', undefined),
+      ],
+    });
+    const items = await collectSpeakingEvents({ store, from: FROM, to: TO });
+    expect(items.map((it) => [it.sourceId, it.status, it.meta.label])).toEqual([
+      ['a', 'pending', 'PENDING'],
+      ['b', 'pending', 'PENDING'],
+      ['c', 'approved', 'APPROVED'],
+      ['d', 'declined', 'DECLINED'],
+      ['e', 'pending', 'PENDING'],
+    ]);
+    expect(items.every((it) => it.end === null)).toBe(true);
+  });
+
+  it('speaking: a talk over several days that began before the window still shows in it', async () => {
+    const talk = (id, date, endDate) => ({ id, eventName: `Example ${id}`, date, endDate, status: 'accepted' });
+    const store = storeOf({
+      speakerevents: [
+        talk('runs-in', '2026-09-29', '2026-10-02'),
+        talk('ended-before', '2026-09-28', '2026-09-30'),
+        talk('one-day-before', '2026-09-29', undefined),
+      ],
+    });
+    const items = await collectSpeakingEvents({ store, from: FROM, to: TO });
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      id: 'speaking:runs-in',
+      start: '2026-09-29T00:00:00.000Z',
+      end: '2026-10-02T00:00:00.000Z',
+      allDay: true,
+    });
+    const [, query] = store.queryDocs.mock.calls[0];
+    expect(query).toContain('c.endDate >= @fromDay');
   });
 
   it('certifications: expiration and renewal dates, each its own item', async () => {

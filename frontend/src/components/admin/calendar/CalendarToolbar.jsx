@@ -28,7 +28,18 @@ export function kindFilterLook(kind, chosen) {
 }
 
 const VIEW_LABELS = { month: 'Month', week: 'Week', agenda: 'Agenda' };
-const STATUSES = ['scheduled', 'published', 'sent', 'failed', 'deadline'];
+/** Every status a Calendar item can carry, the four a talk can show included (#2162). */
+const STATUSES = [
+  'scheduled',
+  'published',
+  'sent',
+  'failed',
+  'deadline',
+  'approved',
+  'pending',
+  'declined',
+  'delivered',
+];
 /** The owner's alerts have statuses of their own, offered where alerts can be shown. */
 const ALERT_STATUSES = ['open', 'snoozed', 'done'];
 
