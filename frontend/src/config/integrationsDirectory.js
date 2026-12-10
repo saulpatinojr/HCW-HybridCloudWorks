@@ -69,6 +69,14 @@ export const DIRECTORY = Object.freeze([
     docsUrl: 'https://resend.com/docs',
   },
   {
+    id: 'speaking-email-intake',
+    category: 'communication',
+    summary: 'A shared secret your inbound mail service sends with each forwarded speaking email.',
+    powers:
+      'New speaking opportunities and acceptances, by email, from the senders listed on Speaking → Settings.',
+    docsUrl: null,
+  },
+  {
     id: 'podbean',
     category: 'communication',
     summary: 'Podcast hosting and distribution.',

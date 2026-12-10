@@ -9,7 +9,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createSenderHandlers, AUDIT_ACTIONS } from './sender-handlers.js';
-import { createIntakeHandler, EVENTS_WINDOW, INTAKE_AUDIT_ACTIONS, INTAKE_SECRET_HEADER } from './intake-handler.js';
+import { createIntakeHandler, EVENTS_WINDOW, INTAKE_AUDIT_ACTIONS, INTAKE_SECRET_HEADER, intakeSecretMatches } from './intake-handler.js';
 import { SENDERS_DOC_ID, isAllowedSender } from './senders.js';
 import { REVIEW_REASONS, decideIntake, intakeDocId, matchingEvents, readsAsAcceptance } from './intake.js';
 import { RECEIPT, receiptMessage } from './receipt.js';
@@ -235,6 +235,16 @@ describe('the intake endpoint', () => {
     const unset = await intakeSetup({ senders: LISTED, env: {} });
     expect((await unset.post({ from: 'organizer@example.net' })).status).toBe(503);
     expect(store.docs('speakerevents')).toEqual([]);
+  });
+
+  it('compares the secret without throwing on any header value', async () => {
+    expect(intakeSecretMatches(SECRET, SECRET)).toBe(true);
+    expect(intakeSecretMatches('', SECRET)).toBe(false);
+    expect(intakeSecretMatches(SECRET.slice(1), SECRET)).toBe(false);
+    // Same number of characters, more bytes: still a plain refusal.
+    expect(intakeSecretMatches('\u00e9'.repeat(SECRET.length), SECRET)).toBe(false);
+    const { post } = await intakeSetup({ senders: LISTED });
+    expect((await post({ from: 'organizer@example.net' }, { [INTAKE_SECRET_HEADER]: '\u00e9'.repeat(SECRET.length) })).status).toBe(401);
   });
 
   it('a sender not on the list creates nothing but one audit row, and answers without an error', async () => {

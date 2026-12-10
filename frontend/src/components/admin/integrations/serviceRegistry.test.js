@@ -40,6 +40,8 @@ describe('the service registry', () => {
       'Resend',
       'Linkie',
       'Telegram',
+      // #2163: the shared secret the inbound mail service sends.
+      'Speaking email intake',
       'Podbean',
       'StreamYard On-Air',
       'YouTube',
@@ -349,7 +351,12 @@ describe('the service registry', () => {
     const untestable = SERVICES.filter(
       (service) => !service.test && (service.secrets ?? []).length > 0
     );
-    expect(untestable.map((service) => service.name)).toEqual(['Azure AI Speech']);
+    // #2163 added the Speaking email intake: its secret is a value the owner
+    // makes, and only the mail service that sends it can prove it matches.
+    expect(untestable.map((service) => service.name)).toEqual([
+      'Speaking email intake',
+      'Azure AI Speech',
+    ]);
     for (const service of untestable) {
       expect(service.untestedReason, `${service.name} says nothing`).toMatch(/\w{10,}/);
     }

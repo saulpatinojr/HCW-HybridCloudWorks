@@ -8,8 +8,9 @@
  *
  * WHO MAY CALL IT. No signed-in user: the caller is a service, so it proves
  * itself with a shared secret in the `x-hcw-intake-secret` header, compared
- * in constant time (telegram/bot.js secretMatches), the same way the Telegram
- * webhook checks its secret. The value lives in Key Vault as
+ * in constant time over SHA-256 digests of both values, so neither the
+ * length nor any character of the stored value can be learned from timing,
+ * and no header value can make the comparison throw. The value lives in Key Vault as
  * SPEAKING-INTAKE-SECRET (setting SPEAKING_INTAKE_SECRET) and never in code.
  * With no value set the route answers 503 and does nothing.
  *
@@ -35,11 +36,12 @@
  * Logs and audit rows carry no address, subject or body; an audit row names
  * the talk it wrote by its id, as the speaker-event saves do.
  */
+import { createHash, timingSafeEqual } from 'node:crypto';
+
 import { recordMutationAudit } from '../audit.js';
 import { readKey } from '../ai/router.js';
 import { isAlreadyExists, isLostWriteRace } from '../cosmos-precondition.js';
 import { readJsonBodyWithin } from '../http/bounded-body.js';
-import { secretMatches } from '../telegram/bot.js';
 import { REVIEW_REASONS, decideIntake, intakeDocId, isOpenStatus, matchingEvents } from './intake.js';
 import { LIMITS, newTalk, parseIntakeBody } from './intake-email.js';
 import { defaultCreateResend, sendReceipt } from './receipt.js';
@@ -82,13 +84,21 @@ const FALLBACK_DECISIONS = Object.freeze({
   renamed: (event) => reviewFor('The talk it named was renamed while the email was being taken in.', event),
 });
 
+const digest = (value) => createHash('sha256').update(String(value), 'utf8').digest();
+
+/** Whether the presented secret is the stored one, in constant time. */
+export function intakeSecretMatches(presented, expected) {
+  if (typeof presented !== 'string' || !presented || !expected) return false;
+  return timingSafeEqual(digest(presented), digest(expected));
+}
+
 /** The answer that refuses the caller, or null when its secret matches. */
 function refuseCaller(request, env) {
   const expected = readKey(env, INTAKE_SECRET_SETTING);
   if (!expected) {
     return privateJson(503, { ok: false, error: 'Email intake is not set up: no intake secret is stored.' });
   }
-  if (!secretMatches(request.headers?.get?.(INTAKE_SECRET_HEADER) ?? '', expected)) {
+  if (!intakeSecretMatches(request.headers?.get?.(INTAKE_SECRET_HEADER) ?? '', expected)) {
     return privateJson(401, { ok: false, error: 'The intake secret is missing or wrong.' });
   }
   return null;
