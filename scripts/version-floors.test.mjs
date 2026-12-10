@@ -712,6 +712,18 @@ describe('pins allowed below their floor for a while', () => {
     expect(() => run([pin], '2026-02-30')).toThrow(/needs today/);
   });
 
+  it('excuses only the floor: a pin that breaks its platform ceiling is still reported', () => {
+    // Frozen floors hold functions/ at Node.js 24 (floor 24.19.0); 26 breaks that ceiling, and 24.18.0 is below its floor.
+    const nodeWhere = '.github/workflows/deploy-functions.yml > deploy > Setup Node.js';
+    for (const version of ['26', '24.18.0']) {
+      const nodePin = { file: 'f', line: 1, where: nodeWhere, kind: 'node', raw: version, version };
+      const entry = { where: nodeWhere, kind: 'node', version, until: '2026-10-31', reason: 'an example reason' };
+      const found = findViolations(floors, { pins: [nodePin], problems: [] }, { pinExceptions: [entry], today: '2026-10-01' });
+      // Leave out the ceiling's own selectors, which report themselves when no other Node.js pin is present.
+      expect(found.filter((f) => !f.where.startsWith('kinds.')).map((f) => f.where), version).toEqual([nodeWhere, `PIN_EXCEPTIONS > ${nodeWhere}`]);
+    }
+  });
+
   it('refuses two entries for the same pin and version, whichever comes first', () => {
     const expired = { ...exception, until: '2026-09-30' };
     expect(() => run([pin], '2026-10-01', [exception, expired])).toThrow(/two exceptions name/);

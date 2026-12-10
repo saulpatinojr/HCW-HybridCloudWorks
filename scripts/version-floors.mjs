@@ -71,17 +71,30 @@ export function isCalendarDate(value) {
 const exceptionFor = (pin, exceptions) =>
   exceptions.find((e) => e.where === pin.where && e.kind === pin.kind && e.version === pin.version);
 
-/** Exceptions that matched no failing pin: their pin moved, was renamed or now meets its floor. */
+/**
+ * True only when the floor is this pin's one problem: an exact version below
+ * its kind's floor, under no platform ceiling, that would pass if it were the
+ * floor. An exception excuses that and nothing else, so a ceiling breach or an
+ * unreadable pin is still reported however an entry names it.
+ */
+function onlyBelowFloor(pin, floors) {
+  const kind = floors.kinds[pin.kind];
+  if (!kind || pin.version === undefined || pin.range !== undefined || pin.constraint !== undefined) return false;
+  if (ceilingFor(pin, floors) || !parseVersion(pin.version) || meetsFloor(pin.version, kind.floor)) return false;
+  return judge({ ...pin, version: kind.floor }, floors) === null;
+}
+
+/** Exceptions that matched no pin whose only problem is its floor: it moved, was renamed or now meets its floor. */
 function staleExceptions(exceptions, pins, floors) {
   return exceptions
-    .filter((e) => !pins.some((p) => exceptionFor(p, [e]) && judge(p, floors) !== null))
+    .filter((e) => !pins.some((p) => exceptionFor(p, [e]) && onlyBelowFloor(p, floors)))
     .map((e) => ({
       file: 'scripts/version-floors.mjs',
       line: 0,
       where: `PIN_EXCEPTIONS > ${e.where}`,
       kind: e.kind,
       raw: e.version,
-      message: `the exception for ${e.where} at ${e.version} is no longer needed (the pin moved, was renamed or meets its floor); delete it`,
+      message: `the exception for ${e.where} at ${e.version} is no longer needed (the pin moved, was renamed or meets its floor), or its pin fails for a reason an exception cannot excuse; delete it`,
     }));
 }
 
@@ -262,7 +275,7 @@ function pinFinding(pin, floors, enginesExempt, exceptions, today) {
   }
   const message = judge(pin, floors);
   if (!message) return null;
-  const exception = exceptionFor(pin, exceptions);
+  const exception = onlyBelowFloor(pin, floors) ? exceptionFor(pin, exceptions) : undefined;
   if (!exception) return { ...pin, message };
   if (today <= exception.until) return null;
   return { ...pin, message: `${message}; its exception in PIN_EXCEPTIONS expired after ${exception.until}: move the pin, or renew the exception with a new date and reason` };
