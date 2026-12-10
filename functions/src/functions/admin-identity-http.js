@@ -64,6 +64,14 @@ httpRoute('deleteSpeakerEvent', {
   handler: (request, context) => handlers().deleteSpeakerEvent(request, context),
 });
 
+// Talks from a calendar file (.ics), editor (#2162). Not on the agent keys' list.
+httpRoute('importSpeakerEventsIcs', {
+  methods: ['POST'],
+  authLevel: 'anonymous',
+  route: 'importSpeakerEventsIcs',
+  handler: (request, context) => handlers().importSpeakerEventsIcs(request, context),
+});
+
 httpRoute('cmsAdmins', {
   methods: ['GET'],
   authLevel: 'anonymous',

@@ -114,6 +114,19 @@ function SourceWarning({ warnings }) {
   );
 }
 
+/** Said when the server still answers in its shape from before #2162. */
+export const OLDER_SERVER_NOTE =
+  'The server has not been updated for talks yet, so a talk over several days shows on its first day only. This fixes itself after the next server deploy.';
+
+function OlderServerNote({ items }) {
+  if (!items.some((item) => item.meta?.olderServer)) return null;
+  return (
+    <p role="status" className="rounded-md border px-3 py-2 text-xs text-muted-foreground">
+      {OLDER_SERVER_NOTE}
+    </p>
+  );
+}
+
 /** The ScheduleDialog keyed on its content and day, so a new request starts a fresh form. */
 function CalendarScheduleDialog({ dialog, unscheduled, items, busy, onSubmit, onClose }) {
   return (
@@ -220,6 +233,7 @@ export default function SharedCalendar({
       />
 
       <SourceWarning warnings={read.warnings} />
+      <OlderServerNote items={read.items} />
 
       <CalendarContent
         read={read}

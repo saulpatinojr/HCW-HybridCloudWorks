@@ -7,7 +7,7 @@
 import { useCallback, useMemo } from 'react';
 import { getJSON } from '@/lib/api';
 import useGuardedLoad from '@/components/admin/speaking-events/useGuardedLoad';
-import { rangeFor } from './calendarModel';
+import { fromOlderServer, rangeFor } from './calendarModel';
 
 const EMPTY = Object.freeze({ items: [], warnings: [] });
 const describeError = (err) => err?.message || 'The calendar could not be read.';
@@ -47,7 +47,8 @@ export default function useCalendarItems({
       calendarRoute(range.from, range.to, kindsKey ? kindsKey.split(',') : null)
     );
     return {
-      items: Array.isArray(res?.items) ? res.items : [],
+      // A server not yet deployed with #2162 is read in today's shape.
+      items: Array.isArray(res?.items) ? res.items.map(fromOlderServer) : [],
       warnings: Array.isArray(res?.warnings) ? res.warnings : [],
     };
   }, [range, kindsKey]);

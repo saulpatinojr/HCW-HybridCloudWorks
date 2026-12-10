@@ -217,6 +217,7 @@
     "getStreamYardStatus",
     "healthCheck",
     "heartbeatLabAgent",
+    "importSpeakerEventsIcs",
     "linkieProxy",
     "listElevenLabsVoices",
     "listNewsletters",

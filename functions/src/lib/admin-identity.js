@@ -38,6 +38,7 @@ import { actorName } from './auth/actor-name.js';
 import { json } from './http/admin-handler.js';
 import { errorResponse, errorFacts } from './http/error-response.js';
 import { createSpeakerEventHandlers } from './admin-identity/speaker-events.js';
+import { createSpeakerEventImportHandlers } from './admin-identity/speaker-event-import.js';
 import {
   deactivateAdmin,
   getPermissionsForRole,
@@ -448,5 +449,7 @@ export function createAdminIdentityHandlers({
     deactivateAdmin: (request, context) => deactivateAdmin(ctx, request, context),
     resetBootstrapState: (request, context) => resetBootstrapState(ctx, request, context),
     ...createSpeakerEventHandlers(ctx),
+    // POST importSpeakerEventsIcs: talks from a calendar file (#2162).
+    ...createSpeakerEventImportHandlers(ctx),
   };
 }
