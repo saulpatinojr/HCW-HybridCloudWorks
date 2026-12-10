@@ -22,6 +22,7 @@ import {
   compareVersions,
   findViolations,
   formatFindings,
+  isCalendarDate,
   judge,
   loadFloors,
   majorMinorFloor,
@@ -708,12 +709,21 @@ describe('pins allowed below their floor for a while', () => {
 
   it('needs today, because the check reads no clock', () => {
     expect(() => run([pin], undefined)).toThrow(/needs today/);
+    expect(() => run([pin], '2026-02-30')).toThrow(/needs today/);
+  });
+
+  it('refuses a last day that does not exist, rather than comparing it as text', () => {
+    for (const until of ['2027-02-31', '2026-13-01', '2026-10-1', '20261031', undefined]) {
+      expect(() => run([pin], '2026-10-01', [{ ...exception, until }]), String(until)).toThrow(/not a real YYYY-MM-DD date/);
+    }
+    expect(isCalendarDate('2028-02-29')).toBe(true);
+    expect(isCalendarDate('2027-02-29')).toBe(false);
   });
 
   it('gives every live entry an exact version, a last day and a reason', () => {
     for (const e of PIN_EXCEPTIONS) {
       expect(parseVersion(e.version), JSON.stringify(e)).toBeTruthy();
-      expect(e.until).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(isCalendarDate(e.until), e.until).toBe(true);
       expect(e.reason.length).toBeGreaterThan(40);
       expect(Object.keys(floors.kinds)).toContain(e.kind);
     }

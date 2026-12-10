@@ -60,6 +60,13 @@ export const PIN_EXCEPTIONS = [
   },
 ];
 
+/** A YYYY-MM-DD string naming a day that exists (2027-02-31 does not), so a string compare of two is a date compare. */
+export function isCalendarDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const day = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === value;
+}
+
 /** The exception that covers this exact pin, if any. */
 const exceptionFor = (pin, exceptions) =>
   exceptions.find((e) => e.where === pin.where && e.kind === pin.kind && e.version === pin.version);
@@ -268,9 +275,11 @@ function pinFinding(pin, floors, enginesExempt, exceptions, today) {
  * `today` (YYYY-MM-DD) is required with exceptions: this module reads no clock.
  */
 export function findViolations(floors, { pins, problems }, { enginesExempt = {}, pinExceptions = [], today } = {}) {
-  if (pinExceptions.length && !/^\d{4}-\d{2}-\d{2}$/.test(today ?? '')) {
-    throw new Error('findViolations: pinExceptions needs today as YYYY-MM-DD');
+  if (pinExceptions.length && !isCalendarDate(today)) {
+    throw new Error('findViolations: pinExceptions needs today as a real YYYY-MM-DD date');
   }
+  const badDate = pinExceptions.find((e) => !isCalendarDate(e.until));
+  if (badDate) throw new Error(`findViolations: the exception for ${badDate.where} has until "${badDate.until}", not a real YYYY-MM-DD date`);
   return [
     ...pins.map((pin) => pinFinding(pin, floors, enginesExempt, pinExceptions, today)).filter(Boolean),
     ...problems,
