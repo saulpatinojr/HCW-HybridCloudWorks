@@ -34,12 +34,23 @@ export const IMPORT_WRITE_ATTEMPTS = 3;
 /** The status a new imported talk starts with: an idea, PENDING on the Calendar. */
 export const IMPORTED_STATUS = 'idea';
 
+/** The name a new talk gets when its event has no title (SUMMARY). A re-import never writes it. */
+export const UNTITLED_EVENT = 'Untitled event';
+
 /** One write: create the record, or update the file's fields on the one stored. */
 async function tryImportWrite(store, { docId, fields, stamps, created }) {
   const existing = await store.readDoc('speakerevents', docId, docId);
   try {
     if (!existing) {
-      const doc = { id: docId, ...fields, status: IMPORTED_STATUS, display: false, ...stamps, ...created };
+      const doc = {
+        id: docId,
+        eventName: UNTITLED_EVENT,
+        ...fields,
+        status: IMPORTED_STATUS,
+        display: false,
+        ...stamps,
+        ...created,
+      };
       await store.createDoc('speakerevents', doc);
       return { existing: null, written: doc, outcome: 'created' };
     }
@@ -91,7 +102,7 @@ async function importEvent(ctx, event, { user, context, stamps, created }) {
     row: {
       docId: event.docId,
       outcome: write.outcome,
-      eventName: checked.fields.eventName,
+      eventName: write.written.eventName ?? write.existing?.eventName ?? null,
       date: checked.fields.date ?? null,
       startsAt: event.startsAt,
       timeZone: event.timeZone,

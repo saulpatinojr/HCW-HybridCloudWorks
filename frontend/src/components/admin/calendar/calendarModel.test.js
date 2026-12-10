@@ -16,6 +16,7 @@ import {
   isUnscheduled,
   itemDayKey,
   itemDayKeys,
+  fromOlderServer,
   MAX_SPAN_DAYS,
   itemStatus,
   kindMeta,
@@ -76,6 +77,34 @@ describe('days and windows', () => {
     expect(itemDayKeys({ ...talk, end: 'garbage' })).toEqual(['2026-10-30']);
     // A range longer than any talk is cut at the cap.
     expect(itemDayKeys({ ...talk, end: '2030-01-01T00:00:00.000Z' })).toHaveLength(MAX_SPAN_DAYS);
+  });
+
+  it('reads a speaking item from a server deployed before #2162 in the current shape', () => {
+    const talk = item({
+      id: 'speaking:e1',
+      kind: 'speaking',
+      allDay: true,
+      status: 'accepted',
+      meta: {},
+    });
+    expect(fromOlderServer(talk)).toMatchObject({
+      status: 'approved',
+      meta: { olderServer: true },
+    });
+    expect(fromOlderServer({ ...talk, status: 'idea' }).status).toBe('pending');
+    expect(fromOlderServer({ ...talk, status: 'scheduled' }).status).toBe('pending');
+    expect(fromOlderServer({ ...talk, status: 'hidden' })).toMatchObject({
+      status: 'pending',
+      meta: { hidden: true },
+    });
+    expect(fromOlderServer({ ...talk, status: 'delivered' }).status).toBe('delivered');
+    const cfp = { ...talk, id: 'speaking:e1:cfp', status: 'deadline', meta: { deadline: 'cfp' } };
+    expect(fromOlderServer(cfp)).toMatchObject({ kind: 'cfp-deadline', status: 'deadline' });
+    // The current server's items, and every other kind, pass through unchanged.
+    const current = { ...talk, status: 'approved', meta: { label: 'APPROVED' } };
+    expect(fromOlderServer(current)).toBe(current);
+    const content = item({ kind: 'content', status: 'scheduled' });
+    expect(fromOlderServer(content)).toBe(content);
   });
 
   it('a month grid starts on the Sunday before the first and covers the last day', () => {

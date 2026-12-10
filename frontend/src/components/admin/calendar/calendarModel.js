@@ -234,6 +234,31 @@ export function rangeLabel(view, cursor) {
   return `${short.format(from)} – ${short.format(addDays(to, -1))}, ${to.getFullYear()}`;
 }
 
+/** A talk status from a server deployed before #2162, as the Calendar now names it. */
+const OLDER_TALK_STATUS = Object.freeze({
+  accepted: 'approved',
+  declined: 'declined',
+  delivered: 'delivered',
+});
+
+/**
+ * A speaking item read from a server deployed before #2162, in the shape the
+ * current server sends, so the page works the same against either. That
+ * server sent a talk's CFP deadline as kind `speaking` (marked by
+ * `meta.deadline`) and the talk's stored status as it was; the current server
+ * sends kind `cfp-deadline`, the Approved/Pending words and `meta.label`,
+ * which is how an item from the older server is told apart. Such an item is
+ * marked `meta.olderServer`, so the page can say what still waits for the
+ * server deploy (a talk over several days is on its first day only).
+ */
+export function fromOlderServer(item) {
+  if (item?.kind !== 'speaking' || item.meta?.label) return item;
+  const meta = { ...(item.meta || {}), olderServer: true };
+  if (meta.deadline === 'cfp') return { ...item, kind: 'cfp-deadline', allDay: true, meta };
+  meta.hidden = item.status === 'hidden';
+  return { ...item, status: OLDER_TALK_STATUS[item.status] || 'pending', meta };
+}
+
 /** The most days one item is drawn on; a longer range is a bad record, not a talk. */
 export const MAX_SPAN_DAYS = 62;
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;

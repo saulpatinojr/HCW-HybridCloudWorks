@@ -106,6 +106,45 @@ describe('POST importSpeakerEventsIcs', () => {
     expect(audits).toEqual(['speaker_event_imported', 'speaker_event_imported']);
   });
 
+  it('a re-import of an event with no title and no end keeps the stored title and last day', async () => {
+    const store = memoryStore();
+    const h = handlersFor(store);
+    await h.importSpeakerEventsIcs(post({ ics: ics('Example Conference') }), context);
+    const docId = icsDocId('example-conference@example.com');
+    const bare = [
+      'BEGIN:VCALENDAR',
+      'BEGIN:VEVENT',
+      'UID:example-conference@example.com',
+      'DTSTART;VALUE=DATE:20300914',
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n');
+    const again = await h.importSpeakerEventsIcs(post({ ics: bare }), context);
+    expect(parse(again)).toMatchObject({ created: 0, updated: 1 });
+    expect(parse(again).events[0].eventName).toBe('Example Conference');
+    expect(store.containers.get('speakerevents').get(docId)).toMatchObject({
+      eventName: 'Example Conference',
+      date: '2030-09-14',
+      endDate: '2030-09-15',
+    });
+  });
+
+  it('a new event with no title is named Untitled event', async () => {
+    const store = memoryStore();
+    const bare = [
+      'BEGIN:VCALENDAR',
+      'BEGIN:VEVENT',
+      'UID:example-untitled@example.com',
+      'DTSTART;VALUE=DATE:20300914',
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n');
+    const res = await handlersFor(store).importSpeakerEventsIcs(post({ ics: bare }), context);
+    expect(parse(res).events[0].eventName).toBe('Untitled event');
+    const docId = icsDocId('example-untitled@example.com');
+    expect(store.containers.get('speakerevents').get(docId).eventName).toBe('Untitled event');
+  });
+
   it('a different UID is a second record', async () => {
     const store = memoryStore();
     const h = handlersFor(store);

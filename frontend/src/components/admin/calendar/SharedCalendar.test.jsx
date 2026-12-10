@@ -9,7 +9,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
-import SharedCalendar from './SharedCalendar';
+import SharedCalendar, { OLDER_SERVER_NOTE } from './SharedCalendar';
 
 const getJSON = vi.fn();
 const postJSON = vi.fn();
@@ -128,6 +128,25 @@ describe('reading', () => {
     expect(new Date(params.get('to')) > new Date(2026, 9, 31)).toBe(true);
     expect(params.get('kinds')).toBeNull();
     expect(screen.getByText(/Times in /)).toBeInTheDocument();
+  });
+
+  it('says plainly when the server has not been deployed with the talk changes yet (#2162)', async () => {
+    render(<SharedCalendar today={TODAY} />);
+    // The fixture's talk is in the older server's shape (no meta.label).
+    expect(await screen.findByText(OLDER_SERVER_NOTE)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Speaking: KubeCon, All day/ })).toBeInTheDocument();
+  });
+
+  it('shows no note once the server sends talks in the current shape', async () => {
+    const current = ITEMS.map((entry) =>
+      entry.kind === 'speaking'
+        ? { ...entry, status: 'approved', meta: { label: 'APPROVED', talkStatus: 'accepted' } }
+        : entry
+    );
+    getJSON.mockResolvedValue({ ok: true, items: current, warnings: [] });
+    render(<SharedCalendar today={TODAY} />);
+    await screen.findByRole('button', { name: /Speaking: KubeCon/ });
+    expect(screen.queryByText(OLDER_SERVER_NOTE)).not.toBeInTheDocument();
   });
 
   it('filters by kind client-side, and moves to the next month with a new read', async () => {

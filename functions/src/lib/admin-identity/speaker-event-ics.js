@@ -87,7 +87,9 @@ export function speakerEventFromVevent(event) {
   const limits = SPEAKER_EVENT_TEXT_LIMITS;
   const url = event.URL ? event.URL.value.trim() : '';
   const data = {
-    eventName: clip(event.SUMMARY?.value, limits.eventName) || 'Untitled event',
+    // No title in the event writes none: a new talk is named by the import,
+    // and a re-import keeps the title already stored.
+    eventName: clip(event.SUMMARY?.value, limits.eventName),
     location: clip(event.LOCATION?.value, limits.location),
     description: clip(event.DESCRIPTION?.value, limits.description),
     eventUrl: url && isHttpUrl(url) && url.length <= URL_MAX_CHARS ? url : undefined,
