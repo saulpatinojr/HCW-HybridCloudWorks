@@ -204,8 +204,15 @@ and
    Anything else means an input is missing or differs from the workspace's
    (most often an override in `TF_AZURE_TFVARS_JSON`): fix the input and plan
    again. Do not apply until the plan is clean.
-7. Repeat steps 2 to 6 for `infra-lab`, with the
-   [hcw-lab workspace's settings](https://app.terraform.io/app/hcw/workspaces/hcw-lab/settings/general).
+7. **Repeat steps 2, 4 and 6 for the lab**, changing three things (step 3
+   already filled both roots' inputs, and step 5 is done once):
+   - step 2: lock **hcw-lab** instead, from
+     [hcw-lab's settings](https://app.terraform.io/app/hcw/workspaces/hcw-lab/settings/general)
+     (**Lock hcw-lab**);
+   - step 4: choose root **`infra-lab`**; the line to expect reads
+     `Copied: the infra-lab state in the account matches HCP Terraform's (same lineage, resources and outputs).`;
+   - step 6: choose root **`infra-lab`**; the summary should say
+     **No changes.** (there is no expected-plan report for the lab).
 8. **Tell the session.** It opens the cutover pull request, which points
    `backend.tf` at the state account for good, moves the workflows that
    read HCP Terraform to GitHub's runs, and updates the documentation and

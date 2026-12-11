@@ -95,7 +95,7 @@ echo '   Locked.'
 echo "2. Reading the ${root} state from HCP Terraform"
 rm -f "${root}/backend_override.tf"
 quiet "$dir/init-cloud.log" terraform -chdir="$root" init -input=false -no-color
-terraform -chdir="$root" state pull > "$dir/source.tfstate"
+bash "$here/terraform-github.sh" pull "$root" "$dir/source.tfstate" "$dir/pull-source.log"
 if ! jq -e '.lineage and (.serial | type == "number")' "$dir/source.tfstate" > /dev/null 2>&1; then
   echo 'What HCP Terraform returned is not a state with a lineage and a serial. Nothing was written.' >&2
   exit 1
@@ -113,7 +113,7 @@ bash "$here/terraform-github.sh" backend "$root"
 # anything; the move is the explicit push below.
 quiet "$dir/init-azure.log" terraform -chdir="$root" init -input=false -no-color -reconfigure
 
-terraform -chdir="$root" state pull > "$dir/before.tfstate"
+bash "$here/terraform-github.sh" pull "$root" "$dir/before.tfstate" "$dir/pull-before.log"
 if is_empty "$dir/before.tfstate"; then
   echo '   The account has no state for this root yet (only the empty one Terraform makes).'
 else
@@ -135,7 +135,7 @@ echo '4. Writing it'
 quiet "$dir/push.log" terraform -chdir="$root" state push "$dir/source.tfstate"
 
 echo '5. Reading it back'
-terraform -chdir="$root" state pull > "$dir/after.tfstate"
+bash "$here/terraform-github.sh" pull "$root" "$dir/after.tfstate" "$dir/pull-after.log"
 echo "   State account: $(describe "$dir/after.tfstate")"
 if [ "$(jq -r .lineage "$dir/after.tfstate")" != "$(jq -r .lineage "$dir/source.tfstate")" ] \
   || [ "$(jq -r .serial "$dir/after.tfstate")" -lt "$(jq -r .serial "$dir/source.tfstate")" ]; then

@@ -119,6 +119,11 @@ describe('the summary', () => {
     expect(text).not.toMatch(/0000-000000000001|example\.com/);
   });
 
+  it('escapes a backslash before the pipe it protects', () => {
+    const text = markdown(planChanges(plan(change('a.b["x\\\\|y"]', ['create']))));
+    expect(text).toContain('a.b["x\\\\\\\\\\|y"]');
+  });
+
   it('says so when nothing changes', () => {
     expect(markdown([])).toContain('No changes.');
   });

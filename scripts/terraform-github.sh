@@ -12,6 +12,9 @@
 #   terraform-github.sh apply <root> <dir>    apply <dir>/tfplan, quietly
 #   terraform-github.sh errors <log>          print a Terraform log's Error:
 #                                             lines, ids and addresses masked
+#   terraform-github.sh pull <root> <file> <log>
+#                                             read the state into <file>, or
+#                                             stop with masked Error: lines
 #
 # <root> is `infra` or `infra-lab`; <dir> is an absolute path (the runner's
 # temporary folder), because Terraform runs with -chdir=<root>. Run from the
@@ -77,6 +80,18 @@ print_errors() {
     -e 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/<email>/g'
 }
 
+# Read <root>'s state into <file>. A failed read (sign-in, network, a held
+# lease) stops here with its Error: lines masked, rather than being taken
+# for "no state".
+pull_state() {
+  local root="$1" file="$2" log="$3"
+  if ! terraform -chdir="$root" state pull > "$file" 2> "$log"; then
+    print_errors "$log"
+    echo "Could not read the ${root} state; nothing was changed." >&2
+    return 1
+  fi
+}
+
 # Hand this root's inputs to Terraform. The workflow passes every GitHub
 # environment secret and variable the two roots use under the names below
 # (never as TF_VAR_ names, so one root's token can never reach the other's
@@ -120,6 +135,15 @@ load_inputs() {
   fi
   if [ -z "$tfvars" ] || ! printf '%s' "$tfvars" | jq -e 'type == "object"' > /dev/null 2>&1; then
     echo "The ${root} inputs variable is missing or is not a JSON object (TF_AZURE_TFVARS_JSON for infra, TF_LAB_TFVARS_JSON for infra-lab)." >&2
+    return 1
+  fi
+  # A *.auto.tfvars.json file outranks TF_VAR_ values, so a key there that
+  # names one of the secret inputs would quietly replace the secret. Refuse.
+  local names clash
+  names="$(for pair in "${required[@]}" "${optional[@]}"; do printf '%s\n' "${pair%%=*}"; done | jq -R . | jq -s .)"
+  clash="$(printf '%s' "$tfvars" | jq -r --argjson names "$names" '[keys[] | select(. as $k | $names | index($k))] | join(" ")')"
+  if [ -n "$clash" ]; then
+    echo "The ${root} inputs variable sets ${clash}, which must come from its secret instead. Remove it from the JSON; nothing was loaded." >&2
     return 1
   fi
   printf '%s' "$tfvars" > "${root}/github.auto.tfvars.json"
@@ -174,10 +198,13 @@ main() {
       # state is copied in (terraform-state-copy.yml), refuse. "Empty" is
       # "no resources", not "no lineage": the azurerm backend writes an
       # empty state with a lineage of its own the first time it is reached.
-      if ! terraform -chdir="$root" state pull 2> /dev/null | jq -e '((.resources // []) | length) > 0' > /dev/null 2>&1; then
+      pull_state "$root" "$dir/current.tfstate" "$dir/pull.log"
+      if ! jq -e '((.resources // []) | length) > 0' "$dir/current.tfstate" > /dev/null 2>&1; then
+        rm -f "$dir/current.tfstate"
         echo "The state account holds no state for ${root}. Copy it first (terraform-state-copy.yml); nothing was planned." >&2
         return 1
       fi
+      rm -f "$dir/current.tfstate"
       run_quiet "$dir/plan.log" terraform -chdir="$root" plan -input=false -no-color -lock-timeout=5m -out="$dir/tfplan"
       echo 'terraform plan: done'
       terraform -chdir="$root" show -json "$dir/tfplan" > "$dir/plan.json"
@@ -191,8 +218,12 @@ main() {
       [ -n "$root" ] || { echo 'usage: terraform-github.sh errors <log>' >&2; return 2; }
       print_errors "$root"
       ;;
+    pull)
+      [ -n "$root" ] && [ -n "$dir" ] && [ -n "${4:-}" ] || { echo 'usage: terraform-github.sh pull <root> <file> <log>' >&2; return 2; }
+      pull_state "$root" "$dir" "$4"
+      ;;
     *)
-      echo 'usage: terraform-github.sh inputs|backend|plan|apply <root> [dir] | errors <log>' >&2
+      echo 'usage: terraform-github.sh inputs|backend|plan|apply <root> [dir] | errors <log> | pull <root> <file> <log>' >&2
       return 2
       ;;
   esac

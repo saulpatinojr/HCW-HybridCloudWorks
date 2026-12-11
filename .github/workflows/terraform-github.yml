@@ -148,7 +148,9 @@ jobs:
   apply:
     name: Apply ${{ inputs.root }}
     needs: plan
-    if: inputs.apply && needs.plan.outputs.changes != '0' && github.ref == 'refs/heads/main'
+    # The switch is checked again here: turning TF_GITHUB_ENABLED off while an
+    # apply waits for approval stops that apply too.
+    if: vars.TF_GITHUB_ENABLED == 'true' && inputs.apply && needs.plan.outputs.changes != '0' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     environment: terraform-apply

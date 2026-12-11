@@ -142,7 +142,14 @@ export function counts(changes) {
 }
 
 function cell(text) {
-  return String(text).replace(GUID, '<guid>').replace(EMAIL, '<email>').replace(/\|/g, '\\|').replace(/`/g, "'");
+  // Backslash first, so the escape added for `|` cannot be undone by one
+  // already in the address.
+  return String(text)
+    .replace(GUID, '<guid>')
+    .replace(EMAIL, '<email>')
+    .replace(/\\/g, '\\\\')
+    .replace(/\|/g, '\\|')
+    .replace(/`/g, "'");
 }
 
 function describeChange(change) {

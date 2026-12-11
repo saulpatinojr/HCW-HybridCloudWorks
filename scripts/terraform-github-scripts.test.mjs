@@ -37,7 +37,8 @@ case "$1" in
   init) [ -f "\${FAKE_TF}/fail-init" ] && { echo "Error: init failed for \${SECRET_IN_LOG:-x}"; echo "  on main.tf line 3:"; echo "value \${SECRET_IN_LOG:-x}"; exit 1; }; echo "Initializing"; exit 0 ;;
   state)
     case "$2" in
-      pull) [ -f "$store" ] && cat "$store"; exit 0 ;;
+      pull) [ "$which" = azure ] && [ -f "\${FAKE_TF}/fail-pull" ] && { echo "Error: failed to get token for owner@example.com" >&2; echo "raw detail \${SECRET_IN_LOG:-x}" >&2; exit 1; }
+            [ -f "$store" ] && cat "$store"; exit 0 ;;
       push)
         new="$3"
         if [ -f "$store" ] && ! jq -e '(.resources | length) == 0 and ((.outputs // {}) | length) == 0' "$store" > /dev/null; then
@@ -174,6 +175,17 @@ describe('terraform-state-copy.sh', () => {
     expect(existsSync(join(fake, 'calls'))).toBe(false);
   });
 
+  it('stops before writing when the account cannot be read, and prints only a masked Error: line', () => {
+    writeFileSync(join(fake, 'cloud.tfstate'), state('lin-1', 7));
+    writeFileSync(join(fake, 'fail-pull'), '');
+    const r = run('terraform-state-copy.sh', ['infra', join(work, 'tmp-copy')], { ...copyEnv, SECRET_IN_LOG: SECRET });
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('Error: failed to get token for <email>');
+    expect(r.out).toMatch(/Could not read the infra state/);
+    expect(r.out).not.toContain(SECRET);
+    expect(readFileSync(join(fake, 'calls'), 'utf8')).not.toMatch(/push/);
+  });
+
   it('names a missing input and an unknown root', () => {
     expect(run('terraform-state-copy.sh', ['infra', join(work, 'x')], { ...copyEnv, TF_TOKEN_app_terraform_io: '' }).out).toMatch(/Missing: TF_TOKEN_app_terraform_io/);
     expect(run('terraform-state-copy.sh', ['prod', join(work, 'x')], copyEnv).code).toBe(2);
@@ -227,6 +239,14 @@ describe('terraform-github.sh', () => {
     const badJson = run('terraform-github.sh', ['inputs', 'infra'], { ...azureInputs, TF_AZURE_TFVARS_JSON: '[1]', GITHUB_ENV: envFile });
     expect(badJson.code).toBe(1);
     expect(badJson.out).toMatch(/not a JSON object/);
+    const override = run('terraform-github.sh', ['inputs', 'infra'], {
+      ...azureInputs,
+      TF_AZURE_TFVARS_JSON: '{"cloudflare_zone_id":"zone","cloudflare_api_token":"other","subscription_app":"x"}',
+      GITHUB_ENV: envFile,
+    });
+    expect(override.code).toBe(1);
+    expect(override.out).toMatch(/sets cloudflare_api_token subscription_app, which must come from its secret/);
+    expect(existsSync(join(work, 'infra', 'github.auto.tfvars.json'))).toBe(false);
     expect(readFileSync(envFile, 'utf8')).toBe('');
   });
 
@@ -245,6 +265,17 @@ describe('terraform-github.sh', () => {
     expect(r.out).toContain('Error: deleting /subscriptions/<guid>/x for <email>');
     expect(r.out).toContain('on main.tf line 3');
     expect(r.out).not.toContain('secret line');
+  });
+
+  it('refuses to plan when the state cannot be read, rather than calling it empty', () => {
+    writeFileSync(join(fake, 'azure.tfstate'), state('lin-1', 1));
+    writeFileSync(join(fake, 'fail-pull'), '');
+    const r = run('terraform-github.sh', ['plan', 'infra', join(work, 'tmp-plan')], { SECRET_IN_LOG: SECRET });
+    expect(r.code).toBe(1);
+    expect(r.out).toMatch(/Could not read the infra state/);
+    expect(r.out).not.toMatch(/holds no state/);
+    expect(r.out).not.toContain(SECRET);
+    expect(readFileSync(join(fake, 'calls'), 'utf8')).not.toMatch(/ plan /);
   });
 
   it('plans to the folder given and prints only Error: lines when Terraform fails', () => {
@@ -291,8 +322,10 @@ describe('the two workflows', () => {
     expect(users.sort()).toEqual(['terraform-github.yml', 'terraform-state-copy.yml']);
   });
 
-  it('stay switched off until TF_GITHUB_ENABLED, and the copy asks for COPY', () => {
-    expect(read('terraform-github.yml')).toContain("vars.TF_GITHUB_ENABLED == 'true'");
+  it('stay switched off until TF_GITHUB_ENABLED, on the apply as well as the plan, and the copy asks for COPY', () => {
+    const conditions = read('terraform-github.yml').match(/^ {4}if: .*$/gm);
+    expect(conditions).toHaveLength(2);
+    for (const line of conditions) expect(line).toContain("vars.TF_GITHUB_ENABLED == 'true'");
     expect(read('terraform-state-copy.yml')).toContain("inputs.confirm == 'COPY'");
   });
 
