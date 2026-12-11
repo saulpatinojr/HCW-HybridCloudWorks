@@ -173,17 +173,32 @@ if (-not $storage) {
         '--sku', 'Standard_GRS', '--kind', 'StorageV2', '--access-tier', 'Hot',
         '--allow-shared-key-access', 'false', '--allow-blob-public-access', 'false',
         '--min-tls-version', 'TLS1_2', '--https-only', 'true',
-        '--allow-cross-tenant-replication', 'false', '--allowed-copy-scope', 'AAD',
+        '--allow-cross-tenant-replication', 'false',
         '--tags') + $BootstrapTags) | Out-Null
-    # The portal's default for this account: Entra sign-in, since keys are off.
-    # `az storage account create` has no flag for it, so it is set as the ARM
-    # property (Microsoft Learn: authorize-data-operations-portal).
-    Invoke-Az @('storage', 'account', 'update', '-n', $StorageAccountName, '-g', $ResourceGroupName, '--set', 'defaultToOAuthAuthentication=true') | Out-Null
+    # Two settings are set as ARM properties rather than flags:
+    # defaultToOAuthAuthentication (the portal's default sign-in; create has no
+    # flag for it, Microsoft Learn: authorize-data-operations-portal) and
+    # allowedCopyScope (its --allowed-copy-scope flag needs the storage-preview
+    # extension, Microsoft Learn: security-restrict-copy-operations).
+    Invoke-Az @('storage', 'account', 'update', '-n', $StorageAccountName, '-g', $ResourceGroupName, '--set', 'defaultToOAuthAuthentication=true', '--set', 'allowedCopyScope=AAD') | Out-Null
     Write-Act "Created $StorageAccountName"
   } else {
     Write-Act "Would create $StorageAccountName"
   }
 } else {
+  # An account that is not the one this script makes is never adopted: the
+  # role and the delete lock below would then land on the wrong thing.
+  $wrong = @()
+  if ($storage.sku.name -ne 'Standard_GRS') { $wrong += "replication is $($storage.sku.name), not Standard_GRS" }
+  if ($storage.kind -ne 'StorageV2') { $wrong += "kind is $($storage.kind), not StorageV2" }
+  if ($storage.location -ne $Location) { $wrong += "region is $($storage.location), not $Location" }
+  if (-not $storage.tags -or $storage.tags.managedBy -ne 'bootstrap-script') { $wrong += 'it has no managedBy=bootstrap-script tag' }
+  if ($wrong.Count -gt 0) {
+    Stop-WithGuidance "$StorageAccountName exists but does not look like the state account this script makes: $($wrong -join '; ')." @(
+      'Nothing was changed. Either pass another name with -StorageAccountName,',
+      'or tell the session which account should hold the state.'
+    )
+  }
   # Read back the settings that keep the state private, and put back any that
   # drifted. Nothing here widens access.
   $drift = @()
@@ -192,6 +207,8 @@ if (-not $storage) {
   if ($storage.minimumTlsVersion -ne 'TLS1_2') { $drift += @('--min-tls-version', 'TLS1_2') }
   if ($storage.enableHttpsTrafficOnly -ne $true) { $drift += @('--https-only', 'true') }
   if ($storage.allowCrossTenantReplication -ne $false) { $drift += @('--allow-cross-tenant-replication', 'false') }
+  if ($storage.allowedCopyScope -ne 'AAD') { $drift += @('--set', 'allowedCopyScope=AAD') }
+  if ($storage.defaultToOAuthAuthentication -ne $true) { $drift += @('--set', 'defaultToOAuthAuthentication=true') }
   if ($drift.Count -eq 0) {
     Write-Ok "$StorageAccountName exists with Entra-only, private settings"
   } elseif ($PSCmdlet.ShouldProcess($StorageAccountName, 'restore private settings')) {
@@ -221,8 +238,15 @@ if ($PSCmdlet.ShouldProcess($StorageAccountName, "versioning and $RetentionDays-
 # container-rm works through Azure Resource Manager, so it needs no data role
 # and no account key.
 $container = Invoke-Az @('storage', 'container-rm', 'show', '--storage-account', $StorageAccountName, '-g', $ResourceGroupName, '-n', $ContainerName, '-o', 'json') -AllowFailure
-if ($container) {
-  Write-Ok "Container $ContainerName (public access: $($container.publicAccess))"
+if ($container -and @('None', 'off', $null) -contains $container.publicAccess) {
+  Write-Ok "Container $ContainerName is private"
+} elseif ($container) {
+  if ($PSCmdlet.ShouldProcess($ContainerName, "turn off public access (now $($container.publicAccess))")) {
+    Invoke-Az @('storage', 'container-rm', 'update', '--storage-account', $StorageAccountName, '-g', $ResourceGroupName, '-n', $ContainerName, '--public-access', 'off') | Out-Null
+    Write-Act "Turned off public access on $ContainerName (was $($container.publicAccess))"
+  } else {
+    Write-Act "Would turn off public access on $ContainerName (now $($container.publicAccess))"
+  }
 } elseif ($PSCmdlet.ShouldProcess($ContainerName, 'create private container')) {
   Invoke-Az @('storage', 'container-rm', 'create', '--storage-account', $StorageAccountName, '-g', $ResourceGroupName, '-n', $ContainerName, '--public-access', 'off') | Out-Null
   Write-Act "Created container $ContainerName"
@@ -236,8 +260,13 @@ if ($container) {
 Write-Step 'Delete lock'
 $lockName = 'lock-tfstate-cannotdelete'
 $lock = Invoke-Az @('lock', 'show', '-n', $lockName, '-g', $ResourceGroupName, '--resource', $StorageAccountName, '--resource-type', 'Microsoft.Storage/storageAccounts', '-o', 'json') -AllowFailure
-if ($lock) {
-  Write-Ok "$lockName ($($lock.level))"
+if ($lock -and $lock.level -eq 'CanNotDelete') {
+  Write-Ok "$lockName (CanNotDelete)"
+} elseif ($lock) {
+  Stop-WithGuidance "$lockName exists with level $($lock.level), not CanNotDelete." @(
+    'A ReadOnly lock would block the state writes, and any other level does not stop a delete.',
+    'Nothing was changed. Remove that lock in the portal (the account''s Locks page) and run the script again.'
+  )
 } elseif ($PSCmdlet.ShouldProcess($StorageAccountName, 'add CanNotDelete lock')) {
   Invoke-Az @('lock', 'create', '-n', $lockName, '--lock-type', 'CanNotDelete', '-g', $ResourceGroupName, '--resource', $StorageAccountName, '--resource-type', 'Microsoft.Storage/storageAccounts', '--notes', 'Terraform state (ADR 0048). Remove only to retire the account.') | Out-Null
   Write-Act "Added $lockName"
