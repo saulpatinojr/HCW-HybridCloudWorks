@@ -1,0 +1,279 @@
+#requires -Version 7.0
+<#
+.SYNOPSIS
+  Creates the Azure Storage account that holds Terraform's state when Terraform
+  runs from GitHub Actions instead of HCP Terraform, and lets the GitHub
+  workflows sign in as the existing Terraform identity. #2171, ADR 0048.
+
+.DESCRIPTION
+  Terraform keeps a state file: its record of every resource it manages. Until
+  now that file has lived only inside HCP Terraform. ADR 0048 moves it to a
+  storage account in Azure and runs plan and apply from GitHub Actions. This
+  script builds the parts of that which Terraform cannot build for itself,
+  for the same reason scripts/bootstrap-terraform-oidc.ps1 exists: Terraform
+  must not manage the place its own state lives, or the identity it signs in
+  with. A bad plan could otherwise delete them and lock every future run out.
+
+  It does five things, each only when it is missing, and reports what it found:
+
+    1. A storage account in the bootstrap resource group (managedBy =
+       bootstrap-script): Entra sign-in only (shared keys switched off), no
+       anonymous access, TLS 1.2, geo-redundant.
+    2. Blob versioning and 30-day soft delete for blobs and containers, so an
+       overwritten or deleted state can be brought back.
+    3. One private container, `tfstate`. Each Terraform root is one blob in it
+       (`hcw-azure.tfstate`, `hcw-lab.tfstate`). The azurerm backend locks a
+       run with a blob lease, so two runs cannot write at once.
+    4. A CanNotDelete lock on the account.
+    5. On the Terraform identity (made by bootstrap-terraform-oidc.ps1):
+       "Storage Blob Data Contributor" on the container only, and federated
+       credentials for the GitHub environments `terraform-plan` and
+       `terraform-apply`, in both subject forms GitHub may present. The
+       identity gets no new Azure rights beyond the state container; it is the
+       same identity, with the same grants, that HCP Terraform signs in as.
+
+  Nothing here reads or prints a secret, and no account key is ever made
+  usable. Every write honours -WhatIf.
+
+  Public network access stays on, because GitHub-hosted runners have no fixed
+  addresses. Access is held by Entra sign-in instead: with shared keys off,
+  only an identity holding a data role on the container can read the state.
+
+.PARAMETER SubscriptionId
+  The subscription that holds the bootstrap resource group. Leave it out: the
+  script takes the one subscription in the signed-in tenant whose name
+  matches sub-plat-mgmt-*, where bootstrap-terraform-oidc.ps1 put the
+  identity.
+
+.EXAMPLE
+  # PowerShell, from the repository root, signed in with `az login`:
+  pwsh ./scripts/bootstrap-terraform-state.ps1 -WhatIf
+  pwsh ./scripts/bootstrap-terraform-state.ps1
+#>
+[CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
+param(
+  [string] $SubscriptionId,
+  [string] $ResourceGroupName = 'rg-mgmt-boot-prod-cus',
+  [string] $IdentityName = 'id-plat-terraform-prod-cus-01',
+  [string] $StorageAccountName = 'stplattfstateprodcus01',
+  [string] $ContainerName = 'tfstate',
+  [string] $Location = 'centralus',
+  [string] $GitHubOwner = 'saulpatinojr',
+  [string] $GitHubRepository = 'HCW-HybridCloudWorks',
+  # GitHub's numeric ids for the owner and the repository. The same values as
+  # local.github_immutable_prefix in infra/oidc.tf, which records why both
+  # subject forms are trusted.
+  [string] $GitHubOwnerId = '34853639',
+  [string] $GitHubRepositoryId = '1268997852',
+  [int] $RetentionDays = 30,
+  [switch] $Force
+)
+
+$ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot 'lib/deploy-console.ps1')
+
+# The same governed tags as bootstrap-terraform-oidc.ps1, managedBy included:
+# it is the in-portal signal that this account is NOT in Terraform state.
+$BootstrapTags = @(
+  'workload=hybridcloudworks'
+  'environment=prod'
+  'owner=platform'
+  'costCenter=content-platform'
+  'managedBy=bootstrap-script'
+  'criticality=high'
+  'dataClassification=confidential'
+)
+
+# Two GitHub environments, each trusted in both subject forms (name form and
+# immutable-id form, infra/oidc.tf explains the pair). The workflows that use
+# them are .github/workflows/terraform-github.yml and terraform-state-copy.yml.
+$GitHubEnvironments = @('terraform-plan', 'terraform-apply')
+$NamePrefix = "repo:${GitHubOwner}/${GitHubRepository}"
+$ImmutablePrefix = "repo:${GitHubOwner}@${GitHubOwnerId}/${GitHubRepository}@${GitHubRepositoryId}"
+$FederatedCredentials = [ordered]@{}
+foreach ($environment in $GitHubEnvironments) {
+  $FederatedCredentials["github-$environment"] = "${NamePrefix}:environment:$environment"
+  $FederatedCredentials["github-$environment-immutable"] = "${ImmutablePrefix}:environment:$environment"
+}
+
+# ===========================================================================
+# 0. Sign-in and subscription
+# ===========================================================================
+Write-Step 'Sign-in'
+if (-not (Test-AzInstalled)) {
+  Stop-WithGuidance 'The Azure CLI (az) is not installed.' @(
+    'Install it: https://learn.microsoft.com/cli/azure/install-azure-cli'
+  )
+}
+$account = Invoke-Az @('account', 'show', '-o', 'json') -AllowFailure
+if (-not $account) {
+  Stop-WithGuidance 'Not signed in to Azure.' @('Run: az login')
+}
+Write-Ok "Signed in as $($account.user.name)"
+
+if (-not $SubscriptionId) {
+  $mgmt = @(Get-AzSubscriptionList | Where-Object { $_.tenantId -eq $account.tenantId -and $_.name -like 'sub-plat-mgmt-*' })
+  if ($mgmt.Count -ne 1) {
+    Stop-WithGuidance "Expected one sub-plat-mgmt-* subscription in this tenant, found $($mgmt.Count)." @(
+      'Pass the subscription that holds rg-mgmt-boot-prod-cus with -SubscriptionId.'
+    )
+  }
+  $SubscriptionId = $mgmt[0].id
+}
+Invoke-Az @('account', 'set', '--subscription', $SubscriptionId) | Out-Null
+Write-Ok "Subscription: $((Invoke-Az @('account', 'show', '-o', 'json')).name)"
+
+# ===========================================================================
+# 1. The bootstrap resource group and the Terraform identity must exist
+# ===========================================================================
+Write-Step 'Bootstrap resource group and Terraform identity'
+$group = Invoke-Az @('group', 'show', '-n', $ResourceGroupName, '-o', 'json') -AllowFailure
+$identity = Invoke-Az @('identity', 'show', '-n', $IdentityName, '-g', $ResourceGroupName, '-o', 'json') -AllowFailure
+if (-not $group -or -not $identity) {
+  Stop-WithGuidance "$ResourceGroupName or $IdentityName was not found." @(
+    'This script adds to what scripts/bootstrap-terraform-oidc.ps1 made; run that first.'
+  )
+}
+Write-Ok "$ResourceGroupName ($($group.location))"
+Write-Ok $IdentityName
+
+$proceed = Confirm-Plan -Title 'About to make sure these exist' -Force:($Force -or $WhatIfPreference) -Values ([ordered]@{
+    'Storage account'    = "$StorageAccountName (Standard_GRS, Entra sign-in only, in $ResourceGroupName)"
+    'Container'          = "$ContainerName (private)"
+    'Recovery'           = "blob versioning, $RetentionDays-day soft delete for blobs and containers"
+    'Delete lock'        = 'CanNotDelete on the account'
+    'Data role'          = "Storage Blob Data Contributor for $IdentityName on the container only"
+    'Federated creds'    = ($FederatedCredentials.Keys -join ', ')
+  })
+if (-not $proceed) { Write-Info 'Nothing changed.'; exit 0 }
+
+# ===========================================================================
+# 2. Storage account
+# ===========================================================================
+Write-Step 'Storage account'
+$storage = Invoke-Az @('storage', 'account', 'show', '-n', $StorageAccountName, '-g', $ResourceGroupName, '-o', 'json') -AllowFailure
+if (-not $storage) {
+  $available = Invoke-Az @('storage', 'account', 'check-name', '-n', $StorageAccountName, '-o', 'json')
+  if (-not $available.nameAvailable) {
+    Stop-WithGuidance "The name $StorageAccountName is taken: $($available.message)" @(
+      'Storage account names are global. Pass another with -StorageAccountName.'
+    )
+  }
+  if ($PSCmdlet.ShouldProcess($StorageAccountName, 'create storage account')) {
+    Invoke-Az (@(
+        'storage', 'account', 'create', '-n', $StorageAccountName, '-g', $ResourceGroupName, '-l', $Location,
+        '--sku', 'Standard_GRS', '--kind', 'StorageV2', '--access-tier', 'Hot',
+        '--allow-shared-key-access', 'false', '--allow-blob-public-access', 'false',
+        '--min-tls-version', 'TLS1_2', '--https-only', 'true',
+        '--default-to-oauth-authentication', 'true', '--tags') + $BootstrapTags) | Out-Null
+    Write-Act "Created $StorageAccountName"
+  } else {
+    Write-Act "Would create $StorageAccountName"
+  }
+} else {
+  # Read back the settings that keep the state private, and put back any that
+  # drifted. Nothing here widens access.
+  $drift = @()
+  if ($storage.allowSharedKeyAccess -ne $false) { $drift += @('--allow-shared-key-access', 'false') }
+  if ($storage.allowBlobPublicAccess -ne $false) { $drift += @('--allow-blob-public-access', 'false') }
+  if ($storage.minimumTlsVersion -ne 'TLS1_2') { $drift += @('--min-tls-version', 'TLS1_2') }
+  if ($storage.enableHttpsTrafficOnly -ne $true) { $drift += @('--https-only', 'true') }
+  if ($drift.Count -eq 0) {
+    Write-Ok "$StorageAccountName exists with Entra-only, private settings"
+  } elseif ($PSCmdlet.ShouldProcess($StorageAccountName, 'restore private settings')) {
+    Invoke-Az (@('storage', 'account', 'update', '-n', $StorageAccountName, '-g', $ResourceGroupName) + $drift) | Out-Null
+    Write-Act "Restored: $($drift -join ' ')"
+  } else {
+    Write-Act "Would restore: $($drift -join ' ')"
+  }
+}
+
+# ===========================================================================
+# 3. Versioning, soft delete, container
+# ===========================================================================
+Write-Step 'Recovery and container'
+if ($PSCmdlet.ShouldProcess($StorageAccountName, "versioning and $RetentionDays-day soft delete")) {
+  Invoke-Az @(
+    'storage', 'account', 'blob-service-properties', 'update', '--account-name', $StorageAccountName, '-g', $ResourceGroupName,
+    '--enable-versioning', 'true',
+    '--enable-delete-retention', 'true', '--delete-retention-days', "$RetentionDays",
+    '--enable-container-delete-retention', 'true', '--container-delete-retention-days', "$RetentionDays"
+  ) | Out-Null
+  Write-Ok "Versioning on, $RetentionDays-day soft delete"
+} else {
+  Write-Act "Would set versioning and $RetentionDays-day soft delete"
+}
+
+# container-rm works through Azure Resource Manager, so it needs no data role
+# and no account key.
+$container = Invoke-Az @('storage', 'container-rm', 'show', '--storage-account', $StorageAccountName, '-g', $ResourceGroupName, '-n', $ContainerName, '-o', 'json') -AllowFailure
+if ($container) {
+  Write-Ok "Container $ContainerName (public access: $($container.publicAccess))"
+} elseif ($PSCmdlet.ShouldProcess($ContainerName, 'create private container')) {
+  Invoke-Az @('storage', 'container-rm', 'create', '--storage-account', $StorageAccountName, '-g', $ResourceGroupName, '-n', $ContainerName, '--public-access', 'off') | Out-Null
+  Write-Act "Created container $ContainerName"
+} else {
+  Write-Act "Would create container $ContainerName"
+}
+
+# ===========================================================================
+# 4. Delete lock
+# ===========================================================================
+Write-Step 'Delete lock'
+$lockName = 'lock-tfstate-cannotdelete'
+$lock = Invoke-Az @('lock', 'show', '-n', $lockName, '-g', $ResourceGroupName, '--resource', $StorageAccountName, '--resource-type', 'Microsoft.Storage/storageAccounts', '-o', 'json') -AllowFailure
+if ($lock) {
+  Write-Ok "$lockName ($($lock.level))"
+} elseif ($PSCmdlet.ShouldProcess($StorageAccountName, 'add CanNotDelete lock')) {
+  Invoke-Az @('lock', 'create', '-n', $lockName, '--lock-type', 'CanNotDelete', '-g', $ResourceGroupName, '--resource', $StorageAccountName, '--resource-type', 'Microsoft.Storage/storageAccounts', '--notes', 'Terraform state (ADR 0048). Remove only to retire the account.') | Out-Null
+  Write-Act "Added $lockName"
+} else {
+  Write-Act "Would add $lockName"
+}
+
+# ===========================================================================
+# 5. The Terraform identity: data role on the container, GitHub trust
+# ===========================================================================
+Write-Step 'Data role on the state container'
+$containerScope = "/subscriptions/$SubscriptionId/resourceGroups/$ResourceGroupName/providers/Microsoft.Storage/storageAccounts/$StorageAccountName/blobServices/default/containers/$ContainerName"
+$assigned = Invoke-Az @('role', 'assignment', 'list', '--assignee', $identity.principalId, '--scope', $containerScope, '--role', 'Storage Blob Data Contributor', '-o', 'json') -AllowFailure
+if (@($assigned).Count -gt 0 -and $assigned) {
+  Write-Ok "Storage Blob Data Contributor for $IdentityName on $ContainerName"
+} elseif ($PSCmdlet.ShouldProcess($IdentityName, "Storage Blob Data Contributor on $ContainerName")) {
+  Invoke-Az @('role', 'assignment', 'create', '--assignee-object-id', $identity.principalId, '--assignee-principal-type', 'ServicePrincipal', '--role', 'Storage Blob Data Contributor', '--scope', $containerScope) | Out-Null
+  Write-Act "Granted Storage Blob Data Contributor on $ContainerName"
+} else {
+  Write-Act "Would grant Storage Blob Data Contributor on $ContainerName"
+}
+
+Write-Step 'GitHub trust (federated credentials)'
+foreach ($name in $FederatedCredentials.Keys) {
+  $subject = $FederatedCredentials[$name]
+  $existing = Invoke-Az @('identity', 'federated-credential', 'show', '-n', $name, '--identity-name', $IdentityName, '-g', $ResourceGroupName, '-o', 'json') -AllowFailure
+  if ($existing -and $existing.subject -eq $subject -and $existing.issuer -eq 'https://token.actions.githubusercontent.com') {
+    Write-Ok "$name -> $subject"
+    continue
+  }
+  if ($existing) {
+    # Never replace a credential silently: a wrong subject is a lockout, a
+    # wider one is an opening. Show both and stop.
+    Stop-WithGuidance "$name exists with a different subject or issuer." @(
+      "On the identity: $($existing.issuer) $($existing.subject)",
+      "Expected:        https://token.actions.githubusercontent.com $subject",
+      "Delete it in the portal (Managed identity $IdentityName, Federated credentials) and re-run."
+    )
+  }
+  if ($PSCmdlet.ShouldProcess($name, "create federated credential for $subject")) {
+    Invoke-Az @(
+      'identity', 'federated-credential', 'create', '-n', $name, '--identity-name', $IdentityName, '-g', $ResourceGroupName,
+      '--issuer', 'https://token.actions.githubusercontent.com', '--subject', $subject, '--audiences', 'api://AzureADTokenExchange'
+    ) | Out-Null
+    Write-Act "$name -> $subject"
+  } else {
+    Write-Act "Would create $name -> $subject"
+  }
+}
+
+Write-Step 'Done'
+Write-Info 'Next: the GitHub environments and variables in docs/runbooks/terraform-github-cutover.md, step 2.'

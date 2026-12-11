@@ -138,6 +138,7 @@ nav:
       - 0045 Community Days events: decisions/0045-community-days-events.md
       - 0046 Yearly content archive: decisions/0046-content-archive.md
       - 0047 Cloudflare admin and Claude Network Guy: decisions/0047-cloudflare-admin-and-network-agent.md
+      - 0048 Terraform from GitHub, state in Azure Storage: decisions/0048-terraform-from-github.md
   - Runbooks:
       - Deployment: runbooks/deployment-runbook.md
       - Admin sign-in rollback: runbooks/admin-signin-rollback.md
@@ -178,6 +179,7 @@ nav:
       - Future Events (Community Days): runbooks/community-days-events.md
       - "PyYAML wheel for the lab host (retired)": runbooks/pyyaml-wheel.md
       - Required checks and the main ruleset: runbooks/required-checks.md
+      - "Terraform from GitHub: setup and cutover": runbooks/terraform-github-cutover.md
   - Standards:
       - IaC repository standard: standards/iac-repository-standard.md
       - Naming convention: standards/naming-convention.md

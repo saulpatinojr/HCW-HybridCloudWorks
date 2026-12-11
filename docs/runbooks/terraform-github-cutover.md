@@ -1,0 +1,108 @@
+# Terraform from GitHub: setup and cutover
+
+This runbook moves Terraform's runs from HCP Terraform (HashiCorp's hosted
+service) to GitHub Actions, and its state (Terraform's record of everything it
+manages) from HCP Terraform to an Azure Storage account. Why, and what was
+weighed, is in
+[ADR 0048](../decisions/0048-terraform-from-github.md); the work is tracked on
+[#2171](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2171).
+
+It happens in two halves:
+
+- **Before HCP Terraform is back (sections 1 and 2).** Build the storage and
+  the GitHub environments. Nothing changes for Terraform yet: HCP Terraform is
+  still the one that runs it, once it is reachable again.
+- **The day HCP Terraform is back (section 3).** Copy each state across, prove
+  the copy with a plan that shows no changes, then switch for good.
+
+Commands are PowerShell unless the line above says otherwise. They run from
+the repository root on `main`, signed in with `az login` as an Owner of the
+Management subscription.
+
+## 1. The state storage and the GitHub trust
+
+The script makes the storage account, its private `tfstate` container,
+versioning, 30-day soft delete, a delete lock, the data role for the
+Terraform identity on that container only, and the four federated
+credentials (trusts) that let the GitHub environments `terraform-plan` and
+`terraform-apply` sign in as that identity. It changes nothing that already
+exists and is correct, and it reads no secret.
+
+1. Check the script is on your branch (it arrived with #2171's first pull
+   request):
+
+   ```powershell
+   git switch main; git pull; Test-Path scripts/bootstrap-terraform-state.ps1
+   ```
+
+   You should see `True`. If you see `False`, `git pull` did not bring it;
+   check that you are on `main`.
+2. Preview it. **Nothing is changed by this step.**
+
+   ```powershell
+   pwsh ./scripts/bootstrap-terraform-state.ps1 -WhatIf
+   ```
+
+   You should see `[ok]` lines for `rg-mgmt-boot-prod-cus` and
+   `id-plat-terraform-prod-cus-01`, then a list of `Would create` lines. If it
+   stops with "was not found", the Terraform identity is missing; that is
+   [`scripts/bootstrap-terraform-oidc.ps1`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/bootstrap-terraform-oidc.ps1)'s
+   job, and nothing here should be run until it is fixed. If it stops with
+   "The name ... is taken", tell the session; the name is chosen once.
+3. **This step creates Azure resources and grants a role.** Run it:
+
+   ```powershell
+   pwsh ./scripts/bootstrap-terraform-state.ps1
+   ```
+
+   Answer `Y` at "Proceed?". You should see `[write]` lines and, at the end,
+   `=== Done`. Running it again should show only `[ok]` lines.
+4. Check it in the portal: the storage account
+   [`stplattfstateprodcus01`](https://portal.azure.com/#browse/Microsoft.Storage%2FStorageAccounts)
+   should show **Allow storage account key access: Disabled** under
+   Settings → Configuration, and the identity
+   [`id-plat-terraform-prod-cus-01`](https://portal.azure.com/#browse/Microsoft.ManagedIdentity%2FuserAssignedIdentities)
+   should list `github-terraform-plan`, `github-terraform-apply` and their
+   `-immutable` twins under Settings → Federated credentials, next to the
+   existing `tfc-plan` and `tfc-apply`.
+
+## 2. The two GitHub environments
+
+A GitHub environment is a named set of rules and secrets a workflow job must
+name to use them
+([GitHub Docs: Managing environments for deployment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)).
+The federated credentials from section 1 trust exactly these two names.
+
+1. Open the
+   [new environment page](https://github.com/saulpatinojr/HCW-HybridCloudWorks/settings/environments/new),
+   type `terraform-plan` as the name, and select **Configure environment**.
+2. Under **Deployment branches and tags**, choose **Selected branches and
+   tags**, select **Add deployment branch or tag rule**, type `main`, and
+   save. Leave **Required reviewers** unticked. This is what stops a job on
+   any other branch from using the Terraform identity.
+3. Open the
+   [new environment page](https://github.com/saulpatinojr/HCW-HybridCloudWorks/settings/environments/new)
+   again and make `terraform-apply` the same way, with `main` only.
+4. On `terraform-apply`, tick **Required reviewers**, add yourself, tick
+   **Prevent self-review** only if someone else will approve, and select
+   **Save protection rules**. Every apply now waits for your click.
+5. Leave both environments without secrets for now. The secrets and
+   variables they need are listed here by the pull request that adds the
+   workflows, with the exact name of each.
+
+## 3. The day HCP Terraform is back
+
+These steps arrive with the workflows and the cutover pull request on
+[#2171](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2171).
+Until they are written here, do not change `infra/backend.tf` or
+`infra-lab/backend.tf`, and do not lock the HCP Terraform workspaces.
+
+## If HCP Terraform never comes back
+
+The state cannot be rebuilt from anything in this repository. The way back is
+to start an empty state in the new account and bring every resource in with
+Terraform `import` blocks, then make the Muse reader's client secret again
+(its only copy was in the state). That is a large, careful piece of work; it
+is planned on
+[#2171](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2171)
+only if the owner decides HCP Terraform is gone.
