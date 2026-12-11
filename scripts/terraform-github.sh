@@ -198,8 +198,10 @@ main() {
       # state is copied in (terraform-state-copy.yml), refuse. "Empty" is
       # "no resources", not "no lineage": the azurerm backend writes an
       # empty state with a lineage of its own the first time it is reached.
+      # Only managed resource instances count: a state of data sources alone
+      # would still plan the estate as new.
       pull_state "$root" "$dir/current.tfstate" "$dir/pull.log"
-      if ! jq -e '((.resources // []) | length) > 0' "$dir/current.tfstate" > /dev/null 2>&1; then
+      if ! jq -e '[(.resources // [])[] | select(.mode == "managed") | (.instances // []) | length] | add // 0 | . > 0' "$dir/current.tfstate" > /dev/null 2>&1; then
         rm -f "$dir/current.tfstate"
         echo "The state account holds no state for ${root}. Copy it first (terraform-state-copy.yml); nothing was planned." >&2
         return 1

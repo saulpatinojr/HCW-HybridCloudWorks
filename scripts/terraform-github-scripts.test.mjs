@@ -70,7 +70,7 @@ const state = (lineage, serial, { resources = 1, outputs = {} } = {}) =>
     lineage,
     serial,
     outputs,
-    resources: Array.from({ length: resources }, (_, i) => ({ type: 't', name: `n${i}`, instances: [{ attributes: { secret: SECRET } }] })),
+    resources: Array.from({ length: resources }, (_, i) => ({ mode: 'managed', type: 't', name: `n${i}`, instances: [{ attributes: { secret: SECRET } }] })),
   });
 const azureState = () => JSON.parse(readFileSync(join(fake, 'azure.tfstate'), 'utf8'));
 
@@ -157,7 +157,11 @@ describe('terraform-state-copy.sh', () => {
     writeFileSync(join(fake, 'cloud.tfstate'), state('lin-1', 2, { resources: 0 }));
     const none = run('terraform-state-copy.sh', ['infra', join(work, 'tmp-copy')], copyEnv);
     expect(none.code).toBe(1);
-    expect(none.out).toMatch(/has no resources/);
+    expect(none.out).toMatch(/has no managed resources/);
+    const dataOnly = JSON.parse(state('lin-1', 2));
+    dataOnly.resources[0].mode = 'data';
+    writeFileSync(join(fake, 'cloud.tfstate'), JSON.stringify(dataOnly));
+    expect(run('terraform-state-copy.sh', ['infra', join(work, 'tmp-copy')], copyEnv).out).toMatch(/has no managed resources/);
     expect(existsSync(join(fake, 'azure.tfstate'))).toBe(false);
   });
 
@@ -265,6 +269,15 @@ describe('terraform-github.sh', () => {
     expect(r.out).toContain('Error: deleting /subscriptions/<guid>/x for <email>');
     expect(r.out).toContain('on main.tf line 3');
     expect(r.out).not.toContain('secret line');
+  });
+
+  it('refuses to plan a state of data sources alone', () => {
+    const dataOnly = JSON.parse(state('lin-1', 1));
+    dataOnly.resources[0].mode = 'data';
+    writeFileSync(join(fake, 'azure.tfstate'), JSON.stringify(dataOnly));
+    const r = run('terraform-github.sh', ['plan', 'infra', join(work, 'tmp-plan')]);
+    expect(r.code).toBe(1);
+    expect(r.out).toMatch(/holds no state for infra/);
   });
 
   it('refuses to plan when the state cannot be read, rather than calling it empty', () => {

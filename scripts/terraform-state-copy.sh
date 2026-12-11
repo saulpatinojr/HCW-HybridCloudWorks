@@ -101,8 +101,8 @@ if ! jq -e '.lineage and (.serial | type == "number")' "$dir/source.tfstate" > /
   exit 1
 fi
 echo "   HCP Terraform: $(describe "$dir/source.tfstate")"
-if ! jq -e '((.resources // []) | length) > 0' "$dir/source.tfstate" > /dev/null; then
-  echo 'The HCP Terraform state has no resources. That is not the estate; check the workspace. Nothing was written.' >&2
+if ! jq -e '[(.resources // [])[] | select(.mode == "managed") | (.instances // []) | length] | add // 0 | . > 0' "$dir/source.tfstate" > /dev/null; then
+  echo 'The HCP Terraform state has no managed resources (data sources do not count). That is not the estate; check the workspace. Nothing was written.' >&2
   exit 1
 fi
 

@@ -88,6 +88,14 @@ describe('the fingerprint', () => {
     expect(update({ tags: { a: '1' }, name: 'x' }, { tags: { a: '2' }, name: 'x' }, { name: true })).not.toBe(base);
   });
 
+  it('changes with the id an import adopts, and never prints it', () => {
+    const imp = (id) => planChanges(plan({ address: 'a.one', change: { actions: ['no-op'], importing: { id } } }));
+    expect(fingerprint(imp('/subscriptions/x/one'))).not.toBe(fingerprint(imp('/subscriptions/x/two')));
+    expect(fingerprint(imp('/subscriptions/x/one'))).toBe(fingerprint(imp('/subscriptions/x/one')));
+    expect(JSON.stringify(imp('/subscriptions/x/one'))).not.toContain('subscriptions');
+    expect(markdown(imp('/subscriptions/x/one'))).not.toContain('subscriptions');
+  });
+
   it('sorts the same way whatever the locale', () => {
     const changes = planChanges(plan(change('b.x', ['create']), change('B.x', ['create']), change('a.x', ['create'])));
     expect(changes.map((c) => c.address)).toEqual(['B.x', 'a.x', 'b.x']);

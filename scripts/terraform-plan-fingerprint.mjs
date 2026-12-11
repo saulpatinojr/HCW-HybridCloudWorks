@@ -84,13 +84,19 @@ function readChange(entry) {
   const imported = isObject(entry.change.importing);
   const idle = actions.length === 1 && (actions[0] === 'no-op' || actions[0] === 'read');
   if (idle && !moved && !imported) return null;
-  return {
+  const change = {
     address,
     actions,
     ...(moved ? { from: entry.previous_address } : {}),
     ...(imported ? { imported: true } : {}),
     ...(actions.includes('update') ? { attributes: changedAttributes(entry.change) } : {}),
   };
+  // The id an import adopts (an Azure resource id holds the subscription
+  // id) goes into the fingerprint, so the apply cannot adopt another
+  // object, but never into any output: it is kept off JSON and markdown by
+  // being non-enumerable.
+  if (imported) Object.defineProperty(change, 'importId', { value: JSON.stringify(entry.change.importing.id ?? entry.change.importing), enumerable: false });
+  return change;
 }
 
 /** One output entry as `{ address: 'output.<name>', actions }`, or null for a no-op. */
@@ -123,7 +129,7 @@ export function planChanges(plan) {
 /** sha256 over the sorted changes, in a fixed text form. */
 export function fingerprint(changes) {
   const text = changes
-    .map((c) => [c.address, c.actions.join(','), c.from ?? '', c.imported ? 'import' : '', (c.attributes ?? []).join(',')].join('\t'))
+    .map((c) => [c.address, c.actions.join(','), c.from ?? '', c.imported ? `import ${c.importId ?? ''}` : '', (c.attributes ?? []).join(',')].join('\t'))
     .join('\n');
   return createHash('sha256').update(text).digest('hex');
 }
