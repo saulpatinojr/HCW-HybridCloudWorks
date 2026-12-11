@@ -55,8 +55,11 @@ exists and is correct, and it reads no secret.
    pwsh ./scripts/bootstrap-terraform-state.ps1
    ```
 
-   Answer `Y` at "Proceed?". You should see `[write]` lines and, at the end,
-   `=== Done`. Running it again should show only `[ok]` lines.
+   Answer `Y` at "Proceed?". PowerShell then asks "Are you sure you want
+   to perform this action?" before each change; answer `A` (Yes to All) at
+   the first one. You should see `[write]` lines and, at the end,
+   `=== Done`. Running it again should show `[ok]` lines and one write for
+   the recovery settings, which is set again each time and changes nothing.
 4. Check it in the portal: the storage account
    [`stplattfstateprodcus01`](https://portal.azure.com/#browse/Microsoft.Storage%2FStorageAccounts)
    should show **Allow storage account key access: Disabled** under
@@ -96,6 +99,19 @@ These steps arrive with the workflows and the cutover pull request on
 [#2171](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2171).
 Until they are written here, do not change `infra/backend.tf` or
 `infra-lab/backend.tf`, and do not lock the HCP Terraform workspaces.
+
+## Two things the delete lock and the key setting mean
+
+- **Reading the state by hand needs a role.** Account keys are switched off,
+  so even an Owner of the subscription cannot open a state blob until they
+  give themselves **Storage Blob Data Reader** on the `tfstate` container.
+  Only do that to recover something, and remove it afterwards.
+- **The lock protects the account, not the data in it.** A CanNotDelete lock
+  stops the account being deleted, and also stops a role assignment on it
+  being removed until the lock is lifted
+  ([Microsoft Learn: Lock your Azure resources](https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources#considerations-before-applying-your-locks)).
+  An overwritten or deleted state is brought back from blob versioning or
+  soft delete, not by the lock.
 
 ## If HCP Terraform never comes back
 

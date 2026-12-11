@@ -89,6 +89,14 @@ instead was HCP Terraform; this record closes that gap.
   Terraform's plan phase did. The `main`-only rule on both environments is
   what keeps a branch from using it. Revisit if a narrower plan role is found
   that still plans cleanly.
+- **The apply is not the reviewed plan file.** ADR 0005 asked to apply
+  only the reviewed artifact. A plan file cannot leave its job without
+  becoming a public artifact, so the apply job plans again and compares
+  addresses and actions with the approved plan. A change of value inside the
+  same action (an `update` that stays an `update`) is not caught by that
+  comparison; the owner approves within minutes of the plan, and the
+  `infra` report from `assert-expected-plan` names every changed attribute.
+  Accepted.
 - **No plan on a pull request.** HCP Terraform ran a speculative plan on
   each pull request; the replacement plans `main` only, because the
   identity's token must not reach an unmerged branch. Pull requests keep
@@ -110,9 +118,10 @@ instead was HCP Terraform; this record closes that gap.
 - **A self-hosted HCP Terraform agent on the lab host.** An agent still needs
   HCP Terraform to schedule runs and hold state, so it would not have helped
   during this outage.
-- **Terraform Enterprise, or a third-party runner.** A licence, a server to
-  run, and against [ADR 0041](0041-native-terraform-only.md)'s native-only
-  choice for wrappers.
+- **Terraform Enterprise.** A licence and a server to run, for what GitHub
+  Actions and a storage account already give.
+- **A third-party runner such as Atlantis.** Another service to run and
+  trust with the identity's token, for no gain over GitHub Actions.
 - **State on the lab host.** One VPS, outside Azure's backup and identity
   controls; the state would be as exposed as the host.
 
@@ -128,6 +137,6 @@ instead was HCP Terraform; this record closes that gap.
 
 ## Related decisions and references
 
-- [ADR 0005](0005-github-terraform-delivery.md), [ADR 0009](0009-production-state.md), [ADR 0041](0041-native-terraform-only.md)
+- [ADR 0005](0005-github-terraform-delivery.md), [ADR 0009](0009-production-state.md)
 - Runbook: [Terraform from GitHub: setup and cutover](../runbooks/terraform-github-cutover.md)
 - Tracking: [#2171](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2171)

@@ -71,6 +71,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# -Force means unattended: no "Proceed?" and no per-step "Are you sure?"
+# (ConfirmImpact High would otherwise ask at every write).
+if ($Force) { $ConfirmPreference = 'None' }
+
 . (Join-Path $PSScriptRoot 'lib/deploy-console.ps1')
 
 # The same governed tags as bootstrap-terraform-oidc.ps1, managedBy included:
@@ -87,7 +91,7 @@ $BootstrapTags = @(
 
 # Two GitHub environments, each trusted in both subject forms (name form and
 # immutable-id form, infra/oidc.tf explains the pair). The workflows that use
-# them are .github/workflows/terraform-github.yml and terraform-state-copy.yml.
+# them arrive in a later pull request on #2171.
 $GitHubEnvironments = @('terraform-plan', 'terraform-apply')
 $NamePrefix = "repo:${GitHubOwner}/${GitHubRepository}"
 $ImmutablePrefix = "repo:${GitHubOwner}@${GitHubOwnerId}/${GitHubRepository}@${GitHubRepositoryId}"
@@ -139,7 +143,7 @@ Write-Ok "$ResourceGroupName ($($group.location))"
 Write-Ok $IdentityName
 
 $proceed = Confirm-Plan -Title 'About to make sure these exist' -Force:($Force -or $WhatIfPreference) -Values ([ordered]@{
-    'Storage account'    = "$StorageAccountName (Standard_GRS, Entra sign-in only, in $ResourceGroupName)"
+    'Storage account'    = "$StorageAccountName (Standard_GRS, Entra sign-in only, no cross-tenant copy, in $ResourceGroupName)"
     'Container'          = "$ContainerName (private)"
     'Recovery'           = "blob versioning, $RetentionDays-day soft delete for blobs and containers"
     'Delete lock'        = 'CanNotDelete on the account'
@@ -156,8 +160,11 @@ $storage = Invoke-Az @('storage', 'account', 'show', '-n', $StorageAccountName, 
 if (-not $storage) {
   $available = Invoke-Az @('storage', 'account', 'check-name', '-n', $StorageAccountName, '-o', 'json')
   if (-not $available.nameAvailable) {
-    Stop-WithGuidance "The name $StorageAccountName is taken: $($available.message)" @(
-      'Storage account names are global. Pass another with -StorageAccountName.'
+    Stop-WithGuidance "$StorageAccountName was not found in $ResourceGroupName, and the name is taken: $($available.message)" @(
+      'Either the account exists somewhere else (another resource group or subscription: check with',
+      "  az storage account list --query `"[?name=='$StorageAccountName']`" -o table)",
+      'or the read above failed for another reason (network, sign-in). Storage account names are global;',
+      'if someone else holds it, pass another with -StorageAccountName and tell the session.'
     )
   }
   if ($PSCmdlet.ShouldProcess($StorageAccountName, 'create storage account')) {
@@ -166,7 +173,12 @@ if (-not $storage) {
         '--sku', 'Standard_GRS', '--kind', 'StorageV2', '--access-tier', 'Hot',
         '--allow-shared-key-access', 'false', '--allow-blob-public-access', 'false',
         '--min-tls-version', 'TLS1_2', '--https-only', 'true',
-        '--default-to-oauth-authentication', 'true', '--tags') + $BootstrapTags) | Out-Null
+        '--allow-cross-tenant-replication', 'false', '--allowed-copy-scope', 'AAD',
+        '--tags') + $BootstrapTags) | Out-Null
+    # The portal's default for this account: Entra sign-in, since keys are off.
+    # `az storage account create` has no flag for it, so it is set as the ARM
+    # property (Microsoft Learn: authorize-data-operations-portal).
+    Invoke-Az @('storage', 'account', 'update', '-n', $StorageAccountName, '-g', $ResourceGroupName, '--set', 'defaultToOAuthAuthentication=true') | Out-Null
     Write-Act "Created $StorageAccountName"
   } else {
     Write-Act "Would create $StorageAccountName"
@@ -179,6 +191,7 @@ if (-not $storage) {
   if ($storage.allowBlobPublicAccess -ne $false) { $drift += @('--allow-blob-public-access', 'false') }
   if ($storage.minimumTlsVersion -ne 'TLS1_2') { $drift += @('--min-tls-version', 'TLS1_2') }
   if ($storage.enableHttpsTrafficOnly -ne $true) { $drift += @('--https-only', 'true') }
+  if ($storage.allowCrossTenantReplication -ne $false) { $drift += @('--allow-cross-tenant-replication', 'false') }
   if ($drift.Count -eq 0) {
     Write-Ok "$StorageAccountName exists with Entra-only, private settings"
   } elseif ($PSCmdlet.ShouldProcess($StorageAccountName, 'restore private settings')) {
