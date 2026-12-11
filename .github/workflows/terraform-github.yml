@@ -1,0 +1,210 @@
+# Terraform from GitHub Actions, with its state in Azure Storage
+# (ADR 0048, #2171; runbook docs/runbooks/terraform-github-cutover.md).
+#
+# SWITCHED OFF UNTIL THE CUTOVER. Every job is skipped until the repository
+# variable TF_GITHUB_ENABLED is `true`. The owner sets it once the state of a
+# root has been copied out of HCP Terraform (terraform-state-copy.yml) and not
+# before: a plan against an empty state account would propose creating the
+# whole estate again.
+#
+# HOW A RUN GOES. Run it from main (Actions, "Terraform from GitHub", Run
+# workflow), choosing the root and whether to apply.
+#   1. `plan`, in the `terraform-plan` environment, plans and writes a summary
+#      of what would change: addresses and actions only, plus, for infra, the
+#      masked report of scripts/assert-expected-plan.mjs. Its fingerprint (a
+#      hash of the addresses and actions) is the job's output.
+#   2. `apply`, only when "apply" was ticked and the plan changes something,
+#      waits in the `terraform-apply` environment for the owner's approval.
+#      Once approved it plans again, refuses unless the new plan has the same
+#      fingerprint as the one approved, and applies that new plan.
+#
+# WHY TWO PLANS. A plan file holds values in plain text, and the only way to
+# hand a file from one job to another is an artifact, which anyone can
+# download from this public repository. So no plan file leaves its job, and
+# the fingerprint is what ties the approval to the change.
+#
+# WHAT IS PRINTED. Nothing from Terraform's own plan or apply output, which
+# shows every value that is not marked sensitive; scripts/terraform-github.sh
+# prints only its Error: lines.
+#
+# SIGN-IN. No azure/login and no stored Azure secret: Terraform's azurerm,
+# azapi and azuread providers and the azurerm backend read GitHub's OIDC token
+# themselves (ARM_USE_OIDC). The token is for id-plat-terraform-prod-cus-01,
+# which trusts the two environments by name, and both environments allow the
+# main branch only, so a job on another branch cannot obtain it.
+name: Terraform from GitHub
+
+on:
+  workflow_dispatch:
+    # checkov:skip=CKV_GHA_7: builds nothing; `root` is a choice of the two Terraform folders, refused by a fixed case otherwise, and `apply` a boolean; both reach the scripts only through env, and an apply waits for the owner in the main-only terraform-apply environment. docs/security/scanner-triage.md#checkov
+    inputs:
+      root:
+        description: Which Terraform root
+        type: choice
+        options:
+          - infra
+          - infra-lab
+        default: infra
+      apply:
+        description: Apply after the plan, once approved in terraform-apply
+        type: boolean
+        default: false
+
+permissions: {}
+
+# One run per root at a time, and never cancelled part-way: a cancelled apply
+# can leave the state lease held. The backend's own blob lease is the second
+# lock behind this one.
+concurrency:
+  group: terraform-github-${{ inputs.root }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Plan ${{ inputs.root }}
+    if: vars.TF_GITHUB_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    environment: terraform-plan
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      fingerprint: ${{ steps.summary.outputs.fingerprint }}
+      changes: ${{ steps.summary.outputs.changes }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.1
+          terraform_wrapper: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+
+      - name: Load inputs
+        env:
+          ROOT: ${{ inputs.root }}
+          TF_ARM_CLIENT_ID: ${{ secrets.TF_ARM_CLIENT_ID }}
+          TF_ARM_TENANT_ID: ${{ secrets.TF_ARM_TENANT_ID }}
+          TF_AZURE_SUBSCRIPTION_APP: ${{ secrets.TF_AZURE_SUBSCRIPTION_APP }}
+          TF_AZURE_SUBSCRIPTION_MGMT: ${{ secrets.TF_AZURE_SUBSCRIPTION_MGMT }}
+          TF_AZURE_SUBSCRIPTION_CONN: ${{ secrets.TF_AZURE_SUBSCRIPTION_CONN }}
+          TF_AZURE_CLOUDFLARE_API_TOKEN: ${{ secrets.TF_AZURE_CLOUDFLARE_API_TOKEN }}
+          TF_AZURE_CLOUDFLARE_ORIGIN_SECRET: ${{ secrets.TF_AZURE_CLOUDFLARE_ORIGIN_SECRET }}
+          TF_AZURE_BUDGET_ALERT_EMAIL: ${{ secrets.TF_AZURE_BUDGET_ALERT_EMAIL }}
+          TF_AZURE_TFVARS_JSON: ${{ vars.TF_AZURE_TFVARS_JSON }}
+          TF_LAB_HOSTINGER_API_TOKEN: ${{ secrets.TF_LAB_HOSTINGER_API_TOKEN }}
+          TF_LAB_CLOUDFLARE_API_TOKEN: ${{ secrets.TF_LAB_CLOUDFLARE_API_TOKEN }}
+          TF_LAB_TFVARS_JSON: ${{ vars.TF_LAB_TFVARS_JSON }}
+        run: bash scripts/terraform-github.sh inputs "${ROOT}"
+
+      - name: Plan
+        env:
+          ROOT: ${{ inputs.root }}
+        run: bash scripts/terraform-github.sh plan "${ROOT}" "${RUNNER_TEMP}/terraform"
+
+      - name: Summary
+        id: summary
+        env:
+          ROOT: ${{ inputs.root }}
+        run: |
+          set -euo pipefail
+          plan="${RUNNER_TEMP}/terraform/plan.json"
+          result="$(node scripts/terraform-plan-fingerprint.mjs "${plan}")"
+          echo "fingerprint=$(jq -r .fingerprint <<< "${result}")" >> "$GITHUB_OUTPUT"
+          echo "changes=$(jq '.changes | length' <<< "${result}")" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Plan for ${ROOT}"
+            echo
+            node scripts/terraform-plan-fingerprint.mjs "${plan}" --markdown
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # The infra root's known permanent diff and declared changes, checked as
+      # tfc-plan-check.yml checks an HCP Terraform plan. Its verdict is shown,
+      # not enforced: the owner's approval of the apply is the gate.
+      - name: Expected-plan report (infra)
+        if: inputs.root == 'infra'
+        run: |
+          set +e
+          {
+            echo
+            echo '### Expected-plan report'
+            echo
+            echo '```'
+            node scripts/assert-expected-plan.mjs "${RUNNER_TEMP}/terraform/plan.json"
+            echo "exit ${?} (0 only the expected diff, 1 something unexpected, 2 could not be read)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY" 2>&1
+          exit 0
+
+  apply:
+    name: Apply ${{ inputs.root }}
+    needs: plan
+    # The switch is checked again here: turning TF_GITHUB_ENABLED off while an
+    # apply waits for approval stops that apply too.
+    if: vars.TF_GITHUB_ENABLED == 'true' && inputs.apply && needs.plan.outputs.changes != '0' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    environment: terraform-apply
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.1
+          terraform_wrapper: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+
+      - name: Load inputs
+        env:
+          ROOT: ${{ inputs.root }}
+          TF_ARM_CLIENT_ID: ${{ secrets.TF_ARM_CLIENT_ID }}
+          TF_ARM_TENANT_ID: ${{ secrets.TF_ARM_TENANT_ID }}
+          TF_AZURE_SUBSCRIPTION_APP: ${{ secrets.TF_AZURE_SUBSCRIPTION_APP }}
+          TF_AZURE_SUBSCRIPTION_MGMT: ${{ secrets.TF_AZURE_SUBSCRIPTION_MGMT }}
+          TF_AZURE_SUBSCRIPTION_CONN: ${{ secrets.TF_AZURE_SUBSCRIPTION_CONN }}
+          TF_AZURE_CLOUDFLARE_API_TOKEN: ${{ secrets.TF_AZURE_CLOUDFLARE_API_TOKEN }}
+          TF_AZURE_CLOUDFLARE_ORIGIN_SECRET: ${{ secrets.TF_AZURE_CLOUDFLARE_ORIGIN_SECRET }}
+          TF_AZURE_BUDGET_ALERT_EMAIL: ${{ secrets.TF_AZURE_BUDGET_ALERT_EMAIL }}
+          TF_AZURE_TFVARS_JSON: ${{ vars.TF_AZURE_TFVARS_JSON }}
+          TF_LAB_HOSTINGER_API_TOKEN: ${{ secrets.TF_LAB_HOSTINGER_API_TOKEN }}
+          TF_LAB_CLOUDFLARE_API_TOKEN: ${{ secrets.TF_LAB_CLOUDFLARE_API_TOKEN }}
+          TF_LAB_TFVARS_JSON: ${{ vars.TF_LAB_TFVARS_JSON }}
+        run: bash scripts/terraform-github.sh inputs "${ROOT}"
+
+      - name: Plan again
+        env:
+          ROOT: ${{ inputs.root }}
+        run: bash scripts/terraform-github.sh plan "${ROOT}" "${RUNNER_TEMP}/terraform"
+
+      - name: Same changes as the approved plan?
+        env:
+          APPROVED: ${{ needs.plan.outputs.fingerprint }}
+        run: node scripts/terraform-plan-fingerprint.mjs "${RUNNER_TEMP}/terraform/plan.json" --expect "${APPROVED}"
+
+      - name: Apply
+        env:
+          ROOT: ${{ inputs.root }}
+        run: |
+          set -euo pipefail
+          bash scripts/terraform-github.sh apply "${ROOT}" "${RUNNER_TEMP}/terraform"
+          echo "Applied ${ROOT}: the changes listed in the plan job's summary." >> "$GITHUB_STEP_SUMMARY"

@@ -423,7 +423,7 @@ or `# checkov:skip=RULE:reason` (YAML comment spacing) on the
 `workflow_dispatch:` key of the workflow. Checkov accepts both spellings. The one repository-wide skip is in
 `.checkov.yaml`, with its reason.
 
-### workflow_dispatch inputs, CKV_GHA_7 (10): 8 accepted, 2 fixed
+### workflow_dispatch inputs, CKV_GHA_7 (12): 10 accepted, 2 fixed
 
 CKV_GHA_7 is a SLSA build-integrity rule: "workflow_dispatch inputs MUST be
 empty". None of these workflows builds a release artifact from its inputs, and
@@ -442,6 +442,8 @@ inside `run:`. Only people with write access can dispatch a workflow.
 | CKV_GHA_7 | `.github/workflows/verify-alert-state.yml:49` | Fixed | Same shape: one resource group input whose only other value would be wrong. | Input removed, 2026-09-14 |
 | CKV_GHA_7 | `.github/workflows/cloudflare-dns-audit.yml:69` | Accepted | Read-only audit that builds nothing. `since` and `before` reach the script through `env`; `since` is now checked against the script's own date pattern (`parseWhen` in `scripts/cloudflare-dns-audit.mjs`) before it is written to the step's outputs, because a line break in it could have added an output of its own. The script refuses a bad `before`; `open_issue` is a boolean. | Inline skip and the `since` check, 2026-11-24 |
 | CKV_GHA_7 | `.github/workflows/lab-host-arc-run.yml:52` | Accepted | `action` is a `choice` of three fixed scripts, matched by a fixed `case` that refuses any other value, behind the `lab-host-arc` environment's reviewers and its main-only branch rule. | Inline skip, 2026-11-24 |
+| CKV_GHA_7 | `.github/workflows/terraform-github.yml:40` | Accepted | Dormant until the cutover ([ADR 0048](../decisions/0048-terraform-from-github.md)). `root` is a `choice` of `infra` or `infra-lab`, refused by a fixed `case` in `scripts/terraform-github.sh` otherwise; `apply` is a boolean. Both reach the scripts through `env`. An apply waits for the owner's approval in the main-only `terraform-apply` environment and re-plans against the approved fingerprint. | Inline skip, #2171 |
+| CKV_GHA_7 | `.github/workflows/terraform-state-copy.yml:41` | Accepted | One-time copy of a state ([ADR 0048](../decisions/0048-terraform-from-github.md)). `root` as above; `confirm` is only compared with `COPY` in the job's `if`. The job waits for the owner in `terraform-apply`, and the script refuses while the HCP Terraform workspace is unlocked. | Inline skip, #2171 |
 
 ### Terraform (36)
 

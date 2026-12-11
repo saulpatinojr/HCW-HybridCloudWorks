@@ -48,9 +48,9 @@ are not in place.
 4. On `terraform-apply`, tick **Required reviewers**, add yourself, tick
    **Prevent self-review** only if someone else will approve, and select
    **Save protection rules**. Every apply now waits for your click.
-5. Leave both environments without secrets for now. The secrets and
-   variables they need are listed here by the pull request that adds the
-   workflows, with the exact name of each.
+5. Leave both environments without secrets for now. They are filled on
+   the cutover day (section 3, step 3), when the values are copied from the
+   HCP Terraform workspaces.
 
 ## 2. The state storage and the GitHub trust
 
@@ -109,10 +109,120 @@ exists and is correct, and it reads no secret.
 
 ## 3. The day HCP Terraform is back
 
-These steps arrive with the workflows and the cutover pull request on
-[#2171](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2171).
-Until they are written here, do not change `infra/backend.tf` or
-`infra-lab/backend.tf`, and do not lock the HCP Terraform workspaces.
+Do the `infra` root (HCP Terraform workspace `hcw-azure`) first, then
+`infra-lab` (`hcw-lab`), one at a time. The workflows are
+[Terraform state copy (one-time)](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/terraform-state-copy.yml)
+and
+[Terraform from GitHub](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/terraform-github.yml).
+
+1. **Check that HashiCorp has said what to do.** Read their notice on the
+   [HCP status page](https://status.hashicorp.com/) and any email to the
+   account. If they ask for tokens to be replaced, that comes first: delete
+   the old team token in HCP Terraform (Settings → Teams → the team → Team
+   API token), then carry on.
+2. **This step stops HCP Terraform from changing the state.** Lock the
+   workspace: open
+   [hcw-azure's settings](https://app.terraform.io/app/hcw/workspaces/hcw-azure/settings/general),
+   choose **Locking** in the settings menu on the left, and select
+   **Lock hcw-azure**. (No link to the Locking page itself was confirmed
+   while HCP Terraform was unreachable, so this goes through the settings
+   page.) Any run HCP Terraform queues now waits, so
+   nothing can change the state behind the copy. If a run is already
+   applying, let it finish first.
+3. **Fill the two GitHub environments.** For each name in the table in
+   [Required inputs §4.13](../standards/required-inputs.md#413-terraform-from-github-environment-secrets-and-variables),
+   copy the value from the HCP Terraform workspace's Variables page
+   ([hcw-azure](https://app.terraform.io/app/hcw/workspaces/hcw-azure/variables),
+   [hcw-lab](https://app.terraform.io/app/hcw/workspaces/hcw-lab/variables))
+   into both
+   [environments](https://github.com/saulpatinojr/HCW-HybridCloudWorks/settings/environments),
+   `terraform-plan` and `terraform-apply`, under **Environment secrets** or
+   **Environment variables** as the table says. Never paste a value into
+   chat. A sensitive value cannot be read back in HCP Terraform; take it from
+   where it was made (the Cloudflare dashboard, the Hostinger panel).
+
+   The two ids can be read and stored in one go. Run these in PowerShell,
+   signed in with `az login` (to the Management subscription) and
+   `gh auth login`. Each `gh secret set` reads the value from the pipe and
+   prints `✓ Set Actions secret … for saulpatinojr/HCW-HybridCloudWorks`;
+   nothing is shown on screen.
+
+   ```powershell
+   foreach ($e in 'terraform-plan','terraform-apply') { az identity show -n id-plat-terraform-prod-cus-01 -g rg-mgmt-boot-prod-cus --query clientId -o tsv | gh secret set TF_ARM_CLIENT_ID --env $e --repo saulpatinojr/HCW-HybridCloudWorks }
+   ```
+
+   ```powershell
+   foreach ($e in 'terraform-plan','terraform-apply') { az account show --query tenantId -o tsv | gh secret set TF_ARM_TENANT_ID --env $e --repo saulpatinojr/HCW-HybridCloudWorks }
+   ```
+
+   If `az identity show` says the resource was not found, `az account show`
+   is on another subscription: run `az account list -o table`, then
+   `az account set` to the Management one, and try again.
+
+   **The HCP Terraform token for the copy.** In HCP Terraform open the `hcw`
+   organization's **Settings → Teams**, choose the team that can read both
+   workspaces, select **Team API token** and **Create a team token** (or **Regenerate**, which also switches the old
+   one off). The token is shown once. In GitHub, open
+   [terraform-apply](https://github.com/saulpatinojr/HCW-HybridCloudWorks/settings/environments),
+   add an environment secret named `TFC_TOKEN` and paste the token into its
+   **Value** box. Then replace the repository's own
+   [`TFC_TOKEN`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/settings/secrets/actions)
+   with the same token: a job falls back to the repository's secret when its
+   environment has none, and the old value may have been exposed. (No link to
+   the teams page was confirmed while HCP Terraform was unreachable, so this
+   gives the clicks instead.)
+4. **Copy the state.** Open
+   [Terraform state copy (one-time)](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/terraform-state-copy.yml),
+   select **Run workflow**, keep branch `main`, choose root `infra`, type
+   `COPY`, and run it. It waits for you: open the run, select **Review
+   deployments**, tick `terraform-apply`, **Approve and deploy**. You should
+   see, at the end of the "Copy and check" step:
+   `Copied: the infra state in the account matches HCP Terraform's (same lineage, resources and outputs).`
+   Run again by mistake, it says `Already copied` and writes nothing. If it
+   says the workspace is not locked, go back to step 2. If it says the
+   account holds a different state, or a step fails, stop and tell the
+   session; nothing has been switched yet, and HCP Terraform still holds the
+   original.
+5. **Switch the GitHub workflow on.** Add the repository variable
+   `TF_GITHUB_ENABLED` with the value `true` on the
+   [Actions variables page](https://github.com/saulpatinojr/HCW-HybridCloudWorks/settings/variables/actions).
+   A root whose state has not been copied is refused by the plan, so this is
+   safe to set after the first copy.
+6. **Prove the copy with a plan.** Open
+   [Terraform from GitHub](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/terraform-github.yml),
+   **Run workflow**, branch `main`, root `infra`, leave **apply** unticked.
+   For `infra`, the run's summary should say
+   **0 to add, 1 to change, 0 to destroy, 3 to replace, 0 other.** That is
+   the known permanent diff (the three settings corrections that are
+   recreated on every apply, and the one app setting they rewrite; Terraform
+   itself calls it "3 to add, 1 to change, 3 to destroy"). The
+   Expected-plan report under it must say
+   `plan matches the expected permanent diff and nothing else.` and end with
+   `exit 0`. If it says `… and its declared changes, and nothing else.`, the
+   counts are higher by exactly the declared changes it lists, and that is
+   fine too. For `infra-lab` the summary should say **No changes.**
+   Anything else means an input is missing or differs from the workspace's
+   (most often an override in `TF_AZURE_TFVARS_JSON`): fix the input and plan
+   again. Do not apply until the plan is clean.
+7. **Repeat steps 2, 4 and 6 for the lab**, changing three things (step 3
+   already filled both roots' inputs, and step 5 is done once):
+   - step 2: lock **hcw-lab** instead, from
+     [hcw-lab's settings](https://app.terraform.io/app/hcw/workspaces/hcw-lab/settings/general)
+     (**Lock hcw-lab**);
+   - step 4: choose root **`infra-lab`**; the line to expect reads
+     `Copied: the infra-lab state in the account matches HCP Terraform's (same lineage, resources and outputs).`;
+   - step 6: choose root **`infra-lab`**; the summary should say
+     **No changes.** (there is no expected-plan report for the lab).
+8. **Tell the session.** It opens the cutover pull request, which points
+   `backend.tf` at the state account for good, moves the workflows that
+   read HCP Terraform to GitHub's runs, and updates the documentation and
+   the credential register. Leave the HCP Terraform workspaces locked until
+   it has merged; after that they can be deleted, which is your decision.
+
+From then on an apply is: **Run workflow** with **apply** ticked, read the
+plan job's summary, then **Review deployments** → **Approve and deploy** on
+the waiting apply job. The apply refuses if its plan differs from the one
+you read.
 
 ## Two things the delete lock and the key setting mean
 

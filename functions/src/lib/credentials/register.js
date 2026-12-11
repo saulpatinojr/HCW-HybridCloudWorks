@@ -497,13 +497,17 @@ const OTHER_ENTRIES = [
     id: "gh-tfc-token",
     name: "TFC_TOKEN",
     store: "github-actions",
+    // terraform-state-copy.yml (ADR 0048, #2171) reads a TFC_TOKEN too, from
+    // the terraform-apply environment, once, to copy the state out of HCP
+    // Terraform. It is the same kind of token under the same name; it goes
+    // away with HCP Terraform at the cutover, and so does this row.
     consumer:
-      "tfc-plan-check.yml; deploy-functions.yml’s apply-in-flight check",
+      "tfc-plan-check.yml; deploy-functions.yml’s apply-in-flight check; terraform-state-copy.yml (once, from the terraform-apply environment)",
     issuer: "HCP Terraform (team token)",
     renewal: "hand",
     lifetimeDays: null,
     rotate:
-      "Create a team token in HCP Terraform, set it as the TFC_TOKEN secret, then delete the old one.",
+      "Create a team token in HCP Terraform, set it as the TFC_TOKEN secret (and in the terraform-apply environment before a state copy), then delete the old one.",
   },
   {
     id: "gh-manifest-app-private-key",
@@ -574,6 +578,29 @@ const OTHER_ENTRIES = [
     renewal: "self",
     lifetimeDays: null,
   },
+  // Terraform from GitHub (ADR 0048, #2171): two environments, both trusted
+  // by the Terraform identity's own federated credentials, which
+  // scripts/bootstrap-terraform-state.ps1 adds (not infra/oidc.tf: Terraform
+  // does not manage the identity it signs in as). terraform-apply waits for
+  // the owner's approval.
+  {
+    id: "gh-oidc-terraform-plan",
+    name: "environment terraform-plan → id-plat-terraform-prod-cus-01",
+    store: "github-environment",
+    consumer: "terraform-github.yml (plan)",
+    issuer: "GitHub OIDC, trusted by Entra",
+    renewal: "self",
+    lifetimeDays: null,
+  },
+  {
+    id: "gh-oidc-terraform-apply",
+    name: "environment terraform-apply → id-plat-terraform-prod-cus-01",
+    store: "github-environment",
+    consumer: "terraform-github.yml (apply, after approval); terraform-state-copy.yml",
+    issuer: "GitHub OIDC, trusted by Entra",
+    renewal: "self",
+    lifetimeDays: null,
+  },
 
   // ── HCP Terraform ───────────────────────────────────────────────────────
   // The value is the ACCOUNT-OWNED token `hcw` (#1927: its "last used" time
@@ -590,6 +617,8 @@ const OTHER_ENTRIES = [
   // API schema read 2026-11-27). `hcw` has none: the account tokens list,
   // read 2026-11-28, shows no `expires_on` for it. So it takes
   // HAND_ROTATION_DAYS and gets a reminder line.
+  // ADR 0048 (#2171): the store moves to the GitHub environments in the
+  // cutover pull request, once HCP Terraform is gone; until then both hold it.
   {
     id: "tfc-azure-cloudflare-api-token",
     name: "cloudflare_api_token",
@@ -600,8 +629,10 @@ const OTHER_ENTRIES = [
     renewal: "hand",
     lifetimeDays: HAND_ROTATION_DAYS,
     rotate:
-      "Run scripts/roll-cloudflare-tokens.mjs --target azure yourself (it rolls the account-owned token `hcw` through Cloudflare's account route, so set CLOUDFLARE_ACCOUNT_ID and a roll token with Account API Tokens Write, and writes the new value to the sensitive workspace variable); or by hand: Manage account → Account API tokens → hcw → Roll, then paste it into the variable. Then record the date here.",
+      "Run scripts/roll-cloudflare-tokens.mjs --target azure yourself (it rolls the account-owned token `hcw` through Cloudflare's account route, so set CLOUDFLARE_ACCOUNT_ID and a roll token with Account API Tokens Write, and writes the new value to the sensitive workspace variable); or by hand: Manage account → Account API tokens → hcw → Roll, then paste it into the variable. Then record the date here. Once the state is copied out of HCP Terraform (ADR 0048), the same value is also the TF_AZURE_CLOUDFLARE_API_TOKEN secret in the terraform-plan and terraform-apply GitHub environments: change it there too (the roll script writes only the workspace variable).",
   },
+  // ADR 0048 (#2171): the store moves to the GitHub environments in the
+  // cutover pull request, once HCP Terraform is gone; until then both hold it.
   {
     id: "tfc-azure-cloudflare-origin-secret",
     name: "cloudflare_origin_secret",
@@ -611,7 +642,7 @@ const OTHER_ENTRIES = [
     renewal: "hand",
     lifetimeDays: null,
     rotate:
-      "Change it with CF-ORIGIN-SECRET, never alone: until both match, public submissions are refused.",
+      "Change it with CF-ORIGIN-SECRET, never alone: until both match, public submissions are refused. Once the state is copied out of HCP Terraform (ADR 0048), the same value is also the TF_AZURE_CLOUDFLARE_ORIGIN_SECRET secret in the terraform-plan and terraform-apply GitHub environments: change it there too.",
   },
   {
     id: "tfc-azure-dynamic-credentials",
@@ -656,6 +687,8 @@ const OTHER_ENTRIES = [
     rotate:
       "Raise muse_reader_secret_generation by one in hcw-azure, plan and apply, then copy muse_reader_client_secret into Muse's vault; it stops working 30 days after this reminder: docs/runbooks/muse-azure-reader.md.",
   },
+  // ADR 0048 (#2171): the store moves to the GitHub environments in the
+  // cutover pull request, once HCP Terraform is gone; until then both hold it.
   {
     id: "tfc-lab-hostinger-api-token",
     name: "hostinger_api_token",
@@ -665,7 +698,7 @@ const OTHER_ENTRIES = [
     renewal: "hand",
     lifetimeDays: null,
     rotate:
-      "Issue a new token in the Hostinger panel and update the sensitive workspace variable.",
+      "Issue a new token in the Hostinger panel and update the sensitive workspace variable. Once the state is copied out of HCP Terraform (ADR 0048), the same value is also the TF_LAB_HOSTINGER_API_TOKEN secret in the terraform-plan and terraform-apply GitHub environments: change it there too (the roll script writes only the workspace variable).",
   },
   // The user token `hcp-terraform-cloudflare-dns`, confirmed 2026-11-28 by
   // the check in docs/runbooks/dns-token-stolen.md (#1927). A user token
@@ -681,6 +714,8 @@ const OTHER_ENTRIES = [
   // says a roll keeps the token's access and permissions and does not say
   // whether it keeps the end date, so the rotate line below has the owner
   // check the date on the token's Edit page at each renewal.
+  // ADR 0048 (#2171): the store moves to the GitHub environments in the
+  // cutover pull request, once HCP Terraform is gone; until then both hold it.
   {
     id: "tfc-lab-cloudflare-api-token",
     name: "cloudflare_api_token",
@@ -691,7 +726,7 @@ const OTHER_ENTRIES = [
     renewal: "hand",
     lifetimeDays: HAND_ROTATION_DAYS,
     rotate:
-      "Run scripts/roll-cloudflare-tokens.mjs --target lab yourself (it rolls the user token through Cloudflare's user route, with a roll token that holds API Tokens Write, and writes the new value to the sensitive workspace variable); or by hand: My Profile → API Tokens → the token → Roll, then paste it into the variable. Then open the token's Edit page and check its end date (TTL): it was 2027-11-28 when read on 2026-11-28, and on that date the lab's Terraform stops signing in, so if it is near, set a later one there, or make a new token with the same two permissions and zone. Then record the date here.",
+      "Run scripts/roll-cloudflare-tokens.mjs --target lab yourself (it rolls the user token through Cloudflare's user route, with a roll token that holds API Tokens Write, and writes the new value to the sensitive workspace variable); or by hand: My Profile → API Tokens → the token → Roll, then paste it into the variable. Then open the token's Edit page and check its end date (TTL): it was 2027-11-28 when read on 2026-11-28, and on that date the lab's Terraform stops signing in, so if it is near, set a later one there, or make a new token with the same two permissions and zone. Then record the date here. Once the state is copied out of HCP Terraform (ADR 0048), the same value is also the TF_LAB_CLOUDFLARE_API_TOKEN secret in the terraform-plan and terraform-apply GitHub environments: change it there too (the roll script writes only the workspace variable).",
   },
 
   // ── Azure ───────────────────────────────────────────────────────────────
