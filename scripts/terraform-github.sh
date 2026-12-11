@@ -10,6 +10,8 @@
 #                                             <dir>/plan.json, print nothing of
 #                                             the plan itself
 #   terraform-github.sh apply <root> <dir>    apply <dir>/tfplan, quietly
+#   terraform-github.sh errors <log>          print a Terraform log's Error:
+#                                             lines, ids and addresses masked
 #
 # <root> is `infra` or `infra-lab`; <dir> is an absolute path (the runner's
 # temporary folder), because Terraform runs with -chdir=<root>. Run from the
@@ -59,9 +61,20 @@ EOF
 }
 
 # Print only what is safe to print from a Terraform log: the Error: lines
-# and the "on <file> line <n>" lines that place them.
+# and the "on <file> line <n>" lines that place them. An Error: line can
+# still quote a value (a resource id holds the subscription id, a for_each
+# key can be an object id or an email address), so GUIDs and email
+# addresses are masked the way scripts/lib/plan-report.mjs masks them.
 print_errors() {
-  grep -E '^(│ )?(Error: |  on [^ ]+ line [0-9]+)' "$1" | sed -E 's/^│ //' || echo "(no Error: line; the full log is not printed because it may hold values)"
+  local lines
+  lines="$(grep -E '^(│ )?(Error: |  on [^ ]+ line [0-9]+)' "$1" | sed -E 's/^│ //')" || true
+  if [ -z "$lines" ]; then
+    echo "(no Error: line; the full log is not printed because it may hold values)"
+    return 0
+  fi
+  printf '%s\n' "$lines" | sed -E \
+    -e 's/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}/<guid>/g' \
+    -e 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/<email>/g'
 }
 
 # Hand this root's inputs to Terraform. The workflow passes every GitHub
@@ -91,6 +104,9 @@ load_inputs() {
       ;;
     *) state_key "$root"; return 2 ;;
   esac
+  # A value pasted into a secret's box can carry a line ending; an id must not.
+  TF_ARM_CLIENT_ID="${TF_ARM_CLIENT_ID:-}"; TF_ARM_CLIENT_ID="${TF_ARM_CLIENT_ID//[$'\r\n']/}"
+  TF_ARM_TENANT_ID="${TF_ARM_TENANT_ID:-}"; TF_ARM_TENANT_ID="${TF_ARM_TENANT_ID//[$'\r\n']/}"
   for source in TF_ARM_CLIENT_ID TF_ARM_TENANT_ID; do
     [ -n "${!source:-}" ] || missing+=("$source")
   done
@@ -155,8 +171,10 @@ main() {
       run_quiet "$dir/init.log" terraform -chdir="$root" init -input=false -no-color
       echo 'terraform init: done'
       # An empty state would plan the whole estate as new. Until a root's
-      # state is copied in (terraform-state-copy.yml), refuse.
-      if ! terraform -chdir="$root" state pull 2> /dev/null | jq -e '.lineage' > /dev/null 2>&1; then
+      # state is copied in (terraform-state-copy.yml), refuse. "Empty" is
+      # "no resources", not "no lineage": the azurerm backend writes an
+      # empty state with a lineage of its own the first time it is reached.
+      if ! terraform -chdir="$root" state pull 2> /dev/null | jq -e '((.resources // []) | length) > 0' > /dev/null 2>&1; then
         echo "The state account holds no state for ${root}. Copy it first (terraform-state-copy.yml); nothing was planned." >&2
         return 1
       fi
@@ -169,8 +187,12 @@ main() {
       run_quiet "$dir/apply.log" terraform -chdir="$root" apply -input=false -no-color -lock-timeout=5m "$dir/tfplan"
       grep -E '^Apply complete!' "$dir/apply.log" || true
       ;;
+    errors)
+      [ -n "$root" ] || { echo 'usage: terraform-github.sh errors <log>' >&2; return 2; }
+      print_errors "$root"
+      ;;
     *)
-      echo 'usage: terraform-github.sh backend|plan|apply <root> [dir]' >&2
+      echo 'usage: terraform-github.sh inputs|backend|plan|apply <root> [dir] | errors <log>' >&2
       return 2
       ;;
   esac

@@ -4,31 +4,40 @@
 #
 # Run it once per root, by hand, the day HCP Terraform is reachable again,
 # AFTER the owner has locked that HCP Terraform workspace so no run can change
-# the state behind the copy. It waits in the `terraform-apply` environment for
-# the owner's approval, like an apply, because it writes the state every
-# later run will trust.
+# the state behind the copy. The script reads the workspace's settings first
+# and refuses while it is not locked, or when its state has no resources. It
+# waits in the `terraform-apply` environment for the owner's approval, like an
+# apply, because it writes the state every later run will trust.
 #
 # WHAT IT DOES. `terraform state pull` through the cloud block in backend.tf
 # reads the current state; then, through the same override file the GitHub
 # runs use (scripts/terraform-github.sh), `terraform state push` writes it to
-# the state blob. Push refuses a state whose lineage (the id a state keeps for
-# life) differs from the one already there, or whose serial (its version
-# number) is lower, so a second run, or a run against the wrong root, cannot
-# overwrite a newer state. Finally it reads the blob back and compares.
+# the state blob. The first time the blob is reached Terraform writes an empty
+# state there, which push may overwrite. Over a state that is not empty, push
+# refuses one whose lineage (the id a state keeps for life) differs or whose
+# serial (its version number) is lower, so a run against the wrong root cannot
+# overwrite a newer state, and a second run finds the copy already made and
+# writes nothing. Finally it reads the blob back and compares lineage,
+# resources and outputs (the backend raises the serial by one as it saves).
 #
 # WHAT IT NEVER DOES. The state holds secrets in plain text (the Muse reader's
 # client secret among them). It is written only to the runner's temporary
 # folder with owner-only permissions, never printed, never uploaded as an
 # artifact (this repository is public), and deleted at the end. The log shows
-# the lineage, the serial and the number of resources, nothing else.
+# the lineage, the serial and the numbers of resources and outputs, nothing
+# else; an Error: line is printed with ids and email addresses masked.
 #
 # HCP TERRAFORM TOKEN. TFC_TOKEN in the `terraform-apply` environment: a
 # token that can read the workspace's state. Make a new one for this, since
-# HashiCorp's incident may have exposed the old; the runbook says how.
+# HashiCorp's incident may have exposed the old; the runbook says how. If
+# the environment has no TFC_TOKEN, GitHub hands the job the repository's
+# secret of the same name instead, the old one; the runbook says to replace
+# both.
 name: Terraform state copy (one-time)
 
 on:
   workflow_dispatch:
+    # checkov:skip=CKV_GHA_7: builds nothing; `root` is a choice of the two Terraform folders, refused by a fixed case otherwise, and `confirm` is only compared with COPY; the copy waits for the owner in the main-only terraform-apply environment. docs/security/scanner-triage.md#checkov
     inputs:
       root:
         description: Which Terraform root's state to copy
@@ -67,6 +76,7 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
+          terraform_version: 1.17.1
           terraform_wrapper: false
 
       - name: Copy and check

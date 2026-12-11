@@ -36,6 +36,7 @@ name: Terraform from GitHub
 
 on:
   workflow_dispatch:
+    # checkov:skip=CKV_GHA_7: builds nothing; `root` is a choice of the two Terraform folders, refused by a fixed case otherwise, and `apply` a boolean; both reach the scripts only through env, and an apply waits for the owner in the main-only terraform-apply environment. docs/security/scanner-triage.md#checkov
     inputs:
       root:
         description: Which Terraform root
@@ -80,6 +81,7 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
+          terraform_version: 1.17.1
           terraform_wrapper: false
 
       - name: Setup Node
@@ -162,6 +164,7 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
+          terraform_version: 1.17.1
           terraform_wrapper: false
 
       - name: Setup Node

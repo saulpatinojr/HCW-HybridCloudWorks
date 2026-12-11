@@ -617,6 +617,8 @@ const OTHER_ENTRIES = [
   // API schema read 2026-11-27). `hcw` has none: the account tokens list,
   // read 2026-11-28, shows no `expires_on` for it. So it takes
   // HAND_ROTATION_DAYS and gets a reminder line.
+  // ADR 0048 (#2171): the store moves to the GitHub environments in the
+  // cutover pull request, once HCP Terraform is gone; until then both hold it.
   {
     id: "tfc-azure-cloudflare-api-token",
     name: "cloudflare_api_token",
@@ -627,8 +629,10 @@ const OTHER_ENTRIES = [
     renewal: "hand",
     lifetimeDays: HAND_ROTATION_DAYS,
     rotate:
-      "Run scripts/roll-cloudflare-tokens.mjs --target azure yourself (it rolls the account-owned token `hcw` through Cloudflare's account route, so set CLOUDFLARE_ACCOUNT_ID and a roll token with Account API Tokens Write, and writes the new value to the sensitive workspace variable); or by hand: Manage account → Account API tokens → hcw → Roll, then paste it into the variable. Then record the date here.",
+      "Run scripts/roll-cloudflare-tokens.mjs --target azure yourself (it rolls the account-owned token `hcw` through Cloudflare's account route, so set CLOUDFLARE_ACCOUNT_ID and a roll token with Account API Tokens Write, and writes the new value to the sensitive workspace variable); or by hand: Manage account → Account API tokens → hcw → Roll, then paste it into the variable. Then record the date here. Once the state is copied out of HCP Terraform (ADR 0048), the same value is also the TF_AZURE_CLOUDFLARE_API_TOKEN secret in the terraform-plan and terraform-apply GitHub environments: change it there too (the roll script writes only the workspace variable).",
   },
+  // ADR 0048 (#2171): the store moves to the GitHub environments in the
+  // cutover pull request, once HCP Terraform is gone; until then both hold it.
   {
     id: "tfc-azure-cloudflare-origin-secret",
     name: "cloudflare_origin_secret",
@@ -638,7 +642,7 @@ const OTHER_ENTRIES = [
     renewal: "hand",
     lifetimeDays: null,
     rotate:
-      "Change it with CF-ORIGIN-SECRET, never alone: until both match, public submissions are refused.",
+      "Change it with CF-ORIGIN-SECRET, never alone: until both match, public submissions are refused. Once the state is copied out of HCP Terraform (ADR 0048), the same value is also the TF_AZURE_CLOUDFLARE_ORIGIN_SECRET secret in the terraform-plan and terraform-apply GitHub environments: change it there too.",
   },
   {
     id: "tfc-azure-dynamic-credentials",
@@ -683,6 +687,8 @@ const OTHER_ENTRIES = [
     rotate:
       "Raise muse_reader_secret_generation by one in hcw-azure, plan and apply, then copy muse_reader_client_secret into Muse's vault; it stops working 30 days after this reminder: docs/runbooks/muse-azure-reader.md.",
   },
+  // ADR 0048 (#2171): the store moves to the GitHub environments in the
+  // cutover pull request, once HCP Terraform is gone; until then both hold it.
   {
     id: "tfc-lab-hostinger-api-token",
     name: "hostinger_api_token",
@@ -692,7 +698,7 @@ const OTHER_ENTRIES = [
     renewal: "hand",
     lifetimeDays: null,
     rotate:
-      "Issue a new token in the Hostinger panel and update the sensitive workspace variable.",
+      "Issue a new token in the Hostinger panel and update the sensitive workspace variable. Once the state is copied out of HCP Terraform (ADR 0048), the same value is also the TF_LAB_HOSTINGER_API_TOKEN secret in the terraform-plan and terraform-apply GitHub environments: change it there too (the roll script writes only the workspace variable).",
   },
   // The user token `hcp-terraform-cloudflare-dns`, confirmed 2026-11-28 by
   // the check in docs/runbooks/dns-token-stolen.md (#1927). A user token
@@ -708,6 +714,8 @@ const OTHER_ENTRIES = [
   // says a roll keeps the token's access and permissions and does not say
   // whether it keeps the end date, so the rotate line below has the owner
   // check the date on the token's Edit page at each renewal.
+  // ADR 0048 (#2171): the store moves to the GitHub environments in the
+  // cutover pull request, once HCP Terraform is gone; until then both hold it.
   {
     id: "tfc-lab-cloudflare-api-token",
     name: "cloudflare_api_token",
@@ -718,7 +726,7 @@ const OTHER_ENTRIES = [
     renewal: "hand",
     lifetimeDays: HAND_ROTATION_DAYS,
     rotate:
-      "Run scripts/roll-cloudflare-tokens.mjs --target lab yourself (it rolls the user token through Cloudflare's user route, with a roll token that holds API Tokens Write, and writes the new value to the sensitive workspace variable); or by hand: My Profile → API Tokens → the token → Roll, then paste it into the variable. Then open the token's Edit page and check its end date (TTL): it was 2027-11-28 when read on 2026-11-28, and on that date the lab's Terraform stops signing in, so if it is near, set a later one there, or make a new token with the same two permissions and zone. Then record the date here.",
+      "Run scripts/roll-cloudflare-tokens.mjs --target lab yourself (it rolls the user token through Cloudflare's user route, with a roll token that holds API Tokens Write, and writes the new value to the sensitive workspace variable); or by hand: My Profile → API Tokens → the token → Roll, then paste it into the variable. Then open the token's Edit page and check its end date (TTL): it was 2027-11-28 when read on 2026-11-28, and on that date the lab's Terraform stops signing in, so if it is near, set a later one there, or make a new token with the same two permissions and zone. Then record the date here. Once the state is copied out of HCP Terraform (ADR 0048), the same value is also the TF_LAB_CLOUDFLARE_API_TOKEN secret in the terraform-plan and terraform-apply GitHub environments: change it there too (the roll script writes only the workspace variable).",
   },
 
   // ── Azure ───────────────────────────────────────────────────────────────

@@ -131,25 +131,58 @@ and
    applying, let it finish first.
 3. **Fill the two GitHub environments.** For each name in the table in
    [Required inputs §4.13](../standards/required-inputs.md#413-terraform-from-github-environment-secrets-and-variables),
-   copy the value from the HCP Terraform workspace's
-   [Variables page](https://app.terraform.io/app/hcw/workspaces/hcw-azure/variables)
-   (a sensitive value cannot be read back there: take it from where it was
-   made, for example the Cloudflare dashboard) into
-   [terraform-plan](https://github.com/saulpatinojr/HCW-HybridCloudWorks/settings/environments)
-   and again into `terraform-apply`, under **Environment secrets** or
+   copy the value from the HCP Terraform workspace's Variables page
+   ([hcw-azure](https://app.terraform.io/app/hcw/workspaces/hcw-azure/variables),
+   [hcw-lab](https://app.terraform.io/app/hcw/workspaces/hcw-lab/variables))
+   into both
+   [environments](https://github.com/saulpatinojr/HCW-HybridCloudWorks/settings/environments),
+   `terraform-plan` and `terraform-apply`, under **Environment secrets** or
    **Environment variables** as the table says. Never paste a value into
-   chat. In `terraform-apply` also add `TFC_TOKEN`: make a new team token in
-   HCP Terraform for it.
+   chat. A sensitive value cannot be read back in HCP Terraform; take it from
+   where it was made (the Cloudflare dashboard, the Hostinger panel).
+
+   The two ids can be read and stored in one go. Run these in PowerShell,
+   signed in with `az login` (to the Management subscription) and
+   `gh auth login`. Each `gh secret set` reads the value from the pipe and
+   prints `✓ Set Actions secret … for saulpatinojr/HCW-HybridCloudWorks`;
+   nothing is shown on screen.
+
+   ```powershell
+   foreach ($e in 'terraform-plan','terraform-apply') { az identity show -n id-plat-terraform-prod-cus-01 -g rg-mgmt-boot-prod-cus --query clientId -o tsv | gh secret set TF_ARM_CLIENT_ID --env $e --repo saulpatinojr/HCW-HybridCloudWorks }
+   ```
+
+   ```powershell
+   foreach ($e in 'terraform-plan','terraform-apply') { az account show --query tenantId -o tsv | gh secret set TF_ARM_TENANT_ID --env $e --repo saulpatinojr/HCW-HybridCloudWorks }
+   ```
+
+   If `az identity show` says the resource was not found, `az account show`
+   is on another subscription: run `az account list -o table`, then
+   `az account set` to the Management one, and try again.
+
+   **The HCP Terraform token for the copy.** In HCP Terraform open the `hcw`
+   organization's **Settings → Teams**, choose the team that can read both
+   workspaces, select **Team API token** and **Create a team token** (or **Regenerate**, which also switches the old
+   one off). The token is shown once. In GitHub, open
+   [terraform-apply](https://github.com/saulpatinojr/HCW-HybridCloudWorks/settings/environments),
+   add an environment secret named `TFC_TOKEN` and paste the token into its
+   **Value** box. Then replace the repository's own
+   [`TFC_TOKEN`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/settings/secrets/actions)
+   with the same token: a job falls back to the repository's secret when its
+   environment has none, and the old value may have been exposed. (No link to
+   the teams page was confirmed while HCP Terraform was unreachable, so this
+   gives the clicks instead.)
 4. **Copy the state.** Open
    [Terraform state copy (one-time)](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/terraform-state-copy.yml),
    select **Run workflow**, keep branch `main`, choose root `infra`, type
    `COPY`, and run it. It waits for you: open the run, select **Review
    deployments**, tick `terraform-apply`, **Approve and deploy**. You should
    see, at the end of the "Copy and check" step:
-   `Copied: the infra state in the account matches HCP Terraform's (same lineage, serial and resources).`
-   If it says the account holds a different state, or a step fails, stop and
-   tell the session; nothing has been switched yet, and HCP Terraform still
-   holds the original.
+   `Copied: the infra state in the account matches HCP Terraform's (same lineage, resources and outputs).`
+   Run again by mistake, it says `Already copied` and writes nothing. If it
+   says the workspace is not locked, go back to step 2. If it says the
+   account holds a different state, or a step fails, stop and tell the
+   session; nothing has been switched yet, and HCP Terraform still holds the
+   original.
 5. **Switch the GitHub workflow on.** Add the repository variable
    `TF_GITHUB_ENABLED` with the value `true` on the
    [Actions variables page](https://github.com/saulpatinojr/HCW-HybridCloudWorks/settings/variables/actions).
@@ -158,11 +191,19 @@ and
 6. **Prove the copy with a plan.** Open
    [Terraform from GitHub](https://github.com/saulpatinojr/HCW-HybridCloudWorks/actions/workflows/terraform-github.yml),
    **Run workflow**, branch `main`, root `infra`, leave **apply** unticked.
-   The run's summary should say **0 to add, 0 to change, 0 to destroy, 0 to
-   replace** apart from the known permanent diff the expected-plan report
-   names. Any other change means an input is missing or different from the
-   workspace's (most often an override in `TF_AZURE_TFVARS_JSON`): fix the
-   input and plan again. Do not apply until the plan is clean.
+   For `infra`, the run's summary should say
+   **0 to add, 1 to change, 0 to destroy, 3 to replace, 0 other.** That is
+   the known permanent diff (the three settings corrections that are
+   recreated on every apply, and the one app setting they rewrite; Terraform
+   itself calls it "3 to add, 1 to change, 3 to destroy"). The
+   Expected-plan report under it must say
+   `plan matches the expected permanent diff and nothing else.` and end with
+   `exit 0`. If it says `… and its declared changes, and nothing else.`, the
+   counts are higher by exactly the declared changes it lists, and that is
+   fine too. For `infra-lab` the summary should say **No changes.**
+   Anything else means an input is missing or differs from the workspace's
+   (most often an override in `TF_AZURE_TFVARS_JSON`): fix the input and plan
+   again. Do not apply until the plan is clean.
 7. Repeat steps 2 to 6 for `infra-lab`, with the
    [hcw-lab workspace's settings](https://app.terraform.io/app/hcw/workspaces/hcw-lab/settings/general).
 8. **Tell the session.** It opens the cutover pull request, which points

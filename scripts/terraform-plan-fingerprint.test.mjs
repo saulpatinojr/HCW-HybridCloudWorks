@@ -17,14 +17,33 @@ describe('which changes a plan makes', () => {
     ));
     expect(changes).toEqual([
       { address: 'a.one', actions: ['create'] },
-      { address: 'b.two', actions: ['update'] },
+      { address: 'b.two', actions: ['update'], attributes: ['secret'] },
     ]);
   });
 
+  it('keeps an import, a forget and an output change, which change nothing else', () => {
+    const changes = planChanges({
+      format_version: '1.2',
+      resource_changes: [
+        change('a.imported', ['no-op'], { change: { actions: ['no-op'], importing: { id: 'x' } } }),
+        change('a.removed', ['forget']),
+      ],
+      output_changes: { site_url: { actions: ['update'] }, same: { actions: ['no-op'] } },
+    });
+    expect(changes).toEqual([
+      { address: 'a.imported', actions: ['no-op'], imported: true },
+      { address: 'a.removed', actions: ['forget'] },
+      { address: 'output.site_url', actions: ['update'] },
+    ]);
+    expect(counts(changes).other).toBe(3);
+  });
+
   it('keeps a moved resource and its old address', () => {
-    expect(planChanges(plan(change('a.new', ['no-op'], { previous_address: 'a.old' })))).toEqual([]);
+    expect(planChanges(plan(change('a.new', ['no-op'], { previous_address: 'a.old' })))).toEqual([
+      { address: 'a.new', actions: ['no-op'], from: 'a.old' },
+    ]);
     expect(planChanges(plan(change('a.new', ['update'], { previous_address: 'a.old' })))).toEqual([
-      { address: 'a.new', actions: ['update'], from: 'a.old' },
+      { address: 'a.new', actions: ['update'], from: 'a.old', attributes: ['secret'] },
     ]);
   });
 
@@ -33,7 +52,8 @@ describe('which changes a plan makes', () => {
     expect(() => planChanges({ resource_changes: [] })).toThrow(/format_version/);
     expect(() => planChanges(plan({ change: { actions: ['create'] } }))).toThrow(/no address/);
     expect(() => planChanges(plan({ address: 'a.b', change: {} }))).toThrow(/no action list/);
-    expect(() => planChanges(plan(change('a.b', ['forget'])))).toThrow(/does not know: forget/);
+    expect(() => planChanges(plan(change('a.b', ['destroy'])))).toThrow(/does not know: destroy/);
+    expect(() => planChanges({ format_version: '1.2', output_changes: [] })).toThrow(/output_changes/);
   });
 
   it('treats a plan with no resource_changes as no changes', () => {
@@ -58,6 +78,20 @@ describe('the fingerprint', () => {
     expect(fingerprint(planChanges(plan(change('a.one', ['update'], { previous_address: 'a.zero' }))))).not.toBe(base);
     expect(fingerprint(planChanges(plan(change('a.one', ['update']), change('b.one', ['create']))))).not.toBe(base);
   });
+
+  it('changes when an update touches other attributes, but not when only their values differ', () => {
+    const update = (before, after, after_unknown = {}) =>
+      fingerprint(planChanges(plan({ address: 'a.one', change: { actions: ['update'], before, after, after_unknown } })));
+    const base = update({ tags: { a: '1' }, name: 'x' }, { tags: { a: '2' }, name: 'x' });
+    expect(update({ tags: { a: '3' }, name: 'x' }, { tags: { a: '4' }, name: 'x' })).toBe(base);
+    expect(update({ tags: { a: '1' }, name: 'x' }, { tags: { a: '1' }, name: 'y' })).not.toBe(base);
+    expect(update({ tags: { a: '1' }, name: 'x' }, { tags: { a: '2' }, name: 'x' }, { name: true })).not.toBe(base);
+  });
+
+  it('sorts the same way whatever the locale', () => {
+    const changes = planChanges(plan(change('b.x', ['create']), change('B.x', ['create']), change('a.x', ['create'])));
+    expect(changes.map((c) => c.address)).toEqual(['B.x', 'a.x', 'b.x']);
+  });
 });
 
 describe('the summary', () => {
@@ -66,13 +100,23 @@ describe('the summary', () => {
       change('a', ['create']), change('b', ['update']), change('c', ['delete']),
       change('d', ['delete', 'create']), change('e', ['create', 'delete']),
     ));
-    expect(counts(changes)).toEqual({ create: 1, update: 1, delete: 1, replace: 2 });
+    expect(counts(changes)).toEqual({ create: 1, update: 1, delete: 1, replace: 2, other: 0 });
   });
 
   it('prints addresses and actions and never a value', () => {
     const text = markdown(planChanges(plan(change('azurerm_key_vault.kv', ['delete', 'create']))));
     expect(text).toContain('| `azurerm_key_vault.kv` | delete then create |');
     expect(text).not.toMatch(/v1|v2|secret/);
+  });
+
+  it('masks ids and email addresses held in an address, and names changed attributes', () => {
+    const text = markdown(planChanges(plan(
+      change('azurerm_role_assignment.admin["00000000-0000-0000-0000-000000000001"]', ['create']),
+      change('azuread_user.u["someone@example.com"]', ['update']),
+    )));
+    expect(text).toContain('azurerm_role_assignment.admin["<guid>"]');
+    expect(text).toContain('azuread_user.u["<email>"]` (changes secret)');
+    expect(text).not.toMatch(/0000-000000000001|example\.com/);
   });
 
   it('says so when nothing changes', () => {
