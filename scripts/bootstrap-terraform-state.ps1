@@ -42,7 +42,11 @@
 
   Public network access stays on, because GitHub-hosted runners have no fixed
   addresses. Access is held by Entra sign-in instead: with shared keys off,
-  only an identity holding a data role on the container can read the state.
+  reading the state takes a data role on the container, or management rights
+  over the account (which can switch keys back on). The Terraform identity
+  itself may hold the second kind: bootstrap-terraform-oidc.ps1 gives it
+  Contributor on the Management subscription until its
+  -RemoveSubscriptionContributor step has run. ADR 0048 records this.
 
 .PARAMETER SubscriptionId
   The subscription that holds the bootstrap resource group. Leave it out: the
@@ -131,6 +135,14 @@ if (-not $SubscriptionId) {
     )
   }
   $SubscriptionId = $mgmt[0].id
+}
+# A subscription id given by hand must be in the tenant signed in to, or every
+# write below would land in another directory.
+$chosen = Invoke-Az @('account', 'show', '--subscription', $SubscriptionId, '-o', 'json') -AllowFailure
+if (-not $chosen -or $chosen.tenantId -ne $account.tenantId) {
+  Stop-WithGuidance "Subscription $SubscriptionId is not in the tenant you are signed in to (or could not be read)." @(
+    'Nothing was changed. Leave -SubscriptionId out, or run az login against the right tenant.'
+  )
 }
 Invoke-Az @('account', 'set', '--subscription', $SubscriptionId) | Out-Null
 Write-Ok "Subscription: $((Invoke-Az @('account', 'show', '-o', 'json')).name)"

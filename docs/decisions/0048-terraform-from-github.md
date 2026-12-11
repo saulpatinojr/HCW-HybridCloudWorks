@@ -46,8 +46,9 @@ instead was HCP Terraform; this record closes that gap.
    Terraform's state, like the Terraform identity, for the reason
    [ADR 0009](0009-production-state.md) gives. It is made by
    [`scripts/bootstrap-terraform-state.ps1`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/bootstrap-terraform-state.ps1),
-   which the owner runs. Shared keys are off, so only an Entra identity with a
-   data role can read a state; versioning and 30-day soft delete keep every
+   which the owner runs. Shared keys are off, so reading a state takes an Entra
+   identity with a data role on the container, or management rights over the
+   account (see the consequences); versioning and 30-day soft delete keep every
    earlier state; a CanNotDelete lock guards the account; the `azurerm`
    backend's blob lease stops two runs writing at once
    ([HashiCorp: azurerm backend](https://developer.hashicorp.com/terraform/language/backend/azurerm),
@@ -81,6 +82,18 @@ instead was HCP Terraform; this record closes that gap.
    the copy must show no changes before `backend.tf` changes for good.
 
 ## Consequences and accepted risks
+
+- **The Terraform identity can reach the state account's settings.** Until
+  `scripts/bootstrap-terraform-oidc.ps1 -RemoveSubscriptionContributor` has
+  run, the identity holds Contributor on the Management subscription, which
+  includes changing the state account and listing its keys. A job signed in
+  as it could therefore switch keys back on and read the state another way.
+  That is no wider than today: the same identity, under HCP Terraform,
+  already plans and applies with those rights, and the `main`-only
+  environments and the owner's approval on `terraform-apply` limit who can
+  sign in as it. Removing that subscription-wide Contributor (SEC-1's second
+  step) narrows it: `rg-mgmt-boot-prod-cus` is not one of the resource
+  groups `infra/` declares, so no resource-group Contributor grant covers it.
 
 - **The plan identity is not read-only.** ADR 0005 asked for a separate
   read-only plan identity. A plan here reads Key Vault and storage keys and
