@@ -183,7 +183,10 @@ foreach ($environment in $GitHubEnvironments) {
   }
   $envInfo = $envJson | ConvertFrom-Json
   $branchesJson = gh api "repos/$GitHubOwner/$GitHubRepository/environments/$environment/deployment-branch-policies" 2>$null
-  $policies = if ($LASTEXITCODE -eq 0 -and $branchesJson) { @(($branchesJson | ConvertFrom-Json).branch_policies) } else { @() }
+  $policyList = if ($LASTEXITCODE -eq 0 -and $branchesJson) { $branchesJson | ConvertFrom-Json } else { $null }
+  $policies = @(if ($policyList) { $policyList.branch_policies })
+  # The list is paged; total_count is the whole count, so one rule means one.
+  if ($policyList -and $policyList.total_count -ne $policies.Count) { $policies += [pscustomobject]@{ type = 'more'; name = "$($policyList.total_count) in all" } }
   # Each rule as type:name, so a tag rule named main does not pass as a branch.
   $branches = @($policies | ForEach-Object { "$($_.type):$($_.name)" })
   $problems = @()
@@ -193,6 +196,10 @@ foreach ($environment in $GitHubEnvironments) {
   }
   if ($environment -eq 'terraform-apply' -and -not (@($envInfo.protection_rules) | Where-Object { $_.type -eq 'required_reviewers' })) {
     $problems += 'it needs Required reviewers'
+  }
+  # Administrators may pass the rules by default; the rules only hold if not.
+  if ($envInfo.can_admins_bypass -ne $false) {
+    $problems += "'Allow administrators to bypass configured protection rules' must be unticked"
   }
   if ($problems.Count -gt 0) {
     Stop-WithGuidance "The GitHub environment $environment is not protected yet: $($problems -join '; ')." @(

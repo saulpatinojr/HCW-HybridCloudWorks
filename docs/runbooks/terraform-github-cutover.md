@@ -36,11 +36,15 @@ are not in place.
    type `terraform-plan` as the name, and select **Configure environment**.
 2. Under **Deployment branches and tags**, choose **Selected branches and
    tags**, select **Add deployment branch or tag rule**, type `main`, and
-   save. Leave **Required reviewers** unticked. This is what stops a job on
+   save. Untick **Allow administrators to bypass configured protection
+   rules** and select **Save protection rules**; otherwise an administrator
+   could run a job here without these rules. Leave **Required reviewers**
+   unticked. This is what stops a job on
    any other branch from using the Terraform identity.
 3. Open the
    [new environment page](https://github.com/saulpatinojr/HCW-HybridCloudWorks/settings/environments/new)
-   again and make `terraform-apply` the same way, with `main` only.
+   again and make `terraform-apply` the same way: `main` only, and
+   administrator bypass unticked.
 4. On `terraform-apply`, tick **Required reviewers**, add yourself, tick
    **Prevent self-review** only if someone else will approve, and select
    **Save protection rules**. Every apply now waits for your click.
