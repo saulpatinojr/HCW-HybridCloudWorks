@@ -127,6 +127,13 @@ else
     echo "Already copied: the ${root} state in the account holds the same resources and outputs as HCP Terraform's. Nothing was written."
     exit 0
   fi
+  # Same lineage, a serial at least the source's, other content: the
+  # account has moved on from HCP Terraform (a partial or manual copy, or a
+  # run since). Push would refuse only a lower serial, so refuse here too.
+  if [ "$(jq -r .serial "$dir/before.tfstate")" -ge "$(jq -r .serial "$dir/source.tfstate")" ]; then
+    echo "The account holds this state at serial $(jq -r .serial "$dir/before.tfstate"), not older than HCP Terraform's, with other resources or outputs. Nothing was written; tell the session before going on." >&2
+    exit 1
+  fi
 fi
 
 echo '4. Writing it'

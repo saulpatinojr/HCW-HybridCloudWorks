@@ -140,12 +140,23 @@ describe('terraform-state-copy.sh', () => {
     expect(readFileSync(join(fake, 'calls'), 'utf8')).not.toMatch(/push/);
   });
 
+  it('refuses a different state at the same or a later serial, and writes nothing', () => {
+    writeFileSync(join(fake, 'cloud.tfstate'), state('lin-1', 7));
+    writeFileSync(join(fake, 'azure.tfstate'), state('lin-1', 7, { resources: 2 }));
+    const r = run('terraform-state-copy.sh', ['infra', join(work, 'tmp-copy')], copyEnv);
+    expect(r.code).toBe(1);
+    expect(r.out).toMatch(/not older than HCP Terraform's, with other resources or outputs/);
+    expect(readFileSync(join(fake, 'calls'), 'utf8')).not.toMatch(/push/);
+    expect(azureState().resources).toHaveLength(2);
+  });
+
   it('refuses to put an older state over a newer one', () => {
     writeFileSync(join(fake, 'cloud.tfstate'), state('lin-1', 5));
     writeFileSync(join(fake, 'azure.tfstate'), state('lin-1', 9, { resources: 2 }));
     const r = run('terraform-state-copy.sh', ['infra', join(work, 'tmp-copy')], copyEnv);
     expect(r.code).toBe(1);
-    expect(r.out).toMatch(/Error: Failed to write state/);
+    expect(r.out).toMatch(/at serial 9, not older than HCP Terraform's/);
+    expect(readFileSync(join(fake, 'calls'), 'utf8')).not.toMatch(/push/);
     expect(azureState().serial).toBe(9);
     expect(r.out).not.toContain(SECRET);
   });
