@@ -65,6 +65,8 @@ param(
   # subject forms are trusted.
   [string] $GitHubOwnerId = '34853639',
   [string] $GitHubRepositoryId = '1268997852',
+  # Azure accepts 1 to 365 days for blob and container soft delete.
+  [ValidateRange(1, 365)]
   [int] $RetentionDays = 30,
   [switch] $Force
 )
@@ -293,16 +295,17 @@ Write-Step 'GitHub trust (federated credentials)'
 foreach ($name in $FederatedCredentials.Keys) {
   $subject = $FederatedCredentials[$name]
   $existing = Invoke-Az @('identity', 'federated-credential', 'show', '-n', $name, '--identity-name', $IdentityName, '-g', $ResourceGroupName, '-o', 'json') -AllowFailure
-  if ($existing -and $existing.subject -eq $subject -and $existing.issuer -eq 'https://token.actions.githubusercontent.com') {
+  $audiencesOk = $existing -and (@($existing.audiences) -join ',') -eq 'api://AzureADTokenExchange'
+  if ($existing -and $existing.subject -eq $subject -and $existing.issuer -eq 'https://token.actions.githubusercontent.com' -and $audiencesOk) {
     Write-Ok "$name -> $subject"
     continue
   }
   if ($existing) {
     # Never replace a credential silently: a wrong subject is a lockout, a
     # wider one is an opening. Show both and stop.
-    Stop-WithGuidance "$name exists with a different subject or issuer." @(
-      "On the identity: $($existing.issuer) $($existing.subject)",
-      "Expected:        https://token.actions.githubusercontent.com $subject",
+    Stop-WithGuidance "$name exists with a different subject, issuer or audience." @(
+      "On the identity: $($existing.issuer) $($existing.subject) audience $(@($existing.audiences) -join ',')",
+      "Expected:        https://token.actions.githubusercontent.com $subject audience api://AzureADTokenExchange",
       "Delete it in the portal (Managed identity $IdentityName, Federated credentials) and re-run."
     )
   }
