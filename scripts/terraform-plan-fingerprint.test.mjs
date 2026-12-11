@@ -1,0 +1,125 @@
+import { describe, it, expect } from 'vitest';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { planChanges, fingerprint, counts, markdown, main } from './terraform-plan-fingerprint.mjs';
+
+const change = (address, actions, extra = {}) => ({ address, change: { actions, before: { secret: 'v1' }, after: { secret: 'v2' } }, ...extra });
+const plan = (...resource_changes) => ({ format_version: '1.2', resource_changes });
+
+describe('which changes a plan makes', () => {
+  it('lists changes sorted by address and leaves out no-ops and reads', () => {
+    const changes = planChanges(plan(
+      change('b.two', ['update']),
+      change('a.one', ['create']),
+      change('c.three', ['no-op']),
+      change('data.d.four', ['read']),
+    ));
+    expect(changes).toEqual([
+      { address: 'a.one', actions: ['create'] },
+      { address: 'b.two', actions: ['update'] },
+    ]);
+  });
+
+  it('keeps a moved resource and its old address', () => {
+    expect(planChanges(plan(change('a.new', ['no-op'], { previous_address: 'a.old' })))).toEqual([]);
+    expect(planChanges(plan(change('a.new', ['update'], { previous_address: 'a.old' })))).toEqual([
+      { address: 'a.new', actions: ['update'], from: 'a.old' },
+    ]);
+  });
+
+  it('refuses what it cannot judge, rather than calling it equal', () => {
+    expect(() => planChanges(null)).toThrow(/not a JSON object/);
+    expect(() => planChanges({ resource_changes: [] })).toThrow(/format_version/);
+    expect(() => planChanges(plan({ change: { actions: ['create'] } }))).toThrow(/no address/);
+    expect(() => planChanges(plan({ address: 'a.b', change: {} }))).toThrow(/no action list/);
+    expect(() => planChanges(plan(change('a.b', ['forget'])))).toThrow(/does not know: forget/);
+  });
+
+  it('treats a plan with no resource_changes as no changes', () => {
+    expect(planChanges({ format_version: '1.2' })).toEqual([]);
+  });
+});
+
+describe('the fingerprint', () => {
+  it('does not depend on order or values', () => {
+    const one = planChanges(plan(change('a.one', ['create']), change('b.two', ['update'])));
+    const two = planChanges(plan(
+      { address: 'b.two', change: { actions: ['update'], after: { secret: 'other' } } },
+      { address: 'a.one', change: { actions: ['create'], after: { secret: 'other' } } },
+    ));
+    expect(fingerprint(one)).toBe(fingerprint(two));
+  });
+
+  it('changes when an address, an action or a move changes', () => {
+    const base = fingerprint(planChanges(plan(change('a.one', ['update']))));
+    expect(fingerprint(planChanges(plan(change('a.two', ['update']))))).not.toBe(base);
+    expect(fingerprint(planChanges(plan(change('a.one', ['delete', 'create']))))).not.toBe(base);
+    expect(fingerprint(planChanges(plan(change('a.one', ['update'], { previous_address: 'a.zero' }))))).not.toBe(base);
+    expect(fingerprint(planChanges(plan(change('a.one', ['update']), change('b.one', ['create']))))).not.toBe(base);
+  });
+});
+
+describe('the summary', () => {
+  it('counts replacements apart from adds and destroys', () => {
+    const changes = planChanges(plan(
+      change('a', ['create']), change('b', ['update']), change('c', ['delete']),
+      change('d', ['delete', 'create']), change('e', ['create', 'delete']),
+    ));
+    expect(counts(changes)).toEqual({ create: 1, update: 1, delete: 1, replace: 2 });
+  });
+
+  it('prints addresses and actions and never a value', () => {
+    const text = markdown(planChanges(plan(change('azurerm_key_vault.kv', ['delete', 'create']))));
+    expect(text).toContain('| `azurerm_key_vault.kv` | delete then create |');
+    expect(text).not.toMatch(/v1|v2|secret/);
+  });
+
+  it('says so when nothing changes', () => {
+    expect(markdown([])).toContain('No changes.');
+  });
+});
+
+describe('the command line', () => {
+  const run = (doc, ...args) => {
+    const dir = mkdtempSync(join(tmpdir(), 'tf-fingerprint-'));
+    const file = join(dir, 'plan.json');
+    writeFileSync(file, typeof doc === 'string' ? doc : JSON.stringify(doc));
+    const errors = [];
+    const logs = [];
+    const error = console.error;
+    const log = console.log;
+    console.error = (m) => errors.push(m);
+    console.log = (m) => logs.push(m);
+    try {
+      return { code: main(['node', 'x', file, ...args]), errors, logs };
+    } finally {
+      console.error = error;
+      console.log = log;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  const approved = plan(change('a.one', ['update']));
+  const hash = fingerprint(planChanges(approved));
+
+  it('passes the approved plan and refuses a different one', () => {
+    expect(run(approved, '--expect', hash).code).toBe(0);
+    const other = run(plan(change('a.one', ['delete'])), '--expect', hash);
+    expect(other.code).toBe(1);
+    expect(other.errors.join('\n')).toMatch(/Nothing was applied/);
+  });
+
+  it('exits 2 on an unreadable plan or a malformed fingerprint, without echoing the file', () => {
+    const bad = run('{"secret": "do-not-print"', '--expect', hash);
+    expect(bad.code).toBe(2);
+    expect(bad.errors.join('\n')).not.toContain('do-not-print');
+    expect(run(approved, '--expect', 'abc').code).toBe(2);
+    expect(run(approved, '--bogus').code).toBe(2);
+  });
+
+  it('prints the fingerprint as JSON by default', () => {
+    const out = run(approved);
+    expect(out.code).toBe(0);
+    expect(JSON.parse(out.logs[0]).fingerprint).toBe(hash);
+  });
+});

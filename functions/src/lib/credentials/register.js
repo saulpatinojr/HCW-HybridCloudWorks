@@ -497,13 +497,17 @@ const OTHER_ENTRIES = [
     id: "gh-tfc-token",
     name: "TFC_TOKEN",
     store: "github-actions",
+    // terraform-state-copy.yml (ADR 0048, #2171) reads a TFC_TOKEN too, from
+    // the terraform-apply environment, once, to copy the state out of HCP
+    // Terraform. It is the same kind of token under the same name; it goes
+    // away with HCP Terraform at the cutover, and so does this row.
     consumer:
-      "tfc-plan-check.yml; deploy-functions.yml’s apply-in-flight check",
+      "tfc-plan-check.yml; deploy-functions.yml’s apply-in-flight check; terraform-state-copy.yml (once, from the terraform-apply environment)",
     issuer: "HCP Terraform (team token)",
     renewal: "hand",
     lifetimeDays: null,
     rotate:
-      "Create a team token in HCP Terraform, set it as the TFC_TOKEN secret, then delete the old one.",
+      "Create a team token in HCP Terraform, set it as the TFC_TOKEN secret (and in the terraform-apply environment before a state copy), then delete the old one.",
   },
   {
     id: "gh-manifest-app-private-key",
@@ -570,6 +574,29 @@ const OTHER_ENTRIES = [
     name: "environment copilot → github_copilot_review",
     store: "github-environment",
     consumer: "copilot-setup-steps.yml (Copilot code review and cloud agent)",
+    issuer: "GitHub OIDC, trusted by Entra",
+    renewal: "self",
+    lifetimeDays: null,
+  },
+  // Terraform from GitHub (ADR 0048, #2171): two environments, both trusted
+  // by the Terraform identity's own federated credentials, which
+  // scripts/bootstrap-terraform-state.ps1 adds (not infra/oidc.tf: Terraform
+  // does not manage the identity it signs in as). terraform-apply waits for
+  // the owner's approval.
+  {
+    id: "gh-oidc-terraform-plan",
+    name: "environment terraform-plan → id-plat-terraform-prod-cus-01",
+    store: "github-environment",
+    consumer: "terraform-github.yml (plan)",
+    issuer: "GitHub OIDC, trusted by Entra",
+    renewal: "self",
+    lifetimeDays: null,
+  },
+  {
+    id: "gh-oidc-terraform-apply",
+    name: "environment terraform-apply → id-plat-terraform-prod-cus-01",
+    store: "github-environment",
+    consumer: "terraform-github.yml (apply, after approval); terraform-state-copy.yml",
     issuer: "GitHub OIDC, trusted by Entra",
     renewal: "self",
     lifetimeDays: null,

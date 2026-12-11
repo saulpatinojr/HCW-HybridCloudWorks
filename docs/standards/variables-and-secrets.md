@@ -505,6 +505,20 @@ mistake until then.
 
 ### Store 2 — HCP Terraform workspace
 
+> **Moving, not yet moved (2026-12-11, [ADR 0048](../decisions/0048-terraform-from-github.md), [#2171](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2171)).**
+> HCP Terraform has been suspended since 2026-12-09. At the cutover the
+> values below move to the two GitHub environments `terraform-plan` and
+> `terraform-apply`, as **environment** secrets and variables, so that only a
+> job admitted into one of those environments, on `main`, can read them. That
+> keeps them in the same kind of place as here: stored with the runner, not in
+> Key Vault, and never in state. The environment names come from
+> `.github/workflows/terraform-github.yml`, which maps them to Terraform's
+> `TF_VAR_` names one root at a time, so the two roots' Cloudflare tokens
+> cannot cross. `TFC_AZURE_PROVIDER_AUTH` and `TFC_AZURE_RUN_CLIENT_ID` have
+> no successor: GitHub's OIDC token replaces HCP Terraform's, and the
+> identity's client id moves to `TF_ARM_CLIENT_ID`. Until the cutover pull
+> request merges, this section describes where the values are.
+
 **Environment** variables — how the run authenticates. All four names are
 dictated by HashiCorp and Microsoft and are contractual.
 

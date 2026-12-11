@@ -1,0 +1,78 @@
+# Copies one Terraform root's state out of HCP Terraform into the Azure
+# Storage account (ADR 0048, #2171; runbook
+# docs/runbooks/terraform-github-cutover.md, section 3).
+#
+# Run it once per root, by hand, the day HCP Terraform is reachable again,
+# AFTER the owner has locked that HCP Terraform workspace so no run can change
+# the state behind the copy. It waits in the `terraform-apply` environment for
+# the owner's approval, like an apply, because it writes the state every
+# later run will trust.
+#
+# WHAT IT DOES. `terraform state pull` through the cloud block in backend.tf
+# reads the current state; then, through the same override file the GitHub
+# runs use (scripts/terraform-github.sh), `terraform state push` writes it to
+# the state blob. Push refuses a state whose lineage (the id a state keeps for
+# life) differs from the one already there, or whose serial (its version
+# number) is lower, so a second run, or a run against the wrong root, cannot
+# overwrite a newer state. Finally it reads the blob back and compares.
+#
+# WHAT IT NEVER DOES. The state holds secrets in plain text (the Muse reader's
+# client secret among them). It is written only to the runner's temporary
+# folder with owner-only permissions, never printed, never uploaded as an
+# artifact (this repository is public), and deleted at the end. The log shows
+# the lineage, the serial and the number of resources, nothing else.
+#
+# HCP TERRAFORM TOKEN. TFC_TOKEN in the `terraform-apply` environment: a
+# token that can read the workspace's state. Make a new one for this, since
+# HashiCorp's incident may have exposed the old; the runbook says how.
+name: Terraform state copy (one-time)
+
+on:
+  workflow_dispatch:
+    inputs:
+      root:
+        description: Which Terraform root's state to copy
+        type: choice
+        options:
+          - infra
+          - infra-lab
+        default: infra
+      confirm:
+        description: Type COPY to confirm the HCP Terraform workspace is locked
+        type: string
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: terraform-github-${{ inputs.root }}
+  cancel-in-progress: false
+
+jobs:
+  copy:
+    name: Copy the ${{ inputs.root }} state
+    if: inputs.confirm == 'COPY' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    environment: terraform-apply
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_wrapper: false
+
+      - name: Copy and check
+        env:
+          ROOT: ${{ inputs.root }}
+          TF_TOKEN_app_terraform_io: ${{ secrets.TFC_TOKEN }}
+          TF_ARM_CLIENT_ID: ${{ secrets.TF_ARM_CLIENT_ID }}
+          TF_ARM_TENANT_ID: ${{ secrets.TF_ARM_TENANT_ID }}
+        run: bash scripts/terraform-state-copy.sh "${ROOT}" "${RUNNER_TEMP}/state-copy"

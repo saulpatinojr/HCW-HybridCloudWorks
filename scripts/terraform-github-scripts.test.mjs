@@ -1,0 +1,246 @@
+/**
+ * scripts/terraform-github.sh and scripts/terraform-state-copy.sh, run for
+ * real against a stand-in `terraform` (ADR 0048, #2171).
+ *
+ * The stand-in keeps two states on disk: "cloud" (HCP Terraform) and "azure"
+ * (the state account). Which one a command reaches depends on whether the
+ * root holds backend_override.tf, as with real Terraform. `state push`
+ * refuses a different lineage or a lower serial, as real Terraform does.
+ */
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, chmodSync, readdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const SECRET = 'state-secret-do-not-print';
+
+const FAKE_TERRAFORM = `#!/usr/bin/env bash
+set -u
+root=""
+if [[ "\${1:-}" == -chdir=* ]]; then root="\${1#-chdir=}"; shift; fi
+which=cloud
+[ -f "\${root}/backend_override.tf" ] && which=azure
+store="\${FAKE_TF}/\${which}.tfstate"
+echo "$which $*" >> "\${FAKE_TF}/calls"
+case "$1" in
+  init) [ -f "\${FAKE_TF}/fail-init" ] && { echo "Error: init failed for \${SECRET_IN_LOG:-x}"; echo "  on main.tf line 3:"; echo "value \${SECRET_IN_LOG:-x}"; exit 1; }; echo "Initializing"; exit 0 ;;
+  state)
+    case "$2" in
+      pull) [ -f "$store" ] && cat "$store"; exit 0 ;;
+      push)
+        new="$3"
+        if [ -f "$store" ]; then
+          ol=$(jq -r .lineage "$store"); nl=$(jq -r .lineage "$new")
+          os=$(jq -r .serial "$store"); ns=$(jq -r .serial "$new")
+          [ "$ol" = "$nl" ] || { echo "Error: Failed to write state: cannot import state with lineage"; exit 1; }
+          [ "$ns" -ge "$os" ] || { echo "Error: Failed to write state: cannot import state with serial"; exit 1; }
+        fi
+        cp "$new" "$store"; exit 0 ;;
+    esac ;;
+  plan) [ -f "\${FAKE_TF}/fail-plan" ] && { echo "Error: plan failed"; echo "  # azurerm_thing.x will be updated"; echo "    secret = \\"\${SECRET_IN_LOG:-x}\\""; exit 1; }
+        for a in "$@"; do case "$a" in -out=*) echo plan > "\${a#-out=}";; esac; done; echo "Plan: 1 to add"; exit 0 ;;
+  show) echo '{"format_version":"1.2","resource_changes":[]}'; exit 0 ;;
+  apply) echo "Apply complete! Resources: 1 added"; exit 0 ;;
+esac
+exit 0
+`;
+
+const state = (lineage, serial) => JSON.stringify({ version: 4, terraform_version: '1.15.0', lineage, serial, resources: [{ type: 't', name: 'n', instances: [{ attributes: { secret: SECRET } }] }] });
+
+let work;
+let fake;
+let bin;
+
+function run(script, args, env = {}) {
+  const result = spawnSync('bash', [join(here, script), ...args], {
+    cwd: work,
+    encoding: 'utf8',
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, FAKE_TF: fake, ...env },
+  });
+  return { code: result.status, out: `${result.stdout}${result.stderr}` };
+}
+
+beforeEach(() => {
+  work = mkdtempSync(join(tmpdir(), 'tf-github-'));
+  fake = join(work, '.fake');
+  bin = join(work, '.bin');
+  mkdirSync(fake);
+  mkdirSync(bin);
+  mkdirSync(join(work, 'infra'));
+  mkdirSync(join(work, 'infra-lab'));
+  writeFileSync(join(bin, 'terraform'), FAKE_TERRAFORM);
+  chmodSync(join(bin, 'terraform'), 0o755);
+});
+
+afterEach(() => rmSync(work, { recursive: true, force: true }));
+
+const copyEnv = { TF_TOKEN_app_terraform_io: 'x', TF_ARM_CLIENT_ID: 'id', TF_ARM_TENANT_ID: 'tenant' };
+
+describe('terraform-state-copy.sh', () => {
+  it('copies a state into an empty account, checks it, and prints nothing from it', () => {
+    writeFileSync(join(fake, 'cloud.tfstate'), state('lin-1', 7));
+    const dir = join(work, 'tmp-copy');
+    const r = run('terraform-state-copy.sh', ['infra', dir], copyEnv);
+    expect(r.code, r.out).toBe(0);
+    expect(r.out).toContain('lineage lin-1, serial 7, 1 resources');
+    expect(r.out).toContain('matches HCP Terraform');
+    expect(r.out).not.toContain(SECRET);
+    expect(JSON.parse(readFileSync(join(fake, 'azure.tfstate'), 'utf8')).serial).toBe(7);
+    expect(existsSync(dir)).toBe(false);
+    expect(existsSync(join(work, 'infra', 'backend_override.tf'))).toBe(false);
+  });
+
+  it('runs again safely: the same state is pushed again with nothing lost', () => {
+    writeFileSync(join(fake, 'cloud.tfstate'), state('lin-1', 7));
+    writeFileSync(join(fake, 'azure.tfstate'), state('lin-1', 7));
+    const r = run('terraform-state-copy.sh', ['infra', join(work, 'tmp-copy')], copyEnv);
+    expect(r.code, r.out).toBe(0);
+  });
+
+  it('refuses an account holding another lineage, and writes nothing', () => {
+    writeFileSync(join(fake, 'cloud.tfstate'), state('lin-1', 7));
+    writeFileSync(join(fake, 'azure.tfstate'), state('lin-OTHER', 3));
+    const r = run('terraform-state-copy.sh', ['infra', join(work, 'tmp-copy')], copyEnv);
+    expect(r.code).toBe(1);
+    expect(r.out).toMatch(/different state/);
+    expect(JSON.parse(readFileSync(join(fake, 'azure.tfstate'), 'utf8')).lineage).toBe('lin-OTHER');
+    expect(readFileSync(join(fake, 'calls'), 'utf8')).not.toMatch(/push/);
+  });
+
+  it('refuses to put an older state over a newer one', () => {
+    writeFileSync(join(fake, 'cloud.tfstate'), state('lin-1', 5));
+    writeFileSync(join(fake, 'azure.tfstate'), state('lin-1', 9));
+    const r = run('terraform-state-copy.sh', ['infra', join(work, 'tmp-copy')], copyEnv);
+    expect(r.code).toBe(1);
+    expect(r.out).toMatch(/Error: Failed to write state/);
+    expect(JSON.parse(readFileSync(join(fake, 'azure.tfstate'), 'utf8')).serial).toBe(9);
+    expect(r.out).not.toContain(SECRET);
+  });
+
+  it('refuses an empty answer from HCP Terraform', () => {
+    const r = run('terraform-state-copy.sh', ['infra', join(work, 'tmp-copy')], copyEnv);
+    expect(r.code).toBe(1);
+    expect(r.out).toMatch(/not a state with a lineage/);
+    expect(existsSync(join(fake, 'azure.tfstate'))).toBe(false);
+  });
+
+  it('names a missing input and an unknown root', () => {
+    expect(run('terraform-state-copy.sh', ['infra', join(work, 'x')], { ...copyEnv, TF_TOKEN_app_terraform_io: '' }).out).toMatch(/Missing: TF_TOKEN_app_terraform_io/);
+    expect(run('terraform-state-copy.sh', ['prod', join(work, 'x')], copyEnv).code).toBe(2);
+  });
+});
+
+describe('terraform-github.sh', () => {
+  const azureInputs = {
+    TF_ARM_CLIENT_ID: 'client',
+    TF_ARM_TENANT_ID: 'tenant',
+    TF_AZURE_SUBSCRIPTION_APP: 'app',
+    TF_AZURE_SUBSCRIPTION_MGMT: 'mgmt',
+    TF_AZURE_SUBSCRIPTION_CONN: 'conn',
+    TF_AZURE_CLOUDFLARE_API_TOKEN: 'cf-azure',
+    TF_AZURE_BUDGET_ALERT_EMAIL: 'budget@example.com',
+    TF_AZURE_TFVARS_JSON: '{"cloudflare_zone_id":"zone"}',
+    TF_LAB_CLOUDFLARE_API_TOKEN: 'cf-lab',
+  };
+
+  it('writes the backend override for each root, with its own state blob', () => {
+    expect(run('terraform-github.sh', ['backend', 'infra']).code).toBe(0);
+    expect(run('terraform-github.sh', ['backend', 'infra-lab']).code).toBe(0);
+    expect(readFileSync(join(work, 'infra', 'backend_override.tf'), 'utf8')).toMatch(/key\s+= "hcw-azure\.tfstate"[\s\S]*use_azuread_auth\s+= true/);
+    expect(readFileSync(join(work, 'infra-lab', 'backend_override.tf'), 'utf8')).toContain('"hcw-lab.tfstate"');
+    expect(run('terraform-github.sh', ['backend', 'prod']).code).not.toBe(0);
+  });
+
+  it("loads one root's inputs and never the other root's token", () => {
+    const envFile = join(work, 'github-env');
+    writeFileSync(envFile, '');
+    const r = run('terraform-github.sh', ['inputs', 'infra'], { ...azureInputs, GITHUB_ENV: envFile });
+    expect(r.code, r.out).toBe(0);
+    const written = readFileSync(envFile, 'utf8');
+    expect(written).toContain('ARM_USE_OIDC=true');
+    expect(written).toContain('ARM_SUBSCRIPTION_ID=app');
+    expect(written).toMatch(/TF_VAR_cloudflare_api_token<<EOF_[0-9a-f]+\ncf-azure\n/);
+    expect(written).toMatch(/TF_VAR_entra_tenant_id<<EOF_[0-9a-f]+\ntenant\n/);
+    expect(written).not.toContain('cf-lab');
+    expect(written).not.toContain('cloudflare_origin_secret');
+    expect(JSON.parse(readFileSync(join(work, 'infra', 'github.auto.tfvars.json'), 'utf8'))).toEqual({ cloudflare_zone_id: 'zone' });
+    expect(r.out).not.toContain('cf-azure');
+  });
+
+  it('names every missing input, and refuses inputs that are not a JSON object', () => {
+    const envFile = join(work, 'github-env');
+    writeFileSync(envFile, '');
+    const missing = run('terraform-github.sh', ['inputs', 'infra-lab'], { GITHUB_ENV: envFile, TF_ARM_CLIENT_ID: 'c' });
+    expect(missing.code).toBe(1);
+    expect(missing.out).toContain('TF_ARM_TENANT_ID TF_LAB_HOSTINGER_API_TOKEN TF_LAB_CLOUDFLARE_API_TOKEN');
+    const badJson = run('terraform-github.sh', ['inputs', 'infra'], { ...azureInputs, TF_AZURE_TFVARS_JSON: '[1]', GITHUB_ENV: envFile });
+    expect(badJson.code).toBe(1);
+    expect(badJson.out).toMatch(/not a JSON object/);
+    expect(readFileSync(envFile, 'utf8')).toBe('');
+  });
+
+  it('refuses to plan a root whose state has not been copied in', () => {
+    const r = run('terraform-github.sh', ['plan', 'infra', join(work, 'tmp-plan')]);
+    expect(r.code).toBe(1);
+    expect(r.out).toMatch(/holds no state for infra/);
+    expect(readFileSync(join(fake, 'calls'), 'utf8')).not.toMatch(/ plan /);
+  });
+
+  it('plans to the folder given and prints only Error: lines when Terraform fails', () => {
+    writeFileSync(join(fake, 'azure.tfstate'), state('lin-1', 1));
+    const dir = join(work, 'tmp-plan');
+    const ok = run('terraform-github.sh', ['plan', 'infra', dir]);
+    expect(ok.code, ok.out).toBe(0);
+    expect(JSON.parse(readFileSync(join(dir, 'plan.json'), 'utf8')).format_version).toBe('1.2');
+    writeFileSync(join(fake, 'fail-plan'), '');
+    const failed = run('terraform-github.sh', ['plan', 'infra', join(work, 'tmp-plan-2')], { SECRET_IN_LOG: SECRET });
+    expect(failed.code).toBe(1);
+    expect(failed.out).toContain('Error: plan failed');
+    expect(failed.out).not.toContain(SECRET);
+    expect(failed.out).not.toContain('will be updated');
+  });
+
+  it('applies quietly, printing only the summary line', () => {
+    const dir = join(work, 'tmp-plan');
+    writeFileSync(join(fake, 'azure.tfstate'), state('lin-1', 1));
+    run('terraform-github.sh', ['plan', 'infra', dir]);
+    const r = run('terraform-github.sh', ['apply', 'infra', dir]);
+    expect(r.code).toBe(0);
+    expect(r.out.trim()).toBe('Apply complete! Resources: 1 added');
+  });
+});
+
+describe('the two workflows', () => {
+  const read = (name) => readFileSync(join(here, '..', '.github', 'workflows', name), 'utf8');
+
+  it('reach the terraform environments only through workflow_dispatch on main', () => {
+    for (const name of ['terraform-github.yml', 'terraform-state-copy.yml']) {
+      const text = read(name);
+      expect(text, name).toMatch(/^on:\n {2}workflow_dispatch:/m);
+      expect(text, name).not.toMatch(/pull_request|workflow_run|push:|schedule:/);
+      expect(text, name).toContain("github.ref == 'refs/heads/main'");
+    }
+  });
+
+  it('are the only workflows that name a terraform environment', () => {
+    const dir = join(here, '..', '.github', 'workflows');
+    const users = readdirSync(dir)
+      .filter((f) => /\.ya?ml$/.test(f))
+      .filter((f) => /environment:\s*(name:\s*)?['"]?terraform-(plan|apply)\b/.test(readFileSync(join(dir, f), 'utf8')));
+    expect(users.sort()).toEqual(['terraform-github.yml', 'terraform-state-copy.yml']);
+  });
+
+  it('stay switched off until TF_GITHUB_ENABLED, and the copy asks for COPY', () => {
+    expect(read('terraform-github.yml')).toContain("vars.TF_GITHUB_ENABLED == 'true'");
+    expect(read('terraform-state-copy.yml')).toContain("inputs.confirm == 'COPY'");
+  });
+
+  it('upload no artifact and cache nothing', () => {
+    for (const name of ['terraform-github.yml', 'terraform-state-copy.yml']) {
+      expect(read(name), name).not.toMatch(/upload-artifact|actions\/cache/);
+    }
+  });
+});
