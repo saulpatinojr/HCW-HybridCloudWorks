@@ -171,10 +171,13 @@ foreach ($environment in $GitHubEnvironments) {
   }
   $envInfo = $envJson | ConvertFrom-Json
   $branchesJson = gh api "repos/$GitHubOwner/$GitHubRepository/environments/$environment/deployment-branch-policies" 2>$null
-  $branches = if ($LASTEXITCODE -eq 0 -and $branchesJson) { @(($branchesJson | ConvertFrom-Json).branch_policies | ForEach-Object { $_.name }) } else { @() }
+  $policies = if ($LASTEXITCODE -eq 0 -and $branchesJson) { @(($branchesJson | ConvertFrom-Json).branch_policies) } else { @() }
+  # Each rule as type:name, so a tag rule named main does not pass as a branch.
+  $branches = @($policies | ForEach-Object { "$($_.type):$($_.name)" })
   $problems = @()
-  if (-not $envInfo.deployment_branch_policy -or $envInfo.deployment_branch_policy.custom_branch_policies -ne $true -or ($branches -join ',') -ne 'main') {
-    $problems += "deployment branches must be the one rule 'main' (found: $(if ($branches) { $branches -join ', ' } else { 'none' }))"
+  $policy = $envInfo.deployment_branch_policy
+  if (-not $policy -or $policy.custom_branch_policies -ne $true -or $policy.protected_branches -ne $false -or ($branches -join ',') -ne 'branch:main') {
+    $problems += "deployment branches must be Selected branches and tags with the one branch rule 'main' (found: $(if ($branches) { $branches -join ', ' } else { 'none' }); protected branches: $($policy.protected_branches))"
   }
   if ($environment -eq 'terraform-apply' -and -not (@($envInfo.protection_rules) | Where-Object { $_.type -eq 'required_reviewers' })) {
     $problems += 'it needs Required reviewers'
