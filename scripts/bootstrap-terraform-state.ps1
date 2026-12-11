@@ -32,6 +32,11 @@
        identity gets no new Azure rights beyond the state container; it is the
        same identity, with the same grants, that HCP Terraform signs in as.
 
+  Before any of that, it checks with the GitHub CLI (gh) that both GitHub
+  environments already exist with their rules (main only; required reviewers
+  on terraform-apply), and stops if not: GitHub creates a missing environment
+  with no rules, so a trust added first would let any branch sign in.
+
   Nothing here reads or prints a secret, and no account key is ever made
   usable. Every write honours -WhatIf.
 
@@ -143,6 +148,45 @@ if (-not $group -or -not $identity) {
 }
 Write-Ok "$ResourceGroupName ($($group.location))"
 Write-Ok $IdentityName
+
+# ===========================================================================
+# 1b. The GitHub environments must exist, with their rules, before they are
+#     trusted. GitHub creates a missing environment, with no rules, the first
+#     time a workflow names it; a trust added before the rules would let a job
+#     on any branch sign in as the Terraform identity.
+# ===========================================================================
+Write-Step 'GitHub environments (checked before they are trusted)'
+if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
+  Stop-WithGuidance 'The GitHub CLI (gh) is not installed, so the environments cannot be checked.' @(
+    'Install it (https://cli.github.com/), run: gh auth login, then run this script again.'
+  )
+}
+foreach ($environment in $GitHubEnvironments) {
+  $envJson = gh api "repos/$GitHubOwner/$GitHubRepository/environments/$environment" 2>$null
+  if ($LASTEXITCODE -ne 0 -or -not $envJson) {
+    Stop-WithGuidance "The GitHub environment $environment was not found (or gh is not signed in)." @(
+      'Create both environments first: section 1 of docs/runbooks/terraform-github-cutover.md.',
+      'Nothing was changed.'
+    )
+  }
+  $envInfo = $envJson | ConvertFrom-Json
+  $branchesJson = gh api "repos/$GitHubOwner/$GitHubRepository/environments/$environment/deployment-branch-policies" 2>$null
+  $branches = if ($LASTEXITCODE -eq 0 -and $branchesJson) { @(($branchesJson | ConvertFrom-Json).branch_policies | ForEach-Object { $_.name }) } else { @() }
+  $problems = @()
+  if (-not $envInfo.deployment_branch_policy -or $envInfo.deployment_branch_policy.custom_branch_policies -ne $true -or ($branches -join ',') -ne 'main') {
+    $problems += "deployment branches must be the one rule 'main' (found: $(if ($branches) { $branches -join ', ' } else { 'none' }))"
+  }
+  if ($environment -eq 'terraform-apply' -and -not (@($envInfo.protection_rules) | Where-Object { $_.type -eq 'required_reviewers' })) {
+    $problems += 'it needs Required reviewers'
+  }
+  if ($problems.Count -gt 0) {
+    Stop-WithGuidance "The GitHub environment $environment is not protected yet: $($problems -join '; ')." @(
+      'Fix it as section 1 of docs/runbooks/terraform-github-cutover.md says, then run this script again.',
+      'Nothing was changed.'
+    )
+  }
+  Write-Ok "$environment (main only$(if ($environment -eq 'terraform-apply') { ', required reviewers' }))"
+}
 
 $proceed = Confirm-Plan -Title 'About to make sure these exist' -Force:($Force -or $WhatIfPreference) -Values ([ordered]@{
     'Storage account'    = "$StorageAccountName (Standard_GRS, Entra sign-in only, no cross-tenant copy, in $ResourceGroupName)"

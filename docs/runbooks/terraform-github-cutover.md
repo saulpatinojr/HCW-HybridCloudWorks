@@ -9,17 +9,46 @@ weighed, is in
 
 It happens in two halves:
 
-- **Before HCP Terraform is back (sections 1 and 2).** Build the storage and
-  the GitHub environments. Nothing changes for Terraform yet: HCP Terraform is
+- **Before HCP Terraform is back (sections 1 and 2).** Make the GitHub
+  environments, then the storage. Nothing changes for Terraform yet: HCP Terraform is
   still the one that runs it, once it is reachable again.
 - **The day HCP Terraform is back (section 3).** Copy each state across, prove
   the copy with a plan that shows no changes, then switch for good.
 
 Commands are PowerShell unless the line above says otherwise. They run from
 the repository root on `main`, signed in with `az login` as an Owner of the
-Management subscription.
+Management subscription and with `gh auth login` to GitHub.
 
-## 1. The state storage and the GitHub trust
+## 1. The two GitHub environments (first)
+
+A GitHub environment is a named set of rules and secrets a workflow job must
+name to use them
+([GitHub Docs: Managing environments for deployment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)).
+The federated credentials made in section 2 trust exactly these two names,
+so the environments and their rules come first. GitHub creates a missing
+environment, with no rules, the first time a workflow names it; a trust added
+before the rules would let a job on any branch sign in as the Terraform
+identity. The script in section 2 checks the rules below and stops if they
+are not in place.
+
+1. Open the
+   [new environment page](https://github.com/saulpatinojr/HCW-HybridCloudWorks/settings/environments/new),
+   type `terraform-plan` as the name, and select **Configure environment**.
+2. Under **Deployment branches and tags**, choose **Selected branches and
+   tags**, select **Add deployment branch or tag rule**, type `main`, and
+   save. Leave **Required reviewers** unticked. This is what stops a job on
+   any other branch from using the Terraform identity.
+3. Open the
+   [new environment page](https://github.com/saulpatinojr/HCW-HybridCloudWorks/settings/environments/new)
+   again and make `terraform-apply` the same way, with `main` only.
+4. On `terraform-apply`, tick **Required reviewers**, add yourself, tick
+   **Prevent self-review** only if someone else will approve, and select
+   **Save protection rules**. Every apply now waits for your click.
+5. Leave both environments without secrets for now. The secrets and
+   variables they need are listed here by the pull request that adds the
+   workflows, with the exact name of each.
+
+## 2. The state storage and the GitHub trust
 
 The script makes the storage account, its private `tfstate` container,
 versioning, 30-day soft delete, a delete lock, the data role for the
@@ -43,8 +72,13 @@ exists and is correct, and it reads no secret.
    pwsh ./scripts/bootstrap-terraform-state.ps1 -WhatIf
    ```
 
-   You should see `[ok]` lines for `rg-mgmt-boot-prod-cus` and
-   `id-plat-terraform-prod-cus-01`, then a list of `Would create` lines. If it
+   You should see `[ok]` lines for `rg-mgmt-boot-prod-cus`,
+   `id-plat-terraform-prod-cus-01`, `terraform-plan (main only)` and
+   `terraform-apply (main only, required reviewers)`, then a list of
+   `Would create` lines. If it stops with "not found" or "not protected yet"
+   for an environment, finish section 1 first. The check uses the GitHub CLI;
+   if it says `gh` is missing, install it from <https://cli.github.com/> and
+   run `gh auth login`. If it
    stops with "was not found", the Terraform identity is missing; that is
    [`scripts/bootstrap-terraform-oidc.ps1`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/bootstrap-terraform-oidc.ps1)'s
    job, and nothing here should be run until it is fixed. If it stops with
@@ -68,30 +102,6 @@ exists and is correct, and it reads no secret.
    should list `github-terraform-plan`, `github-terraform-apply` and their
    `-immutable` twins under Settings → Federated credentials, next to the
    existing `tfc-plan` and `tfc-apply`.
-
-## 2. The two GitHub environments
-
-A GitHub environment is a named set of rules and secrets a workflow job must
-name to use them
-([GitHub Docs: Managing environments for deployment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)).
-The federated credentials from section 1 trust exactly these two names.
-
-1. Open the
-   [new environment page](https://github.com/saulpatinojr/HCW-HybridCloudWorks/settings/environments/new),
-   type `terraform-plan` as the name, and select **Configure environment**.
-2. Under **Deployment branches and tags**, choose **Selected branches and
-   tags**, select **Add deployment branch or tag rule**, type `main`, and
-   save. Leave **Required reviewers** unticked. This is what stops a job on
-   any other branch from using the Terraform identity.
-3. Open the
-   [new environment page](https://github.com/saulpatinojr/HCW-HybridCloudWorks/settings/environments/new)
-   again and make `terraform-apply` the same way, with `main` only.
-4. On `terraform-apply`, tick **Required reviewers**, add yourself, tick
-   **Prevent self-review** only if someone else will approve, and select
-   **Save protection rules**. Every apply now waits for your click.
-5. Leave both environments without secrets for now. The secrets and
-   variables they need are listed here by the pull request that adds the
-   workflows, with the exact name of each.
 
 ## 3. The day HCP Terraform is back
 
