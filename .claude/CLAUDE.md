@@ -291,7 +291,8 @@ never does on its own.
   merge the pull requests they open and never hand the owner a merge, and
   since the owner's decision of 2026-12-12 they also take Dependabot's pull
   requests off draft and merge them, version bumps and security updates
-  alike, once their required checks are green ("A Copilot
+  alike, once their required checks are green, and work pull requests and
+  issues that security scanners open the same way ("A Copilot
   review that recommends approval" and "The ruleset requires no approval, but
   a review that asks for changes still blocks", below); and two
   pull requests that touch the same lines, above all `CHANGELOG.md`, go one at a
@@ -1372,9 +1373,11 @@ so it is recorded here, where every session reads it.
     off draft by the session (in a cloud session `POST
     repos/{owner}/{repo}/pulls/{n}/ccr/ready_for_review`) and merged once
     every required check is green on a head that is up to date with `main`.
-  - A pull request or issue opened by a security scanner (Dependabot alerts,
-    code scanning, a scanner workflow's own ticket) is worked and merged or
-    closed the same way.
+  - A pull request or issue that a security scanner opens (a scanner
+    workflow's pull request or its own ticket) is worked and merged or closed
+    the same way. An alert itself (on the Dependabot alerts or code scanning
+    page) is not merged or closed: it is the reason to act, and it closes on
+    its own once the fix it points to is merged.
   - They go one at a time, never past a failed or cancelled check, never with
     an admin bypass, and the session reports each merge to the owner
     afterwards with its link. A check that fails is fixed, or reported with
