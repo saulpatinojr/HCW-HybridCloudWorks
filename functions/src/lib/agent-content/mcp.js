@@ -6,8 +6,9 @@
  * the same way, which is why the Agent Content API (ADR 0037) works for Koda
  * and did not work for the Claude Publisher key: Claude speaks the Model
  * Context Protocol (JSON-RPC 2.0 over HTTP), not plain REST. This module is
- * that protocol, in front of the same routes. It adds no new credential, no
- * new switch and no new store write of its own.
+ * that protocol, in front of the same routes (the tools are in
+ * mcp-tools.js). It adds no new credential, no new switch and no new store
+ * write of its own.
  *
  * WHAT IS REUSED, UNCHANGED
  *
@@ -45,6 +46,18 @@
  */
 import { errorResponse } from '../http/error-response.js';
 import { CAPABILITIES, enabledCapabilities } from './keys.js';
+import {
+  TOOLS,
+  TOOL_BY_NAME,
+  argumentProblem,
+  describeTool,
+  isObject,
+  toolRequest,
+  toolResult,
+  toolsFor,
+} from './mcp-tools.js';
+
+export { TOOLS, argumentProblem, describeTool, toolRequest, toolResult, toolsFor };
 
 /** The path under /api/, beside the v1 routes. */
 export const MCP_PATH = 'agent-content/mcp';
@@ -68,163 +81,6 @@ const INSTRUCTIONS = [
   'save_draft, send_to_review and back_to_drafts need the etag from the latest read of that draft; on a conflict, read it again.',
 ].join(' ');
 
-const DRAFT_FIELD_PROPERTIES = Object.freeze({
-  title: { type: 'string', description: 'The article title. Required.' },
-  subtitle: { type: 'string' },
-  date: { type: 'string', description: 'The article date, YYYY-MM-DD.' },
-  track: { type: 'string' },
-  part: { type: 'string' },
-  tags: { type: 'array', items: { type: 'string' } },
-  reading: { type: ['number', 'string'], description: 'Reading time in minutes.' },
-  body: { type: 'string', description: 'The article body in Markdown.' },
-  kind: { type: 'string', description: 'A kind id from the site taxonomy.' },
-  ideaOrigin: { type: 'string', description: 'An idea origin id from the site taxonomy.' },
-  topic: { type: 'string', description: 'The address topic; an empty string clears it.' },
-});
-
-const FIELDS_SCHEMA = Object.freeze({
-  type: 'object',
-  description: 'The draft fields. Only these names are accepted.',
-  properties: DRAFT_FIELD_PROPERTIES,
-  required: ['title'],
-  additionalProperties: false,
-});
-
-const ID = Object.freeze({ type: 'string', description: 'The draft id, from list_drafts or create_draft.' });
-const ETAG = Object.freeze({ type: 'string', description: 'The etag from the latest read of this draft.' });
-
-const objectSchema = (properties = {}, required = []) =>
-  Object.freeze({ type: 'object', properties, ...(required.length ? { required } : {}), additionalProperties: false });
-
-/**
- * The tools: name, the handler it calls, the capability it needs (null for
- * the status call, which every key may make), the route's HTTP method, how
- * the arguments become the route's path parameters and body, and the schema
- * Claude reads. The order and the capabilities are handlers.js ENDPOINTS',
- * one tool per route.
- */
-export const TOOLS = Object.freeze([
-  {
-    name: 'get_status',
-    title: 'Who am I and what may I do',
-    action: 'status',
-    method: 'GET',
-    capability: null,
-    readOnly: true,
-    description:
-      'Which agent key this is, which switches are on, the limits, and the routes. Call this first.',
-    inputSchema: objectSchema(),
-    toRequest: () => ({}),
-  },
-  {
-    name: 'list_drafts',
-    title: 'List drafts',
-    action: 'listDrafts',
-    method: 'GET',
-    capability: 'drafts.read',
-    readOnly: true,
-    description: 'The drafts on the desk, newest first: id, title, stage, etag and links.',
-    inputSchema: objectSchema(),
-    toRequest: () => ({}),
-  },
-  {
-    name: 'get_draft',
-    title: 'Read a draft',
-    action: 'getDraft',
-    method: 'GET',
-    capability: 'drafts.read',
-    readOnly: true,
-    description: 'One draft with all its fields and its current etag.',
-    inputSchema: objectSchema({ id: ID }, ['id']),
-    toRequest: ({ id }) => ({ params: { id } }),
-  },
-  {
-    name: 'create_draft',
-    title: 'Create a draft',
-    action: 'createDraft',
-    method: 'POST',
-    capability: 'drafts.write',
-    readOnly: false,
-    description:
-      'Create a new draft on the desk from fields. It stays a draft: the owner reviews and publishes on the site.',
-    inputSchema: objectSchema({ fields: FIELDS_SCHEMA }, ['fields']),
-    toRequest: ({ fields }) => ({ body: { fields } }),
-  },
-  {
-    name: 'create_draft_from_markdown',
-    title: 'Create a draft from a Markdown file',
-    action: 'createDraftFromMarkdown',
-    method: 'POST',
-    capability: 'drafts.write',
-    readOnly: false,
-    description:
-      'Create a draft from the whole text of a Markdown file, front matter included (title, subtitle, date, tags and the rest).',
-    inputSchema: objectSchema(
-      { markdown: { type: 'string', description: 'The whole file, front matter included.' } },
-      ['markdown'],
-    ),
-    toRequest: ({ markdown }) => ({ body: { markdown } }),
-  },
-  {
-    name: 'save_draft',
-    title: 'Save a draft',
-    action: 'saveDraft',
-    method: 'PUT',
-    capability: 'drafts.write',
-    readOnly: false,
-    description:
-      'Replace a draft\'s fields. Needs the etag from the latest read; a stale etag is refused with the current draft.',
-    inputSchema: objectSchema({ id: ID, etag: ETAG, fields: FIELDS_SCHEMA }, ['id', 'etag', 'fields']),
-    toRequest: ({ id, etag, fields }) => ({ params: { id }, body: { etag, fields } }),
-  },
-  {
-    name: 'send_to_review',
-    title: 'Send a draft to review',
-    action: 'sendToReview',
-    method: 'POST',
-    capability: 'drafts.review',
-    readOnly: false,
-    description: 'Move a draft to In Review for the owner. It is not published.',
-    inputSchema: objectSchema({ id: ID, etag: ETAG }, ['id', 'etag']),
-    toRequest: ({ id, etag }) => ({ params: { id }, body: { etag } }),
-  },
-  {
-    name: 'back_to_drafts',
-    title: 'Move an article back to Drafts',
-    action: 'backToDrafts',
-    method: 'POST',
-    capability: 'drafts.review',
-    readOnly: false,
-    description: 'Move an article that is In Review back to Drafts.',
-    inputSchema: objectSchema({ id: ID, etag: ETAG }, ['id', 'etag']),
-    toRequest: ({ id, etag }) => ({ params: { id }, body: { etag } }),
-  },
-  {
-    name: 'list_published',
-    title: 'List published posts',
-    action: 'listPublished',
-    method: 'GET',
-    capability: 'published.read',
-    readOnly: true,
-    description: 'The posts that are live on the site, as visitors read them.',
-    inputSchema: objectSchema(),
-    toRequest: () => ({}),
-  },
-  {
-    name: 'get_published',
-    title: 'Read a published post',
-    action: 'getPublished',
-    method: 'GET',
-    capability: 'published.read',
-    readOnly: true,
-    description: 'One live post, by its slug or id.',
-    inputSchema: objectSchema({ slugOrId: { type: 'string' } }, ['slugOrId']),
-    toRequest: ({ slugOrId }) => ({ params: { slugOrId } }),
-  },
-]);
-
-const TOOL_BY_NAME = new Map(TOOLS.map((tool) => [tool.name, tool]));
-
 // JSON-RPC 2.0 error codes.
 export const PARSE_ERROR = -32700;
 export const INVALID_REQUEST = -32600;
@@ -240,101 +96,10 @@ const http = (status, body, headers = {}) => ({
 const rpcResult = (id, result) => ({ jsonrpc: '2.0', id, result });
 const rpcError = (id, code, message) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
 
-const isObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-
-/** A tool is offered when its capability is on for the key (the status tool always). */
-export function toolsFor(record) {
-  const on = new Set(enabledCapabilities(record || {}));
-  return TOOLS.filter((tool) => tool.capability === null || on.has(tool.capability));
-}
-
-/** What tools/list answers for one tool. */
-export function describeTool(tool) {
-  return {
-    name: tool.name,
-    title: tool.title,
-    description: tool.description,
-    inputSchema: tool.inputSchema,
-    annotations: {
-      title: tool.title,
-      readOnlyHint: tool.readOnly,
-      destructiveHint: false,
-      idempotentHint: tool.readOnly,
-      openWorldHint: false,
-    },
-  };
-}
 
 /** The protocol version to answer with: the client's when this server speaks it, else the newest. */
 export function negotiateVersion(requested) {
   return PROTOCOL_VERSIONS.includes(requested) ? requested : PROTOCOL_VERSIONS[0];
-}
-
-/**
- * The arguments, checked against the tool's schema: an object, every
- * required name present as a non-empty string (or object, for `fields`), and
- * no name the schema does not list. Deeper checks are the route's own.
- * Returns an error message, or null when the arguments may go on.
- */
-export function argumentProblem(tool, args) {
-  if (!isObject(args)) return 'arguments must be an object';
-  const { properties = {}, required = [] } = tool.inputSchema;
-  const unknown = Object.keys(args).filter((name) => !Object.hasOwn(properties, name));
-  if (unknown.length) return `Not an argument of ${tool.name}: ${unknown.join(', ')}`;
-  for (const name of required) {
-    const value = args[name];
-    const expectsObject = properties[name]?.type === 'object';
-    const present = expectsObject ? isObject(value) : typeof value === 'string' && value.length > 0;
-    if (!present) return `${name} is required${expectsObject ? ' (an object)' : ''}`;
-  }
-  return null;
-}
-
-/**
- * The request a route handler reads, built from a tool call: the caller's
- * own headers (the user agent the audit row records), the path parameters,
- * and the body as `json()`, with its true Content-Length so the routes' size
- * limits read it as they read any request. No stream, so the bounded reader
- * takes the `json()` path (bounded-body.js).
- */
-export function toolRequest(original, method, { params = {}, body } = {}) {
-  const text = body === undefined ? '' : JSON.stringify(body);
-  const length = String(Buffer.byteLength(text, 'utf8'));
-  return {
-    method,
-    url: original?.url || '',
-    params,
-    query: new URLSearchParams(),
-    headers: {
-      get(name) {
-        const key = String(name).toLowerCase();
-        if (key === 'content-length') return body === undefined ? null : length;
-        if (key === 'content-type') return body === undefined ? null : 'application/json';
-        return original?.headers?.get?.(name) ?? null;
-      },
-    },
-    json: async () => (body === undefined ? {} : JSON.parse(text)),
-    text: async () => text,
-  };
-}
-
-/** A route's HTTP answer as an MCP tool result. A refusal is a tool error the model can read and act on. */
-export function toolResult(response) {
-  const status = Number(response?.status) || 500;
-  const raw = typeof response?.body === 'string' ? response.body : '';
-  let parsed = null;
-  try {
-    parsed = raw ? JSON.parse(raw) : null;
-  } catch {
-    parsed = null;
-  }
-  const ok = status >= 200 && status < 300;
-  const text = raw || JSON.stringify({ ok, status });
-  return {
-    content: [{ type: 'text', text }],
-    ...(isObject(parsed) ? { structuredContent: parsed } : {}),
-    isError: !ok,
-  };
 }
 
 const labelOf = (capability) =>
@@ -378,6 +143,115 @@ export function verifiedGuard(auth, { auditDenial = null } = {}) {
   };
 }
 
+
+/** The 401 a missing, wrong or revoked key gets, with the challenge the transport expects. */
+const withChallenge = (error) =>
+  error?.status === 401
+    ? { ...error, headers: { ...(error.headers || {}), 'WWW-Authenticate': 'Bearer realm="hybridcloudworks-agent-content"' } }
+    : error;
+
+/** The request text, or null when it is larger than the cap (declared or read). */
+async function readText(request) {
+  const declared = Number(request.headers?.get?.('content-length'));
+  if (Number.isFinite(declared) && declared > MAX_MCP_REQUEST_BYTES) return null;
+  const text = typeof request.text === 'function' ? await request.text() : '';
+  return Buffer.byteLength(text, 'utf8') > MAX_MCP_REQUEST_BYTES ? null : text;
+}
+
+/**
+ * The request body as parsed JSON, or what was wrong with it. `parsed`, not
+ * `message`: the error-text scan (#945) reads any destructured `message` as
+ * an error's text.
+ */
+async function readBody(request) {
+  const text = await readText(request);
+  if (text === null) return { tooLarge: true };
+  try {
+    return { parsed: JSON.parse(text) };
+  } catch {
+    return { parseError: true };
+  }
+}
+
+/** A refusal for a body that cannot be answered message by message, or null when it can. */
+function bodyRefusal(read) {
+  if (read.tooLarge) {
+    return http(413, rpcError(null, INVALID_REQUEST, `The request is larger than ${MAX_MCP_REQUEST_BYTES} bytes.`));
+  }
+  if (read.parseError) return http(400, rpcError(null, PARSE_ERROR, 'The body is not JSON.'));
+  const emptyBatch = Array.isArray(read.parsed) && read.parsed.length === 0;
+  return emptyBatch ? http(400, rpcError(null, INVALID_REQUEST, 'An empty batch.')) : null;
+}
+
+/** tools/call: the named tool's route handler, over a guard that does not count the call again. */
+async function callTool(deps, call) {
+  const { auth, request, context, id, params } = call;
+  const name = params?.name;
+  const tool = typeof name === 'string' ? TOOL_BY_NAME.get(name) : undefined;
+  const args = params?.arguments === undefined ? {} : params.arguments;
+  const problem = tool
+    ? argumentProblem(tool, args)
+    : `There is no tool named ${JSON.stringify(name ?? null)}.`;
+  if (problem) return rpcError(id, INVALID_PARAMS, problem);
+  const handlers = deps.handlersFor(verifiedGuard(auth, { auditDenial: deps.auditDenial }), context);
+  const response = await handlers[tool.action](toolRequest(request, tool.method, tool.toRequest(args)), context);
+  return rpcResult(id, toolResult(response));
+}
+
+/** The result of each other JSON-RPC method this server knows, by name. */
+const METHODS = Object.freeze({
+  initialize: ({ params }) => ({
+    protocolVersion: negotiateVersion(params?.protocolVersion),
+    capabilities: { tools: { listChanged: false } },
+    serverInfo: SERVER_INFO,
+    instructions: INSTRUCTIONS,
+  }),
+  ping: () => ({}),
+  'tools/list': ({ auth }) => ({ tools: toolsFor(auth.record).map(describeTool) }),
+  'resources/list': () => ({ resources: [] }),
+  'prompts/list': () => ({ prompts: [] }),
+});
+
+/** One JSON-RPC request (it has an id and a method): its response object. */
+async function answerRequest(deps, call, method) {
+  if (method === 'tools/call') return callTool(deps, call);
+  const result = Object.hasOwn(METHODS, method) ? METHODS[method] : null;
+  return result
+    ? rpcResult(call.id, result(call))
+    : rpcError(call.id, METHOD_NOT_FOUND, `Method not found: ${method}`);
+}
+
+/** One JSON-RPC message: the response object, or null for a notification or a client response. */
+async function handleMessage(deps, auth, request, context, item) {
+  const valid = isObject(item) && item.jsonrpc === '2.0';
+  if (!valid) return rpcError(isObject(item) ? item.id : null, INVALID_REQUEST, 'Not a JSON-RPC 2.0 message.');
+  // A notification (no id) or the client's response to us: acknowledged, nothing to answer.
+  const isRequest = typeof item.method === 'string' && Object.hasOwn(item, 'id');
+  return isRequest
+    ? answerRequest(deps, { auth, request, context, id: item.id, params: item.params }, item.method)
+    : null;
+}
+
+/** Every message of the body, in order, one at a time: a write later in a batch sees an earlier one. */
+async function answerBody(deps, auth, request, context, parsed) {
+  const items = Array.isArray(parsed) ? parsed : [parsed];
+  const answers = [];
+  for (const item of items) {
+    const answer = await handleMessage(deps, auth, request, context, item);
+    if (answer) answers.push(answer);
+  }
+  if (!answers.length) return http(202);
+  return http(200, Array.isArray(parsed) ? answers : answers[0]);
+}
+
+/** The 405 a GET gets once its key is good: no event stream is offered. */
+const NO_STREAM = () =>
+  http(
+    405,
+    { ok: false, code: 'METHOD_NOT_ALLOWED', error: 'This MCP server does not offer an event stream. Send JSON-RPC messages with POST.' },
+    { Allow: 'POST' },
+  );
+
 /**
  * @param {object} deps
  * @param {{ authenticate: Function }} deps.guard the key guard (guard.js)
@@ -388,117 +262,25 @@ export function verifiedGuard(auth, { auditDenial = null } = {}) {
 export function createAgentContentMcp({ guard, handlersFor, auditDenial = null }) {
   if (!guard) throw new Error('createAgentContentMcp requires the key guard');
   if (typeof handlersFor !== 'function') throw new Error('createAgentContentMcp requires handlersFor');
+  const deps = { handlersFor, auditDenial };
 
-  async function callTool(auth, request, context, id, params) {
-    const name = params?.name;
-    const tool = typeof name === 'string' ? TOOL_BY_NAME.get(name) : undefined;
-    if (!tool) return rpcError(id, INVALID_PARAMS, `There is no tool named ${JSON.stringify(name ?? null)}.`);
-    const args = params.arguments === undefined ? {} : params.arguments;
-    const problem = argumentProblem(tool, args);
-    if (problem) return rpcError(id, INVALID_PARAMS, problem);
-    const shaped = tool.toRequest(args);
-    const handlers = handlersFor(verifiedGuard(auth, { auditDenial }), context);
-    const response = await handlers[tool.action](toolRequest(request, tool.method, shaped), context);
-    return rpcResult(id, toolResult(response));
-  }
-
-  /** One JSON-RPC message: the response object, or null for a notification or a client response. */
-  async function handleMessage(auth, request, context, message) {
-    if (!isObject(message) || message.jsonrpc !== '2.0') {
-      return rpcError(isObject(message) ? message.id : null, INVALID_REQUEST, 'Not a JSON-RPC 2.0 message.');
-    }
-    const isRequest = typeof message.method === 'string' && Object.hasOwn(message, 'id');
-    // A notification (no id) or the client's response to us: acknowledged, nothing to answer.
-    if (!isRequest) return null;
-    const { id, method, params } = message;
-    switch (method) {
-      case 'initialize':
-        return rpcResult(id, {
-          protocolVersion: negotiateVersion(params?.protocolVersion),
-          capabilities: { tools: { listChanged: false } },
-          serverInfo: SERVER_INFO,
-          instructions: INSTRUCTIONS,
-        });
-      case 'ping':
-        return rpcResult(id, {});
-      case 'tools/list':
-        return rpcResult(id, { tools: toolsFor(auth.record).map(describeTool) });
-      case 'tools/call':
-        return callTool(auth, request, context, id, params);
-      case 'resources/list':
-        return rpcResult(id, { resources: [] });
-      case 'prompts/list':
-        return rpcResult(id, { prompts: [] });
-      default:
-        return rpcError(id, METHOD_NOT_FOUND, `Method not found: ${method}`);
-    }
-  }
-
-  /** The 401 a missing, wrong or revoked key gets, with the challenge the transport expects. */
-  const withChallenge = (error) =>
-    error?.status === 401
-      ? { ...error, headers: { ...(error.headers || {}), 'WWW-Authenticate': 'Bearer realm="hybridcloudworks-agent-content"' } }
-      : error;
-
-  async function readMessage(request) {
-    const declared = Number(request.headers?.get?.('content-length'));
-    if (Number.isFinite(declared) && declared > MAX_MCP_REQUEST_BYTES) return { tooLarge: true };
-    const text = typeof request.text === 'function' ? await request.text() : '';
-    if (Buffer.byteLength(text, 'utf8') > MAX_MCP_REQUEST_BYTES) return { tooLarge: true };
+  /** The key check first, then `answer(auth)`; a thrown error is the shared 500. */
+  const guarded = (answer) => async (request, context) => {
     try {
-      return { parsed: JSON.parse(text) };
-    } catch {
-      return { parseError: true };
+      const auth = await guard.authenticate(request, { surface: 'mcp' });
+      return auth.error ? withChallenge(auth.error) : await answer(auth, request, context);
+    } catch (error) {
+      return errorResponse(context, 'Failed to answer the MCP request', error, 500);
     }
-  }
+  };
 
   return {
     /** POST agent-content/mcp — one JSON-RPC message or a batch. */
-    async post(request, context) {
-      try {
-        const auth = await guard.authenticate(request, { surface: 'mcp' });
-        if (auth.error) return withChallenge(auth.error);
-
-        const read = await readMessage(request);
-        if (read.tooLarge) {
-          return http(413, rpcError(null, INVALID_REQUEST, `The request is larger than ${MAX_MCP_REQUEST_BYTES} bytes.`));
-        }
-        if (read.parseError) return http(400, rpcError(null, PARSE_ERROR, 'The body is not JSON.'));
-
-        // `parsed`, not `message`: the error-text scan (#945) reads any
-        // destructured `message` as an error's text.
-        const { parsed } = read;
-        if (Array.isArray(parsed)) {
-          if (parsed.length === 0) return http(400, rpcError(null, INVALID_REQUEST, 'An empty batch.'));
-          const answers = [];
-          // In order, one at a time: a batch is rare, and a write that depends
-          // on an earlier one in the same batch should see it.
-          for (const item of parsed) {
-            const answer = await handleMessage(auth, request, context, item);
-            if (answer) answers.push(answer);
-          }
-          return answers.length ? http(200, answers) : http(202);
-        }
-        const answer = await handleMessage(auth, request, context, parsed);
-        return answer ? http(200, answer) : http(202);
-      } catch (error) {
-        return errorResponse(context, 'Failed to answer the MCP request', error, 500);
-      }
-    },
-
-    /** GET agent-content/mcp — no event stream is offered: 405 after the key check. */
-    async get(request, context) {
-      try {
-        const auth = await guard.authenticate(request, { surface: 'mcp' });
-        if (auth.error) return withChallenge(auth.error);
-        return http(
-          405,
-          { ok: false, code: 'METHOD_NOT_ALLOWED', error: 'This MCP server does not offer an event stream. Send JSON-RPC messages with POST.' },
-          { Allow: 'POST' },
-        );
-      } catch (error) {
-        return errorResponse(context, 'Failed to answer the MCP request', error, 500);
-      }
-    },
+    post: guarded(async (auth, request, context) => {
+      const read = await readBody(request);
+      return bodyRefusal(read) || answerBody(deps, auth, request, context, read.parsed);
+    }),
+    /** GET agent-content/mcp — 405 after the key check. */
+    get: guarded(async () => NO_STREAM()),
   };
 }
