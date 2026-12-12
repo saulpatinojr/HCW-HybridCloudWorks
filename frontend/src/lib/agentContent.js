@@ -21,6 +21,12 @@ import { getFunctionsBase } from '@/lib/functionsBase';
 
 export const KODA_KEY_ROUTE = 'cms/agent-content/key';
 
+/**
+ * The MCP route Claude's custom connector calls (ADR 0049): the same agent
+ * key and the same routes as the v1 base path, in the protocol Claude speaks.
+ */
+export const MCP_BASE_PATH = '/api/agent-content/mcp';
+
 /** The route for one agent key: the bare route for Koda's, `?agent=<id>` for any other. */
 export function agentKeyRoute(agent) {
   if (!agent || agent === 'koda') return KODA_KEY_ROUTE;

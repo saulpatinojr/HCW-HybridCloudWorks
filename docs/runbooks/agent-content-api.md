@@ -268,10 +268,58 @@ same way there, with these differences:
   content between review states and starting jobs, which a draft creator
   does not need. Turn on more only if Claude needs it.
 - **Where the key goes.** The key is shown once. Copy it and paste it into the
-  secure field Claude asks for; never into chat. The site keeps only its hash.
-- **The first test call** is the same `GET …/agent-content/v1/status`; a good
+  secure field for the API key in Claude's **Add custom connector** dialog
+  (steps below); never into chat. The site keeps only its hash.
+- **Claude connects through the MCP route, not the v1 base URL.** Claude's
+  custom connectors speak the Model Context Protocol (MCP), so since
+  [ADR 0049](../decisions/0049-agent-content-mcp-route.md) the site answers it
+  at `https://api-azure.hybridcloudworks.com/api/agent-content/mcp`. It is the
+  same API with the same key, switches, limit and audit rows: each tool calls
+  the v1 route of the same name. Koda keeps using the v1 base URL; nothing
+  about Koda's key or Muse's connector changes.
+- **The first test** is asking Claude to call the `get_status` tool; a good
   answer has `"agent": "claude"`.
 - **Drafts Claude writes** carry `claude (agent)` as their author.
+
+### Add Claude Publisher to Claude as a custom connector
+
+You need the super_admin role on the site, and a Claude plan that lets you
+add custom connectors (Claude's own page:
+[Add a connector that isn't in the directory](https://claude.com/docs/connectors/custom/add-unlisted)).
+
+1. Open <https://hybridcloudworks.com/admin/agents?tab=claude> and press
+   **Generate key**. Keep the tab open: the key is shown once.
+2. In Claude, open **Settings**, then **Connectors**, and choose to add a
+   custom connector.
+3. For the name, type `HybridCloudWorks (Claude Publisher)` (any name works).
+   For the remote MCP server URL, paste
+   `https://api-azure.hybridcloudworks.com/api/agent-content/mcp`.
+4. For the sign-in, choose **API key**, paste the key from step 1, and send it
+   as the `x-api-key` header. (`authorization` with the value `Bearer `
+   followed by the key works too.) Save the connector.
+5. Back on the tab, press **I have pasted it** so the key leaves the screen.
+6. In a new Claude chat, ask Claude to call `get_status` on the HybridCloudWorks
+   connector. A good answer names `claude` as the agent and lists
+   **Read drafts** and **Create and edit drafts**. If Claude says the key was
+   refused, the key was pasted wrong: rotate it on the tab and paste the new
+   one. If a tool says a switch is off, turn that switch on here.
+7. Within a few minutes, **Last used** on the tab shows the call.
+
+The tools Claude sees follow the switches on the tab: with only the two draft
+switches on, it sees `get_status`, `list_drafts`, `get_draft`, `create_draft`,
+`create_draft_from_markdown` and `save_draft`. **Send to review and back**
+adds `send_to_review` and `back_to_drafts`, and **Read published posts** adds
+`list_published` and `get_published`. There is no tool that publishes,
+schedules or deletes.
+
+**If Claude cannot reach the route at all** (it reports a network error or a
+403 page that is not the site's JSON), Cloudflare may be challenging Claude's
+servers before the request reaches the site. Claude's own page on this is
+[Authentication for connectors](https://claude.com/docs/connectors/building/authentication).
+Look at Cloudflare's **Security → Events** for `api-azure` at the time of the
+test; Claude Network Guy or the
+[Cloudflare page](https://hybridcloudworks.com/admin/cloudflare) can read them.
+Muse's calls reach the same host the same way.
 
 A refusal of a key that matched no record (a wrong, revoked or missing key)
 cannot say which key it was meant to be, so its audit row names the first

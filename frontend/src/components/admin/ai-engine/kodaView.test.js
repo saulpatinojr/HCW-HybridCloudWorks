@@ -8,6 +8,7 @@ import {
   agentWords,
   capabilityRows,
   connectorValues,
+  mcpConnectorValues,
   endpointGroups,
   keyState,
   listWords,
@@ -120,6 +121,34 @@ describe('connectorValues', () => {
     );
     expect(rows[4].value).toBe('120 requests a minute');
     expect(JSON.stringify(rows)).not.toMatch(/hcwk_[A-Za-z0-9_-]{20,}/);
+  });
+});
+
+describe('mcpConnectorValues', () => {
+  it('names the MCP URL, the API key header, the first test and the limit, and nothing secret', () => {
+    const words = agentWords(agentKeyTab('claude'));
+    expect(words.mcp).toBe(true);
+    expect(agentWords().mcp).toBe(false);
+    expect(agentWords(agentKeyTab('claude-network')).mcp).toBe(false);
+    const rows = mcpConnectorValues(
+      {
+        host: 'api-azure.hybridcloudworks.com',
+        url: 'https://api-azure.hybridcloudworks.com/api/agent-content/mcp',
+      },
+      120,
+      words
+    );
+    expect(rows.map((r) => r.field)).toEqual([
+      'Name',
+      'Remote MCP server URL',
+      'Sign-in',
+      'First test',
+      'Limit',
+    ]);
+    expect(rows[1].value).toBe('https://api-azure.hybridcloudworks.com/api/agent-content/mcp');
+    expect(rows[2].value).toBe('API key, sent in the x-api-key header');
+    expect(rows[4].value).toBe('120 requests a minute');
+    expect(JSON.stringify(rows)).not.toMatch(/hcwk_[A-Za-z0-9_-]{20,}|Muse/);
   });
 });
 
