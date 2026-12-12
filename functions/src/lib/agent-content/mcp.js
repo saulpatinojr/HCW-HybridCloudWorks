@@ -36,14 +36,17 @@
  * TRANSPORT
  *
  * Streamable HTTP, stateless: every request is a POST carrying one JSON-RPC
- * message (or a batch, which older clients send), answered with
- * `application/json`. A notification or a response from the client is
+ * message, answered with `application/json`. A batch (a JSON array, which
+ * only the 2025-03-26 revision allowed) is refused: each request is counted
+ * once against the key's limit, so one request must be one call. A notification or a response from the client is
  * acknowledged with 202 and no body. No session id is issued and no event
  * stream is offered, so GET is answered 405 after the key check, as the
  * transport asks of a server without a stream. The Origin header is checked
  * by httpRoute's CORS evaluator before this runs (a browser page on another
  * site is refused there), which is the transport's DNS-rebinding defence.
  */
+import { MAX_REQUEST_BYTES as MAX_DRAFT_REQUEST_BYTES } from '../cms/drafts-markdown.js';
+import { readTextWithin } from '../http/bounded-body.js';
 import { errorResponse } from '../http/error-response.js';
 import { CAPABILITIES, enabledCapabilities } from './keys.js';
 import {
@@ -71,8 +74,12 @@ export const SERVER_INFO = Object.freeze({
   version: '1.0.0',
 });
 
-/** The largest request body read, in bytes: the drafts route's own cap plus room for the JSON-RPC envelope. */
-export const MAX_MCP_REQUEST_BYTES = 300 * 1024;
+/**
+ * The largest request body read, in bytes: the drafts route's own whole-request
+ * cap (a Markdown file whose every character doubled when escaped, drafts-markdown.js)
+ * plus room for the JSON-RPC envelope, so any body the v1 route accepts fits here.
+ */
+export const MAX_MCP_REQUEST_BYTES = MAX_DRAFT_REQUEST_BYTES + 16 * 1024;
 
 const INSTRUCTIONS = [
   'This server works on the HybridCloudWorks website drafts desk with an agent key.',
@@ -150,24 +157,16 @@ const withChallenge = (error) =>
     ? { ...error, headers: { ...(error.headers || {}), 'WWW-Authenticate': 'Bearer realm="hybridcloudworks-agent-content"' } }
     : error;
 
-/** The request text, or null when it is larger than the cap (declared or read). */
-async function readText(request) {
-  const declared = Number(request.headers?.get?.('content-length'));
-  if (Number.isFinite(declared) && declared > MAX_MCP_REQUEST_BYTES) return null;
-  const text = typeof request.text === 'function' ? await request.text() : '';
-  return Buffer.byteLength(text, 'utf8') > MAX_MCP_REQUEST_BYTES ? null : text;
-}
-
 /**
- * The request body as parsed JSON, or what was wrong with it. `parsed`, not
- * `message`: the error-text scan (#945) reads any destructured `message` as
- * an error's text.
+ * The request body as parsed JSON, or what was wrong with it, read under the
+ * cap as it arrives (bounded-body.js). `parsed`, not `message`: the
+ * error-text scan (#945) reads any destructured `message` as an error's text.
  */
 async function readBody(request) {
-  const text = await readText(request);
-  if (text === null) return { tooLarge: true };
+  const read = await readTextWithin(request, MAX_MCP_REQUEST_BYTES);
+  if (read.tooLarge) return { tooLarge: true };
   try {
-    return { parsed: JSON.parse(text) };
+    return { parsed: JSON.parse(read.text) };
   } catch {
     return { parseError: true };
   }
@@ -179,8 +178,11 @@ function bodyRefusal(read) {
     return http(413, rpcError(null, INVALID_REQUEST, `The request is larger than ${MAX_MCP_REQUEST_BYTES} bytes.`));
   }
   if (read.parseError) return http(400, rpcError(null, PARSE_ERROR, 'The body is not JSON.'));
-  const emptyBatch = Array.isArray(read.parsed) && read.parsed.length === 0;
-  return emptyBatch ? http(400, rpcError(null, INVALID_REQUEST, 'An empty batch.')) : null;
+  // One request, one call, one count against the key's limit: a batch would
+  // run many tool calls on one count.
+  return Array.isArray(read.parsed)
+    ? http(400, rpcError(null, INVALID_REQUEST, 'Batches are not accepted. Send one JSON-RPC message per request.'))
+    : null;
 }
 
 /** tools/call: the named tool's route handler, over a guard that does not count the call again. */
@@ -232,16 +234,10 @@ async function handleMessage(deps, auth, request, context, item) {
     : null;
 }
 
-/** Every message of the body, in order, one at a time: a write later in a batch sees an earlier one. */
+/** The one message of the body: its answer, or 202 for a notification or a client response. */
 async function answerBody(deps, auth, request, context, parsed) {
-  const items = Array.isArray(parsed) ? parsed : [parsed];
-  const answers = [];
-  for (const item of items) {
-    const answer = await handleMessage(deps, auth, request, context, item);
-    if (answer) answers.push(answer);
-  }
-  if (!answers.length) return http(202);
-  return http(200, Array.isArray(parsed) ? answers : answers[0]);
+  const answer = await handleMessage(deps, auth, request, context, parsed);
+  return answer ? http(200, answer) : http(202);
 }
 
 /** The 405 a GET gets once its key is good: no event stream is offered. */
@@ -275,7 +271,7 @@ export function createAgentContentMcp({ guard, handlersFor, auditDenial = null }
   };
 
   return {
-    /** POST agent-content/mcp — one JSON-RPC message or a batch. */
+    /** POST agent-content/mcp — one JSON-RPC message. */
     post: guarded(async (auth, request, context) => {
       const read = await readBody(request);
       return bodyRefusal(read) || answerBody(deps, auth, request, context, read.parsed);

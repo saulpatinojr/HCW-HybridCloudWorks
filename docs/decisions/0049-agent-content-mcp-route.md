@@ -42,9 +42,13 @@ is:
 The Functions app adds one route, `POST|GET /api/agent-content/mcp`
 (`functions/src/lib/agent-content/mcp.js`, registered in
 `agent-content-http.js`). It is an MCP server over the Streamable HTTP
-transport, stateless: each POST carries one JSON-RPC message (or a batch) and
-is answered with `application/json`; a notification gets 202; GET gets 405
-after the key check.
+transport, stateless: each POST carries one JSON-RPC message and is answered
+with `application/json`; a notification gets 202; GET gets 405 after the key
+check. A batch (a JSON array, allowed only by the 2025-03-26 revision) is
+refused, so one request is always one call and one count against the key's
+limit. The body is read under a cap as it arrives (the drafts route's own
+whole-request cap plus 16 KB for the envelope), so an oversized body is never
+buffered whole.
 
 - **Sign-in.** The same key guard as the v1 routes, called once per request,
   so one MCP request counts once against the key's 120 calls a minute and a

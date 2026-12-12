@@ -15,6 +15,7 @@ import {
   toolsFor,
   verifiedGuard,
 } from './mcp.js';
+import { MAX_REQUEST_BYTES as MAX_DRAFT_REQUEST_BYTES } from '../cms/drafts-markdown.js';
 import { ENDPOINTS } from './handlers.js';
 import { agentKeyById, agentUserOf } from './keys.js';
 
@@ -258,17 +259,39 @@ describe('agent-content MCP: POST', () => {
     expect(large.status).toBe(413);
   });
 
-  it('answers a batch in order, leaving out the notifications', async () => {
-    const { mcp } = harness();
+  it('refuses a batch before any message in it runs, so one request is one call', async () => {
+    const { mcp, seen } = harness();
     const response = await mcp.post(
       post([
-        { jsonrpc: '2.0', id: 1, method: 'ping' },
-        { jsonrpc: '2.0', method: 'notifications/initialized' },
-        { jsonrpc: '2.0', id: 2, method: 'ping' },
+        { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'create_draft', arguments: { fields: { title: 'A' } } } },
+        { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'create_draft', arguments: { fields: { title: 'B' } } } },
       ]),
       {},
     );
-    expect(body(response).map((answer) => answer.id)).toEqual([1, 2]);
+    expect(response.status).toBe(400);
+    expect(body(response).error.code).toBe(INVALID_REQUEST);
+    expect(seen).toHaveLength(0);
+  });
+
+  it('takes any body the drafts route takes, and no more', () => {
+    expect(MAX_MCP_REQUEST_BYTES).toBeGreaterThan(MAX_DRAFT_REQUEST_BYTES);
+    expect(MAX_MCP_REQUEST_BYTES - MAX_DRAFT_REQUEST_BYTES).toBeLessThanOrEqual(16 * 1024);
+  });
+
+  it('stops reading a streamed body the moment it passes the cap, whatever Content-Length says', async () => {
+    const { mcp } = harness();
+    const chunk = new Uint8Array(64 * 1024);
+    let reads = 0;
+    const cancel = vi.fn(async () => {});
+    const streamed = {
+      method: 'POST',
+      headers: { get: (name) => (String(name).toLowerCase() === 'content-length' ? '10' : null) },
+      body: { getReader: () => ({ read: async () => { reads += 1; return { done: false, value: chunk }; }, cancel }) },
+    };
+    const response = await mcp.post(streamed, {});
+    expect(response.status).toBe(413);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(reads).toBe(Math.floor(MAX_MCP_REQUEST_BYTES / chunk.byteLength) + 1);
   });
 });
 
