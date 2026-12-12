@@ -338,6 +338,18 @@ describe('KodaTab for another agent key', () => {
     expect(everythingSaid(container)).not.toMatch(/Muse|Koda/);
   });
 
+  it('shows how to add it to Claude as a custom connector: the MCP URL and the API key header, never a key', async () => {
+    readKodaKey.mockResolvedValue(second({ ...ACTIVE, capabilities: MADE }));
+    const { container } = renderSecond();
+    expect(await screen.findByRole('heading', { name: 'Connect Claude' })).toBeInTheDocument();
+    const said = everythingSaid(container);
+    expect(said).toMatch(/\/api\/agent-content\/mcp/);
+    expect(said).toMatch(/API key, sent in the x-api-key header/);
+    expect(said).toMatch(/ask Claude to call get_status/);
+    expect(said).not.toMatch(/agent-content\/v1\/status/);
+    expect(said).not.toMatch(/hcwk_[A-Za-z0-9_-]{20,}/);
+  });
+
   it('reads a switch its answer does not carry as its starting value', async () => {
     readKodaKey.mockResolvedValue(second({ ...ACTIVE, capabilities: {} }));
     renderSecond();
@@ -371,7 +383,7 @@ describe('KodaTab for another agent key', () => {
     await waitFor(() => expect(generateKodaKey).toHaveBeenCalledWith('claude'));
     const reveal = await screen.findByRole('region', { name: "Claude Publisher's new key" });
     expect(reveal).toHaveTextContent(
-      'Copy it now and paste it into the secure field Claude Publisher asks for. The site keeps only its hash'
+      'Copy it now and paste it into the secure field for the API key in Claude’s Add custom connector dialog. The site keeps only its hash'
     );
     fireEvent.click(screen.getAllByRole('button', { name: /Revoke key/ })[0]);
     fireEvent.click(screen.getAllByRole('button', { name: /Revoke key/ }).at(-1));

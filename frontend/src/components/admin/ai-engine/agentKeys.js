@@ -44,8 +44,11 @@ export const AGENT_KEY_TABS = Object.freeze(
       switchesOnWhenMade: Object.freeze(['drafts.read', 'drafts.write']),
       job: 'A draft creator: it writes and edits drafts on the Drafts page, and a person publishes them.',
       description:
-        'Claude Publisher is a draft creator. It writes and edits drafts on the Drafts page through the key on this card. It cannot publish, schedule or delete, and it reaches nothing more unless you turn on another switch.',
-      secureField: 'the secure field Claude Publisher asks for',
+        'Claude Publisher is a draft creator. It writes and edits drafts on the Drafts page through the key on this card, added to Claude as a custom connector. It cannot publish, schedule or delete, and it reaches nothing more unless you turn on another switch.',
+      secureField: 'the secure field for the API key in Claude’s Add custom connector dialog',
+      // Claude reaches the site through the MCP route (ADR 0049), not the v1
+      // REST routes Muse calls: the tab shows the connector's values.
+      connector: 'mcp',
     },
     {
       id: 'claude-network',

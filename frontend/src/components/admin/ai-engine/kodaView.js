@@ -35,6 +35,9 @@ export function agentWords(agent = KODA_KEY_TAB) {
     // tab talks about the Drafts page; a key for other work (Claude Network
     // Guy's, the Cloudflare zone) gets sentences about its own switches.
     writesDrafts: koda || startsWithDrafts(agent.switchesOnWhenMade),
+    // Whether this key is added to Claude as an MCP custom connector (ADR
+    // 0049), so the tab shows that dialog's values instead of a REST base URL.
+    mcp: agent.connector === 'mcp',
   };
 }
 
@@ -153,6 +156,43 @@ export function endpointGroups(endpoints = [], catalogue = []) {
  * @param {number} requestsPerMinute
  * @param {ReturnType<typeof agentWords>} [words]
  */
+/**
+ * The values Claude's Add custom connector dialog asks for (ADR 0049): the
+ * MCP server URL, the API key sign-in sent in the x-api-key header, and the
+ * limit. Nothing secret: the key goes only into the dialog's API key field.
+ *
+ * @param {{ host: string, url: string }} address the MCP route's address (kodaApiAddress(MCP_BASE_PATH))
+ */
+export function mcpConnectorValues(address, requestsPerMinute, words) {
+  return [
+    {
+      field: 'Name',
+      value: `HybridCloudWorks (${words.name})`,
+      note: 'Any name you like; it is how the connector shows in Claude.',
+    },
+    {
+      field: 'Remote MCP server URL',
+      value: address.url,
+      note: 'The site’s MCP route, on its API host. The same switches and limit as the key’s other routes.',
+    },
+    {
+      field: 'Sign-in',
+      value: 'API key, sent in the x-api-key header',
+      note: `Paste the key into ${words.secureField} only, never into chat. Authorization with “Bearer ” before the key works too.`,
+    },
+    {
+      field: 'First test',
+      value: 'Ask Claude to call get_status',
+      note: `A good answer names "${words.id}" as the agent and lists the switches that are on.`,
+    },
+    {
+      field: 'Limit',
+      value: `${requestsPerMinute} requests a minute`,
+      note: 'Shared with any other use of this key. Beyond it a tool answers that the limit was reached.',
+    },
+  ];
+}
+
 export function connectorValues(address, requestsPerMinute, words = KODA_WORDS) {
   return [
     {

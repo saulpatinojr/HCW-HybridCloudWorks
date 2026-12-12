@@ -39,7 +39,7 @@ import RoleGate from '@/components/admin/RoleGate';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import useWriteGuard from '@/components/admin/shared/useWriteGuard';
-import { kodaApiAddress } from '@/lib/agentContent';
+import { MCP_BASE_PATH, kodaApiAddress } from '@/lib/agentContent';
 import useKodaKey from './useKodaKey';
 import { KODA_KEY_TAB } from './agentKeys';
 import {
@@ -48,6 +48,7 @@ import {
   connectorValues,
   endpointGroups,
   keyState,
+  mcpConnectorValues,
   startingSwitches,
   whenText,
 } from './kodaView';
@@ -281,7 +282,62 @@ function CapabilitiesCard({ data, busyIds, onToggle, words }) {
   );
 }
 
+function ValueList({ values }) {
+  return (
+    <dl className="space-y-2 text-sm">
+      {values.map((row) => (
+        <div key={row.field} className="grid grid-cols-1 sm:grid-cols-[10rem_1fr] gap-x-4">
+          <dt className="text-muted-foreground">{row.field}</dt>
+          <dd>
+            <code className="break-all">{row.value}</code>
+            <span className="block text-xs text-muted-foreground">{row.note}</span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Claude's custom connector (ADR 0049): the MCP route, with this key as its API key. */
+function McpConnectCard({ data, words }) {
+  const address = kodaApiAddress(MCP_BASE_PATH);
+  const values = mcpConnectorValues(address, data.limits?.requestsPerMinute ?? 120, words);
+  return (
+    <Card>
+      <CardHeading title="Connect Claude">
+        How to add {words.name} to Claude as a custom connector: every value the Add custom
+        connector dialog asks for, none of them secret. The key itself goes only into{' '}
+        {words.secureField}.
+      </CardHeading>
+      <CardContent className="space-y-4 pt-0">
+        <ValueList values={values} />
+        <ol className="list-decimal pl-5 space-y-1 text-sm">
+          <li>Press Generate key above and keep this tab open; the key is shown once.</li>
+          <li>
+            In Claude, open Settings, then Connectors, and add a custom connector with the name and
+            the remote MCP server URL above.
+          </li>
+          <li>
+            For the sign-in, choose API key, paste the key, and send it as the x-api-key header.
+            Then press “I have pasted it” above.
+          </li>
+          <li>
+            In a chat, ask Claude to call get_status. A good answer names{' '}
+            <code>&quot;{words.id}&quot;</code> as the agent; a refusal for the key means it was
+            pasted wrong, and a refusal for a switch means that switch is off here.
+          </li>
+          <li>
+            Check the card above: “Last used” updates within a few minutes of {words.name}’s first
+            call.
+          </li>
+        </ol>
+      </CardContent>
+    </Card>
+  );
+}
+
 function ConnectCard({ data, words }) {
+  if (words.mcp) return <McpConnectCard data={data} words={words} />;
   const address = kodaApiAddress(data.basePath);
   const values = connectorValues(address, data.limits?.requestsPerMinute ?? 120, words);
   return (
@@ -291,17 +347,7 @@ function ConnectCard({ data, words }) {
         them secret. The key itself goes only into {words.secureField}.
       </CardHeading>
       <CardContent className="space-y-4 pt-0">
-        <dl className="space-y-2 text-sm">
-          {values.map((row) => (
-            <div key={row.field} className="grid grid-cols-1 sm:grid-cols-[10rem_1fr] gap-x-4">
-              <dt className="text-muted-foreground">{row.field}</dt>
-              <dd>
-                <code className="break-all">{row.value}</code>
-                <span className="block text-xs text-muted-foreground">{row.note}</span>
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <ValueList values={values} />
         <ol className="list-decimal pl-5 space-y-1 text-sm">
           <li>Press Generate key above and keep this tab open; the key is shown once.</li>
           <li>

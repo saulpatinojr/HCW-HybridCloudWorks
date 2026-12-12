@@ -11,6 +11,7 @@
     "agentContentDraftFromMarkdown",
     "agentContentDraftSendToReview",
     "agentContentDrafts",
+    "agentContentMcp",
     "agentContentPublished",
     "agentContentPublishedItem",
     "agentContentStatus",
