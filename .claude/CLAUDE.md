@@ -288,10 +288,10 @@ never does on its own.
 - **Rules already written elsewhere in this file, listed here so this section
   is complete:** a refusal from the safety check is never worked around ("A
   missing permission is never the reason to hand work back", above); sessions
-  merge the pull requests they open and never hand the owner a merge, with
-  Dependabot's ordinary version bumps as the exception, while a Dependabot
-  pull request that fixes an open security alert is merged by a session
-  since the owner's decision of 2026-12-01 ("A Copilot
+  merge the pull requests they open and never hand the owner a merge, and
+  since the owner's decision of 2026-12-12 they also take Dependabot's pull
+  requests off draft and merge them, version bumps and security updates
+  alike, once their required checks are green ("A Copilot
   review that recommends approval" and "The ruleset requires no approval, but
   a review that asks for changes still blocks", below); and two
   pull requests that touch the same lines, above all `CHANGELOG.md`, go one at a
@@ -1358,19 +1358,32 @@ so it is recorded here, where every session reads it.
   does not dismiss a review to get past it.
 
   Sessions merge the pull requests they open on the merge signal; never hand
-  the owner a merge. **Dependabot's pull requests are the exception, in two
-  parts.** Owner decision 2026-12-01: a Dependabot pull request that fixes
-  an open security alert (one listed on the repository's
+  the owner a merge. **Dependabot's pull requests and security-scanner
+  findings are merged by a session too.** Owner decision 2026-12-12, in the
+  owner's words: "You have the approval for all dependabot and security
+  scanner issues moving forward especially taking them off of draft and
+  merging". It widens the decision of 2026-12-01, which covered only
+  Dependabot pull requests that fix an open security alert (those listed on
+  the repository's
   [Dependabot alerts page](https://github.com/saulpatinojr/HCW-HybridCloudWorks/security/dependabot))
-  is merged by a session once its required checks are green, one at a time,
-  never forced past a failed check, and reported to the owner afterwards.
-  An ordinary version bump is still the owner's to merge: when one is
-  green, say it is ready, in one line with its link, and do not merge it on
-  a session's own judgement. (The owner said "merge all" for seven named
-  updates and "merge the three security updates" earlier the same day, then
-  "merge the dependabots as well" when asked whether security updates could
-  be merged as they come; that last answer is read here as covering
-  security updates only.) A session cannot approve its own work
+  and left ordinary version bumps to the owner. Now, in every repository on
+  the work board:
+  - A Dependabot pull request, a version bump or a security update, is taken
+    off draft by the session (in a cloud session `POST
+    repos/{owner}/{repo}/pulls/{n}/ccr/ready_for_review`) and merged once
+    every required check is green on a head that is up to date with `main`.
+  - A pull request or issue opened by a security scanner (Dependabot alerts,
+    code scanning, a scanner workflow's own ticket) is worked and merged or
+    closed the same way.
+  - They go one at a time, never past a failed or cancelled check, never with
+    an admin bypass, and the session reports each merge to the owner
+    afterwards with its link. A check that fails is fixed, or reported with
+    its run link; it is not retried until it passes by luck.
+  - The owner still dismisses a code scanning alert that is right but
+    intended ("A code scanning alert is fixed in code, or dismissed by the
+    owner", below); this decision does not let a session dismiss one.
+
+  A session cannot approve its own work
   either: GitHub does not let the author of a pull request approve it, and a
   session authors as the owner's account.
 
