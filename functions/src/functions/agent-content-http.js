@@ -46,12 +46,13 @@ import { writeDenialAudit } from '../lib/auth/denial-audit.js';
 // The publish pipeline the publish route builds (publish-http.js), for the
 // `posts.publish` switch (ADR 0050). Only processPublishContent is used, so
 // its guard is never asked; the one given refuses, so it could not open the
-// batch route even if it were.
+// batch route even if it were. The agent's publish passes its own readDoc,
+// which refuses a post that went live after the approval (publishing.js).
 const refuseAll = { requireRole: async () => ({ error: { status: 403, body: 'Forbidden' } }) };
-const publishPipeline = (context) =>
+const publishPipeline = (context, reads = {}) =>
   createPublishHandlers({
     guard: refuseAll,
-    store: { queryDocs, readDoc, upsertDoc, patchDoc },
+    store: { queryDocs, readDoc: reads.readDoc || readDoc, upsertDoc, patchDoc },
     inlineImages: createDefaultInlineImageRehoster(context),
     log: context,
   }).processPublishContent;
@@ -65,7 +66,7 @@ const agentOver = (guard, context) =>
     guard,
     store: { queryDocs, readDoc, createDoc, patchDoc, deleteDocIfMatch, upsertDoc },
     publicStore: { queryDocs, readDoc },
-    processPublish: (contentId, params) => publishPipeline(context)(contentId, params),
+    processPublish: (contentId, params, reads) => publishPipeline(context, reads)(contentId, params),
     onContentDeleted: (contentId) =>
       createDashboardStatsMaintainer({
         store: { readDoc, upsertDoc, replaceDocIfMatch, deleteDoc, patchDoc },

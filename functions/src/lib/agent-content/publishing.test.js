@@ -9,7 +9,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const gate = vi.hoisted(() => ({ quality: true, image: true }));
 vi.mock('../cms/content-quality.js', () => ({
   buildContentQualityReport: () => ({ ready: gate.quality, issues: gate.quality ? [] : ['Needs 650 words'] }),
-  buildImageReadinessReport: () => ({ ready: gate.image, issues: gate.image ? [] : ['Needs a cover image'] }),
+  buildImageReadinessReport: () => ({
+    ready: gate.image,
+    issues: gate.image ? [] : ['Needs a cover image'],
+    heroImageUrl: 'https://cdn.example.test/hero.png',
+    promptSet: 'set-a',
+    promptName: 'whiteboard',
+  }),
 }));
 
 import {
@@ -20,7 +26,9 @@ import {
   createAgentPublishing,
   publishAnswer,
   publishRefusal,
+  WENT_LIVE,
 } from './publishing.js';
+import { AuthoredError } from '../http/error-response.js';
 
 const NOW = new Date('2026-12-13T12:00:00.000Z');
 const AUTH = { user: { preferred_username: 'claude (agent)', keyHint: 'hcwk_abcd' } };
@@ -91,9 +99,33 @@ describe('the readiness check', () => {
     expect(store.patchDoc).not.toHaveBeenCalled();
   });
 
-  it('answers 404 for a post that is not there', async () => {
-    const { publishing } = setup(null);
-    expect((await publishing.readiness(request())).status).toBe(404);
+  it('leaves out the image URL and prompt names, saying only whether they are set', async () => {
+    const { publishing } = setup();
+    const { imageReadiness } = parse(await publishing.readiness(request())).body;
+    expect(imageReadiness).not.toHaveProperty('heroImageUrl');
+    expect(imageReadiness).not.toHaveProperty('promptSet');
+    expect(imageReadiness).not.toHaveProperty('promptName');
+    expect(imageReadiness).toMatchObject({ hasHeroImage: true, hasPromptName: true });
+  });
+
+  it('answers 404 for a post that is not there or was deleted', async () => {
+    expect((await setup(null).publishing.readiness(request())).status).toBe(404);
+    const deleted = setup(post({ softDeletedAt: '2026-12-01T00:00:00.000Z' }));
+    expect((await deleted.publishing.readiness(request())).status).toBe(404);
+  });
+
+  it('covers only posts an agent may act on: a draft or a post on its way, never live, never an interview', async () => {
+    expect((await setup(post({ contentStatus: 'drafting' })).publishing.readiness(request())).status).toBe(200);
+    for (const fields of [
+      { Live: true },
+      { Status: 'Live' },
+      { contentStatus: 'published' },
+      { type: 'interview', publishTarget: 'interview' },
+      { contentStatus: 'inspected' },
+    ]) {
+      const { publishing } = setup(post(fields));
+      expect((await publishing.readiness(request())).status).toBe(409);
+    }
   });
 });
 
@@ -192,12 +224,11 @@ describe('publishing now', () => {
       expect.objectContaining({ contentStatus: 'approved', scheduledPublishDate: null }),
       { ifMatch: '"e1"' },
     );
-    expect(processPublish).toHaveBeenCalledWith('p1', {
-      user: AUTH.user,
-      markLive: true,
-      createSlugPageTrigger: true,
-      addToCurated: true,
-    });
+    expect(processPublish).toHaveBeenCalledWith(
+      'p1',
+      { user: AUTH.user, markLive: true, createSlugPageTrigger: true, addToCurated: true },
+      { readDoc: expect.any(Function) },
+    );
     const params = processPublish.mock.calls[0][1];
     expect(Object.keys(params).some((key) => /bypass|skip|force/i.test(key))).toBe(false);
     expect(res).toEqual({
@@ -218,6 +249,27 @@ describe('publishing now', () => {
     const { publishing, processPublish } = setup(post({ Live: true }));
     expect((await publishing.publish(request(), context, AUTH)).status).toBe(409);
     expect(processPublish).not.toHaveBeenCalled();
+  });
+
+  it("refuses on the pipeline's own read a post that went live after the approval", async () => {
+    const { publishing, processPublish, store } = setup();
+    await publishing.publish(request(), context, AUTH);
+    const { readDoc } = processPublish.mock.calls[0][2];
+    store.readDoc.mockResolvedValueOnce(post({ contentStatus: 'published', Live: true }));
+    const thrown = await readDoc('content', 'p1', 'p1').catch((error) => error);
+    expect(thrown).toBeInstanceOf(AuthoredError);
+    expect(thrown.message).toBe(WENT_LIVE);
+    // Its other reads, and the post while not live, pass through.
+    store.readDoc.mockResolvedValueOnce({ id: 'slug-1' });
+    expect(await readDoc('slugs', 'slug-1', 'slug-1')).toEqual({ id: 'slug-1' });
+    store.readDoc.mockResolvedValueOnce(post({ contentStatus: 'approved' }));
+    expect((await readDoc('content', 'p1', 'p1')).contentStatus).toBe('approved');
+  });
+
+  it('answers a post that went live as a conflict, without saying it was approved', () => {
+    const res = parse(publishAnswer('p1', { error: WENT_LIVE }));
+    expect(res.status).toBe(409);
+    expect(res.body).not.toHaveProperty('approved');
   });
 
   it('passes on a pipeline refusal, saying the post was approved', () => {
@@ -248,7 +300,13 @@ describe('the calendar', () => {
     const { publishing, store } = setup();
     store.queryDocs.mockImplementation(async (_container, sql) =>
       sql.includes('ARRAY_CONTAINS(@statuses')
-        ? [{ id: 'w1', Title: 'Waiting', contentStatus: 'approved', updatedAt: '2026-12-10T00:00:00.000Z' }]
+        ? [
+            { id: 'w1', Title: 'Waiting', type: 'blog', contentStatus: 'approved', updatedAt: '2026-12-10T00:00:00.000Z' },
+            // Posts the schedule tool would refuse are left off the list.
+            { id: 'i1', Title: 'An interview', type: 'interview', publishTarget: 'interview', contentStatus: 'approved' },
+            { id: 'l1', Title: 'Old public flag', type: 'blog', Status: 'Live', contentStatus: 'approved' },
+            { id: 'd1', Title: 'Deleted', type: 'blog', contentStatus: 'approved', softDeleteExpiresAt: '2027-01-01T00:00:00.000Z' },
+          ]
         : [],
     );
     const res = parse(await publishing.calendar(request({ query: { days: '14' } })));
@@ -259,6 +317,7 @@ describe('the calendar', () => {
     const waitingSql = store.queryDocs.mock.calls.map(([, sql]) => sql).find((sql) => sql.includes('@statuses'));
     // Null-safe: a post whose Live is null still counts as not live.
     expect(waitingSql).toContain('(NOT IS_BOOL(c.Live) OR c.Live = false)');
+    expect(waitingSql).toContain('NOT IS_DEFINED(c.softDeletedAt)');
     expect(res.body.waitingForADate).toEqual([
       { id: 'w1', title: 'Waiting', contentStatus: 'approved', updatedAt: '2026-12-10T00:00:00.000Z' },
     ]);

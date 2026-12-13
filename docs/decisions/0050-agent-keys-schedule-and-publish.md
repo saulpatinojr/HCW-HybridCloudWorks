@@ -54,10 +54,14 @@ image, slug and metadata gates.
      their exact syntax, and the gate numbers and banned phrases, read from
      `publish-contracts.js` and `content-modules.js`.
    - `GET content/{id}/readiness` (`drafts.read`, `check_readiness`): the
-     quality and image reports the pipeline would build. Writes nothing.
+     quality and image reports the pipeline would build, for a blog post an
+     agent may act on (a draft, or In Review, Approved or Forge ready; never
+     public, deleted or an interview), without the image URL and prompt
+     names (`hasHeroImage` and `hasPromptName` say whether they are set).
+     Writes nothing.
    - `GET calendar` (`calendar.schedule`, `list_calendar`): scheduled and
-     recently live posts (`collectContentSchedules`) and posts waiting for a
-     date, in UTC.
+     recently live posts (`collectContentSchedules`) and the posts waiting for
+     a date that `schedule_post` would accept (the same refusals), in UTC.
    - `POST content/{id}/schedule` and `POST content/{id}/unschedule`
      (`calendar.schedule`, `schedule_post`, `unschedule_post`):
      `saveContentSchedule` and `unscheduleContent`, called as a publisher
@@ -76,7 +80,10 @@ image, slug and metadata gates.
    document those checks read, so a post someone changed in between (sent
    back to Drafts, for instance) is refused with a 409 and never approved.
    Unscheduling is pinned the same way, so it never erases a date someone
-   set after the agent's read.
+   set after the agent's read. The pipeline's own read of the post is checked
+   too: a post that became public between the approval and the publish is
+   refused with a 409, never republished, and the pipeline's write is already
+   pinned to the document it read.
 4. **No delete, unpublish or slug route** for any key, as before. The admin
    allow-list of ADR 0038 is unchanged: publishing reaches a key only through
    these routes.

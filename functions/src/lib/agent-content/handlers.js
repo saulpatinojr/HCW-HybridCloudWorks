@@ -119,8 +119,8 @@ export function withoutBody(response) {
  * @param {{ authenticate: Function, requireCapability: Function }} deps.guard
  * @param {object} deps.store the Drafts routes' store (drafts-handlers.js createDraftsHandlers)
  * @param {{ queryDocs: Function, readDoc: Function }} deps.publicStore the public reads' store
- * @param {(contentId: string, params: object) => Promise<object>} [deps.processPublish]
- *   the publish pipeline (publish.js processPublishContent), for `posts.publish`
+ * @param {(contentId: string, params: object, reads: { readDoc: Function }) => Promise<object>} [deps.processPublish]
+ *   the publish pipeline (publish.js processPublishContent) over the given readDoc, for `posts.publish`
  * @param {(contentId: string) => Promise<unknown>} [deps.onContentDeleted]
  * @param {() => Date} [deps.now]
  * @param {() => string} [deps.uuid]

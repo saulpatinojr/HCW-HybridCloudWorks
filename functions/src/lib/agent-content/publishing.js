@@ -22,18 +22,28 @@
  *     as it was, rather than approved and then refused;
  *   - the approve-and-date write is pinned to the document those checks read
  *     (its `_etag`), so a post someone changed in between, sent back to
- *     Drafts for instance, is refused with a conflict and never approved.
+ *     Drafts for instance, is refused with a conflict and never approved;
+ *   - the pipeline's own read of the post is checked too, so a post that went
+ *     live between the approval and the publish is refused, never republished
+ *     (the pipeline's write is already pinned to the document it read);
+ *   - the readiness answer and the calendar's waiting list cover only the
+ *     posts an agent may act on, and the readiness answer leaves out the
+ *     image URLs and prompt names (issues and scores only).
  */
 import { buildContentQualityReport, buildImageReadinessReport } from '../cms/content-quality.js';
 import { normalizeCurrentStatusForBlogOnly } from '../cms/content-update-validation.js';
 import { normalizePublishTarget } from '../cms/publish-targets.js';
 import { collectContentSchedules } from '../calendar/collectors.js';
 import { isPreconditionFailed } from '../cosmos-precondition.js';
+import { AuthoredError } from '../http/error-response.js';
 import { isPublicDocument, isSoftDeleted } from '../public-read-rules.js';
 import { saveContentSchedule, unscheduleContent } from '../content-workflow/schedule.js';
 
 /** The statuses an agent may schedule or publish from. */
 export const AGENT_PUBLISHABLE_STATUSES = Object.freeze(['in_review', 'approved', 'forge_ready']);
+
+/** The statuses an agent may check readiness for: those, and a draft before review. */
+export const AGENT_READINESS_STATUSES = Object.freeze(['drafting', ...AGENT_PUBLISHABLE_STATUSES]);
 
 /** The calendar window an agent reads: a week back, and this many days ahead by default. */
 export const CALENDAR_DAYS_DEFAULT = 60;
@@ -70,6 +80,19 @@ export function readinessOf(doc) {
 }
 
 /**
+ * The readiness an agent key is shown: the scores, the verdicts and the
+ * issues to fix, without the image URLs and prompt names the image report
+ * also carries (those stay behind the Editor).
+ */
+export function readinessView(readiness) {
+  const { heroImageUrl, promptSet, promptName, ...image } = readiness.imageReadiness;
+  return {
+    ...readiness,
+    imageReadiness: { ...image, hasHeroImage: Boolean(heroImageUrl), hasPromptName: Boolean(promptSet && promptName) },
+  };
+}
+
+/**
  * Why an agent may not touch this document's calendar entry at all: missing
  * or deleted, public by any of the site's own tests (`Live`, the older
  * `Status: 'Live'`, a published status: public-read-rules.js
@@ -100,11 +123,24 @@ export function publishRefusal(id, doc) {
   return null;
 }
 
+/** Why an agent may not read this document's readiness, as the response, or null. */
+export function readinessRefusal(id, doc) {
+  const refusal = calendarRefusal(id, doc);
+  if (refusal) return refusal;
+  const status = statusOf(doc);
+  if (!AGENT_READINESS_STATUSES.includes(status)) {
+    return json(409, {
+      error: `Readiness is for posts on their way to publishing. Allowed: ${AGENT_READINESS_STATUSES.join(', ')}.`,
+    });
+  }
+  return null;
+}
+
 /** The 409 for a post the gates would refuse, with what to fix. Nothing was written. */
 const notReady = (readiness) =>
   json(409, {
     error: 'Not ready to publish. Fix the issues in contentQuality and imageReadiness first.',
-    ...readiness,
+    ...readinessView(readiness),
   });
 
 /** The 409 for a post that changed after the checks read it. Nothing was written. */
@@ -135,6 +171,24 @@ function pinnedTo(store, doc) {
   };
 }
 
+/** The sentence for a post that went live between the approval and the publish. */
+export const WENT_LIVE = 'This post went live while it was being published. An agent key cannot republish a live page.';
+
+/**
+ * The pipeline's read of this post, checked: a post that became public
+ * after the approval is refused (an authored error the pipeline answers
+ * with), so the pipeline never republishes it. Other reads pass through.
+ */
+function refuseIfWentLive(store, contentId) {
+  return async (container, id, partitionKey) => {
+    const doc = await store.readDoc(container, id, partitionKey);
+    if (container === 'content' && id === contentId && doc && (doc.Live === true || isPublicDocument(doc))) {
+      throw new AuthoredError(WENT_LIVE, { code: 'WENT_LIVE', status: 409 });
+    }
+    return doc;
+  };
+}
+
 /** A request the schedule routes read: only `json()` is used. */
 const bodyRequest = (original, body) => ({
   headers: original?.headers,
@@ -152,14 +206,18 @@ export function calendarDays(query) {
   return Math.min(asked, CALENDAR_DAYS_MAX);
 }
 
-/** Posts that could go on the calendar but have no date yet. */
+/**
+ * Posts that could go on the calendar but have no date yet: only those an
+ * agent may schedule (publishRefusal is null), so the list never offers a
+ * post the schedule tool would refuse.
+ */
 async function waitingPosts(store) {
   const rows = await store.queryDocs(
     'content',
-    `SELECT TOP ${WAITING_LIMIT} c.id, c.Title, c.title, c.contentStatus, c.updatedAt, c.type, c.publishTarget FROM c WHERE ARRAY_CONTAINS(@statuses, c.contentStatus) AND (NOT IS_BOOL(c.Live) OR c.Live = false) AND NOT IS_STRING(c.scheduledPublishDate)`,
+    `SELECT TOP ${WAITING_LIMIT} c.id, c.Title, c.title, c.contentStatus, c.updatedAt, c.type, c.contentType, c.publishTarget, c.Live, c.Status, c.softDeletedAt, c.softDeleteExpiresAt FROM c WHERE ARRAY_CONTAINS(@statuses, c.contentStatus) AND (NOT IS_BOOL(c.Live) OR c.Live = false) AND NOT IS_DEFINED(c.softDeletedAt) AND NOT IS_DEFINED(c.softDeleteExpiresAt) AND NOT IS_STRING(c.scheduledPublishDate)`,
     [{ name: '@statuses', value: [...AGENT_PUBLISHABLE_STATUSES] }],
   );
-  return (rows || []).map((row) => ({
+  return (rows || []).filter((row) => publishRefusal(row.id, row) === null).map((row) => ({
     id: row.id,
     title: row.Title || row.title || '',
     contentStatus: String(row.contentStatus || ''),
@@ -199,12 +257,13 @@ async function approvePinned({ store, now }, { request, context, auth, id, doc, 
   return pinned.race.lost ? changedSinceCheck(id) : answer;
 }
 
-/** GET content/{id}/readiness — the gate reports, nothing written. */
+/** GET content/{id}/readiness — the gate reports for a post an agent may act on, nothing written. */
 async function readReadiness(store, request) {
   const id = idOf(request);
   const doc = id ? await store.readDoc('content', id, id) : null;
-  if (!doc) return json(404, { error: `content ${id} not found` });
-  return json(200, { contentId: id, contentStatus: statusOf(doc), Live: doc.Live === true, ...readinessOf(doc) });
+  const refusal = readinessRefusal(id, doc);
+  if (refusal) return refusal;
+  return json(200, { contentId: id, contentStatus: statusOf(doc), ...readinessView(readinessOf(doc)) });
 }
 
 /** GET calendar?days= — what is scheduled, what went live, and what waits for a date. */
@@ -240,8 +299,9 @@ async function clearDate({ store, now }, request, context, auth) {
 /**
  * @param {object} deps
  * @param {{ queryDocs: Function, readDoc: Function, patchDoc: Function }} deps.store
- * @param {(contentId: string, params: object) => Promise<object>} deps.processPublish
- *   the pipeline's processPublishContent (publish.js createPublishHandlers)
+ * @param {(contentId: string, params: object, reads: { readDoc: Function }) => Promise<object>} deps.processPublish
+ *   the pipeline's processPublishContent (publish.js createPublishHandlers),
+ *   built over a store whose readDoc is the one given
  * @param {() => Date} deps.now
  */
 export function createAgentPublishing({ store, processPublish, now }) {
@@ -268,12 +328,11 @@ export function createAgentPublishing({ store, processPublish, now }) {
       if (refusal) return refusal;
       const approved = await approvePinned(deps, { request, context, auth, id, doc, body: { instantPublish: true } });
       if (approved.status !== 200) return approved;
-      const result = await processPublish(id, {
-        user: auth.user,
-        markLive: true,
-        createSlugPageTrigger: true,
-        addToCurated: true,
-      });
+      const result = await processPublish(
+        id,
+        { user: auth.user, markLive: true, createSlugPageTrigger: true, addToCurated: true },
+        { readDoc: refuseIfWentLive(store, id) },
+      );
       return publishAnswer(id, result || {});
     },
   };
@@ -285,7 +344,7 @@ export function publishAnswer(id, result) {
     return json(409, {
       error: String(result.error),
       contentId: id,
-      approved: true,
+      ...(result.error === WENT_LIVE ? {} : { approved: true }),
       ...(result.contentQuality ? { contentQuality: result.contentQuality } : {}),
       ...(result.imageReadiness ? { imageReadiness: result.imageReadiness } : {}),
     });
