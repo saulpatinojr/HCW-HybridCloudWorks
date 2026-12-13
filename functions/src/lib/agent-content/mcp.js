@@ -22,8 +22,10 @@
  *     the same handler the matching /api/agent-content/v1/ route calls, so a
  *     draft written here gets the Drafts stage's field allow-list, size caps,
  *     etag protection, refusals and audit rows, with `claude (agent)` as its
- *     editor when the Claude Publisher key made it. There is no publish,
- *     schedule or delete tool, because there is no such route.
+ *     editor when the Claude Publisher key made it. The calendar and publish
+ *     tools (ADR 0050) are routes too, each behind its own switch, off for
+ *     every key until the owner turns it on. There is no delete or unpublish
+ *     tool, because there is no such route.
  *
  * ONE COUNT PER CALL
  *

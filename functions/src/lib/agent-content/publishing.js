@@ -19,12 +19,16 @@
  *     or changes what is live);
  *   - the quality and image gates are read BEFORE anything is written, so a
  *     post that would fail is refused with the reports and its status is left
- *     as it was, rather than approved and then refused.
+ *     as it was, rather than approved and then refused;
+ *   - the approve-and-date write is pinned to the document those checks read
+ *     (its `_etag`), so a post someone changed in between, sent back to
+ *     Drafts for instance, is refused with a conflict and never approved.
  */
 import { buildContentQualityReport, buildImageReadinessReport } from '../cms/content-quality.js';
 import { normalizeCurrentStatusForBlogOnly } from '../cms/content-update-validation.js';
 import { normalizePublishTarget } from '../cms/publish-targets.js';
 import { collectContentSchedules } from '../calendar/collectors.js';
+import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { saveContentSchedule, unscheduleContent } from '../content-workflow/schedule.js';
 
 /** The statuses an agent may schedule or publish from. */
@@ -90,6 +94,34 @@ const notReady = (readiness) =>
     ...readiness,
   });
 
+/** The 409 for a post that changed after the checks read it. Nothing was written. */
+const changedSinceCheck = (id) =>
+  json(409, { error: 'The post changed after the checks read it. Read it again and retry.', contentId: id });
+
+/**
+ * The store the schedule route writes through: it reads the document the
+ * checks read, and every write carries that document's `_etag`, so a lost
+ * race is a 412 the caller turns into a conflict instead of an approval.
+ */
+function pinnedTo(store, doc) {
+  const race = { lost: false };
+  return {
+    race,
+    store: {
+      ...store,
+      readDoc: async () => doc,
+      async patchDoc(container, id, updates, options = {}) {
+        try {
+          return await store.patchDoc(container, id, updates, { ...options, ifMatch: doc._etag });
+        } catch (error) {
+          if (isPreconditionFailed(error)) race.lost = true;
+          throw error;
+        }
+      },
+    },
+  };
+}
+
 /** A request the schedule routes read: only `json()` is used. */
 const bodyRequest = (original, body) => ({
   headers: original?.headers,
@@ -111,7 +143,7 @@ export function calendarDays(query) {
 async function waitingPosts(store) {
   const rows = await store.queryDocs(
     'content',
-    `SELECT TOP ${WAITING_LIMIT} c.id, c.Title, c.title, c.contentStatus, c.updatedAt, c.type, c.publishTarget FROM c WHERE ARRAY_CONTAINS(@statuses, c.contentStatus) AND (NOT IS_DEFINED(c.Live) OR c.Live != true) AND NOT IS_STRING(c.scheduledPublishDate)`,
+    `SELECT TOP ${WAITING_LIMIT} c.id, c.Title, c.title, c.contentStatus, c.updatedAt, c.type, c.publishTarget FROM c WHERE ARRAY_CONTAINS(@statuses, c.contentStatus) AND (NOT IS_BOOL(c.Live) OR c.Live = false) AND NOT IS_STRING(c.scheduledPublishDate)`,
     [{ name: '@statuses', value: [...AGENT_PUBLISHABLE_STATUSES] }],
   );
   return (rows || []).map((row) => ({
@@ -122,6 +154,70 @@ async function waitingPosts(store) {
   }));
 }
 
+/** A guard that answers as a publisher, with the agent's own identity. */
+const asPublisher = (auth) => ({
+  requireRole: async () => ({ user: auth.user, role: 'publisher', error: null }),
+});
+
+/** The document, and the refusal or the readiness, for one id. */
+async function checkedPost(store, id) {
+  const doc = id ? await store.readDoc('content', id, id) : null;
+  const refusal = publishRefusal(id, doc);
+  if (refusal) return { refusal };
+  if (typeof doc._etag !== 'string' || !doc._etag) return { refusal: changedSinceCheck(id) };
+  const readiness = readinessOf(doc);
+  return readiness.ready ? { doc, readiness } : { refusal: notReady(readiness) };
+}
+
+/**
+ * Approve and date the post the checks read, through the schedule route, or
+ * answer the conflict if it moved in between.
+ *
+ * @param {{ store: object, now: () => Date }} deps
+ * @param {{ request: object, context: object, auth: object, id: string, doc: object, body: object }} call
+ */
+async function approvePinned({ store, now }, { request, context, auth, id, doc, body }) {
+  const pinned = pinnedTo(store, doc);
+  const answer = await saveContentSchedule(
+    { guard: asPublisher(auth), store: pinned.store, now },
+    bodyRequest(request, { contentId: id, ...body }),
+    context,
+  );
+  return pinned.race.lost ? changedSinceCheck(id) : answer;
+}
+
+/** GET content/{id}/readiness — the gate reports, nothing written. */
+async function readReadiness(store, request) {
+  const id = idOf(request);
+  const doc = id ? await store.readDoc('content', id, id) : null;
+  if (!doc) return json(404, { error: `content ${id} not found` });
+  return json(200, { contentId: id, contentStatus: statusOf(doc), Live: doc.Live === true, ...readinessOf(doc) });
+}
+
+/** GET calendar?days= — what is scheduled, what went live, and what waits for a date. */
+async function readCalendarWindow({ store, now }, request) {
+  const days = calendarDays(request?.query);
+  const start = now().getTime();
+  const from = new Date(start - CALENDAR_DAYS_BACK * DAY_MS);
+  const to = new Date(start + days * DAY_MS);
+  const [items, waiting] = await Promise.all([collectContentSchedules({ store, from, to }), waitingPosts(store)]);
+  return json(200, { from: from.toISOString(), to: to.toISOString(), items, waitingForADate: waiting, timeZone: 'UTC' });
+}
+
+/** POST content/{id}/unschedule — clear the date of a blog post; the status stays. */
+async function clearDate({ store, now }, request, context, auth) {
+  const id = idOf(request);
+  const doc = id ? await store.readDoc('content', id, id) : null;
+  if (doc && targetOf(doc) !== 'blog') {
+    return json(409, { error: 'Only blog posts can be scheduled or published with an agent key.' });
+  }
+  return unscheduleContent(
+    { guard: asPublisher(auth), store, now },
+    bodyRequest(request, { contentId: id }),
+    context,
+  );
+}
+
 /**
  * @param {object} deps
  * @param {{ queryDocs: Function, readDoc: Function, patchDoc: Function }} deps.store
@@ -130,84 +226,28 @@ async function waitingPosts(store) {
  * @param {() => Date} deps.now
  */
 export function createAgentPublishing({ store, processPublish, now }) {
-  const asPublisher = (auth) => ({
-    requireRole: async () => ({ user: auth.user, role: 'publisher', error: null }),
-  });
-
-  /** The document, and the refusal or the readiness, for one id. */
-  async function checked(id) {
-    const doc = id ? await store.readDoc('content', id, id) : null;
-    const refusal = publishRefusal(id, doc);
-    if (refusal) return { refusal };
-    const readiness = readinessOf(doc);
-    return readiness.ready ? { doc, readiness } : { refusal: notReady(readiness) };
-  }
-
+  const deps = { store, now };
   return {
-    /** GET content/{id}/readiness — the gate reports, nothing written. */
-    async readiness(request) {
-      const id = idOf(request);
-      const doc = id ? await store.readDoc('content', id, id) : null;
-      if (!doc) return json(404, { error: `content ${id} not found` });
-      return json(200, { contentId: id, contentStatus: statusOf(doc), Live: doc.Live === true, ...readinessOf(doc) });
-    },
-
-    /** GET calendar?days= — what is scheduled, what went live, and what waits for a date. */
-    async calendar(request) {
-      const days = calendarDays(request?.query);
-      const start = now().getTime();
-      const from = new Date(start - CALENDAR_DAYS_BACK * DAY_MS);
-      const to = new Date(start + days * DAY_MS);
-      const [items, waiting] = await Promise.all([
-        collectContentSchedules({ store, from, to }),
-        waitingPosts(store),
-      ]);
-      return json(200, {
-        from: from.toISOString(),
-        to: to.toISOString(),
-        items,
-        waitingForADate: waiting,
-        timeZone: 'UTC',
-      });
-    },
+    readiness: (request) => readReadiness(store, request),
+    calendar: (request) => readCalendarWindow(deps, request),
+    unschedule: (request, context, auth) => clearDate(deps, request, context, auth),
 
     /** POST content/{id}/schedule { scheduledPublishDate } — approve it and set the date. */
     async schedule(request, context, auth) {
       const id = idOf(request);
       const { scheduledPublishDate = null } = await readBody(request);
-      const { refusal } = await checked(id);
+      const { refusal, doc } = await checkedPost(store, id);
       if (refusal) return refusal;
-      return saveContentSchedule(
-        { guard: asPublisher(auth), store, now },
-        bodyRequest(request, { contentId: id, instantPublish: false, scheduledPublishDate }),
-        context,
-      );
-    },
-
-    /** POST content/{id}/unschedule — clear the date of a blog post; the status stays. */
-    async unschedule(request, context, auth) {
-      const id = idOf(request);
-      const doc = id ? await store.readDoc('content', id, id) : null;
-      if (doc && targetOf(doc) !== 'blog') {
-        return json(409, { error: 'Only blog posts can be scheduled or published with an agent key.' });
-      }
-      return unscheduleContent(
-        { guard: asPublisher(auth), store, now },
-        bodyRequest(request, { contentId: idOf(request) }),
-        context,
-      );
+      const body = { instantPublish: false, scheduledPublishDate };
+      return approvePinned(deps, { request, context, auth, id, doc, body });
     },
 
     /** POST content/{id}/publish — approve it and publish it now, through every gate. */
     async publish(request, context, auth) {
       const id = idOf(request);
-      const { refusal } = await checked(id);
+      const { refusal, doc } = await checkedPost(store, id);
       if (refusal) return refusal;
-      const approved = await saveContentSchedule(
-        { guard: asPublisher(auth), store, now },
-        bodyRequest(request, { contentId: id, instantPublish: true }),
-        context,
-      );
+      const approved = await approvePinned(deps, { request, context, auth, id, doc, body: { instantPublish: true } });
       if (approved.status !== 200) return approved;
       const result = await processPublish(id, {
         user: auth.user,

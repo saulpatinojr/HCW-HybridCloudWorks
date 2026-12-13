@@ -32,6 +32,7 @@ const post = (fields = {}) => ({
   Title: 'Private Link, drawn on a whiteboard',
   type: 'blog',
   contentStatus: 'in_review',
+  _etag: '"e1"',
   ...fields,
 });
 
@@ -106,7 +107,27 @@ describe('scheduling', () => {
         scheduledPublishDate: '2026-12-20T15:00:00.000Z',
         updatedBy: expect.stringContaining('claude (agent)'),
       }),
+      { ifMatch: '"e1"' },
     );
+    // The route writes over the document the checks read, not a fresh read.
+    expect(store.readDoc).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers a conflict and approves nothing when the post changed after the checks read it', async () => {
+    const { publishing, store, processPublish } = setup();
+    store.patchDoc.mockRejectedValue(Object.assign(new Error('Precondition failed'), { code: 412 }));
+    const scheduled = parse(await publishing.schedule(request({ body: { scheduledPublishDate: '2026-12-20T15:00:00.000Z' } }), context, AUTH));
+    expect(scheduled.status).toBe(409);
+    expect(scheduled.body.error).toMatch(/changed after the checks/);
+    const published = parse(await publishing.publish(request(), context, AUTH));
+    expect(published.status).toBe(409);
+    expect(processPublish).not.toHaveBeenCalled();
+  });
+
+  it('refuses a post read without an etag, since the write could not be pinned to it', async () => {
+    const { publishing, store } = setup(post({ _etag: undefined }));
+    expect((await publishing.schedule(request({ body: { scheduledPublishDate: '2026-12-20T15:00:00.000Z' } }), context, AUTH)).status).toBe(409);
+    expect(store.patchDoc).not.toHaveBeenCalled();
   });
 
   it('refuses a post the gates would refuse, with the reports, and leaves its status alone', async () => {
@@ -152,7 +173,12 @@ describe('publishing now', () => {
   it('approves the post, then runs the pipeline the timer runs, with no bypass flag', async () => {
     const { publishing, processPublish, store } = setup();
     const res = parse(await publishing.publish(request(), context, AUTH));
-    expect(store.patchDoc).toHaveBeenCalledWith('content', 'p1', expect.objectContaining({ contentStatus: 'approved', scheduledPublishDate: null }));
+    expect(store.patchDoc).toHaveBeenCalledWith(
+      'content',
+      'p1',
+      expect.objectContaining({ contentStatus: 'approved', scheduledPublishDate: null }),
+      { ifMatch: '"e1"' },
+    );
     expect(processPublish).toHaveBeenCalledWith('p1', {
       user: AUTH.user,
       markLive: true,
@@ -217,6 +243,9 @@ describe('the calendar', () => {
     expect(res.body.from).toBe('2026-12-06T12:00:00.000Z');
     expect(res.body.to).toBe('2026-12-27T12:00:00.000Z');
     expect(res.body.timeZone).toBe('UTC');
+    const waitingSql = store.queryDocs.mock.calls.map(([, sql]) => sql).find((sql) => sql.includes('@statuses'));
+    // Null-safe: a post whose Live is null still counts as not live.
+    expect(waitingSql).toContain('(NOT IS_BOOL(c.Live) OR c.Live = false)');
     expect(res.body.waitingForADate).toEqual([
       { id: 'w1', title: 'Waiting', contentStatus: 'approved', updatedAt: '2026-12-10T00:00:00.000Z' },
     ]);

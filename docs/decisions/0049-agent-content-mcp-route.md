@@ -39,8 +39,9 @@ switches, off by default, are on. There is still no delete tool.
   key the site already has.
 - Nothing about Koda, its key, its routes or Muse's connector changes.
 - No new secret, sign-in service or credential row.
-- The key's switches, limit, audit rows and the rule that the API never
-  publishes hold exactly as they do for the v1 routes.
+- The key's switches, limit and audit rows hold exactly as they do for the v1
+  routes (and, as first decided, the rule that the API never publishes; ADR
+  0050 later put publishing behind its own switch).
 
 ## Decision
 
@@ -60,13 +61,18 @@ buffered whole.
   refusal writes the same `agent-content-denial` row, with `surface: mcp`. A
   401 carries a `WWW-Authenticate` challenge. Any agent key works; each acts
   with its own identity and switches.
-- **Tools.** Ten tools, one for each v1 route that exists: `get_status`,
-  `list_drafts`, `get_draft`, `create_draft`, `create_draft_from_markdown`,
-  `save_draft`, `send_to_review`, `back_to_drafts`, `list_published`,
-  `get_published`. `tools/list` shows only the tools whose capability switch
-  is on for the calling key. A tool call runs the v1 route's own handler, so
-  the field allow-list, body cap, etag check, dedup and audit rows are the
-  Drafts stage's own. There is no tool that publishes, schedules or deletes.
+- **Tools.** One tool for each v1 route that exists. As first decided there
+  were ten: `get_status`, `list_drafts`, `get_draft`, `create_draft`,
+  `create_draft_from_markdown`, `save_draft`, `send_to_review`,
+  `back_to_drafts`, `list_published`, `get_published`. Since ADR 0050 there
+  are sixteen: `get_writing_guide` (any key), `check_readiness` (Read
+  drafts), `list_calendar`, `schedule_post` and `unschedule_post` (Put posts
+  on the content calendar) and `publish_post` (Publish posts), the last two
+  groups behind switches that start off for every key. `tools/list` shows
+  only the tools whose capability switch is on for the calling key. A tool
+  call runs the v1 route's own handler, so the field allow-list, body cap,
+  etag check, dedup, gates and audit rows are the site's own. There is no
+  tool that deletes or unpublishes.
 - **Protocol versions.** `2025-11-25`, `2025-06-18` and `2025-03-26`; the
   server answers with the client's version when it knows it, else the newest.
 - **The Claude Publisher tab** shows a **Connect Claude** card with the

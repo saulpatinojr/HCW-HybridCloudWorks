@@ -69,9 +69,11 @@ image, slug and metadata gates.
    only a blog post (an interview has consent rules a key must not reach); only
    from In Review, Approved or Forge ready, so a draft still goes through
    review; never a live page, so nothing here unpublishes or changes what is
-   live; and the quality and image reports are read before anything is
-   written, so a post that would fail is refused with the reports and its
-   status stays as it was.
+   live; the quality and image reports are read before anything is written,
+   so a post that would fail is refused with the reports and its status stays
+   as it was; and the approve-and-date write carries the `_etag` of the
+   document those checks read, so a post someone changed in between (sent
+   back to Drafts, for instance) is refused with a 409 and never approved.
 4. **No delete, unpublish or slug route** for any key, as before. The admin
    allow-list of ADR 0038 is unchanged: publishing reaches a key only through
    these routes.
@@ -122,4 +124,5 @@ image, slug and metadata gates.
 - [ADR 0037](0037-agent-content-api.md): the Agent Content API and its keys.
 - [ADR 0038](0038-koda-admin-access.md): the admin allow-list, unchanged here.
 - [ADR 0049](0049-agent-content-mcp-route.md): the MCP route these tools join.
-- [Agent Content API runbook](../runbooks/agent-content-api.md), part 9.
+- [Agent Content API runbook](../runbooks/agent-content-api.md), part 8
+  ("Let Claude schedule and publish").
