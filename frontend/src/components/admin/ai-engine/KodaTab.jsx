@@ -450,8 +450,8 @@ function Intro({ words, catalogue }) {
       <span>
         Koda is the content agent that drafts and reviews posts for the series. It signs in with the
         key on this card. It works on the Drafts stage, the published reads and the admin sections
-        switched on in the card below; it cannot delete, it publishes nothing unless you turn that switch
-        on, and it reaches nothing switched off.
+        switched on in the card below; it cannot delete, it publishes nothing unless you turn that
+        switch on, and it reaches nothing switched off.
       </span>
     );
   }

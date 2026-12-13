@@ -45,10 +45,14 @@ describe('the agent key tabs', () => {
       expect(key.secureField, key.id).toMatch(/secure field/);
     }
     expect(agentKeyTab('claude').description).toMatch(/draft creator/);
-    expect(agentKeyTab('claude').description).toMatch(/cannot delete, it schedules or publishes a blog post only if you turn those switches on/);
+    expect(agentKeyTab('claude').description).toMatch(
+      /cannot delete, it schedules or publishes a blog post only if you turn those switches on/
+    );
     expect(agentKeyTab('claude-network').description).toMatch(/Cloudflare/);
     expect(agentKeyTab('claude-network').description).toMatch(/never delete/);
-    expect(agentKeyTab('hermes').description).toMatch(/cannot delete, it schedules or publishes nothing unless you turn those switches on/);
+    expect(agentKeyTab('hermes').description).toMatch(
+      /cannot delete, it schedules or publishes nothing unless you turn those switches on/
+    );
   });
 
   it('find a key by id and nothing else', () => {
