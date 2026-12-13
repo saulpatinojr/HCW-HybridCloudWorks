@@ -136,7 +136,8 @@ export const CREATORS = Object.freeze([
   {
     id: "idea-notes",
     role: "human",
-    owner: "the owner, with the template and checker in docs/runbooks/obsidian-idea-notes.md",
+    // The runbook's convention, not a claim about who made the files already in Ideas/ (not checked).
+    owner: "a person, by the template and checker in docs/runbooks/obsidian-idea-notes.md",
     folder: "Ideas",
     identity: "the title property",
     sample: "docs/standards/vault-samples/idea-note.md",
@@ -235,6 +236,10 @@ function dateParts(value) {
   if (!match || Number.isNaN(Date.parse(text))) return null;
   const [year, month, day] = [Number(match[1]), Number(match[2]), match[3] ? Number(match[3]) : null];
   if (month < 1 || month > 12 || year < 1990 || year > 2200) return null;
+  // Date.parse accepts "2026-02-31" and rolls it into March, so the day is
+  // checked against the month's real length: a day that does not exist means
+  // the date cannot be trusted, and the reference goes to Undated.
+  if (day !== null && (day < 1 || day > new Date(Date.UTC(year, month, 0)).getUTCDate())) return null;
   return { year, month, day };
 }
 
@@ -299,7 +304,7 @@ export function referencePath(item, taken = []) {
     throw new Error("This source has no folder in the vault convention yet. Add it to SOURCE_LABELS first.");
   const folder = `${PURPOSE_FOLDERS.reference}/${label}/${monthFolder(item.datedAt)}`;
   const used = new Set([...taken].map((path) => path.toLowerCase()));
-  const base = humanName(item.title);
+  const base = referenceName(item.title, item.source.container);
   const facts = [dayLabel(item.datedAt), safeName(item.status || "")].filter(Boolean);
   const candidates = [base, ...facts.map((fact) => `${base} (${fact})`)];
   for (let n = 2; candidates.length < 1000; n++) candidates.push(`${base} (${n})`);
@@ -308,6 +313,56 @@ export function referencePath(item, taken = []) {
     if (!used.has(path.toLowerCase())) return path;
   }
   throw new Error("Too many references share this title in one month.");
+}
+
+/**
+ * What a generated reference is called when its title holds nothing a person
+ * wrote (a recording named only by its timestamp, say). The full title is
+ * still kept in the `title` property.
+ */
+export const UNTITLED_BY_SOURCE = Object.freeze({
+  content: "Untitled site piece",
+  frameworks: "Untitled framework",
+  designs: "Untitled design",
+  newsletters: "Untitled newsletter",
+  social_posts: "Untitled social post",
+  recordings: "Untitled recording",
+  podcast_transcripts: "Untitled transcript",
+});
+
+// Parts of a generated title that a machine added, not a person. Only these
+// are taken out; the words a person wrote are left exactly as they were, and
+// nothing is guessed (a slug's hyphens stay hyphens).
+const MACHINE_PREFIX = /^blog-(?=\S)/i;
+const MACHINE_SUFFIX = /\s*--(?:ref_[0-9a-f]+|(?=[0-9a-z_-]*\d)[0-9a-z_-]{8,})$/i;
+const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+const HASH_TOKEN = /(?<![0-9a-z])(?:ref_)?[0-9a-f]{12,}(?![0-9a-z])/gi;
+// A date, with the time a recorder adds after it ("2026-04-30 11-05-53",
+// "2026-04-30T11:05:53Z"). The date lives in the month folder and properties.
+const DATE_TOKEN =
+  /\b(?:19|20)\d{2}-\d{2}(?:-\d{2})?(?:[ T_]\d{1,2}[-:.h]\d{2}(?:[-:.]\d{2})?(?:\.\d+)?Z?)?\b/gi;
+
+/**
+ * The file name (without `.md`) for a generated reference: the title with
+ * machine-added parts (a `blog-` prefix, a `--ref_<hash>` or `--<id>` suffix,
+ * a hash, an id, a date or timestamp) taken out, then made safe and short.
+ * When nothing a person wrote is left, the source's untitled name.
+ */
+export function referenceName(title, container) {
+  let text = cleanTitle(title);
+  for (let before = null; before !== text; ) {
+    before = text;
+    text = text.replace(MACHINE_PREFIX, "").replace(MACHINE_SUFFIX, "").trim();
+  }
+  text = text
+    .replace(UUID, " ")
+    .replace(HASH_TOKEN, " ")
+    .replace(DATE_TOKEN, " ")
+    .replace(/\(\s*\)|\[\s*\]/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s\-_–—,;:.]+|[\s\-_–—,;:]+$/g, "");
+  const name = /[\p{L}\p{N}]/u.test(text) ? shortTitle(safeName(text)) : "";
+  return name && nameProblems(name).length === 0 ? name : UNTITLED_BY_SOURCE[container] || "Untitled";
 }
 
 /** Hermes's agent work: `Hermes/Inbox/<title>.md`, or `Hermes/<Project>/<title>.md`. */
@@ -324,6 +379,9 @@ export function opensWithRawData(text) {
   if (!/^[[{]/.test(start)) return false;
   if (/^\[\[/.test(start)) return false; // an Obsidian [[link]] is prose
   if (/^[[{]\s*["{[\]}]/.test(start)) return true;
+  // A list of numbers, true, false or null that was cut off ("[1,2,3"): a
+  // value followed by a comma, or a closed list that is the whole text.
+  if (/^\[\s*(?:-?\d+(?:\.\d+)?(?:e[+-]?\d+)?|true|false|null)\s*(?:,|\]\s*$)/i.test(start)) return true;
   try {
     JSON.parse(start);
     return true;
@@ -470,7 +528,7 @@ export function previewReport(items, taken = []) {
     try {
       const path = referencePath(item, used);
       used.push(path);
-      const base = humanName(item.title);
+      const base = referenceName(item.title, item.source?.container);
       if (!path.endsWith(`/${base}.md`)) report.collisions.push({ id: item.id, path, wanted: base });
       if (monthFolder(item.datedAt) === UNDATED) report.undated.push(item.id);
       const { tags, unmapped } = topicTagsOf(item.tags);

@@ -36,7 +36,7 @@ be whatever a person would call it.
 
 | Folder | What goes in it | Written by |
 |---|---|---|
-| `Ideas/` | Idea notes, one idea per note | The owner, with the [idea notes runbook](../runbooks/obsidian-idea-notes.md) |
+| `Ideas/` | Idea notes, one idea per note | By convention a person, with the [idea notes runbook](../runbooks/obsidian-idea-notes.md) and its template (who made the files already there was not checked) |
 | `Drafts/` | Article drafts ready to upload on Admin → Drafts | The promotion script |
 | `Speaking/` | Talk notes | The owner |
 | `Hermes/Inbox/`, `Hermes/<Project>/` | Hermes's agent work | Hermes's own local skill |
@@ -98,12 +98,24 @@ Agent work: `Hermes/Inbox/<Plain title>.md` or `Hermes/<Project>/<Plain title>.m
 Generated references: `Reference/<Source>/<YYYY-MM>/<Short title>.md`, or
 `Reference/<Source>/Undated/<Short title>.md`.
 
+A generated title can carry parts a machine added, not a person. Before a
+reference is named, only those parts are taken out (`referenceName` in the
+module): a `blog-` prefix, a `--ref_<hash>` or `--<id>` suffix, a hash, an id,
+and a date or timestamp (`2026-04-30 11-05-53`). Nothing else is changed or
+guessed: a slug keeps its hyphens. When nothing a person wrote is left (a
+recording named only by its timestamp), the name is the source's untitled
+name, such as `Untitled recording`, and a second one on the same day gets the
+clash rules below. The full title, as the site gave it, is always kept in the
+`title` property. Notes a person names are only checked and warned about;
+nothing renames them.
+
 ### Month folders
 
 The month is the date the thing was **made or published**, which does not
 change. It is never the date it was last edited (`updatedAt`), because then an
 old article edited today would move into this month's folder. A missing or
-unreadable date goes to `Undated`.
+unreadable date goes to `Undated`, and so does a day that does not exist in
+its month (`2026-02-31`).
 
 ### When two names clash
 
@@ -165,7 +177,7 @@ topic/finops  topic/data  topic/speaking  topic/mission-control
 3. **Source notes:** the rest of the text, as Markdown.
 
 Raw structured data (JSON, the format programs use to store records) never
-opens a note, and by default is left out of it, with a line saying so and
+opens a note, including a piece of it that was cut off part way (`[1,2,3`), and by default is left out of it, with a line saying so and
 pointing at the source link. A "Why it matters" section is never written by a
 program; it waits until someone has actually assessed the piece. Nothing is
 invented.
@@ -196,7 +208,7 @@ vault; "shaper" means it decides what goes into a file without writing it.
 | Enrolled notes | Writer | `enroll()` and `apply()` in [`engine.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/engine.js), the picker in [`main.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/main.js) | `HCW/Notes/<title>--<id>.md`, unchanged | `hcw_id` (a random id given at enrolment) | none (unchanged) | `engine.test.mjs`; `vault-convention.test.mjs` pins the path |
 | Recovery copies | Writer | `preserve()` in [`engine.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/engine.js) | `HCW/Conflicts/Recovery- <title>--<id>.md`, unchanged | `hcw_id`, and the original's id in `hcw_links` | none (unchanged) | `engine.test.mjs`; `vault-convention.test.mjs` pins the path |
 | Idea promotion | Writer | [`promote-idea.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/promote-idea.mjs), `planPromotion` in [`idea-notes.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/idea-notes.mjs), folder check in [`promote-paths.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/promote-paths.mjs) | `Drafts/`, today as `blog-<name>.md` | `title` (the Drafts upload makes the draft id from it) | `draft-from-idea.md` | `idea-notes.test.mjs`, `idea-promotion.test.js` |
-| Idea notes | Person | The owner, with the template and checker in the [idea notes runbook](../runbooks/obsidian-idea-notes.md) and [`check-idea-notes.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/check-idea-notes.mjs) | `Ideas/` | `title` | `idea-note.md` | `idea-notes.test.mjs` |
+| Idea notes | Person (the runbook's convention; who made the files already in `Ideas/` was not checked) | Whoever follows the template and checker in the [idea notes runbook](../runbooks/obsidian-idea-notes.md) and [`check-idea-notes.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/check-idea-notes.mjs) | `Ideas/` | `title` | `idea-note.md` | `idea-notes.test.mjs` |
 | Brain reference shape | Shaper | `referenceOf` and `SOURCES` in [`sources.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/sources.js); the index job in [`indexing.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/indexing.js); the references route, `syncReferences` in [`handler-actions.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/handler-actions.js) | none | `sourceKey(container, id)` in [`model.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/model.js) | none | `brain.test.js`, `indexing.test.js`, `vault-registry.test.js` |
 | Hermes vault skill | External | Hermes's local skill, outside this repository; updated separately, not here | `Hermes/Inbox/`, `Hermes/<Project>/` | Its own properties (not read here) | `hermes-inbox-note.md` | none in this repository |
 

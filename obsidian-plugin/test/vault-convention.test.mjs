@@ -20,6 +20,7 @@ import {
   opensWithRawData,
   previewReport,
   referencePath,
+  referenceName,
   referenceProblems,
   safeName,
   shortTitle,
@@ -97,6 +98,15 @@ test("month folders use the stable date and fall back to Undated", () => {
   assert.equal(monthFolder(""), "Undated");
 });
 
+test("a day that does not exist in its month is not a date", () => {
+  assert.equal(monthFolder("2026-02-31"), "Undated");
+  assert.equal(monthFolder("2026-04-31T10:00:00Z"), "Undated");
+  assert.equal(monthFolder("2025-02-29"), "Undated");
+  assert.equal(monthFolder("2026-02-00"), "Undated");
+  assert.equal(monthFolder("2024-02-29"), "2024-02"); // a leap year
+  assert.equal(monthFolder("2026-02-28"), "2026-02");
+});
+
 test("an old record edited today stays in the month it was made", () => {
   const item = ref({ datedAt: "2025-06-01T00:00:00Z", updatedAt: "2026-12-13T00:00:00Z" });
   assert.match(referencePath(item), /^Reference\/Site content\/2025-06\//);
@@ -116,6 +126,50 @@ test("a title cannot climb out of its purpose folder", () => {
   assert.ok(path.startsWith("Reference/Site content/2026-03/"));
   assert.ok(!path.includes(".."));
   assert.equal(hermesPath("Plan / outline", "../Secret"), "Hermes/Secret/Plan - outline.md");
+});
+
+test("machine-made titles still get a plain name the checker accepts", () => {
+  const cases = [
+    // [title, source, expected name]
+    ["2026-04-30 11-05-53", "recordings", "Untitled recording"],
+    ["2026-04-30T11:05:53Z", "podcast_transcripts", "Untitled transcript"],
+    ["Team call 2026-04-30 11-05-53", "recordings", "Team call"],
+    ["Cost review (2026-04)", "content", "Cost review"],
+    ["blog-azure-landing-zones", "content", "azure-landing-zones"],
+    ["blog-", "content", "blog"],
+    ["Why tags drift--ref_0123456789abcdef0123456789abcdef01234567", "content", "Why tags drift"],
+    ["Why tags drift--a1b2c3d4e5", "content", "Why tags drift"],
+    ["blog-why-tags-drift--ref_0123456789abcdef", "content", "why-tags-drift"],
+    ["Notes 3f2504e0-4f89-11d3-9a0c-0305e82c3301", "frameworks", "Notes"],
+    ["0123456789abcdef0123", "designs", "Untitled design"],
+    ["", "social_posts", "Untitled social post"],
+  ];
+  for (const [title, container, expected] of cases) {
+    const item = ref({ title, source: { container, id: "x" } });
+    const path = referencePath(item);
+    const { properties, body } = encodeReference(item);
+    assert.equal(path.split("/").pop(), `${expected}.md`, title);
+    assert.deepEqual(referenceProblems(path, properties, body), [], title);
+    // The full title a machine gave is kept, in the properties.
+    assert.equal(properties.title, title.trim());
+  }
+  assert.equal(referenceName("Plain title", "content"), "Plain title");
+});
+
+test("two timestamp-only recordings are told apart without a hash", () => {
+  const first = ref({ title: "2026-04-30 11-05-53", source: { container: "recordings", id: "a" } });
+  const second = ref({ title: "2026-04-30 14-20-00", source: { container: "recordings", id: "b" } });
+  const a = referencePath(first);
+  const b = referencePath(second, [a]);
+  assert.equal(a, "Reference/Recordings/2026-03/Untitled recording.md");
+  assert.equal(b, "Reference/Recordings/2026-03/Untitled recording (14 Mar).md");
+  assert.deepEqual(referenceProblems(b, encodeReference(second).properties, encodeReference(second).body), []);
+});
+
+test("a person's own name is only warned about, never changed", () => {
+  // nameProblems reports; it returns sentences and renames nothing.
+  assert.ok(nameProblems("2026-04-30 call notes").length > 0);
+  assert.equal(humanName("2026-04-30 call notes"), "2026-04-30 call notes");
 });
 
 // ------------------------------------------------------------ collisions
@@ -177,6 +231,18 @@ test("structured data never opens a note and is left out by default", () => {
   assert.match(body, /structured data/);
   const marked = encodeReference(ref({ summary: "", bodyFormat: "raw", body: "speaker: text" })).body;
   assert.ok(!marked.includes("speaker: text"));
+});
+
+test("structured data that was cut off is still structured data, not prose", () => {
+  for (const cut of ["[1,2,3", "[ -4.5, 6", "[true, false", "[null,", '{"speaker":"Host","te', '[{"a":1},{"b"'])
+    assert.ok(opensWithRawData(cut), cut);
+  // Prose that happens to start with a bracket stays prose.
+  for (const prose of ["[1] A footnote comes first.", "[A link](https://example.com) opens this.", "[[A linked note]]"])
+    assert.ok(!opensWithRawData(prose), prose);
+  const { body } = encodeReference(ref({ summary: "", body: "[1,2,3", truncated: true }));
+  assert.ok(!body.includes("[1,2,3"));
+  assert.match(body, /structured data/);
+  assert.deepEqual(referenceProblems(referencePath(ref()), encodeReference(ref()).properties, body), []);
 });
 
 test("the checker catches what a creator must not write", () => {
