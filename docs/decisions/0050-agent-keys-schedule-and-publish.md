@@ -70,7 +70,9 @@ image, slug and metadata gates.
      then `processPublishContent(id, { user, markLive, createSlugPageTrigger,
      addToCurated })`, exactly as the timer calls it.
 3. **Narrower than a person, never wider** (`lib/agent-content/publishing.js`):
-   only a blog post (an interview has consent rules a key must not reach); only
+   only a blog post (an interview has consent rules a key must not reach, and
+   a post whose type or target is an interview counts as one, the pipeline's
+   own test); only
    from In Review, Approved or Forge ready, so a draft still goes through
    review; never a page the site treats as public (`isPublicDocument`: `Live`,
    the older `Status: 'Live'`, or a published status), so nothing here unpublishes or changes what is
@@ -81,9 +83,11 @@ image, slug and metadata gates.
    back to Drafts, for instance) is refused with a 409 and never approved.
    Unscheduling is pinned the same way, so it never erases a date someone
    set after the agent's read. The pipeline's own read of the post is checked
-   too: a post that became public between the approval and the publish is
-   refused with a 409, never republished, and the pipeline's write is already
-   pinned to the document it read.
+   too: a post that became public, was deleted or stopped being a blog post
+   between the approval and the publish is refused with a 409, and the
+   pipeline's write is already pinned to the document it read. No answer here
+   carries the image URL or prompt names, a refused publish included, and
+   every answer is marked `Cache-Control: private, no-store`.
 4. **No delete, unpublish or slug route** for any key, as before. The admin
    allow-list of ADR 0038 is unchanged: publishing reaches a key only through
    these routes.

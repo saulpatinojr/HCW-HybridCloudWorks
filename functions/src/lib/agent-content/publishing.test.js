@@ -27,6 +27,7 @@ import {
   publishAnswer,
   publishRefusal,
   WENT_LIVE,
+  NO_LONGER_BLOG,
 } from './publishing.js';
 import { AuthoredError } from '../http/error-response.js';
 
@@ -80,6 +81,8 @@ describe('which posts an agent may schedule or publish', () => {
     expect(parse(publishRefusal('p1', post({ contentStatus: 'published' }))).status).toBe(409);
     expect(publishRefusal('p1', post({ softDeletedAt: '2026-12-01T00:00:00.000Z' }))?.status).toBe(404);
     expect(parse(publishRefusal('p1', post({ type: 'interview', publishTarget: 'interview' }))).status).toBe(409);
+    // An interview whose target says blog is still an interview (the pipeline's own test).
+    expect(parse(publishRefusal('p1', post({ type: 'interview', publishTarget: 'blog' }))).status).toBe(409);
     const draft = parse(publishRefusal('p1', post({ contentStatus: 'drafting' })));
     expect(draft.status).toBe(409);
     expect(draft.body.error).toMatch(/Send it to review first/);
@@ -106,6 +109,12 @@ describe('the readiness check', () => {
     expect(imageReadiness).not.toHaveProperty('promptSet');
     expect(imageReadiness).not.toHaveProperty('promptName');
     expect(imageReadiness).toMatchObject({ hasHeroImage: true, hasPromptName: true });
+  });
+
+  it('is never kept by a browser or a proxy', async () => {
+    const { publishing } = setup();
+    expect((await publishing.readiness(request())).headers['Cache-Control']).toBe('private, no-store');
+    expect((await publishing.calendar(request())).headers['Cache-Control']).toBe('private, no-store');
   });
 
   it('answers 404 for a post that is not there or was deleted', async () => {
@@ -266,16 +275,42 @@ describe('publishing now', () => {
     expect((await readDoc('content', 'p1', 'p1')).contentStatus).toBe('approved');
   });
 
-  it('answers a post that went live as a conflict, without saying it was approved', () => {
-    const res = parse(publishAnswer('p1', { error: WENT_LIVE }));
-    expect(res.status).toBe(409);
-    expect(res.body).not.toHaveProperty('approved');
+  it("refuses on the pipeline's own read a post that stopped being a blog post or was deleted", async () => {
+    const { publishing, processPublish, store } = setup();
+    await publishing.publish(request(), context, AUTH);
+    const { readDoc } = processPublish.mock.calls[0][2];
+    for (const fields of [
+      { type: 'interview' },
+      { publishTarget: 'interview' },
+      { softDeletedAt: '2026-12-13T12:00:00.000Z' },
+    ]) {
+      store.readDoc.mockResolvedValueOnce(post({ contentStatus: 'approved', ...fields }));
+      expect((await readDoc('content', 'p1', 'p1').catch((error) => error)).message).toBe(NO_LONGER_BLOG);
+    }
+  });
+
+  it('answers a post that went live or changed as a conflict, without saying it was approved', () => {
+    for (const error of [WENT_LIVE, NO_LONGER_BLOG]) {
+      const res = parse(publishAnswer('p1', { error }));
+      expect(res.status).toBe(409);
+      expect(res.body).not.toHaveProperty('approved');
+    }
+  });
+
+  it("leaves the image URL and prompt names out of a pipeline's refusal too", () => {
+    const res = parse(
+      publishAnswer('p1', {
+        error: 'Image gate failed',
+        imageReadiness: { ready: false, issues: ['x'], heroImageUrl: 'https://cdn.example.test/h.png', promptSet: 's', promptName: 'n' },
+      }),
+    );
+    expect(res.body.imageReadiness).toEqual({ ready: false, issues: ['x'], hasHeroImage: true, hasPromptName: true });
   });
 
   it('passes on a pipeline refusal, saying the post was approved', () => {
     const res = parse(publishAnswer('p1', { error: 'Image gate failed', imageReadiness: { ready: false } }));
     expect(res.status).toBe(409);
-    expect(res.body).toMatchObject({ error: 'Image gate failed', approved: true, imageReadiness: { ready: false } });
+    expect(res.body).toMatchObject({ error: 'Image gate failed', approved: true, imageReadiness: { ready: false, hasHeroImage: false } });
   });
 
   it('passes on a lost race as a conflict to read again', () => {

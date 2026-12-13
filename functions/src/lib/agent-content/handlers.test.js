@@ -466,6 +466,16 @@ describe('a key whose Read drafts switch is off', () => {
   });
 });
 
+describe('the writing guide route', () => {
+  it('answers the guide and is never kept by a browser or a proxy', async () => {
+    const { handlers } = setup({ guard: allowingGuard() });
+    const res = await handlers.writingGuide(request(), context);
+    expect(res.status).toBe(200);
+    expect(res.headers['Cache-Control']).toBe('private, no-store');
+    expect(JSON.parse(res.body).format).toBe('markdown');
+  });
+});
+
 describe('the status route', () => {
   it('describes the key without revealing it', async () => {
     const off = { ...RECORD, capabilities: { ...RECORD.capabilities, 'drafts.review': false } };

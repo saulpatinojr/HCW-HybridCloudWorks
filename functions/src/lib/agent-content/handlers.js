@@ -62,6 +62,12 @@ const json = (status, body) => ({
   body: JSON.stringify(body),
 });
 
+/** The same answer, never kept by a browser or a proxy: for the routes ADR 0050 added. */
+const privateJson = (status, body) => {
+  const response = json(status, body);
+  return { ...response, headers: { ...response.headers, 'Cache-Control': 'private, no-store' } };
+};
+
 /** The limits the status route states, so the connector can read them instead of guessing. */
 export const LIMITS = Object.freeze({
   requestsPerMinute: REQUESTS_PER_MINUTE,
@@ -215,7 +221,7 @@ export function createAgentContentHandlers({
     ),
     /** GET writing-guide — how to write for the site; every key may read it. */
     writingGuide: guarded('read the writing guide', (request) => guard.authenticate(request), async () =>
-      json(200, { version: WRITING_GUIDE_VERSION, format: 'markdown', guide: writingGuide() }),
+      privateJson(200, { version: WRITING_GUIDE_VERSION, format: 'markdown', guide: writingGuide() }),
     ),
     checkReadiness: withCapability('drafts.read', 'check whether the post is ready to publish', (request) =>
       publishing.readiness(request),

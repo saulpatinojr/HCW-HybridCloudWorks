@@ -23,12 +23,15 @@
  *   - the approve-and-date write is pinned to the document those checks read
  *     (its `_etag`), so a post someone changed in between, sent back to
  *     Drafts for instance, is refused with a conflict and never approved;
- *   - the pipeline's own read of the post is checked too, so a post that went
- *     live between the approval and the publish is refused, never republished
- *     (the pipeline's write is already pinned to the document it read);
+ *   - the pipeline's own read of the post is checked again, so a post that
+ *     went live, was deleted or stopped being a blog post between the
+ *     approval and the publish is refused (the pipeline's write is already
+ *     pinned to the document it read);
  *   - the readiness answer and the calendar's waiting list cover only the
- *     posts an agent may act on, and the readiness answer leaves out the
- *     image URLs and prompt names (issues and scores only).
+ *     posts an agent may act on, and no answer here carries the image URL or
+ *     prompt names (issues and scores only);
+ *   - "a blog post" is the pipeline's own test: an interview by type or by
+ *     target is never one, whatever its other field says.
  */
 import { buildContentQualityReport, buildImageReadinessReport } from '../cms/content-quality.js';
 import { normalizeCurrentStatusForBlogOnly } from '../cms/content-update-validation.js';
@@ -36,6 +39,7 @@ import { normalizePublishTarget } from '../cms/publish-targets.js';
 import { collectContentSchedules } from '../calendar/collectors.js';
 import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { AuthoredError } from '../http/error-response.js';
+import { isInterviewTarget } from '../interviews/publish-gate.js';
 import { isPublicDocument, isSoftDeleted } from '../public-read-rules.js';
 import { saveContentSchedule, unscheduleContent } from '../content-workflow/schedule.js';
 
@@ -54,14 +58,24 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** How many posts waiting for a date the calendar lists. */
 export const WAITING_LIMIT = 50;
 
+// Every answer here is for one key's caller, so none is kept by a browser or a proxy.
 const json = (status, body) => ({
   status,
-  headers: { 'Content-Type': 'application/json' },
+  headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' },
   body: JSON.stringify(body),
 });
 
 const statusOf = (doc) => normalizeCurrentStatusForBlogOnly(doc.contentStatus || 'ingested');
 const targetOf = (doc) => normalizePublishTarget(doc.publishTarget, doc.type || doc.contentType);
+
+/**
+ * A blog post by every field the pipeline reads: its resolved target is blog,
+ * and neither its type nor its target is an interview (the pipeline's own
+ * test, publish-pipeline.js publishGates), so an interview whose target says
+ * blog is still an interview.
+ */
+const isAgentBlogPost = (doc) =>
+  targetOf(doc) === 'blog' && !isInterviewTarget(doc.type) && !isInterviewTarget(doc.publishTarget);
 
 /**
  * The gate reports, as the pipeline would build them for this document.
@@ -85,11 +99,13 @@ export function readinessOf(doc) {
  * also carries (those stay behind the Editor).
  */
 export function readinessView(readiness) {
-  const { heroImageUrl, promptSet, promptName, ...image } = readiness.imageReadiness;
-  return {
-    ...readiness,
-    imageReadiness: { ...image, hasHeroImage: Boolean(heroImageUrl), hasPromptName: Boolean(promptSet && promptName) },
-  };
+  return { ...readiness, imageReadiness: imageView(readiness.imageReadiness) };
+}
+
+/** The image report without its URL and prompt names, saying only whether they are set. */
+export function imageView(report) {
+  const { heroImageUrl, promptSet, promptName, ...image } = report || {};
+  return { ...image, hasHeroImage: Boolean(heroImageUrl), hasPromptName: Boolean(promptSet && promptName) };
 }
 
 /**
@@ -103,7 +119,7 @@ function calendarRefusal(id, doc) {
   if (doc.Live === true || isPublicDocument(doc)) {
     return json(409, { error: 'This post is live. An agent key cannot change or republish a live page.' });
   }
-  if (targetOf(doc) !== 'blog') {
+  if (!isAgentBlogPost(doc)) {
     return json(409, { error: 'Only blog posts can be scheduled or published with an agent key.' });
   }
   return null;
@@ -174,17 +190,31 @@ function pinnedTo(store, doc) {
 /** The sentence for a post that went live between the approval and the publish. */
 export const WENT_LIVE = 'This post went live while it was being published. An agent key cannot republish a live page.';
 
+/** The sentence for a post that stopped being a blog post between the approval and the publish. */
+export const NO_LONGER_BLOG =
+  'This post changed while it was being published and is no longer a blog post an agent key may publish. Read it again.';
+
+/** Why the pipeline's read of the post must stop, as an authored error, or null. */
+function changedForThePipeline(doc) {
+  if (doc.Live === true || isPublicDocument(doc)) return new AuthoredError(WENT_LIVE, { code: 'WENT_LIVE', status: 409 });
+  if (isSoftDeleted(doc) || !isAgentBlogPost(doc)) {
+    return new AuthoredError(NO_LONGER_BLOG, { code: 'NO_LONGER_BLOG', status: 409 });
+  }
+  return null;
+}
+
 /**
- * The pipeline's read of this post, checked: a post that became public
- * after the approval is refused (an authored error the pipeline answers
- * with), so the pipeline never republishes it. Other reads pass through.
+ * The pipeline's read of this post, checked again: a post that became
+ * public, was deleted or stopped being a blog post after the approval is
+ * refused (an authored error the pipeline answers with), so the pipeline
+ * never republishes it or publishes it under another target. Other reads
+ * pass through.
  */
-function refuseIfWentLive(store, contentId) {
+function recheckedRead(store, contentId) {
   return async (container, id, partitionKey) => {
     const doc = await store.readDoc(container, id, partitionKey);
-    if (container === 'content' && id === contentId && doc && (doc.Live === true || isPublicDocument(doc))) {
-      throw new AuthoredError(WENT_LIVE, { code: 'WENT_LIVE', status: 409 });
-    }
+    const stop = container === 'content' && id === contentId && doc ? changedForThePipeline(doc) : null;
+    if (stop) throw stop;
     return doc;
   };
 }
@@ -331,7 +361,7 @@ export function createAgentPublishing({ store, processPublish, now }) {
       const result = await processPublish(
         id,
         { user: auth.user, markLive: true, createSlugPageTrigger: true, addToCurated: true },
-        { readDoc: refuseIfWentLive(store, id) },
+        { readDoc: recheckedRead(store, id) },
       );
       return publishAnswer(id, result || {});
     },
@@ -344,9 +374,9 @@ export function publishAnswer(id, result) {
     return json(409, {
       error: String(result.error),
       contentId: id,
-      ...(result.error === WENT_LIVE ? {} : { approved: true }),
+      ...(result.error === WENT_LIVE || result.error === NO_LONGER_BLOG ? {} : { approved: true }),
       ...(result.contentQuality ? { contentQuality: result.contentQuality } : {}),
-      ...(result.imageReadiness ? { imageReadiness: result.imageReadiness } : {}),
+      ...(result.imageReadiness ? { imageReadiness: imageView(result.imageReadiness) } : {}),
     });
   }
   if (result.skipped) {
