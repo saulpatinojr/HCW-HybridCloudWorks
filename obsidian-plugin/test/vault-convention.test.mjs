@@ -397,3 +397,111 @@ test("the creator registry names a folder or a reason for every entry", () => {
     if (creator.role !== "shaper") assert.ok(creator.folder, creator.id);
   }
 });
+
+// ------------------------------------------------------------ edge cases from review
+
+test("Windows device names and hidden names are never written, and the checker reports them", () => {
+  for (const [title, expected] of [
+    ["CON", "CON note"],
+    ["con.txt", "con note.txt"],
+    ["NUL .md", "NUL note .md"],
+    ["COM1.notes", "COM1 note.notes"],
+    ["LPT9", "LPT9 note"],
+    [".hidden", "hidden"],
+    ["...dots", "dots"],
+  ])
+    assert.equal(safeName(title), expected, title);
+  // Not device names: the reserved word is only part of a longer stem.
+  for (const title of ["Console", "CON tour", "Auxiliary power", "COM10"]) assert.equal(safeName(title), title, title);
+  assert.match(nameProblems("CON").join(" "), /device name/);
+  assert.match(nameProblems("CON.txt").join(" "), /device name/);
+  assert.match(nameProblems("nul").join(" "), /device name/);
+  assert.match(nameProblems(".hidden").join(" "), /starts with a dot/);
+  assert.deepEqual(nameProblems("CON note.txt"), []);
+  assert.deepEqual(nameProblems("Console"), []);
+  for (const title of ["CON", "aux.txt", ".hidden"]) {
+    const item = ref({ title, source: { container: "content", id: "x" } });
+    const path = referencePath(item);
+    assert.deepEqual(referenceProblems(path, encodeReference(item).properties, encodeReference(item).body), [], title);
+  }
+});
+
+test("a site tag named like an object property is unmapped, not looked up on the prototype", () => {
+  const { tags, unmapped } = topicTagsOf(["constructor", "__proto__", "toString", "hasOwnProperty", "Azure"]);
+  assert.deepEqual(tags, ["topic/azure"]);
+  assert.deepEqual(unmapped, ["constructor", "__proto__", "toString", "hasOwnProperty"]);
+  const { properties } = encodeReference(ref({ tags: ["constructor", "azure"] }));
+  assert.deepEqual(properties.tags, ["topic/azure"]);
+  assert.ok(!frontMatterOf(properties).includes("function"));
+});
+
+test("a clash skips a day or status that would make a name the checker refuses", () => {
+  const long = "A status far longer than any name may be, with words and more words beyond it";
+  for (const status of ["2026-03-14 draft", "ref_0123456789abcdef0123", long]) {
+    const taken = [];
+    const take = (item) => {
+      const path = referencePath(item, taken);
+      taken.push(path);
+      return path;
+    };
+    const item = ref({ status, datedAt: null });
+    const paths = [take(item), take(item), take(item)];
+    const base = "Reference/Site content/Undated/Why a landing zone comes before the first workload";
+    assert.deepEqual(paths, [`${base}.md`, `${base} (2).md`, `${base} (3).md`], status);
+    for (const path of paths)
+      assert.deepEqual(referenceProblems(path, encodeReference(item).properties, encodeReference(item).body), [], path);
+  }
+});
+
+test("human text after a double dash is kept; only generated ids are taken off", () => {
+  for (const title of ["Plan--phase-12", "Notes--draft-two", "Roadmap--q3-2027", "Retro--sprint_14b"]) {
+    assert.equal(referenceName(title, "content"), title, title);
+    assert.deepEqual(nameProblems(title), [], title);
+  }
+  for (const [title, expected] of [
+    ["Plan--ref_0123abcd", "Plan"],
+    ["Plan--3f2504e0-4f89-11d3-9a0c-0305e82c3301", "Plan"],
+    ["Plan--a1b2c3d4", "Plan"],
+  ]) {
+    assert.equal(referenceName(title, "content"), expected, title);
+    assert.match(nameProblems(title).join(" "), /hash or id/, title);
+  }
+});
+
+test("a list cut off right after its first value is still structured data", () => {
+  for (const cut of ["[true", "[1", "[ -2.5", "[null", "[false  ", "[1e3"]) {
+    assert.ok(opensWithRawData(cut), cut);
+    const { body } = encodeReference(ref({ summary: "", body: cut }));
+    assert.ok(!body.includes(cut.trim()), cut);
+    assert.match(body, /structured data/);
+  }
+  for (const prose of ["[1] A footnote comes first.", "[true] story", "[2026] in review"])
+    assert.ok(!opensWithRawData(prose), prose);
+});
+
+test("the opening paragraph is not repeated under Source notes, wherever it was found", () => {
+  // A heading comes first: the paragraph after it opens the note and is taken out below.
+  const afterHeading = encodeReference(
+    ref({ summary: "", body: "# Heading\n\nThe real opening.\n\nThe second paragraph." }),
+  ).body;
+  assert.ok(afterHeading.startsWith("The real opening."));
+  assert.equal(afterHeading.split("The real opening.").length, 2);
+  assert.match(afterHeading, /## Source notes\n\n# Heading\n\nThe second paragraph\./);
+
+  // A code block comes first.
+  const afterCode = encodeReference(ref({ summary: "", body: "```\ncode\n```\n\nOpening words.\n\nMore." })).body;
+  assert.equal(afterCode.split("Opening words.").length, 2);
+  assert.match(afterCode, /```\ncode\n```\n\nMore\./);
+
+  // A long opening is shortened: what was cut off stays under Source notes, once.
+  const words = Array.from({ length: 200 }, (_, i) => `word${i}`).join(" ");
+  const long = encodeReference(ref({ summary: "", body: `${words}\n\nNext paragraph.` })).body;
+  const [opening] = long.split("\n");
+  assert.ok(opening.length <= 600 && opening.startsWith("word0 "));
+  const notes = long.split("## Source notes\n\n")[1];
+  assert.ok(!notes.includes("word0 "), "the shortened opening is not repeated");
+  assert.ok(notes.startsWith("word"), "the rest of the paragraph is kept");
+  assert.ok(notes.includes("word199"));
+  assert.ok(notes.includes("Next paragraph."));
+  assert.equal(long.split("word199").length, 2);
+});

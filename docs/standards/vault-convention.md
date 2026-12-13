@@ -16,7 +16,11 @@ step.
 The rules are code as well as words:
 [`obsidian-plugin/src/vault-convention.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/vault-convention.js)
 holds them, and the plugin, the idea scripts and the server's tests import
-that one file instead of keeping their own copy. If this page and that file
+that one file instead of keeping their own copy. To keep each part short
+enough to read, the rules are written in four files beside it
+(`vault-convention-data.js`, `-names.js`, `-properties.js` and `-body.js`),
+and `vault-convention.js` passes all of them on, so a caller only ever imports
+`vault-convention.js`. If this page and that file
 ever disagree, the file is what runs; fix whichever is wrong.
 
 ## The rule in one line
@@ -88,8 +92,9 @@ characters or less.
 - Characters that Windows, macOS or an Obsidian link cannot hold are replaced:
   a colon becomes ` - `, a slash or bar becomes `-`, a double quote becomes a
   single quote, and `? * < > # ^ [ ]` are dropped. A name never ends in a dot
-  or a space, never starts with a dot, and is never a Windows device name
-  (`CON`, `NUL`, `COM1` and so on). Titles in any language are kept as they
+  or a space, never starts with a dot (which hides a file), and is never a
+  Windows device name (`CON`, `NUL`, `COM1` and so on), even with a dot and
+  more after it: `CON.txt` becomes `CON note.txt`. Titles in any language are kept as they
   are.
 - An empty title becomes `Untitled`.
 
@@ -100,8 +105,12 @@ Generated references: `Reference/<Source>/<YYYY-MM>/<Short title>.md`, or
 
 A generated title can carry parts a machine added, not a person. Before a
 reference is named, only those parts are taken out (`referenceName` in the
-module): a `blog-` prefix, a `--ref_<hash>` or `--<id>` suffix, a hash, an id,
-and a date or timestamp (`2026-04-30 11-05-53`). Nothing else is changed or
+module): a `blog-` prefix, a `--<id>` suffix, a hash, an id, and a date or
+timestamp (`2026-04-30 11-05-53`). An id here is only one of the shapes our
+programs make: the server's `ref_<hash>`, a UUID (a long random id in five
+groups, such as `00000000-0000-0000-0000-000000000001`), or a run of letters
+`a` to `f` and digits at least eight long. Words a person wrote after `--`,
+such as `Plan--phase-12`, are kept. Nothing else is changed or
 guessed: a slug keeps its hyphens. When nothing a person wrote is left (a
 recording named only by its timestamp), the name is the source's untitled
 name, such as `Untitled recording`, and a second one on the same day gets the
@@ -125,6 +134,10 @@ No hash is ever added. In order:
 2. Then a fact a person knows: the day (`(14 Mar)`), then the status
    (`(published)`).
 3. Then a small number: `(2)`, `(3)`.
+
+A day or status that would make a name this page refuses (too long, or a
+status that holds a date or an id) is skipped, and the small number is used
+instead.
 
 Names are compared without regard to upper and lower case, because Windows
 and macOS treat `Note.md` and `note.md` as the same file. A path is worked out
@@ -174,10 +187,14 @@ topic/finops  topic/data  topic/speaking  topic/mission-control
 1. **What this is:** the site's summary, or the first clean paragraph of the
    text.
 2. **Where it came from:** `Source: [Site content](link) · 2026-03-14`.
-3. **Source notes:** the rest of the text, as Markdown.
+3. **Source notes:** the rest of the text, as Markdown. The paragraph that
+   opened the note is not repeated here, even when a heading or code came
+   before it; if it was shortened to open the note, the words that were cut
+   off stay here in its place.
 
 Raw structured data (JSON, the format programs use to store records) never
-opens a note, including a piece of it that was cut off part way (`[1,2,3`), and by default is left out of it, with a line saying so and
+opens a note, including a piece of it that was cut off part way (`[1,2,3`, or `[true` with
+nothing after it), and by default is left out of it, with a line saying so and
 pointing at the source link. A "Why it matters" section is never written by a
 program; it waits until someone has actually assessed the piece. Nothing is
 invented.
