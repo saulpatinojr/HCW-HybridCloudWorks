@@ -84,7 +84,9 @@ export const MAX_MCP_REQUEST_BYTES = MAX_DRAFT_REQUEST_BYTES + 16 * 1024;
 const INSTRUCTIONS = [
   'This server works on the HybridCloudWorks website drafts desk with an agent key.',
   'Call get_status first: it says which agent this key is and which tools its switches allow.',
-  'Drafts can be listed, read, created, saved and, where allowed, sent to review. Nothing here publishes, schedules or deletes.',
+  'Before drafting or rewriting a post, call get_writing_guide and follow it: the owner\'s voice, a different layout each time, and the checks the site runs.',
+  'Drafts can be listed, read, created, saved and, where allowed, sent to review, scheduled on the content calendar or published. Nothing here deletes.',
+  'Schedule or publish only when the owner asks in the conversation, after check_readiness passes, and say the title, date and time zone first.',
   'save_draft, send_to_review and back_to_drafts need the etag from the latest read of that draft; on a conflict, read it again.',
 ].join(' ');
 

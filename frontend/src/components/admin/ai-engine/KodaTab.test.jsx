@@ -322,7 +322,7 @@ describe('KodaTab for another agent key', () => {
     expect(screen.getByRole('heading', { name: 'Switches' })).toBeInTheDocument();
     const said = everythingSaid(container);
     expect(said).toMatch(/Claude Publisher is a draft creator/);
-    expect(said).toMatch(/cannot publish, schedule or delete/);
+    expect(said).toMatch(/cannot delete, it schedules or publishes a blog post only if you turn those switches on/);
     expect(said).toMatch(/What Claude Publisher may do\. Each switch/);
     expect(said).toMatch(
       /A new key starts with only Read drafts and Create and edit drafts on; everything else is off until you turn it on\./

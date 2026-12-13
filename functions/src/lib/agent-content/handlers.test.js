@@ -170,6 +170,11 @@ describe('every route reaches the key guard with its own capability', () => {
     ['backToDrafts', { id: 'x', body: { etag: '"e1"' } }, 'drafts.review'],
     ['listPublished', {}, 'published.read'],
     ['getPublished', { slugOrId: 'x' }, 'published.read'],
+    ['checkReadiness', { id: 'x' }, 'drafts.read'],
+    ['readCalendar', {}, 'calendar.schedule'],
+    ['schedulePost', { id: 'x', body: { scheduledPublishDate: '2030-01-01T15:00:00.000Z' } }, 'calendar.schedule'],
+    ['unschedulePost', { id: 'x', body: {} }, 'calendar.schedule'],
+    ['publishPost', { id: 'x', body: {} }, 'posts.publish'],
   ];
 
   it.each(CASES)('%s asks for %j → %s', async (name, req, capability) => {
@@ -469,9 +474,11 @@ describe('the status route', () => {
     expect(res.status).toBe(200);
     expect(res.body.agent).toBe('koda');
     expect(res.body.keyHint).toBe(RECORD.keyHint);
-    // Koda's new record holds its nine switches on and the Cloudflare ones off (#1905).
+    // Koda's new record holds its nine switches on, and the Cloudflare (#1905),
+    // calendar and publish (ADR 0050) switches off.
+    const LATER = ['calendar.schedule', 'posts.publish'];
     expect(res.body.capabilities).toEqual(
-      CAPABILITY_IDS.filter((id) => id !== 'drafts.review' && !id.startsWith('admin.cloudflare'))
+      CAPABILITY_IDS.filter((id) => id !== 'drafts.review' && !id.startsWith('admin.cloudflare') && !LATER.includes(id))
     );
     expect(res.body.limits.requestsPerMinute).toBe(120);
     expect(res.body.basePath).toBe('/api/agent-content/v1');

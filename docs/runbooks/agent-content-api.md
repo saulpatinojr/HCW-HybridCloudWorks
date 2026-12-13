@@ -14,9 +14,13 @@ tab but the buttons say they are not theirs.
 
 What the key can do, in plain words: everything the Drafts page can do (list,
 read, create, edit, send to review, pull back a draft) and read the
-published articles the public site shows. It cannot publish, unpublish, change
-a setting, read a secret or touch anything live. Each of those four groups is a
+published articles the public site shows. It cannot unpublish, change a
+setting, read a secret or touch anything live. Each of those four groups is a
 switch on the tab, so any of them can be turned off without touching the key.
+Since [ADR 0050](../decisions/0050-agent-keys-schedule-and-publish.md) there
+are also two switches for putting blog posts on the content calendar and
+publishing them. They start off for every key, Koda's included; part 8 says
+how to turn them on for Claude Publisher.
 
 Until a key exists, every call to the API is refused and nothing is on.
 
@@ -249,8 +253,10 @@ Koda's key is the first and works exactly as the parts above say.
 
 The second key is **Claude Publisher**'s (shown as "Claude" until
 2026-11-26; its id is still `claude`). Claude Publisher is a draft creator: it writes and edits
-drafts on the Drafts page through the agent API. It cannot publish, schedule
-or delete, whatever its switches say, because no route it can reach does.
+drafts on the Drafts page through the agent API. It cannot delete or
+unpublish, whatever its switches say, because no route it can reach does. It
+can put blog posts on the content calendar and publish them only once you turn
+those two switches on (see "Let Claude schedule and publish" below).
 
 Its tab is <https://hybridcloudworks.com/admin/agents?tab=claude>. It is the
 same tab as Koda's, over Claude's own record, so parts 1, 3, 4 and 5 work the
@@ -309,8 +315,55 @@ The tools Claude sees follow the switches on the tab: with only the two draft
 switches on, it sees `get_status`, `list_drafts`, `get_draft`, `create_draft`,
 `create_draft_from_markdown` and `save_draft`. **Send to review and back**
 adds `send_to_review` and `back_to_drafts`, and **Read published posts** adds
-`list_published` and `get_published`. There is no tool that publishes,
-schedules or deletes.
+`list_published` and `get_published`. Every key also sees `get_writing_guide`
+(how to write for the site), and **Read drafts** adds `check_readiness`. **Put
+posts on the content calendar** adds `list_calendar`, `schedule_post` and
+`unschedule_post`, and **Publish posts** adds `publish_post`. There is no tool
+that deletes or unpublishes.
+
+### Let Claude schedule and publish
+
+[ADR 0050](../decisions/0050-agent-keys-schedule-and-publish.md) has the
+reasons. Both switches start off.
+
+1. Open <https://hybridcloudworks.com/admin/agents?tab=claude>.
+2. Turn on **Put posts on the content calendar** to let Claude read the
+   calendar and set or clear a blog post's publish date. The fifteen-minute
+   timer publishes a scheduled post through the full pipeline, so you can
+   still move it or take it off the Calendar before then.
+3. Turn on **Publish posts** only if you want Claude to publish a post at once
+   when you ask. Leave it off to have every post wait on the calendar.
+4. In Claude, start a new chat so the connector lists the new tools, and ask it
+   to call `list_calendar`.
+
+What holds whatever the switches say, from
+`functions/src/lib/agent-content/publishing.js`:
+
+- Only a blog post, never an interview.
+- Only from In Review, Approved or Forge ready, so a draft goes to review
+  first. **Send to review and back** is its own switch.
+- Never a live page: nothing here republishes, unpublishes or changes what is
+  live.
+- The quality and image checks the publish pipeline runs are read first. A
+  post that would fail is refused with both reports, and its status is left as
+  it was. `check_readiness` shows the same reports without writing anything.
+- The publish itself is the pipeline the Publish button and the timer use,
+  with no way to skip a check. Posts and their version history say
+  `claude (agent)`.
+
+**The cover image.** The image check needs a cover image made in the Editor.
+The fields Claude writes cannot set it, so open the post in the Editor and set
+the cover before asking Claude to schedule or publish. `check_readiness` says
+when it is missing.
+
+**The writing guide** (`get_writing_guide`,
+`functions/src/lib/agent-content/writing-guide.js`) is your voice and layout
+rules for Claude: first person, a teacher who has run these systems, a
+different layout each post (whiteboard lesson, field guide, build log,
+showdown, myth buster, exam cram, by the numbers, war story), the content
+blocks with their exact syntax, and the word, heading and block limits and
+banned phrases read from the code that enforces them. Change it in that file;
+the next deploy serves the new version.
 
 **If Claude cannot reach the route at all** (it reports a network error or a
 403 page that is not the site's JSON), Cloudflare may be challenging Claude's

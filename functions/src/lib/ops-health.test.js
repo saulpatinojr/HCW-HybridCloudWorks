@@ -385,9 +385,12 @@ describe('getOpsHealthSnapshot', () => {
         lastUsedAt: '2026-08-07T03:00:00.000Z',
         unavailable: false,
       },
-      // The four Cloudflare switches came after Koda's record was made, so
-      // they read off for it (#1905); only Brain was switched off by hand.
+      // The four Cloudflare switches (#1905) and the calendar and publish
+      // switches (ADR 0050) came after Koda's record was made, so they read
+      // off for it; only Brain was switched off by hand.
       sectionsOff: [
+        { id: 'calendar.schedule', label: 'Put posts on the content calendar' },
+        { id: 'posts.publish', label: 'Publish posts' },
         { id: 'admin.brain', label: 'Second Brain' },
         { id: 'admin.cloudflare', label: 'Cloudflare: read' },
         { id: 'admin.cloudflare.settings', label: 'Cloudflare: change zone settings and purge the cache' },

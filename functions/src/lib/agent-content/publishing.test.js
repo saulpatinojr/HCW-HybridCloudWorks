@@ -1,0 +1,225 @@
+/**
+ * What an agent key may do with the content calendar and publishing
+ * (publishing.js, ADR 0050): only blog posts, only from In Review, Approved or
+ * Forge ready, never a live page, the gates read before anything is written,
+ * and the publish itself through the site's own pipeline with no bypass flag.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const gate = vi.hoisted(() => ({ quality: true, image: true }));
+vi.mock('../cms/content-quality.js', () => ({
+  buildContentQualityReport: () => ({ ready: gate.quality, issues: gate.quality ? [] : ['Needs 650 words'] }),
+  buildImageReadinessReport: () => ({ ready: gate.image, issues: gate.image ? [] : ['Needs a cover image'] }),
+}));
+
+import {
+  AGENT_PUBLISHABLE_STATUSES,
+  CALENDAR_DAYS_DEFAULT,
+  CALENDAR_DAYS_MAX,
+  calendarDays,
+  createAgentPublishing,
+  publishAnswer,
+  publishRefusal,
+} from './publishing.js';
+
+const NOW = new Date('2026-12-13T12:00:00.000Z');
+const AUTH = { user: { preferred_username: 'claude (agent)', keyHint: 'hcwk_abcd' } };
+const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
+const parse = (res) => ({ status: res.status, body: JSON.parse(res.body) });
+
+const post = (fields = {}) => ({
+  id: 'p1',
+  Title: 'Private Link, drawn on a whiteboard',
+  type: 'blog',
+  contentStatus: 'in_review',
+  ...fields,
+});
+
+const request = ({ id = 'p1', body = {}, query = {} } = {}) => ({
+  params: { id },
+  query: new URLSearchParams(query),
+  headers: { get: () => null },
+  json: async () => body,
+});
+
+function setup(doc = post(), { publishResult = { slug: 'private-link', expectedPublicUrl: 'https://example.test/blog/private-link' } } = {}) {
+  const store = {
+    readDoc: vi.fn(async () => doc),
+    patchDoc: vi.fn(async () => ({})),
+    queryDocs: vi.fn(async () => []),
+  };
+  const processPublish = vi.fn(async () => publishResult);
+  const publishing = createAgentPublishing({ store, processPublish, now: () => NOW });
+  return { store, processPublish, publishing };
+}
+
+beforeEach(() => {
+  gate.quality = true;
+  gate.image = true;
+});
+
+describe('which posts an agent may schedule or publish', () => {
+  it('only In Review, Approved and Forge ready', () => {
+    expect(AGENT_PUBLISHABLE_STATUSES).toEqual(['in_review', 'approved', 'forge_ready']);
+  });
+
+  it('refuses a missing post, a live page, an interview, and a draft with a hint to send it to review', () => {
+    expect(publishRefusal('x', null).status).toBe(404);
+    expect(parse(publishRefusal('p1', post({ Live: true }))).body.error).toMatch(/live/);
+    expect(parse(publishRefusal('p1', post({ type: 'interview', publishTarget: 'interview' }))).status).toBe(409);
+    const draft = parse(publishRefusal('p1', post({ contentStatus: 'drafting' })));
+    expect(draft.status).toBe(409);
+    expect(draft.body.error).toMatch(/Send it to review first/);
+    expect(publishRefusal('p1', post())).toBeNull();
+    expect(publishRefusal('p1', post({ contentStatus: 'approved' }))).toBeNull();
+  });
+});
+
+describe('the readiness check', () => {
+  it('answers both gate reports and writes nothing', async () => {
+    gate.image = false;
+    const { publishing, store } = setup();
+    const res = parse(await publishing.readiness(request()));
+    expect(res.status).toBe(200);
+    expect(res.body.ready).toBe(false);
+    expect(res.body.imageReadiness.issues).toEqual(['Needs a cover image']);
+    expect(store.patchDoc).not.toHaveBeenCalled();
+  });
+
+  it('answers 404 for a post that is not there', async () => {
+    const { publishing } = setup(null);
+    expect((await publishing.readiness(request())).status).toBe(404);
+  });
+});
+
+describe('scheduling', () => {
+  it('approves the post and sets the date through the schedule route, as the agent', async () => {
+    const { publishing, store } = setup();
+    const res = parse(await publishing.schedule(request({ body: { scheduledPublishDate: '2026-12-20T15:00:00.000Z' } }), context, AUTH));
+    expect(res.status).toBe(200);
+    expect(store.patchDoc).toHaveBeenCalledWith(
+      'content',
+      'p1',
+      expect.objectContaining({
+        contentStatus: 'approved',
+        Live: false,
+        scheduledPublishDate: '2026-12-20T15:00:00.000Z',
+        updatedBy: expect.stringContaining('claude (agent)'),
+      }),
+    );
+  });
+
+  it('refuses a post the gates would refuse, with the reports, and leaves its status alone', async () => {
+    gate.quality = false;
+    const { publishing, store } = setup();
+    const res = parse(await publishing.schedule(request({ body: { scheduledPublishDate: '2026-12-20T15:00:00.000Z' } }), context, AUTH));
+    expect(res.status).toBe(409);
+    expect(res.body.contentQuality.issues).toEqual(['Needs 650 words']);
+    expect(store.patchDoc).not.toHaveBeenCalled();
+  });
+
+  it('refuses a date in the past and writes nothing', async () => {
+    const { publishing, store } = setup();
+    const res = await publishing.schedule(request({ body: { scheduledPublishDate: '2026-12-01T15:00:00.000Z' } }), context, AUTH);
+    expect(res.status).toBe(400);
+    expect(store.patchDoc).not.toHaveBeenCalled();
+  });
+
+  it('refuses a draft and writes nothing', async () => {
+    const { publishing, store } = setup(post({ contentStatus: 'drafting' }));
+    const res = await publishing.schedule(request({ body: { scheduledPublishDate: '2026-12-20T15:00:00.000Z' } }), context, AUTH);
+    expect(res.status).toBe(409);
+    expect(store.patchDoc).not.toHaveBeenCalled();
+  });
+
+  it('unschedules a blog post by clearing only its date', async () => {
+    const { publishing, store } = setup(post({ contentStatus: 'approved', scheduledPublishDate: '2026-12-20T15:00:00.000Z' }));
+    const res = await publishing.unschedule(request(), context, AUTH);
+    expect(res.status).toBe(200);
+    const [, , patch] = store.patchDoc.mock.calls[0];
+    expect(patch.scheduledPublishDate).toBeNull();
+    expect(patch).not.toHaveProperty('contentStatus');
+  });
+
+  it('will not unschedule an interview', async () => {
+    const { publishing, store } = setup(post({ type: 'interview', publishTarget: 'interview', scheduledPublishDate: '2026-12-20T15:00:00.000Z' }));
+    expect((await publishing.unschedule(request(), context, AUTH)).status).toBe(409);
+    expect(store.patchDoc).not.toHaveBeenCalled();
+  });
+});
+
+describe('publishing now', () => {
+  it('approves the post, then runs the pipeline the timer runs, with no bypass flag', async () => {
+    const { publishing, processPublish, store } = setup();
+    const res = parse(await publishing.publish(request(), context, AUTH));
+    expect(store.patchDoc).toHaveBeenCalledWith('content', 'p1', expect.objectContaining({ contentStatus: 'approved', scheduledPublishDate: null }));
+    expect(processPublish).toHaveBeenCalledWith('p1', {
+      user: AUTH.user,
+      markLive: true,
+      createSlugPageTrigger: true,
+      addToCurated: true,
+    });
+    const params = processPublish.mock.calls[0][1];
+    expect(Object.keys(params).some((key) => /bypass|skip|force/i.test(key))).toBe(false);
+    expect(res).toEqual({
+      status: 200,
+      body: { published: true, contentId: 'p1', slug: 'private-link', publicUrl: 'https://example.test/blog/private-link' },
+    });
+  });
+
+  it('never reaches the pipeline for a post the gates would refuse', async () => {
+    gate.image = false;
+    const { publishing, processPublish, store } = setup();
+    expect((await publishing.publish(request(), context, AUTH)).status).toBe(409);
+    expect(processPublish).not.toHaveBeenCalled();
+    expect(store.patchDoc).not.toHaveBeenCalled();
+  });
+
+  it('never reaches the pipeline for a live page', async () => {
+    const { publishing, processPublish } = setup(post({ Live: true }));
+    expect((await publishing.publish(request(), context, AUTH)).status).toBe(409);
+    expect(processPublish).not.toHaveBeenCalled();
+  });
+
+  it('passes on a pipeline refusal, saying the post was approved', () => {
+    const res = parse(publishAnswer('p1', { error: 'Image gate failed', imageReadiness: { ready: false } }));
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({ error: 'Image gate failed', approved: true, imageReadiness: { ready: false } });
+  });
+
+  it('passes on a lost race as a conflict to read again', () => {
+    expect(publishAnswer('p1', { skipped: true, reason: 'already published' }).status).toBe(409);
+  });
+
+  it('passes on a warning with a success', () => {
+    expect(parse(publishAnswer('p1', { slug: 's', warning: 'Cover trigger queued late' })).body.warning).toBe('Cover trigger queued late');
+  });
+});
+
+describe('the calendar', () => {
+  it('reads a week back and sixty days ahead by default, bounded at one hundred and eighty', () => {
+    expect(calendarDays(new URLSearchParams())).toBe(CALENDAR_DAYS_DEFAULT);
+    expect(calendarDays(new URLSearchParams({ days: '0' }))).toBe(CALENDAR_DAYS_DEFAULT);
+    expect(calendarDays(new URLSearchParams({ days: 'soon' }))).toBe(CALENDAR_DAYS_DEFAULT);
+    expect(calendarDays(new URLSearchParams({ days: '14' }))).toBe(14);
+    expect(calendarDays(new URLSearchParams({ days: '9999' }))).toBe(CALENDAR_DAYS_MAX);
+  });
+
+  it('answers the window, the scheduled and live posts, and the posts waiting for a date, in UTC', async () => {
+    const { publishing, store } = setup();
+    store.queryDocs.mockImplementation(async (_container, sql) =>
+      sql.includes('ARRAY_CONTAINS(@statuses')
+        ? [{ id: 'w1', Title: 'Waiting', contentStatus: 'approved', updatedAt: '2026-12-10T00:00:00.000Z' }]
+        : [],
+    );
+    const res = parse(await publishing.calendar(request({ query: { days: '14' } })));
+    expect(res.status).toBe(200);
+    expect(res.body.from).toBe('2026-12-06T12:00:00.000Z');
+    expect(res.body.to).toBe('2026-12-27T12:00:00.000Z');
+    expect(res.body.timeZone).toBe('UTC');
+    expect(res.body.waitingForADate).toEqual([
+      { id: 'w1', title: 'Waiting', contentStatus: 'approved', updatedAt: '2026-12-10T00:00:00.000Z' },
+    ]);
+    expect(store.patchDoc).not.toHaveBeenCalled();
+  });
+});

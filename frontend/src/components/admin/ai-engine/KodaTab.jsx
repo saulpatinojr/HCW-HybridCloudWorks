@@ -249,7 +249,7 @@ function CapabilitiesCard({ data, busyIds, onToggle, words }) {
         What {words.name} may do. Each switch is a group of endpoints (the addresses an agent
         calls). {startingSwitches(words, data.capabilities)}{' '}
         {words.writesDrafts
-          ? `Deleting and publishing are not on this list and have no endpoint: a draft ${words.name} sends to review is published by a person, on the Review board, as every other draft is.`
+          ? `Deleting is not on this list and has no endpoint. Putting posts on the calendar and publishing start off; while they are off, a draft ${words.name} sends to review is published by a person, on the Review board, as every other draft is.`
           : `Deleting is not on this list and has no endpoint, whatever is switched on.`}
       </CardHeading>
       <CardContent className="divide-y pt-0">
@@ -450,8 +450,8 @@ function Intro({ words, catalogue }) {
       <span>
         Koda is the content agent that drafts and reviews posts for the series. It signs in with the
         key on this card. It works on the Drafts stage, the published reads and the admin sections
-        switched on in the card below; it cannot publish or delete, and it reaches nothing switched
-        off.
+        switched on in the card below; it cannot delete, it publishes nothing unless you turn that switch
+        on, and it reaches nothing switched off.
       </span>
     );
   }

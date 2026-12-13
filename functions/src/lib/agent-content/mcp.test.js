@@ -72,10 +72,16 @@ describe('agent-content MCP: the tools match the v1 routes', () => {
     );
   });
 
-  it('offers no tool that publishes, schedules or deletes', () => {
+  it('offers no tool that deletes; scheduling and publishing sit behind their own switches', () => {
     for (const tool of TOOLS) {
-      expect(tool.name).not.toMatch(/publish(?!ed)|schedule|delete|remove|unpublish/);
+      expect(tool.name).not.toMatch(/delete|remove|unpublish/);
     }
+    const gated = TOOLS.filter((tool) => /publish(?!ed)|schedule/.test(tool.name));
+    expect(gated.map((tool) => [tool.name, tool.capability])).toEqual([
+      ['schedule_post', 'calendar.schedule'],
+      ['unschedule_post', 'calendar.schedule'],
+      ['publish_post', 'posts.publish'],
+    ]);
   });
 
   it('offers the Claude Publisher key its starting tools: status and the draft reads and writes', () => {
@@ -87,12 +93,19 @@ describe('agent-content MCP: the tools match the v1 routes', () => {
       'create_draft',
       'create_draft_from_markdown',
       'save_draft',
+      'get_writing_guide',
+      'check_readiness',
     ]);
+  });
+
+  it('adds the calendar and publish tools only when the owner turns those switches on', () => {
+    const names = toolsFor(claudeAuth({ 'calendar.schedule': true, 'posts.publish': true }).record).map((tool) => tool.name);
+    expect(names).toEqual(expect.arrayContaining(['list_calendar', 'schedule_post', 'unschedule_post', 'publish_post']));
   });
 
   it('follows the switches on the record: a switch turned off removes its tools', () => {
     const names = toolsFor(claudeAuth({ 'drafts.write': false }).record).map((tool) => tool.name);
-    expect(names).toEqual(['get_status', 'list_drafts', 'get_draft']);
+    expect(names).toEqual(['get_status', 'list_drafts', 'get_draft', 'get_writing_guide', 'check_readiness']);
   });
 });
 

@@ -3,7 +3,9 @@
  * an MCP server for Claude (ADR 0049), and the Koda tab's one admin route
  * (ADR 0037). Registration only; semantics in
  * lib/agent-content/handlers.js (the agent routes, which are the Drafts
- * routes and the public reads behind the key guard) and
+ * routes and the public reads behind the key guard, and since ADR 0050 the
+ * calendar and publish routes, which call the Calendar's schedule routes and
+ * processPublishContent behind their own switches) and
  * lib/agent-content/admin-handlers.js (the key's lifecycle).
  *
  * Two guards. The /api/agent-content/v1/* routes and /api/agent-content/mcp
@@ -32,12 +34,27 @@ import {
   upsertDoc,
 } from '../lib/cosmos-client.js';
 import { createDashboardStatsMaintainer } from '../lib/triggers/dashboard-stats.js';
+import { createPublishHandlers } from '../lib/cms/publish.js';
+import { createDefaultInlineImageRehoster } from '../lib/cms/inline-images-default.js';
 import { getAgentContentGuard } from '../lib/agent-content/guard.js';
 import { createAgentContentHandlers } from '../lib/agent-content/handlers.js';
 import { createAgentContentAdminHandlers } from '../lib/agent-content/admin-handlers.js';
 import { API_BASE_PATH } from '../lib/agent-content/keys.js';
 import { MCP_PATH, createAgentContentMcp } from '../lib/agent-content/mcp.js';
 import { writeDenialAudit } from '../lib/auth/denial-audit.js';
+
+// The publish pipeline the publish route builds (publish-http.js), for the
+// `posts.publish` switch (ADR 0050). Only processPublishContent is used, so
+// its guard is never asked; the one given refuses, so it could not open the
+// batch route even if it were.
+const refuseAll = { requireRole: async () => ({ error: { status: 403, body: 'Forbidden' } }) };
+const publishPipeline = (context) =>
+  createPublishHandlers({
+    guard: refuseAll,
+    store: { queryDocs, readDoc, upsertDoc, patchDoc },
+    inlineImages: createDefaultInlineImageRehoster(context),
+    log: context,
+  }).processPublishContent;
 
 // The same store, counters and log the Drafts routes compose (drafts-http.js),
 // so a draft Koda writes is written exactly as one typed on the page. The MCP
@@ -48,6 +65,7 @@ const agentOver = (guard, context) =>
     guard,
     store: { queryDocs, readDoc, createDoc, patchDoc, deleteDocIfMatch, upsertDoc },
     publicStore: { queryDocs, readDoc },
+    processPublish: (contentId, params) => publishPipeline(context)(contentId, params),
     onContentDeleted: (contentId) =>
       createDashboardStatsMaintainer({
         store: { readDoc, upsertDoc, replaceDocIfMatch, deleteDoc, patchDoc },
@@ -81,6 +99,12 @@ export const AGENT_CONTENT_ROUTES = Object.freeze([
   ['agentContentDraftBackToDrafts', 'drafts/{id}/back-to-drafts', { POST: 'backToDrafts' }],
   ['agentContentPublished', 'published', { GET: 'listPublished' }],
   ['agentContentPublishedItem', 'published/{slugOrId}', { GET: 'getPublished' }],
+  ['agentContentWritingGuide', 'writing-guide', { GET: 'writingGuide' }],
+  ['agentContentReadiness', 'content/{id}/readiness', { GET: 'checkReadiness' }],
+  ['agentContentCalendar', 'calendar', { GET: 'readCalendar' }],
+  ['agentContentSchedule', 'content/{id}/schedule', { POST: 'schedulePost' }],
+  ['agentContentUnschedule', 'content/{id}/unschedule', { POST: 'unschedulePost' }],
+  ['agentContentPublish', 'content/{id}/publish', { POST: 'publishPost' }],
 ]);
 
 for (const [name, path, methods] of AGENT_CONTENT_ROUTES) {

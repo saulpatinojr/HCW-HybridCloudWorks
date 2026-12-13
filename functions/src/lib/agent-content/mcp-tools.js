@@ -31,6 +31,10 @@ const FIELDS_SCHEMA = Object.freeze({
 
 const ID = Object.freeze({ type: 'string', description: 'The draft id, from list_drafts or create_draft.' });
 const ETAG = Object.freeze({ type: 'string', description: 'The etag from the latest read of this draft.' });
+const CONTENT_ID = Object.freeze({
+  type: 'string',
+  description: 'The post id: a draft id, or an id from list_calendar.',
+});
 
 const objectSchema = (properties = {}, required = []) =>
   Object.freeze({ type: 'object', properties, ...(required.length ? { required } : {}), additionalProperties: false });
@@ -160,6 +164,88 @@ export const TOOLS = Object.freeze([
     inputSchema: objectSchema({ slugOrId: { type: 'string' } }, ['slugOrId']),
     toRequest: ({ slugOrId }) => ({ params: { slugOrId } }),
   },
+  {
+    name: 'get_writing_guide',
+    title: 'How to write for the site',
+    action: 'writingGuide',
+    method: 'GET',
+    capability: null,
+    readOnly: true,
+    description:
+      "The owner's voice, the layouts to rotate through, the content blocks and their exact syntax, and the rules the site checks. Read it before drafting or rewriting any post.",
+    inputSchema: objectSchema(),
+    toRequest: () => ({}),
+  },
+  {
+    name: 'check_readiness',
+    title: 'Check a post against the publish checks',
+    action: 'checkReadiness',
+    method: 'GET',
+    capability: 'drafts.read',
+    readOnly: true,
+    description:
+      'Runs the quality and image checks the site runs at publish time and returns both reports with every issue. Changes nothing.',
+    inputSchema: objectSchema({ id: CONTENT_ID }, ['id']),
+    toRequest: ({ id }) => ({ params: { id } }),
+  },
+  {
+    name: 'list_calendar',
+    title: 'Read the content calendar',
+    action: 'readCalendar',
+    method: 'GET',
+    capability: 'calendar.schedule',
+    readOnly: true,
+    description:
+      'Posts scheduled to publish, posts that went live in the last week, and posts that are approved or in review with no date yet. Times are UTC.',
+    inputSchema: objectSchema({
+      days: { type: 'string', description: 'How many days ahead to read, 1 to 180. Default 60.' },
+    }),
+    toRequest: ({ days }) => ({ query: days ? { days } : {} }),
+  },
+  {
+    name: 'schedule_post',
+    title: 'Put a post on the content calendar',
+    action: 'schedulePost',
+    method: 'POST',
+    capability: 'calendar.schedule',
+    readOnly: false,
+    description:
+      'Approves a post that is In Review, Approved or Forge ready and passes every publish check, and sets when the site publishes it. Only when the owner asks; confirm the date and time with them first.',
+    inputSchema: objectSchema(
+      {
+        id: CONTENT_ID,
+        scheduledPublishDate: {
+          type: 'string',
+          description: 'When to publish, as an ISO 8601 date and time with its offset, in the future.',
+        },
+      },
+      ['id', 'scheduledPublishDate'],
+    ),
+    toRequest: ({ id, scheduledPublishDate }) => ({ params: { id }, body: { scheduledPublishDate } }),
+  },
+  {
+    name: 'unschedule_post',
+    title: 'Take a post off the content calendar',
+    action: 'unschedulePost',
+    method: 'POST',
+    capability: 'calendar.schedule',
+    readOnly: false,
+    description: 'Clears a post\'s publish date. Its status stays, so it waits for a new date.',
+    inputSchema: objectSchema({ id: CONTENT_ID }, ['id']),
+    toRequest: ({ id }) => ({ params: { id }, body: {} }),
+  },
+  {
+    name: 'publish_post',
+    title: 'Publish a post now',
+    action: 'publishPost',
+    method: 'POST',
+    capability: 'posts.publish',
+    readOnly: false,
+    description:
+      'Publishes a post that is In Review, Approved or Forge ready, through every check the site runs for a person; none can be skipped. Only when the owner asks you to in the conversation. Answers with the public address.',
+    inputSchema: objectSchema({ id: CONTENT_ID }, ['id']),
+    toRequest: ({ id }) => ({ params: { id }, body: {} }),
+  },
 ]);
 
 export const TOOL_BY_NAME = new Map(TOOLS.map((tool) => [tool.name, tool]));
@@ -210,18 +296,18 @@ export function argumentProblem(tool, args) {
 /**
  * The request a route handler reads, built from a tool call: the caller's
  * own headers (the user agent the audit row records), the path parameters,
- * and the body as `json()`, with its true Content-Length so the routes' size
+ * the query string a GET route reads, and the body as `json()`, with its true Content-Length so the routes' size
  * limits read it as they read any request. No stream, so the bounded reader
  * takes the `json()` path (bounded-body.js).
  */
-export function toolRequest(original, method, { params = {}, body } = {}) {
+export function toolRequest(original, method, { params = {}, query = {}, body } = {}) {
   const text = body === undefined ? '' : JSON.stringify(body);
   const length = String(Buffer.byteLength(text, 'utf8'));
   return {
     method,
     url: original?.url || '',
     params,
-    query: new URLSearchParams(),
+    query: new URLSearchParams(Object.entries(query).map(([key, value]) => [key, String(value)])),
     headers: {
       get(name) {
         const key = String(name).toLowerCase();

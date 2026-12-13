@@ -28,6 +28,11 @@ is:
   the owner chooses **API key**, pastes the key and picks the header
   (`authorization`, `x-api-key` or `x-auth-token`).
 
+Amended 2026-12-13: [ADR 0050](0050-agent-keys-schedule-and-publish.md) adds
+six tools (writing guide, readiness, calendar, schedule, unschedule, publish),
+so there are sixteen; the calendar and publish tools are listed only when their
+switches, off by default, are on. There is still no delete tool.
+
 ## Purpose and decision drivers
 
 - Claude can draft on the site the way Koda does, with the Claude Publisher
