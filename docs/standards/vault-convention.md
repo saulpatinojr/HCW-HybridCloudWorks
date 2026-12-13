@@ -1,0 +1,289 @@
+# Vault convention: folders, names, tags and who writes what
+
+The HCW Obsidian vault is the owner's folder of notes on their own computer.
+Obsidian is the note app that opens it. Several programs put files into that
+vault, and until now each one named its files its own way. Generated
+references, for example, got a title cut off at 60 characters followed by a
+40-character code. This page is the one rule set they all follow from now on,
+and the list of every program that writes or shapes a vault file (the
+**creator registry**).
+
+It was written for [#2177](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2177).
+That issue is a foundation step only. **Nothing here renames or moves a file
+that already exists.** Existing files are tidied later, in their own approved
+step.
+
+The rules are code as well as words:
+[`obsidian-plugin/src/vault-convention.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/vault-convention.js)
+holds them, and the plugin, the idea scripts and the server's tests import
+that one file instead of keeping their own copy. If this page and that file
+ever disagree, the file is what runs; fix whichever is wrong.
+
+## The rule in one line
+
+**The file name is for a person. The identity is in the properties.**
+
+Properties are the `key: value` lines at the top of a note between two `---`
+lines (Obsidian's name for what other tools call front matter). A program finds
+a note by its `hcw_id` property, never by its file name, so the file name can
+be whatever a person would call it.
+
+- **Folders say what a file is for.**
+- **Tags say what it is about.**
+- **Properties say what it is and what state it is in.**
+
+## Folders
+
+| Folder | What goes in it | Written by |
+|---|---|---|
+| `Ideas/` | Idea notes, one idea per note | The owner, with the [idea notes runbook](../runbooks/obsidian-idea-notes.md) |
+| `Drafts/` | Article drafts ready to upload on Admin → Drafts | The promotion script |
+| `Speaking/` | Talk notes | The owner |
+| `Hermes/Inbox/`, `Hermes/<Project>/` | Hermes's agent work | Hermes's own local skill |
+| `Reference/<Source>/<YYYY-MM>/` | Copies of site content for reading and linking | The Second Brain plugin |
+| `Reference/<Source>/Undated/` | The same, when the source has no trustworthy date | The Second Brain plugin |
+| `HCW/Notes/` | Notes enrolled in two-way sync with the site | The Second Brain plugin (unchanged until a separate decision) |
+| `HCW/Conflicts/` | Recovery copies made when two edits collide | The Second Brain plugin (unchanged) |
+
+Private outreach material has no folder here on purpose. It stays outside
+every automated creator.
+
+`HCW/Site/` is where the plugin put references before this convention. The
+references already there stay where they are (see "Normal sync never mass
+renames" below).
+
+### Source folders under `Reference/`
+
+Each Second Brain source (a database container on the site that the brain is
+allowed to read, listed in `SOURCES` in
+[`functions/src/lib/brain/sources.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/sources.js))
+has one person-readable folder name. A test,
+[`vault-registry.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/vault-registry.test.js),
+fails when a source is added or removed without this table, the code's
+`SOURCE_LABELS` and the registry changing with it.
+
+| Source container | Folder | What it holds |
+|---|---|---|
+| `content` | Site content | Articles and pages from the content pipeline |
+| `frameworks` | Frameworks | Framework pages |
+| `designs` | Designs | Design pages |
+| `newsletters` | Newsletters | Newsletter issues |
+| `social_posts` | Social posts | Social posts (their caption is their text) |
+| `recordings` | Recordings | Stored recordings that have text |
+| `podcast_transcripts` | Transcripts | Transcripts |
+
+## File names
+
+A file name is a plain statement or question, in sentence case, of about 70
+characters or less.
+
+- **No** date, hash, id, status, series number or `blog-` prefix, unless the
+  order itself is the point (a numbered series a person reads in order).
+- The full title, slug, status, dates and series position go in the
+  properties.
+- A long title is cut at the last clause break (a full stop, colon, semicolon,
+  dash or comma) that keeps at least 40% of the room, otherwise at the last
+  space. It is cut inside a word only when there is no space at all (one very
+  long word, or a script written without spaces).
+- Characters that Windows, macOS or an Obsidian link cannot hold are replaced:
+  a colon becomes ` - `, a slash or bar becomes `-`, a double quote becomes a
+  single quote, and `? * < > # ^ [ ]` are dropped. A name never ends in a dot
+  or a space, never starts with a dot, and is never a Windows device name
+  (`CON`, `NUL`, `COM1` and so on). Titles in any language are kept as they
+  are.
+- An empty title becomes `Untitled`.
+
+Agent work: `Hermes/Inbox/<Plain title>.md` or `Hermes/<Project>/<Plain title>.md`.
+
+Generated references: `Reference/<Source>/<YYYY-MM>/<Short title>.md`, or
+`Reference/<Source>/Undated/<Short title>.md`.
+
+### Month folders
+
+The month is the date the thing was **made or published**, which does not
+change. It is never the date it was last edited (`updatedAt`), because then an
+old article edited today would move into this month's folder. A missing or
+unreadable date goes to `Undated`.
+
+### When two names clash
+
+No hash is ever added. In order:
+
+1. The source and month folders already keep most titles apart.
+2. Then a fact a person knows: the day (`(14 Mar)`), then the status
+   (`(published)`).
+3. Then a small number: `(2)`, `(3)`.
+
+Names are compared without regard to upper and lower case, because Windows
+and macOS treat `Note.md` and `note.md` as the same file. A path is worked out
+**once**, when the note is first written, and pinned in the plugin's saved
+state. A program never overwrites or takes over a note a person made. If the
+site's title changes later, the `title` property changes and the file name
+stays.
+
+## Tags
+
+Only `topic/` tags, in the `tags` property, lower case with hyphens. The list
+is the code's `TOPIC_TAGS`:
+
+```text
+topic/azure  topic/aws  topic/gcp  topic/hybrid-cloud  topic/agents
+topic/ai  topic/kubernetes  topic/docker  topic/devops  topic/security
+topic/finops  topic/data  topic/speaking  topic/mission-control
+```
+
+- At most three on a generated reference, five on a human or Hermes note.
+- **No tag is better than a guessed tag.** A tag from the site becomes a topic
+  tag only through the alias list (`TAG_ALIASES`). Today that list holds only
+  each topic's own words (`Azure`, `hybrid cloud`, `hybrid-cloud`). Anything
+  else is reported as unmapped in the preview report, and left off.
+- Status, source, date, id, people, companies and events are not tags.
+- No creator or agent adds a new tag on its own. Adding one is an owner
+  decision, made in `TOPIC_TAGS` and this list together.
+
+## Properties of a generated reference
+
+| Property | What it holds |
+|---|---|
+| `title` | The full title from the site |
+| `tags` | Topic tags only, at most three |
+| `hcw_id` | The reference's identity: the server's `sourceKey` for the source and record. Never in the file name |
+| `hcw_type` | `reference` |
+| `hcw_source_label` | The source's folder name, for example `Site content` |
+| `hcw_source` | The admin link it came from |
+| `hcw_status` | The site's status, when it has one |
+| `hcw_dated` | The stable date the month folder came from, or empty |
+| `hcw_updated` | When the site last changed it (shown, never used for the folder) |
+| `hcw_reference_truncated` | `true` when the site's text was longer than the part kept |
+| `hcw_convention` | The convention version that chose the path (`CONVENTION_VERSION`) |
+
+## What a reference note says
+
+1. **What this is:** the site's summary, or the first clean paragraph of the
+   text.
+2. **Where it came from:** `Source: [Site content](link) · 2026-03-14`.
+3. **Source notes:** the rest of the text, as Markdown.
+
+Raw structured data (JSON, the format programs use to store records) never
+opens a note, and by default is left out of it, with a line saying so and
+pointing at the source link. A "Why it matters" section is never written by a
+program; it waits until someone has actually assessed the piece. Nothing is
+invented.
+
+The [samples folder](vault-samples/README.md) shows a reference
+from each kind of source text, an idea note, a draft and a Hermes note, all
+with made-up data.
+
+## Normal sync never mass renames
+
+The plugin records the path of every reference it has written
+(`state.references[id].path` in
+[`references.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/references.js)) and keeps using it.
+The new path rule only applies to a reference the plugin has never written. A
+format change is therefore never a rename: existing files move only in the
+later, separately approved clean-up, which reads the preview report
+(`previewReport` in the convention code) first: where each file would go, the
+name clashes, the undated items, the unmapped tags and anything blocked.
+
+## The creator registry
+
+Re-checked against the code on 2026-12-13. "Writer" means it puts files in the
+vault; "shaper" means it decides what goes into a file without writing it.
+
+| Creator | Role | Code or skill | Folder | Identity | Sample | Tests |
+|---|---|---|---|---|---|---|
+| Second Brain references | Writer | [`references.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/references.js), path today from `notePath` in [`notes.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/notes.js), text from `encodeNote` in [`note-format.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/note-format.js), written by [`vault-files.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/vault-files.js) | Today `HCW/Site/<title>--<hcw_id>.md`; new references `Reference/<Source>/<YYYY-MM>/` once the plugin change lands | `hcw_id` (`sourceKey`) | `reference-*.md` | `engine.test.mjs`, `vault-convention.test.mjs` |
+| Enrolled notes | Writer | `enroll()` and `apply()` in [`engine.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/engine.js), the picker in [`main.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/main.js) | `HCW/Notes/<title>--<id>.md`, unchanged | `hcw_id` (a random id given at enrolment) | none (unchanged) | `engine.test.mjs`; `vault-convention.test.mjs` pins the path |
+| Recovery copies | Writer | `preserve()` in [`engine.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/engine.js) | `HCW/Conflicts/Recovery- <title>--<id>.md`, unchanged | `hcw_id`, and the original's id in `hcw_links` | none (unchanged) | `engine.test.mjs`; `vault-convention.test.mjs` pins the path |
+| Idea promotion | Writer | [`promote-idea.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/promote-idea.mjs), `planPromotion` in [`idea-notes.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/idea-notes.mjs), folder check in [`promote-paths.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/promote-paths.mjs) | `Drafts/`, today as `blog-<name>.md` | `title` (the Drafts upload makes the draft id from it) | `draft-from-idea.md` | `idea-notes.test.mjs`, `idea-promotion.test.js` |
+| Idea notes | Person | The owner, with the template and checker in the [idea notes runbook](../runbooks/obsidian-idea-notes.md) and [`check-idea-notes.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/check-idea-notes.mjs) | `Ideas/` | `title` | `idea-note.md` | `idea-notes.test.mjs` |
+| Brain reference shape | Shaper | `referenceOf` and `SOURCES` in [`sources.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/sources.js); the index job in [`indexing.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/indexing.js); the references route, `syncReferences` in [`handler-actions.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/handler-actions.js) | none | `sourceKey(container, id)` in [`model.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/model.js) | none | `brain.test.js`, `indexing.test.js`, `vault-registry.test.js` |
+| Hermes vault skill | External | Hermes's local skill, outside this repository; updated separately, not here | `Hermes/Inbox/`, `Hermes/<Project>/` | Its own properties (not read here) | `hermes-inbox-note.md` | none in this repository |
+
+### Checked and found not to be creators
+
+These read or store content that ends up in references, but write nothing into
+the vault themselves:
+
+- **The content and agent draft pipeline** (Drafts, the Agent Content API):
+  stores drafts on the site. They reach the vault only as references, through
+  the brain.
+- **Newsletters, social posts, frameworks, designs, recordings and
+  transcripts:** brain sources (the table above), not writers.
+- **The Doc Vault** (the admin portal's private document store, a different
+  thing from the Obsidian vault): its [runbook](../runbooks/doc-vault.md) says
+  nothing is exported to Obsidian yet. An export would be a new creator and
+  goes through the gate below first.
+- **[`.claude/CLAUDE.md`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/.claude/CLAUDE.md):** points at the idea
+  notes runbook; writes nothing.
+
+### Not verified
+
+- Files already in the owner's vault that none of the creators above would
+  produce. Their origin is not guessed; the later clean-up lists them for the
+  owner instead of assigning them a creator.
+
+## The new-creator gate
+
+Anything new that would put a file in the vault (a new brain source, a script,
+an export, a template, an agent action, a "save to vault" button) needs all of
+these before it ships, in the same pull request:
+
+1. A row in the registry above, and an entry in `CREATORS` in the convention
+   code.
+2. A purpose folder from the folders table (or an owner decision adding one).
+3. A readable sample note in the [samples folder](vault-samples/README.md), with made-up data.
+4. Its clash behaviour, using `referencePath` or the same rules.
+5. Tests.
+
+A new brain source cannot skip this: `vault-registry.test.js` fails until
+`SOURCE_LABELS`, the registry and the source table above all have it.
+
+## Known differences from the defaults, with the evidence
+
+The issue asked for anything the code shows cannot work as written to be
+flagged rather than quietly changed. These are the ones found:
+
+1. **References live in `HCW/Site/` today, not `Reference/`.** New references
+   will go to `Reference/`; existing ones stay pinned in `HCW/Site/` until the
+   clean-up. For that time there are two places. The other option is to keep
+   `HCW/Site/` as the root for references, which avoids the split but keeps a
+   folder name that does not say what it holds. Recommended: `Reference/`, as
+   the issue says.
+2. **The server sends no stable date yet.** `referenceOf` sends `updatedAt:
+   doc.updatedAt || doc['Created At']`, which changes on every edit. A separate
+   `datedAt` is added on the server first. Until that server change is
+   deployed, the plugin must not file new references as `Undated` just because
+   the field is missing (they would be pinned there for good). It keeps the old
+   path until the server says it sends `datedAt`.
+3. **The `blog-` prefix is not needed by the Drafts upload.** The upload
+   (`useMarkdownDrafts.js` sending to `drafts-markdown.js`) only shows the file
+   name and reads the text; the draft id comes from the title. `blog-` is
+   required only by `REPO_DRAFT_PATH_PATTERN` in
+   [`repo-draft.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/cms/repo-draft.js), the old
+   repository import, which the upload does not use. So the promotion script
+   can write plain names.
+4. **A draft's `tags` are site tags, not vault topic tags.** The draft reader
+   passes `tags` to the site as they are. Writing `topic/finops` in a draft
+   would put that text on the site. The promotion change must decide how the
+   two map; it is flagged there, not settled here.
+5. **Site tags are free text** (`tags`, `Tags` or `keyTopics`, up to 30). No
+   verified alias list exists yet, so only exact topic words map.
+6. **A dialogue transcript can only be prose once the server cleans it.** The
+   plugin cannot tell a cleaned transcript from raw data reliably, so the
+   server marks a body that is still raw (`bodyFormat: "raw"`), and the note
+   leaves it out.
+
+## Where the remaining work is
+
+#2177 is delivered in four pull requests. This page and the convention code
+are the first. The others, in order:
+
+- **Server:** `referenceOf` adds `datedAt` (with the field chosen for each
+  source written down) and `bodyFormat`, and turns dialogue transcripts into
+  Markdown. Contract tests for each source.
+- **Plugin:** new references use `referencePath` and `encodeReference`; pinned
+  paths, enrolled notes and recovery copies are shown unchanged.
+- **Scripts and documents:** plain draft names; the idea checker warns on
+  hash, date and prefix names and on tags not on the list; the runbook,
+  template and `.claude/CLAUDE.md` point here.

@@ -1,0 +1,333 @@
+// The vault convention's rules (src/vault-convention.js), the sample notes
+// that show them, and proof that enrolled notes and recovery copies keep the
+// paths they have today. Every title and body here is made up.
+//
+// To rewrite the generated samples after a deliberate rule change:
+//   UPDATE_SAMPLES=1 node --test test/vault-convention.test.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile, writeFile } from "node:fs/promises";
+import {
+  CREATORS,
+  SOURCE_LABELS,
+  TOPIC_TAGS,
+  encodeReference,
+  frontMatterOf,
+  hermesPath,
+  humanName,
+  monthFolder,
+  nameProblems,
+  opensWithRawData,
+  previewReport,
+  referencePath,
+  referenceProblems,
+  safeName,
+  shortTitle,
+  topicTagsOf,
+} from "../src/vault-convention.js";
+import { notePath } from "../src/notes.js";
+
+const ref = (over = {}) => ({
+  id: "ref_0123456789abcdef0123456789abcdef01234567",
+  type: "reference",
+  source: { container: "content", id: "doc-1" },
+  title: "Why a landing zone comes before the first workload",
+  summary: "A short walk through the order of work in a new cloud estate.",
+  status: "published",
+  href: "/admin/editor/doc-1",
+  body: "Start with identity and networking.\n\nThen add the first workload.",
+  truncated: false,
+  tags: ["Azure", "hybrid cloud"],
+  datedAt: "2026-03-14T09:00:00.000Z",
+  updatedAt: "2026-11-02T10:00:00.000Z",
+  ...over,
+});
+
+// ------------------------------------------------------------ names
+
+test("short titles cut at a clause or word, never inside a word when a space exists", () => {
+  const long = "Running a small lab on spare hardware: what worked, what broke, and what it cost over a year";
+  const short = shortTitle(long);
+  assert.equal(short, "Running a small lab on spare hardware: what worked, what broke");
+  assert.ok(Array.from(short).length <= 70);
+  const noClause = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen";
+  const cut = shortTitle(noClause);
+  assert.ok(noClause.startsWith(cut) && noClause[cut.length] === " ", "cut falls on a space");
+  // One very long word has nowhere else to cut.
+  assert.equal(Array.from(shortTitle("x".repeat(100))).length, 70);
+});
+
+test("names hold no character Windows, macOS or an Obsidian link cannot", () => {
+  assert.equal(safeName('Azure: what "landing zone" means / why?'), "Azure - what 'landing zone' means - why");
+  assert.equal(safeName("Trailing dots and spaces... "), "Trailing dots and spaces");
+  assert.equal(safeName("..hidden"), "hidden");
+  assert.equal(safeName("CON"), "CON note");
+  assert.equal(safeName("Tabs\tand\nnew lines"), "Tabs and new lines");
+  assert.equal(safeName("A [[link]] #tag ^block"), "A link tag block");
+  assert.equal(humanName(""), "Untitled");
+  assert.equal(humanName("   ...   "), "Untitled");
+});
+
+test("non-English titles are kept as they are, and cut by characters not bytes", () => {
+  assert.equal(humanName("Résumé des réseaux hybrides"), "Résumé des réseaux hybrides");
+  const cjk = "混合云".repeat(30);
+  assert.equal(Array.from(humanName(cjk)).length, 70);
+  const emoji = "🚀 ".repeat(40);
+  assert.ok(!humanName(emoji).includes("�"));
+});
+
+test("names with a hash, id, date or blog- prefix are refused", () => {
+  assert.deepEqual(nameProblems("Why a landing zone comes first"), []);
+  assert.match(nameProblems("Why a landing zone--ref_0123456789abcdef0123")[0], /hash or id/);
+  assert.match(nameProblems("Note 3f2b1c9e-1d2a-4b3c-9d8e-0123456789ab")[0], /hash or id/);
+  assert.match(nameProblems("2026-03-14 Weekly notes")[0], /date/);
+  assert.match(nameProblems("blog-landing-zones")[0], /blog-/);
+  assert.match(nameProblems("")[0], /empty/);
+  assert.match(nameProblems("Ends with a dot.")[0], /dot or space/);
+  assert.deepEqual(nameProblems("2026-03 review", { orderMatters: true }), []);
+});
+
+// ------------------------------------------------------------ dates and folders
+
+test("month folders use the stable date and fall back to Undated", () => {
+  assert.equal(monthFolder("2026-03-14T09:00:00Z"), "2026-03");
+  assert.equal(monthFolder(null), "Undated");
+  assert.equal(monthFolder("not a date"), "Undated");
+  assert.equal(monthFolder("2026-13-01"), "Undated");
+  assert.equal(monthFolder(""), "Undated");
+});
+
+test("an old record edited today stays in the month it was made", () => {
+  const item = ref({ datedAt: "2025-06-01T00:00:00Z", updatedAt: "2026-12-13T00:00:00Z" });
+  assert.match(referencePath(item), /^Reference\/Site content\/2025-06\//);
+});
+
+test("every source has a folder, and an unknown source is a blocker, not a guess", () => {
+  for (const [container, label] of Object.entries(SOURCE_LABELS)) {
+    const path = referencePath(ref({ source: { container, id: "x" } }));
+    assert.ok(path.startsWith(`Reference/${label}/`));
+  }
+  assert.throws(() => referencePath(ref({ source: { container: "something_new", id: "x" } })), /no folder/);
+});
+
+test("a title cannot climb out of its purpose folder", () => {
+  const path = referencePath(ref({ title: "../../.obsidian/plugins/evil" }));
+  assert.equal(path.split("/").length, 4);
+  assert.ok(path.startsWith("Reference/Site content/2026-03/"));
+  assert.ok(!path.includes(".."));
+  assert.equal(hermesPath("Plan / outline", "../Secret"), "Hermes/Secret/Plan - outline.md");
+});
+
+// ------------------------------------------------------------ collisions
+
+test("identical titles are told apart by day, then status, then a number", () => {
+  const taken = [];
+  const take = (item) => {
+    const path = referencePath(item, taken);
+    taken.push(path);
+    return path;
+  };
+  const a = take(ref());
+  const b = take(ref({ id: "b" }));
+  const c = take(ref({ id: "c" }));
+  const d = take(ref({ id: "d" }));
+  const base = "Reference/Site content/2026-03/Why a landing zone comes before the first workload";
+  assert.deepEqual([a, b, c, d], [`${base}.md`, `${base} (14 Mar).md`, `${base} (published).md`, `${base} (2).md`]);
+});
+
+test("names that differ only in case are a collision", () => {
+  const first = referencePath(ref({ title: "Cloud costs" }));
+  const second = referencePath(ref({ title: "CLOUD COSTS", datedAt: null, status: "" }), [first.replace("2026-03", "Undated")]);
+  assert.equal(second, "Reference/Site content/Undated/CLOUD COSTS (2).md");
+});
+
+test("a note a person already has at that path is never taken over", () => {
+  const human = "Reference/Site content/2026-03/Why a landing zone comes before the first workload.md";
+  assert.notEqual(referencePath(ref(), [human]), human);
+});
+
+// ------------------------------------------------------------ tags
+
+test("only controlled topic tags are written, and the rest are reported", () => {
+  const { tags, unmapped } = topicTagsOf(["Azure", "#kubernetes", "AKS", "Some Event 2026", "topic/ai", "azure"]);
+  assert.deepEqual(tags, ["topic/azure", "topic/kubernetes", "topic/ai"]);
+  assert.deepEqual(unmapped, ["AKS", "Some Event 2026"]);
+  assert.equal(topicTagsOf(["aws", "gcp", "ai", "data"]).tags.length, 3);
+  for (const tag of TOPIC_TAGS) assert.match(tag, /^topic\/[a-z0-9]+(?:-[a-z0-9]+)*$/);
+});
+
+// ------------------------------------------------------------ body
+
+test("a reference opens with what it is, then its source, and invents nothing", () => {
+  const { properties, body } = encodeReference(ref());
+  assert.ok(body.startsWith("A short walk through"));
+  assert.match(body, /Source: \[Site content\]\(https:\/\/hybridcloudworks.com\/admin\/editor\/doc-1\) · 2026-03-14/);
+  assert.ok(!/why it matters/i.test(body));
+  assert.equal(properties.hcw_id, ref().id);
+  assert.deepEqual(referenceProblems(referencePath(ref()), properties, body), []);
+});
+
+test("structured data never opens a note and is left out by default", () => {
+  const raw = '[{"speaker":"Host","text":"Hello"}]';
+  assert.ok(opensWithRawData(raw));
+  assert.ok(!opensWithRawData("[[A linked note]] is prose"));
+  const { body } = encodeReference(ref({ summary: "", body: raw }));
+  assert.ok(!body.includes('"speaker"'));
+  assert.match(body, /^Source:/);
+  assert.match(body, /structured data/);
+  const marked = encodeReference(ref({ summary: "", bodyFormat: "raw", body: "speaker: text" })).body;
+  assert.ok(!marked.includes("speaker: text"));
+});
+
+test("the checker catches what a creator must not write", () => {
+  const good = encodeReference(ref());
+  const problems = referenceProblems("HCW/Site/Why a landing zone--ref_0123456789abcdef0123.md", { tags: ["Azure", "topic/a", "topic/b", "topic/c"] }, "{\"a\":1}");
+  assert.ok(problems.some((p) => /path is not/.test(p)));
+  assert.ok(problems.some((p) => /hcw_id/.test(p)));
+  assert.ok(problems.some((p) => /source property/.test(p)));
+  assert.ok(problems.some((p) => /more than 3 tags/.test(p)));
+  assert.ok(problems.some((p) => /"Azure" is not on the controlled list/.test(p)));
+  assert.ok(problems.some((p) => /structured data/.test(p)));
+  assert.deepEqual(referenceProblems("Reference/Site content/2026-03/Fine.md", good.properties, good.body), []);
+});
+
+// ------------------------------------------------------------ preview
+
+test("the preview report lists clashes, undated items, unmapped tags and blockers", () => {
+  const report = previewReport([
+    ref({ id: "a" }),
+    ref({ id: "b" }),
+    ref({ id: "c", datedAt: null, tags: ["AKS"] }),
+    ref({ id: "d", source: { container: "unknown", id: "x" } }),
+  ]);
+  assert.equal(report.planned.length, 3);
+  assert.deepEqual(report.collisions.map((c) => c.id), ["b"]);
+  assert.deepEqual(report.undated, ["c"]);
+  assert.deepEqual(report.unmappedTags, [{ id: "c", tags: ["AKS"] }]);
+  assert.deepEqual(report.blockers.map((b) => b.id), ["d"]);
+});
+
+// ------------------------------------------------------------ unchanged today
+
+test("enrolled notes and recovery copies keep the paths they have today", () => {
+  // This slice changes no writer. These are the paths engine.js uses now; a
+  // later change to either is its own decision, not a side effect.
+  assert.equal(notePath({ title: "Research", id: "note-1" }), "HCW/Notes/Research--note-1.md");
+  assert.equal(
+    notePath({ title: "Recovery: Research", id: "copy-1" }, "Conflicts"),
+    "HCW/Conflicts/Recovery- Research--copy-1.md",
+  );
+  assert.equal(notePath({ title: "Site page", id: "ref_1" }, "Site"), "HCW/Site/Site page--ref_1.md");
+});
+
+// ------------------------------------------------------------ samples
+
+const SAMPLES = new URL("../../docs/standards/vault-samples/", import.meta.url);
+
+/** Generated reference samples: made-up items, one per kind of source text. */
+const GENERATED = [
+  ["reference-site-content.md", ref()],
+  [
+    "reference-transcript.md",
+    ref({
+      id: "ref_sample_transcript",
+      source: { container: "podcast_transcripts", id: "t-1" },
+      title: "Episode notes: talking through a first hybrid network with a guest engineer",
+      summary: "",
+      status: "",
+      href: "/admin/recording-hub",
+      body: "Host: Today we look at a first hybrid network.\n\nGuest: The first step is a plan for addresses.",
+      tags: ["networking", "hybrid-cloud"],
+      datedAt: "2026-05-02",
+      updatedAt: null,
+    }),
+  ],
+  [
+    "reference-social-post.md",
+    ref({
+      id: "ref_sample_social",
+      source: { container: "social_posts", id: "s-1" },
+      title: "Three things to check before you move a workload, a thread for teams starting out",
+      summary: "",
+      status: "scheduled",
+      href: "/admin/social-hub",
+      body: "Three things to check before you move a workload: names, network, and who owns it.",
+      tags: ["devops", "Example Conference"],
+      datedAt: null,
+      updatedAt: "2026-12-01T00:00:00Z",
+    }),
+  ],
+  [
+    "reference-raw-recording.md",
+    ref({
+      id: "ref_sample_raw",
+      source: { container: "recordings", id: "r-1" },
+      title: "Recorded walkthrough of an example lab",
+      summary: "",
+      status: "",
+      href: "/admin/recording-hub",
+      body: '{"segments":[{"start":0,"text":"Example"}]}',
+      bodyFormat: "raw",
+      tags: [],
+      datedAt: "2026-07-20T00:00:00Z",
+    }),
+  ],
+];
+
+/** Hand-written samples for the creators that are not the plugin, with the vault path each stands for. */
+const HAND_WRITTEN = [
+  ["idea-note.md", "Ideas/What a small lab teaches about cloud costs.md"],
+  ["draft-from-idea.md", "Drafts/What a small lab teaches about cloud costs.md"],
+  ["hermes-inbox-note.md", "Hermes/Inbox/Outline for an example talk on agents.md"],
+];
+
+const asNote = ({ properties, body }) => `${frontMatterOf(properties)}${body}`;
+
+function propertiesOf(text) {
+  const match = text.match(/^---\n([\s\S]*?)\n---\n/);
+  assert.ok(match, "sample opens with properties");
+  const block = [...match[1].matchAll(/^ {2}- "?([^"\n]+)"?$/gm)].map((m) => m[1]);
+  const inline = (match[1].match(/^tags: \[(.*)\]$/m)?.[1] || "").split(",").map((t) => t.trim()).filter(Boolean);
+  const tags = [...block, ...inline];
+  return { block: match[1], tags, body: text.slice(match[0].length) };
+}
+
+const readSamplesIndex = () => readFile(new URL("README.md", SAMPLES), "utf8");
+
+test("generated reference samples match the rules and the files in docs/standards/vault-samples/", async () => {
+  const readme = await readSamplesIndex();
+  const paths = [];
+  for (const [file, item] of GENERATED) {
+    const encoded = encodeReference(item);
+    const path = referencePath(item, paths);
+    paths.push(path);
+    assert.deepEqual(referenceProblems(path, encoded.properties, encoded.body), [], file);
+    const expected = asNote(encoded);
+    assert.ok(readme.includes(`| \`${file}\` | \`${path}\` |`), `vault-samples/README.md lists ${file} at ${path}`);
+    const url = new URL(file, SAMPLES);
+    if (process.env.UPDATE_SAMPLES === "1") await writeFile(url, expected);
+    assert.equal(await readFile(url, "utf8"), expected, `${file} is out of date`);
+  }
+});
+
+test("hand-written samples follow the naming and tag rules", async () => {
+  const readme = await readSamplesIndex();
+  for (const [file, path] of HAND_WRITTEN) {
+    assert.ok(readme.includes(`| \`${file}\` | \`${path}\` |`), `vault-samples/README.md lists ${file} at ${path}`);
+    const name = path.split("/").at(-1).slice(0, -3);
+    assert.deepEqual(nameProblems(name), [], path);
+    const { block, tags, body } = propertiesOf(await readFile(new URL(file, SAMPLES), "utf8"));
+    assert.match(block, /^title: /m, `${file} has a title property`);
+    assert.ok(tags.length <= 5, `${file} has at most five tags`);
+    for (const tag of tags) assert.ok(TOPIC_TAGS.includes(tag), `${file}: ${tag}`);
+    assert.ok(!opensWithRawData(body), `${file} opens with prose`);
+  }
+});
+
+test("the creator registry names a folder or a reason for every entry", () => {
+  for (const creator of CREATORS) {
+    assert.ok(creator.owner && creator.identity, creator.id);
+    assert.ok(["writer", "shaper", "human", "external"].includes(creator.role), creator.id);
+    if (creator.role !== "shaper") assert.ok(creator.folder, creator.id);
+  }
+});

@@ -189,6 +189,7 @@ nav:
       - HCW field application standard: standards/hcw-field-application-standard.md
       - Open-source Docker app dossier: standards/oss-docker-app-dossier.md
       - Admin design system: standards/admin-design-system.md
+      - Vault convention: standards/vault-convention.md
   - Security:
       - Scanner triage: security/scanner-triage.md
       - Credential rotation schedule: security/credential-rotation-schedule.md
