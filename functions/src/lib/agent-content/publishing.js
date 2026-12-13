@@ -29,6 +29,7 @@ import { normalizeCurrentStatusForBlogOnly } from '../cms/content-update-validat
 import { normalizePublishTarget } from '../cms/publish-targets.js';
 import { collectContentSchedules } from '../calendar/collectors.js';
 import { isPreconditionFailed } from '../cosmos-precondition.js';
+import { isPublicDocument, isSoftDeleted } from '../public-read-rules.js';
 import { saveContentSchedule, unscheduleContent } from '../content-workflow/schedule.js';
 
 /** The statuses an agent may schedule or publish from. */
@@ -68,15 +69,27 @@ export function readinessOf(doc) {
   };
 }
 
-/** Why an agent may not schedule or publish this document, as the response, or null. */
-export function publishRefusal(id, doc) {
-  if (!doc) return json(404, { error: `content ${id} not found` });
-  if (doc.Live === true) {
+/**
+ * Why an agent may not touch this document's calendar entry at all: missing
+ * or deleted, public by any of the site's own tests (`Live`, the older
+ * `Status: 'Live'`, a published status: public-read-rules.js
+ * isPublicDocument), or not a blog post.
+ */
+function calendarRefusal(id, doc) {
+  if (!doc || isSoftDeleted(doc)) return json(404, { error: `content ${id} not found` });
+  if (doc.Live === true || isPublicDocument(doc)) {
     return json(409, { error: 'This post is live. An agent key cannot change or republish a live page.' });
   }
   if (targetOf(doc) !== 'blog') {
     return json(409, { error: 'Only blog posts can be scheduled or published with an agent key.' });
   }
+  return null;
+}
+
+/** Why an agent may not schedule or publish this document, as the response, or null. */
+export function publishRefusal(id, doc) {
+  const refusal = calendarRefusal(id, doc);
+  if (refusal) return refusal;
   const status = statusOf(doc);
   if (!AGENT_PUBLISHABLE_STATUSES.includes(status)) {
     const hint = status === 'drafting' ? ' Send it to review first.' : '';
@@ -204,18 +217,24 @@ async function readCalendarWindow({ store, now }, request) {
   return json(200, { from: from.toISOString(), to: to.toISOString(), items, waitingForADate: waiting, timeZone: 'UTC' });
 }
 
-/** POST content/{id}/unschedule — clear the date of a blog post; the status stays. */
+/**
+ * POST content/{id}/unschedule — clear the date of a blog post; the status
+ * stays. The write is pinned to the document read here, so a date someone
+ * set in between is never erased: that is a conflict.
+ */
 async function clearDate({ store, now }, request, context, auth) {
   const id = idOf(request);
   const doc = id ? await store.readDoc('content', id, id) : null;
-  if (doc && targetOf(doc) !== 'blog') {
-    return json(409, { error: 'Only blog posts can be scheduled or published with an agent key.' });
-  }
-  return unscheduleContent(
-    { guard: asPublisher(auth), store, now },
+  const refusal = calendarRefusal(id, doc);
+  if (refusal) return refusal;
+  if (typeof doc._etag !== 'string' || !doc._etag) return changedSinceCheck(id);
+  const pinned = pinnedTo(store, doc);
+  const answer = await unscheduleContent(
+    { guard: asPublisher(auth), store: pinned.store, now },
     bodyRequest(request, { contentId: id }),
     context,
   );
+  return pinned.race.lost ? changedSinceCheck(id) : answer;
 }
 
 /**

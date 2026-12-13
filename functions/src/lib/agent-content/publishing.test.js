@@ -67,6 +67,10 @@ describe('which posts an agent may schedule or publish', () => {
   it('refuses a missing post, a live page, an interview, and a draft with a hint to send it to review', () => {
     expect(publishRefusal('x', null).status).toBe(404);
     expect(parse(publishRefusal('p1', post({ Live: true }))).body.error).toMatch(/live/);
+    // The older public flag and a published status count as live too (isPublicDocument).
+    expect(parse(publishRefusal('p1', post({ Status: 'Live' }))).status).toBe(409);
+    expect(parse(publishRefusal('p1', post({ contentStatus: 'published' }))).status).toBe(409);
+    expect(publishRefusal('p1', post({ softDeletedAt: '2026-12-01T00:00:00.000Z' }))?.status).toBe(404);
     expect(parse(publishRefusal('p1', post({ type: 'interview', publishTarget: 'interview' }))).status).toBe(409);
     const draft = parse(publishRefusal('p1', post({ contentStatus: 'drafting' })));
     expect(draft.status).toBe(409);
@@ -157,9 +161,18 @@ describe('scheduling', () => {
     const { publishing, store } = setup(post({ contentStatus: 'approved', scheduledPublishDate: '2026-12-20T15:00:00.000Z' }));
     const res = await publishing.unschedule(request(), context, AUTH);
     expect(res.status).toBe(200);
-    const [, , patch] = store.patchDoc.mock.calls[0];
+    const [, , patch, options] = store.patchDoc.mock.calls[0];
     expect(patch.scheduledPublishDate).toBeNull();
     expect(patch).not.toHaveProperty('contentStatus');
+    expect(options).toEqual({ ifMatch: '"e1"' });
+  });
+
+  it('answers a conflict rather than erase a date someone set after the read', async () => {
+    const { publishing, store } = setup(post({ contentStatus: 'approved', scheduledPublishDate: '2026-12-20T15:00:00.000Z' }));
+    store.patchDoc.mockRejectedValue(Object.assign(new Error('Precondition failed'), { code: 412 }));
+    const res = parse(await publishing.unschedule(request(), context, AUTH));
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatch(/changed after the checks/);
   });
 
   it('will not unschedule an interview', async () => {

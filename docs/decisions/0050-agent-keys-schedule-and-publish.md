@@ -68,12 +68,15 @@ image, slug and metadata gates.
 3. **Narrower than a person, never wider** (`lib/agent-content/publishing.js`):
    only a blog post (an interview has consent rules a key must not reach); only
    from In Review, Approved or Forge ready, so a draft still goes through
-   review; never a live page, so nothing here unpublishes or changes what is
+   review; never a page the site treats as public (`isPublicDocument`: `Live`,
+   the older `Status: 'Live'`, or a published status), so nothing here unpublishes or changes what is
    live; the quality and image reports are read before anything is written,
    so a post that would fail is refused with the reports and its status stays
    as it was; and the approve-and-date write carries the `_etag` of the
    document those checks read, so a post someone changed in between (sent
    back to Drafts, for instance) is refused with a 409 and never approved.
+   Unscheduling is pinned the same way, so it never erases a date someone
+   set after the agent's read.
 4. **No delete, unpublish or slug route** for any key, as before. The admin
    allow-list of ADR 0038 is unchanged: publishing reaches a key only through
    these routes.
