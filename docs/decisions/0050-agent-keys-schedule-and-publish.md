@@ -62,6 +62,9 @@ image, slug and metadata gates.
    - `GET calendar` (`calendar.schedule`, `list_calendar`): scheduled and
      recently live posts (`collectContentSchedules`) and the posts waiting for
      a date that `schedule_post` would accept (the same refusals), in UTC.
+     A post restored from the bin keeps its soft-delete fields as null, so the
+     query treats a null field as not deleted, the way the repository's other
+     queries do.
    - `POST content/{id}/schedule` and `POST content/{id}/unschedule`
      (`calendar.schedule`, `schedule_post`, `unschedule_post`):
      `saveContentSchedule` and `unscheduleContent`, called as a publisher
@@ -87,7 +90,9 @@ image, slug and metadata gates.
    between the approval and the publish is refused with a 409, and the
    pipeline's write is already pinned to the document it read. No answer here
    carries the image URL or prompt names, a refused publish included, and
-   every answer is marked `Cache-Control: private, no-store`.
+   every answer is marked `Cache-Control: private, no-store`, and so is every
+   answer from the MCP route, since its tool results carry the same drafts,
+   readiness and calendar.
 4. **No delete, unpublish or slug route** for any key, as before. The admin
    allow-list of ADR 0038 is unchanged: publishing reaches a key only through
    these routes.

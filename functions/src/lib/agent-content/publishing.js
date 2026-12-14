@@ -239,12 +239,14 @@ export function calendarDays(query) {
 /**
  * Posts that could go on the calendar but have no date yet: only those an
  * agent may schedule (publishRefusal is null), so the list never offers a
- * post the schedule tool would refuse.
+ * post the schedule tool would refuse. A soft-delete field stored as null is
+ * not deleted (isSoftDeleted, and a restore writes null), so the query keeps
+ * those rows, in the repository's own null-safe form.
  */
 async function waitingPosts(store) {
   const rows = await store.queryDocs(
     'content',
-    `SELECT TOP ${WAITING_LIMIT} c.id, c.Title, c.title, c.contentStatus, c.updatedAt, c.type, c.contentType, c.publishTarget, c.Live, c.Status, c.softDeletedAt, c.softDeleteExpiresAt FROM c WHERE ARRAY_CONTAINS(@statuses, c.contentStatus) AND (NOT IS_BOOL(c.Live) OR c.Live = false) AND NOT IS_DEFINED(c.softDeletedAt) AND NOT IS_DEFINED(c.softDeleteExpiresAt) AND NOT IS_STRING(c.scheduledPublishDate)`,
+    `SELECT TOP ${WAITING_LIMIT} c.id, c.Title, c.title, c.contentStatus, c.updatedAt, c.type, c.contentType, c.publishTarget, c.Live, c.Status, c.softDeletedAt, c.softDeleteExpiresAt FROM c WHERE ARRAY_CONTAINS(@statuses, c.contentStatus) AND (NOT IS_BOOL(c.Live) OR c.Live = false) AND (NOT IS_DEFINED(c.softDeletedAt) OR IS_NULL(c.softDeletedAt)) AND (NOT IS_DEFINED(c.softDeleteExpiresAt) OR IS_NULL(c.softDeleteExpiresAt)) AND NOT IS_STRING(c.scheduledPublishDate)`,
     [{ name: '@statuses', value: [...AGENT_PUBLISHABLE_STATUSES] }],
   );
   return (rows || []).filter((row) => publishRefusal(row.id, row) === null).map((row) => ({

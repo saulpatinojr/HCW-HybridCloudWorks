@@ -98,9 +98,15 @@ export const INVALID_REQUEST = -32600;
 export const METHOD_NOT_FOUND = -32601;
 export const INVALID_PARAMS = -32602;
 
+// Tool results carry one key's drafts, readiness and calendar, so no answer
+// here is kept by a browser or a proxy, as the v1 routes ADR 0050 added.
 const http = (status, body, headers = {}) => ({
   status,
-  headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...headers },
+  headers: {
+    ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    'Cache-Control': 'private, no-store',
+    ...headers,
+  },
   ...(body === undefined ? {} : { body: JSON.stringify(body) }),
 });
 

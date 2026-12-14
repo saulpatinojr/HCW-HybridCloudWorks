@@ -199,6 +199,7 @@ describe('agent-content MCP: POST', () => {
     expect(result.protocolVersion).toBe('2025-06-18');
     expect(result.capabilities).toEqual({ tools: { listChanged: false } });
     expect(result.serverInfo.name).toBe('hybridcloudworks-agent-content');
+    expect(response.headers['Cache-Control']).toBe('private, no-store');
   });
 
   it('answers a version it does not speak with its newest', () => {
@@ -315,6 +316,7 @@ describe('agent-content MCP: GET', () => {
     expect(guard.authenticate).toHaveBeenCalledTimes(1);
     expect(response.status).toBe(405);
     expect(response.headers.Allow).toBe('POST');
+    expect(response.headers['Cache-Control']).toBe('private, no-store');
   });
 });
 

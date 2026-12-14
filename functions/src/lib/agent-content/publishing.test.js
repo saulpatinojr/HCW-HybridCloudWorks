@@ -337,6 +337,8 @@ describe('the calendar', () => {
       sql.includes('ARRAY_CONTAINS(@statuses')
         ? [
             { id: 'w1', Title: 'Waiting', type: 'blog', contentStatus: 'approved', updatedAt: '2026-12-10T00:00:00.000Z' },
+            // Restored after a delete: the field is null, and the post is listed.
+            { id: 'r1', Title: 'Restored', type: 'blog', contentStatus: 'approved', softDeletedAt: null, updatedAt: '2026-12-11T00:00:00.000Z' },
             // Posts the schedule tool would refuse are left off the list.
             { id: 'i1', Title: 'An interview', type: 'interview', publishTarget: 'interview', contentStatus: 'approved' },
             { id: 'l1', Title: 'Old public flag', type: 'blog', Status: 'Live', contentStatus: 'approved' },
@@ -352,9 +354,12 @@ describe('the calendar', () => {
     const waitingSql = store.queryDocs.mock.calls.map(([, sql]) => sql).find((sql) => sql.includes('@statuses'));
     // Null-safe: a post whose Live is null still counts as not live.
     expect(waitingSql).toContain('(NOT IS_BOOL(c.Live) OR c.Live = false)');
-    expect(waitingSql).toContain('NOT IS_DEFINED(c.softDeletedAt)');
+    // Null-safe: a restored post (softDeletedAt: null) still counts as not deleted.
+    expect(waitingSql).toContain('(NOT IS_DEFINED(c.softDeletedAt) OR IS_NULL(c.softDeletedAt))');
+    expect(waitingSql).toContain('(NOT IS_DEFINED(c.softDeleteExpiresAt) OR IS_NULL(c.softDeleteExpiresAt))');
     expect(res.body.waitingForADate).toEqual([
       { id: 'w1', title: 'Waiting', contentStatus: 'approved', updatedAt: '2026-12-10T00:00:00.000Z' },
+      { id: 'r1', title: 'Restored', contentStatus: 'approved', updatedAt: '2026-12-11T00:00:00.000Z' },
     ]);
     expect(store.patchDoc).not.toHaveBeenCalled();
   });
