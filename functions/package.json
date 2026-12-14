@@ -17,7 +17,7 @@
     "node": "^24.21.0"
   },
   "dependencies": {
-    "@aws-sdk/client-pricing": "^3.1185.0",
+    "@aws-sdk/client-pricing": "^3.1189.0",
     "@azure/cosmos": "^4.10.3",
     "@azure/functions": "^4.17.1",
     "@azure/identity": "^4.14.1",
@@ -33,7 +33,7 @@
   },
   "devDependencies": {
     "@vitest/coverage-v8": "^5.1.2",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "fast-check": "4.11.0",
     "globals": "^17.15.0",
     "vitest": "^5.0.0"
