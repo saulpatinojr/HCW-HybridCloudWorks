@@ -171,10 +171,10 @@ topic/finops  topic/data  topic/speaking  topic/mission-control
 | Property | What it holds |
 |---|---|
 | `title` | The full title from the site |
-| `tags` | Topic tags only, at most three |
+| `tags` | Topic tags only, at most three. One tag written on its own (`tags: topic/azure`) is checked as a list of one; any other value that is not a list is refused |
 | `hcw_id` | The reference's identity: the server's `sourceKey` for the source and record. Never in the file name |
 | `hcw_type` | `reference` |
-| `hcw_source_label` | The source's folder name, for example `Site content` |
+| `hcw_source_label` | The source's folder name, for example `Site content`. The checker refuses a label that differs from the folder the note is filed in |
 | `hcw_source` | The admin link it came from |
 | `hcw_status` | The site's status, when it has one |
 | `hcw_dated` | The stable date the month folder came from, or empty |
@@ -190,7 +190,9 @@ topic/finops  topic/data  topic/speaking  topic/mission-control
 3. **Source notes:** the rest of the text, as Markdown. The paragraph that
    opened the note is not repeated here, even when a heading or code came
    before it; if it was shortened to open the note, the words that were cut
-   off stay here in its place.
+   off stay here in its place. When the site's summary opens the note, a
+   paragraph that is exactly the summary is not repeated either, but a longer
+   paragraph that only starts with the same words is kept whole.
 
 Raw structured data (JSON, the format programs use to store records) never
 opens a note, including a piece of it that was cut off part way (`[1,2,3`, or `[true` with

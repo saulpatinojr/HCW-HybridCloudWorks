@@ -505,3 +505,70 @@ test("the opening paragraph is not repeated under Source notes, wherever it was 
   assert.ok(notes.includes("Next paragraph."));
   assert.equal(long.split("word199").length, 2);
 });
+
+// ------------------------------------------------------------ second review round (#2178)
+
+test("a body paragraph that is exactly the summary is not repeated; a longer one is kept whole", () => {
+  const summary = "A short walk through the order of work in a new cloud estate.";
+  const same = encodeReference(ref({ summary, body: `${summary}\n\nThen add the first workload.` })).body;
+  assert.equal(same.split(summary).length - 1, 1, "the summary appears once");
+  assert.match(same, /## Source notes\n\nThen add the first workload\./);
+  // After a heading, the first readable block is still the one compared.
+  const afterHeading = encodeReference(ref({ summary, body: `# Heading\n\n${summary}\n\nMore.` })).body;
+  assert.equal(afterHeading.split(summary).length - 1, 1);
+  assert.match(afterHeading, /# Heading\n\nMore\./);
+  // A paragraph that only starts with the summary's words is not cut.
+  const longer = `${summary} It also covers naming.`;
+  const kept = encodeReference(ref({ summary, body: `${longer}\n\nMore.` })).body;
+  assert.ok(kept.includes(`## Source notes\n\n${longer}\n\nMore.`));
+});
+
+test("an invalid Date object is no date, not an error", () => {
+  assert.equal(monthFolder(new Date(NaN)), "Undated");
+  assert.equal(monthFolder(new Date("not a date")), "Undated");
+  assert.equal(monthFolder(new Date(Date.UTC(2026, 2, 14))), "2026-03");
+  const path = referencePath(ref({ datedAt: new Date(NaN) }));
+  assert.match(path, /^Reference\/Site content\/Undated\//);
+});
+
+test("a source named like an object property has no folder and no label", () => {
+  for (const container of ["constructor", "__proto__", "toString", "hasOwnProperty"]) {
+    const item = ref({ source: { container, id: "x" } });
+    assert.throws(() => referencePath(item), /no folder/, container);
+    assert.equal(encodeReference(item).properties.hcw_source_label, "Unknown source", container);
+    assert.equal(referenceName("2026-04-30 11-05-53", container), "Untitled", container);
+  }
+  const report = previewReport([ref({ id: "p", source: { container: "constructor", id: "x" } })]);
+  assert.deepEqual(report.blockers.map((b) => b.id), ["p"]);
+  assert.equal(report.planned.length, 0);
+});
+
+test("the checker refuses a month folder that is not a real month", () => {
+  const { properties, body } = encodeReference(ref());
+  for (const month of ["2026-99", "2026-00", "2026-13", "1980-01"])
+    assert.ok(
+      referenceProblems(`Reference/Site content/${month}/Fine.md`, properties, body).some((p) => /path is not/.test(p)),
+      month,
+    );
+  assert.deepEqual(referenceProblems("Reference/Site content/2026-12/Fine.md", properties, body), []);
+  assert.deepEqual(referenceProblems("Reference/Site content/Undated/Fine.md", properties, body), []);
+});
+
+test("a tags property written as one value is checked, not skipped", () => {
+  const { properties, body } = encodeReference(ref());
+  const path = "Reference/Site content/2026-03/Fine.md";
+  const scalar = referenceProblems(path, { ...properties, tags: "Azure" }, body);
+  assert.ok(scalar.some((p) => /"Azure" is not on the controlled list/.test(p)));
+  assert.deepEqual(referenceProblems(path, { ...properties, tags: "topic/azure" }, body), []);
+  assert.ok(referenceProblems(path, { ...properties, tags: 7 }, body).some((p) => /not a list of tags/.test(p)));
+  assert.ok(referenceProblems(path, { ...properties, tags: { a: 1 } }, body).some((p) => /not a list of tags/.test(p)));
+  const { tags: _drop, ...noTags } = properties;
+  assert.deepEqual(referenceProblems(path, noTags, body), []);
+});
+
+test("the source property must name the folder the reference is filed in", () => {
+  const { properties, body } = encodeReference(ref());
+  const wrong = referenceProblems("Reference/Transcripts/2026-03/Fine.md", properties, body);
+  assert.ok(wrong.some((p) => /"Site content" does not match the folder "Transcripts"/.test(p)));
+  assert.deepEqual(referenceProblems("Reference/Site content/2026-03/Fine.md", properties, body), []);
+});

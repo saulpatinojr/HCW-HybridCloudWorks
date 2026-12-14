@@ -20,7 +20,7 @@
 // Pure: no file, network or Obsidian calls, so Node scripts and tests can
 // import it as it is. Nothing here renames a file that already exists; a
 // caller uses these rules only for a file it has never written.
-import { MAX_TAGS, PURPOSE_FOLDERS, SOURCE_LABELS, UNDATED, CONVENTION_VERSION } from "./vault-convention-data.js";
+import { MAX_TAGS, PURPOSE_FOLDERS, SOURCE_LABELS, UNDATED, CONVENTION_VERSION, sourceLabelOf } from "./vault-convention-data.js";
 import { humanName, isGoodName, nameProblems, referenceName, safeName } from "./vault-convention-names.js";
 import { dayLabel, isTopicTag, monthFolder, topicTagsOf } from "./vault-convention-properties.js";
 import { opensWithRawData } from "./vault-convention-body.js";
@@ -57,7 +57,7 @@ function candidateNames(base, item) {
  * site changes only the `title` property.
  */
 export function referencePath(item, taken = []) {
-  const label = SOURCE_LABELS[item?.source?.container];
+  const label = sourceLabelOf(item?.source?.container);
   if (!label)
     throw new Error("This source has no folder in the vault convention yet. Add it to SOURCE_LABELS first.");
   const folder = `${PURPOSE_FOLDERS.reference}/${label}/${monthFolder(item.datedAt)}`;
@@ -78,12 +78,16 @@ export function hermesPath(title, project = null) {
 
 // ---------------------------------------------------------------- checks
 
+const SOURCE_FOLDERS = Object.values(SOURCE_LABELS);
+const isSourceFolder = (folder) => SOURCE_FOLDERS.includes(folder);
+
 /** Each part a reference path must have: Reference/<Source>/<YYYY-MM or Undated>/<name>.md. */
 const REFERENCE_PATH_PARTS = [
   (parts) => parts.length === 4,
   (parts) => parts[0] === PURPOSE_FOLDERS.reference,
-  (parts) => Object.values(SOURCE_LABELS).includes(parts[1]),
-  (parts) => parts[2] === UNDATED || /^\d{4}-\d{2}$/.test(parts[2]),
+  (parts) => isSourceFolder(parts[1]),
+  // The same date rules as monthFolder: "2026-99" or "1980-01" is not a month folder.
+  (parts) => parts[2] === UNDATED || monthFolder(parts[2]) === parts[2],
   (parts) => parts[3].endsWith(".md"),
 ];
 
@@ -95,19 +99,41 @@ function pathProblems(path) {
   return nameProblems(parts[3].slice(0, -3));
 }
 
+/**
+ * The tags property as a list: a list as it is, one tag written on its own
+ * (`tags: Azure`) as a list of one, and no property as none. Anything else
+ * (a number, an object) is null, which the checker reports.
+ */
+function tagListOf(value) {
+  if (value === undefined || value === null) return [];
+  if (typeof value === "string") return [value];
+  return Array.isArray(value) ? value : null;
+}
+
 /** What is wrong with a reference's tags; empty when nothing is. */
 function tagProblems(properties) {
-  const tags = Array.isArray(properties?.tags) ? properties.tags : [];
+  const tags = tagListOf(properties?.tags);
+  if (!tags) return ["the tags property is not a list of tags"];
   const problems = tags.length > MAX_TAGS.reference ? [`more than ${MAX_TAGS.reference} tags`] : [];
   for (const tag of tags) if (!isTopicTag(tag)) problems.push(`the tag "${tag}" is not on the controlled list`);
   return problems;
+}
+
+/** What is wrong with a reference's source property: missing, or naming another source than its folder. */
+function sourceLabelProblems(path, properties) {
+  const label = properties?.hcw_source_label;
+  if (!label) return ["the source property is missing"];
+  const folder = String(path).split("/")[1];
+  // A path with no source folder is already reported by pathProblems.
+  if (!isSourceFolder(folder) || label === folder) return [];
+  return [`the source property "${label}" does not match the folder "${folder}"`];
 }
 
 /** What is wrong with a reference note's path and properties; empty when nothing is. */
 export function referenceProblems(path, properties, body) {
   const problems = pathProblems(path);
   if (!properties?.hcw_id) problems.push("the hcw_id property is missing");
-  if (!properties?.hcw_source_label) problems.push("the source property is missing");
+  problems.push(...sourceLabelProblems(path, properties));
   problems.push(...tagProblems(properties));
   if (opensWithRawData(body)) problems.push("the note opens with structured data, not prose");
   return problems;

@@ -3,7 +3,7 @@
 //
 // The file name is for a person: a plain title, with no hash, id, date or
 // status. Nothing here renames a file that already exists.
-import { MAX_NAME, UNTITLED_BY_SOURCE } from "./vault-convention-data.js";
+import { MAX_NAME, untitledNameOf } from "./vault-convention-data.js";
 
 const CONTROL = /[\u0000-\u001f\u007f]/g;
 // Windows refuses these names for a file whatever comes after the first dot
@@ -116,7 +116,7 @@ export function referenceName(title, container) {
     .replace(/\s+/g, " ")
     .replace(/^[\s\-_–—,;:.]+|[\s\-_–—,;:]+$/g, "");
   const name = /[\p{L}\p{N}]/u.test(text) ? shortTitle(safeName(text)) : "";
-  return isGoodName(name) ? name : UNTITLED_BY_SOURCE[container] || "Untitled";
+  return isGoodName(name) ? name : untitledNameOf(container) || "Untitled";
 }
 
 // ---------------------------------------------------------------- checks

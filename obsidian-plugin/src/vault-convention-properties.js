@@ -8,7 +8,11 @@ import { MAX_TAGS, TAG_ALIASES, TOPIC_TAGS, UNDATED } from "./vault-convention-d
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-const textOfDate = (value) => (value instanceof Date ? value.toISOString() : typeof value === "string" ? value.trim() : "");
+// An invalid Date (new Date(NaN)) cannot be formatted (toISOString throws), so it reads as no date.
+const textOfDate = (value) => {
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? "" : value.toISOString();
+  return typeof value === "string" ? value.trim() : "";
+};
 
 /** The number of days in a month (1-12) of a year. */
 const daysIn = (year, month) => new Date(Date.UTC(year, month, 0)).getUTCDate();

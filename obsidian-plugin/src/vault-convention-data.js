@@ -169,3 +169,13 @@ export const UNTITLED_BY_SOURCE = Object.freeze({
   podcast_transcripts: "Untitled transcript",
 });
 
+
+/** A source's own entry in one of the lists above, or null. "constructor" and the like are not looked up on Object.prototype. */
+const ownEntry = (list, container) =>
+  typeof container === "string" && Object.hasOwn(list, container) ? list[container] : null;
+
+/** The vault folder for a Second Brain source, or null when the source has none yet. */
+export const sourceLabelOf = (container) => ownEntry(SOURCE_LABELS, container);
+
+/** The untitled name for a source's reference, or null when the source has none. */
+export const untitledNameOf = (container) => ownEntry(UNTITLED_BY_SOURCE, container);

@@ -1,7 +1,7 @@
 // vault-convention-body.js: how a site reference reads as a note (what opens
 // it, where it came from, the source text below). Import from
 // vault-convention.js, which re-exports everything here.
-import { CONVENTION_VERSION, MAX_TAGS, SOURCE_LABELS, UNDATED } from "./vault-convention-data.js";
+import { CONVENTION_VERSION, MAX_TAGS, UNDATED, sourceLabelOf } from "./vault-convention-data.js";
 import { cleanTitle, shortTitle } from "./vault-convention-names.js";
 import { monthFolder, topicTagsOf } from "./vault-convention-properties.js";
 
@@ -49,17 +49,23 @@ export function firstCleanParagraph(text, max = 600) {
 }
 
 /**
- * The text without the opening the note already shows. `lead` is what
- * firstCleanParagraph chose, which may be a later block (when a heading or
- * code comes first) and may be shortened: that one block is taken out, and
- * when it was shortened the rest of its words stay in its place. Every other
- * block is kept as it was.
+ * The text without the opening the note already shows. `lead` is the
+ * opening, and the block it is compared with is the first readable one,
+ * which may come after a heading or code.
+ *
+ * When the opening is the body's own paragraph (firstCleanParagraph's
+ * choice), it may be shortened: that block is taken out, and the rest of its
+ * words stay in its place. When the opening is the site's summary (`exact`),
+ * the block is taken out only when it is exactly the summary, so a longer
+ * paragraph that merely starts with the same words is kept whole. Every
+ * other block is kept as it was.
  */
-function withoutLead(text, lead) {
+function withoutLead(text, lead, exact = false) {
   const blocks = text.split(BLOCK_BREAK);
   const index = lead ? blocks.findIndex(isReadable) : -1;
   const flat = index < 0 ? "" : cleanTitle(blocks[index]);
-  if (!lead || !flat.startsWith(lead)) return text;
+  const matches = exact ? flat === lead : flat.startsWith(lead);
+  if (!lead || !matches) return text;
   const rest = flat.slice(lead.length).replace(/^[\s,;:–—.-]+/, "");
   blocks.splice(index, 1, ...(rest ? [rest] : []));
   return blocks.join("\n\n").trim();
@@ -105,7 +111,7 @@ function openingOf(summary, item, raw) {
  */
 export function encodeReference(item, site = "https://hybridcloudworks.com") {
   const container = item.source?.container;
-  const label = SOURCE_LABELS[container] || container || "Unknown source";
+  const label = sourceLabelOf(container) || "Unknown source";
   const raw = item.bodyFormat === "raw" || opensWithRawData(item.body);
   const summary = cleanTitle(item.summary);
   const opening = openingOf(summary, item, raw);
@@ -114,8 +120,9 @@ export function encodeReference(item, site = "https://hybridcloudworks.com") {
   const when = properties.hcw_dated === null ? "Undated" : String(item.datedAt).slice(0, 10);
   const lines = opening ? [opening, ""] : [];
   lines.push(`Source: ${url ? `[${label}](${url})` : label} · ${when}`);
-  // When the opening is the body's own paragraph, it is not repeated below.
-  const notes = raw ? RAW_NOTE : withoutLead(String(item.body ?? "").trim(), summary ? "" : opening);
+  // The opening is not repeated below: the body's own paragraph is taken out,
+  // and so is a body paragraph that is exactly the summary.
+  const notes = raw ? RAW_NOTE : withoutLead(String(item.body ?? "").trim(), opening, opening === summary);
   if (notes) lines.push("", "## Source notes", "", notes);
   if (!raw && item.truncated) lines.push("", "_The source is longer than the part kept here._");
   return { properties, body: `${lines.join("\n")}\n` };
