@@ -510,11 +510,17 @@ jobs:
       # cloudflare-token-kinds.test.js, holds those runbooks and standards
       # pages to the token each workspace holds, so a change to any of them
       # runs this row.
+      # The vault convention (#2177): the new-creator gate,
+      # brain/vault-registry.test.js, imports the shared rules from
+      # obsidian-plugin/src/vault-convention.js and the vault-convention-*.js
+      # files it imports and reads the creator registry on
+      # docs/standards/vault-convention.md, so a change to any of them runs
+      # this row.
       - name: Detect changes for the functions (azure) row
         id: functions
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          FILTER: '^(functions/|\.azure/(api-surface|agent-protocol)\.json|infra/|infra-lab/|docs/content/|docs/runbooks/(dns-token-stolen|edge-dns-verification|cold-rebuild)\.md$|docs/standards/(required-inputs|variables-and-secrets)\.md$|scripts/ideas/idea-notes\.mjs$|scripts/|frontend/(src|scripts|public)/|lab-host/ansible/roles/arc/tasks/onboard\.yml$|frontend/src/(pages/tools/landingZone/labValidateRules\.js$|pages/tools/explain/ExplainControl\.jsx$|lib/(turnstile|api|providers|sourceUrl)\.js$|components/admin/(platform-settings/settingShared\.jsx$|dashboard/decisionCenterModel\.js$)|pages/admin/ImagePromptsPage\.jsx$|config/admin\.js$|pages/submissions/[A-Za-z]+SubmissionPage\.jsx$))'
+          FILTER: '^(functions/|\.azure/(api-surface|agent-protocol)\.json|infra/|infra-lab/|docs/content/|docs/runbooks/(dns-token-stolen|edge-dns-verification|cold-rebuild)\.md$|docs/standards/(required-inputs|variables-and-secrets|vault-convention)\.md$|obsidian-plugin/src/vault-convention(-[a-z]+)?\.js$|scripts/ideas/idea-notes\.mjs$|scripts/|frontend/(src|scripts|public)/|lab-host/ansible/roles/arc/tasks/onboard\.yml$|frontend/src/(pages/tools/landingZone/labValidateRules\.js$|pages/tools/explain/ExplainControl\.jsx$|lib/(turnstile|api|providers|sourceUrl)\.js$|components/admin/(platform-settings/settingShared\.jsx$|dashboard/decisionCenterModel\.js$)|pages/admin/ImagePromptsPage\.jsx$|config/admin\.js$|pages/submissions/[A-Za-z]+SubmissionPage\.jsx$))'
           # As for the frontend row.
           WORKFLOW_SELF_TRIGGER: 'true'
         run: |
