@@ -10,10 +10,14 @@
  * dedup, refusals and audit rows the owner's own page gets, with
  * `koda (agent)` as createdBy and updatedBy and `draftOrigin: 'agent'`.
  *
- * What Koda cannot do is what the Drafts routes cannot do: set a slug, a
- * workflow field or anything a public read keys on, publish, unpublish, or
- * touch anything live (drafts.js DRAFT_INVARIANTS and the refusals in
- * drafts-stage.js). There is no route for it to call.
+ * What a key cannot do is what the Drafts routes cannot do: set a slug, a
+ * workflow field or anything a public read keys on, unpublish, or touch
+ * anything live (drafts.js DRAFT_INVARIANTS and the refusals in
+ * drafts-stage.js). There is no route for it to call. Scheduling and
+ * publishing (ADR 0050) are two switches every key starts with off; when on,
+ * they run the schedule routes and the publish pipeline a person runs, every
+ * gate included (publishing.js). The writing guide (writing-guide.js) is a
+ * read every key may make.
  */
 import { createDraftsHandlers } from '../cms/drafts-handlers.js';
 import { DRAFT_ORIGINS } from '../cms/drafts-stage.js';
@@ -23,6 +27,8 @@ import { createPublicReadHandlers } from '../public-reads.js';
 import { errorResponse } from '../http/error-response.js';
 import { describePolicy } from './admin-access.js';
 import { API_BASE_PATH, REQUESTS_PER_MINUTE, enabledCapabilities } from './keys.js';
+import { createAgentPublishing } from './publishing.js';
+import { WRITING_GUIDE_VERSION, writingGuide } from './writing-guide.js';
 
 /** What the transition audit rows record as the credential for each agent key's moves. */
 export const AGENT_AUTH_METHOD = 'agent_key';
@@ -42,6 +48,12 @@ export const ENDPOINTS = Object.freeze([
   ['POST', 'drafts/{id}/back-to-drafts', 'drafts.review'],
   ['GET', 'published', 'published.read'],
   ['GET', 'published/{slugOrId}', 'published.read'],
+  ['GET', 'writing-guide', null],
+  ['GET', 'content/{id}/readiness', 'drafts.read'],
+  ['GET', 'calendar', 'calendar.schedule'],
+  ['POST', 'content/{id}/schedule', 'calendar.schedule'],
+  ['POST', 'content/{id}/unschedule', 'calendar.schedule'],
+  ['POST', 'content/{id}/publish', 'posts.publish'],
 ]);
 
 const json = (status, body) => ({
@@ -49,6 +61,12 @@ const json = (status, body) => ({
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),
 });
+
+/** The same answer, never kept by a browser or a proxy: for the routes ADR 0050 added. */
+const privateJson = (status, body) => {
+  const response = json(status, body);
+  return { ...response, headers: { ...response.headers, 'Cache-Control': 'private, no-store' } };
+};
 
 /** The limits the status route states, so the connector can read them instead of guessing. */
 export const LIMITS = Object.freeze({
@@ -107,6 +125,8 @@ export function withoutBody(response) {
  * @param {{ authenticate: Function, requireCapability: Function }} deps.guard
  * @param {object} deps.store the Drafts routes' store (drafts-handlers.js createDraftsHandlers)
  * @param {{ queryDocs: Function, readDoc: Function }} deps.publicStore the public reads' store
+ * @param {(contentId: string, params: object, reads: { readDoc: Function }) => Promise<object>} [deps.processPublish]
+ *   the publish pipeline (publish.js processPublishContent) over the given readDoc, for `posts.publish`
  * @param {(contentId: string) => Promise<unknown>} [deps.onContentDeleted]
  * @param {() => Date} [deps.now]
  * @param {() => string} [deps.uuid]
@@ -116,12 +136,18 @@ export function createAgentContentHandlers({
   guard,
   store,
   publicStore,
+  processPublish = null,
   onContentDeleted = null,
   now,
   uuid,
   log = {},
 }) {
   const published = createPublicReadHandlers({ store: publicStore });
+  const publishing = createAgentPublishing({
+    store,
+    processPublish: processPublish || noPublisher,
+    now: now || (() => new Date()),
+  });
 
   // Every route: the key's gates and the route's capability first, inside
   // the try, so a store fault in the guard (the key read, the counter) is the
@@ -193,5 +219,29 @@ export function createAgentContentHandlers({
     getPublished: withCapability('published.read', 'read the published post', (request, context) =>
       published.getContent(request, context),
     ),
+    /** GET writing-guide — how to write for the site; every key may read it. */
+    writingGuide: guarded('read the writing guide', (request) => guard.authenticate(request), async () =>
+      privateJson(200, { version: WRITING_GUIDE_VERSION, format: 'markdown', guide: writingGuide() }),
+    ),
+    checkReadiness: withCapability('drafts.read', 'check whether the post is ready to publish', (request) =>
+      publishing.readiness(request),
+    ),
+    readCalendar: withCapability('calendar.schedule', 'read the content calendar', (request) =>
+      publishing.calendar(request),
+    ),
+    schedulePost: withCapability('calendar.schedule', 'schedule the post', (request, context, auth) =>
+      publishing.schedule(request, context, auth),
+    ),
+    unschedulePost: withCapability('calendar.schedule', 'unschedule the post', (request, context, auth) =>
+      publishing.unschedule(request, context, auth),
+    ),
+    publishPost: withCapability('posts.publish', 'publish the post', (request, context, auth) =>
+      publishing.publish(request, context, auth),
+    ),
   };
+}
+
+/** The publisher a handler set built without one answers with: nothing is published. */
+async function noPublisher() {
+  return { error: 'Publishing is not wired on this route.' };
 }

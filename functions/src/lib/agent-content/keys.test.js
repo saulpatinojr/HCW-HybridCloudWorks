@@ -26,6 +26,7 @@ import {
   quotaKeyFor,
   secondsToNextMinute,
 } from './keys.js';
+import { AGENT_KEYS } from './agent-keys.js';
 
 const NOW = () => new Date('2026-10-31T12:00:00.000Z');
 
@@ -147,7 +148,9 @@ describe('the capabilities', () => {
     // they always have; the four Cloudflare switches came later and read off
     // until the owner turns one on (#1905).
     const CLOUDFLARE = CAPABILITY_IDS.filter((id) => id.startsWith('admin.cloudflare'));
-    const KODA_NINE = CAPABILITY_IDS.filter((id) => !CLOUDFLARE.includes(id));
+    // The calendar and publish switches came later too (ADR 0050) and read off.
+    const LATER = ['calendar.schedule', 'posts.publish'];
+    const KODA_NINE = CAPABILITY_IDS.filter((id) => !CLOUDFLARE.includes(id) && !LATER.includes(id));
     expect(CLOUDFLARE).toEqual(['admin.cloudflare', 'admin.cloudflare.settings', 'admin.cloudflare.dns', 'admin.cloudflare.rules']);
     expect(KODA_NINE).toHaveLength(9);
     expect(enabledCapabilities({})).toEqual(KODA_NINE);
@@ -157,18 +160,32 @@ describe('the capabilities', () => {
     );
     // A Cloudflare switch the owner turned on reads on.
     expect(enabledCapabilities({ capabilities: { 'admin.cloudflare': true } })).toEqual([...KODA_NINE, 'admin.cloudflare']);
+    expect(enabledCapabilities({ capabilities: { 'posts.publish': true } })).toEqual(
+      CAPABILITY_IDS.filter((id) => KODA_NINE.includes(id) || id === 'posts.publish'),
+    );
     // There is no delete switch: the key never deletes.
     expect(CAPABILITY_IDS).not.toContain('drafts.delete');
   });
 
-  it('has no publish, slug or settings capability to switch on', () => {
-    // No capability publishes, sets a slug, or touches settings or secrets; the
-    // `admin.*` ids are section switches over admin-access.js's allow-list.
+  it('has one publish switch and one calendar switch, and no slug or settings capability to switch on', () => {
+    // Publishing and scheduling are one switch each (ADR 0050), off for every
+    // key until the owner turns them on. No capability sets a slug or touches
+    // settings or secrets; the `admin.*` ids are section switches over
+    // admin-access.js's allow-list.
     // `admin.cloudflare.settings` is the Cloudflare zone's settings (and the
     // cache), never the site's own settings or secrets: its routes are all
     // under cms/cloudflare/ (admin-access.test.js holds that).
-    const allowed = ['published.read', 'admin.cloudflare.settings'];
+    const allowed = ['published.read', 'posts.publish', 'admin.cloudflare.settings'];
     expect(CAPABILITY_IDS.some((id) => /publish|slug|setting|secret/.test(id) && !allowed.includes(id))).toBe(false);
+    expect(CAPABILITY_IDS.filter((id) => /publish|schedule/.test(id))).toEqual([
+      'published.read',
+      'calendar.schedule',
+      'posts.publish',
+    ]);
+    for (const row of AGENT_KEYS) {
+      expect(defaultCapabilities(row.id)['posts.publish']).toBe(false);
+      expect(defaultCapabilities(row.id)['calendar.schedule']).toBe(false);
+    }
     expect(CAPABILITY_IDS.filter((id) => id.startsWith('admin.'))).toEqual([
       'admin.pipeline',
       'admin.enhanced',
