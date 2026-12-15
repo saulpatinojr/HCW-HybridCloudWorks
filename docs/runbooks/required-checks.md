@@ -403,7 +403,9 @@ Reason 1 above is done. The four workflows that report the five required
 checks (`ci.yml`, `repository-policy.yml`, `dependency-review.yml` and
 `iac-validate.yml`) now also run on the `merge_group` event, and treat a queue
 entry like a pull request: they compare with the commit the entry was built
-on, so a queue run skips the same jobs the pull request skipped. Only the
+on. A queue entry with other entries ahead of it is compared with the start
+of the queue, so it may run more jobs than its pull request did, never fewer:
+a job is skipped only when none of the queued changes touch its files. Only the
 coverage upload stays push-only, and `gate` counts a skipped job as a pass.
 `scripts/ruleset-contexts.test.mjs` fails if one of these workflows stops
 listening for `merge_group`.

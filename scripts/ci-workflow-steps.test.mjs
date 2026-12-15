@@ -524,8 +524,8 @@ describe.skipIf(!TOOLS.ready)(`ci.yml change-detection steps: run with bash${SKI
       expect(result.log).toContain('could not compute the diff');
     });
 
-    // A merge queue entry (merge_group) is diffed like a pull request, so a
-    // queue run skips the same jobs the pull request skipped.
+    // A merge queue entry (merge_group) is diffed like a pull request: a job
+    // is skipped only when none of the queued changes touch its files.
     it.each(ENTRIES.map((entry) => [entry.label, entry]))('%s: a merge queue entry is diffed like a pull request', (_label, entry) => {
       const unrelated = run(entry, { tag: 'unrelated', event: 'merge_group' });
       expect(unrelated.status, unrelated.log).toBe(0);

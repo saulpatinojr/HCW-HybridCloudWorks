@@ -2331,7 +2331,9 @@ jobs:
           base="${work}/base-tree"
           mkdir -p "${work}"
           parent="$(git rev-parse HEAD^1)"
-          if [ "${parent}" != "${BASE_SHA}" ]; then
+          # Only meaningful on a pull request: in a merge queue the first
+          # parent can be the entry ahead in the queue, which is expected.
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] && [ "${parent}" != "${BASE_SHA}" ]; then
             echo "::warning title=Smell check::The merge commit's first parent (${parent}) is not the pull request's base (${BASE_SHA}); smells are compared with the base, like the security scan."
           fi
           qlty smells --upstream "${BASE_SHA}" --no-snippets --quiet --json > "${work}/head.json"
