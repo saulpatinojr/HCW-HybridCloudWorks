@@ -395,6 +395,7 @@ describe('source projections and retrieval', () => {
     expect(json(references)).toMatchObject({
       items: [],
       protocol: 1,
+      referenceFormat: 2,
       indexComplete: false,
     });
   });
@@ -428,7 +429,7 @@ describe('source projections and retrieval', () => {
         title: 'State',
         transcript: [{ speaker: 'Host', text: 'Keep backups.' }],
       }).body,
-    ).toContain('Host: Keep backups.');
+    ).toContain('**Host:** Keep backups.');
     expect(
       referenceOf('subscribers', { id: 'person', title: 'Never index this' }),
     ).toBeNull();

@@ -309,7 +309,8 @@ describe('the facts the 2026-09-09 audit asked for (#461 items 5–9)', () => {
     // DVA-C02 and DVA-C03 likewise since the 2026-11-23 re-read (#1737).
     expect(a['DVA-C02']).toMatchObject({ status: 'retired', expiryDate: '2026-11-30' });
     expect(a['DVA-C03']).toMatchObject({ status: 'active', availableDate: '2026-12-01' });
-    expect(a['ANS-C01']).toMatchObject({ status: 'expiring', expiryDate: '2026-12-31' });
+    // ANS-C01 likewise since the 2026-12-15 re-read (#2180).
+    expect(a['ANS-C01']).toMatchObject({ status: 'retired', expiryDate: '2026-12-31' });
     expect(a['AIB-C01']).toMatchObject({ status: 'beta', level: 'Business' });
   });
 
@@ -570,6 +571,34 @@ describe('the 2026-11-23 re-read', () => {
     const rows = [rowFor(aws, 'DVA-C02'), rowFor(aws, 'DVA-C03'), rowFor(azure, 'MS-102')];
     for (const day of ['2026-11-30', '2026-12-01', '2026-12-02']) {
       expect(findStaleStatuses(rows, day), day).toEqual([]);
+    }
+  });
+});
+
+/**
+ * The 2026-12-15 re-read of ANS-C01, the one row #2180 named. Stored ahead of
+ * AWS's day under rule 2 of `deriveStatus`: it shows "Retiring" through
+ * 2026-12-31, its last test day, and the alarm above has nothing to fire on
+ * the day after. The AWS sentences are quoted in the AWS header.
+ */
+describe('the 2026-12-15 re-read', () => {
+  const ansC01 = () => aws.certifications.find((c) => c.code === 'ANS-C01');
+
+  it('stores ANS-C01 retired, showing "Retiring" through its last day', () => {
+    expect(ansC01()).toMatchObject({
+      status: 'retired',
+      expiryDate: '2026-12-31',
+      retiredDate: '2026-12-31',
+      statusReadDate: '2026-12-15',
+    });
+    expect(deriveStatus(ansC01(), '2026-12-15')).toBe('expiring');
+    expect(deriveStatus(ansC01(), '2026-12-31')).toBe('expiring');
+    expect(deriveStatus(ansC01(), '2027-01-01')).toBe('retired');
+  });
+
+  it('leaves the alarm nothing to name on the day the row turns', () => {
+    for (const day of ['2026-12-31', '2027-01-01', '2027-01-02']) {
+      expect(findStaleStatuses([ansC01()], day), day).toEqual([]);
     }
   });
 });
