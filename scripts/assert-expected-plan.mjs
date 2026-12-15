@@ -550,6 +550,19 @@ export const DECLARED = [
   // configuration read Succeeded on port 22, created at 02:25Z, and
   // `ssh hcw-lab hostname` answered through Arc from the owner's desktop.
   //
+  // 2026-12-15: the apex CNAME was deleted outside Terraform between the
+  // applies of 2026-12-06 and 2026-12-08 and another record now holds the
+  // name, so every apply since failed (Cloudflare code 81053).
+  // infra/frontend.tf finds the CNAME there by name and imports it. The
+  // import is declared by address (its id is never written here). Any
+  // attribute the imported record differs on is declared beside it once the
+  // pull request's own plan has shown the values. Delete these entries, and
+  // the lookup and import block, once an apply has the apex in state.
+  {
+    address: "cloudflare_dns_record.site_apex",
+    action: "import",
+    reason: "2026-12-15: the CNAME at the site's apex brought back under Terraform after it was replaced outside it",
+  },
   // #1929's eight entries (for each of the site's apex and www: the import,
   // the comment null -> its text, and modified_on and comment_modified_on
   // known after apply) applied in the owner's run of 2026-11-27: Cloudflare

@@ -1759,7 +1759,7 @@ describe('DECLARED', () => {
   const declaredLines = (result) => declarationLines(result).filter((line) => line.startsWith('DECLARED'));
   const stampLine = (address) => `${address}: update modified_on: "2026-11-27T19:21:00Z" -> (known after apply)`;
 
-  it('keeps the site records in state with no lookup or import left, DNS-only by default, and declares www’s step 1, forward and back (#1929, applied 2026-11-27; #1937)', () => {
+  it('keeps www in state with no lookup or import, re-imports only the apex (2026-12-15), and declares www’s step 1, forward and back (#1929, applied 2026-11-27; #1937)', () => {
     // The owner's apply of 2026-11-27 imported both records and wrote their comments (Cloudflare shows them
     // since about 19:21 UTC, DNS-only, the apex at ttl 1 and www at ttl 60), so the eight declarations, the
     // lookup and the two import blocks were deleted. The only declarations about www since are #1929 step 1's
@@ -1769,9 +1769,18 @@ describe('DECLARED', () => {
     const STEP = '#1929 step 1';
     const BACK = '#1929 step 1 back';
     expect(
-      DECLARED.filter((entry) => entry.address === RECORDS[0]).map((entry) => entry.step),
+      DECLARED.filter((entry) => entry.address === RECORDS[0] && !entry.action).map((entry) => entry.step),
       RECORDS[0]
     ).toEqual(['#1929 step 4', '#1929 step 4', '#1929 step 4 back', '#1929 step 4 back']);
+    // 2026-12-15: the apex was replaced outside Terraform, so it is imported once more. That is the only
+    // action declared on either record, and it carries no step, so it never stands or falls with the switch.
+    expect(
+      DECLARED.filter((entry) => RECORDS.includes(entry.address) && entry.action).map(({ address, action, step }) => [
+        address,
+        action,
+        step,
+      ])
+    ).toEqual([[RECORDS[0], 'import', undefined]]);
     const wwwDeclared = DECLARED.filter((entry) => entry.address === RECORDS[1]);
     // proxied and ttl move together (`ttl = local.site_www_proxied ? 1 : 60`, held below), and modified_on is
     // the provider's to set: its ModifyPlan (5.29.0) leaves it unknown when proxied or ttl changes, keeps
@@ -1788,13 +1797,14 @@ describe('DECLARED', () => {
     ]);
     const forward = wwwDeclared.filter((entry) => entry.step === STEP);
     const back = wwwDeclared.filter((entry) => entry.step === BACK);
-    // The lookup is gone, so a record missing or renamed by hand no longer fails every plan in the workspace,
-    // and no import block names either record.
+    // The lookup for both names is gone, so a www record missing or renamed by hand does not fail every plan in
+    // the workspace. Only the apex has a lookup and an import block again (2026-12-15), each named for it alone,
+    // until an apply has the apex back in state.
     expect(infraSource).not.toMatch(/data\s+"cloudflare_dns_record"\s+"site"/);
+    expect(infraSource).toMatch(/data\s+"cloudflare_dns_record"\s+"site_apex_now"/);
     const imports = [...infraSource.matchAll(/^import \{\n([\s\S]*?)\n\}/gm)].map((match) => match[1]);
-    for (const address of RECORDS) {
-      expect(imports.filter((body) => body.includes(address)), address).toEqual([]);
-    }
+    expect(imports.filter((body) => body.includes(RECORDS[1])), RECORDS[1]).toEqual([]);
+    expect(imports.filter((body) => body.includes(RECORDS[0])), RECORDS[0]).toHaveLength(1);
 
     const block = (header) => {
       const start = infraSource.indexOf(`${header} {\n`);
@@ -1959,7 +1969,9 @@ describe('DECLARED', () => {
     apexTtl.resource_changes.push(update(RECORDS[0], { ttl: 60 }, { stamped: false }));
     expect(checkPlan(apexTtl).unexpected).toEqual([`${RECORDS[0]}: update ttl: 1 -> 60`]);
 
-    // The first apply's own shape, an import adding the comment, is no longer declared either.
+    // The apex's re-import (2026-12-15) is declared, and only the import: a change it brings with it, such as
+    // the comment the first apply wrote, is still named until it is declared from the pull request's own plan,
+    // and the import id is never printed.
     const again = expectedPlan();
     const reimport = update(RECORDS[0], {}, { stamped: false });
     reimport.change.importing = { id: 'zone-placeholder/record-placeholder' };
@@ -1967,9 +1979,18 @@ describe('DECLARED', () => {
     again.resource_changes.push(reimport);
     const result = checkPlan(again);
     expect(result.ok).toBe(false);
-    expect(result.declared).toEqual([]);
-    expect(result.unexpected.join('\n')).toContain(RECORDS[0]);
+    expect(result.declared).toEqual(
+      DECLARED.filter((entry) => entry.address === RECORDS[0] && entry.action === 'import')
+    );
+    expect(result.unexpected.join('\n')).toContain(`${RECORDS[0]}: update comment`);
     expect(result.unexpected.join('\n')).not.toContain('record-placeholder');
+    // An import with nothing else changing (Terraform plans it as a no-op that imports) is DECLARED and passes.
+    const quietImport = expectedPlan();
+    quietImport.resource_changes.push({
+      address: RECORDS[0],
+      change: { actions: ['no-op'], importing: { id: 'zone-placeholder/record-placeholder' } },
+    });
+    expect(checkPlan(quietImport)).toMatchObject({ ok: true, unexpected: [] });
   });
 
   it('declares the apex’s step 4, forward and back, and nothing else on the apex (#1929, Part 3 step 4)', () => {
@@ -1981,7 +2002,7 @@ describe('DECLARED', () => {
     const [APEX, WWW] = RECORDS;
     const STEP = '#1929 step 4';
     const BACK = '#1929 step 4 back';
-    const apexDeclared = DECLARED.filter((entry) => entry.address === APEX);
+    const apexDeclared = DECLARED.filter((entry) => entry.address === APEX && !entry.action);
     expect(apexDeclared.map(({ path, step, before, after }) => [path, step, before, after])).toEqual([
       ['proxied', STEP, false, true],
       ['modified_on', STEP, undefined, KNOWN_AFTER_APPLY],
@@ -2134,6 +2155,7 @@ describe('DECLARED', () => {
       entry.after === KNOWN_AFTER_APPLY ? '(known after apply)' : `${entry.before} -> ${entry.after}`;
     expect(DECLARED.map((entry) => `${entry.address} ${entry.action ?? `${entry.path}: ${values(entry)}`}`)).toEqual([
       `${FUNCTION_APP} app_settings.FEATURE_FLAG_PROBE_AI_PROVIDERS: false -> true`,
+      'cloudflare_dns_record.site_apex import',
       'cloudflare_dns_record.site_www proxied: false -> true',
       'cloudflare_dns_record.site_www ttl: 60 -> 1',
       'cloudflare_dns_record.site_www modified_on: (known after apply)',

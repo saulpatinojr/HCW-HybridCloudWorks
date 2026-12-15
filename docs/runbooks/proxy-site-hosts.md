@@ -136,6 +136,17 @@ longer stops every plan in the workspace: the next plan simply shows the
 record being put back as `infra/frontend.tf` describes it, and the plan check
 reports that as unexpected for someone to read.
 
+**Re-import of the apex, 2026-12-15.** Between the apply of 2026-12-06 and
+the plan of 2026-12-08 the apex record was deleted outside Terraform, and
+Cloudflare reports the name is now held by another A, AAAA or CNAME record.
+Each apply since then tried to create the apex again, and Cloudflare refused
+it (error code 81053). So a lookup and an import block for the apex alone were
+put back in `infra/frontend.tf`, the same way as above, with the import
+declared in the plan check. If the apex now holds an A or AAAA record rather
+than a CNAME, the plan stops with nothing changed; look at the apex in the
+zone's DNS records in the Cloudflare dashboard. Once an apply has the apex in
+state, delete the lookup, the import block and their declarations again.
+
 ## Part 2. Before the switch (each is harmless while the names are DNS-only)
 
 1. **The live pages carry no hand-placed beacon.** The beacon is the small
