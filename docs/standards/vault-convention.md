@@ -126,6 +126,31 @@ old article edited today would move into this month's folder. A missing or
 unreadable date goes to `Undated`, and so does a day that does not exist in
 its month (`2026-02-31`).
 
+### The date each source sends
+
+The server works the date out and sends it as `datedAt` on each reference,
+beside `updatedAt` (which it still sends, for showing only). The fields are
+read in the order below, and the first one holding a date that can be trusted
+wins. The list is code, `DATED_FIELDS` in
+[`reference-shape.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/reference-shape.js),
+and a test fails if a source has no row there or a row names `updatedAt`.
+
+A date is trusted only when it is written as an ISO date (`2026-03-14`, or
+with a time after it), the day exists in its month, and the year is between
+1990 and 2200. A stored timestamp object is read too. Anything else, such as
+`March 14, 2026`, is sent as `null` rather than read with a guessed time zone.
+`null` means the reference goes to `Undated`.
+
+| Source | Fields, in order | Why |
+|---|---|---|
+| `content`, `frameworks`, `designs` | `publishedDate`, `datePublished`, `Published At`, `blogPublishedAt`, `publishedAt`, then `Created At`, `createdAt` | The published-date names are the same list, in the same order, that the public site sorts by (`cp_sortDate`). A publish keeps an earlier published date. A piece never published is dated by when it was made. |
+| `newsletters` | `sentAt`, `createdAt` | `sentAt` is written once, when the issue is sent. `scheduledAt` is left out because a reschedule moves it. |
+| `social_posts` | `createdAt` | Written once, when the post is made (or first copied in from the scheduling service). `scheduledAt` is left out because a reschedule moves it. |
+| `recordings` | `recordedAt`, `createdAt` | When it was recorded; a pasted transcript with no recording time is dated by when it was stored. Neither can be changed by an edit. |
+| `podcast_transcripts` | `source.recordedAt` | A transcript made from a recording is dated by the recording. `generatedAt` and `approvedAt` are left out because making the transcript again replaces the whole record and stamps both again. |
+
+Two of these cannot follow the default fully; see "Known differences" below.
+
 ### When two names clash
 
 No hash is ever added. In order:
@@ -228,7 +253,7 @@ vault; "shaper" means it decides what goes into a file without writing it.
 | Recovery copies | Writer | `preserve()` in [`engine.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/engine.js) | `HCW/Conflicts/Recovery- <title>--<id>.md`, unchanged | `hcw_id`, and the original's id in `hcw_links` | none (unchanged) | `engine.test.mjs`; `vault-convention.test.mjs` pins the path |
 | Idea promotion | Writer | [`promote-idea.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/promote-idea.mjs), `planPromotion` in [`idea-notes.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/idea-notes.mjs), folder check in [`promote-paths.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/promote-paths.mjs) | `Drafts/`, today as `blog-<name>.md` | `title` (the Drafts upload makes the draft id from it) | `draft-from-idea.md` | `idea-notes.test.mjs`, `idea-promotion.test.js` |
 | Idea notes | Person (the runbook's convention; who made the files already in `Ideas/` was not checked) | Whoever follows the template and checker in the [idea notes runbook](../runbooks/obsidian-idea-notes.md) and [`check-idea-notes.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/check-idea-notes.mjs) | `Ideas/` | `title` | `idea-note.md` | `idea-notes.test.mjs` |
-| Brain reference shape | Shaper | `referenceOf` and `SOURCES` in [`sources.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/sources.js); the index job in [`indexing.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/indexing.js); the references route, `syncReferences` in [`handler-actions.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/handler-actions.js) | none | `sourceKey(container, id)` in [`model.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/model.js) | none | `brain.test.js`, `indexing.test.js`, `vault-registry.test.js` |
+| Brain reference shape | Shaper | `referenceOf` and `SOURCES` in [`sources.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/sources.js); `datedAt`, `bodyFormat` and dialogue Markdown in [`reference-shape.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/reference-shape.js); the index job in [`indexing.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/indexing.js); the references route, `syncReferences` in [`handler-actions.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/handler-actions.js) | none | `sourceKey(container, id)` in [`model.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/model.js) | none | `brain.test.js`, `indexing.test.js`, `reference-shape.test.js`, `vault-registry.test.js` |
 | Hermes vault skill | External | Hermes's local skill, outside this repository; updated separately, not here | `Hermes/Inbox/`, `Hermes/<Project>/` | Its own properties (not read here) | `hermes-inbox-note.md` | none in this repository |
 
 ### Checked and found not to be creators
@@ -281,12 +306,13 @@ flagged rather than quietly changed. These are the ones found:
    `HCW/Site/` as the root for references, which avoids the split but keeps a
    folder name that does not say what it holds. Recommended: `Reference/`, as
    the issue says.
-2. **The server sends no stable date yet.** `referenceOf` sends `updatedAt:
-   doc.updatedAt || doc['Created At']`, which changes on every edit. A separate
-   `datedAt` is added on the server first. Until that server change is
-   deployed, the plugin must not file new references as `Undated` just because
-   the field is missing (they would be pinned there for good). It keeps the old
-   path until the server says it sends `datedAt`.
+2. **The plugin must wait for a server that sends `datedAt`.** The server
+   now sends `datedAt` (see "The date each source sends"), and the references
+   route says so with `referenceFormat: 2` beside `protocol: 1`. Until the
+   server deploy that carries it, the live server sends neither. The plugin
+   must not file new references as `Undated` just because the field is
+   missing (they would be pinned there for good), so it keeps the old path
+   until a page of references carries `referenceFormat` 2 or higher.
 3. **The `blog-` prefix is not needed by the Drafts upload.** The upload
    (`useMarkdownDrafts.js` sending to `drafts-markdown.js`) only shows the file
    name and reads the text; the draft id comes from the title. `blog-` is
@@ -302,17 +328,41 @@ flagged rather than quietly changed. These are the ones found:
    verified alias list exists yet, so only exact topic words map.
 6. **A dialogue transcript can only be prose once the server cleans it.** The
    plugin cannot tell a cleaned transcript from raw data reliably, so the
-   server marks a body that is still raw (`bodyFormat: "raw"`), and the note
-   leaves it out.
+   server now turns a dialogue (a list of speaker turns, or the same stored
+   as JSON text) into Markdown, one `**Speaker:** text` paragraph per turn,
+   and marks any other body that is still structured data
+   `bodyFormat: "raw"`; the note leaves that out. The server's test for raw
+   data is the same rule as the plugin's (`opensWithRawData`), and
+   `reference-shape.test.js` runs both over the same texts. Existing
+   transcript references in `HCW/Site/` have their text (not their path)
+   rewritten once on the first sync after the server deploy, as for any
+   edit on the site.
+7. **A transcript made from an article has no stable date.** It stores no
+   date of its own except `generatedAt` and `approvedAt`, and making it again
+   replaces both. It is sent with `datedAt: null` and goes to `Undated`. The
+   options are to accept that (recommended for now: there are few, and the
+   article it came from has its own reference with its date), or to have the
+   transcript writer keep the first `generatedAt` when it makes a transcript
+   again, which is a change to the podcast code and not part of this issue.
+8. **Frameworks and designs have no writer in this repository.** They came
+   over in the database migration, and nothing here saves them now, so their
+   field names could not be read from a writer. They use the content rule,
+   because they were migrated with the same shape. A record with none of
+   those fields is sent with `datedAt: null` and goes to `Undated`, never to
+   a guessed month.
+9. **A piece's date can change once, when it is first published.** A draft
+   is dated by when it was made, and the same piece by its published date
+   once it goes live (and a newsletter by `sentAt` once sent). This follows
+   the default, made or published, and moves no file: the plugin works a
+   path out once, when it first writes the note, and keeps it.
 
 ## Where the remaining work is
 
 #2177 is delivered in four pull requests. This page and the convention code
-are the first. The others, in order:
+are the first. The second, the server part, adds `datedAt`, `bodyFormat`,
+dialogue transcripts as Markdown and contract tests for each source (above).
+The others, in order:
 
-- **Server:** `referenceOf` adds `datedAt` (with the field chosen for each
-  source written down) and `bodyFormat`, and turns dialogue transcripts into
-  Markdown. Contract tests for each source.
 - **Plugin:** new references use `referencePath` and `encodeReference`; pinned
   paths, enrolled notes and recovery copies are shown unchanged.
 - **Scripts and documents:** plain draft names; the idea checker warns on
