@@ -1,6 +1,7 @@
 /**
  * The Credentials tab (#1026). What must hold: every credential shows under
- * its store with its columns, overdue is red, the filter keeps one store, a
+ * its store with its columns, overdue is red and due soon amber, the filters
+ * keep one store or one state, a
  * recorded rotation is the PUT the API reads and its answer replaces the
  * rows, Update reminders appears only when a reminder is missing, one write
  * runs at a time, a failed load leaves no stale rows, and no value renders.
@@ -142,6 +143,87 @@ describe('the register', () => {
     });
     expect(screen.queryByText('ANTHROPIC-API-KEY')).toBeNull();
     expect(screen.getByRole('region', { name: 'Lab host file' })).toBeTruthy();
+  });
+
+  it('tints a due-soon credential amber, with the word as well as the colour', async () => {
+    getJSON.mockResolvedValue(
+      payload([
+        row(),
+        row({
+          id: 'kv-firecrawl',
+          name: 'FIRECRAWL-API-KEY',
+          store: 'key-vault',
+          state: 'due-soon',
+        }),
+      ])
+    );
+    render(<IntegrationsCredentials />);
+    await waitFor(() => expect(screen.getByText('FIRECRAWL-API-KEY')).toBeTruthy());
+    const key = rowFor('FIRECRAWL-API-KEY');
+    expect(key.getAttribute('data-tone')).toBe('warn');
+    expect(key.className).toContain('bg-warn-soft');
+    expect(within(key).getByText('Due soon')).toBeTruthy();
+    const plain = rowFor('/etc/hcw/labs-agent.pem (sp-labs-agent-lab-hybrid-prod-cus-01)');
+    expect(plain.getAttribute('data-tone')).toBe('neutral');
+    expect(plain.className).not.toContain('bg-warn-soft');
+  });
+
+  it('filters to one state from the count badges, and a second press shows all again', async () => {
+    getJSON.mockResolvedValue(
+      payload([row(), overdueKey], { counts: { ok: 0, 'due-soon': 0, overdue: 1, unknown: 1 } })
+    );
+    render(<IntegrationsCredentials />);
+    await waitFor(() => expect(screen.getByText('ANTHROPIC-API-KEY')).toBeTruthy());
+    const overdue = screen.getByRole('button', { name: 'Overdue, 1' });
+    fireEvent.click(overdue);
+    expect(overdue.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText('ANTHROPIC-API-KEY')).toBeTruthy();
+    expect(screen.queryByText(/labs-agent\.pem/)).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Lab host file' })).toBeNull();
+
+    fireEvent.click(overdue);
+    expect(overdue.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByRole('button', { name: 'All' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText(/labs-agent\.pem/)).toBeTruthy();
+  });
+
+  it('counts only the chosen store, and combines the two filters', async () => {
+    getJSON.mockResolvedValue(
+      payload(
+        [row(), overdueKey, row({ id: 'lab-other', name: 'LAB-OTHER', state: 'new-state' })],
+        {
+          counts: { ok: 0, 'due-soon': 0, overdue: 1, unknown: 2 },
+        }
+      )
+    );
+    render(<IntegrationsCredentials />);
+    await waitFor(() => expect(screen.getByText('ANTHROPIC-API-KEY')).toBeTruthy());
+    fireEvent.change(screen.getByLabelText('Show credentials from'), {
+      target: { value: 'lab-file' },
+    });
+    expect(screen.getByRole('button', { name: 'Overdue, 0' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Unknown, 2' }));
+    expect(screen.getByText('LAB-OTHER')).toBeTruthy();
+    expect(screen.getByText(/labs-agent\.pem/)).toBeTruthy();
+    expect(screen.queryByText('ANTHROPIC-API-KEY')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    expect(screen.getByRole('button', { name: 'Unknown, 2' }).getAttribute('aria-pressed')).toBe(
+      'false'
+    );
+  });
+
+  it('says so when the two filters together match nothing, and offers to show all', async () => {
+    render(<IntegrationsCredentials />);
+    await waitFor(() => expect(screen.getByText('ANTHROPIC-API-KEY')).toBeTruthy());
+    fireEvent.change(screen.getByLabelText('Show credentials from'), {
+      target: { value: 'lab-file' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Overdue, 0' }));
+    expect(screen.getByText(/No credential matches this filter/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'All' }));
+    expect(screen.getByText('ANTHROPIC-API-KEY')).toBeTruthy();
+    expect(screen.getByText(/labs-agent\.pem/)).toBeTruthy();
   });
 
   it('shows the reminder that asks for a date on a credential with a rule and none yet (#1026)', async () => {

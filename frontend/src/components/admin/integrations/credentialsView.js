@@ -161,11 +161,31 @@ export function remindersOutOfStep(credentials) {
 }
 
 /**
- * The credentials grouped by store, in the API's store order, keeping only
- * the chosen store when `filter` names one. A store the answer does not
- * list still gets a group, headed by its id, rather than leaving the page.
+ * The state a credential is filed under for the counts and the state filter:
+ * one of STATE_ORDER, with anything the API sent that is not one of them read
+ * as `unknown`, the same way `stateOf` reads it for the badge.
  */
-export function groupByStore(credentials, stores, filter = 'all') {
+export const stateKeyOf = (credential) =>
+  STATE_ORDER.includes(credential?.state) ? credential.state : 'unknown';
+
+/**
+ * The tint a row gets, so the two states that need the owner stand out while
+ * scrolling: Overdue is the `bad` tone and Due soon the `warn` tone. Every
+ * other row is plain (`null`). The word is always in the State column too, so
+ * the colour is never the only signal.
+ */
+export function rowToneOf(credential) {
+  const { tone } = stateOf(credential);
+  return tone === 'bad' || tone === 'warn' ? tone : null;
+}
+
+/**
+ * The credentials grouped by store, in the API's store order, keeping only
+ * the chosen store when `filter` names one, and only the chosen state when
+ * `stateFilter` names one. A store the answer does not list still gets a
+ * group, headed by its id, rather than leaving the page.
+ */
+export function groupByStore(credentials, stores, filter = 'all', stateFilter = 'all') {
   const known = (stores ?? []).map((store) => ({ id: store.id, label: store.label }));
   const ids = new Set(known.map((store) => store.id));
   for (const credential of credentials ?? []) {
@@ -174,13 +194,26 @@ export function groupByStore(credentials, stores, filter = 'all') {
       known.push({ id: credential.store, label: credential.store });
     }
   }
+  const shown = (credentials ?? []).filter(
+    (c) => stateFilter === 'all' || stateKeyOf(c) === stateFilter
+  );
   return known
     .filter((store) => filter === 'all' || store.id === filter)
     .map((store) => ({
       store,
-      credentials: (credentials ?? []).filter((c) => c.store === store.id),
+      credentials: shown.filter((c) => c.store === store.id),
     }))
     .filter((group) => group.credentials.length > 0);
+}
+
+/**
+ * How many of the given credentials are in each state, keyed as the API's
+ * `counts` is, so the badges can count only the store the pull-down keeps.
+ */
+export function countByState(credentials) {
+  const counts = Object.fromEntries(STATE_ORDER.map((state) => [state, 0]));
+  for (const credential of credentials ?? []) counts[stateKeyOf(credential)] += 1;
+  return counts;
 }
 
 /** The counts the answer carries, in STATE_ORDER, with a zero for any it left out. */
