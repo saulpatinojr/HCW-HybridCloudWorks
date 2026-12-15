@@ -27,9 +27,10 @@ describe('opensLikeDraft', () => {
     expect(opensLikeDraft('---\ntrack: how-to\n---\nText.\n')).toBe(false);
   });
 
-  it('flags front matter with a title that does not close within what was read', () => {
+  it('flags front matter that does not close within what was read, whatever lines come first', () => {
     expect(opensLikeDraft(`---\ntitle: A page\n${'note: x\n'.repeat(10000)}`)).toBe(true);
-    expect(opensLikeDraft('---\nlayout: x\nno end here\n')).toBe(false);
+    expect(opensLikeDraft(`---\n${'note: x\n'.repeat(10000)}`)).toBe(true);
+    expect(opensLikeDraft('# Heading\n\n---\n\nText.\n')).toBe(false);
   });
 });
 
@@ -60,6 +61,9 @@ describe('readUnder', () => {
       // A file far over the read limit is still checked, by its start.
       writeFileSync(join(root, 'large.md'), draft + 'x'.repeat(2 * 1024 * 1024));
       expect(opensLikeDraft(read('large.md'))).toBe(true);
+      // title: and track: pushed past the part that is read: still flagged.
+      writeFileSync(join(root, 'late.md'), `---\n${'note: x\n'.repeat(20000)}title: Late\ntrack: how-to\n---\nBody.\n`);
+      expect(opensLikeDraft(read('late.md'))).toBe(true);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

@@ -34,15 +34,16 @@ export const ALLOWED = Object.freeze(['docs/standards/vault-samples/draft-from-i
 
 /**
  * True when the text opens with a draft's front matter (a `title:` and a
- * `track:` line), or with a front matter block that has a `title:` and does
- * not close within the text read. The second case cannot be inspected
- * (readUnder reads only the start of a file), so it is flagged rather than
- * passed: a real page's front matter is a few lines long.
+ * `track:` line), or with a front matter block that does not close within
+ * the text read. The second case cannot be inspected (readUnder reads only
+ * the start of a file, and the lines that make it a draft may come later),
+ * so it is flagged rather than passed: a real page's front matter is a few
+ * lines long and closes.
  */
 export function opensLikeDraft(text) {
   const block = /^\uFEFF?---[^\S\n]*\r?\n([\s\S]*?)\r?\n---/.exec(text);
   if (block) return /^title:/m.test(block[1]) && /^track:/m.test(block[1]);
-  return /^\uFEFF?---[^\S\n]*\r?\n/.test(text) && /^title:/m.test(text);
+  return /^\uFEFF?---[^\S\n]*\r?\n/.test(text);
 }
 
 /** Every markdown file under docs/ that git tracks or would track. */
