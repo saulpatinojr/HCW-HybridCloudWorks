@@ -117,9 +117,13 @@ and
 
 1. **Check that HashiCorp has said what to do.** Read their notice on the
    [HCP status page](https://status.hashicorp.com/) and any email to the
-   account. If they ask for tokens to be replaced, that comes first: delete
-   the old token in HCP Terraform (today the user token
-   `github-ci-plan-check`, under User settings → Tokens), then carry on.
+   account. If they ask for tokens to be replaced, that comes first: make
+   the new token, save it as the `TFC_TOKEN` secret in the repository and
+   in the `terraform-apply` environment, and only then delete the old one
+   in HCP Terraform (today the user token `github-ci-plan-check`, under
+   User settings → Tokens), so no workflow is left holding a dead token.
+   Delete the old one first only if HashiCorp's notice says to revoke it
+   at once. Then carry on.
 2. **This step stops HCP Terraform from changing the state.** Lock the
    workspace: open
    [hcw-azure's settings](https://app.terraform.io/app/hcw/workspaces/hcw-azure/settings/general),

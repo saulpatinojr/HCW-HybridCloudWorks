@@ -275,8 +275,15 @@ describe('the issue’s list', () => {
     expect(row.rotate).toContain('delete the old token github-ci-plan-check');
     // A team token waits on the Teams feature (ADR 0005), so it is named as the better choice, not the step.
     expect(row.rotate).toContain('Teams feature (ADR 0005)');
-    expect(row.consumer).toContain('cloudflare-dns-audit.yml');
-    expect(row.consumer).toContain('monitor-deploy-drift.yml');
+    for (const workflow of [
+      'tfc-plan-check.yml',
+      'deploy-functions.yml',
+      'cloudflare-dns-audit.yml',
+      'monitor-deploy-drift.yml',
+      'terraform-state-copy.yml',
+    ]) {
+      expect(row.consumer).toContain(workflow);
+    }
     expect(isRecordable(row)).toBe(true);
   });
 

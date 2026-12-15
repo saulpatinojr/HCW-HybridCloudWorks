@@ -40,9 +40,10 @@ export {
 export const REMINDERS_CONFIG_ID = 'reminders';
 /**
  * 226 since 2026-12-15: 180 rows for the owner (unchanged since #1886), 25
- * for the credential register (three more on 2026-12-15: the HCP Terraform
- * token in the Claude cloud environment, TFC_TOKEN once its real one-year
- * expiry was recorded, and the owner's laptop terraform login token; Hermes's agent key came in #2149 and the
+ * for the credential register (two more on 2026-12-15: TFC_TOKEN once its
+ * real one-year expiry was recorded, and the owner's laptop terraform login
+ * token; the HCP Terraform token in the Claude cloud environment came
+ * earlier that day in #2199, Hermes's agent key in #2149 and the
  * Tailscale OAuth client secret in #2140), 20 for Ambassador, and 1 for the
  * server deploy check (PROVIDED_ROWS below).
  */
