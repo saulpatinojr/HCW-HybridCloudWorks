@@ -507,11 +507,19 @@ const OTHER_ENTRIES = [
     // away with HCP Terraform at the cutover, and so does this row.
     consumer:
       "tfc-plan-check.yml; deploy-functions.yml’s apply-in-flight check; terraform-state-copy.yml (once, from the terraform-apply environment)",
-    issuer: "HCP Terraform (team token)",
+    // Today this is a USER API token, github-ci-plan-check, made 2026-08-30
+    // with a one-year expiry (2027-08-30), and not the team token this row
+    // used to name: HCP Terraform's token list (read 2026-12-15) shows that
+    // user token last used minutes after a deploy-functions run, and no team
+    // token in the organisation. A user token carries every right on the
+    // owner's HCP Terraform account, where a team token carries only its
+    // team's, so a team token is still the target at the next rotation
+    // (docs/standards/variables-and-secrets.md).
+    issuer: "HCP Terraform (user API token github-ci-plan-check, full account rights)",
     renewal: "hand",
-    lifetimeDays: null,
+    lifetimeDays: 365,
     rotate:
-      "Create a team token in HCP Terraform, set it as the TFC_TOKEN secret (and in the terraform-apply environment before a state copy), then delete the old one.",
+      "Create a team token in HCP Terraform (Settings → Teams → the team → Team API token), which carries only that team's rights, set it as the TFC_TOKEN secret (and in the terraform-apply environment before a state copy), then delete the old user token github-ci-plan-check (User settings → Tokens).",
   },
   {
     id: "gh-manifest-app-private-key",

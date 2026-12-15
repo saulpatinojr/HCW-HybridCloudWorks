@@ -220,6 +220,8 @@ describe('the issue’s list', () => {
         'agent-key-claude-network',
         'agent-key-hermes',
         'claude-env-hcp-terraform-token',
+        // TFC_TOKEN: a user API token with a one-year expiry (2026-12-15).
+        'gh-tfc-token',
       ].sort()
     );
   });
@@ -255,6 +257,20 @@ describe('the issue’s list', () => {
     expect(row.name).not.toMatch(/read[- ]only|read runs/i);
     expect(row.rotate).toContain('User settings');
     expect(row.rotate).toContain('delete the old token');
+    expect(isRecordable(row)).toBe(true);
+  });
+
+  it('names TFC_TOKEN as the user token it is, on its real one-year expiry, and keeps a team token as the target', () => {
+    const row = findCredential('gh-tfc-token');
+    expect(row.store).toBe('github-actions');
+    expect(row.renewal).toBe('hand');
+    // HCP Terraform's token list: made 2026-08-30, expires 2027-08-30.
+    expect(row.lifetimeDays).toBe(365);
+    expect(row.issuer).toContain('user API token github-ci-plan-check');
+    expect(row.issuer).toContain('full account rights');
+    expect(row.issuer).not.toMatch(/team token/);
+    expect(row.rotate).toContain('team token');
+    expect(row.rotate).toContain('delete the old user token');
     expect(isRecordable(row)).toBe(true);
   });
 
