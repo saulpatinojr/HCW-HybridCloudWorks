@@ -46,8 +46,8 @@ export function helperFailure(exitCode, stderr = "") {
  * from PowerShell 7 passes down a module path that includes PowerShell 7's
  * modules, and Windows PowerShell 5.1 then spent 16-20 seconds loading them
  * on a real Windows host before the helper ran, past the timeout below; with
- * its own folder only it took 0.35 seconds. Windows PowerShell still adds
- * its usual AllUsers and CurrentUser folders after this one, so this is a
+ * its own folder only it took 0.35 seconds. Windows PowerShell may still add
+ * its usual AllUsers and CurrentUser folders around this one, so this is a
  * speed fix, not a module allow-list. Why PowerShell 7's paths break it:
  * https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_psmodulepath?view=powershell-5.1 */
 export function helperEnv(env = process.env) {
