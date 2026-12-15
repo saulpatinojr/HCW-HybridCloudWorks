@@ -73,7 +73,7 @@ class EnrollModal extends Modal {
   onOpen() {
     this.contentEl.createEl("h2", { text: "Choose notes to connect" });
     this.contentEl.createEl("p", {
-      text: "Only selected Markdown notes are enrolled. HCW notes download into HCW/Notes; site references stay in HCW/Site. Unselected files are left alone.",
+      text: "Only selected Markdown notes are enrolled. HCW notes download into HCW/Notes. New site references go to Reference/<Source>/<month>; ones already downloaded stay where they are. Unselected files are left alone.",
     });
     const known = new Set(
       Object.values(this.plugin.state.entries || {}).map((e) => e.path),

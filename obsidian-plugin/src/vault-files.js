@@ -61,5 +61,12 @@ export function vaultFiles(vault) {
     },
     trashIfUnchanged: (path, expected) =>
       trashIfUnchanged(vault, path, expected),
+    // Every file and folder path in the vault, so a new reference's name
+    // never lands on a note that is already there.
+    paths: () =>
+      vault
+        .getAllLoadedFiles()
+        .map((file) => file.path)
+        .filter((path) => path && path !== "/"),
   };
 }
