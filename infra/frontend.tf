@@ -159,7 +159,10 @@ resource "azurerm_static_web_app" "hcw" {
 # site_proxied_hosts = "both" since 2026-11-28, so both are proxied now
 # (docs/runbooks/proxy-site-hosts.md). A record changed by hand in the
 # dashboard shows up as a change in the next plan, and a record deleted by
-# hand plans a create (the apex, 2026-12-15, below).
+# hand plans a create. That happened to the apex: it was replaced by hand
+# between 2026-12-06 and 2026-12-08, so applies failed with Cloudflare's
+# "record already exists" until a lookup and an import block brought it back
+# (#2198, applied 2026-12-15); they were then deleted like #1937's.
 #
 # Cloudflare answers for an apex CNAME with the target's addresses
 # ("CNAME flattening"), which is why a CNAME is allowed at the apex at all.
@@ -191,51 +194,6 @@ resource "azurerm_static_web_app" "hcw" {
 locals {
   site_www_proxied  = contains(["www", "both"], var.site_proxied_hosts)
   site_apex_proxied = var.site_proxied_hosts == "both"
-}
-
-# RE-IMPORT OF THE APEX, 2026-12-15. Between the apply of 2026-12-06 and the
-# plan of 2026-12-08 the apex CNAME this resource held was deleted outside
-# Terraform and another record was put at the same name, so every apply since
-# planned a create that Cloudflare refused ("An A, AAAA, or CNAME record with
-# that host already exists", code 81053), on runs of 2026-12-08 and two of
-# 2026-12-15. This finds the record that is there now by its name and type and
-# brings it back under this resource, the way the first import did (#1929), so
-# no record id is written in this public repository.
-#
-# What stops a wrong import is the lookup itself: it asks Cloudflare for the
-# CNAME at the apex and fails the plan unless it finds exactly one ("failed
-# to find exactly one result"). So if the apex holds an A or AAAA record (a
-# Workers or Pages custom domain puts one there, for example), the plan stops
-# with nothing imported or changed, and the apex has to be looked at in the
-# Cloudflare dashboard first. The postcondition below is a second net only,
-# in case the provider ever matched loosely. If the apex is a CNAME with a
-# different target or settings, the plan shows the import followed by an
-# in-place update back to what is configured below (content, proxied, ttl
-# and comment all change in place), for the owner to read before confirming.
-#
-# Once an apply has the record in state, Terraform skips the import block;
-# the block and this lookup are then deleted together, as #1937 did.
-data "cloudflare_dns_record" "site_apex_now" {
-  zone_id = var.cloudflare_zone_id
-  filter = {
-    type = "CNAME"
-    name = {
-      exact = var.domain
-    }
-  }
-
-  lifecycle {
-    postcondition {
-      condition     = self.type == "CNAME"
-      error_message = "The record found at the site's apex is not a CNAME. Nothing has been imported or changed. Look at the apex in the zone's DNS records in the Cloudflare dashboard (docs/runbooks/proxy-site-hosts.md)."
-    }
-  }
-}
-
-# The provider's import id is `<zone_id>/<dns_record_id>`.
-import {
-  to = cloudflare_dns_record.site_apex
-  id = "${var.cloudflare_zone_id}/${data.cloudflare_dns_record.site_apex_now.id}"
 }
 
 resource "cloudflare_dns_record" "site_apex" {

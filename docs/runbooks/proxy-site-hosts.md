@@ -144,10 +144,12 @@ tried to create the apex again, and Cloudflare refused it because the name
 was taken (error code 81053). So a lookup and an import block for the apex alone were
 put back in `infra/frontend.tf`, the same way as above. The plan check
 declares the import and, as the pull request's own plan showed, the comment
-going from empty to its text with the two timestamps Cloudflare sets. If the apex now holds an A or AAAA record rather
-than a CNAME, the plan stops with nothing changed; look at the apex in the
-zone's DNS records in the Cloudflare dashboard. Once an apply has the apex in
-state, delete the lookup, the import block and their declarations again.
+going from empty to its text with the two timestamps Cloudflare sets
+([#2198](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2198)).
+The owner's apply of 2026-12-15 imported the apex and wrote its comment, so
+the lookup, the import block and their four declarations were deleted again,
+as [#1937](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1937) did. If it happens once more, the same three pieces are put back for
+the apex alone, and removed again after the apply.
 
 ## Part 2. Before the switch (each is harmless while the names are DNS-only)
 

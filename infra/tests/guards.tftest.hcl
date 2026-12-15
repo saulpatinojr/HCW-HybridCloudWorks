@@ -17,8 +17,7 @@
 #    adopted stops the plan rather than being ignored.
 # 8. The site's own apex and www (#1929): DNS-only by default, the content
 #    read from the Static Web App, www proxied before the apex and never the
-#    apex alone; the apex re-import (2026-12-15) stops when the record it
-#    finds is not the CNAME it asked for.
+#    apex alone.
 
 mock_provider "azurerm" {}
 mock_provider "azurerm" {
@@ -69,26 +68,6 @@ override_resource {
   values = {
     id                = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-web/providers/Microsoft.Web/staticSites/stapp-hcw"
     default_host_name = "example-host-0000.7.azurestaticapps.net"
-  }
-}
-
-# The apex is re-imported (2026-12-15): the record found at the apex by name
-# and type, then imported. A mock provider cannot import, so the imported
-# record is overridden too; only its id is set, and every configured argument
-# is still planned from the configuration.
-override_resource {
-  target          = cloudflare_dns_record.site_apex
-  override_during = plan
-  values = {
-    id = "00000000000000000000000000000001"
-  }
-}
-
-override_data {
-  target = data.cloudflare_dns_record.site_apex_now
-  values = {
-    id   = "00000000000000000000000000000001"
-    type = "CNAME"
   }
 }
 
@@ -406,18 +385,4 @@ run "site_records_refuse_the_apex_alone" {
   }
 
   expect_failures = [var.site_proxied_hosts]
-}
-
-run "site_apex_reimport_stops_on_a_record_that_is_not_the_cname" {
-  command = plan
-
-  override_data {
-    target = data.cloudflare_dns_record.site_apex_now
-    values = {
-      id   = "00000000000000000000000000000001"
-      type = "A"
-    }
-  }
-
-  expect_failures = [data.cloudflare_dns_record.site_apex_now]
 }
