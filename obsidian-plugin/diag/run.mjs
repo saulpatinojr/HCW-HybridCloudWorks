@@ -12,6 +12,7 @@ function run(label, script, { hide = true, extra = [], env = process.env, stdin 
     child.stdout.on("data", (c) => { out += c.length; });
     child.stderr.on("data", (c) => { err += c; });
     child.on("close", (code) => { clearTimeout(timer); done(`${label}: exit ${code} out=${out}B ${Date.now() - t}ms stderr=${JSON.stringify(err.slice(0, 300))}`); });
+    child.stdin?.on("error", () => {}); // a probe that never reads stdin closes the pipe early
     child.stdin?.end("hello \u7814\u7a76");
   });
 }
