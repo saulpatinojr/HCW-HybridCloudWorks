@@ -51,8 +51,10 @@ function candidateNames(base, item) {
  * case. The promotion script uses it for a new draft in `Drafts/`.
  */
 export function freeName(base, facts = {}, takenNames = []) {
-  const used = new Set([...takenNames].map((name) => String(name).toLowerCase()));
-  const name = candidateNames(base, facts).find((candidate) => !used.has(candidate.toLowerCase()));
+  // Compared in one Unicode form and without case, as macOS and Windows file systems do.
+  const fold = (name) => String(name).normalize("NFC").toLowerCase();
+  const used = new Set([...takenNames].map(fold));
+  const name = candidateNames(base, facts).find((candidate) => !used.has(fold(candidate)));
   if (!name) throw new Error("Too many files share this name in one folder.");
   return name;
 }

@@ -181,6 +181,13 @@ const REVIEWED_READS = [
       'on every pull request, outside the filter (the step "No URL names the repository\'s former owner" in ci.yml).',
   },
   {
+    file: 'scripts/check-docs-drafts.mjs',
+    expression: "readFileSync(join(root, file), 'utf8')",
+    reason:
+      'Reads every markdown file under docs/ to look for a draft article. The same check also runs as its own step ' +
+      'on every pull request, outside the filter (the step "No draft article sits in docs" in ci.yml).',
+  },
+  {
     file: 'scripts/no-wiki-pointers.test.mjs',
     expression: "readFileSync(path.join(repoRoot, rel), 'utf8')",
     reason:

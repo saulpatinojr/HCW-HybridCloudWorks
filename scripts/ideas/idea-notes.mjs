@@ -43,7 +43,7 @@
  * has to be read before it is uploaded; the runbook says so.
  *
  * Dependency-free on purpose (node: only, plus the vault convention's own
- * code, which is plain JavaScript with no imports of its own): a functions
+ * code, which is plain JavaScript that imports only its own sibling files): a functions
  * test imports this file to prove that what it writes passes the real import.
  */
 import { BLOCKED_FENCES, DRAFT_STATUS, FORMAT_TO_TRACK, IDEA_FORMATS, IDEA_STATUSES, IDEA_TYPES, KNOWN_KEYS, MAX_NAME_CHARS, NEEDS_BODY } from './idea-rules.mjs';
@@ -291,12 +291,12 @@ function notPromotable(note) {
  * clash to settle, because the person chose it.
  */
 function chooseName(note, { name, date, takenNames }) {
-  const taken = new Set(takenNames.map((taken) => String(taken).toLowerCase()));
+  const taken = new Set(takenNames.map((taken) => String(taken).normalize('NFC').toLowerCase()));
   if (name !== undefined) {
-    const given = String(name).replace(/\.md$/i, '');
+    const given = String(name).replace(/\.md$/i, '').trim();
     const problems = nameProblems(given);
     if (problems.length > 0) return { reason: `--name "${name}": ${problems.join('; ')}` };
-    if (taken.has(given.toLowerCase())) {
+    if (taken.has(given.normalize('NFC').toLowerCase())) {
       return { reason: `"${given}.md" is already in the Drafts folder, and this script never overwrites; pick another --name` };
     }
     return { chosen: given, notes: [] };
@@ -305,7 +305,13 @@ function chooseName(note, { name, date, takenNames }) {
   if (!base) {
     return { reason: 'the title gives no usable file name (nothing a person wrote is left once dates and ids are taken out); pass --name' };
   }
-  const chosen = freeName(base, { datedAt: date, status: DRAFT_STATUS }, takenNames);
+  let chosen;
+  try {
+    chosen = freeName(base, { datedAt: date, status: DRAFT_STATUS }, takenNames);
+  } catch {
+    // freeName gives up after 1000 clashes; say so plainly instead of a stack trace.
+    return { reason: `too many drafts are already named "${base}"; pass --name` };
+  }
   if (chosen === base) return { chosen, notes: [] };
   return {
     chosen,
@@ -325,13 +331,22 @@ function chooseName(note, { name, date, takenNames }) {
 function splitTags(ideaTags) {
   const site = ideaTags.filter((tag) => !tag.startsWith('topic/'));
   const keptOff = ideaTags.filter((tag) => tag.startsWith('topic/'));
-  const { tags: topics, unmapped } = topicTagsOf(ideaTags, MAX_TAGS.note);
+  // Read every topic first, so the ones past the limit can be named, not lost silently.
+  const { tags: allTopics, unmapped } = topicTagsOf(ideaTags, Infinity);
+  const topics = allTopics.slice(0, MAX_TAGS.note);
+  const dropped = allTopics.slice(MAX_TAGS.note);
   const notes = [];
   if (keptOff.length > 0) {
     notes.push(
       `${keptOff.join(', ')} kept off the draft's site tags, because a vault topic is never published ` +
-        `(the ones on the topic list are in its ${DRAFT_TOPICS_PROPERTY} property); ` +
+        `(up to ${MAX_TAGS.note} of the ones on the topic list are in its ${DRAFT_TOPICS_PROPERTY} property); ` +
         'add a plain site tag to the idea, or on the Drafts page, if the site should have one'
+    );
+  }
+  if (dropped.length > 0) {
+    notes.push(
+      `${dropped.join(', ')} left out of ${DRAFT_TOPICS_PROPERTY}: a note keeps at most ${MAX_TAGS.note} vault topics; ` +
+        'add them by hand if they matter more than the first ones'
     );
   }
   if (unmapped.length > 0) {

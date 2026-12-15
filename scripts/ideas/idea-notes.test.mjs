@@ -312,6 +312,23 @@ describe('planPromotion', () => {
     expect(plan.text).toContain('date: 2026-09-01\ntrack: build-log\n');
   });
 
+  it('names the vault topics past the limit instead of dropping them silently', () => {
+    const tags = 'tags: [topic/finops, topic/data, topic/azure, topic/aws, topic/gcp, topic/speaking, azure]';
+    const plan = planPromotion(idea([...GOOD, tags]), { now: when });
+    expect(plan.text).toContain('vault_topics: [topic/finops, topic/data, topic/azure, topic/aws, topic/gcp]\n');
+    expect(plan.notes).toContainEqual(expect.stringContaining('topic/speaking left out of vault_topics'));
+    expect(plan.notes).toContainEqual(expect.stringContaining('up to 5 of the ones on the topic list'));
+  });
+
+  it('trims spaces round a given name, and says so plainly when every clash name is taken', () => {
+    expect(planPromotion(idea(), { name: '  Spaced name  ', now: when }).fileName).toBe('Spaced name.md');
+    const base = 'Landing zones for small teams';
+    const takenNames = [base, `${base} (24 Oct)`, `${base} (drafted)`, ...Array.from({ length: 1000 }, (_, i) => `${base} (${i + 2})`)];
+    expect(planPromotion(idea(GOOD), { now: when, takenNames }).reasons).toContainEqual(
+      `too many drafts are already named "${base}"; pass --name`
+    );
+  });
+
   it('says every reason it refuses, not just the first', () => {
     const plan = planPromotion(
       idea(['type: framework', 'theme: t', 'format: video', 'status: idea'], 'See [[Another]]\n')
