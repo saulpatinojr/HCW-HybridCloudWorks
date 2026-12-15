@@ -1458,45 +1458,30 @@ describe('DECLARED', () => {
     expect(infraSource).not.toMatch(/"content-archive\//);
   });
 
-  it('declares the two Tailscale references with their exact values (#2140)', () => {
-    const { plan, app } = fixture();
+  it('no longer declares the Tailscale, Speaking intake and Aikido settings: their run applied on 2026-12-15, so a plan that adds one again is unexpected (#2140, #2163)', () => {
     const vault = 'https://kv-site-prod-cus-01.vault.azure.net/secrets/';
-    app.after.app_settings.TAILSCALE_CLIENT_ID = `@Microsoft.KeyVault(SecretUri=${vault}TAILSCALE-CLIENT-ID)`;
-    app.after.app_settings.TAILSCALE_CLIENT_SECRET = `@Microsoft.KeyVault(SecretUri=${vault}TAILSCALE-CLIENT-SECRET)`;
-    expect(checkPlan(plan).ok).toBe(true);
+    const settings = {
+      TAILSCALE_CLIENT_ID: `@Microsoft.KeyVault(SecretUri=${vault}TAILSCALE-CLIENT-ID)`,
+      TAILSCALE_CLIENT_SECRET: `@Microsoft.KeyVault(SecretUri=${vault}TAILSCALE-CLIENT-SECRET)`,
+      SPEAKING_INTAKE_SECRET: `@Microsoft.KeyVault(SecretUri=${vault}SPEAKING-INTAKE-SECRET)`,
+      AIKIDO_CLIENT_ID: `@Microsoft.KeyVault(SecretUri=${vault}AIKIDO-CLIENT-ID)`,
+      AIKIDO_CLIENT_SECRET: `@Microsoft.KeyVault(SecretUri=${vault}AIKIDO-CLIENT-SECRET)`,
+      AIKIDO_REGION: 'eu',
+    };
+    for (const [name, value] of Object.entries(settings)) {
+      expect(DECLARED.find((candidate) => candidate.path === `app_settings.${name}`), name).toBeUndefined();
+      const added = fixture();
+      added.app.after.app_settings[name] = value;
+      const result = checkPlan(added.plan);
+      expect(result.ok, name).toBe(false);
+      expect(result.unexpected.some((line) => line.includes(`app_settings.${name}`)), name).toBe(true);
+    }
+    // The settings themselves stay in infra/, each pointing at its own Key Vault secret.
     expect(infraSource).toContain('"TAILSCALE_CLIENT_ID"     = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/TAILSCALE-CLIENT-ID)"');
     expect(infraSource).toContain('"TAILSCALE_CLIENT_SECRET" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/TAILSCALE-CLIENT-SECRET)"');
-    // A reference to another secret name is not waved through.
-    const other = fixture();
-    other.app.after.app_settings.TAILSCALE_CLIENT_SECRET = `@Microsoft.KeyVault(SecretUri=${vault}TAILSCALE-API-KEY)`;
-    expect(checkPlan(other.plan).ok).toBe(false);
-  });
-
-  it('declares the Speaking email intake reference with its exact value (#2163)', () => {
-    const { plan, app } = fixture();
-    const vault = 'https://kv-site-prod-cus-01.vault.azure.net/secrets/';
-    app.after.app_settings.SPEAKING_INTAKE_SECRET = `@Microsoft.KeyVault(SecretUri=${vault}SPEAKING-INTAKE-SECRET)`;
-    expect(checkPlan(plan).ok).toBe(true);
     expect(infraSource).toContain('"SPEAKING_INTAKE_SECRET" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/SPEAKING-INTAKE-SECRET)"');
-    // A reference to another secret name is not waved through.
-    const other = fixture();
-    other.app.after.app_settings.SPEAKING_INTAKE_SECRET = `@Microsoft.KeyVault(SecretUri=${vault}SPEAKING-INTAKE-KEY)`;
-    expect(checkPlan(other.plan).ok).toBe(false);
-  });
-
-  it('declares the three Aikido settings with their exact values, and nothing else rides along', () => {
-    const { plan, app } = fixture();
-    const vault = 'https://kv-site-prod-cus-01.vault.azure.net/secrets/';
-    app.after.app_settings.AIKIDO_CLIENT_ID = `@Microsoft.KeyVault(SecretUri=${vault}AIKIDO-CLIENT-ID)`;
-    app.after.app_settings.AIKIDO_CLIENT_SECRET = `@Microsoft.KeyVault(SecretUri=${vault}AIKIDO-CLIENT-SECRET)`;
-    app.after.app_settings.AIKIDO_REGION = 'eu';
-    expect(checkPlan(plan).ok).toBe(true);
     expect(infraSource).toContain('"AIKIDO_CLIENT_ID"     = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/AIKIDO-CLIENT-ID)"');
     expect(infraSource).toContain('"AIKIDO_CLIENT_SECRET" = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault.hcw.vault_uri}secrets/AIKIDO-CLIENT-SECRET)"');
-    // Another region is the owner's choice, read by hand, not waved through.
-    const us = fixture();
-    us.app.after.app_settings.AIKIDO_REGION = 'us';
-    expect(checkPlan(us.plan).ok).toBe(false);
   });
 
   it('no longer declares the Community Days key’s app setting: its run has applied, so a plan that adds it again is unexpected (#1823)', () => {
@@ -2156,12 +2141,6 @@ describe('DECLARED', () => {
       `${FUNCTION_APP} app_settings.FEATURE_FLAG_CLEANUP_UNUSED_MIRROR_IMAGES: undefined -> false`,
       `${FUNCTION_APP} app_settings.MIRROR_IMAGE_CLEANUP_DELETE: undefined -> false`,
       `${FUNCTION_APP} app_settings.FEATURE_FLAG_CLEANUP_UNUSED_MIRROR_IMAGES: false -> true`,
-      `${FUNCTION_APP} app_settings.AIKIDO_CLIENT_ID: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/AIKIDO-CLIENT-ID)`,
-      `${FUNCTION_APP} app_settings.AIKIDO_CLIENT_SECRET: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/AIKIDO-CLIENT-SECRET)`,
-      `${FUNCTION_APP} app_settings.AIKIDO_REGION: undefined -> eu`,
-      `${FUNCTION_APP} app_settings.TAILSCALE_CLIENT_ID: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/TAILSCALE-CLIENT-ID)`,
-      `${FUNCTION_APP} app_settings.TAILSCALE_CLIENT_SECRET: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/TAILSCALE-CLIENT-SECRET)`,
-      `${FUNCTION_APP} app_settings.SPEAKING_INTAKE_SECRET: undefined -> @Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/SPEAKING-INTAKE-SECRET)`,
     ]);
     // The two pruned role assignments are still in infra/, counted on their workspace variable, so the prune
     // hides no destroy. The default in the tree stays false (a fresh workspace plans nothing until the owner

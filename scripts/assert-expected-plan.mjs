@@ -873,60 +873,11 @@ export const DECLARED = [
     reason: "#1977: CLEANUP_UNUSED_MIRROR_IMAGES added to enabled_timers, arming the daily dry run",
   },
 
-  // Aikido security findings (Health page tab, Dashboard item, Telegram):
-  // two Key Vault references and the region. The references resolve once
-  // the owner seeds the two secrets on the Keys tab (expected-unresolved.js
-  // lists them until then). Delete these three once the run has applied.
-  {
-    address: "azurerm_function_app_flex_consumption.hcw",
-    path: "app_settings.AIKIDO_CLIENT_ID",
-    before: undefined,
-    after: "@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/AIKIDO-CLIENT-ID)",
-    reason: "Aikido: the Key Vault reference for the read-only API app's client id",
-  },
-  {
-    address: "azurerm_function_app_flex_consumption.hcw",
-    path: "app_settings.AIKIDO_CLIENT_SECRET",
-    before: undefined,
-    after: "@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/AIKIDO-CLIENT-SECRET)",
-    reason: "Aikido: the Key Vault reference for the read-only API app's client secret",
-  },
-  {
-    address: "azurerm_function_app_flex_consumption.hcw",
-    path: "app_settings.AIKIDO_REGION",
-    before: undefined,
-    after: "eu",
-    reason: "Aikido: the workspace's region, var.aikido_region's default",
-  },
-  // Tailscale (#2140): the two Key Vault references for the read-only OAuth
-  // client the Tailscale card's Test signs in with. They resolve once the
-  // owner seeds the two secrets on the Keys tab (expected-unresolved.js lists
-  // them until then). Delete these two once the run has applied.
-  {
-    address: "azurerm_function_app_flex_consumption.hcw",
-    path: "app_settings.TAILSCALE_CLIENT_ID",
-    before: undefined,
-    after: "@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/TAILSCALE-CLIENT-ID)",
-    reason: "Tailscale: the Key Vault reference for the read-only OAuth client's id",
-  },
-  {
-    address: "azurerm_function_app_flex_consumption.hcw",
-    path: "app_settings.TAILSCALE_CLIENT_SECRET",
-    before: undefined,
-    after: "@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/TAILSCALE-CLIENT-SECRET)",
-    reason: "Tailscale: the Key Vault reference for the read-only OAuth client's secret",
-  },
-  // Speaking email intake (#2163): the Key Vault reference for the shared
-  // secret the inbound mail service sends. It resolves once the owner seeds
-  // SPEAKING-INTAKE-SECRET on the Keys tab (expected-unresolved.js lists it
-  // until then). Delete this once the run has applied.
-  {
-    address: "azurerm_function_app_flex_consumption.hcw",
-    path: "app_settings.SPEAKING_INTAKE_SECRET",
-    before: undefined,
-    after: "@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/SPEAKING-INTAKE-SECRET)",
-    reason: "Speaking email intake: the Key Vault reference for the inbound mail service's shared secret",
-  },
+  // Aikido's three settings, Tailscale's two references (#2140) and the
+  // Speaking email intake reference (#2163) applied in the owner's run of
+  // 2026-12-15 (run-ssKC9exdhQEc6XbW; the next speculative plan, on #2200,
+  // no longer showed them) and were deleted here, as their notes asked. A
+  // plan that adds or changes any of them again is unexpected and read.
 ];
 
 /** The keys an update must carry for its values to be printed safely. */
