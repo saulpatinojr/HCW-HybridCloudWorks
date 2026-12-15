@@ -864,7 +864,10 @@ describe('every pin in the repository meets its floor', () => {
   /**
    * Every runs-on line in every tracked workflow was read, as a pin or as a
    * problem, so a job cannot slip past the runners ceiling by a form the
-   * reader does not match. Counted per file against the raw text.
+   * reader does not match. Counted per file against the raw text. A job on
+   * a Windows or macOS runner is left out of the count, because the reader
+   * skips other systems on purpose (version-pins-workflows.mjs): there is no
+   * floor for them.
    */
   it('reads every runs-on in every workflow', () => {
     const workflows = trackedFiles(ROOT).filter((f) => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(f));
@@ -873,7 +876,7 @@ describe('every pin in the repository meets its floor', () => {
     const written = (file) =>
       readFileSync(join(ROOT, file), 'utf8')
         .split(/\r?\n/)
-        .filter((l) => /^\s+runs-on:/.test(l)).length;
+        .filter((l) => /^\s+runs-on:/.test(l) && !/^\s+runs-on:\s*['"]?(windows|macos)-/.test(l)).length;
     expect(workflows.map((f) => [f, perFile(f)])).toEqual(workflows.map((f) => [f, written(f)]));
     expect(count((p) => p.runner)).toBeGreaterThanOrEqual(30);
   });
