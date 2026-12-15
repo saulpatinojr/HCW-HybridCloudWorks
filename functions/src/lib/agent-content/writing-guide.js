@@ -16,7 +16,7 @@ import { BANNED_PHRASES, MAX_MODULES } from '../cms/content-modules.js';
 import { getPublishContract } from '../cms/publish-contracts.js';
 
 /** Bumped when the guide's content changes, so a client can tell it re-read a new one. */
-export const WRITING_GUIDE_VERSION = '2026-12-13';
+export const WRITING_GUIDE_VERSION = '2026-12-15';
 
 /**
  * The layouts a post may take. A post takes one, and not the one the
@@ -48,6 +48,8 @@ export function writingGuide() {
 
 Read all of this before you draft, rewrite or schedule a post. It is the owner's brief, and the site's own checks hold you to most of it.
 
+Use only the tools that tools/list shows you. Each key has its own switches, so a tool named here may be switched off for yours; when it is, do without it or ask the owner.
+
 ## Who is writing
 
 Every post is Saul Patino's. He is a cloud architect with more than ten years in the field and a Microsoft Certified Trainer, and the site is where he shows both. Write as an engineer who is having fun explaining things he enjoys, to fellow architects and to people learning. The teaching matters as much as the architecture: every post should leave the reader able to do or explain something new.
@@ -70,7 +72,7 @@ Every post is Saul Patino's. He is a cloud architect with more than ten years in
 
 ## A different layout every time
 
-Pick one layout per post, and not the one the newest published post or draft used (read them with list_published and list_drafts first). Name the layout you picked when you tell the owner about the draft.
+Pick one layout per post, and not the one the newest published post or draft used. Read the newest drafts with list_drafts first, and the newest published posts with list_published when your key has it; when it does not, ask the owner which layout the newest published post used. Name the layout you picked when you tell the owner about the draft.
 
 ${layoutLines()}
 

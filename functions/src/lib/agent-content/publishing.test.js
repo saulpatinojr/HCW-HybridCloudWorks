@@ -26,10 +26,12 @@ import {
   createAgentPublishing,
   publishAnswer,
   publishRefusal,
+  WAITING_LIMIT,
   WENT_LIVE,
   NO_LONGER_BLOG,
 } from './publishing.js';
 import { AuthoredError } from '../http/error-response.js';
+import { createPublishHandlers } from '../cms/publish.js';
 
 const NOW = new Date('2026-12-13T12:00:00.000Z');
 const AUTH = { user: { preferred_username: 'claude (agent)', keyHint: 'hcwk_abcd' } };
@@ -289,6 +291,55 @@ describe('publishing now', () => {
     }
   });
 
+  it("refuses on the pipeline's own read a post that was deleted outright after the approval", async () => {
+    const { publishing, processPublish, store } = setup();
+    await publishing.publish(request(), context, AUTH);
+    const { readDoc } = processPublish.mock.calls[0][2];
+    store.readDoc.mockResolvedValueOnce(null);
+    const thrown = await readDoc('content', 'p1', 'p1').catch((error) => error);
+    expect(thrown).toBeInstanceOf(AuthoredError);
+    expect(thrown.message).toBe(NO_LONGER_BLOG);
+    // Another missing document is the pipeline's own business.
+    store.readDoc.mockResolvedValueOnce(null);
+    expect(await readDoc('slugs', 'gone', 'gone')).toBeNull();
+  });
+
+  it('answers a post deleted mid-publish, through the real pipeline, as a conflict that was not approved', async () => {
+    const { store, publishing } = (() => {
+      const doc = post({ contentStatus: 'approved' });
+      const s = { readDoc: vi.fn(async () => doc), patchDoc: vi.fn(async () => ({})), queryDocs: vi.fn(async () => []), upsertDoc: vi.fn() };
+      const processPublish = async (id, params, reads) => {
+        s.readDoc.mockResolvedValue(null);
+        return createPublishHandlers({ guard: {}, store: { ...s, readDoc: reads.readDoc }, now: () => NOW, log: { error() {} } })
+          .processPublishContent(id, params);
+      };
+      return { store: s, publishing: createAgentPublishing({ store: s, processPublish, now: () => NOW }) };
+    })();
+    const res = parse(await publishing.publish(request(), context, AUTH));
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe(NO_LONGER_BLOG);
+    expect(res.body).not.toHaveProperty('approved');
+    expect(store.upsertDoc).not.toHaveBeenCalled();
+  });
+
+  it("passes on the real pipeline's gate refusal as a 409, never as a publish", async () => {
+    // The checks before the approval pass; the pipeline's own image gate then fails.
+    const doc = post({ contentStatus: 'approved' });
+    const store = { readDoc: vi.fn(async () => doc), patchDoc: vi.fn(async () => ({})), queryDocs: vi.fn(async () => []), upsertDoc: vi.fn() };
+    const processPublish = async (id, params, reads) => {
+      gate.image = false;
+      return createPublishHandlers({ guard: {}, store: { ...store, readDoc: reads.readDoc }, now: () => NOW, log: { error() {} } })
+        .processPublishContent(id, params);
+    };
+    const publishing = createAgentPublishing({ store, processPublish, now: () => NOW });
+    const res = parse(await publishing.publish(request(), context, AUTH));
+    expect(res.status).toBe(409);
+    expect(res.body).not.toHaveProperty('published');
+    expect(res.body.error).toMatch(/^Image readiness gate failed/);
+    expect(res.body).toMatchObject({ approved: true, imageReadiness: { ready: false, hasHeroImage: true } });
+    expect(res.body.imageReadiness).not.toHaveProperty('heroImageUrl');
+  });
+
   it('answers a post that went live or changed as a conflict, without saying it was approved', () => {
     for (const error of [WENT_LIVE, NO_LONGER_BLOG]) {
       const res = parse(publishAnswer('p1', { error }));
@@ -362,5 +413,23 @@ describe('the calendar', () => {
       { id: 'r1', title: 'Restored', contentStatus: 'approved', updatedAt: '2026-12-11T00:00:00.000Z' },
     ]);
     expect(store.patchDoc).not.toHaveBeenCalled();
+  });
+
+  it('says in the query what it can, sorts on a field every document has, and limits after the code\'s own test', async () => {
+    const { publishing, store } = setup();
+    const refused = Array.from({ length: 80 }, (_, i) => ({ id: `f${i}`, Title: 'A framework', type: 'framework', publishTarget: 'framework', contentStatus: 'approved' }));
+    const eligible = Array.from({ length: 60 }, (_, i) => ({ id: `b${i}`, Title: `Post ${i}`, type: 'blog', contentStatus: 'approved' }));
+    store.queryDocs.mockImplementation(async (_container, sql) => (sql.includes('@statuses') ? [...refused, ...eligible] : []));
+    const res = parse(await publishing.calendar(request()));
+    const sql = store.queryDocs.mock.calls.map(([, q]) => q).find((q) => q.includes('@statuses'));
+    expect(sql).toContain("(NOT IS_STRING(c.Status) OR c.Status != 'Live')");
+    expect(sql).toContain("(NOT IS_STRING(c.type) OR LOWER(c.type) != 'interview')");
+    expect(sql).toContain("(NOT IS_STRING(c.publishTarget) OR LOWER(c.publishTarget) != 'interview')");
+    expect(sql).toMatch(/ORDER BY c\._ts DESC$/);
+    const top = Number(/SELECT TOP (\d+)/.exec(sql)[1]);
+    expect(top).toBeGreaterThan(WAITING_LIMIT);
+    expect(res.body.waitingForADate).toHaveLength(WAITING_LIMIT);
+    expect(res.body.waitingForADate[0].id).toBe('b0');
+    expect(res.body.waitingForADate.every((row) => row.id.startsWith('b'))).toBe(true);
   });
 });

@@ -42,6 +42,12 @@ describe('the writing guide', () => {
     expect(guide).toMatch(/only when the owner asks/i);
   });
 
+  it('names list_published only as a tool some keys have, and sends the agent to tools/list', () => {
+    expect(guide).toContain('Use only the tools that tools/list shows you');
+    expect(guide).toMatch(/list_published when your key has it/);
+    expect(guide).not.toMatch(/read them with list_published and list_drafts first/);
+  });
+
   it('writes no dashes of its own', () => {
     expect(guide).not.toMatch(/[–—]/);
   });

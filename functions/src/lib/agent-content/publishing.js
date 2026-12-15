@@ -58,6 +58,13 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** How many posts waiting for a date the calendar lists. */
 export const WAITING_LIMIT = 50;
 
+/**
+ * How many rows the waiting list reads to find them. Some rows the query
+ * returns are still refused by the code's own tests (a target that is not
+ * blog), so it reads more than it lists, newest change first.
+ */
+export const WAITING_SCAN = 500;
+
 // Every answer here is for one key's caller, so none is kept by a browser or a proxy.
 const json = (status, body) => ({
   status,
@@ -213,7 +220,11 @@ function changedForThePipeline(doc) {
 function recheckedRead(store, contentId) {
   return async (container, id, partitionKey) => {
     const doc = await store.readDoc(container, id, partitionKey);
-    const stop = container === 'content' && id === contentId && doc ? changedForThePipeline(doc) : null;
+    if (container !== 'content' || id !== contentId) return doc;
+    // Gone since the approval: refused like a post that stopped being a blog
+    // post, not answered as an approved post the pipeline could not find.
+    if (!doc) throw new AuthoredError(NO_LONGER_BLOG, { code: 'NO_LONGER_BLOG', status: 409 });
+    const stop = changedForThePipeline(doc);
     if (stop) throw stop;
     return doc;
   };
@@ -237,19 +248,37 @@ export function calendarDays(query) {
 }
 
 /**
+ * The waiting-list query. Every test the code makes that SQL can say exactly
+ * is here, null-safe (a field stored as null is not set: a restore writes
+ * null, and Cosmos compares null with a value as undefined): the statuses,
+ * not live by `Live` or the older `Status`, not deleted, not an interview by
+ * type or target, no date. `ORDER BY c._ts` is the repository's safe sort,
+ * since every document has it.
+ */
+export const WAITING_QUERY =
+  `SELECT TOP ${WAITING_SCAN} c.id, c.Title, c.title, c.contentStatus, c.updatedAt, c.type, c.contentType, c.publishTarget, c.Live, c.Status, c.softDeletedAt, c.softDeleteExpiresAt FROM c` +
+  ' WHERE ARRAY_CONTAINS(@statuses, c.contentStatus)' +
+  ' AND (NOT IS_BOOL(c.Live) OR c.Live = false)' +
+  " AND (NOT IS_STRING(c.Status) OR c.Status != 'Live')" +
+  ' AND (NOT IS_DEFINED(c.softDeletedAt) OR IS_NULL(c.softDeletedAt))' +
+  ' AND (NOT IS_DEFINED(c.softDeleteExpiresAt) OR IS_NULL(c.softDeleteExpiresAt))' +
+  " AND (NOT IS_STRING(c.type) OR LOWER(c.type) != 'interview')" +
+  " AND (NOT IS_STRING(c.publishTarget) OR LOWER(c.publishTarget) != 'interview')" +
+  ' AND NOT IS_STRING(c.scheduledPublishDate)' +
+  ' ORDER BY c._ts DESC';
+
+/**
  * Posts that could go on the calendar but have no date yet: only those an
  * agent may schedule (publishRefusal is null), so the list never offers a
- * post the schedule tool would refuse. A soft-delete field stored as null is
- * not deleted (isSoftDeleted, and a restore writes null), so the query keeps
- * those rows, in the repository's own null-safe form.
+ * post the schedule tool would refuse. The limit is applied after that test,
+ * so a refused row never takes the place of one that would be listed.
  */
 async function waitingPosts(store) {
-  const rows = await store.queryDocs(
-    'content',
-    `SELECT TOP ${WAITING_LIMIT} c.id, c.Title, c.title, c.contentStatus, c.updatedAt, c.type, c.contentType, c.publishTarget, c.Live, c.Status, c.softDeletedAt, c.softDeleteExpiresAt FROM c WHERE ARRAY_CONTAINS(@statuses, c.contentStatus) AND (NOT IS_BOOL(c.Live) OR c.Live = false) AND (NOT IS_DEFINED(c.softDeletedAt) OR IS_NULL(c.softDeletedAt)) AND (NOT IS_DEFINED(c.softDeleteExpiresAt) OR IS_NULL(c.softDeleteExpiresAt)) AND NOT IS_STRING(c.scheduledPublishDate)`,
-    [{ name: '@statuses', value: [...AGENT_PUBLISHABLE_STATUSES] }],
-  );
-  return (rows || []).filter((row) => publishRefusal(row.id, row) === null).map((row) => ({
+  const rows = await store.queryDocs('content', WAITING_QUERY, [
+    { name: '@statuses', value: [...AGENT_PUBLISHABLE_STATUSES] },
+  ]);
+  const eligible = (rows || []).filter((row) => publishRefusal(row.id, row) === null).slice(0, WAITING_LIMIT);
+  return eligible.map((row) => ({
     id: row.id,
     title: row.Title || row.title || '',
     contentStatus: String(row.contentStatus || ''),

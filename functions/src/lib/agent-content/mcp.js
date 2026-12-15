@@ -41,7 +41,8 @@
  * message, answered with `application/json`. A batch (a JSON array, which
  * only the 2025-03-26 revision allowed) is refused: each request is counted
  * once against the key's limit, so one request must be one call. A notification or a response from the client is
- * acknowledged with 202 and no body. No session id is issued and no event
+ * acknowledged with 202 and no body; any other message, such as one whose
+ * method is not a string, is an Invalid Request. No session id is issued and no event
  * stream is offered, so GET is answered 405 after the key check, as the
  * transport asks of a server without a stream. The Origin header is checked
  * by httpRoute's CORS evaluator before this runs (a browser page on another
@@ -110,9 +111,14 @@ const http = (status, body, headers = {}) => ({
   ...(body === undefined ? {} : { body: JSON.stringify(body) }),
 });
 
+/** A response from a shared helper, with this module's no-store rule added. */
+const noStore = (response) => ({
+  ...response,
+  headers: { ...(response?.headers || {}), 'Cache-Control': 'private, no-store' },
+});
+
 const rpcResult = (id, result) => ({ jsonrpc: '2.0', id, result });
 const rpcError = (id, code, message) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
-
 
 /** The protocol version to answer with: the client's when this server speaks it, else the newest. */
 export function negotiateVersion(requested) {
@@ -233,13 +239,28 @@ async function answerRequest(deps, call, method) {
     : rpcError(call.id, METHOD_NOT_FOUND, `Method not found: ${method}`);
 }
 
+/**
+ * What kind of JSON-RPC 2.0 message this is: a request (a method name and an
+ * id), a notification (a method name, no id), the client's response to us (a
+ * result or an error, no method), or invalid (anything else, such as a
+ * method that is not a string).
+ */
+export function messageKind(item) {
+  if (!isObject(item) || item.jsonrpc !== '2.0') return 'invalid';
+  if (Object.hasOwn(item, 'method')) {
+    if (typeof item.method !== 'string') return 'invalid';
+    return Object.hasOwn(item, 'id') ? 'request' : 'notification';
+  }
+  const isResponse = Object.hasOwn(item, 'id') && (Object.hasOwn(item, 'result') || Object.hasOwn(item, 'error'));
+  return isResponse ? 'response' : 'invalid';
+}
+
 /** One JSON-RPC message: the response object, or null for a notification or a client response. */
 async function handleMessage(deps, auth, request, context, item) {
-  const valid = isObject(item) && item.jsonrpc === '2.0';
-  if (!valid) return rpcError(isObject(item) ? item.id : null, INVALID_REQUEST, 'Not a JSON-RPC 2.0 message.');
-  // A notification (no id) or the client's response to us: acknowledged, nothing to answer.
-  const isRequest = typeof item.method === 'string' && Object.hasOwn(item, 'id');
-  return isRequest
+  const kind = messageKind(item);
+  if (kind === 'invalid') return rpcError(isObject(item) ? item.id : null, INVALID_REQUEST, 'Not a JSON-RPC 2.0 message.');
+  // A notification or the client's response to us: acknowledged, nothing to answer.
+  return kind === 'request'
     ? answerRequest(deps, { auth, request, context, id: item.id, params: item.params }, item.method)
     : null;
 }
@@ -270,13 +291,17 @@ export function createAgentContentMcp({ guard, handlersFor, auditDenial = null }
   if (typeof handlersFor !== 'function') throw new Error('createAgentContentMcp requires handlersFor');
   const deps = { handlersFor, auditDenial };
 
-  /** The key check first, then `answer(auth)`; a thrown error is the shared 500. */
+  /**
+   * The key check first, then `answer(auth)`; a thrown error is the shared
+   * 500. Every answer, the key guard's refusals and the 500 included, is
+   * marked no-store here, without changing the shared helpers for other routes.
+   */
   const guarded = (answer) => async (request, context) => {
     try {
       const auth = await guard.authenticate(request, { surface: 'mcp' });
-      return auth.error ? withChallenge(auth.error) : await answer(auth, request, context);
+      return noStore(auth.error ? withChallenge(auth.error) : await answer(auth, request, context));
     } catch (error) {
-      return errorResponse(context, 'Failed to answer the MCP request', error, 500);
+      return noStore(errorResponse(context, 'Failed to answer the MCP request', error, 500));
     }
   };
 

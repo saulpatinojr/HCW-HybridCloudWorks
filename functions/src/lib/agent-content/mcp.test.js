@@ -9,6 +9,7 @@ import {
   TOOLS,
   argumentProblem,
   createAgentContentMcp,
+  messageKind,
   negotiateVersion,
   toolRequest,
   toolResult,
@@ -185,7 +186,20 @@ describe('agent-content MCP: POST', () => {
     const response = await mcp.post(post({ jsonrpc: '2.0', id: 1, method: 'tools/list' }), {});
     expect(response.status).toBe(401);
     expect(response.headers['WWW-Authenticate']).toMatch(/^Bearer /);
+    expect(response.headers['Cache-Control']).toBe('private, no-store');
     expect(handlersFor).not.toHaveBeenCalled();
+  });
+
+  it('marks the shared 500 no-store too, when something throws', async () => {
+    const guard = { authenticate: vi.fn(async () => { throw new Error('store down'); }) };
+    const mcp = createAgentContentMcp({ guard, handlersFor: vi.fn() });
+    const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    for (const route of [mcp.post, mcp.get]) {
+      const response = await route(post({ jsonrpc: '2.0', id: 1, method: 'ping' }), context);
+      expect(response.status).toBe(500);
+      expect(response.headers['Cache-Control']).toBe('private, no-store');
+      expect(response.body).not.toContain('store down');
+    }
   });
 
   it('answers initialize with the negotiated version, the tools capability and the server', async () => {
@@ -211,6 +225,29 @@ describe('agent-content MCP: POST', () => {
     const response = await mcp.post(post({ jsonrpc: '2.0', method: 'notifications/initialized' }), {});
     expect(response.status).toBe(202);
     expect(response.body).toBeUndefined();
+  });
+
+  it('acknowledges a client response with 202, and refuses a request whose method is not a string', async () => {
+    const { mcp } = harness();
+    for (const message of [
+      { jsonrpc: '2.0', id: 7, result: {} },
+      { jsonrpc: '2.0', id: 7, error: { code: -1, message: 'no' } },
+    ]) {
+      expect((await mcp.post(post(message), {})).status).toBe(202);
+    }
+    for (const message of [
+      { jsonrpc: '2.0', id: 3, method: 5 },
+      { jsonrpc: '2.0', id: 4, method: null },
+      { jsonrpc: '2.0', method: { name: 'x' } },
+      { jsonrpc: '2.0', id: 5 },
+    ]) {
+      const response = await mcp.post(post(message), {});
+      expect(response.status).toBe(200);
+      expect(body(response).error.code).toBe(INVALID_REQUEST);
+      expect(body(response).id).toBe(message.id ?? null);
+    }
+    expect(messageKind({ jsonrpc: '2.0', method: 'notifications/initialized' })).toBe('notification');
+    expect(messageKind({ jsonrpc: '2.0', id: 1, method: 'ping' })).toBe('request');
   });
 
   it('lists the tools the key may use', async () => {
