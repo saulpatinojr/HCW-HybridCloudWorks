@@ -50,12 +50,20 @@ export const KNOWN_KEYS = Object.freeze([
 export const WORDS = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
- * The file name a draft gets is held to the shape the markdown reader's path rule takes
- * (repo-draft.js REPO_DRAFT_PATH_PATTERN, MAX_REPO_PATH_LENGTH), so the same file
- * name also works if the old import-from-repo route is ever used.
+ * A vault topic tag in an idea note: `topic/` and then lower-case words joined
+ * by hyphens. Whether it is on the controlled list is a warning, not an
+ * error; the list is TOPIC_TAGS in the vault convention
+ * (docs/standards/vault-convention.md, "Tags").
  */
-export const DRAFT_PATH = /^docs\/content\/blog-[a-z0-9-]+\.md$/;
-export const MAX_DRAFT_PATH = 120;
+export const TOPIC_TAG_SHAPE = /^topic\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * The longest `slug` a draft carries: the old lower-case, hyphenated file
+ * name, now kept as a property (the file name itself is the plain title).
+ */
 export const MAX_NAME_CHARS = 80;
+
+/** The status a promoted draft is written with. The idea's own status is the owner's to change. */
+export const DRAFT_STATUS = 'drafted';
 
 export const BLOCKED_FENCES = Object.freeze(['dataview', 'dataviewjs', 'tasks', 'query']);

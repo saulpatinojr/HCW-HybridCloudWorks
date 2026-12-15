@@ -191,6 +191,58 @@ topic/finops  topic/data  topic/speaking  topic/mission-control
 - No creator or agent adds a new tag on its own. Adding one is an owner
   decision, made in `TOPIC_TAGS` and this list together.
 
+## Drafts and their tags
+
+A promoted draft (written by
+[`promote-idea.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/promote-idea.mjs)
+into `Drafts/`) is a vault note that is also uploaded to the site, on Admin →
+Drafts. So it follows the same naming rules, and one tag rule is different.
+
+- **Its file name is the idea's plain title**, by `plainName` in the
+  convention code: `Drafts/What a small lab teaches about cloud costs.md`. No
+  `blog-` prefix, date, hash or id; the person's own capitals are kept. A
+  title that is only a date or an id leaves nothing to name the file by, and
+  the script asks for `--name` instead. A clash with a file already in
+  `Drafts/` is settled by the rule above (`freeName`: the day, then the
+  status, then `(2)`), and the script says so. A name given with `--name` is
+  used as given, or refused if it is taken; it is never changed.
+- **The upload does not read the file name.** It sends only the file's text
+  (`useMarkdownDrafts.js`, the request is `{ markdown, origin }`), and the
+  draft's id comes from its title (`markdownDraftContentId` in
+  [`drafts-markdown.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/cms/drafts-markdown.js)).
+  The `blog-` rule belongs only to the old repository import,
+  `REPO_DRAFT_PATH_PATTERN` in
+  [`repo-draft.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/cms/repo-draft.js),
+  which the upload does not use.
+- **Its properties.** The upload reads exactly seven: `title`, `subtitle`,
+  `date`, `track`, `part`, `tags` and `reading` (`parseRepoDraft` in
+  `repo-draft.js`, and `parseMarkdownDraft` in `drafts-markdown.js`, which
+  passes only those and the body on; the stored draft is built from them).
+  The script adds four more for the vault, which the upload ignores:
+  `slug` (the short hyphenated name the draft used to be called by; the site
+  makes its own address on first publish), `theme` (the idea's group;
+  `part` is the position in a series), `status: drafted`, and
+  `vault_topics`.
+- **Decision on tags (#2177, its fourth pull request): `tags` on a draft are site tags.**
+  The upload publishes them exactly as written, so they are the idea's own
+  tags as before, in the same order, minus any `topic/` tag. A vault topic
+  tag is never written into `tags` of a draft. Vault topics go in
+  `vault_topics` (the code's `DRAFT_TOPICS_PROPERTY`), worked out only
+  through the alias list (`topicTagsOf`), at most five. A tag with no alias
+  is reported when the script runs and is not invented into a topic. A
+  `topic/` tag in the idea is reported as kept off the site's tags; add a
+  plain site tag to the idea, or on the Drafts page, if the site should have
+  one. `idea-promotion.test.js` in `functions/` proves the upload ignores the
+  four vault properties and gets no `topic/` tag.
+
+Idea notes themselves may carry either kind of tag: `topic/` tags for the
+vault, and plain lower-case words, which become the draft's site tags. The
+[idea checker](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/check-idea-notes.mjs)
+warns, and never fails a note or renames it, on a file name holding a hash,
+an id, a date or a `blog-` prefix (the name checks above, `nameProblems`),
+on a tag that is neither on the topic list nor one of its aliases, and on
+more than five topics.
+
 ## Properties of a generated reference
 
 | Property | What it holds |
@@ -257,8 +309,8 @@ vault; "shaper" means it decides what goes into a file without writing it.
 | Second Brain references | Writer | [`references.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/references.js): new references take their path from `referencePath` and their text from `encodeReference`; references already written in `HCW/Site/` keep `notePath` in [`notes.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/notes.js) and `encodeNote` in [`note-format.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/note-format.js); written by [`vault-files.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/vault-files.js) | New references `Reference/<Source>/<YYYY-MM or Undated>/` (from a site sending `referenceFormat` 2 or higher); references already written stay pinned in `HCW/Site/<title>--<hcw_id>.md`, and an older site still gets that path for new ones | `hcw_id` (`sourceKey`) | `reference-*.md` | `references.test.mjs`, `engine.test.mjs`, `vault-convention.test.mjs` |
 | Enrolled notes | Writer | `enroll()` and `apply()` in [`engine.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/engine.js), the picker in [`main.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/main.js) | `HCW/Notes/<title>--<id>.md`, unchanged | `hcw_id` (a random id given at enrolment) | none (unchanged) | `engine.test.mjs`; `vault-convention.test.mjs` pins the path |
 | Recovery copies | Writer | `preserve()` in [`engine.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/engine.js) | `HCW/Conflicts/Recovery- <title>--<id>.md`, unchanged | `hcw_id`, and the original's id in `hcw_links` | none (unchanged) | `engine.test.mjs`; `vault-convention.test.mjs` pins the path |
-| Idea promotion | Writer | [`promote-idea.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/promote-idea.mjs), `planPromotion` in [`idea-notes.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/idea-notes.mjs), folder check in [`promote-paths.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/promote-paths.mjs) | `Drafts/`, today as `blog-<name>.md` | `title` (the Drafts upload makes the draft id from it) | `draft-from-idea.md` | `idea-notes.test.mjs`, `idea-promotion.test.js` |
-| Idea notes | Person (the runbook's convention; who made the files already in `Ideas/` was not checked) | Whoever follows the template and checker in the [idea notes runbook](../runbooks/obsidian-idea-notes.md) and [`check-idea-notes.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/check-idea-notes.mjs) | `Ideas/` | `title` | `idea-note.md` | `idea-notes.test.mjs` |
+| Idea promotion | Writer | [`promote-idea.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/promote-idea.mjs), `planPromotion` in [`idea-notes.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/idea-notes.mjs), folder check in [`promote-paths.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/promote-paths.mjs) | `Drafts/<Plain title>.md` (see "Drafts and their tags") | `title` (the Drafts upload makes the draft id from it) | `draft-from-idea.md` | `idea-notes.test.mjs`, `idea-vault-convention.test.mjs`, `idea-promotion.test.js`, `docs-content-guard.test.js` |
+| Idea notes | Person (the runbook's convention; who made the files already in `Ideas/` was not checked) | Whoever follows the template and checker in the [idea notes runbook](../runbooks/obsidian-idea-notes.md) and [`check-idea-notes.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/check-idea-notes.mjs) | `Ideas/` | `title` | `idea-note.md` | `idea-notes.test.mjs`, `idea-vault-convention.test.mjs` (the checker's warnings) |
 | Brain reference shape | Shaper | `referenceOf` and `SOURCES` in [`sources.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/sources.js); `datedAt`, `bodyFormat` and dialogue Markdown in [`reference-shape.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/reference-shape.js); the index job in [`indexing.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/indexing.js); the references route, `syncReferences` in [`handler-actions.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/handler-actions.js) | none | `sourceKey(container, id)` in [`model.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/brain/model.js) | none | `brain.test.js`, `indexing.test.js`, `reference-shape.test.js`, `vault-registry.test.js` |
 | Hermes vault skill | External | Hermes's local skill, outside this repository; updated separately, not here | `Hermes/Inbox/`, `Hermes/<Project>/` | Its own properties (not read here) | `hermes-inbox-note.md` | none in this repository |
 
@@ -277,7 +329,7 @@ the vault themselves:
   nothing is exported to Obsidian yet. An export would be a new creator and
   goes through the gate below first.
 - **[`.claude/CLAUDE.md`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/.claude/CLAUDE.md):** points at the idea
-  notes runbook; writes nothing.
+  notes runbook and this page; writes nothing.
 
 ### Not verified
 
@@ -321,17 +373,25 @@ flagged rather than quietly changed. These are the ones found:
    carries `referenceFormat` 2 or higher, and the old `HCW/Site/` path
    otherwise (`usesConvention` in
    [`references.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/references.js)).
-3. **The `blog-` prefix is not needed by the Drafts upload.** The upload
-   (`useMarkdownDrafts.js` sending to `drafts-markdown.js`) only shows the file
-   name and reads the text; the draft id comes from the title. `blog-` is
-   required only by `REPO_DRAFT_PATH_PATTERN` in
+3. **The `blog-` prefix was not needed by the Drafts upload** (settled in the
+   fourth pull request). The upload (`useMarkdownDrafts.js` sending to
+   `drafts-markdown.js`) only shows the file name and reads the text; the
+   draft id comes from the title. `blog-` is required only by
+   `REPO_DRAFT_PATH_PATTERN` in
    [`repo-draft.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/cms/repo-draft.js), the old
    repository import, which the upload does not use. So the promotion script
-   can write plain names.
-4. **A draft's `tags` are site tags, not vault topic tags.** The draft reader
-   passes `tags` to the site as they are. Writing `topic/finops` in a draft
-   would put that text on the site. The promotion change must decide how the
-   two map; it is flagged there, not settled here.
+   now writes plain names, and there is one convention, not two. One side
+   effect, handled: the test that keeps drafts out of `docs/content`
+   ([`docs-content-guard.test.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/test/docs-content-guard.test.js))
+   found them by their `blog-` name, so it now also flags any markdown file
+   there that opens with a draft's front matter (a `title:` and a `track:`
+   line), whatever it is called. Drafts already in the vault keep their
+   `blog-` names; nothing renames them.
+4. **A draft's `tags` are site tags, not vault topic tags** (decided in the
+   fourth pull request; see "Drafts and their tags"). The draft reader passes `tags` to
+   the site as they are, so writing `topic/finops` there would put that text
+   on the site. The draft keeps the site tags exactly as before; vault topics
+   go in a separate `vault_topics` property the upload ignores.
 5. **Site tags are free text** (`tags`, `Tags` or `keyTopics`, up to 30). No
    verified alias list exists yet, so only exact topic words map.
 6. **A dialogue transcript can only be prose once the server cleans it.** The
@@ -366,14 +426,21 @@ flagged rather than quietly changed. These are the ones found:
 
 ## Where the remaining work is
 
-#2177 is delivered in four pull requests. This page and the convention code
-are the first. The second, the server part, adds `datedAt`, `bodyFormat`,
-dialogue transcripts as Markdown and contract tests for each source (above).
-The others, in order:
+#2177 was delivered in four pull requests: this page and the convention code;
+the server part (`datedAt`, `bodyFormat`, dialogue transcripts as Markdown
+and contract tests for each source); the plugin (new references use
+`referencePath` and `encodeReference`; pinned paths, enrolled notes and
+recovery copies are shown unchanged by `references.test.mjs`); and the
+scripts and documents (done, the fourth pull request: plain draft names with
+`slug`, `theme`, `status` and `vault_topics` in the properties, the site-tag
+decision above, the idea checker's warnings, and the runbook, the template
+and `.claude/CLAUDE.md` pointing here).
 
-- **Plugin** (done, the third pull request): new references use
-  `referencePath` and `encodeReference`; pinned paths, enrolled notes and
-  recovery copies are shown unchanged by `references.test.mjs`.
-- **Scripts and documents:** plain draft names; the idea checker warns on
-  hash, date and prefix names and on tags not on the list; the runbook,
-  template and `.claude/CLAUDE.md` point here.
+Still to come, outside #2177 and each in its own approved step:
+
+- Tidying the files already in the vault (moving `HCW/Site/` references,
+  renaming `blog-` drafts and machine-named notes), using `previewReport`
+  first.
+- A wider alias list (`TAG_ALIASES`), once someone has checked it against
+  real site tags.
+- The local Hermes vault skill, which lives outside this repository.

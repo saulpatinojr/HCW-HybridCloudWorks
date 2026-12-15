@@ -102,12 +102,13 @@ function withoutMachineEnds(text) {
 }
 
 /**
- * The file name (without `.md`) for a generated reference: the title with
- * machine-added parts (a `blog-` prefix, a `--ref_<hash>` or `--<id>` suffix,
- * a hash, an id, a date or timestamp) taken out, then made safe and short.
- * When nothing a person wrote is left, the source's untitled name.
+ * The plain file name (without `.md`) for a title: the machine-added parts (a
+ * `blog-` prefix, a `--ref_<hash>` or `--<id>` suffix, a hash, an id, a date
+ * or timestamp) taken out, then made safe and short. The words a person wrote
+ * keep their own spelling and capitals. Answers "" when nothing a person
+ * wrote is left, so each caller decides what to do then.
  */
-export function referenceName(title, container) {
+export function plainName(title) {
   const text = withoutMachineEnds(cleanTitle(title))
     .replace(UUID, " ")
     .replace(HASH_TOKEN, " ")
@@ -116,7 +117,16 @@ export function referenceName(title, container) {
     .replace(/\s+/g, " ")
     .replace(/^[\s\-_–—,;:.]+|[\s\-_–—,;:]+$/g, "");
   const name = /[\p{L}\p{N}]/u.test(text) ? shortTitle(safeName(text)) : "";
-  return isGoodName(name) ? name : untitledNameOf(container) || "Untitled";
+  return isGoodName(name) ? name : "";
+}
+
+/**
+ * The file name (without `.md`) for a generated reference: its plain name
+ * (see plainName), or the source's untitled name when nothing a person wrote
+ * is left.
+ */
+export function referenceName(title, container) {
+  return plainName(title) || untitledNameOf(container) || "Untitled";
 }
 
 // ---------------------------------------------------------------- checks

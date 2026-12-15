@@ -42,8 +42,9 @@ fails the `functions (azure)` check (the automated job that runs the functions
 tests, listed on every pull request) on any pull request that adds a
 `blog-*.md` file to `docs/content`, other than the two contract files
 [`blog-template.md`](../content/blog-template.md) and
-[`blog-machine.md`](../content/blog-machine.md), and its message says where
-drafts go instead.
+[`blog-machine.md`](../content/blog-machine.md), or any markdown file there
+that opens like a draft (a `title:` and a `track:` line at the top), and its
+message says where drafts go instead.
 
 ## Set it up once
 
@@ -66,6 +67,10 @@ drafts go instead.
    status: idea
    ---
    ```
+
+   How notes and drafts are named and tagged is set once, for every program
+   that writes into the vault, in the [vault convention](../standards/vault-convention.md). This page and the template
+   follow it and do not repeat its rules.
 
    Obsidian shows those lines as a small table at the top of the note. Its own
    help page on
@@ -125,7 +130,9 @@ missing.
 
 ## The format of an idea note
 
-One note is one idea. The file name is its working title.
+One note is one idea. The file name is its working title, written the way
+the [vault convention](../standards/vault-convention.md) says ("File names"): a plain title, with no date, id or `blog-`
+in it.
 
 | Property | Required | What goes in it |
 | --- | --- | --- |
@@ -135,7 +142,7 @@ One note is one idea. The file name is its working title.
 | `status` | yes | Where it is: `idea`, `outlined`, `drafted`, `published` or `parked`. |
 | `title` | no | The article title. The file name is used when this is empty. At most 300 characters. |
 | `subtitle` | no | One sentence. At most 500 characters. |
-| `tags` | no | Up to 12, each lower-case words joined by hyphens, at most 40 characters. |
+| `tags` | no | Up to 12, at most 40 characters each. A vault topic such as `topic/azure` (the list is in the vault convention, "Tags"), or lower-case words joined by hyphens, which a promoted draft gives to the site as written. A vault topic never goes to the site. |
 | `reading` | no | Minutes to read, a whole number from 1 to 999. |
 | `part` | no | Written like `1 of 2`. |
 | `date` | no | `YYYY-MM-DD`. Today's date is used when this is empty. |
@@ -206,6 +213,19 @@ Fine notes by type: blog 3.
 Fix the note and run it again. If it says `No .md notes found`, the folder is
 wrong. The check never changes a file.
 
+Lines that start with `warning:` are where a note goes against the
+[vault convention](../standards/vault-convention.md): a file name holding a date, an id, a hash or a `blog-` prefix,
+or a tag that is neither on the topic list nor one of its aliases. They do
+not count as problems and do not change the result. The check never renames
+a note; rename it yourself if you agree:
+
+```text
+blog-landing-zones 2026-03-14.md
+  warning: file name: the name holds a date; keep dates in the properties (see docs/standards/vault-convention.md, "File names"; a warning only, nothing is renamed)
+1 notes checked, all fine.
+1 notes with warnings (see docs/standards/vault-convention.md; nothing was renamed).
+```
+
 ## Promote an outlined idea to a draft
 
 An idea can be promoted when all of these are true:
@@ -239,8 +259,9 @@ An idea can be promoted when all of these are true:
    node scripts/ideas/promote-idea.mjs "$note" --dry-run
    ```
 
-   You should see `Would write ...\Drafts\blog-<name>.md`, with the path of
-   your own vault in front of `Drafts`, followed by the draft. Nothing is
+   You should see `Would write ...\Drafts\` and then the idea's title as the
+   file name (for example `Landing zones for small teams.md`), with the path
+   of your own vault in front of `Drafts`, followed by the draft. Nothing is
    written yet. If it lists reasons instead, fix them in the note (the table
    below). If it says `No vault was given`, step 5 of "Set it up once" is not
    done in this window: add `--vault "$vault"` to the command, as that step
@@ -253,11 +274,15 @@ An idea can be promoted when all of these are true:
    node scripts/ideas/promote-idea.mjs "$note"
    ```
 
-   You should see `Wrote ...\Drafts\blog-<name>.md` and three reminders. The
-   file is now in your vault's `Drafts` folder, and nowhere in the repository.
-   The file name comes from the title. To choose another, add
-   `--name some-other-words`. The script never overwrites: if the file exists
-   it stops and says so.
+   You should see `Wrote ...\Drafts\` and the file name, then three
+   reminders. The file is now in your vault's `Drafts` folder, and nowhere in
+   the repository. The file name is the title, made plain by the
+   [vault convention](../standards/vault-convention.md) ("Drafts and their tags"). To choose another, add
+   `--name "Another name"`. The script never overwrites. If a file with the
+   same name is already there, it picks the next name the convention gives
+   (the day, then `drafted`, then `(2)`) and says so under **Please note**;
+   a name you gave with `--name` that is taken makes it stop instead.
+   **Please note** also lists any `topic/` tag it kept off the site's tags.
 
 4. **Read the new file through.** It will be published one day, and the script
    cannot know what in your outline you would not want published.
@@ -287,8 +312,9 @@ article has (see "Front matter" in the
 [blog template](../content/blog-template.md)). It needs a `title`, and there
 must be an article under the block. `subtitle`, `date`, `track`, `part`,
 `tags` and `reading` are used if present. Other properties, such as `type`,
-`theme`, `format` or `status` from an idea note, are left alone and are not
-saved.
+`theme`, `format` or `status` from an idea note, or the `slug`, `theme`,
+`status` and `vault_topics` a promoted draft carries for the vault, are left
+alone and are not saved. The file's name is not sent at all.
 
 1. Open the admin Drafts page and sign in if it asks:
    <https://hybridcloudworks.com/admin/drafts>. You should see a box called
@@ -339,7 +365,9 @@ A file can be at most 272 KB (the article itself at most 256 KB).
 | `a [[wikilink]] or ![[embed]] ...` | A link to another note in your vault. It would show as plain brackets on the site, and it names a private note. | Rewrite it as plain text or a normal link. |
 | `an Obsidian %% comment %%` | A private note to yourself inside the text. | Delete it. |
 | `a dataview block` (or `tasks`, `query`) | Only Obsidian can run it. | Remove it. |
-| `... already exists, and this script never overwrites` | A draft with that name is already in your vault's `Drafts` folder. | Choose another with `--name`. |
+| `... already exists, and this script never overwrites` or `... is already in the Drafts folder` | The name you gave with `--name` is already in your vault's `Drafts` folder. | Choose another with `--name`. |
+| `the title gives no usable file name` | The title is only a date, a time or an id, so nothing is left to name the file by. | Give a name with `--name "A plain name"`, or a real title. |
+| `--name "...": the name ...` | The name you gave breaks a naming rule (a date, an id, `blog-`, or a character Windows cannot keep). | Give a plain name. |
 | `No vault was given` | Neither `--vault` nor the `HCW_VAULT` setting names your vault. | Do step 5 of "Set it up once", or add `--vault "$vault"`. |
 | `The vault folder ... does not exist` | The path is wrong, or the vault has moved. | Check the path; the script never makes the vault itself. |
 | `Refused: ... is inside the repository` | The folder you gave (or a shortcut it follows) is inside `HCW-HybridCloudWorks`, which is public. Nothing was written. | Use your private vault, which must be outside the repository. |
@@ -365,10 +393,15 @@ Code blocks and inline code are not searched, so a shell example such as
 
 ## How it works, for whoever changes the code
 
-- `scripts/ideas/idea-notes.mjs` holds the check and the promotion, with no
-  dependency outside `scripts/ideas/`. The format rules, the front-matter
-  reader and the field readers sit beside it in `idea-rules.mjs`,
-  `idea-front-matter.mjs` and `idea-fields.mjs`, and it re-exports them. `check-idea-notes.mjs` and
+- `scripts/ideas/idea-notes.mjs` holds the check and the promotion. The
+  format rules, the front-matter reader and the field readers sit beside it
+  in `idea-rules.mjs`, `idea-front-matter.mjs` and `idea-fields.mjs`, and it
+  re-exports them. File names, the clash rule and the topic tags are not
+  written here: they come from the vault convention's code,
+  `obsidian-plugin/src/vault-convention.js` (plain JavaScript with no
+  dependencies), which `idea-notes.mjs` and the checker's warnings
+  (`idea-warnings.mjs`) import. CI's scripts row watches that file for that
+  reason. `check-idea-notes.mjs` and
   `promote-idea.mjs` are the two command-line entry points.
 - The properties are read by hand rather than by a YAML library, because
   Obsidian writes lists in the block form and the import's own reader takes only

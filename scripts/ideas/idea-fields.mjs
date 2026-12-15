@@ -1,5 +1,5 @@
 /** Reading each front-matter field of an idea note into its value, or the reason it cannot be read (idea-notes.mjs). */
-import { LIMITS, WORDS } from './idea-rules.mjs';
+import { LIMITS, TOPIC_TAG_SHAPE, WORDS } from './idea-rules.mjs';
 import { unquote } from './idea-front-matter.mjs';
 
 /** A field from its key and the text after the colon: empty, a `[a, b]` list, or one value. */
@@ -102,7 +102,12 @@ export function subtitleOf(ctx) {
   return subtitle;
 }
 
-/** The tags, without `#` and repeats; each must be hyphenated words, and there is a limit to how many. */
+/**
+ * The tags, without `#` and repeats. Each is either a site tag (lower-case
+ * words joined by hyphens) or a vault topic tag (`topic/` and such words);
+ * there is a limit to how many. Whether a tag is on the vault's controlled
+ * list is only warned about (idea-warnings.mjs).
+ */
 export function tagsOf(ctx) {
   const tagField = ctx.fields.get('tags');
   const tags = [];
@@ -110,9 +115,9 @@ export function tagsOf(ctx) {
   const raw = tagField.kind === 'list' ? tagField.items : [tagField.value];
   for (const entry of raw) {
     const tag = String(entry).replace(/^#/, '');
-    if (!WORDS.test(tag) || tag.length > LIMITS.tag) {
+    if (!(WORDS.test(tag) || TOPIC_TAG_SHAPE.test(tag)) || tag.length > LIMITS.tag) {
       ctx.add(
-        `tag "${entry}" must be lower-case words joined by hyphens, at most ${LIMITS.tag} characters`,
+        `tag "${entry}" must be lower-case words joined by hyphens, or a topic tag such as topic/azure, at most ${LIMITS.tag} characters`,
         'tags',
         tagField.line
       );
