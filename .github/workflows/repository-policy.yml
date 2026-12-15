@@ -4,13 +4,19 @@ on:
   pull_request:
   push:
     branches: [main]
+  # A merge queue entry (a pull request waiting its turn to merge, tested
+  # together with what is ahead of it). GitHub reports a required check for
+  # it only when the workflow listens for this event.
+  merge_group:
+    types: [checks_requested]
 
 permissions:
   contents: read
 
 concurrency:
   # Cancel superseded pull request runs, but never a push to main: the main run
-  # is the record that what landed satisfies the policy.
+  # is the record that what landed satisfies the policy. A merge queue run is
+  # not cancelled either; each queue entry has its own ref, so its own group.
   group: repository-policy-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -48,8 +54,9 @@ jobs:
       # every editor remembered it. This makes it a gate: any T-identifier
       # that leaves TODO.md in a pull request must appear in CHANGELOG.md at
       # the same head. The script fails loudly when it cannot read the base
-      # (a gate that cannot evaluate has not evaluated), and pull_request is
-      # the only event with a base to compare against.
+      # (a gate that cannot evaluate has not evaluated). A pull request and
+      # a merge queue entry are the two events with a base to compare
+      # against; a push to main has none.
       # Node.js 26, the newest line, to match scripts/package.json's engines
       # declaration (scripts/version-floors.json, #715) — the gate is
       # stdlib-only (no install, so no npm cache), and scripts/package.json
@@ -57,15 +64,15 @@ jobs:
       # ship. (The redaction gate above stays on the runner's python3 on
       # purpose; its comment says why.)
       - name: Set up Node.js
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '26'
 
       - name: TODO removals are recorded in the CHANGELOG
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: node scripts/check-todo-changelog-movement.mjs --base "${BASE_SHA}"
 
       # Parses every .ps1/.psm1 and checks its bytes. Four defects were found in

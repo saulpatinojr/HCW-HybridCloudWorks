@@ -465,6 +465,19 @@ describe.skipIf(!TOOLS.ready)(`codeql.yml and iac-validate.yml change-detection 
       expect(result.log).toContain('could not compute the diff');
     });
 
+    // A merge queue entry (merge_group) needs the required contexts too, and
+    // is diffed like a pull request. codeql.yml does not listen for it.
+    it.each(byLabel(ENTRIES.filter((entry) => entry.file === 'iac-validate.yml')))('%s: a merge queue entry is diffed like a pull request', (_label, entry) => {
+      const nothing = run(entry, { path: 'notes/zz-unrelated.txt', event: 'merge_group' });
+      expect(nothing.status, nothing.log).toBe(0);
+      expect(nothing.written).toBe(answers(entry, []));
+      for (const decision of entry.decisions) {
+        const result = run(entry, { path: decision.path, event: 'merge_group' });
+        expect(result.status, result.log).toBe(0);
+        expect(result.written).toBe(answers(entry, [decision.output]));
+      }
+    });
+
     it.each(byLabel(DISTINCT))('%s: a push to main runs everything', (_label, entry) => {
       const result = run(entry, { path: 'notes/zz-unrelated.txt', event: 'push' });
       expect(result.status, result.log).toBe(0);

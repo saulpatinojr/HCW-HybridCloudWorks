@@ -35,6 +35,10 @@
 # The `push` trigger keeps its path filter — required contexts are a pull
 # request concern, and there is nothing to satisfy on a branch push.
 #
+# A merge queue entry (`merge_group`) needs the two contexts too, and that
+# event takes no path filter. It is treated like a pull request: both jobs
+# run, diff against the commit the entry was built on, and report either way.
+#
 # Do not re-add `paths:` to `pull_request` without first removing the two
 # contexts from the ruleset, in that order.
 
@@ -47,6 +51,12 @@ on:
     paths:
       - 'infra/**'
       - 'infra-lab/**'
+  # A merge queue entry (a pull request waiting its turn to merge, tested
+  # together with what is ahead of it). GitHub reports a required check for
+  # it only when the workflow listens for this event. No path filter
+  # here: the two jobs below decide for themselves, as on a pull request.
+  merge_group:
+    types: [checks_requested]
 
 permissions:
   contents: read
@@ -74,15 +84,16 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      # Non-pull_request events reach here only through the path-filtered push
-      # trigger, so they are infra changes by construction and run everything.
+      # A merge queue entry is diffed like a pull request. Other events reach
+      # here only through the path-filtered push trigger, so they are infra
+      # changes by construction and run everything.
       # A change to this workflow runs both root modules, since it can break
       # either.
       - name: Detect infra changes
         id: changes
         working-directory: ${{ github.workspace }}
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           # What counts as a change to each root module. (The script adds
           # this workflow's own file to both, since a change to it can break
           # either.)
@@ -90,7 +101,7 @@ jobs:
           LAB_FILTER: '^infra-lab/'
         run: |
           set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
             echo "infra=true" >> "$GITHUB_OUTPUT"
             echo "lab=true" >> "$GITHUB_OUTPUT"
             echo "non-pull_request event — running all checks"
@@ -252,14 +263,14 @@ jobs:
       - name: Detect infra changes
         id: changes
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           # The same two filters as the terraform job's detect step. (The
           # script adds this workflow's own file to both.)
           INFRA_FILTER: '^infra/'
           LAB_FILTER: '^infra-lab/'
         run: |
           set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
             echo "infra=true" >> "$GITHUB_OUTPUT"
             echo "lab=true" >> "$GITHUB_OUTPUT"
             echo "non-pull_request event — running the scan"
