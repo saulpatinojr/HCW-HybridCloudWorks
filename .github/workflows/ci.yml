@@ -18,7 +18,8 @@
 # pull request still ends with one green `gate`.
 #
 # Which jobs are needed is decided by diffing the pull request against its
-# base, in two places:
+# base (for a merge queue entry, against the commit the entry was built on),
+# in two places:
 # - The `changes` job runs first and answers, once per filter, whether the
 #   browser suites, the lab-host lint, the lab-host role tests, the Coder
 #   template checks, the Python harness checks and the frontend unit suite
@@ -62,6 +63,11 @@
 #
 # A push to `main` runs everything: every filter answers yes, the Qlty
 # coverage upload runs, and `gate` confirms the combined result.
+#
+# A merge queue entry (the `merge_group` event) runs like a pull request:
+# the same filters, the complexity check and the Qlty scan, then `gate`. Only
+# the coverage upload and the "keep the coverage report" steps stay push-only;
+# a skipped job passes `gate`, as on a pull request.
 
 name: CI
 
@@ -69,6 +75,11 @@ on:
   pull_request:
   push:
     branches: [main]
+  # A merge queue entry (a pull request waiting its turn to merge, tested
+  # together with what is ahead of it). GitHub reports a required check for
+  # it only when the workflow listens for this event.
+  merge_group:
+    types: [checks_requested]
 
 permissions:
   contents: read
@@ -85,8 +96,9 @@ jobs:
   # of the verify job, and the last step builds that job's matrix from them.
   # The detect shell is the same in every step: scripts/ci-workflow-steps.test.mjs
   # runs each one with bash and checks that a filter grep cannot read fails
-  # the step instead of switching the job off (#1428). On a push to `main`,
-  # or when the diff cannot be computed, every answer is yes.
+  # the step instead of switching the job off (#1428). A merge queue entry is
+  # diffed like a pull request. On a push to `main`, or when the diff cannot
+  # be computed, every answer is yes.
   #
   # In each step, grep's answer is kept, not tested in an `if`. grep -E
   # answers 0 when a changed file matches the filter, 1 when none does, and
@@ -132,13 +144,13 @@ jobs:
       - name: Detect frontend changes for the browser suites
         id: e2e
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           FILTER: '^frontend/'
           # The browser suites read nothing in this file; 19 minutes of runner for a workflow edit.
           WORKFLOW_SELF_TRIGGER: 'false'
         run: |
           set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
             echo "non-pull_request event — running all checks"
             exit 0
@@ -178,13 +190,13 @@ jobs:
       - name: Detect lab-host changes
         id: ansible
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           FILTER: '^lab-host/'
           # About a minute; a workflow edit that broke the lint's install lines should show here.
           WORKFLOW_SELF_TRIGGER: 'true'
         run: |
           set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
             echo "non-pull_request event — running all checks"
             exit 0
@@ -235,7 +247,7 @@ jobs:
       - name: Detect lab-host role changes
         id: roletests
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           FILTER: '^lab-host/(ansible/(roles|group_vars|inventory)/|ansible/requirements-role-tests\.txt$|coder/|bootstrap\.sh$|README\.md$)|^infra/lab-hybrid\.tf$|^infra-lab/variables\.tf$|^docs/runbooks/labs-host\.md$|^vps-agent/lib/(docker-runner|tar-payload|capabilities)\.js$|^vps-agent/bin/report-host-check\.js$'
           # Nine minutes of runner, and no test reads this file (the one that
           # did, hcw-portainer-check.test.py, hands that check to
@@ -243,7 +255,7 @@ jobs:
           WORKFLOW_SELF_TRIGGER: 'false'
         run: |
           set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
             echo "non-pull_request event — running all checks"
             exit 0
@@ -276,13 +288,13 @@ jobs:
       - name: Detect lab-host/coder changes
         id: coder
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           FILTER: '^lab-host/coder/'
           # Two minutes of Terraform init and validate that read nothing here.
           WORKFLOW_SELF_TRIGGER: 'false'
         run: |
           set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
             echo "non-pull_request event — running all checks"
             exit 0
@@ -315,13 +327,13 @@ jobs:
       - name: Detect harness changes
         id: harness
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           FILTER: '^(hooks/|tooling/)'
           # Under a minute, and its steps are written in this file.
           WORKFLOW_SELF_TRIGGER: 'true'
         run: |
           set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
             echo "non-pull_request event — running all checks"
             exit 0
@@ -432,13 +444,13 @@ jobs:
       - name: Detect changes for the frontend row
         id: frontend
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           FILTER: '^(frontend/|\.azure/api-surface\.json|scripts/build-content-manifest\.mjs$|scripts/lib/content-manifest-(items|fetch|designs|sections)\.mjs$|lab-image/(versions\.env|Dockerfile|smoke\.sh)$|vps-agent/lib/(docker-runner|tar-payload)\.js$|\.github/workflows/(deploy-azure-frontend|publish-lab-image)\.yml$|functions/src/lib/((ai|cms|labs|interviews)/|(labs|rss/feeds|addons/registry|admin-crud/certification-rules|admin-secrets|blob-paths|cosmos-call-shape|cosmos-client|cosmos-precondition|job-context|key-verdict|lab-agent|public-reads|public-article-fields|secret-catalog|secret-vault|secrets-health|expected-unresolved|decision-center/(links|items)|health/(status-model|probe-catalogue|pulse-checks)|integrations/(linkie-allowlist|rest-proxy|connection-probe|upstream-error|tailscale-probe)|security-findings/aikido-api|community-days/api|cloud-tools/(history|pricing/(baseline|regions))|http/(error-response|fetch-with-timeout|guarded-fetch|read-setting)|timers/agent-health|triggers/fetch-image|ambassador/(readiness|model|import-readers|csv|upkeep)|reminders/(settings|calendar|fields)|page-links/origin-pages|record-sources/sources|agent-content/agent-keys|cloudflare/(protected|prerequisites|dns-routes)|admin-crud/cert-values|health/(pulse-agent-checks|pulse-registry-checks|pulse-words)|http/(admin-handler|fetch-hops|guarded-fetch-stream|url-guard)|integrations/probe-answer|lab-agent-heartbeat|public-read-(audio|content|images|interviews|rules)|secret-state|secret-value-rules|timers/agent-health-plan|server-deploy/attention)\.js$)|lab-host/(coder/launcher/launcher-config\.js|coder/templates/hcw-lab/main\.tf|ansible/roles/coder/templates/10-coder\.caddy\.j2)$)'
           # The row's install and run lines are in this file, so an edit to it runs the row.
           WORKFLOW_SELF_TRIGGER: 'true'
         run: |
           set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
             echo "non-pull_request event — running all checks"
             exit 0
@@ -519,13 +531,13 @@ jobs:
       - name: Detect changes for the functions (azure) row
         id: functions
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           FILTER: '^(functions/|\.azure/(api-surface|agent-protocol)\.json|infra/|infra-lab/|docs/content/|docs/runbooks/(dns-token-stolen|edge-dns-verification|cold-rebuild)\.md$|docs/standards/(required-inputs|variables-and-secrets|vault-convention)\.md$|obsidian-plugin/src/vault-convention(-[a-z]+)?\.js$|scripts/ideas/idea-notes\.mjs$|scripts/|frontend/(src|scripts|public)/|lab-host/ansible/roles/arc/tasks/onboard\.yml$|frontend/src/(pages/tools/landingZone/labValidateRules\.js$|pages/tools/explain/ExplainControl\.jsx$|lib/(turnstile|api|providers|sourceUrl)\.js$|components/admin/(platform-settings/settingShared\.jsx$|dashboard/decisionCenterModel\.js$)|pages/admin/ImagePromptsPage\.jsx$|config/admin\.js$|pages/submissions/[A-Za-z]+SubmissionPage\.jsx$))'
           # As for the frontend row.
           WORKFLOW_SELF_TRIGGER: 'true'
         run: |
           set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
             echo "non-pull_request event — running all checks"
             exit 0
@@ -646,13 +658,13 @@ jobs:
       - name: Detect changes for the scripts (operations) row
         id: scripts
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           FILTER: '^(scripts/|\.github/workflows/|\.github/actions/|\.github/codeql/|\.github/(actionlint\.yaml|pull_request_template\.md|lab-image-scan-waivers\.yaml)$|infra/|infra-lab/|lab-host/|lab-image/|(TODO|CHANGELOG)\.md$|\.qlty/qlty\.toml$|docs/security/scanner-triage\.md$|docs/runbooks/(labs-host|alerting-and-support|admin-signin-rollback|cosmos-restore|data-subject-requests|deployment-runbook|proxy-site-hosts)\.md$|([^/]+/)*package(-lock)?\.json$|([^/]+/)*\.(nvmrc|node-version|python-version)$|([^/]+/)*Dockerfile|frontend/src/lib/landingZone/(avmVersions|labImage|tfConstraints|terraformVersion)\.js$|frontend/data/content-manifest\.json$|frontend/src/(pages/shared/LabPanePage\.jsx|pages/tools/AddOnPanePage\.jsx|pages/docker/BuildingImagesPage\.jsx|data/labs/catalogue\.js|App\.jsx|context/ProviderContext\.jsx|components/admin/labs/labsView\.js|components/admin/platform-settings/scheduledTasks\.js)$|vps-agent/(index\.js|\.env\.example|bin/report-host-check\.js|lib/(capabilities|docker-runner|tar-payload|shutdown|maintenance-hold)\.js)$|functions/(function-inventory\.json$|src/lib/(cms|labs|http|cloud-tools|interviews)/|src/(lib/(labs|public-section-counts|rss/feeds|addons/registry|credentials/(cloudflare-roll|cloudflare-roll-stores|google-roll|aws-roll|register)|agent-content/agent-keys|admin-secrets|blob-paths|cosmos-call-shape|cosmos-client|cosmos-precondition|job-context|lab-agent|public-reads|public-article-fields|secret-catalog|secret-vault|secrets-health|expected-unresolved|timers/agent-health|triggers/fetch-image|credentials/google-rotate|lab-agent-heartbeat|public-read-(audio|content|images|interviews|rules)|secret-state|secret-value-rules|timers/agent-health-plan)\.js|functions/(schedulers|jobs-sweeper|cosmos-export|cloud-tools-jobs|labs-jobs|ambassador-audience|visitor-session-sweep|brain-http)\.js)$))'
           # The scripts tests read the workflow files anyway.
           WORKFLOW_SELF_TRIGGER: 'true'
         run: |
           set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
             echo "non-pull_request event — running all checks"
             exit 0
@@ -698,13 +710,13 @@ jobs:
       - name: Detect changes for the vps-agent row
         id: vps-agent
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           FILTER: '^(vps-agent/|\.azure/agent-protocol\.json$|lab-host/ansible/(group_vars/all\.yml|roles/labs_agent/templates/hcw-labs-agent\.service\.j2)$)'
           # As for the frontend row.
           WORKFLOW_SELF_TRIGGER: 'true'
         run: |
           set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
             echo "non-pull_request event — running all checks"
             exit 0
@@ -741,13 +753,13 @@ jobs:
       - name: Detect changes for the edge (availability probe) row
         id: edge
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           FILTER: '^edge/'
           # As for the frontend row.
           WORKFLOW_SELF_TRIGGER: 'true'
         run: |
           set -euo pipefail
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
             echo "non-pull_request event — running all checks"
             exit 0
@@ -1965,8 +1977,9 @@ jobs:
   # `COMPLEXITY_THRESHOLD` raises the threshold the same way.
   complexity:
     name: complexity delta
-    # A pull request has a base to compare with; a push to main does not.
-    if: github.event_name == 'pull_request'
+    # A pull request or a merge queue entry has a base to compare with; a
+    # push to main does not.
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
     runs-on: ubuntu-26.04
     timeout-minutes: 10 # slowest 0.8 min, Oct 2026 (#1441)
     steps:
@@ -2000,12 +2013,16 @@ jobs:
       - name: Complexity delta against the merge base
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
+          # Set only for a merge queue entry: the commit it was built on.
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
           THRESHOLD: ${{ vars.COMPLEXITY_THRESHOLD || '8' }}
           ENFORCE: ${{ vars.COMPLEXITY_ENFORCE }}
         run: |
           if [ "${ENFORCE}" = "true" ]; then MODE=""; else MODE="--report-only"; fi
+          base="origin/${BASE_REF}"
+          if [ -n "${MERGE_GROUP_BASE_SHA}" ]; then base="${MERGE_GROUP_BASE_SHA}"; fi
           python3 scripts/complexity/check_complexity_delta.py \
-            --base "origin/${BASE_REF}" \
+            --base "${base}" \
             --threshold "${THRESHOLD}" \
             ${MODE}
 
@@ -2181,7 +2198,9 @@ jobs:
   # "The pull request smell check", explains it.
   security-scan:
     name: Qlty security scan and code smells
-    if: github.event_name == 'pull_request'
+    # A merge queue entry is scanned too, against the commit it was built
+    # on, so `gate` sees the same answer there as on the pull request.
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
     runs-on: ubuntu-26.04
     timeout-minutes: 20 # the scanners download on first use; a scan of a few files takes about 3 minutes
     permissions:
@@ -2229,7 +2248,7 @@ jobs:
       - name: Use the base branch's scanner rules
         id: base-rules
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
           set -euo pipefail
           if [ -L .qlty ]; then
@@ -2256,7 +2275,7 @@ jobs:
 
       - name: Scan the changed lines
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
           set -euo pipefail
           qlty --version
@@ -2298,20 +2317,23 @@ jobs:
       # against and the rules came from, so the two checks judge one diff.
       # For a pull_request run it is also the first parent of the merge
       # commit checked out here; the step says so if the two ever differ.
+      # For a merge queue entry BASE_SHA is the commit the entry was built on.
       #
       # `git diff -z`: every name ends in a NUL and none is quoted, so a file
       # whose name holds a tab, a newline or a quote keeps its base smells.
       - name: Check for new code smells
         if: ${{ !cancelled() && steps.qlty-install.outcome == 'success' && steps.base-rules.outcome == 'success' }}
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
           set -euo pipefail
           work="${RUNNER_TEMP}/smells"
           base="${work}/base-tree"
           mkdir -p "${work}"
           parent="$(git rev-parse HEAD^1)"
-          if [ "${parent}" != "${BASE_SHA}" ]; then
+          # Only meaningful on a pull request: in a merge queue the first
+          # parent can be the entry ahead in the queue, which is expected.
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] && [ "${parent}" != "${BASE_SHA}" ]; then
             echo "::warning title=Smell check::The merge commit's first parent (${parent}) is not the pull request's base (${BASE_SHA}); smells are compared with the base, like the security scan."
           fi
           qlty smells --upstream "${BASE_SHA}" --no-snippets --quiet --json > "${work}/head.json"

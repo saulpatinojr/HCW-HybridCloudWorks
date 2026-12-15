@@ -14,9 +14,13 @@ tab but the buttons say they are not theirs.
 
 What the key can do, in plain words: everything the Drafts page can do (list,
 read, create, edit, send to review, pull back a draft) and read the
-published articles the public site shows. It cannot publish, unpublish, change
-a setting, read a secret or touch anything live. Each of those four groups is a
+published articles the public site shows. It cannot unpublish, change a
+setting, read a secret or touch anything live. Each of those four groups is a
 switch on the tab, so any of them can be turned off without touching the key.
+Since [ADR 0050](../decisions/0050-agent-keys-schedule-and-publish.md) there
+are also two switches for putting blog posts on the content calendar and
+publishing them. They start off for every key, Koda's included; part 8 says
+how to turn them on for Claude Publisher.
 
 Until a key exists, every call to the API is refused and nothing is on.
 
@@ -249,8 +253,10 @@ Koda's key is the first and works exactly as the parts above say.
 
 The second key is **Claude Publisher**'s (shown as "Claude" until
 2026-11-26; its id is still `claude`). Claude Publisher is a draft creator: it writes and edits
-drafts on the Drafts page through the agent API. It cannot publish, schedule
-or delete, whatever its switches say, because no route it can reach does.
+drafts on the Drafts page through the agent API. It cannot delete or
+unpublish, whatever its switches say, because no route it can reach does. It
+can put blog posts on the content calendar and publish them only once you turn
+those two switches on (see "Let Claude schedule and publish" below).
 
 Its tab is <https://hybridcloudworks.com/admin/agents?tab=claude>. It is the
 same tab as Koda's, over Claude's own record, so parts 1, 3, 4 and 5 work the
@@ -268,10 +274,105 @@ same way there, with these differences:
   content between review states and starting jobs, which a draft creator
   does not need. Turn on more only if Claude needs it.
 - **Where the key goes.** The key is shown once. Copy it and paste it into the
-  secure field Claude asks for; never into chat. The site keeps only its hash.
-- **The first test call** is the same `GET …/agent-content/v1/status`; a good
+  secure field for the API key in Claude's **Add custom connector** dialog
+  (steps below); never into chat. The site keeps only its hash.
+- **Claude connects through the MCP route, not the v1 base URL.** Claude's
+  custom connectors speak the Model Context Protocol (MCP), so since
+  [ADR 0049](../decisions/0049-agent-content-mcp-route.md) the site answers it
+  at `https://api-azure.hybridcloudworks.com/api/agent-content/mcp`. It is the
+  same API with the same key, switches, limit and audit rows: each tool calls
+  the v1 route of the same name. Koda keeps using the v1 base URL; nothing
+  about Koda's key or Muse's connector changes.
+- **The first test** is asking Claude to call the `get_status` tool; a good
   answer has `"agent": "claude"`.
 - **Drafts Claude writes** carry `claude (agent)` as their author.
+
+### Add Claude Publisher to Claude as a custom connector
+
+You need the super_admin role on the site, and a Claude plan that lets you
+add custom connectors (Claude's own page:
+[Add a connector that isn't in the directory](https://claude.com/docs/connectors/custom/add-unlisted)).
+
+1. Open <https://hybridcloudworks.com/admin/agents?tab=claude> and press
+   **Generate key**. Keep the tab open: the key is shown once.
+2. In Claude, open **Settings**, then **Connectors**, and choose to add a
+   custom connector.
+3. For the name, type `HybridCloudWorks (Claude Publisher)` (any name works).
+   For the remote MCP server URL, paste
+   `https://api-azure.hybridcloudworks.com/api/agent-content/mcp`.
+4. For the sign-in, choose **API key**, paste the key from step 1, and send it
+   as the `x-api-key` header. (`authorization` with the value `Bearer `
+   followed by the key works too.) Save the connector.
+5. Back on the tab, press **I have pasted it** so the key leaves the screen.
+6. In a new Claude chat, ask Claude to call `get_status` on the HybridCloudWorks
+   connector. A good answer names `claude` as the agent and lists
+   **Read drafts** and **Create and edit drafts**. If Claude says the key was
+   refused, the key was pasted wrong: rotate it on the tab and paste the new
+   one. If a tool says a switch is off, turn that switch on here.
+7. Within a few minutes, **Last used** on the tab shows the call.
+
+The tools Claude sees follow the switches on the tab: with only the two draft
+switches on, it sees `get_status`, `list_drafts`, `get_draft`, `create_draft`,
+`create_draft_from_markdown` and `save_draft`. **Send to review and back**
+adds `send_to_review` and `back_to_drafts`, and **Read published posts** adds
+`list_published` and `get_published`. Every key also sees `get_writing_guide`
+(how to write for the site), and **Read drafts** adds `check_readiness`. **Put
+posts on the content calendar** adds `list_calendar`, `schedule_post` and
+`unschedule_post`, and **Publish posts** adds `publish_post`. There is no tool
+that deletes or unpublishes.
+
+### Let Claude schedule and publish
+
+[ADR 0050](../decisions/0050-agent-keys-schedule-and-publish.md) has the
+reasons. Both switches start off.
+
+1. Open <https://hybridcloudworks.com/admin/agents?tab=claude>.
+2. Turn on **Put posts on the content calendar** to let Claude read the
+   calendar and set or clear a blog post's publish date. The fifteen-minute
+   timer publishes a scheduled post through the full pipeline, so you can
+   still move it or take it off the Calendar before then.
+3. Turn on **Publish posts** only if you want Claude to publish a post at once
+   when you ask. Leave it off to have every post wait on the calendar.
+4. In Claude, start a new chat so the connector lists the new tools, and ask it
+   to call `list_calendar`.
+
+What holds whatever the switches say, from
+`functions/src/lib/agent-content/publishing.js`:
+
+- Only a blog post, never an interview.
+- Only from In Review, Approved or Forge ready, so a draft goes to review
+  first. **Send to review and back** is its own switch.
+- Never a live page: nothing here republishes, unpublishes or changes what is
+  live.
+- The quality and image checks the publish pipeline runs are read first. A
+  post that would fail is refused with both reports, and its status is left as
+  it was. `check_readiness` shows the same reports without writing anything.
+- The publish itself is the pipeline the Publish button and the timer use,
+  with no way to skip a check. Posts and their version history say
+  `claude (agent)`.
+
+**The cover image.** The image check needs a cover image made in the Editor.
+The fields Claude writes cannot set it, so open the post in the Editor and set
+the cover before asking Claude to schedule or publish. `check_readiness` says
+when it is missing.
+
+**The writing guide** (`get_writing_guide`,
+`functions/src/lib/agent-content/writing-guide.js`) is your voice and layout
+rules for Claude: first person, a teacher who has run these systems, a
+different layout each post (whiteboard lesson, field guide, build log,
+showdown, myth buster, exam cram, by the numbers, war story), the content
+blocks with their exact syntax, and the word, heading and block limits and
+banned phrases read from the code that enforces them. Change it in that file;
+the next deploy serves the new version.
+
+**If Claude cannot reach the route at all** (it reports a network error or a
+403 page that is not the site's JSON), Cloudflare may be challenging Claude's
+servers before the request reaches the site. Claude's own page on this is
+[Authentication for connectors](https://claude.com/docs/connectors/building/authentication).
+Look at Cloudflare's **Security → Events** for `api-azure` at the time of the
+test; Claude Network Guy or the
+[Cloudflare page](https://hybridcloudworks.com/admin/cloudflare) can read them.
+Muse's calls reach the same host the same way.
 
 A refusal of a key that matched no record (a wrong, revoked or missing key)
 cannot say which key it was meant to be, so its audit row names the first

@@ -14,6 +14,9 @@
  * so the choice is a key or no connection. What keeps the key narrow is below:
  * it opens the Drafts stage and the published reads, nothing in /api/cms/*,
  * and it is revoked by deleting one hash, with no cache in front of it.
+ * Publishing and scheduling are two more switches (ADR 0050), off for every
+ * key until the owner turns them on, and they reach the publish pipeline only
+ * through the agent routes, never through /api/publishContent.
  *
  * WHAT EACH KEY CAN REACH is a closed list of capabilities, each a switch on
  * the key's own tab. Each key starts with only the switches its row lists
@@ -74,6 +77,21 @@ export const CAPABILITIES = Object.freeze([
     id: 'published.read',
     label: 'Read published posts',
     description: 'Read the published articles the public site shows, in the shape the site reads them.',
+  },
+  // Publishing and the content calendar (ADR 0050). They start off for every
+  // key, Koda's and Hermes's included, and run the publish pipeline and the
+  // schedule routes a person runs, with every gate and no bypass.
+  {
+    id: 'calendar.schedule',
+    label: 'Put posts on the content calendar',
+    description:
+      'See the content calendar, and schedule or unschedule a post that is In Review, Approved or Forge ready and passes every publish check. Scheduling approves it; the site publishes it at that time through the same checks. Nothing live is changed.',
+  },
+  {
+    id: 'posts.publish',
+    label: 'Publish posts',
+    description:
+      'Publish a post that is In Review, Approved or Forge ready, through the same publish pipeline and checks a person goes through, none of them skipped. It cannot unpublish, change a live page, set a slug or delete.',
   },
   // The admin sections (ADR 0038). Each opens the routes admin-access.js lists
   // under it, through the admin role guard, with the same key.

@@ -8,6 +8,11 @@ Related: issue [#1477](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issu
 [ADR 0037](0037-agent-content-api.md) (the Agent Content API this amends); the
 [Agent Content API runbook](../runbooks/agent-content-api.md), part 7.
 
+Amended 2026-12-13: this allow-list is unchanged by
+[ADR 0050](0050-agent-keys-schedule-and-publish.md). An agent key reaches
+scheduling and publishing only through the Agent Content API's own routes,
+behind their own switches, never through the admin routes listed here.
+
 ## Context
 
 ADR 0037 gave Koda (the owner's content agent, run by Muse) one hashed key and a
