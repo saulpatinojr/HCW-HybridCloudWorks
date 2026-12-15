@@ -20,7 +20,7 @@
  * Exit 0 and one line when clean; exit 1 naming each file otherwise.
  */
 import { execFileSync } from 'node:child_process';
-import { lstatSync, readFileSync } from 'node:fs';
+import { closeSync, constants, fstatSync, openSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -72,14 +72,21 @@ const MAX_BYTES = 1024 * 1024;
  * that never ends; a draft has to be a real file to be published anyway.
  */
 export function readUnder(root = REPO) {
+  // O_NOFOLLOW makes the open itself fail on a link, and the checks below look
+  // at the file that was opened, so nothing can be swapped in between.
+  // O_NOFOLLOW is not defined on Windows, where CI does not run this.
+  const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0);
   return (file) => {
+    let fd;
     try {
-      const path = join(root, file);
-      const info = lstatSync(path);
+      fd = openSync(join(root, file), flags);
+      const info = fstatSync(fd);
       if (!info.isFile() || info.size > MAX_BYTES) return null;
-      return readFileSync(path, 'utf8');
+      return readFileSync(fd, 'utf8');
     } catch {
       return null;
+    } finally {
+      if (fd !== undefined) closeSync(fd);
     }
   };
 }

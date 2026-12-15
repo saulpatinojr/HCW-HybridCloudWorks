@@ -182,16 +182,9 @@ const REVIEWED_READS = [
   },
   {
     file: 'scripts/check-docs-drafts.mjs',
-    expression: "readFileSync(path, 'utf8')",
+    expression: "openSync(join(root, file), flags)",
     reason:
       'Reads every markdown file under docs/ to look for a draft article. The same check also runs as its own step ' +
-      'on every pull request, outside the filter (the step "No draft article sits in docs" in ci.yml).',
-  },
-  {
-    file: 'scripts/check-docs-drafts.mjs',
-    expression: "lstatSync(path)",
-    reason:
-      'Looks at every markdown file under docs/ before reading it, so a symbolic link or a special file is never read. The same check also runs as its own step ' +
       'on every pull request, outside the filter (the step "No draft article sits in docs" in ci.yml).',
   },
   {
