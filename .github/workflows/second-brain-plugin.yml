@@ -1,10 +1,12 @@
 name: Second Brain plugin
+# docs/standards/vault-samples/ is here because test/vault-convention.test.mjs
+# holds those sample notes to the vault convention's rules (#2177).
 on:
   pull_request:
-    paths: ['obsidian-plugin/**', '.github/workflows/second-brain-plugin.yml']
+    paths: ['obsidian-plugin/**', '.github/workflows/second-brain-plugin.yml', 'docs/standards/vault-samples/**']
   push:
     branches: [main]
-    paths: ['obsidian-plugin/**', '.github/workflows/second-brain-plugin.yml']
+    paths: ['obsidian-plugin/**', '.github/workflows/second-brain-plugin.yml', 'docs/standards/vault-samples/**']
 permissions:
   contents: read
 concurrency:
