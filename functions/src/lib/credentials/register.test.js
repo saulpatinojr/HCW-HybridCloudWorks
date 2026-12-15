@@ -219,6 +219,7 @@ describe('the issue’s list', () => {
         'agent-key-claude',
         'agent-key-claude-network',
         'agent-key-hermes',
+        'claude-env-hcp-terraform-token',
       ].sort()
     );
   });
