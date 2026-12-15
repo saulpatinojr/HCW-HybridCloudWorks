@@ -2,7 +2,7 @@
  * promote-idea.mjs — turns one outlined Obsidian idea note into a draft article
  * file in the owner's private vault, ready to upload on Admin > Drafts.
  *
- *   node scripts/ideas/promote-idea.mjs <note.md> [--vault <folder>] [--name <words-with-hyphens>] [--dry-run]
+ *   node scripts/ideas/promote-idea.mjs <note.md> [--vault <folder>] [--name <file name>] [--dry-run]
  *
  * WHERE THE DRAFT GOES. Into `<vault>/Drafts`, where the vault is the folder
  * given with --vault, or else the one named by the HCW_VAULT environment
@@ -15,8 +15,16 @@
  * that leads in. The Drafts folder is created if the vault does not have one yet.
  *
  * It reads the note and writes one new file. It never changes the note, so set
- * the note's status to drafted yourself afterwards. It never overwrites: a
- * file that already exists is a reason to stop and pick another --name.
+ * the note's status to drafted yourself afterwards. It never overwrites.
+ *
+ * THE FILE NAME is the idea's plain title, as the vault convention
+ * (docs/standards/vault-convention.md, "File names") says: no `blog-` prefix,
+ * date, hash or id. The short hyphenated name a draft used to be called by is
+ * kept in its `slug` property. If a file in Drafts already has the name, the
+ * convention's clash rule picks the next one (the day, then the status, then
+ * `(2)`) and says so. A name given with --name is used as given; if it is
+ * taken, the script stops. The Drafts upload does not read the file name at
+ * all (it sends only the text), so any plain name works there.
  *
  * WHAT YOU DO AFTER IT RUNS. Read the draft, then upload it on Admin > Drafts
  * (the Paste or upload card). The script refuses what can only be
@@ -31,7 +39,7 @@
  * the file exists, or the output folder is inside the repository. 2: could not
  * run (usage, no vault, unreadable note).
  */
-import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { checkNote, planPromotion } from './idea-notes.mjs';
@@ -39,10 +47,11 @@ import { readNoteFile } from './read-note-file.mjs';
 import { chooseDraftsFolder, isInside, realPathOf, REPO_ROOT } from './promote-paths.mjs';
 import { readArgs } from './promote-args.mjs';
 
-const USAGE = `Usage: node scripts/ideas/promote-idea.mjs <note.md> [--vault <folder>] [--name <words-with-hyphens>] [--dry-run]
+const USAGE = `Usage: node scripts/ideas/promote-idea.mjs <note.md> [--vault <folder>] [--name <file name>] [--dry-run]
 
-Turns an outlined idea note (type blog, format how-to or build-log) into
-blog-<name>.md in the Drafts folder of your Obsidian vault. Give the vault with
+Turns an outlined idea note (type blog, format how-to or build-log) into a
+draft named by its plain title (for example "Landing zones for small
+teams.md") in the Drafts folder of your Obsidian vault. Give the vault with
 --vault, or set the HCW_VAULT environment variable. Then upload the file on
 Admin > Drafts. The note is never changed, no file is overwritten, and nothing
 is ever written inside this repository. --dry-run prints the draft and writes
@@ -101,8 +110,20 @@ function readNoteText(notePath) {
   }
 }
 
+/** The names (without `.md`) already in the Drafts folder; none when it does not exist yet. */
+function namesIn(drafts) {
+  if (!existsSync(drafts)) return [];
+  try {
+    return readdirSync(drafts)
+      .filter((entry) => entry.toLowerCase().endsWith('.md'))
+      .map((entry) => entry.slice(0, -3));
+  } catch (readError) {
+    throw new Stop(2, [`Cannot read the Drafts folder "${drafts}": ${readError.message}`]);
+  }
+}
+
 /** The draft's file name and text, or a Stop naming why the note is not promoted. */
-function promotionFor(notePath, text, { name, now }) {
+function promotionFor(notePath, text, { name, now, takenNames }) {
   const { issues, note } = checkNote(basename(notePath), text);
   if (!note) {
     throw new Stop(1, [
@@ -110,7 +131,7 @@ function promotionFor(notePath, text, { name, now }) {
       ...issues.map((issue) => `  ${issue.line ? `line ${issue.line}: ` : ''}${issue.message}`),
     ]);
   }
-  const plan = planPromotion(note, { name, now });
+  const plan = planPromotion(note, { name, now, takenNames });
   if (!plan.ok) throw new Stop(1, [`${notePath} was not promoted:`, ...plan.reasons.map((reason) => `  ${reason}`)]);
   return plan;
 }
@@ -137,22 +158,33 @@ function writeDraft(where, target, text, repoRoot) {
 function promote(options, { now, env, repoRoot }) {
   const where = draftsFolderFor(options, { env, repoRoot });
   const text = readNoteText(options.note);
-  const plan = promotionFor(options.note, text, { name: options.name, now });
+  const plan = promotionFor(options.note, text, { name: options.name, now, takenNames: namesIn(where.drafts) });
 
   const target = join(where.drafts, plan.fileName);
   if (options.dryRun) {
     console.log(`Would write ${target}\n`);
+    printNotes(plan.notes);
     console.log(plan.text);
     return 0;
   }
   writeDraft(where, target, plan.text, repoRoot);
   console.log(`Wrote ${target}`);
+  printNotes(plan.notes);
   console.log('');
   console.log('Next:');
   console.log('  1. Read the draft through.');
   console.log('  2. In your note, change status to drafted. This script never edits your vault notes.');
   console.log('  3. Upload the file on Admin > Drafts (the Paste or upload card).');
   return 0;
+}
+
+/** What the promotion settled for you (a clash, a tag kept off the site), one line each. */
+function printNotes(notes) {
+  if (notes.length === 0) return;
+  console.log('');
+  console.log('Please note:');
+  for (const line of notes) console.log(`  - ${line}`);
+  console.log('');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

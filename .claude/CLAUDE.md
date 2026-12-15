@@ -928,6 +928,10 @@ publishes it.
   link to for it; the steps to get a draft from the vault to the Drafts page
   are in the
   [idea notes runbook](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/docs/runbooks/obsidian-idea-notes.md).
+  How every file in the vault (drafts included) is named, filed and tagged
+  is set once, in the
+  [vault convention](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/docs/standards/vault-convention.md);
+  follow it rather than restating it.
 - **Never commit a draft article, and never open a pull request to hold one.**
   That means no `docs/content/blog-*.md` file other than the two contract files,
   [`blog-template.md`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/docs/content/blog-template.md)

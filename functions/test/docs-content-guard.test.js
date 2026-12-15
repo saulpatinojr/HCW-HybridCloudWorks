@@ -13,11 +13,17 @@
  * as a draft, in any sub-folder and in any letter case, because the check that
  * matters is "could a reader of the public site see an unfinished article".
  *
+ * Since #2177 a promoted draft is named by its plain title, not `blog-<name>`,
+ * so a name check alone would miss one. A second check reads every markdown
+ * file here and flags one that opens with a draft's front matter (a `---`
+ * block with a `title:` and a `track:` line, which is what
+ * scripts/ideas/promote-idea.mjs writes), whatever it is called.
+ *
  * The CI row that runs this (functions (azure)) watches docs/content/, so the
  * test runs on a pull request that only adds such a file.
  */
 import { describe, it, expect } from 'vitest';
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const DOCS_CONTENT = fileURLToPath(new URL('../../docs/content/', import.meta.url));
@@ -41,6 +47,23 @@ export function strayDrafts(relativePaths) {
     // docs/content. A case variant such as BLOG-TEMPLATE.MD is a draft.
     return /^blog-.+\.md$/.test(name) && !ALLOWED_CONTRACT_FILES.includes(path);
   });
+}
+
+/**
+ * The files whose text opens with a draft's front matter: a `---` block that
+ * holds both a `title:` and a `track:` line. The two contract files open
+ * with a heading, not a block, so they are never flagged.
+ *
+ * @param {Array<{ path: string, text: string }>} files - markdown files under docs/content
+ * @returns {string[]}
+ */
+export function draftShapedFiles(files) {
+  return files
+    .filter(({ text }) => {
+      const block = /^\uFEFF?---[^\S\n]*\r?\n([\s\S]*?)\r?\n---/.exec(text);
+      return Boolean(block) && /^title:/m.test(block[1]) && /^track:/m.test(block[1]);
+    })
+    .map(({ path }) => path);
 }
 
 /** The message a person sees when the guard fails: what the rule is and what to do. */
@@ -87,6 +110,28 @@ describe('docs/content holds no draft articles', () => {
   it('has no blog-*.md file besides blog-template.md and blog-machine.md', () => {
     const strays = strayDrafts(filesUnder(DOCS_CONTENT));
     expect(strays, failureMessage(strays)).toEqual([]);
+  });
+
+  it('has no markdown file that opens like a promoted draft, whatever its name', () => {
+    const files = filesUnder(DOCS_CONTENT)
+      .filter((path) => path.toLowerCase().endsWith('.md'))
+      .map((path) => ({ path, text: readFileSync(`${DOCS_CONTENT}${path}`, 'utf8') }));
+    const strays = draftShapedFiles(files);
+    expect(strays, failureMessage(strays)).toEqual([]);
+  });
+});
+
+describe('the draft-shape rule', () => {
+  const draft = '---\ntitle: An example draft\ndate: 2026-04-01\ntrack: how-to\n---\n\nBody.\n';
+
+  it('flags a promoted draft with a plain name, and with Windows line endings', () => {
+    expect(draftShapedFiles([{ path: 'An example draft.md', text: draft }])).toEqual(['An example draft.md']);
+    expect(draftShapedFiles([{ path: 'x.md', text: draft.replace(/\n/g, '\r\n') }])).toEqual(['x.md']);
+  });
+
+  it('does not flag a page that opens with a heading, or front matter that is not a draft', () => {
+    expect(draftShapedFiles([{ path: 'a.md', text: '# A heading\n\ntitle: x\ntrack: y\n' }])).toEqual([]);
+    expect(draftShapedFiles([{ path: 'b.md', text: '---\ntitle: A page\n---\nText.\n' }])).toEqual([]);
   });
 });
 

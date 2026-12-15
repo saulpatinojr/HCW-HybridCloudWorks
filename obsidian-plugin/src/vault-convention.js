@@ -44,6 +44,22 @@ function candidateNames(base, item) {
 }
 
 /**
+ * The first name (without `.md`) from `base` that no file in `takenNames`
+ * already has, by the same clash rule as a reference: the plain name, then
+ * the day (`facts.datedAt`), then the status (`facts.status`), then `(2)`,
+ * `(3)`. `takenNames` are names without `.md`, compared without regard to
+ * case. The promotion script uses it for a new draft in `Drafts/`.
+ */
+export function freeName(base, facts = {}, takenNames = []) {
+  // Compared in one Unicode form and without case, as macOS and Windows file systems do.
+  const fold = (name) => String(name).normalize("NFC").toLowerCase();
+  const used = new Set([...takenNames].map(fold));
+  const name = candidateNames(base, facts).find((candidate) => !used.has(fold(candidate)));
+  if (!name) throw new Error("Too many files share this name in one folder.");
+  return name;
+}
+
+/**
  * The path for a site reference the plugin has never written.
  *
  * `item` carries `title`, `source.container`, and `datedAt` (a stable date,

@@ -77,6 +77,15 @@ export const TAG_ALIASES = Object.freeze(
   ),
 );
 
+/**
+ * The property on a promoted draft that holds its vault topic tags. A draft's
+ * own `tags` property is for the site: the Drafts upload publishes it as
+ * written, so a `topic/` tag never goes there. The upload reads only seven
+ * named properties (title, subtitle, date, track, part, tags, reading) and
+ * ignores this one, which a functions test proves.
+ */
+export const DRAFT_TOPICS_PROPERTY = "vault_topics";
+
 /** At most this many tags: a generated reference, and a human or Hermes note. */
 export const MAX_TAGS = Object.freeze({ reference: 3, note: 5 });
 
@@ -122,7 +131,9 @@ export const CREATORS = Object.freeze([
     folder: "Drafts",
     identity: "the title property (the Drafts upload derives the draft id from it)",
     sample: "docs/standards/vault-samples/draft-from-idea.md",
-    tests: "scripts/ideas/idea-notes.test.mjs, functions/src/lib/cms/idea-promotion.test.js",
+    tests:
+      "scripts/ideas/idea-notes.test.mjs, scripts/ideas/idea-vault-convention.test.mjs, functions/src/lib/cms/idea-promotion.test.js",
+    names: "Drafts/<plain title>.md; slug, theme, status and vault_topics in the properties; site tags only in tags",
   },
   {
     id: "idea-notes",
@@ -132,7 +143,7 @@ export const CREATORS = Object.freeze([
     folder: "Ideas",
     identity: "the title property",
     sample: "docs/standards/vault-samples/idea-note.md",
-    tests: "scripts/ideas/idea-notes.test.mjs",
+    tests: "scripts/ideas/idea-notes.test.mjs, scripts/ideas/idea-vault-convention.test.mjs (warnings only)",
   },
   {
     id: "brain-reference-shape",
