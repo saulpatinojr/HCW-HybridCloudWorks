@@ -1,7 +1,7 @@
 import React from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import CopyButton from '@/pages/admin/docVault/CopyButton';
+import { CopyButton } from '@/components/admin/newsletter/settings/resendShared';
 
 /** The plugin's connection boxes, named as its Settings tab names them, in
  * the same order, so each value is copied into the box with its name. */
@@ -91,11 +91,7 @@ export default function WorkspaceHome({
                 <dt className="font-medium">{name}</dt>
                 <dd className="m-0 flex flex-wrap items-center gap-2">
                   <code>{value || 'Not configured'}</code>
-                  {value && (
-                    <CopyButton getText={() => value} label={`Copy ${name}`}>
-                      Copy
-                    </CopyButton>
-                  )}
+                  {value && <CopyButton value={value} label={`Copy ${name}`} />}
                 </dd>
               </div>
             ))}
