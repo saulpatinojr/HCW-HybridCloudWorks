@@ -193,6 +193,25 @@
  *
  * Only these rows were re-read, so `DATA_AS_OF` stays.
  *
+ * RE-READ 2026-12-15 of ANS-C01, the one row #2180 named (due to fire on
+ * 2027-01-01), stored ahead of its day the same way, with `statusReadDate`
+ * 2026-12-15. Two pages read, and neither moved the date:
+ *
+ *   The certification hub (aws.amazon.com/certification/) still heads the
+ *     card "AWS Certified Advanced Networking - Specialty (retires December
+ *     31, 2026)".
+ *   The exam page (/certification/certified-advanced-networking-specialty/)
+ *     reads "This exam is being retired.", "The last day to take the exam is
+ *     December 31, 2026." and "New AWS Certified Advanced Networking -
+ *     Specialty certifications will not be issued after the retirement of
+ *     the exam." It names no successor; certifications already earned stay
+ *     active for the standard three years.
+ *
+ *   ANS-C01 — `retired`, `expiryDate` 2026-12-31 kept, `retiredDate`
+ *     2026-12-31; shows "Retiring" through 2026-12-31.
+ *
+ * Only this row was re-read, so `DATA_AS_OF` stays.
+ *
  * Field notes: `expiryDate` is the last day the exam can be taken;
  * `availableDate` the first GA day of a new version; `previousSlugs` keeps
  * old detail-page links resolving after a version bump.
@@ -743,8 +762,10 @@ export const certifications = [
     code: 'ANS-C01',
     title: 'AWS Certified Advanced Networking – Specialty',
     level: 'Specialty',
-    status: 'expiring',
+    status: 'retired',
     expiryDate: '2026-12-31',
+    retiredDate: '2026-12-31',
+    statusReadDate: '2026-12-15',
     description:
       'Design and implement complex AWS networking architectures including hybrid connectivity.',
     longDescription:
