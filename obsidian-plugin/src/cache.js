@@ -7,7 +7,7 @@ import {
   unlink,
   stat,
 } from "node:fs/promises";
-import { join, isAbsolute } from "node:path";
+import { join, isAbsolute, win32 } from "node:path";
 import { randomUUID } from "node:crypto";
 
 const STAGE = "token cache (Windows encryption)";
@@ -41,6 +41,28 @@ export function helperFailure(exitCode, stderr = "") {
   );
 }
 
+/** The environment Windows PowerShell 5.1 is started with. PSModulePath is
+ * pointed at Windows PowerShell's own module folder only. A parent started
+ * from PowerShell 7 passes down a module path that includes PowerShell 7's
+ * modules, and Windows PowerShell 5.1 then spent 16-20 seconds loading them
+ * on a real Windows host before the helper ran, past the timeout below; with
+ * its own folder only it took 0.35 seconds. Using only the system folder
+ * also keeps modules from the user's folders out of a process that handles
+ * the token cache. */
+export function helperEnv(env = process.env) {
+  const out = {};
+  for (const [key, value] of Object.entries(env))
+    if (key.toLowerCase() !== "psmodulepath") out[key] = value;
+  out.PSModulePath = win32.join(
+    env.SystemRoot || env.SYSTEMROOT || "C:\\Windows",
+    "System32",
+    "WindowsPowerShell",
+    "v1.0",
+    "Modules",
+  );
+  return out;
+}
+
 /** Fixed, packaged helper; secrets travel on stdin/stdout, never in arguments.
  * No execution-policy override, native unsigned addon, or plaintext fallback. */
 export function dpapi(mode, input, helperPath) {
@@ -59,7 +81,7 @@ export function dpapi(mode, input, helperPath) {
         "powershell.exe",
       ),
       ["-NoProfile", "-NonInteractive", "-File", helperPath, "-Mode", mode],
-      { windowsHide: true, stdio: ["pipe", "pipe", "pipe"] },
+      { windowsHide: true, env: helperEnv(), stdio: ["pipe", "pipe", "pipe"] },
     );
     const chunks = [];
     let bytes = 0;

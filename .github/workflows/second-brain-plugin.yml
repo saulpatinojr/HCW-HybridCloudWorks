@@ -31,11 +31,13 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run build
-      # Windows DPAPI is tested on the Windows development host and during
-      # release acceptance. The cross-platform engine tests run here.
+      # The Windows encryption test skips itself here; the windows-dpapi job
+      # below runs it.
   windows-dpapi:
     # The token cache's Windows encryption (dpapi.ps1) can only run on
-    # Windows, so its test skips itself on the Linux job above.
+    # Windows, so its test skips itself on the Linux job above. Until this
+    # job, nothing automated ran it, and a 15-second timeout on a real
+    # Windows host went unseen.
     runs-on: windows-2025
     timeout-minutes: 10
     defaults:
@@ -48,5 +50,4 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '26'
-      - run: node diag/run.mjs
       - run: node --test test/cache.test.mjs
