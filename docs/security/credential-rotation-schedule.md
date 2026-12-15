@@ -89,7 +89,7 @@ node scripts/check-unresolved-secrets.mjs
 ### A. Terraform state readers
 Terraform state is stored exclusively in HCP Terraform (`hcw/hcw-azure` and `hcw/hcw-lab`). The state disclosure boundary is restricted to:
 1. **Workload Owner**: Interactive access via HCP Terraform user authentication (MFA-enforced).
-2. **GitHub Actions CI/CD (`TFC_TOKEN`)**: Scoped to plan verification (`tfc-plan-check.yml`), deploy concurrency checks (`deploy-functions.yml`), and deploy drift monitoring (`monitor-deploy-drift.yml`).
+2. **GitHub Actions CI/CD (`TFC_TOKEN`)**: Scoped to plan verification (`tfc-plan-check.yml`), deploy concurrency checks (`deploy-functions.yml`), deploy drift monitoring (`monitor-deploy-drift.yml`), the DNS audit's read of the workspace's runs (`cloudflare-dns-audit.yml`), and once the one-time state copy (`terraform-state-copy.yml`, from the `terraform-apply` environment). Today it is a user token with every right on the owner's HCP Terraform account, so these are the workflows that use it, not a limit the token itself enforces.
 3. **No External Storage Readers**: State is not backed by Azure Blob Storage or Amazon S3; no standing storage keys or data-plane reader identities exist for state inspection.
 
 ### B. Deny-by-default on storage and Key Vault
