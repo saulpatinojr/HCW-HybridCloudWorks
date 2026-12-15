@@ -27,7 +27,7 @@ Set these Terraform inputs through the existing environment configuration:
 | `brain_owner_oid` | The owner's Entra object ID |
 | `brain_owner_tenant_id` | The existing API tenant |
 | `brain_sync_client_id` | Dedicated desktop registration created below |
-| `brain_enabled` | false until the sample pilot |
+| `brain_enabled` | false until the first enrolled notes sync |
 | `brain_ai_enabled` | false until Foundry readiness is checked |
 
 Run `scripts/brain/configure-entra-sync.ps1` with `-ApiAppId`, `-TenantId`, and
@@ -43,7 +43,7 @@ the API's `brain_sync`, that it has no secrets, and that `access_as_admin` is
 still required by existing admin routes. Record owner identity and the native
 client registration in the environment's identity inventory.
 
-## Pilot without touching the original vault
+## Pilot in your own vault, after a backup
 
 1. Enable `brain_enabled` for the configured owner. Confirm the owner sees the
    Second Brain menu, then verify a different admin and an unauthenticated
@@ -58,20 +58,69 @@ client registration in the environment's identity inventory.
    catches up. The timer resumes an interrupted queued/running checkpoint
    every 15 minutes, and starts a new full rebuild once a day (see
    *Operations and rollback* below).
-4. Use Node.js 26.12 or newer (the plugin's `package.json` `engines` line) to build/test. In `obsidian-plugin`, run
-   `npm ci --ignore-scripts`, `npm test`, and
-   `npm run build`. Copy the contents of `dist` to
-   `.obsidian/plugins/hcw-second-brain` in a separate test vault, then enable
-   the plugin in Obsidian Community plugins. The packaged plugin uses
+4. Use Node.js 26.12 or newer (the plugin's `package.json` `engines` line) to
+   build and test. In `obsidian-plugin`, run `npm ci --ignore-scripts`,
+   `npm test` and `npm run build`. Then back up your vault and install the
+   plugin in it. A separate test vault is not needed (owner decision
+   2026-12-15). The plugin writes only to the notes you enroll (it adds its
+   own `hcw_` properties to the top of each one), to the folders it owns
+   (`Reference/`, `HCW/`), to its own folder under `.obsidian/plugins`, and to
+   Obsidian's `.trash` folder, where it moves a note that was archived on the
+   site. Its folder under `.obsidian/plugins` keeps a copy of the enrolled
+   notes' text for syncing, and travels wherever the vault is synced (such as
+   OneDrive). The backup is the way back for the files on this computer.
+
+   The lines below are PowerShell. They use the vault's path from `HCW_VAULT`
+   (step 5 of the [idea notes runbook](obsidian-idea-notes.md); open a new
+   PowerShell window after setting it). Each one refuses to run, and says why,
+   when `HCW_VAULT` does not point at a vault.
+
+   **Back up.** Close Obsidian first, so no file is being written while it is
+   copied. This zips the whole vault, hidden folders included (PowerShell's
+   `Compress-Archive` would skip any folder marked hidden,
+   [Microsoft Learn](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.archive/compress-archive?view=powershell-5.1)),
+   into your Documents folder. The name is the vault's folder, a short code
+   made from the vault's full path (so two vaults with the same folder name
+   get different backups), and the time:
+
+   ```powershell
+   if (-not $env:HCW_VAULT -or -not (Test-Path -LiteralPath "$env:HCW_VAULT\.obsidian")) { 'HCW_VAULT does not point at your vault. Do step 5 of the idea notes runbook, open a new PowerShell window, and try again.' } else { $p = (Resolve-Path -LiteralPath $env:HCW_VAULT).Path.TrimEnd('\'); $id = (Split-Path $p -Leaf) + '-' + ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($p.ToLowerInvariant()))) -replace '-','').Substring(0,8); $zip = Join-Path ([Environment]::GetFolderPath('MyDocuments')) ('vault-backup-' + $id + '-' + (Get-Date -Format yyyy-MM-dd-HHmm) + '.zip'); Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::CreateFromDirectory($env:HCW_VAULT, $zip); Get-Item $zip | Select-Object FullName, Length }
+   ```
+
+   You should see the zip's full path and its size in bytes.
+
+   **Install.** Run this in the `obsidian-plugin` folder, after
+   `npm run build`:
+
+   ```powershell
+   if (-not $env:HCW_VAULT -or -not (Test-Path -LiteralPath "$env:HCW_VAULT\.obsidian")) { 'HCW_VAULT does not point at your vault.' } elseif (-not (Test-Path dist\manifest.json)) { 'Run this in the obsidian-plugin folder after npm run build.' } else { $dest = "$env:HCW_VAULT\.obsidian\plugins\hcw-second-brain"; New-Item -ItemType Directory -Force $dest | Out-Null; Copy-Item dist\* $dest -Recurse -Force; (Get-Content "$dest\manifest.json" -Raw | ConvertFrom-Json).version }
+   ```
+
+   It prints the installed version. Copying over an earlier install keeps the
+   plugin's settings and sync state. Then open Obsidian and turn the plugin on
+   under **Settings → Community plugins**. The packaged plugin uses
    Obsidian's desktop runtime and needs no separate Node installation.
-   Keep the test vault out of Git.
-   Authentication uses Obsidian's native HTTPS transport for Microsoft's
-   authority; renderer `fetch` is subject to browser CORS and cannot perform
-   the desktop device-code exchange.
-5. Copy connection settings from Second Brain Home, sign in, and enroll only
-   sample Markdown notes. Test an offline edit, a rename, concurrent edits,
-   deletion/restore, and a local edit of a site reference (new ones are under
-   `Reference/<Source>/<month>`, older ones stay in `HCW/Site`). Confirm
+
+   **Restore, if you need to.** Close Obsidian, then put this vault's newest
+   backup back over it (only zips carrying this vault's name and code are used). This overwrites the vault's files with the backup's copies;
+   a file made since the backup stays, so delete it by hand if it should go.
+   Notes already sent to HCW stay there until you archive them on Second Brain
+   Home (see *Operations and rollback* below).
+
+   ```powershell
+   if (-not $env:HCW_VAULT -or -not (Test-Path -LiteralPath "$env:HCW_VAULT\.obsidian")) { 'HCW_VAULT does not point at your vault.' } else { $p = (Resolve-Path -LiteralPath $env:HCW_VAULT).Path.TrimEnd('\'); $id = (Split-Path $p -Leaf) + '-' + ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($p.ToLowerInvariant()))) -replace '-','').Substring(0,8); $zip = Get-ChildItem ([Environment]::GetFolderPath('MyDocuments')) -Filter ('vault-backup-' + $id + '-*.zip') | Sort-Object Name | Select-Object -Last 1; if (-not $zip) { 'No backup of this vault found in Documents.' } else { Expand-Archive -LiteralPath $zip.FullName -DestinationPath $env:HCW_VAULT -Force; ('Restored from ' + $zip.Name) } }
+   ```
+
+   Sign-in goes through Obsidian's own web requests, because the
+   browser-style requests inside Obsidian are blocked from talking to
+   Microsoft's sign-in service.
+5. Copy the connection values from Second Brain Home (its "Connect the
+   Obsidian plugin" section, one Copy button per value), sign in, and enroll
+   two or three notes first. Make one new note for the tests that follow, not
+   one you need: an offline edit, a rename, edits in two places at once, and
+   deleting and restoring it. Also make a local edit of a site reference (new
+   ones are under `Reference/<Source>/<month>`, older ones stay in
+   `HCW/Site`). Confirm
    recovery notes under `HCW/Conflicts` and that published content is unchanged.
 6. Verify the plugin state and Markdown files contain no access/refresh token.
    The encrypted cache is under
@@ -174,8 +223,8 @@ in one window, in order.
 
 ## Enroll the real notes and retire private Publish
 
-Back up the original vault. After the sample pilot passes, install the tested
-plugin there and preview/select the notes to enroll. Never select the whole
+Once the first few notes sync cleanly (steps 5 and 6 above), preview and
+select the rest of the notes to enroll. Never select the whole
 vault implicitly. Existing personal notes stay in their chosen paths; notes
 created in HCW download under `HCW/Notes`.
 
