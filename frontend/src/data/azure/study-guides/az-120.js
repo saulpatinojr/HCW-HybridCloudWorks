@@ -48,13 +48,13 @@ export default {
           ],
         },
         {
-          title: 'Design and implement integration with SAP RISE',
+          title: 'Design and implement integration with RISE with SAP',
           objectives: [
-            'Design networking for SAP RISE',
-            'Implement networking for SAP RISE',
-            'Design and implement Azure compute, network, and storage services with SAP RISE',
+            'Design networking for RISE with SAP',
+            'Implement networking for RISE with SAP',
+            'Design and implement Azure compute, network, and storage services with RISE with SAP',
             'Design and implement integration of data management services such as data archiving',
-            'Design and implement integration of identity and security services with SAP RISE',
+            'Design and implement integration of identity and security services with RISE with SAP',
           ],
         },
       ],
@@ -73,7 +73,7 @@ export default {
           objectives: [
             'Choose an SAP-certified Azure virtual machine for a given SAP workload',
             'Configure the Azure VM extension for SAP solutions',
-            'Deploy an operating system by using an Azure Marketplace image',
+            'Deploy an operating system by using a Microsoft Marketplace image',
             'Create a custom image and deploy it to an Azure virtual machine',
             'Automate a deployment of Azure virtual machines by using IaC, including Bicep and Azure Resource Manager (ARM) templates',
             'Automate a deployment by using the SAP Deployment Automation Framework',
