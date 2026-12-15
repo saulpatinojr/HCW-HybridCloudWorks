@@ -43,7 +43,7 @@ the API's `brain_sync`, that it has no secrets, and that `access_as_admin` is
 still required by existing admin routes. Record owner identity and the native
 client registration in the environment's identity inventory.
 
-## Pilot without touching the original vault
+## Pilot in your own vault, after a backup
 
 1. Enable `brain_enabled` for the configured owner. Confirm the owner sees the
    Second Brain menu, then verify a different admin and an unauthenticated
@@ -60,34 +60,65 @@ client registration in the environment's identity inventory.
    *Operations and rollback* below).
 4. Use Node.js 26.12 or newer (the plugin's `package.json` `engines` line) to
    build and test. In `obsidian-plugin`, run `npm ci --ignore-scripts`,
-   `npm test` and `npm run build`. Then back up your vault, and install the
-   plugin in it: copy the contents of `dist` to
-   `.obsidian/plugins/hcw-second-brain` inside the vault, and turn the plugin
-   on under Obsidian's **Settings → Community plugins**. A separate test vault
-   is not needed (owner decision 2026-12-15): the plugin changes only the notes
-   you enroll and the folders it owns (`Reference/`, `HCW/`), and the backup is
-   the way back. In PowerShell, with the vault's path in `HCW_VAULT` (set up in
-   the [idea notes runbook](obsidian-idea-notes.md)), the backup and the copy
-   are:
+   `npm test` and `npm run build`. Then back up your vault and install the
+   plugin in it. A separate test vault is not needed (owner decision
+   2026-12-15). The plugin writes only to the notes you enroll (it adds its
+   own `hcw_` properties to the top of each one), to the folders it owns
+   (`Reference/`, `HCW/`), to its own folder under `.obsidian/plugins`, and to
+   Obsidian's `.trash` folder, where it moves a note that was archived on the
+   site. Its folder under `.obsidian/plugins` keeps a copy of the enrolled
+   notes' text for syncing, and travels wherever the vault is synced (such as
+   OneDrive). The backup is the way back for the files on this computer.
+
+   The lines below are PowerShell. They use the vault's path from `HCW_VAULT`
+   (step 5 of the [idea notes runbook](obsidian-idea-notes.md); open a new
+   PowerShell window after setting it). Each one refuses to run, and says why,
+   when `HCW_VAULT` does not point at a vault.
+
+   **Back up.** Close Obsidian first, so no file is being written while it is
+   copied. This zips the whole vault, hidden folders included (PowerShell's
+   `Compress-Archive` would skip any folder marked hidden,
+   [Microsoft Learn](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.archive/compress-archive?view=powershell-5.1)),
+   into your Documents folder:
 
    ```powershell
-   Compress-Archive -Path "$env:HCW_VAULT\*" -DestinationPath "$env:USERPROFILE\Documents\vault-backup-$(Get-Date -Format yyyy-MM-dd-HHmm).zip"
+   if (-not $env:HCW_VAULT -or -not (Test-Path -LiteralPath "$env:HCW_VAULT\.obsidian")) { 'HCW_VAULT does not point at your vault. Do step 5 of the idea notes runbook, open a new PowerShell window, and try again.' } else { $zip = Join-Path ([Environment]::GetFolderPath('MyDocuments')) ('vault-backup-' + (Get-Date -Format yyyy-MM-dd-HHmm) + '.zip'); Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::CreateFromDirectory($env:HCW_VAULT, $zip); Get-Item $zip | Select-Object FullName, Length }
    ```
+
+   You should see the zip's full path and its size in bytes.
+
+   **Install.** Run this in the `obsidian-plugin` folder, after
+   `npm run build`:
 
    ```powershell
-   $dest = "$env:HCW_VAULT\.obsidian\plugins\hcw-second-brain"; New-Item -ItemType Directory -Force $dest | Out-Null; Copy-Item dist\* $dest -Recurse -Force; (Get-Content "$dest\manifest.json" | ConvertFrom-Json).version
+   if (-not $env:HCW_VAULT -or -not (Test-Path -LiteralPath "$env:HCW_VAULT\.obsidian")) { 'HCW_VAULT does not point at your vault.' } elseif (-not (Test-Path dist\manifest.json)) { 'Run this in the obsidian-plugin folder after npm run build.' } else { $dest = "$env:HCW_VAULT\.obsidian\plugins\hcw-second-brain"; New-Item -ItemType Directory -Force $dest | Out-Null; Copy-Item dist\* $dest -Recurse -Force; (Get-Content "$dest\manifest.json" -Raw | ConvertFrom-Json).version }
    ```
 
-   The second line prints the installed version. The packaged plugin uses
+   It prints the installed version. Copying over an earlier install keeps the
+   plugin's settings and sync state. Then open Obsidian and turn the plugin on
+   under **Settings → Community plugins**. The packaged plugin uses
    Obsidian's desktop runtime and needs no separate Node installation.
-   Authentication uses Obsidian's native HTTPS transport for Microsoft's
-   authority; renderer `fetch` is subject to browser CORS and cannot perform
-   the desktop device-code exchange.
+
+   **Restore, if you need to.** Close Obsidian, then put the newest backup back
+   over the vault. This overwrites the vault's files with the backup's copies;
+   a file made since the backup stays, so delete it by hand if it should go.
+   Notes already sent to HCW stay there until you archive them on Second Brain
+   Home (see *Operations and rollback* below).
+
+   ```powershell
+   $zip = Get-ChildItem ([Environment]::GetFolderPath('MyDocuments')) -Filter 'vault-backup-*.zip' | Sort-Object Name | Select-Object -Last 1; if (-not $zip -or -not $env:HCW_VAULT) { 'No backup found, or HCW_VAULT is not set.' } else { Expand-Archive -LiteralPath $zip.FullName -DestinationPath $env:HCW_VAULT -Force; ('Restored from ' + $zip.Name) }
+   ```
+
+   Sign-in goes through Obsidian's own web requests, because the
+   browser-style requests inside Obsidian are blocked from talking to
+   Microsoft's sign-in service.
 5. Copy the connection values from Second Brain Home (its "Connect the
    Obsidian plugin" section, one Copy button per value), sign in, and enroll
-   two or three notes first. Test an offline edit, a rename, concurrent edits,
-   deletion/restore (on a new note made for the purpose, not one you need), and a local edit of a site reference (new ones are under
-   `Reference/<Source>/<month>`, older ones stay in `HCW/Site`). Confirm
+   two or three notes first. Make one new note for the tests that follow, not
+   one you need: an offline edit, a rename, edits in two places at once, and
+   deleting and restoring it. Also make a local edit of a site reference (new
+   ones are under `Reference/<Source>/<month>`, older ones stay in
+   `HCW/Site`). Confirm
    recovery notes under `HCW/Conflicts` and that published content is unchanged.
 6. Verify the plugin state and Markdown files contain no access/refresh token.
    The encrypted cache is under
