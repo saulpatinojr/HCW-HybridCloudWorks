@@ -89,6 +89,10 @@ export const CREDENTIAL_STORES = Object.freeze(
       id: "claude-environment",
       label: "Claude cloud environment HCW Network Guy (network secret)",
     },
+    {
+      id: "owner-computer",
+      label: "Owner’s own computer (a file a CLI sign-in writes)",
+    },
     { id: "owner", label: "Owner’s password manager" },
   ].map(Object.freeze),
 );
@@ -506,20 +510,24 @@ const OTHER_ENTRIES = [
     // Terraform. It is the same kind of token under the same name; it goes
     // away with HCP Terraform at the cutover, and so does this row.
     consumer:
-      "tfc-plan-check.yml; deploy-functions.yml’s apply-in-flight check; terraform-state-copy.yml (once, from the terraform-apply environment)",
+      "tfc-plan-check.yml; deploy-functions.yml’s apply-in-flight check; cloudflare-dns-audit.yml; monitor-deploy-drift.yml; terraform-state-copy.yml (once, from the terraform-apply environment)",
     // Today this is a USER API token, github-ci-plan-check, made 2026-08-30
     // with a one-year expiry (2027-08-30), and not the team token this row
-    // used to name: HCP Terraform's token list (read 2026-12-15) shows that
-    // user token last used minutes after a deploy-functions run, and no team
-    // token in the organisation. A user token carries every right on the
-    // owner's HCP Terraform account, where a team token carries only its
-    // team's, so a team token is still the target at the next rotation
-    // (docs/standards/variables-and-secrets.md).
+    // used to name. HCP Terraform's token list (GET
+    // /api/v2/users/:id/authentication-tokens, read 2026-12-15) shows that
+    // user token last used minutes after a deploy-functions run, which
+    // points to it being the token in TFC_TOKEN, and no team token in the
+    // organisation. A user token carries every right on the owner's HCP
+    // Terraform account. A team token needs HCP Terraform's Teams feature,
+    // which the organisation does not have (ADR 0005, amendment of
+    // 2026-10-07); buying it is the owner's decision, and even then a token
+    // for the owners team has owner-level rights. So until then a rotation
+    // makes a new user token with an expiry.
     issuer: "HCP Terraform (user API token github-ci-plan-check, full account rights)",
     renewal: "hand",
     lifetimeDays: 365,
     rotate:
-      "Create a team token in HCP Terraform (Settings → Teams → the team → Team API token), which carries only that team's rights, set it as the TFC_TOKEN secret (and in the terraform-apply environment before a state copy), then delete the old user token github-ci-plan-check (User settings → Tokens).",
+      "Make a new user API token with an expiry in HCP Terraform (User settings → Tokens), set it as the TFC_TOKEN secret (and in the terraform-apply environment before a state copy), then delete the old token github-ci-plan-check. If the organisation gets HCP Terraform's Teams feature (ADR 0005), a team token for a team other than owners (Organization Settings → API Tokens → Team Tokens) carries fewer rights and is the better choice.",
   },
   {
     id: "gh-manifest-app-private-key",
@@ -963,6 +971,30 @@ const OTHER_ENTRIES = [
     lifetimeDays: 30,
     rotate:
       "Make a new user API token in HCP Terraform (User settings → Tokens), replace the value of the app.terraform.io network secret in the HCW Network Guy environment's settings on claude.ai/code, then delete the old token in HCP Terraform.",
+  },
+
+  // ── The owner's own computer ────────────────────────────────────────────
+  // `terraform login` on the owner's laptop asks HCP Terraform for a user API
+  // token and saves it in Terraform's credentials file on that computer
+  // (credentials.tfrc.json in the user's Terraform folder), so the
+  // `terraform` command can run plans against the workspaces. HCP
+  // Terraform's list of the owner's tokens (read 2026-12-15) shows it as
+  // `laptop terraform login`, made 2026-11-28 and expiring 2027-05-28: six
+  // months, the expiry set when it was made, recorded here as 180 days so
+  // the reminder comes a day early rather than late. Like every user token
+  // it carries every right on the owner's account. Nothing in the site or a
+  // workflow reads it, and it goes away with HCP Terraform at the cutover
+  // (ADR 0048), with this row.
+  {
+    id: "owner-laptop-terraform-login",
+    name: "HCP Terraform user API token laptop terraform login (full account rights), from terraform login",
+    store: "owner-computer",
+    consumer: "The terraform command on the owner's laptop (plans and state reads against hcw-azure and hcw-lab)",
+    issuer: "HCP Terraform (user API token, laptop terraform login)",
+    renewal: "hand",
+    lifetimeDays: 180,
+    rotate:
+      "Run terraform login again on the laptop (it makes a new token and saves it over the old one), then delete the old token, laptop terraform login, in HCP Terraform (User settings → Tokens).",
   },
 
   // ── The owner's password manager ────────────────────────────────────────

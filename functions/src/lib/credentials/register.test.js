@@ -222,6 +222,8 @@ describe('the issue’s list', () => {
         'claude-env-hcp-terraform-token',
         // TFC_TOKEN: a user API token with a one-year expiry (2026-12-15).
         'gh-tfc-token',
+        // The HCP Terraform token terraform login saved on the owner's laptop (2026-12-15).
+        'owner-laptop-terraform-login',
       ].sort()
     );
   });
@@ -260,7 +262,7 @@ describe('the issue’s list', () => {
     expect(isRecordable(row)).toBe(true);
   });
 
-  it('names TFC_TOKEN as the user token it is, on its real one-year expiry, and keeps a team token as the target', () => {
+  it('names TFC_TOKEN as the user token it is, on its real one-year expiry, with all five workflows that read it', () => {
     const row = findCredential('gh-tfc-token');
     expect(row.store).toBe('github-actions');
     expect(row.renewal).toBe('hand');
@@ -269,8 +271,24 @@ describe('the issue’s list', () => {
     expect(row.issuer).toContain('user API token github-ci-plan-check');
     expect(row.issuer).toContain('full account rights');
     expect(row.issuer).not.toMatch(/team token/);
-    expect(row.rotate).toContain('team token');
-    expect(row.rotate).toContain('delete the old user token');
+    expect(row.rotate).toContain('new user API token with an expiry');
+    expect(row.rotate).toContain('delete the old token github-ci-plan-check');
+    // A team token waits on the Teams feature (ADR 0005), so it is named as the better choice, not the step.
+    expect(row.rotate).toContain('Teams feature (ADR 0005)');
+    expect(row.consumer).toContain('cloudflare-dns-audit.yml');
+    expect(row.consumer).toContain('monitor-deploy-drift.yml');
+    expect(isRecordable(row)).toBe(true);
+  });
+
+  it('lists the laptop terraform login token on the owner’s computer, on its six-month expiry', () => {
+    const row = findCredential('owner-laptop-terraform-login');
+    expect(row.store).toBe('owner-computer');
+    expect(CREDENTIAL_STORES.some((store) => store.id === 'owner-computer')).toBe(true);
+    expect(row.renewal).toBe('hand');
+    expect(row.lifetimeDays).toBe(180);
+    expect(row.name).toContain('laptop terraform login');
+    expect(row.name).toContain('full account rights');
+    expect(row.rotate).toContain('terraform login');
     expect(isRecordable(row)).toBe(true);
   });
 
