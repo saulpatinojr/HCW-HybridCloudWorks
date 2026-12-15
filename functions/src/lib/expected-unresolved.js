@@ -59,19 +59,11 @@ export const EXPECTED_UNRESOLVED = new Map([
   // monitor's run of 2026-12-05 06:38 UTC reported all four as resolving while
   // still listed. They must resolve from now on, so an unresolved one is a
   // real finding.
-  // The Tailscale OAuth client (#2140) waits on the owner the same way: the
-  // references land with their Terraform run, and the Tailscale card says
-  // Tailscale is not configured until TAILSCALE-CLIENT-ID and
-  // TAILSCALE-CLIENT-SECRET are pasted on Integrations -> Keys. Take both off
-  // when the owner seeds them.
-  [
-    "TAILSCALE_CLIENT_ID",
-    "Tailscale OAuth client ID for the Tailscale card's Test, unseeded until the owner makes the read-only OAuth client in Tailscale and seeds TAILSCALE-CLIENT-ID on Integrations -> Keys",
-  ],
-  [
-    "TAILSCALE_CLIENT_SECRET",
-    "Tailscale OAuth client secret for the Tailscale card's Test, unseeded until the owner makes the read-only OAuth client in Tailscale and seeds TAILSCALE-CLIENT-SECRET on Integrations -> Keys",
-  ],
+  // TAILSCALE_CLIENT_ID and TAILSCALE_CLIENT_SECRET (#2140) were here from
+  // their Terraform run until the owner seeded them on Integrations -> Keys;
+  // the monitor's run of 2026-12-15 06:47 UTC reported both as resolving
+  // while still listed. They must resolve from now on, so an unresolved one
+  // is a real finding.
   // The Speaking email intake's shared secret (#2163) waits on the owner the
   // same way: the reference lands with its Terraform run, and the intake
   // route answers 503 and records nothing until the owner generates a value,
