@@ -740,6 +740,19 @@ All four are hand-rotated on the 180-day rule, with a reminder from the
 credential register rows `agent-key-koda`, `agent-key-claude`,
 `agent-key-claude-network` and `agent-key-hermes`.
 
+## 4.11c Claude cloud environment network secrets — held outside the estate
+
+A Claude Code cloud environment (claude.ai/code, the environment's settings)
+can keep a credential as a network secret: its proxy adds the value to each
+request for one host, so a session uses it without ever seeing it. The site
+and the workflows never read these, so no store on this page holds one, and
+nothing here has to be set for the site or a workflow to run. Each has a row
+in the credential register, which puts it on the reminders sheet.
+
+| Input | Where it is kept | State | Purpose |
+| --- | --- | --- | --- |
+| HCP Terraform API token (register row `claude-env-hcp-terraform-token`) | The network secret for `app.terraform.io` in the Claude cloud environment `HCW Network Guy` (not the Claude Network Guy agent key, §4.11b) | **SET 2026-12-15** by the owner; a session read run `run-ssK8R882rCjTyU8A` with it that day. HCP Terraform's token list shows it made 2026-12-15 and expiring 2027-01-14 | Lets a cloud session read HCP Terraform runs, plans and logs on the `hcw-azure` workspace. It is made under the owner's HCP Terraform account and carries every right that account has, confirming an apply included: sessions only read with it, but that is their practice, not a limit the token enforces. It goes away with HCP Terraform at the cutover (ADR 0048). Run logs are fetched from `archivist.terraform.io`, which the environment also allows |
+
 ## 4.12 Private Second Brain
 
 Configure these through the existing Terraform workspace and identity process;

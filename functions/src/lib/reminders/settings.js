@@ -39,12 +39,13 @@ export {
 
 export const REMINDERS_CONFIG_ID = 'reminders';
 /**
- * 223 since #2149: 180 rows for the owner (unchanged since #1886), 22 for
- * the credential register (one more for Hermes's agent key, after one for
- * the Tailscale OAuth client secret in #2140), 20 for Ambassador, and 1 for
- * the server deploy check (PROVIDED_ROWS below).
+ * 224 since 2026-12-15: 180 rows for the owner (unchanged since #1886), 23
+ * for the credential register (one more for the HCP Terraform token in the
+ * Claude cloud environment, after Hermes's agent key in #2149 and the
+ * Tailscale OAuth client secret in #2140), 20 for Ambassador, and 1 for the
+ * server deploy check (PROVIDED_ROWS below).
  */
-export const MAX_REMINDERS = 223;
+export const MAX_REMINDERS = 224;
 /**
  * Rows kept for the credential register's own reminders, which an editor's
  * save of the sheet cannot use (review of #1039): without the reserve, a
@@ -52,7 +53,7 @@ export const MAX_REMINDERS = 223;
  * would refuse every sync, and the renewal warnings would never appear.
  * credentials/reminders.test.js holds the register's rows under it.
  */
-export const REGISTER_RESERVED_ROWS = 22;
+export const REGISTER_RESERVED_ROWS = 23;
 export const MAX_TITLE_LENGTH = 200;
 export const MAX_NOTES_LENGTH = 2000;
 export const MAX_LEAD_DAYS = 365;
