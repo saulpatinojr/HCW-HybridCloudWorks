@@ -27,7 +27,7 @@ export default {
           objectives: [
             'Understand how Copilot works to keep your organization’s information private and secure',
             'Understand how the context, like Work IQ, web data, or the app you’re using, can affect Copilot responses',
-            'Understand when to use Microsoft 365 Copilot Chat, agents, and Microsoft Copilot Cowork',
+            'Understand when to use Microsoft Copilot Chat, agents, and Microsoft Copilot Cowork',
             'Understand the differences in features and capabilities across Copilot experiences and Microsoft 365 apps',
           ],
         },
@@ -44,15 +44,15 @@ export default {
       objectives: [],
     },
     {
-      name: 'Manage prompts and chats by using Microsoft 365 Copilot',
-      slug: 'manage-prompts-and-chats-by-using-microsoft-365-copilot',
-      anchor: 'manage-prompts-and-chats-by-using-microsoft-365-copilot-2025',
+      name: 'Manage prompts and chats by using Microsoft Copilot',
+      slug: 'manage-prompts-and-chats-by-using-microsoft-copilot',
+      anchor: 'manage-prompts-and-chats-by-using-microsoft-copilot-2025',
       weightLabel: '20–25%',
       weightLow: 20,
       weightHigh: 25,
       sections: [
         {
-          title: 'Create and manage prompts in Microsoft 365 Copilot',
+          title: 'Create and manage prompts in Microsoft Copilot',
           objectives: [
             'Understand how to create an effective prompt, including model selection',
             'Select appropriate resources to reference in a prompt',
@@ -64,7 +64,7 @@ export default {
           ],
         },
         {
-          title: 'Manage chats in Microsoft 365 Copilot',
+          title: 'Manage chats in Microsoft Copilot',
           objectives: [
             'Find a previous chat',
             'Delete a chat',
@@ -76,17 +76,17 @@ export default {
       objectives: [],
     },
     {
-      name: 'Manage business content and collaboration by using Microsoft 365 Copilot',
-      slug: 'manage-business-content-and-collaboration-by-using-microsoft-365-copilot',
-      anchor: 'manage-business-content-and-collaboration-by-using-microsoft-365-copilot-2025',
+      name: 'Manage business content and collaboration by using Microsoft Copilot',
+      slug: 'manage-business-content-and-collaboration-by-using-microsoft-copilot',
+      anchor: 'manage-business-content-and-collaboration-by-using-microsoft-copilot-2025',
       weightLabel: '20–25%',
       weightLow: 20,
       weightHigh: 25,
       sections: [
         {
-          title: 'Draft and analyze business content by using Microsoft 365 Copilot',
+          title: 'Draft and analyze business content by using Microsoft Copilot',
           objectives: [
-            'Connect to sources beyond Microsoft 365 Copilot by using connectors',
+            'Connect to sources beyond Microsoft Copilot by using connectors',
             'Generate or analyze content based on specific business context, including Work IQ and connectors',
             'Generate images, visuals, and charts to support business content',
             'Generate or analyze content across multiple Microsoft 365 applications such as Microsoft Word, Microsoft Excel, and Microsoft PowerPoint',
@@ -95,7 +95,7 @@ export default {
           ],
         },
         {
-          title: 'Manage meetings and collaboration by using Microsoft 365 Copilot',
+          title: 'Manage meetings and collaboration by using Microsoft Copilot',
           objectives: [
             'Prepare for a meeting',
             'Use the Facilitator agent',
@@ -116,11 +116,11 @@ export default {
       weightHigh: 25,
       sections: [
         {
-          title: 'Select and apply prebuilt Microsoft 365 Copilot agents',
+          title: 'Select and apply prebuilt Microsoft Copilot agents',
           objectives: [
             'Identify scenarios where a prebuilt agent can improve a business workflow',
             'Choose between using a prebuilt agent or creating a custom agent for a business task',
-            'Apply an agent to a business process from within various Microsoft 365 Copilot experiences',
+            'Apply an agent to a business process from within various Microsoft Copilot experiences',
             'Filter chats by agents',
           ],
         },
