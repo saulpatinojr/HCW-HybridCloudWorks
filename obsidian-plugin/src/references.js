@@ -154,12 +154,18 @@ async function contained(run, step) {
 }
 
 // Remove the references the site no longer lists, keeping a recovery copy of
-// any that were edited locally.
+// any that were edited locally. A new-layout path that now holds a note which
+// is not this reference (the person deleted it and made their own note with
+// the same name) is left exactly as it is: only the pin is forgotten.
 async function dropMissingReferences(engine, seen, run) {
   for (const [id, entry] of Object.entries(engine.state.references)) {
     if (seen.has(id)) continue;
     await contained(run, async () => {
       const raw = await engine.files.read(entry.path);
+      if (entry.format === CONVENTION_REFERENCE_FORMAT && raw !== null && !holdsReference(raw, id)) {
+        delete engine.state.references[id];
+        return;
+      }
       if (raw !== null && hash(raw) !== entry.hash)
         await engine.preserve({ title: id }, raw, id);
       if (raw !== null) await engine.files.trashIfUnchanged(entry.path, raw);

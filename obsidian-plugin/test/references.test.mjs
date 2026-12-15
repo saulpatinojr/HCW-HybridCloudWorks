@@ -382,6 +382,20 @@ test("a new-layout reference the site no longer lists is removed like any other"
   assert.equal(f.state.references.ref_0001, undefined);
 });
 
+test("a person's own note at the path of a reference the site no longer lists is left alone", async () => {
+  const f = fixture();
+  await f.sync([ref()]);
+  const { path } = f.state.references.ref_0001;
+  // The person deletes the reference and makes their own note with the same
+  // name; then the site stops listing the reference.
+  f.disk.delete(path);
+  f.put(path, "---\ntitle: My own plan\n---\nMy own words.\n");
+  await f.sync([]);
+  assert.equal(f.disk.get(path), "---\ntitle: My own plan\n---\nMy own words.\n");
+  assert.equal(f.state.references.ref_0001, undefined, "only the pin is forgotten");
+  assert.equal(Object.values(f.state.entries).length, 0, "no recovery copy is made of their note");
+});
+
 test("enrolled notes and recovery copies keep their HCW/Notes and HCW/Conflicts paths", async () => {
   const f = fixture();
   // A note from the site that this vault has not seen lands in HCW/Notes.
