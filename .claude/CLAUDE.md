@@ -1087,8 +1087,8 @@ repository setting that forces this; it is chosen by whoever creates the PR,
 so it is recorded here, where every session reads it.
 
 - **The merge signal.** A session merges its pull request when every
-  required status check is green on a head that is up to date with `main`,
-  every review conversation is answered and resolved, and the pre-PR
+  required status check is green on its current head, every review
+  conversation is answered and resolved, and the pre-PR
   specialist agent review (see "Use the specialist agents") is done and its
   findings worked. Copilot's review is worked when it comes, within the
   three-round cap, and code scanning is checked on the pull request and on
@@ -1327,8 +1327,7 @@ so it is recorded here, where every session reads it.
   `required_approving_review_count: 0` and `require_last_push_approval:
   false`. What it does require is every review conversation resolved
   (`required_review_thread_resolution: true`), the required status checks
-  green on a head that is up to date with `main` (`required_status_checks`,
-  strict), and no deleting or force-pushing `main` (`deletion`,
+  green on the pull request's head (`required_status_checks`), and no deleting or force-pushing `main` (`deletion`,
   `non_fast_forward`); it also dismisses an old approval when new commits are
   pushed, and no one is on its bypass list. GitHub explains each of these
   settings on
@@ -1348,6 +1347,21 @@ so it is recorded here, where every session reads it.
   The payload, the `gh api` line that applied it and the read-back are in the
   [required checks runbook](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/docs/runbooks/required-checks.md);
   `scripts/ruleset-contexts.test.mjs` holds the list.
+
+  **A branch does not have to be up to date with `main` to merge.** Owner
+  decision 2026-12-15: the ruleset's "Require branches to be up to date
+  before merging" box (`strict_required_status_checks_policy`) is off,
+  because every merge made every other open pull request "behind" and each
+  then needed an **Update branch** and a fresh run of its checks. GitHub's
+  merge queue would fix the same thing safely, but GitHub offers it only to
+  repositories owned by an organization, and this one is owned by a
+  personal account. So a session merges on a green head without updating
+  it first. It still brings a branch up to date when GitHub reports a merge
+  conflict, or when `main` has changed a file the pull request also
+  changes, because only then can the two collide. After each merge the
+  session checks that the `CI` run on the push to `main` finishes green; a
+  red one is the merging session's to fix at once, in a follow-up pull
+  request.
 
   So no approval is needed, but **a review that asks for changes still blocks
   the merge** until a newer review from the same reviewer replaces it, even
@@ -1372,7 +1386,7 @@ so it is recorded here, where every session reads it.
   - A Dependabot pull request, a version bump or a security update, is taken
     off draft by the session (in a cloud session `POST
     repos/{owner}/{repo}/pulls/{n}/ccr/ready_for_review`) and merged once
-    every required check is green on a head that is up to date with `main`.
+    every required check is green on its head.
   - A pull request or issue that a security scanner opens (a scanner
     workflow's pull request or its own ticket) is worked and merged or closed
     the same way. An alert itself (on the Dependabot alerts or code scanning

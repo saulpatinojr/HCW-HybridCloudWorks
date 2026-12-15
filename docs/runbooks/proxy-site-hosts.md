@@ -136,6 +136,21 @@ longer stops every plan in the workspace: the next plan simply shows the
 record being put back as `infra/frontend.tf` describes it, and the plan check
 reports that as unexpected for someone to read.
 
+**Re-import of the apex, 2026-12-15.** Between the apply of 2026-12-06 and
+the plan of 2026-12-08 the apex record was deleted outside Terraform and made
+again by hand: the same CNAME, same target, proxied, but without Terraform's
+comment. Terraform did not know the new record, so each apply since then
+tried to create the apex again, and Cloudflare refused it because the name
+was taken (error code 81053). So a lookup and an import block for the apex alone were
+put back in `infra/frontend.tf`, the same way as above. The plan check
+declares the import and, as the pull request's own plan showed, the comment
+going from empty to its text with the two timestamps Cloudflare sets
+([#2198](https://github.com/saulpatinojr/HCW-HybridCloudWorks/pull/2198)).
+The owner's apply of 2026-12-15 imported the apex and wrote its comment, so
+the lookup, the import block and their four declarations were deleted again,
+as [#1937](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1937) did. If it happens once more, the same three pieces are put back for
+the apex alone, and removed again after the apply.
+
 ## Part 2. Before the switch (each is harmless while the names are DNS-only)
 
 1. **The live pages carry no hand-placed beacon.** The beacon is the small

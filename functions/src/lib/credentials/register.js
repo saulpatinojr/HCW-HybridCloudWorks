@@ -85,6 +85,10 @@ export const CREDENTIAL_STORES = Object.freeze(
     { id: "docker", label: "Docker Home" },
     { id: "lab-vault", label: "Lab host Ansible Vault" },
     { id: "lab-file", label: "Lab host file" },
+    {
+      id: "claude-environment",
+      label: "Claude cloud environment HCW Network Guy (network secret)",
+    },
     { id: "owner", label: "Owner’s password manager" },
   ].map(Object.freeze),
 );
@@ -919,6 +923,38 @@ const OTHER_ENTRIES = [
     issuer: "ACME, through Caddy",
     renewal: "self",
     lifetimeDays: null,
+  },
+
+  // ── Claude cloud environment: network secrets ───────────────────────────
+  // A Claude Code cloud environment keeps a credential as a "network secret":
+  // its proxy adds the value to requests for one host, and the session never
+  // sees it. Added 2026-12-15, when a session needed to read failed HCP
+  // Terraform runs. The environment is the one named "HCW Network Guy" on
+  // claude.ai/code; it is not the Claude Network Guy agent key
+  // (agent-key-claude-network). The site cannot read or write it, so it has
+  // no Keys tab entry and no Test button.
+  //
+  // 30 days is this token's real expiry: HCP Terraform's own list of the
+  // owner's tokens (GET /api/v2/users/:id/authentication-tokens, read
+  // 2026-12-15) shows `claude-cloud-hcw-network-guy` made 2026-12-15 and
+  // expiring 2027-01-14. HCP Terraform sets the expiry when a token is made;
+  // a new one made with another expiry changes this number.
+  //
+  // It is a user API token, so it carries every right the owner's HCP
+  // Terraform account has, confirming an apply included. Sessions only read
+  // with it; that is their practice, not a limit the token enforces. It goes
+  // away with HCP Terraform at the cutover (ADR 0048), and so does this row.
+  {
+    id: "claude-env-hcp-terraform-token",
+    name: "HCP Terraform user API token claude-cloud-hcw-network-guy (full account rights), network secret for app.terraform.io",
+    store: "claude-environment",
+    consumer:
+      "Claude Code cloud sessions on the HCW Network Guy environment (claude.ai/code): reading HCP Terraform runs, plans and logs on app.terraform.io",
+    issuer: "HCP Terraform (user API token, claude-cloud-hcw-network-guy)",
+    renewal: "hand",
+    lifetimeDays: 30,
+    rotate:
+      "Make a new user API token in HCP Terraform (User settings → Tokens), replace the value of the app.terraform.io network secret in the HCW Network Guy environment's settings on claude.ai/code, then delete the old token in HCP Terraform.",
   },
 
   // ── The owner's password manager ────────────────────────────────────────
