@@ -86,7 +86,9 @@ export function splitTags(ideaTags) {
   if (unmapped.length > 0) {
     notes.push(
       `no vault topic for ${unmapped.join(', ')}: not on the topic list or its aliases (docs/standards/vault-convention.md, "Tags"); ` +
-        'site tags are still given to the site as written'
+        (unmapped.some((tag) => tag.startsWith('topic/'))
+          ? 'a plain site tag is still given to the site as written, but a topic/ tag stays off the site and is in no property, so add it by hand if it matters'
+          : 'site tags are still given to the site as written')
     );
   }
   return { site, topics, notes };

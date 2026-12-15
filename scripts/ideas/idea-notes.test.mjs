@@ -320,6 +320,12 @@ describe('planPromotion', () => {
     expect(plan.notes).toContainEqual(expect.stringContaining('up to 5 of the ones on the topic list'));
   });
 
+  it('says an unmapped topic/ tag stays off the site, instead of claiming the site gets it', () => {
+    const plan = planPromotion(idea([...GOOD, 'tags: [topic/not-a-topic, azure]']), { now: when });
+    expect(plan.text).toContain('tags: [azure]\n');
+    expect(plan.notes).toContainEqual(expect.stringContaining('a topic/ tag stays off the site and is in no property'));
+  });
+
   it('trims spaces round a given name, and says so plainly when every clash name is taken', () => {
     expect(planPromotion(idea(), { name: '  Spaced name  ', now: when }).fileName).toBe('Spaced name.md');
     const base = 'Landing zones for small teams';
