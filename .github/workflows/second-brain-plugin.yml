@@ -49,5 +49,4 @@ jobs:
         with:
           node-version: '26'
       - run: node diag/run.mjs
-        working-directory: obsidian-plugin/diag
       - run: node --test test/cache.test.mjs

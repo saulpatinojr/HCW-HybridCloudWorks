@@ -6,7 +6,7 @@ const ps = join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPow
 function run(label, script, { hide = true, extra = [] } = {}) {
   return new Promise((done) => {
     const t = Date.now();
-    const child = spawn(ps, [...extra, "-NoProfile", "-NonInteractive", "-File", resolve(script), "-Mode", "Protect"], { windowsHide: hide, stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn(ps, [...extra, "-NoProfile", "-NonInteractive", "-File", resolve(import.meta.dirname, script), "-Mode", "Protect"], { windowsHide: hide, stdio: ["pipe", "pipe", "pipe"] });
     let out = 0, err = "";
     const timer = setTimeout(() => { child.kill(); done(`${label}: TIMEOUT ${Date.now() - t}ms stderr=${JSON.stringify(err.slice(0, 300))}`); }, 20000);
     child.stdout.on("data", (c) => { out += c.length; });
