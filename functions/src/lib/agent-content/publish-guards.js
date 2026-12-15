@@ -9,6 +9,7 @@
 import { normalizePublishTarget } from '../cms/publish-targets.js';
 import { isPreconditionFailed } from '../cosmos-precondition.js';
 import { AuthoredError } from '../http/error-response.js';
+import { enabledCapabilities } from './keys.js';
 import { isInterviewTarget } from '../interviews/publish-gate.js';
 import { isPublicDocument, isSoftDeleted } from '../public-read-rules.js';
 
@@ -31,7 +32,7 @@ export const isAgentBlogPost = (doc) =>
 export function pinnedTo(store, doc) {
   // `approvedEtag` is the version the approval wrote, so the publish can
   // refuse a post someone edited after it was approved.
-  const race = { lost: false, approvedEtag: null };
+  const race = { lost: false, wrote: false, approvedEtag: null };
   return {
     race,
     store: {
@@ -39,6 +40,7 @@ export function pinnedTo(store, doc) {
       readDoc: async () => doc,
       async patchDoc(container, id, updates, options = {}) {
         try {
+          race.wrote = true;
           const written = await store.patchDoc(container, id, updates, { ...options, ifMatch: doc._etag });
           if (container === 'content' && typeof written?._etag === 'string') race.approvedEtag = written._etag;
           return written;
@@ -93,4 +95,34 @@ export function recheckedRead(store, contentId, approvedEtag) {
     }
     return doc;
   };
+}
+
+/** Whether this key may read drafts, and so see a gate report's details. */
+export const canReadDrafts = (auth) => enabledCapabilities(auth?.record).includes('drafts.read');
+
+/**
+ * A refusal body as a key without `drafts.read` may see it: whether each
+ * gate passed, and which gate refused, but not the report itself (critique,
+ * issues and phrase hits stay behind the read switch, as check_readiness
+ * does). A key that can read drafts gets the body unchanged.
+ */
+export function forKey(body, canRead) {
+  if (canRead) return body;
+  const out = { ...body };
+  if (out.contentQuality) out.contentQuality = { ready: Boolean(out.contentQuality.ready) };
+  if (out.imageReadiness) out.imageReadiness = { ready: Boolean(out.imageReadiness.ready) };
+  // The pipeline's sentence lists the issues after its colon; keep the gate's name.
+  if (typeof out.error === 'string' && /gate failed:/.test(out.error)) out.error = out.error.split(':')[0] + '.';
+  out.details = 'This key cannot read drafts, so the details are not shown. Ask the owner, or turn on reading drafts for this key.';
+  return out;
+}
+
+/**
+ * Whether an unschedule that wrote nothing (the post had no date when it was
+ * read) still describes the post: true when the post is the same version,
+ * false when someone changed it since, for instance by giving it a date.
+ */
+export async function unchangedSince(store, doc, id) {
+  const current = await store.readDoc('content', id, id);
+  return Boolean(current) && current._etag === doc._etag;
 }

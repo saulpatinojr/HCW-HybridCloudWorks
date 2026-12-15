@@ -43,9 +43,12 @@ import {
   EDITED_AFTER_APPROVAL,
   NO_LONGER_BLOG,
   WENT_LIVE,
+  canReadDrafts,
+  forKey,
   isAgentBlogPost,
   pinnedTo,
   recheckedRead,
+  unchangedSince,
 } from './publish-guards.js';
 
 export { EDITED_AFTER_APPROVAL, NO_LONGER_BLOG, WENT_LIVE };
@@ -159,11 +162,11 @@ export function readinessRefusal(id, doc) {
 }
 
 /** The 409 for a post the gates would refuse, with what to fix. Nothing was written. */
-const notReady = (readiness) =>
-  json(409, {
+const notReady = (readiness, canRead) =>
+  json(409, forKey({
     error: 'Not ready to publish. Fix the issues in contentQuality and imageReadiness first.',
     ...readinessView(readiness),
-  });
+  }, canRead));
 
 /** The 409 for a post that changed after the checks read it. Nothing was written. */
 const changedSinceCheck = (id) =>
@@ -232,13 +235,13 @@ const asPublisher = (auth) => ({
 });
 
 /** The document, and the refusal or the readiness, for one id. */
-async function checkedPost(store, id) {
+async function checkedPost(store, id, canRead = true) {
   const doc = id ? await store.readDoc('content', id, id) : null;
   const refusal = publishRefusal(id, doc);
   if (refusal) return { refusal };
   if (typeof doc._etag !== 'string' || !doc._etag) return { refusal: changedSinceCheck(id) };
   const readiness = readinessOf(doc);
-  return readiness.ready ? { doc, readiness } : { refusal: notReady(readiness) };
+  return readiness.ready ? { doc, readiness } : { refusal: notReady(readiness, canRead) };
 }
 
 /**
@@ -295,7 +298,10 @@ async function clearDate({ store, now }, request, context, auth) {
     bodyRequest(request, { contentId: id }),
     context,
   );
-  return pinned.race.lost ? changedSinceCheck(id) : answer;
+  if (pinned.race.lost) return changedSinceCheck(id);
+  // Nothing written (no date when read): someone may have dated it since.
+  if (!pinned.race.wrote && !(await unchangedSince(store, doc, id))) return changedSinceCheck(id);
+  return answer;
 }
 
 /**
@@ -317,7 +323,7 @@ export function createAgentPublishing({ store, processPublish, now }) {
     async schedule(request, context, auth) {
       const id = idOf(request);
       const { scheduledPublishDate = null } = await readBody(request);
-      const { refusal, doc } = await checkedPost(store, id);
+      const { refusal, doc } = await checkedPost(store, id, canReadDrafts(auth));
       if (refusal) return refusal;
       const body = { instantPublish: false, scheduledPublishDate };
       return approvePinned(deps, { request, context, auth, id, doc, body });
@@ -326,7 +332,7 @@ export function createAgentPublishing({ store, processPublish, now }) {
     /** POST content/{id}/publish — approve it and publish it now, through every gate. */
     async publish(request, context, auth) {
       const id = idOf(request);
-      const { refusal, doc } = await checkedPost(store, id);
+      const { refusal, doc } = await checkedPost(store, id, canReadDrafts(auth));
       if (refusal) return refusal;
       const approved = await approvePinned(deps, { request, context, auth, id, doc, body: { instantPublish: true } });
       if (approved.status !== 200) return approved;
@@ -335,21 +341,21 @@ export function createAgentPublishing({ store, processPublish, now }) {
         { user: auth.user, markLive: true, createSlugPageTrigger: true, addToCurated: true },
         { readDoc: recheckedRead(store, id, approved.approvedEtag) },
       );
-      return publishAnswer(id, result || {});
+      return publishAnswer(id, result || {}, canReadDrafts(auth));
     },
   };
 }
 
 /** The pipeline's result as the agent's answer. */
-export function publishAnswer(id, result) {
+export function publishAnswer(id, result, canRead = true) {
   if (result.error) {
-    return json(409, {
+    return json(409, forKey({
       error: String(result.error),
       contentId: id,
       ...(result.error === WENT_LIVE || result.error === NO_LONGER_BLOG ? {} : { approved: true }),
       ...(result.contentQuality ? { contentQuality: result.contentQuality } : {}),
       ...(result.imageReadiness ? { imageReadiness: imageView(result.imageReadiness) } : {}),
-    });
+    }, canRead));
   }
   if (result.skipped) {
     return json(409, { error: result.reason || 'The post changed while publishing; read it again.', contentId: id });

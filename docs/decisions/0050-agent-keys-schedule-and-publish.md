@@ -120,6 +120,9 @@ image, slug and metadata gates.
   the post between the approval and the pipeline's read, the publish is
   refused and the post stays approved, so only the version the agent checked
   can go live.
+- A key with the publish switch but not reading drafts is told only which
+  gate refused a post, not the report (critique, issues, phrase hits), which
+  stays behind the read switch as `check_readiness` does.
 - `list_calendar` shows every scheduled item, interviews included, with any
   stored publish error, although an agent can act only on blog posts. This is
   accepted: the titles are already readable through the drafts switch, and the

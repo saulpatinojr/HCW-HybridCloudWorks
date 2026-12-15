@@ -36,6 +36,8 @@ import { createPublishHandlers } from '../cms/publish.js';
 
 const NOW = new Date('2026-12-13T12:00:00.000Z');
 const AUTH = { user: { preferred_username: 'claude (agent)', keyHint: 'hcwk_abcd' } };
+// A key with the publish and calendar switches but not reading drafts.
+const AUTH_NO_READ = { ...AUTH, record: { capabilities: { 'drafts.read': false } } };
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
 const parse = (res) => ({ status: res.status, body: JSON.parse(res.body) });
 
@@ -219,6 +221,22 @@ describe('scheduling', () => {
     expect(res.body.error).toMatch(/changed after the checks/);
   });
 
+  it('answers a conflict when a post with no date was given one after the read, instead of claiming it is unscheduled', async () => {
+    const { publishing, store } = setup(post({ contentStatus: 'approved' }));
+    // The first read has no date; by the check after the route, someone dated it.
+    store.readDoc
+      .mockResolvedValueOnce(post({ contentStatus: 'approved' }))
+      .mockResolvedValue(post({ contentStatus: 'approved', scheduledPublishDate: '2026-12-20T15:00:00.000Z', _etag: '"e2"' }));
+    const res = parse(await publishing.unschedule(request(), context, AUTH));
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatch(/changed after the checks/);
+  });
+
+  it('answers an unschedule of an undated, unchanged post as done', async () => {
+    const { publishing } = setup(post({ contentStatus: 'approved' }));
+    expect((await publishing.unschedule(request(), context, AUTH)).status).toBe(200);
+  });
+
   it('will not unschedule an interview', async () => {
     const { publishing, store } = setup(post({ type: 'interview', publishTarget: 'interview', scheduledPublishDate: '2026-12-20T15:00:00.000Z' }));
     expect((await publishing.unschedule(request(), context, AUTH)).status).toBe(409);
@@ -350,6 +368,30 @@ describe('publishing now', () => {
     const res = parse(publishAnswer('p1', { error: EDITED_AFTER_APPROVAL }));
     expect(res.status).toBe(409);
     expect(res.body).toMatchObject({ error: EDITED_AFTER_APPROVAL, approved: true });
+  });
+
+  it('shows a key without drafts.read only which gate refused, never the report', () => {
+    const result = {
+      error: 'Content quality gate failed: banned phrase "deep dive"; too short',
+      contentQuality: { ready: false, issues: ['banned phrase "deep dive"'], critique: { notes: 'x' } },
+    };
+    const hidden = parse(publishAnswer('p1', result, false));
+    expect(hidden.status).toBe(409);
+    expect(hidden.body.error).toBe('Content quality gate failed.');
+    expect(hidden.body.contentQuality).toEqual({ ready: false });
+    expect(JSON.stringify(hidden.body)).not.toMatch(/deep dive|critique/);
+    expect(hidden.body.details).toMatch(/cannot read drafts/);
+    // A key that can read drafts gets the report.
+    expect(parse(publishAnswer('p1', result, true)).body.contentQuality.issues).toHaveLength(1);
+  });
+
+  it('refuses a not-ready post to a key without drafts.read without the report', async () => {
+    gate.quality = false;
+    const { publishing, store } = setup(post({ contentStatus: 'approved' }));
+    const res = parse(await publishing.publish(request(), context, AUTH_NO_READ));
+    expect(res.status).toBe(409);
+    expect(res.body.contentQuality).toEqual({ ready: false });
+    expect(store.patchDoc).not.toHaveBeenCalled();
   });
 
   it("passes on the real pipeline's gate refusal as a 409, never as a publish", async () => {
