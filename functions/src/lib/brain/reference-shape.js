@@ -50,6 +50,12 @@ const ISO_DATE =
 
 const daysIn = (year, month) => new Date(Date.UTC(year, month, 0)).getUTCDate();
 
+const between = (value, low, high) => value >= low && value <= high;
+
+/** True when the day exists in that month and the year is 1990 to 2200. */
+const realDay = (year, month, day) =>
+  between(year, 1990, 2200) && between(month, 1, 12) && between(day, 1, daysIn(year, month));
+
 /** An ISO date string a person can trust, as given, or null. */
 function trustedText(value) {
   const textValue = value.trim();
@@ -58,9 +64,7 @@ function trustedText(value) {
   const [year, month, day] = match.slice(1, 4).map(Number);
   // Date.parse accepts 2026-02-31 and rolls it into March, so the day is
   // checked against the month's real length.
-  const real =
-    year >= 1990 && year <= 2200 && month >= 1 && month <= 12 && day >= 1 && day <= daysIn(year, month);
-  return real ? textValue : null;
+  return realDay(year, month, day) ? textValue : null;
 }
 
 /** A Date, or a stored timestamp object ({ seconds } or { _seconds }), as ISO text, or null. */
