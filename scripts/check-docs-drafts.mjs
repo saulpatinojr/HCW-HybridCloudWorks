@@ -20,7 +20,7 @@
  * Exit 0 and one line when clean; exit 1 naming each file otherwise.
  */
 import { execFileSync } from 'node:child_process';
-import { closeSync, constants, fstatSync, openSync, readFileSync } from 'node:fs';
+import { closeSync, constants, fstatSync, openSync, readSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -62,27 +62,32 @@ export function findDraftShaped(files, read) {
   });
 }
 
-/** Larger than any page in docs/; a bigger file is not read. */
-const MAX_BYTES = 1024 * 1024;
+/**
+ * How much of each file is read: a draft's front matter is at the very top,
+ * so the start of the file is enough to tell, whatever the file's size, and
+ * a huge file cannot make the check read without end.
+ */
+const HEAD_BYTES = 64 * 1024;
 
 /**
- * Reads a file under the repository, or null when it is gone, too large, or
- * not an ordinary file. A symbolic link is never followed, so a pull request
- * cannot point the check at a file outside the repository or at a device
- * that never ends; a draft has to be a real file to be published anyway.
+ * The start of a file under the repository, or null when it is gone or not
+ * an ordinary file. A symbolic link is never followed: O_NOFOLLOW makes the
+ * open itself fail on one, so a pull request cannot point the check at a
+ * file outside the repository or at a device. The type is read from the file
+ * that was opened, so nothing can be swapped in between. A draft has to be a
+ * real file to be published, so a link hides nothing. O_NOFOLLOW is not
+ * defined on Windows, where CI does not run this.
  */
 export function readUnder(root = REPO) {
-  // O_NOFOLLOW makes the open itself fail on a link, and the checks below look
-  // at the file that was opened, so nothing can be swapped in between.
-  // O_NOFOLLOW is not defined on Windows, where CI does not run this.
   const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0);
   return (file) => {
     let fd;
     try {
       fd = openSync(join(root, file), flags);
-      const info = fstatSync(fd);
-      if (!info.isFile() || info.size > MAX_BYTES) return null;
-      return readFileSync(fd, 'utf8');
+      if (!fstatSync(fd).isFile()) return null;
+      const buffer = Buffer.alloc(HEAD_BYTES);
+      const length = readSync(fd, buffer, 0, HEAD_BYTES, 0);
+      return buffer.subarray(0, length).toString('utf8');
     } catch {
       return null;
     } finally {

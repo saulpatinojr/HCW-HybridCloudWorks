@@ -52,6 +52,9 @@ describe('readUnder', () => {
       expect(read('page.md')).toBe(draft);
       expect(read('link.md')).toBeNull();
       expect(read('missing.md')).toBeNull();
+      // A file far over the read limit is still checked, by its start.
+      writeFileSync(join(root, 'large.md'), draft + 'x'.repeat(2 * 1024 * 1024));
+      expect(opensLikeDraft(read('large.md'))).toBe(true);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
