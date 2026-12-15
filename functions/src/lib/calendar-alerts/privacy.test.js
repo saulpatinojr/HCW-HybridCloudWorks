@@ -192,10 +192,19 @@ describe('nothing but the alerts module itself names the alerts', () => {
       .filter((file) =>
         /from '\.{1,2}\/(lib\/)?calendar(\/collectors)?\.js'/.test(readFileSync(join(SRC, file), 'utf8'))
       );
-    // The decision centre borrows one helper (isContainerMissing), not a collector.
-    expect(importers).toEqual([`functions${sep}calendar-http.js`, `lib${sep}decision-center${sep}sources.js`]);
+    // The decision centre borrows one helper (isContainerMissing), not a
+    // collector. The agent calendar (ADR 0050) borrows the content collector
+    // alone, which reads only the content container, never the alerts.
+    expect(importers).toEqual([
+      `functions${sep}calendar-http.js`,
+      `lib${sep}agent-content${sep}publishing.js`,
+      `lib${sep}decision-center${sep}sources.js`,
+    ]);
     expect(readFileSync(join(SRC, 'lib', 'decision-center', 'sources.js'), 'utf8')).toMatch(
       /import \{ isContainerMissing \} from '\.\.\/calendar\/collectors\.js'/
+    );
+    expect(readFileSync(join(SRC, 'lib', 'agent-content', 'publishing.js'), 'utf8')).toMatch(
+      /import \{ collectContentSchedules \} from '\.\.\/calendar\/collectors\.js'/
     );
 
     const wiring = readFileSync(join(SRC, 'functions', 'calendar-http.js'), 'utf8');

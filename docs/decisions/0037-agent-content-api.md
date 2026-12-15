@@ -28,6 +28,12 @@ host registered when the connector is set up. It cannot run an OAuth flow,
 cannot sign requests and cannot send a second header. So the choice is an API
 key or no connection.
 
+Amended 2026-12-13: [ADR 0050](0050-agent-keys-schedule-and-publish.md) lets
+an agent key schedule and publish blog posts through two switches that start
+off for every key, through the site's own pipeline with no bypass. The
+sentence below that the API can never publish holds for every key whose
+`posts.publish` switch is off, which is every key until the owner turns it on.
+
 Amended 2026-11-01 (sections): the owner widened Koda's job to the Pipeline,
 Enhanced, Spotlight and Second Brain sections and the Platform health and
 integration reads, creating and reviewing but never deleting. The key now also

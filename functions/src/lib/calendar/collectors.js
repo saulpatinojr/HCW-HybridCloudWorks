@@ -81,13 +81,18 @@ function publishedContentItem(row, when) {
 
 const isDropped = (row) => ['rejected', 'archived'].includes(String(row.contentStatus || ''));
 
+// Not live as the code reads it (`Live === true`): anything but the boolean
+// true. `c.Live != true` would drop a null Live, since Cosmos compares a null
+// with a value as undefined.
+const NOT_LIVE = '(NOT IS_BOOL(c.Live) OR c.Live = false)';
+
 /** Content due to publish in the window, plus what went live in it. */
 export async function collectContentSchedules({ store, from, to }) {
   const params = windowParams(from, to);
   const [scheduled, published] = await Promise.all([
     store.queryDocs(
       'content',
-      `SELECT TOP ${PER_SOURCE_LIMIT} ${CONTENT_FIELDS} FROM c WHERE IS_STRING(c.scheduledPublishDate) AND c.scheduledPublishDate >= @from AND c.scheduledPublishDate < @to AND (NOT IS_DEFINED(c.Live) OR c.Live != true)`,
+      `SELECT TOP ${PER_SOURCE_LIMIT} ${CONTENT_FIELDS} FROM c WHERE IS_STRING(c.scheduledPublishDate) AND c.scheduledPublishDate >= @from AND c.scheduledPublishDate < @to AND ${NOT_LIVE}`,
       params
     ),
     store.queryDocs(

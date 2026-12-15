@@ -14,6 +14,7 @@ import {
   text,
 } from './model.js';
 import { askBrain } from './assistant.js';
+import { REFERENCE_FORMAT } from './reference-shape.js';
 
 const OWN_TYPES = ['note', 'topic', 'project', 'conflict'];
 const SYNC_ERRORS = [
@@ -347,6 +348,9 @@ export async function syncReferences({ repo, sources }, request) {
     ...page,
     items: page.items.map(clean),
     indexComplete: (await repo.read('indexing'))?.status === 'complete',
+    // The references carry datedAt and bodyFormat (#2177). Additive: an
+    // older plugin ignores it, and the protocol stays 1.
+    referenceFormat: REFERENCE_FORMAT,
     protocol: 1,
   };
 }

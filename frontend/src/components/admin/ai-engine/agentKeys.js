@@ -42,10 +42,13 @@ export const AGENT_KEY_TABS = Object.freeze(
       id: 'claude',
       displayName: 'Claude Publisher',
       switchesOnWhenMade: Object.freeze(['drafts.read', 'drafts.write']),
-      job: 'A draft creator: it writes and edits drafts on the Drafts page, and a person publishes them.',
+      job: 'A draft creator: it writes and edits drafts on the Drafts page, and schedules or publishes them only when you turn those switches on.',
       description:
-        'Claude Publisher is a draft creator. It writes and edits drafts on the Drafts page through the key on this card. It cannot publish, schedule or delete, and it reaches nothing more unless you turn on another switch.',
-      secureField: 'the secure field Claude Publisher asks for',
+        'Claude Publisher is a draft creator. It writes and edits drafts on the Drafts page through the key on this card, added to Claude as a custom connector. It cannot delete, it schedules or publishes a blog post only if you turn those switches on, and it reaches nothing more unless you turn on another switch.',
+      secureField: 'the secure field for the API key in Claude’s Add custom connector dialog',
+      // Claude reaches the site through the MCP route (ADR 0049), not the v1
+      // REST routes Muse calls: the tab shows the connector's values.
+      connector: 'mcp',
     },
     {
       id: 'claude-network',
@@ -67,7 +70,7 @@ export const AGENT_KEY_TABS = Object.freeze(
       ]),
       job: 'A drafting agent run on the owner’s own computer: it writes drafts, sends them to review and back, and reads published posts.',
       description:
-        'Hermes is a drafting agent that runs on your own computer. It writes and edits drafts on the Drafts page, sends them to review and back, and reads published posts, through the key on this card. It cannot publish, schedule or delete, and it reaches no admin section unless you turn on another switch.',
+        'Hermes is a drafting agent that runs on your own computer. It writes and edits drafts on the Drafts page, sends them to review and back, and reads published posts, through the key on this card. It cannot delete, it schedules or publishes nothing unless you turn those switches on, and it reaches no admin section unless you turn on another switch.',
       secureField: 'the secure field Hermes asks for',
     },
   ].map(Object.freeze)

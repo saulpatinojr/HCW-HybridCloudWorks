@@ -1,6 +1,7 @@
 import { getPrimaryContentBody } from '../cms/content-quality.js';
 import { isSoftDeleted } from '../public-reads.js';
 import { SEARCH, sourceKey, tokens, text } from './model.js';
+import { dialogueMarkdown, shapedBody, stableDateOf } from './reference-shape.js';
 
 // Explicit editorial allowlist. Never index arbitrary Cosmos containers or
 // follow external URLs. Only fields below may reach retrieval or the plugin.
@@ -22,18 +23,6 @@ const tagsOf = (doc) =>
         .filter((v) => typeof v === 'string')
         .slice(0, 30)
     : [];
-const dialogueText = (value) =>
-  Array.isArray(value)
-    ? value
-        .slice(0, 5000)
-        .map((turn) =>
-          typeof turn?.text === 'string'
-            ? `${text(turn.speaker, 100)}: ${turn.text}`
-            : '',
-        )
-        .filter(Boolean)
-        .join('\n\n')
-    : '';
 const newsletterText = (doc) =>
   [
     doc.intro,
@@ -87,7 +76,7 @@ function recordingIdOf(container, doc) {
 
 export function referenceOf(container, doc) {
   if (skipped(container, doc)) return null;
-  const body = firstText(
+  const found = firstText(
     getPrimaryContentBody(doc),
     doc.body,
     doc.markdown,
@@ -97,7 +86,7 @@ export function referenceOf(container, doc) {
     doc.script,
     doc.caption,
     doc.text,
-    dialogueText(doc.transcript || doc.dialogue),
+    dialogueMarkdown(doc.transcript || doc.dialogue),
     container === 'newsletters' ? newsletterText(doc) : '',
     doc.description,
   );
@@ -119,6 +108,7 @@ export function referenceOf(container, doc) {
       ? `/admin/editor/${encodeURIComponent(doc.id)}`
       : sourceMap.get(container);
   const recordingId = recordingIdOf(container, doc);
+  const { body, bodyFormat } = shapedBody(found);
   return {
     id: sourceKey(container, doc.id),
     type: 'reference',
@@ -126,13 +116,18 @@ export function referenceOf(container, doc) {
     title,
     body: body.slice(0, 128 * 1024),
     truncated: body.length > 128 * 1024,
+    bodyFormat,
     tags: tagsOf(doc),
     links: [],
     collections: [],
     summary: text(firstText(doc.Summary, doc.summary, doc.description), 800),
     status: text(firstText(doc.contentStatus, doc.status, doc.Status), 60),
     href,
+    // When it was last changed: shown, never used to file the reference.
     updatedAt: doc.updatedAt || doc['Created At'] || null,
+    // When it was made or published, which does not change on an edit
+    // (DATED_FIELDS in reference-shape.js), or null when no date is trusted.
+    datedAt: stableDateOf(container, doc),
   };
 }
 

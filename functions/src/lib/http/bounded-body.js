@@ -47,3 +47,43 @@ export async function readJsonBodyWithin(request, maxBytes) {
     return { tooLarge: false, body: {} };
   }
 }
+
+/**
+ * The body as text, read under the same limit and in the same way: a
+ * declared Content-Length over the limit is refused unread, and the bytes are
+ * counted as they arrive, so the read stops the moment the total passes
+ * `maxBytes`. For a caller that must tell unparseable JSON from an object
+ * (the MCP route answers a parse error of its own). A request with no
+ * readable stream (the test doubles) falls back to request.text(), checked
+ * after.
+ *
+ * @param {{ headers?: { get?: Function }, body?: { getReader?: Function }, text?: Function }} request
+ * @param {number} maxBytes
+ * @returns {Promise<{ tooLarge: true } | { tooLarge: false, text: string }>}
+ */
+export async function readTextWithin(request, maxBytes) {
+  const declared = Number(request.headers?.get?.('content-length'));
+  if (Number.isFinite(declared) && declared > maxBytes) return { tooLarge: true };
+  const reader = request.body?.getReader?.();
+  const chunks = reader ? await readChunksWithin(reader, maxBytes) : [Buffer.from(await textOf(request), 'utf8')];
+  const total = chunks ? chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0) : Infinity;
+  return total > maxBytes ? { tooLarge: true } : { tooLarge: false, text: Buffer.concat(chunks).toString('utf8') };
+}
+
+const textOf = async (request) => (typeof request.text === 'function' ? String(await request.text()) : '');
+
+/** The chunks of a stream, or null the moment their total passes `maxBytes` (the stream is cancelled). */
+async function readChunksWithin(reader, maxBytes) {
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return chunks;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+}

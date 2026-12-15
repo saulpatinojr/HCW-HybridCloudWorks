@@ -1220,7 +1220,8 @@ export const SERVICES = Object.freeze([
     })),
     capabilities: [
       'Let an agent read, create and edit drafts and send them to review',
-      'Let an agent reach the admin routes its own switches open, never publishing, deleting or reading a secret',
+      'Let an agent reach the admin routes its own switches open, never deleting or reading a secret',
+      'Let an agent put blog posts on the content calendar and publish them, only while its key has the two switches for that on (off for every key until the owner turns them on, ADR 0050)',
     ],
     usedIn: [
       `${AGENTS_PAGE} (one tab per key)`,

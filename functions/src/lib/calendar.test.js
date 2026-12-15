@@ -110,6 +110,24 @@ describe('collectors', () => {
     expect(items[1].meta.error).toMatch(/not live/);
   });
 
+  it('content: a scheduled post whose Live is null or missing counts as not live', async () => {
+    const store = {
+      queryDocs: vi
+        .fn()
+        .mockResolvedValueOnce([
+          { id: 'n', Title: 'Null Live', contentStatus: 'approved', Live: null, scheduledPublishDate: '2099-10-10T09:00:00.000Z' },
+          { id: 'm', Title: 'No Live', contentStatus: 'approved', scheduledPublishDate: '2099-10-11T09:00:00.000Z' },
+        ])
+        .mockResolvedValueOnce([]),
+    };
+    const items = await collectContentSchedules({ store, from: FROM, to: new Date('2100-01-01T00:00:00.000Z') });
+    const scheduledSql = store.queryDocs.mock.calls[0][1];
+    // `c.Live != true` is undefined in Cosmos for a null Live, which drops the row.
+    expect(scheduledSql).toContain('(NOT IS_BOOL(c.Live) OR c.Live = false)');
+    expect(scheduledSql).not.toContain('c.Live != true');
+    expect(items.map((i) => i.id)).toEqual(['content:n', 'content:m']);
+  });
+
   it('newsletter: scheduled by scheduledAt, sent by sentAt, drafts never', async () => {
     const store = storeOf({
       newsletters: [
