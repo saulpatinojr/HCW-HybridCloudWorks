@@ -30,52 +30,71 @@ const ref = (overrides = {}) => ({
 
 const folderOf = (path) => path.split("/").slice(0, -1).join("/");
 
-/** A vault on a disk that treats upper and lower case as one name, as Windows and macOS do. */
+/**
+ * A vault on a disk that treats upper and lower case as one name, as Windows
+ * and macOS do. Folders are kept too: like Obsidian, the writer looks a
+ * folder up by its exact spelling, and making a folder whose name differs
+ * only in case from one already there fails.
+ */
 function fixture() {
   const disk = new Map();
+  const folders = new Set();
   const state = { entries: {}, references: {}, cursor: 0 };
+  const reports = [];
+  const saved = [];
   const sameName = (path) => [...disk.keys()].find((p) => p.toLowerCase() === path.toLowerCase());
+  const ensureFolders = (p) => {
+    const chain = [];
+    for (let f = folderOf(p); f; f = folderOf(f)) chain.unshift(f);
+    for (const f of chain) {
+      if (folders.has(f)) continue;
+      if ([...folders].some((g) => g.toLowerCase() === f.toLowerCase()))
+        throw new Error("Could not create sync folder.");
+      folders.add(f);
+    }
+  };
+  const write = (p, raw) => {
+    ensureFolders(p);
+    disk.set(p, raw);
+  };
   const files = {
     read: async (p) => disk.get(p) ?? null,
     create: async (p, raw) => {
-      assert.equal(sameName(p), undefined, `create would replace ${p}`);
-      disk.set(p, raw);
+      if (sameName(p) !== undefined) throw new Error(`create would replace ${p}`);
+      write(p, raw);
     },
     decode: (raw) => ({ type: "note", title: "Recovered", body: raw, tags: [], links: [], collections: [], urls: [] }),
     // The old HCW/Site format, as today's tests stand it in.
     encode: (item) => JSON.stringify(item),
     compareAndWrite: async (p, expected, raw) => {
       const existing = sameName(p);
-      if (expected === null) assert.equal(existing, undefined, `would overwrite ${existing}`);
-      else assert.equal(disk.get(p), expected);
-      disk.set(p, raw);
+      if (expected === null && existing !== undefined) throw new Error("The note changed during sync. Retry.");
+      if (expected !== null && disk.get(p) !== expected) throw new Error("The note changed during sync. Retry.");
+      write(p, raw);
     },
     trashIfUnchanged: async (p, raw) => {
       assert.equal(disk.get(p), raw);
       disk.delete(p);
     },
-    paths: () => {
-      const all = new Set();
-      for (const p of disk.keys()) {
-        all.add(p);
-        for (let f = folderOf(p); f; f = folderOf(f)) all.add(f);
-      }
-      return [...all];
-    },
+    paths: () => [...disk.keys(), ...folders],
   };
+  // A file a person already has: its folders exist too.
+  const put = (p, raw) => write(p, raw);
   let pages = [];
   const api = {
     references: async () => pages.shift(),
     pull: async () => ({ protocol: 1, items: [], cursor: 0, hasMore: false }),
     push: async ({ item, version }) => ({ item: { ...item, version: version + 1, seq: 1 } }),
   };
-  const engine = new SyncEngine({ files, api, state, persist: async () => {}, report: () => {} });
-  // One sync of references; `format` is the site's referenceFormat (null: an older site, which sends none).
+  const persist = async () => saved.push(structuredClone(state));
+  const engine = new SyncEngine({ files, api, state, persist, report: (m) => reports.push(m) });
+  // One sync of references; `format` is the site's referenceFormat (null: an
+  // older site, which sends none). Answers the problems the sync reported.
   const sync = async (items, format = 2) => {
     pages = [{ items, cursor: null, indexComplete: true, protocol: 1, ...(format !== null && { referenceFormat: format }) }];
-    await engine.references();
+    return engine.references();
   };
-  return { disk, state, engine, sync };
+  return { disk, folders, state, engine, sync, put, reports, saved };
 }
 
 /** Every reference written in the new format follows the convention's checker, and holds the text the convention gives. */
@@ -149,7 +168,7 @@ test("a reference in the new layout keeps its file name when the site's title ch
 test("a note a person already has at the path is never overwritten; the reference gets a numbered name", async () => {
   const f = fixture();
   const human = "Reference/Site content/Undated/Planning a first hybrid network.md";
-  f.disk.set(human, "My own note");
+  f.put(human, "My own note");
   const item = ref({ datedAt: null });
   await f.sync([item]);
   assert.equal(f.disk.get(human), "My own note");
@@ -160,23 +179,37 @@ test("a note a person already has at the path is never overwritten; the referenc
 test("a clash is settled by the day, then the status, then a number", async () => {
   const f = fixture();
   const base = "Reference/Site content/2026-03/Planning a first hybrid network";
-  f.disk.set(`${base}.md`, "A person's note");
-  f.disk.set(`${base} (14 Mar).md`, "Another person's note");
+  f.put(`${base}.md`, "A person's note");
+  f.put(`${base} (14 Mar).md`, "Another person's note");
   const item = ref({ status: "published" });
   await f.sync([item]);
   assert.equal(f.state.references.ref_0001.path, `${base} (published).md`);
   assertFollowsConvention(f, [item]);
 });
 
-test("a name that differs only in case is a clash, on the file and on its folder", async () => {
+test("a name that differs only in case is a clash, and the folder already there is reused", async () => {
   const f = fixture();
   const human = "reference/site content/2026-03/planning a first hybrid network.md";
-  f.disk.set(human, "My own note");
+  f.put(human, "My own note");
   const item = ref();
-  await f.sync([item]);
+  const problems = await f.sync([item]);
+  assert.deepEqual(problems, []);
   assert.equal(f.disk.get(human), "My own note");
-  assert.equal(f.state.references.ref_0001.path, "Reference/Site content/2026-03/Planning a first hybrid network (14 Mar).md");
-  assertFollowsConvention(f, [item]);
+  // Written into the folders as the vault spells them, not into twins that
+  // differ only in case (which Windows and macOS cannot hold).
+  assert.equal(f.state.references.ref_0001.path, "reference/site content/2026-03/Planning a first hybrid network (14 Mar).md");
+  assert.ok(![...f.folders].includes("Reference"), "no second Reference folder");
+  assert.equal(f.disk.get(f.state.references.ref_0001.path), conventionText(item));
+});
+
+test("an empty folder spelt in another case is reused, not made again", async () => {
+  const f = fixture();
+  f.folders.add("Reference");
+  f.folders.add("Reference/site Content");
+  const item = ref();
+  assert.deepEqual(await f.sync([item]), []);
+  assert.equal(f.state.references.ref_0001.path, "Reference/site Content/2026-03/Planning a first hybrid network.md");
+  assert.equal(f.disk.get(f.state.references.ref_0001.path), conventionText(item));
 });
 
 test("two new references with one title in one sync get different names", async () => {
@@ -223,19 +256,110 @@ test("a note a person makes at the path while the sync runs is still not overwri
   const listed = f.engine.files.paths;
   f.engine.files.paths = () => {
     const before = listed();
-    f.disk.set(target, "Written a moment later");
+    f.put(target, "Written a moment later");
     return before;
   };
-  await assert.rejects(f.sync([ref()]));
+  const problems = await f.sync([ref()]);
+  assert.equal(problems.length, 1, "the clash is reported, not hidden");
   assert.equal(f.disk.get(target), "Written a moment later");
   assert.equal(f.state.references.ref_0001, undefined);
 });
 
-test("a source the plugin has no folder for is left unwritten, not guessed", async () => {
+test("a source the plugin has no folder for is left unwritten, not guessed, and reported", async () => {
   const f = fixture();
-  await f.sync([ref({ source: { container: "example_new_source", id: "x-1" } })]);
+  const problems = await f.sync([ref({ source: { container: "example_new_source", id: "x-1" } })]);
   assert.equal(f.disk.size, 0);
   assert.equal(f.state.references.ref_0001, undefined);
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /no folder/);
+  assert.ok(f.reports.some((m) => /no folder/.test(m)), "the status line says so");
+});
+
+test("the pin is saved as soon as a new reference is written", async () => {
+  const f = fixture();
+  const first = ref();
+  const second = ref({ id: "ref_0002", source: { container: "content", id: "c-2" }, title: "Another example piece" });
+  const write = f.engine.files.compareAndWrite;
+  let savedBeforeSecond = null;
+  f.engine.files.compareAndWrite = async (p, expected, raw) => {
+    if (p.includes("Another example piece")) {
+      savedBeforeSecond = f.saved.at(-1);
+      throw new Error("Simulated stop part way through the page.");
+    }
+    return write(p, expected, raw);
+  };
+  await f.sync([first, second]);
+  // Had the plugin stopped here, the saved state already names the first
+  // file, so the next start finds it instead of writing a "(2)".
+  assert.equal(savedBeforeSecond.references.ref_0001.path, f.state.references.ref_0001.path);
+  f.engine.files.compareAndWrite = write;
+  const restarted = { ...f, state: structuredClone(savedBeforeSecond) };
+  const engine = new SyncEngine({ files: f.engine.files, api: f.engine.api, state: restarted.state, persist: async () => {}, report: () => {} });
+  f.engine.api.references = async () => ({ items: [first, second], cursor: null, indexComplete: true, referenceFormat: 2 });
+  await engine.references();
+  assert.ok(![...f.disk.keys()].some((p) => p.includes("(2)")), "no duplicate");
+  assert.equal(restarted.state.references.ref_0001.path, "Reference/Site content/2026-03/Planning a first hybrid network.md");
+});
+
+test("one reference that cannot be written does not stop the others or the clean-up", async () => {
+  const f = fixture();
+  const gone = ref({ id: "ref_0009", source: { container: "content", id: "c-9" }, title: "An example piece the site dropped" });
+  await f.sync([gone]);
+  const gonePath = f.state.references.ref_0009.path;
+  const stuck = ref();
+  const later = ref({ id: "ref_0002", source: { container: "content", id: "c-2" }, title: "A later example piece" });
+  const write = f.engine.files.compareAndWrite;
+  f.engine.files.compareAndWrite = async (p, expected, raw) => {
+    if (p.includes("Planning a first hybrid network")) throw new Error("The note changed during sync. Retry.");
+    return write(p, expected, raw);
+  };
+  const problems = await f.sync([stuck, later]);
+  assert.deepEqual(problems, ["The note changed during sync. Retry."]);
+  assert.ok(f.state.references.ref_0002, "the later reference was written");
+  assert.equal(f.disk.has(gonePath), false, "the clean-up still ran");
+  assert.equal(f.state.references.ref_0009, undefined);
+});
+
+test("a pinned reference that fails to refresh is counted as seen, so it is not removed", async () => {
+  const f = fixture();
+  await f.sync([ref()]);
+  const { path } = f.state.references.ref_0001;
+  const write = f.engine.files.compareAndWrite;
+  f.engine.files.compareAndWrite = async () => {
+    throw new Error("The note changed during sync. Retry.");
+  };
+  const problems = await f.sync([ref({ body: "New text from the site." })]);
+  f.engine.files.compareAndWrite = write;
+  assert.equal(problems.length, 1);
+  assert.equal(f.state.references.ref_0001.path, path);
+  assert.ok(f.disk.has(path), "not removed");
+});
+
+test("a person's own note at a pinned path whose reference they deleted is never taken over", async () => {
+  const f = fixture();
+  await f.sync([ref()]);
+  const { path } = f.state.references.ref_0001;
+  // The person deletes the reference and, before the next sync, makes their
+  // own note with the same name.
+  f.disk.delete(path);
+  f.put(path, "---\ntitle: My own plan\n---\nMy own words.\n");
+  await f.sync([ref({ body: "New text from the site." })]);
+  assert.equal(f.disk.get(path), "---\ntitle: My own plan\n---\nMy own words.\n");
+  assert.equal(Object.values(f.state.entries).length, 0, "no recovery copy is made of their note");
+  const moved = f.state.references.ref_0001.path;
+  assert.equal(moved, "Reference/Site content/2026-03/Planning a first hybrid network (14 Mar).md");
+  assert.match(f.disk.get(moved), /New text from the site\./);
+});
+
+test("a pinned reference whose file was deleted is written again at a free name", async () => {
+  const f = fixture();
+  await f.sync([ref()]);
+  const { path } = f.state.references.ref_0001;
+  f.disk.delete(path);
+  await f.sync([ref()]);
+  // The name is free again, so it is reused, and written only where nothing is.
+  assert.equal(f.state.references.ref_0001.path, path);
+  assert.equal(f.disk.get(path), conventionText(ref()));
 });
 
 test("a new-layout note is left as it is when the site answers in the old format again", async () => {
@@ -258,6 +382,20 @@ test("a new-layout reference the site no longer lists is removed like any other"
   assert.equal(f.state.references.ref_0001, undefined);
 });
 
+test("a person's own note at the path of a reference the site no longer lists is left alone", async () => {
+  const f = fixture();
+  await f.sync([ref()]);
+  const { path } = f.state.references.ref_0001;
+  // The person deletes the reference and makes their own note with the same
+  // name; then the site stops listing the reference.
+  f.disk.delete(path);
+  f.put(path, "---\ntitle: My own plan\n---\nMy own words.\n");
+  await f.sync([]);
+  assert.equal(f.disk.get(path), "---\ntitle: My own plan\n---\nMy own words.\n");
+  assert.equal(f.state.references.ref_0001, undefined, "only the pin is forgotten");
+  assert.equal(Object.values(f.state.entries).length, 0, "no recovery copy is made of their note");
+});
+
 test("enrolled notes and recovery copies keep their HCW/Notes and HCW/Conflicts paths", async () => {
   const f = fixture();
   // A note from the site that this vault has not seen lands in HCW/Notes.
@@ -266,10 +404,23 @@ test("enrolled notes and recovery copies keep their HCW/Notes and HCW/Conflicts 
   // A local edit to a new-layout reference is kept as a recovery copy in HCW/Conflicts.
   await f.sync([ref()]);
   const { path } = f.state.references.ref_0001;
-  f.disk.set(path, "My annotation");
+  f.put(path, `${f.disk.get(path)}\nMy annotation\n`);
   await f.sync([ref({ body: "Updated on the site." })]);
   const copy = Object.values(f.state.entries).find((e) => e.item.type === "conflict");
   assert.match(copy.path, /^HCW\/Conflicts\/Recovery- Planning a first hybrid network--[0-9a-f-]{36}\.md$/);
   assert.equal(f.state.references.ref_0001.path, path);
   assert.match(f.disk.get(path), /Updated on the site\./);
+});
+
+test("a sync with a skipped reference still finishes, and its status line says so", async () => {
+  const f = fixture();
+  f.engine.api.references = async () => ({
+    items: [ref({ source: { container: "example_new_source", id: "x-1" } })],
+    cursor: null,
+    indexComplete: true,
+    referenceFormat: 2,
+  });
+  await f.engine.run({ references: true });
+  assert.equal(f.state.lastError, null);
+  assert.match(f.reports.at(-1), /^Synced .*; 1 reference\(s\) skipped: /);
 });

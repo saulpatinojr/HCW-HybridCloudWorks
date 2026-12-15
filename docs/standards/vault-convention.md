@@ -293,8 +293,14 @@ and only when the site's answer says it sends the dates the rule needs
 path, and its text keeps the format it was first written in: an `HCW/Site/`
 reference is still updated in place in the old format. A new reference is
 written only where no file exists yet, so a note a person made at that path
-(in any mix of upper and lower case) is never overwritten or taken over. A
-format change is therefore never a rename: existing files move only in the
+(in any mix of upper and lower case) is never overwritten or taken over. If
+a person deletes a new-layout reference, or puts their own note (one without
+that reference's `hcw_id`) at its path, the plugin drops the pin and writes
+the reference again as a new one, at a free name, leaving their note as it
+is. A folder that differs only in case from one already in the vault is
+reused as the vault spells it. The choice is made page by page, so a server
+rolled back part way through a sync files that page's new references under
+`HCW/Site/`. A format change is therefore never a rename: existing files move only in the
 later, separately approved clean-up, which reads the preview report
 (`previewReport` in the convention code) first: where each file would go, the
 name clashes, the undated items, the unmapped tags and anything blocked.

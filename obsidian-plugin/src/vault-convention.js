@@ -75,11 +75,14 @@ export function referencePath(item, taken = []) {
   if (!label)
     throw new Error("This source has no folder in the vault convention yet. Add it to SOURCE_LABELS first.");
   const folder = `${PURPOSE_FOLDERS.reference}/${label}/${monthFolder(item.datedAt)}`;
-  const used = new Set([...taken].map((path) => path.toLowerCase()));
+  // Compared without regard to case, and with accents in one Unicode form
+  // (macOS can store "é" as two characters), so one file never gets two names.
+  const sameName = (path) => path.normalize("NFC").toLowerCase();
+  const used = new Set([...taken].map(sameName));
   const base = referenceName(item.title, item.source.container);
   const path = candidateNames(base, item)
     .map((name) => `${folder}/${name}.md`)
-    .find((candidate) => !used.has(candidate.toLowerCase()));
+    .find((candidate) => !used.has(sameName(candidate)));
   if (!path) throw new Error("Too many references share this title in one month.");
   return path;
 }

@@ -153,8 +153,9 @@ export class SyncEngine {
     }
     await this.persist();
   }
+  // Answers the references that could not be written, one sentence each.
   async references() {
-    await syncReferences(this);
+    return syncReferences(this);
   }
   async run({ references = false } = {}) {
     if (this.running) return;
@@ -164,12 +165,17 @@ export class SyncEngine {
       for (const [id, entry] of Object.entries(this.state.entries))
         await this.push(id, entry);
       await this.pullAll();
-      if (references) await this.references();
+      const skipped = references ? await this.references() : [];
       this.state.lastSuccessfulSync = new Date().toISOString();
       this.state.lastError = null;
       await this.persist();
       await this.sendStatus(this.state.lastSuccessfulSync, "none");
-      this.report(`Synced ${new Date().toLocaleTimeString()}`);
+      // A reference that could not be written does not fail the sync, but
+      // the status line says so instead of a plain "Synced".
+      const note = skipped.length
+        ? `; ${skipped.length} reference(s) skipped: ${skipped[0]}`
+        : "";
+      this.report(`Synced ${new Date().toLocaleTimeString()}${note}`);
     } catch (error) {
       this.state.lastError =
         error.status === 401
