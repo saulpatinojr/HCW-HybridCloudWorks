@@ -3,8 +3,8 @@
  *
  * ## What this protects
  *
- * Repository ruleset 20680114 enforces `required_status_checks` with
- * `strict_required_status_checks_policy: true` on `main`.
+ * Repository ruleset 20680114 enforces `required_status_checks` on `main`
+ * (not strict since 2026-12-15: a branch need not be up to date to merge).
  *
  * If a job name is renamed in a workflow file without updating the ruleset,
  * pull requests will wait forever on an expected context that is never reported.
