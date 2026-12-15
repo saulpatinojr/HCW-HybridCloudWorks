@@ -15,7 +15,10 @@ import {
   describeSync,
   groupByStore,
   remindersOutOfStep,
+  countByState,
+  rowToneOf,
   stateCounts,
+  stateKeyOf,
   stateOf,
   todayIso,
   localDateIso,
@@ -180,6 +183,41 @@ describe('groupByStore', () => {
     expect(
       groupByStore(rows, stores, 'lab-file').map((g) => g.credentials.map((c) => c.id))
     ).toEqual([['a']]);
+  });
+
+  it('keeps only the chosen state, reading a state it does not know as unknown', () => {
+    const mixed = [
+      credential({ id: 'a', store: 'lab-file', state: 'overdue' }),
+      credential({ id: 'b', store: 'key-vault', state: 'due-soon' }),
+      credential({ id: 'c', store: 'key-vault', state: 'something-new' }),
+    ];
+    expect(
+      groupByStore(mixed, stores, 'all', 'due-soon').map((g) => g.credentials.map((c) => c.id))
+    ).toEqual([['b']]);
+    expect(
+      groupByStore(mixed, stores, 'all', 'unknown').map((g) => g.credentials.map((c) => c.id))
+    ).toEqual([['c']]);
+    expect(groupByStore(mixed, stores, 'key-vault', 'overdue')).toEqual([]);
+    expect(stateKeyOf(mixed[2])).toBe('unknown');
+  });
+});
+
+it('counts credentials by state, an unknown state as unknown', () => {
+  expect(
+    countByState([
+      credential({ state: 'ok' }),
+      credential({ state: 'overdue' }),
+      credential({ state: 'odd' }),
+    ])
+  ).toEqual({ overdue: 1, 'due-soon': 0, unknown: 1, ok: 1 });
+});
+
+describe('rowToneOf', () => {
+  it('tints overdue red and due soon amber, and leaves the rest plain', () => {
+    expect(rowToneOf(credential({ state: 'overdue' }))).toBe('bad');
+    expect(rowToneOf(credential({ state: 'due-soon' }))).toBe('warn');
+    expect(rowToneOf(credential({ state: 'ok' }))).toBeNull();
+    expect(rowToneOf(credential({ state: 'unknown' }))).toBeNull();
   });
 });
 

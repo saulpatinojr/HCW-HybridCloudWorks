@@ -1,8 +1,10 @@
 /**
  * Credentials tab — every credential the site, its workflows and the lab host
  * use, in one register (#1026): where it lives, what uses it, who issues it,
- * how old it is, when it expires and whether anything renews it. Overdue is
- * shown as a problem (the `bad` tone, with the word).
+ * how old it is, when it expires and whether anything renews it. Overdue
+ * rows are tinted with the `bad` tone and Due soon rows with the `warn` tone,
+ * always with the word as well. The count badges double as a state filter,
+ * beside the store filter.
  *
  * The register, the dates and the states are the API's (`cms/credentials`,
  * functions/src/lib/credentials); the words are credentialsView.js's. This
@@ -47,6 +49,7 @@ import {
   CREDENTIALS_ROUTE,
   CREDENTIAL_STATE,
   RENEWAL_LABELS,
+  countByState,
   REMINDERS_SYNC_ROUTE,
   describeAge,
   describeAgeSource,
@@ -57,6 +60,7 @@ import {
   groupByStore,
   remindersOutOfStep,
   rotationDateBounds,
+  rowToneOf,
   stateCounts,
   stateOf,
 } from './credentialsView';
@@ -123,19 +127,50 @@ function useRegisterWrites(replace) {
   return { busy, record, syncReminders };
 }
 
-/** How many credentials are in each state, as the badges above the tables. */
-function Counts({ counts }) {
+/**
+ * How many credentials are in each state, as the badges above the tables.
+ * Each badge is also the state filter: press one to show only that state,
+ * press it again (or "All") to show every state. `aria-pressed` says which is
+ * on, for a screen reader as well as by the ring. While the store pull-down
+ * keeps one store, the counts are that store's, so a badge never promises
+ * rows the tables will not show.
+ */
+function Counts({ counts, stateFilter, onChange, allRef }) {
+  const chip = 'flex items-center gap-2 rounded-full border px-2 py-1 transition-colors';
+  const on = 'border-primary ring-2 ring-primary/40 bg-background';
+  const off = 'border-transparent hover:bg-background';
   return (
     <div
-      className="flex flex-wrap items-center gap-3 rounded-xl border bg-muted/30 px-4 py-3 text-sm"
+      className="flex flex-wrap items-center gap-2 rounded-xl border bg-muted/30 px-3 py-2 text-sm"
+      role="group"
+      aria-label="Filter by state"
       data-testid="credential-counts"
     >
-      {stateCounts(counts).map(({ state, count }) => (
-        <span key={state} className="flex items-center gap-2">
-          <StatusBadge status={CREDENTIAL_STATE[state]} size="xs" />
-          {count}
-        </span>
-      ))}
+      <button
+        ref={allRef}
+        type="button"
+        className={`${chip} text-xs font-medium ${stateFilter === 'all' ? on : off}`}
+        aria-pressed={stateFilter === 'all'}
+        onClick={() => onChange('all')}
+      >
+        All
+      </button>
+      {stateCounts(counts).map(({ state, count }) => {
+        const pressed = stateFilter === state;
+        return (
+          <button
+            key={state}
+            type="button"
+            className={`${chip} ${pressed ? on : off}`}
+            aria-pressed={pressed}
+            aria-label={`${CREDENTIAL_STATE[state].label}, ${count}`}
+            onClick={() => onChange(pressed ? 'all' : state)}
+          >
+            <StatusBadge status={CREDENTIAL_STATE[state]} size="xs" />
+            {count}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -189,6 +224,7 @@ const COLUMNS = ['Credential', 'Used by', 'Issuer', 'Age', 'Expiry', 'Renews', '
 
 function CredentialRow({ credential, editing, busy, onEdit, onSave, onClear, onCancel }) {
   const overdue = credential.state === 'overdue';
+  const tone = rowToneOf(credential);
   const expiry = describeExpiry(credential);
   const ageSource = describeAgeSource(credential);
   const rule = describeRule(credential);
@@ -196,8 +232,8 @@ function CredentialRow({ credential, editing, busy, onEdit, onSave, onClear, onC
   return (
     <>
       <tr
-        className={`border-t border-border/60 align-top ${overdue ? toneClasses('bad').bg : ''}`}
-        data-tone={overdue ? 'bad' : 'neutral'}
+        className={`border-t border-border/60 align-top ${tone ? toneClasses(tone).bg : ''}`}
+        data-tone={tone ?? 'neutral'}
         data-testid="credential-row"
         data-state={credential.state}
       >
@@ -339,10 +375,13 @@ export default function IntegrationsCredentials() {
   const { data, loading, error, reload, replace } = useCredentialRegister();
   const { busy, record, syncReminders } = useRegisterWrites(replace);
   const [storeFilter, setStoreFilter] = useState('all');
+  const [stateFilter, setStateFilter] = useState('all');
+  const allStatesRef = useRef(null);
   const [editingId, setEditingId] = useState(null);
 
   const stores = data?.stores ?? [];
-  const groups = groupByStore(data?.credentials ?? [], stores, storeFilter);
+  const groups = groupByStore(data?.credentials ?? [], stores, storeFilter, stateFilter);
+  const filtered = storeFilter !== 'all' || stateFilter !== 'all';
 
   return (
     <div className="space-y-4">
@@ -391,7 +430,18 @@ export default function IntegrationsCredentials() {
       {loading && !data ? <TabLoading>Reading the credential register…</TabLoading> : null}
       <TabError message={error} onRetry={reload} />
 
-      {data ? <Counts counts={data.counts} /> : null}
+      {data ? (
+        <Counts
+          counts={
+            storeFilter === 'all'
+              ? data.counts
+              : countByState(data.credentials?.filter((c) => c.store === storeFilter))
+          }
+          stateFilter={stateFilter}
+          onChange={setStateFilter}
+          allRef={allStatesRef}
+        />
+      ) : null}
       <Unavailable sources={data?.unavailable} />
       <RemindersNotice
         count={remindersOutOfStep(data?.credentials)}
@@ -409,6 +459,25 @@ export default function IntegrationsCredentials() {
           record={record}
         />
       ))}
+      {data && groups.length === 0 && filtered ? (
+        <p className="rounded-xl border px-4 py-3 text-sm text-muted-foreground" role="status">
+          No credential matches this filter.{' '}
+          <Button
+            variant="link"
+            size="sm"
+            className="h-auto p-0"
+            onClick={() => {
+              setStoreFilter('all');
+              setStateFilter('all');
+              // This line goes away with the press, so focus moves to All
+              // rather than dropping to the page.
+              allStatesRef.current?.focus();
+            }}
+          >
+            Show all
+          </Button>
+        </p>
+      ) : null}
     </div>
   );
 }
