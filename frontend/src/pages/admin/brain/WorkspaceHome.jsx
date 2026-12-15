@@ -1,6 +1,17 @@
 import React from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import CopyButton from '@/pages/admin/docVault/CopyButton';
+
+/** The plugin's connection boxes, named as its Settings tab names them, in
+ * the same order, so each value is copied into the box with its name. */
+export function connectionValues(status) {
+  return [
+    ['Tenant ID', status.tenantId],
+    ['Desktop client ID', status.syncClientId],
+    ['API audience', status.audience],
+  ];
+}
 
 export default function WorkspaceHome({
   notes,
@@ -60,7 +71,7 @@ export default function WorkspaceHome({
             cannot report fresh status.
           </p>
         )}
-        <details>
+        <details open={!status.sync?.lastSuccessfulSync}>
           <summary className="cursor-pointer text-sm underline">
             Connect the Obsidian plugin
           </summary>
@@ -69,13 +80,25 @@ export default function WorkspaceHome({
             sign in with your owner account. Sync runs while the vault is open. Conflict copies are
             retained for review.
           </p>
-          <dl className="space-y-1 break-all text-xs">
-            <dt>Tenant</dt>
-            <dd>{status.tenantId}</dd>
-            <dt>Desktop client</dt>
-            <dd>{status.syncClientId || 'Not configured'}</dd>
-            <dt>API audience</dt>
-            <dd>{status.audience}</dd>
+          <p className="my-2 text-sm">
+            In Obsidian, open Settings → HCW Second Brain and copy each value below into the box
+            with the same name. HCW API address is already filled in. These are identifiers, not
+            secrets.
+          </p>
+          <dl className="space-y-2 break-all text-xs">
+            {connectionValues(status).map(([name, value]) => (
+              <div key={name} className="flex flex-wrap items-center gap-2">
+                <dt className="font-medium">{name}</dt>
+                <dd className="m-0 flex flex-wrap items-center gap-2">
+                  <code>{value || 'Not configured'}</code>
+                  {value && (
+                    <CopyButton getText={() => value} label={`Copy ${name}`}>
+                      Copy
+                    </CopyButton>
+                  )}
+                </dd>
+              </div>
+            ))}
           </dl>
         </details>
       </section>
