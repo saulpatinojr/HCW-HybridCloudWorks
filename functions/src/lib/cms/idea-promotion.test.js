@@ -22,7 +22,6 @@ import {
   planPromotion,
 } from '../../../../scripts/ideas/idea-notes.mjs';
 import {
-  MAX_REPO_PATH_LENGTH,
   MAX_SUBTITLE_CHARS,
   MAX_TAG_CHARS,
   MAX_TAGS,
@@ -62,7 +61,6 @@ describe('what promote-idea writes is a draft the import accepts', () => {
       ],
       'Intro paragraph.\n\n## First step\n\nDo it.\n'
     );
-    expect(checkRepoDraftPath(`docs/content/${plan.fileName}`).ok).toBe(true);
     const parsed = parseRepoDraft(plan.text);
     expect(parsed.ok).toBe(true);
     expect(parsed.draft).toMatchObject({
@@ -128,7 +126,7 @@ describe('what promote-idea writes is a draft the import accepts', () => {
 });
 
 describe('the format states the import’s own limits', () => {
-  it('matches the title, subtitle, tag and path limits in repo-draft.js', () => {
+  it('matches the title, subtitle and tag limits in repo-draft.js', () => {
     expect(LIMITS.title).toBe(MAX_TITLE_CHARS);
     expect(LIMITS.subtitle).toBe(MAX_SUBTITLE_CHARS);
     expect(LIMITS.tags).toBe(MAX_TAGS);
@@ -139,14 +137,45 @@ describe('the format states the import’s own limits', () => {
     expect([...IDEA_TYPES].sort()).toEqual([...SUPPORTED_PUBLISH_TARGETS].sort());
   });
 
-  it('writes the longest draft name the import accepts, and refuses one character more', () => {
-    const longest = 'a'.repeat(MAX_REPO_PATH_LENGTH - 'docs/content/blog-'.length - '.md'.length);
-    const accepted = promote(BASE, 'Body.\n', 'x.md', { name: longest });
-    expect(checkRepoDraftPath(`docs/content/${accepted.fileName}`).ok).toBe(true);
+  it('names the draft by its plain title; the upload never sees the file name', () => {
+    // The upload sends only { markdown, origin } (frontend useMarkdownDrafts.js),
+    // so the old repository import's blog- path rule (checkRepoDraftPath) no
+    // longer applies to a promoted draft, and the plain name is not a path it takes.
+    const plan = promote([...BASE, 'title: Landing zones for small teams'], 'Body.\n');
+    expect(plan.fileName).toBe('Landing zones for small teams.md');
+    expect(checkRepoDraftPath(`docs/content/${plan.fileName}`).ok).toBe(false);
+    expect(parseMarkdownDraft(plan.text).ok).toBe(true);
+  });
+});
 
-    const { note } = checkNote('x.md', `---\n${BASE.join('\n')}\n---\nBody.\n`);
-    const refused = planPromotion(note, { name: `${longest}a` });
-    expect(refused.ok).toBe(false);
-    expect(checkRepoDraftPath(`docs/content/blog-${longest}a.md`).ok).toBe(false);
+describe('the vault-only properties never reach the site (vault convention, #2177)', () => {
+  const FIELDS = ['title', 'subtitle', 'date', 'track', 'part', 'tags', 'reading', 'body'];
+
+  it('the upload reads its seven properties and the body, and ignores slug, theme, status and vault_topics', () => {
+    const plan = promote(
+      [...BASE, 'title: An example draft', 'tags:', '  - topic/finops', '  - azure', '  - example-tag'],
+      'Body.\n'
+    );
+    expect(plan.text).toContain('\nslug: an-example-draft\n');
+    expect(plan.text).toContain('\nstatus: drafted\n');
+    expect(plan.text).toContain('\nvault_topics: [topic/finops, topic/azure]\n');
+    const uploaded = parseMarkdownDraft(plan.text);
+    expect(uploaded.ok).toBe(true);
+    expect(Object.keys(uploaded.fields).sort()).toEqual([...FIELDS].sort());
+    expect(uploaded.warnings).toEqual([]);
+    expect(uploaded.fields.title).toBe('An example draft');
+  });
+
+  it('gives the site the site tags exactly as written, and no topic/ tag', () => {
+    const plan = promote([...BASE, 'title: An example draft', 'tags: [topic/finops, terraform, azure, topic/data]'], 'Body.\n');
+    const { fields } = parseMarkdownDraft(plan.text);
+    expect(fields.tags).toEqual(['terraform', 'azure']);
+    expect(fields.tags.some((tag) => tag.startsWith('topic/'))).toBe(false);
+    expect(parseRepoDraft(plan.text).draft.tags).toEqual(['terraform', 'azure']);
+  });
+
+  it('an idea with only vault topics gives the site no tags at all', () => {
+    const plan = promote([...BASE, 'title: An example draft', 'tags: [topic/finops]'], 'Body.\n');
+    expect(parseMarkdownDraft(plan.text).fields.tags).toEqual([]);
   });
 });

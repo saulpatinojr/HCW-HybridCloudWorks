@@ -279,8 +279,9 @@ describe('planPromotion', () => {
     );
     expect(plan).toEqual({
       ok: true,
-      name: 'landing-zones-for-small-teams',
-      fileName: 'blog-landing-zones-for-small-teams.md',
+      name: 'Landing zones for small teams',
+      fileName: 'Landing zones for small teams.md',
+      notes: [expect.stringContaining('no vault topic for terraform')],
       text: [
         '---',
         'title: Landing zones for small teams',
@@ -290,6 +291,10 @@ describe('planPromotion', () => {
         'part: 1 of 2',
         'tags: [azure, terraform]',
         'reading: 12',
+        'slug: landing-zones-for-small-teams',
+        'theme: landing-zones',
+        'status: drafted',
+        'vault_topics: [topic/azure]',
         '---',
         '',
         'Intro.\n\n## Step',
@@ -301,9 +306,9 @@ describe('planPromotion', () => {
   it('keeps the idea’s own date, takes a name from the caller and maps build-log', () => {
     const plan = planPromotion(
       idea(['type: blog', 'theme: t', 'format: build-log', 'status: outlined', 'date: 2026-09-01']),
-      { name: 'my-name', now: when }
+      { name: 'My own name', now: when }
     );
-    expect(plan.fileName).toBe('blog-my-name.md');
+    expect(plan.fileName).toBe('My own name.md');
     expect(plan.text).toContain('date: 2026-09-01\ntrack: build-log\n');
   });
 
@@ -321,11 +326,17 @@ describe('planPromotion', () => {
   });
 
   it('refuses a name or title that cannot be a draft', () => {
-    expect(planPromotion(idea(), { name: 'Bad Name' }).reasons).toEqual([
-      '--name "Bad Name" must be lower-case words joined by hyphens',
+    expect(planPromotion(idea(), { name: 'blog-bad-name' }).reasons).toEqual([
+      '--name "blog-bad-name": the name starts with blog-; the type belongs in the properties',
     ]);
-    const noName = planPromotion(idea(GOOD, 'x\n', '日本語.md'));
+    expect(planPromotion(idea(), { name: 'Bad: name?' }).reasons[0]).toContain('a character a file name or link cannot');
+    // A title that is only a timestamp leaves nothing a person wrote.
+    const noName = planPromotion(idea(GOOD, 'x\n', '2026-04-30 11-05-53.md'));
     expect(noName.reasons[0]).toContain('pass --name');
+    // A title in another script is kept as it is (it has no slug, so none is written).
+    const japanese = planPromotion(idea(GOOD, 'x\n', '日本語.md'));
+    expect(japanese.fileName).toBe('日本語.md');
+    expect(japanese.text).not.toContain('slug:');
     const both = planPromotion(idea([...GOOD, `title: It's "both"`]));
     expect(both.reasons).toEqual(['the title holds both kinds of quote mark; reword it']);
   });
@@ -411,20 +422,28 @@ describe('the two scripts, run for real', () => {
     const got = run('promote-idea.mjs', [source, '--vault', obsidian]);
     expect(got.code).toBe(0);
     expect(got.stdout).toContain('Read the draft through');
-    const written = join(out, 'blog-landing-zones-for-small-teams.md');
+    const written = join(out, 'Landing zones for small teams.md');
     const text = readFileSync(written, 'utf8');
     expect(text).toContain('title: Landing zones for small teams\n');
     expect(text).not.toContain('\r');
     expect(sha(source)).toBe(before);
 
+    // The same name again is a clash, settled by the convention's rule (the day), never an overwrite.
     const again = run('promote-idea.mjs', [source, '--vault', obsidian]);
-    expect(again.code).toBe(1);
-    expect(again.stderr).toContain('never overwrites');
+    expect(again.code).toBe(0);
+    expect(again.stdout).toContain('is already in the Drafts folder');
+    expect(readFileSync(written, 'utf8')).toBe(text);
+    expect(readdirSync(out).length).toBe(2);
+
+    // A name the person chose is never changed: taken means stop.
+    const taken = run('promote-idea.mjs', [source, '--vault', obsidian, '--name', 'landing zones for small teams']);
+    expect(taken.code).toBe(1);
+    expect(taken.stderr).toContain('never overwrites');
     expect(readFileSync(written, 'utf8')).toBe(text);
 
-    const renamed = run('promote-idea.mjs', [source, '--vault', obsidian, '--name', 'second-try']);
+    const renamed = run('promote-idea.mjs', [source, '--vault', obsidian, '--name', 'Second try']);
     expect(renamed.code).toBe(0);
-    expect(existsSync(join(out, 'blog-second-try.md'))).toBe(true);
+    expect(existsSync(join(out, 'Second try.md'))).toBe(true);
   });
 
   it('promote: --dry-run writes nothing, and a note that is not ready is refused with the reasons', () => {
@@ -546,11 +565,11 @@ describe('promote-idea.mjs: drafts go to the private vault, never into the repos
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-  it('writes <vault>/Drafts/blog-<name>.md, creating Drafts, and leaves the vault otherwise alone', () => {
+  it('writes <vault>/Drafts/<plain title>.md, creating Drafts, and leaves the vault otherwise alone', () => {
     const got = run([ready, '--vault', obsidian]);
     expect(got.code, got.stderr).toBe(0);
     expect(got.stdout).toContain('Admin > Drafts');
-    const written = join(obsidian, 'Drafts', 'blog-ready.md');
+    const written = join(obsidian, 'Drafts', 'Ready.md');
     expect(readFileSync(written, 'utf8')).toMatch(/^---\ntitle: Ready\n/);
     expect(listing(obsidian)).toEqual(['Drafts']);
   });
@@ -559,9 +578,9 @@ describe('promote-idea.mjs: drafts go to the private vault, never into the repos
     const other = join(dir, 'other');
     mkdirSync(other);
     expect(run([ready], { env: { HCW_VAULT: obsidian } }).code).toBe(0);
-    expect(existsSync(join(obsidian, 'Drafts', 'blog-ready.md'))).toBe(true);
+    expect(existsSync(join(obsidian, 'Drafts', 'Ready.md'))).toBe(true);
     expect(run([ready, '--vault', other], { env: { HCW_VAULT: obsidian } }).code).toBe(0);
-    expect(existsSync(join(other, 'Drafts', 'blog-ready.md'))).toBe(true);
+    expect(existsSync(join(other, 'Drafts', 'Ready.md'))).toBe(true);
   });
 
   it('with no vault from --vault or HCW_VAULT it stops with a plain explanation and writes nothing', () => {
@@ -653,10 +672,10 @@ describe('promote-idea.mjs: drafts go to the private vault, never into the repos
     const aLink = join(dir, 'a-link');
     if (link(away, aLink)) {
       expect(run([ready, '--vault', aLink]).code).toBe(0);
-      expect(existsSync(join(away, 'Drafts', 'blog-ready.md'))).toBe(true);
+      expect(existsSync(join(away, 'Drafts', 'Ready.md'))).toBe(true);
     }
     expect(run([ready, '--vault', 'obsidian'], { cwd: dir }).code).toBe(0);
-    expect(existsSync(join(obsidian, 'Drafts', 'blog-ready.md'))).toBe(true);
+    expect(existsSync(join(obsidian, 'Drafts', 'Ready.md'))).toBe(true);
     // The folder that holds the repository is outside it (dry run: nothing is made there).
     const dry = run([ready, '--vault', dirname(REPO_ROOT), '--dry-run']);
     expect(dry.code, dry.stderr).toBe(0);

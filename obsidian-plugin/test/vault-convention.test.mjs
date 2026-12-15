@@ -11,6 +11,9 @@ import {
   CREATORS,
   SOURCE_LABELS,
   TOPIC_TAGS,
+  DRAFT_TOPICS_PROPERTY,
+  freeName,
+  plainName,
   encodeReference,
   frontMatterOf,
   hermesPath,
@@ -391,6 +394,18 @@ test("hand-written samples follow the naming and tag rules", async () => {
   }
 });
 
+test("the draft sample keeps vault topics out of the tags the site publishes", async () => {
+  const { block } = propertiesOf(await readFile(new URL("draft-from-idea.md", SAMPLES), "utf8"));
+  // A draft's tags go to the site as written, so no topic/ tag may be there.
+  assert.doesNotMatch(block.match(/^tags:.*$/m)?.[0] || "", /topic\//);
+  const topics = (block.match(new RegExp(`^${DRAFT_TOPICS_PROPERTY}: \\[(.*)\\]$`, "m"))?.[1] || "")
+    .split(",")
+    .map((tag) => tag.trim())
+    .filter(Boolean);
+  assert.ok(topics.length > 0, `draft-from-idea.md has a ${DRAFT_TOPICS_PROPERTY} property`);
+  for (const tag of topics) assert.ok(TOPIC_TAGS.includes(tag), `draft-from-idea.md: ${tag}`);
+});
+
 test("the creator registry names a folder or a reason for every entry", () => {
   for (const creator of CREATORS) {
     assert.ok(creator.owner && creator.identity, creator.id);
@@ -572,4 +587,20 @@ test("the source property must name the folder the reference is filed in", () =>
   const wrong = referenceProblems("Reference/Transcripts/2026-03/Fine.md", properties, body);
   assert.ok(wrong.some((p) => /"Site content" does not match the folder "Transcripts"/.test(p)));
   assert.deepEqual(referenceProblems("Reference/Site content/2026-03/Fine.md", properties, body), []);
+});
+
+test("plainName takes out only machine parts, and answers empty when nothing a person wrote is left", () => {
+  assert.equal(plainName("blog-Example notes 2026-03-14--0123456789abcdef"), "Example notes");
+  assert.equal(plainName("Landing zones: why not?"), "Landing zones - why not");
+  assert.equal(plainName("2026-04-30 11-05-53"), "");
+  assert.equal(referenceName("2026-04-30 11-05-53", "recordings"), "Untitled recording");
+});
+
+test("freeName settles a clash by day, then status, then number, ignoring case", () => {
+  const facts = { datedAt: "2026-03-14", status: "drafted" };
+  assert.equal(freeName("Example", facts, []), "Example");
+  assert.equal(freeName("Example", facts, ["EXAMPLE"]), "Example (14 Mar)");
+  assert.equal(freeName("Example", facts, ["Example", "Example (14 Mar)"]), "Example (drafted)");
+  assert.equal(freeName("Example", facts, ["Example", "example (14 mar)", "Example (drafted)"]), "Example (2)");
+  assert.equal(freeName("Example", {}, ["Example"]), "Example (2)");
 });

@@ -10,8 +10,16 @@
  * for templates), and anything under node_modules. It only reads. It never
  * writes to the folder, and it follows no symbolic link out of it.
  *
- * Exit 0 when every note is fine, 1 when any note has a problem, 2 when it
- * cannot run (no folder given, not a folder, no notes in it).
+ * It also prints warnings, marked "warning:", where a note goes against the
+ * vault convention (docs/standards/vault-convention.md): a file name holding
+ * a hash, an id, a date or a `blog-` prefix, and a tag that is neither on the
+ * controlled topic list nor one of its aliases. Those rules are the
+ * convention's own code (see idea-warnings.mjs), not restated here. A warning
+ * never changes the exit code, and nothing is ever renamed: an idea note is
+ * named by a person.
+ *
+ * Exit 0 when every note is fine (warnings or not), 1 when any note has a
+ * problem, 2 when it cannot run (no folder given, not a folder, no notes in it).
  */
 import { readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -24,8 +32,11 @@ const MAX_NOTES = 5000;
 const USAGE = `Usage: node scripts/ideas/check-idea-notes.mjs <folder>
 
 Reads every .md file under <folder> as an idea note and lists what is wrong
-with each. Files and folders starting with "." or "_" are skipped. Nothing is
-written. Exit 0: all fine. Exit 1: problems found. Exit 2: could not run.`;
+with each. Files and folders starting with "." or "_" are skipped. Lines
+marked "warning:" are where a note goes against the vault convention
+(docs/standards/vault-convention.md); they do not change the exit code, and
+nothing is renamed. Nothing is written. Exit 0: all fine. Exit 1: problems
+found. Exit 2: could not run.`;
 
 /** Every note under `root`, as paths relative to it, in a stable order. */
 export function findNotes(root) {
@@ -53,7 +64,7 @@ export function findNotes(root) {
 /**
  * Check every note under `root`.
  *
- * @returns {{ notes: number, bad: number, lines: string[], byStatus: Record<string, number>, byType: Record<string, number> }}
+ * @returns {{ notes: number, bad: number, warned: number, lines: string[], byStatus: Record<string, number>, byType: Record<string, number> }}
  */
 export function checkFolder(root) {
   const lines = [];
@@ -61,23 +72,24 @@ export function checkFolder(root) {
   const byType = Object.fromEntries(IDEA_TYPES.map((type) => [type, 0]));
   const paths = findNotes(root);
   let bad = 0;
+  let warned = 0;
   for (const path of paths) {
-    const { problemLines, note } = checkOneNote(root, path);
+    const { problemLines, warned: hasWarnings, note } = checkOneNote(root, path);
+    if (hasWarnings) warned += 1;
     if (note) {
       byStatus[note.status] += 1;
       byType[note.type] += 1;
     }
-    if (problemLines.length > 0) {
-      bad += 1;
-      lines.push(...problemLines);
-    }
+    if (problemLines.length > 0) lines.push(...problemLines);
+    if (!note) bad += 1;
   }
-  return { notes: paths.length, bad, lines, byStatus, byType };
+  return { notes: paths.length, bad, warned, lines, byStatus, byType };
 }
 
 /**
- * One note: the lines that report its problems (its path, then one line
- * each; none when it is fine), and the note when it follows the format.
+ * One note: the lines that report it (its path, then one line per problem,
+ * then one per warning; none when it is fine and has no warnings), whether it
+ * had warnings, and the note when it follows the format.
  */
 function checkOneNote(root, path) {
   const shown = path.split(sep).join('/');
@@ -88,9 +100,13 @@ function checkOneNote(root, path) {
     return { problemLines: [shown, `  cannot read this file: ${error.message}`], note: null };
   }
   if (read.tooBig) return { problemLines: [shown, '  the file is over 1 MB, which is not an idea note'], note: null };
-  const { issues, note } = checkNote(path.split(sep).at(-1), read.text);
-  const problemLines = issues.map((issue) => `  ${issue.line ? `line ${issue.line}: ` : ''}${issue.message}`);
-  return { problemLines: problemLines.length > 0 ? [shown, ...problemLines] : [], note };
+  const { issues, warnings, note } = checkNote(path.split(sep).at(-1), read.text);
+  const at = (item) => (item.line ? `line ${item.line}: ` : '');
+  const lines = [
+    ...issues.map((issue) => `  ${at(issue)}${issue.message}`),
+    ...warnings.map((warning) => `  warning: ${at(warning)}${warning.message}`),
+  ];
+  return { problemLines: lines.length > 0 ? [shown, ...lines] : [], warned: warnings.length > 0, note };
 }
 
 function main(argv) {
@@ -125,6 +141,9 @@ function main(argv) {
     console.log(`${stats.notes} notes checked, all fine.`);
   } else {
     console.log(`${stats.notes} notes checked: ${good} fine, ${stats.bad} with problems.`);
+  }
+  if (stats.warned > 0) {
+    console.log(`${stats.warned} notes with warnings (see docs/standards/vault-convention.md; nothing was renamed).`);
   }
   console.log(`Fine notes by status: ${tally(stats.byStatus)}.`);
   console.log(`Fine notes by type: ${tally(stats.byType)}.`);
