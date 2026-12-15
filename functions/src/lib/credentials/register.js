@@ -946,7 +946,7 @@ const OTHER_ENTRIES = [
   // away with HCP Terraform at the cutover (ADR 0048), and so does this row.
   {
     id: "claude-env-hcp-terraform-token",
-    name: "HCP Terraform API token (read runs), network secret for app.terraform.io",
+    name: "HCP Terraform user API token claude-cloud-hcw-network-guy (full account rights), network secret for app.terraform.io",
     store: "claude-environment",
     consumer:
       "Claude Code cloud sessions on the HCW Network Guy environment (claude.ai/code): reading HCP Terraform runs, plans and logs on app.terraform.io",
