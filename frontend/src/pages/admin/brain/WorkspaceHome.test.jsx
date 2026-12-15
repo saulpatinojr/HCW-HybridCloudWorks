@@ -18,7 +18,7 @@ const renderHome = (extra = {}) =>
       busy={false}
       onRefresh={() => {}}
       onReindex={() => {}}
-    />,
+    />
   );
 
 describe('Second Brain Home: connecting the Obsidian plugin', () => {
