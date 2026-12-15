@@ -49,6 +49,26 @@ describe('Ruleset required status checks contract (T-982)', () => {
     expect(new Set(RULESET_REQUIRED_CONTEXTS).size).toBe(5);
   });
 
+  // A merge queue runs a workflow only on the merge_group event, and a
+  // required context nobody reports blocks the queue for good. So every
+  // workflow that declares a required context listens for merge_group.
+  it('every workflow that declares a required context also listens for merge_group', () => {
+    const missing = [];
+    let found = 0;
+    for (const file of readdirSync(workflowsDir).filter((f) => f.endsWith('.yml') || f.endsWith('.yaml'))) {
+      const content = readFileSync(join(workflowsDir, file), 'utf8');
+      const declares = RULESET_REQUIRED_CONTEXTS.filter((context) =>
+        content.split('\n').some((line) => line.replace(/['"]/g, '').trim() === `name: ${context}` && /^ {4}name:/.test(line)),
+      );
+      if (declares.length === 0) continue;
+      found += declares.length;
+      const on = content.slice(content.indexOf('\non:\n'), content.search(/\n(permissions|concurrency|jobs|env):/));
+      if (!/\n {2}merge_group:\n {4}types: \[checks_requested\]\n/.test(on)) missing.push(`${file} (${declares.join(', ')})`);
+    }
+    expect(found, 'not every required context was found in a workflow').toBe(RULESET_REQUIRED_CONTEXTS.length);
+    expect(missing).toEqual([]);
+  });
+
   it('proves every required context is declared by a pull_request workflow job', () => {
     const workflowFiles = readdirSync(workflowsDir).filter((f) => f.endsWith('.yml') || f.endsWith('.yaml'));
     const allWorkflowTexts = workflowFiles.map((file) => ({

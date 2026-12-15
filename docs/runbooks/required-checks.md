@@ -396,3 +396,23 @@ scripts row of the verify matrix (the other four rows are not created, see
 the section above), the policy and dependency checks, and `gate`. If
 the re-run storm is still a problem after the measurements the issue asks
 for, the queue is the next step, and this section is where to record it.
+
+### Update, 2026-12-15: the workflows are ready for a queue
+
+Reason 1 above is done. The four workflows that report the five required
+checks (`ci.yml`, `repository-policy.yml`, `dependency-review.yml` and
+`iac-validate.yml`) now also run on the `merge_group` event, and treat a queue
+entry like a pull request: they compare with the commit the entry was built
+on. A queue entry with other entries ahead of it is compared with the start
+of the queue, so it may run more jobs than its pull request did, never fewer:
+a job is skipped only when none of the queued changes touch its files. Only the
+coverage upload stays push-only, and `gate` counts a skipped job as a pass.
+`scripts/ruleset-contexts.test.mjs` fails if one of these workflows stops
+listening for `merge_group`.
+
+Turning the queue on is still the owner's step, because a session cannot
+change a ruleset: on the
+[`Default` ruleset](https://github.com/saulpatinojr/HCW-HybridCloudWorks/rules/20680114),
+add the **Require merge queue** rule and leave the five required checks as
+they are. Reasons 2 and 3 above (the review loop written around the merge
+button, and whether the plan offers queues) still apply and are checked then.
