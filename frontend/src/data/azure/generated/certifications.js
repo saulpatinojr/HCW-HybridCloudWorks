@@ -2334,6 +2334,18 @@ export const appliedSkills = [
       'https://learn.microsoft.com/en-us/credentials/applied-skills/create-agents-in-microsoft-copilot-studio/',
   },
   {
+    id: 'create-an-ai-agent',
+    slug: 'create-an-ai-agent',
+    code: 'APL-CAAA',
+    officialCode: 'applied-skill.create-an-ai-agent',
+    title: 'Create an AI agent',
+    area: 'AI',
+    level: 'Beginner',
+    status: 'active',
+    description: 'Validate hands-on skills for Create an AI agent.',
+    learnUrl: 'https://learn.microsoft.com/en-us/credentials/applied-skills/create-an-ai-agent/',
+  },
+  {
     id: 'apl-power-automate',
     slug: 'create-and-manage-automated-processes-with-power-automate',
     code: 'APL-PAT',
@@ -2599,6 +2611,19 @@ export const appliedSkills = [
       'Configure sensitivity labels, DLP policies, and information protection in Microsoft Purview to safeguard organizational data.',
     learnUrl:
       'https://learn.microsoft.com/en-us/credentials/applied-skills/implement-information-protection-and-data-loss-prevention-by-using-microsoft-purview/',
+  },
+  {
+    id: 'implement-knowledge-mining-with-azure-ai-search',
+    slug: 'implement-knowledge-mining-with-azure-ai-search',
+    code: 'APL-IKMAS',
+    officialCode: 'applied-skill.implement-knowledge-mining-with-azure-ai-search',
+    title: 'Implement knowledge mining with Azure AI Search',
+    area: 'AI',
+    level: 'Intermediate',
+    status: 'active',
+    description: 'Validate hands-on skills for Implement knowledge mining with Azure AI Search.',
+    learnUrl:
+      'https://learn.microsoft.com/en-us/credentials/applied-skills/implement-knowledge-mining-with-azure-ai-search/',
   },
   {
     id: 'apl-purview-compliance',
