@@ -219,6 +219,7 @@ describe('the issue’s list', () => {
         'agent-key-claude',
         'agent-key-claude-network',
         'agent-key-hermes',
+        'claude-env-hcp-terraform-token',
       ].sort()
     );
   });
@@ -239,6 +240,22 @@ describe('the issue’s list', () => {
       expect(`${row.rotate} ${row.issuer}`).not.toContain('AI Engine');
       expect(isRecordable(row)).toBe(true);
     }
+  });
+
+  it('keeps the Claude cloud environment token in its own group, on its real 30-day expiry, without a read-only claim', () => {
+    const row = findCredential('claude-env-hcp-terraform-token');
+    expect(row).toBeTruthy();
+    expect(row.store).toBe('claude-environment');
+    expect(CREDENTIAL_STORES.some((store) => store.id === 'claude-environment')).toBe(true);
+    expect(row.renewal).toBe('hand');
+    // HCP Terraform's token list gave this token a 30-day expiry (2026-12-15 to 2027-01-14).
+    expect(row.lifetimeDays).toBe(30);
+    expect(row.name).toContain('claude-cloud-hcw-network-guy');
+    // A user API token carries every right on the account: the name must not suggest less.
+    expect(row.name).not.toMatch(/read[- ]only|read runs/i);
+    expect(row.rotate).toContain('User settings');
+    expect(row.rotate).toContain('delete the old token');
+    expect(isRecordable(row)).toBe(true);
   });
 
   it('uses the rules the repository states', () => {

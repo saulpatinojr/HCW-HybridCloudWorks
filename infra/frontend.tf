@@ -154,11 +154,15 @@ resource "azurerm_static_web_app" "hcw" {
 # the owner's apply of 2026-11-27 (about 19:21 UTC) imported both and added
 # the comment below to each (a comment is a note on the record and has no
 # effect on DNS answers). The lookup and the two import blocks that apply
-# needed were then deleted (#1937), so the records are now ordinary
-# resources in state and the configuration below is exactly what Cloudflare
-# holds: DNS-only, the apex at ttl 1 and www at ttl 60. A record changed by
-# hand in the dashboard now shows up as a change in the next plan, and a
-# record deleted by hand plans a create.
+# needed were then deleted (#1937), so the records are ordinary resources in
+# state. They were DNS-only when imported; the workspace has set
+# site_proxied_hosts = "both" since 2026-11-28, so both are proxied now
+# (docs/runbooks/proxy-site-hosts.md). A record changed by hand in the
+# dashboard shows up as a change in the next plan, and a record deleted by
+# hand plans a create. That happened to the apex: it was replaced by hand
+# between 2026-12-06 and 2026-12-08, so applies failed with Cloudflare's
+# "record already exists" until a lookup and an import block brought it back
+# (#2198, applied 2026-12-15); they were then deleted like #1937's.
 #
 # Cloudflare answers for an apex CNAME with the target's addresses
 # ("CNAME flattening"), which is why a CNAME is allowed at the apex at all.
