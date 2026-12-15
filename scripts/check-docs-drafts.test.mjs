@@ -26,6 +26,11 @@ describe('opensLikeDraft', () => {
     expect(opensLikeDraft('---\ntitle: A page\n---\nText.\n')).toBe(false);
     expect(opensLikeDraft('---\ntrack: how-to\n---\nText.\n')).toBe(false);
   });
+
+  it('flags front matter with a title that does not close within what was read', () => {
+    expect(opensLikeDraft(`---\ntitle: A page\n${'note: x\n'.repeat(10000)}`)).toBe(true);
+    expect(opensLikeDraft('---\nlayout: x\nno end here\n')).toBe(false);
+  });
 });
 
 describe('findDraftShaped', () => {
