@@ -12,8 +12,9 @@ The `Default` ruleset (id 20680114,
 [settings page](https://github.com/saulpatinojr/HCW-HybridCloudWorks/rules/20680114))
 is the repository's set of merge rules for `main`. One of its rules,
 `required_status_checks`, names the checks that must be green before a pull
-request can merge, and it is "strict": the pull request's head must be up to
-date with `main` as well. A "check" here is the name of a workflow job, as it
+request can merge. Until 2026-12-15 it was also "strict" (the pull request's
+head had to be up to date with `main`); that is now off, see the last section.
+A "check" here is the name of a workflow job, as it
 appears in the pull request's checks list.
 
 ## The required list
@@ -416,3 +417,26 @@ change a ruleset: on the
 add the **Require merge queue** rule and leave the five required checks as
 they are. Reasons 2 and 3 above (the review loop written around the merge
 button, and whether the plan offers queues) still apply and are checked then.
+
+### Update, 2026-12-15: no queue on a personal account; "up to date" turned off
+
+Reason 3 above is now answered: GitHub offers the merge queue only in public
+repositories owned by an organization, and in organization repositories on
+GitHub Enterprise Cloud. This repository is owned by a personal account
+(`gh api repos/saulpatinojr/HCW-HybridCloudWorks --jq .owner.type` answers
+`User`), so the **Require merge queue** rule is not offered on its ruleset.
+GitHub's page,
+[Managing a merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue),
+could not be opened from the session that found this; the availability line
+was read in a summary of it on
+[cubic.dev](https://www.cubic.dev/blog/what-is-a-pull-request).
+
+So the owner chose the other fix: the `Default` ruleset's **Require branches to
+be up to date before merging** box (`strict_required_status_checks_policy`) is
+off, and the five required checks stay as they are. A pull request now merges
+on a green head without an **Update branch** first. What that gives up: two
+pull requests that each pass on their own could fail together. The `CI` run on
+every push to `main` is what catches that, and the merging session fixes a red
+one in a follow-up pull request. The `merge_group` triggers stay in the four
+workflows: they cost nothing without a queue, and they are ready if the
+repository ever moves to an organization.
