@@ -365,6 +365,7 @@ export const TIMER_SCHEDULES_APPLIED = [
   ["cleanupSoftDeletedContent", "4h", "2026-01-01 00:00"],
   ["cleanupTempStorage", "1d", "2026-01-01 00:00"],
   ["cleanupUnusedCertImages", "1d", "2026-01-01 05:00"],
+  ["cleanupUnusedMirrorImages", "1d", "2026-01-01 05:15"],
   ["cosmosExportScheduler", "1d", "2026-01-01 03:00"],
   ["fetchBlogListings", "6h", "2026-01-01 00:15"],
   ["fetchPodcastFeeds", "2h", "2026-01-01 00:30"],
@@ -550,40 +551,6 @@ export const DECLARED = [
   // configuration read Succeeded on port 22, created at 02:25Z, and
   // `ssh hcw-lab hostname` answered through Arc from the owner's desktop.
   //
-  // 2026-12-15: the apex CNAME was deleted outside Terraform between the
-  // applies of 2026-12-06 and 2026-12-08 and another record now holds the
-  // name, so every apply since failed (Cloudflare code 81053).
-  // infra/frontend.tf finds the CNAME there by name and imports it. The
-  // import is declared by address (its id is never written here). The pull
-  // request's own plan (run-NH81sK6pgH7n5PXS, 2026-12-15) showed the record
-  // there is the same CNAME, proxied, ttl 1, same target, with no comment:
-  // so beside the import, only the comment null -> its text, and the two
-  // timestamps Cloudflare sets when a comment is written (unknown until the
-  // apply). The three share a step, so the two timestamps are covered only
-  // in a plan that also writes the comment, never in a later proxy-switch
-  // run. Nothing else may change on the apex in that run. Delete these four
-  // entries, and the lookup and import block, once an apply has the apex in
-  // state with its comment.
-  {
-    address: "cloudflare_dns_record.site_apex",
-    action: "import",
-    reason: "2026-12-15: the CNAME at the site's apex brought back under Terraform after it was replaced outside it",
-  },
-  {
-    address: "cloudflare_dns_record.site_apex",
-    path: "comment",
-    before: null,
-    after: "The site's own address (Static Web App), apex; proxy switch: site_proxied_hosts",
-    step: "2026-12-15 apex re-import",
-    reason: "2026-12-15: the comment on the re-imported apex record (no effect on DNS answers)",
-  },
-  ...["modified_on", "comment_modified_on"].map((path) => ({
-    address: "cloudflare_dns_record.site_apex",
-    path,
-    after: KNOWN_AFTER_APPLY,
-    step: "2026-12-15 apex re-import",
-    reason: `2026-12-15: the re-imported apex record's ${path}, set by Cloudflare when the comment is written`,
-  })),
   // #1929's eight entries (for each of the site's apex and www: the import,
   // the comment null -> its text, and modified_on and comment_modified_on
   // known after apply) applied in the owner's run of 2026-11-27: Cloudflare
@@ -866,39 +833,15 @@ export const DECLARED = [
 
   // #1977: the daily clean-up of talk and older-blog pictures the image
   // mirror downloaded that no record names any more
-  // (functions/src/lib/timers/mirror-image-cleanup.js). The plan after the
-  // merge adds the cleanupUnusedMirrorImages timer's flag, disarmed, its
-  // delete switch at "false" (a dry run even once the timer is armed), and
-  // one row to alert-timer-overdue's datatable. Delete those three once that
-  // run has applied, and fold the row into TIMER_SCHEDULES_APPLIED above.
-  // The arming plan (false -> true) stays until the owner adds
-  // CLEANUP_UNUSED_MIRROR_IMAGES to enabled_timers and that run has applied.
-  // Turning the delete switch on ("false" -> "true") is a decision of its
-  // own, after the dry-run counts have been read, and is not declared here.
-  {
-    address: "azurerm_monitor_scheduled_query_rules_alert_v2.timer_overdue",
-    path: "criteria[0].query",
-    before: overdueQuery(TIMER_SCHEDULES_APPLIED),
-    after: overdueQuery([
-      ...TIMER_SCHEDULES_APPLIED,
-      ["cleanupUnusedMirrorImages", "1d", "2026-01-01 05:15"],
-    ]),
-    reason: "#1977: alert-timer-overdue watches cleanupUnusedMirrorImages (daily 05:15 UTC)",
-  },
-  {
-    address: "azurerm_function_app_flex_consumption.hcw",
-    path: "app_settings.FEATURE_FLAG_CLEANUP_UNUSED_MIRROR_IMAGES",
-    before: undefined,
-    after: "false",
-    reason: "#1977: the daily mirror image clean-up catalogued, disarmed",
-  },
-  {
-    address: "azurerm_function_app_flex_consumption.hcw",
-    path: "app_settings.MIRROR_IMAGE_CLEANUP_DELETE",
-    before: undefined,
-    after: "false",
-    reason: "#1977: the mirror image clean-up's delete switch, off (dry run)",
-  },
+  // (functions/src/lib/timers/mirror-image-cleanup.js). Its catalogue plan
+  // (the timer's flag "false", its delete switch "false" and its row on
+  // alert-timer-overdue) applied by 2026-12-15: the speculative plan on #2200
+  // printed each as "declared, not in this plan". Those three were deleted
+  // and the row folded into TIMER_SCHEDULES_APPLIED. The arming plan (false
+  // -> true) stays until the owner adds CLEANUP_UNUSED_MIRROR_IMAGES to
+  // enabled_timers and that run has applied. Turning the delete switch on
+  // ("false" -> "true") is a decision of its own, after the dry-run counts
+  // have been read, and is not declared here.
   {
     address: "azurerm_function_app_flex_consumption.hcw",
     path: "app_settings.FEATURE_FLAG_CLEANUP_UNUSED_MIRROR_IMAGES",
@@ -907,68 +850,11 @@ export const DECLARED = [
     reason: "#1977: CLEANUP_UNUSED_MIRROR_IMAGES added to enabled_timers, arming the daily dry run",
   },
 
-  // Aikido security findings (Health page tab, Dashboard item, Telegram):
-  // two Key Vault references and the region. The references resolve once
-  // the owner seeds the two secrets on the Keys tab (expected-unresolved.js
-  // lists them until then). Delete these three once the run has applied.
-  {
-    address: "azurerm_function_app_flex_consumption.hcw",
-    path: "app_settings.AIKIDO_CLIENT_ID",
-    before: undefined,
-    after: "@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/AIKIDO-CLIENT-ID)",
-    reason: "Aikido: the Key Vault reference for the read-only API app's client id",
-  },
-  {
-    address: "azurerm_function_app_flex_consumption.hcw",
-    path: "app_settings.AIKIDO_CLIENT_SECRET",
-    before: undefined,
-    after: "@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/AIKIDO-CLIENT-SECRET)",
-    reason: "Aikido: the Key Vault reference for the read-only API app's client secret",
-  },
-  {
-    address: "azurerm_function_app_flex_consumption.hcw",
-    path: "app_settings.AIKIDO_REGION",
-    before: undefined,
-    after: "eu",
-    reason: "Aikido: the workspace's region, var.aikido_region's default",
-  },
-  // Tailscale (#2140): the two Key Vault references for the read-only OAuth
-  // client the Tailscale card's Test signs in with. They resolve once the
-  // owner seeds the two secrets on the Keys tab (expected-unresolved.js lists
-  // them until then). Delete these two once the run has applied.
-  {
-    address: "azurerm_function_app_flex_consumption.hcw",
-    path: "app_settings.TAILSCALE_CLIENT_ID",
-    before: undefined,
-    after: "@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/TAILSCALE-CLIENT-ID)",
-    reason: "Tailscale: the Key Vault reference for the read-only OAuth client's id",
-  },
-  {
-    address: "azurerm_function_app_flex_consumption.hcw",
-    path: "app_settings.TAILSCALE_CLIENT_SECRET",
-    before: undefined,
-    after: "@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/TAILSCALE-CLIENT-SECRET)",
-    reason: "Tailscale: the Key Vault reference for the read-only OAuth client's secret",
-  },
-  // Speaking email intake (#2163): the Key Vault reference for the shared
-  // secret the inbound mail service sends. It resolves once the owner seeds
-  // SPEAKING-INTAKE-SECRET on the Keys tab (expected-unresolved.js lists it
-  // until then). Delete this once the run has applied.
-  {
-    address: "azurerm_function_app_flex_consumption.hcw",
-    path: "app_settings.SPEAKING_INTAKE_SECRET",
-    before: undefined,
-    after: "@Microsoft.KeyVault(SecretUri=https://kv-site-prod-cus-01.vault.azure.net/secrets/SPEAKING-INTAKE-SECRET)",
-    reason: "Speaking email intake: the Key Vault reference for the inbound mail service's shared secret",
-  },
-  // Session Catalog (#2161): its own Cosmos DB container, one more entry in
-  // infra/cosmos-containers.json, which the for_each in infra/cosmos.tf turns
-  // into a create. Delete this entry once the run has applied.
-  {
-    address: 'azurerm_cosmosdb_sql_container.hcw["session_catalog"]',
-    action: "create",
-    reason: "#2161: the Session Catalog's own container, session_catalog",
-  },
+  // Aikido's three settings, Tailscale's two references (#2140) and the
+  // Speaking email intake reference (#2163) applied in the owner's run of
+  // 2026-12-15 (run-ssKC9exdhQEc6XbW; the next speculative plan, on #2200,
+  // no longer showed them) and were deleted here, as their notes asked. A
+  // plan that adds or changes any of them again is unexpected and read.
 ];
 
 /** The keys an update must carry for its values to be printed safely. */
