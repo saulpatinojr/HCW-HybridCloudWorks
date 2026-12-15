@@ -176,7 +176,9 @@ const changedSinceCheck = (id) =>
  * race is a 412 the caller turns into a conflict instead of an approval.
  */
 function pinnedTo(store, doc) {
-  const race = { lost: false };
+  // `approvedEtag` is the version the approval wrote, so the publish can
+  // refuse a post someone edited after it was approved.
+  const race = { lost: false, approvedEtag: null };
   return {
     race,
     store: {
@@ -184,7 +186,9 @@ function pinnedTo(store, doc) {
       readDoc: async () => doc,
       async patchDoc(container, id, updates, options = {}) {
         try {
-          return await store.patchDoc(container, id, updates, { ...options, ifMatch: doc._etag });
+          const written = await store.patchDoc(container, id, updates, { ...options, ifMatch: doc._etag });
+          if (container === 'content' && typeof written?._etag === 'string') race.approvedEtag = written._etag;
+          return written;
         } catch (error) {
           if (isPreconditionFailed(error)) race.lost = true;
           throw error;
@@ -200,6 +204,10 @@ export const WENT_LIVE = 'This post went live while it was being published. An a
 /** The sentence for a post that stopped being a blog post between the approval and the publish. */
 export const NO_LONGER_BLOG =
   'This post changed while it was being published and is no longer a blog post an agent key may publish. Read it again.';
+
+/** The sentence for a post someone edited between the approval and the publish. */
+export const EDITED_AFTER_APPROVAL =
+  'This post was edited after it was approved, so it was not published. It stays approved; read it again and publish the version you checked.';
 
 /** Why the pipeline's read of the post must stop, as an authored error, or null. */
 function changedForThePipeline(doc) {
@@ -217,7 +225,7 @@ function changedForThePipeline(doc) {
  * never republishes it or publishes it under another target. Other reads
  * pass through.
  */
-function recheckedRead(store, contentId) {
+function recheckedRead(store, contentId, approvedEtag) {
   return async (container, id, partitionKey) => {
     const doc = await store.readDoc(container, id, partitionKey);
     if (container !== 'content' || id !== contentId) return doc;
@@ -226,6 +234,10 @@ function recheckedRead(store, contentId) {
     if (!doc) throw new AuthoredError(NO_LONGER_BLOG, { code: 'NO_LONGER_BLOG', status: 409 });
     const stop = changedForThePipeline(doc);
     if (stop) throw stop;
+    // Only the exact version the approval wrote may be published.
+    if (doc._etag !== approvedEtag) {
+      throw new AuthoredError(EDITED_AFTER_APPROVAL, { code: 'EDITED_AFTER_APPROVAL', status: 409 });
+    }
     return doc;
   };
 }
@@ -315,7 +327,8 @@ async function approvePinned({ store, now }, { request, context, auth, id, doc, 
     bodyRequest(request, { contentId: id, ...body }),
     context,
   );
-  return pinned.race.lost ? changedSinceCheck(id) : answer;
+  if (pinned.race.lost) return changedSinceCheck(id);
+  return Object.assign(answer, { approvedEtag: pinned.race.approvedEtag });
 }
 
 /** GET content/{id}/readiness — the gate reports for a post an agent may act on, nothing written. */
@@ -392,7 +405,7 @@ export function createAgentPublishing({ store, processPublish, now }) {
       const result = await processPublish(
         id,
         { user: auth.user, markLive: true, createSlugPageTrigger: true, addToCurated: true },
-        { readDoc: recheckedRead(store, id) },
+        { readDoc: recheckedRead(store, id, approved.approvedEtag) },
       );
       return publishAnswer(id, result || {});
     },

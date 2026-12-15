@@ -72,7 +72,7 @@ Every post is Saul Patino's. He is a cloud architect with more than ten years in
 
 ## A different layout every time
 
-Pick one layout per post, and not the one the newest published post or draft used. Read the newest drafts with list_drafts first, and the newest published posts with list_published when your key has it; when it does not, ask the owner which layout the newest published post used. Name the layout you picked when you tell the owner about the draft.
+Pick one layout per post, and not the one the newest published post or draft used. Read the newest drafts with list_drafts and the newest published posts with list_published, each only when your key has it; for any of the two your key does not have, ask the owner which layout the newest one used. Name the layout you picked when you tell the owner about the draft.
 
 ${layoutLines()}
 

@@ -116,6 +116,10 @@ image, slug and metadata gates.
   15-minute publish timer tries it again by itself; the agent's answer reports
   the refusal but not that retry, so the owner sees the outcome on the
   calendar, not in the conversation.
+- The publish is pinned to the version the approval wrote: if anyone edits
+  the post between the approval and the pipeline's read, the publish is
+  refused and the post stays approved, so only the version the agent checked
+  can go live.
 - `list_calendar` shows every scheduled item, interviews included, with any
   stored publish error, although an agent can act only on blog posts. This is
   accepted: the titles are already readable through the drafts switch, and the

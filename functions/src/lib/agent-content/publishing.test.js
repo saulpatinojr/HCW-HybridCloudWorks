@@ -29,6 +29,7 @@ import {
   WAITING_LIMIT,
   WENT_LIVE,
   NO_LONGER_BLOG,
+  EDITED_AFTER_APPROVAL,
 } from './publishing.js';
 import { AuthoredError } from '../http/error-response.js';
 import { createPublishHandlers } from '../cms/publish.js';
@@ -57,7 +58,7 @@ const request = ({ id = 'p1', body = {}, query = {} } = {}) => ({
 function setup(doc = post(), { publishResult = { slug: 'private-link', expectedPublicUrl: 'https://example.test/blog/private-link' } } = {}) {
   const store = {
     readDoc: vi.fn(async () => doc),
-    patchDoc: vi.fn(async () => ({})),
+    patchDoc: vi.fn(async () => ({ _etag: '"e1"' })),
     queryDocs: vi.fn(async () => []),
   };
   const processPublish = vi.fn(async () => publishResult);
@@ -307,7 +308,7 @@ describe('publishing now', () => {
   it('answers a post deleted mid-publish, through the real pipeline, as a conflict that was not approved', async () => {
     const { store, publishing } = (() => {
       const doc = post({ contentStatus: 'approved' });
-      const s = { readDoc: vi.fn(async () => doc), patchDoc: vi.fn(async () => ({})), queryDocs: vi.fn(async () => []), upsertDoc: vi.fn() };
+      const s = { readDoc: vi.fn(async () => doc), patchDoc: vi.fn(async () => ({ _etag: '"e1"' })), queryDocs: vi.fn(async () => []), upsertDoc: vi.fn() };
       const processPublish = async (id, params, reads) => {
         s.readDoc.mockResolvedValue(null);
         return createPublishHandlers({ guard: {}, store: { ...s, readDoc: reads.readDoc }, now: () => NOW, log: { error() {} } })
@@ -322,10 +323,39 @@ describe('publishing now', () => {
     expect(store.upsertDoc).not.toHaveBeenCalled();
   });
 
+  it('refuses on the pipeline\'s own read a post someone edited after the approval', async () => {
+    const { publishing, processPublish, store } = setup();
+    await publishing.publish(request(), context, AUTH);
+    const { readDoc } = processPublish.mock.calls[0][2];
+    // The approval wrote version "e1"; an editor's save since then made "e2".
+    store.readDoc.mockResolvedValueOnce(post({ contentStatus: 'approved', _etag: '"e2"' }));
+    const thrown = await readDoc('content', 'p1', 'p1').catch((error) => error);
+    expect(thrown).toBeInstanceOf(AuthoredError);
+    expect(thrown.message).toBe(EDITED_AFTER_APPROVAL);
+    // The approved version itself passes.
+    store.readDoc.mockResolvedValueOnce(post({ contentStatus: 'approved' }));
+    expect((await readDoc('content', 'p1', 'p1'))._etag).toBe('"e1"');
+  });
+
+  it('refuses to publish when the approval did not report the version it wrote', async () => {
+    const { publishing, processPublish, store } = setup();
+    store.patchDoc.mockResolvedValue({});
+    await publishing.publish(request(), context, AUTH);
+    const { readDoc } = processPublish.mock.calls[0][2];
+    const thrown = await readDoc('content', 'p1', 'p1').catch((error) => error);
+    expect(thrown.message).toBe(EDITED_AFTER_APPROVAL);
+  });
+
+  it('answers a post edited after the approval as a conflict that stays approved', () => {
+    const res = parse(publishAnswer('p1', { error: EDITED_AFTER_APPROVAL }));
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({ error: EDITED_AFTER_APPROVAL, approved: true });
+  });
+
   it("passes on the real pipeline's gate refusal as a 409, never as a publish", async () => {
     // The checks before the approval pass; the pipeline's own image gate then fails.
     const doc = post({ contentStatus: 'approved' });
-    const store = { readDoc: vi.fn(async () => doc), patchDoc: vi.fn(async () => ({})), queryDocs: vi.fn(async () => []), upsertDoc: vi.fn() };
+    const store = { readDoc: vi.fn(async () => doc), patchDoc: vi.fn(async () => ({ _etag: '"e1"' })), queryDocs: vi.fn(async () => []), upsertDoc: vi.fn() };
     const processPublish = async (id, params, reads) => {
       gate.image = false;
       return createPublishHandlers({ guard: {}, store: { ...store, readDoc: reads.readDoc }, now: () => NOW, log: { error() {} } })

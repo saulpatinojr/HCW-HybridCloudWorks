@@ -44,7 +44,9 @@ describe('the writing guide', () => {
 
   it('names list_published only as a tool some keys have, and sends the agent to tools/list', () => {
     expect(guide).toContain('Use only the tools that tools/list shows you');
-    expect(guide).toMatch(/list_published when your key has it/);
+    expect(guide).toMatch(/list_drafts and the newest published posts with list_published, each only when your key has it/);
+    // Neither tool is assumed: a key without drafts.read never sees list_drafts.
+    expect(guide).not.toMatch(/with list_drafts first/);
     expect(guide).not.toMatch(/read them with list_published and list_drafts first/);
   });
 
