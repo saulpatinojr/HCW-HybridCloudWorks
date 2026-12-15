@@ -79,10 +79,10 @@ client registration in the environment's identity inventory.
    copied. This zips the whole vault, hidden folders included (PowerShell's
    `Compress-Archive` would skip any folder marked hidden,
    [Microsoft Learn](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.archive/compress-archive?view=powershell-5.1)),
-   into your Documents folder:
+   into your Documents folder, named after the vault's folder and the time:
 
    ```powershell
-   if (-not $env:HCW_VAULT -or -not (Test-Path -LiteralPath "$env:HCW_VAULT\.obsidian")) { 'HCW_VAULT does not point at your vault. Do step 5 of the idea notes runbook, open a new PowerShell window, and try again.' } else { $zip = Join-Path ([Environment]::GetFolderPath('MyDocuments')) ('vault-backup-' + (Get-Date -Format yyyy-MM-dd-HHmm) + '.zip'); Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::CreateFromDirectory($env:HCW_VAULT, $zip); Get-Item $zip | Select-Object FullName, Length }
+   if (-not $env:HCW_VAULT -or -not (Test-Path -LiteralPath "$env:HCW_VAULT\.obsidian")) { 'HCW_VAULT does not point at your vault. Do step 5 of the idea notes runbook, open a new PowerShell window, and try again.' } else { $zip = Join-Path ([Environment]::GetFolderPath('MyDocuments')) ('vault-backup-' + (Split-Path $env:HCW_VAULT -Leaf) + '-' + (Get-Date -Format yyyy-MM-dd-HHmm) + '.zip'); Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::CreateFromDirectory($env:HCW_VAULT, $zip); Get-Item $zip | Select-Object FullName, Length }
    ```
 
    You should see the zip's full path and its size in bytes.
@@ -99,14 +99,14 @@ client registration in the environment's identity inventory.
    under **Settings → Community plugins**. The packaged plugin uses
    Obsidian's desktop runtime and needs no separate Node installation.
 
-   **Restore, if you need to.** Close Obsidian, then put the newest backup back
-   over the vault. This overwrites the vault's files with the backup's copies;
+   **Restore, if you need to.** Close Obsidian, then put this vault's newest
+   backup back over it (only zips named after this vault's folder are used). This overwrites the vault's files with the backup's copies;
    a file made since the backup stays, so delete it by hand if it should go.
    Notes already sent to HCW stay there until you archive them on Second Brain
    Home (see *Operations and rollback* below).
 
    ```powershell
-   $zip = Get-ChildItem ([Environment]::GetFolderPath('MyDocuments')) -Filter 'vault-backup-*.zip' | Sort-Object Name | Select-Object -Last 1; if (-not $zip -or -not $env:HCW_VAULT) { 'No backup found, or HCW_VAULT is not set.' } else { Expand-Archive -LiteralPath $zip.FullName -DestinationPath $env:HCW_VAULT -Force; ('Restored from ' + $zip.Name) }
+   if (-not $env:HCW_VAULT -or -not (Test-Path -LiteralPath "$env:HCW_VAULT\.obsidian")) { 'HCW_VAULT does not point at your vault.' } else { $zip = Get-ChildItem ([Environment]::GetFolderPath('MyDocuments')) -Filter ('vault-backup-' + (Split-Path $env:HCW_VAULT -Leaf) + '-*.zip') | Sort-Object Name | Select-Object -Last 1; if (-not $zip) { 'No backup of this vault found in Documents.' } else { Expand-Archive -LiteralPath $zip.FullName -DestinationPath $env:HCW_VAULT -Force; ('Restored from ' + $zip.Name) } }
    ```
 
    Sign-in goes through Obsidian's own web requests, because the
