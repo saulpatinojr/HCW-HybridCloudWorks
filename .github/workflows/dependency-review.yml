@@ -11,6 +11,13 @@ name: 'Dependency review'
 on:
   pull_request:
     branches: [ "main" ]
+  # A merge queue entry (a pull request waiting its turn to merge, tested
+  # together with what is ahead of it). GitHub reports a required check for
+  # it only when the workflow listens for this event.
+  # The pinned action supports it: it reads the queue entry's base and head
+  # commits from the event, as it reads a pull request's.
+  merge_group:
+    types: [checks_requested]
 
 # If using a dependency submission action in this workflow this permission will need to be set to:
 #
