@@ -1769,18 +1769,25 @@ describe('DECLARED', () => {
     const STEP = '#1929 step 1';
     const BACK = '#1929 step 1 back';
     expect(
-      DECLARED.filter((entry) => entry.address === RECORDS[0] && !entry.action).map((entry) => entry.step),
+      DECLARED.filter((entry) => entry.address === RECORDS[0] && entry.step?.startsWith('#1929')).map(
+        (entry) => entry.step
+      ),
       RECORDS[0]
     ).toEqual(['#1929 step 4', '#1929 step 4', '#1929 step 4 back', '#1929 step 4 back']);
-    // 2026-12-15: the apex was replaced outside Terraform, so it is imported once more. That is the only
-    // action declared on either record, and it carries no step, so it never stands or falls with the switch.
+    // 2026-12-15: the apex was replaced outside Terraform by the same CNAME without its comment, so it is imported
+    // once more and the comment written again (run-NH81sK6pgH7n5PXS). The import stands alone; the comment and
+    // the two timestamps Cloudflare sets with it share their own step, apart from the proxy switch's.
+    const REIMPORT = '2026-12-15 apex re-import';
     expect(
-      DECLARED.filter((entry) => RECORDS.includes(entry.address) && entry.action).map(({ address, action, step }) => [
-        address,
-        action,
-        step,
-      ])
-    ).toEqual([[RECORDS[0], 'import', undefined]]);
+      DECLARED.filter((entry) => RECORDS.includes(entry.address) && !entry.step?.startsWith('#1929')).map(
+        ({ address, action, path, step, before, after }) => [address, action ?? path, step, before, after]
+      )
+    ).toEqual([
+      [RECORDS[0], 'import', undefined, undefined, undefined],
+      [RECORDS[0], 'comment', REIMPORT, null, COMMENTS[RECORDS[0]]],
+      [RECORDS[0], 'modified_on', REIMPORT, undefined, KNOWN_AFTER_APPLY],
+      [RECORDS[0], 'comment_modified_on', REIMPORT, undefined, KNOWN_AFTER_APPLY],
+    ]);
     const wwwDeclared = DECLARED.filter((entry) => entry.address === RECORDS[1]);
     // proxied and ttl move together (`ttl = local.site_www_proxied ? 1 : 60`, held below), and modified_on is
     // the provider's to set: its ModifyPlan (5.29.0) leaves it unknown when proxied or ttl changes, keeps
@@ -1969,21 +1976,37 @@ describe('DECLARED', () => {
     apexTtl.resource_changes.push(update(RECORDS[0], { ttl: 60 }, { stamped: false }));
     expect(checkPlan(apexTtl).unexpected).toEqual([`${RECORDS[0]}: update ttl: 1 -> 60`]);
 
-    // The apex's re-import (2026-12-15) is declared, and only the import: a change it brings with it, such as
-    // the comment the first apply wrote, is still named until it is declared from the pull request's own plan,
-    // and the import id is never printed.
+    // The apex's re-import (2026-12-15), as its pull request's plan showed it: the import and the comment going
+    // from null to its text pass. Anything else the import brings with it, a TTL say, is still named, and the
+    // import id is never printed.
+    // As the real plan held it: the comment written leaves modified_on and comment_modified_on unknown.
+    const reimportOf = (changes) => {
+      const change = update(RECORDS[0], changes, { from: { comment: null, comment_modified_on: null } });
+      delete change.change.after.comment_modified_on;
+      change.change.after_unknown.comment_modified_on = true;
+      change.change.importing = { id: 'zone-placeholder/record-placeholder' };
+      return change;
+    };
     const again = expectedPlan();
-    const reimport = update(RECORDS[0], {}, { stamped: false });
-    reimport.change.importing = { id: 'zone-placeholder/record-placeholder' };
-    reimport.change.before.comment = null;
-    again.resource_changes.push(reimport);
+    again.resource_changes.push(reimportOf({ comment: COMMENTS[RECORDS[0]] }));
     const result = checkPlan(again);
-    expect(result.ok).toBe(false);
-    expect(result.declared).toEqual(
-      DECLARED.filter((entry) => entry.address === RECORDS[0] && entry.action === 'import')
-    );
-    expect(result.unexpected.join('\n')).toContain(`${RECORDS[0]}: update comment`);
-    expect(result.unexpected.join('\n')).not.toContain('record-placeholder');
+    expect(result).toMatchObject({ ok: true, unexpected: [] });
+    expect(result.declared.map((entry) => entry.action ?? entry.path)).toEqual([
+      'import',
+      'comment',
+      'modified_on',
+      'comment_modified_on',
+    ]);
+    // The timestamps alone, with no comment written (a later run on the apex), are not covered by this step.
+    const stampsOnly = expectedPlan();
+    stampsOnly.resource_changes.push(update(RECORDS[0], {}));
+    expect(checkPlan(stampsOnly).ok).toBe(false);
+    const wider = expectedPlan();
+    wider.resource_changes.push(reimportOf({ comment: COMMENTS[RECORDS[0]], ttl: 60 }));
+    const widerResult = checkPlan(wider);
+    expect(widerResult.ok).toBe(false);
+    expect(widerResult.unexpected.join('\n')).toContain(`${RECORDS[0]}: update ttl: 1 -> 60`);
+    expect(widerResult.unexpected.join('\n')).not.toContain('record-placeholder');
     // An import with nothing else changing (Terraform plans it as a no-op that imports) is DECLARED and passes.
     const quietImport = expectedPlan();
     quietImport.resource_changes.push({
@@ -2002,7 +2025,7 @@ describe('DECLARED', () => {
     const [APEX, WWW] = RECORDS;
     const STEP = '#1929 step 4';
     const BACK = '#1929 step 4 back';
-    const apexDeclared = DECLARED.filter((entry) => entry.address === APEX && !entry.action);
+    const apexDeclared = DECLARED.filter((entry) => entry.address === APEX && entry.step?.startsWith('#1929'));
     expect(apexDeclared.map(({ path, step, before, after }) => [path, step, before, after])).toEqual([
       ['proxied', STEP, false, true],
       ['modified_on', STEP, undefined, KNOWN_AFTER_APPLY],
@@ -2156,6 +2179,9 @@ describe('DECLARED', () => {
     expect(DECLARED.map((entry) => `${entry.address} ${entry.action ?? `${entry.path}: ${values(entry)}`}`)).toEqual([
       `${FUNCTION_APP} app_settings.FEATURE_FLAG_PROBE_AI_PROVIDERS: false -> true`,
       'cloudflare_dns_record.site_apex import',
+      `cloudflare_dns_record.site_apex comment: null -> ${COMMENTS['cloudflare_dns_record.site_apex']}`,
+      'cloudflare_dns_record.site_apex modified_on: (known after apply)',
+      'cloudflare_dns_record.site_apex comment_modified_on: (known after apply)',
       'cloudflare_dns_record.site_www proxied: false -> true',
       'cloudflare_dns_record.site_www ttl: 60 -> 1',
       'cloudflare_dns_record.site_www modified_on: (known after apply)',

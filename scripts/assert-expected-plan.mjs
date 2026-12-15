@@ -554,15 +554,36 @@ export const DECLARED = [
   // applies of 2026-12-06 and 2026-12-08 and another record now holds the
   // name, so every apply since failed (Cloudflare code 81053).
   // infra/frontend.tf finds the CNAME there by name and imports it. The
-  // import is declared by address (its id is never written here). Any
-  // attribute the imported record differs on is declared beside it once the
-  // pull request's own plan has shown the values. Delete these entries, and
-  // the lookup and import block, once an apply has the apex in state.
+  // import is declared by address (its id is never written here). The pull
+  // request's own plan (run-NH81sK6pgH7n5PXS, 2026-12-15) showed the record
+  // there is the same CNAME, proxied, ttl 1, same target, with no comment:
+  // so beside the import, only the comment null -> its text, and the two
+  // timestamps Cloudflare sets when a comment is written (unknown until the
+  // apply). The three share a step, so the two timestamps are covered only
+  // in a plan that also writes the comment, never in a later proxy-switch
+  // run. Nothing else may change on the apex in that run. Delete these four
+  // entries, and the lookup and import block, once an apply has the apex in
+  // state with its comment.
   {
     address: "cloudflare_dns_record.site_apex",
     action: "import",
     reason: "2026-12-15: the CNAME at the site's apex brought back under Terraform after it was replaced outside it",
   },
+  {
+    address: "cloudflare_dns_record.site_apex",
+    path: "comment",
+    before: null,
+    after: "The site's own address (Static Web App), apex; proxy switch: site_proxied_hosts",
+    step: "2026-12-15 apex re-import",
+    reason: "2026-12-15: the comment on the re-imported apex record (no effect on DNS answers)",
+  },
+  ...["modified_on", "comment_modified_on"].map((path) => ({
+    address: "cloudflare_dns_record.site_apex",
+    path,
+    after: KNOWN_AFTER_APPLY,
+    step: "2026-12-15 apex re-import",
+    reason: `2026-12-15: the re-imported apex record's ${path}, set by Cloudflare when the comment is written`,
+  })),
   // #1929's eight entries (for each of the site's apex and www: the import,
   // the comment null -> its text, and modified_on and comment_modified_on
   // known after apply) applied in the owner's run of 2026-11-27: Cloudflare
