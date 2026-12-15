@@ -20,7 +20,7 @@
  * Exit 0 and one line when clean; exit 1 naming each file otherwise.
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { lstatSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -62,11 +62,22 @@ export function findDraftShaped(files, read) {
   });
 }
 
-/** Reads a file under the repository, or null when it is gone. */
+/** Larger than any page in docs/; a bigger file is not read. */
+const MAX_BYTES = 1024 * 1024;
+
+/**
+ * Reads a file under the repository, or null when it is gone, too large, or
+ * not an ordinary file. A symbolic link is never followed, so a pull request
+ * cannot point the check at a file outside the repository or at a device
+ * that never ends; a draft has to be a real file to be published anyway.
+ */
 export function readUnder(root = REPO) {
   return (file) => {
     try {
-      return readFileSync(join(root, file), 'utf8');
+      const path = join(root, file);
+      const info = lstatSync(path);
+      if (!info.isFile() || info.size > MAX_BYTES) return null;
+      return readFileSync(path, 'utf8');
     } catch {
       return null;
     }

@@ -5,7 +5,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ALLOWED, findDraftShaped, listDocsMarkdown, opensLikeDraft, readUnder } from './check-docs-drafts.mjs';
@@ -37,6 +38,23 @@ describe('findDraftShaped', () => {
 
   it('skips a file it cannot read', () => {
     expect(findDraftShaped(['docs/gone.md'], read)).toEqual([]);
+  });
+});
+
+describe('readUnder', () => {
+  it('reads an ordinary file but never follows a symbolic link', () => {
+    const root = mkdtempSync(join(tmpdir(), 'docs-drafts-'));
+    try {
+      writeFileSync(join(root, 'outside.md'), draft);
+      writeFileSync(join(root, 'page.md'), draft);
+      symlinkSync(join(root, 'outside.md'), join(root, 'link.md'));
+      const read = readUnder(root);
+      expect(read('page.md')).toBe(draft);
+      expect(read('link.md')).toBeNull();
+      expect(read('missing.md')).toBeNull();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 
