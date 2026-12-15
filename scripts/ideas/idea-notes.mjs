@@ -50,7 +50,8 @@ import { BLOCKED_FENCES, DRAFT_STATUS, FORMAT_TO_TRACK, IDEA_FORMATS, IDEA_STATU
 import { isCalendarDate, parseNote } from './idea-front-matter.mjs';
 import { oneOfValue, optionalOf, readingOf, subtitleOf, tagsOf, themeOf, titleOf } from './idea-fields.mjs';
 import { nameWarnings, tagWarnings } from './idea-warnings.mjs';
-import { DRAFT_TOPICS_PROPERTY, MAX_TAGS, freeName, nameProblems, plainName, topicTagsOf } from '../../obsidian-plugin/src/vault-convention.js';
+import { DRAFT_TOPICS_PROPERTY } from '../../obsidian-plugin/src/vault-convention.js';
+import { chooseName, splitTags } from './idea-draft-names.mjs';
 // The parts below now live in their own files; they are exported from here too, so callers keep their imports.
 export { IDEA_TYPES, IDEA_FORMATS, IDEA_STATUSES, FORMAT_TO_TRACK, LIMITS } from './idea-rules.mjs';
 export { parseNote } from './idea-front-matter.mjs';
@@ -285,78 +286,6 @@ function notPromotable(note) {
   return reasons;
 }
 
-/**
- * The draft's file name (without `.md`): `{ chosen, notes }`, or `{ reason }`
- * when there is none. A given name that is already taken is a reason, not a
- * clash to settle, because the person chose it.
- */
-function chooseName(note, { name, date, takenNames }) {
-  const taken = new Set(takenNames.map((taken) => String(taken).normalize('NFC').toLowerCase()));
-  if (name !== undefined) {
-    const given = String(name).replace(/\.md$/i, '').trim();
-    const problems = nameProblems(given);
-    if (problems.length > 0) return { reason: `--name "${name}": ${problems.join('; ')}` };
-    if (taken.has(given.normalize('NFC').toLowerCase())) {
-      return { reason: `"${given}.md" is already in the Drafts folder, and this script never overwrites; pick another --name` };
-    }
-    return { chosen: given, notes: [] };
-  }
-  const base = plainName(note.title);
-  if (!base) {
-    return { reason: 'the title gives no usable file name (nothing a person wrote is left once dates and ids are taken out); pass --name' };
-  }
-  let chosen;
-  try {
-    chosen = freeName(base, { datedAt: date, status: DRAFT_STATUS }, takenNames);
-  } catch {
-    // freeName gives up after 1000 clashes; say so plainly instead of a stack trace.
-    return { reason: `too many drafts are already named "${base}"; pass --name` };
-  }
-  if (chosen === base) return { chosen, notes: [] };
-  return {
-    chosen,
-    notes: [
-      `"${base}.md" is already in the Drafts folder, so this draft is "${chosen}.md". ` +
-        'The Drafts page tells drafts apart by their title, not their file name: if both are the same article, ' +
-        'upload only one; if they are different articles, give one a different title.',
-    ],
-  };
-}
-
-/**
- * The idea's tags split into what the site gets and what the vault keeps.
- * `site`: every tag that is not a `topic/` tag, exactly as written. `topics`:
- * the vault topics the convention's alias list gives for all of them.
- */
-function splitTags(ideaTags) {
-  const site = ideaTags.filter((tag) => !tag.startsWith('topic/'));
-  const keptOff = ideaTags.filter((tag) => tag.startsWith('topic/'));
-  // Read every topic first, so the ones past the limit can be named, not lost silently.
-  const { tags: allTopics, unmapped } = topicTagsOf(ideaTags, Infinity);
-  const topics = allTopics.slice(0, MAX_TAGS.note);
-  const dropped = allTopics.slice(MAX_TAGS.note);
-  const notes = [];
-  if (keptOff.length > 0) {
-    notes.push(
-      `${keptOff.join(', ')} kept off the draft's site tags, because a vault topic is never published ` +
-        `(up to ${MAX_TAGS.note} of the ones on the topic list are in its ${DRAFT_TOPICS_PROPERTY} property); ` +
-        'add a plain site tag to the idea, or on the Drafts page, if the site should have one'
-    );
-  }
-  if (dropped.length > 0) {
-    notes.push(
-      `${dropped.join(', ')} left out of ${DRAFT_TOPICS_PROPERTY}: a note keeps at most ${MAX_TAGS.note} vault topics; ` +
-        'add them by hand if they matter more than the first ones'
-    );
-  }
-  if (unmapped.length > 0) {
-    notes.push(
-      `no vault topic for ${unmapped.join(', ')}: not on the topic list or its aliases (docs/standards/vault-convention.md, "Tags"); ` +
-        'site tags are still given to the site as written'
-    );
-  }
-  return { site, topics, notes };
-}
 
 /**
  * The draft: its front matter, then the note's body. The first seven keys are
