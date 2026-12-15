@@ -93,7 +93,10 @@ before accepting conflicting remote text. Local deletion becomes a remote
 archive; restoration uses a newer version. Vault.process compare-and-write
 refuses edits that changed during the network request.
 
-Website content downloads under `HCW/Site` as references. Editing one creates
+Website content downloads as references: new ones under
+`Reference/<Source>/<YYYY-MM or Undated>/` with plain names (the
+[vault convention](../standards/vault-convention.md)), while references
+downloaded before it stay where they are in `HCW/Site`. Editing one creates
 a recoverable working note; it never edits an article or draft on the site.
 Reference removal is reconciled only after a complete index/reference scan.
 Credentials remain outside the vault, but local notes and sync state are plain

@@ -70,7 +70,8 @@ client registration in the environment's identity inventory.
    the desktop device-code exchange.
 5. Copy connection settings from Second Brain Home, sign in, and enroll only
    sample Markdown notes. Test an offline edit, a rename, concurrent edits,
-   deletion/restore, and a local edit of an `HCW/Site` reference. Confirm
+   deletion/restore, and a local edit of a site reference (new ones are under
+   `Reference/<Source>/<month>`, older ones stay in `HCW/Site`). Confirm
    recovery notes under `HCW/Conflicts` and that published content is unchanged.
 6. Verify the plugin state and Markdown files contain no access/refresh token.
    The encrypted cache is under

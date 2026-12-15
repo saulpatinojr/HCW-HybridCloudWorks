@@ -276,8 +276,9 @@ test("the preview report lists clashes, undated items, unmapped tags and blocker
 // ------------------------------------------------------------ unchanged today
 
 test("enrolled notes and recovery copies keep the paths they have today", () => {
-  // This slice changes no writer. These are the paths engine.js uses now; a
-  // later change to either is its own decision, not a side effect.
+  // These are the paths engine.js uses now; a later change to either is its
+  // own decision, not a side effect. HCW/Site is where references the plugin
+  // wrote before the convention stay pinned (references.test.mjs).
   assert.equal(notePath({ title: "Research", id: "note-1" }), "HCW/Notes/Research--note-1.md");
   assert.equal(
     notePath({ title: "Recovery: Research", id: "copy-1" }, "Conflicts"),

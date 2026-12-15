@@ -235,7 +235,13 @@ with made-up data.
 The plugin records the path of every reference it has written
 (`state.references[id].path` in
 [`references.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/references.js)) and keeps using it.
-The new path rule only applies to a reference the plugin has never written. A
+The new path rule only applies to a reference the plugin has never written,
+and only when the site's answer says it sends the dates the rule needs
+(`referenceFormat` 2 or higher). A reference already written keeps its pinned
+path, and its text keeps the format it was first written in: an `HCW/Site/`
+reference is still updated in place in the old format. A new reference is
+written only where no file exists yet, so a note a person made at that path
+(in any mix of upper and lower case) is never overwritten or taken over. A
 format change is therefore never a rename: existing files move only in the
 later, separately approved clean-up, which reads the preview report
 (`previewReport` in the convention code) first: where each file would go, the
@@ -248,7 +254,7 @@ vault; "shaper" means it decides what goes into a file without writing it.
 
 | Creator | Role | Code or skill | Folder | Identity | Sample | Tests |
 |---|---|---|---|---|---|---|
-| Second Brain references | Writer | [`references.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/references.js), path today from `notePath` in [`notes.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/notes.js), text from `encodeNote` in [`note-format.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/note-format.js), written by [`vault-files.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/vault-files.js) | Today `HCW/Site/<title>--<hcw_id>.md`; new references `Reference/<Source>/<YYYY-MM>/` once the plugin change lands | `hcw_id` (`sourceKey`) | `reference-*.md` | `engine.test.mjs`, `vault-convention.test.mjs` |
+| Second Brain references | Writer | [`references.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/references.js): new references take their path from `referencePath` and their text from `encodeReference`; references already written in `HCW/Site/` keep `notePath` in [`notes.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/notes.js) and `encodeNote` in [`note-format.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/note-format.js); written by [`vault-files.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/vault-files.js) | New references `Reference/<Source>/<YYYY-MM or Undated>/` (from a site sending `referenceFormat` 2 or higher); references already written stay pinned in `HCW/Site/<title>--<hcw_id>.md`, and an older site still gets that path for new ones | `hcw_id` (`sourceKey`) | `reference-*.md` | `references.test.mjs`, `engine.test.mjs`, `vault-convention.test.mjs` |
 | Enrolled notes | Writer | `enroll()` and `apply()` in [`engine.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/engine.js), the picker in [`main.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/main.js) | `HCW/Notes/<title>--<id>.md`, unchanged | `hcw_id` (a random id given at enrolment) | none (unchanged) | `engine.test.mjs`; `vault-convention.test.mjs` pins the path |
 | Recovery copies | Writer | `preserve()` in [`engine.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/engine.js) | `HCW/Conflicts/Recovery- <title>--<id>.md`, unchanged | `hcw_id`, and the original's id in `hcw_links` | none (unchanged) | `engine.test.mjs`; `vault-convention.test.mjs` pins the path |
 | Idea promotion | Writer | [`promote-idea.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/promote-idea.mjs), `planPromotion` in [`idea-notes.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/idea-notes.mjs), folder check in [`promote-paths.mjs`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/scripts/ideas/promote-paths.mjs) | `Drafts/`, today as `blog-<name>.md` | `title` (the Drafts upload makes the draft id from it) | `draft-from-idea.md` | `idea-notes.test.mjs`, `idea-promotion.test.js` |
@@ -306,13 +312,15 @@ flagged rather than quietly changed. These are the ones found:
    `HCW/Site/` as the root for references, which avoids the split but keeps a
    folder name that does not say what it holds. Recommended: `Reference/`, as
    the issue says.
-2. **The plugin must wait for a server that sends `datedAt`.** The server
-   now sends `datedAt` (see "The date each source sends"), and the references
-   route says so with `referenceFormat: 2` beside `protocol: 1`. Until the
-   server deploy that carries it, the live server sends neither. The plugin
-   must not file new references as `Undated` just because the field is
-   missing (they would be pinned there for good), so it keeps the old path
-   until a page of references carries `referenceFormat` 2 or higher.
+2. **The plugin waits for a server that sends `datedAt`.** The server
+   sends `datedAt` (see "The date each source sends"), and the references
+   route says so with `referenceFormat: 2` beside `protocol: 1`. A server
+   older than that sends neither. The plugin must not file new references as
+   `Undated` just because the field is missing (they would be pinned there
+   for good), so it uses the new path only for a page of references that
+   carries `referenceFormat` 2 or higher, and the old `HCW/Site/` path
+   otherwise (`usesConvention` in
+   [`references.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/obsidian-plugin/src/references.js)).
 3. **The `blog-` prefix is not needed by the Drafts upload.** The upload
    (`useMarkdownDrafts.js` sending to `drafts-markdown.js`) only shows the file
    name and reads the text; the draft id comes from the title. `blog-` is
@@ -363,8 +371,9 @@ are the first. The second, the server part, adds `datedAt`, `bodyFormat`,
 dialogue transcripts as Markdown and contract tests for each source (above).
 The others, in order:
 
-- **Plugin:** new references use `referencePath` and `encodeReference`; pinned
-  paths, enrolled notes and recovery copies are shown unchanged.
+- **Plugin** (done, the third pull request): new references use
+  `referencePath` and `encodeReference`; pinned paths, enrolled notes and
+  recovery copies are shown unchanged by `references.test.mjs`.
 - **Scripts and documents:** plain draft names; the idea checker warns on
   hash, date and prefix names and on tags not on the list; the runbook,
   template and `.claude/CLAUDE.md` point here.
