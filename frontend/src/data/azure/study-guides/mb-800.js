@@ -11,7 +11,7 @@
 export default {
   examCode: 'MB-800',
   title:
-    'Study guide for Exam MB-800: Microsoft Dynamics 365 Business Central Functional Consultant',
+    'Study guide for Exam MB-800: Managing Business Solutions with Dynamics 365 Business Central',
   sourceUrl:
     'https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/mb-800',
   areas: [
