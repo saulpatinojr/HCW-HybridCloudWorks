@@ -27,7 +27,7 @@ Set these Terraform inputs through the existing environment configuration:
 | `brain_owner_oid` | The owner's Entra object ID |
 | `brain_owner_tenant_id` | The existing API tenant |
 | `brain_sync_client_id` | Dedicated desktop registration created below |
-| `brain_enabled` | false until the sample pilot |
+| `brain_enabled` | false until the first enrolled notes sync |
 | `brain_ai_enabled` | false until Foundry readiness is checked |
 
 Run `scripts/brain/configure-entra-sync.ps1` with `-ApiAppId`, `-TenantId`, and
@@ -58,19 +58,35 @@ client registration in the environment's identity inventory.
    catches up. The timer resumes an interrupted queued/running checkpoint
    every 15 minutes, and starts a new full rebuild once a day (see
    *Operations and rollback* below).
-4. Use Node.js 26.12 or newer (the plugin's `package.json` `engines` line) to build/test. In `obsidian-plugin`, run
-   `npm ci --ignore-scripts`, `npm test`, and
-   `npm run build`. Copy the contents of `dist` to
-   `.obsidian/plugins/hcw-second-brain` in a separate test vault, then enable
-   the plugin in Obsidian Community plugins. The packaged plugin uses
+4. Use Node.js 26.12 or newer (the plugin's `package.json` `engines` line) to
+   build and test. In `obsidian-plugin`, run `npm ci --ignore-scripts`,
+   `npm test` and `npm run build`. Then back up your vault, and install the
+   plugin in it: copy the contents of `dist` to
+   `.obsidian/plugins/hcw-second-brain` inside the vault, and turn the plugin
+   on under Obsidian's **Settings → Community plugins**. A separate test vault
+   is not needed (owner decision 2026-12-15): the plugin changes only the notes
+   you enroll and the folders it owns (`Reference/`, `HCW/`), and the backup is
+   the way back. In PowerShell, with the vault's path in `HCW_VAULT` (set up in
+   the [idea notes runbook](obsidian-idea-notes.md)), the backup and the copy
+   are:
+
+   ```powershell
+   Compress-Archive -Path "$env:HCW_VAULT\*" -DestinationPath "$env:USERPROFILE\Documents\vault-backup-$(Get-Date -Format yyyy-MM-dd-HHmm).zip"
+   ```
+
+   ```powershell
+   $dest = "$env:HCW_VAULT\.obsidian\plugins\hcw-second-brain"; New-Item -ItemType Directory -Force $dest | Out-Null; Copy-Item dist\* $dest -Recurse -Force; (Get-Content "$dest\manifest.json" | ConvertFrom-Json).version
+   ```
+
+   The second line prints the installed version. The packaged plugin uses
    Obsidian's desktop runtime and needs no separate Node installation.
-   Keep the test vault out of Git.
    Authentication uses Obsidian's native HTTPS transport for Microsoft's
    authority; renderer `fetch` is subject to browser CORS and cannot perform
    the desktop device-code exchange.
-5. Copy connection settings from Second Brain Home, sign in, and enroll only
-   sample Markdown notes. Test an offline edit, a rename, concurrent edits,
-   deletion/restore, and a local edit of a site reference (new ones are under
+5. Copy the connection values from Second Brain Home (its "Connect the
+   Obsidian plugin" section, one Copy button per value), sign in, and enroll
+   two or three notes first. Test an offline edit, a rename, concurrent edits,
+   deletion/restore (on a new note made for the purpose, not one you need), and a local edit of a site reference (new ones are under
    `Reference/<Source>/<month>`, older ones stay in `HCW/Site`). Confirm
    recovery notes under `HCW/Conflicts` and that published content is unchanged.
 6. Verify the plugin state and Markdown files contain no access/refresh token.
@@ -174,8 +190,8 @@ in one window, in order.
 
 ## Enroll the real notes and retire private Publish
 
-Back up the original vault. After the sample pilot passes, install the tested
-plugin there and preview/select the notes to enroll. Never select the whole
+Once the first few notes sync cleanly (steps 5 and 6 above), preview and
+select the rest of the notes to enroll. Never select the whole
 vault implicitly. Existing personal notes stay in their chosen paths; notes
 created in HCW download under `HCW/Notes`.
 

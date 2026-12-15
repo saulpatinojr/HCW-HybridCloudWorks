@@ -41,5 +41,5 @@ await writeFile(
   ),
 );
 console.log(
-  "Built dist/. Copy its contents to .obsidian/plugins/hcw-second-brain/ in a TEST vault first.",
+  "Built dist/. Back up your vault, then copy its contents to .obsidian/plugins/hcw-second-brain/ in it.",
 );
