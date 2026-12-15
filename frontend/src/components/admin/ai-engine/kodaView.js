@@ -149,14 +149,6 @@ export function endpointGroups(endpoints = [], catalogue = []) {
 }
 
 /**
- * The connector form's values, every one non-secret, so the owner can copy
- * them field by field. `secret` is never part of this.
- *
- * @param {{ host: string, url: string }} address
- * @param {number} requestsPerMinute
- * @param {ReturnType<typeof agentWords>} [words]
- */
-/**
  * The values Claude's Add custom connector dialog asks for (ADR 0049): the
  * MCP server URL, the API key sign-in sent in the x-api-key header, and the
  * limit. Nothing secret: the key goes only into the dialog's API key field.
@@ -193,6 +185,14 @@ export function mcpConnectorValues(address, requestsPerMinute, words) {
   ];
 }
 
+/**
+ * The connector form's values, every one non-secret, so the owner can copy
+ * them field by field. `secret` is never part of this.
+ *
+ * @param {{ host: string, url: string }} address
+ * @param {number} requestsPerMinute
+ * @param {ReturnType<typeof agentWords>} [words]
+ */
 export function connectorValues(address, requestsPerMinute, words = KODA_WORDS) {
   return [
     {

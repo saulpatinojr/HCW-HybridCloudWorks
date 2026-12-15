@@ -112,7 +112,15 @@ image, slug and metadata gates.
   tools, the owner sets the cover in the Editor, and `check_readiness` says so.
 - A refusal from the pipeline after the approve step (a gate that read
   differently at publish time) leaves the post Approved with the pipeline's
-  report, as a person's failed publish does.
+  report, as a person's failed publish does. Its date is now, so the
+  15-minute publish timer tries it again by itself; the agent's answer reports
+  the refusal but not that retry, so the owner sees the outcome on the
+  calendar, not in the conversation.
+- `list_calendar` shows every scheduled item, interviews included, with any
+  stored publish error, although an agent can act only on blog posts. This is
+  accepted: the titles are already readable through the drafts switch, and the
+  calendar is the owner's single view of what is due. Narrowing it to blog
+  posts is the change to make if that view should differ for agents.
 
 ## Alternatives considered
 
