@@ -14,12 +14,14 @@
  *     fails when that version leaves the rule.
  *   - lab-host/coder/templates/*: the Coder server runs them with the
  *     Terraform built into its own image, not the lab image's. Read on
- *     2026-12-05 for the pinned Coder (coder_image_tag v2.40.0 in
+ *     2026-12-05 for Coder v2.40.0, and again on 2026-12-15 for the pinned
+ *     Coder (coder_image_tag v2.40.1 in
  *     lab-host/ansible/group_vars/all.yml): its TerraformVersion is 1.17.2 and
  *     it accepts a Terraform from 1.1.0 to 1.17.9
- *     (https://github.com/coder/coder/blob/v2.40.0/provisioner/terraform/install.go),
+ *     (https://github.com/coder/coder/blob/v2.40.1/provisioner/terraform/install.go),
  *     and its image installs 1.17.2
- *     (https://github.com/coder/coder/blob/v2.40.0/scripts/Dockerfile.base).
+ *     (https://github.com/coder/coder/blob/v2.40.1/scripts/Dockerfile.base, which
+ *     since v2.40.1 reads the version from its terraform_SHA256SUMS file).
  *     That is inside the rule, so the templates take it too. A future Coder
  *     that brings Terraform 2.x would be refused by `< 2.0` when the template
  *     is pushed, which is the same check the packs get: someone looks first.
@@ -95,15 +97,16 @@ describe("the lab’s Terraform roots (#1864)", () => {
     },
   );
 
-  // 1.17.2 was read from Coder v2.40.0's own source on 2026-12-05. Coder is
+  // 1.17.2 was read from Coder v2.40.0's own source on 2026-12-05, and from
+  // v2.40.1's (install.go and terraform_SHA256SUMS) on 2026-12-15. Coder is
   // pinned in group_vars, so a Coder upgrade fails here until someone reads
   // the new release's Terraform and updates both lines.
-  it("admits the Terraform the pinned Coder brings (1.17.2 in v2.40.0)", () => {
+  it("admits the Terraform the pinned Coder brings (1.17.2 in v2.40.1)", () => {
     const vars = readFileSync(
       path.join(repo, "lab-host", "ansible", "group_vars", "all.yml"),
       "utf8",
     );
-    expect(/^coder_image_tag:\s*(\S+)\s*$/m.exec(vars)?.[1]).toBe("v2.40.0");
+    expect(/^coder_image_tag:\s*(\S+)\s*$/m.exec(vars)?.[1]).toBe("v2.40.1");
     expect(
       terraformConstraintAdmits(TERRAFORM_REQUIRED_VERSION, "1.17.2"),
     ).toBe(true);
