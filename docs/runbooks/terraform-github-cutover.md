@@ -117,9 +117,13 @@ and
 
 1. **Check that HashiCorp has said what to do.** Read their notice on the
    [HCP status page](https://status.hashicorp.com/) and any email to the
-   account. If they ask for tokens to be replaced, that comes first: delete
-   the old team token in HCP Terraform (Settings → Teams → the team → Team
-   API token), then carry on.
+   account. If they ask for tokens to be replaced, that comes first: make
+   the new token, save it as the `TFC_TOKEN` secret in the repository and
+   in the `terraform-apply` environment, and only then delete the old one
+   in HCP Terraform (today the user token `github-ci-plan-check`, under
+   User settings → Tokens), so no workflow is left holding a dead token.
+   Delete the old one first only if HashiCorp's notice says to revoke it
+   at once. Then carry on.
 2. **This step stops HCP Terraform from changing the state.** Lock the
    workspace: open
    [hcw-azure's settings](https://app.terraform.io/app/hcw/workspaces/hcw-azure/settings/general),
@@ -159,10 +163,12 @@ and
    is on another subscription: run `az account list -o table`, then
    `az account set` to the Management one, and try again.
 
-   **The HCP Terraform token for the copy.** In HCP Terraform open the `hcw`
-   organization's **Settings → Teams**, choose the team that can read both
-   workspaces, select **Team API token** and **Create a team token** (or **Regenerate**, which also switches the old
-   one off). The token is shown once. In GitHub, open
+   **The HCP Terraform token for the copy.** The `hcw` organization has no
+   team tokens, because they need HCP Terraform's Teams feature
+   ([ADR 0005](../decisions/0005-github-terraform-delivery.md)). So make a
+   new user API token with a short expiry: in HCP Terraform open **User
+   settings → Tokens** (<https://app.terraform.io/app/settings/tokens>) and
+   select **Create an API token**. The token is shown once. In GitHub, open
    [terraform-apply](https://github.com/saulpatinojr/HCW-HybridCloudWorks/settings/environments),
    add an environment secret named `TFC_TOKEN` and paste the token into its
    **Value** box. Then replace the repository's own
