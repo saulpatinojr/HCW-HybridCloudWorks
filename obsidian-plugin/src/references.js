@@ -87,7 +87,12 @@ async function refreshReference(engine, item, run) {
   if (isNew && !run.convention) return;
   const path = old?.path || notePath(item, "Site");
   const raw = await engine.files.read(path);
-  if (isNew && (raw === null || !holdsReference(raw, item.id)))
+  // A taken-back file that changed into something else since it was found
+  // (deleted, or replaced by a person's own note) is not written over.
+  const stillHeld = raw !== null && holdsReference(raw, item.id);
+  if (old?.hash === null && !stillHeld)
+    return run.convention ? writeNewReference(engine, item, run) : undefined;
+  if (isNew && !stillHeld)
     return repinReference(engine, item, run, old, raw);
   const encoded = textOf(engine, item, old?.format);
   // A taken-back file (hash unknown) counts as edited when it differs from the new text.
