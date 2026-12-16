@@ -366,13 +366,13 @@ flagged rather than quietly changed. These are the ones found:
 
 1. **References live in `HCW/Site/` today, not `Reference/`.** New references
    will go to `Reference/`; existing ones stay pinned in `HCW/Site/` until the
-   clean-up. From plugin 1.1.2 an `HCW/Site/` copy whose pin was lost (a
-   reinstall, or a vault copied from another computer) is found by the
-   `--<id>.md` end of its name and its `hcw_id`, and kept there, instead of a
-   second copy being written under `Reference/`. For that time there are two places. The other option is to keep
+   clean-up. For that time there are two places. The other option is to keep
    `HCW/Site/` as the root for references, which avoids the split but keeps a
    folder name that does not say what it holds. Recommended: `Reference/`, as
-   the issue says.
+   the issue says. From plugin 1.1.2, a copy whose record in the plugin was
+   lost (a reinstall, or a vault copied from another computer) is found again
+   by its `hcw_id` and kept where it is, instead of a second copy being
+   written.
 2. **The plugin waits for a server that sends `datedAt`.** The server
    sends `datedAt` (see "The date each source sends"), and the references
    route says so with `referenceFormat: 2` beside `protocol: 1`. A server
