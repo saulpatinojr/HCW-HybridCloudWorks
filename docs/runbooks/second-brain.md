@@ -235,6 +235,30 @@ alone does not unpublish upstream copies. Verify both the custom hostname and
 original Publish address no longer serve those notes. Keep the local vault.
 Subscription cancellation is a separate account action.
 
+### A site reference that appears twice
+
+Before plugin 1.1.2, a plugin that had lost its sync record (a reinstall, or
+a vault copied from another computer) could write a second copy of a site
+reference beside the one already in the vault. Both carry the same `hcw_id`,
+and the plugin looks after only one of them: the one named in its record,
+`data.json` in its folder under `.obsidian/plugins`. If you delete the one it
+looks after, the next sync writes it again.
+
+This PowerShell line lists, for each reference that has more than one copy,
+every copy the plugin does **not** look after. It reads the record and each
+copy's `hcw_id`, prints paths only, and changes nothing:
+
+```powershell
+if (-not $env:HCW_VAULT -or -not (Test-Path -LiteralPath "$env:HCW_VAULT\.obsidian\plugins\hcw-second-brain\data.json")) { 'HCW_VAULT does not point at a vault with the plugin.' } else { $pins = (Get-Content -LiteralPath "$env:HCW_VAULT\.obsidian\plugins\hcw-second-brain\data.json" -Raw | ConvertFrom-Json).state.references; $copies = foreach ($dir in 'Reference', 'HCW\Site') { Get-ChildItem -LiteralPath (Join-Path $env:HCW_VAULT $dir) -Recurse -File -Filter *.md -ErrorAction SilentlyContinue | ForEach-Object { $m = Select-String -LiteralPath $_.FullName -Pattern '^hcw_id: "?(ref_[0-9a-f]+)' -List; if ($m) { [pscustomobject]@{ Id = $m.Matches[0].Groups[1].Value; Rel = $_.FullName.Substring($env:HCW_VAULT.TrimEnd('\').Length + 1).Replace('\', '/') } } } }; $copies | Group-Object Id | Where-Object Count -gt 1 | ForEach-Object { $pin = $pins.($_.Name).path; $_.Group | Where-Object { $pin -and $_.Rel -ne $pin } | ForEach-Object { Join-Path $env:HCW_VAULT $_.Rel } } }
+```
+
+No output means there are none. Delete the listed files from inside
+Obsidian. A reference with several copies and no record at all is not
+listed, because there is no way to tell which one to keep; it is settled at
+the next sync with plugin 1.1.2. Where a deleted file goes depends on
+**Settings → Files and links → Deleted files** (Obsidian's own `.trash` folder
+or the system's recycle bin).
+
 ## Operations and rollback
 
 - Home reports indexing status and the last reported completed plugin cycle, pending changes, and conflicts. The plugin

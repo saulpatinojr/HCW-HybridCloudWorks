@@ -1,19 +1,19 @@
 import { hash, notePath } from "./notes.js";
 import {
+  CONVENTION_REFERENCE_FORMAT,
+  holdsReference,
+  inExistingFolders,
+  takenPaths,
+  unpinnedCopy,
+} from "./reference-lookup.js";
+import {
   encodeReference,
   frontMatterOf,
   referencePath,
   sourceLabelOf,
 } from "./vault-convention.js";
 
-// The oldest reference format the site must answer with before a NEW
-// reference is filed under Reference/<Source>/<YYYY-MM or Undated>/. Format 2
-// is the first that sends `datedAt` (the date a thing was made or published)
-// and `bodyFormat`. An older site sends neither, and filing by a missing date
-// would pin every new reference in Undated for good, so against an older site
-// new references keep the old HCW/Site path (docs/standards/vault-convention.md,
-// "Known differences", item 2).
-export const CONVENTION_REFERENCE_FORMAT = 2;
+export { CONVENTION_REFERENCE_FORMAT };
 
 /** True when a page of references comes from a site that sends the dates new paths need. */
 export const usesConvention = (page) =>
@@ -32,55 +32,6 @@ const textOf = (engine, item, format) =>
   format === CONVENTION_REFERENCE_FORMAT
     ? conventionText(item)
     : engine.files.encode({ ...item, type: "reference" }, "");
-
-// Every path already in use, for choosing a new reference's path: each file
-// and folder in the vault, and every path pinned in plugin state (a pinned
-// file the person has deleted still owns its path). Read once per sync and
-// added to as new references are written. referencePath compares them
-// without regard to case.
-function takenPaths(engine, run) {
-  run.taken ||= [
-    ...engine.files.paths(),
-    ...Object.values(engine.state.references).map((e) => e.path),
-    ...Object.values(engine.state.entries).map((e) => e.path),
-  ];
-  return run.taken;
-}
-
-const sameName = (path) => path.normalize("NFC").toLowerCase();
-
-/**
- * `path` with each of its folders spelt the way the vault already spells it.
- * Windows and macOS treat `reference/` and `Reference/` as one folder, so a
- * folder that differs only in case is reused rather than created a second
- * time (Obsidian looks folders up by exact case, and creating the twin would
- * fail and stop the sync). The file name itself is left as chosen.
- */
-export function inExistingFolders(path, taken) {
-  const spelling = new Map();
-  for (const p of taken) if (!spelling.has(sameName(p))) spelling.set(sameName(p), p);
-  const parts = path.split("/");
-  const name = parts.pop();
-  let folder = "";
-  for (const part of parts) {
-    const wanted = folder ? `${folder}/${part}` : part;
-    folder = spelling.get(sameName(wanted)) ?? wanted;
-  }
-  return folder ? `${folder}/${name}` : name;
-}
-
-/**
- * True when `raw` is still a note this plugin wrote for reference `id`: its
- * properties carry that `hcw_id`. A person's own note at the same path does
- * not, so it is never taken for an edited copy and replaced.
- */
-export function holdsReference(raw, id) {
-  const block = String(raw).match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] || "";
-  const line = block.split(/\r?\n/).find((l) => /^hcw_id\s*:/.test(l));
-  if (!line) return false;
-  const value = line.replace(/^hcw_id\s*:\s*/, "").trim().replace(/^(["'])(.*)\1$/, "$2");
-  return value === id;
-}
 
 // A reference the plugin has never written, from a site that sends dates:
 // its path is worked out once by the convention and pinned in state. It is
@@ -124,8 +75,11 @@ async function repinReference(engine, item, run, old, raw) {
 // the note, never the file name. A local edit to the old copy is preserved as
 // a recovery copy before it is replaced.
 async function refreshReference(engine, item, run) {
-  const old = engine.state.references[item.id];
-  if (!old && run.convention) return writeNewReference(engine, item, run);
+  let old = engine.state.references[item.id];
+  if (!old) {
+    old = await unpinnedCopy(engine, item, run);
+    if (!old && run.convention) return writeNewReference(engine, item, run);
+  }
   // A note written in the new format by a newer site is left as it is while
   // the site answers in the old format (a site rolled back): rewriting it
   // without the date would put wrong facts in it. It is still kept.
@@ -133,11 +87,23 @@ async function refreshReference(engine, item, run) {
   if (isNew && !run.convention) return;
   const path = old?.path || notePath(item, "Site");
   const raw = await engine.files.read(path);
-  if (isNew && (raw === null || !holdsReference(raw, item.id)))
+  // A taken-back file that changed into something else since it was found
+  // (deleted, or replaced by a person's own note) is not written over.
+  const stillHeld = raw !== null && holdsReference(raw, item.id);
+  if (old?.hash === null && !stillHeld)
+    return run.convention ? writeNewReference(engine, item, run) : undefined;
+  // With no record and an older site, the old-layout path may already hold a
+  // note that is not this reference: it is left alone, never written over.
+  if (!old && raw !== null && !stillHeld) {
+    run.problems.push("a reference was left out because a note of yours already has its file name");
+    return;
+  }
+  if (isNew && !stillHeld)
     return repinReference(engine, item, run, old, raw);
-  if (old && raw !== null && hash(raw) !== old.hash)
-    await engine.preserve(item, raw, item.id);
   const encoded = textOf(engine, item, old?.format);
+  // A taken-back file (hash unknown) counts as edited when it differs from the new text.
+  const edited = old && raw !== null && (old.hash === null ? raw !== encoded : hash(raw) !== old.hash);
+  if (edited) await engine.preserve(item, raw, item.id);
   if (raw !== encoded) await engine.files.compareAndWrite(path, raw, encoded);
   engine.state.references[item.id] = { ...old, path, hash: hash(encoded) };
 }
