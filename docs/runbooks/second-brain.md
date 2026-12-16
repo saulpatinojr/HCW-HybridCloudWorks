@@ -248,10 +248,9 @@ line lists the `HCW/Site/` copies that have a twin, and changes nothing:
 if (-not $env:HCW_VAULT -or -not (Test-Path -LiteralPath "$env:HCW_VAULT\.obsidian")) { 'HCW_VAULT does not point at your vault.' } else { $ids = Get-ChildItem -LiteralPath "$env:HCW_VAULT\Reference" -Recurse -File -Filter *.md -ErrorAction SilentlyContinue | Select-String -Pattern '^hcw_id: "?(ref_[0-9a-f]+)' -List | ForEach-Object { $_.Matches[0].Groups[1].Value }; Get-ChildItem -LiteralPath "$env:HCW_VAULT\HCW\Site" -File -Filter '*--ref_*.md' -ErrorAction SilentlyContinue | Where-Object { $ids -contains ($_.BaseName -replace '^.*--', '') -and (Select-String -LiteralPath $_.FullName -Pattern '^hcw_id: "?ref_' -Quiet) } | Select-Object -ExpandProperty FullName }
 ```
 
-No output means there are none. Clean these up **before** reinstalling the
-plugin or copying the vault elsewhere: after that, 1.1.2 may take back the
-`HCW/Site/` copy instead, and the `Reference/` one becomes the extra. Delete
-the listed files from inside Obsidian, not the `Reference/` copies, which are
+No output means there are none. If the plugin later loses its record again,
+1.1.2 looks under `Reference/` before `HCW/Site/`, so the `Reference/` copy
+stays the one it looks after. Delete the listed files from inside Obsidian, not the `Reference/` copies, which are
 written again at the next sync. Where a deleted file goes depends on
 **Settings → Files and links → Deleted files** (Obsidian's own `.trash` folder
 or the system's recycle bin).
