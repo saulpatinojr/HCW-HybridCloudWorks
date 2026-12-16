@@ -424,3 +424,25 @@ test("a sync with a skipped reference still finishes, and its status line says s
   assert.equal(f.state.lastError, null);
   assert.match(f.reports.at(-1), /^Synced .*; 1 reference\(s\) skipped: /);
 });
+
+test("an HCW/Site copy that lost its pin is taken back, not written again in the new layout", async () => {
+  const f = fixture();
+  // A copy written by an earlier install whose state is gone, under an older title.
+  const legacy = "HCW/Site/An older title--ref_0001.md";
+  f.put(legacy, "---\nhcw_id: ref_0001\nhcw_type: reference\n---\nOld body\n");
+  const item = ref();
+  await f.sync([item]);
+  assert.equal(f.state.references.ref_0001.path, legacy);
+  assert.equal(f.state.references.ref_0001.format, undefined);
+  assert.ok(![...f.disk.keys()].some((p) => p.startsWith("Reference/")), "no second copy");
+  assert.equal(f.disk.get(legacy), JSON.stringify(item), "updated in place, in its own format");
+});
+
+test("a person's note named like an HCW/Site reference, without its hcw_id, is not taken back", async () => {
+  const f = fixture();
+  const mine = "HCW/Site/My notes--ref_0001.md";
+  f.put(mine, "---\ntitle: mine\n---\nMy own words\n");
+  await f.sync([ref()]);
+  assert.equal(f.disk.get(mine), "---\ntitle: mine\n---\nMy own words\n");
+  assert.equal(f.state.references.ref_0001.path, "Reference/Site content/2026-03/Planning a first hybrid network.md");
+});

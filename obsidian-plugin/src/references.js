@@ -1,4 +1,5 @@
 import { hash, notePath } from "./notes.js";
+import { LEGACY_REFERENCE_FOLDER } from "./vault-convention-data.js";
 import {
   encodeReference,
   frontMatterOf,
@@ -123,9 +124,29 @@ async function repinReference(engine, item, run, old, raw) {
 // path for good: a later title change on the site changes the title inside
 // the note, never the file name. A local edit to the old copy is preserved as
 // a recovery copy before it is replaced.
+// An HCW/Site file this plugin wrote for `item` that no pin in state points
+// at, because the plugin's state was lost or replaced (a reinstall, or a
+// vault copied from another computer). Its name ends in `--<id>.md`, and it is
+// taken back only when its properties still carry that `hcw_id`. Without this,
+// a site that sends dates would write a second copy in the new layout.
+async function unpinnedSiteCopy(engine, item, run) {
+  const prefix = `${LEGACY_REFERENCE_FOLDER}/`.toLowerCase();
+  const suffix = `--${item.id}.md`.toLowerCase();
+  for (const path of takenPaths(engine, run)) {
+    const name = path.toLowerCase();
+    if (!name.startsWith(prefix) || !name.endsWith(suffix)) continue;
+    const raw = await engine.files.read(path);
+    if (raw !== null && holdsReference(raw, item.id)) return { path, hash: hash(raw) };
+  }
+  return null;
+}
+
 async function refreshReference(engine, item, run) {
-  const old = engine.state.references[item.id];
-  if (!old && run.convention) return writeNewReference(engine, item, run);
+  let old = engine.state.references[item.id];
+  if (!old && run.convention) {
+    old = await unpinnedSiteCopy(engine, item, run);
+    if (!old) return writeNewReference(engine, item, run);
+  }
   // A note written in the new format by a newer site is left as it is while
   // the site answers in the old format (a site rolled back): rewriting it
   // without the date would put wrong facts in it. It is still kept.
