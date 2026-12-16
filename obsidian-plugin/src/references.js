@@ -92,6 +92,12 @@ async function refreshReference(engine, item, run) {
   const stillHeld = raw !== null && holdsReference(raw, item.id);
   if (old?.hash === null && !stillHeld)
     return run.convention ? writeNewReference(engine, item, run) : undefined;
+  // With no record and an older site, the old-layout path may already hold a
+  // note that is not this reference: it is left alone, never written over.
+  if (!old && raw !== null && !stillHeld) {
+    run.problems.push("a reference was left out because a note of yours already has its file name");
+    return;
+  }
   if (isNew && !stillHeld)
     return repinReference(engine, item, run, old, raw);
   const encoded = textOf(engine, item, old?.format);

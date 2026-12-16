@@ -473,3 +473,13 @@ test("a person's note named like an HCW/Site reference, without its hcw_id, is n
   assert.equal(f.disk.get(mine), "---\ntitle: mine\n---\nMy own words\n");
   assert.equal(f.state.references.ref_0001.path, "Reference/Site content/2026-03/Planning a first hybrid network.md");
 });
+
+test("against an older site, a note of yours at the reference's old-layout path is never written over", async () => {
+  const f = fixture();
+  const mine = "HCW/Site/Planning a first hybrid network--ref_0001.md";
+  f.put(mine, "My own words");
+  const problems = await f.sync([ref({ datedAt: undefined })], null);
+  assert.equal(f.disk.get(mine), "My own words");
+  assert.equal(f.state.references.ref_0001, undefined);
+  assert.equal(problems.length, 1);
+});
