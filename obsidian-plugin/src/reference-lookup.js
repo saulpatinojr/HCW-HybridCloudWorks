@@ -1,7 +1,7 @@
 // Finding the files the plugin already holds for site references: the
 // paths in use, a folder spelt the way the vault spells it, whether a file is
 // still a given reference, and a copy whose record in the plugin was lost.
-import { hash, notePath } from "./notes.js";
+import { notePath } from "./notes.js";
 import { LEGACY_REFERENCE_FOLDER } from "./vault-convention-data.js";
 import { referencePath, sourceLabelOf } from "./vault-convention.js";
 
