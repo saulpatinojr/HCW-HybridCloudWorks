@@ -37,6 +37,7 @@ function fixture() {
       }
     },
     encode: (item) => JSON.stringify(item),
+    paths: () => [...disk.keys()],
     compareAndWrite: async (p, expected, raw) => {
       assert.equal(disk.get(p) ?? null, expected);
       disk.set(p, raw);

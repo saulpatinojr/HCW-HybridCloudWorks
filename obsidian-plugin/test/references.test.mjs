@@ -425,17 +425,44 @@ test("a sync with a skipped reference still finishes, and its status line says s
   assert.match(f.reports.at(-1), /^Synced .*; 1 reference\(s\) skipped: /);
 });
 
+const recoveryCopies = (f) => [...f.disk.keys()].filter((p) => p.startsWith("HCW/Conflicts/"));
+
 test("an HCW/Site copy that lost its pin is taken back, not written again in the new layout", async () => {
   const f = fixture();
-  // A copy written by an earlier install whose state is gone, under an older title.
+  // Written by an earlier install whose record is gone, under an older title.
   const legacy = "HCW/Site/An older title--ref_0001.md";
-  f.put(legacy, "---\nhcw_id: ref_0001\nhcw_type: reference\n---\nOld body\n");
+  const before = "---\nhcw_id: ref_0001\nhcw_type: reference\n---\nOld body\n";
+  f.put(legacy, before);
   const item = ref();
   await f.sync([item]);
   assert.equal(f.state.references.ref_0001.path, legacy);
   assert.equal(f.state.references.ref_0001.format, undefined);
   assert.ok(![...f.disk.keys()].some((p) => p.startsWith("Reference/")), "no second copy");
   assert.equal(f.disk.get(legacy), JSON.stringify(item), "updated in place, in its own format");
+  // Its hash was unknown, so the text it replaced is kept as a recovery copy.
+  assert.equal(recoveryCopies(f).length, 1);
+});
+
+test("a new-layout copy that lost its pin is taken back, with no second copy and no recovery copy when it matches", async () => {
+  const f = fixture();
+  const item = ref();
+  await f.sync([item]);
+  const pinned = f.state.references.ref_0001.path;
+  f.state.references = {};
+  await f.sync([item]);
+  assert.equal(f.state.references.ref_0001.path, pinned);
+  assert.equal(f.state.references.ref_0001.format, 2);
+  assert.deepEqual([...f.disk.keys()], [pinned]);
+  assert.deepEqual(recoveryCopies(f), []);
+});
+
+test("of two HCW/Site copies for one reference, the one named for today's title is taken back", async () => {
+  const f = fixture();
+  const holder = (id) => `---\nhcw_id: ${id}\n---\nBody\n`;
+  f.put("HCW/Site/An older title--ref_0001.md", holder("ref_0001"));
+  f.put("HCW/Site/Planning a first hybrid network--ref_0001.md", holder("ref_0001"));
+  await f.sync([ref()]);
+  assert.equal(f.state.references.ref_0001.path, "HCW/Site/Planning a first hybrid network--ref_0001.md");
 });
 
 test("a person's note named like an HCW/Site reference, without its hcw_id, is not taken back", async () => {

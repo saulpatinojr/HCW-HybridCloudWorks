@@ -120,32 +120,47 @@ async function repinReference(engine, item, run, old, raw) {
   await writeNewReference(engine, item, run);
 }
 
+// A file this plugin wrote for `item` that no pin in state points at,
+// because the plugin's record was lost or replaced (a reinstall, or a vault
+// copied from another computer). Without this, the next sync would write a
+// second copy. It looks in the month folder the new layout would use, then in
+// HCW/Site (the name for today's title first, then any name ending
+// `--<id>.md`), and takes a file back only when its properties still carry
+// that `hcw_id`, so a person's own note is never taken. Its hash is unknown,
+// so the refresh below cannot tell a local edit from older site text, and
+// keeps a recovery copy of any taken-back file whose text it replaces.
+async function unpinnedCopy(engine, item, run) {
+  const taken = takenPaths(engine, run);
+  const holds = async (path) => {
+    const raw = await engine.files.read(path);
+    return raw !== null && holdsReference(raw, item.id);
+  };
+  if (run.convention && sourceLabelOf(item.source?.container)) {
+    const folder = sameName(referencePath(item).replace(/[^/]*$/, ""));
+    for (const path of taken) {
+      const name = sameName(path);
+      const inFolder = name.startsWith(folder) && !name.slice(folder.length).includes("/");
+      if (inFolder && name.endsWith(".md") && (await holds(path)))
+        return { path, hash: null, format: CONVENTION_REFERENCE_FORMAT };
+    }
+  }
+  const prefix = sameName(`${LEGACY_REFERENCE_FOLDER}/`);
+  const suffix = sameName(`--${item.id}.md`);
+  const named = taken.filter((p) => sameName(p).startsWith(prefix) && sameName(p).endsWith(suffix));
+  for (const path of [notePath(item, "Site"), ...named])
+    if (await holds(path)) return { path, hash: null };
+  return null;
+}
+
 // Write one site reference. A reference already written keeps its pinned
 // path for good: a later title change on the site changes the title inside
 // the note, never the file name. A local edit to the old copy is preserved as
 // a recovery copy before it is replaced.
-// An HCW/Site file this plugin wrote for `item` that no pin in state points
-// at, because the plugin's state was lost or replaced (a reinstall, or a
-// vault copied from another computer). Its name ends in `--<id>.md`, and it is
-// taken back only when its properties still carry that `hcw_id`. Without this,
-// a site that sends dates would write a second copy in the new layout.
-async function unpinnedSiteCopy(engine, item, run) {
-  const prefix = `${LEGACY_REFERENCE_FOLDER}/`.toLowerCase();
-  const suffix = `--${item.id}.md`.toLowerCase();
-  for (const path of takenPaths(engine, run)) {
-    const name = path.toLowerCase();
-    if (!name.startsWith(prefix) || !name.endsWith(suffix)) continue;
-    const raw = await engine.files.read(path);
-    if (raw !== null && holdsReference(raw, item.id)) return { path, hash: hash(raw) };
-  }
-  return null;
-}
-
 async function refreshReference(engine, item, run) {
   let old = engine.state.references[item.id];
-  if (!old && run.convention) {
-    old = await unpinnedSiteCopy(engine, item, run);
-    if (!old) return writeNewReference(engine, item, run);
+  if (!old) {
+    old = await unpinnedCopy(engine, item, run);
+    if (!old && run.convention) return writeNewReference(engine, item, run);
   }
   // A note written in the new format by a newer site is left as it is while
   // the site answers in the old format (a site rolled back): rewriting it
@@ -156,9 +171,10 @@ async function refreshReference(engine, item, run) {
   const raw = await engine.files.read(path);
   if (isNew && (raw === null || !holdsReference(raw, item.id)))
     return repinReference(engine, item, run, old, raw);
-  if (old && raw !== null && hash(raw) !== old.hash)
-    await engine.preserve(item, raw, item.id);
   const encoded = textOf(engine, item, old?.format);
+  // A taken-back file (hash unknown) counts as edited when it differs from the new text.
+  const edited = old && raw !== null && (old.hash === null ? raw !== encoded : hash(raw) !== old.hash);
+  if (edited) await engine.preserve(item, raw, item.id);
   if (raw !== encoded) await engine.files.compareAndWrite(path, raw, encoded);
   engine.state.references[item.id] = { ...old, path, hash: hash(encoded) };
 }
