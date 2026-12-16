@@ -59,19 +59,19 @@ describe('group_vars/all.yml add-on attestation configuration', () => {
         repo: 'saulpatinojr/HCW-MigrateOrchestrator_AddOn',
         // Images built before the 2026-10-24 rename carry the old name in their attestation and are refused.
         refuses: ['saulpatinojr/HCW-AzMigrateOrchestrator_Addon'],
-        tag: 'v0.3.6',
+        tag: 'v0.3.7',
       },
       'network-assessment': {
         repo: 'saulpatinojr/HCW-NetworkEyes_AddOn',
-        tag: 'v0.1.5',
+        tag: 'v0.1.6',
       },
       'cloud-assessment': {
         repo: 'saulpatinojr/HCW-CloudAssessor_AddOn',
-        tag: 'v0.1.5',
+        tag: 'v0.1.6',
       },
       'cloud-crawler': {
         repo: 'saulpatinojr/HCW-CloudCrawler_AddOn',
-        tag: 'v0.3.3',
+        tag: 'v0.3.4',
       },
     };
 
