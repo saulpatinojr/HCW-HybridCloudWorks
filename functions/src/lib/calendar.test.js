@@ -14,7 +14,9 @@ import {
   collectNewsletterIssues,
   collectSocialPosts,
   collectSpeakingEvents,
+  collectorsFor,
   createCalendarHandlers,
+  parseWindow,
   dayBounds,
   toInstant,
 } from './calendar.js';
@@ -387,6 +389,67 @@ describe('collectCalendar', () => {
     });
     expect(content).not.toHaveBeenCalled();
     expect(social).toHaveBeenCalledTimes(1);
+  });
+
+  // The attend collector emits two item kinds (#2228). Every value is made up.
+  const attendItems = [
+    { id: 'attend:e1', kind: 'attend', start: '2026-10-20T00:00:00.000Z' },
+    { id: 'attend:e1:closes', kind: 'attend-deadline', start: '2026-10-05T00:00:00.000Z' },
+  ];
+
+  it('kinds=attend-deadline runs the attend collector and keeps only its deadlines', async () => {
+    const attend = vi.fn(async () => attendItems);
+    const content = vi.fn(async () => []);
+    const { items } = await collectCalendar({
+      store: {},
+      from: FROM,
+      to: TO,
+      collectors: { attend, content },
+      kinds: ['attend-deadline'],
+    });
+    expect(attend).toHaveBeenCalledTimes(1);
+    expect(content).not.toHaveBeenCalled();
+    expect(items.map((i) => i.id)).toEqual(['attend:e1:closes']);
+  });
+
+  it('kinds=attend keeps every item the attend collector emits, deadlines included', async () => {
+    const { items } = await collectCalendar({
+      store: {},
+      from: FROM,
+      to: TO,
+      collectors: { attend: async () => attendItems },
+      kinds: ['attend'],
+    });
+    expect(items.map((i) => i.id)).toEqual(['attend:e1:closes', 'attend:e1']);
+  });
+
+  it('attend deadlines stay owner-only: without the attend collector there are none', async () => {
+    const collectors = collectorsFor(
+      { role: 'editor', user: { oid: 'u1' } },
+      { attend: async () => attendItems, content: async () => [] }
+    );
+    const { items } = await collectCalendar({
+      store: {},
+      from: FROM,
+      to: TO,
+      collectors,
+      kinds: ['attend-deadline'],
+    });
+    expect(items).toEqual([]);
+  });
+});
+
+describe('parseWindow kinds', () => {
+  const query = (kinds) => ({
+    get: (k) => ({ from: FROM.toISOString(), to: TO.toISOString(), kinds })[k] ?? null,
+  });
+
+  it('keeps both kinds the attend collector emits, and drops unknown ones', () => {
+    expect(parseWindow(query('attend-deadline')).kinds).toEqual(['attend-deadline']);
+    expect(parseWindow(query('attend,attend-deadline,nonsense')).kinds).toEqual([
+      'attend',
+      'attend-deadline',
+    ]);
   });
 });
 

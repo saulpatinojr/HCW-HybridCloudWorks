@@ -53,7 +53,27 @@ export const CALENDAR_KINDS = Object.freeze([
   'alert',
   'renewal',
   'attend',
+  'attend-deadline',
 ]);
+
+/**
+ * Item kinds that one collector emits beside its own (#2228): the `attend`
+ * collector also emits `attend-deadline`. Asking for such a kind alone runs
+ * its collector and keeps only the items of that kind.
+ */
+export const KIND_COLLECTOR = Object.freeze({ 'attend-deadline': 'attend' });
+
+/**
+ * The collectors a `kinds` filter runs, each with the item kinds it keeps
+ * (null keeps all of them: the collector's own kind was asked for).
+ */
+function collectorsWanted(collectors, kinds) {
+  return Object.entries(collectors).flatMap(([kind, collect]) => {
+    if (!kinds || kinds.includes(kind)) return [[kind, collect, null]];
+    const extra = kinds.filter((asked) => KIND_COLLECTOR[asked] === kind);
+    return extra.length ? [[kind, collect, extra]] : [];
+  });
+}
 
 /**
  * Sources only some callers may see, with the lowest role that sees them.
@@ -103,16 +123,16 @@ export async function collectCalendar({
   kinds = null,
   log,
 }) {
-  const wanted = Object.entries(collectors).filter(([kind]) => !kinds || kinds.includes(kind));
+  const wanted = collectorsWanted(collectors, kinds);
   const settled = await Promise.allSettled(
     wanted.map(([, collect]) => collect({ store, from, to }))
   );
   const items = [];
   const warnings = [];
   settled.forEach((result, index) => {
-    const [kind] = wanted[index];
+    const [kind, , keep] = wanted[index];
     if (result.status === 'fulfilled') {
-      items.push(...result.value);
+      items.push(...(keep ? result.value.filter((item) => keep.includes(item.kind)) : result.value));
     } else {
       // The collector's code, never its sentence: warnings are in the answer (#945).
       warnings.push(`${kind}: could not be read (${errorCode(result.reason)})`);

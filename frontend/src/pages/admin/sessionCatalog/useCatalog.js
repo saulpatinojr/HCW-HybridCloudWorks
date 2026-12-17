@@ -12,33 +12,16 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getJSON, postJSON, sendJSON } from '@/lib/api';
+import { routeMissing, runWrite, sentence } from '@/lib/adminWrite';
 import { CATALOG_ROUTE, entryRoute } from './catalogModel';
 
 const isNotProvisioned = (error) => error?.code === 'NOT_PROVISIONED';
-/** A 404 from a server that has no catalog routes yet: no refusal code of the API's own. */
-export const routeMissing = (error) => error?.status === 404 && !error?.code;
-const isConflict = (error) => error?.status === 412 || error?.code === 'CONFLICT';
-const sentence = (error, fallback) => error?.message || fallback;
-
-/**
- * Run one write: the page is busy meanwhile and the old messages go. Answers
- * the API's answer, or null when it was refused (a 412 becomes `conflict`).
- */
-async function runWrite(call, fallback, { setBusy, setError, setConflict, setServerMissing }) {
-  setBusy(true);
-  setError(null);
-  setConflict(null);
-  try {
-    return await call();
-  } catch (e) {
-    if (routeMissing(e)) setServerMissing(true);
-    else if (isConflict(e)) setConflict(sentence(e, 'This entry was changed somewhere else.'));
-    else setError(sentence(e, fallback));
-    return null;
-  } finally {
-    setBusy(false);
-  }
-}
+/** The Session Catalog's API answers 412 when another tab saved first. */
+const writeOptions = (fallback) => ({
+  fallback,
+  conflictStatus: 412,
+  conflictMessage: 'This entry was changed somewhere else.',
+});
 
 /** A list answer (or its failure) as the list's state. */
 function applyList(answer, failure, { setItems, setNotProvisioned, setServerMissing, setError }) {
@@ -145,7 +128,7 @@ export function useCatalog({ authReady }) {
   const create = async (catalogId, fields) => {
     const answer = await runWrite(
       () => postJSON(CATALOG_ROUTE, { catalogId, fields }),
-      'The entry could not be saved.',
+      writeOptions('The entry could not be saved.'),
       setters
     );
     if (answer) {
@@ -158,7 +141,7 @@ export function useCatalog({ authReady }) {
   const update = async (fields) => {
     const answer = await runWrite(
       () => sendJSON(entryRoute(current.catalogId), 'PUT', { fields, etag: current.etag }),
-      'The entry could not be saved.',
+      writeOptions('The entry could not be saved.'),
       setters
     );
     if (answer) setCurrent(answer.item);
@@ -169,7 +152,7 @@ export function useCatalog({ authReady }) {
   const remove = async () => {
     const answer = await runWrite(
       () => sendJSON(entryRoute(current.catalogId), 'DELETE', { etag: current.etag }),
-      'The entry could not be deleted.',
+      writeOptions('The entry could not be deleted.'),
       setters
     );
     if (answer) {

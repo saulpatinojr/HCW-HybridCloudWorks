@@ -101,6 +101,33 @@ export const kindMeta = (kind) =>
     Icon: CalendarDays,
   };
 
+const STATUSES = Object.freeze([
+  'scheduled',
+  'published',
+  'sent',
+  'failed',
+  'deadline',
+  'approved',
+  'pending',
+  'declined',
+  'delivered',
+]);
+/** Statuses of the kinds that have their own, offered only where that kind can be shown. */
+const KIND_STATUSES = Object.freeze({
+  // The owner's alerts.
+  alert: ['open', 'snoozed', 'done'],
+  // Events to attend (#2228); `declined` is already in the shared list.
+  attend: ['interested', 'registered', 'attending'],
+});
+
+/** The status filter's choices for a calendar that can show `kinds`. */
+export function statusOptions(kinds = KINDS) {
+  const extra = Object.entries(KIND_STATUSES).flatMap(([kind, statuses]) =>
+    kinds.includes(kind) ? statuses : []
+  );
+  return [...STATUSES, ...extra];
+}
+
 /** How every kind's chip is drawn: grey, whatever the kind. */
 export const KIND_CHIP = 'border-border bg-muted text-foreground';
 

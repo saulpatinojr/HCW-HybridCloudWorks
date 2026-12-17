@@ -9,6 +9,7 @@ import {
   applyFilters,
   itemStatus,
   kindMeta,
+  statusOptions,
 } from '@/components/admin/calendar/calendarModel';
 
 describe('attend items on the Calendar', () => {
@@ -33,5 +34,17 @@ describe('attend items on the Calendar', () => {
     ];
     expect(applyFilters(items, { kinds: ['attend'] }).map((i) => i.id)).toEqual(['attend:1']);
     expect(applyFilters(items, { kinds: ['speaking'] }).map((i) => i.id)).toEqual(['speaking:1']);
+  });
+
+  it('can be filtered by their own statuses where events can be shown', () => {
+    expect(statusOptions(KINDS)).toEqual(
+      expect.arrayContaining(['interested', 'registered', 'attending', 'declined'])
+    );
+    expect(statusOptions(['newsletter', 'content'])).not.toContain('registered');
+    const items = [
+      { id: 'attend:1', kind: 'attend', status: 'registered', start: '2031-05-12T00:00:00.000Z' },
+      { id: 'attend:2', kind: 'attend', status: 'interested', start: '2031-06-02T00:00:00.000Z' },
+    ];
+    expect(applyFilters(items, { status: 'registered' }).map((i) => i.id)).toEqual(['attend:1']);
   });
 });
