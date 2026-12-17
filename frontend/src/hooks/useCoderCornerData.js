@@ -66,7 +66,11 @@ function normalizeItem(doc = {}) {
 export function useCoderCornerData(provider) {
   const normalizedProvider = String(provider || '').toLowerCase();
 
-  const { data: contentRecords, loading: contentLoading } = usePublicData(
+  const {
+    data: contentRecords,
+    loading: contentLoading,
+    error: contentError,
+  } = usePublicData(
     () =>
       fetchPublicContentList({
         type: 'coder_corner',
@@ -81,7 +85,11 @@ export function useCoderCornerData(provider) {
     [contentRecords]
   );
   const shouldLoadLegacy = !contentLoading && contentItems.length === 0;
-  const { data: legacyBlogRecords, loading: blogsLoading } = usePublicData(
+  const {
+    data: legacyBlogRecords,
+    loading: blogsLoading,
+    error: blogsError,
+  } = usePublicData(
     () =>
       fetchPublicContentList({
         type: 'coder_corner',
@@ -103,7 +111,10 @@ export function useCoderCornerData(provider) {
   return {
     items,
     loading: contentLoading || (shouldLoadLegacy && blogsLoading),
-    error: null,
+    // Was always null, so a list that could not be read looked the same as
+    // a list with nothing in it (the blog and framework hooks already
+    // answer this way).
+    error: contentError || blogsError || null,
   };
 }
 

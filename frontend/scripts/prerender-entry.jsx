@@ -79,8 +79,9 @@ const PROVIDER_SECTIONS = [
  * that stops the list going stale again: a hand-maintained list is exactly how
  * a route quietly stops being pre-rendered, and this file already says so.
  *
- * `/templates/*` are submission forms — real public pages with real content,
- * and indexable whether or not anyone wants them to be.
+ * `/templates/*` are submission pages: real public pages, built here so a
+ * visitor who opens one gets a real page, but marked "do not index" and
+ * left out of the sitemap (NOT_IN_SITEMAP in prerender-routes.mjs).
  */
 const STANDALONE_ROUTES = [
   // The cross-provider Learn index and the browser labs page (#681). Not

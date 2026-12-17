@@ -84,6 +84,18 @@ describe('the Code list page with no pieces', () => {
     await waitFor(() => expect(noIndexTag()).not.toBeNull());
   });
 
+  it('does not say so, and can be indexed, when the list could not be read', async () => {
+    codeData.current = { items: [], loading: false, error: new Error('HTTP 500') };
+    inPage(<ProviderCodePage provider="docker" title="Docker Code Patterns" description="d" />);
+
+    await titleIs('Docker Code Patterns | HCW');
+    expect(screen.queryByText(/I have not published/)).toBeNull();
+    expect(screen.getByText('Please try again shortly.')).toBeInTheDocument();
+    // The error's own text is never shown.
+    expect(document.body).not.toHaveTextContent('HTTP 500');
+    expect(noIndexTag()).toBeNull();
+  });
+
   it('does not say so while loading', async () => {
     codeData.current = { items: [], loading: true, error: null };
     inPage(<ProviderCodePage provider="docker" title="Docker Code Patterns" description="d" />);

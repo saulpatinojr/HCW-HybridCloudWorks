@@ -170,3 +170,33 @@ describe('fetchCloudPricing (#613)', () => {
     expect(String(fetchMock.mock.calls[1][0])).toMatch(/region=us-east-1&fresh=\d+$/);
   });
 });
+
+describe('a list read that is answered "not found"', () => {
+  beforeEach(() => {
+    clearPublicGetCache();
+  });
+  afterEach(() => {
+    clearPublicGetCache();
+    vi.unstubAllGlobals();
+  });
+
+  it('is a failed read, not an empty list', async () => {
+    // The list route always exists, so a 404 means the server is restarting.
+    // Read as empty, a page with articles would say nothing is published.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: false, status: 404, json: async () => ({}) }))
+    );
+    await expect(fetchPublicContentList({ type: 'blog', provider: 'azure' })).rejects.toThrow(
+      /could not be read/
+    );
+  });
+
+  it('still answers an empty list when the server says there are no items', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => okJson({ items: [] }))
+    );
+    await expect(fetchPublicContentList({ type: 'blog', provider: 'gcp' })).resolves.toEqual([]);
+  });
+});

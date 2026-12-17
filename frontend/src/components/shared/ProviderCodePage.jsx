@@ -22,7 +22,7 @@ import { PROVIDER_DISPLAY_NAMES } from '@/components/shared/providerNames';
  */
 export default function ProviderCodePage({ provider, title, description }) {
   const navigate = useNavigate();
-  const { items, loading } = useCoderCornerData(provider);
+  const { items, loading, error } = useCoderCornerData(provider);
 
   const categories = [...new Set(items.map((item) => item.category).filter(Boolean))];
 
@@ -33,6 +33,9 @@ export default function ProviderCodePage({ provider, title, description }) {
       items={items}
       itemType="guide"
       loading={loading}
+      // A plain sentence, never the error's own text: the template prints
+      // what it is given.
+      error={error ? 'Please try again shortly.' : null}
       categories={categories}
       icon="code"
       actionLabel="Open Pattern"

@@ -84,6 +84,11 @@ export async function fetchPublicContentPage({ type, provider, limit, offset, so
   if (source) params.set('source', source);
   const qs = params.toString();
   const body = await publicGet(`public/content${qs ? `?${qs}` : ''}`);
+  // The list route always exists, so "not found" (which arrives here as
+  // null) means the server is restarting or mid-deploy, not that the list
+  // is empty. Reading it as empty would tell a visitor, and a search
+  // engine, that nothing is published.
+  if (body === null) throw new Error('The content list could not be read.');
   const items = body?.items || [];
   return { items, total: Number.isInteger(body?.total) ? body.total : null };
 }
