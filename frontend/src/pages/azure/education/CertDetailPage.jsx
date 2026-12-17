@@ -13,6 +13,7 @@ import {
   PrerequisitesCard,
   StatRow,
   TopicGrid,
+  PassRateWithSource,
 } from '@/components/education/CertDetailParts';
 import ListenAndLearn from '@/components/education/ListenAndLearn';
 import EpisodePlaylist from '@/components/education/EpisodePlaylist';
@@ -521,7 +522,7 @@ export default function CertDetailPage() {
                 <StatRow label="Prep Time">{cert.prepTime}</StatRow>
                 {sourcedPassRate(cert) && (
                   <StatRow label="Avg. Pass Rate" valueClass="font-bold text-cyan-400">
-                    {sourcedPassRate(cert).rate}
+                    <PassRateWithSource passRate={sourcedPassRate(cert)} />
                   </StatRow>
                 )}
                 <StatRow label="MS Learn Modules">{cert.modules?.length ?? 0}</StatRow>

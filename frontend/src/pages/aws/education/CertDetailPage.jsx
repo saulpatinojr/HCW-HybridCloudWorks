@@ -14,6 +14,7 @@ import {
   PrerequisitesCard,
   StatRow,
   TopicGrid,
+  PassRateWithSource,
 } from '@/components/education/CertDetailParts';
 import ListenAndLearn from '@/components/education/ListenAndLearn';
 import {
@@ -236,7 +237,7 @@ export default function AWSCertDetailPage() {
                 <StatRow label="Prep Time">{cert.prepTime}</StatRow>
                 {sourcedPassRate(cert) && (
                   <StatRow label="Avg. Pass Rate" valueClass="font-bold text-amber-300">
-                    {sourcedPassRate(cert).rate}
+                    <PassRateWithSource passRate={sourcedPassRate(cert)} />
                   </StatRow>
                 )}
                 {cert.modules.length > 0 && (

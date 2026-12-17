@@ -9,6 +9,7 @@ import { DATA_AS_OF, LEVEL_META, certifications, appliedSkills } from '@/data/az
 import { OfficialLinksSection } from '@/pages/shared/education/EducationSections';
 import { StatusBadge, formatDate } from './azureTimeline';
 import { sourcedPassRate } from '@/lib/certPassRate';
+import { PassRateWithSource } from '@/components/education/CertDetailParts';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -306,7 +307,7 @@ export function FeaturedCertSection({ certs, featuredCert }) {
                   {sourcedPassRate(featuredCert) && (
                     <div className="border-t border-slate-700 pt-6 text-center">
                       <div className="text-3xl font-bold text-cyan-400 mb-2">
-                        {sourcedPassRate(featuredCert).rate}
+                        <PassRateWithSource passRate={sourcedPassRate(featuredCert)} />
                       </div>
                       <div className="text-sm text-foreground">Average Success Rate</div>
                     </div>

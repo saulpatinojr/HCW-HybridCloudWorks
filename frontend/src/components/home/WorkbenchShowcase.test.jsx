@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import WorkbenchShowcase, { DEFAULT_BUILD_FLOOR_USD } from './WorkbenchShowcase';
+import WorkbenchShowcase from './WorkbenchShowcase';
 import { estimateMonthlyBaseline } from '@/lib/landingZone/presets';
 
 function renderShowcase() {
@@ -37,9 +37,8 @@ describe('WorkbenchShowcase (Audit P1-2)', () => {
   it('shows the cost floor the Builder itself works out for its default build, not a typed figure', () => {
     renderShowcase();
     const expected = `$${estimateMonthlyBaseline().totalMonthlyUsd.toLocaleString('en-US')}/mo`;
-    expect(DEFAULT_BUILD_FLOOR_USD).toBeGreaterThan(0);
     expect(screen.getByTestId('workbench-card-landing-zone')).toHaveTextContent(
-      `Default build floor: ${expected}`
+      `Standing cost floor, default build: ${expected}`
     );
   });
 

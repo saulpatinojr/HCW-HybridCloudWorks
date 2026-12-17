@@ -23,7 +23,7 @@ describe('HeroStats and the pass rate', () => {
     );
     expect(screen.getByText('Avg. Pass Rate')).toBeInTheDocument();
     expect(screen.getByText(/71%/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'source' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Source for the pass rate/ })).toHaveAttribute(
       'href',
       'https://example.com/report'
     );

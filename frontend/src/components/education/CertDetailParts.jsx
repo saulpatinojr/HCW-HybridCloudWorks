@@ -55,6 +55,29 @@ export function DetailNotFound({ tone, heading, noun, slug, backTo, backLabel })
 }
 
 /**
+ * A pass rate and the link to the page that states it, the one way every
+ * certification screen draws it. Give it what `sourcedPassRate` answered;
+ * it draws nothing for a figure with no source.
+ */
+export function PassRateWithSource({ passRate }) {
+  if (!passRate) return null;
+  return (
+    <>
+      {passRate.rate}{' '}
+      <a
+        href={passRate.source}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Source for the pass rate (opens in a new tab)"
+        className="inline-block py-1 px-1 underline text-sm font-normal text-foreground"
+      >
+        source
+      </a>
+    </>
+  );
+}
+
+/**
  * Study hours, prep time and the pass rate under the hero's title. The pass
  * rate is shown only when the row records where the figure comes from
  * (lib/certPassRate.js), with a link to that page.
@@ -75,15 +98,7 @@ export function HeroStats({ cert, hoursClass, passRateClass }) {
         <div>
           <div className="text-foreground/60 mb-0.5">Avg. Pass Rate</div>
           <div className={`text-2xl font-bold ${passRateClass}`}>
-            {passRate.rate}{' '}
-            <a
-              href={passRate.source}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline text-xs font-normal"
-            >
-              source
-            </a>
+            <PassRateWithSource passRate={passRate} />
           </div>
         </div>
       )}

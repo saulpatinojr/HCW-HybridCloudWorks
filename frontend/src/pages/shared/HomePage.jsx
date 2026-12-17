@@ -741,7 +741,7 @@ export default function HomePage() {
         </div>
       </NumberedSection>
 
-      {/* Content Grid: Audit P1-3 Editorial Deep-Dives vs. Multi-Cloud Release Wire Split */}
+      {/* Content grid (Audit P1-3): the latest articles beside the Multi-Cloud Release Wire */}
       <NumberedSection
         number={3}
         eyebrow="Editorial & Live Signal"
