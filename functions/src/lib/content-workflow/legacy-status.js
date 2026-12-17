@@ -71,11 +71,32 @@ const FIELDS = [
 
 const WHERE_LABELLED = `IS_STRING(c["${LEGACY_STATUS_FIELD}"]) AND c["${LEGACY_STATUS_FIELD}"] != "${AGREES_WITH_PUBLISHED}"`;
 
-/** One more than the cap is asked for, so "there are more" is known without a second read. */
-export const LEGACY_STATUS_QUERY = `SELECT TOP ${LEGACY_STATUS_CLEANUP_MAX + 1} ${FIELDS} FROM c WHERE ${WHERE_LABELLED} AND ${SQL_PUBLIC_DOCUMENT}`;
+/**
+ * The most labelled rows one call reads before it holds each to the public
+ * rule. SQL_PUBLIC_DOCUMENT is written wide on purpose (it lets through every
+ * piece whose `contentStatus` is a list, which the rule may then refuse), so
+ * the read is wider than the cap: rows the rule refuses cannot use up the
+ * cap's places and hide real ones behind them.
+ */
+export const LEGACY_STATUS_READ_WINDOW = 1000;
 
-/** How many pieces a visitor can open, for the "already clean" count. */
-export const PUBLISHED_COUNT_QUERY = `SELECT VALUE COUNT(1) FROM c WHERE ${SQL_PUBLIC_DOCUMENT}`;
+/** One more than the window is asked for, so a read that was cut short is known without a second read. */
+export const LEGACY_STATUS_QUERY = `SELECT TOP ${LEGACY_STATUS_READ_WINDOW + 1} ${FIELDS} FROM c WHERE ${WHERE_LABELLED} AND ${SQL_PUBLIC_DOCUMENT}`;
+
+/** The most rows read to count the pieces a visitor can open; past it the count is answered as not known. */
+export const PUBLISHED_READ_WINDOW = 5000;
+
+/** Only what the public rule reads of each piece, so the rows are small. */
+const RULE_FIELDS = ['Live', 'Status', 'contentStatus', 'softDeletedAt', 'softDeleteExpiresAt']
+  .map((name) => `c["${name}"]`)
+  .join(', ');
+
+/**
+ * The pieces a visitor may be able to open, for the "already clean" count.
+ * Rows, not a COUNT: the SQL is wider than the rule, so each row is held to
+ * `isPublicDocument` before it is counted.
+ */
+export const PUBLISHED_ROWS_QUERY = `SELECT TOP ${PUBLISHED_READ_WINDOW + 1} ${RULE_FIELDS} FROM c WHERE ${SQL_PUBLIC_DOCUMENT}`;
 
 /**
  * True for a piece a visitor can open whose old `Status` field holds text
@@ -103,25 +124,34 @@ const listed = (doc) => ({
 const asksToApply = (request, body) =>
   body?.apply === true || request.query?.get?.('apply') === 'true';
 
-/** The pieces to clean, at most the cap, and whether more were left for another call. */
+const rowsOf = (answer) => (Array.isArray(answer) ? answer : []);
+
+/**
+ * The pieces to clean, at most the cap, and whether more may be left for
+ * another call: more were found than the cap takes, or the read itself was
+ * cut short at its window, so pieces past it were never looked at.
+ */
 async function readStale(store) {
-  const rows = await store.queryDocs(CONTAINER, LEGACY_STATUS_QUERY, []);
-  const stale = (Array.isArray(rows) ? rows : []).filter(carriesStaleLabel);
+  const rows = rowsOf(await store.queryDocs(CONTAINER, LEGACY_STATUS_QUERY, []));
+  const stale = rows.filter(carriesStaleLabel);
   return {
     pieces: stale.slice(0, LEGACY_STATUS_CLEANUP_MAX),
-    capReached: stale.length > LEGACY_STATUS_CLEANUP_MAX,
+    capReached: stale.length > LEGACY_STATUS_CLEANUP_MAX || rows.length > LEGACY_STATUS_READ_WINDOW,
   };
 }
 
 /**
  * Published pieces that do not carry the stale label: every piece a visitor
- * can open, less the ones found. Null when the cap was reached, because the
- * number found is then not all of them.
+ * can open (by `isPublicDocument`, the same rule the found ones were held
+ * to), less the ones found. Null, meaning not known, when the cap was
+ * reached (the number found is then not all of them) or when the count's own
+ * read was cut short at its window.
  */
 async function countAlreadyClean(store, found, capReached) {
   if (capReached) return null;
-  const [published] = await store.queryDocs(CONTAINER, PUBLISHED_COUNT_QUERY, []);
-  return Math.max(0, (Number(published) || 0) - found);
+  const rows = rowsOf(await store.queryDocs(CONTAINER, PUBLISHED_ROWS_QUERY, []));
+  if (rows.length > PUBLISHED_READ_WINDOW) return null;
+  return Math.max(0, rows.filter(isPublicDocument).length - found);
 }
 
 /**
@@ -177,7 +207,7 @@ async function applyCleanup({ store, now, uuid }, { pieces, user, request }) {
  * says `{ "apply": true }` (or the address ends `?apply=true`).
  *
  * Both answers carry `field`, `cap`, `capReached`, `found`, `alreadyClean`
- * and `items`. The dry run adds nothing and writes nothing. An apply adds
+ * (null when it is not known) and `items`. The dry run adds nothing and writes nothing. An apply adds
  * `changed` and `skipped`, and each item's `outcome`.
  */
 export async function cleanLegacyStatusLabels({ guard, store, now, uuid }, request, context) {

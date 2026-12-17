@@ -13,7 +13,9 @@ import {
   LEGACY_STATUS_CLEANUP_MAX,
   LEGACY_STATUS_CLEANUP_ROLE,
   LEGACY_STATUS_QUERY,
-  PUBLISHED_COUNT_QUERY,
+  LEGACY_STATUS_READ_WINDOW,
+  PUBLISHED_READ_WINDOW,
+  PUBLISHED_ROWS_QUERY,
   REMOVED_VALUE_MAX,
   carriesStaleLabel,
 } from './legacy-status.js';
@@ -45,7 +47,7 @@ const precondition = () => Object.assign(new Error('changed'), { code: 412 });
 
 /**
  * A content container in memory. The query answers what the two queries
- * ask for (the labelled pieces, or the count of public ones), `patchDoc`
+ * ask for (the labelled pieces, or the public ones to count), `patchDoc`
  * honours `ifMatch` and deletes a field sent as `undefined`, as the real
  * store does.
  */
@@ -59,11 +61,11 @@ function memStore(docs) {
     queryDocs: vi.fn(async (container, query) => {
       expect(container).toBe('content');
       const rows = [...content.values()].filter((doc) => isPublic(doc) && !doc.softDeletedAt);
-      if (query === PUBLISHED_COUNT_QUERY) return [rows.length];
+      if (query === PUBLISHED_ROWS_QUERY) return rows.map((doc) => ({ ...doc }));
       expect(query).toBe(LEGACY_STATUS_QUERY);
       return rows
         .filter((doc) => typeof doc.Status === 'string' && doc.Status !== 'Live')
-        .slice(0, LEGACY_STATUS_CLEANUP_MAX + 1)
+        .slice(0, LEGACY_STATUS_READ_WINDOW + 1)
         .map((doc) => ({ ...doc }));
     }),
     patchDoc: vi.fn(async (container, id, updates, options = {}) => {
@@ -284,12 +286,59 @@ describe('cleanLegacyStatusLabels', () => {
   it('holds every row the query returns to the public rule before it writes', async () => {
     const store = fixture();
     // A query that answered too much must still not get a draft or a clean piece changed.
-    store.queryDocs.mockImplementation(async (_container, query) =>
-      query === PUBLISHED_COUNT_QUERY ? [4] : [...store.content.values()].map((doc) => ({ ...doc }))
-    );
+    store.queryDocs.mockImplementation(async () => [...store.content.values()].map((doc) => ({ ...doc })));
     const res = parse(await handlersOver(store).cleanLegacyStatusLabels(makeRequest({ body: { apply: true } }), context));
     expect(res.items.map((item) => item.id)).toEqual(['stale-1', 'stale-2']);
     expect(store.content.get('real-draft').Status).toBe('Draft');
+    // The count is held to the same rule: the draft and the deleted piece are not "already clean".
+    expect(res.alreadyClean).toBe(2);
+  });
+
+  /** A row the wide SQL lets through and the public rule refuses: a list for a status, holding a draft stage. */
+  const listStatusDraft = (id) => piece(id, { contentStatus: ['drafting'] });
+  /** A store whose query answers every row, as the wide SQL would for these. */
+  const wideStore = (docs) => {
+    const store = memStore(docs);
+    store.queryDocs.mockImplementation(async (_container, query) => {
+      const window = query === PUBLISHED_ROWS_QUERY ? PUBLISHED_READ_WINDOW : LEGACY_STATUS_READ_WINDOW;
+      return [...store.content.values()].slice(0, window + 1).map((doc) => ({ ...doc }));
+    });
+    return store;
+  };
+
+  it('does not count or list a piece the query let through and the public rule refuses', async () => {
+    const store = wideStore([listStatusDraft('not-public'), piece('stale'), piece('clean', { Status: undefined })]);
+    const res = parse(await handlersOver(store).cleanLegacyStatusLabels(makeRequest(), context));
+    expect(res.items.map((item) => item.id)).toEqual(['stale']);
+    expect(res).toMatchObject({ found: 1, alreadyClean: 1, capReached: false });
+  });
+
+  it('finds the real pieces behind more refused rows than the cap holds', async () => {
+    const refused = Array.from({ length: LEGACY_STATUS_CLEANUP_MAX + 20 }, (_, i) => listStatusDraft(`refused-${i}`));
+    const store = wideStore([...refused, piece('stale-behind')]);
+    const res = parse(await handlersOver(store).cleanLegacyStatusLabels(makeRequest({ body: { apply: true } }), context));
+    expect(res).toMatchObject({ found: 1, changed: 1, capReached: false, alreadyClean: 0 });
+    expect(store.content.get('stale-behind')).not.toHaveProperty('Status');
+    expect(store.content.get('refused-0').Status).toBe('Draft');
+  });
+
+  it('says more may be left, and gives no count, when the read itself was cut short', async () => {
+    const refused = Array.from({ length: LEGACY_STATUS_READ_WINDOW + 1 }, (_, i) => listStatusDraft(`refused-${i}`));
+    const store = wideStore(refused);
+    const res = parse(await handlersOver(store).cleanLegacyStatusLabels(makeRequest(), context));
+    expect(res).toMatchObject({ found: 0, capReached: true, alreadyClean: null, items: [] });
+  });
+
+  it('gives no count when there are more public pieces than the count reads', async () => {
+    const store = fixture();
+    const realQuery = store.queryDocs.getMockImplementation();
+    store.queryDocs.mockImplementation(async (container, query) =>
+      query === PUBLISHED_ROWS_QUERY
+        ? Array.from({ length: PUBLISHED_READ_WINDOW + 1 }, () => ({ Live: true }))
+        : realQuery(container, query)
+    );
+    const res = parse(await handlersOver(store).cleanLegacyStatusLabels(makeRequest(), context));
+    expect(res).toMatchObject({ found: 2, capReached: false, alreadyClean: null });
   });
 
   it('answers a fixed sentence, and nothing of the error, when a write fails for another reason', async () => {
@@ -325,8 +374,11 @@ describe('cleanLegacyStatusLabels', () => {
     expect(POLICY.some((row) => row.route === 'cleanLegacyStatusLabels')).toBe(false);
   });
 
-  it('reads no body text and asks for one more row than the cap', () => {
-    expect(LEGACY_STATUS_QUERY).toContain(`SELECT TOP ${LEGACY_STATUS_CLEANUP_MAX + 1} `);
+  it('reads no body text and asks for one more row than its window', () => {
+    expect(LEGACY_STATUS_READ_WINDOW).toBeGreaterThan(LEGACY_STATUS_CLEANUP_MAX);
+    expect(LEGACY_STATUS_QUERY).toContain(`SELECT TOP ${LEGACY_STATUS_READ_WINDOW + 1} `);
+    expect(PUBLISHED_ROWS_QUERY).toContain(`SELECT TOP ${PUBLISHED_READ_WINDOW + 1} `);
+    expect(PUBLISHED_ROWS_QUERY).not.toMatch(/SELECT \*|COUNT\(|c\["content"\]|c\["title"\]/);
     expect(LEGACY_STATUS_QUERY).not.toMatch(/SELECT \*|c\["content"\]|c\["Content"\]|blogDraft/);
     expect(LEGACY_STATUS_QUERY).toContain('IS_STRING(c["Status"]) AND c["Status"] != "Live"');
   });
