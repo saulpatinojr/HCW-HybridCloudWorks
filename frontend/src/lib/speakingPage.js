@@ -129,6 +129,15 @@ function readSessions(row) {
     }));
 }
 
+/**
+ * The row's own slides link, which stands in only when the row has no
+ * sessions at all: none listed, and none held back.
+ */
+function ownSlidesUrl(row, sessions) {
+  if (sessions.length > 0 || hasHiddenSession(row)) return null;
+  return httpsUrl(row.presentationUrl);
+}
+
 /** The statuses that make a row a talk a visitor may see. */
 const SHOWN_STATUSES = ['accepted', 'delivered'];
 
@@ -154,9 +163,7 @@ function readTalk(row, today) {
     eventUrl: httpsUrl(row.eventUrl),
     isPast: status === 'delivered' || isPastDate(day, today),
     sessions,
-    // The row's own slides link stands in only when it has no sessions at
-    // all: none listed, and none held back.
-    slidesUrl: sessions.length || hasHiddenSession(row) ? null : httpsUrl(row.presentationUrl),
+    slidesUrl: ownSlidesUrl(row, sessions),
   };
 }
 

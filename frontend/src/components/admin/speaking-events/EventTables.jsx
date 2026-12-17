@@ -68,14 +68,22 @@ function DeleteButton({ docId, editor, label }) {
 const listedSessions = (fd) =>
   (Array.isArray(fd?.sessions) ? fd.sessions : []).filter(sessionIsListed);
 
+/**
+ * A talk's slides link: its own, then the first listed session's. With a
+ * session held back the talk's own link is passed over, because it may be
+ * that session's slides.
+ */
+function slidesOf(fd, listed) {
+  const own = hasHiddenSession(fd) ? null : httpUrl(fd?.presentationUrl);
+  return own || httpUrl(listed[0]?.slidesUrl);
+}
+
 /** Slides and event page, as links, for a delivered session. */
 export function LinksCell({ fd }) {
   // Only http(s) becomes a link: a stored `javascript:` value must not run.
   // Only from sessions a visitor may see (lib/speakingPage.js): what the public pages link.
   const listed = listedSessions(fd);
-  // With a session held back, the talk's own slides link is passed over: it may be that session's.
-  const own = hasHiddenSession(fd) ? null : httpUrl(fd?.presentationUrl);
-  const slides = own || httpUrl(listed[0]?.slidesUrl);
+  const slides = slidesOf(fd, listed);
   const video = httpUrl(listed.find((s) => httpUrl(s.videoUrl))?.videoUrl);
   const event = httpUrl(fd?.eventUrl);
   if (!slides && !event && !video) {
