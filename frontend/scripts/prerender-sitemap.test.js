@@ -21,7 +21,42 @@ import { routes } from './prerender-entry.jsx';
 import config from '../staticwebapp.config.json';
 
 const frontend = join(dirname(fileURLToPath(import.meta.url)), '..');
-const read = (...parts) => readFileSync(join(frontend, ...parts), 'utf8');
+// Every file this test reads, each path written out whole. A guard in
+// scripts/ci-filters.test.mjs works out which files a test reads, so that
+// a change to one of them runs this test in CI; it can follow a path made
+// of fixed pieces, and not one built from a variable.
+const FOOTER = readFileSync(join(frontend, 'src', 'components', 'shared', 'Footer.jsx'), 'utf8');
+const LEGAL_PAGES = {
+  '/privacy-policy': () => readFileSync(join(frontend, 'public', 'privacy-policy.html'), 'utf8'),
+  '/terms-of-service': () =>
+    readFileSync(join(frontend, 'public', 'terms-of-service.html'), 'utf8'),
+};
+const PAGES_LEFT_OUT = {
+  'src/pages/ComingSoonPage.jsx': readFileSync(
+    join(frontend, 'src', 'pages', 'ComingSoonPage.jsx'),
+    'utf8'
+  ),
+  'src/pages/submissions/BlogSubmissionPage.jsx': readFileSync(
+    join(frontend, 'src', 'pages', 'submissions', 'BlogSubmissionPage.jsx'),
+    'utf8'
+  ),
+  'src/pages/submissions/FrameworkSubmissionPage.jsx': readFileSync(
+    join(frontend, 'src', 'pages', 'submissions', 'FrameworkSubmissionPage.jsx'),
+    'utf8'
+  ),
+  'src/pages/submissions/ArchitectureSubmissionPage.jsx': readFileSync(
+    join(frontend, 'src', 'pages', 'submissions', 'ArchitectureSubmissionPage.jsx'),
+    'utf8'
+  ),
+  'src/pages/submissions/CoderCornerSubmissionPage.jsx': readFileSync(
+    join(frontend, 'src', 'pages', 'submissions', 'CoderCornerSubmissionPage.jsx'),
+    'utf8'
+  ),
+  'src/pages/submissions/RosettaStoneSubmissionPage.jsx': readFileSync(
+    join(frontend, 'src', 'pages', 'submissions', 'RosettaStoneSubmissionPage.jsx'),
+    'utf8'
+  ),
+};
 
 describe('isLeftOutOfSitemap', () => {
   it('leaves out the two placeholder tool pages and every /templates page', () => {
@@ -132,12 +167,13 @@ describe('sitemapEntries', () => {
 
 describe('the privacy and terms rows', () => {
   it('use the address the footer links to, and a file stands behind each', () => {
-    const footer = read('src', 'components', 'shared', 'Footer.jsx');
+    // Each row of the sitemap's fixed list has a file here, and no more.
+    expect(Object.keys(LEGAL_PAGES).sort()).toEqual([...FIXED_SITEMAP_ROUTES].sort());
     for (const route of FIXED_SITEMAP_ROUTES) {
-      expect(footer, `the footer does not link ${route}`).toContain(`href="${route}"`);
+      expect(FOOTER, `the footer does not link ${route}`).toContain(`href="${route}"`);
       // The host serves `public/<name>.html` at `/<name>` because the site
       // uses no closing slash.
-      expect(() => read('public', `${route.slice(1)}.html`)).not.toThrow();
+      expect(LEGAL_PAGES[route]).not.toThrow();
     }
     expect(config.trailingSlash).toBe('never');
   });
@@ -168,14 +204,7 @@ describe('the "do not index" tag in a built page', () => {
     expect(head).toMatch(/<meta[^>]*name="robots"[^>]*content="noindex"/);
   });
 
-  it.each([
-    ['src/pages/ComingSoonPage.jsx'],
-    ['src/pages/submissions/BlogSubmissionPage.jsx'],
-    ['src/pages/submissions/FrameworkSubmissionPage.jsx'],
-    ['src/pages/submissions/ArchitectureSubmissionPage.jsx'],
-    ['src/pages/submissions/CoderCornerSubmissionPage.jsx'],
-    ['src/pages/submissions/RosettaStoneSubmissionPage.jsx'],
-  ])('is set by %s, a page the sitemap leaves out', (file) => {
-    expect(read(...file.split('/'))).toContain('<NoIndex />');
+  it.each(Object.keys(PAGES_LEFT_OUT))('is set by %s, a page the sitemap leaves out', (file) => {
+    expect(PAGES_LEFT_OUT[file]).toContain('<NoIndex />');
   });
 });
