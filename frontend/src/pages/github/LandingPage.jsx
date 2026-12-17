@@ -98,15 +98,21 @@ const LEARNING = [
 ];
 
 function CoderCornerPanel() {
-  const { items, loading } = useCoderCornerData('github');
+  const { items, loading, error } = useCoderCornerData('github');
   const visible = items.slice(0, 3);
+  const nothingToShow = !loading && visible.length === 0;
 
   return (
     <div className="flex flex-col gap-3">
       {loading && visible.length === 0 && (
         <p className="text-sm text-slate-500 py-2">Loading community scripts…</p>
       )}
-      {!loading && visible.length === 0 && (
+      {nothingToShow && error && (
+        <p className="text-sm text-slate-500 py-2" role="alert">
+          The code tutorials could not be loaded. Please try again shortly.
+        </p>
+      )}
+      {nothingToShow && !error && (
         <p className="text-sm text-slate-500 py-2">No code tutorials published yet.</p>
       )}
       {visible.length > 0 && (

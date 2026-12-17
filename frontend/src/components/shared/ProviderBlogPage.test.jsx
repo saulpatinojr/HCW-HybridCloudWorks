@@ -95,6 +95,25 @@ describe('ProviderBlogPage with no articles', () => {
     expect(emptyState()).toBeNull();
     expect(noIndexTag()).toBeNull();
   });
+
+  it('says the list could not be loaded, not that a category is empty', () => {
+    blogData.current = { posts: [], loading: false, error: new Error('offline') };
+    renderBlog();
+
+    expect(screen.getByTestId('articles-not-read')).toHaveTextContent(
+      'The articles could not be loaded.'
+    );
+    expect(screen.queryByText('No articles in this category yet.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'View all articles' })).toBeNull();
+  });
+
+  it('still shows the articles it has when a later read fails', () => {
+    blogData.current = { posts: [POST], loading: false, error: new Error('offline') };
+    renderBlog();
+
+    expect(screen.queryByTestId('articles-not-read')).toBeNull();
+    expect(screen.getAllByText('A made-up article').length).toBeGreaterThan(0);
+  });
 });
 
 describe('ProviderBlogPage with articles', () => {

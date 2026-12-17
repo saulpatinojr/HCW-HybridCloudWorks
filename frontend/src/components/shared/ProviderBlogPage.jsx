@@ -401,6 +401,18 @@ function NoArticlesYet({ provider }) {
   );
 }
 
+/** Shown in the grid when the list of articles could not be read. */
+function CouldNotReadArticles() {
+  return (
+    <div className="text-center py-16" role="alert" data-testid="articles-not-read">
+      <p className="text-slate-700 dark:text-slate-400 text-lg">
+        The articles could not be loaded.
+      </p>
+      <p className="text-slate-600 dark:text-slate-400 text-sm mt-2">Please try again shortly.</p>
+    </div>
+  );
+}
+
 // ── Main component ───────────────────────────────────────────────────────────
 
 /**
@@ -467,12 +479,19 @@ export default function ProviderBlogPage({
       : poolPosts.filter((p) => p.classifiedCategory === selectedCategory);
 
   const showGridSkeleton = loading && rawPosts.length === 0;
+  // The read failed and there is nothing to show in its place. Not "no
+  // articles": nobody knows that until the list has been read.
+  const readFailed = Boolean(error) && rawPosts.length === 0;
   const hasGridPosts = gridPosts.length > 0;
   const gridTitle = selectedCategory === 'All' ? 'Latest Articles' : `${selectedCategory} Articles`;
 
   function renderGridContent() {
     if (showGridSkeleton) {
       return <SkeletonGrid />;
+    }
+
+    if (readFailed) {
+      return <CouldNotReadArticles />;
     }
 
     if (hasGridPosts) {

@@ -121,6 +121,21 @@ function clickableCard(card, item, onItemClick) {
   });
 }
 
+// What the grid says when nothing is published at all: the page's own
+// sentence when it gave one, the general one otherwise.
+function NothingPublished({ emptyMessage, itemType }) {
+  return (
+    <div className="text-center py-20">
+      <p className="text-muted-foreground text-lg">
+        {emptyMessage || `No ${itemType}s published yet.`}
+      </p>
+      {!emptyMessage && (
+        <p className="text-muted-foreground text-sm mt-2">Check back soon for updates.</p>
+      )}
+    </div>
+  );
+}
+
 // The grid area: loading, error, the cards, or why there are none.
 function ListingGridState({
   loading,
@@ -164,21 +179,7 @@ function ListingGridState({
     // Nothing published for this provider and type at all (issue #373).
     // The filter message below would invite the reader to clear filters
     // that are not the reason; say the true thing instead.
-    if (emptyMessage) {
-      // The page's own sentence for "nothing here yet", in place of the
-      // general one below.
-      return (
-        <div className="text-center py-20">
-          <p className="text-muted-foreground text-lg">{emptyMessage}</p>
-        </div>
-      );
-    }
-    return (
-      <div className="text-center py-20">
-        <p className="text-muted-foreground text-lg">No {itemType}s published yet.</p>
-        <p className="text-muted-foreground text-sm mt-2">Check back soon for updates.</p>
-      </div>
-    );
+    return <NothingPublished emptyMessage={emptyMessage} itemType={itemType} />;
   }
 
   return (
@@ -227,6 +228,10 @@ export function ContentListingTemplate({
     return matchesSearch && matchesCategory;
   });
 
+  // The list was read, and it holds nothing.
+  const wasRead = !loading && !error;
+  const readAndEmpty = wasRead && items.length === 0;
+
   return (
     <main className="flex-grow pt-28 pb-20 px-4 md:px-8 max-w-[1600px] mx-auto w-full">
       <Helmet>
@@ -235,7 +240,7 @@ export function ContentListingTemplate({
       </Helmet>
       {/* Only once the list has been read: the page as built ahead of time is
           the loading state, and that must stay open to search engines. */}
-      {emptyMessage && !loading && !error && items.length === 0 && <NoIndex />}
+      {emptyMessage && readAndEmpty && <NoIndex />}
 
       {/* Header */}
       <div className="flex items-center gap-4 mb-4">
