@@ -64,8 +64,8 @@ export default function ContactPage() {
   // form the browser's own way: the message would land in the address bar
   // and the page would reload without it.
   function openEmailApp(event) {
-    const {form} = event.currentTarget;
-    const {message} = form.elements;
+    const { form } = event.currentTarget;
+    const { message } = form.elements;
     message.setCustomValidity(message.value.trim() ? '' : 'Please write a message first.');
     if (!form.reportValidity()) return;
     const link = mailLinkFor(readForm(form));
