@@ -36,11 +36,18 @@ echo "== add-on images"
 # are public on Docker Hub, so printing them reveals nothing; it lets a
 # reader check that the pins in lab-host/ansible/group_vars/all.yml are
 # the ones running.
-for c in $(docker ps -a --filter name=hcw-addon- --format '{{.Names}}' 2>/dev/null); do
-  info=$(docker inspect --format '{{.State.Status}}	{{.Config.Image}}' "$c" 2>/dev/null)
-  echo "$c	$info"
-done
+# If docker cannot be asked, say so, so that is never read as "no add-ons".
+if addons=$(docker ps -a --filter name=hcw-addon- --format '{{.Names}}' 2>/dev/null); then
+  [ -n "$addons" ] || echo "no add-on containers"
+  for c in $addons; do
+    info=$(docker inspect --format '{{.State.Status}}	{{.Config.Image}}' "$c" 2>/dev/null) || info="could not be inspected"
+    echo "$c	$info"
+  done
+else
+  echo "docker did not answer"
+fi
 echo "(end of list)"
+# end of the add-on images block
 
 echo "== failed systemd units"
 systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}'
