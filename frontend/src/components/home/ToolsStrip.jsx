@@ -12,8 +12,7 @@ import { ArrowRight } from 'lucide-react';
 import { TOOLS_INDEX_PATH, assessmentTools } from '@/data/tools/toolsIndex';
 
 export const TOOLS_STRIP_HEADING = 'Assessment tools';
-export const TOOLS_STRIP_SUBLINE =
-  'Upload an export, read the findings. Lab editions.';
+export const TOOLS_STRIP_SUBLINE = 'Upload an export, read the findings. Lab editions.';
 
 /** `tools` is the list to show; the default is the site's own, and a test passes its own rows. */
 export default function ToolsStrip({ tools = assessmentTools }) {
