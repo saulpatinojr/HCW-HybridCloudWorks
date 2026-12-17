@@ -25,6 +25,8 @@ import {
   evidenceCountsToward,
   isHandEntered,
   isUnfiled,
+  unfiledReason,
+  UNFILED_MAX,
   readinessPeriod,
   trailingYear,
   importedEvidenceId,
@@ -338,6 +340,10 @@ describe('readiness', () => {
       expect(readinessPeriod(null)).toBeNull();
       expect(readinessPeriod('soon')).toBeNull();
       expect(readinessPeriod(' all ')).toBe('all');
+      expect(readinessPeriod('ALL')).toBe('all');
+      expect(readinessPeriod(' All ')).toBe('all');
+      expect(parsePeriod('ALL')).toBeNull();
+      expect(readinessPeriod('allx')).toBeNull();
       expect(readinessPeriod('2026')).toEqual({ start: '2026-01-01', end: '2026-12-31' });
       // The evidence list reads the same text with parsePeriod, where `all` is no filter.
       expect(parsePeriod('all')).toBeNull();
@@ -2212,11 +2218,12 @@ describe('membership upkeep, and a seed with a waitlist (2026-10-11)', () => {
       });
       for (const row of answer.requirements) expect(row.count, row.id).toBe(0);
       expect(answer.unfiled).toEqual([
-        { id: 'e-audience', title: hand.title, date: hand.date },
-        { id: 'e-hand-2', title: hand.title, date: hand.date },
+        { id: 'e-audience', title: hand.title, date: hand.date, reason: 'none' },
+        { id: 'e-hand-2', title: hand.title, date: hand.date, reason: 'none' },
       ]);
+      expect(answer.unfiledMore).toBe(0);
       expect(answer.explanation).toContain(
-        '2 items entered by hand are not filed under a requirement and count toward none yet.'
+        '2 items entered by hand are not filed under a requirement of this program and count toward none yet.'
       );
     });
 
@@ -2251,6 +2258,70 @@ describe('membership upkeep, and a seed with a waitlist (2026-10-11)', () => {
       const answer = computeReadiness(fourTracks, [row], { today: '2026-10-03' });
       expect(answer.requirements.find((r) => r.id === 'community').count).toBe(1);
       expect(answer.unfiled).toEqual([]);
+    });
+
+    describe('nothing entered by hand is silently dropped', () => {
+      const { requirementId: _named, ...hand } = audience;
+      const at = (id, date, requirementId) => ({ ...hand, id, date, ...(requirementId === undefined ? {} : { requirementId }) });
+      const answerFor = (rows, program = fourTracks) => computeReadiness(program, rows, { today: '2026-10-03' });
+
+      it('lists a row filed under a requirement the program does not have, or one that does not take it, as unknown', () => {
+        const answer = answerFor([
+          at('no-such', '2026-09-03', 'no-such-requirement'),
+          at('wrong-kind', '2026-09-02', 'content'),
+          at('filed', '2026-09-01', 'reach'),
+        ]);
+        for (const row of answer.requirements) expect(row.count, row.id).toBe(row.id === 'reach' ? 1 : 0);
+        expect(answer.unfiled).toEqual([
+          { id: 'no-such', title: hand.title, date: '2026-09-03', reason: 'unknown' },
+          { id: 'wrong-kind', title: hand.title, date: '2026-09-02', reason: 'unknown' },
+        ]);
+        expect(answer.explanation).toContain('2 items entered by hand are not filed under a requirement of this program');
+        expect(unfiledReason(at('x', '2026-09-01', 'reach'), fourTracks.requirements)).toBeNull();
+      });
+
+      it('reads a requirementId of only spaces as none, and one with spaces around it as the name', () => {
+        const answer = answerFor([at('spaces', '2026-09-02', '   '), at('padded', '2026-09-01', ' reach ')]);
+        expect(answer.unfiled).toEqual([{ id: 'spaces', title: hand.title, date: '2026-09-02', reason: 'none' }]);
+        expect(answer.requirements.find((r) => r.id === 'reach').count).toBe(1);
+        expect(isUnfiled(at('spaces', '2026-09-02', '   '))).toBe(true);
+      });
+
+      it('lists the newest hundred, newest first, and counts the rest, with the full total in the explanation', () => {
+        const day = (n) => new Date(Date.UTC(2026, 0, 1 + n)).toISOString().slice(0, 10);
+        const rows = Array.from({ length: UNFILED_MAX + 7 }, (_, n) => at(`h-${String(n).padStart(3, '0')}`, day(n)));
+        const answer = answerFor(rows);
+        expect(answer.unfiled).toHaveLength(UNFILED_MAX);
+        expect(answer.unfiledMore).toBe(7);
+        expect(answer.unfiled[0]).toMatchObject({ id: 'h-106', date: day(106) });
+        expect(answer.unfiled.at(-1)).toMatchObject({ id: 'h-007', date: day(7) });
+        expect(answer.explanation).toContain(`${UNFILED_MAX + 7} items entered by hand are not filed`);
+        // Only the four named things and the word: no other text of the row.
+        expect(Object.keys(answer.unfiled[0])).toEqual(['id', 'title', 'date', 'reason']);
+      });
+
+      it('lists nothing on a program with no requirement that could take a row entered by hand', () => {
+        const talksOnly = {
+          id: 'program-example',
+          requirements: [{ id: 'talks', label: 'Talks', evidenceTypes: ['speaking'], minCount: 1, weight: 1 }],
+        };
+        const general = { ...at('general', '2026-09-01'), programIds: [] };
+        const answer = answerFor([general, { ...general, id: 'named', requirementId: 'no-such' }], talksOnly);
+        expect(answer.unfiled).toEqual([]);
+        expect(answer.unfiledMore).toBe(0);
+        expect(answer.explanation).not.toContain('are not filed');
+        // A requirement that lists no types takes any source, so there the row is listed.
+        const anySource = { id: 'program-example', requirements: [{ id: 'any', label: 'Any', evidenceTypes: [], minCount: 1, weight: 1 }] };
+        expect(answerFor([general], anySource).unfiled.map((row) => [row.id, row.reason])).toEqual([['general', 'none']]);
+      });
+
+      it('lists no row an import made, whatever it names, and nothing for a program scored in credits', () => {
+        const imported = { ...at('imported', '2026-09-01', 'no-such'), sourceId: 'example-file:row-1' };
+        expect(answerFor([imported]).unfiled).toEqual([]);
+        const credits = answerFor([at('h', '2026-09-01', 'no-such')], CREDITS);
+        expect(credits.unfiled).toEqual([]);
+        expect(credits.unfiledMore).toBe(0);
+      });
     });
 
     it('still counts a row from another Page that names no requirement, and never lists it as unfiled', () => {

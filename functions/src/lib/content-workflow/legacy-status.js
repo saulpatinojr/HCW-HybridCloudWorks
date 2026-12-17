@@ -1,5 +1,7 @@
 /**
- * The clean-up for an old label on published pieces.
+ * The clean-up for an old status label on published pieces: it removes any
+ * old text label other than `Live` from a piece that is on the site. `Draft`
+ * is the usual one.
  *
  * Content records carry two ways of saying where a piece is: the newer
  * `contentStatus` and `Live`, which every screen and the public site go by,
@@ -19,6 +21,10 @@
  * changes. Each write carries the version of the record that was read
  * (`ifMatch`), so a piece someone changed in the meantime is skipped and left
  * for the next run, never overwritten. A second run finds nothing to do.
+ *
+ * For each piece the field is removed first and its audit row written
+ * second. If the audit write fails, that piece is changed with no audit row,
+ * the run stops there and the call answers 500; a rerun takes the rest.
  */
 import { isAgentUser } from '../agent-content/agent-keys.js';
 import { isPreconditionFailed } from '../cosmos-precondition.js';
@@ -38,6 +44,9 @@ export const LEGACY_STATUS_CLEANUP_MAX = 200;
 export const LEGACY_STATUS_CLEANUP_ROLE = 'publisher';
 
 export const LEGACY_STATUS_AUDIT_ACTION = 'content_legacy_status_removed';
+
+/** The most characters of the removed label an audit row keeps. */
+export const REMOVED_VALUE_MAX = 100;
 
 const CONTAINER = 'content';
 
@@ -142,7 +151,8 @@ const removalAudit = (uuid, { user, request, doc, nowIso }) =>
     details: {
       contentId: doc.id,
       field: LEGACY_STATUS_FIELD,
-      removedValue: doc[LEGACY_STATUS_FIELD],
+      // Cut short: the old field was never checked, so it could hold anything.
+      removedValue: String(doc[LEGACY_STATUS_FIELD]).slice(0, REMOVED_VALUE_MAX),
     },
     contentId: doc.id,
     contentTitle: null,

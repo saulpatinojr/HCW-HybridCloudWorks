@@ -19,7 +19,7 @@ export const ALL_TIME = 'all';
  */
 export function parsePeriod(text) {
   const value = String(text || '').trim();
-  if (!value || value === ALL_TIME) return null;
+  if (!value || isAllTime(value)) return null;
   if (/^\d{4}$/.test(value)) return { start: `${value}-01-01`, end: `${value}-12-31` };
   const [start, end] = value.split('..').map((part) => toCalendarDate(part));
   if (!start && !end) return null;
@@ -47,7 +47,12 @@ export function trailingYear(today) {
  * computeReadiness reads as the twelve months ending today.
  */
 export function readinessPeriod(text) {
-  return String(text || '').trim() === ALL_TIME ? ALL_TIME : parsePeriod(text);
+  return isAllTime(text) ? ALL_TIME : parsePeriod(text);
+}
+
+/** True for `all` in any letter case, with or without spaces around it (`ALL`, ` All `). */
+function isAllTime(text) {
+  return String(text || '').trim().toLowerCase() === ALL_TIME;
 }
 
 /** True when `day` falls inside `period`; no period means every day, no day means never. */
@@ -99,8 +104,9 @@ export function evidenceCountsToward(item, req, unit = 'items') {
   return named ? named === req.id : !isUnfiled(item, unit);
 }
 
+/** The requirement a row names, without the spaces around it; '' when it names none (only spaces is none). */
 function namedRequirement(item) {
-  return typeof item?.requirementId === 'string' ? item.requirementId : '';
+  return typeof item?.requirementId === 'string' ? item.requirementId.trim() : '';
 }
 
 /**
@@ -120,6 +126,53 @@ function namedRequirement(item) {
  */
 export function isUnfiled(item, unit = 'items') {
   return unit !== 'credits' && isHandEntered(item) && !namedRequirement(item);
+}
+
+/** The most rows the answer's `unfiled` list carries; `unfiledMore` counts the rest. */
+export const UNFILED_MAX = 100;
+
+const acceptsHandEntered = (req) => {
+  const types = Array.isArray(req.evidenceTypes) ? req.evidenceTypes : [];
+  return types.length === 0 || types.includes('manual');
+};
+
+/**
+ * Why a row entered by hand counts toward nothing in this program, or null
+ * when it counts somewhere or is not this list's business:
+ *
+ *   'none'     it names no requirement (isUnfiled);
+ *   'unknown'  it names one it cannot count toward: a requirement this
+ *              program does not have, or one that does not take items
+ *              entered by hand. Without this such a row would count nowhere
+ *              and be shown nowhere.
+ *
+ * Null for a program scored in credits (isUnfiled says why), for a row an
+ * import made, and for a program with no requirement that takes items
+ * entered by hand at all: a general row could never count there, so listing
+ * it on that program would only be noise.
+ */
+export function unfiledReason(item, requirements, unit = 'items') {
+  if (unit === 'credits' || !isHandEntered(item)) return null;
+  const takers = (requirements || []).filter(acceptsHandEntered);
+  if (takers.length === 0) return null;
+  const named = namedRequirement(item);
+  if (!named) return 'none';
+  return takers.some((req) => req.id === named) ? null : 'unknown';
+}
+
+const newestFirst = (a, b) =>
+  String(b.date || '').localeCompare(String(a.date || '')) ||
+  String(a.id || '').localeCompare(String(b.id || ''));
+
+/** The unfiled rows of a program, newest first, at most UNFILED_MAX of them, and how many more there are. */
+function unfiledRows(relevant, requirements, unit) {
+  const all = relevant
+    .map((item) => ({ item, reason: unfiledReason(item, requirements, unit) }))
+    .filter((entry) => entry.reason)
+    .map(({ item, reason }) => ({ id: item.id, title: item.title, date: item.date, reason }))
+    .sort(newestFirst);
+  const unfiled = all.slice(0, UNFILED_MAX);
+  return { unfiled, unfiledMore: all.length - unfiled.length, unfiledTotal: all.length };
 }
 
 /** A row typed into the evidence form: the `manual` source, and no `sourceId` (null, missing or empty). */
@@ -225,8 +278,8 @@ function unfiledWords(howMany) {
   if (howMany === 0) return [];
   return [
     howMany === 1
-      ? '1 item entered by hand is not filed under a requirement and counts toward none yet.'
-      : `${howMany} items entered by hand are not filed under a requirement and count toward none yet.`,
+      ? '1 item entered by hand is not filed under a requirement of this program and counts toward none yet.'
+      : `${howMany} items entered by hand are not filed under a requirement of this program and count toward none yet.`,
   ];
 }
 
@@ -273,15 +326,13 @@ export function computeReadiness(
   const missing = rows
     .filter((row) => !row.met)
     .map((row) => ({ id: row.id, label: row.label, shortfall: row.minCount - row.count }));
-  const unfiled = relevant
-    .filter((item) => isUnfiled(item, unit))
-    .map((item) => ({ id: item.id, title: item.title, date: item.date }));
+  const { unfiled, unfiledMore, unfiledTotal } = unfiledRows(relevant, requirements, unit);
 
   const explanation = [
     `${metRows.length} of ${rows.length} requirements met ${periodWords(scored, rolling)}.`,
     `Score is the weight of met requirements (${metWeight}) over the total weight (${totalWeight}), as a percentage.`,
     verifiedWords(restsOnUnverified, verifiedScore),
-    ...unfiledWords(unfiled.length),
+    ...unfiledWords(unfiledTotal),
     MET_RULE[unit],
     'This is a readiness estimate from your own records. Acceptance is decided by the program against its current published criteria, which this page does not promise.',
   ].join(' ');
@@ -297,6 +348,7 @@ export function computeReadiness(
     explanation,
     missing,
     unfiled,
+    unfiledMore,
     expiring: expiringSoon(relevant, { rolling }),
   };
 }

@@ -58,6 +58,8 @@ export {
   evidenceRelevant,
   isHandEntered,
   isUnfiled,
+  unfiledReason,
+  UNFILED_MAX,
   parsePeriod,
   readinessPeriod,
   readinessUnit,

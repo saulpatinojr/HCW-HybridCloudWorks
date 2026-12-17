@@ -14,6 +14,7 @@ import {
   LEGACY_STATUS_CLEANUP_ROLE,
   LEGACY_STATUS_QUERY,
   PUBLISHED_COUNT_QUERY,
+  REMOVED_VALUE_MAX,
   carriesStaleLabel,
 } from './legacy-status.js';
 
@@ -193,6 +194,30 @@ describe('cleanLegacyStatusLabels', () => {
     });
     expect(JSON.stringify(store.audit)).not.toContain('Title of');
     expect(JSON.stringify(store.audit)).not.toContain('Capital Title');
+  });
+
+  it('keeps at most 100 characters of the removed label in the audit row', async () => {
+    const long = 'x'.repeat(REMOVED_VALUE_MAX + 50);
+    const store = memStore([piece('long-label', { Status: long })]);
+    const res = await handlersOver(store).cleanLegacyStatusLabels(makeRequest({ body: { apply: true } }), context);
+    expect(parse(res)).toMatchObject({ changed: 1 });
+    expect(store.audit[0].details.removedValue).toBe('x'.repeat(REMOVED_VALUE_MAX));
+    expect('Status' in store.content.get('long-label')).toBe(false);
+  });
+
+  it('answers 500 when the audit write fails after the field was removed, and a rerun takes the rest', async () => {
+    const store = fixture();
+    store.upsertDoc.mockRejectedValueOnce(Object.assign(new Error('audit down'), { code: 503 }));
+    const h = handlersOver(store);
+    const res = await h.cleanLegacyStatusLabels(makeRequest({ body: { apply: true } }), context);
+    expect(res.status).toBe(500);
+    // The first piece is changed with no audit row; the second was not reached.
+    expect('Status' in store.content.get('stale-1')).toBe(false);
+    expect(store.content.get('stale-2').Status).toBe('Archived');
+    expect(store.audit).toEqual([]);
+    const again = parse(await h.cleanLegacyStatusLabels(makeRequest({ body: { apply: true } }), context));
+    expect(again).toMatchObject({ found: 1, changed: 1 });
+    expect(store.audit.map((row) => row.contentId)).toEqual(['stale-2']);
   });
 
   it('takes `?apply=true` on the address as the same word', async () => {
