@@ -162,6 +162,8 @@ export function sanitizeSpeakerEvent(doc) {
   // flag, and it matches how sanitizeCertification treats the same field.
   if (display !== true || hidden) return null;
 
+  const storedSessions = getFirst(doc, ['sessions']);
+
   return compactObject({
     id: doc.id,
     name: getFirst(doc, ['name', 'Name', 'title', 'Title']),
@@ -170,7 +172,11 @@ export function sanitizeSpeakerEvent(doc) {
     location_coords: serializeValue(getFirst(doc, ['location_coords', 'locationCoords'])),
     description: getFirst(doc, ['description', 'Description']),
     eventUrl: getFirst(doc, ['eventUrl', 'event_url', 'website', 'Website']),
-    presentationUrl: getFirst(doc, ['presentationUrl', 'presentation_url']),
+    // The talk's own slides link is left out when one of its sessions was
+    // withheld (withheldASession says why).
+    presentationUrl: withheldASession(storedSessions)
+      ? undefined
+      : getFirst(doc, ['presentationUrl', 'presentation_url']),
     image: sanitizeImageValue(getFirst(doc, ['image', 'Image'])),
     eventImageUrl: sanitizeImageValue(getFirst(doc, ['eventImageUrl', 'event_image_url'])),
     // The image-mirror trigger's copies (private blob, served through the
@@ -180,7 +186,7 @@ export function sanitizeSpeakerEvent(doc) {
     // The hub's status and sessions (ADR 0033 §4): a delivered session's
     // slides and recording are what the public page links.
     status: getFirst(doc, ['status']),
-    sessions: sanitizeSessions(getFirst(doc, ['sessions'])),
+    sessions: sanitizeSessions(storedSessions),
     // The join key the widget matches Sessionize entries on. Not sensitive —
     // Sessionize ids are public — and omitting it would break the merge.
     sessionizeId,
@@ -195,6 +201,23 @@ export function sanitizeSpeakerEvent(doc) {
  */
 export function heldBackByStatus(doc) {
   return getFirst(doc, ['display', 'Display']) === true && !isPublicTalk({ status: getFirst(doc, ['status']) });
+}
+
+/**
+ * True when at least one session of the talk that has a title is kept out
+ * of the public list by its own status (idea, proposed or declined).
+ *
+ * The talk is then published without its own slides link. The public page
+ * shows that link only as a stand-in when a talk lists no sessions, and it
+ * may be the slides of the very session being withheld. Once that session
+ * is gone from the list, a reader can no longer tell one was held back, so
+ * the link has to go with it.
+ */
+function withheldASession(sessions) {
+  return (
+    Array.isArray(sessions) &&
+    sessions.some((s) => s && typeof s === 'object' && s.title && !isPublicSession(s))
+  );
 }
 
 function sanitizeSessions(value) {

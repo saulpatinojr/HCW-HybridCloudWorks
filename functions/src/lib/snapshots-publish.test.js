@@ -203,6 +203,45 @@ describe('sanitizeSpeakerEvent', () => {
     expect(JSON.stringify(none)).not.toContain('Hidden');
   });
 
+  describe('the talk’s own slides link, when a session is withheld', () => {
+    it.each(['idea', 'proposed', 'declined'])(
+      'is left out when one session is withheld (%s) and another is published',
+      (status) => {
+        const out = sanitizeSpeakerEvent(
+          full({ sessions: [{ title: 'Hidden session', status }, { title: 'Shown session', slidesUrl: 'https://shown.test' }] })
+        );
+        expect(out.sessions).toEqual([{ title: 'Shown session', slidesUrl: 'https://shown.test' }]);
+        // Left out, not written as null, like any other value the talk does not have.
+        expect('presentationUrl' in out).toBe(false);
+        expect(JSON.stringify(out)).not.toContain('slides.test');
+        // Nothing else about the talk changes.
+        expect(out).toMatchObject({ name: 'A Conference Talk', eventUrl: 'https://conf.test', display: true });
+      }
+    );
+
+    it('is left out when the talk’s only session is withheld', () => {
+      const out = sanitizeSpeakerEvent(full({ sessions: [{ title: 'Hidden session', status: 'proposed' }] }));
+      expect(out.sessions).toBeUndefined();
+      expect('presentationUrl' in out).toBe(false);
+      expect(JSON.stringify(out)).not.toContain('slides.test');
+    });
+
+    it('is kept for a talk with no sessions, and for one whose sessions are all published', () => {
+      expect(sanitizeSpeakerEvent(full()).presentationUrl).toBe('https://slides.test');
+      expect(sanitizeSpeakerEvent(full({ sessions: [] })).presentationUrl).toBe('https://slides.test');
+      expect(
+        sanitizeSpeakerEvent(
+          full({ sessions: [{ title: 'One', status: 'delivered' }, { title: 'Two' }, { title: 'Three', status: 'accepted' }] })
+        ).presentationUrl
+      ).toBe('https://slides.test');
+    });
+
+    it('is kept when the only marked session has no title, since that session was never going to be listed', () => {
+      const out = sanitizeSpeakerEvent(full({ sessions: [{ abstract: 'no title', status: 'idea' }] }));
+      expect(out.presentationUrl).toBe('https://slides.test');
+    });
+  });
+
   describe('a talk ticked for display but marked idea, proposed or declined', () => {
     const secrets = (out) => {
       const text = JSON.stringify(out ?? null);
