@@ -109,8 +109,8 @@ export function sessionIsListed(session) {
  * own slides link is not shown either: it stands in for the sessions' links,
  * and it may be the slides of the session that is held back.
  */
-function hasHiddenSession(row) {
-  if (!Array.isArray(row.sessions)) return false;
+export function hasHiddenSession(row) {
+  if (!Array.isArray(row?.sessions)) return false;
   return row.sessions.some(
     (session) =>
       session && typeof session === 'object' && text(session.title) && !sessionIsListed(session)

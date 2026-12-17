@@ -118,6 +118,25 @@ describe('the slides link a talk borrows from its sessions', () => {
     expect(mergeStoredRow({ id: 7 }, { sessions: [sessions[0]] }).presentationUrl).toBeNull();
   });
 
+  it("passes over the talk's own slides link when a session is held back", () => {
+    const own = 'https://slides/own';
+    // It may be the held-back session's slides, so it is not used; a listed session's is.
+    expect(normalizeEvent({ id: 'r', presentationUrl: own, sessions }).presentationUrl).toBe(
+      'https://slides/shown'
+    );
+    expect(
+      normalizeEvent({ id: 'r', presentationUrl: own, sessions: [sessions[0]] }).presentationUrl
+    ).toBeNull();
+    // The stored row the widget merges with the schedule feed has been through the same rule.
+    const stored = normalizeEvent({ id: 'r', presentationUrl: own, sessions: [sessions[0]] });
+    expect(mergeStoredRow({ id: 7, name: 'Seven' }, stored).presentationUrl).toBeNull();
+    // With no session held back, the talk's own link is used as before.
+    expect(
+      normalizeEvent({ id: 'r', presentationUrl: own, sessions: [sessions[1]] }).presentationUrl
+    ).toBe(own);
+    expect(normalizeEvent({ id: 'r', presentationUrl: own }).presentationUrl).toBe(own);
+  });
+
   it('is the first session’s when no session carries a status, as before', () => {
     expect(
       normalizeEvent({ id: 'r', sessions: [{ slidesUrl: 'https://slides/a' }, {}] }).presentationUrl

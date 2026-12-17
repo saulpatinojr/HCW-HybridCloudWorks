@@ -25,7 +25,7 @@ import {
   matchStoredRow,
   parseDateValue,
 } from '@/lib/speakingEvents';
-import { sessionIsListed } from '@/lib/speakingPage';
+import { hasHiddenSession, sessionIsListed } from '@/lib/speakingPage';
 
 // ── Coordinates ──────────────────────────────────────────────────────────────
 
@@ -165,6 +165,13 @@ const externalImageOf = (imageRaw) =>
 const firstSlides = (sessions) =>
   (Array.isArray(sessions) ? sessions.find(sessionIsListed)?.slidesUrl : null) || null;
 
+/**
+ * The talk's slides link a visitor may follow: the talk's own, then the first
+ * listed session's. With any session held back the talk's own link is passed
+ * over, because it may be that session's slides (the Speaking page's rule).
+ */
+const talkSlides = (own, row) => (hasHiddenSession(row) ? null : own) || firstSlides(row?.sessions);
+
 /** One snapshot row as the widget reads it, whichever spelling the row was written with. */
 export function normalizeEvent(raw) {
   const row = normalizeObjectKeys(raw);
@@ -178,7 +185,7 @@ export function normalizeEvent(raw) {
     location: pick(row, ['location', 'locationLabel']),
     location_coords: pick(row, ['locationCoords', 'coords', 'coordinates']),
     eventUrl: pick(row, ['eventUrl']),
-    presentationUrl: pick(row, ['presentationUrl']) || firstSlides(row.sessions) || null,
+    presentationUrl: talkSlides(pick(row, ['presentationUrl']), row),
     image: storedImageOf(pick(row, ['images', 'Images'])),
     eventImageUrl:
       externalImageOf(pick(row, ['eventImageUrl', 'imageUrl', 'eventImageURL'])) || null,
@@ -209,7 +216,7 @@ export function mergeStoredRow(sessionizeEvent, storedRow) {
     location_coords: storedRow.location_coords || null,
     description: first(storedRow.description, sessionizeEvent.description),
     eventUrl: storedRow.eventUrl || eventSite(sessionizeEvent),
-    presentationUrl: first(storedRow.presentationUrl, firstSlides(storedRow.sessions)),
+    presentationUrl: talkSlides(storedRow.presentationUrl, storedRow),
     image: storedRow.image || null,
     eventImageUrl: storedRow.eventImageUrl || null,
     isManualEntry: false,

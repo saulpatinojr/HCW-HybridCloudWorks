@@ -171,4 +171,13 @@ describe('the links a stored talk shows in the tables', () => {
     render(<LinksCell fd={{ sessions: [hidden] }} />);
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
+
+  it("pass over the talk's own slides link when a session is held back", () => {
+    const own = 'https://example.com/own-slides';
+    const { unmount } = render(<LinksCell fd={{ presentationUrl: own, sessions: [hidden] }} />);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    unmount();
+    render(<LinksCell fd={{ presentationUrl: own, sessions: [shown] }} />);
+    expect(screen.getByRole('link', { name: /Slides/ })).toHaveAttribute('href', own);
+  });
 });
