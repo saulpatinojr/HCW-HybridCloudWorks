@@ -17,6 +17,12 @@ describe('LabPreflightCard (Audit P2-2)', () => {
     expect(trustPills).toHaveTextContent('Zero Cloud Account Required');
   });
 
+  it('labels the terminal as example output, not as a running sandbox', () => {
+    render(<LabPreflightCard />);
+    expect(screen.getByText('EXAMPLE OUTPUT')).toBeInTheDocument();
+    expect(screen.queryByText(/SANDBOX READY/i)).not.toBeInTheDocument();
+  });
+
   it('renders pre-installed toolchains with commands and roles', () => {
     render(<LabPreflightCard />);
     for (const tool of PREFLIGHT_TOOLS) {

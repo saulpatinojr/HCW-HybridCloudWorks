@@ -5,12 +5,15 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { sourcedPassRate } from './certPassRate';
 import { certifications as awsCertifications } from '@/data/aws/certifications';
 import { certifications as azureCertifications } from '@/data/azure/certifications';
 
-const SRC = path.resolve(__dirname, '..');
+// This file's own folder, the way the other tests that read source files find it.
+const here = path.dirname(fileURLToPath(import.meta.url));
+const SRC = path.resolve(here, '..');
 
 /** Every .jsx file under src/ that is not a test. */
 function screens(dir = SRC, out = []) {
