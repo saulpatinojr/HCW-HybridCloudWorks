@@ -17,7 +17,7 @@ import {
   buildStatusUpdateData,
 } from "./content-status.js";
 import { isPreconditionFailed } from "../cosmos-precondition.js";
-import { copiedSourceSignsOf } from "./content-quality.js";
+import { copiedSourceSignsOf } from "./copied-source-document.js";
 import { describeCopiedSourceSign } from "./copied-source.js";
 
 /** The roles that may make content live; editors stop at the review workflow. */

@@ -24,7 +24,8 @@ import {
   getContractBody,
   getMissingContractFields,
 } from './publish-contracts.js';
-import { describeCopiedSourceSign, findCopiedSourceSignsIn } from './copied-source.js';
+import { describeCopiedSourceSign } from './copied-source.js';
+import { PRIMARY_BODY_FIELDS, copiedSourceSignsOf } from './copied-source-document.js';
 
 export const MIN_ARTICLE_WORDS_FOR_PUBLISH = 650;
 export const MIN_CONTENT_QUALITY_SCORE = 82;
@@ -100,9 +101,6 @@ export function normalizeContentBodyFields(data = {}) {
 /** The first value that is set (truthy), as trimmed text; '' when none is. */
 const firstText = (...values) => String(values.find(Boolean) || '').trim();
 
-/** The fields a piece's main text may be in, in the order it is read. */
-const PRIMARY_BODY_FIELDS = Object.freeze(['postContent', 'blogDraft', 'content', 'Content']);
-
 export function getPrimaryContentBody(data = {}) {
   return firstText(...PRIMARY_BODY_FIELDS.map((field) => data[field]));
 }
@@ -152,27 +150,6 @@ export function computeContentQualityScore({
   if (critique?.specificityScore <= 3) score -= 18;
   if (critique?.verdict === 'revise') score -= 12;
   return Math.max(0, Math.min(100, Math.round(score)));
-}
-
-/**
- * The copied-page signs (copied-source.js) in a document, as `{ kind, detail }`
- * rows. Every field that can hold the piece's text is read, not only the one
- * the word count uses: six live pieces showed a short summary while a later
- * field held the copied page.
- *
- * @param {object} data the content document
- * @param {object} [contract] its publish contract; worked out from the document when not given
- */
-export function copiedSourceSignsOf(data = {}, contract = null) {
-  const used =
-    contract || getPublishContract(data.publishTarget || data.type || data.contentType);
-  // An interview keeps its text in its questions and answers, which no body
-  // field holds until the publish step joins them.
-  const qa = Array.isArray(data.qa) ? data.qa.flatMap((item) => [item?.q, item?.a]) : [];
-  return findCopiedSourceSignsIn([
-    ...[...used.bodyFields, ...PRIMARY_BODY_FIELDS].map((field) => data[field]),
-    ...qa,
-  ]);
 }
 
 export function buildContentQualityReport(data = {}, critique = null, publishTarget = null) {
