@@ -139,6 +139,7 @@ export const CALENDAR_FIELDS = Object.freeze([
   'startDate',
   'endDate',
   'city',
+  'color',
   'status',
   'keyDates',
   'priceWindows',
@@ -233,22 +234,22 @@ export async function deleteEventDoc(store, id, etag) {
 }
 
 /**
- * Apply `change` to an event's trip items and write the event back under the
- * ETag it was read at, reading again after a lost race.
- *
- * `change(tripItems)` returns `{ tripItems, result }` and must be pure: it
- * runs again on a fresh read. A change that refuses throws an AuthoredError,
- * which leaves the document alone.
+ * Apply `change` to an event document and write it back under the ETag it
+ * was read at, reading again after a lost race. `change(doc)` gets the stored
+ * document (without Cosmos's own fields) and returns `{ doc, result }`; it
+ * must be pure, because it runs again on a fresh read. The span and
+ * `updatedAt` are written for it.
  *
  * @returns {Promise<{ doc: object, result: unknown }>}
  */
-export async function changeTripItems(store, id, change, { now = () => new Date() } = {}) {
+export async function changeEvent(store, id, change, { now = () => new Date() } = {}) {
   for (let attempt = 1; attempt <= WRITE_ATTEMPTS; attempt += 1) {
     const current = await readEventDoc(store, id);
     if (!current) throw new EventNotFoundError();
-    const { tripItems, result } = change(Array.isArray(current.tripItems) ? current.tripItems : []);
     const { _etag, _rid, _self, _attachments, _ts, ...kept } = current;
-    const next = { ...kept, tripItems, ...eventSpan(kept, tripItems), updatedAt: now().toISOString() };
+    const { doc: changed, result } = change(kept);
+    const tripItems = Array.isArray(changed.tripItems) ? changed.tripItems : [];
+    const next = { ...changed, ...eventSpan(changed, tripItems), updatedAt: now().toISOString() };
     try {
       const stored = await store.replaceDocIfMatch(
         CONTAINER,
@@ -262,4 +263,37 @@ export async function changeTripItems(store, id, change, { now = () => new Date(
     }
   }
   throw new EventConflictError();
+}
+
+const TALK_QUERY =
+  'SELECT TOP 20 * FROM c WHERE c.configScope = @scope AND c.docType = @type AND EXISTS(SELECT VALUE t FROM t IN c.talks WHERE t.id = @talk)';
+
+/** The events that list a talk on Speaking among their talks (at most 20). */
+export async function listEventsForTalk(store, talkId) {
+  const rows = await store.queryDocs(CONTAINER, TALK_QUERY, [...SCOPE_PARAMS(), { name: '@talk', value: talkId }], {
+    partitionKey: ADMIN_CONFIG_PARTITION,
+  });
+  return (Array.isArray(rows) ? rows : []).filter(isEventRow);
+}
+
+/**
+ * Apply `change` to an event's trip items and write the event back under the
+ * ETag it was read at, reading again after a lost race.
+ *
+ * `change(tripItems)` returns `{ tripItems, result }` and must be pure: it
+ * runs again on a fresh read. A change that refuses throws an AuthoredError,
+ * which leaves the document alone.
+ *
+ * @returns {Promise<{ doc: object, result: unknown }>}
+ */
+export async function changeTripItems(store, id, change, options = {}) {
+  return changeEvent(
+    store,
+    id,
+    (doc) => {
+      const { tripItems, result } = change(Array.isArray(doc.tripItems) ? doc.tripItems : []);
+      return { doc: { ...doc, tripItems }, result };
+    },
+    options
+  );
 }

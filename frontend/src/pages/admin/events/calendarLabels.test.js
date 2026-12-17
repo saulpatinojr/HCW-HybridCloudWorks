@@ -3,7 +3,10 @@
  * an icon of their own, never mistaken for a talk ("Speaking"), and their
  * statuses read in plain words. Every value is made up.
  */
+import React from 'react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import CalendarItemChip, { colorEdge } from '@/components/admin/calendar/CalendarItemChip';
 import {
   KINDS,
   applyFilters,
@@ -21,7 +24,10 @@ describe('attend items on the Calendar', () => {
   });
 
   it('read the event statuses in plain words', () => {
-    expect(itemStatus({ status: 'interested' }).label).toBe('Interested');
+    expect(itemStatus({ status: 'interested' }).label).toBe('Considering');
+    expect(itemStatus({ status: 'submitted' }).label).toBe('Talk submitted');
+    expect(itemStatus({ status: 'accepted' }).label).toBe('Accepted');
+    expect(itemStatus({ status: 'attended' }).label).toBe('Been');
     expect(itemStatus({ status: 'registered' }).label).toBe('Registered');
     expect(itemStatus({ status: 'attending' }).label).toBe('Going');
     expect(itemStatus({ status: 'declined' }).label).toBe('Declined');
@@ -38,7 +44,15 @@ describe('attend items on the Calendar', () => {
 
   it('can be filtered by their own statuses where events can be shown', () => {
     expect(statusOptions(KINDS)).toEqual(
-      expect.arrayContaining(['interested', 'registered', 'attending', 'declined'])
+      expect.arrayContaining([
+        'interested',
+        'submitted',
+        'accepted',
+        'registered',
+        'attending',
+        'attended',
+        'declined',
+      ])
     );
     expect(statusOptions(['newsletter', 'content'])).not.toContain('registered');
     const items = [
@@ -46,5 +60,35 @@ describe('attend items on the Calendar', () => {
       { id: 'attend:2', kind: 'attend', status: 'interested', start: '2031-06-02T00:00:00.000Z' },
     ];
     expect(applyFilters(items, { status: 'registered' }).map((i) => i.id)).toEqual(['attend:1']);
+  });
+});
+
+describe('an event colour on the Calendar', () => {
+  const item = (color) => ({
+    id: 'attend:1:date:0',
+    kind: 'attend-deadline',
+    title: 'Early-bird price ends: Example Cloud Summit',
+    status: 'deadline',
+    allDay: true,
+    start: '2031-05-01T00:00:00.000Z',
+    meta: { color },
+  });
+
+  it('labels a reminder line as an event reminder', () => {
+    expect(kindMeta('attend-deadline').label).toBe('Event reminder');
+  });
+
+  it('draws the event colour as an edge, beside the event name, never alone', () => {
+    render(React.createElement(CalendarItemChip, { item: item('teal') }));
+    const chip = screen.getByRole('button', { name: /Example Cloud Summit/ });
+    expect(chip.className).toContain('border-l-teal-500');
+    expect(chip.dataset.color).toBe('teal');
+  });
+
+  it('draws nothing extra for no colour, or a colour it does not know', () => {
+    expect(colorEdge(item(null))).toBe('');
+    expect(colorEdge(item('constructor'))).toBe('');
+    expect(colorEdge(item('chartreuse'))).toBe('');
+    expect(colorEdge(item('purple'))).toContain('border-l-violet-500');
   });
 });

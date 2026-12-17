@@ -8,10 +8,15 @@ import { LINK_PARAMS } from '@/lib/itemLinks';
 import {
   EVENT_PARAM,
   amountOf,
+  coordsOf,
   costTotals,
   emptyForm,
+  eventsGivingSession,
+  fieldsWith,
   formFromEvent,
   formatMoney,
+  mapLink,
+  needsAttention,
   overlapping,
   payerOfLine,
   payloadFromForm,
@@ -27,6 +32,9 @@ const EVENT = {
   venueAddress: '',
   websiteUrl: 'https://example.com/',
   registrationUrl: '',
+  sponsor: 'Example Sponsor',
+  locationCoords: '41.88, -87.63',
+  color: 'teal',
   status: 'registered',
   notes: '',
   keyDates: [{ label: 'Registration closes', date: '2031-04-30' }],
@@ -40,6 +48,8 @@ const EVENT = {
   payer: 'employer',
   approval: 'asked',
   reimbursementNotes: '',
+  talks: [{ id: 'event-1', sessionIds: ['example-session'], needsDetails: true }],
+  needsDetails: false,
   tripItems: [],
 };
 
@@ -108,5 +118,37 @@ describe('eventsModel', () => {
       },
     ];
     expect(overlapping(EVENT, others).map((e) => e.id)).toEqual(['b']);
+  });
+
+  it('reads a map position, and links it only when it is one', () => {
+    expect(coordsOf(' 41.88 , -87.63 ')).toEqual({ lat: 41.88, lng: -87.63 });
+    expect(coordsOf('91, 0')).toBeNull();
+    expect(coordsOf('Exampleville')).toBeNull();
+    expect(mapLink('1.5, 2.5')).toBe(
+      'https://www.openstreetmap.org/?mlat=1.5&mlon=2.5#map=15/1.5/2.5'
+    );
+    expect(mapLink('')).toBe('');
+  });
+
+  it('lays one change over the whole event, leaving the rest as stored', () => {
+    const fields = fieldsWith(EVENT, { needsDetails: true });
+    expect(fields.needsDetails).toBe(true);
+    expect(fields.talks).toEqual(EVENT.talks);
+    expect(fields).not.toHaveProperty('makeTalk');
+  });
+
+  it('knows when an event or one of its talks still needs details', () => {
+    expect(needsAttention(EVENT)).toBe(true);
+    expect(needsAttention({ ...EVENT, talks: [] })).toBe(false);
+    expect(needsAttention({ needsDetails: true })).toBe(true);
+    expect(needsAttention({})).toBe(false);
+  });
+
+  it('finds the events, and their talks, that give a library session', () => {
+    const other = { ...EVENT, id: 'attend_event_2', talks: [{ id: 'event-2', sessionIds: [] }] };
+    expect(eventsGivingSession([EVENT, other], 'example-session')).toEqual([
+      { event: EVENT, talks: [EVENT.talks[0]] },
+    ]);
+    expect(eventsGivingSession([{ id: 'x' }], 'example-session')).toEqual([]);
   });
 });

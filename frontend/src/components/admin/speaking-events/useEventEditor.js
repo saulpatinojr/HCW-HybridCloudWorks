@@ -43,6 +43,7 @@ import {
   formFromSessionize,
 } from './eventModel';
 import { statusCheckFor, statusNoteFor } from './sessionStatus';
+import { autoEventNotice, makeEventForTalk } from './talkEvents';
 
 export const DELETE_CONFIRM = {
   title: 'Delete this stored event?',
@@ -93,6 +94,7 @@ async function saveEvent(ctx) {
     // What the save sent is held against the list as re-read, once (sessionStatus.js).
     ctx.setStatusCheck(statusCheckFor(docId, data.sessions, await ctx.stored.refresh()));
     ctx.close();
+    if (ctx.editingId === 'new' && ctx.isOwner) await makeTalkEvent(ctx, docId);
   } catch (err) {
     if (err?.status === 412) {
       ctx.setError(TALK_CHANGED_NOTICE);
@@ -105,6 +107,19 @@ async function saveEvent(ctx) {
   } finally {
     ctx.savingRef.current = false;
     ctx.setSaving(null);
+  }
+}
+
+/**
+ * After the owner saves a NEW talk, its event on the private Events page is
+ * made from it (#2228). Best effort: the talk is already saved, so a failure
+ * here, or a server without the Events routes yet, only says so in a note.
+ */
+async function makeTalkEvent(ctx, docId) {
+  try {
+    ctx.setEventNotice(autoEventNotice(await makeEventForTalk(docId), null));
+  } catch (error) {
+    ctx.setEventNotice(autoEventNotice(null, error));
   }
 }
 
@@ -127,7 +142,7 @@ async function removeEvent(ctx, docId) {
   }
 }
 
-export default function useEventEditor(stored) {
+export default function useEventEditor(stored, { isOwner = false } = {}) {
   // editingId: null=closed, 'new'=new override or manual entry, else a stored docId
   // editingEvent: the Sessionize event row being enriched (null for manual entries)
   const [editingId, setEditingIdState] = useState(null);
@@ -147,6 +162,8 @@ export default function useEventEditor(stored) {
   // is what the last save left to check; `notice` is the answer, worked out once.
   const [statusCheck, setStatusCheck] = useState(null);
   const [notice, setNotice] = useState('');
+  // What happened to a new talk's event on the Events page (owner only, #2228).
+  const [eventNotice, setEventNotice] = useState('');
   // Decided on the first render after the save's own re-read, then not again:
   // a change to the talk from somewhere else later must not raise the note.
   // (State adjusted during render, as useGuardedLoad does, not in an effect.)
@@ -245,6 +262,8 @@ export default function useEventEditor(stored) {
     setError,
     setStatusCheck,
     setNotice,
+    isOwner,
+    setEventNotice,
   };
   const save = () => saveEvent(ctx);
   const remove = (docId) => removeEvent(ctx, docId);
@@ -292,5 +311,8 @@ export default function useEventEditor(stored) {
     clearError: () => setError(''),
     notice,
     clearNotice: () => setNotice(''),
+    isOwner,
+    eventNotice,
+    clearEventNotice: () => setEventNotice(''),
   };
 }

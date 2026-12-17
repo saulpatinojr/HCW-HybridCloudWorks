@@ -3,7 +3,7 @@
  * events the owner means to attend, with their trip, costs and who pays.
  * Registration only; semantics in lib/attend-events/handlers.js.
  *
- * Four templates, so four registrations, each through httpRouteByMethod so
+ * Six templates, so six registrations, each through httpRouteByMethod so
  * a later verb is a new key in `handlers`, never a second function on the
  * same template. Every route asks for the super_admin role
  * (lib/attend-events/lists.js EVENTS_ROLE), reads included, and none is
@@ -64,5 +64,23 @@ httpRouteByMethod('cmsAttendEventTripItem', {
   handlers: {
     PUT: (request, context) => handlers().updateTrip(request, context),
     DELETE: (request, context) => handlers().removeTrip(request, context),
+  },
+});
+
+// Events and talks as one system (lib/attend-events/talk-links.js).
+httpRouteByMethod('cmsAttendEventTalk', {
+  authLevel: 'anonymous',
+  route: 'cms/attend-events/{id}/talk',
+  handlers: {
+    POST: (request, context) => handlers().makeTalk(request, context),
+  },
+});
+
+httpRouteByMethod('cmsAttendEventsForTalk', {
+  authLevel: 'anonymous',
+  route: 'cms/attend-events/for-talk/{talkId}',
+  handlers: {
+    GET: (request, context) => handlers().forTalk(request, context),
+    POST: (request, context) => handlers().fromTalk(request, context),
   },
 });

@@ -8,8 +8,13 @@
  *    each of its trip items (a flight, a hotel night, a dinner) on its day.
  *    Talks are kind `speaking`, so the Calendar labels each "Attending" or
  *    "Speaking" and never mixes them up.
- *  - `attend-deadline`: the event's key dates (registration closes, say) and
- *    the last day of each price window.
+ *  - `attend-deadline`: the event's reminder lines (one line of text and a
+ *    date each, stored as `keyDates`: registration closes, the early price
+ *    ends, the card is charged) and the last day of each price window.
+ *
+ * Every item carries the event's colour (`meta.color`, one of
+ * lists.js EVENT_COLORS, or null), so the page can draw an event and its
+ * reminders in the same colour.
  *
  * A declined event is still shown, marked declined, so the owner can see
  * what was turned down; its trip items and deadlines are left out, because
@@ -67,7 +72,7 @@ function eventItem(id, fields, start, end) {
     href: eventHref(id),
     sourceId: id,
     sourceCollection: 'admin_config',
-    meta: { mode: 'attend', label: 'ATTEND', part: 'event', city: fields.city || null },
+    meta: { mode: 'attend', label: 'ATTEND', part: 'event', city: fields.city || null, color: fields.color || null },
   });
 }
 
@@ -82,7 +87,14 @@ function tripItem(id, fields, trip, when) {
     href: eventHref(id),
     sourceId: id,
     sourceCollection: 'admin_config',
-    meta: { mode: 'attend', label: 'ATTEND', part: 'trip', tripType: trip.type, time: trip.time || null },
+    meta: {
+      mode: 'attend',
+      label: 'ATTEND',
+      part: 'trip',
+      tripType: trip.type,
+      time: trip.time || null,
+      color: fields.color || null,
+    },
   });
 }
 
@@ -97,7 +109,7 @@ function deadlineItem(id, fields, { key, label, when }) {
     href: eventHref(id),
     sourceId: id,
     sourceCollection: 'admin_config',
-    meta: { mode: 'attend', label: 'ATTEND', part: 'deadline', eventStatus: fields.status },
+    meta: { mode: 'attend', label: 'ATTEND', part: 'deadline', eventStatus: fields.status, color: fields.color || null },
   });
 }
 

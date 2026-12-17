@@ -3,6 +3,11 @@
  * typed as plain numbers; the server checks every value again and answers a
  * sentence naming the field when one is refused. Each box is wrapped in its
  * own label, so every box has a spoken name.
+ *
+ * The "Speaking" section joins the event to talks on Speaking and, for each
+ * talk, to the sessions from the Session Catalog given there. A new event
+ * can ask for its talk to be made on Speaking as it is saved (`makeTalk`, a
+ * choice of this form only, never sent as a field).
  */
 import React from 'react';
 import { Plus, X } from 'lucide-react';
@@ -12,13 +17,22 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   APPROVAL_LABELS,
   APPROVAL_STATUSES,
+  COLOR_LABELS,
+  COLOR_SWATCH,
   COST_LINES,
   COST_LINE_LABELS,
+  EVENT_COLORS,
   EVENT_STATUSES,
+  MAX_REMINDERS,
+  MAX_SESSIONS_PER_TALK,
+  MAX_TALKS,
   PAYERS,
   PAYER_LABELS,
+  REMINDER_SUGGESTIONS,
   STATUS_LABELS,
+  mapLink,
 } from './eventsModel';
+import { sessionName, talkName } from './useLinkChoices';
 
 export const selectClass =
   'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
@@ -142,14 +156,19 @@ function EventBasics({ form, set }) {
         <TextBox form={form} set={set} name="venue" label="Venue" />
       </div>
       <TextBox form={form} set={set} name="venueAddress" label="Venue address" />
+      <MapPosition form={form} set={set} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <TextBox form={form} set={set} name="sponsor" label="Sponsor" />
+        <ColorChoice form={form} set={set} />
+      </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <TextBox
           form={form}
           set={set}
           name="websiteUrl"
-          label="Event website"
+          label="Event web page"
           type="url"
-          hint="Starts with https://"
+          hint="The event's own page. Starts with https://"
         />
         <TextBox
           form={form}
@@ -165,23 +184,80 @@ function EventBasics({ form, set }) {
   );
 }
 
+/** The map position: "lat, lng", as a talk on Speaking stores it, with a link to check it. */
+function MapPosition({ form, set }) {
+  const href = mapLink(form.locationCoords);
+  return (
+    <div className="space-y-1">
+      <TextBox
+        form={form}
+        set={set}
+        name="locationCoords"
+        label="Map position"
+        hint="Latitude and longitude with a comma between, such as 41.88, -87.63. Copy it from any map."
+      />
+      {href && (
+        <a href={href} target="_blank" rel="noopener noreferrer" className="text-xs underline">
+          Check it on a map (new tab)
+        </a>
+      )}
+    </div>
+  );
+}
+
+/** The event's colour: its entries on the Calendar take it, beside the event's name. */
+function ColorChoice({ form, set }) {
+  return (
+    <Field label="Colour on the Calendar" hint="The event and its reminders show in this colour.">
+      <span className="flex items-center gap-2">
+        <select
+          aria-label="Colour on the Calendar"
+          className={selectClass}
+          value={form.color}
+          onChange={(e) => set({ color: e.target.value })}
+        >
+          <option value="">No colour</option>
+          {EVENT_COLORS.map((color) => (
+            <option key={color} value={color}>
+              {COLOR_LABELS[color]}
+            </option>
+          ))}
+        </select>
+        {form.color && (
+          <span
+            className={`h-4 w-4 shrink-0 rounded-full ${COLOR_SWATCH[form.color]}`}
+            aria-hidden="true"
+          />
+        )}
+      </span>
+    </Field>
+  );
+}
+
 function KeyDates({ form, set }) {
   return (
-    <Section title="Key dates">
+    <Section title="Reminders">
       <p className="text-xs text-muted-foreground">
-        Deadlines to remember, such as when registration closes. They show on the Calendar.
+        One line and a date each: when the early price ends, a price goes up, your card is charged,
+        talk submissions close or a decision is due. Each shows on the Calendar on its date.
       </p>
+      <datalist id="event-reminder-suggestions">
+        {REMINDER_SUGGESTIONS.map((text) => (
+          <option key={text} value={text} />
+        ))}
+      </datalist>
       <Rows
         rows={form.keyDates}
         onChange={(keyDates) => set({ keyDates })}
         blank={() => ({ label: '', date: '' })}
-        addLabel="Add a date"
-        max={20}
+        addLabel="Add a reminder"
+        max={MAX_REMINDERS}
         render={(row, change) => (
           <>
-            <Field label="What" className="min-w-48 flex-1">
+            <Field label="Reminder" className="min-w-48 flex-1">
               <Input
-                aria-label="What"
+                aria-label="Reminder"
+                list="event-reminder-suggestions"
                 value={row.label}
                 onChange={(e) => change({ label: e.target.value })}
               />
@@ -323,7 +399,156 @@ function WhoPays({ form, set }) {
   );
 }
 
-export default function EventForm({ mode, form, onChange, onSubmit, onCancel, busy }) {
+/** One talk at this event, with the sessions from the library given there. */
+function TalkRow({ talk, index, choices, change, remove }) {
+  const talks = choices?.talks;
+  const sessions = choices?.sessions || [];
+  const offered = sessions.filter((session) => !talk.sessionIds.includes(session.id));
+  const label = `Talk ${index + 1}`;
+  return (
+    <li className="space-y-2 rounded-lg border border-border p-3">
+      <div className="flex flex-wrap items-end gap-2">
+        <Field label={label} className="min-w-48 flex-1">
+          {talks ? (
+            <select
+              aria-label={label}
+              className={selectClass}
+              value={talk.id}
+              onChange={(e) => change({ id: e.target.value })}
+            >
+              {!talks.some((choice) => choice.id === talk.id) && (
+                <option value={talk.id}>
+                  {talk.id ? talkName(choices, talk.id) : 'Choose a talk'}
+                </option>
+              )}
+              {talks.map((choice) => (
+                <option key={choice.id} value={choice.id}>
+                  {choice.date ? `${choice.name} (${choice.date})` : choice.name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span className="block text-sm">{talkName(choices, talk.id)}</span>
+          )}
+        </Field>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-label={`Remove ${label}`}
+          onClick={remove}
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      </div>
+      <div className="space-y-1">
+        <p className="text-xs font-medium text-muted-foreground">Sessions from your library</p>
+        <ul className="flex flex-wrap gap-1">
+          {talk.sessionIds.map((id) => (
+            <li key={id}>
+              <span className="inline-flex items-center gap-1 rounded border border-border bg-muted px-2 py-0.5 text-xs">
+                {sessionName(choices, id)}
+                <button
+                  type="button"
+                  aria-label={`Remove ${sessionName(choices, id)} from ${label}`}
+                  onClick={() => change({ sessionIds: talk.sessionIds.filter((s) => s !== id) })}
+                >
+                  <X className="h-3 w-3" aria-hidden="true" />
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+        {offered.length > 0 && talk.sessionIds.length < MAX_SESSIONS_PER_TALK && (
+          <select
+            aria-label={`Add a session to ${label}`}
+            className={selectClass}
+            value=""
+            onChange={(e) =>
+              e.target.value && change({ sessionIds: [...talk.sessionIds, e.target.value] })
+            }
+          >
+            <option value="">Add a session from the Session Catalog…</option>
+            {offered.map((session) => (
+              <option key={session.id} value={session.id}>
+                {session.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+    </li>
+  );
+}
+
+/**
+ * The talks at this event. A new event can have its talk made on Speaking as
+ * it is saved; any event can be joined to talks already on Speaking, each
+ * with the sessions from the library given there.
+ */
+function Speaking({ mode, form, set, choices }) {
+  const setTalk = (index, patch) =>
+    set({ talks: form.talks.map((talk, i) => (i === index ? { ...talk, ...patch } : talk)) });
+  const freeTalk = choices?.talks?.find((choice) => !form.talks.some((t) => t.id === choice.id));
+  return (
+    <Section title="Speaking">
+      {mode === 'new' && (
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            aria-label="I am speaking at this event"
+            checked={form.makeTalk === true}
+            onChange={(e) => set({ makeTalk: e.target.checked })}
+          />
+          <span>
+            <span className="font-medium">I am speaking at this event</span>
+            <span className="block text-xs text-muted-foreground">
+              Also makes its talk on Speaking, hidden from the public site, with the event&apos;s
+              name, date and place. You fill in the rest there.
+            </span>
+          </span>
+        </label>
+      )}
+      {choices?.loaded && !choices.talks && (
+        <p className="text-xs text-muted-foreground">
+          The talks on Speaking could not be read, so new ones cannot be chosen just now.
+        </p>
+      )}
+      {form.talks.length > 0 && (
+        <ul className="space-y-2" aria-label="Talks at this event">
+          {form.talks.map((talk, index) => (
+            <TalkRow
+              key={`${talk.id}-${index}`}
+              talk={talk}
+              index={index}
+              choices={choices}
+              change={(patch) => setTalk(index, patch)}
+              remove={() => set({ talks: form.talks.filter((_, i) => i !== index) })}
+            />
+          ))}
+        </ul>
+      )}
+      {freeTalk && form.talks.length < MAX_TALKS && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="gap-1"
+          onClick={() =>
+            set({
+              talks: [...form.talks, { id: freeTalk.id, sessionIds: [], needsDetails: false }],
+            })
+          }
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" /> Link a talk already on Speaking
+        </Button>
+      )}
+    </Section>
+  );
+}
+
+export default function EventForm({ mode, form, onChange, onSubmit, onCancel, busy, choices }) {
   const set = (patch) => onChange({ ...form, ...patch });
   return (
     <form
@@ -336,6 +561,7 @@ export default function EventForm({ mode, form, onChange, onSubmit, onCancel, bu
     >
       <EventBasics form={form} set={set} />
       <KeyDates form={form} set={set} />
+      <Speaking mode={mode} form={form} set={set} choices={choices} />
       <Costs form={form} set={set} />
       <WhoPays form={form} set={set} />
       <div className="flex flex-wrap gap-2">

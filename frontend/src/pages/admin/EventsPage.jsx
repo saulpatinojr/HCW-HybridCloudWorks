@@ -1,7 +1,9 @@
 /**
  * /admin/events — Events (#2228): events the owner wants to ATTEND, with
- * their dates, place, links, key dates, trip, costs and who pays. The
- * Speaking page tracks talks the owner gives; this page tracks going.
+ * their dates, place, links, reminders, trip, costs and who pays. Events and
+ * talks are one system: an event lists its talks on Speaking (made from here
+ * with "I am speaking at this event", or linked), and each talk the sessions
+ * from the Session Catalog given there.
  *
  * PRIVATE AND OWNER ONLY. Every route asks for the owner's role
  * (super_admin); nothing here is published, and nothing here registers,
@@ -23,23 +25,27 @@ import { useAdminRole } from '@/hooks/useAdminRole';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import EventForm from './events/EventForm';
 import EventView from './events/EventView';
+import { useLinkChoices } from './events/useLinkChoices';
 import {
   EVENTS_MIN_ROLE,
   EVENT_PARAM,
   PRIVATE_BANNER,
+  COLOR_SWATCH,
   STATUS_LABELS,
   emptyForm,
   formatDays,
   formFromEvent,
   isDirty,
+  needsAttention,
   payloadFromForm,
 } from './events/eventsModel';
 import { useEvents } from './events/useEvents';
 
 const HELP = [
-  'Keep track of events you want to go to: when and where, the links, the deadlines, what it will cost and who pays.',
+  'Keep track of events you want to go to: when and where, the links, reminders, what it will cost and who pays.',
+  'Speaking at one? Tick "I am speaking at this event" and its talk is made on Speaking too. Link the sessions from your Session Catalog that you give there.',
   'Add the trip under each event: flights, hotel nights, dinners and tours.',
-  'Each event, its trip and its deadlines show on the Calendar, labelled Attending, next to your talks (labelled Speaking), so clashes are easy to spot.',
+  'Each event, its trip and its reminders show on the Calendar in the colour you give the event, labelled Attending, next to your talks (labelled Speaking), so clashes are easy to spot.',
   'This page only keeps notes. It never registers, books or pays for anything.',
 ];
 
@@ -120,12 +126,23 @@ function EventList({ events, selectedId, onSelect, loading }) {
               event.id === selectedId ? 'border-primary bg-muted' : 'border-border hover:bg-muted'
             }`}
           >
-            <span className="block font-medium text-foreground">{event.name}</span>
+            <span className="flex items-center gap-2 font-medium text-foreground">
+              {event.color && (
+                <span
+                  className={`h-2.5 w-2.5 shrink-0 rounded-full ${COLOR_SWATCH[event.color]}`}
+                  aria-hidden="true"
+                />
+              )}
+              {event.name}
+            </span>
             <span className="block text-xs text-muted-foreground">
               {[formatDays(event.startDate, event.endDate), event.city, STATUS_LABELS[event.status]]
                 .filter(Boolean)
                 .join(' · ')}
             </span>
+            {needsAttention(event) && (
+              <span className="mt-1 block text-xs font-medium text-warn">Needs details</span>
+            )}
           </button>
         </li>
       ))}
@@ -133,7 +150,44 @@ function EventList({ events, selectedId, onSelect, loading }) {
   );
 }
 
-function Pane({ mode, form, setForm, data, current, onSubmit, onCancel, onEdit, onDelete }) {
+/** One line naming the events that still need their details, each opening the event. */
+function NeedsDetails({ events, onSelect }) {
+  const waiting = events.filter(needsAttention);
+  if (waiting.length === 0) return null;
+  return (
+    <div
+      role="note"
+      className="rounded-xl border border-warn-border bg-warn-soft px-4 py-3 text-sm text-warn"
+    >
+      <p className="font-medium">
+        Still to fill in ({waiting.length}): events made from a talk, or whose talk was made on
+        Speaking, with only their name, date and place.
+      </p>
+      <ul className="mt-1 flex flex-wrap gap-x-3">
+        {waiting.map((event) => (
+          <li key={event.id}>
+            <button type="button" className="underline" onClick={() => onSelect(event.id)}>
+              {event.name}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Pane({
+  mode,
+  form,
+  setForm,
+  data,
+  choices,
+  current,
+  onSubmit,
+  onCancel,
+  onEdit,
+  onDelete,
+}) {
   if (mode && form) {
     return (
       <EventForm
@@ -143,6 +197,7 @@ function Pane({ mode, form, setForm, data, current, onSubmit, onCancel, onEdit, 
         onSubmit={onSubmit}
         onCancel={onCancel}
         busy={data.busy}
+        choices={choices}
       />
     );
   }
@@ -152,6 +207,7 @@ function Pane({ mode, form, setForm, data, current, onSubmit, onCancel, onEdit, 
         event={current}
         events={data.events}
         data={data}
+        choices={choices}
         onEdit={onEdit}
         onDelete={onDelete}
       />
@@ -185,6 +241,9 @@ function useSelection(events) {
 function EventsDesk() {
   const { authReady } = useAuthReady();
   const data = useEvents({ authReady });
+  const choices = useLinkChoices({ authReady });
+  // What a hand-off to Speaking did, said once above the event.
+  const [notice, setNotice] = useState(null);
   const { current, select } = useSelection(data.events);
   const [mode, setMode] = useState(null); // null | 'new' | 'edit'
   const [form, setForm] = useState(null);
@@ -209,6 +268,7 @@ function EventsDesk() {
   const guard = (next) => (dirty ? setAsking({ next }) : next());
   const open = (nextMode, filled, event = null) => {
     data.clearMessages();
+    setNotice(null);
     setTarget(event ? { id: event.id, etag: event.etag } : null);
     setMode(nextMode);
     setForm(filled);
@@ -217,11 +277,20 @@ function EventsDesk() {
 
   const submit = async () => {
     const fields = payloadFromForm(form);
+    const wantsTalk = mode === 'new' && form.makeTalk === true;
+    setNotice(null);
     const saved = mode === 'new' ? await data.create(fields) : await data.update(target, fields);
-    if (saved) {
-      endForm();
-      select(saved.id);
-    }
+    if (!saved) return;
+    endForm();
+    select(saved.id);
+    if (!wantsTalk) return;
+    // The event is saved whatever happens next; the talk is a second step.
+    const made = await data.makeTalk(saved);
+    setNotice(
+      made
+        ? "Its talk was made on Speaking, hidden from the public site, with this event's name, date and place. Open it from Speaking below to add its sessions and description."
+        : 'The event was saved, but its talk could not be made on Speaking. Press "Make its talk on Speaking" below to try again.'
+    );
   };
 
   const answer = async () => {
@@ -273,6 +342,24 @@ function EventsDesk() {
       ) : (
         <>
           {data.error && <Alert>{data.error}</Alert>}
+          {notice && (
+            <p
+              role="status"
+              className="rounded-xl border border-border bg-muted px-4 py-3 text-sm text-foreground"
+            >
+              {notice}
+            </p>
+          )}
+          <NeedsDetails
+            events={data.events}
+            onSelect={(id) =>
+              guard(() => {
+                endForm();
+                data.clearMessages();
+                select(id);
+              })
+            }
+          />
           {data.conflict && (
             <Alert tone="conflict">
               <span>
@@ -303,6 +390,7 @@ function EventsDesk() {
                 form={form}
                 setForm={setForm}
                 data={data}
+                choices={choices}
                 current={current}
                 onSubmit={submit}
                 onCancel={() => guard(endForm)}

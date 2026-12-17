@@ -14,8 +14,52 @@
 /** The lowest role that may read or change an event: the owner's own role. */
 export const EVENTS_ROLE = 'super_admin';
 
-/** Where the owner stands with an event they might go to. */
-export const EVENT_STATUSES = Object.freeze(['interested', 'registered', 'attending', 'declined']);
+/**
+ * Where the owner stands with an event, in the order it usually goes:
+ * considering it (`interested`), a talk submitted, the talk accepted,
+ * registered, going, been, or not going. `interested` and `attending` keep
+ * the names they were first stored under; the page shows them as
+ * "Considering" and "Going".
+ */
+export const EVENT_STATUSES = Object.freeze([
+  'interested',
+  'submitted',
+  'accepted',
+  'registered',
+  'attending',
+  'attended',
+  'declined',
+]);
+
+/**
+ * The colours an event can be given, so its entries on the Calendar can be
+ * told apart at a glance. '' (no colour) is also allowed. The page draws
+ * each as a coloured edge beside the event's name, never as the only sign.
+ */
+export const EVENT_COLORS = Object.freeze(['blue', 'green', 'amber', 'red', 'purple', 'teal', 'pink', 'gray']);
+
+/**
+ * A talk's status on Speaking (speaker-event-rules.js SPEAKER_EVENT_STATUSES)
+ * as an event's status, used when an event is made from a talk.
+ */
+export const EVENT_STATUS_FROM_TALK = Object.freeze({
+  idea: 'interested',
+  proposed: 'submitted',
+  accepted: 'accepted',
+  delivered: 'attended',
+  declined: 'declined',
+});
+
+/** An event's status as a talk's status, used when a talk is made from an event. */
+export const TALK_STATUS_FROM_EVENT = Object.freeze({
+  interested: 'idea',
+  submitted: 'proposed',
+  accepted: 'accepted',
+  registered: 'accepted',
+  attending: 'accepted',
+  attended: 'delivered',
+  declined: 'declined',
+});
 
 /** Kinds of trip item under an event. */
 export const TRIP_TYPES = Object.freeze(['flight', 'hotel', 'dinner', 'tour', 'other']);

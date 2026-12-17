@@ -37,6 +37,7 @@ import {
 } from './eventModel';
 import { SESSION_STATUS_OPTIONS } from './sessionStatus';
 import TalkPipeline from './TalkPipeline';
+import TalkEventBox from './TalkEventBox';
 
 const INPUT = 'w-full text-sm border border-border rounded-md px-3 py-1.5 bg-background';
 
@@ -451,6 +452,12 @@ export default function EventForm({ editor }) {
         <div className="mt-4">
           <TalkPipeline editor={editor} />
         </div>
+        {/* The owner's own: the talk's event on the private Events page (#2228). */}
+        {editor.isOwner && editor.editingId && editor.editingId !== 'new' && (
+          <div className="mt-4">
+            <TalkEventBox key={editor.editingId} talkId={editor.editingId} />
+          </div>
+        )}
       </CardContent>
     </Card>
   );

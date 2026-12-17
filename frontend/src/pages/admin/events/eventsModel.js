@@ -15,22 +15,100 @@ export const EVENTS_ROUTE = 'cms/attend-events';
 export const eventRoute = (id) => `${EVENTS_ROUTE}/${encodeURIComponent(id)}`;
 export const tripRoute = (id) => `${eventRoute(id)}/trip-items`;
 export const tripItemRoute = (id, itemId) => `${tripRoute(id)}/${encodeURIComponent(itemId)}`;
+/** Make (or find) an event's talk on Speaking. */
+export const makeTalkRoute = (id) => `${eventRoute(id)}/talk`;
+/** The events that list a talk (GET), or make (or find) the event for it (POST). */
+export const forTalkRoute = (talkId) => `${EVENTS_ROUTE}/for-talk/${encodeURIComponent(talkId)}`;
 
 /** The lowest role that may open the page (functions/src/lib/attend-events/lists.js EVENTS_ROLE). */
 export const EVENTS_MIN_ROLE = 'super_admin';
 
-export const EVENT_STATUSES = Object.freeze(['interested', 'registered', 'attending', 'declined']);
+export const EVENT_STATUSES = Object.freeze([
+  'interested',
+  'submitted',
+  'accepted',
+  'registered',
+  'attending',
+  'attended',
+  'declined',
+]);
+export const EVENT_COLORS = Object.freeze([
+  'blue',
+  'green',
+  'amber',
+  'red',
+  'purple',
+  'teal',
+  'pink',
+  'gray',
+]);
 export const TRIP_TYPES = Object.freeze(['flight', 'hotel', 'dinner', 'tour', 'other']);
 export const PAYERS = Object.freeze(['undecided', 'employer', 'self', 'business', 'organizer']);
 export const APPROVAL_STATUSES = Object.freeze(['not_asked', 'asked', 'approved', 'declined']);
 export const COST_LINES = Object.freeze(['registration', 'travel', 'hotel']);
 
 export const STATUS_LABELS = Object.freeze({
-  interested: 'Interested',
+  interested: 'Considering',
+  submitted: 'Talk submitted',
+  accepted: 'Talk accepted',
   registered: 'Registered',
   attending: 'Going',
+  attended: 'Been',
   declined: 'Not going',
 });
+
+export const COLOR_LABELS = Object.freeze({
+  blue: 'Blue',
+  green: 'Green',
+  amber: 'Amber',
+  red: 'Red',
+  purple: 'Purple',
+  teal: 'Teal',
+  pink: 'Pink',
+  gray: 'Gray',
+});
+
+/**
+ * Each colour's look: a solid swatch (a dot or a coloured edge). Written out
+ * in full so the style sheet keeps every class. The colour is never the only
+ * sign of which event an entry belongs to: the entry also names the event.
+ */
+export const COLOR_SWATCH = Object.freeze({
+  blue: 'bg-blue-500',
+  green: 'bg-emerald-500',
+  amber: 'bg-amber-500',
+  red: 'bg-red-500',
+  purple: 'bg-violet-500',
+  teal: 'bg-teal-500',
+  pink: 'bg-pink-500',
+  gray: 'bg-slate-500',
+});
+export const COLOR_EDGE = Object.freeze({
+  blue: 'border-l-4 border-l-blue-500',
+  green: 'border-l-4 border-l-emerald-500',
+  amber: 'border-l-4 border-l-amber-500',
+  red: 'border-l-4 border-l-red-500',
+  purple: 'border-l-4 border-l-violet-500',
+  teal: 'border-l-4 border-l-teal-500',
+  pink: 'border-l-4 border-l-pink-500',
+  gray: 'border-l-4 border-l-slate-500',
+});
+
+/** Ready-made wording for a reminder line; the owner can type anything. */
+export const REMINDER_SUGGESTIONS = Object.freeze([
+  'Call for papers closes',
+  'Decision expected',
+  'Early-bird price ends',
+  'Price goes up',
+  'Registration closes',
+  'Card is charged',
+  'Hotel rate ends',
+]);
+
+/** The most reminder lines, talks and sessions per talk an event holds (fields.js LIMITS). */
+export const MAX_REMINDERS = 30;
+export const MAX_TALKS = 20;
+export const MAX_SESSIONS_PER_TALK = 20;
 
 export const PAYER_LABELS = Object.freeze({
   undecided: 'Not decided yet',
@@ -86,6 +164,9 @@ export function emptyForm() {
     venueAddress: '',
     websiteUrl: '',
     registrationUrl: '',
+    sponsor: '',
+    locationCoords: '',
+    color: '',
     status: 'interested',
     notes: '',
     keyDates: [],
@@ -97,6 +178,10 @@ export function emptyForm() {
     payer: 'undecided',
     approval: 'not_asked',
     reimbursementNotes: '',
+    talks: [],
+    needsDetails: false,
+    // A choice of the new-event form only ("I am speaking at this event"): never sent as a field.
+    makeTalk: false,
   };
 }
 
@@ -112,6 +197,12 @@ export function formFromEvent(event) {
         .map((key) => [key, event[key]])
     ),
     keyDates: (event.keyDates || []).map((entry) => ({ label: entry.label, date: entry.date })),
+    talks: (event.talks || []).map((talk) => ({
+      id: talk.id,
+      sessionIds: [...(talk.sessionIds || [])],
+      needsDetails: talk.needsDetails === true,
+    })),
+    needsDetails: event.needsDetails === true,
     priceWindows: (event.priceWindows || []).map((entry) => ({
       label: entry.label,
       amount: amountText(entry.amount),
@@ -154,6 +245,9 @@ export function payloadFromForm(form) {
     venueAddress: form.venueAddress.trim(),
     websiteUrl: form.websiteUrl.trim(),
     registrationUrl: form.registrationUrl.trim(),
+    sponsor: form.sponsor.trim(),
+    locationCoords: form.locationCoords.trim(),
+    color: form.color,
     status: form.status,
     notes: form.notes,
     keyDates: form.keyDates
@@ -179,7 +273,57 @@ export function payloadFromForm(form) {
     payer: form.payer,
     approval: form.approval,
     reimbursementNotes: form.reimbursementNotes,
+    talks: form.talks.map((talk) => ({
+      id: talk.id,
+      sessionIds: talk.sessionIds,
+      needsDetails: talk.needsDetails,
+    })),
+    needsDetails: form.needsDetails,
   };
+}
+
+/** An event's whole `fields` as the API takes them, with `patch` laid over (for a one-button change). */
+export const fieldsWith = (event, patch) => ({
+  ...payloadFromForm(formFromEvent(event)),
+  ...patch,
+});
+
+/** "lat, lng" text as two numbers, or null when it is not a map position. */
+export function coordsOf(text) {
+  const match = /^\s*(-?\d{1,3}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$/.exec(
+    String(text || '')
+  );
+  if (!match) return null;
+  const lat = Number(match[1]);
+  const lng = Number(match[2]);
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
+}
+
+/** A link that opens the map position on OpenStreetMap, or '' when there is none. */
+export function mapLink(text) {
+  const point = coordsOf(text);
+  if (!point) return '';
+  return `https://www.openstreetmap.org/?mlat=${point.lat}&mlon=${point.lng}#map=15/${point.lat}/${point.lng}`;
+}
+
+/** Where a talk opens on Speaking (LINK_PARAMS.talk in lib/itemLinks.js). */
+export const talkHref = (talkId) => `/admin/speaking?talk=${encodeURIComponent(talkId)}`;
+/** Where a session opens in the Session Catalog. */
+export const sessionHref = (sessionId) =>
+  `/admin/session-catalog?session=${encodeURIComponent(sessionId)}`;
+/** Where an event opens on this page. */
+export const eventHref = (eventId) => `/admin/events?event=${encodeURIComponent(eventId)}`;
+
+/** True when an event, or one of its talks, still needs its details filled in. */
+export const needsAttention = (event) =>
+  event?.needsDetails === true || (event?.talks || []).some((talk) => talk.needsDetails);
+
+/** The events that list a session from the Session Catalog, with the talks that give it. */
+export function eventsGivingSession(events, sessionId) {
+  return (events || []).flatMap((event) => {
+    const talks = (event.talks || []).filter((talk) => (talk.sessionIds || []).includes(sessionId));
+    return talks.length ? [{ event, talks }] : [];
+  });
 }
 
 export const isDirty = (form, original) => JSON.stringify(form) !== JSON.stringify(original);

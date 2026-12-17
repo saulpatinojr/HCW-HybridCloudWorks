@@ -12,6 +12,12 @@
  *   POST   cms/attend-events/{id}/trip-items               add a trip item { fields }
  *   PUT    cms/attend-events/{id}/trip-items/{itemId}      change one { fields }
  *   DELETE cms/attend-events/{id}/trip-items/{itemId}      remove one
+ *   POST   cms/attend-events/{id}/talk                     make (or find) its talk on Speaking
+ *   GET    cms/attend-events/for-talk/{talkId}             the events that list a talk
+ *   POST   cms/attend-events/for-talk/{talkId}             make (or find) the event for a talk
+ *
+ * Events and talks are one system (talk-links.js): an event lists its talks
+ * on Speaking, and each talk the sessions from the Session Catalog it gives.
  *
  * OWNER ONLY. Every route, reads included, asks for EVENTS_ROLE
  * (super_admin, the owner's own role, as the Session Catalog does). None is
@@ -34,6 +40,7 @@ import {
   EVENT_FIELDS,
   LIMITS,
   compareTripItems,
+  isTalkId,
   isTripId,
   parseEventFields,
   parseTripFields,
@@ -41,6 +48,7 @@ import {
   storedTripItem,
 } from './fields.js';
 import { EVENTS_ROLE } from './lists.js';
+import { eventFromTalk, talkFromEvent } from './talk-links.js';
 import {
   EventConflictError,
   EventLimitError,
@@ -52,6 +60,7 @@ import {
   eventDocId,
   isEventId,
   listEventPage,
+  listEventsForTalk,
   readEventDoc,
   replaceEventDoc,
 } from './store.js';
@@ -66,6 +75,8 @@ export const AUDIT_ACTIONS = Object.freeze({
   tripAdded: 'attend_event_trip_item_added',
   tripUpdated: 'attend_event_trip_item_updated',
   tripDeleted: 'attend_event_trip_item_deleted',
+  madeFromTalk: 'attend_event_made_from_talk',
+  talkMade: 'attend_event_talk_made',
 });
 
 const reply = (status, body) => ({
@@ -152,7 +163,7 @@ function changedFields(before, after) {
   return EVENT_FIELDS.filter((field) => JSON.stringify(before[field]) !== JSON.stringify(after[field]));
 }
 
-const audit = (ctx, action, { user, context, eventId, tripItemId = null, fields = null }) =>
+const audit = (ctx, action, { user, context, eventId, tripItemId = null, talkId = null, fields = null }) =>
   recordMutationAudit(ctx.store, {
     action,
     actor: { oid: user?.oid, sub: user?.sub },
@@ -160,6 +171,7 @@ const audit = (ctx, action, { user, context, eventId, tripItemId = null, fields 
     details: {
       eventId,
       ...(tripItemId ? { tripItemId } : {}),
+      ...(talkId ? { talkId } : {}),
       ...(fields ? { fields } : {}),
     },
     now: ctx.now,
@@ -302,6 +314,29 @@ async function removeTrip(ctx, request, context, user) {
   return reply(200, { ok: true, id: itemId, event: presentEvent(doc) });
 }
 
+const talkIdOf = (request) => String(request.params?.talkId || '');
+
+/** The events that list a talk, for the talk's own page on Speaking. */
+async function forTalk(ctx, request) {
+  const talkId = talkIdOf(request);
+  const docs = isTalkId(talkId) ? await listEventsForTalk(ctx.store, talkId) : [];
+  return reply(200, { ok: true, events: docs.map(presentEvent).sort(compareEvents) });
+}
+
+async function fromTalk(ctx, request, context, user) {
+  const talkId = talkIdOf(request);
+  const { doc, created } = await eventFromTalk(ctx, talkId);
+  if (created) await audit(ctx, AUDIT_ACTIONS.madeFromTalk, { user, context, eventId: doc.id, talkId });
+  return reply(created ? 201 : 200, { ok: true, created, event: presentEvent(doc) });
+}
+
+async function makeTalk(ctx, request, context, user) {
+  const id = eventIdOf(request);
+  const { doc, talkId, created } = await talkFromEvent(ctx, id, user);
+  if (created) await audit(ctx, AUDIT_ACTIONS.talkMade, { user, context, eventId: id, talkId });
+  return reply(created ? 201 : 200, { ok: true, created, talkId, event: presentEvent(doc) });
+}
+
 /**
  * @param {object} deps
  * @param {{ requireRole: Function }} deps.guard
@@ -321,5 +356,8 @@ export function createAttendEventHandlers({ guard, store, now = () => new Date()
     addTrip: guarded(ctx, 'save the trip item', (r, c, u) => addTrip(ctx, r, c, u)),
     updateTrip: guarded(ctx, 'save the trip item', (r, c, u) => updateTrip(ctx, r, c, u)),
     removeTrip: guarded(ctx, 'delete the trip item', (r, c, u) => removeTrip(ctx, r, c, u)),
+    forTalk: guarded(ctx, 'read the events for this talk', (request) => forTalk(ctx, request)),
+    fromTalk: guarded(ctx, 'make the event for this talk', (r, c, u) => fromTalk(ctx, r, c, u)),
+    makeTalk: guarded(ctx, 'make the talk for this event', (r, c, u) => makeTalk(ctx, r, c, u)),
   };
 }

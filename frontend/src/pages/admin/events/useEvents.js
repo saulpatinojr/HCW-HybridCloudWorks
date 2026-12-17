@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getJSON, postJSON, sendJSON } from '@/lib/api';
 import { routeMissing, runWrite, sentence } from '@/lib/adminWrite';
-import { EVENTS_ROUTE, eventRoute, tripItemRoute, tripRoute } from './eventsModel';
+import { EVENTS_ROUTE, eventRoute, makeTalkRoute, tripItemRoute, tripRoute } from './eventsModel';
 
 /** The Events API answers 409 when another tab saved first. */
 const writeOptions = (fallback) => ({
@@ -153,6 +153,19 @@ export function useEvents({ authReady }) {
   const removeTrip = (event, itemId) =>
     run(() => sendJSON(tripItemRoute(event.id, itemId), 'DELETE'), DELETE_TRIP).then(keep);
 
+  /** Make (or find) the event's talk on Speaking; answers `{ talkId, created, event }` or null. */
+  const makeTalk = async (event) => {
+    // The event itself is saved: a talk that cannot be made says so, and
+    // never turns the whole page into "the server has not been updated".
+    const answer = await runWrite(
+      () => postJSON(makeTalkRoute(event.id), {}),
+      writeOptions('The talk could not be made on Speaking.'),
+      { ...setters, setServerMissing: () => setError('The talk could not be made on Speaking.') }
+    );
+    keep(answer);
+    return answer;
+  };
+
   const clearMessages = () => {
     setError(null);
     setConflict(null);
@@ -172,6 +185,7 @@ export function useEvents({ authReady }) {
     addTrip,
     updateTrip,
     removeTrip,
+    makeTalk,
     clearMessages,
   };
 }

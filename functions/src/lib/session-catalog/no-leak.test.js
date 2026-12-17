@@ -155,6 +155,11 @@ describe('lock 1: nothing outside the Session Catalog names its container or its
     // The catalog's own admin page and its client calls.
     'frontend/src/config/adminNav.js',
     'frontend/src/App.jsx',
+    // The Events page (#2228), the owner's alone like the catalog: it links to
+    // an entry (`?session=`) and reads the catalog's list of titles through
+    // the catalog's own owner-only route, to name the sessions an event gives.
+    'frontend/src/pages/admin/events/eventsModel.js',
+    'frontend/src/pages/admin/events/useLinkChoices.js',
   ]);
   const NEEDLES = [/session_catalog/, /session-catalog/, /sessionCatalog/, /SessionCatalog/];
 

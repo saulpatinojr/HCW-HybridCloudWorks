@@ -120,7 +120,7 @@ describe('EventsPage', () => {
     expect(within(table).getByRole('row', { name: /Total/ })).toHaveTextContent('$1,150.00');
     expect(within(article).getByText(/Asked, waiting/)).toBeInTheDocument();
     // The event's own links are data, opened in a new tab.
-    const site = within(article).getByRole('link', { name: /Event website/ });
+    const site = within(article).getByRole('link', { name: /Event web page/ });
     expect(site).toHaveAttribute('href', 'https://example.com/summit');
     expect(site).toHaveAttribute('target', '_blank');
   });
@@ -249,7 +249,9 @@ describe('EventsPage', () => {
     // Another tab saved; a refresh brings the newer version into the list.
     stored = makeEvent({ etag: '"e2"', name: 'Example Cloud Summit' });
     fireEvent.click(screen.getByRole('button', { name: /Refresh/ }));
-    await waitFor(() => expect(getJSON).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(getJSON.mock.calls.filter(([route]) => route === 'cms/attend-events')).toHaveLength(2)
+    );
     const form = screen.getByRole('form', { name: 'Edit event' });
     fireEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(sendJSON).toHaveBeenCalledTimes(1));

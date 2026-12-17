@@ -14,6 +14,7 @@ import { AuthoredError } from '../http/error-response.js';
 import {
   APPROVAL_STATUSES,
   COST_LINES,
+  EVENT_COLORS,
   EVENT_STATUSES,
   PAYERS,
   TRIP_TYPES,
@@ -26,8 +27,12 @@ export const LIMITS = Object.freeze({
   url: 500,
   notes: 4000,
   reimbursementNotes: 2000,
-  keyDates: 20,
+  // Reminder lines: one line of text and a date each (stored as keyDates).
+  keyDates: 30,
   keyDateLabel: 120,
+  sponsor: 200,
+  talks: 20,
+  sessionsPerTalk: 20,
   priceWindows: 6,
   priceWindowLabel: 60,
   amount: 1_000_000,
@@ -189,6 +194,70 @@ function currencyOf(value) {
   return value.trim().toUpperCase();
 }
 
+/**
+ * A map position as "lat, lng" text: two plain numbers with one comma, the
+ * shape a talk's `location_coords` uses on Speaking
+ * (admin-identity/speaker-event-coords.js), so the two carry across as they
+ * are. Latitude -90 to 90, longitude -180 to 180.
+ */
+const COORDS = /^(-?\d{1,3}(?:\.\d{1,8})?)\s*,\s*(-?\d{1,3}(?:\.\d{1,8})?)$/;
+
+export function coordsOf(value, field = 'locationCoords') {
+  if (missing(value) || value === '') return '';
+  const match = typeof value === 'string' ? COORDS.exec(value.trim()) : null;
+  const lat = match ? Number(match[1]) : NaN;
+  const lng = match ? Number(match[2]) : NaN;
+  if (!match || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+    fail(`${field} must be a latitude and a longitude with a comma between, such as 41.88, -87.63, or empty.`);
+  }
+  return `${match[1]}, ${match[2]}`;
+}
+
+/**
+ * A talk on Speaking is a `speakerevents` document id. Manual talks are
+ * `event-<number>`, a talk made from an event is `attend-<uuid>`, and older
+ * ones carry a Sessionize id; all are letters, digits and - _ . : only.
+ */
+const TALK_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,149}$/;
+export const isTalkId = (value) => typeof value === 'string' && TALK_ID.test(value);
+
+/** A Session Catalog entry's id: its slug (the catalog's own model.js, SLUG_PATTERN). */
+const SESSION_ID = /^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/;
+export const isSessionId = (value) => typeof value === 'string' && SESSION_ID.test(value);
+
+/**
+ * The talks this event holds (#2228): each a talk on Speaking, with the
+ * sessions from the Session Catalog it gives there, and whether it was made
+ * from this event and still needs its details filled in on Speaking.
+ * A talk is listed once; a session once per talk.
+ */
+function talksOf(value) {
+  const seen = new Set();
+  return listOf(value, 'talks', LIMITS.talks).map((entry, index) => {
+    const where = `talks[${index}]`;
+    if (!isObject(entry)) fail(`${where} must be an object.`);
+    onlyKnown(entry, ['id', 'sessionIds', 'needsDetails'], where);
+    if (!isTalkId(entry.id)) fail(`${where}.id is not a talk on Speaking.`);
+    if (seen.has(entry.id)) fail(`${where} is listed twice.`);
+    seen.add(entry.id);
+    const sessionIds = listOf(entry.sessionIds, `${where}.sessionIds`, LIMITS.sessionsPerTalk);
+    sessionIds.forEach((id, i) => {
+      if (!isSessionId(id)) fail(`${where}.sessionIds[${i}] is not a session in the Session Catalog.`);
+    });
+    return {
+      id: entry.id,
+      sessionIds: [...new Set(sessionIds)],
+      needsDetails: entry.needsDetails === true,
+    };
+  });
+}
+
+function flagOf(value, field) {
+  if (missing(value)) return false;
+  if (typeof value !== 'boolean') fail(`${field} must be true or false.`);
+  return value;
+}
+
 /** The fields of an event a request may set. */
 export const EVENT_FIELDS = Object.freeze([
   'name',
@@ -199,6 +268,9 @@ export const EVENT_FIELDS = Object.freeze([
   'venueAddress',
   'websiteUrl',
   'registrationUrl',
+  'sponsor',
+  'locationCoords',
+  'color',
   'status',
   'notes',
   'keyDates',
@@ -208,6 +280,8 @@ export const EVENT_FIELDS = Object.freeze([
   'payer',
   'approval',
   'reimbursementNotes',
+  'talks',
+  'needsDetails',
 ]);
 
 /**
@@ -231,6 +305,9 @@ export function parseEventFields(value) {
     venueAddress: textOf(value.venueAddress, 'venueAddress', LIMITS.address),
     websiteUrl: urlOf(value.websiteUrl, 'websiteUrl'),
     registrationUrl: urlOf(value.registrationUrl, 'registrationUrl'),
+    sponsor: textOf(value.sponsor, 'sponsor', LIMITS.sponsor),
+    locationCoords: coordsOf(value.locationCoords),
+    color: choiceOf(value.color, 'color', EVENT_COLORS, ''),
     status: choiceOf(value.status, 'status', EVENT_STATUSES, 'interested'),
     notes: textOf(value.notes, 'notes', LIMITS.notes),
     keyDates: keyDatesOf(value.keyDates),
@@ -240,6 +317,8 @@ export function parseEventFields(value) {
     payer: choiceOf(value.payer, 'payer', PAYERS, 'undecided'),
     approval: choiceOf(value.approval, 'approval', APPROVAL_STATUSES, 'not_asked'),
     reimbursementNotes: textOf(value.reimbursementNotes, 'reimbursementNotes', LIMITS.reimbursementNotes),
+    talks: talksOf(value.talks),
+    needsDetails: flagOf(value.needsDetails, 'needsDetails'),
   };
 }
 
@@ -286,6 +365,9 @@ export function storedEventFields(doc) {
     venueAddress: safe('venueAddress', (v) => textOf(v, 'venueAddress', LIMITS.address), ''),
     websiteUrl: safe('websiteUrl', (v) => urlOf(v, 'websiteUrl'), ''),
     registrationUrl: safe('registrationUrl', (v) => urlOf(v, 'registrationUrl'), ''),
+    sponsor: safe('sponsor', (v) => textOf(v, 'sponsor', LIMITS.sponsor), ''),
+    locationCoords: safe('locationCoords', (v) => coordsOf(v), ''),
+    color: safe('color', (v) => choiceOf(v, 'color', EVENT_COLORS, ''), ''),
     status: safe('status', (v) => choiceOf(v, 'status', EVENT_STATUSES, 'interested'), 'interested'),
     notes: safe('notes', (v) => textOf(v, 'notes', LIMITS.notes), ''),
     keyDates: safe('keyDates', keyDatesOf, []),
@@ -295,6 +377,8 @@ export function storedEventFields(doc) {
     payer: safe('payer', (v) => choiceOf(v, 'payer', PAYERS, 'undecided'), 'undecided'),
     approval: safe('approval', (v) => choiceOf(v, 'approval', APPROVAL_STATUSES, 'not_asked'), 'not_asked'),
     reimbursementNotes: safe('reimbursementNotes', (v) => textOf(v, 'reimbursementNotes', LIMITS.reimbursementNotes), ''),
+    talks: safe('talks', talksOf, []),
+    needsDetails: safe('needsDetails', (v) => flagOf(v, 'needsDetails'), false),
   };
 }
 

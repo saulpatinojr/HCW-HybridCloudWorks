@@ -1053,6 +1053,8 @@ describe("the Events (attend) routes", () => {
     "cms/attend-events/{id}": ["GET", "PUT", "DELETE"],
     "cms/attend-events/{id}/trip-items": ["POST"],
     "cms/attend-events/{id}/trip-items/{itemId}": ["PUT", "DELETE"],
+    "cms/attend-events/{id}/talk": ["POST"],
+    "cms/attend-events/for-talk/{talkId}": ["GET", "POST"],
   };
 
   it.each(Object.entries(VERBS))(

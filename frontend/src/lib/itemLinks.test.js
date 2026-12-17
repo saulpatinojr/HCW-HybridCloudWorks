@@ -195,6 +195,11 @@ describe('LINK_PARAMS', () => {
   it('has a parameter for the Networking page’s picked zone (#1911)', () => {
     expect(LINK_PARAMS.zone).toBe('zone');
   });
+
+  it('has a parameter for an event and a Session Catalog entry (#2228)', () => {
+    expect(LINK_PARAMS.event).toBe('event');
+    expect(LINK_PARAMS.session).toBe('session');
+  });
 });
 
 describe('the review set agrees everywhere it is listed', () => {

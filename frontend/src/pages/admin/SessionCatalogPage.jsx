@@ -11,8 +11,12 @@
  *
  * Every save that changes something makes a new version and adds a line to
  * the entry's change log naming the fields that changed.
+ *
+ * `?session=<id>` opens one entry (an event or a talk links here that way),
+ * and an open entry lists the events it is given at (GivenAtBox, #2228).
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { Database, Lock, Plus, RefreshCw, Server, ShieldAlert } from 'lucide-react';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import EmptyState from '@/components/admin/shared/EmptyState';
@@ -23,6 +27,8 @@ import { useAdminRole } from '@/hooks/useAdminRole';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import EntryForm from './sessionCatalog/EntryForm';
 import EntryView from './sessionCatalog/EntryView';
+import GivenAtBox from './sessionCatalog/GivenAtBox';
+import { LINK_PARAMS } from '@/lib/itemLinks';
 import {
   CATALOG_MIN_ROLE,
   PRIVATE_BANNER,
@@ -167,7 +173,10 @@ function Pane({ mode, form, setForm, catalog, onSubmit, onCancel, onEdit, onDele
   if (catalog.opening) return <p className="text-sm text-muted-foreground">Opening…</p>;
   if (catalog.current)
     return (
-      <EntryView item={catalog.current} onEdit={onEdit} onDelete={onDelete} busy={catalog.busy} />
+      <div className="space-y-4">
+        <EntryView item={catalog.current} onEdit={onEdit} onDelete={onDelete} busy={catalog.busy} />
+        <GivenAtBox key={catalog.current.catalogId} sessionId={catalog.current.catalogId} />
+      </div>
     );
   return (
     <p className="text-sm text-muted-foreground">
@@ -207,6 +216,19 @@ function CatalogDesk() {
   const [original, setOriginal] = useState(null);
   const [asking, setAsking] = useState(null); // null | 'delete' | { next }
   const dirty = useMemo(() => Boolean(form) && isDirty(form, original), [form, original]);
+
+  // `?session=<id>` opens that entry, once per id (#2228).
+  const [searchParams] = useSearchParams();
+  const linkedSession = searchParams.get(LINK_PARAMS.session);
+  const openedLink = useRef(null);
+  const { open: openEntry } = catalog;
+  useEffect(() => {
+    if (!authReady || !linkedSession || openedLink.current === linkedSession) return;
+    openedLink.current = linkedSession;
+    (async () => {
+      await openEntry(linkedSession);
+    })();
+  }, [authReady, linkedSession, openEntry]);
 
   const endForm = () => {
     setMode(null);

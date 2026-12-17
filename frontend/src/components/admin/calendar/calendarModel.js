@@ -86,9 +86,10 @@ export const KIND_META = Object.freeze({
     label: 'Attending',
     Icon: Ticket,
   },
-  // A key date or the end of a price window of an event to attend.
+  // A reminder line (one line and a date) or the end of a price window of an
+  // event to attend.
   'attend-deadline': {
-    label: 'Attend deadline',
+    label: 'Event reminder',
     Icon: Plane,
   },
 });
@@ -117,7 +118,7 @@ const KIND_STATUSES = Object.freeze({
   // The owner's alerts.
   alert: ['open', 'snoozed', 'done'],
   // Events to attend (#2228); `declined` is already in the shared list.
-  attend: ['interested', 'registered', 'attending'],
+  attend: ['interested', 'submitted', 'accepted', 'registered', 'attending', 'attended'],
 });
 
 /** The status filter's choices for a calendar that can show `kinds`. */
@@ -175,7 +176,12 @@ export function itemStatus(item) {
       tone: 'warn',
       help: 'An idea or a proposal not yet decided.',
     },
-    accepted: { id: 'accepted', label: 'Accepted', tone: 'ok', help: 'The talk was accepted.' },
+    accepted: {
+      id: 'accepted',
+      label: 'Accepted',
+      tone: 'ok',
+      help: 'The talk was accepted, at this event or for it.',
+    },
     proposed: {
       id: 'proposed',
       label: 'Proposed',
@@ -195,10 +201,17 @@ export function itemStatus(item) {
     // An event the owner means to attend (kind `attend`, #2228).
     interested: {
       id: 'interested',
-      label: 'Interested',
+      label: 'Considering',
       tone: 'muted',
       help: 'You might go; nothing booked yet.',
     },
+    submitted: {
+      id: 'submitted',
+      label: 'Talk submitted',
+      tone: 'warn',
+      help: 'A talk is submitted to this event, not yet decided.',
+    },
+    attended: { id: 'attended', label: 'Been', tone: 'ok', help: 'You went to this event.' },
     registered: { id: 'registered', label: 'Registered', tone: 'warn', help: 'You have a place.' },
     attending: { id: 'attending', label: 'Going', tone: 'ok', help: 'You are going.' },
     // The owner's alerts (kind `alert`).

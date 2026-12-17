@@ -7,9 +7,10 @@
 import { describe, expect, it } from "vitest";
 import * as browser from "../../../../frontend/src/pages/admin/events/eventsModel.js";
 import * as server from "./lists.js";
+import { LIMITS } from "./fields.js";
 
 describe("the browser copy of the Events lists", () => {
-  it.each(["EVENT_STATUSES", "TRIP_TYPES", "PAYERS", "APPROVAL_STATUSES", "COST_LINES"])(
+  it.each(["EVENT_STATUSES", "EVENT_COLORS", "TRIP_TYPES", "PAYERS", "APPROVAL_STATUSES", "COST_LINES"])(
     "%s matches lists.js",
     (name) => {
       expect([...browser[name]]).toEqual([...server[name]]);
@@ -22,6 +23,17 @@ describe("the browser copy of the Events lists", () => {
     for (const approval of server.APPROVAL_STATUSES) expect(browser.APPROVAL_LABELS[approval]).toBeTruthy();
     for (const type of server.TRIP_TYPES) expect(browser.TRIP_LABELS[type]).toBeTruthy();
     for (const line of server.COST_LINES) expect(browser.COST_LINE_LABELS[line]).toBeTruthy();
+    for (const color of server.EVENT_COLORS) {
+      expect(browser.COLOR_LABELS[color]).toBeTruthy();
+      expect(browser.COLOR_SWATCH[color]).toBeTruthy();
+      expect(browser.COLOR_EDGE[color]).toBeTruthy();
+    }
+  });
+
+  it("offers no more reminder lines, talks or sessions than the server keeps", () => {
+    expect(browser.MAX_REMINDERS).toBe(LIMITS.keyDates);
+    expect(browser.MAX_TALKS).toBe(LIMITS.talks);
+    expect(browser.MAX_SESSIONS_PER_TALK).toBe(LIMITS.sessionsPerTalk);
   });
 
   it("asks for the same lowest role as the server", () => {
