@@ -78,13 +78,28 @@ function pick(source, fields) {
   return out;
 }
 
-/** The first ten characters of a stored date when they are a calendar day, else ''. */
+/**
+ * The first ten characters of a stored date when they name a real calendar
+ * day, else ''. `2026-02-30` has the right shape and is no day: the page
+ * refuses it (`isIsoDate`), so it is refused here too.
+ */
 function dayOf(value) {
   const day = typeof value === 'string' ? value.slice(0, 10) : '';
-  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return '';
+  const real = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(real.getTime()) && real.toISOString().slice(0, 10) === day ? day : '';
 }
 
-const hasScheduleId = (row) => [row.eventId, row.sessionizeId].some((id) => isPlain(id) && id !== '');
+/**
+ * Did the row come from the conference schedule feed? The page's own test
+ * (`storedSessionizeId` in frontend/src/lib/speakingEvents.js): the first of
+ * the two ids that is set must be a number.
+ */
+function hasScheduleId(row) {
+  const id = row.eventId ?? row.sessionizeId;
+  if (!isPlain(id) || id === '' || typeof id === 'boolean') return false;
+  return Number.isFinite(Number(id));
+}
 
 /** Would the page show this row on `today`? The page's rule, restated for stored values only. */
 function isShown(row, today) {
