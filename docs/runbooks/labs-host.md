@@ -865,7 +865,7 @@ workflow names `lab-host-arc`.
 
 | Action | What it does | How long |
 | --- | --- | --- |
-| `status` | Read-only: uptime, memory, disk, the last completed `bootstrap.sh` run and its commit, running containers, failed system services ([`status.sh`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/lab-host/arc-run/status.sh)) | under a minute |
+| `status` | Read-only: uptime, memory, disk, the last completed `bootstrap.sh` run and its commit, running containers, the image and digest each add-on container runs, failed system services ([`status.sh`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/lab-host/arc-run/status.sh)) | under a minute |
 | `memory-check` | The five-run sandbox memory check: the `limits` and `sandbox-check:` lines of each run and the last three out-of-memory lines from the kernel log ([`memory-check.sh`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/lab-host/arc-run/memory-check.sh)) | a few minutes |
 | `bootstrap` | A full `sudo /opt/hcw-src/lab-host/bootstrap.sh` run to the current `main` commit ([`bootstrap.sh`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/lab-host/arc-run/bootstrap.sh)) | about six minutes, 40 at most |
 

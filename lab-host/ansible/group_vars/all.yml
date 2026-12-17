@@ -467,8 +467,8 @@ cosign_checksum: sha256:318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b
 # From 2026-12-05 to 2026-12-16 the row pinned v0.3.6
 # (digest sha256:13b50f1ff80c166b7449071f39058a0405e55e79a4d24aaee095e139cbf48df8),
 # a rebuild with no code change that picked up Debian's openssl fix
-# (libssl3t64 and openssl-provider-legacy 3.5.10-1~deb13u1) for
-# CVE-2026-107494 and CVE-2026-124709, and its zstd fix (libzstd1
+# (libssl3t64 and openssl-provider-legacy 3.5.10-1~deb13u1; this image has
+# no openssl package) for CVE-2026-107494 and CVE-2026-124709, and its zstd fix (libzstd1
 # 1.5.7+dfsg-1+deb13u1) for CVE-2026-124851 (#2009; run 47458555490, tag on
 # commit 047fa8a9).
 # From 2026-11-23 to 2026-12-05 the row pinned v0.3.5
