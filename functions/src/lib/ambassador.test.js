@@ -2400,6 +2400,9 @@ describe('membership upkeep, and a seed with a waitlist (2026-10-11)', () => {
       const answer = computeReadiness(CREDITS, [named], { today: '2026-10-03' });
       expect(answer.requirements.map((r) => r.count)).toEqual([12, 12, 12, 12, 12, 12]);
       expect(answer.unfiled).toEqual([]);
+      // The sentence that explains the score says the same thing as the counts.
+      expect(answer.explanation).toContain('an item counts toward every threshold whichever requirement it is filed under');
+      expect(answer.explanation).not.toContain('counts toward that requirement only');
       // A name the program does not have changes nothing either.
       const ghost = { ...named, requirementId: 'not-a-requirement' };
       expect(

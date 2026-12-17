@@ -239,7 +239,7 @@ const MET_RULE = {
   items:
     'A requirement is met when the number of relevant evidence items of its types reaches its minimum count; evidence that names no program counts for every program, and an item filed under a requirement counts toward that requirement only. An item entered by hand (not one an import made) counts only once it is filed under a requirement.',
   credits:
-    'This program is scored in credits: a requirement is met when the credits recorded on relevant evidence of its types add up to its threshold; evidence that names no program counts for every program, and an item filed under a requirement counts toward that requirement only.',
+    'This program is scored in credits: a requirement is met when the credits recorded on relevant evidence of its types add up to its threshold; evidence that names no program counts for every program. The thresholds share one running total, so an item counts toward every threshold whichever requirement it is filed under.',
 };
 
 /**
