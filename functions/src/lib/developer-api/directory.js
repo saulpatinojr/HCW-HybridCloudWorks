@@ -17,6 +17,7 @@
  * their published events. Phase 2's organizer-owned events and accepted
  * speakers can extend this list; they are not public today.
  */
+import { isPublicSession } from '../admin-identity/speaker-event-statuses.js';
 import { DeveloperApiInputError } from './keys.js';
 
 export const DEFAULT_EVENT_LIMIT = 50;
@@ -83,6 +84,10 @@ export function presentEvent(item) {
   const sessions = Array.isArray(item.sessions)
     ? item.sessions
         .filter((s) => s && str(s.title))
+        // The snapshot's sanitizer already leaves out a session marked idea,
+        // proposed or declined; this holds the same rule here, so a snapshot
+        // that somehow carried one would still not be listed.
+        .filter(isPublicSession)
         .map((s) => ({ title: str(s.title), slidesUrl: httpUrl(s.slidesUrl), videoUrl: httpUrl(s.videoUrl) }))
     : [];
   return {

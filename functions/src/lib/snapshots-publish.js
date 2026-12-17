@@ -17,7 +17,7 @@ const json = (status, body) => ({
 });
 
 import { errorResponse } from './http/error-response.js';
-import { sessionStatus } from './admin-identity/speaker-event-statuses.js';
+import { isPublicSession, sessionStatus } from './admin-identity/speaker-event-statuses.js';
 import { legacyBadgePath } from './legacy-badge-url.js';
 import { repointLegacyBadges } from './snapshot-badges.js';
 
@@ -182,14 +182,18 @@ function sanitizeSessions(value) {
   if (!Array.isArray(value)) return undefined;
   const out = value
     .filter((s) => s && typeof s === 'object')
+    // A session marked idea, proposed or declined is not published at all:
+    // this snapshot is read by anyone, so leaving only its status out would
+    // still hand out its title, abstract and links.
+    .filter(isPublicSession)
     .map((s) =>
       compactObject({
         title: s.title,
         abstract: s.abstract,
         slidesUrl: s.slidesUrl,
         videoUrl: s.videoUrl,
-        // A session's own status, when it has one from the talk's list; a
-        // session without one is published without the field.
+        // A published session's own status (accepted or delivered), when it
+        // has one; a session without one is published without the field.
         status: sessionStatus(s.status),
       })
     )

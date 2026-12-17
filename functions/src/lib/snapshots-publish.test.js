@@ -157,12 +157,12 @@ describe('sanitizeSpeakerEvent', () => {
     expect(out.sessions).toEqual([{ title: 'Keynote', slidesUrl: 'https://s' }]);
   });
 
-  it('publishes a session’s own status when it is on the talk’s list, and leaves any other out', () => {
+  it('publishes an accepted or delivered session with its status, and a session with no status as before', () => {
     const out = sanitizeSpeakerEvent(
       full({
         status: 'accepted',
         sessions: [
-          { title: 'Example Session', status: 'declined' },
+          { title: 'Example Session', status: 'accepted' },
           { title: 'Second Session', status: 'delivered', videoUrl: 'https://v' },
           { title: 'No status' },
           { title: 'Unknown status', status: 'cancelled' },
@@ -171,11 +171,35 @@ describe('sanitizeSpeakerEvent', () => {
     );
     expect(out.status).toBe('accepted');
     expect(out.sessions).toEqual([
-      { title: 'Example Session', status: 'declined' },
+      { title: 'Example Session', status: 'accepted' },
       { title: 'Second Session', videoUrl: 'https://v', status: 'delivered' },
       { title: 'No status' },
       { title: 'Unknown status' },
     ]);
+  });
+
+  it('leaves out, whole, a session marked idea, proposed or declined', () => {
+    const hidden = (status) => ({
+      title: `Hidden ${status} title`,
+      abstract: `Hidden ${status} abstract`,
+      slidesUrl: 'https://hidden.example/slides',
+      videoUrl: 'https://hidden.example/video',
+      status,
+    });
+    const out = sanitizeSpeakerEvent(
+      full({
+        status: 'accepted',
+        sessions: [hidden('idea'), { title: 'Shown' }, hidden('proposed'), hidden('declined')],
+      })
+    );
+    expect(out.sessions).toEqual([{ title: 'Shown' }]);
+    expect(JSON.stringify(out)).not.toContain('Hidden');
+    expect(JSON.stringify(out)).not.toContain('hidden.example');
+
+    // A talk whose every session is hidden publishes no session list at all.
+    const none = sanitizeSpeakerEvent(full({ sessions: [hidden('idea'), hidden('declined')] }));
+    expect(none.sessions).toBeUndefined();
+    expect(JSON.stringify(none)).not.toContain('Hidden');
   });
 
   it('fails closed when display is unset', () => {
