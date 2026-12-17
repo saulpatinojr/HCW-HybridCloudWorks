@@ -175,6 +175,13 @@ export function sitemapEntries(publishedRoutes, manifest, staticItems = {}) {
   return { kept: dedupeRoutes([...kept, ...FIXED_SITEMAP_ROUTES]), dropped, hidden };
 }
 
+/** Routes whose seed key does not depend on a name in the address. */
+const FIXED_SEED_KEYS = Object.freeze({
+  '/azure': 'interviews:list',
+  '/azure/interviews': 'interviews:list',
+  '/speaking': SPEAKING_SNAPSHOT_KEY,
+});
+
 /**
  * The query key a route's page reads, as `usePublicData` keys it, or null
  * for a route that needs no seed. `/azure` is the landing page, whose
@@ -190,9 +197,7 @@ export function seedKeyFor(route) {
   if (design) return `architecture:${design}`;
   const interview = /^\/azure\/interviews\/([^/]+)$/.exec(route)?.[1];
   if (interview) return `interview:${interview}`;
-  if (route === '/azure/interviews' || route === '/azure') return 'interviews:list';
-  if (route === '/speaking') return SPEAKING_SNAPSHOT_KEY;
-  return null;
+  return FIXED_SEED_KEYS[route] ?? null;
 }
 
 /**
