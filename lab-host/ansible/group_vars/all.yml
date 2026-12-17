@@ -420,8 +420,8 @@ node_exporter_checksum: sha256:5c00c5234f1ee45900b25539a5a0ab82146a098c15c16a4ec
 # pin's index.
 portainer_enabled: true
 portainer_image: portainer/portainer-ee
-portainer_image_tag: "2.45.5"
-portainer_image_digest: sha256:8844dd9628a18f09a4c35f720975c8992af9532f4d650549dacfae9055a190b0
+portainer_image_tag: "2.45.6"
+portainer_image_digest: sha256:c4cc8751a345ed60c9f3ffefae508dbd25d694acff06e923e49c90899dcb9331
 
 # Sigstore cosign (LAB-X, #1069): verifies SLSA build provenance attestations
 # on add-on images before docker_image_pull. Pinned release from
