@@ -28,9 +28,10 @@
  *
  *   node scripts/lab/scan-waivers.mjs --checked "$(date -u +%F)" --expires "$(date -u -d '+30 days' +%F)" runner.json full.json sandbox.json > waivers.yaml
  *
- * Add --kubectl-fixed-in <version> only when kubectl's findings are fixed in
- * that release on a newer Kubernetes line and you have checked that
- * kubernetes-json-schema has no folder for that line yet (kubectl-waiver.mjs).
+ * Add --kubectl-fixed-in <version> --kubectl-cves <id,id,...> only when those
+ * kubectl findings are fixed in that release on a newer Kubernetes line and
+ * you have checked that kubernetes-json-schema has no folder for that line
+ * yet (kubectl-waiver.mjs).
  *
  * Then read the diff before committing it: every line is a decision.
  */
@@ -172,10 +173,10 @@ export function renderYaml(entries, { expires, checked }) {
   return `${lines.join('\n')}\n`;
 }
 
-const VALUE_FLAGS = { '--expires': 'expires', '--checked': 'checked', '--kubectl-fixed-in': 'kubectlFixedIn' };
+const VALUE_FLAGS = { '--expires': 'expires', '--checked': 'checked', '--kubectl-fixed-in': 'kubectlFixedIn', '--kubectl-cves': 'kubectlCves' };
 
 export function parseArgs(argv) {
-  const options = { expires: null, checked: null, kubectlFixedIn: null, files: [] };
+  const options = { expires: null, checked: null, kubectlFixedIn: null, kubectlCves: null, files: [] };
   for (let i = 0; i < argv.length; i++) {
     if (VALUE_FLAGS[argv[i]]) options[VALUE_FLAGS[argv[i]]] = argv[++i];
     else options.files.push(argv[i]);
@@ -183,6 +184,9 @@ export function parseArgs(argv) {
   if (options.files.length === 0) throw new Error('give at least one Trivy JSON report');
   return options;
 }
+
+/** A comma-separated flag value as a list; empty when the flag was not given. */
+export const listOf = (value) => String(value ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 
 /** KUBECTL_VERSION from lab-image/versions.env, the kubectl the images carry. */
 export function pinnedKubectl(text = readFileSync(new URL('../../lab-image/versions.env', import.meta.url), 'utf8')) {
@@ -193,7 +197,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     const options = parseArgs(process.argv.slice(2));
     const reports = options.files.map((f) => JSON.parse(readFileSync(f, 'utf8')));
-    const kubectl = { pinned: pinnedKubectl(), fixedIn: options.kubectlFixedIn };
+    const kubectl = { pinned: pinnedKubectl(), fixedIn: options.kubectlFixedIn, cves: listOf(options.kubectlCves) };
     process.stdout.write(renderYaml(waiversFrom(reports, { ...options, kubectl }), options));
   } catch (error) {
     process.stderr.write(`${error.message}\n`);

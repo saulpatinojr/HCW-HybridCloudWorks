@@ -4971,19 +4971,23 @@ usual "move the Kubernetes line by hand" note
 That is the signal to move kubectl and the schemas together, then renew the
 waivers so kubectl's entries drop out.
 
-The generator waives a kubectl finding only when you tell it which kubectl
-release fixes it, with `--kubectl-fixed-in` added to the generator line
-above (for example `--kubectl-fixed-in 1.38.0`), and that release is on a
-newer line than `KUBECTL_VERSION` in `lab-image/versions.env`. For a finding
-in a Kubernetes Go module it also checks that every fixed version Trivy gives
-is on that newer line, and it never waives a finding in any other Go module this way. It cannot read the schema publisher itself, so add the
-flag only after checking that
+The generator waives a kubectl finding only when you list it and say which
+kubectl release fixes it: add `--kubectl-cves` with the finding ids you
+checked, separated by commas, and `--kubectl-fixed-in` with the release, to
+the generator line above (for example `--kubectl-fixed-in 1.38.0
+--kubectl-cves CVE-2026-97044,CVE-2026-97047`). That release must be on a
+newer line than `KUBECTL_VERSION` in `lab-image/versions.env`. A finding in Go
+itself (`stdlib`) is waived only by that list. A finding in a Kubernetes Go
+module also needs none of Trivy's fixed versions on the pinned line and one
+on exactly the named release's line. A finding in any other Go module is
+never waived this way. The generator cannot read the schema publisher
+itself, so add the flags only after checking that
 [kubernetes-json-schema](https://github.com/yannh/kubernetes-json-schema) has
 no folder for that line yet (the newest weekly run's "Waiting, not counted"
-line says so too). Without the flag, or with a release on the pinned line, it
-stops with `no maker is named` for kubectl, because then the fix is the weekly
-bump's or the line move's to make, not a waiver's. The rule is in
-`scripts/lab/kubectl-waiver.mjs`.
+line says so too). Without the flags, for an unlisted finding, or with a
+release on the pinned line, it stops with `no maker is named` for kubectl,
+because then the fix is the weekly bump's or the line move's to make, not a
+waiver's. The rule is in `scripts/lab/kubectl-waiver.mjs`.
 
 ## Arc onboarding
 

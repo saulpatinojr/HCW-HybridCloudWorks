@@ -13,7 +13,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { MAKERS, isCalendarDate, parseArgs, pinnedKubectl, placeOf, purlWithoutQualifiers, reasonFor, renderYaml, waiversFrom } from './scan-waivers.mjs';
+import { MAKERS, isCalendarDate, listOf, parseArgs, pinnedKubectl, placeOf, purlWithoutQualifiers, reasonFor, renderYaml, waiversFrom } from './scan-waivers.mjs';
 import { kubernetesVersionOf } from './kubectl-waiver.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -88,7 +88,7 @@ describe('scan-waivers.mjs', () => {
   // A finding and run context every rule can answer for; only the kubectl
   // rule reads them (#2196).
   const SAMPLE_FINDING = { VulnerabilityID: 'CVE-2026-1', PkgName: 'stdlib', FixedVersion: '1.26.1' };
-  const SAMPLE_CONTEXT = { kubectl: { pinned: '1.37.4', fixedIn: '1.38.0' } };
+  const SAMPLE_CONTEXT = { kubectl: { pinned: '1.37.4', fixedIn: '1.38.0', cves: ['CVE-2026-1'] } };
 
   it('every rule matches its own sample place and names who the fix waits on', () => {
     expect(SAMPLES).toHaveLength(MAKERS.length);
@@ -125,7 +125,8 @@ describe('scan-waivers.mjs: kubectl findings', () => {
   const FIVE = ['CVE-2026-97044', 'CVE-2026-97047', 'CVE-2026-97048', 'CVE-2026-97049', 'CVE-2026-97053'];
   const finding = (id, extra = {}) => ({ VulnerabilityID: id, PkgName: 'stdlib', InstalledVersion: 'v1.26.0', FixedVersion: '1.26.1', ...extra });
   const scan = (...vulns) => [report({ Target: KUBECTL, Class: 'lang-pkgs', Type: 'gobinary', Vulnerabilities: vulns })];
-  const next = { pinned: '1.37.4', fixedIn: '1.38.0' };
+  const listed = ['CVE-2026-2', 'CVE-2026-3', 'CVE-2026-4', 'CVE-2026-5', 'CVE-2026-6'];
+  const next = { pinned: '1.37.4', fixedIn: '1.38.0', cves: [...FIVE, ...listed] };
 
   it('waives the five Go findings of kubectl 1.37.4 when 1.38.0 fixes them, naming the publisher it waits on', () => {
     const entries = waiversFrom(scan(...FIVE.map((id) => finding(id))), { ...DATES, kubectl: next });
@@ -136,14 +137,26 @@ describe('scan-waivers.mjs: kubectl findings', () => {
     }
   });
 
+  it('does not waive a kubectl finding the renewer did not list, even in Go itself (Copilot on #2222)', () => {
+    expect(() => waiversFrom(scan(finding('CVE-2026-9')), { ...DATES, kubectl: next })).toThrow(/CVE-2026-9 in usr\/local\/bin\/kubectl/);
+    expect(() => waiversFrom(scan(finding(FIVE[0])), { ...DATES, kubectl: { pinned: '1.37.4', fixedIn: '1.38.0' } })).toThrow(/usr\/local\/bin\/kubectl/);
+    expect(listOf(' CVE-1, CVE-2 ,,')).toEqual(['CVE-1', 'CVE-2']);
+    expect(listOf(null)).toEqual([]);
+  });
+
+  it('does not waive a Kubernetes module finding fixed only on a later line than the release named', () => {
+    const later = finding('CVE-2026-6', { PkgName: 'k8s.io/client-go', InstalledVersion: 'v0.37.4', FixedVersion: 'v0.39.0' });
+    expect(() => waiversFrom(scan(later), { ...DATES, kubectl: next })).toThrow(/CVE-2026-6 in usr\/local\/bin\/kubectl/);
+  });
+
   it('does not waive a kubectl finding when nobody stated the new line still waits on its schemas', () => {
-    expect(() => waiversFrom(scan(finding(FIVE[0])), { ...DATES, kubectl: { pinned: '1.37.4' } })).toThrow(/no maker is named for 1 finding\(s\)[\s\S]*usr\/local\/bin\/kubectl/);
+    expect(() => waiversFrom(scan(finding(FIVE[0])), { ...DATES, kubectl: { pinned: '1.37.4', cves: FIVE } })).toThrow(/no maker is named for 1 finding\(s\)[\s\S]*usr\/local\/bin\/kubectl/);
     expect(() => waiversFrom(scan(finding(FIVE[0])), DATES)).toThrow(/usr\/local\/bin\/kubectl/);
   });
 
   it('does not waive a kubectl finding whose named fix is on the pinned line, or an older one', () => {
     for (const fixedIn of ['1.37.5', '1.36.9', 'latest']) {
-      expect(() => waiversFrom(scan(finding(FIVE[0])), { ...DATES, kubectl: { pinned: '1.37.4', fixedIn } }), fixedIn).toThrow(/usr\/local\/bin\/kubectl/);
+      expect(() => waiversFrom(scan(finding(FIVE[0])), { ...DATES, kubectl: { pinned: '1.37.4', fixedIn, cves: FIVE } }), fixedIn).toThrow(/usr\/local\/bin\/kubectl/);
     }
   });
 
@@ -166,6 +179,7 @@ describe('scan-waivers.mjs: kubectl findings', () => {
     expect(pinnedKubectl('A=1\nKUBECTL_VERSION=1.37.4\nKUBECTL_SHA256=x\n')).toBe('1.37.4');
     expect(pinnedKubectl()).toMatch(/^\d+\.\d+\.\d+$/);
     expect(parseArgs(['--kubectl-fixed-in', '1.38.0', 'a.json']).kubectlFixedIn).toBe('1.38.0');
+    expect(parseArgs(['--kubectl-cves', 'CVE-1,CVE-2', 'a.json'])).toMatchObject({ kubectlCves: 'CVE-1,CVE-2', files: ['a.json'] });
   });
 
   it('leaves the committed kubectl waivers on the line versions.env pins', () => {

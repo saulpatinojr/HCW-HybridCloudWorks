@@ -9,12 +9,15 @@
  * the pinned line is the weekly bump's to make, never a waiver.
  *
  * What this can check offline, and what it cannot:
- * - The newer line: the person renewing names the kubectl release that fixes
- *   the findings (--kubectl-fixed-in), and it must be on a newer line than
- *   the pinned KUBECTL_VERSION. For a finding in a Kubernetes Go module
- *   (k8s.io/...), every fixed version Trivy gives must also be on a newer line.
- *   A finding in Go itself (`stdlib`) names Go versions, which say nothing
- *   about the Kubernetes line, so for those the named release is the evidence.
+ * - Which findings: the person renewing lists the finding ids they checked
+ *   (--kubectl-cves); no other kubectl finding is waived.
+ * - The newer line: they name the kubectl release that fixes them
+ *   (--kubectl-fixed-in), and it must be on a newer line than the pinned
+ *   KUBECTL_VERSION. For a finding in a Kubernetes Go module (k8s.io/...),
+ *   no fixed version Trivy gives may be on the pinned line, and one must be
+ *   on exactly the named release's line. A finding in Go itself (`stdlib`)
+ *   names Go versions, which say nothing about the Kubernetes line, so for
+ *   those the list and the named release are the evidence.
  * - The schemas: not read here. Giving --kubectl-fixed-in is the person's
  *   statement that they checked kubernetes-json-schema has no folder for that
  *   line (the weekly run's "Waiting, not counted" line says the same), and
@@ -44,22 +47,31 @@ export function kubernetesVersionOf(version) {
   return m ? `1.${m[2]}.${m[3]}` : null;
 }
 
-/** Each fixed version Trivy gives for a Kubernetes module is on a newer line than the pin. */
-function moduleFixesOnNewerLine(finding, pinned) {
-  const fixes = String(finding?.FixedVersion ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-  return fixes.length > 0 && fixes.every((fix) => {
-    const k8s = kubernetesVersionOf(fix);
-    return k8s !== null && onNewerLine(k8s, pinned);
-  });
+/**
+ * For a Kubernetes module finding: no fixed version Trivy gives is on the
+ * pinned line (or older), and one is on exactly the named release's line.
+ */
+function moduleFixedOnNamedLine(finding, pinned, fixedIn) {
+  const fixes = String(finding?.FixedVersion ?? '').split(',').map((s) => s.trim()).filter(Boolean).map(kubernetesVersionOf);
+  if (fixes.length === 0 || fixes.some((k8s) => k8s === null || !onNewerLine(k8s, pinned))) return false;
+  return fixes.some((k8s) => lineOf(k8s) === lineOf(fixedIn));
 }
 
-/** The waiver reason for one kubectl finding, or null when it must not be waived. */
-export function kubectlReason(finding, { pinned, fixedIn } = {}) {
-  if (!STABLE.test(pinned ?? '') || !STABLE.test(fixedIn ?? '') || !onNewerLine(fixedIn, pinned)) return null;
-  // Only Go itself and Kubernetes' own modules: a fix in any other module
-  // (golang.org/x/net, say) is not tied to the Kubernetes line, so it is not
-  // waived on the strength of the named release.
+/** Go itself (only by the renewer's list), or one of Kubernetes' own modules fixed on the named line. */
+function fixedOnlyOnNamedLine(finding, pinned, fixedIn) {
   const pkg = String(finding?.PkgName ?? '');
-  if (pkg !== 'stdlib' && !(pkg.startsWith('k8s.io/') && moduleFixesOnNewerLine(finding, pinned))) return null;
+  if (pkg === 'stdlib') return true;
+  return pkg.startsWith('k8s.io/') && moduleFixedOnNamedLine(finding, pinned, fixedIn);
+}
+
+/**
+ * The waiver reason for one kubectl finding, or null when it must not be
+ * waived: its id must be in the renewer's checked list (`cves`), the named
+ * release must be on a newer line than the pin, and the finding must be in
+ * Go itself or in a Kubernetes module fixed on that line.
+ */
+export function kubectlReason(finding, { pinned, fixedIn, cves = [] } = {}) {
+  if (!STABLE.test(pinned ?? '') || !STABLE.test(fixedIn ?? '') || !onNewerLine(fixedIn, pinned)) return null;
+  if (!cves.includes(finding?.VulnerabilityID) || !fixedOnlyOnNamedLine(finding, pinned, fixedIn)) return null;
   return `Waits on kubernetes-json-schema: kubectl ${fixedIn} fixes this on the ${lineOf(fixedIn)} line, and the lab moves kubectl from the ${lineOf(pinned)} line only together with that line's schemas for kubeconform, which kubernetes-json-schema had not published; a renewal checks that publisher again.`;
 }
