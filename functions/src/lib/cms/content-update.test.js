@@ -333,6 +333,34 @@ describe("transitionContentStatus", () => {
     expect(store.patchDoc).not.toHaveBeenCalled();
   });
 
+  it("refuses to set a copied web page's controls live, and still sets an ordinary page live", async () => {
+    // Made-up text in the shape of a listing page's frame, in a field the
+    // page does not show.
+    const frame = "Save filters\n\nClear filters\n\nApply filters\n\n0 Updates found";
+    const withFrame = makeStore({
+      readDoc: vi.fn(async () => ({
+        id: "c1",
+        Title: "Example Updates",
+        contentStatus: "approved",
+        summary: "Two lines.",
+        content: frame,
+      })),
+    });
+    const h = createContentTransitionHandler({ guard: guardAs("publisher"), store: withFrame, ...fixed });
+    const res = await h(makeRequest({ contentId: "c1", newStatus: "published" }), context);
+    expect(res.status).toBe(422);
+    expect(JSON.parse(res.body).error).toMatch(/copy of a web page's controls/);
+    expect(withFrame.patchDoc).not.toHaveBeenCalled();
+
+    const ordinary = makeStore();
+    const ok = await createContentTransitionHandler({
+      guard: guardAs("publisher"),
+      store: ordinary,
+      ...fixed,
+    })(makeRequest({ contentId: "c1", newStatus: "published" }), context);
+    expect(ok.status).toBe(200);
+  });
+
   /**
    * Taking a page off the public site stays a publisher action (AP-F13,
    * #937): Live Pages' Archive replaced softDeleteLivePage, which required

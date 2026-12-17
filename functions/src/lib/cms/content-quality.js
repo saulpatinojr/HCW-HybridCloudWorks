@@ -154,6 +154,23 @@ export function computeContentQualityScore({
   return Math.max(0, Math.min(100, Math.round(score)));
 }
 
+/**
+ * The copied-page signs (copied-source.js) in a document, as `{ kind, detail }`
+ * rows. Every field that can hold the piece's text is read, not only the one
+ * the word count uses: six live pieces showed a short summary while a later
+ * field held the copied page.
+ *
+ * @param {object} data the content document
+ * @param {object} [contract] its publish contract; worked out from the document when not given
+ */
+export function copiedSourceSignsOf(data = {}, contract = null) {
+  const used =
+    contract || getPublishContract(data.publishTarget || data.type || data.contentType);
+  return findCopiedSourceSignsIn(
+    [...used.bodyFields, ...PRIMARY_BODY_FIELDS].map((field) => data[field])
+  );
+}
+
 export function buildContentQualityReport(data = {}, critique = null, publishTarget = null) {
   const contract = getPublishContract(
     publishTarget || data.publishTarget || data.type || data.contentType
@@ -201,13 +218,7 @@ export function buildContentQualityReport(data = {}, critique = null, publishTar
   }
   // A copy of somebody else's page is listed first: it is the reason to stop,
   // and the list below is cut at twelve.
-  // Every field that can hold the piece's text is read, not only the one
-  // the word count uses: six live pieces showed a short summary while a
-  // later field held the copied page.
-  const copiedSourceSigns = findCopiedSourceSignsIn([
-    content,
-    ...[...contract.bodyFields, ...PRIMARY_BODY_FIELDS].map((field) => data[field]),
-  ]);
+  const copiedSourceSigns = copiedSourceSignsOf(data, contract);
   issues.unshift(...copiedSourceSigns.map(describeCopiedSourceSign));
   if (critique?.issues?.length) {
     issues.push(...critique.issues.map((issue) => `Editorial critique: ${issue}`));

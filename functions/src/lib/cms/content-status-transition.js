@@ -17,6 +17,8 @@ import {
   buildStatusUpdateData,
 } from "./content-status.js";
 import { isPreconditionFailed } from "../cosmos-precondition.js";
+import { copiedSourceSignsOf } from "./content-quality.js";
+import { describeCopiedSourceSign } from "./copied-source.js";
 
 /** The roles that may make content live; editors stop at the review workflow. */
 export const PUBLISHING_ROLES = ["publisher", "super_admin"];
@@ -224,7 +226,26 @@ function edgeRefusal({ data, from, to, actorRole }) {
       allowedTransitions: allowed || [],
     };
   }
-  return null;
+  return pageFrameRefusal(data, to);
+}
+
+/**
+ * A document whose text is a web page's controls and no article does not go
+ * live by this route either (copied-source.js). This route runs none of the
+ * publish step's other checks; this one is here because a page frame is
+ * never a piece, whichever door it comes through, the archive's Undo
+ * included.
+ */
+function pageFrameRefusal(data, to) {
+  if (to !== "published") return null;
+  const frame = copiedSourceSignsOf(data).find((sign) => sign.kind === "page-furniture");
+  if (!frame) return null;
+  return {
+    ok: false,
+    status: 422,
+    code: "COPIED_PAGE",
+    error: describeCopiedSourceSign(frame),
+  };
 }
 
 /** The fields the transition writes, with the state machine's own invariants. */

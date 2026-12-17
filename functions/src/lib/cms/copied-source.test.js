@@ -53,7 +53,7 @@ describe('a page frame', () => {
   it('is found through HTML, where each control is its own element', () => {
     const html =
       '<ul><li><a href="#">Save&nbsp;filters</a></li><li>Clear&#xA0;filters</li></ul>' +
-      '<button>Apply filters</button>';
+      '<div><BUTTON class="x">Apply filters</BUTTON></div>';
     expect(kinds(html)).toEqual(['page-furniture']);
   });
 
@@ -67,6 +67,10 @@ describe('a page frame', () => {
       'Apply and save filters. Apply filters to query objects. Clear filters when done.'],
     ['prose that happens to hold the words',
       'No updates found their way in. Skip to main content of this post: manage cookies carefully.'],
+    ['a sentence in HTML that names three buttons',
+      '<p>Press <button>Save filters</button>, then <button>Clear filters</button> and <button>Apply filters</button>.</p>'],
+    ['links in one paragraph',
+      '<p><a href="#a">Save filters</a> <a href="#b">Clear filters</a> <a href="#c">Apply filters</a></p>'],
     ['an article that quotes three labels in one line',
       `${ARTICLE}\n\nPress "Save filters", then "Clear filters", then "Apply filters" to start again.`],
   ])('is not found in %s', (_label, text) => {

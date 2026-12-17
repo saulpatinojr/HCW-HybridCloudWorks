@@ -12,8 +12,8 @@
  * Two signs, kept apart because they are different faults:
  *
  *   - `page-furniture`: several of the controls a web page draws around its
- *     content, each standing alone on its own line or in its own element,
- *     the way a copied page lays them out. A sentence that mentions a
+ *     content, each standing alone on its own line or in its own block
+ *     (a paragraph, a list item), the way a copied page lays them out. A sentence that mentions a
  *     control ("press Save filters, then Clear filters") is not a match,
  *     because the label is not the whole line. Three different controls is
  *     the bar.
@@ -65,10 +65,36 @@ const FOOTER_WINDOW = 600;
 const SYNDICATED_FOOTER = /\bthe post\b.{1,300}?\bappeared first on\b.{1,200}$/s;
 
 /**
- * The text with each tag turned into a line break, so every element's text
- * is a line of its own. One pass: a `<` opens a possible tag, a `>` closes
- * it, and a second `<` before any `>` means the first was only a character
- * of the text and is kept.
+ * Tags that sit inside a sentence. Their text stays on the line around it,
+ * so "Press <button>Save filters</button>, then …" is one line of prose and
+ * not a control standing alone. Every other tag (a paragraph, a list item,
+ * a division) starts a new line.
+ */
+const INLINE_TAGS = new Set([
+  'a', 'abbr', 'b', 'button', 'cite', 'code', 'em', 'i', 'kbd', 'label', 'mark', 'q', 's',
+  'samp', 'small', 'span', 'strong', 'sub', 'sup', 'u', 'var',
+]);
+
+/** The name of the tag whose inside (between `<` and `>`) is given: "/Button class=x" → "button". */
+function tagName(inside) {
+  let start = 0;
+  if (inside.charCodeAt(0) === 47) start = 1;
+  let end = start;
+  while (end < inside.length && end - start < 12) {
+    const ch = inside.charCodeAt(end) | 32;
+    const letterOrDigit = (ch >= 97 && ch <= 122) || (ch >= 48 && ch <= 57);
+    if (!letterOrDigit) break;
+    end += 1;
+  }
+  return inside.slice(start, end).toLowerCase();
+}
+
+/**
+ * The text without its tags: a tag that sits inside a sentence is dropped,
+ * and any other becomes a line break, so each block's text is a line of its
+ * own. One pass: a `<` opens a possible tag, a `>` closes it, and a second
+ * `<` before any `>` means the first was only a character of the text and
+ * is kept.
  */
 function tagsToLineBreaks(source) {
   const out = [];
@@ -79,7 +105,8 @@ function tagsToLineBreaks(source) {
     if (ch === 60) {
       open = i;
     } else if (ch === 62 && open !== -1) {
-      out.push(source.slice(from, open), '\n');
+      out.push(source.slice(from, open));
+      if (!INLINE_TAGS.has(tagName(source.slice(open + 1, Math.min(i, open + 14))))) out.push('\n');
       from = i + 1;
       open = -1;
     }
