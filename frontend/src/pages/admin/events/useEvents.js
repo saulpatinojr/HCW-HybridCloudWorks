@@ -25,21 +25,51 @@ const SAVE_EVENT = writeOptions('The event could not be saved.');
 const SAVE_TRIP = writeOptions('The trip item could not be saved.');
 const DELETE_TRIP = writeOptions('The trip item could not be deleted.');
 
-/** One event in, the list with it replaced (or added), soonest first. */
-function withEvent(list, event) {
-  const rest = list.filter((entry) => entry.id !== event.id);
-  return [...rest, event].sort(
+/** Soonest first; an event with no start date last. */
+const sortEvents = (list) =>
+  [...list].sort(
     (a, b) =>
       (a.startDate || '9999').localeCompare(b.startDate || '9999') || a.name.localeCompare(b.name)
   );
+
+/** One event in, the list with it replaced (or added), soonest first. */
+function withEvent(list, event) {
+  return sortEvents([...list.filter((entry) => entry.id !== event.id), event]);
+}
+
+/** The most pages one load follows; past it the page says the list is cut short. */
+export const MAX_LIST_PAGES = 50;
+
+/**
+ * Every event, a page at a time: the server answers a page and a
+ * `continuationToken` for the next, null on the last. A server without
+ * paging answers everything with no token, which ends the loop at once.
+ */
+export async function readAllEvents(read = getJSON) {
+  const events = [];
+  let token = null;
+  for (let page = 0; page < MAX_LIST_PAGES; page += 1) {
+    const route = token
+      ? `${EVENTS_ROUTE}?continuationToken=${encodeURIComponent(token)}`
+      : EVENTS_ROUTE;
+    const answer = await read(route);
+    events.push(...(answer?.events || []));
+    token = answer?.continuationToken || null;
+    if (!token) return { events: sortEvents(events), complete: true };
+  }
+  return { events: sortEvents(events), complete: false };
 }
 
 /** A list answer (or its failure) as the list's state. */
 function applyList(answer, failure, { setEvents, setServerMissing, setError }) {
   if (!failure) {
-    setEvents(answer.events || []);
+    setEvents(answer.events);
     setServerMissing(false);
-    setError(null);
+    setError(
+      answer.complete
+        ? null
+        : `Only the first ${answer.events.length} events could be loaded. Reload to try again.`
+    );
   } else if (routeMissing(failure)) setServerMissing(true);
   else setError(sentence(failure, 'The events could not be loaded.'));
 }
@@ -56,7 +86,7 @@ function useEventList(authReady, setError, setServerMissing) {
     let answer = null;
     let failure = null;
     try {
-      answer = await getJSON(EVENTS_ROUTE);
+      answer = await readAllEvents();
     } catch (e) {
       failure = e;
     }

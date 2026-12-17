@@ -21,9 +21,22 @@
  *    two tabs adding different trip items both land. The change is a pure
  *    function of what was read for that reason.
  *
+ * TWO KINDS OF READ, both bounded.
+ *  - The Events page reads the list a page at a time (listEventPage): at most
+ *    LIST_PAGE_MAX events per answer, with Cosmos's continuation token for
+ *    the next page, so no event is ever left out because there are many.
+ *  - The Calendar reads only the events that have something in its window
+ *    (listEventsInWindow). Each document carries `spanFirst` and `spanLast`,
+ *    the first and last day of anything it holds (its days, key dates, price
+ *    windows and trip items), written on every save; the query asks for the
+ *    spans that overlap the window, reads only the fields a Calendar item
+ *    uses (never costs, notes or who pays), and stops at PER_SOURCE_LIMIT,
+ *    the same ceiling as every other Calendar source.
+ *
  * No public route, snapshot or export to the site reads these documents
  * (no-leak.test.js holds that).
  */
+import { PER_SOURCE_LIMIT, dayParams } from '../calendar/items.js';
 import { ADMIN_CONFIG_PARTITION } from '../cosmos-client.js';
 import { isLostWriteRace } from '../cosmos-precondition.js';
 import { AuthoredError } from '../http/error-response.js';
@@ -31,14 +44,18 @@ import { AuthoredError } from '../http/error-response.js';
 export const CONTAINER = 'admin_config';
 export const EVENT_DOC_TYPE = 'attend_event';
 export const EVENT_ID_PREFIX = 'attend_event_';
-/** The most events one list read answers. */
-export const LIST_WINDOW = 500;
+/** The most events one page of the list answers, and the page size when none is asked for. */
+export const LIST_PAGE_MAX = 200;
+export const LIST_PAGE_DEFAULT = 100;
 /** Reads that find the document changed before a trip write lands, before giving up. */
 export const WRITE_ATTEMPTS = 5;
 
+// Anchored at both ends: the whole rest of the id must be one lower-case
+// UUID, nothing before or after it (store.test.js holds a trailing
+// character, a trailing newline and upper case to that).
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-/** True when `value` is an event id this code made. */
+/** True when `value` is an event id this code made, and nothing more. */
 export const isEventId = (value) =>
   typeof value === 'string' &&
   value.startsWith(EVENT_ID_PREFIX) &&
@@ -70,24 +87,95 @@ export class EventLimitError extends AuthoredError {
   }
 }
 
+export class EventCursorError extends AuthoredError {
+  constructor() {
+    super('That page of the list is no longer valid. Reload the list from the start.', {
+      code: 'INVALID_CURSOR',
+      status: 400,
+    });
+  }
+}
+
 const isMissing = (error) => (error?.code ?? error?.statusCode) === 404;
 
-const LIST_QUERY = `SELECT TOP ${LIST_WINDOW} * FROM c WHERE c.configScope = @scope AND c.docType = @type`;
+const SCOPE_PARAMS = () => [
+  { name: '@scope', value: ADMIN_CONFIG_PARTITION },
+  { name: '@type', value: EVENT_DOC_TYPE },
+];
 
-/** Every stored event document. */
-export async function listEventDocs(store) {
-  const rows = await store.queryDocs(
-    CONTAINER,
-    LIST_QUERY,
-    [
-      { name: '@scope', value: ADMIN_CONFIG_PARTITION },
-      { name: '@type', value: EVENT_DOC_TYPE },
-    ],
-    { partitionKey: ADMIN_CONFIG_PARTITION }
-  );
-  return (Array.isArray(rows) ? rows : []).filter(
-    (row) => row?.docType === EVENT_DOC_TYPE && isEventId(row.id)
-  );
+const isEventRow = (row) => row?.docType === EVENT_DOC_TYPE && isEventId(row.id);
+
+const PAGE_QUERY = 'SELECT * FROM c WHERE c.configScope = @scope AND c.docType = @type';
+
+/**
+ * One page of the stored events, and the token for the next page (null on the
+ * last). A token Cosmos no longer accepts is the caller's to restart, not a
+ * fault, so it answers EventCursorError (400).
+ *
+ * @returns {Promise<{ docs: object[], continuationToken: string|null }>}
+ */
+export async function listEventPage(store, { limit = LIST_PAGE_DEFAULT, continuationToken = null } = {}) {
+  const size = Math.min(Math.max(Math.trunc(Number(limit)) || LIST_PAGE_DEFAULT, 1), LIST_PAGE_MAX);
+  let page;
+  try {
+    page = await store.queryDocsPage(CONTAINER, PAGE_QUERY, SCOPE_PARAMS(), {
+      partitionKey: ADMIN_CONFIG_PARTITION,
+      maxItemCount: size,
+      continuationToken: continuationToken || undefined,
+    });
+  } catch (error) {
+    if (continuationToken && (error?.code ?? error?.statusCode) === 400) throw new EventCursorError();
+    throw error;
+  }
+  const rows = Array.isArray(page?.resources) ? page.resources : [];
+  return { docs: rows.filter(isEventRow), continuationToken: page?.continuationToken || null };
+}
+
+/** The fields a Calendar item is made from. Costs, notes, payers and links are not read. */
+export const CALENDAR_FIELDS = Object.freeze([
+  'id',
+  'docType',
+  'name',
+  'startDate',
+  'endDate',
+  'city',
+  'status',
+  'keyDates',
+  'priceWindows',
+  'tripItems',
+]);
+
+// A document saved before spans were written has none, so it is read and
+// the collector's own window check decides (no such document exists in
+// production: the routes had not been deployed when spans were added).
+const WINDOW_QUERY = `SELECT TOP ${PER_SOURCE_LIMIT} ${CALENDAR_FIELDS.map((f) => `c.${f}`).join(', ')} FROM c WHERE c.configScope = @scope AND c.docType = @type AND ((IS_STRING(c.spanFirst) AND IS_STRING(c.spanLast) AND c.spanFirst < @toDay AND c.spanLast >= @fromDay) OR NOT IS_STRING(c.spanFirst) OR NOT IS_STRING(c.spanLast))`;
+
+/** The events that hold anything on a day of the window, Calendar fields only, at most PER_SOURCE_LIMIT. */
+export async function listEventsInWindow(store, { from, to }) {
+  const rows = await store.queryDocs(CONTAINER, WINDOW_QUERY, [...SCOPE_PARAMS(), ...dayParams(from, to)], {
+    partitionKey: ADMIN_CONFIG_PARTITION,
+  });
+  return (Array.isArray(rows) ? rows : []).filter(isEventRow);
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * The first and last day of anything an event holds: its own days, its key
+ * dates, the end of each price window and each trip item's date. Null for
+ * both when it holds no day at all.
+ */
+export function eventSpan(fields, tripItems) {
+  const days = [
+    fields?.startDate,
+    fields?.endDate,
+    ...(Array.isArray(fields?.keyDates) ? fields.keyDates.map((entry) => entry?.date) : []),
+    ...(Array.isArray(fields?.priceWindows) ? fields.priceWindows.map((entry) => entry?.endsOn) : []),
+    ...(Array.isArray(tripItems) ? tripItems.map((entry) => entry?.date) : []),
+  ]
+    .filter((day) => typeof day === 'string' && DAY.test(day))
+    .sort();
+  return { spanFirst: days[0] ?? null, spanLast: days.at(-1) ?? null };
 }
 
 /** One event document, or null. Anything that is not an event (a wrong docType) is null too. */
@@ -105,6 +193,7 @@ export function buildEventDoc({ id, fields, tripItems, createdAt, updatedAt }) {
     docType: EVENT_DOC_TYPE,
     ...fields,
     tripItems,
+    ...eventSpan(fields, tripItems),
     createdAt,
     updatedAt,
   };
@@ -159,7 +248,7 @@ export async function changeTripItems(store, id, change, { now = () => new Date(
     if (!current) throw new EventNotFoundError();
     const { tripItems, result } = change(Array.isArray(current.tripItems) ? current.tripItems : []);
     const { _etag, _rid, _self, _attachments, _ts, ...kept } = current;
-    const next = { ...kept, tripItems, updatedAt: now().toISOString() };
+    const next = { ...kept, tripItems, ...eventSpan(kept, tripItems), updatedAt: now().toISOString() };
     try {
       const stored = await store.replaceDocIfMatch(
         CONTAINER,

@@ -3,7 +3,8 @@
  * /admin/events (#2228): events the owner wants to ATTEND, with their trip,
  * costs and who pays. The Speaking page tracks talks; this tracks going.
  *
- *   GET    cms/attend-events                               every event, soonest first
+ *   GET    cms/attend-events                               one page of events, soonest first
+ *                                                           (?limit=, ?continuationToken= for the next)
  *   POST   cms/attend-events                               a new event { fields }
  *   GET    cms/attend-events/{id}                          one event
  *   PUT    cms/attend-events/{id}                          save { fields, etag }
@@ -50,7 +51,7 @@ import {
   deleteEventDoc,
   eventDocId,
   isEventId,
-  listEventDocs,
+  listEventPage,
   readEventDoc,
   replaceEventDoc,
 } from './store.js';
@@ -178,9 +179,27 @@ function guarded(ctx, what, work) {
   };
 }
 
-async function list(ctx) {
-  const events = (await listEventDocs(ctx.store)).map(presentEvent).sort(compareEvents);
-  return reply(200, { ok: true, events, total: events.length });
+/** A query value, from the Functions request's URLSearchParams or a plain object. */
+const queryValue = (request, name) => {
+  const query = request?.query;
+  const value = typeof query?.get === 'function' ? query.get(name) : query?.[name];
+  return typeof value === 'string' && value ? value : null;
+};
+
+/**
+ * One page of the list. `continuationToken` is null on the last page; the
+ * page asks again with it until then. Sorted within the page; the page sorts
+ * the whole list it gathered.
+ */
+async function list(ctx, request) {
+  const token = queryValue(request, 'continuationToken');
+  if (token && token.length > 4096) throw new Refusal(400, 'INVALID_CURSOR', 'Reload the list from the start.');
+  const { docs, continuationToken } = await listEventPage(ctx.store, {
+    limit: queryValue(request, 'limit') ?? undefined,
+    continuationToken: token,
+  });
+  const events = docs.map(presentEvent).sort(compareEvents);
+  return reply(200, { ok: true, events, total: events.length, continuationToken });
 }
 
 async function get(ctx, request) {
@@ -294,7 +313,7 @@ async function removeTrip(ctx, request, context, user) {
 export function createAttendEventHandlers({ guard, store, now = () => new Date(), uuid = randomUUID }) {
   const ctx = { guard, store, now, uuid };
   return {
-    list: guarded(ctx, 'list the events', () => list(ctx)),
+    list: guarded(ctx, 'list the events', (request) => list(ctx, request)),
     get: guarded(ctx, 'read the event', (request) => get(ctx, request)),
     create: guarded(ctx, 'save the event', (r, c, u) => create(ctx, r, c, u)),
     update: guarded(ctx, 'save the event', (r, c, u) => update(ctx, r, c, u)),

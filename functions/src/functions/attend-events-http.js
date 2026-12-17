@@ -16,6 +16,7 @@ import {
   createDoc,
   deleteDocIfMatch,
   queryDocs,
+  queryDocsPage,
   readDoc,
   replaceDocIfMatch,
   upsertDoc,
@@ -27,7 +28,7 @@ import { createAttendEventHandlers } from '../lib/attend-events/handlers.js';
 const handlers = () =>
   createAttendEventHandlers({
     guard: getDefaultGuard(),
-    store: { queryDocs, readDoc, createDoc, replaceDocIfMatch, deleteDocIfMatch, upsertDoc },
+    store: { queryDocs, queryDocsPage, readDoc, createDoc, replaceDocIfMatch, deleteDocIfMatch, upsertDoc },
   });
 
 httpRouteByMethod('cmsAttendEvents', {

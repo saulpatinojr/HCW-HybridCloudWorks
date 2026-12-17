@@ -24,11 +24,15 @@
  * an editor, or an agent key, never sees these items. Costs and who pays
  * are never put on an item.
  *
+ * BOUNDED. Only events whose span (the first to the last day of anything
+ * they hold) overlaps the window are read, with only the fields an item
+ * uses, and at most PER_SOURCE_LIMIT of them (store.js, listEventsInWindow).
+ *
  * READ-ONLY. The Calendar read never writes.
  */
 import { inWindow, item, toInstant } from '../calendar/items.js';
 import { storedEventFields, storedTripItem } from './fields.js';
-import { listEventDocs } from './store.js';
+import { listEventsInWindow } from './store.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -138,6 +142,6 @@ export function itemsOfEvent(doc, window) {
  * @param {{ store: { queryDocs: Function }, from: Date, to: Date }} args
  */
 export async function collectAttendEvents({ store, from, to }) {
-  const docs = await listEventDocs(store);
+  const docs = await listEventsInWindow(store, { from, to });
   return docs.flatMap((doc) => itemsOfEvent(doc, { from, to }));
 }

@@ -7,7 +7,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUDIT_ACTIONS, createAttendEventHandlers, presentEvent } from './handlers.js';
 import { LIMITS, parseEventFields, parseTripFields } from './fields.js';
-import { CONTAINER, EVENT_DOC_TYPE, WRITE_ATTEMPTS } from './store.js';
+import { CONTAINER, EVENT_DOC_TYPE, LIST_PAGE_MAX, WRITE_ATTEMPTS } from './store.js';
 import { APPROVAL_STATUSES, EVENTS_ROLE, PAYERS } from './lists.js';
 
 const OWNER = { oid: 'owner-oid-1', sub: 'owner-sub-1' };
@@ -73,6 +73,14 @@ function memoryStore() {
     queryDocs: vi.fn(async (c) =>
       [...docs.entries()].filter(([k]) => k.startsWith(`${c}/`)).map(([, d]) => structuredClone(d))
     ),
+    // Pages in insertion order; the token is the next offset, as text.
+    queryDocsPage: vi.fn(async (c, _q, _p, { maxItemCount, continuationToken } = {}) => {
+      if (continuationToken && !/^\d+$/.test(continuationToken)) throw err(400);
+      const all = [...docs.entries()].filter(([k]) => k.startsWith(`${c}/`)).map(([, d]) => structuredClone(d));
+      const start = Number(continuationToken || 0);
+      const end = start + maxItemCount;
+      return { resources: all.slice(start, end), continuationToken: end < all.length ? String(end) : null };
+    }),
     readDoc: vi.fn(async (c, id) => (docs.has(key(c, id)) ? structuredClone(docs.get(key(c, id))) : null)),
     createDoc: vi.fn(async (c, doc) => {
       if (docs.has(key(c, doc.id))) throw err(409);
@@ -111,8 +119,9 @@ function guardFor({ refuse = false } = {}) {
   };
 }
 
-const request = ({ params = {}, body } = {}) => ({
+const request = ({ params = {}, body, query = {} } = {}) => ({
   params,
+  query: new URLSearchParams(query),
   headers: { get: () => null },
   json: async () => (body === undefined ? null : body),
 });
@@ -159,7 +168,7 @@ describe('who may call the Events routes', () => {
       expect(res.status).toBe(403);
       expect(res.headers['Cache-Control']).toBe('private, no-store');
     }
-    for (const fn of ['queryDocs', 'readDoc', 'createDoc', 'replaceDocIfMatch', 'deleteDocIfMatch', 'upsertDoc']) {
+    for (const fn of ['queryDocs', 'queryDocsPage', 'readDoc', 'createDoc', 'replaceDocIfMatch', 'deleteDocIfMatch', 'upsertDoc']) {
       expect(store[fn]).not.toHaveBeenCalled();
     }
   });
@@ -411,5 +420,60 @@ describe('presentEvent', () => {
     expect(view.costs.travel).toEqual({ estimate: null, actual: null, payer: '' });
     expect(view.tripItems.map((t) => t.id)).toEqual(['ok-1']);
     expect(view).not.toHaveProperty('_rid');
+  });
+});
+
+describe('the list, a page at a time', () => {
+  it('answers every event across pages, with a token until the last page', async () => {
+    const made = [];
+    for (let n = 0; n < 3; n += 1) made.push((await makeEvent({ ...EXAMPLE, name: `Example Event ${n}` })).id);
+    const seen = [];
+    let token = null;
+    let pages = 0;
+    do {
+      const res = await handlers.list(request({ query: { limit: '2', ...(token ? { continuationToken: token } : {}) } }), context());
+      expect(res.status).toBe(200);
+      const body = bodyOf(res);
+      expect(body.events.length).toBeLessThanOrEqual(2);
+      seen.push(...body.events.map((e) => e.id));
+      token = body.continuationToken;
+      pages += 1;
+    } while (token);
+    expect(pages).toBe(2);
+    expect(seen.sort()).toEqual(made.sort());
+  });
+
+  it('answers a null token when everything fits on one page', async () => {
+    await makeEvent();
+    const body = bodyOf(await handlers.list(request(), context()));
+    expect(body.events).toHaveLength(1);
+    expect(body.continuationToken).toBeNull();
+  });
+
+  it('never asks for more than LIST_PAGE_MAX at once, nor fewer than one', async () => {
+    await handlers.list(request({ query: { limit: '100000' } }), context());
+    expect(store.queryDocsPage.mock.calls.at(-1)[3].maxItemCount).toBe(LIST_PAGE_MAX);
+    await handlers.list(request({ query: { limit: '-3' } }), context());
+    expect(store.queryDocsPage.mock.calls.at(-1)[3].maxItemCount).toBeGreaterThanOrEqual(1);
+  });
+
+  it('a token the store no longer accepts asks for a reload, not a failure', async () => {
+    await makeEvent();
+    const res = await handlers.list(request({ query: { continuationToken: 'not-a-token' } }), context());
+    expect(res.status).toBe(400);
+    expect(bodyOf(res).code).toBe('INVALID_CURSOR');
+  });
+});
+
+describe('the span each event carries for the Calendar', () => {
+  it('runs from the earliest to the latest day it holds, and follows trip items', async () => {
+    const event = await makeEvent();
+    // Earliest: the Early price window (2031-02-01); latest: the last day (2031-05-14).
+    expect(store.docs.get(`${CONTAINER}/${event.id}`)).toMatchObject({ spanFirst: '2031-02-01', spanLast: '2031-05-14' });
+    await handlers.addTrip(
+      request({ params: { id: event.id }, body: { fields: { ...TRIP, date: '2031-06-02' } } }),
+      context()
+    );
+    expect(store.docs.get(`${CONTAINER}/${event.id}`).spanLast).toBe('2031-06-02');
   });
 });
