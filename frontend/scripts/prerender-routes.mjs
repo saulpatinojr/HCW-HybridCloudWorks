@@ -288,9 +288,11 @@ export function seedFor(manifest, route, fileSeeds = null) {
   if (!key) return null;
   // Seeds prepared by the build itself (the Speaking page's, which
   // `readSpeakingSeed` has already cut down to what the page shows today)
-  // are looked up the same way, and win over the manifest's own entry for
-  // the same key: the manifest's copy has not been through that filter.
-  const data = { ...manifest?.data, ...fileSeeds };
+  // are looked up the same way. The manifest's own entry for that key is
+  // never handed over: it has not been through that filter, so with no
+  // prepared seed the page gets none and reads its list in the browser.
+  const { [SPEAKING_SNAPSHOT_KEY]: _unfiltered, ...fromManifest } = manifest?.data ?? {};
+  const data = { ...fromManifest, ...fileSeeds };
   const has = (name) => Object.prototype.hasOwnProperty.call(data, name);
   if (!has(key)) return null;
   const seed = { [key]: data[key] };

@@ -38,7 +38,12 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ARTICLE_SLUG, providerOf, slugOf, STRICT_SLUG } from './lib/content-manifest-items.mjs';
 import { fetchPublished } from './lib/content-manifest-fetch.mjs';
-import { fetchSpeakingSnapshot, SPEAKING_KEY, speakingSeed } from './lib/content-manifest-speaking.mjs';
+import {
+  fetchSpeakingSnapshot,
+  previousSpeakingEntry,
+  SPEAKING_KEY,
+  speakingSeed,
+} from './lib/content-manifest-speaking.mjs';
 import { addDesigns, isDesignItem } from './lib/content-manifest-designs.mjs';
 import { describeSectionCounts, sectionCounts, serverSections } from './lib/content-manifest-sections.mjs';
 // The field lists, imported from functions/ rather than copied, so the
@@ -185,15 +190,15 @@ const ARTICLE_SKIPS = [
  * @param {object[]} interviews the published interviews
  * @param {object[]|null} designs the published designs; null when the
  *   deployed route predates them and still sends them among `items`
- * @param {object|null} speaking the published list of talks, or null when it
- *   could not be read; the manifest then carries no talks
+ * @param {object|null} talks the Speaking page's entry, already cut down
+ *   (`speakingSeed`, or the entry the manifest had before); null for none
  */
 export function buildManifest(
   items,
   sectionsFromRoute = null,
   interviews = [],
   designs = null,
-  speaking = null
+  talks = null
 ) {
   const routes = [];
   const data = {};
@@ -226,7 +231,6 @@ export function buildManifest(
 
   // The Speaking page's talks (lib/content-manifest-speaking.mjs). No route
   // is added: `/speaking` is a fixed page, built with or without them.
-  const talks = speakingSeed(speaking);
   if (talks) data[SPEAKING_KEY] = talks;
 
   return { generatedAt: null, routes, data, skipped, sections };
@@ -239,22 +243,6 @@ export async function main() {
   // exact-match test for that reason.
   const { items: resources, sections, interviews, designs } = await fetchPublished();
 
-  // The talks come from the same origin in the same window. A list that
-  // cannot be read is logged and left out; it never stops the articles.
-  const speaking = await fetchSpeakingSnapshot(process.env.FUNCTION_ORIGIN);
-
-  const manifest = buildManifest(resources, sections, interviews, designs, speaking);
-  manifest.generatedAt = new Date().toISOString();
-
-  mkdirSync(dirname(OUT_PATH), { recursive: true });
-
-  // Compare ignoring the timestamp, so an unchanged corpus does not produce a
-  // commit whose only content is the time it ran.
-  // Trailing newline so the committed file satisfies .editorconfig's
-  // insert_final_newline. It is part of `next` rather than appended at the
-  // write, so the unchanged-corpus comparison below sees the same bytes it
-  // writes and does not report a diff on every run (#588).
-  const next = `${JSON.stringify(manifest, null, 2)}\n`;
   // Read straight through instead of existsSync-then-read. The check-then-use
   // pair is a race the single read does not have, and a file that disappeared
   // between the two calls is the same "no previous manifest" outcome as one
@@ -265,6 +253,29 @@ export async function main() {
   } catch {
     previous = null;
   }
+
+  // The talks come from the same origin in the same window. A list that
+  // cannot be read never stops the articles, and the talks the manifest
+  // already had are kept, so one failed request does not take them off the
+  // built page.
+  const now = new Date();
+  const speaking = await fetchSpeakingSnapshot(process.env.FUNCTION_ORIGIN);
+  const talks = speaking
+    ? speakingSeed(speaking, now.toISOString().slice(0, 10))
+    : previousSpeakingEntry(previous);
+
+  const manifest = buildManifest(resources, sections, interviews, designs, talks);
+  manifest.generatedAt = now.toISOString();
+
+  mkdirSync(dirname(OUT_PATH), { recursive: true });
+
+  // Compare ignoring the timestamp, so an unchanged corpus does not produce a
+  // commit whose only content is the time it ran.
+  // Trailing newline so the committed file satisfies .editorconfig's
+  // insert_final_newline. It is part of `next` rather than appended at the
+  // write, so the unchanged-corpus comparison below sees the same bytes it
+  // writes and does not report a diff on every run (#588).
+  const next = `${JSON.stringify(manifest, null, 2)}\n`;
   if (previous !== null) {
     const strip = (text) => text.replace(/"generatedAt": "[^"]*"/, '"generatedAt": ""');
     if (strip(previous) === strip(next)) {

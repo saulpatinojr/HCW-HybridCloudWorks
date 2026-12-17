@@ -32,6 +32,7 @@ import {
 } from './build-content-manifest.mjs';
 import {
   fetchSpeakingSnapshot,
+  previousSpeakingEntry,
   SPEAKING_KEY,
   speakingSeed,
 } from './lib/content-manifest-speaking.mjs';
@@ -609,6 +610,7 @@ describe('article addresses after the move to <topic>-<id> (#1628)', () => {
 });
 
 describe('the Speaking page talks on the manifest', () => {
+  const TODAY = '2026-06-15';
   const given = {
     id: 'a',
     name: 'Example Conf 2026',
@@ -617,61 +619,117 @@ describe('the Speaking page talks on the manifest', () => {
     status: 'delivered',
     description: 'not written',
     createdBy: 'not written either',
+    location: 'Example City',
     sessions: [
       { title: 'A session', abstract: 'not written', slidesUrl: 'https://example.com/s' },
       { title: 'A declined session', status: 'declined' },
       { title: 'An accepted session', status: 'accepted' },
+      { title: 'An odd session', status: { not: 'written' } },
     ],
   };
-  const noStatus = { id: 'n', name: 'Example Meetup', date: '2026-02-01', display: true };
+  const pastNoStatus = { id: 'n', name: 'Example Meetup', date: '2026-02-01', display: true };
+  const scheduled = { id: 's', name: 'Scheduled Conf', date: '2026-11-01', display: true, sessionizeId: 7 };
+  const row = (extra) => ({ name: 'Left Out Conf', date: '2026-01-02', display: true, ...extra });
   const snapshot = {
     generatedAt: '2026-06-01T10:00:00.000Z',
     count: 9,
     meta: { speakerProfile: { bio: 'not written' } },
     items: [
       given,
-      noStatus,
-      { id: 'p', name: 'Proposed Only Conf', date: '2026-10-01', display: true, status: 'proposed' },
-      { id: 'i', name: 'Idea Only Conf', date: '2026-10-02', display: true, status: 'idea' },
-      { id: 'd', name: 'Declined Conf', date: '2026-01-02', display: true, status: 'declined' },
-      { id: 'h', name: 'Hidden Conf', date: '2026-01-03', display: false, status: 'delivered' },
-      { id: 'u', name: 'Undated Conf', display: true, status: 'delivered' },
+      pastNoStatus,
+      scheduled,
+      row({ id: 'p', status: 'proposed' }),
+      row({ id: 'i', status: 'idea' }),
+      row({ id: 'd', status: 'declined' }),
+      row({ id: 'f', date: '2027-05-01' }),
+      row({ id: 'P', status: 'Proposed' }),
+      row({ id: 'o', status: { not: 'written' } }),
+      row({ id: 'l', status: ['proposed'] }),
+      row({ id: 'h', display: false, status: 'delivered' }),
+      row({ id: 't', display: 'true', status: 'delivered' }),
+      row({ id: 'u', date: undefined, status: 'delivered' }),
+      row({ id: 'b', date: { seconds: 1 }, status: 'delivered' }),
       { id: 'x', sessionizeId: 7, display: false },
       null,
       'not a row',
     ],
   };
 
-  it('keeps only rows a visitor may see, and only the fields the page reads', () => {
-    const seed = speakingSeed(snapshot);
-    expect(seed.items.map((item) => item.id)).toEqual(['a', 'n']);
-    expect(seed.publishedAt).toBe('2026-06-01T10:00:00.000Z');
-    expect(Object.keys(seed).sort()).toEqual(['items', 'publishedAt']);
+  it('keeps only rows the page would show on the day of the run', () => {
+    const seed = speakingSeed(snapshot, TODAY);
+    expect(seed.items.map((item) => item.id)).toEqual(['a', 'n', 's']);
     const text = JSON.stringify(seed);
-    for (const kept of ['Proposed Only', 'Idea Only', 'Declined', 'Hidden', 'Undated', 'not written']) {
-      expect(text, kept).not.toContain(kept);
-    }
-    expect(seed.items[0].sessions).toEqual([
-      { title: 'A session', slidesUrl: 'https://example.com/s' },
-      { title: 'An accepted session', status: 'accepted' },
-    ]);
-    expect(seed.items[1]).toEqual(noStatus);
+    expect(text).not.toContain('Left Out Conf');
+    expect(text).not.toContain('not written');
+    // A manual row with no status is an idea until its date has passed.
+    expect(speakingSeed(snapshot, '2027-05-01').items.map((item) => item.id)).toContain('f');
+  });
+
+  it('writes only the fields the page reads, the day the list was published, and plain values', () => {
+    const seed = speakingSeed(snapshot, TODAY);
+    expect(seed.publishedAt).toBe('2026-06-01');
+    expect(Object.keys(seed).sort()).toEqual(['items', 'publishedAt']);
+    expect(seed.items[0]).toEqual({
+      id: 'a',
+      name: 'Example Conf 2026',
+      date: '2026-03-12',
+      display: true,
+      status: 'delivered',
+      location: 'Example City',
+      sessions: [
+        { title: 'A session', slidesUrl: 'https://example.com/s' },
+        { title: 'An accepted session', status: 'accepted' },
+        { title: 'An odd session' },
+      ],
+    });
+    const odd = row({
+      id: { nested: 'no' },
+      status: 'delivered',
+      location: { city: 'no', notes: 'private' },
+      eventId: { x: 1 },
+      sessionizeId: ['y'],
+      eventUrl: 'x'.repeat(2001),
+      presentationUrl: 'https://example.com/slides',
+    });
+    expect(speakingSeed({ items: [odd] }, TODAY)).toEqual({
+      items: [
+        {
+          name: 'Left Out Conf',
+          date: '2026-01-02',
+          display: true,
+          status: 'delivered',
+          presentationUrl: 'https://example.com/slides',
+        },
+      ],
+    });
   });
 
   it.each([null, undefined, 'text', [], {}, { items: 'none' }])(
     'gives no entry for a snapshot that is not usable (%j)',
     (value) => {
-      expect(speakingSeed(value)).toBeNull();
+      expect(speakingSeed(value, TODAY)).toBeNull();
     }
   );
 
   it('writes the entry under the key the page reads, adds no route, and leaves it out when there is none', () => {
-    const withTalks = buildManifest([], null, [], null, snapshot);
-    expect(withTalks.data[SPEAKING_KEY].items).toHaveLength(2);
+    const talks = speakingSeed(snapshot, TODAY);
+    const withTalks = buildManifest([], null, [], null, talks);
+    expect(withTalks.data[SPEAKING_KEY]).toBe(talks);
     expect(withTalks.routes).toEqual([]);
     expect(SPEAKING_KEY).toBe('speaking:snapshot');
     expect(Object.keys(buildManifest([], null, [], null, null).data)).toEqual([]);
     expect(Object.keys(buildManifest([]).data)).toEqual([]);
+  });
+
+  it('keeps the talks the manifest already had when the list could not be read', () => {
+    const talks = speakingSeed(snapshot, TODAY);
+    const before = JSON.stringify(buildManifest([], null, [], null, talks));
+    expect(previousSpeakingEntry(before)).toEqual(talks);
+    // Nothing to keep: no file, a file that is not JSON, or one without talks.
+    expect(previousSpeakingEntry(null)).toBeNull();
+    expect(previousSpeakingEntry('<html>')).toBeNull();
+    expect(previousSpeakingEntry(JSON.stringify(buildManifest([])))).toBeNull();
+    expect(previousSpeakingEntry(JSON.stringify({ data: { [SPEAKING_KEY]: { items: 'none' } } }))).toBeNull();
   });
 
   it('reads the list from the app, and answers null without throwing when it cannot', async () => {

@@ -978,6 +978,17 @@ describe('the Speaking page seed: the talks, from the data file the deploy write
     expect(readSpeakingSeed(dataDir(), BUILD_TIME, null)).toBeNull();
   });
 
+  it("never hands the page the manifest's own copy of the list", () => {
+    const manifest = { data: { 'speaking:snapshot': doc } };
+    // No seed was prepared (a caller left it out, or the list was unusable).
+    expect(seedFor(manifest, '/speaking')).toBeNull();
+    expect(seedFor(manifest, '/speaking', null)).toBeNull();
+    const broken = { data: { 'speaking:snapshot': { items: 'none', other: 'raw' } } };
+    expect(
+      seedFor(broken, '/speaking', readSpeakingSeed(dataDir(), BUILD_TIME, broken))
+    ).toBeNull();
+  });
+
   it('pre-renders the page and lists it in the sitemap', () => {
     expect(prerenderRoutes()).toContain('/speaking');
     expect(sitemapEntries(['/speaking'], null).kept).toContain('/speaking');
