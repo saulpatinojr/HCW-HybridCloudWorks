@@ -27,6 +27,7 @@
     "cancelLabJob",
     "cancelNewsletter",
     "claimLabJob",
+    "cleanLegacyStatusLabels",
     "cmsAdminDetail",
     "cmsAdmins",
     "cmsAgentContentKey",

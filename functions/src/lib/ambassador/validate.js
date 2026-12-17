@@ -381,8 +381,11 @@ const EVIDENCE = {
     metrics: field(cleanMetrics),
     technology: field(listOf(50)),
     programIds: field(listOf(50)),
-    // The one requirement this row counts toward (readiness.js); null counts
-    // toward every requirement whose evidence types include the row's source.
+    // The one requirement this row counts toward (readiness.js). With null, a
+    // row from another Page or from an import counts toward every requirement
+    // that takes its source, and a row entered by hand (the manual source, no
+    // sourceId) counts toward none until it names one, except in a program
+    // scored in credits.
     requirementId: field((value) => optionalStr(value, 100)),
     tags: field(listOf(50)),
     qualificationPeriod: field(cleanPeriod),

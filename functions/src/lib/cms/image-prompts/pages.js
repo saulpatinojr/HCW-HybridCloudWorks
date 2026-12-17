@@ -4,7 +4,16 @@
  */
 import { ContentValidationError } from '../content-update-validation.js';
 
-/** Verbatim from the source — the pages a prompt set may be assigned to. */
+/**
+ * The pages a prompt set may be assigned to. Every row is an address that
+ * serves a page of its own. An address that only forwards to another one is
+ * not listed: the podcast page is `/<provider>/audio` (the older
+ * `/<provider>/audio-architecture` is a permanent redirect to it), news is
+ * `/<provider>/news` (not `/rss`) and code is `/<provider>/code` (not
+ * `/coder-corner`); frontend/staticwebapp.config.json lists those redirects,
+ * and image-prompts.test.js fails if one of those three older names is
+ * listed here.
+ */
 export const ADMIN_PROMPT_PAGE_ALLOWLIST = new Set([
   '/aws',
   '/aws/news',
@@ -12,21 +21,21 @@ export const ADMIN_PROMPT_PAGE_ALLOWLIST = new Set([
   '/aws/architecture-designs',
   '/aws/frameworks',
   '/aws/education',
-  '/aws/audio-architecture',
+  '/aws/audio',
   '/azure',
   '/azure/news',
   '/azure/blog',
   '/azure/architecture-designs',
   '/azure/frameworks',
   '/azure/education',
-  '/azure/audio-architecture',
+  '/azure/audio',
   '/gcp',
   '/gcp/news',
   '/gcp/blog',
   '/gcp/architecture-designs',
   '/gcp/frameworks',
   '/gcp/education',
-  '/gcp/audio-architecture',
+  '/gcp/audio',
   '/finops',
   '/finops/news',
   '/finops/blog',
@@ -41,7 +50,7 @@ export const ADMIN_PROMPT_PAGE_ALLOWLIST = new Set([
   '/vmware/architecture-designs',
   '/vmware/frameworks',
   '/vmware/education',
-  '/vmware/audio-architecture',
+  '/vmware/audio',
   '/terraform',
   '/terraform/news',
   '/terraform/blog',

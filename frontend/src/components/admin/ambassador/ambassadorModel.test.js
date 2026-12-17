@@ -253,10 +253,10 @@ describe('evidenceCountsToward', () => {
   it('in a program scored in credits, a hand-entered row naming nothing counts toward every threshold that takes it', () => {
     expect(evidenceCountsToward({ sourceModule: 'manual' }, reach, 'credits')).toBe(true);
     expect(evidenceCountsToward({ sourceModule: 'manual' }, anything, 'credits')).toBe(true);
-    // Naming still narrows there, which is why the form never asks for it.
+    // One running total: a named requirement does not narrow the row there.
     expect(
       evidenceCountsToward({ sourceModule: 'manual', requirementId: 'reach' }, community, 'credits')
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it('tolerates a requirement without a type list', () => {

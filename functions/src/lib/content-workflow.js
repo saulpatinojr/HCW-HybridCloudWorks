@@ -1,7 +1,8 @@
 /**
  * Content workflow write RPCs — saveEditorDraft, unpublishContentToInspected,
  * deleteContentItem, saveContentSchedule, unscheduleContent, softDeleteLivePage,
- * requestContentInspection, resetContentReviewState.
+ * requestContentInspection, resetContentReviewState, and
+ * cleanLegacyStatusLabels (./content-workflow/legacy-status.js).
  *
  * Ported from Site-Main cms-functions.js (:3340-3564, :4635-4985, :5827-5906)
  * on patchDoc partial writes, with the sequential-writes-content-first
@@ -33,6 +34,7 @@ import { normalizeCurrentStatusForBlogOnly } from './cms/content-update-validati
 import { actor, auditRow, json, readBody, workflowFailure } from './content-workflow/shared.js';
 import { isInterviewDoc, writeInterviewTombstone } from './interviews/tombstone.js';
 import { saveEditorDraft } from './content-workflow/editor.js';
+import { cleanLegacyStatusLabels } from './content-workflow/legacy-status.js';
 import { saveContentSchedule, unscheduleContent } from './content-workflow/schedule.js';
 import { isPreconditionFailed } from './cosmos-precondition.js';
 
@@ -439,12 +441,14 @@ const HANDLERS = Object.freeze({
   softDeleteLivePage,
   requestContentInspection,
   resetContentReviewState,
+  cleanLegacyStatusLabels,
 });
 
 /**
  * @param {object} deps
  * @param {{ requireRole: Function }} deps.guard
- * @param {{ readDoc: Function, patchDoc: Function, upsertDoc: Function, deleteDocIfMatch: Function }} deps.store
+ * @param {{ readDoc: Function, patchDoc: Function, upsertDoc: Function, deleteDocIfMatch: Function, queryDocs?: Function }} deps.store
+ *   (`queryDocs` is read only by cleanLegacyStatusLabels)
  * @param {() => Date} [deps.now]
  * @param {() => string} [deps.uuid]
  */

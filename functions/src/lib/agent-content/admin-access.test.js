@@ -75,7 +75,8 @@ describe('the policy table', () => {
     const routes = new Set(POLICY.map((row) => row.route));
     for (const never of [
       'publishContent', 'saveContentSchedule', 'unscheduleContent', 'unpublishContentToInspected',
-      'softDeleteLivePage', 'deleteContentItem', 'deleteRejectedContent', 'deleteSpeakerEvent',
+      'softDeleteLivePage', 'cleanLegacyStatusLabels', 'deleteContentItem', 'deleteRejectedContent',
+      'deleteSpeakerEvent',
       'deleteContentGeneratedImage', 'deleteCuratedGeneratedImage', 'cms/content/slug',
       'cms/content/{id}', 'cms/secrets', 'cms/credentials', 'cms/admins', 'cms/admins/{id}',
       'cms/bootstrap/reset', 'cms/settings', 'cms/platform-settings/{setting}', 'cms/ai-routing',

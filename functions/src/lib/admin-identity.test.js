@@ -23,6 +23,7 @@ import {
 import {
   SPEAKER_EVENT_COORD_KEYS,
   SPEAKER_EVENT_FIELDS,
+  SPEAKER_EVENT_STATUSES,
   SPEAKER_EVENT_TECHNOLOGIES_MAX,
   SPEAKER_EVENT_TECHNOLOGY_MAX_CHARS,
   SPEAKER_EVENT_TEXT_LIMITS,
@@ -680,6 +681,37 @@ describe('speaker events', () => {
     ).toBe(400);
     expect(store.upsertDoc).not.toHaveBeenCalled();
     expect(store.patchDoc).not.toHaveBeenCalled();
+  });
+
+  it('keeps a session’s own status when it is on the talk’s list, and drops any other without an error', () => {
+    const result = validateSpeakerEventData({
+      sessions: [
+        { title: 'Example Session', status: 'declined' },
+        { title: 'Second Session', status: 'delivered', slidesUrl: 'https://s' },
+        { title: 'No status' },
+        { title: 'Unknown status', status: 'cancelled' },
+        { title: 'Not text', status: 7 },
+        { title: 'Wrong capitals', status: 'Accepted' },
+      ],
+    });
+    expect(result.error).toBeUndefined();
+    const plain = { abstract: '', slidesUrl: null, videoUrl: null };
+    expect(result.value.sessions).toEqual([
+      { title: 'Example Session', ...plain, status: 'declined' },
+      { title: 'Second Session', ...plain, slidesUrl: 'https://s', status: 'delivered' },
+      { title: 'No status', ...plain },
+      { title: 'Unknown status', ...plain },
+      { title: 'Not text', ...plain },
+      { title: 'Wrong capitals', ...plain },
+    ]);
+    // A session with no status carries no `status` key at all, so what an older screen saves is stored as before.
+    expect(Object.hasOwn(result.value.sessions[2], 'status')).toBe(false);
+    // Every status a talk may have is one a session may have.
+    for (const status of SPEAKER_EVENT_STATUSES) {
+      expect(
+        validateSpeakerEventData({ sessions: [{ title: 'Example Session', status }] }).value.sessions[0].status
+      ).toBe(status);
+    }
   });
 
   it('reduces sessions and evidence to their declared shape', () => {

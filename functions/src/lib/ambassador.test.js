@@ -23,6 +23,12 @@ import {
   computeReadiness,
   createAmbassadorHandlers,
   evidenceCountsToward,
+  isHandEntered,
+  isUnfiled,
+  unfiledReason,
+  UNFILED_MAX,
+  readinessPeriod,
+  trailingYear,
   importedEvidenceId,
   isNotProvisioned,
   parsePeriod,
@@ -280,6 +286,168 @@ describe('readiness', () => {
     });
     expect(r.requirements[0].count).toBe(1);
     expect(r.expiring).toEqual([]);
+    expect(r.period).toEqual({ start: '2026-04-01', end: '2026-12-31' });
+  });
+
+  describe('the period that is scored', () => {
+    const talks = {
+      id: 'program-example',
+      requirements: [
+        { id: 'talks', label: 'Talks', evidenceTypes: ['speaking'], minCount: 1, weight: 1 },
+      ],
+    };
+    const talk = (id, date) => ({ id, title: id, date, sourceModule: 'speaking' });
+    const rows = [
+      talk('long-ago', '2024-06-01'),
+      talk('just-outside', '2025-10-02'),
+      talk('first-day', '2025-10-03'),
+      talk('recent', '2026-09-01'),
+      talk('today', '2026-10-03'),
+      talk('tomorrow', '2026-10-04'),
+    ];
+    const counted = (options) =>
+      computeReadiness(talks, rows, { today: '2026-10-03', ...options }).requirements[0].items.map(
+        (item) => item.id
+      );
+
+    it('is the twelve months ending today when none is asked for, and says so with both dates', () => {
+      const r = computeReadiness(talks, rows, { today: '2026-10-03' });
+      expect(counted()).toEqual(['first-day', 'recent', 'today']);
+      expect(r.period).toEqual({ start: '2025-10-03', end: '2026-10-03', default: true });
+      expect(r.explanation).toContain(
+        '1 of 1 requirements met in the twelve months from 2025-10-03 to 2026-10-03 (the default when no period is chosen).'
+      );
+    });
+
+    it('is every date for `all`, as it was before the default', () => {
+      const r = computeReadiness(talks, rows, { period: 'all', today: '2026-10-03' });
+      expect(counted({ period: 'all' })).toHaveLength(6);
+      expect(r.period).toBeNull();
+      expect(r.explanation).toContain('with no date bound');
+      expect(r.expiring).toEqual([]);
+    });
+
+    it('is the year or the range asked for, unmarked', () => {
+      expect(counted({ period: parsePeriod('2024') })).toEqual(['long-ago']);
+      const r = computeReadiness(talks, rows, { period: parsePeriod('2026'), today: '2026-10-03' });
+      expect(r.period).toEqual({ start: '2026-01-01', end: '2026-12-31' });
+      expect(r.explanation).toContain('between 2026-01-01 and 2026-12-31');
+      expect(counted({ period: parsePeriod('2025-10-01..2025-10-02') })).toEqual(['just-outside']);
+    });
+
+    it('reads `?period=`: nothing or nonsense is the default, `all` is every date', () => {
+      expect(readinessPeriod('')).toBeNull();
+      expect(readinessPeriod(null)).toBeNull();
+      expect(readinessPeriod('soon')).toBeNull();
+      expect(readinessPeriod(' all ')).toBe('all');
+      expect(readinessPeriod('ALL')).toBe('all');
+      expect(readinessPeriod(' All ')).toBe('all');
+      expect(parsePeriod('ALL')).toBeNull();
+      expect(readinessPeriod('allx')).toBeNull();
+      expect(readinessPeriod('2026')).toEqual({ start: '2026-01-01', end: '2026-12-31' });
+      // The evidence list reads the same text with parsePeriod, where `all` is no filter.
+      expect(parsePeriod('all')).toBeNull();
+    });
+
+    it('steps back from a leap day to the last day of February', () => {
+      expect(trailingYear('2028-02-29')).toEqual({ start: '2027-02-28', end: '2028-02-29' });
+      expect(trailingYear('2026-12-17')).toEqual({ start: '2025-12-17', end: '2026-12-17' });
+    });
+
+    it('still lists what is about to stop counting in the default window', () => {
+      const r = computeReadiness(talks, rows, { today: '2026-10-03' });
+      // The window's first sixty days: 2025-10-03 to 2025-12-02.
+      expect(r.expiring).toEqual([
+        { id: 'first-day', title: 'first-day', date: '2025-10-03', agesOutAfter: '2025-12-02' },
+      ]);
+    });
+  });
+
+  describe('what holds on verified rows alone', () => {
+    const twoParts = {
+      id: 'program-example',
+      requirements: [
+        { id: 'talks', label: 'Talks', evidenceTypes: ['speaking'], minCount: 2, weight: 3 },
+        { id: 'posts', label: 'Posts', evidenceTypes: ['content'], minCount: 1, weight: 1 },
+      ],
+    };
+    const row = (id, sourceModule, verificationStatus) => ({
+      id,
+      title: id,
+      date: '2026-09-01',
+      sourceModule,
+      ...(verificationStatus ? { verificationStatus } : {}),
+    });
+
+    it('keeps the score and reports a lower verified score when a requirement is met only on unverified rows', () => {
+      const r = computeReadiness(
+        twoParts,
+        [
+          row('t1', 'speaking', 'verified'),
+          row('t2', 'speaking', 'unverified'),
+          row('p1', 'content', 'verified'),
+        ],
+        { today: '2026-10-03' }
+      );
+      expect(r.score).toBe(100);
+      expect(r.verifiedScore).toBe(25);
+      expect(r.requirements.map((q) => [q.id, q.count, q.met, q.verifiedCount, q.verifiedMet])).toEqual([
+        ['talks', 2, true, 1, false],
+        ['posts', 1, true, 1, true],
+      ]);
+      expect(r.missing).toEqual([]);
+      expect(r.explanation).toContain(
+        '1 requirement is met only because of evidence that is not yet verified; counting verified evidence alone, the score is 25.'
+      );
+    });
+
+    it('reads a row with no status as not yet verified, and says so in the plural', () => {
+      const r = computeReadiness(
+        twoParts,
+        [row('t1', 'speaking'), row('t2', 'speaking'), row('p1', 'content')],
+        { today: '2026-10-03' }
+      );
+      expect(r.score).toBe(100);
+      expect(r.verifiedScore).toBe(0);
+      expect(r.explanation).toContain('2 requirements are met only because of evidence that is not yet verified');
+    });
+
+    it('says nothing rests on unverified rows when every met requirement is met on verified ones', () => {
+      const r = computeReadiness(
+        twoParts,
+        [row('t1', 'speaking', 'verified'), row('t2', 'speaking', 'verified')],
+        { today: '2026-10-03' }
+      );
+      expect(r.score).toBe(75);
+      expect(r.verifiedScore).toBe(75);
+      expect(r.explanation).toContain(
+        'No requirement is met only because of evidence that is not yet verified.'
+      );
+    });
+
+    it('splits a program scored in credits by verified credits', () => {
+      const credits = (id, amount, verificationStatus) => ({
+        id,
+        title: id,
+        date: '2026-09-01',
+        sourceModule: 'manual',
+        metrics: { credits: amount },
+        verificationStatus,
+      });
+      const r = computeReadiness(
+        CREDITS,
+        [credits('a', 12, 'verified'), credits('b', 10, 'unverified')],
+        { today: '2026-10-03' }
+      );
+      // Thresholds of 10, 20, 25, ...: 22 credits in all, 12 of them verified.
+      expect(r.requirements.slice(0, 3).map((q) => [q.count, q.met, q.verifiedCount, q.verifiedMet])).toEqual([
+        [22, true, 12, true],
+        [22, true, 12, false],
+        [22, false, 12, false],
+      ]);
+      expect(r.verifiedScore).toBeLessThan(r.score);
+      expect(r.explanation).toContain('1 requirement is met only because of evidence that is not yet verified');
+    });
   });
 });
 
@@ -1612,6 +1780,22 @@ describe('evidence', () => {
     expect(
       (await h.readiness(makeRequest({ params: { programId: 'nope' } }), context)).status
     ).toBe(404);
+
+    // No period: the twelve months ending on the handler's own today. `all`: every date.
+    const byDefault = parse(
+      await h.readiness(makeRequest({ params: { programId: PARENT.id } }), context)
+    ).readiness;
+    expect(byDefault.period).toEqual({ start: '2025-10-03', end: '2026-10-03', default: true });
+    expect(byDefault.verifiedScore).toEqual(expect.any(Number));
+    expect(byDefault.unfiled).toEqual([]);
+    const everyDate = parse(
+      await h.readiness(
+        makeRequest({ params: { programId: PARENT.id }, query: { period: 'all' } }),
+        context
+      )
+    ).readiness;
+    expect(everyDate.period).toBeNull();
+    expect(everyDate.explanation).toContain('with no date bound');
   });
 });
 
@@ -1715,10 +1899,17 @@ describe('additional programs (owner request 2026-10-05): the seeded child under
       programIds,
       ...extra,
     });
-    store.data.get('ambassador').set('e-parent', evidence('e-parent', [PARENT_ID]));
-    store.data.get('ambassador').set('e-child', evidence('e-child', [CHILD_ID]));
-    store.data.get('ambassador').set('e-other', evidence('e-other', [SEED_A]));
-    store.data.get('ambassador').set('e-any', evidence('e-any', []));
+    // Rows entered by hand count once they are filed under a requirement, so
+    // each row here names one: `lounge` is the child's, `teaching` the parent's.
+    const file = (id, programIds, requirementId) =>
+      store.data.get('ambassador').set(id, evidence(id, programIds, { requirementId }));
+    file('e-parent', [PARENT_ID], 'lounge');
+    file('e-child', [CHILD_ID], 'lounge');
+    file('e-other', [SEED_A], 'lounge');
+    file('e-any', [], 'lounge');
+    file('t-parent', [PARENT_ID], 'teaching');
+    file('t-child', [CHILD_ID], 'teaching');
+    file('t-any', [], 'teaching');
 
     const locked = parse(await h.readiness(makeRequest({ params: { programId: CHILD_ID } }), context));
     const lounge = locked.readiness.requirements.find((r) => r.id === 'lounge');
@@ -1739,7 +1930,7 @@ describe('additional programs (owner request 2026-10-05): the seeded child under
     const parent = parse(await h.readiness(makeRequest({ params: { programId: PARENT_ID } }), context));
     expect(parent.readiness.gate).toEqual({ gated: false, unlocked: true, parent: null });
     const teaching = parent.readiness.requirements.find((r) => r.id === 'teaching');
-    expect(teaching.items.map((i) => i.id).sort()).toEqual(['e-any', 'e-parent']);
+    expect(teaching.items.map((i) => i.id).sort()).toEqual(['t-any', 't-parent']);
   });
 
   it('a program parent must exist, be another program, and have no parent of its own; empty clears', async () => {
@@ -1999,7 +2190,9 @@ describe('membership upkeep, and a seed with a waitlist (2026-10-11)', () => {
       requirementId: 'reach',
     };
     const countsOf = (rows) =>
-      Object.fromEntries(computeReadiness(fourTracks, rows).requirements.map((r) => [r.id, r]));
+      Object.fromEntries(
+        computeReadiness(fourTracks, rows, { today: '2026-10-03' }).requirements.map((r) => [r.id, r])
+      );
 
     it('restores manual on the four-track seed’s labs through revision 4, keeping revision 3’s list for the compare', () => {
       const types = Object.fromEntries(fourTracks.requirements.map((r) => [r.id, r.evidenceTypes]));
@@ -2018,13 +2211,125 @@ describe('membership upkeep, and a seed with a waitlist (2026-10-11)', () => {
       expect(byId.labs).toMatchObject({ count: 0, met: false });
     });
 
-    it('is not needed for a hand-filed manual row: with no requirement named it counts under every requirement that lists manual, as before', () => {
+    it('is needed for a row entered by hand: with no requirement named it counts toward none and is listed as unfiled', () => {
       const { requirementId: _named, ...hand } = audience;
-      const byId = countsOf([hand, { ...hand, id: 'e-hand-2' }]);
-      expect(byId.reach.count).toBe(2);
-      expect(byId.community.count).toBe(2);
-      expect(byId.labs.count).toBe(2);
-      expect(byId.content.count).toBe(0);
+      const answer = computeReadiness(fourTracks, [hand, { ...hand, id: 'e-hand-2' }], {
+        today: '2026-10-03',
+      });
+      for (const row of answer.requirements) expect(row.count, row.id).toBe(0);
+      expect(answer.unfiled).toEqual([
+        { id: 'e-audience', title: hand.title, date: hand.date, reason: 'none' },
+        { id: 'e-hand-2', title: hand.title, date: hand.date, reason: 'none' },
+      ]);
+      expect(answer.unfiledMore).toBe(0);
+      expect(answer.explanation).toContain(
+        '2 items entered by hand are not filed under a requirement of this program and count toward none yet.'
+      );
+    });
+
+    it('does not read a manual row an import made as entered by hand: with a sourceId and no requirement it still counts and is not unfiled', () => {
+      const { requirementId: _named, ...hand } = audience;
+      const imported = { ...hand, id: 'e-imported', sourceId: 'example-file:row-1' };
+      const answer = computeReadiness(fourTracks, [imported], { today: '2026-10-03' });
+      const byId = Object.fromEntries(answer.requirements.map((r) => [r.id, r.count]));
+      // Every requirement that accepts the manual source, as before the rule.
+      expect(byId).toMatchObject({ reach: 1, community: 1, labs: 1, content: 0 });
+      expect(answer.unfiled).toEqual([]);
+      expect(answer.explanation).not.toContain('are not filed');
+      expect(isHandEntered(imported)).toBe(false);
+      // No sourceId, in each way a stored row can say so, is entered by hand.
+      for (const sourceId of [null, undefined, '']) {
+        expect(isHandEntered({ ...hand, sourceId }), String(sourceId)).toBe(true);
+        expect(isUnfiled({ ...hand, sourceId })).toBe(true);
+      }
+      expect(isHandEntered({ sourceModule: 'speaking' })).toBe(false);
+    });
+
+    it('keeps counting the rows the pasted-file class import makes, which are manual and name no requirement', () => {
+      const { items } = CSV_READERS[CLASS_READER].toEvidence(
+        'Class ID,Course,Start Date\nC-1,Example Course,2026-09-01\n'
+      );
+      expect(items, 'the class reader made one row from the example line').toHaveLength(1);
+      const [item] = items;
+      const row = { id: 'e-class', sourceModule: CSV_READERS[CLASS_READER].sourceModule, programIds: [], ...item };
+      expect(row.sourceModule).toBe('manual');
+      expect(row.sourceId).toBeTruthy();
+      expect(row.requirementId ?? null).toBeNull();
+      const answer = computeReadiness(fourTracks, [row], { today: '2026-10-03' });
+      expect(answer.requirements.find((r) => r.id === 'community').count).toBe(1);
+      expect(answer.unfiled).toEqual([]);
+    });
+
+    describe('nothing entered by hand is silently dropped', () => {
+      const { requirementId: _named, ...hand } = audience;
+      const at = (id, date, requirementId) => ({ ...hand, id, date, ...(requirementId === undefined ? {} : { requirementId }) });
+      const answerFor = (rows, program = fourTracks) => computeReadiness(program, rows, { today: '2026-10-03' });
+
+      it('lists a row filed under a requirement the program does not have, or one that does not take it, as unknown', () => {
+        const answer = answerFor([
+          at('no-such', '2026-09-03', 'no-such-requirement'),
+          at('wrong-kind', '2026-09-02', 'content'),
+          at('filed', '2026-09-01', 'reach'),
+        ]);
+        for (const row of answer.requirements) expect(row.count, row.id).toBe(row.id === 'reach' ? 1 : 0);
+        expect(answer.unfiled).toEqual([
+          { id: 'no-such', title: hand.title, date: '2026-09-03', reason: 'unknown' },
+          { id: 'wrong-kind', title: hand.title, date: '2026-09-02', reason: 'unknown' },
+        ]);
+        expect(answer.explanation).toContain('2 items entered by hand are not filed under a requirement of this program');
+        expect(unfiledReason(at('x', '2026-09-01', 'reach'), fourTracks.requirements)).toBeNull();
+      });
+
+      it('reads a requirementId of only spaces as none, and one with spaces around it as the name', () => {
+        const answer = answerFor([at('spaces', '2026-09-02', '   '), at('padded', '2026-09-01', ' reach ')]);
+        expect(answer.unfiled).toEqual([{ id: 'spaces', title: hand.title, date: '2026-09-02', reason: 'none' }]);
+        expect(answer.requirements.find((r) => r.id === 'reach').count).toBe(1);
+        expect(isUnfiled(at('spaces', '2026-09-02', '   '))).toBe(true);
+      });
+
+      it('lists the newest hundred, newest first, and counts the rest, with the full total in the explanation', () => {
+        const day = (n) => new Date(Date.UTC(2026, 0, 1 + n)).toISOString().slice(0, 10);
+        const rows = Array.from({ length: UNFILED_MAX + 7 }, (_, n) => at(`h-${String(n).padStart(3, '0')}`, day(n)));
+        const answer = answerFor(rows);
+        expect(answer.unfiled).toHaveLength(UNFILED_MAX);
+        expect(answer.unfiledMore).toBe(7);
+        expect(answer.unfiled[0]).toMatchObject({ id: 'h-106', date: day(106) });
+        expect(answer.unfiled.at(-1)).toMatchObject({ id: 'h-007', date: day(7) });
+        expect(answer.explanation).toContain(`${UNFILED_MAX + 7} items entered by hand are not filed`);
+        // Only the four named things and the word: no other text of the row.
+        expect(Object.keys(answer.unfiled[0])).toEqual(['id', 'title', 'date', 'reason']);
+      });
+
+      it('lists nothing on a program with no requirement that could take a row entered by hand', () => {
+        const talksOnly = {
+          id: 'program-example',
+          requirements: [{ id: 'talks', label: 'Talks', evidenceTypes: ['speaking'], minCount: 1, weight: 1 }],
+        };
+        const general = { ...at('general', '2026-09-01'), programIds: [] };
+        const answer = answerFor([general, { ...general, id: 'named', requirementId: 'no-such' }], talksOnly);
+        expect(answer.unfiled).toEqual([]);
+        expect(answer.unfiledMore).toBe(0);
+        expect(answer.explanation).not.toContain('are not filed');
+        // A requirement that lists no types takes any source, so there the row is listed.
+        const anySource = { id: 'program-example', requirements: [{ id: 'any', label: 'Any', evidenceTypes: [], minCount: 1, weight: 1 }] };
+        expect(answerFor([general], anySource).unfiled.map((row) => [row.id, row.reason])).toEqual([['general', 'none']]);
+      });
+
+      it('lists no row an import made, whatever it names, and nothing for a program scored in credits', () => {
+        const imported = { ...at('imported', '2026-09-01', 'no-such'), sourceId: 'example-file:row-1' };
+        expect(answerFor([imported]).unfiled).toEqual([]);
+        const credits = answerFor([at('h', '2026-09-01', 'no-such')], CREDITS);
+        expect(credits.unfiled).toEqual([]);
+        expect(credits.unfiledMore).toBe(0);
+      });
+    });
+
+    it('still counts a row from another Page that names no requirement, and never lists it as unfiled', () => {
+      const talk = { id: 'e-talk', title: 'A talk', date: '2026-09-01', sourceModule: 'speaking' };
+      const answer = computeReadiness(fourTracks, [talk], { today: '2026-10-03' });
+      expect(answer.requirements.find((r) => r.id === 'community').count).toBe(1);
+      expect(answer.unfiled).toEqual([]);
+      expect(answer.explanation).not.toContain('entered by hand are not filed');
     });
 
     it('can narrow where a row counts and never widen it', () => {
@@ -2038,30 +2343,76 @@ describe('membership upkeep, and a seed with a waitlist (2026-10-11)', () => {
       for (const row of Object.values(byId)) expect(row.count, row.id).toBe(0);
     });
 
-    // The same cases as the frontend's ambassadorModel.test.js
-    // (`evidenceCountsToward`), which mirrors this rule for the checklist.
+    // The frontend's ambassadorModel.test.js (`evidenceCountsToward`) mirrors
+    // this rule for the checklist; its cases follow these.
     const reach = { id: 'reach', evidenceTypes: ['manual'] };
     const community = { id: 'community', evidenceTypes: ['manual', 'speaking'] };
     const anything = { id: 'any', evidenceTypes: [] };
     it.each([
-      ['a manual row naming nothing counts under every requirement that lists manual', { sourceModule: 'manual' }, reach, true],
-      ['…and under the others that list it', { sourceModule: 'manual' }, community, true],
+      ['a manual row naming nothing counts under no requirement that lists manual', { sourceModule: 'manual' }, reach, false],
+      ['…nor under the others that list it', { sourceModule: 'manual' }, community, false],
+      ['…nor under one that accepts any source', { sourceModule: 'manual' }, anything, false],
+      ['a row from another Page naming nothing counts where its source is listed', { sourceModule: 'speaking' }, community, true],
       ['a row of a source the requirement does not list does not count', { sourceModule: 'content' }, community, false],
       ['a requirement listing no types accepts any source', { sourceModule: 'content' }, anything, true],
       ['a manual row naming reach counts toward reach', { sourceModule: 'manual', requirementId: 'reach' }, reach, true],
       ['…and toward no other requirement that lists manual', { sourceModule: 'manual', requirementId: 'reach' }, community, false],
       ['naming never widens: a source the requirement does not list still does not count', { sourceModule: 'content', requirementId: 'reach' }, reach, false],
       ['a name that matches nothing counts nowhere', { sourceModule: 'manual', requirementId: 'nope' }, reach, false],
-      ['an empty or non-text name means none', { sourceModule: 'manual', requirementId: '' }, community, true],
-      ['…including null', { sourceModule: 'manual', requirementId: null }, community, true],
+      ['an empty or non-text name means none', { sourceModule: 'manual', requirementId: '' }, community, false],
+      ['…including null', { sourceModule: 'manual', requirementId: null }, community, false],
+      ['…and for a row from another Page, none still counts', { sourceModule: 'speaking', requirementId: null }, community, true],
+      ['a manual row an import made (it has a sourceId) naming nothing counts as before', { sourceModule: 'manual', sourceId: 'example-file:row-1' }, community, true],
+      ['…and an empty sourceId is no sourceId', { sourceModule: 'manual', sourceId: '' }, community, false],
     ])('evidenceCountsToward: %s', (_label, item, requirement, expected) => {
       expect(evidenceCountsToward(item, requirement)).toBe(expected);
     });
 
     it('is explained in the readiness sentence', () => {
-      expect(computeReadiness(fourTracks, [audience]).explanation).toContain(
+      const { explanation } = computeReadiness(fourTracks, [audience]);
+      expect(explanation).toContain(
         'an item filed under a requirement counts toward that requirement only'
       );
+      expect(explanation).toContain(
+        'An item entered by hand (not one an import made) counts only once it is filed under a requirement.'
+      );
+    });
+
+    it('leaves a program scored in credits alone: a row entered by hand counts toward every threshold', () => {
+      const hand = { id: 'h', title: 'H', date: '2026-09-01', sourceModule: 'manual', metrics: { credits: 12 } };
+      const answer = computeReadiness(CREDITS, [hand], { today: '2026-10-03' });
+      expect(answer.requirements.map((r) => r.count)).toEqual([12, 12, 12, 12, 12, 12]);
+      expect(answer.unfiled).toEqual([]);
+      expect(evidenceCountsToward({ sourceModule: 'manual' }, reach, 'credits')).toBe(true);
+    });
+
+    it('does not let a named requirement narrow a row in a program scored in credits', () => {
+      // One running total: a row filed under the first threshold still counts toward the rest.
+      const first = CREDITS.requirements[0].id;
+      const named = {
+        id: 'n',
+        title: 'N',
+        date: '2026-09-01',
+        sourceModule: 'manual',
+        requirementId: first,
+        metrics: { credits: 12 },
+      };
+      const answer = computeReadiness(CREDITS, [named], { today: '2026-10-03' });
+      expect(answer.requirements.map((r) => r.count)).toEqual([12, 12, 12, 12, 12, 12]);
+      expect(answer.unfiled).toEqual([]);
+      // The sentence that explains the score says the same thing as the counts.
+      expect(answer.explanation).toContain('an item counts toward every threshold whichever requirement it is filed under');
+      expect(answer.explanation).not.toContain('counts toward that requirement only');
+      // A name the program does not have changes nothing either.
+      const ghost = { ...named, requirementId: 'not-a-requirement' };
+      expect(
+        computeReadiness(CREDITS, [ghost], { today: '2026-10-03' }).requirements.map((r) => r.count)
+      ).toEqual([12, 12, 12, 12, 12, 12]);
+      // In a program that counts items, naming still narrows.
+      expect(evidenceCountsToward({ sourceModule: 'manual', requirementId: 'reach' }, reach)).toBe(true);
+      expect(
+        evidenceCountsToward({ sourceModule: 'manual', requirementId: 'elsewhere' }, reach)
+      ).toBe(false);
     });
   });
 

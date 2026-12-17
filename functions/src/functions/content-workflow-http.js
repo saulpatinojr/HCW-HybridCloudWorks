@@ -7,6 +7,7 @@ import { httpRoute } from '../lib/auth/http-route.js';
 import { getDefaultGuard } from '../lib/auth/default-guard.js';
 import {
   readDoc,
+  queryDocs,
   patchDoc,
   upsertDoc,
   deleteDoc,
@@ -27,7 +28,8 @@ const handlers = () =>
   createContentWorkflowHandlers({
     guard: getDefaultGuard(),
     // deleteDocIfMatch: deleteContentItem deletes under the read's ETag.
-    store: { readDoc, patchDoc, upsertDoc, deleteDocIfMatch },
+    // queryDocs: cleanLegacyStatusLabels lists the pieces it would change.
+    store: { readDoc, queryDocs, patchDoc, upsertDoc, deleteDocIfMatch },
     // T-324: the change feed never sees a delete; move the dashboard counters here.
     onContentDeleted: (contentId) =>
       createDashboardStatsMaintainer({
@@ -47,6 +49,7 @@ for (const name of [
   'softDeleteLivePage',
   'requestContentInspection',
   'resetContentReviewState',
+  'cleanLegacyStatusLabels',
 ]) {
   httpRoute(name, {
     methods: ['POST'],

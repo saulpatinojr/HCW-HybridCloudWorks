@@ -62,6 +62,64 @@ describe('the published events read (ADR 0042)', () => {
   it('presents a sessionize id as text', () => {
     expect(presentEvent({ id: 1, name: 'x', sessionizeId: 5 }).sessionizeId).toBe('5');
   });
+
+  it('never lists a talk marked idea, proposed or declined, or the marker a hidden talk leaves, and counts only what it lists', () => {
+    const talk = (id, status) => ({ id, name: `Talk ${id}`, date: '2026-12-01', display: true, sessions: [{ title: `Session of ${id}` }], ...(status ? { status } : {}) });
+    const snapshot = {
+      meta: { speakerProfile: { name: 'Example Speaker' } },
+      items: [
+        talk('plain'),
+        talk('accepted', 'accepted'),
+        talk('delivered', 'delivered'),
+        // What the publisher writes for a hidden talk that has a schedule-feed id.
+        { id: 'marker', sessionizeId: 7, display: false },
+        // A row no publisher writes any more; it must still not be listed.
+        talk('idea', 'idea'),
+        talk('proposed', 'proposed'),
+        talk('declined', 'declined'),
+      ],
+    };
+    const { events, total } = listPublishedEvents(snapshot);
+    expect(events.map((e) => e.id).sort()).toEqual(['accepted', 'delivered', 'plain']);
+    expect(total).toBe(3);
+    expect(listPublishedEvents(snapshot, { q: 'talk idea' })).toEqual({ events: [], total: 0 });
+    const speakers = JSON.stringify(listSpeakers(snapshot));
+    for (const hidden of ['idea', 'proposed', 'declined']) expect(speakers).not.toContain(`Session of ${hidden}`);
+    expect(speakers).toContain('Session of plain');
+  });
+
+  it('never lists a session marked idea, proposed or declined, in events, search or a speaker’s talks', () => {
+    const snapshot = {
+      meta: { speakerProfile: { name: 'Example Speaker' } },
+      items: [
+        {
+          id: 'e1',
+          name: 'Example Event',
+          date: '2026-12-01',
+          display: true,
+          sessions: [
+            { title: 'Hidden idea', status: 'idea', slidesUrl: 'https://hidden.example/a' },
+            { title: 'Hidden proposal', status: 'proposed' },
+            { title: 'Hidden declined', status: 'declined' },
+            { title: 'Shown accepted', status: 'accepted' },
+            { title: 'Shown delivered', status: 'delivered' },
+            { title: 'Shown plain' },
+          ],
+        },
+      ],
+    };
+    const [event] = listPublishedEvents(snapshot).events;
+    // The shape of a listed session is unchanged: no status field is added.
+    expect(event.sessions).toEqual([
+      { title: 'Shown accepted', slidesUrl: null, videoUrl: null },
+      { title: 'Shown delivered', slidesUrl: null, videoUrl: null },
+      { title: 'Shown plain', slidesUrl: null, videoUrl: null },
+    ]);
+    expect(listPublishedEvents(snapshot, { q: 'hidden' })).toEqual({ events: [], total: 0 });
+    const speakers = listSpeakers(snapshot);
+    expect(JSON.stringify(speakers)).not.toContain('Hidden');
+    expect(JSON.stringify(speakers)).toContain('Shown plain');
+  });
 });
 
 describe('the speakers read (ADR 0042)', () => {
