@@ -13,6 +13,7 @@ import ProviderLogo from '@/components/shared/ProviderLogo';
 import ProviderStrip from '@/components/home/ProviderStrip';
 import BuiltByBand from '@/components/home/BuiltByBand';
 import WorkbenchShowcase from '@/components/home/WorkbenchShowcase';
+import ToolsStrip from '@/components/home/ToolsStrip';
 import LatestArticles from '@/components/home/LatestArticles';
 import {
   BLUEPRINT_COUNT,
@@ -435,6 +436,7 @@ export default function HomePage() {
 
       {/* Flagship Interactive Workbench Showcase (Audit P1-2) */}
       <WorkbenchShowcase />
+      <ToolsStrip />
 
       {/* Provider strip: two rows of hubs, and a frame that says what each one is */}
       <ProviderStrip />

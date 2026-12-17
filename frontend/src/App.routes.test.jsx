@@ -293,6 +293,11 @@ describe('public route contract', () => {
     await expectRouteHeading(pathname, heading);
   });
 
+  // The Tools page is its own address, not a provider called "tools".
+  it('renders the Tools page at /tools', async () => {
+    await expectRouteHeading('/tools', 'Tools');
+  });
+
   // One address per page. Each older address below sends the reader on to
   // the page that is kept, and the address bar ends up showing the kept one.
   it.each([

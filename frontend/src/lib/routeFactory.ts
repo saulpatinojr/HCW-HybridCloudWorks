@@ -283,6 +283,8 @@ export const staticRoutes = {
   // `/:provider/education` in App.jsx (#681).
   education: '/education',
   labs: '/education/labs',
+  // The Tools page: the list of every tool that works today.
+  tools: '/tools',
   comparison: '/tools/comparison',
   // AddOn panes (ADR 0035): one entry per row of data/addons/catalogue.js,
   // `/tools/<id>` with the id camel-cased; the catalogue test holds them to

@@ -133,6 +133,7 @@ const ToolsComparisonPage = lazyPage(() => import('@/pages/tools/ComparisonPage'
 const ToolsResourcesPage = lazyPage(() => import('@/pages/tools/ResourcesPage'));
 const ToolsDecisionsPage = lazyPage(() => import('@/pages/tools/DecisionsPage'));
 const ToolsLandingZonePage = lazyPage(() => import('@/pages/tools/LandingZonePage'));
+const ToolsIndexPage = lazyPage(() => import('@/pages/tools/ToolsIndexPage'));
 
 // Templates
 const FrameworkSubmissionPage = lazyPage(
@@ -494,6 +495,7 @@ function App() {
               {/* Ansible Specifics */}
               <Route path="/ansible/tools" element={<AnsibleToolsPage />} />
               {/* --- Cloud Tools --- */}
+              <Route path="/tools" element={<ToolsIndexPage />} />
               <Route path="/tools/migration" element={<ToolsMigrationPage />} />
               <Route path="/tools/comparison" element={<ToolsComparisonPage />} />
               <Route path="/tools/resources" element={<ToolsResourcesPage />} />

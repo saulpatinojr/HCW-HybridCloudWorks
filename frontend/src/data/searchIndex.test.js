@@ -62,6 +62,10 @@ describe('searchIndex', () => {
     );
   });
 
+  it('finds the Tools page, the list of every tool', () => {
+    expect(filterSearchItems('all tools').some((r) => r.path === '/tools')).toBe(true);
+  });
+
   it('lists an Azure exam until the day it retires, whatever status is stored ahead of it', () => {
     // A row can be stored `retired` before its last exam day (#1737); search
     // follows the status the badge shows today. az-104 and az-305 have

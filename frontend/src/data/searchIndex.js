@@ -273,6 +273,16 @@ export const STATIC_SEARCH_ITEMS = Object.freeze([
 
   // Interactive Tools & AddOns
   {
+    id: 'tools-index',
+    title: 'Tools',
+    subtitle: 'Every tool on the site that works today, in one list',
+    category: SEARCH_CATEGORIES.TOOLS,
+    path: '/tools',
+    icon: 'handyman',
+    badge: 'Tools',
+    keywords: ['tools', 'all tools', 'assessment tools', 'lab edition', 'addons'],
+  },
+  {
     id: 'tool-landing-zone-builder',
     title: 'Landing Zone Builder',
     subtitle: 'Live interactive multi-cloud IaC blueprint generator for Azure, AWS, and GCP',

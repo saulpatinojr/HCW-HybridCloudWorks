@@ -53,7 +53,11 @@ import { pricingPageFor } from './pricingPages';
 import { PriceChanges } from './PriceChanges';
 import { ScenarioSection } from './scenario/ScenarioSection';
 
-const PAGE_TITLE = 'Cloud pricing comparison';
+export const PAGE_TITLE = 'Cloud pricing comparison';
+
+/** The page's description for search engines. The Tools page (data/tools/toolsIndex.js) shows a copy; a test holds the two equal. */
+export const DESCRIPTION =
+  'List prices for the same service shape on AWS, Azure and Google Cloud, side by side, per region and refreshed daily from each provider’s public price list.';
 
 /** Explains the badge to a reader who hovers it: it is not a live number. */
 const CATALOGUE_TITLE =
@@ -303,10 +307,7 @@ export default function ComparisonPage() {
     <>
       <Helmet>
         <title>{`${PAGE_TITLE} | Hybrid Cloud Works`}</title>
-        <meta
-          name="description"
-          content="List prices for the same service shape on AWS, Azure and Google Cloud, side by side, per region and refreshed daily from each provider’s public price list."
-        />
+        <meta name="description" content={DESCRIPTION} />
       </Helmet>
 
       <div className="relative z-10 max-w-[1200px] mx-auto w-full px-4 md:px-8 py-12 flex flex-col gap-8">

@@ -103,6 +103,7 @@ const STANDALONE_ROUTES = [
   '/github/workflows',
   '/github/tools',
   '/ansible/tools',
+  '/tools',
   '/tools/comparison',
   '/tools/resources',
   '/tools/decisions',

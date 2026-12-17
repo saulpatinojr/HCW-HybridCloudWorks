@@ -32,12 +32,13 @@ describe('Footer', () => {
     }
   });
 
-  it('links Speaking to the talks page', () => {
+  it('links Speaking to the talks page and Tools to the tools page', () => {
     render(
       <MemoryRouter>
         <Footer />
       </MemoryRouter>
     );
     expect(screen.getByRole('link', { name: 'Speaking' })).toHaveAttribute('href', '/speaking');
+    expect(screen.getByRole('link', { name: 'Tools' })).toHaveAttribute('href', '/tools');
   });
 });
