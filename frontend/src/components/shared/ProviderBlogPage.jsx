@@ -413,6 +413,42 @@ function CouldNotReadArticles() {
   );
 }
 
+/** Which of its four states the grid is in. */
+function gridStateOf({ loading, failed, count }) {
+  if (loading) return 'loading';
+  if (failed) return 'failed';
+  return count > 0 ? 'posts' : 'empty';
+}
+
+/** The grid under the category buttons: loading, could not be read, the cards, or an empty category. */
+function ArticleGrid({ state, posts, provider, accentHover, onShowAll }) {
+  if (state === 'loading') return <SkeletonGrid />;
+  if (state === 'failed') return <CouldNotReadArticles />;
+  if (state === 'posts') {
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {posts.map((post) => (
+          <BlogCard key={post.id} post={post} provider={provider} accentHover={accentHover} />
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div className="text-center py-16">
+      <span className="text-5xl material-symbols-outlined text-slate-600 block mb-4">article</span>
+      <p className="text-slate-700 dark:text-slate-400 text-lg">
+        No articles in this category yet.
+      </p>
+      <button
+        onClick={onShowAll}
+        className="mt-4 px-4 py-2 bg-primary/20 hover:bg-primary/30 text-primary rounded-lg text-sm font-semibold transition-colors"
+      >
+        View all articles
+      </button>
+    </div>
+  );
+}
+
 // ── Main component ───────────────────────────────────────────────────────────
 
 /**
@@ -482,45 +518,12 @@ export default function ProviderBlogPage({
   // The read failed and there is nothing to show in its place. Not "no
   // articles": nobody knows that until the list has been read.
   const readFailed = Boolean(error) && rawPosts.length === 0;
-  const hasGridPosts = gridPosts.length > 0;
+  const gridState = gridStateOf({
+    loading: showGridSkeleton,
+    failed: readFailed,
+    count: gridPosts.length,
+  });
   const gridTitle = selectedCategory === 'All' ? 'Latest Articles' : `${selectedCategory} Articles`;
-
-  function renderGridContent() {
-    if (showGridSkeleton) {
-      return <SkeletonGrid />;
-    }
-
-    if (readFailed) {
-      return <CouldNotReadArticles />;
-    }
-
-    if (hasGridPosts) {
-      return (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {gridPosts.map((post) => (
-            <BlogCard key={post.id} post={post} provider={provider} accentHover={accentHover} />
-          ))}
-        </div>
-      );
-    }
-
-    return (
-      <div className="text-center py-16">
-        <span className="text-5xl material-symbols-outlined text-slate-600 block mb-4">
-          article
-        </span>
-        <p className="text-slate-700 dark:text-slate-400 text-lg">
-          No articles in this category yet.
-        </p>
-        <button
-          onClick={() => setSelectedCategory('All')}
-          className="mt-4 px-4 py-2 bg-primary/20 hover:bg-primary/30 text-primary rounded-lg text-sm font-semibold transition-colors"
-        >
-          View all articles
-        </button>
-      </div>
-    );
-  }
 
   return (
     <>
@@ -580,7 +583,13 @@ export default function ProviderBlogPage({
             gridTitle={gridTitle}
             gridCount={gridPosts.length}
           >
-            {renderGridContent()}
+            <ArticleGrid
+              state={gridState}
+              posts={gridPosts}
+              provider={provider}
+              accentHover={accentHover}
+              onShowAll={() => setSelectedCategory('All')}
+            />
           </ArticleFilterAndGrid>
         )}
       </main>
