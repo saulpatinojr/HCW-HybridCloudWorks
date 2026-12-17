@@ -147,11 +147,14 @@ describe('scan-waivers.mjs: kubectl findings', () => {
     }
   });
 
-  it('does not waive a Kubernetes module finding that a release on the pinned line fixes', () => {
+  it('does not waive a Kubernetes module finding that a release on the pinned line fixes, or a finding in any other module', () => {
     const onLine = finding('CVE-2026-2', { PkgName: 'k8s.io/client-go', InstalledVersion: 'v0.37.4', FixedVersion: 'v0.37.5, v0.38.0' });
     expect(() => waiversFrom(scan(onLine), { ...DATES, kubectl: next })).toThrow(/usr\/local\/bin\/kubectl/);
     const unknown = finding('CVE-2026-3', { PkgName: 'k8s.io/kubernetes', FixedVersion: '' });
     expect(() => waiversFrom(scan(unknown), { ...DATES, kubectl: next })).toThrow(/usr\/local\/bin\/kubectl/);
+    // A module that is neither Go nor Kubernetes' own is not tied to the line (Copilot on #2222).
+    const other = finding('CVE-2026-5', { PkgName: 'golang.org/x/net', InstalledVersion: 'v0.40.0', FixedVersion: '0.41.0' });
+    expect(() => waiversFrom(scan(other), { ...DATES, kubectl: next })).toThrow(/usr\/local\/bin\/kubectl/);
     const newerOnly = finding('CVE-2026-4', { PkgName: 'k8s.io/kubernetes', InstalledVersion: 'v1.37.4', FixedVersion: 'v1.38.0' });
     expect(waiversFrom(scan(newerOnly), { ...DATES, kubectl: next })).toHaveLength(1);
   });

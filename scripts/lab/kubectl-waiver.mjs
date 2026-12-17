@@ -20,7 +20,8 @@
  *   line (the weekly run's "Waiting, not counted" line says the same), and
  *   the waiver's statement says renewal must check again. Without the flag no
  *   kubectl finding is waived.
- * Any other case returns null, so the generator refuses to waive the finding.
+ * A finding in any other Go module is never waived here. Any other case
+ * returns null, so the generator refuses to waive the finding.
  */
 
 const STABLE = /^\d+\.\d+\.\d+$/;
@@ -55,6 +56,10 @@ function moduleFixesOnNewerLine(finding, pinned) {
 /** The waiver reason for one kubectl finding, or null when it must not be waived. */
 export function kubectlReason(finding, { pinned, fixedIn } = {}) {
   if (!STABLE.test(pinned ?? '') || !STABLE.test(fixedIn ?? '') || !onNewerLine(fixedIn, pinned)) return null;
-  if (String(finding?.PkgName ?? '').startsWith('k8s.io/') && !moduleFixesOnNewerLine(finding, pinned)) return null;
+  // Only Go itself and Kubernetes' own modules: a fix in any other module
+  // (golang.org/x/net, say) is not tied to the Kubernetes line, so it is not
+  // waived on the strength of the named release.
+  const pkg = String(finding?.PkgName ?? '');
+  if (pkg !== 'stdlib' && !(pkg.startsWith('k8s.io/') && moduleFixesOnNewerLine(finding, pinned))) return null;
   return `Waits on kubernetes-json-schema: kubectl ${fixedIn} fixes this on the ${lineOf(fixedIn)} line, and the lab moves kubectl from the ${lineOf(pinned)} line only together with that line's schemas for kubeconform, which kubernetes-json-schema had not published; a renewal checks that publisher again.`;
 }

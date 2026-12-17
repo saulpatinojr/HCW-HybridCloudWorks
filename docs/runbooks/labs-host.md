@@ -4976,7 +4976,7 @@ release fixes it, with `--kubectl-fixed-in` added to the generator line
 above (for example `--kubectl-fixed-in 1.38.0`), and that release is on a
 newer line than `KUBECTL_VERSION` in `lab-image/versions.env`. For a finding
 in a Kubernetes Go module it also checks that every fixed version Trivy gives
-is on that newer line. It cannot read the schema publisher itself, so add the
+is on that newer line, and it never waives a finding in any other Go module this way. It cannot read the schema publisher itself, so add the
 flag only after checking that
 [kubernetes-json-schema](https://github.com/yannh/kubernetes-json-schema) has
 no folder for that line yet (the newest weekly run's "Waiting, not counted"
