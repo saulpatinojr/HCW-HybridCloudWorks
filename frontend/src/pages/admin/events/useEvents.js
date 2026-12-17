@@ -37,39 +37,40 @@ function withEvent(list, event) {
   return sortEvents([...list.filter((entry) => entry.id !== event.id), event]);
 }
 
-/** The most pages one load follows; past it the page says the list is cut short. */
-export const MAX_LIST_PAGES = 50;
-
 /**
  * Every event, a page at a time: the server answers a page and a
- * `continuationToken` for the next, null on the last. A server without
- * paging answers everything with no token, which ends the loop at once.
+ * `continuationToken` for the next, null on the last. The loop follows the
+ * tokens to the end, however many pages there are, so no event is left out.
+ * A server without paging answers everything with no token, which ends the
+ * loop at once. A token the server has already given would loop forever, so
+ * that one stops the read with an error on screen; it never shows a list
+ * with events missing as if it were whole.
  */
 export async function readAllEvents(read = getJSON) {
   const events = [];
+  const seen = new Set();
   let token = null;
-  for (let page = 0; page < MAX_LIST_PAGES; page += 1) {
+  do {
     const route = token
       ? `${EVENTS_ROUTE}?continuationToken=${encodeURIComponent(token)}`
       : EVENTS_ROUTE;
     const answer = await read(route);
     events.push(...(answer?.events || []));
     token = answer?.continuationToken || null;
-    if (!token) return { events: sortEvents(events), complete: true };
-  }
-  return { events: sortEvents(events), complete: false };
+    if (token && seen.has(token)) {
+      throw new Error('The server sent the same page of events twice. Reload to try again.');
+    }
+    if (token) seen.add(token);
+  } while (token);
+  return sortEvents(events);
 }
 
 /** A list answer (or its failure) as the list's state. */
-function applyList(answer, failure, { setEvents, setServerMissing, setError }) {
+function applyList(events, failure, { setEvents, setServerMissing, setError }) {
   if (!failure) {
-    setEvents(answer.events);
+    setEvents(events);
     setServerMissing(false);
-    setError(
-      answer.complete
-        ? null
-        : `Only the first ${answer.events.length} events could be loaded. Reload to try again.`
-    );
+    setError(null);
   } else if (routeMissing(failure)) setServerMissing(true);
   else setError(sentence(failure, 'The events could not be loaded.'));
 }

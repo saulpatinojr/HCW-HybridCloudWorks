@@ -15,7 +15,7 @@ import {
   readEventDoc,
 } from './store.js';
 
-const UUID = '0000000a-0000-4000-8000-00000000000b';
+const UUID = '00000000-0000-0000-0000-0000000000ab';
 const ID = `${EVENT_ID_PREFIX}${UUID}`;
 
 describe('isEventId', () => {
