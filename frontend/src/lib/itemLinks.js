@@ -52,6 +52,7 @@ export function contentItemHref(item) {
  *   talk         Speaking → the stored talk's edit form open, on Upcoming or Past (#1886)
  *   certification  Certifications → the certification's editor open (#1886)
  *   zone         Networking → every tab acts on that managed zone (#1911)
+ *   event        Events → that event open (#2228)
  */
 const LINK_PARAM_NAMES = [
   'transcript',
@@ -68,6 +69,8 @@ const LINK_PARAM_NAMES = [
   'certification',
   'recording',
   'zone',
+  // One event on the Events page (#2228), opened from the Calendar.
+  'event',
 ];
 
 /** Each parameter under its own name, so code writes `LINK_PARAMS.program` and never the bare word. */

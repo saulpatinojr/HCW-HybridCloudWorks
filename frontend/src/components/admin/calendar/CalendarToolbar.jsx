@@ -7,7 +7,15 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Check, ChevronLeft, ChevronRight, Loader2, RefreshCw } from 'lucide-react';
-import { KINDS, KIND_CHIP, VIEWS, kindMeta, rangeLabel } from './calendarModel';
+import {
+  KINDS,
+  KIND_CHIP,
+  VIEWS,
+  itemStatus,
+  kindMeta,
+  rangeLabel,
+  statusOptions,
+} from './calendarModel';
 
 // The filter row has three looks, and they differ by more than a shade:
 //
@@ -29,20 +37,6 @@ export function kindFilterLook(kind, chosen) {
 
 const VIEW_LABELS = { month: 'Month', week: 'Week', agenda: 'Agenda' };
 /** Every status a Calendar item can carry, the four a talk can show included (#2162). */
-const STATUSES = [
-  'scheduled',
-  'published',
-  'sent',
-  'failed',
-  'deadline',
-  'approved',
-  'pending',
-  'declined',
-  'delivered',
-];
-/** The owner's alerts have statuses of their own, offered where alerts can be shown. */
-const ALERT_STATUSES = ['open', 'snoozed', 'done'];
-
 export default function CalendarToolbar({
   view,
   cursor,
@@ -178,13 +172,11 @@ export default function CalendarToolbar({
             className="h-7 rounded-md border border-input bg-background px-1.5 text-xs"
           >
             <option value="">Any</option>
-            {(kinds.includes('alert') ? [...STATUSES, ...ALERT_STATUSES] : STATUSES).map(
-              (status) => (
-                <option key={status} value={status} className="capitalize">
-                  {status}
-                </option>
-              )
-            )}
+            {statusOptions(kinds).map((status) => (
+              <option key={status} value={status}>
+                {itemStatus({ status }).label}
+              </option>
+            ))}
           </select>
         </label>
         <label className="flex items-center gap-1">

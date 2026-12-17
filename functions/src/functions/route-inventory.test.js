@@ -1042,6 +1042,60 @@ describe("the Doc Vault routes", () => {
 });
 
 /**
+ * The owner's Events page, /admin/events (#2228): events the owner means to
+ * attend, with their trip, costs and who pays. Every route, reads included,
+ * sits behind requireRole at super_admin (the owner's own role) and none is
+ * public. One registration per template (property 4).
+ */
+describe("the Events (attend) routes", () => {
+  const VERBS = {
+    "cms/attend-events": ["GET", "POST"],
+    "cms/attend-events/{id}": ["GET", "PUT", "DELETE"],
+    "cms/attend-events/{id}/trip-items": ["POST"],
+    "cms/attend-events/{id}/trip-items/{itemId}": ["PUT", "DELETE"],
+  };
+
+  it.each(Object.entries(VERBS))(
+    "%s is one registration answering exactly %j, and is not public",
+    (route, verbs) => {
+      const registrations = [...httpRegistrations.values()].filter(
+        (o) => o.route === route,
+      );
+      expect(registrations).toHaveLength(1);
+      expect(PUBLIC_ROUTES.has(route)).toBe(false);
+      expect(registrations[0].methods).toEqual([...verbs, "OPTIONS"]);
+    },
+  );
+
+  it.each(
+    Object.entries(VERBS).flatMap(([route, verbs]) =>
+      verbs.map((verb) => [route, verb]),
+    ),
+  )(
+    "%s answers %s through requireRole at super_admin, and nothing runs behind a refusal",
+    async (route, method) => {
+      const options = [...httpRegistrations.values()].find(
+        (o) => o.route === route,
+      );
+
+      clearGuards();
+      const res = await invoke(options, makeRequest({ method }));
+      expect(requireRole).toHaveBeenCalledTimes(1);
+      expect(requireRole.mock.calls[0][1]).toBe("super_admin");
+      expect(requireUser).not.toHaveBeenCalled();
+      expect(res?.status).toBe(403);
+    },
+  );
+
+  it("registers no route for the events beyond these", () => {
+    const routes = [...httpRegistrations.values()]
+      .map((o) => o.route)
+      .filter((route) => route.startsWith("cms/attend-events"));
+    expect(routes.sort()).toEqual(Object.keys(VERBS).sort());
+  });
+});
+
+/**
  * The Developer API (ADR 0042). Property 1 proves each keyed verb reaches a
  * guard; this pins WHICH one. The v1 routes take the organizer key and never
  * the admin guard or Koda's key; the key routes take the admin guard and
