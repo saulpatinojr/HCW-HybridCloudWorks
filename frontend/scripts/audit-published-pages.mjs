@@ -47,14 +47,13 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
 import { toMarkdown } from './audit-pages-report.mjs';
 import { PROVIDER_NAMES, judgeRecord } from './audit-pages-verdict.mjs';
-// The same rule the publish step uses, so the audit and the publish gate
-// call the same pages a copy. The file has no imports of its own.
-import { findCopiedSourceSignsIn } from '../../functions/src/lib/cms/copied-source.js';
+import { copiedSourceOf } from './audit-pages-copied.mjs';
 
 // The verdict and the report live in sibling modules (#1845); the verdict's
 // pure functions are re-exported so audit-published-pages.test.js imports
 // from one place.
 export { decideEmptiness, judgeRecord } from './audit-pages-verdict.mjs';
+export { copiedSourceOf } from './audit-pages-copied.mjs';
 
 /**
  * Command line and environment → options. A pure function that throws on a
@@ -292,33 +291,6 @@ async function openPage(page, url) {
     await page.waitForTimeout(3000);
   }
   return response;
-}
-
-/** Every piece of text inside a parsed JSON value, however deep. */
-function textsIn(value, out = []) {
-  if (typeof value === 'string') out.push(value);
-  else if (Array.isArray(value)) for (const item of value) textsIn(item, out);
-  else if (value && typeof value === 'object')
-    for (const item of Object.values(value)) textsIn(item, out);
-  return out;
-}
-
-/**
- * The copied-text signs on a page, each named once: from the text a visitor
- * reads, and from each field of the record the page carries in its source
- * (the `data-prerendered-seed` attribute, as JSON). Six live articles showed
- * a two-line summary while a stored field was another site's page frame
- * (2026-12-17), so the visible text alone is not enough. A seed that is not
- * JSON is passed over; the visible text is still judged.
- */
-export function copiedSourceOf(mainText, seedJson) {
-  let seedTexts = [];
-  try {
-    seedTexts = seedJson ? textsIn(JSON.parse(seedJson)) : [];
-  } catch {
-    seedTexts = [];
-  }
-  return findCopiedSourceSignsIn([mainText, ...seedTexts]).map((sign) => sign.kind);
 }
 
 /** What the rendered document shows. The callback runs inside the page. */
