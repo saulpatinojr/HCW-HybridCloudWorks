@@ -31,8 +31,9 @@ import { createHash } from 'node:crypto';
 
 import { normalizeSpeakerEventDate, validateSpeakerEventData } from '../admin-identity/speaker-event-rules.js';
 import { isAlreadyExists } from '../cosmos-precondition.js';
+import { actorName } from '../auth/actor-name.js';
 import { AuthoredError } from '../http/error-response.js';
-import { coordsOf, isTalkId, parseEventFields, storedEventFields } from './fields.js';
+import { LIMITS, coordsOf, isTalkId, parseEventFields, storedEventFields } from './fields.js';
 import { EVENT_STATUS_FROM_TALK, TALK_STATUS_FROM_EVENT } from './lists.js';
 import {
   EVENT_ID_PREFIX,
@@ -216,8 +217,13 @@ export async function talkFromEvent(ctx, eventId, user) {
   if (!fields.name || !fields.startDate) {
     throw new TalkLinkError('Give the event a name and a first day before making its talk.');
   }
+  // Refused before anything is made, so no hidden talk is left with no event.
+  if (!listsTalk(fields, talkId) && fields.talks.length >= LIMITS.talks) {
+    throw new TalkLinkError(`An event can hold at most ${LIMITS.talks} talks.`, { code: 'LIMIT' });
+  }
   const at = ctx.now().toISOString();
-  const by = user?.oid ?? user?.sub ?? null;
+  // Stamped the way Speaking's own saves stamp a talk.
+  const by = actorName(user);
   let created = false;
   if (!(await readTalk(ctx.store, talkId))) {
     try {

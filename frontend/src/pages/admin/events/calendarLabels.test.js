@@ -27,7 +27,7 @@ describe('attend items on the Calendar', () => {
     expect(itemStatus({ status: 'interested' }).label).toBe('Considering');
     expect(itemStatus({ status: 'submitted' }).label).toBe('Talk submitted');
     expect(itemStatus({ status: 'accepted' }).label).toBe('Accepted');
-    expect(itemStatus({ status: 'attended' }).label).toBe('Been');
+    expect(itemStatus({ status: 'attended' }).label).toBe('Went');
     expect(itemStatus({ status: 'registered' }).label).toBe('Registered');
     expect(itemStatus({ status: 'attending' }).label).toBe('Going');
     expect(itemStatus({ status: 'declined' }).label).toBe('Declined');

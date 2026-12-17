@@ -53,7 +53,7 @@ export const STATUS_LABELS = Object.freeze({
   accepted: 'Talk accepted',
   registered: 'Registered',
   attending: 'Going',
-  attended: 'Been',
+  attended: 'Went',
   declined: 'Not going',
 });
 
@@ -290,7 +290,7 @@ export const fieldsWith = (event, patch) => ({
 
 /** "lat, lng" text as two numbers, or null when it is not a map position. */
 export function coordsOf(text) {
-  const match = /^\s*(-?\d{1,3}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$/.exec(
+  const match = /^\s*(-?\d{1,3}(?:\.\d{1,8})?)\s*,\s*(-?\d{1,3}(?:\.\d{1,8})?)\s*$/.exec(
     String(text || '')
   );
   if (!match) return null;

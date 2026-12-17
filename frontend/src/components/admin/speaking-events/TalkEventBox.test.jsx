@@ -145,7 +145,9 @@ describe('the Event box under a stored talk', () => {
     renderBox();
     fireEvent.click(await screen.findByRole('button', { name: 'Done' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/changed somewhere else/);
-    expect(getJSON).toHaveBeenCalledTimes(2);
+    expect(
+      getJSON.mock.calls.filter(([route]) => route.startsWith('cms/attend-events'))
+    ).toHaveLength(2);
   });
 
   it('stays usable against a server without the Events routes', async () => {

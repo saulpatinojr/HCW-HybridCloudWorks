@@ -625,8 +625,15 @@ recording's reference, plus "Draft with AI" in its `actions` slot, so both
 ways to start a piece land in one list), opens a recording at `?recording=`
 (read from the router, because Create Content sets it while the Page is
 open), and replaces the old full-screen routing box. The Recording Hub is in
-`NO_NEXT_STEP`. Still to come, in later phases of #1886: hand-offs from the
-other Pages. Until a phase is merged, do not describe its part as working.
+`NO_NEXT_STEP`. Events (#2228) and Speaking are one system: an event
+on the owner-only Events page lists its talks on Speaking and, for each, the
+Session Catalog sessions given there (`talks` on the event,
+`functions/src/lib/attend-events/talk-links.js`). The link is kept on the
+private event only, never on a talk, because a talk can be published; each
+side links to the others (`?event=`, `?talk=`, `?session=`), and the two
+hand-offs (an event from a talk, a talk from an event) use ids worked out
+from their source, so a second press finds the first result. Still to come,
+in later phases of #1886: hand-offs from the other Pages. Until a phase is merged, do not describe its part as working.
 
 **Checklist: adding a Page, program or request type to the flow.** Go down
 it in the pull request and say for each line *done* (with the file), *already

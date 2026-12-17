@@ -194,7 +194,7 @@ function MapPosition({ form, set }) {
         set={set}
         name="locationCoords"
         label="Map position"
-        hint="Latitude and longitude with a comma between, such as 41.88, -87.63. Copy it from any map."
+        hint="Latitude and longitude with a comma between, such as 12.5, -45.25. Copy it from any map."
       />
       {href && (
         <a href={href} target="_blank" rel="noopener noreferrer" className="text-xs underline">
@@ -442,7 +442,9 @@ function TalkRow({ talk, index, choices, change, remove }) {
         </Button>
       </div>
       <div className="space-y-1">
-        <p className="text-xs font-medium text-muted-foreground">Sessions from your library</p>
+        <p className="text-xs font-medium text-muted-foreground">
+          Sessions from the Session Catalog
+        </p>
         <ul className="flex flex-wrap gap-1">
           {talk.sessionIds.map((id) => (
             <li key={id}>

@@ -198,7 +198,7 @@ function currencyOf(value) {
  * A map position as "lat, lng" text: two plain numbers with one comma, the
  * shape a talk's `location_coords` uses on Speaking
  * (admin-identity/speaker-event-coords.js), so the two carry across as they
- * are. Latitude -90 to 90, longitude -180 to 180.
+ * are. Latitude -90 to 90, longitude -180 to 180, up to 8 decimals.
  */
 const COORDS = /^(-?\d{1,3}(?:\.\d{1,8})?)\s*,\s*(-?\d{1,3}(?:\.\d{1,8})?)$/;
 
@@ -208,7 +208,7 @@ export function coordsOf(value, field = 'locationCoords') {
   const lat = match ? Number(match[1]) : NaN;
   const lng = match ? Number(match[2]) : NaN;
   if (!match || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-    fail(`${field} must be a latitude and a longitude with a comma between, such as 41.88, -87.63, or empty.`);
+    fail(`${field} must be a latitude and a longitude with a comma between, such as 12.5, -45.25, or empty.`);
   }
   return `${match[1]}, ${match[2]}`;
 }
@@ -250,6 +250,26 @@ function talksOf(value) {
       needsDetails: entry.needsDetails === true,
     };
   });
+}
+
+/**
+ * A stored talks list, read entry by entry: an entry that no longer passes
+ * is left out on its own, never the whole list, so a save made from this
+ * read cannot drop every link because one entry went bad.
+ */
+function storedTalksOf(value) {
+  if (!Array.isArray(value)) return [];
+  const kept = [];
+  for (const entry of value) {
+    if (kept.length >= LIMITS.talks) break;
+    try {
+      const [talk] = talksOf([entry]);
+      if (!kept.some((other) => other.id === talk.id)) kept.push(talk);
+    } catch {
+      // Left out; the rest are kept.
+    }
+  }
+  return kept;
 }
 
 function flagOf(value, field) {
@@ -377,7 +397,7 @@ export function storedEventFields(doc) {
     payer: safe('payer', (v) => choiceOf(v, 'payer', PAYERS, 'undecided'), 'undecided'),
     approval: safe('approval', (v) => choiceOf(v, 'approval', APPROVAL_STATUSES, 'not_asked'), 'not_asked'),
     reimbursementNotes: safe('reimbursementNotes', (v) => textOf(v, 'reimbursementNotes', LIMITS.reimbursementNotes), ''),
-    talks: safe('talks', talksOf, []),
+    talks: storedTalksOf(doc?.talks),
     needsDetails: safe('needsDetails', (v) => flagOf(v, 'needsDetails'), false),
   };
 }

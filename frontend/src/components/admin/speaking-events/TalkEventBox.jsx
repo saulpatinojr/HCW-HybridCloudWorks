@@ -12,6 +12,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { routeMissing, sentence } from '@/lib/adminWrite';
+import { sessionName, useLinkChoices } from '@/pages/admin/events/useLinkChoices';
 import {
   STATUS_LABELS,
   eventHref,
@@ -29,7 +30,7 @@ import {
   talkEntry,
 } from './talkEvents';
 
-function LinkedEvent({ event, talkId, onDone, busy }) {
+function LinkedEvent({ event, talkId, onDone, busy, choices }) {
   const entry = talkEntry(event, talkId);
   return (
     <li className="space-y-2 rounded-lg border border-border p-3">
@@ -54,7 +55,7 @@ function LinkedEvent({ event, talkId, onDone, busy }) {
             {entry.sessionIds.map((id) => (
               <li key={id}>
                 <Link to={sessionHref(id)} className="underline">
-                  {id}
+                  {sessionName(choices, id)}
                 </Link>
               </li>
             ))}
@@ -77,6 +78,8 @@ function LinkedEvent({ event, talkId, onDone, busy }) {
 }
 
 export default function TalkEventBox({ talkId }) {
+  // Only the owner sees this box, and the owner can read the catalog's titles.
+  const choices = useLinkChoices({ authReady: true });
   const [events, setEvents] = useState(null);
   const [message, setMessage] = useState('');
   const [made, setMade] = useState(false);
@@ -152,6 +155,7 @@ export default function TalkEventBox({ talkId }) {
         <ul className="space-y-2">
           {events.map((event) => (
             <LinkedEvent
+              choices={choices}
               key={event.id}
               event={event}
               talkId={talkId}

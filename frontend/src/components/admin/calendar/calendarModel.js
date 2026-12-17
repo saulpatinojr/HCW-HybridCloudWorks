@@ -211,7 +211,7 @@ export function itemStatus(item) {
       tone: 'warn',
       help: 'A talk is submitted to this event, not yet decided.',
     },
-    attended: { id: 'attended', label: 'Been', tone: 'ok', help: 'You went to this event.' },
+    attended: { id: 'attended', label: 'Went', tone: 'ok', help: 'You went to this event.' },
     registered: { id: 'registered', label: 'Registered', tone: 'warn', help: 'You have a place.' },
     attending: { id: 'attending', label: 'Going', tone: 'ok', help: 'You are going.' },
     // The owner's alerts (kind `alert`).

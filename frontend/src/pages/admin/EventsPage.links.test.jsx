@@ -37,7 +37,7 @@ function makeEvent(over = {}) {
     websiteUrl: '',
     registrationUrl: '',
     sponsor: 'Example Sponsor',
-    locationCoords: '41.88, -87.63',
+    locationCoords: '12.5, -45.25',
     color: 'teal',
     status: 'submitted',
     notes: '',
@@ -88,8 +88,8 @@ describe('Events and talks as one system', () => {
     renderPage();
     const article = await screen.findByRole('article', { name: 'Example Cloud Summit' });
     expect(within(article).getByText('Example Sponsor')).toBeInTheDocument();
-    const map = within(article).getByRole('link', { name: /41.88, -87.63 on a map/ });
-    expect(map.getAttribute('href')).toContain('mlat=41.88');
+    const map = within(article).getByRole('link', { name: /12.5, -45.25 on a map/ });
+    expect(map.getAttribute('href')).toContain('mlat=12.5');
     expect(within(article).getByText('Teal')).toBeInTheDocument();
     expect(await within(article).findByRole('link', { name: /Example Dev Day/ })).toHaveAttribute(
       'href',

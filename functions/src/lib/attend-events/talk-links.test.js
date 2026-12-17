@@ -112,8 +112,8 @@ const putTalk = (talk = TALK) => store.docs.set(`${TALKS_CONTAINER}/${talk.id}`,
 
 describe('the event profile fields', () => {
   it('keeps a sponsor, a map position and a colour', () => {
-    const fields = parseEventFields({ ...BASE, sponsor: 'Example Sponsor', locationCoords: ' 41.88 ,-87.63 ', color: 'teal' });
-    expect(fields).toMatchObject({ sponsor: 'Example Sponsor', locationCoords: '41.88, -87.63', color: 'teal' });
+    const fields = parseEventFields({ ...BASE, sponsor: 'Example Sponsor', locationCoords: ' 12.5 ,-45.25 ', color: 'teal' });
+    expect(fields).toMatchObject({ sponsor: 'Example Sponsor', locationCoords: '12.5, -45.25', color: 'teal' });
     expect(parseEventFields(BASE)).toMatchObject({ sponsor: '', locationCoords: '', color: '', talks: [], needsDetails: false });
   });
 
@@ -357,5 +357,40 @@ describe('the colour on the Calendar', () => {
       ['attend-deadline', 'purple'],
     ]);
     expect(itemsOfEvent({ ...doc, color: '' }, window).every((i) => i.meta.color === null)).toBe(true);
+  });
+});
+
+describe('what the review of the first version found', () => {
+  it('reads a stored talks list entry by entry, keeping the good ones', () => {
+    const talks = [{ id: 'event-1' }, { id: '../bad' }, { id: 'event-2', sessionIds: ['Not A Slug'] }, { id: 'event-1' }];
+    expect(storedEventFields({ ...BASE, talks }).talks).toEqual([
+      { id: 'event-1', sessionIds: [], needsDetails: false },
+    ]);
+  });
+
+  it('writes nothing when a hand-off finds the link already there, so an open form keeps its version', async () => {
+    putTalk();
+    const first = bodyOf(await handlers.fromTalk(request({ params: { talkId: TALK.id } }), context())).event;
+    const made = bodyOf(await handlers.makeTalk(request({ params: { id: first.id } }), context())).event;
+    store.replaceDocIfMatch.mockClear();
+    const again = bodyOf(await handlers.makeTalk(request({ params: { id: first.id } }), context()));
+    expect(store.replaceDocIfMatch).not.toHaveBeenCalled();
+    expect(again.event.etag).toBe(made.etag);
+  });
+
+  it('refuses to make a talk for an event that already holds the most, before making anything', async () => {
+    const talks = Array.from({ length: LIMITS.talks }, (_, i) => ({ id: `event-${i}` }));
+    const full = bodyOf(await handlers.create(request({ body: { fields: { ...BASE, talks } } }), context())).event;
+    const res = await handlers.makeTalk(request({ params: { id: full.id } }), context());
+    expect(res.status).toBe(400);
+    expect(store.createDoc.mock.calls.filter(([c]) => c === TALKS_CONTAINER)).toHaveLength(0);
+  });
+
+  it('stamps a talk it makes the way Speaking does, by the person’s name, not an id', async () => {
+    const made = bodyOf(await handlers.create(request({ body: { fields: BASE } }), context())).event;
+    const { talkId } = bodyOf(await handlers.makeTalk(request({ params: { id: made.id } }), context()));
+    const talk = store.docs.get(`${TALKS_CONTAINER}/${talkId}`);
+    expect(talk.createdBy).toBe(talk.updatedBy);
+    expect(typeof talk.createdBy).toBe('string');
   });
 });

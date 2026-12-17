@@ -33,7 +33,7 @@ const EVENT = {
   websiteUrl: 'https://example.com/',
   registrationUrl: '',
   sponsor: 'Example Sponsor',
-  locationCoords: '41.88, -87.63',
+  locationCoords: '12.5, -45.25',
   color: 'teal',
   status: 'registered',
   notes: '',
@@ -121,7 +121,7 @@ describe('eventsModel', () => {
   });
 
   it('reads a map position, and links it only when it is one', () => {
-    expect(coordsOf(' 41.88 , -87.63 ')).toEqual({ lat: 41.88, lng: -87.63 });
+    expect(coordsOf(' 12.5 , -45.25 ')).toEqual({ lat: 12.5, lng: -45.25 });
     expect(coordsOf('91, 0')).toBeNull();
     expect(coordsOf('Exampleville')).toBeNull();
     expect(mapLink('1.5, 2.5')).toBe(

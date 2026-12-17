@@ -248,6 +248,8 @@ export async function changeEvent(store, id, change, { now = () => new Date() } 
     if (!current) throw new EventNotFoundError();
     const { _etag, _rid, _self, _attachments, _ts, ...kept } = current;
     const { doc: changed, result } = change(kept);
+    // Nothing to change: no write, so the version stamp an open form holds stays good.
+    if (changed === kept) return { doc: current, result };
     const tripItems = Array.isArray(changed.tripItems) ? changed.tripItems : [];
     const next = { ...changed, ...eventSpan(changed, tripItems), updatedAt: now().toISOString() };
     try {
