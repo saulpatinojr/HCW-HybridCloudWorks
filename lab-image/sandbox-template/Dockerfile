@@ -96,10 +96,10 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # files, so reinstalling the CLI with apt would put the old packages back;
 # nothing after this RUN runs apt again, and the agent user cannot.
 #
-# Eight packages that come with the base are upgraded in the same RUN
+# Fourteen packages that come with the base are upgraded in the same RUN
 # (#1650, #1749): Docker's template, at the digest pinned in versions.env,
 # was built on 2026-10-21 and still carries older builds with HIGH and
-# CRITICAL fixes published since. Six are Ubuntu's, fixed in
+# CRITICAL fixes published since. Six of the first eight are Ubuntu's, fixed in
 # resolute-security: linux-libc-dev, apt, libapt-pkg7.0, libbrotli1 and
 # OpenJDK 25 (openjdk-25-jdk-headless and openjdk-25-jre-headless, which the
 # base's default-jdk-headless installs). Two are Docker's own, from the apt
@@ -108,8 +108,17 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # containerd 2.4.1, and Docker's 0.39.1 and 5.8.0 packages for Ubuntu 26.04
 # are built with the fixed 2.4.2 (read from the two programs' Go build
 # information on 2026-11-24). linux-libc-dev stays (libc6-dev and
-# build-essential need it; the template is meant to compile). Remove a name
-# once the pinned base carries the fixed version; the weekly scan says when.
+# build-essential need it; the template is meant to compile).
+# Six more were added on 2026-12-17 (#2196), after that day's scan of the
+# published template still found HIGH fixes the base lacks: docker-ce-cli,
+# also from Docker's source above, because /usr/bin/docker 5:29.9.2 is built
+# with a Go that has CVE-2026-97044, -97047, -97048, -97049 and -97053, and
+# Docker's 5:29.10.2 is built with the fixed one; and Ubuntu's C library,
+# libc6, libc-bin, libc-dev-bin, libc6-dev and libc-gconv-modules-extra
+# (CVE-2026-136270, fixed in 2.43-2ubuntu2.8; the base has 2.43-2ubuntu2.4).
+# The five libc names come from one source package and must move together.
+# Remove a name once the pinned base carries the fixed version; the weekly
+# scan says when.
 # The loop before it fails the build if a name is not installed (dpkg status
 # `installed`, not merely known to dpkg), because --only-upgrade would skip
 # a misspelt, renamed or removed package without a word. The two lists name
@@ -137,13 +146,15 @@ RUN set -eu; . /tmp/versions.env; . /etc/os-release; \
       'Signed-By: /etc/apt/keyrings/microsoft.asc' > /etc/apt/sources.list.d/azure-cli.sources; \
     apt-get update; \
     apt-get install -y --no-install-recommends "azure-cli=${AZURE_CLI_VERSION}-1~${VERSION_CODENAME}"; \
-    for pkg in apt docker-buildx-plugin docker-compose-plugin libapt-pkg7.0 libbrotli1 \
+    for pkg in apt docker-buildx-plugin docker-ce-cli docker-compose-plugin libapt-pkg7.0 libbrotli1 \
+      libc-bin libc-dev-bin libc-gconv-modules-extra libc6 libc6-dev \
       linux-libc-dev openjdk-25-jdk-headless openjdk-25-jre-headless; do \
       [ "$(dpkg-query -W -f='${db:Status-Status}' "${pkg}" 2> /dev/null)" = installed ] \
         || { echo "${pkg} is not installed in the base; edit the --only-upgrade line" >&2; exit 1; }; \
     done; \
     apt-get install -y --no-install-recommends --only-upgrade \
-      apt docker-buildx-plugin docker-compose-plugin libapt-pkg7.0 libbrotli1 \
+      apt docker-buildx-plugin docker-ce-cli docker-compose-plugin libapt-pkg7.0 libbrotli1 \
+      libc-bin libc-dev-bin libc-gconv-modules-extra libc6 libc6-dev \
       linux-libc-dev openjdk-25-jdk-headless openjdk-25-jre-headless; \
     mkdir -p /tmp/az-wheels; \
     printf '%s\n' "${AZURE_CLI_PYTHON_OVERRIDES-}" | sed '/^[[:space:]]*$/d' > /tmp/az-wheels/requirements.txt; \
