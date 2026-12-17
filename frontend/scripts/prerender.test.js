@@ -9,7 +9,8 @@
  * would paper over the mistake.
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -25,6 +26,8 @@ import {
   seedAttribute,
   seedFor,
   seedKeyFor,
+  readSpeakingSeed,
+  sitemapEntries,
   outputPathFor,
   SEED_ATTRIBUTE,
   MOUNT_POINT_PATTERN,
@@ -891,6 +894,67 @@ describe('seedFor: the one entry a route is handed (ADR 0040 added the interview
     expect(seedFor(manifest, '/aws/architecture-designs/serverless-api')).toBeNull();
     expect(seedFor(manifest, '/azure/frameworks')).toBeNull();
     expect(seedFor(null, '/azure')).toBeNull();
+  });
+});
+
+describe('the Speaking page seed: the talks, from the data file the deploy writes', () => {
+  const dataDir = () => mkdtempSync(join(tmpdir(), 'speaking-seed-'));
+  const BUILD_TIME = new Date('2026-06-15T08:00:00.000Z');
+  const given = { id: 'a', name: 'Example Conf 2026', date: '2026-03-12', display: true };
+  const proposed = {
+    id: 'b',
+    name: 'Proposed Only Conf',
+    date: '2026-10-01',
+    status: 'proposed',
+    display: true,
+  };
+  const doc = {
+    items: [given, proposed, { id: 'c', sessionizeId: 7, display: false }],
+    publishedAt: '2026-06-01T10:00:00.000Z',
+    meta: null,
+  };
+
+  it('keys the page as it reads its list', () => {
+    expect(seedKeyFor('/speaking')).toBe('speaking:snapshot');
+  });
+
+  it('gives no seed, and does not throw, when there is no data file', () => {
+    expect(readSpeakingSeed(dataDir(), BUILD_TIME)).toBeNull();
+    expect(readSpeakingSeed(join(dataDir(), 'no-such-folder'), BUILD_TIME)).toBeNull();
+    expect(seedFor(null, '/speaking', null)).toBeNull();
+  });
+
+  it.each([
+    ['is not JSON', '<!doctype html><p>not found</p>'],
+    ['has no list of items', JSON.stringify({ generatedAt: '2026-06-01T10:00:00.000Z' })],
+    ['holds its items as something other than a list', JSON.stringify({ items: 'none' })],
+    ['is the word null', 'null'],
+  ])('gives no seed, and does not throw, when the file %s', (_, content) => {
+    const dir = dataDir();
+    writeFileSync(join(dir, 'speakerevents.json'), content);
+    expect(readSpeakingSeed(dir, BUILD_TIME)).toBeNull();
+  });
+
+  it('hands the page the file with only the rows it shows, and the day of the build beside it', () => {
+    const dir = dataDir();
+    writeFileSync(join(dir, 'speakerevents.json'), JSON.stringify(doc));
+    const fileSeeds = readSpeakingSeed(dir, BUILD_TIME);
+    expect(fileSeeds).toEqual({
+      'speaking:snapshot': { ...doc, items: [given] },
+      'speaking:builtOn': '2026-06-15',
+    });
+    // A proposal's name must not reach the page's source through the seed.
+    expect(JSON.stringify(fileSeeds)).not.toContain('Proposed Only Conf');
+    // With or without a content manifest, and to this page only.
+    expect(seedFor(null, '/speaking', fileSeeds)).toEqual(fileSeeds);
+    expect(seedFor({ data: {} }, '/speaking', fileSeeds)).toEqual(fileSeeds);
+    expect(seedFor(null, '/about', fileSeeds)).toBeNull();
+    expect(seedFor(null, '/azure', fileSeeds)).toBeNull();
+  });
+
+  it('pre-renders the page and lists it in the sitemap', () => {
+    expect(prerenderRoutes()).toContain('/speaking');
+    expect(sitemapEntries(['/speaking'], null).kept).toContain('/speaking');
   });
 });
 

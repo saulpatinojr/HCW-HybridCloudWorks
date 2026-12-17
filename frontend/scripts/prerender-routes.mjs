@@ -4,9 +4,14 @@
  * #1845, which re-exports all of it). Pure apart from staticSectionItems,
  * which imports each provider's architecture-blueprints.js to count it.
  */
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import {
+  SPEAKING_BUILT_ON_KEY,
+  SPEAKING_SNAPSHOT_KEY,
+  shownRows,
+} from '../src/lib/speakingPage.js';
 
 /**
  * One render and one sitemap entry per route, whatever the inputs repeat.
@@ -186,7 +191,63 @@ export function seedKeyFor(route) {
   const interview = /^\/azure\/interviews\/([^/]+)$/.exec(route)?.[1];
   if (interview) return `interview:${interview}`;
   if (route === '/azure/interviews' || route === '/azure') return 'interviews:list';
+  if (route === '/speaking') return SPEAKING_SNAPSHOT_KEY;
   return null;
+}
+
+/**
+ * A seed key that travels with another: a route handed the first is handed
+ * these too, when they exist. The Speaking page's list comes with the day it
+ * was built, so the browser's first render sorts talks into past and coming
+ * up exactly as the build did.
+ */
+const SEED_COMPANIONS = Object.freeze({
+  [SPEAKING_SNAPSHOT_KEY]: [SPEAKING_BUILT_ON_KEY],
+});
+
+/**
+ * The Speaking page's seed, read from the file the deploy writes before the
+ * build (`npm run build:data` writes `public/data/speakerevents.json`), or
+ * null when there is none to use.
+ *
+ * NO FILE IS NORMAL. A local build and a pull request's build have no data
+ * file; the page is then built in its loading state and reads the list in
+ * the browser. A file that is not JSON, or has no `items` list, is treated
+ * the same way and never stops the build.
+ *
+ * The document is the one the page's own loader answers in the browser,
+ * with one difference: only the rows the page shows on the day of the build
+ * are kept (`shownRows`, the page's own rule), each exactly as published. So
+ * the page renders the same from a seed as from a fetch, and a row it does
+ * not show (a proposal, an idea, a hidden row) is not in the page's source,
+ * where the seed is also written for the browser to pick up. What is kept is
+ * part of the public snapshot the server already publishes to everyone. It
+ * is not written into the content manifest; `seedFor` takes it as its third
+ * argument.
+ *
+ * A page that arrives with a seed does not read the list again
+ * (`seededKeyRef` in src/hooks/usePublicData.js), so the built page shows
+ * the talks as of the last deploy.
+ *
+ * @param {string} dataDir the folder that holds `speakerevents.json`
+ * @param {Date} [now] the time of the build
+ * @returns {Record<string, unknown> | null}
+ */
+export function readSpeakingSeed(dataDir, now = new Date()) {
+  const file = join(dataDir, 'speakerevents.json');
+  if (!existsSync(file)) return null;
+  let doc;
+  try {
+    doc = JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    return null;
+  }
+  if (!doc || !Array.isArray(doc.items)) return null;
+  const builtOn = now.toISOString().slice(0, 10);
+  return {
+    [SPEAKING_SNAPSHOT_KEY]: { ...doc, items: shownRows(doc.items, builtOn) },
+    [SPEAKING_BUILT_ON_KEY]: builtOn,
+  };
 }
 
 /**
@@ -194,15 +255,22 @@ export function seedKeyFor(route) {
  *
  * Only the entry for THIS route is handed over, not the whole manifest: a page
  * that reads a key it was not given should fall through to its normal fetch,
- * and passing everything would hide that.
+ * and passing everything would hide that. `fileSeeds` is data read from files
+ * other than the manifest, keyed the same way (see `readSpeakingSeed`).
  */
-export function seedFor(manifest, route) {
-  if (!manifest?.data) return null;
+export function seedFor(manifest, route, fileSeeds = null) {
   const key = seedKeyFor(route);
   if (!key) return null;
-  return Object.prototype.hasOwnProperty.call(manifest.data, key)
-    ? { [key]: manifest.data[key] }
-    : null;
+  // Seeds read from files beside the manifest (the Speaking page's) are
+  // looked up the same way; the manifest's entry wins if both have one.
+  const data = { ...fileSeeds, ...manifest?.data };
+  const has = (name) => Object.prototype.hasOwnProperty.call(data, name);
+  if (!has(key)) return null;
+  const seed = { [key]: data[key] };
+  for (const companion of SEED_COMPANIONS[key] || []) {
+    if (has(companion)) seed[companion] = data[companion];
+  }
+  return seed;
 }
 
 /**

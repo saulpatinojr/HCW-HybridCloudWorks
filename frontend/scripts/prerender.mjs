@@ -49,6 +49,7 @@ import { canonicalFor, injectIntoTemplate, judgeRender, splitHead } from './prer
 import {
   dedupeRoutes,
   outputPathFor,
+  readSpeakingSeed,
   seedFor,
   sitemapEntries,
   staticSectionItems,
@@ -189,7 +190,7 @@ function readManifest(frontend) {
  * failures, the routes skipped as the 404 page, the routes written (in
  * order, for the sitemap), and the count and size of what was written.
  */
-async function renderRoutes({ render, targets, manifest, template, dist }) {
+async function renderRoutes({ render, targets, manifest, fileSeeds, template, dist }) {
   const result = { failures: [], skipped: [], publishedRoutes: [], written: 0, bytes: 0 };
 
   for (const route of targets) {
@@ -197,7 +198,7 @@ async function renderRoutes({ render, targets, manifest, template, dist }) {
     // and the browser, or hydration compares two different trees. Calling
     // seedFor() again at injection time would work today and rot the moment it
     // stops being pure.
-    const seed = seedFor(manifest, route);
+    const seed = seedFor(manifest, route, fileSeeds);
 
     let rendered;
     try {
@@ -376,7 +377,16 @@ async function main() {
   writeFileSync(join(dist, 'app-shell.html'), template);
 
   const targets = dedupeRoutes(routes(manifest));
-  const result = await renderRoutes({ render, targets, manifest, template, dist });
+  // The Speaking page's talks, from the data file the deploy writes before
+  // this build. None in a local or pull-request build: the page is then
+  // built in its loading state.
+  const fileSeeds = readSpeakingSeed(join(frontend, 'public', 'data'));
+  console.log(
+    fileSeeds
+      ? '[prerender] speaking: talks seeded from public/data/speakerevents.json'
+      : '[prerender] speaking: no usable data file, the page is built in its loading state'
+  );
+  const result = await renderRoutes({ render, targets, manifest, fileSeeds, template, dist });
 
   await writeSitemap({ frontend, dist, publishedRoutes: result.publishedRoutes, manifest });
 

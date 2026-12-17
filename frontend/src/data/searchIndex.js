@@ -589,6 +589,16 @@ export const STATIC_SEARCH_ITEMS = Object.freeze([
     keywords: ['about', 'hybridcloudworks', 'mission', 'platform'],
   },
   {
+    id: 'section-site-speaking',
+    title: 'Speaking',
+    subtitle: 'Talks given, what is coming up, and how to invite the speaker',
+    category: SEARCH_CATEGORIES.SECTIONS,
+    path: '/speaking',
+    icon: 'campaign',
+    badge: 'Site',
+    keywords: ['speaking', 'talks', 'speaker', 'sessions', 'conference', 'invite'],
+  },
+  {
     id: 'section-site-contact',
     title: 'Contact HybridCloudWorks',
     subtitle: 'Get in touch with the HybridCloudWorks team for questions or feedback',

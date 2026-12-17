@@ -1,0 +1,200 @@
+/**
+ * The rules of the public Speaking page (`/speaking`): which published rows
+ * are talks a visitor may see, which list each goes in, and how a row reads.
+ * No fetch and no React, so speakingPage.test.js pins every rule without a
+ * page.
+ *
+ * WHAT IS SHOWN. The page reads the published speaking snapshot (the list the
+ * admin's "Publish snapshot" writes). A row is shown only when it is ticked
+ * for display, has a name and a date, and is a talk that was accepted or
+ * given. A row whose stored status is `idea`, `proposed` or `declined` is
+ * never shown, whatever its date: an idea, a proposal still waiting for an
+ * answer and a declined proposal are not talks, and a proposal does not turn
+ * into a talk because its date went by. A row with no status stored gets the
+ * status the admin page would show for it. Then:
+ *
+ * - "Coming up" is an accepted talk dated today or later.
+ * - "Past talks" is a talk marked delivered, or an accepted talk whose date
+ *   has passed.
+ *
+ * "Today" is passed in, as `YYYY-MM-DD`, so the tests and the page built
+ * ahead of time each choose their own day.
+ */
+import {
+  derivedStatus,
+  parseDateValue,
+  storedSessionizeId,
+  toInputDate,
+} from './speakingEvents.js';
+import { isIsoDate, isPastDate } from './certDates.js';
+
+/** The key the page reads the snapshot under; the build seeds the same key. */
+export const SPEAKING_SNAPSHOT_KEY = 'speaking:snapshot';
+
+/**
+ * The key the build puts its own date under (`YYYY-MM-DD`), beside the
+ * snapshot. The page built ahead of time sorts talks into past and coming up
+ * as of that day, and the browser's first render must sort them the same way
+ * before it moves to the visitor's real date.
+ */
+export const SPEAKING_BUILT_ON_KEY = 'speaking:builtOn';
+
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/** The address itself when it is a well-formed https address, otherwise null. */
+export function httpsUrl(value) {
+  if (typeof value !== 'string') return null;
+  const text = value.trim();
+  try {
+    return new URL(text).protocol === 'https:' ? text : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A stored date as `YYYY-MM-DD`, or null when it names no real day. */
+export function talkDay(value) {
+  const day = toInputDate(value);
+  return isIsoDate(day) ? day : null;
+}
+
+/**
+ * `2026-03-12` → `12 March 2026`. Built from the parts of the text, not from
+ * the browser's locale or time zone, so the page built ahead of time and the
+ * page in any visitor's browser print the same words.
+ */
+export function formatTalkDate(day) {
+  if (!isIsoDate(day)) return '';
+  const [year, month, date] = day.split('-').map(Number);
+  return `${date} ${MONTHS[month - 1]} ${year}`;
+}
+
+const text = (value) => (typeof value === 'string' ? value.trim() : '');
+
+function readSessions(row) {
+  if (!Array.isArray(row.sessions)) return [];
+  return row.sessions
+    .filter((session) => session && typeof session === 'object' && text(session.title))
+    .map((session) => ({
+      title: text(session.title),
+      slidesUrl: httpsUrl(session.slidesUrl),
+      videoUrl: httpsUrl(session.videoUrl),
+    }));
+}
+
+/** The statuses that make a row a talk a visitor may see. */
+const SHOWN_STATUSES = ['accepted', 'delivered'];
+
+/** One published row as the page shows it, or null when it must not be shown. */
+function readTalk(row, today) {
+  if (!row || typeof row !== 'object' || row.display !== true) return null;
+  const name = text(row.name);
+  const day = talkDay(row.date);
+  if (!name || !day) return null;
+  // A row with no status stored gets the one the admin page would show.
+  const status = derivedStatus(row, {
+    sessionizeBacked: storedSessionizeId(row) !== null,
+    now: parseDateValue(today),
+  });
+  if (!SHOWN_STATUSES.includes(status)) return null;
+  const sessions = readSessions(row);
+  return {
+    id: String(row.id ?? `${name}-${day}`),
+    name,
+    day,
+    dateLabel: formatTalkDate(day),
+    location: text(row.location),
+    eventUrl: httpsUrl(row.eventUrl),
+    isPast: status === 'delivered' || isPastDate(day, today),
+    sessions,
+    // The row's own slides link stands in only when it lists no sessions.
+    slidesUrl: sessions.length ? null : httpsUrl(row.presentationUrl),
+  };
+}
+
+const rowsOf = (items) => (Array.isArray(items) ? items : []);
+
+/**
+ * The two lists the page shows, from the snapshot's rows.
+ *
+ * @param {unknown} items the snapshot's `items`
+ * @param {string} today `YYYY-MM-DD`
+ * @returns {{ upcoming: object[], past: object[] }} coming up soonest first, past newest first
+ */
+export function speakingLists(items, today) {
+  const talks = rowsOf(items)
+    .map((row) => readTalk(row, today))
+    .filter(Boolean);
+  const past = talks.filter((talk) => talk.isPast).sort((a, b) => b.day.localeCompare(a.day));
+  const upcoming = talks.filter((talk) => !talk.isPast).sort((a, b) => a.day.localeCompare(b.day));
+  return { upcoming, past };
+}
+
+/**
+ * The snapshot's rows that the page shows on `today`, each left exactly as
+ * it was published. The build keeps only these in the copy of the list it
+ * writes into the page, so a row the page does not show (a proposal, an
+ * idea, a hidden row) is not in the page's source either.
+ */
+export function shownRows(items, today) {
+  return rowsOf(items).filter((row) => readTalk(row, today) !== null);
+}
+
+/** The day a snapshot was published, as `YYYY-MM-DD`, or undefined. */
+export function snapshotDay(doc) {
+  const stamp = doc?.publishedAt || doc?.generatedAt;
+  const day = typeof stamp === 'string' ? stamp.slice(0, 10) : '';
+  return isIsoDate(day) ? day : undefined;
+}
+
+/**
+ * Whether a read gave a real snapshot. The loader answers an empty list with
+ * no stamp when both of its sources failed, and that is "could not be
+ * loaded", not "no talks yet".
+ */
+export function snapshotWasRead(doc) {
+  if (!doc || !Array.isArray(doc.items)) return false;
+  return doc.items.length > 0 || Boolean(doc.publishedAt || doc.generatedAt);
+}
+
+/** "1 talk", "18 talks". */
+export function talkCountLabel(count) {
+  return count === 1 ? '1 talk' : `${count} talks`;
+}
+
+const SITE = 'https://hybridcloudworks.com';
+
+/**
+ * The structured data a search engine reads: the person, and each shown talk
+ * as an event they perform in. `<` is escaped so no text can close the script
+ * tag that holds it.
+ */
+export function speakingJsonLd({ name, role, talks }) {
+  return JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name,
+    url: `${SITE}/about`,
+    jobTitle: role,
+    performerIn: talks.map((talk) => ({
+      '@type': 'Event',
+      name: talk.name,
+      startDate: talk.day,
+      location: talk.location ? { '@type': 'Place', name: talk.location } : undefined,
+      url: talk.eventUrl || undefined,
+    })),
+  }).replace(/</g, '\\u003c');
+}

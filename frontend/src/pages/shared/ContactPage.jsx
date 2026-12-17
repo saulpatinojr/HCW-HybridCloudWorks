@@ -1,8 +1,18 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
+import { useSearchParams } from 'react-router';
 // Link imported but currently unused - reserved for future navigation features
 
+/**
+ * The topic a link can ask the form to start on: `/contact?topic=speaking`
+ * (the Speaking page's "Invite me to speak" button) starts it on "Speaking
+ * Engagement". Any other value, or none, leaves the list as it was.
+ */
+const SPEAKING_TOPIC = 'Speaking Engagement';
+
 export default function ContactPage() {
+  const [searchParams] = useSearchParams();
+  const linkedTopic = searchParams.get('topic') === 'speaking' ? SPEAKING_TOPIC : undefined;
   return (
     <main className="relative max-w-[1600px] mx-auto px-4 md:px-8 py-16 md:py-24 bg-background text-foreground">
       <Helmet>
@@ -180,8 +190,9 @@ export default function ContactPage() {
                 <select
                   className="w-full bg-white/80 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-600/30 focus:border-slate-500 dark:focus:border-slate-400 focus:ring-4 focus:ring-slate-400/20 dark:focus:ring-slate-500/10 rounded-xl px-5 py-4 text-slate-900 dark:text-white outline-none transition-all appearance-none cursor-pointer"
                   id="contact-topic"
+                  defaultValue={linkedTopic}
                 >
-                  <option>Speaking Engagement</option>
+                  <option>{SPEAKING_TOPIC}</option>
                   <option>Collaborative Project</option>
                   <option>Technical Question</option>
                   <option>General Inquiry</option>
