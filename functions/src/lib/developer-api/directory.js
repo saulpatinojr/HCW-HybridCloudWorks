@@ -17,7 +17,7 @@
  * their published events. Phase 2's organizer-owned events and accepted
  * speakers can extend this list; they are not public today.
  */
-import { isPublicSession } from '../admin-identity/speaker-event-statuses.js';
+import { isPublicSession, isPublicTalk } from '../admin-identity/speaker-event-statuses.js';
 import { DeveloperApiInputError } from './keys.js';
 
 export const DEFAULT_EVENT_LIMIT = 50;
@@ -76,7 +76,11 @@ const httpUrl = (value) => {
 /** The published rows of a snapshot: shown on the site, with a name. Tombstones are skipped. */
 function publishedRows(snapshot) {
   const items = Array.isArray(snapshot?.items) ? snapshot.items : [];
-  return items.filter((item) => item && typeof item === 'object' && item.display === true && str(item.name));
+  // isPublicTalk: the sanitizer already keeps a talk marked idea, proposed or
+  // declined out of the snapshot; a row that somehow carried one is not listed.
+  return items.filter(
+    (item) => item && typeof item === 'object' && item.display === true && str(item.name) && isPublicTalk(item),
+  );
 }
 
 /** One published event, narrowed to what an organizer's code needs. */

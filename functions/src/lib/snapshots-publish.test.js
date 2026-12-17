@@ -6,6 +6,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { blobNameFromUrl, isImageBlobName } from './timers/cert-image-cleanup.js';
 import {
   createSnapshotPublishHandlers,
+  heldBackByStatus,
   sanitizeCertification,
   sanitizeSpeakerEvent,
   serializeValue,
@@ -202,6 +203,50 @@ describe('sanitizeSpeakerEvent', () => {
     expect(JSON.stringify(none)).not.toContain('Hidden');
   });
 
+  describe('a talk ticked for display but marked idea, proposed or declined', () => {
+    const secrets = (out) => {
+      const text = JSON.stringify(out ?? null);
+      for (const word of ['A Conference Talk', '2026-09-01', 'Austin', 'About things', 'conf.test', 'slides.test', 'img.test', 'Hidden session']) {
+        expect(text, word).not.toContain(word);
+      }
+    };
+    const marked = (status, over = {}) =>
+      full({ status, sessions: [{ title: 'Hidden session', abstract: 'Hidden session abstract' }], ...over });
+
+    it.each(['idea', 'proposed', 'declined'])(
+      'publishes only the hide marker for a %s talk that has a schedule-feed id',
+      (status) => {
+        const out = sanitizeSpeakerEvent(marked(status));
+        // The same marker an unticked schedule-feed talk leaves, and nothing else.
+        expect(out).toEqual({ id: 'ev1', sessionizeId: 12345, display: false });
+        expect(out).toEqual(sanitizeSpeakerEvent(full({ display: false })));
+        secrets(out);
+      }
+    );
+
+    it.each(['idea', 'proposed', 'declined'])(
+      'publishes nothing at all for a %s talk that has no schedule-feed id',
+      (status) => {
+        const out = sanitizeSpeakerEvent(marked(status, { sessionizeId: undefined }));
+        expect(out).toBeNull();
+        secrets(out);
+      }
+    );
+
+    it.each([['accepted'], ['delivered'], [undefined]])('publishes a talk with status %s exactly as before', (status) => {
+      const out = sanitizeSpeakerEvent(full(status ? { status } : {}));
+      expect(out).toMatchObject({ id: 'ev1', name: 'A Conference Talk', display: true, sessionizeId: 12345 });
+      expect(out.status).toBe(status);
+      expect(heldBackByStatus(full(status ? { status } : {}))).toBe(false);
+    });
+
+    it('is not "held back by status" when it is simply unticked, or has a status the list does not know', () => {
+      expect(heldBackByStatus(full({ display: false, status: 'idea' }))).toBe(false);
+      expect(heldBackByStatus(full({ status: 'cancelled' }))).toBe(false);
+      expect(heldBackByStatus(full({ status: 'proposed' }))).toBe(true);
+    });
+  });
+
   it('fails closed when display is unset', () => {
     const { display, ...noFlag } = full();
     expect(display).toBe(true); // guard against the fixture drifting
@@ -279,6 +324,47 @@ describe('sanitizeSpeakerEvent', () => {
 });
 
 describe('publishSnapshot handler', () => {
+  it('keeps a status-hidden talk out of the published list and tells the owner how many were held back', async () => {
+    const store = {
+      queryDocs: vi.fn(async (container) =>
+        container === 'certifications'
+          ? []
+          : [
+              { id: 'shown', title: 'Shown Talk', display: true },
+              { id: 'shown-2', title: 'Accepted Talk', display: true, status: 'accepted' },
+              { id: 'idea', title: 'Hidden Idea Talk', display: true, status: 'idea' },
+              { id: 'fed', title: 'Hidden Proposed Talk', display: true, status: 'proposed', sessionizeId: 9 },
+              { id: 'off', title: 'Unticked Talk', display: false, status: 'declined' },
+            ]
+      ),
+      upsertDoc: vi.fn(async (_c, d) => d),
+    };
+    const h = createSnapshotPublishHandlers({ guard: guardAs('editor'), store, now: () => NOW });
+    const body = JSON.parse((await h.publishSnapshot(makeRequest(), context)).body);
+    const evSnap = store.upsertDoc.mock.calls.find(([, d]) => d.id === 'speakerevents')[1];
+    expect(evSnap.items).toEqual([
+      { id: 'shown', name: 'Shown Talk', display: true },
+      { id: 'shown-2', name: 'Accepted Talk', status: 'accepted', display: true },
+      { id: 'fed', sessionizeId: 9, display: false },
+    ]);
+    expect(JSON.stringify(evSnap)).not.toContain('Hidden');
+    // The count is the rows written, as it always was; the new field says how many ticked talks their status held back.
+    expect(body.speakerevents).toBe(3);
+    expect(body.heldBackByStatus).toEqual({ speakerevents: 2 });
+  });
+
+  it('adds no held-back field when no talk was held back, so the answer is as it was', async () => {
+    const store = {
+      queryDocs: vi.fn(async (container) =>
+        container === 'certifications' ? [] : [{ id: 'shown', title: 'Shown Talk', display: true }]
+      ),
+      upsertDoc: vi.fn(async (_c, d) => d),
+    };
+    const h = createSnapshotPublishHandlers({ guard: guardAs('editor'), store, now: () => NOW });
+    const body = JSON.parse((await h.publishSnapshot(makeRequest(), context)).body);
+    expect(body).toEqual({ certifications: 0, speakerevents: 1, generatedAt: NOW.toISOString() });
+  });
+
   it('sanitizes both collections and counts what survived', async () => {
     // This test previously asserted "raw speakerevents" — it encoded the leak
     // T-201 describes, and passing was not evidence of anything good.

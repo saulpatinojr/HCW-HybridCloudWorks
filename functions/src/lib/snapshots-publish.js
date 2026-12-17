@@ -17,7 +17,11 @@ const json = (status, body) => ({
 });
 
 import { errorResponse } from './http/error-response.js';
-import { isPublicSession, sessionStatus } from './admin-identity/speaker-event-statuses.js';
+import {
+  isPublicSession,
+  isPublicTalk,
+  sessionStatus,
+} from './admin-identity/speaker-event-statuses.js';
 import { legacyBadgePath } from './legacy-badge-url.js';
 import { repointLegacyBadges } from './snapshot-badges.js';
 
@@ -143,14 +147,20 @@ export function sanitizeSpeakerEvent(doc) {
   // can hide the event Sessionize still lists (ADR 0033, Spotlight slice).
   // Before this the widget rendered the Sessionize entry regardless, because
   // the row it would have matched had been dropped from the snapshot.
-  if (display === false && sessionizeId !== undefined) {
+  //
+  // A talk ticked for display whose own status is idea, proposed or declined
+  // (heldBackByStatus) is hidden the same way and for the same reason: the
+  // same marker when it has a join key, and nothing at all when it has none.
+  // Its name, date, description and sessions are never published.
+  const hidden = display === false || heldBackByStatus(doc);
+  if (hidden && sessionizeId !== undefined) {
     return { id: doc.id, sessionizeId, display: false };
   }
 
   // Not `!== false`: a document with no `display` field is not published.
   // Failing closed matters more than showing an event whose author forgot the
   // flag, and it matches how sanitizeCertification treats the same field.
-  if (display !== true) return null;
+  if (display !== true || hidden) return null;
 
   return compactObject({
     id: doc.id,
@@ -176,6 +186,15 @@ export function sanitizeSpeakerEvent(doc) {
     sessionizeId,
     display: true,
   });
+}
+
+/**
+ * True for a talk that is ticked for display but whose own status is idea,
+ * proposed or declined, so it is kept out of the public list. A talk with no
+ * status, or accepted or delivered, is never held back by this.
+ */
+export function heldBackByStatus(doc) {
+  return getFirst(doc, ['display', 'Display']) === true && !isPublicTalk({ status: getFirst(doc, ['status']) });
 }
 
 function sanitizeSessions(value) {
@@ -297,6 +316,7 @@ async function publishCollections(deps, collectionNames) {
   const { store, now, blobExists, patch, reread, log } = deps;
   const generatedAt = now().toISOString();
   const results = {};
+  const heldBack = {};
   let legacyBadges;
 
   for (const collectionName of collectionNames) {
@@ -307,6 +327,10 @@ async function publishCollections(deps, collectionNames) {
       legacyBadges = { repointed: outcome.repointed, missing: outcome.missing };
     }
     const items = snapshotItems(collectionName, rows);
+    if (collectionName === 'speakerevents') {
+      const held = rows.filter(heldBackByStatus).length;
+      if (held > 0) heldBack[collectionName] = held;
+    }
     const meta = collectionName === 'speakerevents' ? await speakerMeta(store) : undefined;
     // `publishedAt` is the name the public pages compare against the
     // build-time JSON's stamp (ADR 0033, Spotlight slice: the newer of the
@@ -321,7 +345,12 @@ async function publishCollections(deps, collectionNames) {
     results[collectionName] = items.length;
   }
 
-  return { results, generatedAt, ...(legacyBadges ? { legacyBadges } : {}) };
+  return {
+    results,
+    generatedAt,
+    ...(legacyBadges ? { legacyBadges } : {}),
+    ...(Object.keys(heldBack).length ? { heldBackByStatus: heldBack } : {}),
+  };
 }
 
 /** The rows as the snapshot carries them: serialised, then through the collection's sanitizer if it has one. */
@@ -336,8 +365,15 @@ async function publishSnapshot({ guard }, publishSnapshots, request, context) {
   const auth = await guard.requireRole(request, 'editor');
   if (auth.error) return auth.error;
   try {
-    const { results, generatedAt, legacyBadges } = await publishSnapshots();
-    return json(200, { ...results, generatedAt, ...(legacyBadges ? { legacyBadges } : {}) });
+    const { results, generatedAt, legacyBadges, heldBackByStatus: held } = await publishSnapshots();
+    // `heldBackByStatus` is there only when a talk ticked for display was
+    // kept out of the public list by its status, so the owner is told.
+    return json(200, {
+      ...results,
+      generatedAt,
+      ...(legacyBadges ? { legacyBadges } : {}),
+      ...(held ? { heldBackByStatus: held } : {}),
+    });
   } catch (error) {
     return errorResponse(context, 'Failed to publish snapshots', error, 500, request);
   }

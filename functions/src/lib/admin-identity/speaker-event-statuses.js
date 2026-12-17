@@ -20,22 +20,35 @@ export const SPEAKER_EVENT_STATUSES = Object.freeze([
  * status is stored exactly as before, and reads as following its talk.
  */
 /**
- * The statuses that keep a session out of everything public: an idea, a
- * proposal still waiting and a declined one are the owner's working notes,
- * not talks to show.
+ * The statuses that keep a talk, or one session of a talk, out of everything
+ * public: an idea, a proposal still waiting and a declined one are the
+ * owner's working notes, not talks to show. One list for both, so a talk and
+ * its sessions cannot be held to different words.
  */
-export const NOT_PUBLIC_SESSION_STATUSES = Object.freeze(['idea', 'proposed', 'declined']);
+export const NOT_PUBLIC_STATUSES = Object.freeze(['idea', 'proposed', 'declined']);
 
 /**
- * May this session be published? Yes when it has no status of its own (it
- * then follows its talk, as every session stored before the field did), or
- * is accepted or delivered. No when its own status is idea, proposed or
- * declined: such a session is left out whole, title, abstract and links
+ * May something with this status be published? Yes with no status at all
+ * (every talk and session stored before the field existed has none, and is
+ * published as it always was), and yes when it is accepted or delivered. No
+ * when it is idea, proposed or declined.
+ */
+export const isPublicStatus = (status) => !NOT_PUBLIC_STATUSES.includes(status);
+
+/**
+ * May this session be published? By its own status (isPublicStatus). A
+ * session that may not is left out whole, title, abstract and links
  * included. The public speaking snapshot (snapshots-publish.js) and the
  * public developer API (developer-api/directory.js) both ask this.
  */
-export const isPublicSession = (session) =>
-  !NOT_PUBLIC_SESSION_STATUSES.includes(session?.status);
+export const isPublicSession = (session) => isPublicStatus(session?.status);
+
+/**
+ * May this talk be published, going by its own status? The same rule as a
+ * session's. Whether the talk is ticked for display is a separate question
+ * the snapshot asks first.
+ */
+export const isPublicTalk = (talk) => isPublicStatus(talk?.status);
 
 export const sessionStatus = (value) =>
   typeof value === 'string' && SPEAKER_EVENT_STATUSES.includes(value) ? value : undefined;
