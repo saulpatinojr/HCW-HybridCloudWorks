@@ -370,6 +370,8 @@ export function isUnfiled(item, unit = 'items') {
 export function evidenceCountsToward(item, requirement, unit = 'items') {
   const types = Array.isArray(requirement?.evidenceTypes) ? requirement.evidenceTypes : [];
   if (types.length > 0 && !types.includes(item?.sourceModule)) return false;
+  // Credits: one running total, so a named requirement does not narrow the row.
+  if (unit === 'credits') return true;
   const named = namedRequirement(item);
   return named ? named === requirement?.id : !isUnfiled(item, unit);
 }

@@ -95,11 +95,17 @@ export function evidenceRelevant(item, programId, parentProgramId = null) {
  * it waits in the answer's `unfiled` list until it is filed under one.
  *
  * `unit` is the program's (readinessUnit). A program scored in credits is
- * the one exception to the entered-by-hand rule, and isUnfiled says why.
+ * the one exception to both rules. Every requirement there is a threshold on
+ * the same running total, so a row counts toward all of them: a named
+ * requirement does not narrow it, and a row entered by hand is never unfiled
+ * (isUnfiled says why).
  */
 export function evidenceCountsToward(item, req, unit = 'items') {
   const types = Array.isArray(req.evidenceTypes) ? req.evidenceTypes : [];
   if (types.length > 0 && !types.includes(item.sourceModule)) return false;
+  // Credits: every requirement is a threshold on one running total, so a row
+  // counts toward all of them whatever requirement it names.
+  if (unit === 'credits') return true;
   const named = namedRequirement(item);
   return named ? named === req.id : !isUnfiled(item, unit);
 }

@@ -2385,6 +2385,32 @@ describe('membership upkeep, and a seed with a waitlist (2026-10-11)', () => {
       expect(answer.unfiled).toEqual([]);
       expect(evidenceCountsToward({ sourceModule: 'manual' }, reach, 'credits')).toBe(true);
     });
+
+    it('does not let a named requirement narrow a row in a program scored in credits', () => {
+      // One running total: a row filed under the first threshold still counts toward the rest.
+      const first = CREDITS.requirements[0].id;
+      const named = {
+        id: 'n',
+        title: 'N',
+        date: '2026-09-01',
+        sourceModule: 'manual',
+        requirementId: first,
+        metrics: { credits: 12 },
+      };
+      const answer = computeReadiness(CREDITS, [named], { today: '2026-10-03' });
+      expect(answer.requirements.map((r) => r.count)).toEqual([12, 12, 12, 12, 12, 12]);
+      expect(answer.unfiled).toEqual([]);
+      // A name the program does not have changes nothing either.
+      const ghost = { ...named, requirementId: 'not-a-requirement' };
+      expect(
+        computeReadiness(CREDITS, [ghost], { today: '2026-10-03' }).requirements.map((r) => r.count)
+      ).toEqual([12, 12, 12, 12, 12, 12]);
+      // In a program that counts items, naming still narrows.
+      expect(evidenceCountsToward({ sourceModule: 'manual', requirementId: 'reach' }, reach)).toBe(true);
+      expect(
+        evidenceCountsToward({ sourceModule: 'manual', requirementId: 'elsewhere' }, reach)
+      ).toBe(false);
+    });
   });
 
   it('cleans upkeep and the tracker link, and refuses what is not one', () => {
