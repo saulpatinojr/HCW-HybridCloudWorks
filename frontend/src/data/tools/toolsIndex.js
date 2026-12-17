@@ -12,7 +12,9 @@
  * by hand below, and toolsIndex.test.js fails when their title or description
  * stops matching what their own pages say.
  *
- * WHAT IS LISTED. Only tools that work today: the two built-in ones, and every
+ * WHAT IS LISTED. The tools under `/tools` that work today (a provider's own
+ * tools page, such as `/finops/tools`, is reached from that provider): the two
+ * built-in ones, and every
  * AddOn whose catalogue row is `available`. An AddOn marked `coming` is left
  * out, and so are the two placeholder pages (`/tools/resources` and
  * `/tools/decisions`), which only say "Coming Soon".

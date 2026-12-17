@@ -62,8 +62,14 @@ describe('searchIndex', () => {
     );
   });
 
-  it('finds the Tools page, the list of every tool', () => {
+  it('finds the Tools page', () => {
     expect(filterSearchItems('all tools').some((r) => r.path === '/tools')).toBe(true);
+  });
+
+  it('does not offer a page that only says Coming Soon as a tool', () => {
+    const paths = STATIC_SEARCH_ITEMS.map((item) => item.path);
+    expect(paths).not.toContain('/tools/resources');
+    expect(paths).not.toContain('/tools/decisions');
   });
 
   it('lists an Azure exam until the day it retires, whatever status is stored ahead of it', () => {

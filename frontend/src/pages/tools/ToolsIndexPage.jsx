@@ -1,5 +1,5 @@
 /**
- * The Tools page, `/tools`: one list of every tool on the site that works
+ * The Tools page, `/tools`: one list of the tools under `/tools` that work
  * today, each a link to its own page. Before it, the four assessment tools
  * could be reached only through the site search.
  *

@@ -275,7 +275,8 @@ export const STATIC_SEARCH_ITEMS = Object.freeze([
   {
     id: 'tools-index',
     title: 'Tools',
-    subtitle: 'Every tool on the site that works today, in one list',
+    subtitle:
+      'The Landing Zone Builder, the pricing comparison and the four assessment tools, in one list',
     category: SEARCH_CATEGORIES.TOOLS,
     path: '/tools',
     icon: 'handyman',
@@ -303,9 +304,8 @@ export const STATIC_SEARCH_ITEMS = Object.freeze([
   },
   {
     id: 'tool-pricing-comparison',
-    title: 'Multi-Cloud Pricing Comparison',
-    subtitle:
-      'Cross-cloud cost estimator comparing compute, storage, and networking across hyperscalers',
+    title: 'Cloud pricing comparison',
+    subtitle: 'List prices for the same service shape on AWS, Azure and Google Cloud, side by side',
     category: SEARCH_CATEGORIES.TOOLS,
     path: '/tools/comparison',
     icon: 'currency_exchange',

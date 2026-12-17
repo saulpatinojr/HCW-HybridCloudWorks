@@ -19,7 +19,7 @@ describe('the homepage tools strip', () => {
     renderStrip();
     expect(screen.getByRole('heading', { level: 2, name: 'Assessment tools' })).toBeInTheDocument();
     expect(
-      screen.getByText('Upload an export, read the findings. Lab editions, free to use.')
+      screen.getByText('Upload an export, read the findings. Lab editions.')
     ).toBeInTheDocument();
   });
 
