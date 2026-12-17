@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   formatTalkDate,
   httpsUrl,
+  sessionIsListed,
   shownRows,
   snapshotDay,
   snapshotWasRead,
@@ -260,5 +261,79 @@ describe('speakingJsonLd', () => {
         },
       ],
     });
+  });
+});
+
+describe('a session with its own status', () => {
+  const SESSIONS = [
+    { title: 'Accepted Session', status: 'accepted' },
+    { title: 'Delivered Session', status: 'delivered' },
+    { title: 'No Status Session' },
+    { title: 'Idea Session', status: 'idea' },
+    { title: 'Proposed Session', status: 'proposed', slidesUrl: 'https://example.com/p.pdf' },
+    { title: 'Declined Session', status: 'declined' },
+  ];
+  const HIDDEN_TITLES = ['Idea Session', 'Proposed Session', 'Declined Session'];
+
+  it('lists a session with no status, accepted or delivered, and not an idea, a proposal or a declined one', () => {
+    const { past } = speakingLists([row({ sessions: SESSIONS })], TODAY);
+    expect(past[0].sessions.map((session) => session.title)).toEqual([
+      'Accepted Session',
+      'Delivered Session',
+      'No Status Session',
+    ]);
+  });
+
+  it('lists every session of a row whose sessions carry no status, as before', () => {
+    const { past } = speakingLists(
+      [row({ sessions: [{ title: 'First Session' }, { title: 'Second Session' }] })],
+      TODAY
+    );
+    expect(past[0].sessions.map((session) => session.title)).toEqual([
+      'First Session',
+      'Second Session',
+    ]);
+  });
+
+  it('still shows a talk whose every session is hidden, without sessions', () => {
+    const { past } = speakingLists(
+      [row({ sessions: [{ title: 'Proposed Session', status: 'proposed' }] })],
+      TODAY
+    );
+    expect(names(past)).toEqual(['Example Conf 2026']);
+    expect(past[0].sessions).toEqual([]);
+  });
+
+  it('keeps a hidden session out of what the build writes into the page, and keeps status on the rest', () => {
+    const kept = shownRows([row({ sessions: SESSIONS })], TODAY);
+    expect(kept[0].sessions).toEqual([
+      { title: 'Accepted Session', status: 'accepted' },
+      { title: 'Delivered Session', status: 'delivered' },
+      { title: 'No Status Session' },
+    ]);
+    const source = JSON.stringify(kept);
+    for (const title of HIDDEN_TITLES) expect(source).not.toContain(title);
+    expect(source).not.toContain('https://example.com/p.pdf');
+  });
+
+  it('gives the same lists from the rows the build kept as from the full rows', () => {
+    const rows = [row({ sessions: SESSIONS })];
+    expect(speakingLists(shownRows(rows, TODAY), TODAY)).toEqual(speakingLists(rows, TODAY));
+  });
+
+  it('keeps a hidden session out of the structured data', () => {
+    const { past } = speakingLists([row({ sessions: SESSIONS })], TODAY);
+    const json = speakingJsonLd({ name: 'Example Speaker', role: 'Speaker', talks: past });
+    for (const title of HIDDEN_TITLES) expect(json).not.toContain(title);
+  });
+
+  it('sessionIsListed hides only the three statuses', () => {
+    expect(sessionIsListed({ status: 'proposed' })).toBe(false);
+    expect(sessionIsListed({ status: ' declined ' })).toBe(false);
+    expect(sessionIsListed({ status: 'idea' })).toBe(false);
+    expect(sessionIsListed({ status: 'accepted' })).toBe(true);
+    expect(sessionIsListed({ status: 'delivered' })).toBe(true);
+    expect(sessionIsListed({})).toBe(true);
+    expect(sessionIsListed({ status: null })).toBe(true);
   });
 });

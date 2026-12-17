@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { CheckCircle2, ExternalLink, Pencil, Trash2 } from 'lucide-react';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
+import useLinkedItem from '@/hooks/useLinkedItem';
+import { LINK_PARAMS } from '@/lib/itemLinks';
 import { safeUrl } from '@/lib/safeUrl';
 import { VERIFICATION_STATUS, sourceLabel } from './ambassadorModel';
 
@@ -29,8 +31,15 @@ export default function EvidenceCard({ item, byId, busy, onEdit, onVerify, onDel
   const url = safeUrl(item.url);
   const verified = item.verificationStatus === 'verified';
   const technology = item.technology?.length ? ` · ${item.technology.join(', ')}` : '';
+  // `?evidence=<id>` marks this card and scrolls to it (the readiness panel links here).
+  const { ref, linkedProps, linkedClassName } = useLinkedItem(LINK_PARAMS.evidence, item.id);
   return (
-    <Card className="min-w-0" data-testid="evidence-card">
+    <Card
+      ref={ref}
+      className={`min-w-0 ${linkedClassName}`}
+      data-testid="evidence-card"
+      {...linkedProps}
+    >
       <CardContent className="space-y-2 p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">

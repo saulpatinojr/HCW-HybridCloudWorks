@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { ORIGIN_RECORD_PATHS } from '@/lib/pageLinks';
 import TechnologyChips from '@/components/admin/shared/TechnologyChips';
 import EventForm from './EventForm';
-import { Dismissible } from './TabParts';
+import { EditorNotices } from './TabParts';
 import { CLOSE_TONES, Overlap, RowHeader } from './ApplyRowParts';
 import { callCloseInfo, eventRange, formatRange, locationLine } from './applyModel';
 
@@ -127,7 +127,7 @@ export function ManualEditor({ editor }) {
   if (!editor) return null;
   return (
     <>
-      {editor.error && <Dismissible onDismiss={editor.clearError}>{editor.error}</Dismissible>}
+      <EditorNotices editor={editor} />
       {editor.isOpen && <EventForm editor={editor} />}
     </>
   );

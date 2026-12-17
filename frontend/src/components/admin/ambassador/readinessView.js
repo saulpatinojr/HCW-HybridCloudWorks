@@ -1,0 +1,94 @@
+/**
+ * What the readiness panel shows beyond the score, read from the server's
+ * answer in ONE place.
+ *
+ * The server's answer is growing: the period it scored, a score on verified
+ * evidence only, per requirement whether it is met on verified evidence
+ * alone, and the hand-entered rows that name no requirement. The website is
+ * live before the server that sends them, so every one of these is optional
+ * here: each function answers "nothing to show" (null, '' or an empty list)
+ * when its field is absent, and the panel then looks exactly as it did.
+ *
+ * The server's field names are written once, in FIELD below. If a name
+ * changes on the server, change it there and nowhere else.
+ */
+import { LINK_PARAMS } from '@/lib/itemLinks';
+import { tabHref } from './tabs';
+
+/** The names the server's answer uses for the new fields. */
+export const FIELD = Object.freeze({
+  /** On the answer: the score counting verified evidence only, a number beside `score`. */
+  verifiedScore: 'verifiedScore',
+  /** On the answer: the hand-entered rows that name no requirement, `[{ id, title, date }]`. */
+  unfiled: 'unfiled',
+  /** On each requirement: how much of its count is verified evidence. */
+  verifiedCount: 'verifiedCount',
+  /** On each requirement: true when it is met on verified evidence alone. */
+  metVerified: 'metVerified',
+  /** On `period`: true when the server chose the period itself (the last twelve months). */
+  periodIsDefault: 'default',
+});
+
+const isDay = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+
+/**
+ * The period the server scored BY DEFAULT, as `{ start, end }`, or null.
+ *
+ * `askedPeriod` is what this page asked for (`''` for nothing). A period the
+ * page asked for itself comes back in the answer too, and is not news, so it
+ * is left out: only a period the server chose is said. The server chose it
+ * when the page asked for none, or when the period carries the server's own
+ * mark that it was the default.
+ */
+export function defaultScoredPeriod(readiness, askedPeriod) {
+  const period = readiness?.period;
+  if (!period || !isDay(period.start) || !isDay(period.end)) return null;
+  const chosenByServer = askedPeriod === '' || period[FIELD.periodIsDefault] === true;
+  return chosenByServer ? { start: period.start, end: period.end } : null;
+}
+
+/** "Scored on the last twelve months, 2025-12-18 to 2026-12-17", or '' when there is nothing to say. */
+export function scoredPeriodText(readiness, askedPeriod) {
+  const period = defaultScoredPeriod(readiness, askedPeriod);
+  return period ? `Scored on the last twelve months, ${period.start} to ${period.end}` : '';
+}
+
+/** The score on verified evidence only, or null when the server did not send one. */
+export function verifiedScoreOf(readiness) {
+  const value = readiness?.[FIELD.verifiedScore];
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+/**
+ * The note under a requirement that is met only because of evidence nobody
+ * has verified yet, or '' (not met, met on verified evidence, or a server
+ * that does not say).
+ */
+export function unverifiedNote(requirement) {
+  if (requirement?.met !== true || requirement[FIELD.metVerified] !== false) return '';
+  const verified = requirement[FIELD.verifiedCount];
+  const counted =
+    typeof verified === 'number' && Number.isFinite(verified)
+      ? ` Verified so far: ${verified} of ${requirement.minCount}.`
+      : '';
+  return `Met only with evidence that is not verified yet.${counted}`;
+}
+
+/** A row the page can link to: it has an id. */
+const hasId = (row) => row?.id !== undefined && row?.id !== null;
+
+/** The hand-entered rows that name no requirement, as `{ id, title, date }`; empty when none or not sent. */
+export function unfiledRows(readiness) {
+  const rows = readiness?.[FIELD.unfiled];
+  if (!Array.isArray(rows)) return [];
+  return rows.filter(hasId).map((row) => ({
+    id: String(row.id),
+    title: typeof row.title === 'string' && row.title.trim() ? row.title.trim() : 'Untitled',
+    date: isDay(row.date) ? row.date : '',
+  }));
+}
+
+/** Where one evidence row opens: the Evidence tab, with that row marked and scrolled to. */
+export function evidenceRowHref(id) {
+  return `${tabHref('evidence')}&${LINK_PARAMS.evidence}=${encodeURIComponent(String(id))}`;
+}

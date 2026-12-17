@@ -267,7 +267,13 @@ function ChecklistSection({ program, application, evidence, readiness, onToggle,
         )}
       </div>
       {readiness.loading && <TabLoading>Computing readiness…</TabLoading>}
-      {readiness.loaded && <ReadinessPanel readiness={readiness.data} compact />}
+      {readiness.loaded && (
+        <ReadinessPanel
+          readiness={readiness.data}
+          askedPeriod={readinessPeriodFor(program, application)}
+          compact
+        />
+      )}
       <div className="mt-3">
         {program ? (
           <RequirementChecklist

@@ -45,7 +45,8 @@ function Stat({ label, value, hint }) {
 
 /** One pursued program's readiness; reports the result up for the recommended actions. */
 function ProgramReadiness({ program, application, onLoaded, onOpen }) {
-  const readiness = useReadiness(program.id, readinessPeriodFor(program, application));
+  const askedPeriod = readinessPeriodFor(program, application);
+  const readiness = useReadiness(program.id, askedPeriod);
   useEffect(() => {
     if (readiness.loaded) onLoaded(program.id, readiness.data);
   }, [program.id, readiness.loaded, readiness.data, onLoaded]);
@@ -66,7 +67,9 @@ function ProgramReadiness({ program, application, onLoaded, onOpen }) {
       <CardContent>
         {readiness.loading && <TabLoading>Computing readiness…</TabLoading>}
         {readiness.error && <p className="mb-0 text-sm text-destructive">{readiness.error}</p>}
-        {readiness.loaded && <ReadinessPanel readiness={readiness.data} compact />}
+        {readiness.loaded && (
+          <ReadinessPanel readiness={readiness.data} askedPeriod={askedPeriod} compact />
+        )}
         {readiness.loaded && readiness.data.missing.length > 0 && (
           <p className="mb-0 mt-2 text-xs text-muted-foreground">
             Missing:{' '}

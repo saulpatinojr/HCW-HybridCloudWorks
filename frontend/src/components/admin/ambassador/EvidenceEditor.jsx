@@ -17,6 +17,8 @@ import {
 import { Loader2 } from 'lucide-react';
 import { EVIDENCE_SOURCES, sourceLabel } from './ambassadorModel';
 import { Field, LinkList, SelectField, TextAreaField, TextField } from './Parts';
+import RequirementField from './RequirementField';
+import { requirementChange, requirementChoices, requirementError } from './evidenceRequirement';
 
 const isHttpUrl = (value) => /^https?:\/\/\S+$/i.test(String(value || '').trim());
 
@@ -39,6 +41,7 @@ export function evidenceForm(item) {
     technology: (e.technology || []).join(', '),
     tags: (e.tags || []).join(', '),
     programIds: e.programIds || [],
+    requirementId: typeof e.requirementId === 'string' ? e.requirementId : '',
     verificationStatus: e.verificationStatus || 'unverified',
     metrics: metricsForm(e.metrics),
     links: (e.files || []).map((f) => ({ label: f.name || '', url: f.url || '' })),
@@ -46,8 +49,15 @@ export function evidenceForm(item) {
   };
 }
 
-export function validateEvidenceForm(form) {
+/**
+ * @param {object} form
+ * @param {{ choices?: object[], imported?: boolean }} [requirement] the requirements a
+ *   hand-entered row can be filed under; with any to pick, one must be picked
+ */
+export function validateEvidenceForm(form, { choices = [], imported = false } = {}) {
   const errors = {};
+  const needsRequirement = requirementError(form, choices, imported);
+  if (needsRequirement) errors.requirementId = needsRequirement;
   if (!form.title.trim()) errors.title = 'Title is required.';
   if (!form.date) errors.date = 'Date is required.';
   if (form.url.trim() && !isHttpUrl(form.url)) errors.url = 'Must start with http:// or https://.';
@@ -110,13 +120,19 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
   };
   const isNew = !item?.id;
   const imported = Boolean(item?.sourceId);
+  // The requirements a hand-entered row can be filed under, for the programs ticked now.
+  const choices = requirementChoices(programs, form.programIds);
 
   const submit = async (event) => {
     event.preventDefault();
-    const next = validateEvidenceForm(form);
+    const next = validateEvidenceForm(form, { choices, imported });
     setErrors(next);
     if (Object.keys(next).length) return;
-    const payload = evidencePayload(form);
+    // The requirement goes only when it was changed here (requirementChange says why).
+    const payload = {
+      ...evidencePayload(form),
+      ...requirementChange(form, item?.requirementId, imported),
+    };
     // The source is fixed by the import; a hand-made item keeps whatever was chosen.
     if (imported) delete payload.sourceModule;
     if (await onSave(payload)) onClose();
@@ -270,6 +286,13 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
                 ))}
               </div>
             </Field>
+            <RequirementField
+              form={form}
+              imported={imported}
+              choices={choices}
+              error={errors.requirementId}
+              onChange={set('requirementId')}
+            />
             <div className="md:col-span-2">
               <LinkList
                 idPrefix="evidence-link"

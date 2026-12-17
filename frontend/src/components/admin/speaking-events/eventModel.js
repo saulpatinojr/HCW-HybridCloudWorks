@@ -27,6 +27,7 @@ import {
   technologiesChange,
   toggleTechnology,
 } from '@/lib/technologies';
+import { sessionStatusPart } from './sessionStatus';
 
 export {
   SPEAKING_STATUSES,
@@ -300,6 +301,8 @@ function cleanSessions(sessions) {
       abstract: String(s.abstract || '').trim(),
       slidesUrl: httpUrl(s.slidesUrl),
       videoUrl: httpUrl(s.videoUrl),
+      // Only when the owner picked one: a session that follows its talk is sent as before.
+      ...sessionStatusPart(s),
     }))
     .filter((s) => s.title);
 }

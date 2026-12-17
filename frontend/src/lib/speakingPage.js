@@ -17,6 +17,13 @@
  * - "Past talks" is a talk marked delivered, or an accepted talk whose date
  *   has passed.
  *
+ * A SESSION CAN HAVE ITS OWN STATUS. One event can hold several sessions,
+ * and each may be answered on its own: two proposed, one accepted. A session
+ * whose own status is `idea`, `proposed` or `declined` is not listed, even
+ * when its talk is shown. A session with no status of its own follows its
+ * talk, so it is listed as before. A talk whose every session is hidden is
+ * still shown, without sessions: the talk itself was accepted or given.
+ *
  * "Today" is passed in, as `YYYY-MM-DD`, so the tests and the page built
  * ahead of time each choose their own day.
  */
@@ -84,10 +91,22 @@ export function formatTalkDate(day) {
 
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
 
+/** A session's own statuses that keep it off the page, whatever its talk's status is. */
+const HIDDEN_SESSION_STATUSES = ['idea', 'proposed', 'declined'];
+
+/**
+ * Whether a session may be listed under a talk that is shown. Only its own
+ * status can hide it; one with no status stored follows its talk.
+ */
+export function sessionIsListed(session) {
+  return !HIDDEN_SESSION_STATUSES.includes(text(session?.status));
+}
+
 function readSessions(row) {
   if (!Array.isArray(row.sessions)) return [];
   return row.sessions
     .filter((session) => session && typeof session === 'object' && text(session.title))
+    .filter(sessionIsListed)
     .map((session) => ({
       title: text(session.title),
       slidesUrl: httpsUrl(session.slidesUrl),
@@ -157,7 +176,9 @@ const ROW_FIELDS = [
   'sessionizeId',
   'sessionize_id',
 ];
-const SESSION_FIELDS = ['title', 'slidesUrl', 'videoUrl'];
+// `status` stays on a session so the browser applies the same rule to the
+// copy of the list the build writes into the page.
+const SESSION_FIELDS = ['title', 'slidesUrl', 'videoUrl', 'status'];
 
 function pick(source, fields) {
   const out = {};
@@ -173,6 +194,8 @@ function rowAsShown(row) {
   if (Array.isArray(row.sessions)) {
     out.sessions = row.sessions
       .filter((session) => session && typeof session === 'object')
+      // A session the page does not list is left out, so its title is not in the page's source.
+      .filter(sessionIsListed)
       .map((session) => pick(session, SESSION_FIELDS));
   }
   return out;
@@ -182,8 +205,9 @@ function rowAsShown(row) {
  * The snapshot's rows that the page shows on `today`, each cut down to the
  * fields the page reads. The build keeps only these in the copy of the list
  * it writes into the page, so neither a row the page does not show (a
- * proposal, an idea, a hidden row) nor a field it does not show (a
- * description, a session's abstract) is in the page's source.
+ * proposal, an idea, a hidden row, a session that was not accepted) nor a
+ * field it does not show (a description, a session's abstract) is in the
+ * page's source.
  */
 export function shownRows(items, today) {
   return rowsOf(items)
