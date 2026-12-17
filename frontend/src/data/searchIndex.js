@@ -273,9 +273,21 @@ export const STATIC_SEARCH_ITEMS = Object.freeze([
 
   // Interactive Tools & AddOns
   {
+    id: 'tools-index',
+    title: 'Tools',
+    subtitle:
+      'The Landing Zone Builder, the pricing comparison and the four assessment tools, in one list',
+    category: SEARCH_CATEGORIES.TOOLS,
+    path: '/tools',
+    icon: 'handyman',
+    badge: 'Tools',
+    keywords: ['tools', 'all tools', 'assessment tools', 'lab edition', 'addons'],
+  },
+  {
     id: 'tool-landing-zone-builder',
     title: 'Landing Zone Builder',
-    subtitle: 'Live interactive multi-cloud IaC blueprint generator for Azure, AWS, and GCP',
+    subtitle:
+      'Build an Azure hub-and-spoke landing zone piece by piece and get the Terraform for it',
     category: SEARCH_CATEGORIES.TOOLS,
     path: '/tools/landing-zone',
     icon: 'architecture',
@@ -292,35 +304,13 @@ export const STATIC_SEARCH_ITEMS = Object.freeze([
   },
   {
     id: 'tool-pricing-comparison',
-    title: 'Multi-Cloud Pricing Comparison',
-    subtitle:
-      'Cross-cloud cost estimator comparing compute, storage, and networking across hyperscalers',
+    title: 'Cloud pricing comparison',
+    subtitle: 'List prices for the same service shape on AWS, Azure and Google Cloud, side by side',
     category: SEARCH_CATEGORIES.TOOLS,
     path: '/tools/comparison',
     icon: 'currency_exchange',
     badge: 'Calculator',
     keywords: ['pricing', 'calculator', 'cost comparison', 'aws vs azure vs gcp', 'estimate'],
-  },
-  {
-    id: 'tool-resource-matrix',
-    title: 'Resource Comparison Matrix',
-    subtitle: 'Direct service parity matrix mapping services between AWS, Azure, GCP, and VMware',
-    category: SEARCH_CATEGORIES.TOOLS,
-    path: '/tools/resources',
-    icon: 'view_column',
-    badge: 'Matrix',
-    keywords: ['resource', 'matrix', 'comparison', 'parity', 'aws to azure', 'service mapping'],
-  },
-  {
-    id: 'tool-decision-matrix',
-    title: 'Architectural Decision Matrix',
-    subtitle:
-      'Interactive framework for evaluating multi-cloud architectural tradeoffs and selection',
-    category: SEARCH_CATEGORIES.TOOLS,
-    path: '/tools/decisions',
-    icon: 'tune',
-    badge: 'Decisions',
-    keywords: ['decision matrix', 'architecture', 'tradeoffs', 'evaluator', 'strategy'],
   },
   {
     id: 'tool-finops-focus-validator',
@@ -580,13 +570,13 @@ export const STATIC_SEARCH_ITEMS = Object.freeze([
   },
   {
     id: 'section-site-about',
-    title: 'About HybridCloudWorks',
-    subtitle: 'Platform mission, multi-cloud architecture coverage, and engineering principles',
+    title: 'About Hybrid Cloud Works',
+    subtitle: 'Who builds and writes this site, and what it covers',
     category: SEARCH_CATEGORIES.SECTIONS,
     path: '/about',
     icon: 'info',
     badge: 'Site',
-    keywords: ['about', 'hybridcloudworks', 'mission', 'platform'],
+    keywords: ['about', 'hybridcloudworks', 'hybrid cloud works', 'saul patino', 'author'],
   },
   {
     id: 'section-site-speaking',
@@ -600,8 +590,8 @@ export const STATIC_SEARCH_ITEMS = Object.freeze([
   },
   {
     id: 'section-site-contact',
-    title: 'Contact HybridCloudWorks',
-    subtitle: 'Get in touch with the HybridCloudWorks team for questions or feedback',
+    title: 'Contact Hybrid Cloud Works',
+    subtitle: 'Get in touch about a talk, a project or a question',
     category: SEARCH_CATEGORIES.SECTIONS,
     path: '/contact',
     icon: 'mail',

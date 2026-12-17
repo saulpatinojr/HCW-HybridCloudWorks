@@ -18,6 +18,7 @@ const ROUTES = [
   '/about',
   '/speaking',
   '/contact',
+  '/tools',
   '/aws',
   '/aws/blog',
   '/aws/architecture-designs',

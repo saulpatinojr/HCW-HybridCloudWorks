@@ -55,6 +55,12 @@ export default function Footer() {
             >
               Contact
             </Link>
+            <Link
+              to="/tools"
+              className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300 font-mono uppercase tracking-wide transition-colors"
+            >
+              Tools
+            </Link>
             <a
               href="/privacy-policy"
               className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300 font-mono uppercase tracking-wide transition-colors"

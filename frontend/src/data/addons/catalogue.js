@@ -6,7 +6,10 @@
  * sandboxed pane at `/tools/<id>`: its own origin on a lab name, its own
  * release cadence, its own secrets on the lab host. The site holds one row
  * here per AddOn and derives everything else from it: the page
- * (pages/tools/AddOnPanePage.jsx), the Tools menu (components/shared/Header.jsx),
+ * (pages/tools/AddOnPanePage.jsx), the three places a visitor finds the row
+ * (the Tools page at `/tools` and the homepage's "Assessment tools" strip,
+ * both through data/tools/toolsIndex.js, and the site search,
+ * data/searchIndex.js; the header has no Tools menu),
  * the pre-render list (scripts/prerender-entry.jsx), the `frame-src` entry
  * the CSP needs (csp.test.js reads `addonOrigins()`) and the parity check
  * against the Function App's closed registry
@@ -23,7 +26,8 @@
  * `id` is the path segment, the hostname label (`<id>.lab.hybridcloudworks.com`)
  * and the setting suffix at once: lowercase, hyphenated, no spaces, which the
  * test enforces. `status` is `available` for a row the site frames; a
- * `coming` row renders an explainer and no frame, is kept out of the menu,
+ * `coming` row renders an explainer and no frame, is kept out of the Tools
+ * page, the homepage strip and the search,
  * the CSP and the server registry's reachable set, and must carry
  * `comingSince` and `comingReason`, so nothing is promised without saying
  * since when and why.
@@ -174,7 +178,7 @@ export const addons = Object.freeze([
   }),
 ]);
 
-/** The rows the site frames and lists in the Tools menu: `available` ones, in catalogue order. */
+/** The rows the site frames and the site search lists: `available` ones, in catalogue order. */
 export const availableAddons = Object.freeze(
   addons.filter((addon) => addon.status === 'available')
 );

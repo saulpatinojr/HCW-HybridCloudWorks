@@ -65,7 +65,7 @@ export function cloudReadme({
   const lines = [
     `# ${title}`,
     '',
-    'This infrastructure code was synthesized by the **HybridCloudWorks Multi-Cloud Landing Zone Builder**.',
+    'This infrastructure code was synthesized by the **Hybrid Cloud Works Landing Zone Builder**.',
     summary,
     '',
     '## Synthesized Files',

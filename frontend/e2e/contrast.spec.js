@@ -65,6 +65,7 @@ const ROUTES = [
   '/github/news',
   '/github/code',
   '/finops/tools',
+  '/tools',
   '/tools/migration',
   '/tools/comparison',
   '/templates/framework',

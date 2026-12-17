@@ -14,7 +14,7 @@ function formatUsd(amount) {
 
 /**
  * Flagship Interactive Workbench Showcase (Audit P1-2).
- * Promotes the Multi-Cloud Landing Zone Builder and Ephemeral Container Browser Labs
+ * Promotes the Landing Zone Builder and Ephemeral Container Browser Labs
  * out of buried hover paragraphs and into high-contrast, interactive workbench cards
  * directly below the homepage Hero section.
  */
@@ -47,7 +47,7 @@ export default function WorkbenchShowcase() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Card 1: Multi-Cloud Landing Zone Builder */}
+        {/* Card 1: Landing Zone Builder */}
         <div
           data-testid="workbench-card-landing-zone"
           className="group relative rounded-2xl glass-panel p-6 sm:p-7 border border-slate-200 dark:border-slate-800 hover:border-azure/70 dark:hover:border-azure/70 transition-all duration-300 hover:shadow-xl hover:shadow-azure/5 flex flex-col justify-between overflow-hidden"
@@ -64,14 +64,12 @@ export default function WorkbenchShowcase() {
                 <Layers className="w-3.5 h-3.5" aria-hidden="true" />
                 Terraform AVM Generator
               </span>
-              <span className="text-xs font-mono text-muted-foreground">
-                L300 · Production-Ready
-              </span>
+              <span className="text-xs font-mono text-muted-foreground">L300 · Azure</span>
             </div>
 
             <div>
               <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mb-2 group-hover:text-azure transition-colors">
-                Multi-Cloud Landing Zone Builder
+                Landing Zone Builder
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                 Assemble enterprise hub-and-spoke landing zones component by component. Generate

@@ -82,6 +82,7 @@ const ROUTES = [
   '/github/code',
   '/github/tools',
   // Tools
+  '/tools',
   '/tools/migration',
   '/tools/comparison',
   '/tools/resources',

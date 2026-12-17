@@ -560,6 +560,13 @@ describe('AddOnPanePage routing', () => {
     expect(fetchAddonStatus).not.toHaveBeenCalled();
   });
 
+  it('links the first part of the breadcrumb, "Tools", to the Tools page', async () => {
+    fetchAddonStatus.mockResolvedValue(REACHABLE);
+    renderPane();
+    await screen.findByTestId('addon-pane');
+    expect(screen.getByRole('link', { name: 'Tools' })).toHaveAttribute('href', '/tools');
+  });
+
   it('sets the canonical for the row’s own path', async () => {
     fetchAddonStatus.mockResolvedValue(REACHABLE);
     renderPane();
