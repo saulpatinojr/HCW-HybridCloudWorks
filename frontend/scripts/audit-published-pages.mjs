@@ -19,10 +19,13 @@
  *      empty-state copy ("No episodes available yet.", "Coming Soon", ...).
  *   6. Broken images (loaded but zero natural width) and audio sources that
  *      do not answer 200/206.
+ *   7. Copied text: the main region, or the record the page carries in its
+ *      source, is a copy of another site's page (its filter and sort
+ *      controls, or a feed's "appeared first on" line).
  *
  * Verdicts:
  *   defect — HTTP ≠ 200, page error, console error, API or asset failure,
- *            provider mismatch, broken image or media.
+ *            provider mismatch, copied text, broken image or media.
  *   empty  — no defect, but the main region is thin or shows empty-state copy.
  *            Some pages are empty by configuration (aws/gcp/vmware podcasts
  *            until #349); the report says which, the issue decides.
@@ -44,6 +47,9 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
 import { toMarkdown } from './audit-pages-report.mjs';
 import { PROVIDER_NAMES, judgeRecord } from './audit-pages-verdict.mjs';
+// The same rule the publish step uses, so the audit and the publish gate
+// call the same pages a copy. The file has no imports of its own.
+import { findCopiedSourceSignsIn } from '../../functions/src/lib/cms/copied-source.js';
 
 // The verdict and the report live in sibling modules (#1845); the verdict's
 // pure functions are re-exported so audit-published-pages.test.js imports
@@ -213,6 +219,7 @@ function newRecord(url) {
     h1: '',
     mainChars: 0,
     emptyCopy: [],
+    copiedSource: [],
     brokenImages: [],
     media: [],
     notes: [],
@@ -287,6 +294,33 @@ async function openPage(page, url) {
   return response;
 }
 
+/** Every piece of text inside a parsed JSON value, however deep. */
+function textsIn(value, out = []) {
+  if (typeof value === 'string') out.push(value);
+  else if (Array.isArray(value)) for (const item of value) textsIn(item, out);
+  else if (value && typeof value === 'object')
+    for (const item of Object.values(value)) textsIn(item, out);
+  return out;
+}
+
+/**
+ * The copied-text signs on a page, each named once: from the text a visitor
+ * reads, and from each field of the record the page carries in its source
+ * (the `data-prerendered-seed` attribute, as JSON). Six live articles showed
+ * a two-line summary while a stored field was another site's page frame
+ * (2026-12-17), so the visible text alone is not enough. A seed that is not
+ * JSON is passed over; the visible text is still judged.
+ */
+export function copiedSourceOf(mainText, seedJson) {
+  let seedTexts = [];
+  try {
+    seedTexts = seedJson ? textsIn(JSON.parse(seedJson)) : [];
+  } catch {
+    seedTexts = [];
+  }
+  return findCopiedSourceSignsIn([mainText, ...seedTexts]).map((sign) => sign.kind);
+}
+
 /** What the rendered document shows. The callback runs inside the page. */
 function readDom(page) {
   return page.evaluate(
@@ -303,6 +337,13 @@ function readDom(page) {
         themeClass,
         h1: (q('h1')?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 120),
         mainChars: text.length,
+        // With its line breaks: the copied-text rule reads a control as a
+        // line of its own.
+        mainText: main?.innerText || '',
+        // The data the page was built with travels in this attribute, so a
+        // record's stored text is in the page source even when the page
+        // shows only its summary.
+        seedText: q('#root')?.getAttribute('data-prerendered-seed') || '',
         emptyCopy: emptyCopy.filter((c) => text.includes(c)),
         brokenImages: [...document.images]
           .filter((img) => img.complete && img.naturalWidth === 0 && img.getAttribute('src'))
@@ -329,8 +370,11 @@ async function inspectPage(page, url, record) {
     record.status = response ? response.status() : null;
     await page.waitForTimeout(1500);
 
-    const dom = await readDom(page);
+    // The main region's text is judged here and not kept: the report holds
+    // which signs were found, never the page's words.
+    const { mainText, seedText, ...dom } = await readDom(page);
     Object.assign(record, dom);
+    record.copiedSource = copiedSourceOf(mainText, seedText);
 
     record.media = await Promise.all(
       dom.media.map(async (src) => {

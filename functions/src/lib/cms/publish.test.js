@@ -613,6 +613,56 @@ describe('publishContent', () => {
     expect(ok.published).toBe(1);
   });
 
+  describe('a copied web page (copied-source.js)', () => {
+    // Made-up text in the shape of a listing page's frame: controls, no article.
+    const FRAME =
+      '<p>Example Updates</p><p>Filter</p><p>Save filters</p><p>Clear filters</p>' +
+      '<p>Apply filters</p><p>Newest to oldest</p><p>0 Updates found</p>';
+    const publish = async (doc, flags = {}) => {
+      const store = makeStore(doc);
+      const h = createPublishHandlers({ guard: guardAs('publisher'), store, ...fixed });
+      const res = await h.publishContent(
+        makeRequest({ contentIds: ['c1'], publishTarget: 'framework', ...flags }),
+        context
+      );
+      return { body: JSON.parse(res.body), store };
+    };
+    const BYPASS = { forceQualityBypass: true, forceImageBypass: true };
+
+    it.each([
+      ['with no bypass', {}],
+      ['with every bypass', BYPASS],
+    ])("refuses a page's controls %s", async (_label, flags) => {
+      const { body, store } = await publish(readyDoc({ overviewHtml: FRAME }), flags);
+      expect(body.published).toBe(0);
+      expect(body.errors[0].error).toMatch(/copy of a web page's controls/);
+      expect(store.patchDoc.mock.calls[0][2].contentQuality.copiedSourceSigns).toEqual([
+        'page-furniture',
+      ]);
+    });
+
+    it('finds the controls in a later text field, behind a good first one', async () => {
+      // The six live pieces had this shape: the field the page shows was a
+      // short summary, and another field held the copied page.
+      const { body } = await publish(readyDoc({ Content: FRAME }), BYPASS);
+      expect(body.published).toBe(0);
+      expect(body.errors[0].error).toMatch(/copy of a web page's controls/);
+    });
+
+    it("refuses another site's whole post, and the owner's bypass passes it", async () => {
+      const doc = readyDoc({
+        Content:
+          '<p>A vendor post, as the vendor wrote it.</p>' +
+          '<p>The post <a href="https://example.com/p">An example post</a> appeared first on ' +
+          '<a href="https://example.com">Example Blog</a>.</p>',
+      });
+      const refused = await publish(doc);
+      expect(refused.body.published).toBe(0);
+      expect(refused.body.errors[0].error).toMatch(/another site's post copied whole/);
+      expect((await publish(doc, BYPASS)).body.published).toBe(1);
+    });
+  });
+
   it.each([
     ['an article published before, unpublished, then approved again', { curatedSubpagePath: '/azure/blog/old-title-LSzyB6' }, 'old-title-LSzyB6'],
     ['a legacy article served as Live with no curated path', { Live: true }, 'old-title-LSzyB6'],
