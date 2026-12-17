@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { postJSON } from '@/lib/api';
 import { toneClasses } from '@/lib/status';
+import { publishSummary } from './publishSnapshotSummary';
 
 /**
  * Triggers the publishSnapshot Azure Function, which snapshots both the
@@ -43,16 +44,7 @@ export default function PublishSnapshotButton({ onPublished, label = 'Publish sn
     try {
       const result = await postJSON('publishSnapshot', {});
       setState('done');
-      const legacy = result.legacyBadges;
-      const legacyLine = legacy
-        ? ` · Badges re-pointed: ${legacy.repointed}${
-            legacy.missing?.length ? ` · still missing: ${legacy.missing.length}` : ''
-          }`
-        : '';
-      toast({
-        title: 'Snapshot published',
-        description: `Certifications: ${result.certifications} · Events: ${result.speakerevents}${legacyLine}`,
-      });
+      toast({ title: 'Snapshot published', description: publishSummary(result) });
       onPublished?.(result);
       if (resetTimer.current) clearTimeout(resetTimer.current);
       resetTimer.current = setTimeout(() => {

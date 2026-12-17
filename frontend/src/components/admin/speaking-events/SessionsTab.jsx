@@ -24,7 +24,7 @@ import { Search } from 'lucide-react';
 import EmptyState from '@/components/admin/shared/EmptyState';
 import EventForm from './EventForm';
 import { ManualEntriesTable, TableGroupHeading, SessionizeEventsTable } from './EventTables';
-import { Dismissible, ReadsStatus, RefreshButton, refreshAll } from './TabParts';
+import { EditorNotices, ReadsStatus, RefreshButton, refreshAll } from './TabParts';
 import { SPEAKING_STATUSES, filterRows, speakingStatusInfo, splitByDate } from './eventModel';
 
 const COPY = {
@@ -140,7 +140,7 @@ function SessionsTab({ when, data, editor }) {
         />
         <RefreshButton onClick={() => refreshAll(reads)} busy={busy} />
       </div>
-      {editor.error && <Dismissible onDismiss={editor.clearError}>{editor.error}</Dismissible>}
+      <EditorNotices editor={editor} />
       {editor.isOpen && <EventForm editor={editor} />}
       <ReadsStatus reads={reads} label={COPY[when].label} />
       {listable && <SessionLists when={when} rows={rows} editor={editor} filtered={filtered} />}

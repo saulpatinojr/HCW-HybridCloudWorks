@@ -521,7 +521,8 @@ and Tab labels are in the
   and
   [`frontend/src/lib/pageLinks.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/frontend/src/lib/pageLinks.js).
   A Page that opens one record from a link reads a named parameter from
-  `LINK_PARAMS` (`?program=`, `?application=`), so every link to it works
+  `LINK_PARAMS` (`?program=`, `?application=`, and `?evidence=` for one
+  evidence row on Ambassador's Evidence tab), so every link to it works
   the same way.
 - **Show the link where the content already shows its labels.** The "sent
   from" chip (`OriginChip`) lives inside `TaxonomyChips`, which every

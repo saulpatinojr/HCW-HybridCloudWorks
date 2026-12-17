@@ -35,6 +35,7 @@ import {
   formatShortDate,
   speakingStatusInfo,
 } from './eventModel';
+import { SESSION_STATUS_OPTIONS } from './sessionStatus';
 import TalkPipeline from './TalkPipeline';
 
 const INPUT = 'w-full text-sm border border-border rounded-md px-3 py-1.5 bg-background';
@@ -295,6 +296,43 @@ function OverrideFields({ form, set }) {
   );
 }
 
+/** One column of a list row: a pull-down when the field has `options`, else a text box. */
+function ListInput({ id, field, value, onChange }) {
+  const change = (e) => onChange(e.target.value);
+  if (field.options) {
+    return (
+      <select id={id} className={INPUT} value={value} onChange={change}>
+        {field.options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    );
+  }
+  if (field.multiline) {
+    return (
+      <textarea
+        id={id}
+        rows={2}
+        className={`${INPUT} resize-none`}
+        value={value}
+        onChange={change}
+      />
+    );
+  }
+  return (
+    <input
+      id={id}
+      type={field.type || 'text'}
+      className={INPUT}
+      placeholder={field.placeholder}
+      value={value}
+      onChange={change}
+    />
+  );
+}
+
 /** A list of small records with add and remove; `fields` names each column. */
 function ListEditor({ idPrefix, title, hint, rows, empty, fields, onChange }) {
   const update = (index, key, value) =>
@@ -314,24 +352,12 @@ function ListEditor({ idPrefix, title, hint, rows, empty, fields, onChange }) {
               label={field.label}
               className={`space-y-1 ${field.wide ? 'md:col-span-2' : ''}`}
             >
-              {field.multiline ? (
-                <textarea
-                  id={`${idPrefix}-${index}-${field.key}`}
-                  rows={2}
-                  className={`${INPUT} resize-none`}
-                  value={row[field.key] || ''}
-                  onChange={(e) => update(index, field.key, e.target.value)}
-                />
-              ) : (
-                <input
-                  id={`${idPrefix}-${index}-${field.key}`}
-                  type={field.type || 'text'}
-                  className={INPUT}
-                  placeholder={field.placeholder}
-                  value={row[field.key] || ''}
-                  onChange={(e) => update(index, field.key, e.target.value)}
-                />
-              )}
+              <ListInput
+                id={`${idPrefix}-${index}-${field.key}`}
+                field={field}
+                value={row[field.key] || ''}
+                onChange={(value) => update(index, field.key, value)}
+              />
             </Field>
           ))}
           <Button
@@ -358,6 +384,8 @@ const SESSION_FIELDS = [
   { key: 'abstract', label: 'Abstract', wide: true, multiline: true },
   { key: 'slidesUrl', label: 'Slides URL', type: 'url', placeholder: 'https://...' },
   { key: 'videoUrl', label: 'Recording URL', type: 'url', placeholder: 'https://...' },
+  // The same statuses a talk has (sessionStatus.js); the empty choice stores nothing.
+  { key: 'status', label: 'Session status', options: SESSION_STATUS_OPTIONS },
 ];
 
 const EVIDENCE_FIELDS = [
@@ -389,7 +417,7 @@ export default function EventForm({ editor }) {
             <ListEditor
               idPrefix="speaking-session"
               title="Sessions"
-              hint="Each talk given at this event, with its slides and recording once delivered."
+              hint="Each talk given at this event, with its slides and recording once delivered. Session status: leave it on “Same as the talk” unless this session was answered differently from the talk (one accepted, another still proposed). Once the server keeps a session’s status, a session set to Idea, Proposed or Declined is left off the public Speaking page; until then the page says after a save when the status was not kept."
               rows={form.sessions}
               empty={EMPTY_SESSION}
               fields={SESSION_FIELDS}

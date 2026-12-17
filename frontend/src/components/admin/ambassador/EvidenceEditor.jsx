@@ -17,6 +17,13 @@ import {
 import { Loader2 } from 'lucide-react';
 import { EVIDENCE_SOURCES, sourceLabel } from './ambassadorModel';
 import { Field, LinkList, SelectField, TextAreaField, TextField } from './Parts';
+import RequirementField from './RequirementField';
+import {
+  formRequirementId,
+  requirementChange,
+  requirementError,
+  requirementState,
+} from './evidenceRequirement';
 
 const isHttpUrl = (value) => /^https?:\/\/\S+$/i.test(String(value || '').trim());
 
@@ -39,6 +46,7 @@ export function evidenceForm(item) {
     technology: (e.technology || []).join(', '),
     tags: (e.tags || []).join(', '),
     programIds: e.programIds || [],
+    requirementId: formRequirementId(e),
     verificationStatus: e.verificationStatus || 'unverified',
     metrics: metricsForm(e.metrics),
     links: (e.files || []).map((f) => ({ label: f.name || '', url: f.url || '' })),
@@ -46,8 +54,15 @@ export function evidenceForm(item) {
   };
 }
 
-export function validateEvidenceForm(form) {
+/**
+ * @param {object} form
+ * @param {object} [requirement] which case the form is in for "Counts toward"
+ *   (evidenceRequirement.js `requirementState`); left out, no requirement is asked for
+ */
+export function validateEvidenceForm(form, requirement) {
   const errors = {};
+  const needsRequirement = requirementError(form, requirement);
+  if (needsRequirement) errors.requirementId = needsRequirement;
   if (!form.title.trim()) errors.title = 'Title is required.';
   if (!form.date) errors.date = 'Date is required.';
   if (form.url.trim() && !isHttpUrl(form.url)) errors.url = 'Must start with http:// or https://.';
@@ -110,13 +125,19 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
   };
   const isNew = !item?.id;
   const imported = Boolean(item?.sourceId);
+  // Whether a requirement must be picked, may be, or is not asked for, as the form stands now.
+  const requirement = requirementState(form, programs, imported);
 
   const submit = async (event) => {
     event.preventDefault();
-    const next = validateEvidenceForm(form);
+    const next = validateEvidenceForm(form, requirement);
     setErrors(next);
     if (Object.keys(next).length) return;
-    const payload = evidencePayload(form);
+    // The requirement goes only when it was changed here (requirementChange says why).
+    const payload = {
+      ...evidencePayload(form),
+      ...requirementChange(form, item?.requirementId, requirement),
+    };
     // The source is fixed by the import; a hand-made item keeps whatever was chosen.
     if (imported) delete payload.sourceModule;
     if (await onSave(payload)) onClose();
@@ -135,7 +156,8 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
             <DialogTitle>{isNew ? 'Add evidence' : 'Edit evidence'}</DialogTitle>
             <DialogDescription>
               Something that happened and can be shown. Evidence naming no program counts for every
-              program.
+              program. A row entered by hand (source Manual) needs a requirement to count toward,
+              picked below, except in a program scored in credits.
             </DialogDescription>
           </DialogHeader>
           {imported && item.snapshot && (
@@ -270,6 +292,12 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
                 ))}
               </div>
             </Field>
+            <RequirementField
+              form={form}
+              state={requirement}
+              error={errors.requirementId}
+              onChange={set('requirementId')}
+            />
             <div className="md:col-span-2">
               <LinkList
                 idPrefix="evidence-link"

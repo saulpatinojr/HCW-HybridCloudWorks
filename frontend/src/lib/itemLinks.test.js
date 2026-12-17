@@ -11,6 +11,7 @@ import {
   contentItemHref,
   DEPLOY_WORKFLOW_URL,
   decisionHref,
+  evidenceRowHref,
   isAdminPath,
   isAllowedOutsideLink,
 } from './itemLinks';
@@ -19,7 +20,10 @@ import { statusParamFor } from '@/components/admin/TypedReviewList';
 import { TABS as RECORDING_TABS } from '@/components/admin/recording-hub/tabs';
 import { TABS as HEALTH_TABS } from '@/pages/admin/health/tabs';
 import { TABS as LISTEN_TABS } from '@/components/admin/listen-and-learn/tabs';
-import { TABS as AMBASSADOR_TABS } from '@/components/admin/ambassador/tabs';
+import {
+  TABS as AMBASSADOR_TABS,
+  resolveTab as resolveAmbassadorTab,
+} from '@/components/admin/ambassador/tabs';
 import { TABS as SOCIAL_TABS } from '@/components/admin/social/tabs';
 import { TABS as FORGE_TABS } from '@/components/admin/forge-studio/tabs';
 import * as api from '../../../functions/src/lib/decision-center/links.js';
@@ -199,5 +203,17 @@ describe('the review set agrees everywhere it is listed', () => {
     for (const status of REVIEW_DECISION_STATUSES) {
       expect(CONTENT_STATUS[status].stage, status).toBe('review');
     }
+  });
+});
+
+describe('the link to one evidence row', () => {
+  it('opens the Ambassador Hub’s Evidence tab with the row named by the parameter its cards read', () => {
+    const href = evidenceRowHref('ev 1');
+    expect(isAdminPath(href)).toBe(true);
+    const url = new URL(href, 'https://example.com');
+    expect(url.pathname).toBe('/admin/ambassador');
+    expect(resolveAmbassadorTab(url.searchParams.get('tab'))).toBe('evidence');
+    expect(url.searchParams.get(LINK_PARAMS.evidence)).toBe('ev 1');
+    expect(LINK_PARAMS.evidence).toBe('evidence');
   });
 });

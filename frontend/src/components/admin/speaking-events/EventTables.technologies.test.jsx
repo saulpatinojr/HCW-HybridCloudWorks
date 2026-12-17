@@ -10,7 +10,7 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import TechnologyChips from '@/components/admin/shared/TechnologyChips';
 import TechnologiesField from '@/components/admin/shared/TechnologiesField';
-import { ManualEntriesTable, SessionizeEventsTable } from './EventTables';
+import { LinksCell, ManualEntriesTable, SessionizeEventsTable } from './EventTables';
 import { ManualRow } from './ManualRows';
 import { manualRow } from './manualOpportunities';
 
@@ -138,5 +138,46 @@ describe('the owner’s own rows on Future Events', () => {
     expect(chipsIn(rowOf('Idea Without Tech'))).toEqual([]);
     expect(chipsIn(rowOf('Idea With One'))).toEqual(['VMware']);
     expect(chipsIn(rowOf('Idea With Several'))).toEqual(['AWS', 'Ansible']);
+  });
+});
+
+describe('the links a stored talk shows in the tables', () => {
+  const hidden = {
+    title: 'Proposed Session',
+    status: 'proposed',
+    slidesUrl: 'https://example.com/hidden-slides',
+    videoUrl: 'https://example.com/hidden-video',
+  };
+  const shown = {
+    title: 'Accepted Session',
+    status: 'accepted',
+    slidesUrl: 'https://example.com/slides',
+    videoUrl: 'https://example.com/video',
+  };
+
+  it('come from the first session a visitor may see, never from a session its own status hides', () => {
+    render(<LinksCell fd={{ sessions: [hidden, shown] }} />);
+    expect(screen.getByRole('link', { name: /Slides/ })).toHaveAttribute(
+      'href',
+      'https://example.com/slides'
+    );
+    expect(screen.getByRole('link', { name: /Recording/ })).toHaveAttribute(
+      'href',
+      'https://example.com/video'
+    );
+  });
+
+  it('are none when the only session is hidden', () => {
+    render(<LinksCell fd={{ sessions: [hidden] }} />);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it("pass over the talk's own slides link when a session is held back", () => {
+    const own = 'https://example.com/own-slides';
+    const { unmount } = render(<LinksCell fd={{ presentationUrl: own, sessions: [hidden] }} />);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    unmount();
+    render(<LinksCell fd={{ presentationUrl: own, sessions: [shown] }} />);
+    expect(screen.getByRole('link', { name: /Slides/ })).toHaveAttribute('href', own);
   });
 });

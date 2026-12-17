@@ -23,8 +23,10 @@ import {
   IMPORT_IDS_MAX,
   IMPORT_SOURCES,
   evidenceCountsToward,
+  readinessUnit,
   evidenceForApplication,
   evidenceRelevant,
+  isUnfiled,
 } from './ambassadorModel';
 import { importedSourceIds } from './evidenceView';
 
@@ -253,18 +255,23 @@ export function attachSummary({ attach, recorded, gone, missing, elsewhere }) {
  *   unlisted   it is filed here, and no requirement lists it: none takes its
  *              kind, or it names a requirement this program does not have,
  *              or the program has no requirements yet
+ *   unfiled    it was entered by hand and names no requirement, so it counts
+ *              toward none until it is filed (Evidence tab, Edit)
  */
 export const NOT_LISTED = Object.freeze({
   gone: 'no longer on the Evidence tab',
   elsewhere: 'filed under another program',
   unlisted: 'no requirement here lists it',
+  unfiled: 'entered by hand and not filed under a requirement',
 });
 
 /** Whether the checklist lists this row under one of the program's requirements. */
 function onChecklist(item, program) {
   return (
     evidenceRelevant(item, program?.id, program?.parentProgramId) &&
-    listOf(program?.requirements).some((requirement) => evidenceCountsToward(item, requirement))
+    listOf(program?.requirements).some((requirement) =>
+      evidenceCountsToward(item, requirement, readinessUnit(program))
+    )
   );
 }
 
@@ -290,6 +297,6 @@ export function notOnChecklist(application, program, evidence) {
 
 function notListedReason(item, program) {
   if (!item) return NOT_LISTED.gone;
-  const here = evidenceRelevant(item, program?.id, program?.parentProgramId);
-  return here ? NOT_LISTED.unlisted : NOT_LISTED.elsewhere;
+  if (!evidenceRelevant(item, program?.id, program?.parentProgramId)) return NOT_LISTED.elsewhere;
+  return isUnfiled(item, readinessUnit(program)) ? NOT_LISTED.unfiled : NOT_LISTED.unlisted;
 }

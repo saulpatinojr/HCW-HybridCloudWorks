@@ -29,6 +29,9 @@ import EvidenceCard from './EvidenceCard';
 import EvidenceEditor from './EvidenceEditor';
 import ImportDialog from './ImportDialog';
 import { ReadsStatus, SelectField, allLanded } from './Parts';
+import LinkedRowGone from './LinkedRowGone';
+import { ScoredPeriod } from './ReadinessExtras';
+import { guidePrefill } from './evidenceRequirement';
 import useReadiness from './useReadiness';
 import {
   EMPTY_EVIDENCE_FILTERS,
@@ -199,6 +202,9 @@ function GuideProgram({ program, refreshKey, onAdd }) {
         {state && <span className="text-xs font-normal text-muted-foreground"> · {state}</span>}
       </p>
       {readiness.error && <p className="text-xs text-destructive">{readiness.error}</p>}
+      {/* The guide asks for no period, so it shows the same default window the
+          score uses. This line says which dates, once the server sends them. */}
+      <ScoredPeriod readiness={readiness.data} askedPeriod="" />
       {rows.length > 0 && (
         <ul className="space-y-1">
           {rows.map((row) => (
@@ -221,7 +227,7 @@ function GuideProgram({ program, refreshKey, onAdd }) {
                   variant="ghost"
                   className="h-6 px-2 text-xs"
                   aria-label={`Add evidence for ${program.name}: ${row.label}`}
-                  onClick={() => onAdd(row.addSource, program.id)}
+                  onClick={() => onAdd(guidePrefill(program, row))}
                 >
                   <Plus className="mr-1 h-3 w-3" /> Add
                 </Button>
@@ -360,9 +366,8 @@ export default function EvidenceTab({ hub }) {
           <NeedsGuide
             programs={programs.data}
             refreshKey={evidence.loadedAt}
-            onAdd={(sourceModule, programId) =>
-              setEditing({ prefill: { sourceModule, programIds: [programId] } })
-            }
+            // A hand-entered row opens already filed under the requirement its Add was on.
+            onAdd={(prefill) => setEditing({ prefill })}
           />
           <div className="flex flex-wrap items-end justify-between gap-3">
             <EvidenceFilters
@@ -395,6 +400,7 @@ export default function EvidenceTab({ hub }) {
             </div>
           </div>
 
+          <LinkedRowGone rows={evidence.data} />
           {groupBy ? (
             <EvidenceGroups
               groups={groups}
