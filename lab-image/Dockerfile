@@ -291,6 +291,9 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # - libssl3t64, openssl and openssl-provider-legacy (#2009): CVE-2026-107494
 #   and CVE-2026-124709, fixed in 3.5.10-1~deb13u1.
 # - libzstd1 (#2009): CVE-2026-124851, fixed in 1.5.7+dfsg-1+deb13u1.
+# - login.defs and passwd (#2196): CVE-2026-150246, fixed in
+#   1:4.17.5-0+deb13u1 (the base has 1:4.17.4-2; checked 2026-12-17). Both
+#   come from Debian's shadow source package, so they move together.
 # The add-on images, on the same Debian 13, installed those builds when they
 # were rebuilt on 2026-12-05 (#2112). The loop before the upgrade
 # fails the build if a name is not installed (dpkg status `installed`),
@@ -304,12 +307,12 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # lists only the newest build.
 # hadolint ignore=DL3008
 RUN set -eu; \
-    for pkg in libssl3t64 libzstd1 openssl openssl-provider-legacy zlib1g; do \
+    for pkg in libssl3t64 libzstd1 login.defs openssl openssl-provider-legacy passwd zlib1g; do \
       [ "$(dpkg-query -W -f='${db:Status-Status}' "${pkg}" 2> /dev/null)" = installed ] \
         || { echo "${pkg} is not installed in the base; edit the --only-upgrade line" >&2; exit 1; }; \
     done; \
     apt-get update; \
-    apt-get install -y --no-install-recommends --only-upgrade libssl3t64 libzstd1 openssl openssl-provider-legacy zlib1g; \
+    apt-get install -y --no-install-recommends --only-upgrade libssl3t64 libzstd1 login.defs openssl openssl-provider-legacy passwd zlib1g; \
     dpkg --compare-versions "$(dpkg-query -W -f='${Version}' zlib1g)" ge '1:1.3.dfsg+really1.3.1-1+deb13u1' \
       || { echo "zlib1g is still older than Debian's fix (DSA-6613-1); is trixie-security reachable?" >&2; exit 1; }; \
     for pkg in libssl3t64 openssl openssl-provider-legacy; do \
@@ -318,6 +321,10 @@ RUN set -eu; \
     done; \
     dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libzstd1)" ge '1.5.7+dfsg-1+deb13u1' \
       || { echo "libzstd1 is still older than Debian's fix (1.5.7+dfsg-1+deb13u1); is trixie-security reachable?" >&2; exit 1; }; \
+    for pkg in login.defs passwd; do \
+      dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "${pkg}")" ge '1:4.17.5-0+deb13u1' \
+        || { echo "${pkg} is still older than Debian's fix (1:4.17.5-0+deb13u1); is trixie-security reachable?" >&2; exit 1; }; \
+    done; \
     rm -rf /var/lib/apt/lists/*
 
 # Otherwise no apt layer: the base already carries python3 (BASE_PYTHON_VERSION,
