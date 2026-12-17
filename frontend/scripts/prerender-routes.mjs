@@ -4,9 +4,14 @@
  * #1845, which re-exports all of it). Pure apart from staticSectionItems,
  * which imports each provider's architecture-blueprints.js to count it.
  */
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import {
+  SPEAKING_BUILT_ON_KEY,
+  SPEAKING_SNAPSHOT_KEY,
+  shownRows,
+} from '../src/lib/speakingPage.js';
 
 /**
  * One render and one sitemap entry per route, whatever the inputs repeat.
@@ -117,6 +122,67 @@ export function sitemapRoutes(routes, manifest, staticItems = {}) {
 }
 
 /**
+ * Pages that are built and can be opened, but are not offered to search
+ * engines. Each carries a "do not index" tag (`<meta name="robots"
+ * content="noindex">`, which asks a search engine to leave the page out of
+ * its results), set by the page itself through the `NoIndex` component, and
+ * each is left out of the sitemap (the list of addresses the site hands to
+ * search engines). The two must agree: a sitemap that lists a page marked
+ * "do not index" tells a search engine two opposite things.
+ *
+ * `exact` rows match one address; `under` rows match every address below
+ * that folder.
+ *
+ *   - `/tools/resources` and `/tools/decisions` are placeholders that say the
+ *     section is being built.
+ *   - `/templates/*` are the five forms for sending in a piece. They are for
+ *     a visitor who already means to send one, not something to search for.
+ */
+export const NOT_IN_SITEMAP = Object.freeze({
+  exact: Object.freeze(['/tools/resources', '/tools/decisions']),
+  under: Object.freeze(['/templates/']),
+});
+
+/** True for a route `NOT_IN_SITEMAP` names. */
+export function isLeftOutOfSitemap(route) {
+  return (
+    NOT_IN_SITEMAP.exact.includes(route) ||
+    NOT_IN_SITEMAP.under.some((folder) => route.startsWith(folder))
+  );
+}
+
+/**
+ * Addresses the sitemap lists that the pre-render does not build, because
+ * they are finished files in `public/`: the privacy policy and the terms of
+ * service. Written the way the footer links them (Footer.jsx): no `.html`
+ * and no closing slash, which is the address the host serves the file at
+ * (`trailingSlash: "never"` in staticwebapp.config.json).
+ */
+export const FIXED_SITEMAP_ROUTES = Object.freeze(['/privacy-policy', '/terms-of-service']);
+
+/**
+ * Every address the sitemap lists, in order, and what was left out and why.
+ *
+ * Starts from the routes that were written to disk, takes out the pages
+ * `NOT_IN_SITEMAP` names (`hidden`), then the section pages known to be
+ * empty (`dropped`, see `sitemapRoutes`), and adds the fixed rows at the
+ * end. `kept` is what the sitemap prints.
+ */
+export function sitemapEntries(publishedRoutes, manifest, staticItems = {}) {
+  const hidden = publishedRoutes.filter(isLeftOutOfSitemap);
+  const offered = publishedRoutes.filter((route) => !isLeftOutOfSitemap(route));
+  const { kept, dropped } = sitemapRoutes(offered, manifest, staticItems);
+  return { kept: dedupeRoutes([...kept, ...FIXED_SITEMAP_ROUTES]), dropped, hidden };
+}
+
+/** Routes whose seed key does not depend on a name in the address. */
+const FIXED_SEED_KEYS = Object.freeze({
+  '/azure': 'interviews:list',
+  '/azure/interviews': 'interviews:list',
+  '/speaking': SPEAKING_SNAPSHOT_KEY,
+});
+
+/**
  * The query key a route's page reads, as `usePublicData` keys it, or null
  * for a route that needs no seed. `/azure` is the landing page, whose
  * Interviews card reads the interview list (ADR 0040, D6). A design page
@@ -131,8 +197,74 @@ export function seedKeyFor(route) {
   if (design) return `architecture:${design}`;
   const interview = /^\/azure\/interviews\/([^/]+)$/.exec(route)?.[1];
   if (interview) return `interview:${interview}`;
-  if (route === '/azure/interviews' || route === '/azure') return 'interviews:list';
-  return null;
+  return FIXED_SEED_KEYS[route] ?? null;
+}
+
+/**
+ * A seed key that travels with another: a route handed the first is handed
+ * these too, when they exist. The Speaking page's list comes with the day it
+ * was built, so the browser's first render sorts talks into past and coming
+ * up exactly as the build did.
+ */
+const SEED_COMPANIONS = Object.freeze({
+  [SPEAKING_SNAPSHOT_KEY]: [SPEAKING_BUILT_ON_KEY],
+});
+
+/**
+ * The Speaking page's seed, read from the file the deploy writes before the
+ * build (`npm run build:data` writes `public/data/speakerevents.json`), or
+ * null when there is none to use.
+ *
+ * NO FILE IS NORMAL. A local build and a pull request's build have no data
+ * file; the page is then built in its loading state and reads the list in
+ * the browser. A file that is not JSON, or has no `items` list, is treated
+ * the same way and never stops the build.
+ *
+ * The seed is cut down from the document the page's own loader answers in
+ * the browser: only the rows the page shows on the day of the build
+ * (`shownRows`, the page's own rule), only the fields of each that the page
+ * reads, and the date the list was published. So the page renders the same
+ * from a seed as from a fetch, and neither a row it does not show (a
+ * proposal, an idea, a hidden row) nor a field it does not show (a
+ * description, the speaker's profile) is in the page's source, where the
+ * seed is also written for the browser to pick up. What is kept is part of
+ * the public snapshot the server already publishes to everyone. It is not
+ * written into the content manifest; `seedFor` takes it as its third
+ * argument.
+ *
+ * TODAY THE DEPLOY HAS NO SUCH FILE. The deploy's "Generate public data"
+ * step asks the public API for it and is turned away (HTTP 403, issue #175:
+ * the edge challenges a GitHub runner), so it writes nothing and the live
+ * page is built in its loading state. The seed starts working by itself the
+ * day that step succeeds.
+ *
+ * A page that arrives with a seed does not read the list again
+ * (`seededKeyRef` in src/hooks/usePublicData.js), so the built page shows
+ * the talks as of the last deploy.
+ *
+ * @param {string} dataDir the folder that holds `speakerevents.json`
+ * @param {Date} [now] the time of the build
+ * @returns {Record<string, unknown> | null}
+ */
+export function readSpeakingSeed(dataDir, now = new Date()) {
+  const file = join(dataDir, 'speakerevents.json');
+  if (!existsSync(file)) return null;
+  let doc;
+  try {
+    doc = JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    return null;
+  }
+  if (!doc || !Array.isArray(doc.items)) return null;
+  const builtOn = now.toISOString().slice(0, 10);
+  return {
+    [SPEAKING_SNAPSHOT_KEY]: {
+      items: shownRows(doc.items, builtOn),
+      ...(typeof doc.publishedAt === 'string' ? { publishedAt: doc.publishedAt } : {}),
+      ...(typeof doc.generatedAt === 'string' ? { generatedAt: doc.generatedAt } : {}),
+    },
+    [SPEAKING_BUILT_ON_KEY]: builtOn,
+  };
 }
 
 /**
@@ -140,15 +272,22 @@ export function seedKeyFor(route) {
  *
  * Only the entry for THIS route is handed over, not the whole manifest: a page
  * that reads a key it was not given should fall through to its normal fetch,
- * and passing everything would hide that.
+ * and passing everything would hide that. `fileSeeds` is data read from files
+ * other than the manifest, keyed the same way (see `readSpeakingSeed`).
  */
-export function seedFor(manifest, route) {
-  if (!manifest?.data) return null;
+export function seedFor(manifest, route, fileSeeds = null) {
   const key = seedKeyFor(route);
   if (!key) return null;
-  return Object.prototype.hasOwnProperty.call(manifest.data, key)
-    ? { [key]: manifest.data[key] }
-    : null;
+  // Seeds read from files beside the manifest (the Speaking page's) are
+  // looked up the same way; the manifest's entry wins if both have one.
+  const data = { ...fileSeeds, ...manifest?.data };
+  const has = (name) => Object.prototype.hasOwnProperty.call(data, name);
+  if (!has(key)) return null;
+  const seed = { [key]: data[key] };
+  for (const companion of SEED_COMPANIONS[key] || []) {
+    if (has(companion)) seed[companion] = data[companion];
+  }
+  return seed;
 }
 
 /**

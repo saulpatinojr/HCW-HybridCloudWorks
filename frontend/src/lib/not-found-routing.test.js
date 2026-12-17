@@ -47,6 +47,8 @@
  * pattern" on the configuration page above).
  */
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import config from '../../staticwebapp.config.json';
 import manifest from '../../data/content-manifest.json';
 import { routes } from '../../scripts/prerender-entry.jsx';
@@ -56,6 +58,8 @@ import { certifications as awsCertifications } from '@/data/aws/certifications';
 import { architecturesByProvider } from '@/data/architectures';
 import { labsPath, providersWithLabs } from '@/data/labs/catalogue';
 import { STATIC_SEARCH_ITEMS } from '@/data/searchIndex';
+import { VALID_PROVIDERS } from '@/context/ProviderContext';
+import { CODE_PAGE_PROVIDERS } from '@/lib/routeFactory';
 import * as landingZonePresets from '@/lib/landingZone/presets';
 
 const SHELL = '/app-shell.html';
@@ -226,6 +230,32 @@ describe('unknown addresses answer 404 (#1613)', () => {
       redirect: labsPath(provider),
       statusCode: 301,
     }));
+
+  /**
+   * The 301s that leave each page with one address. `/<provider>/rss` was a
+   * second address for the news page and `/<provider>/audio-architecture` for
+   * the podcast page, for every provider. `/<provider>/coder-corner` was a
+   * list of the same pieces the Code page shows, so it goes there for the
+   * four providers that have a Code page; one piece's own address under it
+   * is not redirected, because a rule here matches one exact address.
+   */
+  const oneAddressRedirects = () => [
+    ...VALID_PROVIDERS.map((provider) => ({
+      route: `/${provider}/rss`,
+      redirect: `/${provider}/news`,
+      statusCode: 301,
+    })),
+    ...VALID_PROVIDERS.map((provider) => ({
+      route: `/${provider}/audio-architecture`,
+      redirect: `/${provider}/audio`,
+      statusCode: 301,
+    })),
+    ...CODE_PAGE_PROVIDERS.map((provider) => ({
+      route: `/${provider}/coder-corner`,
+      redirect: `/${provider}/code`,
+      statusCode: 301,
+    })),
+  ];
 
   /**
    * The 301s from a design's old blog address to its own design address. A
@@ -403,10 +433,62 @@ describe('unknown addresses answer 404 (#1613)', () => {
     }
   });
 
-  it('has no redirect but those four kinds, each to a page the site builds', () => {
+  it('sends every provider’s rss and audio-architecture address to its news and podcast page with a 301', () => {
+    expect(VALID_PROVIDERS).toHaveLength(9);
+    for (const provider of VALID_PROVIDERS) {
+      expect(redirectRules()).toContainEqual({
+        route: `/${provider}/rss`,
+        redirect: `/${provider}/news`,
+        statusCode: 301,
+      });
+      expect(redirectRules()).toContainEqual({
+        route: `/${provider}/audio-architecture`,
+        redirect: `/${provider}/audio`,
+        statusCode: 301,
+      });
+    }
+  });
+
+  it('sends the old Coder Corner list to the Code page with a 301, for the providers that have one', () => {
+    // The list in routeFactory.ts and the pages App.jsx routes must be the
+    // same four, or a redirect would point at a page that is not there.
+    const app = readFileSync(join(process.cwd(), 'src', 'App.jsx'), 'utf8');
+    const block = /const CODE_PAGES = \{([^}]*)\}/.exec(app)?.[1] ?? '';
+    const routed = [...block.matchAll(/^\s*(\w+):/gm)].map((m) => m[1]);
+    expect(routed).toEqual([...CODE_PAGE_PROVIDERS]);
+    expect([...CODE_PAGE_PROVIDERS].sort()).toEqual(['ansible', 'docker', 'github', 'terraform']);
+
+    const coderCorner = redirectRules().filter((rule) => rule.route.endsWith('/coder-corner'));
+    expect(coderCorner).toEqual(
+      CODE_PAGE_PROVIDERS.map((provider) => ({
+        route: `/${provider}/coder-corner`,
+        redirect: `/${provider}/code`,
+        statusCode: 301,
+      }))
+    );
+    // A rule is one exact address, so one piece's own address is untouched.
+    expect(config.routes.some((rule) => rule.route.includes('/coder-corner/'))).toBe(false);
+  });
+
+  it('gives every redirect the permanent status, 301', () => {
+    for (const rule of redirectRules()) {
+      expect(rule.statusCode, rule.route).toBe(301);
+    }
+  });
+
+  it('never redirects to an address that is itself redirected', () => {
+    // Two hops are slower for a reader and search engines may stop following.
+    const redirected = new Set(redirectRules().map((rule) => rule.route));
+    for (const rule of redirectRules()) {
+      expect(redirected.has(rule.redirect), `${rule.route} -> ${rule.redirect}`).toBe(false);
+    }
+  });
+
+  it('has no redirect but those five kinds, each to a page the site builds', () => {
     expect(redirectRules()).toEqual([
       ...certRedirects(),
       ...labsRedirects(),
+      ...oneAddressRedirects(),
       ...designRedirects(),
       ...articleRedirects(),
     ]);

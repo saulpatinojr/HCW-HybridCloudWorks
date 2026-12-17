@@ -53,7 +53,11 @@ const ROUTE_MAP: Record<PageType, string> = {
   landing: '',
   blog: 'blog',
   audio: 'audio',
-  audioArchitecture: 'audio-architecture',
+  // The podcast page has one address, `/<provider>/audio`. It used to answer
+  // at `/<provider>/audio-architecture` as well; that older address is now a
+  // permanent redirect (staticwebapp.config.json, and App.jsx in the browser),
+  // and this name is kept only so its callers land on the one address.
+  audioArchitecture: 'audio',
   video: 'video',
   frameworks: 'frameworks',
   architectureDesigns: 'architecture-designs',
@@ -76,7 +80,10 @@ const ROUTE_MAP: Record<PageType, string> = {
   // Docker's two guides (#772, #773), here for the same reason as `sandboxes`.
   buildingImages: 'building-images',
   desktop: 'desktop',
-  rss: 'rss',
+  // The news page has one address, `/<provider>/news`. `/<provider>/rss` was
+  // a second address for the same page and is now a permanent redirect to it,
+  // the same way as `audioArchitecture` above.
+  rss: 'news',
   news: 'news',
   architectures: 'architectures',
   labs: 'labs',
@@ -88,13 +95,36 @@ const ROUTE_MAP: Record<PageType, string> = {
   interviews: 'interviews',
 };
 
+/**
+ * The two page names kept for older callers. Each shares its address with
+ * another name (`rss` with `news`, `audioArchitecture` with `audio`), so
+ * reading an address back never answers one of these.
+ */
+const OLDER_PAGE_NAMES: ReadonlySet<string> = new Set(['rss', 'audioArchitecture']);
+
 const ROUTE_REVERSE_MAP = Object.entries(ROUTE_MAP).reduce(
   (acc, [key, value]) => {
-    acc[value] = key as PageType;
+    if (!OLDER_PAGE_NAMES.has(key)) acc[value] = key as PageType;
     return acc;
   },
   {} as Record<string, PageType>
 );
+
+/**
+ * The providers that have a Code list page, `/<provider>/code`. It lists the
+ * same pieces the old `/<provider>/coder-corner` list did, so for these four
+ * that older list address redirects to it, and for every other provider the
+ * old list address answers the not-found page. One piece's own address,
+ * `/<provider>/coder-corner/<slug>`, still works for every provider.
+ * App.jsx's `CODE_PAGES` must name the same four; a test holds the two
+ * together (src/lib/not-found-routing.test.js).
+ */
+export const CODE_PAGE_PROVIDERS: readonly ProviderType[] = [
+  'github',
+  'terraform',
+  'ansible',
+  'docker',
+];
 
 /**
  * Validates that a provider is supported
@@ -200,6 +230,7 @@ export const routes = {
   landing: (provider: ProviderType) => getRoute(provider, 'landing'),
   blog: (provider: ProviderType) => getRoute(provider, 'blog'),
   audio: (provider: ProviderType) => getRoute(provider, 'audio'),
+  /** The podcast page, `/<provider>/audio`: the same address as `audio` above. */
   audioArchitecture: (provider: ProviderType) => getRoute(provider, 'audioArchitecture'),
   video: (provider: ProviderType) => getRoute(provider, 'video'),
   frameworks: (provider: ProviderType) => getRoute(provider, 'frameworks'),
@@ -213,12 +244,18 @@ export const routes = {
   tools: (provider: ProviderType) => getRoute(provider, 'tools'),
   modules: (provider: ProviderType) => getRoute(provider, 'modules'),
   code: (provider: ProviderType) => getRoute(provider, 'code'),
+  /**
+   * The start of one Coder Corner piece's address,
+   * `/<provider>/coder-corner/<slug>`. On its own it is no longer a page to
+   * link to: link the list as `routes.code(provider)` instead.
+   */
   coderCorner: (provider: ProviderType) => getRoute(provider, 'coderCorner'),
   workflows: (provider: ProviderType) => getRoute(provider, 'workflows'),
   focus: (provider: ProviderType) => getRoute(provider, 'focus'),
   sandboxes: (provider: ProviderType) => getRoute(provider, 'sandboxes'),
   buildingImages: (provider: ProviderType) => getRoute(provider, 'buildingImages'),
   desktop: (provider: ProviderType) => getRoute(provider, 'desktop'),
+  /** The news page, `/<provider>/news`. The name is older than the address. */
   rss: (provider: ProviderType) => getRoute(provider, 'rss'),
   /** The interview list. Only Azure routes it; App.jsx answers any other provider with the not-found page. */
   interviews: (provider: ProviderType) => getRoute(provider, 'interviews'),
@@ -246,6 +283,8 @@ export const staticRoutes = {
   // `/:provider/education` in App.jsx (#681).
   education: '/education',
   labs: '/education/labs',
+  // The Tools page: the list of every tool that works today.
+  tools: '/tools',
   comparison: '/tools/comparison',
   // AddOn panes (ADR 0035): one entry per row of data/addons/catalogue.js,
   // `/tools/<id>` with the id camel-cased; the catalogue test holds them to

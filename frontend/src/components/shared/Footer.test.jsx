@@ -27,8 +27,18 @@ describe('Footer', () => {
         <Footer />
       </MemoryRouter>
     );
-    for (const name of ['About', 'Contact', 'Privacy Policy', 'Terms', 'Admin']) {
+    for (const name of ['About', 'Speaking', 'Contact', 'Privacy Policy', 'Terms', 'Admin']) {
       expect(screen.getByRole('link', { name })).toBeInTheDocument();
     }
+  });
+
+  it('links Speaking to the talks page and Tools to the tools page', () => {
+    render(
+      <MemoryRouter>
+        <Footer />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('link', { name: 'Speaking' })).toHaveAttribute('href', '/speaking');
+    expect(screen.getByRole('link', { name: 'Tools' })).toHaveAttribute('href', '/tools');
   });
 });

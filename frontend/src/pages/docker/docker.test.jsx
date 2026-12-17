@@ -435,7 +435,13 @@ describe('the Docker blog (#776)', () => {
 
   it('says so plainly when nothing is published yet', async () => {
     renderPage(<DockerBlogPage />);
-    expect(await screen.findByText('No articles in this category yet.')).toBeInTheDocument();
+    expect(
+      await screen.findByText(/I have not published Docker articles here yet\./)
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Read the Azure articles/ })).toHaveAttribute(
+      'href',
+      '/azure/blog'
+    );
   });
 });
 
@@ -472,7 +478,9 @@ describe('the Docker code page (#776)', () => {
 
   it('says so plainly when nothing is published yet', async () => {
     renderPage(<DockerCodePage />);
-    expect(await screen.findByText('No guides published yet.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('I have not published Docker code tutorials here yet.')
+    ).toBeInTheDocument();
   });
 });
 

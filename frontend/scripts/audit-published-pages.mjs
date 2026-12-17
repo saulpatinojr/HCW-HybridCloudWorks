@@ -109,6 +109,8 @@ const EMPTY_COPY = [
   'Check back soon for updates.',
   'No published frameworks found for',
   's published yet.',
+  'I have not published',
+  'No code tutorials published yet.',
 ];
 
 /**

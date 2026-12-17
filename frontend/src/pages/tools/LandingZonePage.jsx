@@ -24,13 +24,13 @@ import { MultiCloudPreview } from './landingZone/MultiCloudPreview';
 import { PresetBanner } from './landingZone/PresetBanner';
 import { useLzState } from './landingZone/useLzState';
 
-const PAGE_TITLE = 'Landing Zone Builder';
+export const PAGE_TITLE = 'Landing Zone Builder';
 const CANONICAL_URL = 'https://hybridcloudworks.com/tools/landing-zone';
 const PATTERN_URL =
   'https://developer.hashicorp.com/validated-patterns/terraform/build-azure-lz-with-terraform';
 // "Based on", the wording HashiCorp's trademark policy allows for work derived
 // from its material (#1302); the page body links the pattern by its title.
-const DESCRIPTION =
+export const DESCRIPTION =
   'Assemble an Azure landing zone component by component, read what each part is for, watch the diagram redraw, and download the Terraform it becomes, based on HashiCorp’s validated pattern “Use Terraform to build an Azure landing zone” and the Azure Verified Modules it uses.';
 
 /** Where the teaches panel starts: the component every other one hangs from. */

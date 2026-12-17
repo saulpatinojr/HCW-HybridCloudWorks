@@ -62,7 +62,7 @@ const ROUTES = [
     `/${p}/frameworks`,
     `/${p}/code`,
     `/${p}/education`,
-    `/${p}/audio-architecture`,
+    `/${p}/audio`,
     `/${p}/news`,
   ]),
   // Providers with only some of the subpages above
@@ -82,6 +82,7 @@ const ROUTES = [
   '/github/code',
   '/github/tools',
   // Tools
+  '/tools',
   '/tools/migration',
   '/tools/comparison',
   '/tools/resources',

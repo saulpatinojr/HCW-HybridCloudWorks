@@ -98,25 +98,29 @@ const LEARNING = [
 ];
 
 function CoderCornerPanel() {
-  const { items, loading } = useCoderCornerData('github');
+  const { items, loading, error } = useCoderCornerData('github');
   const visible = items.slice(0, 3);
+  const nothingToShow = !loading && visible.length === 0;
 
   return (
     <div className="flex flex-col gap-3">
       {loading && visible.length === 0 && (
         <p className="text-sm text-slate-500 py-2">Loading community scripts…</p>
       )}
-      {!loading && visible.length === 0 && (
-        <p className="text-sm text-slate-500 py-2">
-          No Coder Corner entries published yet — check back soon.
+      {nothingToShow && error && (
+        <p className="text-sm text-slate-500 py-2" role="alert">
+          The code tutorials could not be loaded. Please try again shortly.
         </p>
+      )}
+      {nothingToShow && !error && (
+        <p className="text-sm text-slate-500 py-2">No code tutorials published yet.</p>
       )}
       {visible.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {visible.map((item) => (
             <Link
               key={item.id}
-              to={`/github/coder-corner/${item.slug}`}
+              to={`${routes.code('github')}/${item.slug}`}
               className="glass glass-hover rounded-xl p-4 flex flex-col gap-1"
             >
               <div className="flex justify-between items-center">
@@ -133,10 +137,10 @@ function CoderCornerPanel() {
         </div>
       )}
       <Link
-        to={routes.coderCorner('github')}
+        to={routes.code('github')}
         className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline w-fit"
       >
-        Visit Coder Corner
+        All code tutorials
         <span className="material-symbols-outlined text-xs" aria-hidden="true">
           arrow_forward
         </span>
@@ -182,8 +186,8 @@ export default function GitHubLandingPage() {
         },
         {
           eyebrow: 'COMMUNITY',
-          title: "Coder's Corner",
-          action: { label: 'All entries', to: routes.coderCorner('github') },
+          title: 'Code',
+          action: { label: 'All entries', to: routes.code('github') },
           content: <CoderCornerPanel />,
         },
         {

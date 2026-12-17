@@ -1,8 +1,11 @@
 /**
  * The About page's Speaking Engagements section (#842). Moved out of
- * AboutPage.jsx on 2026-10-04 unchanged; the widget is the page's own.
+ * AboutPage.jsx on 2026-10-04 unchanged; the widget is the page's own. The
+ * link under the heading goes to /speaking, the page that lists the talks in
+ * its own HTML and says how to invite the speaker.
  */
 import React from 'react';
+import { Link } from 'react-router';
 import CustomSessionizeWidget from '@/components/widgets/CustomSessionizeWidget';
 
 export default function SpeakingSection() {
@@ -19,6 +22,11 @@ export default function SpeakingSection() {
           </h3>
         </div>
       </div>
+      <p className="text-center">
+        <Link to="/speaking" className="text-primary underline underline-offset-2 hover:opacity-80">
+          All talks and how to invite me
+        </Link>
+      </p>
       <CustomSessionizeWidget />
     </section>
   );

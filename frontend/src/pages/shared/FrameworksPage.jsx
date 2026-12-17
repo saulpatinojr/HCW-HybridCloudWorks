@@ -8,6 +8,7 @@ import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
+import NoIndex from '@/components/shared/NoIndex';
 import { useFrameworkData } from '@/hooks/useFrameworkData';
 import { useFrameworkSelection } from './frameworks/useFrameworkSelection';
 import {
@@ -50,7 +51,7 @@ export default function FrameworksPage({ provider = 'aws' }) {
   const navigate = useNavigate();
   const providerKey = String(provider || '').toLowerCase();
   const providerLabel = PROVIDER_META[providerKey]?.label || providerKey.toUpperCase();
-  const { frameworks, loading } = useFrameworkData(providerKey);
+  const { frameworks, loading, error } = useFrameworkData(providerKey);
   const {
     activeFramework,
     setActiveFrameworkId,
@@ -60,6 +61,10 @@ export default function FrameworksPage({ provider = 'aws' }) {
     architectureRecommendation,
   } = useFrameworkSelection(frameworks);
   const none = frameworks.length === 0;
+  // Read, and nothing there. Not while loading (the page as built ahead of
+  // time is the loading state), and not after a failed read, when nobody
+  // knows whether there are frameworks.
+  const noneAtAll = !loading && !error && none;
 
   return (
     <>
@@ -70,6 +75,8 @@ export default function FrameworksPage({ provider = 'aws' }) {
           content={`${providerLabel} framework explorer: compare framework concepts, implementation guidance and architecture recommendations.`}
         />
       </Helmet>
+      {/* An empty list is not worth finding in a search. */}
+      {noneAtAll && <NoIndex />}
 
       <main className="flex-grow pt-28 pb-20 px-4 md:px-8 max-w-[1600px] mx-auto w-full space-y-8">
         <section className="flex flex-col gap-4">
@@ -101,10 +108,12 @@ export default function FrameworksPage({ provider = 'aws' }) {
 
         {loading && none && <NoticeCard>Loading frameworks...</NoticeCard>}
 
-        {!loading && none && (
-          <NoticeCard>
-            No frameworks are published for {providerLabel} yet. Check back soon.
-          </NoticeCard>
+        {noneAtAll && (
+          <NoticeCard>I have not published {providerLabel} frameworks here yet.</NoticeCard>
+        )}
+
+        {!loading && none && error && (
+          <NoticeCard>The frameworks could not be loaded. Please try again shortly.</NoticeCard>
         )}
 
         {activeFramework && (

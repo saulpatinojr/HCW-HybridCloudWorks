@@ -219,7 +219,9 @@ function PageHeader({ addon, children }) {
   return (
     <header className="flex flex-col gap-3">
       <p className="flex flex-wrap gap-x-1.5 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
-        <span>Tools</span>
+        <Link to={staticRoutes.tools} className="hover:underline">
+          Tools
+        </Link>
         <span aria-hidden="true">/</span>
         <span>{addon.title}</span>
       </p>

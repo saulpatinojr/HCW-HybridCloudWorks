@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
+import NoIndex from '@/components/shared/NoIndex';
 import { Link } from 'react-router';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -171,6 +172,9 @@ export default function ArchitectureSubmissionPage() {
           content="Reusable architecture patterns and templates for cloud design. Browse blueprints and submit your own."
         />
       </Helmet>
+      {/* The /templates pages are kept out of search results; the list is
+          NOT_IN_SITEMAP in scripts/prerender-routes.mjs. */}
+      <NoIndex />
 
       {/* PAGE HEADER */}
       <div className="mb-12">

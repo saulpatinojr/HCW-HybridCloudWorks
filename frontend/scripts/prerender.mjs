@@ -49,8 +49,9 @@ import { canonicalFor, injectIntoTemplate, judgeRender, splitHead } from './prer
 import {
   dedupeRoutes,
   outputPathFor,
+  readSpeakingSeed,
   seedFor,
-  sitemapRoutes,
+  sitemapEntries,
   staticSectionItems,
 } from './prerender-routes.mjs';
 
@@ -189,7 +190,7 @@ function readManifest(frontend) {
  * failures, the routes skipped as the 404 page, the routes written (in
  * order, for the sitemap), and the count and size of what was written.
  */
-async function renderRoutes({ render, targets, manifest, template, dist }) {
+async function renderRoutes({ render, targets, manifest, fileSeeds, template, dist }) {
   const result = { failures: [], skipped: [], publishedRoutes: [], written: 0, bytes: 0 };
 
   for (const route of targets) {
@@ -197,7 +198,7 @@ async function renderRoutes({ render, targets, manifest, template, dist }) {
     // and the browser, or hydration compares two different trees. Calling
     // seedFor() again at injection time would work today and rot the moment it
     // stops being pure.
-    const seed = seedFor(manifest, route);
+    const seed = seedFor(manifest, route, fileSeeds);
 
     let rendered;
     try {
@@ -243,13 +244,17 @@ async function renderRoutes({ render, targets, manifest, template, dist }) {
  * the 404 page is worse than omitting it. Section pages known to be empty are
  * rendered but not advertised — see sitemapRoutes. "Empty" needs both the
  * manifest's API counts and the blueprint lists the pages hold themselves,
- * which is what staticSectionItems reads.
+ * which is what staticSectionItems reads. Pages marked "do not index" are left
+ * out too, and the two legal pages in `public/` are added — see sitemapEntries.
  */
 async function writeSitemap({ frontend, dist, publishedRoutes, manifest }) {
   const staticItems = await staticSectionItems(join(frontend, 'src', 'pages'));
-  const sitemap = sitemapRoutes(publishedRoutes, manifest, staticItems);
+  const sitemap = sitemapEntries(publishedRoutes, manifest, staticItems);
   for (const route of sitemap.dropped) {
     console.log(`[prerender] sitemap: omitted ${route} — no published items for this section`);
+  }
+  for (const route of sitemap.hidden) {
+    console.log(`[prerender] sitemap: omitted ${route} — marked "do not index" (NOT_IN_SITEMAP)`);
   }
   const urls = sitemap.kept
     .map((route) => ['  <url>', `    <loc>${canonicalFor(route)}</loc>`, '  </url>'].join('\n'))
@@ -372,7 +377,16 @@ async function main() {
   writeFileSync(join(dist, 'app-shell.html'), template);
 
   const targets = dedupeRoutes(routes(manifest));
-  const result = await renderRoutes({ render, targets, manifest, template, dist });
+  // The Speaking page's talks, from the data file the deploy writes before
+  // this build. None in a local or pull-request build: the page is then
+  // built in its loading state.
+  const fileSeeds = readSpeakingSeed(join(frontend, 'public', 'data'));
+  console.log(
+    fileSeeds
+      ? '[prerender] speaking: talks seeded from public/data/speakerevents.json'
+      : '[prerender] speaking: no usable data file, the page is built in its loading state'
+  );
+  const result = await renderRoutes({ render, targets, manifest, fileSeeds, template, dist });
 
   await writeSitemap({ frontend, dist, publishedRoutes: result.publishedRoutes, manifest });
 

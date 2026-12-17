@@ -54,6 +54,116 @@
       "statusCode": 301
     },
     {
+      "route": "/azure/rss",
+      "redirect": "/azure/news",
+      "statusCode": 301
+    },
+    {
+      "route": "/aws/rss",
+      "redirect": "/aws/news",
+      "statusCode": 301
+    },
+    {
+      "route": "/gcp/rss",
+      "redirect": "/gcp/news",
+      "statusCode": 301
+    },
+    {
+      "route": "/github/rss",
+      "redirect": "/github/news",
+      "statusCode": 301
+    },
+    {
+      "route": "/terraform/rss",
+      "redirect": "/terraform/news",
+      "statusCode": 301
+    },
+    {
+      "route": "/finops/rss",
+      "redirect": "/finops/news",
+      "statusCode": 301
+    },
+    {
+      "route": "/vmware/rss",
+      "redirect": "/vmware/news",
+      "statusCode": 301
+    },
+    {
+      "route": "/ansible/rss",
+      "redirect": "/ansible/news",
+      "statusCode": 301
+    },
+    {
+      "route": "/docker/rss",
+      "redirect": "/docker/news",
+      "statusCode": 301
+    },
+    {
+      "route": "/azure/audio-architecture",
+      "redirect": "/azure/audio",
+      "statusCode": 301
+    },
+    {
+      "route": "/aws/audio-architecture",
+      "redirect": "/aws/audio",
+      "statusCode": 301
+    },
+    {
+      "route": "/gcp/audio-architecture",
+      "redirect": "/gcp/audio",
+      "statusCode": 301
+    },
+    {
+      "route": "/github/audio-architecture",
+      "redirect": "/github/audio",
+      "statusCode": 301
+    },
+    {
+      "route": "/terraform/audio-architecture",
+      "redirect": "/terraform/audio",
+      "statusCode": 301
+    },
+    {
+      "route": "/finops/audio-architecture",
+      "redirect": "/finops/audio",
+      "statusCode": 301
+    },
+    {
+      "route": "/vmware/audio-architecture",
+      "redirect": "/vmware/audio",
+      "statusCode": 301
+    },
+    {
+      "route": "/ansible/audio-architecture",
+      "redirect": "/ansible/audio",
+      "statusCode": 301
+    },
+    {
+      "route": "/docker/audio-architecture",
+      "redirect": "/docker/audio",
+      "statusCode": 301
+    },
+    {
+      "route": "/github/coder-corner",
+      "redirect": "/github/code",
+      "statusCode": 301
+    },
+    {
+      "route": "/terraform/coder-corner",
+      "redirect": "/terraform/code",
+      "statusCode": 301
+    },
+    {
+      "route": "/ansible/coder-corner",
+      "redirect": "/ansible/code",
+      "statusCode": 301
+    },
+    {
+      "route": "/docker/coder-corner",
+      "redirect": "/docker/code",
+      "statusCode": 301
+    },
+    {
       "route": "/azure/blog/enterprise-hub-and-spoke-zero-trust-edge",
       "redirect": "/azure/architecture-designs/network-2loi8bh7",
       "statusCode": 301

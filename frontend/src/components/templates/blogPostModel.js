@@ -2,17 +2,21 @@
 // a blog or content document is turned into the one shape the page renders.
 import { pickPublicImageUrl } from '@/lib/blogUtils';
 import { firstField } from '@/components/shared/firstField';
+import { CODE_PAGE_PROVIDERS } from '@/lib/routeFactory';
 
 // Back link per section; anything else goes back to the blog list.
 const BACK_LINKS = {
-  news: { path: 'rss', label: 'Back to News' },
+  news: { path: 'news', label: 'Back to News' },
   code: { path: 'code', label: 'Back to Code' },
-  'coder-corner': { path: 'coder-corner', label: 'Back to Coder Corner' },
 };
 const DEFAULT_BACK_LINK = { path: 'blog', label: 'Back to Blog' };
 
 export function backLinkFor(provider, section) {
-  const link = Object.hasOwn(BACK_LINKS, section) ? BACK_LINKS[section] : DEFAULT_BACK_LINK;
+  // A Coder Corner piece has no list page of its own any more. Its list is
+  // the Code page, for a provider that has one; otherwise the blog list.
+  const listed =
+    section === 'coder-corner' && CODE_PAGE_PROVIDERS.includes(provider) ? 'code' : section;
+  const link = Object.hasOwn(BACK_LINKS, listed) ? BACK_LINKS[listed] : DEFAULT_BACK_LINK;
   return { backPath: `/${provider}/${link.path}`, backLabel: link.label };
 }
 

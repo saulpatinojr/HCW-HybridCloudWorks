@@ -28,18 +28,21 @@ import { addonPanePath, addons } from '@/data/addons/catalogue';
  * Sections that exist under every provider, as declared by App.jsx's
  * `/:provider` route block. A provider that has no content for one renders the
  * Coming Soon page, which is a real page and is pre-rendered as such.
+ *
+ * One address per page: `rss`, `audio-architecture` and `coder-corner` are not
+ * here. The first two were second addresses for the `news` and `audio` pages,
+ * and the Coder Corner list showed the same pieces as `code`. Each is now a
+ * permanent redirect (staticwebapp.config.json), so no page is built for it
+ * and none is listed in the sitemap.
  */
 const PROVIDER_SECTIONS = [
   'blog',
   'architecture-designs',
   'frameworks',
   'code',
-  'coder-corner',
   'education',
-  'audio-architecture',
   'audio',
   'news',
-  'rss',
 ];
 
 /**
@@ -76,14 +79,18 @@ const PROVIDER_SECTIONS = [
  * that stops the list going stale again: a hand-maintained list is exactly how
  * a route quietly stops being pre-rendered, and this file already says so.
  *
- * `/templates/*` are submission forms — real public pages with real content,
- * and indexable whether or not anyone wants them to be.
+ * `/templates/*` are submission pages: real public pages, built here so a
+ * visitor who opens one gets a real page, but marked "do not index" and
+ * left out of the sitemap (NOT_IN_SITEMAP in prerender-routes.mjs).
  */
 const STANDALONE_ROUTES = [
   // The cross-provider Learn index and the browser labs page (#681). Not
   // `/:provider/education`, so the derivation below never produces them.
   '/education',
   '/education/labs',
+  // The talks page. Its list is seeded from the deploy's data file when
+  // there is one (prerender-routes.mjs, `readSpeakingSeed`).
+  '/speaking',
   '/finops/tools',
   '/finops/focus',
   '/finops/architectures',
@@ -96,6 +103,7 @@ const STANDALONE_ROUTES = [
   '/github/workflows',
   '/github/tools',
   '/ansible/tools',
+  '/tools',
   '/tools/comparison',
   '/tools/resources',
   '/tools/decisions',

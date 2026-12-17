@@ -11,7 +11,9 @@ import NumberedSection from '@/components/shared/NumberedSection';
 import StatBlock from '@/components/shared/StatBlock';
 import ProviderLogo from '@/components/shared/ProviderLogo';
 import ProviderStrip from '@/components/home/ProviderStrip';
+import BuiltByBand from '@/components/home/BuiltByBand';
 import WorkbenchShowcase from '@/components/home/WorkbenchShowcase';
+import ToolsStrip from '@/components/home/ToolsStrip';
 import LatestArticles from '@/components/home/LatestArticles';
 import {
   BLUEPRINT_COUNT,
@@ -318,7 +320,7 @@ export default function HomePage() {
   return (
     <main className="relative z-10 max-w-[1400px] mx-auto w-full px-4 md:px-8 py-8 flex flex-col gap-16 bg-background text-foreground">
       <Helmet>
-        <title>HybridCloudWorks | Multi-Cloud Architecture Command Center</title>
+        <title>Hybrid Cloud Works | Multi-Cloud Architecture Command Center</title>
       </Helmet>
 
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -338,7 +340,7 @@ export default function HomePage() {
             <span className="display-accent">engineered to ship.</span>
           </h1>
           <p className="text-base sm:text-lg text-slate-700 dark:text-(--subtitle-gray) max-w-xl leading-relaxed">
-            HybridCloudWorks is a centralized platform for designing, documenting, and
+            Hybrid Cloud Works is a centralized platform for designing, documenting, and
             operationalizing multi-cloud architectures, frameworks, and implementation patterns
             across AWS, Azure, GCP, and FinOps — curated reference designs, deployment blueprints,
             compliance checklists, and automation tools for cloud architects and engineers.
@@ -400,7 +402,7 @@ export default function HomePage() {
             <div className="w-full h-full bg-slate-800 rounded-xl flex items-center justify-center">
               <img
                 src="/icons/hcw-logo.png"
-                alt="HybridCloudWorks logo"
+                alt="Hybrid Cloud Works logo"
                 width="320"
                 height="320"
                 fetchPriority="high"
@@ -429,8 +431,12 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Who is behind the site, with the ways to the About and Speaking pages */}
+      <BuiltByBand />
+
       {/* Flagship Interactive Workbench Showcase (Audit P1-2) */}
       <WorkbenchShowcase />
+      <ToolsStrip />
 
       {/* Provider strip: two rows of hubs, and a frame that says what each one is */}
       <ProviderStrip />

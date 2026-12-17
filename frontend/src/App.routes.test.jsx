@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -284,9 +284,7 @@ describe('public route contract', () => {
     ['/docker/code', 'Docker Code Patterns'],
     ['/docker/education', 'Docker Learning'],
     ['/docker/news', 'Docker News'],
-    ['/docker/rss', 'Docker News'],
     ['/docker/audio', 'Docker Podcast'],
-    ['/docker/audio-architecture', 'Docker Podcast'],
     ['/docker/sandboxes', 'Run an agent in a sandbox'],
     ['/docker/building-images', 'Building images'],
     ['/docker/desktop', 'The Docker Desktop app'],
@@ -294,6 +292,59 @@ describe('public route contract', () => {
   ])('renders the Docker route %s', async (pathname, heading) => {
     await expectRouteHeading(pathname, heading);
   });
+
+  // The Tools page is its own address, not a provider called "tools".
+  it('renders the Tools page at /tools', async () => {
+    await expectRouteHeading('/tools', 'Tools');
+  });
+
+  // One address per page. Each older address below sends the reader on to
+  // the page that is kept, and the address bar ends up showing the kept one.
+  it.each([
+    ['/docker/rss', '/docker/news', 'Docker News'],
+    ['/docker/audio-architecture', '/docker/audio', 'Docker Podcast'],
+    ['/docker/coder-corner', '/docker/code', 'Docker Code Patterns'],
+    ['/github/coder-corner', '/github/code', /GitHub Code/i],
+    ['/terraform/coder-corner', '/terraform/code', /Terraform Code/i],
+  ])('sends the older address %s on to %s', async (older, kept, heading) => {
+    await expectRouteHeading(older, heading);
+    expect(window.location.pathname).toBe(kept);
+  });
+
+  it.each(VALID_PROVIDERS)(
+    'sends /%s/rss and /%s/audio-architecture on to the news and podcast pages',
+    async (provider) => {
+      renderRoute(`/${provider}/rss`);
+      await waitFor(() => expect(window.location.pathname).toBe(`/${provider}/news`));
+      cleanup();
+      renderRoute(`/${provider}/audio-architecture`);
+      await waitFor(() => expect(window.location.pathname).toBe(`/${provider}/audio`));
+    }
+  );
+
+  // The old Coder Corner list is not a page for a provider with no Code page.
+  it.each(['azure', 'aws', 'gcp', 'finops', 'vmware'])(
+    'answers /%s/coder-corner with the 404 page',
+    async (provider) => {
+      renderRoute(`/${provider}/coder-corner`);
+
+      expect(
+        await screen.findByRole('heading', { name: /this page does not exist/i }, { timeout: 5000 })
+      ).toBeInTheDocument();
+    }
+  );
+
+  // One piece's own address still opens for every provider, because published
+  // pieces carry it.
+  it.each(VALID_PROVIDERS)(
+    'still serves one Coder Corner piece at /%s/coder-corner/<slug>',
+    async (provider) => {
+      await expectRouteHeading(
+        `/${provider}/coder-corner/a-piece`,
+        `${provider} coder-corner detail`
+      );
+    }
+  );
 
   it.each([
     ['/docker/blog/multi-stage-builds', 'docker blog detail'],
