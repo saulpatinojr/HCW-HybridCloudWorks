@@ -117,6 +117,10 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # libc6, libc-bin, libc-dev-bin, libc6-dev and libc-gconv-modules-extra
 # (CVE-2026-136270, fixed in 2.43-2ubuntu2.8; the base has 2.43-2ubuntu2.4).
 # The five libc names come from one source package and must move together.
+# Unlike the first eight, these six are checked after the upgrade: the build
+# fails if docker-ce-cli is older than 5:29.10.2 or a libc package older than
+# 2.43-2ubuntu2.8, so a stale package index cannot leave the old builds in
+# place without a word. Remove a check with its name.
 # Remove a name once the pinned base carries the fixed version; the weekly
 # scan says when.
 # The loop before it fails the build if a name is not installed (dpkg status
@@ -156,6 +160,12 @@ RUN set -eu; . /tmp/versions.env; . /etc/os-release; \
       apt docker-buildx-plugin docker-ce-cli docker-compose-plugin libapt-pkg7.0 libbrotli1 \
       libc-bin libc-dev-bin libc-gconv-modules-extra libc6 libc6-dev \
       linux-libc-dev openjdk-25-jdk-headless openjdk-25-jre-headless; \
+    dpkg --compare-versions "$(dpkg-query -W -f='${Version}' docker-ce-cli)" ge '5:29.10.2' \
+      || { echo "docker-ce-cli is still older than Docker's fixed 5:29.10.2; is download.docker.com reachable?" >&2; exit 1; }; \
+    for pkg in libc-bin libc-dev-bin libc-gconv-modules-extra libc6 libc6-dev; do \
+      dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "${pkg}")" ge '2.43-2ubuntu2.8' \
+        || { echo "${pkg} is still older than Ubuntu's fix (2.43-2ubuntu2.8); is resolute-security reachable?" >&2; exit 1; }; \
+    done; \
     mkdir -p /tmp/az-wheels; \
     printf '%s\n' "${AZURE_CLI_PYTHON_OVERRIDES-}" | sed '/^[[:space:]]*$/d' > /tmp/az-wheels/requirements.txt; \
     while read -r spec _; do \

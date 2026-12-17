@@ -166,6 +166,19 @@ describe('the sandbox template around the block', () => {
     expect(at('rm -rf /var/lib/apt/lists/* /tmp/terraform.zip')).toBeGreaterThan(run);
   });
 
+  // --only-upgrade exits 0 when the index offers nothing newer, so the fixes
+  // added for #2196 are checked after it: a stale index fails the build.
+  it("fails the build when docker-ce-cli or libc is still older than its maker's fix (#2196)", () => {
+    const run = at('apt-get install -y --no-install-recommends --only-upgrade');
+    const docker = at(`dpkg --compare-versions "$(dpkg-query -W -f='\${Version}' docker-ce-cli)" ge '5:29.10.2'`);
+    expect(docker).toBeGreaterThan(run);
+    const libc = SANDBOX_DOCKERFILE.match(/for pkg in (libc[^;]+); do \\\n\s+dpkg --compare-versions "\$\(dpkg-query -W -f='\$\{Version\}' "\$\{pkg\}"\)" ge '2\.43-2ubuntu2\.8'/);
+    expect(libc).not.toBeNull();
+    expect(libc[1].trim().split(/\s+/).sort()).toEqual(['libc-bin', 'libc-dev-bin', 'libc-gconv-modules-extra', 'libc6', 'libc6-dev']);
+    expect(at(libc[0])).toBeGreaterThan(run);
+    expect(at(libc[0])).toBeLessThan(at('mkdir -p /tmp/az-wheels;'));
+  });
+
   it('builds with the block empty or removed', () => {
     expect(SANDBOX_DOCKERFILE).toContain('"${AZURE_CLI_PYTHON_OVERRIDES-}"');
     expect(SANDBOX_DOCKERFILE).toContain('if [ -s /tmp/az-wheels/requirements.txt ]; then');

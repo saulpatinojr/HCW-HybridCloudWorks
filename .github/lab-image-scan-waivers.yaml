@@ -11,7 +11,9 @@
 # move waits on 1.38 schemas the source in lab-image/README.md has not published), the docker CLI in the
 # sandbox template (Docker's apt source has a newer docker-ce-cli), and the Debian and Ubuntu
 # packages whose fixed builds are already published (login.defs and passwd in the lab images,
-# libc in the sandbox template).
+# libc in the sandbox template). The last three are fixed by the build since #2221, which adds
+# them to the --only-upgrade lines of lab-image/Dockerfile and the sandbox template's
+# Dockerfile; they leave the scan once the images are rebuilt.
 # Renew by rerunning scripts/lab/scan-waivers.mjs on fresh scans and reading the diff: docs/runbooks/labs-host.md,
 # "Image findings that wait on their maker".
 vulnerabilities:
