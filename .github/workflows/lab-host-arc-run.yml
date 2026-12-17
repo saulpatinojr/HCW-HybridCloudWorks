@@ -7,7 +7,8 @@ name: Lab host - run a fixed command through Azure Arc
 # the one workstation:
 #
 #   status        read-only: memory, disk, uptime, containers, failed units,
-#                 the last completed bootstrap run (lab-host/arc-run/status.sh)
+#                 the last completed bootstrap run, and the image and digest
+#                 each add-on container runs (lab-host/arc-run/status.sh)
 #   memory-check  the five-run sandbox memory check (lab-host/arc-run/memory-check.sh)
 #   bootstrap     a full bootstrap.sh run to the current main commit, about six
 #                 minutes (lab-host/arc-run/bootstrap.sh)

@@ -185,6 +185,52 @@ describe('the scripts it runs on the host', () => {
     expect(status).not.toMatch(/\b(rm|mv|cp|tee|install|systemctl (start|stop|restart|enable|disable)|apt|docker (run|rm|stop|kill))\b/);
   });
 
+  // The add-on images block, run under sh against a stand-in docker: it lists
+  // running and stopped add-ons with their image, says when there are none,
+  // and says when docker cannot be asked, so neither is read as the other.
+  describe('status lists each add-on container with its state and image', () => {
+    const block = () => {
+      const status = read('status.sh');
+      const from = status.indexOf('echo "== add-on images"');
+      const to = status.indexOf('# end of the add-on images block');
+      expect(from, 'the add-on images block is missing').toBeGreaterThan(-1);
+      expect(to).toBeGreaterThan(from);
+      return status.slice(from, to);
+    };
+    const runWith = (docker) => {
+      const dir = mkdtempSync(join(tmpdir(), 'arc-status-'));
+      try {
+        // Only the stand-in is on PATH: a runner has a real docker in /usr/bin.
+        if (docker !== null) writeFileSync(join(dir, 'docker'), `#!/bin/sh\n${docker}\n`, { mode: 0o755 });
+        return spawnSync('/bin/sh', ['-c', block()], { encoding: 'utf8', env: { PATH: dir } });
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    };
+    const IMG = 'docker.io/hybridcloudworks/img-mo-lab-addon@sha256:' + 'a'.repeat(64);
+
+    it('asks docker for every add-on, stopped ones included, and prints each one\'s state and pinned image', () => {
+      const r = runWith([
+        'case "$1" in',
+        '  ps) [ "$2" = "-a" ] && [ "$4" = "name=hcw-addon-" ] && printf \'hcw-addon-migration\\nhcw-addon-cloud-crawler\\n\' ;;',
+        `  inspect) [ "$3" = "{{.State.Status}}	{{.Config.Image}}" ] || exit 1; if [ "$4" = hcw-addon-migration ]; then printf 'running\\t%s\\n' '${IMG}'; else printf 'exited\\t%s\\n' '${IMG}'; fi ;;`,
+        'esac',
+      ].join('\n'));
+      expect(r.status, r.stderr).toBe(0);
+      expect(r.stdout).toBe(`== add-on images\nhcw-addon-migration\trunning\t${IMG}\nhcw-addon-cloud-crawler\texited\t${IMG}\n(end of list)\n`);
+    });
+
+    it('says when there are no add-on containers', () => {
+      const r = runWith('exit 0');
+      expect(r.stdout).toBe('== add-on images\nno add-on containers\n(end of list)\n');
+    });
+
+    it('says when docker cannot be asked, rather than looking like no add-ons', () => {
+      expect(runWith('exit 1').stdout).toBe('== add-on images\ndocker did not answer\n(end of list)\n');
+      expect(runWith(null).stdout).toBe('== add-on images\ndocker did not answer\n(end of list)\n');
+    });
+  });
+
   it('bootstrap keeps the full log on the host, root-only, and prints only the recap and failed task names', () => {
     const bootstrap = read('bootstrap.sh');
     // The strict umask is the log file's alone (#1706): the bootstrap itself
