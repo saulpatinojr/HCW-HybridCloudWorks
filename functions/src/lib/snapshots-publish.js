@@ -17,11 +17,8 @@ const json = (status, body) => ({
 });
 
 import { errorResponse } from './http/error-response.js';
-import {
-  isPublicSession,
-  isPublicTalk,
-  sessionStatus,
-} from './admin-identity/speaker-event-statuses.js';
+import { isPublicTalk } from './admin-identity/speaker-event-statuses.js';
+import { sanitizeSessions, withheldASession } from './snapshots-speaker-sessions.js';
 import { legacyBadgePath } from './legacy-badge-url.js';
 import { repointLegacyBadges } from './snapshot-badges.js';
 
@@ -201,46 +198,6 @@ export function sanitizeSpeakerEvent(doc) {
  */
 export function heldBackByStatus(doc) {
   return getFirst(doc, ['display', 'Display']) === true && !isPublicTalk({ status: getFirst(doc, ['status']) });
-}
-
-/**
- * True when at least one session of the talk that has a title is kept out
- * of the public list by its own status (idea, proposed or declined).
- *
- * The talk is then published without its own slides link. The public page
- * shows that link only as a stand-in when a talk lists no sessions, and it
- * may be the slides of the very session being withheld. Once that session
- * is gone from the list, a reader can no longer tell one was held back, so
- * the link has to go with it.
- */
-function withheldASession(sessions) {
-  return (
-    Array.isArray(sessions) &&
-    sessions.some((s) => s && typeof s === 'object' && s.title && !isPublicSession(s))
-  );
-}
-
-function sanitizeSessions(value) {
-  if (!Array.isArray(value)) return undefined;
-  const out = value
-    .filter((s) => s && typeof s === 'object')
-    // A session marked idea, proposed or declined is not published at all:
-    // this snapshot is read by anyone, so leaving only its status out would
-    // still hand out its title, abstract and links.
-    .filter(isPublicSession)
-    .map((s) =>
-      compactObject({
-        title: s.title,
-        abstract: s.abstract,
-        slidesUrl: s.slidesUrl,
-        videoUrl: s.videoUrl,
-        // A published session's own status (accepted or delivered), when it
-        // has one; a session without one is published without the field.
-        status: sessionStatus(s.status),
-      })
-    )
-    .filter((s) => s.title);
-  return out.length ? out : undefined;
 }
 
 /**
