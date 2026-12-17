@@ -228,15 +228,17 @@ const SEED_COMPANIONS = Object.freeze({
  * proposal, an idea, a hidden row) nor a field it does not show (a
  * description, the speaker's profile) is in the page's source, where the
  * seed is also written for the browser to pick up. What is kept is part of
- * the public snapshot the server already publishes to everyone. It is not
- * written into the content manifest; `seedFor` takes it as its third
- * argument.
+ * the public snapshot the server already publishes to everyone.
  *
- * TODAY THE DEPLOY HAS NO SUCH FILE. The deploy's "Generate public data"
- * step asks the public API for it and is turned away (HTTP 403, issue #175:
- * the edge challenges a GitHub runner), so it writes nothing and the live
- * page is built in its loading state. The seed starts working by itself the
- * day that step succeeds.
+ * TWO PLACES THE LIST CAN COME FROM. The data file is used when it is
+ * there. The deploy has none today: its "Generate public data" step asks
+ * the public API and is turned away (HTTP 403, issue #175: the edge
+ * challenges a GitHub runner). So the list also travels in the content
+ * manifest, written by the workflow that can reach the app
+ * (scripts/lib/content-manifest-speaking.mjs), and that copy is used when
+ * there is no file. Either way the list goes through `shownRows` here, with
+ * the day of the build, and is handed to `seedFor` as its third argument,
+ * where it wins over the manifest's own unfiltered entry.
  *
  * A page that arrives with a seed does not read the list again
  * (`seededKeyRef` in src/hooks/usePublicData.js), so the built page shows
@@ -244,17 +246,23 @@ const SEED_COMPANIONS = Object.freeze({
  *
  * @param {string} dataDir the folder that holds `speakerevents.json`
  * @param {Date} [now] the time of the build
+ * @param {object|null} [manifest] the content manifest, used when there is no file
  * @returns {Record<string, unknown> | null}
  */
-export function readSpeakingSeed(dataDir, now = new Date()) {
+/** The data file's content, or null when it is missing or is not a list of talks. */
+function speakingFile(dataDir) {
   const file = join(dataDir, 'speakerevents.json');
   if (!existsSync(file)) return null;
-  let doc;
   try {
-    doc = JSON.parse(readFileSync(file, 'utf8'));
+    const doc = JSON.parse(readFileSync(file, 'utf8'));
+    return doc && Array.isArray(doc.items) ? doc : null;
   } catch {
     return null;
   }
+}
+
+export function readSpeakingSeed(dataDir, now = new Date(), manifest = null) {
+  const doc = speakingFile(dataDir) ?? manifest?.data?.[SPEAKING_SNAPSHOT_KEY];
   if (!doc || !Array.isArray(doc.items)) return null;
   const builtOn = now.toISOString().slice(0, 10);
   return {
@@ -278,9 +286,11 @@ export function readSpeakingSeed(dataDir, now = new Date()) {
 export function seedFor(manifest, route, fileSeeds = null) {
   const key = seedKeyFor(route);
   if (!key) return null;
-  // Seeds read from files beside the manifest (the Speaking page's) are
-  // looked up the same way; the manifest's entry wins if both have one.
-  const data = { ...fileSeeds, ...manifest?.data };
+  // Seeds prepared by the build itself (the Speaking page's, which
+  // `readSpeakingSeed` has already cut down to what the page shows today)
+  // are looked up the same way, and win over the manifest's own entry for
+  // the same key: the manifest's copy has not been through that filter.
+  const data = { ...manifest?.data, ...fileSeeds };
   const has = (name) => Object.prototype.hasOwnProperty.call(data, name);
   if (!has(key)) return null;
   const seed = { [key]: data[key] };

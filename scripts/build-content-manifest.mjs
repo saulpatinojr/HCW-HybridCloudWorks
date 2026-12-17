@@ -38,6 +38,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ARTICLE_SLUG, providerOf, slugOf, STRICT_SLUG } from './lib/content-manifest-items.mjs';
 import { fetchPublished } from './lib/content-manifest-fetch.mjs';
+import { fetchSpeakingSnapshot, SPEAKING_KEY, speakingSeed } from './lib/content-manifest-speaking.mjs';
 import { addDesigns, isDesignItem } from './lib/content-manifest-designs.mjs';
 import { describeSectionCounts, sectionCounts, serverSections } from './lib/content-manifest-sections.mjs';
 // The field lists, imported from functions/ rather than copied, so the
@@ -184,8 +185,16 @@ const ARTICLE_SKIPS = [
  * @param {object[]} interviews the published interviews
  * @param {object[]|null} designs the published designs; null when the
  *   deployed route predates them and still sends them among `items`
+ * @param {object|null} speaking the published list of talks, or null when it
+ *   could not be read; the manifest then carries no talks
  */
-export function buildManifest(items, sectionsFromRoute = null, interviews = [], designs = null) {
+export function buildManifest(
+  items,
+  sectionsFromRoute = null,
+  interviews = [],
+  designs = null,
+  speaking = null
+) {
   const routes = [];
   const data = {};
   const skipped = [];
@@ -215,6 +224,11 @@ export function buildManifest(items, sectionsFromRoute = null, interviews = [], 
   addInterviews(Array.isArray(interviews) ? interviews : [], { routes, data, skipped });
   if (Array.isArray(designs)) addDesigns(designs, { routes, data, skipped });
 
+  // The Speaking page's talks (lib/content-manifest-speaking.mjs). No route
+  // is added: `/speaking` is a fixed page, built with or without them.
+  const talks = speakingSeed(speaking);
+  if (talks) data[SPEAKING_KEY] = talks;
+
   return { generatedAt: null, routes, data, skipped, sections };
 }
 
@@ -225,7 +239,11 @@ export async function main() {
   // exact-match test for that reason.
   const { items: resources, sections, interviews, designs } = await fetchPublished();
 
-  const manifest = buildManifest(resources, sections, interviews, designs);
+  // The talks come from the same origin in the same window. A list that
+  // cannot be read is logged and left out; it never stops the articles.
+  const speaking = await fetchSpeakingSnapshot(process.env.FUNCTION_ORIGIN);
+
+  const manifest = buildManifest(resources, sections, interviews, designs, speaking);
   manifest.generatedAt = new Date().toISOString();
 
   mkdirSync(dirname(OUT_PATH), { recursive: true });

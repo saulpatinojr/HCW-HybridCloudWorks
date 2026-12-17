@@ -30,6 +30,11 @@ import {
   ARTICLE_SLUG,
   STRICT_SLUG,
 } from './build-content-manifest.mjs';
+import {
+  fetchSpeakingSnapshot,
+  SPEAKING_KEY,
+  speakingSeed,
+} from './lib/content-manifest-speaking.mjs';
 import { articleSlugFor } from '../functions/src/lib/cms/article-topics.js';
 
 // `dirname(fileURLToPath(...))` rather than `new URL('..', import.meta.url)`:
@@ -600,5 +605,94 @@ describe('article addresses after the move to <topic>-<id> (#1628)', () => {
     );
     expect(slugs.filter((slug) => !STRICT_SLUG.test(slug))).toEqual([]);
     expect(new Set(slugs).size).toBe(slugs.length);
+  });
+});
+
+describe('the Speaking page talks on the manifest', () => {
+  const given = {
+    id: 'a',
+    name: 'Example Conf 2026',
+    date: '2026-03-12',
+    display: true,
+    status: 'delivered',
+    description: 'not written',
+    createdBy: 'not written either',
+    sessions: [
+      { title: 'A session', abstract: 'not written', slidesUrl: 'https://example.com/s' },
+      { title: 'A declined session', status: 'declined' },
+      { title: 'An accepted session', status: 'accepted' },
+    ],
+  };
+  const noStatus = { id: 'n', name: 'Example Meetup', date: '2026-02-01', display: true };
+  const snapshot = {
+    generatedAt: '2026-06-01T10:00:00.000Z',
+    count: 9,
+    meta: { speakerProfile: { bio: 'not written' } },
+    items: [
+      given,
+      noStatus,
+      { id: 'p', name: 'Proposed Only Conf', date: '2026-10-01', display: true, status: 'proposed' },
+      { id: 'i', name: 'Idea Only Conf', date: '2026-10-02', display: true, status: 'idea' },
+      { id: 'd', name: 'Declined Conf', date: '2026-01-02', display: true, status: 'declined' },
+      { id: 'h', name: 'Hidden Conf', date: '2026-01-03', display: false, status: 'delivered' },
+      { id: 'u', name: 'Undated Conf', display: true, status: 'delivered' },
+      { id: 'x', sessionizeId: 7, display: false },
+      null,
+      'not a row',
+    ],
+  };
+
+  it('keeps only rows a visitor may see, and only the fields the page reads', () => {
+    const seed = speakingSeed(snapshot);
+    expect(seed.items.map((item) => item.id)).toEqual(['a', 'n']);
+    expect(seed.publishedAt).toBe('2026-06-01T10:00:00.000Z');
+    expect(Object.keys(seed).sort()).toEqual(['items', 'publishedAt']);
+    const text = JSON.stringify(seed);
+    for (const kept of ['Proposed Only', 'Idea Only', 'Declined', 'Hidden', 'Undated', 'not written']) {
+      expect(text, kept).not.toContain(kept);
+    }
+    expect(seed.items[0].sessions).toEqual([
+      { title: 'A session', slidesUrl: 'https://example.com/s' },
+      { title: 'An accepted session', status: 'accepted' },
+    ]);
+    expect(seed.items[1]).toEqual(noStatus);
+  });
+
+  it.each([null, undefined, 'text', [], {}, { items: 'none' }])(
+    'gives no entry for a snapshot that is not usable (%j)',
+    (value) => {
+      expect(speakingSeed(value)).toBeNull();
+    }
+  );
+
+  it('writes the entry under the key the page reads, adds no route, and leaves it out when there is none', () => {
+    const withTalks = buildManifest([], null, [], null, snapshot);
+    expect(withTalks.data[SPEAKING_KEY].items).toHaveLength(2);
+    expect(withTalks.routes).toEqual([]);
+    expect(SPEAKING_KEY).toBe('speaking:snapshot');
+    expect(Object.keys(buildManifest([], null, [], null, null).data)).toEqual([]);
+    expect(Object.keys(buildManifest([]).data)).toEqual([]);
+  });
+
+  it('reads the list from the app, and answers null without throwing when it cannot', async () => {
+    const lines = [];
+    const log = (line) => lines.push(line);
+    const ok = async (url) => ({
+      ok: true,
+      json: async () => ({ success: true, snapshot: { items: [], url } }),
+    });
+    const read = await fetchSpeakingSnapshot('https://origin.example/', { fetchImpl: ok, log });
+    expect(read.url).toBe('https://origin.example/api/public/snapshots/speakerevents');
+
+    const refused = async () => ({ ok: false, status: 404 });
+    expect(await fetchSpeakingSnapshot('https://origin.example', { fetchImpl: refused, log })).toBeNull();
+    const broken = async () => {
+      throw new Error('offline');
+    };
+    expect(await fetchSpeakingSnapshot('https://origin.example', { fetchImpl: broken, log })).toBeNull();
+    const empty = async () => ({ ok: true, json: async () => ({ success: true }) });
+    expect(await fetchSpeakingSnapshot('https://origin.example', { fetchImpl: empty, log })).toBeNull();
+    expect(lines).toHaveLength(2);
+    expect(lines.join(' ')).not.toContain('offline');
   });
 });

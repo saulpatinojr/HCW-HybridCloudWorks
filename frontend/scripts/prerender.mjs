@@ -377,14 +377,14 @@ async function main() {
   writeFileSync(join(dist, 'app-shell.html'), template);
 
   const targets = dedupeRoutes(routes(manifest));
-  // The Speaking page's talks, from the data file the deploy writes before
-  // this build. None in a local or pull-request build: the page is then
+  // The Speaking page's talks: from the data file when the deploy wrote
+  // one, otherwise from the content manifest. With neither, the page is
   // built in its loading state.
-  const fileSeeds = readSpeakingSeed(join(frontend, 'public', 'data'));
+  const fileSeeds = readSpeakingSeed(join(frontend, 'public', 'data'), new Date(), manifest);
   console.log(
     fileSeeds
-      ? '[prerender] speaking: talks seeded from public/data/speakerevents.json'
-      : '[prerender] speaking: no usable data file, the page is built in its loading state'
+      ? '[prerender] speaking: talks seeded into the page'
+      : '[prerender] speaking: no list of talks to seed, the page is built in its loading state'
   );
   const result = await renderRoutes({ render, targets, manifest, fileSeeds, template, dist });
 

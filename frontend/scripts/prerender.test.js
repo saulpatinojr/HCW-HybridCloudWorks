@@ -955,6 +955,29 @@ describe('the Speaking page seed: the talks, from the data file the deploy write
     expect(seedFor(null, '/azure', fileSeeds)).toBeNull();
   });
 
+  it('takes the talks from the content manifest when there is no data file', () => {
+    const manifest = { data: { 'speaking:snapshot': doc } };
+    const seeds = readSpeakingSeed(dataDir(), BUILD_TIME, manifest);
+    expect(seeds['speaking:builtOn']).toBe('2026-06-15');
+    expect(seeds['speaking:snapshot'].items.map((item) => item.id)).toEqual([given.id]);
+    // The page is handed the list the build cut down, not the manifest's own copy.
+    const handed = seedFor(manifest, '/speaking', seeds);
+    expect(handed).toEqual(seeds);
+    expect(JSON.stringify(handed)).not.toContain('Proposed Only Conf');
+  });
+
+  it('prefers the data file to the manifest, and gives no seed when the manifest has no usable list', () => {
+    const dir = dataDir();
+    writeFileSync(join(dir, 'speakerevents.json'), JSON.stringify({ items: [] }));
+    const manifest = { data: { 'speaking:snapshot': doc } };
+    expect(readSpeakingSeed(dir, BUILD_TIME, manifest)['speaking:snapshot'].items).toEqual([]);
+    expect(readSpeakingSeed(dataDir(), BUILD_TIME, { data: {} })).toBeNull();
+    expect(
+      readSpeakingSeed(dataDir(), BUILD_TIME, { data: { 'speaking:snapshot': { items: 'none' } } })
+    ).toBeNull();
+    expect(readSpeakingSeed(dataDir(), BUILD_TIME, null)).toBeNull();
+  });
+
   it('pre-renders the page and lists it in the sitemap', () => {
     expect(prerenderRoutes()).toContain('/speaking');
     expect(sitemapEntries(['/speaking'], null).kept).toContain('/speaking');
