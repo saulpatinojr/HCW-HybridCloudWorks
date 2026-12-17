@@ -86,8 +86,8 @@ export default function NewsletterConfirmPage() {
             You&apos;re subscribed
           </h1>
           <p className="text-slate-700 dark:text-slate-400" role="status">
-            Thanks for confirming. The HybridCloudWorks newsletter will arrive in your inbox. Every
-            issue has an unsubscribe link.
+            Thanks for confirming. The Hybrid Cloud Works newsletter will arrive in your inbox.
+            Every issue has an unsubscribe link.
           </p>
         </>
       );
@@ -113,7 +113,7 @@ export default function NewsletterConfirmPage() {
             Confirm your subscription
           </h1>
           <p className="text-slate-700 dark:text-slate-400 mb-8">
-            One click and you are on the HybridCloudWorks newsletter.
+            One click and you are on the Hybrid Cloud Works newsletter.
           </p>
           <button
             type="button"
@@ -135,7 +135,7 @@ export default function NewsletterConfirmPage() {
   return (
     <div className="max-w-2xl mx-auto px-4 pt-28 pb-20 text-center">
       <Helmet>
-        <title>Newsletter | HybridCloudWorks</title>
+        <title>Newsletter | Hybrid Cloud Works</title>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
       {body}

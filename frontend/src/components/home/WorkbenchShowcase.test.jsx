@@ -26,7 +26,9 @@ describe('WorkbenchShowcase (Audit P1-2)', () => {
     renderShowcase();
     const lzCard = screen.getByTestId('workbench-card-landing-zone');
     expect(lzCard).toBeInTheDocument();
-    expect(lzCard).toHaveTextContent(/Multi-Cloud Landing Zone Builder/i);
+    expect(lzCard).toHaveTextContent(/Landing Zone Builder/i);
+    // The tool's own name and reach: Azure, and no claim to be production-ready.
+    expect(lzCard).not.toHaveTextContent(/Multi-Cloud|Production-Ready/i);
     expect(lzCard).toHaveTextContent(/Azure Verified Modules/i);
     expect(lzCard).toHaveTextContent(/FOCUS 1\.4/i);
 
