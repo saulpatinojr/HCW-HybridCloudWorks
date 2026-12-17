@@ -260,9 +260,9 @@ export async function main() {
   // built page.
   const now = new Date();
   const speaking = await fetchSpeakingSnapshot(process.env.FUNCTION_ORIGIN);
-  const talks = speaking
-    ? speakingSeed(speaking, now.toISOString().slice(0, 10))
-    : previousSpeakingEntry(previous);
+  const talks =
+    (speaking && speakingSeed(speaking, now.toISOString().slice(0, 10))) ??
+    previousSpeakingEntry(previous);
 
   const manifest = buildManifest(resources, sections, interviews, designs, talks);
   manifest.generatedAt = now.toISOString();

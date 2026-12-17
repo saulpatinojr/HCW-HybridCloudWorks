@@ -175,7 +175,13 @@ export async function fetchSpeakingSnapshot(origin, { fetchImpl = fetch, log = c
       return null;
     }
     const body = await response.json();
-    return isRecord(body?.snapshot) ? body.snapshot : null;
+    // A good status with no list of talks in it is not a read: answering it
+    // as one would write a manifest without talks.
+    if (!isRecord(body?.snapshot) || !Array.isArray(body.snapshot.items)) {
+      log('[content-manifest] talks not read: the answer held no list of talks; the talks already in the manifest are kept');
+      return null;
+    }
+    return body.snapshot;
   } catch (error) {
     const why = error?.name === 'TimeoutError' ? 'no answer within 30s' : 'the request failed';
     log(`[content-manifest] talks not read: ${why}; the talks already in the manifest are kept`);

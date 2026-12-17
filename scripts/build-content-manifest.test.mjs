@@ -751,9 +751,12 @@ describe('the Speaking page talks on the manifest', () => {
       throw new Error('offline');
     };
     expect(await fetchSpeakingSnapshot('https://origin.example', { fetchImpl: broken, log })).toBeNull();
-    const empty = async () => ({ ok: true, json: async () => ({ success: true }) });
-    expect(await fetchSpeakingSnapshot('https://origin.example', { fetchImpl: empty, log })).toBeNull();
-    expect(lines).toHaveLength(2);
+    // A good status that holds no list of talks is not a read either.
+    for (const body of [{ success: true }, { snapshot: {} }, { snapshot: { items: 'none' } }, { snapshot: [] }]) {
+      const odd = async () => ({ ok: true, json: async () => body });
+      expect(await fetchSpeakingSnapshot('https://origin.example', { fetchImpl: odd, log })).toBeNull();
+    }
+    expect(lines).toHaveLength(6);
     expect(lines.join(' ')).not.toContain('offline');
   });
 });
