@@ -308,8 +308,8 @@ coder_max_workspaces: 5
 # coder:latest no longer matches the newest numbered tag (seen 2026-11-08), so
 # the pin follows the numbered releases, not latest.
 coder_image: ghcr.io/coder/coder
-coder_image_tag: v2.40.1
-coder_image_digest: sha256:6b9775ff95e561d6ed4777fc14be397682d0c5e91673e40e3e7c84eb31f06cf5
+coder_image_tag: v2.40.2
+coder_image_digest: sha256:16a783a01a206a836e1fce306786b49f54c75b772aeb0fe98cc95853d033fdb5
 # PostgreSQL, a digest of the same kind. Read 2026-09-26: 18 is the newest major
 # (supported to November 2030), its newest numbered tag and postgres:18
 # resolved to the same index, and the registry's Docker-Content-Digest and the
@@ -320,7 +320,7 @@ coder_image_digest: sha256:6b9775ff95e561d6ed4777fc14be397682d0c5e91673e40e3e7c8
 # /var/lib/postgresql.
 coder_postgres_image: postgres
 coder_postgres_image_tag: "18.7"
-coder_postgres_image_digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+coder_postgres_image_digest: sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
 # The Docker socket proxy the coder server reaches the daemon through
 # (LAB-5, 2026-10-06): HAProxy with one allow rule per API section, written
 # in lab-host/coder/docker-proxy.haproxy.cfg. Until 2026-11-07 it was
