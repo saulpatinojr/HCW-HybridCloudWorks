@@ -329,7 +329,9 @@ describe('a session with its own status', () => {
 
   it('sessionIsListed hides only the three statuses', () => {
     expect(sessionIsListed({ status: 'proposed' })).toBe(false);
-    expect(sessionIsListed({ status: ' declined ' })).toBe(false);
+    expect(sessionIsListed({ status: 'declined' })).toBe(false);
+    // Exact words only: a value with spaces is not a status the server stores.
+    expect(sessionIsListed({ status: 'proposed ' })).toBe(true);
     expect(sessionIsListed({ status: 'idea' })).toBe(false);
     expect(sessionIsListed({ status: 'accepted' })).toBe(true);
     expect(sessionIsListed({ status: 'delivered' })).toBe(true);

@@ -6,7 +6,7 @@
  */
 import React from 'react';
 import { describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { ReadinessPanel } from './Parts';
 import { ScoredPeriod } from './ReadinessExtras';
@@ -47,11 +47,13 @@ const NEWER = {
   explanation:
     '1 of 2 requirements met in the twelve months from 2025-12-18 to 2026-12-17 (the default when no period is chosen). ' +
     '1 requirement is met only because of evidence that is not yet verified; counting verified evidence alone, the score is 0. ' +
-    '2 items entered by hand are not filed under a requirement and count toward none yet.',
+    '3 items entered by hand are not filed under a requirement of this program and count toward none yet.',
   unfiled: [
-    { id: 'ev-1', title: 'Example Workshop', date: '2026-05-04' },
-    { id: 'ev-2', title: 'Example Meetup', date: '2026-06-10' },
+    { id: 'ev-1', title: 'Example Workshop', date: '2026-05-04', reason: 'none' },
+    { id: 'ev-2', title: 'Example Meetup', date: '2026-06-10', reason: 'none' },
+    { id: 'ev-3', title: 'Example Lab', date: '2026-02-01', reason: 'unknown' },
   ],
+  unfiledMore: 0,
 };
 
 const NEW_PARTS = ['readiness-verified-score', 'readiness-unverified-note', 'readiness-unfiled'];
@@ -67,9 +69,25 @@ describe('the readiness panel against the server that is live today', () => {
   it('draws exactly what it drew before the newer parts existed', () => {
     const { container } = draw({ readiness: TODAY });
     for (const part of NEW_PARTS) expect(screen.queryByTestId(part)).not.toBeInTheDocument();
-    expect(container.innerHTML).toMatchInlineSnapshot(
-      `"<div class="space-y-3" aria-label="Readiness"><div class="flex flex-wrap items-center gap-3"><span class="text-3xl font-bold tabular-nums">67%</span><span class="inline-flex items-center rounded-full border font-medium whitespace-nowrap transition-colors duration-300 motion-reduce:transition-none px-2 py-0.5 text-xs gap-1.5 border-warn-border bg-warn-soft text-warn " title="1 of 2 requirements met with no date bound." data-status="in-progress" data-tone="warn"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-triangle-exclamation-point lucide-alert-triangle lucide-triangle-alert h-3 w-3" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>Requirements open</span></div><p class="text-xs text-muted-foreground">1 of 2 requirements met with no date bound.</p><ul class="space-y-1.5"><li class="flex flex-wrap items-center justify-between gap-2 text-sm"><span class="flex items-center gap-2"><span class="inline-flex items-center rounded-full border font-medium whitespace-nowrap transition-colors duration-300 motion-reduce:transition-none px-1.5 py-0 text-xs gap-1 border-ok-border bg-ok-soft text-ok " title="Evidence recorded for this requirement: 2 of the 2 it asks for (weight 2)" data-status="met" data-tone="ok"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check lucide-check-circle-2 h-2.5 w-2.5" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m16 9-5.5 5.5L8 12"></path></svg>Met</span>Talks</span><span class="text-xs text-muted-foreground tabular-nums">Evidence 2 of 2</span></li><li class="flex flex-wrap items-center justify-between gap-2 text-sm"><span class="flex items-center gap-2"><span class="inline-flex items-center rounded-full border font-medium whitespace-nowrap transition-colors duration-300 motion-reduce:transition-none px-1.5 py-0 text-xs gap-1 border-warn-border bg-warn-soft text-warn " title="Evidence recorded for this requirement: 1 of the 3 it asks for (weight 1)" data-status="open" data-tone="warn"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-triangle-exclamation-point lucide-alert-triangle lucide-triangle-alert h-2.5 w-2.5" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>Open</span>Writing</span><span class="text-xs text-muted-foreground tabular-nums">Evidence 1 of 3</span></li></ul><p class="text-xs text-warn">Evidence leaving the twelve-month window within sixty days: 1 item.</p></div>"`
+    // Every word the old panel showed, in order, and nothing more. Held as
+    // text and roles, not markup, so a restyled badge does not break it.
+    expect(container.textContent).toBe(
+      [
+        '67%',
+        'Requirements open',
+        '1 of 2 requirements met with no date bound.',
+        'Met',
+        'Talks',
+        'Evidence 2 of 2',
+        'Open',
+        'Writing',
+        'Evidence 1 of 3',
+        'Evidence leaving the twelve-month window within sixty days: 1 item.',
+      ].join('')
     );
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(container.querySelectorAll('p')).toHaveLength(2);
   });
 
   it('adds nothing for a period the page asked for, which today’s server already sends back', () => {
@@ -117,12 +135,10 @@ describe('the readiness panel once the server sends the newer fields', () => {
     expect(notes[0].closest('li')).toHaveTextContent('Talks');
   });
 
-  it('lists the hand-entered rows that name no requirement, each a link to that row on the Evidence tab', () => {
+  it('lists the rows that count toward nothing, each a link to that row on the Evidence tab', () => {
     draw({ readiness: NEWER });
     const unfiled = within(screen.getByTestId('readiness-unfiled'));
-    expect(
-      unfiled.getByText(/Entered by hand and not filed under a requirement/)
-    ).toBeInTheDocument();
+    expect(unfiled.getByText(/To file one, open it, press Edit/)).toBeInTheDocument();
     expect(unfiled.getByRole('link', { name: 'Example Workshop' })).toHaveAttribute(
       'href',
       '/admin/ambassador?tab=evidence&evidence=ev-1'
@@ -132,6 +148,38 @@ describe('the readiness panel once the server sends the newer fields', () => {
       '/admin/ambassador?tab=evidence&evidence=ev-2'
     );
     expect(unfiled.getByText(/2026-05-04/)).toBeInTheDocument();
+  });
+
+  it('says in its own sentence when a row is filed under a requirement it cannot count toward', () => {
+    draw({ readiness: NEWER });
+    const sentence = screen.getByText(
+      /Filed under a requirement it cannot count toward in this program/
+    );
+    const group = within(sentence.parentElement);
+    expect(group.getAllByRole('link').map((link) => link.textContent)).toEqual(['Example Lab']);
+    // The other sentence is not drawn when no row names no requirement.
+    const only = { ...NEWER, unfiled: [NEWER.unfiled[2]] };
+    cleanup();
+    draw({ readiness: only });
+    expect(screen.queryByText(/To file one, open it/)).not.toBeInTheDocument();
+  });
+
+  it('says how many more rows are not listed, only when there are some', () => {
+    draw({ readiness: NEWER });
+    expect(screen.queryByTestId('readiness-unfiled-more')).not.toBeInTheDocument();
+    cleanup();
+    draw({ readiness: { ...NEWER, unfiledMore: 12 } });
+    expect(screen.getByTestId('readiness-unfiled-more')).toHaveTextContent(
+      '12 more are not listed here'
+    );
+  });
+
+  it('in its compact form shows the count and one link to the Evidence tab, not a link for each row', () => {
+    draw({ readiness: { ...NEWER, unfiledMore: 12 }, compact: true });
+    const links = within(screen.getByTestId('readiness-unfiled')).getAllByRole('link');
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveTextContent('15 to file on the Evidence tab');
+    expect(links[0]).toHaveAttribute('href', '/admin/ambassador?tab=evidence');
   });
 
   it('shows the newer parts in its compact form too', () => {

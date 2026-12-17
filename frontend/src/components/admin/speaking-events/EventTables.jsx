@@ -64,13 +64,17 @@ function DeleteButton({ docId, editor, label }) {
   );
 }
 
+/** A stored talk's sessions that the public pages may list. */
+const listedSessions = (fd) =>
+  (Array.isArray(fd?.sessions) ? fd.sessions : []).filter(sessionIsListed);
+
 /** Slides and event page, as links, for a delivered session. */
 export function LinksCell({ fd }) {
   // Only http(s) becomes a link: a stored `javascript:` value must not run.
-  // The first session a visitor may see (lib/speakingPage.js): what the public pages link.
-  const slides =
-    httpUrl(fd?.presentationUrl) || httpUrl(fd?.sessions?.find?.(sessionIsListed)?.slidesUrl);
-  const video = httpUrl(fd?.sessions?.find((s) => httpUrl(s.videoUrl))?.videoUrl);
+  // Only from sessions a visitor may see (lib/speakingPage.js): what the public pages link.
+  const listed = listedSessions(fd);
+  const slides = httpUrl(fd?.presentationUrl) || httpUrl(listed[0]?.slidesUrl);
+  const video = httpUrl(listed.find((s) => httpUrl(s.videoUrl))?.videoUrl);
   const event = httpUrl(fd?.eventUrl);
   if (!slides && !event && !video) {
     return <span className="text-xs text-muted-foreground">—</span>;

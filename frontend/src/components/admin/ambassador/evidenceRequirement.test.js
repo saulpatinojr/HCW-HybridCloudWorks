@@ -6,6 +6,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   REQUIREMENT_REQUIRED,
+  formRequirementId,
+  guidePrefill,
+  hasPickNotOffered,
   isHandEntered,
   requirementChange,
   requirementChoices,
@@ -174,21 +177,110 @@ describe('when a pick is needed', () => {
 });
 
 describe('what a save sends', () => {
+  const required = (form) => requirementState(form, PROGRAMS, false);
+
   it('sends the requirement only when it was changed', () => {
-    const form = { sourceModule: 'manual', requirementId: 'community' };
-    expect(requirementChange(form, undefined, false)).toEqual({ requirementId: 'community' });
-    expect(requirementChange(form, 'any', false)).toEqual({ requirementId: 'community' });
-    expect(requirementChange(form, 'community', false)).toEqual({});
-    // Clearing a pick, where the form allows it, is sent as null.
-    expect(
-      requirementChange({ sourceModule: 'manual', requirementId: '' }, 'community', false)
-    ).toEqual({ requirementId: null });
+    const form = manual({ requirementId: 'community' });
+    expect(requirementChange(form, undefined, required(form))).toEqual({
+      requirementId: 'community',
+    });
+    expect(requirementChange(form, 'any', required(form))).toEqual({ requirementId: 'community' });
+    expect(requirementChange(form, 'community', required(form))).toEqual({});
   });
 
   it('sends nothing for an imported row or a row with another source', () => {
-    expect(requirementChange({ sourceModule: 'manual', requirementId: 'x' }, '', true)).toEqual({});
-    expect(requirementChange({ sourceModule: 'speaking', requirementId: 'x' }, '', false)).toEqual(
-      {}
-    );
+    const form = manual({ requirementId: 'community' });
+    expect(requirementChange(form, '', requirementState(form, PROGRAMS, true))).toEqual({});
+    const other = manual({ sourceModule: 'speaking', requirementId: 'community' });
+    expect(requirementChange(other, '', required(other))).toEqual({});
+    expect(requirementChange(form, '', undefined)).toEqual({});
+  });
+
+  it('never files a row for a program scored in credits, even when the form was opened with a requirement', () => {
+    const form = manual({ programIds: ['program-credits'], requirementId: 'tier-one' });
+    const state = requirementState(form, WITH_CREDITS, false);
+    expect(state.kind).toBe('credits-only');
+    expect(requirementChange(form, undefined, state)).toEqual({});
+  });
+
+  it('drops a pick made before the ticked programs changed to credits-scored ones only', () => {
+    const picked = manual({ requirementId: 'community' });
+    expect(requirementChange(picked, '', requirementState(picked, WITH_CREDITS, false))).toEqual({
+      requirementId: 'community',
+    });
+    const moved = { ...picked, programIds: ['program-credits'] };
+    expect(requirementChange(moved, '', requirementState(moved, WITH_CREDITS, false))).toEqual({});
+  });
+
+  it('drops a pick that is no longer one of the choices, which the pull-down shows as none', () => {
+    const gone = manual({
+      programIds: ['program-second', 'program-credits'],
+      requirementId: 'mentoring',
+      metrics: { credits: 2 },
+    });
+    const state = requirementState(gone, WITH_CREDITS, false);
+    expect(state.kind).toBe('optional');
+    expect(hasPickNotOffered(gone, state)).toBe(true);
+    expect(requirementChange(gone, '', state)).toEqual({});
+    // Replacing a stored value with a pick that is not offered clears the stored one.
+    expect(requirementChange(gone, 'community', state)).toEqual({ requirementId: null });
+  });
+
+  it('leaves a stored requirement alone when the form was not touched, even one it cannot show', () => {
+    const stored = manual({ programIds: ['program-credits'], requirementId: 'tier-one' });
+    expect(
+      requirementChange(stored, 'tier-one', requirementState(stored, WITH_CREDITS, false))
+    ).toEqual({});
+  });
+
+  it('sends null when a pick is cleared where the form allows that', () => {
+    const cleared = manual({
+      programIds: ['program-example', 'program-credits'],
+      metrics: { credits: 2 },
+    });
+    expect(
+      requirementChange(cleared, 'community', requirementState(cleared, WITH_CREDITS, false))
+    ).toEqual({ requirementId: null });
+  });
+});
+
+describe('what the guide’s Add opens the form with', () => {
+  it('is the source, the program and, for a hand-entered row, the requirement', () => {
+    expect(guidePrefill(PROGRAMS[0], { id: 'community', addSource: 'manual' })).toEqual({
+      sourceModule: 'manual',
+      programIds: ['program-example'],
+      requirementId: 'community',
+    });
+    expect(guidePrefill(PROGRAMS[0], { id: 'talks', addSource: 'speaking' })).toEqual({
+      sourceModule: 'speaking',
+      programIds: ['program-example'],
+    });
+  });
+
+  it('never names a requirement of a program scored in credits', () => {
+    expect(guidePrefill(CREDITS, { id: 'tier-one', addSource: 'manual' })).toEqual({
+      sourceModule: 'manual',
+      programIds: ['program-credits'],
+    });
+  });
+});
+
+describe('a requirement id two programs word differently', () => {
+  it('shows each program’s own words in the one choice', () => {
+    const programs = [
+      { id: 'a', name: 'Program A', requirements: [requirement('share', 'Community work', [])] },
+      { id: 'b', name: 'Program B', requirements: [requirement('share', 'Outreach', [])] },
+    ];
+    expect(requirementChoices(programs, ['a', 'b'])).toEqual([
+      { value: 'share', label: 'Community work (Program A) / Outreach (Program B)' },
+    ]);
+  });
+});
+
+describe('the requirement a row opens with', () => {
+  it('is its stored text, or none', () => {
+    expect(formRequirementId({ requirementId: 'community' })).toBe('community');
+    expect(formRequirementId({ requirementId: null })).toBe('');
+    expect(formRequirementId(undefined)).toBe('');
   });
 });

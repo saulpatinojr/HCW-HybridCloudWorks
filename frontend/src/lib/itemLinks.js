@@ -70,6 +70,11 @@ export const LINK_PARAMS = Object.freeze({
   zone: 'zone',
 });
 
+/** One evidence row on the Ambassador Hub's Evidence tab: its card is marked and scrolled to. */
+export function evidenceRowHref(id) {
+  return `/admin/ambassador?tab=evidence&${LINK_PARAMS.evidence}=${enc(String(id))}`;
+}
+
 /** An address inside the admin, and nothing that could leave it. */
 export const isAdminPath = (href) =>
   typeof href === 'string' && /^\/admin(?:[/?#]|$)/.test(href) && !/[\s\\]/.test(href);

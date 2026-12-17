@@ -99,7 +99,9 @@ const HIDDEN_SESSION_STATUSES = ['idea', 'proposed', 'declined'];
  * status can hide it; one with no status stored follows its talk.
  */
 export function sessionIsListed(session) {
-  return !HIDDEN_SESSION_STATUSES.includes(text(session?.status));
+  // The exact word only, as the server stores it and as the build's own list
+  // of talks reads it: a value with spaces around it is not a status.
+  return !HIDDEN_SESSION_STATUSES.includes(session?.status);
 }
 
 function readSessions(row) {

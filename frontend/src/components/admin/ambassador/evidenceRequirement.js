@@ -46,26 +46,32 @@ function takesManual(requirement) {
   return types.length === 0 || types.includes('manual');
 }
 
+/** "Community work", or each program's own words when two programs label a shared id differently. */
+function choiceText(entries) {
+  const labels = new Set(entries.map((entry) => entry.label));
+  const names = entries.map((entry) => entry.name).join(', ');
+  if (labels.size === 1) return `${entries[0].label} (${names})`;
+  return entries.map((entry) => `${entry.label} (${entry.name})`).join(' / ');
+}
+
 /**
  * The pull-down's choices: each requirement that takes hand-entered
  * evidence, of the programs the row counts for that count items, as
  * `{ value, label }`. A requirement id two programs share is one choice that
- * names both, because the row then counts toward it in both. A program
- * scored in credits offers none (see the header).
+ * names both, because the row then counts toward it in both; when the two
+ * programs word it differently the choice shows each program's own words. A
+ * program scored in credits offers none (see the header).
  */
 export function requirementChoices(programs, programIds) {
   const byId = new Map();
   for (const program of programsFor(programs, programIds).filter((p) => !scoredInCredits(p))) {
     for (const requirement of (program.requirements || []).filter(takesManual)) {
-      const entry = byId.get(requirement.id) || { label: requirement.label, names: [] };
-      entry.names.push(program.name);
-      byId.set(requirement.id, entry);
+      const entries = byId.get(requirement.id) || [];
+      entries.push({ label: requirement.label || requirement.id, name: program.name });
+      byId.set(requirement.id, entries);
     }
   }
-  return [...byId].map(([value, entry]) => ({
-    value,
-    label: `${entry.label || value} (${entry.names.join(', ')})`,
-  }));
+  return [...byId].map(([value, entries]) => ({ value, label: choiceText(entries) }));
 }
 
 const creditsOf = (form) => Math.max(0, Number(form?.metrics?.credits) || 0);
@@ -118,13 +124,60 @@ export function requirementError(form, state) {
     : REQUIREMENT_REQUIRED;
 }
 
+/** True when the form shows a pull-down and `value` is one of its choices. */
+function isOffered(state, value) {
+  const pickable = state?.kind === 'required' || state?.kind === 'optional';
+  return pickable && state.choices.some((choice) => choice.value === value);
+}
+
 /**
- * `{ requirementId }` when the owner changed it on a hand-entered row, `{}`
- * otherwise, so a save that did not touch it sends exactly what it sent
- * before the field was on the form. Clearing a pick sends `null`.
+ * True when the row is filed under a requirement the pull-down does not
+ * offer, so the pull-down cannot show it. The form then says so in words.
  */
-export function requirementChange(form, openedRequirementId, imported) {
-  if (!isHandEntered(form, imported)) return {};
-  const picked = form.requirementId || '';
-  return picked === (openedRequirementId || '') ? {} : { requirementId: picked || null };
+export function hasPickNotOffered(form, state) {
+  return Boolean(form?.requirementId) && !isOffered(state, form.requirementId);
+}
+
+/**
+ * What a save sends for the requirement: `{ requirementId }` or `{}`.
+ *
+ * - Not a hand-entered row: nothing.
+ * - Untouched (the form holds what the row was opened with): nothing, so a
+ *   save sends exactly what it sent before the field was on the form, and a
+ *   stored value is left alone even when the form no longer offers it.
+ * - Changed: the pick is sent only when the form shows a pull-down and the
+ *   pick is one of its choices. Any other value counts as no pick. That
+ *   covers a row for a program scored in credits (no pull-down: a pick there
+ *   would take its credits away from the other thresholds), a pick made
+ *   before the ticked programs changed, and a start value the form was
+ *   opened with but cannot show. "No pick" clears a stored value (`null`)
+ *   and sends nothing for a row that had none.
+ */
+export function requirementChange(form, openedRequirementId, state) {
+  const opened = textOf(openedRequirementId);
+  const picked = textOf(form.requirementId);
+  if (isNotAsked(state) || picked === opened) return {};
+  return changeTo(isOffered(state, picked) ? picked : '', opened);
+}
+
+const textOf = (value) => value || '';
+const isNotAsked = (state) => !state || state.kind === 'none';
+const changeTo = (wanted, opened) => (wanted === opened ? {} : { requirementId: wanted || null });
+
+/** The requirement a stored row or a start value names, as the form holds it. */
+export const formRequirementId = (item) =>
+  typeof item?.requirementId === 'string' ? item.requirementId : '';
+
+/**
+ * What the guide's "Add" opens the form with: the source and the program,
+ * and, for a hand-entered row, the requirement the button was on. Never the
+ * requirement for a program scored in credits (see the header).
+ */
+export function guidePrefill(program, row) {
+  const files = row.addSource === 'manual' && !scoredInCredits(program);
+  return {
+    sourceModule: row.addSource,
+    programIds: [program.id],
+    ...(files ? { requirementId: row.id } : {}),
+  };
 }

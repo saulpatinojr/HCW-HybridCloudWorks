@@ -9,13 +9,15 @@
  */
 import React from 'react';
 import { Link, useInRouterContext } from 'react-router';
+import { evidenceRowHref } from '@/lib/itemLinks';
 import {
-  evidenceRowHref,
   scoredPeriodText,
+  unfiledMoreCount,
   unfiledRows,
   unverifiedNote,
   verifiedScoreOf,
 } from './readinessView';
+import { tabHref } from './tabs';
 
 /** "62% on verified evidence only", beside the score. */
 export function VerifiedScore({ readiness }) {
@@ -72,20 +74,21 @@ function AdminLink({ to, children }) {
   );
 }
 
-/**
- * The hand-entered rows that name no requirement, each a link to that row on
- * the Evidence tab, where Edit has the requirement to pick.
- */
-export function UnfiledList({ readiness }) {
-  const rows = unfiledRows(readiness);
+/** The words above each kind of row. That they do not count yet is in the explanation above them. */
+const UNFILED_HEADINGS = [
+  ['none', 'To file one, open it, press Edit and pick the requirement it counts toward:'],
+  [
+    'unknown',
+    'Filed under a requirement it cannot count toward in this program. Open one, press Edit and pick another:',
+  ],
+];
+
+/** One kind of unfiled row: its sentence, then each row as a link to its card. */
+function UnfiledGroup({ heading, rows }) {
   if (rows.length === 0) return null;
   return (
-    <div className="text-xs" data-testid="readiness-unfiled">
-      {/* How many there are, and that they do not count yet, is in the explanation above. */}
-      <p className="mb-1 text-warn">
-        Entered by hand and not filed under a requirement. Open one, press Edit and pick the
-        requirement it counts toward:
-      </p>
+    <div>
+      <p className="mb-1 text-warn">{heading}</p>
       <ul className="list-disc space-y-0.5 pl-5">
         {rows.map((row) => (
           <li key={row.id}>
@@ -94,6 +97,45 @@ export function UnfiledList({ readiness }) {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/**
+ * The rows entered by hand that count toward no requirement of the program.
+ * In full: each row a link to its card on the Evidence tab, where Edit has
+ * the requirement to pick, in two groups by why it does not count, and one
+ * line for the rows the server did not list. Compact (Dashboard, an
+ * application's checklist): the count and one link to the Evidence tab.
+ */
+export function UnfiledList({ readiness, compact = false }) {
+  const rows = unfiledRows(readiness);
+  if (rows.length === 0) return null;
+  const more = unfiledMoreCount(readiness);
+  if (compact) {
+    return (
+      <p className="mb-0 text-xs" data-testid="readiness-unfiled">
+        <AdminLink to={tabHref('evidence')}>
+          {rows.length + more} to file on the Evidence tab
+        </AdminLink>
+      </p>
+    );
+  }
+  return (
+    <div className="space-y-2 text-xs" data-testid="readiness-unfiled">
+      {UNFILED_HEADINGS.map(([reason, heading]) => (
+        <UnfiledGroup
+          key={reason}
+          heading={heading}
+          rows={rows.filter((row) => row.reason === reason)}
+        />
+      ))}
+      {more > 0 && (
+        <p className="mb-0 text-muted-foreground" data-testid="readiness-unfiled-more">
+          {more} more {more === 1 ? 'is' : 'are'} not listed here. File the ones above and the rest
+          appear.
+        </p>
+      )}
     </div>
   );
 }

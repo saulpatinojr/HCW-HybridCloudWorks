@@ -35,7 +35,11 @@ export function Field({ id, label, hint, error, className = '', children }) {
         {label}
       </Label>
       {children}
-      {hint && !error && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+      {hint && !error && (
+        <p id={`${id}-hint`} className="mt-1 text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
       <FieldError id={`${id}-error`} message={error} />
     </div>
   );
@@ -109,6 +113,12 @@ export function TextAreaField({
   );
 }
 
+/** The id of the line that describes a control: its error when it has one, else its hint. */
+function describedBy(id, hint, error) {
+  if (error) return `${id}-error`;
+  return hint ? `${id}-hint` : undefined;
+}
+
 export function SelectField({ id, label, value, onChange, options, hint, error, className }) {
   return (
     <Field id={id} label={label} hint={hint} error={error} className={className}>
@@ -118,6 +128,7 @@ export function SelectField({ id, label, value, onChange, options, hint, error, 
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={Boolean(error) || undefined}
+        aria-describedby={describedBy(id, hint, error)}
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -390,7 +401,7 @@ export function ReadinessPanel({ readiness, compact = false }) {
           </li>
         ))}
       </ul>
-      <UnfiledList readiness={readiness} />
+      <UnfiledList readiness={readiness} compact={compact} />
       {!compact && readiness.expiring?.length > 0 && (
         <p className="text-xs text-warn">
           Evidence leaving the twelve-month window within sixty days: {readiness.expiring.length}{' '}

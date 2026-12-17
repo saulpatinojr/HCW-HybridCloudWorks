@@ -8,10 +8,13 @@ import { describe, expect, it } from 'vitest';
 import { SPEAKING_STATUSES, SPEAKING_STATUS_INFO } from '@/lib/speakingEvents';
 import { EMPTY_FORM, buildSpeakingEventPayload, formFromManual } from './eventModel';
 import {
+  SESSION_STATUS_NOT_KEPT,
   SESSION_STATUS_OPTIONS,
   sentSessionStatuses,
   sessionStatusOf,
   sessionStatusPart,
+  statusCheckFor,
+  statusNoteFor,
   statusesNotKept,
 } from './sessionStatus';
 
@@ -77,19 +80,24 @@ describe('the small helpers', () => {
     expect(sessionStatusPart({ status: '' })).toEqual({});
   });
 
-  it('list the sessions of a payload that carry a status', () => {
+  it('list the sessions of a payload that carry a status, by their place in the list', () => {
     expect(
       sentSessionStatuses([
         { title: 'First Session' },
         { title: 'Second Session', status: 'proposed' },
       ])
-    ).toEqual([{ title: 'Second Session', status: 'proposed' }]);
+    ).toEqual([{ index: 1, status: 'proposed' }]);
     expect(sentSessionStatuses(undefined)).toEqual([]);
+  });
+
+  it('leave out a session past the fiftieth, which the server drops whole', () => {
+    const many = Array.from({ length: 52 }, (_, n) => ({ title: `Session ${n}`, status: 'idea' }));
+    expect(sentSessionStatuses(many)).toHaveLength(50);
   });
 });
 
 describe('statusesNotKept', () => {
-  const sent = [{ title: 'Example Session', status: 'proposed' }];
+  const sent = [{ index: 0, status: 'proposed' }];
 
   it('is true when the stored talk’s session has no status (a server that drops the key)', () => {
     expect(statusesNotKept(sent, { sessions: [{ title: 'Example Session' }] })).toBe(true);
@@ -103,9 +111,44 @@ describe('statusesNotKept', () => {
     ).toBe(false);
   });
 
+  it('is false when the status was kept and the server cut a long title short', () => {
+    const long = 'A'.repeat(400);
+    const payload = [{ title: long, status: 'declined' }];
+    const stored = { sessions: [{ title: long.slice(0, 300), status: 'declined' }] };
+    expect(statusesNotKept(sentSessionStatuses(payload), stored)).toBe(false);
+  });
+
+  it('is false for a talk with more than fifty sessions whose first fifty kept their status', () => {
+    const many = Array.from({ length: 52 }, (_, n) => ({ title: `Session ${n}`, status: 'idea' }));
+    expect(statusesNotKept(sentSessionStatuses(many), { sessions: many.slice(0, 50) })).toBe(false);
+  });
+
   it('is false when nothing was sent, or the talk is not in the list', () => {
     expect(statusesNotKept([], { sessions: [] })).toBe(false);
     expect(statusesNotKept(null, { sessions: [] })).toBe(false);
     expect(statusesNotKept(sent, undefined)).toBe(false);
+  });
+});
+
+describe('what a save leaves to check', () => {
+  const sessions = [{ title: 'Example Session', status: 'proposed' }];
+
+  it('is the talk and the statuses sent, only when some were sent and the list was re-read', () => {
+    expect(statusCheckFor('talk-1', sessions, true)).toEqual({
+      docId: 'talk-1',
+      sent: [{ index: 0, status: 'proposed' }],
+    });
+    expect(statusCheckFor('talk-1', sessions, false)).toBeNull();
+    expect(statusCheckFor('talk-1', [{ title: 'Example Session' }], true)).toBeNull();
+  });
+
+  it('gives the note when the talk came back without the status, and nothing otherwise', () => {
+    const check = statusCheckFor('talk-1', sessions, true);
+    expect(
+      statusNoteFor(check, [{ _docId: 'talk-1', sessions: [{ title: 'Example Session' }] }])
+    ).toBe(SESSION_STATUS_NOT_KEPT);
+    expect(statusNoteFor(check, [{ _docId: 'talk-1', sessions }])).toBe('');
+    expect(statusNoteFor(check, [])).toBe('');
+    expect(statusNoteFor(check, undefined)).toBe('');
   });
 });

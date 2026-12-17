@@ -10,7 +10,7 @@
  */
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 const postJSON = vi.fn();
 vi.mock('@/lib/api', () => ({
@@ -128,6 +128,32 @@ describe('the session status pull-down', () => {
     const sessions = await save();
     expect(sessions[0].status).toBe('declined');
     expect(note()).not.toBeInTheDocument();
+  });
+
+  it('decides once, after the save: a later change to the talk from elsewhere does not raise the note', async () => {
+    const store = makeStore({ keepsStatus: true });
+    openWithSession(store);
+    fireEvent.change(screen.getByLabelText('Session status'), { target: { value: 'accepted' } });
+    await save();
+    expect(note()).not.toBeInTheDocument();
+    // Someone else then stores the talk without the status.
+    act(() => {
+      store.data = store.data.map((doc) => ({ ...doc, sessions: [{ title: 'Example Session' }] }));
+      store.listeners.forEach((listener) => listener());
+    });
+    expect(note()).not.toBeInTheDocument();
+  });
+
+  it('takes the note away when the next save starts', async () => {
+    const store = makeStore({ keepsStatus: false });
+    openWithSession(store);
+    fireEvent.change(screen.getByLabelText('Session status'), { target: { value: 'proposed' } });
+    await save();
+    expect(note()).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add a talk' }));
+    fireEvent.change(screen.getByLabelText(/Event Name/), { target: { value: 'Second Conf' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(note()).not.toBeInTheDocument());
   });
 
   it('sends no status key once the pick is put back on "Same as the talk"', async () => {

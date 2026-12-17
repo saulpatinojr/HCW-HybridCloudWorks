@@ -12,21 +12,31 @@
  * The server's field names are written once, in FIELD below. If a name
  * changes on the server, change it there and nowhere else.
  */
-import { LINK_PARAMS } from '@/lib/itemLinks';
-import { tabHref } from './tabs';
 
 /** The names the server's answer uses for the new fields. */
 export const FIELD = Object.freeze({
   /** On the answer: the score counting verified evidence only, a number beside `score`. */
   verifiedScore: 'verifiedScore',
-  /** On the answer: the hand-entered rows that name no requirement, `[{ id, title, date }]`. */
+  /** On the answer: the hand-entered rows that count toward no requirement, `[{ id, title, date, reason }]`. */
   unfiled: 'unfiled',
   /** On each requirement: how much of its count is verified evidence. */
   verifiedCount: 'verifiedCount',
   /** On each requirement: true when it is met on verified evidence alone. */
   verifiedMet: 'verifiedMet',
+  /** On the answer: how many more such rows exist than `unfiled` lists (it holds at most 100). */
+  unfiledMore: 'unfiledMore',
+  /** On each `unfiled` row: why it counts toward nothing (UNFILED_REASON). */
+  unfiledReason: 'reason',
   /** On `period`: true when the server chose the period itself (the last twelve months). */
   periodIsDefault: 'default',
+});
+
+/** The values of an unfiled row's reason. */
+export const UNFILED_REASON = Object.freeze({
+  /** It names no requirement. */
+  none: 'none',
+  /** It names a requirement it cannot count toward in this program. */
+  unknown: 'unknown',
 });
 
 const isDay = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -82,7 +92,14 @@ export function unverifiedNote(requirement) {
 /** A row the page can link to: it has an id. */
 const hasId = (row) => row?.id !== undefined && row?.id !== null;
 
-/** The hand-entered rows that name no requirement, as `{ id, title, date }`; empty when none or not sent. */
+/**
+ * The rows entered by hand that count toward no requirement of the program,
+ * as `{ id, title, date, reason }`; empty when none or not sent. The server
+ * sends the newest first and at most a hundred (`unfiledMoreCount` says how
+ * many it left out). `reason` is `none` (the row names no requirement) or
+ * `unknown` (it names one it cannot count toward here); anything else, or
+ * nothing, reads as `none`.
+ */
 export function unfiledRows(readiness) {
   const rows = readiness?.[FIELD.unfiled];
   if (!Array.isArray(rows)) return [];
@@ -90,10 +107,12 @@ export function unfiledRows(readiness) {
     id: String(row.id),
     title: typeof row.title === 'string' && row.title.trim() ? row.title.trim() : 'Untitled',
     date: isDay(row.date) ? row.date : '',
+    reason: row[FIELD.unfiledReason] === UNFILED_REASON.unknown ? 'unknown' : 'none',
   }));
 }
 
-/** Where one evidence row opens: the Evidence tab, with that row marked and scrolled to. */
-export function evidenceRowHref(id) {
-  return `${tabHref('evidence')}&${LINK_PARAMS.evidence}=${encodeURIComponent(String(id))}`;
+/** How many such rows the server did not list, or 0. */
+export function unfiledMoreCount(readiness) {
+  const more = readiness?.[FIELD.unfiledMore];
+  return Number.isInteger(more) && more > 0 ? more : 0;
 }

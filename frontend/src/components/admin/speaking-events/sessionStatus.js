@@ -34,11 +34,23 @@ export function sessionStatusPart(session) {
   return status ? { status } : {};
 }
 
-/** The sessions of a payload that carry a status, as `{ title, status }`. */
+/** The most sessions the server keeps for one talk; the rest of the list is dropped whole. */
+const SESSIONS_KEPT = 50;
+
+/**
+ * The sessions of a payload that carry a status, as `{ index, status }`.
+ * `index` is the session's place in the payload's list. The server keeps
+ * the list in order and drops nothing from it but what this page already
+ * dropped (a session with no title), so the place is what ties a sent
+ * session to the stored one; its title may come back cut to 300 characters.
+ * A session past the fiftieth is left out: the server drops it whole, which
+ * is nothing to do with its status.
+ */
 export function sentSessionStatuses(sessions) {
   return (Array.isArray(sessions) ? sessions : [])
-    .filter((session) => sessionStatusOf(session))
-    .map((session) => ({ title: session.title, status: session.status }));
+    .slice(0, SESSIONS_KEPT)
+    .map((session, index) => ({ index, status: sessionStatusOf(session) }))
+    .filter((entry) => entry.status);
 }
 
 /**
@@ -50,12 +62,26 @@ export function sentSessionStatuses(sessions) {
 export function statusesNotKept(sent, storedDoc) {
   if (!storedDoc || !Array.isArray(sent) || sent.length === 0) return false;
   const stored = Array.isArray(storedDoc.sessions) ? storedDoc.sessions : [];
-  return sent.some(
-    (wanted) =>
-      !stored.some(
-        (session) => session?.title === wanted.title && session?.status === wanted.status
-      )
-  );
+  return sent.some((wanted) => stored[wanted.index]?.status !== wanted.status);
+}
+
+/**
+ * The note for one save, or '': decided once, from the talk as it was
+ * re-read right after that save. `check` is `{ docId, sent }`.
+ */
+export function statusNoteFor(check, storedDocs) {
+  const doc = (Array.isArray(storedDocs) ? storedDocs : []).find((fd) => fd._docId === check.docId);
+  return statusesNotKept(check.sent, doc) ? SESSION_STATUS_NOT_KEPT : '';
+}
+
+/**
+ * What a finished save leaves to be checked: the talk and the statuses it
+ * sent, or null when it sent none or the list could not be re-read (there
+ * is then nothing to hold them against).
+ */
+export function statusCheckFor(docId, sessions, landed) {
+  const sent = sentSessionStatuses(sessions);
+  return landed && sent.length > 0 ? { docId, sent } : null;
 }
 
 export const SESSION_STATUS_NOT_KEPT =

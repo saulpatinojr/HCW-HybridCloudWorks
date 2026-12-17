@@ -4,17 +4,15 @@
  * today, which has none of the newer fields. The program here is made up.
  */
 import { describe, expect, it } from 'vitest';
-import { LINK_PARAMS } from '@/lib/itemLinks';
 import {
   FIELD,
   defaultScoredPeriod,
-  evidenceRowHref,
   scoredPeriodText,
+  unfiledMoreCount,
   unfiledRows,
   unverifiedNote,
   verifiedScoreOf,
 } from './readinessView';
-import { resolveTab } from './tabs';
 
 /** The answer as the live server gives it today, for a page that asked for no period. */
 const TODAY = {
@@ -35,6 +33,8 @@ describe('the field names', () => {
     expect(FIELD).toEqual({
       verifiedScore: 'verifiedScore',
       unfiled: 'unfiled',
+      unfiledMore: 'unfiledMore',
+      unfiledReason: 'reason',
       verifiedCount: 'verifiedCount',
       verifiedMet: 'verifiedMet',
       periodIsDefault: 'default',
@@ -110,37 +110,41 @@ describe('the note under a requirement', () => {
   });
 });
 
-describe('the rows that name no requirement', () => {
+describe('the rows that count toward no requirement', () => {
   it('are none for today’s answer and for anything that is not a list', () => {
     expect(unfiledRows(TODAY)).toEqual([]);
     expect(unfiledRows({ ...TODAY, unfiled: 'two' })).toEqual([]);
     expect(unfiledRows(null)).toEqual([]);
   });
 
-  it('are read with an id, a title and a day, and a row with no id is passed over', () => {
+  it('are read with an id, a title, a day and why, and a row with no id is passed over', () => {
     expect(
       unfiledRows({
         ...TODAY,
         unfiled: [
-          { id: 'ev-1', title: ' Example Workshop ', date: '2026-05-04' },
-          { id: 7, title: '', date: 'someday' },
+          { id: 'ev-1', title: ' Example Workshop ', date: '2026-05-04', reason: 'none' },
+          { id: 7, title: '', date: 'someday', reason: 'unknown' },
+          { id: 'ev-3', title: 'Example Lab', date: '2026-01-01' },
+          { id: 'ev-4', title: 'Example Meetup', date: '2026-01-02', reason: 'other' },
           { title: 'No id' },
           null,
         ],
       })
     ).toEqual([
-      { id: 'ev-1', title: 'Example Workshop', date: '2026-05-04' },
-      { id: '7', title: 'Untitled', date: '' },
+      { id: 'ev-1', title: 'Example Workshop', date: '2026-05-04', reason: 'none' },
+      { id: '7', title: 'Untitled', date: '', reason: 'unknown' },
+      // No reason, or one this page does not know, reads as "names no requirement".
+      { id: 'ev-3', title: 'Example Lab', date: '2026-01-01', reason: 'none' },
+      { id: 'ev-4', title: 'Example Meetup', date: '2026-01-02', reason: 'none' },
     ]);
   });
-});
 
-describe('the link to one evidence row', () => {
-  it('opens the Evidence tab with the row named by the parameter the cards read', () => {
-    const href = evidenceRowHref('ev 1');
-    const url = new URL(href, 'https://example.com');
-    expect(url.pathname).toBe('/admin/ambassador');
-    expect(resolveTab(url.searchParams.get('tab'))).toBe('evidence');
-    expect(url.searchParams.get(LINK_PARAMS.evidence)).toBe('ev 1');
+  it('count how many more the server did not list, and nothing for an answer that does not say', () => {
+    expect(unfiledMoreCount({ ...TODAY, unfiledMore: 12 })).toBe(12);
+    expect(unfiledMoreCount({ ...TODAY, unfiledMore: 0 })).toBe(0);
+    expect(unfiledMoreCount({ ...TODAY, unfiledMore: -3 })).toBe(0);
+    expect(unfiledMoreCount({ ...TODAY, unfiledMore: '12' })).toBe(0);
+    expect(unfiledMoreCount(TODAY)).toBe(0);
+    expect(unfiledMoreCount(null)).toBe(0);
   });
 });

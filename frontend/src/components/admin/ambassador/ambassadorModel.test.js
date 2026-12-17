@@ -234,6 +234,13 @@ describe('evidenceCountsToward', () => {
     ],
     ['…including null', { sourceModule: 'manual', requirementId: null }, community, false],
     [
+      'spaces around a name are not part of it',
+      { sourceModule: 'manual', requirementId: ' reach ' },
+      reach,
+      true,
+    ],
+    ['…and only spaces is no name', { sourceModule: 'manual', requirementId: '  ' }, reach, false],
+    [
       'a row an import stored under manual is not hand-entered, and counts as before',
       { sourceModule: 'manual', sourceId: 'audience:2026-05' },
       community,

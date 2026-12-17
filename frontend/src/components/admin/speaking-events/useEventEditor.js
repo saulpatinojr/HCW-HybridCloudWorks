@@ -42,7 +42,7 @@ import {
   formFromManual,
   formFromSessionize,
 } from './eventModel';
-import { SESSION_STATUS_NOT_KEPT, sentSessionStatuses, statusesNotKept } from './sessionStatus';
+import { statusCheckFor, statusNoteFor } from './sessionStatus';
 
 export const DELETE_CONFIRM = {
   title: 'Delete this stored event?',
@@ -84,16 +84,14 @@ async function saveEvent(ctx) {
     ctx.editingId === 'new' ? `event-${ctx.editingEvent?.id || Date.now()}` : ctx.editingId;
   ctx.setSaving(docId);
   ctx.setError('');
+  ctx.setNotice('');
   try {
     // The form as it was opened goes too: the technologies are sent only
     // when they were changed (lib/technologies.js technologiesChange).
     const data = buildSpeakingEventPayload(ctx.editingEvent, ctx.form, ctx.openedForm);
     await postJSON('upsertSpeakerEvent', { docId, data, merge: true, ...versionFor(ctx, docId) });
-    const landed = await ctx.stored.refresh();
-    // Remembered only when the list was re-read, so what was sent can be held
-    // against what is stored now (a session's status, sessionStatus.js).
-    const sent = sentSessionStatuses(data.sessions);
-    ctx.setSentStatuses(landed && sent.length ? { docId, sent } : null);
+    // What the save sent is held against the list as re-read, once (sessionStatus.js).
+    ctx.setStatusCheck(statusCheckFor(docId, data.sessions, await ctx.stored.refresh()));
     ctx.close();
   } catch (err) {
     if (err?.status === 412) {
@@ -145,8 +143,17 @@ export default function useEventEditor(stored) {
   const [error, setError] = useState('');
   const [pendingDelete, setPendingDelete] = useState(null);
   const [pendingOpen, setPendingOpen] = useState(null);
-  // The session statuses the last save sent, and for which talk; null when it sent none.
-  const [sentStatuses, setSentStatuses] = useState(null);
+  // A session's status that a save sent and the server did not keep. `statusCheck`
+  // is what the last save left to check; `notice` is the answer, worked out once.
+  const [statusCheck, setStatusCheck] = useState(null);
+  const [notice, setNotice] = useState('');
+  // Decided on the first render after the save's own re-read, then not again:
+  // a change to the talk from somewhere else later must not raise the note.
+  // (State adjusted during render, as useGuardedLoad does, not in an effect.)
+  if (statusCheck) {
+    setStatusCheck(null);
+    setNotice(statusNoteFor(statusCheck, stored?.data));
+  }
   const editingIdRef = useRef(null);
   const savingRef = useRef(false);
   const deletingRef = useRef(new Set());
@@ -236,16 +243,9 @@ export default function useEventEditor(stored) {
     setSaving,
     setDeleting,
     setError,
-    setSentStatuses,
+    setStatusCheck,
+    setNotice,
   };
-  // Said only when a status that was sent is missing from the talk as it is
-  // stored now: a server from before the field existed drops it silently.
-  const notice = statusesNotKept(
-    sentStatuses?.sent,
-    stored?.data?.find?.((fd) => fd._docId === sentStatuses?.docId)
-  )
-    ? SESSION_STATUS_NOT_KEPT
-    : '';
   const save = () => saveEvent(ctx);
   const remove = (docId) => removeEvent(ctx, docId);
 
@@ -291,6 +291,6 @@ export default function useEventEditor(stored) {
     error,
     clearError: () => setError(''),
     notice,
-    clearNotice: () => setSentStatuses(null),
+    clearNotice: () => setNotice(''),
   };
 }

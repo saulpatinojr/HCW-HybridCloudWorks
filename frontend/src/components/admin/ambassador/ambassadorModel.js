@@ -339,7 +339,7 @@ export const readinessUnit = (program) =>
   program?.scoring?.unit === 'credits' ? 'credits' : 'items';
 
 const namedRequirement = (item) =>
-  typeof item?.requirementId === 'string' ? item.requirementId : '';
+  typeof item?.requirementId === 'string' ? item.requirementId.trim() : '';
 
 /** A row the owner typed in: stored under the `manual` source, and made by no import. */
 export const isHandEnteredRow = (item) => item?.sourceModule === 'manual' && !item?.sourceId;

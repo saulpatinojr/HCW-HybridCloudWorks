@@ -7,7 +7,7 @@ import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import EvidenceEditor, { evidenceForm, validateEvidenceForm } from './EvidenceEditor';
-import { REQUIREMENT_REQUIRED } from './evidenceRequirement';
+import { REQUIREMENT_REQUIRED, guidePrefill } from './evidenceRequirement';
 
 const PROGRAMS = [
   {
@@ -130,7 +130,9 @@ describe('a row entered by hand', () => {
       item: { ...HAND_ENTERED, programIds: ['program-talks-only'] },
     });
     expect(requirement()).not.toBeInTheDocument();
-    expect(screen.getByText(/No requirement of these programs takes hand-entered/)).toBeVisible();
+    expect(screen.getByRole('group', { name: 'Counts toward' })).toHaveTextContent(
+      /No requirement of these programs takes hand-entered/
+    );
     press('Save');
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(onSave.mock.calls[0][0]).not.toHaveProperty('requirementId');
@@ -158,9 +160,68 @@ describe('a row entered by hand for a program scored in credits', () => {
 
   it('has nothing to pick and saves with no requirement', async () => {
     const { onSave, onClose } = draw({ programs, item: row(['program-credits']) });
-    expect(screen.queryByLabelText(/^Counts toward/)).not.toBeInTheDocument();
-    expect(screen.getByText(/every program this counts for is scored in credits/)).toBeVisible();
+    expect(screen.queryByRole('combobox', { name: /Counts toward/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Counts toward' })).toHaveTextContent(
+      /every program this counts for is scored in credits/
+    );
     press('Save');
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0]).not.toHaveProperty('requirementId');
+  });
+
+  it('added from the guide’s Add on that program sends no requirement', async () => {
+    const { onSave, onClose } = draw({
+      programs,
+      prefill: guidePrefill(CREDITS, { id: 'tier-one', addSource: 'manual' }),
+    });
+    fill('Title *', 'Example Workshop');
+    fill('Date *', '2026-05-04');
+    fill('Credits', '3');
+    press('Add');
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0]).not.toHaveProperty('requirementId');
+  });
+
+  it('sends no requirement even when the form was opened already naming one', async () => {
+    const { onSave, onClose } = draw({
+      programs,
+      prefill: {
+        sourceModule: 'manual',
+        programIds: ['program-credits'],
+        requirementId: 'tier-one',
+      },
+    });
+    fill('Title *', 'Example Workshop');
+    fill('Date *', '2026-05-04');
+    press('Add');
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0]).not.toHaveProperty('requirementId');
+  });
+
+  it('drops a pick made before its programs were changed to the credits-scored one only', async () => {
+    const { onSave, onClose } = draw({ programs });
+    fill('Title *', 'Example Workshop');
+    fill('Date *', '2026-05-04');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Example Program' }));
+    fill('Counts toward *', 'community');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Example Program' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Credits Program' }));
+    press('Add');
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0]).not.toHaveProperty('requirementId');
+  });
+
+  it('sends nothing when a pick is no longer one of the choices', async () => {
+    const { onSave, onClose } = draw({ programs });
+    fill('Title *', 'Example Workshop');
+    fill('Date *', '2026-05-04');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Example Program' }));
+    fill('Counts toward *', 'community');
+    // Now it counts for a program with no such requirement and for the credits-scored one.
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Example Program' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Talks Only Program' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Credits Program' }));
+    press('Add');
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(onSave.mock.calls[0][0]).not.toHaveProperty('requirementId');
   });
@@ -179,6 +240,37 @@ describe('a row entered by hand for a program scored in credits', () => {
     press('Save');
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(onSave.mock.calls[0][0]).not.toHaveProperty('requirementId');
+  });
+});
+
+describe('the pull-down and what describes it', () => {
+  it('is tied to its hint, and to its error once there is one', async () => {
+    draw({ item: HAND_ENTERED });
+    const select = screen.getByLabelText('Counts toward *');
+    expect(document.getElementById(select.getAttribute('aria-describedby'))).toHaveTextContent(
+      /counts toward the one requirement picked here/
+    );
+    press('Save');
+    const alert = await screen.findByRole('alert');
+    expect(select).toHaveAttribute('aria-describedby', alert.id);
+    expect(select).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('has no label pointing at plain text when there is nothing to pick', () => {
+    draw({ item: { ...HAND_ENTERED, programIds: ['program-talks-only'] } });
+    const group = screen.getByRole('group', { name: 'Counts toward' });
+    expect(group.querySelector('label')).toBeNull();
+    expect(document.querySelector('label[for="evidence-requirement"]')).toBeNull();
+  });
+
+  it('drops a "pick a requirement" error when the row stops needing one', async () => {
+    draw({ item: HAND_ENTERED });
+    press('Save');
+    expect(await screen.findByRole('alert')).toHaveTextContent(REQUIREMENT_REQUIRED);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Example Program' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Talks Only Program' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Counts toward' })).toBeVisible();
   });
 });
 

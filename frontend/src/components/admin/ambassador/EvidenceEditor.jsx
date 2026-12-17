@@ -18,7 +18,12 @@ import { Loader2 } from 'lucide-react';
 import { EVIDENCE_SOURCES, sourceLabel } from './ambassadorModel';
 import { Field, LinkList, SelectField, TextAreaField, TextField } from './Parts';
 import RequirementField from './RequirementField';
-import { requirementChange, requirementError, requirementState } from './evidenceRequirement';
+import {
+  formRequirementId,
+  requirementChange,
+  requirementError,
+  requirementState,
+} from './evidenceRequirement';
 
 const isHttpUrl = (value) => /^https?:\/\/\S+$/i.test(String(value || '').trim());
 
@@ -41,7 +46,7 @@ export function evidenceForm(item) {
     technology: (e.technology || []).join(', '),
     tags: (e.tags || []).join(', '),
     programIds: e.programIds || [],
-    requirementId: typeof e.requirementId === 'string' ? e.requirementId : '',
+    requirementId: formRequirementId(e),
     verificationStatus: e.verificationStatus || 'unverified',
     metrics: metricsForm(e.metrics),
     links: (e.files || []).map((f) => ({ label: f.name || '', url: f.url || '' })),
@@ -131,7 +136,7 @@ export default function EvidenceEditor({ item, prefill, programs, onClose, onSav
     // The requirement goes only when it was changed here (requirementChange says why).
     const payload = {
       ...evidencePayload(form),
-      ...requirementChange(form, item?.requirementId, imported),
+      ...requirementChange(form, item?.requirementId, requirement),
     };
     // The source is fixed by the import; a hand-made item keeps whatever was chosen.
     if (imported) delete payload.sourceModule;
