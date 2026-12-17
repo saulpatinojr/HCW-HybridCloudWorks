@@ -89,12 +89,22 @@ function tagName(inside) {
   return inside.slice(start, end).toLowerCase();
 }
 
+/** True when the character at `at` can follow a `<` that opens a tag: a letter, "/" then a letter, or "!". */
+function startsTag(source, at) {
+  let ch = source.charCodeAt(at);
+  if (ch === 33) return true;
+  if (ch === 47) ch = source.charCodeAt(at + 1);
+  const lower = ch | 32;
+  return lower >= 97 && lower <= 122;
+}
+
 /**
  * The text without its tags: a tag that sits inside a sentence is dropped,
  * and any other becomes a line break, so each block's text is a line of its
- * own. One pass: a `<` opens a possible tag, a `>` closes it, and a second
- * `<` before any `>` means the first was only a character of the text and
- * is kept.
+ * own. One pass: a `<` followed by what can start a tag opens a possible
+ * tag, a `>` closes it, and a second such `<` before any `>` means the first
+ * was only a character of the text and is kept. A `<` in "a < 3 > b" opens
+ * nothing.
  */
 function tagsToLineBreaks(source) {
   const out = [];
@@ -103,7 +113,8 @@ function tagsToLineBreaks(source) {
   for (let i = 0; i < source.length; i += 1) {
     const ch = source.charCodeAt(i);
     if (ch === 60) {
-      open = i;
+      // Only what can start a tag: "<p", "</p", "<!--". "a < 3" is text.
+      open = startsTag(source, i + 1) ? i : -1;
     } else if (ch === 62 && open !== -1) {
       out.push(source.slice(from, open));
       if (!INLINE_TAGS.has(tagName(source.slice(open + 1, Math.min(i, open + 14))))) out.push('\n');

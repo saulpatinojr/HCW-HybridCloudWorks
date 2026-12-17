@@ -71,10 +71,18 @@ describe('a page frame', () => {
       '<p>Press <button>Save filters</button>, then <button>Clear filters</button> and <button>Apply filters</button>.</p>'],
     ['links in one paragraph',
       '<p><a href="#a">Save filters</a> <a href="#b">Clear filters</a> <a href="#c">Apply filters</a></p>'],
+    ['a sentence that compares with "<" and ">"',
+      'Save filters < 3 > Clear filters < 4 > Apply filters'],
     ['an article that quotes three labels in one line',
       `${ARTICLE}\n\nPress "Save filters", then "Clear filters", then "Apply filters" to start again.`],
   ])('is not found in %s', (_label, text) => {
     expect(kinds(text)).toEqual([]);
+  });
+
+  it('still reads a closing tag and a comment as markup', () => {
+    expect(kinds('<div>Save filters</div><!-- x --><div>Clear filters</div><DIV>Apply filters</DIV>')).toEqual([
+      'page-furniture',
+    ]);
   });
 
   it('keeps a stray "<" in prose as text and still reads the lines after it', () => {
