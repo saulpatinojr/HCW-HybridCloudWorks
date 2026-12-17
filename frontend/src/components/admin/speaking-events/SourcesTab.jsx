@@ -16,7 +16,14 @@ import { Download, Loader2, Plus } from 'lucide-react';
 import EventForm from './EventForm';
 import { SectionHeading } from '@/components/admin/shared/CardHeading';
 import { ManualEntriesTable, TableGroupHeading } from './EventTables';
-import { Dismissible, ReadsStatus, RefreshButton, allLanded, refreshAll } from './TabParts';
+import {
+  Dismissible,
+  EditorNotices,
+  ReadsStatus,
+  RefreshButton,
+  allLanded,
+  refreshAll,
+} from './TabParts';
 import { canListRows } from './SessionsTab';
 import { syncDifferences } from './eventModel';
 import { IcsImportButton, IcsImportNotices } from './IcsImport';
@@ -159,7 +166,7 @@ export default function SourcesTab({ data, editor, sync }) {
       <IcsImportNotices icsImport={icsImport} />
       {sync.error && <Dismissible onDismiss={sync.dismissError}>{sync.error}</Dismissible>}
       {sync.result && <SyncResult result={sync.result} onDismiss={sync.dismissResult} />}
-      {editor.error && <Dismissible onDismiss={editor.clearError}>{editor.error}</Dismissible>}
+      <EditorNotices editor={editor} />
       {editor.isOpen && <EventForm editor={editor} />}
       <ReadsStatus reads={reads} label="sources" />
       {canListRows(sessionize, stored) && (

@@ -42,6 +42,7 @@ import {
   formFromManual,
   formFromSessionize,
 } from './eventModel';
+import { statusCheckFor, statusNoteFor } from './sessionStatus';
 
 export const DELETE_CONFIRM = {
   title: 'Delete this stored event?',
@@ -83,12 +84,14 @@ async function saveEvent(ctx) {
     ctx.editingId === 'new' ? `event-${ctx.editingEvent?.id || Date.now()}` : ctx.editingId;
   ctx.setSaving(docId);
   ctx.setError('');
+  ctx.setNotice('');
   try {
     // The form as it was opened goes too: the technologies are sent only
     // when they were changed (lib/technologies.js technologiesChange).
     const data = buildSpeakingEventPayload(ctx.editingEvent, ctx.form, ctx.openedForm);
     await postJSON('upsertSpeakerEvent', { docId, data, merge: true, ...versionFor(ctx, docId) });
-    await ctx.stored.refresh();
+    // What the save sent is held against the list as re-read, once (sessionStatus.js).
+    ctx.setStatusCheck(statusCheckFor(docId, data.sessions, await ctx.stored.refresh()));
     ctx.close();
   } catch (err) {
     if (err?.status === 412) {
@@ -140,6 +143,17 @@ export default function useEventEditor(stored) {
   const [error, setError] = useState('');
   const [pendingDelete, setPendingDelete] = useState(null);
   const [pendingOpen, setPendingOpen] = useState(null);
+  // A session's status that a save sent and the server did not keep. `statusCheck`
+  // is what the last save left to check; `notice` is the answer, worked out once.
+  const [statusCheck, setStatusCheck] = useState(null);
+  const [notice, setNotice] = useState('');
+  // Decided on the first render after the save's own re-read, then not again:
+  // a change to the talk from somewhere else later must not raise the note.
+  // (State adjusted during render, as useGuardedLoad does, not in an effect.)
+  if (statusCheck) {
+    setStatusCheck(null);
+    setNotice(statusNoteFor(statusCheck, stored?.data));
+  }
   const editingIdRef = useRef(null);
   const savingRef = useRef(false);
   const deletingRef = useRef(new Set());
@@ -229,6 +243,8 @@ export default function useEventEditor(stored) {
     setSaving,
     setDeleting,
     setError,
+    setStatusCheck,
+    setNotice,
   };
   const save = () => saveEvent(ctx);
   const remove = (docId) => removeEvent(ctx, docId);
@@ -274,5 +290,7 @@ export default function useEventEditor(stored) {
     deleting,
     error,
     clearError: () => setError(''),
+    notice,
+    clearNotice: () => setNotice(''),
   };
 }

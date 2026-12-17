@@ -41,6 +41,7 @@ import {
   applicationExport,
   downloadJson,
   evidenceCountsToward,
+  readinessUnit,
   evidenceForApplication,
   evidenceRelevant,
   sourceLabel,
@@ -167,11 +168,13 @@ function StatusChange({ application, onChange, busy }) {
 function RequirementChecklist({ program, application, evidence, readiness, onToggle, busy }) {
   const attached = new Set(application.evidenceIds || []);
   const relevant = evidence.filter((e) => evidenceRelevant(e, program.id, program.parentProgramId));
+  // A hand-entered row not filed under a requirement is listed under none, as readiness counts it.
+  const unit = readinessUnit(program);
   return (
     <div className="space-y-4">
       {(program.requirements || []).map((req) => {
         const row = readiness?.requirements?.find((r) => r.id === req.id);
-        const candidates = relevant.filter((e) => evidenceCountsToward(e, req));
+        const candidates = relevant.filter((e) => evidenceCountsToward(e, req, unit));
         return (
           <div key={req.id} className="rounded-md border border-border p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">

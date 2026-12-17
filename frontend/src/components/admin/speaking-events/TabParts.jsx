@@ -42,6 +42,20 @@ export function Dismissible({ tone = 'error', onDismiss, children }) {
 }
 
 /**
+ * What the talk editor has to say above a tab's lists: a failed write, and
+ * the note that a save went through but part of it was not kept (a session's
+ * status against a server that does not store one yet). Each can be dismissed.
+ */
+export function EditorNotices({ editor }) {
+  return (
+    <>
+      {editor.error && <Dismissible onDismiss={editor.clearError}>{editor.error}</Dismissible>}
+      {editor.notice && <Dismissible onDismiss={editor.clearNotice}>{editor.notice}</Dismissible>}
+    </>
+  );
+}
+
+/**
  * The state of the reads a tab needs, or null when every one has landed.
  * Each failing read gets its own panel and its own "Try again", so a stored
  * overrides failure never hides that Sessionize answered, and the reverse.

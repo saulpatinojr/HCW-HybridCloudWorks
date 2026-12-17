@@ -89,6 +89,14 @@ describe('prompt fields', () => {
 });
 
 describe('pages', () => {
+  it('labels the podcast page under its address and under the older one a stored row may carry', () => {
+    const [group] = groupPages(['/aws/audio', '/aws/audio-architecture']);
+    expect(group.pages).toEqual([
+      { path: '/aws/audio', label: 'Audio' },
+      { path: '/aws/audio-architecture', label: 'Audio Architecture' },
+    ]);
+  });
+
   it('groups allowlisted paths by provider with readable labels', () => {
     expect(groupPages(['/azure', '/azure/blog', '/vmware/code'])).toEqual([
       {

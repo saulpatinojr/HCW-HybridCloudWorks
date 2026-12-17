@@ -25,6 +25,7 @@ import {
   matchStoredRow,
   parseDateValue,
 } from '@/lib/speakingEvents';
+import { hasHiddenSession, sessionIsListed } from '@/lib/speakingPage';
 
 // ── Coordinates ──────────────────────────────────────────────────────────────
 
@@ -156,7 +157,20 @@ function storedImageOf(imagesRaw) {
 const externalImageOf = (imageRaw) =>
   Array.isArray(imageRaw) ? imageRaw[0]?.downloadURL : imageRaw?.downloadURL || imageRaw;
 
-const firstSlides = (sessions) => (Array.isArray(sessions) ? sessions[0]?.slidesUrl : null);
+/**
+ * The slides link of the first session a visitor may see. A session whose
+ * own status keeps it off the Speaking page (lib/speakingPage.js
+ * `sessionIsListed`) never lends its link to the talk.
+ */
+const firstSlides = (sessions) =>
+  (Array.isArray(sessions) ? sessions.find(sessionIsListed)?.slidesUrl : null) || null;
+
+/**
+ * The talk's slides link a visitor may follow: the talk's own, then the first
+ * listed session's. With any session held back the talk's own link is passed
+ * over, because it may be that session's slides (the Speaking page's rule).
+ */
+const talkSlides = (own, row) => (hasHiddenSession(row) ? null : own) || firstSlides(row?.sessions);
 
 /** One snapshot row as the widget reads it, whichever spelling the row was written with. */
 export function normalizeEvent(raw) {
@@ -171,7 +185,7 @@ export function normalizeEvent(raw) {
     location: pick(row, ['location', 'locationLabel']),
     location_coords: pick(row, ['locationCoords', 'coords', 'coordinates']),
     eventUrl: pick(row, ['eventUrl']),
-    presentationUrl: pick(row, ['presentationUrl']) || firstSlides(row.sessions) || null,
+    presentationUrl: talkSlides(pick(row, ['presentationUrl']), row),
     image: storedImageOf(pick(row, ['images', 'Images'])),
     eventImageUrl:
       externalImageOf(pick(row, ['eventImageUrl', 'imageUrl', 'eventImageURL'])) || null,
@@ -202,7 +216,7 @@ export function mergeStoredRow(sessionizeEvent, storedRow) {
     location_coords: storedRow.location_coords || null,
     description: first(storedRow.description, sessionizeEvent.description),
     eventUrl: storedRow.eventUrl || eventSite(sessionizeEvent),
-    presentationUrl: first(storedRow.presentationUrl, storedRow.sessions?.[0]?.slidesUrl),
+    presentationUrl: talkSlides(storedRow.presentationUrl, storedRow),
     image: storedRow.image || null,
     eventImageUrl: storedRow.eventImageUrl || null,
     isManualEntry: false,

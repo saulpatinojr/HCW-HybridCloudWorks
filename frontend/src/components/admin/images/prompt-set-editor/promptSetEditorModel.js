@@ -138,6 +138,9 @@ const PAGE_LABELS = {
   'architecture-designs': 'Architecture Designs',
   frameworks: 'Frameworks',
   education: 'Education',
+  // The podcast page is `/<provider>/audio`. The older address is kept so a
+  // row stored under it still reads as words, not as a path.
+  audio: 'Audio',
   'audio-architecture': 'Audio Architecture',
   tools: 'Tools',
   focus: 'Focus',

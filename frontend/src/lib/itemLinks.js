@@ -48,25 +48,37 @@ export function contentItemHref(item) {
  *   chapter      Listen & Learn → Review, with the book's `platform` and `exam`
  *   application  Ambassador Hub → Applications
  *   program      Ambassador Hub → Programs, with the program's details open (#1886)
+ *   evidence     Ambassador Hub → Evidence, with that evidence row marked
  *   talk         Speaking → the stored talk's edit form open, on Upcoming or Past (#1886)
  *   certification  Certifications → the certification's editor open (#1886)
  *   zone         Networking → every tab acts on that managed zone (#1911)
  */
-export const LINK_PARAMS = Object.freeze({
-  transcript: 'transcript',
-  issue: 'issue',
-  alert: 'alert',
-  reminder: 'reminder',
-  chapter: 'chapter',
-  platform: 'platform',
-  exam: 'exam',
-  application: 'application',
-  program: 'program',
-  talk: 'talk',
-  certification: 'certification',
-  recording: 'recording',
-  zone: 'zone',
-});
+const LINK_PARAM_NAMES = [
+  'transcript',
+  'issue',
+  'alert',
+  'reminder',
+  'chapter',
+  'platform',
+  'exam',
+  'application',
+  'program',
+  'evidence',
+  'talk',
+  'certification',
+  'recording',
+  'zone',
+];
+
+/** Each parameter under its own name, so code writes `LINK_PARAMS.program` and never the bare word. */
+export const LINK_PARAMS = Object.freeze(
+  Object.fromEntries(LINK_PARAM_NAMES.map((name) => [name, name]))
+);
+
+/** One evidence row on the Ambassador Hub's Evidence tab: its card is marked and scrolled to. */
+export function evidenceRowHref(id) {
+  return `/admin/ambassador?tab=evidence&${LINK_PARAMS.evidence}=${enc(String(id))}`;
+}
 
 /** An address inside the admin, and nothing that could leave it. */
 export const isAdminPath = (href) =>

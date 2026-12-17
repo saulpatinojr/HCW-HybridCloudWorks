@@ -18,6 +18,7 @@ import {
   sessionView,
   SPEAKING_YEAR_GRACE_MONTHS,
   speakingYear,
+  mergeStoredRow,
 } from './sessionizeEvents';
 
 const NOW = new Date(2026, 8, 14, 9); // 14 Sep 2026, 09:00 local
@@ -96,6 +97,50 @@ describe('normalizeEvent', () => {
       eventImageUrl: null,
       display: false,
     });
+  });
+});
+
+describe('the slides link a talk borrows from its sessions', () => {
+  const sessions = [
+    { title: 'Proposed Session', status: 'proposed', slidesUrl: 'https://slides/hidden' },
+    { title: 'Accepted Session', status: 'accepted', slidesUrl: 'https://slides/shown' },
+  ];
+
+  it('is the first listed session’s, never a session’s whose own status hides it', () => {
+    expect(normalizeEvent({ id: 'r', sessions }).presentationUrl).toBe('https://slides/shown');
+    expect(mergeStoredRow({ id: 7, name: 'Seven' }, { sessions }).presentationUrl).toBe(
+      'https://slides/shown'
+    );
+  });
+
+  it('is none when every session is hidden', () => {
+    expect(normalizeEvent({ id: 'r', sessions: [sessions[0]] }).presentationUrl).toBeNull();
+    expect(mergeStoredRow({ id: 7 }, { sessions: [sessions[0]] }).presentationUrl).toBeNull();
+  });
+
+  it("passes over the talk's own slides link when a session is held back", () => {
+    const own = 'https://slides/own';
+    // It may be the held-back session's slides, so it is not used; a listed session's is.
+    expect(normalizeEvent({ id: 'r', presentationUrl: own, sessions }).presentationUrl).toBe(
+      'https://slides/shown'
+    );
+    expect(
+      normalizeEvent({ id: 'r', presentationUrl: own, sessions: [sessions[0]] }).presentationUrl
+    ).toBeNull();
+    // The stored row the widget merges with the schedule feed has been through the same rule.
+    const stored = normalizeEvent({ id: 'r', presentationUrl: own, sessions: [sessions[0]] });
+    expect(mergeStoredRow({ id: 7, name: 'Seven' }, stored).presentationUrl).toBeNull();
+    // With no session held back, the talk's own link is used as before.
+    expect(
+      normalizeEvent({ id: 'r', presentationUrl: own, sessions: [sessions[1]] }).presentationUrl
+    ).toBe(own);
+    expect(normalizeEvent({ id: 'r', presentationUrl: own }).presentationUrl).toBe(own);
+  });
+
+  it('is the first session’s when no session carries a status, as before', () => {
+    expect(
+      normalizeEvent({ id: 'r', sessions: [{ slidesUrl: 'https://slides/a' }, {}] }).presentationUrl
+    ).toBe('https://slides/a');
   });
 });
 

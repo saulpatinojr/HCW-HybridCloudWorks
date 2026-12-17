@@ -17,6 +17,13 @@
  * - "Past talks" is a talk marked delivered, or an accepted talk whose date
  *   has passed.
  *
+ * A SESSION CAN HAVE ITS OWN STATUS. One event can hold several sessions,
+ * and each may be answered on its own: two proposed, one accepted. A session
+ * whose own status is `idea`, `proposed` or `declined` is not listed, even
+ * when its talk is shown. A session with no status of its own follows its
+ * talk, so it is listed as before. A talk whose every session is hidden is
+ * still shown, without sessions: the talk itself was accepted or given.
+ *
  * "Today" is passed in, as `YYYY-MM-DD`, so the tests and the page built
  * ahead of time each choose their own day.
  */
@@ -84,15 +91,51 @@ export function formatTalkDate(day) {
 
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
 
+/** A session's own statuses that keep it off the page, whatever its talk's status is. */
+const HIDDEN_SESSION_STATUSES = ['idea', 'proposed', 'declined'];
+
+/**
+ * Whether a session may be listed under a talk that is shown. Only its own
+ * status can hide it; one with no status stored follows its talk.
+ */
+export function sessionIsListed(session) {
+  // The exact word only, as the server stores it and as the build's own list
+  // of talks reads it: a value with spaces around it is not a status.
+  return !HIDDEN_SESSION_STATUSES.includes(session?.status);
+}
+
+/**
+ * Does the row carry a titled session the page does not list? Such a talk's
+ * own slides link is not shown either: it stands in for the sessions' links,
+ * and it may be the slides of the session that is held back.
+ */
+export function hasHiddenSession(row) {
+  if (!Array.isArray(row?.sessions)) return false;
+  return row.sessions.some(
+    (session) =>
+      session && typeof session === 'object' && text(session.title) && !sessionIsListed(session)
+  );
+}
+
 function readSessions(row) {
   if (!Array.isArray(row.sessions)) return [];
   return row.sessions
     .filter((session) => session && typeof session === 'object' && text(session.title))
+    .filter(sessionIsListed)
     .map((session) => ({
       title: text(session.title),
       slidesUrl: httpsUrl(session.slidesUrl),
       videoUrl: httpsUrl(session.videoUrl),
     }));
+}
+
+/**
+ * The row's own slides link, which stands in only when the row has no
+ * sessions at all: none listed, and none held back.
+ */
+function ownSlidesUrl(row, sessions) {
+  if (sessions.length > 0 || hasHiddenSession(row)) return null;
+  return httpsUrl(row.presentationUrl);
 }
 
 /** The statuses that make a row a talk a visitor may see. */
@@ -120,8 +163,7 @@ function readTalk(row, today) {
     eventUrl: httpsUrl(row.eventUrl),
     isPast: status === 'delivered' || isPastDate(day, today),
     sessions,
-    // The row's own slides link stands in only when it lists no sessions.
-    slidesUrl: sessions.length ? null : httpsUrl(row.presentationUrl),
+    slidesUrl: ownSlidesUrl(row, sessions),
   };
 }
 
@@ -157,7 +199,9 @@ const ROW_FIELDS = [
   'sessionizeId',
   'sessionize_id',
 ];
-const SESSION_FIELDS = ['title', 'slidesUrl', 'videoUrl'];
+// `status` stays on a session so the browser applies the same rule to the
+// copy of the list the build writes into the page.
+const SESSION_FIELDS = ['title', 'slidesUrl', 'videoUrl', 'status'];
 
 function pick(source, fields) {
   const out = {};
@@ -173,8 +217,13 @@ function rowAsShown(row) {
   if (Array.isArray(row.sessions)) {
     out.sessions = row.sessions
       .filter((session) => session && typeof session === 'object')
+      // A session the page does not list is left out, so its title is not in the page's source.
+      .filter(sessionIsListed)
       .map((session) => pick(session, SESSION_FIELDS));
   }
+  // With a session held back, the row's own slides link goes too, so the
+  // page built from this copy cannot fall back to it either.
+  if (hasHiddenSession(row)) delete out.presentationUrl;
   return out;
 }
 
@@ -182,8 +231,9 @@ function rowAsShown(row) {
  * The snapshot's rows that the page shows on `today`, each cut down to the
  * fields the page reads. The build keeps only these in the copy of the list
  * it writes into the page, so neither a row the page does not show (a
- * proposal, an idea, a hidden row) nor a field it does not show (a
- * description, a session's abstract) is in the page's source.
+ * proposal, an idea, a hidden row, a session that was not accepted) nor a
+ * field it does not show (a description, a session's abstract) is in the
+ * page's source.
  */
 export function shownRows(items, today) {
   return rowsOf(items)
