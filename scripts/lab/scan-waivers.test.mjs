@@ -74,6 +74,7 @@ describe('scan-waivers.mjs', () => {
   const SAMPLES = [
     'opt/terraform/mirror/registry.terraform.io/azure/azapi/2.13.0/linux_amd64/terraform-provider-azapi_v2.13.0',
     'opt/terraform/mirror/registry.terraform.io/hashicorp/random/3.9.1/linux_amd64/terraform-provider-random_v3.9.1_x5',
+    'usr/local/bin/terraform',
     'usr/local/bin/helm',
     'usr/local/bin/kubeconform',
     'usr/local/bin/kubectl',
@@ -93,6 +94,14 @@ describe('scan-waivers.mjs', () => {
       expect(MAKERS.findIndex((r) => r.match.test(SAMPLES[i]))).toBe(i);
     });
     expect(reasonFor({ value: 'usr/local/bin/unknown' })).toBeNull();
+  });
+
+  it('names Docker for the other programs its sandbox base image brings, and nothing beside them', () => {
+    for (const value of ['usr/bin/gh', 'usr/local/bin/clipboard-bridge', 'usr/local/go/bin/go', 'usr/local/go/pkg/tool/linux_amd64/vet']) {
+      expect(reasonFor({ value }), value).toMatch(/^Waits on Docker: this program comes with the docker\/sandbox-templates base image/);
+    }
+    // The docker CLI is not part of that rule: Docker's apt source has a newer docker-ce-cli, so its fix is an upgrade here (#2196).
+    for (const value of ['usr/bin/docker', 'usr/local/bin/clipboard-bridge2', 'usr/local/gofmt']) expect(reasonFor({ value }), value).toBeNull();
   });
 
   it('renders YAML that a YAML reader returns unchanged', () => {

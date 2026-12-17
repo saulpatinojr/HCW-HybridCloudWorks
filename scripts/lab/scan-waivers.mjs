@@ -43,6 +43,9 @@ export const MAKERS = [
     match: /^opt\/terraform\/mirror\/registry\.terraform\.io\/hashicorp\/(azurerm|random|time)\/([^/]+)\//,
     reason: (m) => `Waits on HashiCorp: Terraform provider hashicorp/${m[1]} ${m[2]} is the newest release of its line and was built with these Go modules.`,
   },
+  // The terraform CLI the lab images and the sandbox template install from
+  // releases.hashicorp.com at TERRAFORM_VERSION (#2196).
+  { match: /^usr\/local\/bin\/terraform$/, reason: () => 'Waits on HashiCorp: the pinned terraform is its newest release and was built with these Go modules.' },
   { match: /^usr\/local\/bin\/helm$/, reason: () => 'Waits on the Helm project: the pinned helm is its newest release and was built with these Go modules.' },
   { match: /^usr\/local\/bin\/kubeconform$/, reason: () => 'Waits on kubeconform: the pinned release is its newest and was built with these Go modules.' },
   { match: /^usr\/local\/bin\/kubectl$/, reason: () => 'Waits on the Kubernetes project: the pinned kubectl is its newest release and was built with these Go modules.' },
@@ -52,7 +55,9 @@ export const MAKERS = [
   },
   { match: /^pkg:pypi\/setuptools@/, reason: () => "Waits on pip: this setuptools is pip's own bundled copy, and no pip release newer than the pinned one carries a fixed copy yet." },
   {
-    match: /^usr\/bin\/(gh|pebble)$/,
+    // clipboard-bridge and the Go toolchain under /usr/local/go come with that
+    // base too; nothing in the sandbox template installs them (#2196).
+    match: /^usr\/bin\/(gh|pebble)$|^usr\/local\/bin\/clipboard-bridge$|^usr\/local\/go\//,
     reason: () => "Waits on Docker: this program comes with the docker/sandbox-templates base image of the sandbox template, and the pinned base digest is Docker's newest.",
   },
   // The two plugins come with that base too, but since #1749 the sandbox
