@@ -7,13 +7,16 @@
 # scanned and a fresh build of the sandbox template, after every entry had lapsed on 2026-12-12.
 # It replaces the hand changes of 2026-11-24 (#1749) and 2026-12-05 (#2009). Each maker was
 # checked against its publisher that day. Left out on purpose, so the scan still counts them
-# until they are fixed here: kubectl (Kubernetes 1.38.0 fixes most of its findings, and the
-# move waits on 1.38 schemas the source in lab-image/README.md has not published), the docker CLI in the
-# sandbox template (Docker's apt source has a newer docker-ce-cli), and the Debian and Ubuntu
-# packages whose fixed builds are already published (login.defs and passwd in the lab images,
-# libc in the sandbox template). The last three are fixed by the build since #2221, which adds
-# them to the --only-upgrade lines of lab-image/Dockerfile and the sandbox template's
-# Dockerfile; they leave the scan once the images are rebuilt.
+# until they are fixed here: the docker CLI in the sandbox template (Docker's apt source has a
+# newer docker-ce-cli), and the Debian and Ubuntu packages whose fixed builds are already
+# published (login.defs and passwd in the lab images, libc in the sandbox template). These
+# three are fixed by the build since #2221, which adds them to the --only-upgrade lines of
+# lab-image/Dockerfile and the sandbox template's Dockerfile; they leave the scan once the
+# images are rebuilt.
+# Added the same day (#2196): the five findings in kubectl 1.37.4 (CVE-2026-97044, -97047,
+# -97048, -97049 and -97053). Kubernetes 1.38.0 fixes them, but kubectl moves to the 1.38 line
+# only together with the 1.38 schemas kubeconform checks against, and kubernetes-json-schema
+# (the source lab-image/README.md names) had no v1.38 folder on 2026-12-17.
 # Renew by rerunning scripts/lab/scan-waivers.mjs on fresh scans and reading the diff: docs/runbooks/labs-host.md,
 # "Image findings that wait on their maker".
 vulnerabilities:
@@ -786,6 +789,11 @@ vulnerabilities:
     expired_at: 2027-01-16
   - id: "CVE-2026-97044"
     paths:
+      - "usr/local/bin/kubectl"
+    statement: "Waits on kubernetes-json-schema: kubectl 1.38.0 fixes this on the 1.38 line, and the lab moves kubectl from the 1.37 line only together with that line's schemas for kubeconform, which kubernetes-json-schema had not published; a renewal checks that publisher again. Checked 2026-12-17."
+    expired_at: 2027-01-16
+  - id: "CVE-2026-97044"
+    paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
     statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
     expired_at: 2027-01-16
@@ -863,6 +871,11 @@ vulnerabilities:
     expired_at: 2027-01-16
   - id: "CVE-2026-97047"
     paths:
+      - "usr/local/bin/kubectl"
+    statement: "Waits on kubernetes-json-schema: kubectl 1.38.0 fixes this on the 1.38 line, and the lab moves kubectl from the 1.37 line only together with that line's schemas for kubeconform, which kubernetes-json-schema had not published; a renewal checks that publisher again. Checked 2026-12-17."
+    expired_at: 2027-01-16
+  - id: "CVE-2026-97047"
+    paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
     statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
     expired_at: 2027-01-16
@@ -940,6 +953,11 @@ vulnerabilities:
     expired_at: 2027-01-16
   - id: "CVE-2026-97048"
     paths:
+      - "usr/local/bin/kubectl"
+    statement: "Waits on kubernetes-json-schema: kubectl 1.38.0 fixes this on the 1.38 line, and the lab moves kubectl from the 1.37 line only together with that line's schemas for kubeconform, which kubernetes-json-schema had not published; a renewal checks that publisher again. Checked 2026-12-17."
+    expired_at: 2027-01-16
+  - id: "CVE-2026-97048"
+    paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
     statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
     expired_at: 2027-01-16
@@ -1017,6 +1035,11 @@ vulnerabilities:
     expired_at: 2027-01-16
   - id: "CVE-2026-97049"
     paths:
+      - "usr/local/bin/kubectl"
+    statement: "Waits on kubernetes-json-schema: kubectl 1.38.0 fixes this on the 1.38 line, and the lab moves kubectl from the 1.37 line only together with that line's schemas for kubeconform, which kubernetes-json-schema had not published; a renewal checks that publisher again. Checked 2026-12-17."
+    expired_at: 2027-01-16
+  - id: "CVE-2026-97049"
+    paths:
       - "opt/terraform/mirror/registry.terraform.io/azure/alz/0.22.2/linux_amd64/terraform-provider-alz_v0.22.2"
     statement: "Waits on Microsoft: Terraform provider Azure/alz 0.22.2 is its newest release and was built with these Go modules. Checked 2026-12-17."
     expired_at: 2027-01-16
@@ -1123,6 +1146,11 @@ vulnerabilities:
     paths:
       - "usr/local/bin/kubeconform"
     statement: "Waits on kubeconform: the pinned release is its newest and was built with these Go modules. Checked 2026-12-17."
+    expired_at: 2027-01-16
+  - id: "CVE-2026-97053"
+    paths:
+      - "usr/local/bin/kubectl"
+    statement: "Waits on kubernetes-json-schema: kubectl 1.38.0 fixes this on the 1.38 line, and the lab moves kubectl from the 1.37 line only together with that line's schemas for kubeconform, which kubernetes-json-schema had not published; a renewal checks that publisher again. Checked 2026-12-17."
     expired_at: 2027-01-16
   - id: "CVE-2026-97053"
     paths:

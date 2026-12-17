@@ -901,3 +901,19 @@ describe('a weekly bump of the real lab host files', () => {
     expect(message).toContain(`labs_agent_node_version = ${NEXT}-1nodesource1`);
   });
 });
+
+// The weekly issue is opened, kept or closed on whether a set's --notes file
+// is empty (lab-supply-chain.yml, "Collect the bump notes"). A move that waits
+// on another publisher (a new Kubernetes line before its schemas exist,
+// #2196) is printed for the run summary but must never reach that file.
+describe('--bump: what goes into the notes file', () => {
+  const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'lab-pins-upstream.mjs'), 'utf8');
+  const body = source.slice(source.indexOf('async function bumpMain('), source.indexOf('async function main('));
+
+  it('writes only the notes to --notes, and prints the waiting lines to the summary', () => {
+    expect(body).toContain('const notes = bump.renderNotes(plan.notes);');
+    expect(body).toContain('if (notesAt) writeFileSync(notesAt, notes);');
+    expect(body).toContain('process.stdout.write(bump.renderWaiting(plan.waiting));');
+    expect(body.match(/writeFileSync\(notesAt,[^)]*\)/g)).toEqual(['writeFileSync(notesAt, notes)']);
+  });
+});

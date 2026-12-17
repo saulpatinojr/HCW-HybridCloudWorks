@@ -66,9 +66,9 @@ export { aptStanzas, compareDebian, aptPick, inReleaseSha256, sumsLine, goSumHas
 export { setYamlScalar, setEnvValue, readEnv, replaceFrom, replaceEvery, setCheckedOn, replaceOne, applyBumps } from './lab-pin-edits.mjs';
 export { README_BASE_RE, renderReadmeBaseProse, planImageBase } from './lab-pin-image-base.mjs';
 export { PYPI, normalizePyName, readAnsibleCoreDeps, requirementsOf, exactPin, wheelTags } from './lab-pin-ansible-core.mjs';
-export { PROVIDER_SPECS, README_MIRROR_RE, renderReadmeMirrorProse, planImageTools } from './lab-pin-image-tools.mjs';
+export { PROVIDER_SPECS, README_MIRROR_RE, renderReadmeMirrorProse, planImageTools, SCHEMA_TREE_URL } from './lab-pin-image-tools.mjs';
 export { planImageDigests } from './lab-pin-digests.mjs';
-export { renderPlan, renderEvidence, renderNotes } from './lab-pin-report.mjs';
+export { renderPlan, renderEvidence, renderNotes, renderWaiting } from './lab-pin-report.mjs';
 
 // ── Host pins (group_vars) ─────────────────────────────────────────────────
 

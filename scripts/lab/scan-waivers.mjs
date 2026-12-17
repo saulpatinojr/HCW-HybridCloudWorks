@@ -28,10 +28,16 @@
  *
  *   node scripts/lab/scan-waivers.mjs --checked "$(date -u +%F)" --expires "$(date -u -d '+30 days' +%F)" runner.json full.json sandbox.json > waivers.yaml
  *
+ * Add --kubectl-fixed-in <version> --kubectl-cves <id,id,...> only when those
+ * kubectl findings are fixed in that release on a newer Kubernetes line and
+ * you have checked that kubernetes-json-schema has no folder for that line
+ * yet (kubectl-waiver.mjs).
+ *
  * Then read the diff before committing it: every line is a decision.
  */
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { kubectlReason } from './kubectl-waiver.mjs';
 
 /** Who must ship the fix, by where the finding was found. First match wins. */
 export const MAKERS = [
@@ -48,7 +54,10 @@ export const MAKERS = [
   { match: /^usr\/local\/bin\/terraform$/, reason: () => 'Waits on HashiCorp: the pinned terraform is its newest release and was built with these Go modules.' },
   { match: /^usr\/local\/bin\/helm$/, reason: () => 'Waits on the Helm project: the pinned helm is its newest release and was built with these Go modules.' },
   { match: /^usr\/local\/bin\/kubeconform$/, reason: () => 'Waits on kubeconform: the pinned release is its newest and was built with these Go modules.' },
-  { match: /^usr\/local\/bin\/kubectl$/, reason: () => 'Waits on the Kubernetes project: the pinned kubectl is its newest release and was built with these Go modules.' },
+  // A kubectl finding is waived only when its fix is on a newer Kubernetes
+  // line whose schemas are not published yet; kubectl-waiver.mjs says how
+  // that is checked, and returns null (no waiver) otherwise (#2196).
+  { match: /^usr\/local\/bin\/kubectl$/, reason: (m, finding, context) => kubectlReason(finding, context?.kubectl) },
   {
     match: /^opt\/az\/lib\/python[^/]+\/site-packages\/(cryptography|oauthlib)-/,
     reason: (m) => `Waits on Microsoft: the Azure CLI ships ${m[1]} itself, its pinned version is the newest CLI, and lab-image/versions.env explains why ${m[1]} cannot be replaced on its own.`,
@@ -85,13 +94,14 @@ export function placeOf(result, vuln) {
   return { kind: 'purls', value: purl };
 }
 
-/** The reason for one place, or null when no rule names a maker. */
-export function reasonFor(place) {
-  for (const rule of MAKERS) {
-    const m = place.value.match(rule.match);
-    if (m) return rule.reason(m);
-  }
-  return null;
+/**
+ * The reason for one place, or null when no rule names a maker. The first rule
+ * whose place matches decides, and a rule may look at the finding and the
+ * run's context and answer null itself, which also means no waiver.
+ */
+export function reasonFor(place, finding = {}, context = {}) {
+  const rule = MAKERS.find((r) => r.match.test(place.value));
+  return rule ? rule.reason(place.value.match(rule.match), finding, context) : null;
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -108,7 +118,7 @@ export function isCalendarDate(text) {
  * id and reason, listing every place it waits on that maker in. Throws on a
  * finding no rule explains.
  */
-export function waiversFrom(reports, { expires, checked }) {
+export function waiversFrom(reports, { expires, checked, kubectl }) {
   if (!isCalendarDate(expires) || !isCalendarDate(checked)) throw new Error('--expires and --checked must be real YYYY-MM-DD dates');
   const entries = new Map();
   const unexplained = new Set();
@@ -116,7 +126,7 @@ export function waiversFrom(reports, { expires, checked }) {
     for (const result of report.Results ?? []) {
       for (const vuln of result.Vulnerabilities ?? []) {
         const place = placeOf(result, vuln);
-        const reason = reasonFor(place);
+        const reason = reasonFor(place, vuln, { kubectl });
         if (!reason) {
           unexplained.add(`${vuln.VulnerabilityID} in ${place.value}`);
           continue;
@@ -163,22 +173,32 @@ export function renderYaml(entries, { expires, checked }) {
   return `${lines.join('\n')}\n`;
 }
 
+const VALUE_FLAGS = { '--expires': 'expires', '--checked': 'checked', '--kubectl-fixed-in': 'kubectlFixedIn', '--kubectl-cves': 'kubectlCves' };
+
 export function parseArgs(argv) {
-  const options = { expires: null, checked: null, files: [] };
+  const options = { expires: null, checked: null, kubectlFixedIn: null, kubectlCves: null, files: [] };
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--expires') options.expires = argv[++i];
-    else if (argv[i] === '--checked') options.checked = argv[++i];
+    if (VALUE_FLAGS[argv[i]]) options[VALUE_FLAGS[argv[i]]] = argv[++i];
     else options.files.push(argv[i]);
   }
   if (options.files.length === 0) throw new Error('give at least one Trivy JSON report');
   return options;
 }
 
+/** A comma-separated flag value as a list; empty when the flag was not given. */
+export const listOf = (value) => String(value ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+
+/** KUBECTL_VERSION from lab-image/versions.env, the kubectl the images carry. */
+export function pinnedKubectl(text = readFileSync(new URL('../../lab-image/versions.env', import.meta.url), 'utf8')) {
+  return /^KUBECTL_VERSION=(\S+)$/m.exec(text)?.[1] ?? null;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const options = parseArgs(process.argv.slice(2));
     const reports = options.files.map((f) => JSON.parse(readFileSync(f, 'utf8')));
-    process.stdout.write(renderYaml(waiversFrom(reports, options), options));
+    const kubectl = { pinned: pinnedKubectl(), fixedIn: options.kubectlFixedIn, cves: listOf(options.kubectlCves) };
+    process.stdout.write(renderYaml(waiversFrom(reports, { ...options, kubectl }), options));
   } catch (error) {
     process.stderr.write(`${error.message}\n`);
     process.exitCode = 1;

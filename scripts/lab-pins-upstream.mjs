@@ -53,7 +53,10 @@
  * --evidence and --notes write the two Markdown sections the pull request
  * body and the weekly issue are made of. --dry-run prints the planned edits
  * and writes no repository file. Exit 0 when the plan was made (with or
- * without edits), 2 when it could not be.
+ * without edits), 2 when it could not be. A move that waits on a publisher
+ * outside this repository (a new Kubernetes line before its schemas exist,
+ * #2196) is printed under "Waiting, not counted" and never written to
+ * --notes, so it alone does not reopen the weekly issue.
  *
  * Usage: node scripts/lab-pins-upstream.mjs [--summary <file>]
  *        node scripts/lab-pins-upstream.mjs --bump <set> [--dry-run]
@@ -258,6 +261,9 @@ async function bumpMain(argv) {
   process.stdout.write(bump.renderPlan(plan.applied));
   const notes = bump.renderNotes(plan.notes);
   if (notes) process.stdout.write(`\n${notes}`);
+  // Printed to the run summary, never written to --notes: a waiting line is
+  // not a pin this run could not bump (#2196).
+  process.stdout.write(bump.renderWaiting(plan.waiting));
 
   if (!dryRun) {
     for (const [path, text] of Object.entries(plan.files)) {

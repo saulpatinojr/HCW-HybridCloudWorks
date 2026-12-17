@@ -17,6 +17,7 @@ import {
   README_BASE_RE,
   README_PATH,
   SANDBOX_DOCKERFILE_PATH,
+  SCHEMA_TREE_URL,
   VERSIONS_ENV_PATH,
   aptIndex,
   aptPick,
@@ -41,6 +42,7 @@ import {
   renderNotes,
   renderPlan,
   renderReadmeBaseProse,
+  renderWaiting,
   replaceEvery,
   replaceFrom,
   resolveTag,
@@ -1196,14 +1198,107 @@ describe('the lab image tools and providers plan (image-tools)', () => {
       expect(lineNotes(result)).toEqual([]);
     });
 
-    it('does not move kubectl onto a new line; it says so in a note and edits nothing', async () => {
-      const result = await plan(routesFor({ newest: nextLine, inLine: env.KUBECTL_VERSION }));
+    // The schema publisher's top folder, as the GitHub API lists it. The
+    // flavour of a folder name (`-standalone-strict`) is read from the pinned
+    // KUBERNETES_JSON_SCHEMA_DIR, so these are built from it too.
+    const flavour = /^v\d+\.\d+\.\d+(.*)$/.exec(env.KUBERNETES_JSON_SCHEMA_DIR)[1];
+    const schemaTree = (paths, extra = {}) => ({
+      [SCHEMA_TREE_URL]: { sha: 'f'.repeat(40), truncated: false, tree: paths.map((path) => ({ path, type: 'tree' })), ...extra },
+    });
+    const pinnedDirs = [env.KUBERNETES_JSON_SCHEMA_DIR, `v${env.KUBECTL_VERSION}`, `v${env.KUBECTL_VERSION}-standalone`];
+    const waitingLines = (result) => (result.waiting ?? []).filter((n) => n.label === 'Kubernetes release line');
+
+    it('does not move kubectl onto a new line; once its schemas exist it says so in a note and edits nothing', async () => {
+      const result = await plan({
+        ...routesFor({ newest: nextLine, inLine: env.KUBECTL_VERSION }),
+        ...schemaTree([...pinnedDirs, `v${nextLine}`, `v${nextLine}${flavour}`]),
+      });
       expect(kubectlBump(result)).toBeUndefined();
       expect(lineNotes(result)).toHaveLength(1);
       expect(lineNotes(result)[0]).toMatchObject({ from: env.KUBECTL_VERSION, to: nextLine });
       expect(lineNotes(result)[0].reason).toMatch(new RegExp(`starts the ${lineOf(nextLine).replace('.', '\\.')} line`));
       expect(lineNotes(result)[0].reason).toContain('KUBERNETES_JSON_SCHEMA_');
+      expect(lineNotes(result)[0].reason).toContain(`v${nextLine}${flavour}`);
+      expect(waitingLines(result)).toEqual([]);
       expect(result.files[VERSIONS_ENV_PATH]).toBe(envText);
+    });
+
+    it('raises the note for any patch folder of the new line, in the pinned flavour only (#2196)', async () => {
+      const [major, minor] = nextLine.split('.');
+      const later = `${major}.${minor}.2`;
+      const onlyOther = await plan({
+        ...routesFor({ newest: nextLine, inLine: env.KUBECTL_VERSION }),
+        ...schemaTree([...pinnedDirs, `v${later}`, `v${later}-local`, `v${nextLine}${flavour}-extra`]),
+      });
+      expect(lineNotes(onlyOther)).toEqual([]);
+      expect(waitingLines(onlyOther)).toHaveLength(1);
+      const patch = await plan({
+        ...routesFor({ newest: nextLine, inLine: env.KUBECTL_VERSION }),
+        ...schemaTree([...pinnedDirs, `v${later}${flavour}`]),
+      });
+      expect(lineNotes(patch)).toHaveLength(1);
+      expect(lineNotes(patch)[0].reason).toContain(`v${later}${flavour}`);
+    });
+
+    it('waits, without a note, while the schema publisher has no folder for the new line (#2196)', async () => {
+      const result = await plan({
+        ...routesFor({ newest: nextLine, inLine: env.KUBECTL_VERSION }),
+        ...schemaTree(pinnedDirs),
+      });
+      expect(kubectlBump(result)).toBeUndefined();
+      expect(lineNotes(result)).toEqual([]);
+      expect(result.notes.filter((n) => n.label === 'kubectl')).toEqual([]);
+      expect(waitingLines(result)).toHaveLength(1);
+      expect(waitingLines(result)[0]).toMatchObject({ from: env.KUBECTL_VERSION, to: nextLine });
+      expect(waitingLines(result)[0].reason).toContain('waits on kubernetes-json-schema');
+      expect(result.files[VERSIONS_ENV_PATH]).toBe(envText);
+      // The notes the weekly issue is judged by do not carry it (the other
+      // tools' publishers are not served here, so they have notes of their
+      // own); the waiting line is printed in the run summary only.
+      expect(renderNotes(result.notes)).not.toMatch(/Kubernetes|kubectl|kubernetes-json-schema/);
+      expect(renderWaiting(result.waiting)).toContain('Waiting, not counted');
+      expect(renderWaiting(result.waiting)).toContain(`→ ${nextLine}`);
+    });
+
+    it('is a note, never a wait, when the schema publisher cannot be read or does not say it listed its whole folder', async () => {
+      const unreadable = await plan(routesFor({ newest: nextLine, inLine: env.KUBECTL_VERSION }));
+      expect(waitingLines(unreadable)).toEqual([]);
+      expect(lineNotes(unreadable)).toHaveLength(1);
+      expect(lineNotes(unreadable)[0].reason).toContain('could not be read');
+      const truncated = await plan({
+        ...routesFor({ newest: nextLine, inLine: env.KUBECTL_VERSION }),
+        ...schemaTree(pinnedDirs, { truncated: true }),
+      });
+      expect(waitingLines(truncated)).toEqual([]);
+      expect(lineNotes(truncated)).toHaveLength(1);
+      expect(lineNotes(truncated)[0].reason).toContain('did not list the whole folder');
+      // An answer that does not say it is whole is not taken as whole (Copilot on #2222).
+      const tree = schemaTree(pinnedDirs);
+      delete tree[SCHEMA_TREE_URL].truncated;
+      const unsaid = await plan({ ...routesFor({ newest: nextLine, inLine: env.KUBECTL_VERSION }), ...tree });
+      expect(waitingLines(unsaid)).toEqual([]);
+      expect(lineNotes(unsaid)).toHaveLength(1);
+      expect(lineNotes(unsaid)[0].reason).toContain('did not list the whole folder');
+    });
+
+    it('is a note, never a wait, when the pinned schema folder is missing or not in the v<x.y.z>-<flavour> shape (Copilot on #2222)', async () => {
+      for (const dir of [null, '', 'v1.37.1', 'master-standalone-strict', 'v1.37-standalone-strict', 'v1.37.1-Standalone']) {
+        const lines = envText.split('\n').filter((l) => !l.startsWith('KUBERNETES_JSON_SCHEMA_DIR='));
+        if (dir !== null) lines.push(`KUBERNETES_JSON_SCHEMA_DIR=${dir}`);
+        const result = await planImageTools({
+          files: { ...files, [VERSIONS_ENV_PATH]: lines.join('\n') },
+          http: makeHttp(fakeFetch({ ...routesFor({ newest: nextLine, inLine: env.KUBECTL_VERSION }), ...schemaTree(pinnedDirs) })),
+        });
+        expect(waitingLines(result), String(dir)).toEqual([]);
+        expect(lineNotes(result), String(dir)).toHaveLength(1);
+        expect(lineNotes(result)[0].reason, String(dir)).toContain('KUBERNETES_JSON_SCHEMA_DIR is');
+      }
+    });
+
+    it('has nothing waiting when no newer line exists', async () => {
+      const result = await plan(routesFor({ newest: nextPatch, inLine: nextPatch }));
+      expect(result.waiting).toEqual([]);
+      expect(lineNotes(result)).toEqual([]);
     });
 
     it('still moves a patch release of the pinned line when a newer line exists', async () => {

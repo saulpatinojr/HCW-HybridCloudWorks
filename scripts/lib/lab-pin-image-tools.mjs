@@ -5,6 +5,9 @@ import { applyBumps, readEnv, replaceOne } from './lab-pin-edits.mjs';
 import { envEditOf, lineOf, STABLE_VERSION } from './lab-pin-ansible-core.mjs';
 import { compareVersions, coreVersion, newest } from './lab-pins-versions.mjs';
 import { newestAptVersion, newestGitHubRelease, newestHashicorp } from './lab-pins-fetch.mjs';
+import { newLineReport } from './lab-pin-k8s-schemas.mjs';
+
+export { SCHEMA_TREE_URL } from './lab-pin-k8s-schemas.mjs';
 
 // ── Lab image tools, providers and Azure CLI (image-tools) ────────────────
 
@@ -139,20 +142,20 @@ async function checksummedToolBump(tool, env, http) {
  * line is moved by hand with a test holding the two on one line (#1323). The
  * patch comes from the pinned line's own pointer, so a newer line does not
  * hide a patch release of the line in use. A newer line's note goes onto
- * `notes`; the bump, if any, is returned.
+ * `notes` only once the schema publisher has a folder for that line, because
+ * until then nobody can move it (#2196); before that it goes onto `waiting`,
+ * which the run reports but which does not keep the week from being clean.
+ * When the publisher cannot be read, it is a note, so a week it could not
+ * judge is never called clean. The bump, if any, is returned.
  */
-async function kubectlBump(env, http, notes) {
+async function kubectlBump(env, http, notes, waiting) {
   const pinned = env.KUBECTL_VERSION;
   if (!STABLE_VERSION.test(pinned ?? '')) throw new Error('versions.env has no KUBECTL_VERSION to move from');
   const line = lineOf(pinned);
   const newest = coreVersion((await http.text('https://dl.k8s.io/release/stable.txt')).trim());
   if (newest && compareVersions(lineOf(newest), line) > 0) {
-    notes.push({
-      label: 'Kubernetes release line',
-      from: pinned,
-      to: newest,
-      reason: `Kubernetes ${newest} starts the ${lineOf(newest)} line, so kubectl stays on ${line} until the line is moved by hand. Move KUBECTL_VERSION, KUBECTL_SHA256 and the three KUBERNETES_JSON_SCHEMA_ lines in one pull request (lab-image/README.md, "Kubernetes schemas"); a test fails when they sit on different lines`,
-    });
+    const { kind, entry } = await newLineReport({ pinned, newest, schemaDir: env.KUBERNETES_JSON_SCHEMA_DIR, http });
+    (kind === 'waiting' ? waiting : notes).push(entry);
   }
   const lineUrl = `https://dl.k8s.io/release/stable-${line}.txt`;
   const target = coreVersion((await http.text(lineUrl)).trim());
@@ -257,10 +260,11 @@ export async function planImageTools({ files, http }) {
   const env = readEnv(files[VERSIONS_ENV_PATH]);
   const bumps = [];
   const notes = [];
+  const waiting = [];
   // Each step's bump, or its note when it throws; the steps run one after another, in this order.
   const steps = [
     ...CHECKSUMMED_TOOLS.map((tool) => [tool.note, tool.versionKey, () => checksummedToolBump(tool, env, http)]),
-    ['kubectl', 'KUBECTL_VERSION', () => kubectlBump(env, http, notes)],
+    ['kubectl', 'KUBECTL_VERSION', () => kubectlBump(env, http, notes, waiting)],
     ['Azure CLI', 'AZURE_CLI_VERSION', () => azureCliBump(env, http)],
   ];
   for (const [label, versionKey, run] of steps) {
@@ -274,5 +278,5 @@ export async function planImageTools({ files, http }) {
 
   bumps.push(...(await providerBumps(env, files, http, notes)));
   const result = applyBumps(files, bumps);
-  return { files: result.files, applied: result.applied, notes: [...notes, ...result.notes] };
+  return { files: result.files, applied: result.applied, notes: [...notes, ...result.notes], waiting };
 }

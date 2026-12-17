@@ -4954,6 +4954,41 @@ with the same Go release. After merging a provider move, renew the file as
 above, so each finding the new release fixed drops out and each one it still
 carries is written down against the new path.
 
+**kubectl can wait on its schemas, not on Kubernetes.** kubectl is kept on
+the same Kubernetes line (1.37, say) as the schemas kubeconform checks
+against (the `KUBERNETES_JSON_SCHEMA_` lines in `lab-image/versions.env`;
+a test fails when the two differ), and those schemas come from
+[kubernetes-json-schema](https://github.com/yannh/kubernetes-json-schema),
+which publishes a new line some time after Kubernetes does. So when a fix is
+released only on the next line, kubectl cannot move until that publisher has
+the next line's folder, and the finding waits on kubernetes-json-schema; the
+kubectl rule in `scripts/lab/scan-waivers.mjs` says so. The weekly run reads
+the publisher's folder list each week: while the folder is missing it prints
+the new line under "Waiting, not counted" in the run summary, which does not
+keep the report issue open, and the week the folder appears it raises the
+usual "move the Kubernetes line by hand" note
+([#2196](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2196)).
+That is the signal to move kubectl and the schemas together, then renew the
+waivers so kubectl's entries drop out.
+
+The generator waives a kubectl finding only when you list it and say which
+kubectl release fixes it: add `--kubectl-cves` with the finding ids you
+checked, separated by commas, and `--kubectl-fixed-in` with the release, to
+the generator line above (for example `--kubectl-fixed-in 1.38.0
+--kubectl-cves CVE-2026-97044,CVE-2026-97047`). That release must be on a
+newer line than `KUBECTL_VERSION` in `lab-image/versions.env`. A finding in Go
+itself (`stdlib`) is waived only by that list. A finding in a Kubernetes Go
+module also needs none of Trivy's fixed versions on the pinned line and one
+on exactly the named release's line. A finding in any other Go module is
+never waived this way. The generator cannot read the schema publisher
+itself, so add the flags only after checking that
+[kubernetes-json-schema](https://github.com/yannh/kubernetes-json-schema) has
+no folder for that line yet (the newest weekly run's "Waiting, not counted"
+line says so too). Without the flags, for an unlisted finding, or with a
+release on the pinned line, it stops with `no maker is named` for kubectl,
+because then the fix is the weekly bump's or the line move's to make, not a
+waiver's. The rule is in `scripts/lab/kubectl-waiver.mjs`.
+
 ## Arc onboarding
 
 **State: not yet run.** The Terraform half is in `infra/lab-hybrid.tf` and the
