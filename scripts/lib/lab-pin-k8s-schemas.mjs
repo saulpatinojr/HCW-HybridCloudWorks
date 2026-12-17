@@ -18,11 +18,15 @@ const LABEL = 'Kubernetes release line';
 /**
  * The publisher's folders for a Kubernetes line, in the same flavour as the
  * pinned KUBERNETES_JSON_SCHEMA_DIR (`v1.37.1-standalone-strict` is the
- * `-standalone-strict` flavour of 1.37.1). Throws when the folder list cannot
- * be read whole, so a short answer is never taken as "not published".
+ * `-standalone-strict` flavour of 1.37.1). Throws when the pin does not have
+ * that shape, or the folder list cannot be read whole, so neither is ever
+ * taken as "not published".
  */
 export async function schemaDirsFor(line, pinnedDir, http) {
-  const flavour = /^v\d+\.\d+\.\d+(.*)$/.exec(pinnedDir ?? '')?.[1] ?? '-standalone-strict';
+  // The flavour is read from the pin, never assumed: a missing or unreadable
+  // pin throws, so the week takes the note path instead of looking clean.
+  const flavour = /^v\d+\.\d+\.\d+(-[a-z]+(?:-[a-z]+)*)$/.exec(pinnedDir ?? '')?.[1];
+  if (!flavour) throw new Error(`KUBERNETES_JSON_SCHEMA_DIR is ${pinnedDir ? `"${pinnedDir}"` : 'not set'}, not v<major>.<minor>.<patch>-<flavour>, so the schema folder to look for is not known`);
   const tree = await http.json(SCHEMA_TREE_URL);
   // Only an answer that says outright it is whole (`truncated: false`) can
   // show a folder is missing; anything else is a week the run cannot judge.

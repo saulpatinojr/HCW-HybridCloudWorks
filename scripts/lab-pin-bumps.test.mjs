@@ -1281,6 +1281,20 @@ describe('the lab image tools and providers plan (image-tools)', () => {
       expect(lineNotes(unsaid)[0].reason).toContain('did not list the whole folder');
     });
 
+    it('is a note, never a wait, when the pinned schema folder is missing or not in the v<x.y.z>-<flavour> shape (Copilot on #2222)', async () => {
+      for (const dir of [null, '', 'v1.37.1', 'master-standalone-strict', 'v1.37-standalone-strict', 'v1.37.1-Standalone']) {
+        const lines = envText.split('\n').filter((l) => !l.startsWith('KUBERNETES_JSON_SCHEMA_DIR='));
+        if (dir !== null) lines.push(`KUBERNETES_JSON_SCHEMA_DIR=${dir}`);
+        const result = await planImageTools({
+          files: { ...files, [VERSIONS_ENV_PATH]: lines.join('\n') },
+          http: makeHttp(fakeFetch({ ...routesFor({ newest: nextLine, inLine: env.KUBECTL_VERSION }), ...schemaTree(pinnedDirs) })),
+        });
+        expect(waitingLines(result), String(dir)).toEqual([]);
+        expect(lineNotes(result), String(dir)).toHaveLength(1);
+        expect(lineNotes(result)[0].reason, String(dir)).toContain('KUBERNETES_JSON_SCHEMA_DIR is');
+      }
+    });
+
     it('has nothing waiting when no newer line exists', async () => {
       const result = await plan(routesFor({ newest: nextPatch, inLine: nextPatch }));
       expect(result.waiting).toEqual([]);
