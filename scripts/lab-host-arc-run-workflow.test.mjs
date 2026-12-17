@@ -202,7 +202,7 @@ describe('the scripts it runs on the host', () => {
       try {
         // Only the stand-in is on PATH: a runner has a real docker in /usr/bin.
         if (docker !== null) writeFileSync(join(dir, 'docker'), `#!/bin/sh\n${docker}\n`, { mode: 0o755 });
-        return spawnSync('sh', ['-c', block()], { encoding: 'utf8', env: { PATH: dir } });
+        return spawnSync('/bin/sh', ['-c', block()], { encoding: 'utf8', env: { PATH: dir } });
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
