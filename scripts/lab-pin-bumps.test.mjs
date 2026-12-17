@@ -1260,7 +1260,7 @@ describe('the lab image tools and providers plan (image-tools)', () => {
       expect(renderWaiting(result.waiting)).toContain(`→ ${nextLine}`);
     });
 
-    it('is a note, never a wait, when the schema publisher cannot be read or lists only part of its folder', async () => {
+    it('is a note, never a wait, when the schema publisher cannot be read or does not say it listed its whole folder', async () => {
       const unreadable = await plan(routesFor({ newest: nextLine, inLine: env.KUBECTL_VERSION }));
       expect(waitingLines(unreadable)).toEqual([]);
       expect(lineNotes(unreadable)).toHaveLength(1);
@@ -1272,6 +1272,13 @@ describe('the lab image tools and providers plan (image-tools)', () => {
       expect(waitingLines(truncated)).toEqual([]);
       expect(lineNotes(truncated)).toHaveLength(1);
       expect(lineNotes(truncated)[0].reason).toContain('did not list the whole folder');
+      // An answer that does not say it is whole is not taken as whole (Copilot on #2222).
+      const tree = schemaTree(pinnedDirs);
+      delete tree[SCHEMA_TREE_URL].truncated;
+      const unsaid = await plan({ ...routesFor({ newest: nextLine, inLine: env.KUBECTL_VERSION }), ...tree });
+      expect(waitingLines(unsaid)).toEqual([]);
+      expect(lineNotes(unsaid)).toHaveLength(1);
+      expect(lineNotes(unsaid)[0].reason).toContain('did not list the whole folder');
     });
 
     it('has nothing waiting when no newer line exists', async () => {

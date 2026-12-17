@@ -787,7 +787,7 @@ vulnerabilities:
   - id: "CVE-2026-97044"
     paths:
       - "usr/local/bin/kubectl"
-    statement: "Waits on kubernetes-json-schema: the pinned kubectl is the newest release of its Kubernetes line, and the fixed kubectl is on the next line, which the lab moves to only together with that line's schemas for kubeconform, and kubernetes-json-schema has not published them yet. Checked 2026-12-17."
+    statement: "Waits on kubernetes-json-schema: kubectl 1.38.0 fixes this on the 1.38 line, and the lab moves kubectl from the 1.37 line only together with that line's schemas for kubeconform, which kubernetes-json-schema had not published; a renewal checks that publisher again. Checked 2026-12-17."
     expired_at: 2027-01-16
   - id: "CVE-2026-97044"
     paths:
@@ -869,7 +869,7 @@ vulnerabilities:
   - id: "CVE-2026-97047"
     paths:
       - "usr/local/bin/kubectl"
-    statement: "Waits on kubernetes-json-schema: the pinned kubectl is the newest release of its Kubernetes line, and the fixed kubectl is on the next line, which the lab moves to only together with that line's schemas for kubeconform, and kubernetes-json-schema has not published them yet. Checked 2026-12-17."
+    statement: "Waits on kubernetes-json-schema: kubectl 1.38.0 fixes this on the 1.38 line, and the lab moves kubectl from the 1.37 line only together with that line's schemas for kubeconform, which kubernetes-json-schema had not published; a renewal checks that publisher again. Checked 2026-12-17."
     expired_at: 2027-01-16
   - id: "CVE-2026-97047"
     paths:
@@ -951,7 +951,7 @@ vulnerabilities:
   - id: "CVE-2026-97048"
     paths:
       - "usr/local/bin/kubectl"
-    statement: "Waits on kubernetes-json-schema: the pinned kubectl is the newest release of its Kubernetes line, and the fixed kubectl is on the next line, which the lab moves to only together with that line's schemas for kubeconform, and kubernetes-json-schema has not published them yet. Checked 2026-12-17."
+    statement: "Waits on kubernetes-json-schema: kubectl 1.38.0 fixes this on the 1.38 line, and the lab moves kubectl from the 1.37 line only together with that line's schemas for kubeconform, which kubernetes-json-schema had not published; a renewal checks that publisher again. Checked 2026-12-17."
     expired_at: 2027-01-16
   - id: "CVE-2026-97048"
     paths:
@@ -1033,7 +1033,7 @@ vulnerabilities:
   - id: "CVE-2026-97049"
     paths:
       - "usr/local/bin/kubectl"
-    statement: "Waits on kubernetes-json-schema: the pinned kubectl is the newest release of its Kubernetes line, and the fixed kubectl is on the next line, which the lab moves to only together with that line's schemas for kubeconform, and kubernetes-json-schema has not published them yet. Checked 2026-12-17."
+    statement: "Waits on kubernetes-json-schema: kubectl 1.38.0 fixes this on the 1.38 line, and the lab moves kubectl from the 1.37 line only together with that line's schemas for kubeconform, which kubernetes-json-schema had not published; a renewal checks that publisher again. Checked 2026-12-17."
     expired_at: 2027-01-16
   - id: "CVE-2026-97049"
     paths:
@@ -1147,7 +1147,7 @@ vulnerabilities:
   - id: "CVE-2026-97053"
     paths:
       - "usr/local/bin/kubectl"
-    statement: "Waits on kubernetes-json-schema: the pinned kubectl is the newest release of its Kubernetes line, and the fixed kubectl is on the next line, which the lab moves to only together with that line's schemas for kubeconform, and kubernetes-json-schema has not published them yet. Checked 2026-12-17."
+    statement: "Waits on kubernetes-json-schema: kubectl 1.38.0 fixes this on the 1.38 line, and the lab moves kubectl from the 1.37 line only together with that line's schemas for kubeconform, which kubernetes-json-schema had not published; a renewal checks that publisher again. Checked 2026-12-17."
     expired_at: 2027-01-16
   - id: "CVE-2026-97053"
     paths:

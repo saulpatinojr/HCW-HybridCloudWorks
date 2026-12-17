@@ -24,7 +24,9 @@ const LABEL = 'Kubernetes release line';
 export async function schemaDirsFor(line, pinnedDir, http) {
   const flavour = /^v\d+\.\d+\.\d+(.*)$/.exec(pinnedDir ?? '')?.[1] ?? '-standalone-strict';
   const tree = await http.json(SCHEMA_TREE_URL);
-  if (!Array.isArray(tree?.tree) || tree.truncated) throw new Error(`${SCHEMA_TREE_URL} did not list the whole folder`);
+  // Only an answer that says outright it is whole (`truncated: false`) can
+  // show a folder is missing; anything else is a week the run cannot judge.
+  if (!Array.isArray(tree?.tree) || tree.truncated !== false) throw new Error(`${SCHEMA_TREE_URL} did not list the whole folder`);
   const prefix = `v${line}.`;
   const isLineDir = (path) =>
     path.startsWith(prefix) && path.endsWith(flavour) && /^\d+$/.test(path.slice(prefix.length, path.length - flavour.length));

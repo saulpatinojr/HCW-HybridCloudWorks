@@ -4971,6 +4971,20 @@ usual "move the Kubernetes line by hand" note
 That is the signal to move kubectl and the schemas together, then renew the
 waivers so kubectl's entries drop out.
 
+The generator waives a kubectl finding only when you tell it which kubectl
+release fixes it, with `--kubectl-fixed-in` added to the generator line
+above (for example `--kubectl-fixed-in 1.38.0`), and that release is on a
+newer line than `KUBECTL_VERSION` in `lab-image/versions.env`. For a finding
+in a Kubernetes Go module it also checks that every fixed version Trivy gives
+is on that newer line. It cannot read the schema publisher itself, so add the
+flag only after checking that
+[kubernetes-json-schema](https://github.com/yannh/kubernetes-json-schema) has
+no folder for that line yet (the newest weekly run's "Waiting, not counted"
+line says so too). Without the flag, or with a release on the pinned line, it
+stops with `no maker is named` for kubectl, because then the fix is the weekly
+bump's or the line move's to make, not a waiver's. The rule is in
+`scripts/lab/kubectl-waiver.mjs`.
+
 ## Arc onboarding
 
 **State: not yet run.** The Terraform half is in `infra/lab-hybrid.tf` and the
