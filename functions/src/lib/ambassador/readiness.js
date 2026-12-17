@@ -83,12 +83,14 @@ export function evidenceRelevant(item, programId, parentProgramId = null) {
  * leadership or hands-on material because those accept `manual` too (#1313).
  * A row from another Page (a talk, a certification, a published piece) that
  * names none counts toward every requirement that accepts its source, as
- * every row did before the field existed. A `manual` row that names none
- * counts toward no requirement (isUnfiled): nothing says what it is, so it
- * waits in the answer's `unfiled` list until it is filed under one.
+ * every row did before the field existed. So does a `manual` row an import
+ * made (it carries a `sourceId`: a class from a pasted file, say). A row
+ * entered by hand, which is a `manual` row with no `sourceId`, that names
+ * none counts toward no requirement (isUnfiled): nothing says what it is, so
+ * it waits in the answer's `unfiled` list until it is filed under one.
  *
  * `unit` is the program's (readinessUnit). A program scored in credits is
- * the one exception to the `manual` rule, and isUnfiled says why.
+ * the one exception to the entered-by-hand rule, and isUnfiled says why.
  */
 export function evidenceCountsToward(item, req, unit = 'items') {
   const types = Array.isArray(req.evidenceTypes) ? req.evidenceTypes : [];
@@ -102,10 +104,14 @@ function namedRequirement(item) {
 }
 
 /**
- * True for a row stored under the `manual` source that names no requirement,
- * in a program that counts items. Such a row counts toward nothing until it
- * is filed; stored rows are never rewritten, so an older one simply shows up
- * as unfiled.
+ * True for a row entered by hand that names no requirement, in a program
+ * that counts items. "Entered by hand" means exactly: stored under the
+ * `manual` source with no `sourceId`. An import stamps every row it makes
+ * with a `sourceId` (record-once.js), the monthly audience rows carry one
+ * too, and a hand row gains one when an import links it to its record, so a
+ * `manual` row with a `sourceId` is not hand-entered and is never unfiled.
+ * An unfiled row counts toward nothing until it is filed; stored rows are
+ * never rewritten, so an older one simply shows up as unfiled.
  *
  * Never true in a program scored in credits. There every requirement is a
  * threshold on the same running total of credits, so a row has to count
@@ -113,7 +119,14 @@ function namedRequirement(item) {
  * credits away from the others.
  */
 export function isUnfiled(item, unit = 'items') {
-  return unit !== 'credits' && item?.sourceModule === 'manual' && !namedRequirement(item);
+  return unit !== 'credits' && isHandEntered(item) && !namedRequirement(item);
+}
+
+/** A row typed into the evidence form: the `manual` source, and no `sourceId` (null, missing or empty). */
+export function isHandEntered(item) {
+  const sourceId = item?.sourceId;
+  const imported = sourceId !== null && sourceId !== undefined && sourceId !== '';
+  return item?.sourceModule === 'manual' && !imported;
 }
 
 /** The one status that means a row has been checked (model.js VERIFICATION_STATUSES); anything else, or none, is not yet verified. */
@@ -165,7 +178,7 @@ function scoreRequirement(req, relevant, unit) {
 
 const MET_RULE = {
   items:
-    'A requirement is met when the number of relevant evidence items of its types reaches its minimum count; evidence that names no program counts for every program, and an item filed under a requirement counts toward that requirement only. An item entered by hand counts only once it is filed under a requirement.',
+    'A requirement is met when the number of relevant evidence items of its types reaches its minimum count; evidence that names no program counts for every program, and an item filed under a requirement counts toward that requirement only. An item entered by hand (not one an import made) counts only once it is filed under a requirement.',
   credits:
     'This program is scored in credits: a requirement is met when the credits recorded on relevant evidence of its types add up to its threshold; evidence that names no program counts for every program, and an item filed under a requirement counts toward that requirement only.',
 };

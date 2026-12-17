@@ -23,6 +23,8 @@ import {
   computeReadiness,
   createAmbassadorHandlers,
   evidenceCountsToward,
+  isHandEntered,
+  isUnfiled,
   readinessPeriod,
   trailingYear,
   importedEvidenceId,
@@ -2218,6 +2220,39 @@ describe('membership upkeep, and a seed with a waitlist (2026-10-11)', () => {
       );
     });
 
+    it('does not read a manual row an import made as entered by hand: with a sourceId and no requirement it still counts and is not unfiled', () => {
+      const { requirementId: _named, ...hand } = audience;
+      const imported = { ...hand, id: 'e-imported', sourceId: 'example-file:row-1' };
+      const answer = computeReadiness(fourTracks, [imported], { today: '2026-10-03' });
+      const byId = Object.fromEntries(answer.requirements.map((r) => [r.id, r.count]));
+      // Every requirement that accepts the manual source, as before the rule.
+      expect(byId).toMatchObject({ reach: 1, community: 1, labs: 1, content: 0 });
+      expect(answer.unfiled).toEqual([]);
+      expect(answer.explanation).not.toContain('are not filed');
+      expect(isHandEntered(imported)).toBe(false);
+      // No sourceId, in each way a stored row can say so, is entered by hand.
+      for (const sourceId of [null, undefined, '']) {
+        expect(isHandEntered({ ...hand, sourceId }), String(sourceId)).toBe(true);
+        expect(isUnfiled({ ...hand, sourceId })).toBe(true);
+      }
+      expect(isHandEntered({ sourceModule: 'speaking' })).toBe(false);
+    });
+
+    it('keeps counting the rows the pasted-file class import makes, which are manual and name no requirement', () => {
+      const { items } = CSV_READERS[CLASS_READER].toEvidence(
+        'Class ID,Course,Start Date\nC-1,Example Course,2026-09-01\n'
+      );
+      expect(items, 'the class reader made one row from the example line').toHaveLength(1);
+      const [item] = items;
+      const row = { id: 'e-class', sourceModule: CSV_READERS[CLASS_READER].sourceModule, programIds: [], ...item };
+      expect(row.sourceModule).toBe('manual');
+      expect(row.sourceId).toBeTruthy();
+      expect(row.requirementId ?? null).toBeNull();
+      const answer = computeReadiness(fourTracks, [row], { today: '2026-10-03' });
+      expect(answer.requirements.find((r) => r.id === 'community').count).toBe(1);
+      expect(answer.unfiled).toEqual([]);
+    });
+
     it('still counts a row from another Page that names no requirement, and never lists it as unfiled', () => {
       const talk = { id: 'e-talk', title: 'A talk', date: '2026-09-01', sourceModule: 'speaking' };
       const answer = computeReadiness(fourTracks, [talk], { today: '2026-10-03' });
@@ -2256,6 +2291,8 @@ describe('membership upkeep, and a seed with a waitlist (2026-10-11)', () => {
       ['an empty or non-text name means none', { sourceModule: 'manual', requirementId: '' }, community, false],
       ['…including null', { sourceModule: 'manual', requirementId: null }, community, false],
       ['…and for a row from another Page, none still counts', { sourceModule: 'speaking', requirementId: null }, community, true],
+      ['a manual row an import made (it has a sourceId) naming nothing counts as before', { sourceModule: 'manual', sourceId: 'example-file:row-1' }, community, true],
+      ['…and an empty sourceId is no sourceId', { sourceModule: 'manual', sourceId: '' }, community, false],
     ])('evidenceCountsToward: %s', (_label, item, requirement, expected) => {
       expect(evidenceCountsToward(item, requirement)).toBe(expected);
     });
@@ -2266,7 +2303,7 @@ describe('membership upkeep, and a seed with a waitlist (2026-10-11)', () => {
         'an item filed under a requirement counts toward that requirement only'
       );
       expect(explanation).toContain(
-        'An item entered by hand counts only once it is filed under a requirement.'
+        'An item entered by hand (not one an import made) counts only once it is filed under a requirement.'
       );
     });
 

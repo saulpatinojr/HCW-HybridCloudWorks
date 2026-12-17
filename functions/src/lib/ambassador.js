@@ -56,6 +56,7 @@ export {
   computeReadiness,
   evidenceCountsToward,
   evidenceRelevant,
+  isHandEntered,
   isUnfiled,
   parsePeriod,
   readinessPeriod,
