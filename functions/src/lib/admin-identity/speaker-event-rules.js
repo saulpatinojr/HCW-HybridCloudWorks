@@ -7,6 +7,7 @@ import { SPEAKER_EVENT_COORD_KEYS, cleanSpeakerEventCoords } from './speaker-eve
 import { normalizeSpeakerEventDate } from './speaker-event-dates.js';
 import { cleanSpeakerEventIds } from './speaker-event-ids.js';
 import { checkListUrls, cleanEvidence, cleanSessions, isHttpUrl } from './speaker-event-lists.js';
+import { SPEAKER_EVENT_STATUSES } from './speaker-event-statuses.js';
 import { SPEAKER_EVENT_SYNC_FIELDS, syncFillFor } from './speaker-event-sync.js';
 import {
   SPEAKER_EVENT_TECHNOLOGIES_MAX,
@@ -16,13 +17,7 @@ import {
 
 export { normalizeSpeakerEventDate };
 
-export const SPEAKER_EVENT_STATUSES = Object.freeze([
-  'idea',
-  'proposed',
-  'accepted',
-  'declined',
-  'delivered',
-]);
+export { SPEAKER_EVENT_STATUSES };
 
 /**
  * The fields `upsertSpeakerEvent` accepts (ADR 0033 §4). Positive, like the

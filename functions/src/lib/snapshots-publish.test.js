@@ -157,6 +157,27 @@ describe('sanitizeSpeakerEvent', () => {
     expect(out.sessions).toEqual([{ title: 'Keynote', slidesUrl: 'https://s' }]);
   });
 
+  it('publishes a session’s own status when it is on the talk’s list, and leaves any other out', () => {
+    const out = sanitizeSpeakerEvent(
+      full({
+        status: 'accepted',
+        sessions: [
+          { title: 'Example Session', status: 'declined' },
+          { title: 'Second Session', status: 'delivered', videoUrl: 'https://v' },
+          { title: 'No status' },
+          { title: 'Unknown status', status: 'cancelled' },
+        ],
+      })
+    );
+    expect(out.status).toBe('accepted');
+    expect(out.sessions).toEqual([
+      { title: 'Example Session', status: 'declined' },
+      { title: 'Second Session', videoUrl: 'https://v', status: 'delivered' },
+      { title: 'No status' },
+      { title: 'Unknown status' },
+    ]);
+  });
+
   it('fails closed when display is unset', () => {
     const { display, ...noFlag } = full();
     expect(display).toBe(true); // guard against the fixture drifting

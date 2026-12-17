@@ -17,6 +17,7 @@ const json = (status, body) => ({
 });
 
 import { errorResponse } from './http/error-response.js';
+import { sessionStatus } from './admin-identity/speaker-event-statuses.js';
 import { legacyBadgePath } from './legacy-badge-url.js';
 import { repointLegacyBadges } from './snapshot-badges.js';
 
@@ -187,6 +188,9 @@ function sanitizeSessions(value) {
         abstract: s.abstract,
         slidesUrl: s.slidesUrl,
         videoUrl: s.videoUrl,
+        // A session's own status, when it has one from the talk's list; a
+        // session without one is published without the field.
+        status: sessionStatus(s.status),
       })
     )
     .filter((s) => s.title);

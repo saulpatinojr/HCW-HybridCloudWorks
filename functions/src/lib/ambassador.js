@@ -56,8 +56,11 @@ export {
   computeReadiness,
   evidenceCountsToward,
   evidenceRelevant,
+  isUnfiled,
   parsePeriod,
+  readinessPeriod,
   readinessUnit,
+  trailingYear,
 } from './ambassador/readiness.js';
 export {
   CSV_IMPORT_MAX_CHARS,

@@ -16,7 +16,7 @@ import { createApplication, listApplications, patchApplication } from './applica
 import { createEvidence, importEvidence, listEvidence, listImportSources } from './evidence.js';
 import { CONTAINER } from './model.js';
 import { programAnswer } from './program-technologies.js';
-import { computeReadiness, parsePeriod } from './readiness.js';
+import { computeReadiness, readinessPeriod } from './readiness.js';
 import {
   checkParentProgram,
   createContext,
@@ -78,13 +78,19 @@ async function createProgram(ctx, request, auth) {
 
 // ── readiness ─────────────────────────────────────────────────────────────────
 
-/** GET cms/ambassador/readiness/{programId}?period= */
+/**
+ * GET cms/ambassador/readiness/{programId}?period=
+ *
+ * With no `period` the twelve months ending today are scored; `period=all`
+ * reads every date, as this route did before that default; a year (`2026`)
+ * or a range (`2026-01-01..2026-06-30`) scores those dates.
+ */
 async function readiness(ctx, request) {
   const programId = str(request.params?.programId, 200);
   if (!programId) return json(400, { error: 'programId required' });
   const program = await ctx.readKind('program', programId);
   if (!program) return json(404, { error: `Program ${programId} not found` });
-  const period = parsePeriod(request.query?.get?.('period'));
+  const period = readinessPeriod(request.query?.get?.('period'));
   const evidence = await ctx.listKind('evidence');
   const parent = program.parentProgramId
     ? await ctx.readKind('program', program.parentProgramId)
