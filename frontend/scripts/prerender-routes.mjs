@@ -215,15 +215,23 @@ const SEED_COMPANIONS = Object.freeze({
  * the browser. A file that is not JSON, or has no `items` list, is treated
  * the same way and never stops the build.
  *
- * The document is the one the page's own loader answers in the browser,
- * with one difference: only the rows the page shows on the day of the build
- * are kept (`shownRows`, the page's own rule), each exactly as published. So
- * the page renders the same from a seed as from a fetch, and a row it does
- * not show (a proposal, an idea, a hidden row) is not in the page's source,
- * where the seed is also written for the browser to pick up. What is kept is
- * part of the public snapshot the server already publishes to everyone. It
- * is not written into the content manifest; `seedFor` takes it as its third
+ * The seed is cut down from the document the page's own loader answers in
+ * the browser: only the rows the page shows on the day of the build
+ * (`shownRows`, the page's own rule), only the fields of each that the page
+ * reads, and the date the list was published. So the page renders the same
+ * from a seed as from a fetch, and neither a row it does not show (a
+ * proposal, an idea, a hidden row) nor a field it does not show (a
+ * description, the speaker's profile) is in the page's source, where the
+ * seed is also written for the browser to pick up. What is kept is part of
+ * the public snapshot the server already publishes to everyone. It is not
+ * written into the content manifest; `seedFor` takes it as its third
  * argument.
+ *
+ * TODAY THE DEPLOY HAS NO SUCH FILE. The deploy's "Generate public data"
+ * step asks the public API for it and is turned away (HTTP 403, issue #175:
+ * the edge challenges a GitHub runner), so it writes nothing and the live
+ * page is built in its loading state. The seed starts working by itself the
+ * day that step succeeds.
  *
  * A page that arrives with a seed does not read the list again
  * (`seededKeyRef` in src/hooks/usePublicData.js), so the built page shows
@@ -245,7 +253,11 @@ export function readSpeakingSeed(dataDir, now = new Date()) {
   if (!doc || !Array.isArray(doc.items)) return null;
   const builtOn = now.toISOString().slice(0, 10);
   return {
-    [SPEAKING_SNAPSHOT_KEY]: { ...doc, items: shownRows(doc.items, builtOn) },
+    [SPEAKING_SNAPSHOT_KEY]: {
+      items: shownRows(doc.items, builtOn),
+      ...(typeof doc.publishedAt === 'string' ? { publishedAt: doc.publishedAt } : {}),
+      ...(typeof doc.generatedAt === 'string' ? { generatedAt: doc.generatedAt } : {}),
+    },
     [SPEAKING_BUILT_ON_KEY]: builtOn,
   };
 }

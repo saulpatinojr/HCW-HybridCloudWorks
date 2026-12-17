@@ -914,6 +914,8 @@ describe('the Speaking page seed: the talks, from the data file the deploy write
     meta: null,
   };
 
+  const SEEDED_KEYS = ['items', 'publishedAt', 'generatedAt'];
+
   it('keys the page as it reads its list', () => {
     expect(seedKeyFor('/speaking')).toBe('speaking:snapshot');
   });
@@ -939,10 +941,11 @@ describe('the Speaking page seed: the talks, from the data file the deploy write
     const dir = dataDir();
     writeFileSync(join(dir, 'speakerevents.json'), JSON.stringify(doc));
     const fileSeeds = readSpeakingSeed(dir, BUILD_TIME);
-    expect(fileSeeds).toEqual({
-      'speaking:snapshot': { ...doc, items: [given] },
-      'speaking:builtOn': '2026-06-15',
-    });
+    expect(fileSeeds['speaking:builtOn']).toBe('2026-06-15');
+    const seeded = fileSeeds['speaking:snapshot'];
+    expect(seeded.items.map((item) => item.id)).toEqual([given.id]);
+    // Only the list and its dates: no profile, no counts, no other field.
+    expect(Object.keys(seeded).every((key) => SEEDED_KEYS.includes(key))).toBe(true);
     // A proposal's name must not reach the page's source through the seed.
     expect(JSON.stringify(fileSeeds)).not.toContain('Proposed Only Conf');
     // With or without a content manifest, and to this page only.

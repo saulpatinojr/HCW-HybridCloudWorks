@@ -88,9 +88,9 @@ function Talk({ talk }) {
           </div>
           {talk.sessions.length > 0 && (
             <ul className="space-y-1.5">
-              {talk.sessions.map((session) => (
+              {talk.sessions.map((session, index) => (
                 <li
-                  key={session.title}
+                  key={`${index}-${session.title}`}
                   className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-slate-800 dark:text-slate-200"
                 >
                   <span>{session.title}</span>

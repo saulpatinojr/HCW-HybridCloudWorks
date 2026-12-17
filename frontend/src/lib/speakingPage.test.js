@@ -125,8 +125,13 @@ describe('speakingLists: rows that are never shown', () => {
 });
 
 describe('shownRows: what the build keeps in the page', () => {
-  it('keeps exactly the rows the page shows, unchanged, and drops the rest', () => {
-    const given = row({ id: 'given', description: 'kept as published' });
+  it('keeps exactly the rows the page shows, with only the fields it reads', () => {
+    const given = row({
+      id: 'given',
+      description: 'not shown, so not kept',
+      createdBy: 'not kept either',
+      sessions: [{ title: 'A session', abstract: 'not shown', slidesUrl: 'https://example.com/s' }],
+    });
     const booked = row({ id: 'booked', date: '2026-10-01', status: 'accepted' });
     const rows = [
       given,
@@ -136,8 +141,10 @@ describe('shownRows: what the build keeps in the page', () => {
       row({ id: 'i', date: '2026-10-01', status: undefined }),
     ];
     const kept = shownRows(rows, TODAY);
-    expect(kept).toEqual([given, booked]);
-    expect(kept[0]).toBe(given);
+    expect(kept.map((item) => item.id)).toEqual(['given', 'booked']);
+    expect(JSON.stringify(kept)).not.toContain('not shown');
+    expect(JSON.stringify(kept)).not.toContain('not kept');
+    expect(kept[0].sessions).toEqual([{ title: 'A session', slidesUrl: 'https://example.com/s' }]);
     const lists = speakingLists(kept, TODAY);
     expect(lists).toEqual(speakingLists(rows, TODAY));
     expect(shownRows(undefined, TODAY)).toEqual([]);

@@ -1,6 +1,6 @@
 /** The contact form's topic list, and the link that starts it on "Speaking Engagement". */
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -12,7 +12,12 @@ vi.mock('react-helmet-async', () => ({
 vi.mock('@/lib/hardNavigate', () => ({ hardAssign: vi.fn(), hardReplace: vi.fn() }));
 const { hardAssign } = await import('@/lib/hardNavigate');
 
-const { default: ContactPage, mailLinkFor, CONTACT_ADDRESS } = await import('./ContactPage');
+const {
+  default: ContactPage,
+  mailLinkFor,
+  CONTACT_ADDRESS,
+  LONGEST_MAIL_LINK,
+} = await import('./ContactPage');
 
 function topicAt(address) {
   render(
@@ -55,7 +60,7 @@ describe('ContactPage sending', () => {
       true
     );
     expect(decodeURIComponent(link.split('&body=')[1])).toBe(
-      'Would you speak at Example Conf 2027? & more\n\nAlex Rivera'
+      'Would you speak at Example Conf 2027? & more\r\n\r\nAlex Rivera'
     );
   });
 
@@ -64,18 +69,58 @@ describe('ContactPage sending', () => {
     expect(link).toBe(`mailto:${CONTACT_ADDRESS}?subject=General%20Inquiry&body=Hello`);
   });
 
-  it('opens the email app when the form is sent, and says that is what it does', () => {
+  function renderForm() {
     hardAssign.mockClear();
     render(
       <MemoryRouter initialEntries={['/contact?topic=speaking']}>
         <ContactPage />
       </MemoryRouter>
     );
-    fireEvent.change(screen.getByLabelText('Your Message'), { target: { value: 'Hello there' } });
-    fireEvent.submit(screen.getByRole('button', { name: /Open in my email app/ }).closest('form'));
+    return {
+      message: screen.getByLabelText('Your Message'),
+      button: screen.getByRole('button', { name: /Open in my email app/ }),
+    };
+  }
+
+  it('opens the email app when the button is pressed, and says that is what it does', () => {
+    const { message, button } = renderForm();
+    fireEvent.change(message, { target: { value: 'Hello there' } });
+    fireEvent.click(button);
     expect(hardAssign).toHaveBeenCalledTimes(1);
     expect(hardAssign.mock.calls[0][0]).toContain('subject=Speaking%20Engagement');
     expect(hardAssign.mock.calls[0][0]).toContain('body=Hello%20there');
     expect(screen.getByText(/Nothing is sent from this page/)).toBeInTheDocument();
+    expect(button).toHaveAccessibleDescription(/If no email app opens, write to/);
+  });
+
+  it('has no submit button, so nothing is sent the browser’s own way before the script loads', () => {
+    const { button } = renderForm();
+    expect(button).toHaveAttribute('type', 'button');
+    expect(button.closest('form').querySelector('[type="submit"]')).toBeNull();
+    // No box that looks used but is not: the reply address is the sender's own.
+    expect(screen.queryByLabelText('Email Address')).toBeNull();
+  });
+
+  it.each(['', '   \n  '])('opens nothing for an empty message (%j)', (value) => {
+    const { message, button } = renderForm();
+    fireEvent.change(message, { target: { value } });
+    fireEvent.click(button);
+    expect(hardAssign).not.toHaveBeenCalled();
+    expect(message.checkValidity()).toBe(false);
+  });
+
+  it('asks for a long message to be copied instead of opening a link an email app may cut', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const { message, button } = renderForm();
+    const long = 'word '.repeat(LONGEST_MAIL_LINK / 4);
+    fireEvent.change(message, { target: { value: long } });
+    fireEvent.click(button);
+    expect(hardAssign).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveTextContent('too long for some email apps');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy my message' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Copied.'));
+    expect(writeText).toHaveBeenCalledWith(long.trim());
   });
 });

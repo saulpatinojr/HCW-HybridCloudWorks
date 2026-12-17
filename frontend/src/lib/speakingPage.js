@@ -143,14 +143,52 @@ export function speakingLists(items, today) {
   return { upcoming, past };
 }
 
+/** The fields of a row that `readTalk` reads; nothing else is kept. */
+const ROW_FIELDS = [
+  'id',
+  'name',
+  'date',
+  'location',
+  'eventUrl',
+  'presentationUrl',
+  'status',
+  'display',
+  'eventId',
+  'sessionizeId',
+  'sessionize_id',
+];
+const SESSION_FIELDS = ['title', 'slidesUrl', 'videoUrl'];
+
+function pick(source, fields) {
+  const out = {};
+  for (const field of fields) {
+    if (source[field] !== undefined) out[field] = source[field];
+  }
+  return out;
+}
+
+/** A row cut down to what the page reads (a description, an abstract and the like are left out). */
+function rowAsShown(row) {
+  const out = pick(row, ROW_FIELDS);
+  if (Array.isArray(row.sessions)) {
+    out.sessions = row.sessions
+      .filter((session) => session && typeof session === 'object')
+      .map((session) => pick(session, SESSION_FIELDS));
+  }
+  return out;
+}
+
 /**
- * The snapshot's rows that the page shows on `today`, each left exactly as
- * it was published. The build keeps only these in the copy of the list it
- * writes into the page, so a row the page does not show (a proposal, an
- * idea, a hidden row) is not in the page's source either.
+ * The snapshot's rows that the page shows on `today`, each cut down to the
+ * fields the page reads. The build keeps only these in the copy of the list
+ * it writes into the page, so neither a row the page does not show (a
+ * proposal, an idea, a hidden row) nor a field it does not show (a
+ * description, a session's abstract) is in the page's source.
  */
 export function shownRows(items, today) {
-  return rowsOf(items).filter((row) => readTalk(row, today) !== null);
+  return rowsOf(items)
+    .filter((row) => readTalk(row, today) !== null)
+    .map(rowAsShown);
 }
 
 /** The day a snapshot was published, as `YYYY-MM-DD`, or undefined. */
