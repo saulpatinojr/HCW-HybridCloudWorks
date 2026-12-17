@@ -50,7 +50,7 @@ import {
   dedupeRoutes,
   outputPathFor,
   seedFor,
-  sitemapRoutes,
+  sitemapEntries,
   staticSectionItems,
 } from './prerender-routes.mjs';
 
@@ -243,13 +243,17 @@ async function renderRoutes({ render, targets, manifest, template, dist }) {
  * the 404 page is worse than omitting it. Section pages known to be empty are
  * rendered but not advertised — see sitemapRoutes. "Empty" needs both the
  * manifest's API counts and the blueprint lists the pages hold themselves,
- * which is what staticSectionItems reads.
+ * which is what staticSectionItems reads. Pages marked "do not index" are left
+ * out too, and the two legal pages in `public/` are added — see sitemapEntries.
  */
 async function writeSitemap({ frontend, dist, publishedRoutes, manifest }) {
   const staticItems = await staticSectionItems(join(frontend, 'src', 'pages'));
-  const sitemap = sitemapRoutes(publishedRoutes, manifest, staticItems);
+  const sitemap = sitemapEntries(publishedRoutes, manifest, staticItems);
   for (const route of sitemap.dropped) {
     console.log(`[prerender] sitemap: omitted ${route} — no published items for this section`);
+  }
+  for (const route of sitemap.hidden) {
+    console.log(`[prerender] sitemap: omitted ${route} — marked "do not index" (NOT_IN_SITEMAP)`);
   }
   const urls = sitemap.kept
     .map((route) => ['  <url>', `    <loc>${canonicalFor(route)}</loc>`, '  </url>'].join('\n'))

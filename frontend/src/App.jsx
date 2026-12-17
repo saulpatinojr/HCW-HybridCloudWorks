@@ -123,11 +123,6 @@ const DockerBuildingImagesPage = lazyPage(() => import('@/pages/docker/BuildingI
 const DockerDesktopPage = lazyPage(() => import('@/pages/docker/DesktopPage'));
 const DockerToolsPage = lazyPage(() => import('@/pages/docker/ToolsPage'));
 
-// Coder Corner (shared public list page)
-const ProviderCoderCornerPage = lazyPage(
-  () => import('@/components/shared/ProviderCoderCornerPage')
-);
-
 // Cloud Tools
 const ToolsMigrationPage = lazyPage(() => import('@/pages/tools/MigrationPage'));
 const ToolsNetworkAssessmentPage = lazyPage(() => import('@/pages/tools/NetworkAssessmentPage'));
@@ -415,7 +410,11 @@ function App() {
                 <Route path="frameworks/:slug" element={<ProviderFrameworksDispatcher />} />
                 <Route path="code" element={<ProviderCodeDispatcher />} />
                 <Route path="code/:slug" element={<ProviderCodeDispatcher />} />
-                <Route path="coder-corner" element={<ProviderCoderCornerDispatcher />} />
+                {/* The old Coder Corner list. It showed the same pieces as the
+                    Code page, so it goes there for the providers that have
+                    one and is not a page for the rest. One piece's own
+                    address, on the next line, still works for everyone. */}
+                <Route path="coder-corner" element={<ProviderCoderCornerListRedirect />} />
                 <Route path="coder-corner/:slug" element={<ProviderCoderCornerDispatcher />} />
                 <Route path="education" element={<ProviderEducationDispatcher />} />
                 {/* A provider's labs under its Learn section (ADR 0033 §3): the
@@ -433,10 +432,15 @@ function App() {
                   path="education/microcredentials/:mcSlug"
                   element={<ProviderMicrocredentialDetailDispatcher />}
                 />
-                <Route path="audio-architecture" element={<ProviderAudioDispatcher />} />
+                {/* One address per page. `audio-architecture` and `rss` were
+                    second addresses for the podcast and news pages; each now
+                    sends the reader on to the one that is kept. The hosting
+                    rules (staticwebapp.config.json) answer the same two with
+                    a permanent redirect before the app loads. */}
+                <Route path="audio-architecture" element={<ProviderSectionRedirect to="audio" />} />
                 <Route path="audio" element={<ProviderAudioDispatcher />} />
                 <Route path="news" element={<ProviderRssDispatcher />} />
-                <Route path="rss" element={<ProviderRssDispatcher />} />
+                <Route path="rss" element={<ProviderSectionRedirect to="news" />} />
                 {/* Azure's interviews: the list and one interview. Azure only
                     for now; the dispatcher answers any other provider with the
                     not-found page. Pre-rendered per interview in
@@ -784,13 +788,29 @@ function ProviderCodeDispatcher() {
   return slug ? <BlogDetailTemplate provider={provider} section="code" /> : listPage;
 }
 
+// One Coder Corner piece, at `/<provider>/coder-corner/<slug>`. Published
+// pieces carry this address, so it is served for every provider.
 function ProviderCoderCornerDispatcher() {
-  const { provider, slug } = useParams();
+  const { provider } = useParams();
   if (!VALID_PROVIDERS.includes(provider)) return <NotFoundPage />;
-  if (slug) {
-    return <BlogDetailTemplate provider={provider} section="coder-corner" />;
-  }
-  return <ProviderCoderCornerPage provider={provider} />;
+  return <BlogDetailTemplate provider={provider} section="coder-corner" />;
+}
+
+// The old list address, `/<provider>/coder-corner`. A provider with a Code
+// page is sent there, because that page lists the same pieces; any other
+// provider gets the not-found page, as `/terraform/frameworks` does.
+function ProviderCoderCornerListRedirect() {
+  const { provider } = useParams();
+  if (!pageFor(CODE_PAGES, provider)) return <NotFoundPage />;
+  return <Navigate to={`/${provider}/code`} replace />;
+}
+
+// Sends an older address under a provider on to the page that replaced it:
+// `to` is that page's last part, such as `news` for `/<provider>/news`.
+function ProviderSectionRedirect({ to }) {
+  const { provider } = useParams();
+  if (!VALID_PROVIDERS.includes(provider)) return <NotFoundPage />;
+  return <Navigate to={`/${provider}/${to}`} replace />;
 }
 
 const EDUCATION_PAGES = {

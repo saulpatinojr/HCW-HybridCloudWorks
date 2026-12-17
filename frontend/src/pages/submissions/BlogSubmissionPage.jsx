@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
+import NoIndex from '@/components/shared/NoIndex';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Send } from 'lucide-react';
 import { submitPublicContent } from '@/lib/publicApi';
@@ -99,6 +100,9 @@ export default function BlogSubmissionPage() {
           content="Submit draft blog content for review before it is published."
         />
       </Helmet>
+      {/* The /templates pages are kept out of search results; the list is
+          NOT_IN_SITEMAP in scripts/prerender-routes.mjs. */}
+      <NoIndex />
 
       <div className="mb-8">
         <h1 className="text-3xl sm:text-4xl font-bold mb-2">Blog Template Submission</h1>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 
 import { useProviderConfig } from '@/context/ProviderContext';
+import NoIndex from '@/components/shared/NoIndex';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
@@ -120,6 +121,21 @@ function clickableCard(card, item, onItemClick) {
   });
 }
 
+// What the grid says when nothing is published at all: the page's own
+// sentence when it gave one, the general one otherwise.
+function NothingPublished({ emptyMessage, itemType }) {
+  return (
+    <div className="text-center py-20">
+      <p className="text-muted-foreground text-lg">
+        {emptyMessage || `No ${itemType}s published yet.`}
+      </p>
+      {!emptyMessage && (
+        <p className="text-muted-foreground text-sm mt-2">Check back soon for updates.</p>
+      )}
+    </div>
+  );
+}
+
 // The grid area: loading, error, the cards, or why there are none.
 function ListingGridState({
   loading,
@@ -130,6 +146,7 @@ function ListingGridState({
   actionLabel,
   onItemClick,
   onClearFilters,
+  emptyMessage,
 }) {
   if (loading) {
     return (
@@ -162,12 +179,7 @@ function ListingGridState({
     // Nothing published for this provider and type at all (issue #373).
     // The filter message below would invite the reader to clear filters
     // that are not the reason; say the true thing instead.
-    return (
-      <div className="text-center py-20">
-        <p className="text-muted-foreground text-lg">No {itemType}s published yet.</p>
-        <p className="text-muted-foreground text-sm mt-2">Check back soon for updates.</p>
-      </div>
-    );
+    return <NothingPublished emptyMessage={emptyMessage} itemType={itemType} />;
   }
 
   return (
@@ -186,6 +198,9 @@ function ListingGridState({
  * @param {string} description - Page description
  * @param {Array} items - Content items to display
  * @param {string} itemType - Type of content ('blog', 'architecture', 'framework')
+ * @param {string} [emptyMessage] - What to say when the list has been read and
+ *   has nothing in it at all. A page that passes this is also marked "do not
+ *   index" while it is empty, so search engines skip a list with nothing on it.
  */
 export function ContentListingTemplate({
   title,
@@ -198,6 +213,7 @@ export function ContentListingTemplate({
   icon = null,
   onItemClick = null,
   actionLabel = null,
+  emptyMessage = null,
 }) {
   const providerConfig = useProviderConfig();
   const _theme = providerConfig?._theme; // Optional - only used when wrapped in ProviderLayout
@@ -212,12 +228,19 @@ export function ContentListingTemplate({
     return matchesSearch && matchesCategory;
   });
 
+  // The list was read, and it holds nothing.
+  const wasRead = !loading && !error;
+  const readAndEmpty = wasRead && items.length === 0;
+
   return (
     <main className="flex-grow pt-28 pb-20 px-4 md:px-8 max-w-[1600px] mx-auto w-full">
       <Helmet>
         <title>{`${title} | HCW`}</title>
         <meta name="description" content={description} />
       </Helmet>
+      {/* Only once the list has been read: the page as built ahead of time is
+          the loading state, and that must stay open to search engines. */}
+      {emptyMessage && readAndEmpty && <NoIndex />}
 
       {/* Header */}
       <div className="flex items-center gap-4 mb-4">
@@ -279,6 +302,7 @@ export function ContentListingTemplate({
         itemType={itemType}
         actionLabel={actionLabel}
         onItemClick={onItemClick}
+        emptyMessage={emptyMessage}
         onClearFilters={() => {
           setSearchTerm('');
           setSelectedCategory('all');

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
+import NoIndex from '@/components/shared/NoIndex';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 
@@ -61,6 +62,9 @@ export default function RosettaStoneSubmissionPage() {
         <title>Cloud Rosetta Stone | HCW</title>
         <meta name="description" content="Multi-cloud service mapping and terminology guide" />
       </Helmet>
+      {/* The /templates pages are kept out of search results; the list is
+          NOT_IN_SITEMAP in scripts/prerender-routes.mjs. */}
+      <NoIndex />
 
       <div className="mb-12">
         <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-foreground mb-4">

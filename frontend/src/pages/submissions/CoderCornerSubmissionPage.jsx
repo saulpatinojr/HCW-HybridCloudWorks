@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
+import NoIndex from '@/components/shared/NoIndex';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Send } from 'lucide-react';
@@ -86,6 +87,9 @@ export default function CoderCornerSubmissionPage() {
           content="Submit Coder Corner technical entries for GitHub, Terraform and Docker workflows."
         />
       </Helmet>
+      {/* The /templates pages are kept out of search results; the list is
+          NOT_IN_SITEMAP in scripts/prerender-routes.mjs. */}
+      <NoIndex />
 
       <div className="mb-8">
         <h1 className="text-3xl sm:text-4xl font-bold mb-2">Coder Corner Template Submission</h1>

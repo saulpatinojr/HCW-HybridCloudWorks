@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { ContentListingTemplate } from '@/components/templates/ContentListingTemplate';
 import { useCoderCornerData } from '@/hooks/useCoderCornerData';
 import { routes } from '@/lib/routeFactory';
+import { PROVIDER_DISPLAY_NAMES } from '@/components/shared/providerNames';
 
 /**
  * A provider's `/<provider>/code` page: the published code patterns filed
@@ -21,7 +22,7 @@ import { routes } from '@/lib/routeFactory';
  */
 export default function ProviderCodePage({ provider, title, description }) {
   const navigate = useNavigate();
-  const { items, loading } = useCoderCornerData(provider);
+  const { items, loading, error } = useCoderCornerData(provider);
 
   const categories = [...new Set(items.map((item) => item.category).filter(Boolean))];
 
@@ -32,9 +33,13 @@ export default function ProviderCodePage({ provider, title, description }) {
       items={items}
       itemType="guide"
       loading={loading}
+      // A plain sentence, never the error's own text: the template prints
+      // what it is given.
+      error={error ? 'Please try again shortly.' : null}
       categories={categories}
       icon="code"
       actionLabel="Open Pattern"
+      emptyMessage={`I have not published ${PROVIDER_DISPLAY_NAMES[provider] || provider} code tutorials here yet.`}
       onItemClick={(item) => {
         if (!item.slug) return;
         navigate(`${routes.code(provider)}/${item.slug}`);

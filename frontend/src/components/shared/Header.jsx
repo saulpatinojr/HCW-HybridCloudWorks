@@ -8,6 +8,7 @@ import CommandPalette from '@/components/shared/CommandPalette';
 // Adds nothing to the first download: the search palette above already
 // brings the lab catalogue into the main bundle (through data/searchIndex.js).
 import { providersWithLabs } from '@/data/labs/catalogue';
+import { PROVIDER_DISPLAY_NAMES } from '@/components/shared/providerNames';
 
 /**
  * Cross-provider Learn links retained as a named export for compatibility and
@@ -18,17 +19,9 @@ export const LEARN_MENU_ITEMS = Object.freeze([
   { label: 'Browser labs', path: staticRoutes.labs },
 ]);
 
-export const PROVIDER_DISPLAY_NAMES = Object.freeze({
-  azure: 'Azure',
-  aws: 'AWS',
-  gcp: 'Google Cloud',
-  vmware: 'VMware',
-  github: 'GitHub',
-  finops: 'FinOps',
-  terraform: 'Terraform',
-  docker: 'Docker',
-  ansible: 'Ansible',
-});
+// The names live in providerNames.js so a page can read them without loading
+// the header; exported from here as before for the callers that import it here.
+export { PROVIDER_DISPLAY_NAMES };
 
 // The three links between Blogs and Learn on a cloud hub (AWS, Azure,
 // Google Cloud, VMware).
@@ -167,15 +160,13 @@ function isNavItemActive(item, pathname, currentProvider) {
   const sectionMatchers = {
     labs: () => onLabsRoute,
     learn: () => !onLabsRoute && matchesPrefix(pathname, routes.education(currentProvider)),
-    news: () =>
-      matchesPrefix(pathname, routes.rss(currentProvider)) ||
-      matchesPrefix(pathname, `/${currentProvider}/news`),
+    // `routes.rss` is the news page, `/<provider>/news`; one news item is
+    // under it at `/<provider>/news/<slug>`.
+    news: () => matchesPrefix(pathname, routes.rss(currentProvider)),
     architecture: () =>
       matchesPrefix(pathname, routes.architectureDesigns(currentProvider)) ||
       pathname === `/${currentProvider}/architectures`,
-    podcast: () =>
-      pathname === routes.audioArchitecture(currentProvider) ||
-      pathname === routes.audio(currentProvider),
+    podcast: () => pathname === routes.audio(currentProvider),
   };
 
   const matcher = sectionMatchers[item.section];

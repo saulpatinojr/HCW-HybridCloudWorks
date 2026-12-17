@@ -60,7 +60,7 @@ const ROUTES = [
   '/aws/education/clf-c02',
   '/azure/education/az-900',
   '/aws/education/microcredentials/aws-serverless-demonstrated',
-  '/aws/audio-architecture',
+  '/aws/audio',
   '/github/news',
   '/github/code',
   '/finops/tools',

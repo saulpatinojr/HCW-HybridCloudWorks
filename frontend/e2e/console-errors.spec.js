@@ -22,7 +22,7 @@ const ROUTES = [
   '/aws/architecture-designs',
   '/aws/frameworks',
   '/aws/education',
-  '/aws/audio-architecture',
+  '/aws/audio',
   '/azure',
   '/azure/frameworks',
   '/gcp',
