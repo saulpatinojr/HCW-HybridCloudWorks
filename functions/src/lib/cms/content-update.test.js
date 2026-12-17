@@ -342,8 +342,11 @@ describe("transitionContentStatus", () => {
         id: "c1",
         Title: "Example Updates",
         contentStatus: "approved",
+        // Named a blog, with the copied page in a field only another kind
+        // of piece uses: the check reads every kind's fields.
+        type: "blog",
         summary: "Two lines.",
-        content: frame,
+        overviewHtml: frame,
       })),
     });
     const h = createContentTransitionHandler({ guard: guardAs("publisher"), store: withFrame, ...fixed });

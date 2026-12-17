@@ -199,7 +199,7 @@ export function buildContentQualityReport(data = {}, critique = null, publishTar
   }
   // A copy of somebody else's page is listed first: it is the reason to stop,
   // and the list below is cut at twelve.
-  const copiedSourceSigns = copiedSourceSignsOf(data, contract);
+  const copiedSourceSigns = copiedSourceSignsOf(data);
   issues.unshift(...copiedSourceSigns.map(describeCopiedSourceSign));
   if (critique?.issues?.length) {
     issues.push(...critique.issues.map((issue) => `Editorial critique: ${issue}`));
