@@ -4,6 +4,7 @@
  * 2026-10-04 unchanged.
  */
 import React from 'react';
+import { OWNER_NAME, OWNER_ROLE } from './aboutProfile';
 
 export default function AboutHero() {
   return (
@@ -33,10 +34,10 @@ export default function AboutHero() {
           </div>
           <div className="text-center space-y-2">
             <h1 className="text-xl md:text-2xl lg:text-3xl font-black text-slate-900 dark:text-white tracking-tight font-display">
-              <span className="text-muted-foreground">Saul Patino</span>
+              <span className="text-muted-foreground">{OWNER_NAME}</span>
             </h1>
             <p className="text-slate-700 dark:text-muted-foreground font-medium text-lg">
-              MultiCloud Architect
+              {OWNER_ROLE}
             </p>
           </div>
         </div>

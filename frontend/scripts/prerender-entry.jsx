@@ -88,6 +88,9 @@ const STANDALONE_ROUTES = [
   // `/:provider/education`, so the derivation below never produces them.
   '/education',
   '/education/labs',
+  // The talks page. Its list is seeded from the deploy's data file when
+  // there is one (prerender-routes.mjs, `readSpeakingSeed`).
+  '/speaking',
   '/finops/tools',
   '/finops/focus',
   '/finops/architectures',

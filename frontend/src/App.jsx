@@ -28,6 +28,7 @@ const lazyPage = (loader) => lazy(loader);
 const HomePage = lazyPage(() => import('@/pages/shared/HomePage'));
 const AboutPage = lazyPage(() => import('@/pages/shared/AboutPage'));
 const ContactPage = lazyPage(() => import('@/pages/shared/ContactPage'));
+const SpeakingPage = lazyPage(() => import('@/pages/shared/SpeakingPage'));
 const EducationIndexPage = lazyPage(() => import('@/pages/shared/EducationIndexPage'));
 const LabsLearnPage = lazyPage(() => import('@/pages/shared/LabsLearnPage'));
 const LabPanePage = lazyPage(() => import('@/pages/shared/LabPanePage'));
@@ -382,6 +383,7 @@ function App() {
               <Route path="/" element={<HomePage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/contact" element={<ContactPage />} />
+              <Route path="/speaking" element={<SpeakingPage />} />
               {/* Cross-provider Learn index. A static first segment outranks
                   `/:provider` in route ranking, so this wins over the provider
                   layout the same way `/preview/:id` and `/tools/*` do. */}

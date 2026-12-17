@@ -11,6 +11,7 @@ import NumberedSection from '@/components/shared/NumberedSection';
 import StatBlock from '@/components/shared/StatBlock';
 import ProviderLogo from '@/components/shared/ProviderLogo';
 import ProviderStrip from '@/components/home/ProviderStrip';
+import BuiltByBand from '@/components/home/BuiltByBand';
 import WorkbenchShowcase from '@/components/home/WorkbenchShowcase';
 import LatestArticles from '@/components/home/LatestArticles';
 import {
@@ -428,6 +429,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Who is behind the site, with the ways to the About and Speaking pages */}
+      <BuiltByBand />
 
       {/* Flagship Interactive Workbench Showcase (Audit P1-2) */}
       <WorkbenchShowcase />

@@ -14,7 +14,10 @@
  * the day named in every zone.
  */
 
-import { statusTable } from '@/lib/status';
+// A relative path, not the `@/` shortcut: the build's own scripts read the
+// Speaking page's rules (lib/speakingPage.js, which imports this file), and
+// they run in plain Node, which does not know the shortcut.
+import { statusTable } from './status.js';
 
 /** StatusBadge input per status, built by lib/status.js so the record shape is shared. */
 export const SPEAKING_STATUS_INFO = statusTable({
