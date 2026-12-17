@@ -53,3 +53,16 @@ export function renderNotes(notes) {
   for (const n of notes) out.push(`- **${n.label}** ${n.from ?? '—'} → ${n.to ?? '—'}: ${n.reason}`);
   return `${out.join('\n')}\n`;
 }
+
+/**
+ * The moves that wait on someone outside this repository, so nobody can make
+ * them yet (a new Kubernetes line before its schemas are published, #2196).
+ * Shown in the run summary only: unlike a note, a waiting line does not go
+ * into the notes file, so it does not keep the week from being clean.
+ */
+export function renderWaiting(waiting = []) {
+  if (waiting.length === 0) return '';
+  const out = ['Waiting, not counted: nothing to do here until the publisher named beside each one publishes.', ''];
+  for (const w of waiting) out.push(`- **${w.label}** ${w.from ?? '—'} → ${w.to ?? '—'}: ${w.reason}`);
+  return `${out.join('\n')}\n`;
+}

@@ -132,6 +132,29 @@ async function checksummedToolBump(tool, env, http) {
 }
 
 /**
+ * The schema publisher kubeconform reads (KUBERNETES_JSON_SCHEMA_* in
+ * versions.env): its top folder, read through the GitHub API this job already
+ * uses for kubeconform's and Helm's releases, so no new host is reached.
+ */
+export const SCHEMA_TREE_URL = 'https://api.github.com/repos/yannh/kubernetes-json-schema/git/trees/master';
+
+/**
+ * The publisher's folders for a Kubernetes line, in the same flavour as the
+ * pinned KUBERNETES_JSON_SCHEMA_DIR (`v1.37.1-standalone-strict` is the
+ * `-standalone-strict` flavour of 1.37.1). Throws when the folder list cannot
+ * be read whole, so a short answer is never taken as "not published".
+ */
+async function schemaDirsFor(line, pinnedDir, http) {
+  const flavour = /^v\d+\.\d+\.\d+(.*)$/.exec(pinnedDir ?? '')?.[1] ?? '-standalone-strict';
+  const tree = await http.json(SCHEMA_TREE_URL);
+  if (!Array.isArray(tree?.tree) || tree.truncated) throw new Error(`${SCHEMA_TREE_URL} did not list the whole folder`);
+  const prefix = `v${line}.`;
+  const isLineDir = (path) =>
+    path.startsWith(prefix) && path.endsWith(flavour) && /^\d+$/.test(path.slice(prefix.length, path.length - flavour.length));
+  return tree.tree.filter((e) => e?.type === 'tree' && isLineDir(String(e.path ?? ''))).map((e) => e.path);
+}
+
+/**
  * kubectl. A patch release of the pinned Kubernetes line is a bump. A
  * newer line is a note: the schemas kubeconform checks against
  * (KUBERNETES_JSON_SCHEMA_*) are a commit and a tree hash that no publisher
@@ -139,20 +162,47 @@ async function checksummedToolBump(tool, env, http) {
  * line is moved by hand with a test holding the two on one line (#1323). The
  * patch comes from the pinned line's own pointer, so a newer line does not
  * hide a patch release of the line in use. A newer line's note goes onto
- * `notes`; the bump, if any, is returned.
+ * `notes` only once the schema publisher has a folder for that line, because
+ * until then nobody can move it (#2196); before that it goes onto `waiting`,
+ * which the run reports but which does not keep the week from being clean.
+ * When the publisher cannot be read, it is a note, so a week it could not
+ * judge is never called clean. The bump, if any, is returned.
  */
-async function kubectlBump(env, http, notes) {
+async function kubectlBump(env, http, notes, waiting) {
   const pinned = env.KUBECTL_VERSION;
   if (!STABLE_VERSION.test(pinned ?? '')) throw new Error('versions.env has no KUBECTL_VERSION to move from');
   const line = lineOf(pinned);
   const newest = coreVersion((await http.text('https://dl.k8s.io/release/stable.txt')).trim());
   if (newest && compareVersions(lineOf(newest), line) > 0) {
-    notes.push({
-      label: 'Kubernetes release line',
-      from: pinned,
-      to: newest,
-      reason: `Kubernetes ${newest} starts the ${lineOf(newest)} line, so kubectl stays on ${line} until the line is moved by hand. Move KUBECTL_VERSION, KUBECTL_SHA256 and the three KUBERNETES_JSON_SCHEMA_ lines in one pull request (lab-image/README.md, "Kubernetes schemas"); a test fails when they sit on different lines`,
-    });
+    const newLine = lineOf(newest);
+    const move = `Move KUBECTL_VERSION, KUBECTL_SHA256 and the three KUBERNETES_JSON_SCHEMA_ lines in one pull request (lab-image/README.md, "Kubernetes schemas"); a test fails when they sit on different lines`;
+    let dirs;
+    try {
+      dirs = await schemaDirsFor(newLine, env.KUBERNETES_JSON_SCHEMA_DIR, http);
+    } catch (error) {
+      notes.push({
+        label: 'Kubernetes release line',
+        from: pinned,
+        to: newest,
+        reason: `Kubernetes ${newest} starts the ${newLine} line, and the schema publisher kubernetes-json-schema could not be read to say whether it has the ${newLine} schemas (${error?.message || error}). kubectl stays on ${line} until the line is moved by hand. ${move}`,
+      });
+      dirs = null;
+    }
+    if (dirs && dirs.length > 0) {
+      notes.push({
+        label: 'Kubernetes release line',
+        from: pinned,
+        to: newest,
+        reason: `Kubernetes ${newest} starts the ${newLine} line, and kubernetes-json-schema now has ${dirs.join(', ')}, so kubectl stays on ${line} until the line is moved by hand. ${move}`,
+      });
+    } else if (dirs) {
+      waiting.push({
+        label: 'Kubernetes release line',
+        from: pinned,
+        to: newest,
+        reason: `Kubernetes ${newest} starts the ${newLine} line, but waits on kubernetes-json-schema: it has no v${newLine}.* schema folder yet, and kubectl moves only together with the schemas kubeconform checks against. Nothing to do until it does; the weekly run raises this as a note the week the folder appears`,
+      });
+    }
   }
   const lineUrl = `https://dl.k8s.io/release/stable-${line}.txt`;
   const target = coreVersion((await http.text(lineUrl)).trim());
@@ -257,10 +307,11 @@ export async function planImageTools({ files, http }) {
   const env = readEnv(files[VERSIONS_ENV_PATH]);
   const bumps = [];
   const notes = [];
+  const waiting = [];
   // Each step's bump, or its note when it throws; the steps run one after another, in this order.
   const steps = [
     ...CHECKSUMMED_TOOLS.map((tool) => [tool.note, tool.versionKey, () => checksummedToolBump(tool, env, http)]),
-    ['kubectl', 'KUBECTL_VERSION', () => kubectlBump(env, http, notes)],
+    ['kubectl', 'KUBECTL_VERSION', () => kubectlBump(env, http, notes, waiting)],
     ['Azure CLI', 'AZURE_CLI_VERSION', () => azureCliBump(env, http)],
   ];
   for (const [label, versionKey, run] of steps) {
@@ -274,5 +325,5 @@ export async function planImageTools({ files, http }) {
 
   bumps.push(...(await providerBumps(env, files, http, notes)));
   const result = applyBumps(files, bumps);
-  return { files: result.files, applied: result.applied, notes: [...notes, ...result.notes] };
+  return { files: result.files, applied: result.applied, notes: [...notes, ...result.notes], waiting };
 }

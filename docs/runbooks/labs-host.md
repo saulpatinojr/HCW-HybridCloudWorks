@@ -4954,6 +4954,23 @@ with the same Go release. After merging a provider move, renew the file as
 above, so each finding the new release fixed drops out and each one it still
 carries is written down against the new path.
 
+**kubectl can wait on its schemas, not on Kubernetes.** kubectl is kept on
+the same Kubernetes line (1.37, say) as the schemas kubeconform checks
+against (the `KUBERNETES_JSON_SCHEMA_` lines in `lab-image/versions.env`;
+a test fails when the two differ), and those schemas come from
+[kubernetes-json-schema](https://github.com/yannh/kubernetes-json-schema),
+which publishes a new line some time after Kubernetes does. So when a fix is
+released only on the next line, kubectl cannot move until that publisher has
+the next line's folder, and the finding waits on kubernetes-json-schema; the
+kubectl rule in `scripts/lab/scan-waivers.mjs` says so. The weekly run reads
+the publisher's folder list each week: while the folder is missing it prints
+the new line under "Waiting, not counted" in the run summary, which does not
+keep the report issue open, and the week the folder appears it raises the
+usual "move the Kubernetes line by hand" note
+([#2196](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2196)).
+That is the signal to move kubectl and the schemas together, then renew the
+waivers so kubectl's entries drop out.
+
 ## Arc onboarding
 
 **State: not yet run.** The Terraform half is in `infra/lab-hybrid.tf` and the

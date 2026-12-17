@@ -48,7 +48,15 @@ export const MAKERS = [
   { match: /^usr\/local\/bin\/terraform$/, reason: () => 'Waits on HashiCorp: the pinned terraform is its newest release and was built with these Go modules.' },
   { match: /^usr\/local\/bin\/helm$/, reason: () => 'Waits on the Helm project: the pinned helm is its newest release and was built with these Go modules.' },
   { match: /^usr\/local\/bin\/kubeconform$/, reason: () => 'Waits on kubeconform: the pinned release is its newest and was built with these Go modules.' },
-  { match: /^usr\/local\/bin\/kubectl$/, reason: () => 'Waits on the Kubernetes project: the pinned kubectl is its newest release and was built with these Go modules.' },
+  // kubectl moves to a new Kubernetes line only together with the schemas
+  // kubeconform checks against (KUBERNETES_JSON_SCHEMA_* in versions.env, a
+  // test holds the two on one line), so a fix released only on a newer line
+  // waits on kubernetes-json-schema publishing that line's schemas (#2196).
+  {
+    match: /^usr\/local\/bin\/kubectl$/,
+    reason: () =>
+      "Waits on kubernetes-json-schema: the pinned kubectl is the newest release of its Kubernetes line, and the fixed kubectl is on the next line, which the lab moves to only together with that line's schemas for kubeconform, and kubernetes-json-schema has not published them yet.",
+  },
   {
     match: /^opt\/az\/lib\/python[^/]+\/site-packages\/(cryptography|oauthlib)-/,
     reason: (m) => `Waits on Microsoft: the Azure CLI ships ${m[1]} itself, its pinned version is the newest CLI, and lab-image/versions.env explains why ${m[1]} cannot be replaced on its own.`,
