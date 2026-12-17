@@ -18,7 +18,9 @@ import {
   Headphones,
   Mail,
   Mic2,
+  Plane,
   Share2,
+  Ticket,
   Wallet,
 } from 'lucide-react';
 
@@ -76,6 +78,18 @@ export const KIND_META = Object.freeze({
   renewal: {
     label: 'Renewal',
     Icon: Wallet,
+  },
+  // An event the owner means to attend, and its trip items (#2228): the
+  // Events page's, shown to the owner only. Told apart from a talk
+  // (Speaking, the microphone) by the ticket and the word.
+  attend: {
+    label: 'Attending',
+    Icon: Ticket,
+  },
+  // A key date or the end of a price window of an event to attend.
+  'attend-deadline': {
+    label: 'Attend deadline',
+    Icon: Plane,
   },
 });
 
@@ -141,11 +155,25 @@ export function itemStatus(item) {
       tone: 'warn',
       help: 'Submitted, not yet decided.',
     },
-    declined: { id: 'declined', label: 'Declined', tone: 'bad', help: 'The talk was declined.' },
+    declined: {
+      id: 'declined',
+      label: 'Declined',
+      tone: 'bad',
+      help: 'Not going ahead: a talk that was declined, or an event you are not going to.',
+    },
     delivered: { id: 'delivered', label: 'Delivered', tone: 'ok', help: 'The talk was given.' },
     idea: { id: 'idea', label: 'Idea', tone: 'muted', help: 'Not yet proposed.' },
     draft: { id: 'draft', label: 'Draft', tone: 'muted', help: 'Not yet released.' },
     hidden: { id: 'hidden', label: 'Hidden', tone: 'off', help: 'Not shown on the public site.' },
+    // An event the owner means to attend (kind `attend`, #2228).
+    interested: {
+      id: 'interested',
+      label: 'Interested',
+      tone: 'muted',
+      help: 'You might go; nothing booked yet.',
+    },
+    registered: { id: 'registered', label: 'Registered', tone: 'warn', help: 'You have a place.' },
+    attending: { id: 'attending', label: 'Going', tone: 'ok', help: 'You are going.' },
     // The owner's alerts (kind `alert`).
     open: { id: 'open', label: 'Open', tone: 'warn', help: 'An alert still to be dealt with.' },
     snoozed: {

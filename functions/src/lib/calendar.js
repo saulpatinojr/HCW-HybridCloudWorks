@@ -6,7 +6,8 @@
  * One read unions everything in ContentForge that has a date: content
  * schedules and publishes, newsletter sends, social posts, speaking events and
  * their CFP deadlines, certification expirations and renewals, Ambassador
- * deadlines, Listen & Learn releases and the owner's own calendar alerts. Each source is ONE collector
+ * deadlines, Listen & Learn releases, the owner's own calendar alerts and,
+ * for the owner alone, the events they mean to attend (#2228). Each source is ONE collector
  * (./calendar/collectors.js) — a small function over the store that answers
  * calendar items — so adding a source is adding a collector to COLLECTORS and
  * nothing else. The item shape and the date arithmetic are
@@ -23,6 +24,8 @@
  * date (a `YYYY-MM-DD` with no time) is `allDay: true` with `start` at UTC
  * midnight of that day, which the page shows on that day in every time zone.
  */
+import { EVENTS_ROLE } from './attend-events/lists.js';
+import { satisfiesRole } from './auth/roles.js';
 import { COLLECTORS } from './calendar/collectors.js';
 import { errorCode } from './http/error-response.js';
 
@@ -49,7 +52,31 @@ export const CALENDAR_KINDS = Object.freeze([
   'audio',
   'alert',
   'renewal',
+  'attend',
 ]);
+
+/**
+ * Sources only some callers may see, with the lowest role that sees them.
+ * The owner's events to attend (#2228) are the owner's own: an editor
+ * reading the Calendar, or an agent key, gets the other sources without them.
+ */
+export const OWNER_ONLY_SOURCES = Object.freeze({ attend: EVENTS_ROLE });
+
+/**
+ * The collectors a caller may run. An owner-only source needs a person (never
+ * an agent key, whatever role its row acts as) whose role reaches its bar.
+ *
+ * @param {{ role?: string|null, user?: { agent?: string }|null }} auth the role guard's answer
+ */
+export function collectorsFor({ role = null, user = null } = {}, collectors = COLLECTORS) {
+  const isPerson = !user?.agent;
+  return Object.fromEntries(
+    Object.entries(collectors).filter(([kind]) => {
+      const needs = OWNER_ONLY_SOURCES[kind];
+      return !needs || (isPerson && typeof role === 'string' && satisfiesRole(role, needs));
+    })
+  );
+}
 
 /** The longest window one read may ask for: a quarter, with room for the grid's padding. */
 export const MAX_WINDOW_DAYS = 100;
@@ -151,7 +178,7 @@ export function createCalendarHandlers({ guard, store, collectors = COLLECTORS }
           store,
           from,
           to,
-          collectors,
+          collectors: collectorsFor(auth, collectors),
           kinds,
           log: context,
         });

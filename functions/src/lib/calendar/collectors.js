@@ -6,6 +6,7 @@
  * The `ambassador` container may not be provisioned yet (ADR 0033 §6 item
  * 4); its collector treats "container not found" as "nothing there".
  */
+import { collectAttendEvents } from '../attend-events/collector.js';
 import { collectAlerts } from '../calendar-alerts/collector.js';
 import { collectRenewals } from '../cost/collector.js';
 import { ambassadorHref } from '../decision-center/links.js';
@@ -405,4 +406,8 @@ export const COLLECTORS = Object.freeze({
   alert: collectAlerts,
   // Subscription renewals from the Cost page's ledger (lib/cost); read-only too.
   renewal: collectRenewals,
+  // Events the owner means to attend (lib/attend-events, #2228): kind attend
+  // for the event and its trip items, kind attend-deadline for its dates.
+  // Owner only: lib/calendar.js runs it only for OWNER_ONLY_SOURCES' role.
+  attend: collectAttendEvents,
 });

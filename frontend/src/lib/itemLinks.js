@@ -66,6 +66,8 @@ export const LINK_PARAMS = Object.freeze({
   certification: 'certification',
   recording: 'recording',
   zone: 'zone',
+  // One event on the Events page (#2228), opened from the Calendar.
+  event: 'event',
 });
 
 /** An address inside the admin, and nothing that could leave it. */

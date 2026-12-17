@@ -76,6 +76,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Star,
+  Ticket,
   Vault,
   Wallet,
   Workflow,
@@ -244,6 +245,9 @@ export function roleLabel(role) {
  *                                 Named Search Console until #1951, for the same reason
  *   Doc Vault          publisher  cms/doc-vault (doc-vault/handlers.js), every route, reads included: the vault holds
  *                                 private letters and applications, so it is above the editor role (doc-vault/model.js)
+ *   Events             super_admin cms/attend-events (attend-events/handlers.js), every route, reads included: the
+ *                                 owner's own trips, costs and who pays (#2228); never public. Their Calendar items
+ *                                 are shown to the owner only (calendar.js OWNER_ONLY_SOURCES)
  */
 const ITEMS = [
   [
@@ -455,6 +459,15 @@ const ITEMS = [
     Presentation,
     'Session Catalog',
     'Your reusable talks, with every field a call for papers asks for, to copy into any form. Private: not shown on the site.',
+    { minRole: 'super_admin' },
+  ],
+  // #2228: events the owner means to attend, beside the talks. The owner's alone.
+  [
+    'spotlight',
+    '/admin/events',
+    Ticket,
+    'Events',
+    'Events you want to attend: dates, links, deadlines, the trip, what it costs and who pays. Private: not shown on the site.',
     { minRole: 'super_admin' },
   ],
   [
