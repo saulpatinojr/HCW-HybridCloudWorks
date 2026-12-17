@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { ContentListingTemplate } from '@/components/templates/ContentListingTemplate';
 import { useCoderCornerData } from '@/hooks/useCoderCornerData';
 import { routes } from '@/lib/routeFactory';
+import { PROVIDER_DISPLAY_NAMES } from '@/components/shared/providerNames';
 
 /**
  * A provider's `/<provider>/code` page: the published code patterns filed
@@ -35,6 +36,7 @@ export default function ProviderCodePage({ provider, title, description }) {
       categories={categories}
       icon="code"
       actionLabel="Open Pattern"
+      emptyMessage={`I have not published ${PROVIDER_DISPLAY_NAMES[provider] || provider} code tutorials here yet.`}
       onItemClick={(item) => {
         if (!item.slug) return;
         navigate(`${routes.code(provider)}/${item.slug}`);

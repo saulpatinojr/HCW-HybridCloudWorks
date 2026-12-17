@@ -133,7 +133,7 @@ function CoderCornerPanel() {
         </div>
       )}
       <Link
-        to={routes.coderCorner('github')}
+        to={routes.code('github')}
         className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline w-fit"
       >
         Visit Coder Corner
@@ -183,7 +183,7 @@ export default function GitHubLandingPage() {
         {
           eyebrow: 'COMMUNITY',
           title: "Coder's Corner",
-          action: { label: 'All entries', to: routes.coderCorner('github') },
+          action: { label: 'All entries', to: routes.code('github') },
           content: <CoderCornerPanel />,
         },
         {

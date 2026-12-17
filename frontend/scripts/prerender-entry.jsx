@@ -28,18 +28,21 @@ import { addonPanePath, addons } from '@/data/addons/catalogue';
  * Sections that exist under every provider, as declared by App.jsx's
  * `/:provider` route block. A provider that has no content for one renders the
  * Coming Soon page, which is a real page and is pre-rendered as such.
+ *
+ * One address per page: `rss`, `audio-architecture` and `coder-corner` are not
+ * here. The first two were second addresses for the `news` and `audio` pages,
+ * and the Coder Corner list showed the same pieces as `code`. Each is now a
+ * permanent redirect (staticwebapp.config.json), so no page is built for it
+ * and none is listed in the sitemap.
  */
 const PROVIDER_SECTIONS = [
   'blog',
   'architecture-designs',
   'frameworks',
   'code',
-  'coder-corner',
   'education',
-  'audio-architecture',
   'audio',
   'news',
-  'rss',
 ];
 
 /**

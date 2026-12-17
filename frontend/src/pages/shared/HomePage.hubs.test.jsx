@@ -46,8 +46,8 @@ describe('Quick Access Hubs', () => {
   it('links each hub to its provider’s news page, Docker’s last', async () => {
     const hubs = await renderHubs();
     const hrefs = hubs.map((link) => link.getAttribute('href'));
-    expect(hrefs).toEqual(QUICK_ACCESS_HUBS.map((hub) => `/${hub.provider}/rss`));
-    expect(hrefs.at(-1)).toBe('/docker/rss');
+    expect(hrefs).toEqual(QUICK_ACCESS_HUBS.map((hub) => `/${hub.provider}/news`));
+    expect(hrefs.at(-1)).toBe('/docker/news');
     expect(hubs.at(-1)).toHaveTextContent('Docker');
   });
 

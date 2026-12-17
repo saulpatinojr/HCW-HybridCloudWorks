@@ -3,6 +3,9 @@ import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router';
 import { useBlogData } from '@/hooks/useBlogData';
 import { Skeleton } from '@/components/performance/Skeleton';
+import NoIndex from '@/components/shared/NoIndex';
+import { PROVIDER_DISPLAY_NAMES } from '@/components/shared/providerNames';
+import { routes } from '@/lib/routeFactory';
 import { resolveMediaUrl } from '../../lib/functionsBase';
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -369,6 +372,35 @@ function BlogCard({ post, provider, accentHover }) {
   );
 }
 
+/**
+ * What a provider's blog page says when it has no articles at all. It says so
+ * plainly, and points to Azure's articles, the one place that has them; on
+ * Azure's own page that link would point at itself, so it is left out.
+ */
+function NoArticlesYet({ provider }) {
+  const name = PROVIDER_DISPLAY_NAMES[provider] || provider;
+  return (
+    <section className="mb-16 text-center py-16" data-testid="no-articles-yet">
+      <span className="text-5xl material-symbols-outlined text-slate-600 block mb-4">article</span>
+      <p className="text-slate-700 dark:text-slate-400 text-lg max-w-2xl mx-auto">
+        I have not published {name} articles here yet. They are coming, and each one will be
+        specific to {name}.
+      </p>
+      {provider !== 'azure' && (
+        <Link
+          to={routes.blog('azure')}
+          className="mt-6 inline-flex items-center gap-2 px-5 h-11 bg-primary hover:bg-primary/80 text-primary-foreground font-bold rounded-lg transition-colors text-sm"
+        >
+          Read the Azure articles
+          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+            arrow_forward
+          </span>
+        </Link>
+      )}
+    </section>
+  );
+}
+
 // ── Main component ───────────────────────────────────────────────────────────
 
 /**
@@ -401,7 +433,13 @@ export default function ProviderBlogPage({
   glowColor = 'bg-primary/5',
 }) {
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const { posts: rawPosts, loading } = useBlogData(provider);
+  const { posts: rawPosts, loading, error } = useBlogData(provider);
+
+  // True only once the list has been read and holds nothing. Not while it is
+  // still loading: the page as built ahead of time is the loading state, and
+  // that is what a search engine reads first. Not after a failed read either,
+  // because then nobody knows whether there are articles.
+  const noArticlesAtAll = !loading && !error && rawPosts.length === 0;
 
   // Classify every post into one of the 5 canonical categories
   const posts = rawPosts.map((post) => ({
@@ -473,6 +511,9 @@ export default function ProviderBlogPage({
         <meta property="og:title" content={metaTitle} />
         <meta property="og:description" content={metaDesc} />
       </Helmet>
+      {/* An empty list is not worth finding in a search. The tag goes away by
+          itself once the provider has an article. */}
+      {noArticlesAtAll && <NoIndex />}
 
       <main className="flex-grow pt-28 pb-20 px-4 md:px-8 max-w-[1440px] mx-auto w-full">
         {/* Hero heading */}
@@ -511,39 +552,65 @@ export default function ProviderBlogPage({
           />
         )}
 
-        {/* Category filter bar */}
-        <section className="mb-8">
-          <h3 className="text-sm font-bold text-foreground uppercase tracking-wider mb-4">
-            Filter by Category
-          </h3>
-          <div className="flex flex-wrap gap-3">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-4 h-11 rounded-lg font-semibold transition-all text-sm ${
-                  selectedCategory === cat
-                    ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25'
-                    : 'bg-card/40 border border-card/50 text-foreground hover:border-primary/50'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* Grid — 3 per row, last 20 (filtered) */}
-        <section className="mb-16">
-          <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-2">
-            <span className="material-symbols-outlined text-primary text-[20px]">article</span>
-            {gridTitle}
-            <span className="text-sm font-normal text-foreground ml-1">({gridPosts.length})</span>
-          </h3>
-
-          {renderGridContent()}
-        </section>
+        {noArticlesAtAll ? (
+          <NoArticlesYet provider={provider} />
+        ) : (
+          <ArticleFilterAndGrid
+            selectedCategory={selectedCategory}
+            onSelectCategory={setSelectedCategory}
+            gridTitle={gridTitle}
+            gridCount={gridPosts.length}
+          >
+            {renderGridContent()}
+          </ArticleFilterAndGrid>
+        )}
       </main>
+    </>
+  );
+}
+
+/** The category buttons and, under them, the heading and grid of articles. */
+function ArticleFilterAndGrid({
+  selectedCategory,
+  onSelectCategory,
+  gridTitle,
+  gridCount,
+  children,
+}) {
+  return (
+    <>
+      {/* Category filter bar */}
+      <section className="mb-8">
+        <h3 className="text-sm font-bold text-foreground uppercase tracking-wider mb-4">
+          Filter by Category
+        </h3>
+        <div className="flex flex-wrap gap-3">
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat}
+              onClick={() => onSelectCategory(cat)}
+              className={`px-4 h-11 rounded-lg font-semibold transition-all text-sm ${
+                selectedCategory === cat
+                  ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25'
+                  : 'bg-card/40 border border-card/50 text-foreground hover:border-primary/50'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Grid — 3 per row, last 20 (filtered) */}
+      <section className="mb-16">
+        <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-2">
+          <span className="material-symbols-outlined text-primary text-[20px]">article</span>
+          {gridTitle}
+          <span className="text-sm font-normal text-foreground ml-1">({gridCount})</span>
+        </h3>
+
+        {children}
+      </section>
     </>
   );
 }

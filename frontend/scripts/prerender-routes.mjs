@@ -117,6 +117,60 @@ export function sitemapRoutes(routes, manifest, staticItems = {}) {
 }
 
 /**
+ * Pages that are built and can be opened, but are not offered to search
+ * engines. Each carries a "do not index" tag (`<meta name="robots"
+ * content="noindex">`, which asks a search engine to leave the page out of
+ * its results), set by the page itself through the `NoIndex` component, and
+ * each is left out of the sitemap (the list of addresses the site hands to
+ * search engines). The two must agree: a sitemap that lists a page marked
+ * "do not index" tells a search engine two opposite things.
+ *
+ * `exact` rows match one address; `under` rows match every address below
+ * that folder.
+ *
+ *   - `/tools/resources` and `/tools/decisions` are placeholders that say the
+ *     section is being built.
+ *   - `/templates/*` are the five forms for sending in a piece. They are for
+ *     a visitor who already means to send one, not something to search for.
+ */
+export const NOT_IN_SITEMAP = Object.freeze({
+  exact: Object.freeze(['/tools/resources', '/tools/decisions']),
+  under: Object.freeze(['/templates/']),
+});
+
+/** True for a route `NOT_IN_SITEMAP` names. */
+export function isLeftOutOfSitemap(route) {
+  return (
+    NOT_IN_SITEMAP.exact.includes(route) ||
+    NOT_IN_SITEMAP.under.some((folder) => route.startsWith(folder))
+  );
+}
+
+/**
+ * Addresses the sitemap lists that the pre-render does not build, because
+ * they are finished files in `public/`: the privacy policy and the terms of
+ * service. Written the way the footer links them (Footer.jsx): no `.html`
+ * and no closing slash, which is the address the host serves the file at
+ * (`trailingSlash: "never"` in staticwebapp.config.json).
+ */
+export const FIXED_SITEMAP_ROUTES = Object.freeze(['/privacy-policy', '/terms-of-service']);
+
+/**
+ * Every address the sitemap lists, in order, and what was left out and why.
+ *
+ * Starts from the routes that were written to disk, takes out the pages
+ * `NOT_IN_SITEMAP` names (`hidden`), then the section pages known to be
+ * empty (`dropped`, see `sitemapRoutes`), and adds the fixed rows at the
+ * end. `kept` is what the sitemap prints.
+ */
+export function sitemapEntries(publishedRoutes, manifest, staticItems = {}) {
+  const hidden = publishedRoutes.filter(isLeftOutOfSitemap);
+  const offered = publishedRoutes.filter((route) => !isLeftOutOfSitemap(route));
+  const { kept, dropped } = sitemapRoutes(offered, manifest, staticItems);
+  return { kept: dedupeRoutes([...kept, ...FIXED_SITEMAP_ROUTES]), dropped, hidden };
+}
+
+/**
  * The query key a route's page reads, as `usePublicData` keys it, or null
  * for a route that needs no seed. `/azure` is the landing page, whose
  * Interviews card reads the interview list (ADR 0040, D6). A design page

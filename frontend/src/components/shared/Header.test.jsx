@@ -124,10 +124,10 @@ describe('Header provider-specific direct Learn and Labs links', () => {
       [
         '/',
         '/azure',
-        '/azure/rss',
+        '/azure/news',
         '/azure/blog',
         '/azure/architecture-designs',
-        '/azure/audio-architecture',
+        '/azure/audio',
         '/azure/frameworks',
         '/azure/education',
         '/azure/education/labs',
@@ -139,10 +139,10 @@ describe('Header provider-specific direct Learn and Labs links', () => {
       [
         '/',
         '/aws',
-        '/aws/rss',
+        '/aws/news',
         '/aws/blog',
         '/aws/architecture-designs',
-        '/aws/audio-architecture',
+        '/aws/audio',
         '/aws/frameworks',
         '/aws/education',
         '/aws/education/labs',
@@ -164,10 +164,10 @@ describe('Header provider-specific direct Learn and Labs links', () => {
       [
         '/',
         '/gcp',
-        '/gcp/rss',
+        '/gcp/news',
         '/gcp/blog',
         '/gcp/architecture-designs',
-        '/gcp/audio-architecture',
+        '/gcp/audio',
         '/gcp/frameworks',
         '/gcp/education',
         '/gcp/education/labs',
@@ -179,10 +179,10 @@ describe('Header provider-specific direct Learn and Labs links', () => {
       [
         '/',
         '/vmware',
-        '/vmware/rss',
+        '/vmware/news',
         '/vmware/blog',
         '/vmware/architecture-designs',
-        '/vmware/audio-architecture',
+        '/vmware/audio',
         '/vmware/frameworks',
         '/vmware/education',
         '/vmware/education/labs',
@@ -195,7 +195,7 @@ describe('Header provider-specific direct Learn and Labs links', () => {
       [
         '/',
         '/finops',
-        '/finops/rss',
+        '/finops/news',
         '/finops/blog',
         '/finops/architecture-designs',
         '/finops/focus',
@@ -209,7 +209,7 @@ describe('Header provider-specific direct Learn and Labs links', () => {
       [
         '/',
         '/github',
-        '/github/rss',
+        '/github/news',
         '/github/blog',
         '/github/code',
         '/github/workflows',
@@ -223,7 +223,7 @@ describe('Header provider-specific direct Learn and Labs links', () => {
       [
         '/',
         '/terraform',
-        '/terraform/rss',
+        '/terraform/news',
         '/terraform/blog',
         '/terraform/code',
         '/terraform/modules',
@@ -238,7 +238,7 @@ describe('Header provider-specific direct Learn and Labs links', () => {
       [
         '/',
         '/docker',
-        '/docker/rss',
+        '/docker/news',
         '/docker/blog',
         '/docker/code',
         '/docker/sandboxes',
@@ -253,10 +253,10 @@ describe('Header provider-specific direct Learn and Labs links', () => {
       [
         '/',
         '/ansible',
-        '/ansible/rss',
+        '/ansible/news',
         '/ansible/blog',
         '/ansible/code',
-        '/ansible/audio-architecture',
+        '/ansible/audio',
         '/ansible/tools',
         '/ansible/education',
         '/ansible/education/labs',
@@ -311,6 +311,28 @@ describe('Header provider-specific direct Learn and Labs links', () => {
     expect(labsLink).toHaveAttribute('aria-current', 'page');
     expect(learnLink).not.toHaveAttribute('aria-current');
   });
+
+  // The News and Podcast links point at the one address each page keeps, and
+  // are marked as the current page there.
+  it.each(VALID_PROVIDERS)('highlights News on /%s/news and on one news item', (provider) => {
+    const { unmount } = renderAt(`/${provider}/news`);
+    const news = () => within(primaryNav()).getByRole('link', { name: 'News' });
+    expect(news()).toHaveAttribute('href', `/${provider}/news`);
+    expect(news()).toHaveAttribute('aria-current', 'page');
+    unmount();
+    renderAt(`/${provider}/news/an-item`);
+    expect(news()).toHaveAttribute('aria-current', 'page');
+  });
+
+  it.each(['azure', 'aws', 'gcp', 'vmware', 'ansible'])(
+    'highlights Podcast on /%s/audio',
+    (provider) => {
+      renderAt(`/${provider}/audio`);
+      const podcast = within(primaryNav()).getByRole('link', { name: 'Podcast' });
+      expect(podcast).toHaveAttribute('href', `/${provider}/audio`);
+      expect(podcast).toHaveAttribute('aria-current', 'page');
+    }
+  );
 
   it('highlights Learn and not Labs when viewing a provider education page', () => {
     renderAt('/azure/education');
