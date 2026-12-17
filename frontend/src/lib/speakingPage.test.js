@@ -304,6 +304,23 @@ describe('a session with its own status', () => {
     expect(past[0].sessions).toEqual([]);
   });
 
+  it("does not fall back to the talk's own slides link when a session is held back", () => {
+    const slides = 'https://example.com/slides';
+    const held = row({
+      presentationUrl: slides,
+      sessions: [{ title: 'Proposed Session', status: 'proposed', slidesUrl: slides }],
+    });
+    expect(speakingLists([held], TODAY).past[0].slidesUrl).toBeNull();
+    // Nor from the copy the build writes into the page, nor anywhere in it.
+    const kept = shownRows([held], TODAY);
+    expect(JSON.stringify(kept)).not.toContain(slides);
+    expect(speakingLists(kept, TODAY).past[0].slidesUrl).toBeNull();
+    // A talk with no sessions at all still shows its own slides link.
+    const plain = row({ presentationUrl: slides });
+    expect(speakingLists([plain], TODAY).past[0].slidesUrl).toBe(slides);
+    expect(speakingLists(shownRows([plain], TODAY), TODAY).past[0].slidesUrl).toBe(slides);
+  });
+
   it('keeps a hidden session out of what the build writes into the page, and keeps status on the rest', () => {
     const kept = shownRows([row({ sessions: SESSIONS })], TODAY);
     expect(kept[0].sessions).toEqual([

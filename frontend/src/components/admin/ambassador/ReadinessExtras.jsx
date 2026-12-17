@@ -110,8 +110,9 @@ function UnfiledGroup({ heading, rows }) {
  */
 export function UnfiledList({ readiness, compact = false }) {
   const rows = unfiledRows(readiness);
-  if (rows.length === 0) return null;
   const more = unfiledMoreCount(readiness);
+  // Nothing to say only when there is neither a listed row nor a count of others.
+  if (rows.length + more === 0) return null;
   if (compact) {
     return (
       <p className="mb-0 text-xs" data-testid="readiness-unfiled">

@@ -174,6 +174,19 @@ describe('the readiness panel once the server sends the newer fields', () => {
     );
   });
 
+  it('still says how many are waiting when the server lists none of them', () => {
+    draw({ readiness: { ...NEWER, unfiled: [], unfiledMore: 4 } });
+    expect(screen.getByTestId('readiness-unfiled-more')).toHaveTextContent('4');
+    cleanup();
+    draw({ readiness: { ...NEWER, unfiled: [], unfiledMore: 4 }, compact: true });
+    expect(screen.getByTestId('readiness-unfiled')).toHaveTextContent(
+      '4 to file on the Evidence tab'
+    );
+    cleanup();
+    draw({ readiness: { ...NEWER, unfiled: [], unfiledMore: 0 } });
+    expect(screen.queryByTestId('readiness-unfiled')).not.toBeInTheDocument();
+  });
+
   it('in its compact form shows the count and one link to the Evidence tab, not a link for each row', () => {
     draw({ readiness: { ...NEWER, unfiledMore: 12 }, compact: true });
     const links = within(screen.getByTestId('readiness-unfiled')).getAllByRole('link');

@@ -104,6 +104,19 @@ export function sessionIsListed(session) {
   return !HIDDEN_SESSION_STATUSES.includes(session?.status);
 }
 
+/**
+ * Does the row carry a titled session the page does not list? Such a talk's
+ * own slides link is not shown either: it stands in for the sessions' links,
+ * and it may be the slides of the session that is held back.
+ */
+function hasHiddenSession(row) {
+  if (!Array.isArray(row.sessions)) return false;
+  return row.sessions.some(
+    (session) =>
+      session && typeof session === 'object' && text(session.title) && !sessionIsListed(session)
+  );
+}
+
 function readSessions(row) {
   if (!Array.isArray(row.sessions)) return [];
   return row.sessions
@@ -141,8 +154,9 @@ function readTalk(row, today) {
     eventUrl: httpsUrl(row.eventUrl),
     isPast: status === 'delivered' || isPastDate(day, today),
     sessions,
-    // The row's own slides link stands in only when it lists no sessions.
-    slidesUrl: sessions.length ? null : httpsUrl(row.presentationUrl),
+    // The row's own slides link stands in only when it has no sessions at
+    // all: none listed, and none held back.
+    slidesUrl: sessions.length || hasHiddenSession(row) ? null : httpsUrl(row.presentationUrl),
   };
 }
 
@@ -200,6 +214,9 @@ function rowAsShown(row) {
       .filter(sessionIsListed)
       .map((session) => pick(session, SESSION_FIELDS));
   }
+  // With a session held back, the row's own slides link goes too, so the
+  // page built from this copy cannot fall back to it either.
+  if (hasHiddenSession(row)) delete out.presentationUrl;
   return out;
 }
 
