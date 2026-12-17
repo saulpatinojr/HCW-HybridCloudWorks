@@ -10,6 +10,7 @@ import {
   requirementChange,
   requirementChoices,
   requirementError,
+  requirementState,
 } from './evidenceRequirement';
 
 const requirement = (id, label, evidenceTypes) => ({ id, label, evidenceTypes, minCount: 1 });
@@ -85,25 +86,90 @@ describe('the requirements offered', () => {
   });
 });
 
+const CREDITS = {
+  id: 'program-credits',
+  name: 'Credits Program',
+  scoring: { unit: 'credits' },
+  requirements: [
+    requirement('tier-one', 'Tier one', ['manual']),
+    requirement('tier-two', 'Tier two', ['manual']),
+  ],
+};
+const WITH_CREDITS = [...PROGRAMS, CREDITS];
+const manual = (overrides = {}) => ({
+  sourceModule: 'manual',
+  requirementId: '',
+  programIds: ['program-example'],
+  metrics: { credits: '' },
+  ...overrides,
+});
+
+describe('a program scored in credits', () => {
+  it('offers none of its requirements, alone or beside a program that counts items', () => {
+    expect(requirementChoices(WITH_CREDITS, ['program-credits'])).toEqual([]);
+    expect(
+      values(requirementChoices(WITH_CREDITS, ['program-example', 'program-credits']))
+    ).toEqual(['community', 'any', 'mentoring']);
+  });
+
+  it('asks for nothing when every program the row counts for is scored in credits', () => {
+    const state = requirementState(
+      manual({ programIds: ['program-credits'], metrics: { credits: '3' } }),
+      WITH_CREDITS,
+      false
+    );
+    expect(state.kind).toBe('credits-only');
+    expect(requirementError(manual({ programIds: ['program-credits'] }), state)).toBe('');
+  });
+
+  it('makes the pick optional, and names the program, when the row carries credits it would count', () => {
+    const form = manual({
+      programIds: ['program-example', 'program-credits'],
+      metrics: { credits: '2' },
+    });
+    const state = requirementState(form, WITH_CREDITS, false);
+    expect(state).toMatchObject({ kind: 'optional', creditsPrograms: ['Credits Program'] });
+    expect(requirementError(form, state)).toBe('');
+  });
+
+  it('does the same for a row that ticks no program, which the credits-scored program counts too', () => {
+    const form = manual({ programIds: [], metrics: { credits: 1 } });
+    expect(requirementState(form, WITH_CREDITS, false).kind).toBe('optional');
+  });
+
+  it('still requires a pick when the row carries no credits, because nothing can then be taken away', () => {
+    const form = manual({ programIds: ['program-example', 'program-credits'] });
+    const state = requirementState(form, WITH_CREDITS, false);
+    expect(state.kind).toBe('required');
+    expect(requirementError(form, state)).toBe(REQUIREMENT_REQUIRED);
+  });
+});
+
 describe('when a pick is needed', () => {
-  const choices = requirementChoices(PROGRAMS, ['program-example']);
-  const manual = (requirementId) => ({ sourceModule: 'manual', requirementId });
+  const state = (form, imported = false) => requirementState(form, PROGRAMS, imported);
 
   it('is needed for a hand-entered row with none picked, or one picked that is not offered', () => {
-    expect(requirementError(manual(''), choices, false)).toBe(REQUIREMENT_REQUIRED);
-    expect(requirementError(manual('talks'), choices, false)).toBe(REQUIREMENT_REQUIRED);
+    expect(requirementError(manual(), state(manual()))).toBe(REQUIREMENT_REQUIRED);
+    const wrong = manual({ requirementId: 'talks' });
+    expect(requirementError(wrong, state(wrong))).toBe(REQUIREMENT_REQUIRED);
   });
 
   it('is met by a requirement that is offered', () => {
-    expect(requirementError(manual('community'), choices, false)).toBe('');
+    const picked = manual({ requirementId: 'community' });
+    expect(state(picked).kind).toBe('required');
+    expect(requirementError(picked, state(picked))).toBe('');
   });
 
   it('is not asked of an imported row, of a row with another source, or when there is nothing to pick', () => {
-    expect(requirementError(manual(''), choices, true)).toBe('');
-    expect(requirementError({ sourceModule: 'speaking', requirementId: '' }, choices, false)).toBe(
-      ''
-    );
-    expect(requirementError(manual(''), [], false)).toBe('');
+    expect(state(manual(), true).kind).toBe('none');
+    expect(state(manual({ sourceModule: 'speaking' })).kind).toBe('none');
+    const only = [
+      { id: 'p', name: 'P', requirements: [requirement('talks', 'Talks', ['speaking'])] },
+    ];
+    const none = requirementState(manual({ programIds: ['p'] }), only, false);
+    expect(none.kind).toBe('nothing');
+    expect(requirementError(manual({ programIds: ['p'] }), none)).toBe('');
+    expect(requirementError(manual(), undefined)).toBe('');
   });
 });
 
@@ -113,6 +179,10 @@ describe('what a save sends', () => {
     expect(requirementChange(form, undefined, false)).toEqual({ requirementId: 'community' });
     expect(requirementChange(form, 'any', false)).toEqual({ requirementId: 'community' });
     expect(requirementChange(form, 'community', false)).toEqual({});
+    // Clearing a pick, where the form allows it, is sent as null.
+    expect(
+      requirementChange({ sourceModule: 'manual', requirementId: '' }, 'community', false)
+    ).toEqual({ requirementId: null });
   });
 
   it('sends nothing for an imported row or a row with another source', () => {

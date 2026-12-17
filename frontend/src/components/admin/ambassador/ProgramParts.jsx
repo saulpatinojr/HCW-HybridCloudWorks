@@ -232,8 +232,7 @@ export function ProgramDetails({
   onFileEvidence,
   filing = null,
 }) {
-  const askedPeriod = readinessPeriodFor(program);
-  const readiness = useReadiness(program?.id, askedPeriod, {
+  const readiness = useReadiness(program?.id, readinessPeriodFor(program), {
     enabled: Boolean(program),
   });
   const byId = useMemo(() => programById(programs), [programs]);
@@ -313,9 +312,7 @@ export function ProgramDetails({
             </h4>
             {readiness.loading && <TabLoading>Computing readiness…</TabLoading>}
             {readiness.error && <p className="text-sm text-destructive">{readiness.error}</p>}
-            {readiness.loaded && (
-              <ReadinessPanel readiness={readiness.data} askedPeriod={askedPeriod} />
-            )}
+            {readiness.loaded && <ReadinessPanel readiness={readiness.data} />}
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={onClose}>

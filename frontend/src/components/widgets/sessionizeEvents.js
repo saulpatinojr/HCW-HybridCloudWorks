@@ -25,6 +25,7 @@ import {
   matchStoredRow,
   parseDateValue,
 } from '@/lib/speakingEvents';
+import { sessionIsListed } from '@/lib/speakingPage';
 
 // ── Coordinates ──────────────────────────────────────────────────────────────
 
@@ -156,7 +157,13 @@ function storedImageOf(imagesRaw) {
 const externalImageOf = (imageRaw) =>
   Array.isArray(imageRaw) ? imageRaw[0]?.downloadURL : imageRaw?.downloadURL || imageRaw;
 
-const firstSlides = (sessions) => (Array.isArray(sessions) ? sessions[0]?.slidesUrl : null);
+/**
+ * The slides link of the first session a visitor may see. A session whose
+ * own status keeps it off the Speaking page (lib/speakingPage.js
+ * `sessionIsListed`) never lends its link to the talk.
+ */
+const firstSlides = (sessions) =>
+  (Array.isArray(sessions) ? sessions.find(sessionIsListed)?.slidesUrl : null) || null;
 
 /** One snapshot row as the widget reads it, whichever spelling the row was written with. */
 export function normalizeEvent(raw) {
@@ -202,7 +209,7 @@ export function mergeStoredRow(sessionizeEvent, storedRow) {
     location_coords: storedRow.location_coords || null,
     description: first(storedRow.description, sessionizeEvent.description),
     eventUrl: storedRow.eventUrl || eventSite(sessionizeEvent),
-    presentationUrl: first(storedRow.presentationUrl, storedRow.sessions?.[0]?.slidesUrl),
+    presentationUrl: first(storedRow.presentationUrl, firstSlides(storedRow.sessions)),
     image: storedRow.image || null,
     eventImageUrl: storedRow.eventImageUrl || null,
     isManualEntry: false,

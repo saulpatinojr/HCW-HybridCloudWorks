@@ -18,6 +18,7 @@ import {
   sessionView,
   SPEAKING_YEAR_GRACE_MONTHS,
   speakingYear,
+  mergeStoredRow,
 } from './sessionizeEvents';
 
 const NOW = new Date(2026, 8, 14, 9); // 14 Sep 2026, 09:00 local
@@ -96,6 +97,31 @@ describe('normalizeEvent', () => {
       eventImageUrl: null,
       display: false,
     });
+  });
+});
+
+describe('the slides link a talk borrows from its sessions', () => {
+  const sessions = [
+    { title: 'Proposed Session', status: 'proposed', slidesUrl: 'https://slides/hidden' },
+    { title: 'Accepted Session', status: 'accepted', slidesUrl: 'https://slides/shown' },
+  ];
+
+  it('is the first listed session’s, never a session’s whose own status hides it', () => {
+    expect(normalizeEvent({ id: 'r', sessions }).presentationUrl).toBe('https://slides/shown');
+    expect(mergeStoredRow({ id: 7, name: 'Seven' }, { sessions }).presentationUrl).toBe(
+      'https://slides/shown'
+    );
+  });
+
+  it('is none when every session is hidden', () => {
+    expect(normalizeEvent({ id: 'r', sessions: [sessions[0]] }).presentationUrl).toBeNull();
+    expect(mergeStoredRow({ id: 7 }, { sessions: [sessions[0]] }).presentationUrl).toBeNull();
+  });
+
+  it('is the first session’s when no session carries a status, as before', () => {
+    expect(
+      normalizeEvent({ id: 'r', sessions: [{ slidesUrl: 'https://slides/a' }, {}] }).presentationUrl
+    ).toBe('https://slides/a');
   });
 });
 

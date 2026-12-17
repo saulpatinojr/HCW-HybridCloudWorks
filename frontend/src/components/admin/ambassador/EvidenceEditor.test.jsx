@@ -146,6 +146,42 @@ describe('a row entered by hand', () => {
   });
 });
 
+describe('a row entered by hand for a program scored in credits', () => {
+  const CREDITS = {
+    id: 'program-credits',
+    name: 'Credits Program',
+    scoring: { unit: 'credits' },
+    requirements: [{ id: 'tier-one', label: 'Tier one', evidenceTypes: ['manual'], minCount: 5 }],
+  };
+  const programs = [...PROGRAMS, CREDITS];
+  const row = (programIds) => ({ ...HAND_ENTERED, programIds, metrics: { credits: 3 } });
+
+  it('has nothing to pick and saves with no requirement', async () => {
+    const { onSave, onClose } = draw({ programs, item: row(['program-credits']) });
+    expect(screen.queryByLabelText(/^Counts toward/)).not.toBeInTheDocument();
+    expect(screen.getByText(/every program this counts for is scored in credits/)).toBeVisible();
+    press('Save');
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0]).not.toHaveProperty('requirementId');
+  });
+
+  it('that also counts for a program counting items may be saved without a pick, and the form says what a pick would cost', async () => {
+    const { onSave, onClose } = draw({
+      programs,
+      item: row(['program-example', 'program-credits']),
+    });
+    const select = screen.getByLabelText('Counts toward');
+    expect([...select.querySelectorAll('option')].map((option) => option.textContent)).toEqual([
+      'No requirement',
+      'Community work (Example Program)',
+    ]);
+    expect(screen.getByText(/Credits Program \(scored in credits\)/)).toBeVisible();
+    press('Save');
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0]).not.toHaveProperty('requirementId');
+  });
+});
+
 describe('an imported row', () => {
   it('has no requirement to pick and saves as before, with no requirement and no source sent', async () => {
     const { onSave, onClose } = draw({ item: IMPORTED });

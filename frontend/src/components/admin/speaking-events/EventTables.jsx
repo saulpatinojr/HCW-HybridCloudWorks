@@ -32,6 +32,7 @@ import {
   sessionizeRowStatus,
   speakingStatusInfo,
 } from './eventModel';
+import { sessionIsListed } from '@/lib/speakingPage';
 
 const TH = 'text-left px-4 py-2.5 font-medium text-muted-foreground';
 
@@ -66,7 +67,9 @@ function DeleteButton({ docId, editor, label }) {
 /** Slides and event page, as links, for a delivered session. */
 export function LinksCell({ fd }) {
   // Only http(s) becomes a link: a stored `javascript:` value must not run.
-  const slides = httpUrl(fd?.presentationUrl) || httpUrl(fd?.sessions?.[0]?.slidesUrl);
+  // The first session a visitor may see (lib/speakingPage.js): what the public pages link.
+  const slides =
+    httpUrl(fd?.presentationUrl) || httpUrl(fd?.sessions?.find?.(sessionIsListed)?.slidesUrl);
   const video = httpUrl(fd?.sessions?.find((s) => httpUrl(s.videoUrl))?.videoUrl);
   const event = httpUrl(fd?.eventUrl);
   if (!slides && !event && !video) {

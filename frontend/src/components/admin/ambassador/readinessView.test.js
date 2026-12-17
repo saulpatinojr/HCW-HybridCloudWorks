@@ -36,7 +36,7 @@ describe('the field names', () => {
       verifiedScore: 'verifiedScore',
       unfiled: 'unfiled',
       verifiedCount: 'verifiedCount',
-      metVerified: 'metVerified',
+      verifiedMet: 'verifiedMet',
       periodIsDefault: 'default',
     });
   });
@@ -96,15 +96,15 @@ describe('the note under a requirement', () => {
   });
 
   it('is empty for a requirement met on verified evidence, and for one that is not met', () => {
-    expect(unverifiedNote({ ...requirement, metVerified: true, verifiedCount: 2 })).toBe('');
-    expect(unverifiedNote({ ...requirement, met: false, metVerified: false })).toBe('');
+    expect(unverifiedNote({ ...requirement, verifiedMet: true, verifiedCount: 2 })).toBe('');
+    expect(unverifiedNote({ ...requirement, met: false, verifiedMet: false })).toBe('');
   });
 
   it('says a requirement is met only with evidence not verified yet, with the verified count when sent', () => {
-    expect(unverifiedNote({ ...requirement, metVerified: false, verifiedCount: 1 })).toBe(
+    expect(unverifiedNote({ ...requirement, verifiedMet: false, verifiedCount: 1 })).toBe(
       'Met only with evidence that is not verified yet. Verified so far: 1 of 2.'
     );
-    expect(unverifiedNote({ ...requirement, metVerified: false })).toBe(
+    expect(unverifiedNote({ ...requirement, verifiedMet: false })).toBe(
       'Met only with evidence that is not verified yet.'
     );
   });

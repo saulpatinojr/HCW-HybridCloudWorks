@@ -334,18 +334,44 @@ export function evidenceRelevant(item, programId, parentProgramId = null) {
   );
 }
 
+/** The unit a program's requirements count in: evidence items, or credits added up. */
+export const readinessUnit = (program) =>
+  program?.scoring?.unit === 'credits' ? 'credits' : 'items';
+
+const namedRequirement = (item) =>
+  typeof item?.requirementId === 'string' ? item.requirementId : '';
+
+/** A row the owner typed in: stored under the `manual` source, and made by no import. */
+export const isHandEnteredRow = (item) => item?.sourceModule === 'manual' && !item?.sourceId;
+
+/**
+ * True for a hand-entered row that names no requirement, in a program that
+ * counts items. Nothing says what such a row is, so it counts toward no
+ * requirement until it is filed under one. Never true in a program scored in
+ * credits: there every requirement is a threshold on one running total, so a
+ * row has to count toward all of them. Mirrors the API's `isUnfiled`.
+ */
+export function isUnfiled(item, unit = 'items') {
+  return unit !== 'credits' && isHandEnteredRow(item) && !namedRequirement(item);
+}
+
 /**
  * Does one evidence row count toward one requirement? Mirrors the API's
  * `evidenceCountsToward` (functions/src/lib/ambassador/readiness.js): the
- * requirement must accept the row's source (none listed accepts any), and a
- * row that names a requirement (`requirementId`) counts toward that one only,
- * so naming can narrow where a row counts and never widen it (#1313).
+ * requirement must accept the row's source (none listed accepts any); a row
+ * that names a requirement (`requirementId`) counts toward that one only, so
+ * naming can narrow where a row counts and never widen it (#1313); and a
+ * hand-entered row that names none counts toward nothing (isUnfiled), except
+ * in a program scored in credits. `unit` is the program's (readinessUnit).
+ *
+ * The two copies are held together by their case tables: the cases in
+ * ambassadorModel.test.js are the ones the API's own test runs.
  */
-export function evidenceCountsToward(item, requirement) {
+export function evidenceCountsToward(item, requirement, unit = 'items') {
   const types = Array.isArray(requirement?.evidenceTypes) ? requirement.evidenceTypes : [];
   if (types.length > 0 && !types.includes(item?.sourceModule)) return false;
-  const named = typeof item?.requirementId === 'string' ? item.requirementId : '';
-  return !named || named === requirement?.id;
+  const named = namedRequirement(item);
+  return named ? named === requirement?.id : !isUnfiled(item, unit);
 }
 
 /**

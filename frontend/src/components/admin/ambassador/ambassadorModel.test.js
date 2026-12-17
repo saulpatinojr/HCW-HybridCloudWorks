@@ -12,6 +12,8 @@ import {
   applicationExport,
   daysUntil,
   evidenceCountsToward,
+  isUnfiled,
+  readinessUnit,
   evidenceRelevant,
   expiringEvidence,
   upkeepProgress,
@@ -157,8 +159,12 @@ describe('export and relevance', () => {
   });
 });
 
-// The API's `evidenceCountsToward` (functions/src/lib/ambassador/readiness.js)
-// is the rule; these are its cases, so the checklist offers what readiness counts (#1313).
+// The API's `evidenceCountsToward` and `isUnfiled`
+// (functions/src/lib/ambassador/readiness.js) are the rule. These are the
+// same cases the API's own test runs, written out here so this file does not
+// depend on which version of the server code sits beside it: the website is
+// merged, and tested, before the server that carries the newer rule. A case
+// changed on one side must be changed on the other.
 describe('evidenceCountsToward', () => {
   const reach = { id: 'reach', evidenceTypes: ['manual'] };
   const community = { id: 'community', evidenceTypes: ['manual', 'speaking'] };
@@ -166,12 +172,24 @@ describe('evidenceCountsToward', () => {
 
   it.each([
     [
-      'a manual row naming nothing counts under every requirement that lists manual',
+      'a hand-entered row naming nothing counts under no requirement, even one that lists manual',
       { sourceModule: 'manual' },
       reach,
+      false,
+    ],
+    ['…nor under the others that list it', { sourceModule: 'manual' }, community, false],
+    [
+      '…nor under a requirement that accepts any source',
+      { sourceModule: 'manual' },
+      anything,
+      false,
+    ],
+    [
+      'a row from another Page naming nothing counts under each requirement that lists its source',
+      { sourceModule: 'speaking' },
+      community,
       true,
     ],
-    ['…and under the others that list it', { sourceModule: 'manual' }, community, true],
     [
       'a row of a source the requirement does not list does not count',
       { sourceModule: 'content' },
@@ -212,15 +230,50 @@ describe('evidenceCountsToward', () => {
       'an empty or non-text name means none',
       { sourceModule: 'manual', requirementId: '' },
       community,
+      false,
+    ],
+    ['…including null', { sourceModule: 'manual', requirementId: null }, community, false],
+    [
+      'a row an import stored under manual is not hand-entered, and counts as before',
+      { sourceModule: 'manual', sourceId: 'audience:2026-05' },
+      community,
       true,
     ],
-    ['…including null', { sourceModule: 'manual', requirementId: null }, community, true],
   ])('%s', (_label, item, requirement, expected) => {
     expect(evidenceCountsToward(item, requirement)).toBe(expected);
   });
 
+  it('in a program scored in credits, a hand-entered row naming nothing counts toward every threshold that takes it', () => {
+    expect(evidenceCountsToward({ sourceModule: 'manual' }, reach, 'credits')).toBe(true);
+    expect(evidenceCountsToward({ sourceModule: 'manual' }, anything, 'credits')).toBe(true);
+    // Naming still narrows there, which is why the form never asks for it.
+    expect(
+      evidenceCountsToward({ sourceModule: 'manual', requirementId: 'reach' }, community, 'credits')
+    ).toBe(false);
+  });
+
   it('tolerates a requirement without a type list', () => {
-    expect(evidenceCountsToward({ sourceModule: 'manual' }, { id: 'x' })).toBe(true);
+    expect(evidenceCountsToward({ sourceModule: 'content' }, { id: 'x' })).toBe(true);
+  });
+});
+
+describe('isUnfiled', () => {
+  it('is a hand-entered row that names no requirement, in a program that counts items', () => {
+    expect(isUnfiled({ sourceModule: 'manual' })).toBe(true);
+    expect(isUnfiled({ sourceModule: 'manual', requirementId: '' })).toBe(true);
+    expect(isUnfiled({ sourceModule: 'manual', requirementId: 'reach' })).toBe(false);
+    expect(isUnfiled({ sourceModule: 'speaking' })).toBe(false);
+    expect(isUnfiled({ sourceModule: 'manual', sourceId: 'audience:2026-05' })).toBe(false);
+  });
+
+  it('is never true in a program scored in credits', () => {
+    expect(isUnfiled({ sourceModule: 'manual' }, 'credits')).toBe(false);
+  });
+
+  it('reads the unit from the program', () => {
+    expect(readinessUnit({ scoring: { unit: 'credits' } })).toBe('credits');
+    expect(readinessUnit({ scoring: { unit: 'points' } })).toBe('items');
+    expect(readinessUnit(undefined)).toBe('items');
   });
 });
 

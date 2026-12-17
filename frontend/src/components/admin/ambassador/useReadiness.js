@@ -4,8 +4,11 @@
  * the sentence that explains how it was computed. Read through the shared
  * guard so a program switched mid-read never shows another program's score.
  *
- * `period` is the API's `?period=` — a year (`2026`) or a range
- * (`2026-07-01..2027-06-30`) — or empty for no bound. `refreshKey` is any
+ * `period` is the API's `?period=`: a year (`2026`), a range
+ * (`2026-07-01..2027-06-30`), or empty for the server's default. The default
+ * was every date; once the server is updated it is the twelve months ending
+ * today, and the answer's `period` then says which dates were scored (`all`
+ * asks that server for every date; nothing here sends it). `refreshKey` is any
  * value whose change should re-read: the Evidence tab passes the time its
  * list last landed, so a guide row never shows a count from before an add.
  */

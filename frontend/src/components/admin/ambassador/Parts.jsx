@@ -14,7 +14,7 @@ import PickRecordButton from '@/components/admin/shared/PickRecordButton';
 import StatusBadge from '@/components/admin/shared/StatusBadge';
 import { daysUntil, MEMBERSHIP_STATUS, sourceLabel, todayIso } from './ambassadorModel';
 import { pickedLinkBlocker, rowsWithPickedLink } from './linkRows';
-import { ScoredPeriod, UnfiledList, UnverifiedNote, VerifiedScore } from './ReadinessExtras';
+import { UnfiledList, UnverifiedNote, VerifiedScore } from './ReadinessExtras';
 
 export const INPUT =
   'min-w-0 w-full text-sm border border-border rounded-md px-3 py-1.5 bg-background';
@@ -338,13 +338,13 @@ export function whenText(day, today = todayIso()) {
 /**
  * The readiness panel: the score, the sentence that explains it, each
  * requirement met or not with its count, and what is missing. Says in its
- * own words that acceptance is the program's decision. `askedPeriod` is the
- * period this page asked the server for (`''` for none); with it the panel
- * can say when the server chose the period itself. The parts that depend on
- * newer fields of the answer are in ReadinessExtras.jsx and draw nothing
- * when the server does not send them.
+ * own words that acceptance is the program's decision. The explanation is
+ * the server's sentence, and it names the dates that were scored, so the
+ * panel does not say them a second time. The parts that depend on newer
+ * fields of the answer are in ReadinessExtras.jsx and draw nothing when the
+ * server does not send them.
  */
-export function ReadinessPanel({ readiness, compact = false, askedPeriod }) {
+export function ReadinessPanel({ readiness, compact = false }) {
   if (!readiness) return null;
   return (
     <div className="space-y-3" aria-label="Readiness">
@@ -360,7 +360,6 @@ export function ReadinessPanel({ readiness, compact = false, askedPeriod }) {
         />
         <VerifiedScore readiness={readiness} />
       </div>
-      <ScoredPeriod readiness={readiness} askedPeriod={askedPeriod} />
       <p className="text-xs text-muted-foreground">{readiness.explanation}</p>
       {readiness.gate?.gated && !readiness.gate.unlocked && (
         <p className="text-xs text-warn" data-testid="readiness-gate">

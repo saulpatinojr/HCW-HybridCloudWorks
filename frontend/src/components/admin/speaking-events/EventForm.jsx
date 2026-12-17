@@ -417,7 +417,7 @@ export default function EventForm({ editor }) {
             <ListEditor
               idPrefix="speaking-session"
               title="Sessions"
-              hint="Each talk given at this event, with its slides and recording once delivered. Session status: leave it on “Same as the talk” unless this session was answered differently from the talk (one accepted, another still proposed). A session set to Idea, Proposed or Declined is not listed on the public Speaking page."
+              hint="Each talk given at this event, with its slides and recording once delivered. Session status: leave it on “Same as the talk” unless this session was answered differently from the talk (one accepted, another still proposed). Once the server keeps a session’s status, a session set to Idea, Proposed or Declined is left off the public Speaking page; until then the page says after a save when the status was not kept."
               rows={form.sessions}
               empty={EMPTY_SESSION}
               fields={SESSION_FIELDS}

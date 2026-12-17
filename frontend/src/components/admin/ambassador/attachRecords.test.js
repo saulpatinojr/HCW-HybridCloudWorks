@@ -246,8 +246,10 @@ describe('notOnChecklist', () => {
     const rows = notOnChecklist(APPLICATION, PROGRAM, EVIDENCE);
     expect(rows.map((row) => [row.id, row.reason])).toEqual([
       ['evidence-3', NOT_LISTED.unlisted],
-      ['evidence-4', NOT_LISTED.unlisted],
+      // Entered by hand and filed under no requirement: said in its own words.
+      ['evidence-4', NOT_LISTED.unfiled],
     ]);
+    expect(NOT_LISTED.unfiled).toBe('entered by hand and not filed under a requirement');
     expect(NOT_LISTED.unlisted).toBe('no requirement here lists it');
   });
 
@@ -269,9 +271,19 @@ describe('notOnChecklist', () => {
     expect(NOT_LISTED.gone).toBe('no longer on the Evidence tab');
   });
 
-  it('lists a row with a requirement that takes any kind', () => {
+  it('lists a row with a requirement that takes any kind, except one entered by hand and not filed', () => {
     const any = { id: 'program-example', requirements: [{ id: 'req-any', evidenceTypes: [] }] };
-    expect(notOnChecklist(APPLICATION, any, EVIDENCE)).toEqual([]);
+    expect(notOnChecklist(APPLICATION, any, EVIDENCE).map((row) => [row.id, row.reason])).toEqual([
+      ['evidence-4', NOT_LISTED.unfiled],
+    ]);
+    // Filed under that requirement, it is listed like the rest.
+    const filed = EVIDENCE.map((item) =>
+      item.id === 'evidence-4' ? { ...item, requirementId: 'req-any' } : item
+    );
+    expect(notOnChecklist(APPLICATION, any, filed)).toEqual([]);
+    // A program scored in credits counts it toward every threshold as it is.
+    const credits = { ...any, scoring: { unit: 'credits' } };
+    expect(notOnChecklist(APPLICATION, credits, EVIDENCE)).toEqual([]);
   });
 });
 

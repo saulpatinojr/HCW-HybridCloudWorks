@@ -200,7 +200,8 @@ function GuideProgram({ program, refreshKey, onAdd }) {
         {state && <span className="text-xs font-normal text-muted-foreground"> · {state}</span>}
       </p>
       {readiness.error && <p className="text-xs text-destructive">{readiness.error}</p>}
-      {/* Only when the server chose the period itself; the guide asks for none. */}
+      {/* The guide asks for no period, so it shows the same default window the
+          score uses. This line says which dates, once the server sends them. */}
       <ScoredPeriod readiness={readiness.data} askedPeriod="" />
       {rows.length > 0 && (
         <ul className="space-y-1">

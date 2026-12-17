@@ -24,7 +24,7 @@ export const FIELD = Object.freeze({
   /** On each requirement: how much of its count is verified evidence. */
   verifiedCount: 'verifiedCount',
   /** On each requirement: true when it is met on verified evidence alone. */
-  metVerified: 'metVerified',
+  verifiedMet: 'verifiedMet',
   /** On `period`: true when the server chose the period itself (the last twelve months). */
   periodIsDefault: 'default',
 });
@@ -32,13 +32,18 @@ export const FIELD = Object.freeze({
 const isDay = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
 /**
- * The period the server scored BY DEFAULT, as `{ start, end }`, or null.
+ * The period the server scored BY DEFAULT (the twelve months ending today),
+ * as `{ start, end }`, or null.
  *
  * `askedPeriod` is what this page asked for (`''` for nothing). A period the
  * page asked for itself comes back in the answer too, and is not news, so it
- * is left out: only a period the server chose is said. The server chose it
- * when the page asked for none, or when the period carries the server's own
- * mark that it was the default.
+ * is left out: only a period the server chose is said. The server marks that
+ * with `default: true` on the period; a period that came back when the page
+ * asked for none is read the same way. `null` means every date was read.
+ *
+ * The readiness panel does not use this: it prints the server's explanation,
+ * which names the dates itself. It is for a place that shows counts without
+ * that sentence (the Evidence tab's "Needs by program" guide).
  */
 export function defaultScoredPeriod(readiness, askedPeriod) {
   const period = readiness?.period;
@@ -65,7 +70,7 @@ export function verifiedScoreOf(readiness) {
  * that does not say).
  */
 export function unverifiedNote(requirement) {
-  if (requirement?.met !== true || requirement[FIELD.metVerified] !== false) return '';
+  if (requirement?.met !== true || requirement[FIELD.verifiedMet] !== false) return '';
   const verified = requirement[FIELD.verifiedCount];
   const counted =
     typeof verified === 'number' && Number.isFinite(verified)
