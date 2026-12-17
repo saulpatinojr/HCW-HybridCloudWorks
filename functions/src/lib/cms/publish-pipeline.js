@@ -8,6 +8,7 @@
  * `{ store, now, uuid, inlineImages, log }`.
  */
 import { buildContentQualityReport, buildImageReadinessReport } from './content-quality.js';
+import { hasPageFurniture } from './copied-source.js';
 import { normalizePublishTarget } from './publish-targets.js';
 import { articleSlugFor } from './article-topics.js';
 import { isPublicDocument } from '../public-reads.js';
@@ -140,7 +141,13 @@ async function publishGates(deps, { contentId, contentData, nowIso, params }) {
     resolvedTarget
   );
   const imageReadiness = buildImageReadinessReport(gateData, resolvedTarget);
-  if (!effectiveParams.forceQualityBypass && !contentQuality.ready) {
+  // A body that is a web page's controls and no article is refused whatever
+  // bypass the request carries: the bypass is for a piece the owner judges
+  // good enough, and a page frame is not a piece (copied-source.js). The two
+  // narrow republishes above (re-host images, set the address) change no
+  // text and do not come through here.
+  const pageFrame = hasPageFurniture(contentQuality.copiedSourceSigns);
+  if (pageFrame || (!effectiveParams.forceQualityBypass && !contentQuality.ready)) {
     await store.patchDoc('content', contentId, { contentQuality, updatedAt: nowIso });
     return {
       refusal: {

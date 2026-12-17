@@ -344,6 +344,23 @@ describe("createContentItem quality gate", () => {
     ).toBe(422);
   });
 
+  it("refuses a copied web page's controls at an enforced status even with the bypass", async () => {
+    const store = makeStore();
+    const handler = createContentCreateHandler({ guard: allowGuard, store, ...fixed });
+    const data = {
+      Title: "Example Updates",
+      postContent: "Save filters\n\nClear filters\n\nApply filters\n\n0 Updates found",
+      contentStatus: "approved",
+    };
+    const res = await handler(makeRequest({ data, forceQualityBypass: true }), context);
+    expect(res.status).toBe(422);
+    expect(JSON.parse(res.body).contentQuality.copiedSourceSigns).toEqual(["page-furniture"]);
+    expect(store.upsertDoc).not.toHaveBeenCalled();
+    // The same text as a draft is stored: a draft is still being worked on.
+    const draft = await handler(makeRequest({ data: { ...data, contentStatus: "draft" } }), context);
+    expect(draft.status).toBe(200);
+  });
+
   it("creates a genuinely ready submission at an elevated status without a bypass", async () => {
     const store = makeStore();
     const handler = createContentCreateHandler({

@@ -150,6 +150,7 @@ export function judgeRecord(record) {
   }
   if (record.failedRequests.length) f.push(`failed requests: ${record.failedRequests.length}`);
   if (record.provider) f.push(...providerFindings(record));
+  if (record.copiedSource?.length) f.push(`copied text: ${record.copiedSource.join(', ')}`);
   if (record.brokenImages.length) f.push(`broken images: ${record.brokenImages.length}`);
   const badMedia = record.media.filter((m) => ![200, 206].includes(m.status));
   if (badMedia.length) f.push(`media not served: ${badMedia.map((m) => m.status).join(',')}`);

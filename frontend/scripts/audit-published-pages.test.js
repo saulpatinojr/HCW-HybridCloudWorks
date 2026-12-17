@@ -18,6 +18,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import {
+  copiedSourceOf,
   CANCELLED_REQUEST,
   decideEmptiness,
   judgeRecord,
@@ -183,6 +184,15 @@ describe('judgeRecord', () => {
     });
   });
 
+  it("calls a page whose text is a copy of another site's page a defect", () => {
+    expect(judgeRecord(clean({ copiedSource: ['page-furniture'] }))).toMatchObject({
+      verdict: 'defect',
+      findings: ['copied text: page-furniture'],
+    });
+    // A record made before the field existed has none, and is not a defect.
+    expect(judgeRecord(clean({ copiedSource: undefined })).verdict).toBe('works');
+  });
+
   it('writes every finding, in order, and calls the page a defect', () => {
     const record = judgeRecord(
       clean({
@@ -253,5 +263,24 @@ describe('judgeRecord', () => {
     expect(bare.findings).toEqual([]);
     const noProvider = judgeRecord(clean({ provider: null, title: 'Anything' }));
     expect(noProvider.findings).toEqual([]);
+  });
+});
+
+describe('copiedSourceOf', () => {
+  const FRAME = 'Filter\nSave filters\nClear filters\nApply filters\n0 Updates found';
+  it('finds a copy in the text a visitor reads', () => {
+    expect(copiedSourceOf(FRAME, '')).toEqual(['page-furniture']);
+  });
+  it('finds a copy in a field of the record the page carries, however deep', () => {
+    const seed = JSON.stringify({ 'article:x': { summary: 'Two lines.', content: FRAME } });
+    expect(copiedSourceOf('A two-line summary.', seed)).toEqual(['page-furniture']);
+  });
+  it('names a sign once when both hold it, and nothing for an ordinary page', () => {
+    expect(copiedSourceOf(FRAME, JSON.stringify([FRAME]))).toEqual(['page-furniture']);
+    expect(copiedSourceOf('An ordinary article.', '')).toEqual([]);
+  });
+  it('passes over a seed that is not JSON and still judges the visible text', () => {
+    expect(copiedSourceOf(FRAME, '{not json')).toEqual(['page-furniture']);
+    expect(copiedSourceOf('An ordinary article.', '{not json')).toEqual([]);
   });
 });

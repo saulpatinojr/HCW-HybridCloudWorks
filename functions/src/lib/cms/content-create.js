@@ -36,6 +36,7 @@ import {
   buildImageReadinessReport,
   buildImageLineage,
 } from "./content-quality.js";
+import { hasPageFurniture } from "./copied-source.js";
 import { findDuplicateContent, buildDedupFields } from "./content-dedup.js";
 import {
   CREATE_STATUSES_REFUSED,
@@ -240,10 +241,13 @@ export async function createContentDocument({
   const requestedStatus = normalizedData.contentStatus || "draft";
   const shouldEnforceQuality =
     QUALITY_ENFORCED_STATUSES.includes(requestedStatus);
+  // A page frame (copied-source.js) is refused at these statuses whatever
+  // bypass the request carries, as at publish.
   if (
     shouldEnforceQuality &&
     !contentQuality.ready &&
-    forceQualityBypass !== true
+    (forceQualityBypass !== true ||
+      hasPageFurniture(contentQuality.copiedSourceSigns))
   ) {
     return {
       status: 422,

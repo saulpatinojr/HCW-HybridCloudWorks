@@ -24,6 +24,8 @@ import {
   getContractBody,
   getMissingContractFields,
 } from './publish-contracts.js';
+import { describeCopiedSourceSign } from './copied-source.js';
+import { PRIMARY_BODY_FIELDS, copiedSourceSignsOf } from './copied-source-document.js';
 
 export const MIN_ARTICLE_WORDS_FOR_PUBLISH = 650;
 export const MIN_CONTENT_QUALITY_SCORE = 82;
@@ -100,7 +102,7 @@ export function normalizeContentBodyFields(data = {}) {
 const firstText = (...values) => String(values.find(Boolean) || '').trim();
 
 export function getPrimaryContentBody(data = {}) {
-  return firstText(data.postContent, data.blogDraft, data.content, data.Content);
+  return firstText(...PRIMARY_BODY_FIELDS.map((field) => data[field]));
 }
 
 export function countWords(value = '') {
@@ -195,6 +197,10 @@ export function buildContentQualityReport(data = {}, critique = null, publishTar
   if (placeholderContent) {
     issues.push('Remove placeholder content before saving or publishing.');
   }
+  // A copy of somebody else's page is listed first: it is the reason to stop,
+  // and the list below is cut at twelve.
+  const copiedSourceSigns = copiedSourceSignsOf(data);
+  issues.unshift(...copiedSourceSigns.map(describeCopiedSourceSign));
   if (critique?.issues?.length) {
     issues.push(...critique.issues.map((issue) => `Editorial critique: ${issue}`));
   }
@@ -222,6 +228,7 @@ export function buildContentQualityReport(data = {}, critique = null, publishTar
     moduleIssues: moduleReport.issues,
     bannedPhraseHits: deterministicBannedHits,
     placeholderContent,
+    copiedSourceSigns: copiedSourceSigns.map((sign) => sign.kind),
     critique: critique
       ? {
           verdict: critique.verdict || null,

@@ -19,10 +19,13 @@
  *      empty-state copy ("No episodes available yet.", "Coming Soon", ...).
  *   6. Broken images (loaded but zero natural width) and audio sources that
  *      do not answer 200/206.
+ *   7. Copied text: the main region, or the record the page carries in its
+ *      source, is a copy of another site's page (its filter and sort
+ *      controls, or a feed's "appeared first on" line).
  *
  * Verdicts:
  *   defect — HTTP ≠ 200, page error, console error, API or asset failure,
- *            provider mismatch, broken image or media.
+ *            provider mismatch, copied text, broken image or media.
  *   empty  — no defect, but the main region is thin or shows empty-state copy.
  *            Some pages are empty by configuration (aws/gcp/vmware podcasts
  *            until #349); the report says which, the issue decides.
@@ -44,11 +47,13 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
 import { toMarkdown } from './audit-pages-report.mjs';
 import { PROVIDER_NAMES, judgeRecord } from './audit-pages-verdict.mjs';
+import { copiedSourceOf } from './audit-pages-copied.mjs';
 
 // The verdict and the report live in sibling modules (#1845); the verdict's
 // pure functions are re-exported so audit-published-pages.test.js imports
 // from one place.
 export { decideEmptiness, judgeRecord } from './audit-pages-verdict.mjs';
+export { copiedSourceOf } from './audit-pages-copied.mjs';
 
 /**
  * Command line and environment → options. A pure function that throws on a
@@ -213,6 +218,7 @@ function newRecord(url) {
     h1: '',
     mainChars: 0,
     emptyCopy: [],
+    copiedSource: [],
     brokenImages: [],
     media: [],
     notes: [],
@@ -303,6 +309,13 @@ function readDom(page) {
         themeClass,
         h1: (q('h1')?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 120),
         mainChars: text.length,
+        // With its line breaks: the copied-text rule reads a control as a
+        // line of its own.
+        mainText: main?.innerText || '',
+        // The data the page was built with travels in this attribute, so a
+        // record's stored text is in the page source even when the page
+        // shows only its summary.
+        seedText: q('#root')?.getAttribute('data-prerendered-seed') || '',
         emptyCopy: emptyCopy.filter((c) => text.includes(c)),
         brokenImages: [...document.images]
           .filter((img) => img.complete && img.naturalWidth === 0 && img.getAttribute('src'))
@@ -329,8 +342,11 @@ async function inspectPage(page, url, record) {
     record.status = response ? response.status() : null;
     await page.waitForTimeout(1500);
 
-    const dom = await readDom(page);
+    // The main region's text is judged here and not kept: the report holds
+    // which signs were found, never the page's words.
+    const { mainText, seedText, ...dom } = await readDom(page);
     Object.assign(record, dom);
+    record.copiedSource = copiedSourceOf(mainText, seedText);
 
     record.media = await Promise.all(
       dom.media.map(async (src) => {

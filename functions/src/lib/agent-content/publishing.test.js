@@ -8,7 +8,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const gate = vi.hoisted(() => ({ quality: true, image: true }));
 vi.mock('../cms/content-quality.js', () => ({
-  buildContentQualityReport: () => ({ ready: gate.quality, issues: gate.quality ? [] : ['Needs 650 words'] }),
+  buildContentQualityReport: () => ({
+    ready: gate.quality,
+    issues: gate.quality ? [] : ['Needs 650 words'],
+    copiedSourceSigns: [],
+  }),
   buildImageReadinessReport: () => ({
     ready: gate.image,
     issues: gate.image ? [] : ['Needs a cover image'],
