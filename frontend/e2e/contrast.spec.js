@@ -45,6 +45,7 @@ const EDUCATION_PROVIDERS = [
 const ROUTES = [
   '/',
   '/about',
+  '/speaking',
   '/contact',
   ...PROVIDERS.map((p) => `/${p}`),
   '/aws/blog',

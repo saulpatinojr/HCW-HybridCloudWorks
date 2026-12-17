@@ -16,6 +16,7 @@ import { test, expect } from '@playwright/test';
 const ROUTES = [
   '/',
   '/about',
+  '/speaking',
   '/contact',
   '/aws',
   '/aws/blog',
