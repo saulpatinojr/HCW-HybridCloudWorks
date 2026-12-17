@@ -67,8 +67,9 @@ const SYNDICATED_FOOTER = /\bthe post\b.{1,300}?\bappeared first on\b.{1,200}$/s
 /**
  * Tags that sit inside a sentence. Their text stays on the line around it,
  * so "Press <button>Save filters</button>, then …" is one line of prose and
- * not a control standing alone. Every other tag (a paragraph, a list item,
- * a division) starts a new line.
+ * not a control standing alone, while a line that is nothing but such tags
+ * (buttons side by side) is a row of controls. Every other tag (a paragraph,
+ * a list item, a division) starts a new line.
  */
 const INLINE_TAGS = new Set([
   'a', 'abbr', 'b', 'button', 'cite', 'code', 'em', 'i', 'kbd', 'label', 'mark', 'q', 's',
@@ -98,9 +99,12 @@ function startsTag(source, at) {
   return lower >= 97 && lower <= 122;
 }
 
+/** Left where an inline tag stood; never in the text itself (it is removed from the source first). */
+const INLINE_MARK = '\u0001';
+
 /**
- * The text without its tags: a tag that sits inside a sentence is dropped,
- * and any other becomes a line break, so each block's text is a line of its
+ * The text without its tags: a tag that sits inside a sentence leaves
+ * INLINE_MARK, and any other becomes a line break, so each block's text is a line of its
  * own. One pass: a `<` followed by what can start a tag opens a possible
  * tag, a `>` closes it, and a second such `<` before any `>` means the first
  * was only a character of the text and is kept. A `<` in "a < 3 > b" opens
@@ -117,7 +121,7 @@ function tagsToLineBreaks(source) {
       open = startsTag(source, i + 1) ? i : -1;
     } else if (ch === 62 && open !== -1) {
       out.push(source.slice(from, open));
-      if (!INLINE_TAGS.has(tagName(source.slice(open + 1, Math.min(i, open + 14))))) out.push('\n');
+      out.push(INLINE_TAGS.has(tagName(source.slice(open + 1, Math.min(i, open + 14)))) ? INLINE_MARK : '\n');
       from = i + 1;
       open = -1;
     }
@@ -126,14 +130,35 @@ function tagsToLineBreaks(source) {
   return out.join('');
 }
 
-/** The lines of a text, lower case, with tags, non-breaking spaces and spare spaces removed. */
+/** Spare spaces removed from one piece of a line. */
+const tidy = (piece) => piece.replace(/[ \t]+/g, ' ').trim();
+
+/**
+ * The lines of a text, lower case, with tags and non-breaking spaces
+ * removed. Each line is the pieces of text between its inline tags, so
+ * "<button>Save filters</button><button>Clear filters</button>" is one line
+ * of two pieces and "Press <button>Save filters</button> now" one line of
+ * three.
+ *
+ * @returns {string[][]} lines, each a list of its non-empty pieces
+ */
 function plainLines(body) {
-  return tagsToLineBreaks(String(body || ''))
+  return tagsToLineBreaks(String(body || '').replaceAll(INLINE_MARK, ' '))
     .replace(/&(?:nbsp|#160|#xa0);|\u00a0/gi, ' ')
     .toLowerCase()
     .split(/[\r\n]+/)
-    .map((line) => line.replace(/[ \t]+/g, ' ').trim())
-    .filter(Boolean);
+    .map((line) => line.split(INLINE_MARK).map(tidy).filter(Boolean))
+    .filter((pieces) => pieces.length > 0);
+}
+
+/**
+ * The control labels on one line. A line counts only when every piece of it
+ * is a control's label: three buttons side by side are three controls, and
+ * a sentence that names a button has other words in it and is none.
+ */
+function controlsOn(pieces) {
+  const labels = pieces.map(controlLabel);
+  return labels.every((label) => FURNITURE.has(label)) ? labels : [];
 }
 
 /** A line without its list marker and a leading count: "*   0 updates found" → "updates found". */
@@ -158,14 +183,17 @@ export function findCopiedSourceSigns(body) {
   if (lines.length === 0) return [];
   const signs = [];
   const furniture = new Set();
-  for (const line of lines) {
-    const label = controlLabel(line);
-    if (FURNITURE.has(label)) furniture.add(label);
+  for (const pieces of lines) {
+    for (const label of controlsOn(pieces)) furniture.add(label);
   }
   if (furniture.size >= PAGE_FURNITURE_MINIMUM) {
     signs.push({ kind: 'page-furniture', detail: [...furniture].slice(0, 5).join(', ') });
   }
-  const ending = lines.slice(-12).join(' ').slice(-FOOTER_WINDOW);
+  const ending = lines
+    .slice(-12)
+    .map((pieces) => pieces.join(' '))
+    .join(' ')
+    .slice(-FOOTER_WINDOW);
   if (SYNDICATED_FOOTER.test(ending)) {
     signs.push({
       kind: 'syndicated-post',

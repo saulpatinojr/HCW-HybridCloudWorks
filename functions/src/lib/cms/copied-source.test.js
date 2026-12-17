@@ -57,6 +57,15 @@ describe('a page frame', () => {
     expect(kinds(html)).toEqual(['page-furniture']);
   });
 
+  it.each([
+    ['buttons side by side with nothing between them',
+      '<button>Save filters</button><button>Clear filters</button><button>Apply filters</button>'],
+    ['links side by side in one paragraph',
+      '<p><a href="#a">Save filters</a> <a href="#b">Clear filters</a> <a href="#c">Apply filters</a></p>'],
+  ])('is found in a row of controls: %s', (_label, html) => {
+    expect(kinds(html)).toEqual(['page-furniture']);
+  });
+
   it('needs three different controls: the same one three times is not a frame', () => {
     expect(PAGE_FURNITURE_MINIMUM).toBe(3);
     expect(kinds('Save filters\nSave filters\nSave filters\nClear filters')).toEqual([]);
@@ -69,8 +78,6 @@ describe('a page frame', () => {
       'No updates found their way in. Skip to main content of this post: manage cookies carefully.'],
     ['a sentence in HTML that names three buttons',
       '<p>Press <button>Save filters</button>, then <button>Clear filters</button> and <button>Apply filters</button>.</p>'],
-    ['links in one paragraph',
-      '<p><a href="#a">Save filters</a> <a href="#b">Clear filters</a> <a href="#c">Apply filters</a></p>'],
     ['a sentence that compares with "<" and ">"',
       'Save filters < 3 > Clear filters < 4 > Apply filters'],
     ['an article that quotes three labels in one line',
@@ -163,6 +170,21 @@ describe('the quality report', () => {
     expect(report.ready).toBe(false);
     expect(report.copiedSourceSigns).toEqual(['page-furniture']);
     expect(report.issues[0]).toMatch(/copy of a web page's controls/);
+  });
+
+  it("finds a copy inside an interview's questions and answers", () => {
+    const report = buildContentQualityReport(
+      {
+        type: 'interview',
+        qa: [
+          { q: 'What did you build?', a: 'A lab.' },
+          { q: 'And then?', a: SYNDICATED },
+        ],
+      },
+      null,
+      'interview'
+    );
+    expect(report.copiedSourceSigns).toEqual(['syndicated-post']);
   });
 
   it('finds a copy in a field the word count does not read', () => {

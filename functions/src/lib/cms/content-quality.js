@@ -166,9 +166,13 @@ export function computeContentQualityScore({
 export function copiedSourceSignsOf(data = {}, contract = null) {
   const used =
     contract || getPublishContract(data.publishTarget || data.type || data.contentType);
-  return findCopiedSourceSignsIn(
-    [...used.bodyFields, ...PRIMARY_BODY_FIELDS].map((field) => data[field])
-  );
+  // An interview keeps its text in its questions and answers, which no body
+  // field holds until the publish step joins them.
+  const qa = Array.isArray(data.qa) ? data.qa.flatMap((item) => [item?.q, item?.a]) : [];
+  return findCopiedSourceSignsIn([
+    ...[...used.bodyFields, ...PRIMARY_BODY_FIELDS].map((field) => data[field]),
+    ...qa,
+  ]);
 }
 
 export function buildContentQualityReport(data = {}, critique = null, publishTarget = null) {
