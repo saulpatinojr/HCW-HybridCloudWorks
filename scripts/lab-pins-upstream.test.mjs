@@ -913,8 +913,7 @@ describe('--bump: what goes into the notes file', () => {
   it('writes only the notes to --notes, and prints the waiting lines to the summary', () => {
     expect(body).toContain('const notes = bump.renderNotes(plan.notes);');
     expect(body).toContain('if (notesAt) writeFileSync(notesAt, notes);');
-    expect(body).toContain('const waiting = bump.renderWaiting(plan.waiting ?? []);');
-    expect(body).toContain('if (waiting) process.stdout.write(`\\n${waiting}`);');
+    expect(body).toContain('process.stdout.write(bump.renderWaiting(plan.waiting));');
     expect(body.match(/writeFileSync\(notesAt,[^)]*\)/g)).toEqual(['writeFileSync(notesAt, notes)']);
   });
 });

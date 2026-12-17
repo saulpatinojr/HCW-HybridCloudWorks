@@ -5,6 +5,9 @@ import { applyBumps, readEnv, replaceOne } from './lab-pin-edits.mjs';
 import { envEditOf, lineOf, STABLE_VERSION } from './lab-pin-ansible-core.mjs';
 import { compareVersions, coreVersion, newest } from './lab-pins-versions.mjs';
 import { newestAptVersion, newestGitHubRelease, newestHashicorp } from './lab-pins-fetch.mjs';
+import { newLineReport } from './lab-pin-k8s-schemas.mjs';
+
+export { SCHEMA_TREE_URL } from './lab-pin-k8s-schemas.mjs';
 
 // ── Lab image tools, providers and Azure CLI (image-tools) ────────────────
 
@@ -132,29 +135,6 @@ async function checksummedToolBump(tool, env, http) {
 }
 
 /**
- * The schema publisher kubeconform reads (KUBERNETES_JSON_SCHEMA_* in
- * versions.env): its top folder, read through the GitHub API this job already
- * uses for kubeconform's and Helm's releases, so no new host is reached.
- */
-export const SCHEMA_TREE_URL = 'https://api.github.com/repos/yannh/kubernetes-json-schema/git/trees/master';
-
-/**
- * The publisher's folders for a Kubernetes line, in the same flavour as the
- * pinned KUBERNETES_JSON_SCHEMA_DIR (`v1.37.1-standalone-strict` is the
- * `-standalone-strict` flavour of 1.37.1). Throws when the folder list cannot
- * be read whole, so a short answer is never taken as "not published".
- */
-async function schemaDirsFor(line, pinnedDir, http) {
-  const flavour = /^v\d+\.\d+\.\d+(.*)$/.exec(pinnedDir ?? '')?.[1] ?? '-standalone-strict';
-  const tree = await http.json(SCHEMA_TREE_URL);
-  if (!Array.isArray(tree?.tree) || tree.truncated) throw new Error(`${SCHEMA_TREE_URL} did not list the whole folder`);
-  const prefix = `v${line}.`;
-  const isLineDir = (path) =>
-    path.startsWith(prefix) && path.endsWith(flavour) && /^\d+$/.test(path.slice(prefix.length, path.length - flavour.length));
-  return tree.tree.filter((e) => e?.type === 'tree' && isLineDir(String(e.path ?? ''))).map((e) => e.path);
-}
-
-/**
  * kubectl. A patch release of the pinned Kubernetes line is a bump. A
  * newer line is a note: the schemas kubeconform checks against
  * (KUBERNETES_JSON_SCHEMA_*) are a commit and a tree hash that no publisher
@@ -174,35 +154,8 @@ async function kubectlBump(env, http, notes, waiting) {
   const line = lineOf(pinned);
   const newest = coreVersion((await http.text('https://dl.k8s.io/release/stable.txt')).trim());
   if (newest && compareVersions(lineOf(newest), line) > 0) {
-    const newLine = lineOf(newest);
-    const move = `Move KUBECTL_VERSION, KUBECTL_SHA256 and the three KUBERNETES_JSON_SCHEMA_ lines in one pull request (lab-image/README.md, "Kubernetes schemas"); a test fails when they sit on different lines`;
-    let dirs;
-    try {
-      dirs = await schemaDirsFor(newLine, env.KUBERNETES_JSON_SCHEMA_DIR, http);
-    } catch (error) {
-      notes.push({
-        label: 'Kubernetes release line',
-        from: pinned,
-        to: newest,
-        reason: `Kubernetes ${newest} starts the ${newLine} line, and the schema publisher kubernetes-json-schema could not be read to say whether it has the ${newLine} schemas (${error?.message || error}). kubectl stays on ${line} until the line is moved by hand. ${move}`,
-      });
-      dirs = null;
-    }
-    if (dirs && dirs.length > 0) {
-      notes.push({
-        label: 'Kubernetes release line',
-        from: pinned,
-        to: newest,
-        reason: `Kubernetes ${newest} starts the ${newLine} line, and kubernetes-json-schema now has ${dirs.join(', ')}, so kubectl stays on ${line} until the line is moved by hand. ${move}`,
-      });
-    } else if (dirs) {
-      waiting.push({
-        label: 'Kubernetes release line',
-        from: pinned,
-        to: newest,
-        reason: `Kubernetes ${newest} starts the ${newLine} line, but waits on kubernetes-json-schema: it has no v${newLine}.* schema folder yet, and kubectl moves only together with the schemas kubeconform checks against. Nothing to do until it does; the weekly run raises this as a note the week the folder appears`,
-      });
-    }
+    const { kind, entry } = await newLineReport({ pinned, newest, schemaDir: env.KUBERNETES_JSON_SCHEMA_DIR, http });
+    (kind === 'waiting' ? waiting : notes).push(entry);
   }
   const lineUrl = `https://dl.k8s.io/release/stable-${line}.txt`;
   const target = coreVersion((await http.text(lineUrl)).trim());

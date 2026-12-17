@@ -263,8 +263,7 @@ async function bumpMain(argv) {
   if (notes) process.stdout.write(`\n${notes}`);
   // Printed to the run summary, never written to --notes: a waiting line is
   // not a pin this run could not bump (#2196).
-  const waiting = bump.renderWaiting(plan.waiting ?? []);
-  if (waiting) process.stdout.write(`\n${waiting}`);
+  process.stdout.write(bump.renderWaiting(plan.waiting));
 
   if (!dryRun) {
     for (const [path, text] of Object.entries(plan.files)) {
