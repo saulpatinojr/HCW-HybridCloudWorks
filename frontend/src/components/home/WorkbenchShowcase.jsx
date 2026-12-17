@@ -3,6 +3,19 @@ import { Link } from 'react-router';
 import { ArrowRight, Terminal, Layers, ShieldCheck, Cpu, DollarSign } from 'lucide-react';
 import { routes } from '@/lib/routeFactory';
 import LabTerminalTranscript from '@/components/labs/LabTerminalTranscript';
+import { estimateMonthlyBaseline } from '@/lib/landingZone/presets';
+
+/**
+ * The monthly cost floor the Landing Zone Builder shows when it opens, read
+ * from the Builder's own sum so this card can never show a different number
+ * (it once said $482 while the Builder said $1,151).
+ */
+export const DEFAULT_BUILD_FLOOR_USD = estimateMonthlyBaseline().totalMonthlyUsd;
+
+/** Whole dollars with a thousands comma: 1151 becomes "$1,151". */
+function formatUsd(amount) {
+  return `$${amount.toLocaleString('en-US')}`;
+}
 
 /**
  * Flagship Interactive Workbench Showcase (Audit P1-2).
@@ -102,7 +115,7 @@ export default function WorkbenchShowcase() {
               <div className="flex items-center justify-between pt-1 text-xs text-slate-300">
                 <span className="flex items-center gap-1 text-purple-300">
                   <DollarSign className="w-3.5 h-3.5 text-purple-300" />
-                  FOCUS 1.4 Floor: ~$482/mo
+                  Default build floor: {formatUsd(DEFAULT_BUILD_FLOOR_USD)}/mo
                 </span>
                 <span className="text-slate-300 text-xs">main.tf ready</span>
               </div>
@@ -186,10 +199,7 @@ export default function WorkbenchShowcase() {
                   </div>
                   <span className="text-slate-300 text-xs">hcw-lab:~/workspace</span>
                 </div>
-                <span className="text-emerald-400 text-xs flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  Active Session
-                </span>
+                <span className="text-slate-300 text-xs">Example output</span>
               </div>
 
               <LabTerminalTranscript

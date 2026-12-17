@@ -112,8 +112,20 @@ export function FrameworkCardGrid({ frameworks }) {
 /** The latest three episodes for a provider, each opening its audio page. */
 export function EpisodeList({ provider }) {
   // Both audio sources, newest first (#349); the card shows the latest three.
-  const { episodes } = useAudioEpisodes(provider);
+  const { episodes, loading, error } = useAudioEpisodes(provider);
   if (!episodes || episodes.length === 0) {
+    // "No episodes" is said only once the list has been read and is empty.
+    // While it loads (which is also what the page built ahead of time holds,
+    // and so what a search engine reads) or when it could not be read, the
+    // card says that instead: it once told crawlers a hub with episodes had none.
+    if (loading) return <p className="text-sm text-slate-500 py-2">Loading the latest episodes…</p>;
+    if (error) {
+      return (
+        <p className="text-sm text-slate-500 py-2">
+          The episode list could not be loaded just now.
+        </p>
+      );
+    }
     return <p className="text-sm text-slate-500 py-2">No episodes available yet.</p>;
   }
   return (

@@ -113,7 +113,7 @@ export default function LabPreflightCard({ compact = false, headingLevel = 'h2' 
             <span className="text-slate-400 ml-1">learner@hcw-lab:~/workspace</span>
           </div>
           <span className="text-emerald-400 text-[10px] bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-            SANDBOX READY
+            EXAMPLE OUTPUT
           </span>
         </div>
         <LabTerminalTranscript

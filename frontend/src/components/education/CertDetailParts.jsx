@@ -19,6 +19,7 @@
  */
 import React from 'react';
 import { Link } from 'react-router';
+import { sourcedPassRate } from '@/lib/certPassRate';
 
 const CARD = 'bg-card/40 backdrop-blur-md border border-card/50 rounded-2xl p-6';
 
@@ -53,8 +54,13 @@ export function DetailNotFound({ tone, heading, noun, slug, backTo, backLabel })
   );
 }
 
-/** Study hours, prep time and, when known, the average pass rate, under the hero's title. */
+/**
+ * Study hours, prep time and the pass rate under the hero's title. The pass
+ * rate is shown only when the row records where the figure comes from
+ * (lib/certPassRate.js), with a link to that page.
+ */
 export function HeroStats({ cert, hoursClass, passRateClass }) {
+  const passRate = sourcedPassRate(cert);
   return (
     <div className="flex flex-wrap gap-6 text-sm">
       <div>
@@ -65,10 +71,20 @@ export function HeroStats({ cert, hoursClass, passRateClass }) {
         <div className="text-foreground/60 mb-0.5">Prep Time</div>
         <div className="text-2xl font-bold text-slate-950 dark:text-white">{cert.prepTime}</div>
       </div>
-      {cert.successRate && (
+      {passRate && (
         <div>
           <div className="text-foreground/60 mb-0.5">Avg. Pass Rate</div>
-          <div className={`text-2xl font-bold ${passRateClass}`}>{cert.successRate}</div>
+          <div className={`text-2xl font-bold ${passRateClass}`}>
+            {passRate.rate}{' '}
+            <a
+              href={passRate.source}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline text-xs font-normal"
+            >
+              source
+            </a>
+          </div>
         </div>
       )}
     </div>

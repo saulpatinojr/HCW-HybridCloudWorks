@@ -156,14 +156,13 @@ describe('Latest articles', () => {
     consoleError.mockRestore();
   });
 
-  it('differentiates Original Engineering Deep-Dives from Multi-Cloud Release Wire (#Audit P1-3)', async () => {
+  it('sets the latest articles apart from the Multi-Cloud Release Wire (#Audit P1-3)', async () => {
     renderHome();
-    expect(
-      await screen.findByRole('heading', { name: /Original Engineering Deep-Dives/i })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: /Engineering Deep-Dives & Release Wire/i })
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Latest Articles$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Articles & Release Wire/i })).toBeInTheDocument();
+    // The list makes no claim about how its articles were written or checked.
+    expect(document.body).not.toHaveTextContent(/peer-reviewed/i);
+    expect(document.body).not.toHaveTextContent(/original engineering/i);
     expect(screen.getAllByText(/Release Wire/i).length).toBeGreaterThanOrEqual(2);
   });
 });

@@ -2,7 +2,8 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import WorkbenchShowcase from './WorkbenchShowcase';
+import WorkbenchShowcase, { DEFAULT_BUILD_FLOOR_USD } from './WorkbenchShowcase';
+import { estimateMonthlyBaseline } from '@/lib/landingZone/presets';
 
 function renderShowcase() {
   return render(
@@ -31,6 +32,22 @@ describe('WorkbenchShowcase (Audit P1-2)', () => {
 
     const launchLzLink = screen.getByRole('link', { name: /Launch Landing Zone Builder/i });
     expect(launchLzLink).toHaveAttribute('href', '/tools/landing-zone');
+  });
+
+  it('shows the cost floor the Builder itself works out for its default build, not a typed figure', () => {
+    renderShowcase();
+    const expected = `$${estimateMonthlyBaseline().totalMonthlyUsd.toLocaleString('en-US')}/mo`;
+    expect(DEFAULT_BUILD_FLOOR_USD).toBeGreaterThan(0);
+    expect(screen.getByTestId('workbench-card-landing-zone')).toHaveTextContent(
+      `Default build floor: ${expected}`
+    );
+  });
+
+  it('labels the terminal as example output and claims no running session', () => {
+    renderShowcase();
+    const labCard = screen.getByTestId('workbench-card-labs');
+    expect(labCard).toHaveTextContent(/Example output/i);
+    expect(labCard).not.toHaveTextContent(/Active Session/i);
   });
 
   it('renders the Ephemeral Container Browser Labs card with 1-click CTA and trust guarantees', () => {

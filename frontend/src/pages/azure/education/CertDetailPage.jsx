@@ -19,6 +19,7 @@ import EpisodePlaylist from '@/components/education/EpisodePlaylist';
 import { outlineKeyFor, DATA_AS_OF as GUIDES_AS_OF } from '@/data/azure/study-guides/index.js';
 import { useStudyGuideOutline } from '@/lib/studyGuideOutline';
 import { DATA_AS_OF, certifications } from '@/data/azure/certifications';
+import { sourcedPassRate } from '@/lib/certPassRate';
 import { deriveStatus, formatIsoDate, useToday } from '@/lib/certStatus';
 
 // ── Presentation ────────────────────────────────────────────────────────────
@@ -518,9 +519,9 @@ export default function CertDetailPage() {
                 </StatRow>
                 <StatRow label="Study Hours">{cert.hours}h</StatRow>
                 <StatRow label="Prep Time">{cert.prepTime}</StatRow>
-                {cert.successRate && (
+                {sourcedPassRate(cert) && (
                   <StatRow label="Avg. Pass Rate" valueClass="font-bold text-cyan-400">
-                    {cert.successRate}
+                    {sourcedPassRate(cert).rate}
                   </StatRow>
                 )}
                 <StatRow label="MS Learn Modules">{cert.modules?.length ?? 0}</StatRow>
