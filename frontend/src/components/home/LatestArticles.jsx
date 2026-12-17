@@ -149,15 +149,15 @@ export default function LatestArticles({ items, loading, error }) {
               id="latest-articles-heading"
               className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2"
             >
-              Original Engineering Deep-Dives
+              Latest Articles
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Long-form architectural analysis and production implementation guides
+              What I am reading, testing and writing up
             </p>
           </div>
         </div>
         <span className="text-[11px] font-mono font-medium px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20">
-          Peer-Reviewed Editorial
+          From the blog
         </span>
       </div>
       {body}

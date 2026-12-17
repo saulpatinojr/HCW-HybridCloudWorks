@@ -741,15 +741,15 @@ export default function HomePage() {
         </div>
       </NumberedSection>
 
-      {/* Content Grid: Audit P1-3 Editorial Deep-Dives vs. Multi-Cloud Release Wire Split */}
+      {/* Content grid (Audit P1-3): the latest articles beside the Multi-Cloud Release Wire */}
       <NumberedSection
         number={3}
         eyebrow="Editorial & Live Signal"
-        title="Engineering Deep-Dives & Release Wire"
+        title="Articles & Release Wire"
         id="hubs"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full">
-          {/* Latest published original engineering articles (components/home/LatestArticles.jsx) */}
+          {/* The latest published articles (components/home/LatestArticles.jsx) */}
           <div className="lg:col-span-8">
             <LatestArticles items={latestItems} loading={latestLoading} error={latestError} />
           </div>

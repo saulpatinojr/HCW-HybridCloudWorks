@@ -8,6 +8,8 @@ import { DATA_AS_OF, LEVEL_META, certifications, appliedSkills } from '@/data/az
 
 import { OfficialLinksSection } from '@/pages/shared/education/EducationSections';
 import { StatusBadge, formatDate } from './azureTimeline';
+import { sourcedPassRate } from '@/lib/certPassRate';
+import { PassRateWithSource } from '@/components/education/CertDetailParts';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -302,12 +304,14 @@ export function FeaturedCertSection({ certs, featuredCert }) {
                     <div className="text-4xl font-bold text-primary mb-2">{featuredCert.hours}</div>
                     <div className="text-sm text-foreground">Hours of Study</div>
                   </div>
-                  <div className="border-t border-slate-700 pt-6 text-center">
-                    <div className="text-3xl font-bold text-cyan-400 mb-2">
-                      {featuredCert.successRate}
+                  {sourcedPassRate(featuredCert) && (
+                    <div className="border-t border-slate-700 pt-6 text-center">
+                      <div className="text-3xl font-bold text-cyan-400 mb-2">
+                        <PassRateWithSource passRate={sourcedPassRate(featuredCert)} />
+                      </div>
+                      <div className="text-sm text-foreground">Average Success Rate</div>
                     </div>
-                    <div className="text-sm text-foreground">Average Success Rate</div>
-                  </div>
+                  )}
                   <div className="border-t border-slate-700 pt-6 text-center">
                     <div className="text-sm text-foreground mb-2">Estimated Preparation</div>
                     <div className="text-2xl font-bold text-slate-950 dark:text-white">

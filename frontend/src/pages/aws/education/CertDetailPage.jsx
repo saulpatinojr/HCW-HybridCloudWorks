@@ -14,6 +14,7 @@ import {
   PrerequisitesCard,
   StatRow,
   TopicGrid,
+  PassRateWithSource,
 } from '@/components/education/CertDetailParts';
 import ListenAndLearn from '@/components/education/ListenAndLearn';
 import {
@@ -21,6 +22,7 @@ import {
   certifications as ALL_CERTS,
   findCertificationBySlug,
 } from '@/data/aws/certifications';
+import { sourcedPassRate } from '@/lib/certPassRate';
 import { useToday } from '@/lib/certStatus';
 import { AWS_DETAIL_TONE as TONE } from './awsDetailTone';
 
@@ -233,9 +235,9 @@ export default function AWSCertDetailPage() {
                 </StatRow>
                 <StatRow label="Study Hours">{cert.hours}h</StatRow>
                 <StatRow label="Prep Time">{cert.prepTime}</StatRow>
-                {cert.successRate && (
+                {sourcedPassRate(cert) && (
                   <StatRow label="Avg. Pass Rate" valueClass="font-bold text-amber-300">
-                    {cert.successRate}
+                    <PassRateWithSource passRate={sourcedPassRate(cert)} />
                   </StatRow>
                 )}
                 {cert.modules.length > 0 && (

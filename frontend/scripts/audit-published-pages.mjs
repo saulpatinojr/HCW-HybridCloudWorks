@@ -99,6 +99,8 @@ const FETCH_TIMEOUT_MS = 15000;
 /** The site's own empty-state copy (grep of frontend/src, 2026-09-06). */
 const EMPTY_COPY = [
   'No episodes available yet.',
+  'Loading the latest episodes…',
+  'The episode list could not be loaded just now.',
   'Coming Soon',
   'coming soon',
   'Nothing here.',

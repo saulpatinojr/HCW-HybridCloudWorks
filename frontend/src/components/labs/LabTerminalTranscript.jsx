@@ -1,7 +1,9 @@
 import React from 'react';
 
 /**
- * The sample lab terminal session (init, lint, syntax check) shown on the
+ * A sample lab terminal session (init, lint, syntax check), written by hand
+ * and not the output of a running lab; each place that shows it labels it
+ * "Example output". Shown on the
  * lab pre-flight card and the home page's workbench showcase. Each place
  * passes its own text sizes and colours.
  *
