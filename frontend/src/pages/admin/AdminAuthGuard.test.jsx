@@ -321,6 +321,23 @@ describe('no session at all', () => {
   });
 });
 
+describe('which account signs in', () => {
+  it('signs in with the session Microsoft already has, and asks for the chooser only on request', async () => {
+    currentUser = null;
+    signIn.mockReset();
+    signIn.mockResolvedValue(null);
+    renderGuard();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign in with Microsoft' }));
+    await waitFor(() => expect(signIn).toHaveBeenCalledTimes(1));
+    expect(signIn.mock.calls[0][0]).toBeUndefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Use another account' }));
+    await waitFor(() => expect(signIn).toHaveBeenCalledTimes(2));
+    expect(signIn).toHaveBeenLastCalledWith({ chooseAccount: true });
+  });
+});
+
 describe('while the check runs (AP-F12, #936)', () => {
   it('shows a loading state with a status role and a label, not a bare ring', async () => {
     authedFetch.mockImplementation(() => new Promise(() => {}));

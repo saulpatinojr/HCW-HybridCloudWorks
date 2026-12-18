@@ -131,14 +131,18 @@ export default function AdminAuthGuard({ children }) {
   // on the allowlist), hide the button — it cannot succeed for this user.
   const [bootstrapDenied, setBootstrapDenied] = useState(false);
 
-  const handleSignIn = async () => {
+  // The page navigates to Microsoft and back. `chooseAccount` asks for the
+  // account chooser; without it Microsoft uses the session it already has.
+  const startSignIn = async (options) => {
     try {
       setError(null);
-      await signIn(); // popup, falling back to redirect internally
+      await signIn(options);
     } catch (err) {
       setError(err?.message || 'Unable to sign in.');
     }
   };
+  const handleSignIn = () => startSignIn();
+  const handleChooseAccount = () => startSignIn({ chooseAccount: true });
 
   const handleReauthenticate = async () => {
     try {
@@ -202,6 +206,11 @@ export default function AdminAuthGuard({ children }) {
             <Button onClick={handleSignIn} className="gap-2">
               <LogIn className="h-4 w-4" />
               Sign in with Microsoft
+            </Button>
+            {/* Sign-in reuses the Microsoft session the browser already has,
+                so this is the way to sign in as someone else. */}
+            <Button variant="link" size="sm" onClick={handleChooseAccount}>
+              Use another account
             </Button>
             {/* The bad status colour, not the destructive one: this card is drawn
                 before the admin shell turns the admin palette on, so destructive
