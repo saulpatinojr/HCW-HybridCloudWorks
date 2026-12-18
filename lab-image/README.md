@@ -321,6 +321,10 @@ read by [`smoke/module-inputs.py`](smoke/module-inputs.py), so the payload is
 the one list of what each vendored release requires), that the three capability commands succeed on their
 fixtures under [`smoke/`](smoke/) and that kubeconform rejects an unknown
 field, and, for the `full` target, the extra tools and uid 65534's shell.
+Before the tools, it also checks that neither target has the `sqlite3`
+program, `dpkg-source` or a `yi_US`, CP1255 or CP1258 locale: three findings
+in the Debian 13 base have no Debian fix, and each can only be reached through
+one of those (the comment above that step in `smoke.sh` says which is which).
 The workflow runs it on every pull request.
 
 [`sandbox-check.mjs`](sandbox-check.mjs) is the second half: it runs every
