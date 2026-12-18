@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-12T04:30:30.736Z",
+  "generatedAt": "2026-12-18T06:23:37.891Z",
   "routes": [
     "/azure/blog/ai-0n8jwlc9",
     "/azure/blog/governance-1k5ayjbe",
@@ -1122,6 +1122,153 @@
       "estimatedCost": "$2.1k - $4.8k",
       "interactiveLabId": "",
       "landingZonePreset": ""
+    },
+    "speaking:snapshot": {
+      "items": [
+        {
+          "id": "BEK2Yrg1kY9xIFiY7tKr",
+          "name": "SimpliLearn's A Day in the Life of an Architect",
+          "date": "2026-01-27T06:00:00.000Z",
+          "eventUrl": "https://www.linkedin.com/video/live/urn:li:ugcPost:7422663170466455553/",
+          "presentationUrl": "https://www.linkedin.com/video/live/urn:li:ugcPost:7422663170466455553/",
+          "display": true
+        },
+        {
+          "id": "BEK2Yrg1kY9xIFiY7tKs",
+          "name": "Microsoft Community Days Mexico Aguascalientes 2025",
+          "date": "2025-05-27T05:00:00.000Z",
+          "eventUrl": "https://mscloudevents.com/",
+          "presentationUrl": "",
+          "display": true,
+          "sessionizeId": 19562
+        },
+        {
+          "id": "BEK2Yrg1kY9xIFiY7tKp",
+          "name": "MCT EU Summit 2026",
+          "date": "2026-04-23T05:00:00.000Z",
+          "eventUrl": "https://mctsummit.ba/",
+          "presentationUrl": "",
+          "display": true
+        },
+        {
+          "id": "KrOgjBdCJG8gj6cw2Mlu",
+          "name": "Atlanta Cloud Conference 2025",
+          "date": "2025-04-26T05:00:00.000Z",
+          "eventUrl": "https://atlcloudconf.com/",
+          "presentationUrl": "",
+          "display": true,
+          "sessionizeId": 17472
+        },
+        {
+          "id": "Y8URsmOJa7MNLf8Ms9Ze",
+          "name": "Canadian Cloud Summit 2025 ",
+          "date": "2025-06-19T07:41:55.000Z",
+          "eventUrl": "https://www.canadiancloudsummit.com/",
+          "presentationUrl": "https://www.youtube.com/watch?v=QWQzwzt1qG4&list=PLUaI8WcBMPArLyx2yoQZzL0DgzmFg9ETZ&index=3",
+          "display": true,
+          "sessionizeId": 18087
+        },
+        {
+          "id": "a0PNdP28uH4iCP7hY2yc",
+          "name": "Azure Cloud Commanders",
+          "date": "2025-10-22T05:00:00.000Z",
+          "eventUrl": "https://techcommunity.microsoft.com/group/eec4a25f-7f05-4073-9725-4168fe70ef3c",
+          "presentationUrl": "https://techcommunity.microsoft.com/event/905f6364-959b-4f0a-bb85-10c14d665ed6/the-integrated-world-of-microsoft-cloud-frameworks/4456727",
+          "display": true,
+          "sessionizeId": 20402
+        },
+        {
+          "id": "event-1779745220545",
+          "name": "The World of Microsoft Cloud Frameworks",
+          "date": "2026-06-24T00:00:00.000Z",
+          "location": "Virtual",
+          "eventUrl": "https://corporate.xtremelabs.io/about-xtremelabs/microsoft-certfied-trainers/",
+          "presentationUrl": "https://www.bing.com/ck/a?!&&p=0909eda19133edfdf6e071da51095e3c52801595c0e391194ddba5522dd05fe0JmltdHM9MTc4NDc2NDgwMA&ptn=3&ver=2&hsh=4&fclid=28d79c99-5b6e-64db-18b4-8b125a396511&u=a1L3ZpZGVvcy9yaXZlcnZpZXcvcmVsYXRlZHZpZGVvP3E9VGhlK1dvcmxkK29mK01pY3Jvc29mdCtDbG91ZCtGcmFtZXdvcmtzJm1pZD1FNjREOUREM0U1MzVFOEI2RjUwMEU2NEQ5REQzRTUzNUU4QjZGNTAwJmNodXJsPSZGT1JNPVZJUkU",
+          "display": true
+        },
+        {
+          "id": "event-20493",
+          "name": "BizAppsLATAMSummit 2026",
+          "date": "2026-03-11T05:00:00.000Z",
+          "eventUrl": "https://bizappslatamsummit.com",
+          "display": true,
+          "sessionizeId": 20493
+        },
+        {
+          "id": "event-20546",
+          "name": "2026 Microsoft 365 Community Conference",
+          "date": "2026-04-21T05:00:00.000Z",
+          "eventUrl": "https://nextgen365events.com",
+          "display": true,
+          "sessionizeId": 20546
+        },
+        {
+          "id": "event-21024",
+          "name": "Partner Vibe 2026",
+          "date": "2026-01-28T06:00:00.000Z",
+          "eventUrl": "https://partnerin.io/vibe",
+          "display": true,
+          "sessionizeId": 21024
+        },
+        {
+          "id": "event-22291",
+          "name": "The Cloud & AI Summit 2026",
+          "date": "2026-09-30T05:00:00.000Z",
+          "eventUrl": "https://www.cloudandaisummit.com",
+          "display": true,
+          "sessionizeId": 22291
+        },
+        {
+          "id": "event-22523",
+          "name": "Cloud Lunch and Learn Weekly Sessions 26",
+          "date": "2026-09-16T23:00:00.000Z",
+          "eventUrl": "https://www.cloudlunchlearn.com",
+          "display": true,
+          "sessionizeId": 22523
+        },
+        {
+          "id": "event-22833",
+          "name": "Atlanta Cloud+AI Conference 2026",
+          "date": "2026-05-30T05:00:00.000Z",
+          "eventUrl": "https://atlcloudconf.com/",
+          "display": true,
+          "sessionizeId": 22833
+        },
+        {
+          "id": "jBPY0zu8YBIAM5twXDTk",
+          "name": "MCT Summit Japan 2025",
+          "date": "2025-10-12T05:00:00.000Z",
+          "eventUrl": "https://mct-summit.jp/",
+          "presentationUrl": "https://www.youtube.com/watch?v=mUcFX7Vgex0",
+          "display": true
+        },
+        {
+          "id": "event-23279",
+          "name": "M365 Community Day St. Louis",
+          "date": "2026-05-01T05:00:00.000Z",
+          "eventUrl": "https://www.communitydays.org/event/2026-05-01/m365-community-day-st-louis",
+          "display": true,
+          "sessionizeId": 23279
+        },
+        {
+          "id": "oc7OFLkv33D56G58p1xS",
+          "name": "The Azure and AI Show ",
+          "date": "2025-10-24T05:00:00.000Z",
+          "eventUrl": "https://techcommunity.microsoft.com/event/905f6364-959b-4f0a-bb85-10c14d665ed6/the-integrated-world-of-microsoft-cloud-frameworks/4456727",
+          "presentationUrl": "https://www.linkedin.com/events/7379218410490003456/",
+          "display": true,
+          "sessionizeId": 21223
+        },
+        {
+          "id": "ybHHlsHxfsTBFDk5JyJl",
+          "name": "M365 Community Days DC 2026",
+          "date": "2026-05-15T05:00:00.000Z",
+          "eventUrl": "https://www.eventbrite.com/e/m365-community-days-dc-2026-tickets-1962699081788?aff=ebdsoporgprofile",
+          "display": true,
+          "sessionizeId": 21471
+        }
+      ],
+      "publishedAt": "2026-11-11"
     }
   },
   "skipped": [],
