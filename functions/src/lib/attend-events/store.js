@@ -131,7 +131,10 @@ export async function listEventPage(store, { limit = LIST_PAGE_DEFAULT, continua
   return { docs: rows.filter(isEventRow), continuationToken: page?.continuationToken || null };
 }
 
-/** The fields a Calendar item is made from. Costs, notes, payers and links are not read. */
+/**
+ * The fields a Calendar item is made from. Costs, notes, payers and links are not read;
+ * of the two lists, only the parts in CALENDAR_LIST_PARTS are.
+ */
 export const CALENDAR_FIELDS = Object.freeze([
   'id',
   'docType',
@@ -149,7 +152,24 @@ export const CALENDAR_FIELDS = Object.freeze([
 // A document saved before spans were written has none, so it is read and
 // the collector's own window check decides (no such document exists in
 // production: the routes had not been deployed when spans were added).
-const WINDOW_QUERY = `SELECT TOP ${PER_SOURCE_LIMIT} ${CALENDAR_FIELDS.map((f) => `c.${f}`).join(', ')} FROM c WHERE c.configScope = @scope AND c.docType = @type AND ((IS_STRING(c.spanFirst) AND IS_STRING(c.spanLast) AND c.spanFirst < @toDay AND c.spanLast >= @fromDay) OR NOT IS_STRING(c.spanFirst) OR NOT IS_STRING(c.spanLast))`;
+/**
+ * The parts of a list field a Calendar item is made from. The rest stays in
+ * the database: a price window's amount, and a trip item's notes and link.
+ */
+export const CALENDAR_LIST_PARTS = Object.freeze({
+  priceWindows: Object.freeze(['label', 'endsOn']),
+  tripItems: Object.freeze(['id', 'title', 'date', 'time', 'type']),
+});
+
+/** One field of the Calendar read: a list field takes only its named parts. */
+function calendarSelect(field) {
+  const parts = CALENDAR_LIST_PARTS[field];
+  if (!parts) return `c.${field}`;
+  const object = parts.map((part) => `${part}: x.${part}`).join(', ');
+  return `ARRAY(SELECT VALUE { ${object} } FROM x IN c.${field}) AS ${field}`;
+}
+
+const WINDOW_QUERY = `SELECT TOP ${PER_SOURCE_LIMIT} ${CALENDAR_FIELDS.map(calendarSelect).join(', ')} FROM c WHERE c.configScope = @scope AND c.docType = @type AND ((IS_STRING(c.spanFirst) AND IS_STRING(c.spanLast) AND c.spanFirst < @toDay AND c.spanLast >= @fromDay) OR NOT IS_STRING(c.spanFirst) OR NOT IS_STRING(c.spanLast))`;
 
 /** The events that hold anything on a day of the window, Calendar fields only, at most PER_SOURCE_LIMIT. */
 export async function listEventsInWindow(store, { from, to }) {

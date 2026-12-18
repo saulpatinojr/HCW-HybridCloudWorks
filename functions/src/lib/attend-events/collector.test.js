@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { collectorsFor, createCalendarHandlers, OWNER_ONLY_SOURCES } from '../calendar.js';
 import { COLLECTORS, collectSpeakingEvents } from '../calendar/collectors.js';
 import { collectAttendEvents, eventHref, itemsOfEvent } from './collector.js';
-import { EVENT_DOC_TYPE } from './store.js';
+import { CALENDAR_FIELDS, EVENT_DOC_TYPE } from './store.js';
 
 const FROM = new Date('2031-05-01T00:00:00.000Z');
 const TO = new Date('2031-06-01T00:00:00.000Z');
@@ -82,6 +82,18 @@ describe('collectAttendEvents', () => {
     const text = JSON.stringify(items);
     expect(text).not.toContain('employer');
     expect(text).not.toContain('150');
+  });
+
+  it('makes the same items from the narrowed Calendar read as from the whole record', () => {
+    const whole = eventDoc({
+      tripItems: eventDoc().tripItems.map((trip) => ({ ...trip, notes: 'Made-up private note.', url: 'https://example.com/booking' })),
+    });
+    const narrowed = {
+      ...Object.fromEntries(CALENDAR_FIELDS.map((field) => [field, whole[field]])),
+      priceWindows: whole.priceWindows.map(({ label, endsOn }) => ({ label, endsOn })),
+      tripItems: whole.tripItems.map(({ id, title, date, time, type }) => ({ id, title, date, time, type })),
+    };
+    expect(itemsOfEvent(narrowed, { from: FROM, to: TO })).toEqual(itemsOfEvent(whole, { from: FROM, to: TO }));
   });
 
   it('shows an event that began before the window while it is still on', () => {

@@ -313,6 +313,31 @@ describe('a talk made from an event', () => {
     expect(store.createDoc.mock.calls.filter(([c]) => c === TALKS_CONTAINER)).toHaveLength(1);
   });
 
+  it('takes away the talk this press made when listing it on the event fails', async () => {
+    const made = bodyOf(await handlers.create(request({ body: { fields: BASE } }), context())).event;
+    const talkId = talkIdForEvent(made.id);
+    store.replaceDocIfMatch.mockRejectedValueOnce(Object.assign(new Error('code 503'), { code: 503 }));
+    store.deleteDocIfMatch.mockImplementation(async (c, id, etag) => {
+      expect(etag).toBe(store.docs.get(`${c}/${id}`)._etag);
+      store.docs.delete(`${c}/${id}`);
+    });
+    const res = await handlers.makeTalk(request({ params: { id: made.id } }), context());
+    expect(res.status).toBeGreaterThanOrEqual(500);
+    expect(store.deleteDocIfMatch).toHaveBeenCalledWith(TALKS_CONTAINER, talkId, expect.any(String), talkId);
+    expect(store.docs.has(`${TALKS_CONTAINER}/${talkId}`)).toBe(false);
+  });
+
+  it('leaves a talk that was already there when listing it on the event fails', async () => {
+    const made = bodyOf(await handlers.create(request({ body: { fields: BASE } }), context())).event;
+    const talkId = talkIdForEvent(made.id);
+    await store.createDoc(TALKS_CONTAINER, { id: talkId, eventName: 'Example Cloud Summit', date: '2031-05-12' });
+    store.replaceDocIfMatch.mockRejectedValueOnce(Object.assign(new Error('code 503'), { code: 503 }));
+    const res = await handlers.makeTalk(request({ params: { id: made.id } }), context());
+    expect(res.status).toBeGreaterThanOrEqual(500);
+    expect(store.deleteDocIfMatch).not.toHaveBeenCalled();
+    expect(store.docs.has(`${TALKS_CONTAINER}/${talkId}`)).toBe(true);
+  });
+
   it('answers 404 for an event that is not there, making no talk', async () => {
     const res = await handlers.makeTalk(request({ params: { id: 'attend_event_00000000-0000-4000-8000-000000000009' } }), context());
     expect(res.status).toBe(404);

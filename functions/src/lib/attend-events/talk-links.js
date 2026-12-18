@@ -83,6 +83,16 @@ async function readTalk(store, talkId) {
   }
 }
 
+/** Best effort: the original failure is the answer, so a failed clean-up is not thrown. */
+async function removeMadeTalk(store, talkId, made) {
+  if (!made?._etag) return;
+  try {
+    await store.deleteDocIfMatch(TALKS_CONTAINER, talkId, made._etag, talkId);
+  } catch {
+    // Changed since, or gone already: leave it.
+  }
+}
+
 const textOr = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 
 /** A talk's map position as "lat, lng" text, from any shape Speaking accepts; '' when none. */
@@ -225,9 +235,10 @@ export async function talkFromEvent(ctx, eventId, user) {
   // Stamped the way Speaking's own saves stamp a talk.
   const by = actorName(user);
   let created = false;
+  let made = null;
   if (!(await readTalk(ctx.store, talkId))) {
     try {
-      await ctx.store.createDoc(TALKS_CONTAINER, {
+      made = await ctx.store.createDoc(TALKS_CONTAINER, {
         id: talkId,
         ...talkDataFromEvent(fields),
         createdAt: at,
@@ -240,8 +251,17 @@ export async function talkFromEvent(ctx, eventId, user) {
       if (!isAlreadyExists(error)) throw error;
     }
   }
-  const { doc } = await changeEvent(ctx.store, eventId, withTalk({ id: talkId, sessionIds: [], needsDetails: true }), {
-    now: ctx.now,
-  });
+  let doc;
+  try {
+    ({ doc } = await changeEvent(ctx.store, eventId, withTalk({ id: talkId, sessionIds: [], needsDetails: true }), {
+      now: ctx.now,
+    }));
+  } catch (error) {
+    // The talk this press made is taken away again, so a failed hand-off
+    // leaves no hidden talk that no event lists. Only that talk, and only as
+    // it was made: if anything changed it since, it stays.
+    if (created) await removeMadeTalk(ctx.store, talkId, made);
+    throw error;
+  }
   return { doc, talkId, created };
 }

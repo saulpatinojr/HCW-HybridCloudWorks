@@ -82,6 +82,13 @@ describe('listEventsInWindow', () => {
     expect(query).toContain(`SELECT TOP ${PER_SOURCE_LIMIT} `);
     expect(query).toContain('c.spanFirst < @toDay AND c.spanLast >= @fromDay');
     expect(query).not.toContain('*');
+    // The two lists give only the parts a Calendar item uses: no price, no trip notes or link.
+    expect(query).not.toMatch(/c\.(priceWindows|tripItems)\s*(,|FROM)/);
+    expect(query).toContain('ARRAY(SELECT VALUE { label: x.label, endsOn: x.endsOn } FROM x IN c.priceWindows) AS priceWindows');
+    expect(query).toContain(
+      'ARRAY(SELECT VALUE { id: x.id, title: x.title, date: x.date, time: x.time, type: x.type } FROM x IN c.tripItems) AS tripItems'
+    );
+    for (const part of ['amount', 'notes', 'url']) expect(query).not.toContain(`x.${part}`);
     for (const field of ['costs', 'payer', 'notes', 'reimbursementNotes', 'approval', 'venueAddress']) {
       expect(CALENDAR_FIELDS).not.toContain(field);
       expect(query).not.toContain(`c.${field}`);
