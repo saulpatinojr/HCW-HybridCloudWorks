@@ -404,7 +404,7 @@ function EventsDesk() {
       <ConfirmModal
         open={Boolean(asking?.remove)}
         title="Delete this event?"
-        description="The event, its trip items and its costs are removed, and it leaves the Calendar. This cannot be undone."
+        description="The event, its trip items and its costs are removed, and it leaves the Calendar. A talk linked to it stays on Speaking; delete that there if you no longer need it. This cannot be undone."
         confirmLabel="Delete"
         destructive
         onConfirm={answer}
