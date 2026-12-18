@@ -1,0 +1,139 @@
+/**
+ * Live Pages: the button that cleans an old status label off published pieces.
+ *
+ * Content records carry two ways of saying where a piece is: the newer status
+ * the site goes by, and an older `Status` field. A piece that went live long
+ * ago can still say `Status: 'Draft'` while it is on the site. Nothing reads
+ * it to decide what is public, but it is wrong, and the server has a route
+ * that removes it (functions/src/lib/content-workflow/legacy-status.js).
+ *
+ * Pressing the button opens a dialog and runs the route's dry run, which
+ * lists the pieces and changes nothing. "Remove the labels" then applies it.
+ * The server asks for the publisher role and says so when it refuses. The
+ * dialog cannot be closed while a request is out, so its answer is always
+ * shown. Until the server is deployed with the route, the dialog says that
+ * and nothing is changed.
+ */
+import React, { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import InfoCard from '@/components/admin/shared/InfoCard';
+import { toneClasses } from '@/lib/status';
+import { alreadyCleanText, appliedText, cleanupRows, foundText } from './legacyStatusCleanup';
+import { useLegacyStatusCleanup } from './useLegacyStatusCleanup';
+
+const WORKING_TEXT = { checking: 'Checking…', applying: 'Removing the labels…' };
+
+/** One piece: its title, its type, and the old label (or what happened to it). */
+function CleanupRow({ row }) {
+  return (
+    <li className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
+      <span className="min-w-0 flex-1 truncate" title={row.title}>
+        {row.title}
+        {row.type && <span className="ml-2 text-xs text-muted-foreground">{row.type}</span>}
+      </span>
+      <span className="shrink-0 text-xs text-muted-foreground">
+        {row.outcome ? `${row.legacyStatus}: ${row.outcome}` : row.legacyStatus}
+      </span>
+    </li>
+  );
+}
+
+/** What the dialog says once the server has answered. */
+function CleanupAnswer({ phase, answer }) {
+  const rows = cleanupRows(answer);
+  return (
+    <div className="space-y-2 text-sm">
+      <p className="mb-0" role="status">
+        {phase === 'applied' ? appliedText(answer) : foundText(answer)}
+      </p>
+      {phase === 'checked' && (
+        <p className="mb-0 text-xs text-muted-foreground">{alreadyCleanText(answer)}</p>
+      )}
+      {answer?.capReached && (
+        <p className={`mb-0 rounded-md border px-3 py-2 text-xs ${toneClasses('warn').box}`}>
+          More pieces may be left than one run takes. Run the check again afterwards for the rest.
+        </p>
+      )}
+      {rows.length > 0 && (
+        <ul
+          aria-label="Pieces with an old status label"
+          className="m-0 max-h-64 list-none divide-y divide-border overflow-y-auto rounded-md border px-3"
+        >
+          {rows.map((row) => (
+            <CleanupRow key={row.key} row={row} />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export default function LegacyStatusCleanup() {
+  const [open, setOpen] = useState(false);
+  const { phase, answer, error, working, check, apply, reset } = useLegacyStatusCleanup();
+
+  const openDialog = () => {
+    setOpen(true);
+    check();
+  };
+  // A request in flight keeps the dialog open: its answer is what the owner came for.
+  const onOpenChange = (next) => {
+    if (next || working) return;
+    setOpen(false);
+    reset();
+  };
+  const found = Number(answer?.found) || 0;
+
+  return (
+    <div className="mt-3 flex items-center gap-2">
+      <Button type="button" variant="outline" size="sm" onClick={openDialog}>
+        Clean old status labels
+      </Button>
+      <InfoCard label="About old status labels">
+        Some pieces that went live long ago still carry an old “Draft” label in a field nothing uses
+        any more. This lists them first, changes nothing until you confirm, then removes only that
+        label. It needs the publisher role.
+      </InfoCard>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Clean old status labels</DialogTitle>
+            <DialogDescription>
+              Removes a leftover old label from pieces that are already on the site. Nothing else
+              about a piece changes.
+            </DialogDescription>
+          </DialogHeader>
+          {working && (
+            <p className="mb-0 text-sm text-muted-foreground" role="status">
+              {WORKING_TEXT[phase]}
+            </p>
+          )}
+          {error && (
+            <p role="alert" className={`mb-0 text-sm ${toneClasses('bad').text}`}>
+              {error}
+            </p>
+          )}
+          {!working && answer && <CleanupAnswer phase={phase} answer={answer} />}
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" disabled={working} onClick={check}>
+              Check again
+            </Button>
+            {phase === 'checked' && found > 0 && (
+              <Button type="button" disabled={working} onClick={apply}>
+                Remove the labels
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

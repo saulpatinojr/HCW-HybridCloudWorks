@@ -279,7 +279,7 @@ export function syncDifferences(sessionizeEvents, storedDocs) {
 
 /**
  * Stored rows a publish would put in the public snapshot. The server's
- * sanitizer (functions/src/lib/snapshots-publish.js) keeps only
+ * sanitizer (functions/src/lib/snapshots-speaker-event.js) keeps only
  * `display === true`; a Sessionize-backed row unticked becomes a tombstone
  * that hides the Sessionize entry publicly; any other row without the flag is
  * withheld.

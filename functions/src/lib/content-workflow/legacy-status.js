@@ -23,8 +23,9 @@
  * for the next run, never overwritten. A second run finds nothing to do.
  *
  * For each piece the field is removed first and its audit row written
- * second. If the audit write fails, that piece is changed with no audit row,
- * the run stops there and the call answers 500; a rerun takes the rest.
+ * second. If the audit write fails, the label is put back on that piece
+ * (`putLabelBack`), the run stops there and the call answers 500; a rerun
+ * takes that piece and the rest.
  */
 import { isAgentUser } from '../agent-content/agent-keys.js';
 import { isPreconditionFailed } from '../cosmos-precondition.js';
@@ -156,19 +157,51 @@ async function countAlreadyClean(store, found, capReached) {
 
 /**
  * Remove the field from one piece, under the version that was read. Answers
- * `changed`, or `skipped` when the piece changed since it was read (the
+ * `{ outcome: 'changed', etag }` (the piece's version after the write), or
+ * `{ outcome: 'skipped' }` when the piece changed since it was read (the
  * database's 412) or carries no version to guard the write with. A skipped
  * piece is not read again here: the next run reads it fresh and decides again.
  */
 async function removeLabel(store, doc) {
-  if (!doc._etag) return 'skipped';
+  if (!doc._etag) return { outcome: 'skipped' };
   try {
     // `undefined` is how patchDoc deletes a field (cosmos-client.js).
-    await store.patchDoc(CONTAINER, doc.id, { [LEGACY_STATUS_FIELD]: undefined }, { ifMatch: doc._etag });
-    return 'changed';
+    const after = await store.patchDoc(
+      CONTAINER,
+      doc.id,
+      { [LEGACY_STATUS_FIELD]: undefined },
+      { ifMatch: doc._etag }
+    );
+    return { outcome: 'changed', etag: after?._etag };
   } catch (error) {
-    if (isPreconditionFailed(error)) return 'skipped';
+    if (isPreconditionFailed(error)) return { outcome: 'skipped' };
     throw error;
+  }
+}
+
+/**
+ * Put the label back on a piece whose audit row could not be written, so the
+ * next run finds the piece again and does both steps. The piece and its audit
+ * row live in two containers and no single write covers both, so this is the
+ * repair: without it the piece would stay changed with no audit row, and no
+ * later run would look at it.
+ *
+ * Guarded by the version the removal left, so a piece someone saved in the
+ * meantime is not written over. It never throws: if it cannot put the label
+ * back (no version, the piece changed, or the write failed), the piece stays
+ * changed without its audit row, and the caller's error is the one reported.
+ */
+async function putLabelBack(store, doc, etag) {
+  if (!etag) return;
+  try {
+    await store.patchDoc(
+      CONTAINER,
+      doc.id,
+      { [LEGACY_STATUS_FIELD]: doc[LEGACY_STATUS_FIELD] },
+      { ifMatch: etag }
+    );
+  } catch {
+    // Nothing more can be done here; the audit failure is what gets reported.
   }
 }
 
@@ -189,14 +222,22 @@ const removalAudit = (uuid, { user, request, doc, nowIso }) =>
     nowIso,
   });
 
-async function applyCleanup({ store, now, uuid }, { pieces, user, request }) {
+/** Write the audit row for a changed piece; if that fails, put the label back and pass the failure on. */
+async function recordRemoval({ store, now, uuid }, { doc, etag, user, request }) {
+  const nowIso = now().toISOString();
+  try {
+    await store.upsertDoc('admin_audit_logs', removalAudit(uuid, { user, request, doc, nowIso }));
+  } catch (error) {
+    await putLabelBack(store, doc, etag);
+    throw error;
+  }
+}
+
+async function applyCleanup(deps, { pieces, user, request }) {
   const outcomes = [];
   for (const doc of pieces) {
-    const outcome = await removeLabel(store, doc);
-    if (outcome === 'changed') {
-      const nowIso = now().toISOString();
-      await store.upsertDoc('admin_audit_logs', removalAudit(uuid, { user, request, doc, nowIso }));
-    }
+    const { outcome, etag } = await removeLabel(deps.store, doc);
+    if (outcome === 'changed') await recordRemoval(deps, { doc, etag, user, request });
     outcomes.push({ ...listed(doc), outcome });
   }
   return outcomes;
