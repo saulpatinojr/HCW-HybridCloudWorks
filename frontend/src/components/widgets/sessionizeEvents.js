@@ -245,7 +245,7 @@ export function compareEventDates(a, b) {
 
 /**
  * Sessionize's events merged with the published snapshot's rows: a tombstone
- * drops its event (functions/src/lib/snapshots-publish.js); a stored row
+ * drops its event (functions/src/lib/snapshots-speaker-event.js); a stored row
  * matched by Sessionize id, then by name — the same two steps the admin hub
  * takes — overrides the fields it has set; an unmatched row shown on the
  * About page is a manual entry. Sorted by `compareEventDates`.
