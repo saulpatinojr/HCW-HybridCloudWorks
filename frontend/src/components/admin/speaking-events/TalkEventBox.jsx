@@ -77,9 +77,8 @@ function LinkedEvent({ event, talkId, onDone, busy, choices }) {
   );
 }
 
-export default function TalkEventBox({ talkId }) {
-  // Only the owner sees this box, and the owner can read the catalog's titles.
-  const choices = useLinkChoices({ authReady: true });
+/** The box's state and its two writes, one at a time. */
+function useTalkEvents(talkId) {
   const [events, setEvents] = useState(null);
   const [message, setMessage] = useState('');
   const [made, setMade] = useState(false);
@@ -109,6 +108,14 @@ export default function TalkEventBox({ talkId }) {
     })();
   }, [read]);
 
+  const failed = async (error) => {
+    if (routeMissing(error)) setMissing(true);
+    else if (error?.status === 409 || error?.code === 'CONFLICT') {
+      setMessage(EVENT_CHANGED);
+      await read();
+    } else setMessage(sentence(error, 'That did not work. Try again.'));
+  };
+
   /** One write at a time: a second click while one is out does nothing. */
   const once = async (work) => {
     if (inFlight.current) return;
@@ -118,11 +125,7 @@ export default function TalkEventBox({ talkId }) {
     try {
       await work();
     } catch (error) {
-      if (routeMissing(error)) setMissing(true);
-      else if (error?.status === 409 || error?.code === 'CONFLICT') {
-        setMessage(EVENT_CHANGED);
-        await read();
-      } else setMessage(sentence(error, 'That did not work. Try again.'));
+      await failed(error);
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -142,6 +145,45 @@ export default function TalkEventBox({ talkId }) {
       if (saved) setEvents((list) => list.map((e) => (e.id === saved.id ? saved : e)));
     });
 
+  return { events, message, made, missing, busy, make, done };
+}
+
+/** The events that hold this talk, or the button that makes its event. */
+function TalkEventList({ state, talkId, choices }) {
+  const { events, busy, make, done } = state;
+  if (events === null) return <p className="text-muted-foreground">Loading…</p>;
+  if (events.length === 0) {
+    return (
+      <div className="space-y-2">
+        <p>No event holds this talk yet.</p>
+        <Button type="button" size="sm" variant="outline" disabled={busy} onClick={make}>
+          Make its event
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <ul className="space-y-2">
+      {events.map((event) => (
+        <LinkedEvent
+          choices={choices}
+          key={event.id}
+          event={event}
+          talkId={talkId}
+          busy={busy}
+          onDone={() => done(event)}
+        />
+      ))}
+    </ul>
+  );
+}
+
+export default function TalkEventBox({ talkId }) {
+  // Only the owner sees this box, and the owner can read the catalog's titles.
+  const choices = useLinkChoices({ authReady: true });
+  const state = useTalkEvents(talkId);
+  const { message, made, missing } = state;
+
   return (
     <section aria-label="Event" className="space-y-2 rounded-xl border border-border p-4 text-sm">
       <h3 className="text-sm font-semibold">Event</h3>
@@ -149,31 +191,12 @@ export default function TalkEventBox({ talkId }) {
         The event on your private Events page that this talk belongs to: its dates, trip, costs and
         who pays. Only you can see this box.
       </p>
-      {missing && <p role="status">{SERVER_NOT_UPDATED}</p>}
-      {!missing && events === null && <p className="text-muted-foreground">Loading…</p>}
-      {!missing && events?.length > 0 && (
-        <ul className="space-y-2">
-          {events.map((event) => (
-            <LinkedEvent
-              choices={choices}
-              key={event.id}
-              event={event}
-              talkId={talkId}
-              busy={busy}
-              onDone={() => done(event)}
-            />
-          ))}
-        </ul>
+      {missing ? (
+        <p role="status">{SERVER_NOT_UPDATED}</p>
+      ) : (
+        <TalkEventList state={state} talkId={talkId} choices={choices} />
       )}
       {made && <p role="status">{EVENT_MADE_NOTE}</p>}
-      {!missing && events?.length === 0 && (
-        <div className="space-y-2">
-          <p>No event holds this talk yet.</p>
-          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={make}>
-            Make its event
-          </Button>
-        </div>
-      )}
       {message && (
         <p role="alert" className="text-destructive">
           {message}
