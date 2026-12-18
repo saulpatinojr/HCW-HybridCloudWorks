@@ -12,6 +12,7 @@ import InfoCard from '@/components/admin/shared/InfoCard';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import { fetchPublicPieces } from '@/lib/publicPieces';
 import { liveRecordKey, selectLiveItems } from './livePages/liveItems';
+import LegacyStatusCleanup from './livePages/LegacyStatusCleanup';
 import LivePageRow from './livePages/LivePageRow';
 import { useLivePageArchive } from './livePages/useLivePageArchive';
 
@@ -114,6 +115,7 @@ export default function LivePagesPage() {
             unless this box is ticked, and they are read-only here.
           </InfoCard>
         </div>
+        <LegacyStatusCleanup />
         <p className="mb-0 mt-3 text-xs text-muted-foreground">{renderStatusMessage()}</p>
         {archiveError && (
           <p role="alert" className={`mt-2 text-xs ${toneClasses('bad').text}`}>
