@@ -44,7 +44,9 @@ import { useSearchParams } from 'react-router';
 import { Mic } from 'lucide-react';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import HubTabs from '@/components/admin/HubTabs';
-import { navItemById } from '@/config/adminNav';
+import { navItemById, satisfiesRole } from '@/config/adminNav';
+import { useAdminRole } from '@/hooks/useAdminRole';
+import { EVENTS_MIN_ROLE } from '@/pages/admin/events/eventsModel';
 import ConfirmModal from '@/components/admin/ConfirmModal';
 import PageHeader from '@/components/admin/shared/PageHeader';
 import { TABS, resolveTab } from '@/components/admin/speaking-events/tabs';
@@ -93,7 +95,9 @@ export default function SpeakingEventsPage() {
 
   const sessionize = useSessionizeEvents();
   const stored = useStoredEvents(authReady);
-  const editor = useEventEditor(stored);
+  const role = useAdminRole();
+  // The owner alone has events; a new talk of theirs gets its event made (#2228).
+  const editor = useEventEditor(stored, { isOwner: satisfiesRole(role, EVENTS_MIN_ROLE) });
   const sync = useSessionizeSync(sessionize, stored);
   const rows = useMemo(
     () => mergeEvents(sessionize.data, stored.data),

@@ -68,6 +68,7 @@ const EXPECTED_SHIM_FILES = [
   "alerts-http.js",
   "ambassador-audience.js",
   "ambassador-http.js",
+  "attend-events-http.js",
   "blog-sources-http.js",
   "brain-http.js",
   "calendar-alerts-http.js",

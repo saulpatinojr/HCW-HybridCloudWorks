@@ -298,7 +298,7 @@ describe('minRole on every item', () => {
     }
   });
 
-  it('reads the server: the Dashboard and Health are viewer reads, Publish and the Doc Vault are publisher, the Session Catalog is super_admin, the rest is editor', () => {
+  it('reads the server: the Dashboard and Health are viewer reads, Publish and the Doc Vault are publisher, the Session Catalog and Events are super_admin, the rest is editor', () => {
     /** An item's role by its label, so the assertions read as the table above ITEMS does. */
     const roleOf = (label) => NAV_ITEMS.find((item) => item.label === label).minRole;
     expect(roleOf('Dashboard')).toBe('viewer');
@@ -308,12 +308,16 @@ describe('minRole on every item', () => {
     expect(roleOf('Doc Vault')).toBe('publisher');
     // The owner's private reviewer notes and scores: the owner's own role (session-catalog/model.js).
     expect(roleOf('Session Catalog')).toBe('super_admin');
+    // The owner's own trips, costs and who pays (attend-events/lists.js EVENTS_ROLE, #2228).
+    expect(roleOf('Events')).toBe('super_admin');
     for (const label of ['Review Queue', 'Live Pages', 'Integrations', 'Platform Settings']) {
       expect(roleOf(label), label).toBe('editor');
     }
     const rest = NAV_ITEMS.filter(
       (item) =>
-        !['Dashboard', 'Health', 'Publish', 'Doc Vault', 'Session Catalog'].includes(item.label)
+        !['Dashboard', 'Health', 'Publish', 'Doc Vault', 'Session Catalog', 'Events'].includes(
+          item.label
+        )
     );
     expect(rest.every((item) => item.minRole === 'editor')).toBe(true);
   });
@@ -330,15 +334,16 @@ describe('visibleNavFor', () => {
     expect(groupIds('viewer')).toEqual(['home', 'platform']);
   });
 
-  it('shows an editor everything but Publish, the Doc Vault and the Session Catalog, in registry order', () => {
+  it('shows an editor everything but Publish, the Doc Vault, the Session Catalog and Events, in registry order', () => {
     const editor = labels('editor');
     expect(editor).not.toContain('Publish');
     expect(editor).not.toContain('Doc Vault');
     expect(editor).not.toContain('Session Catalog');
+    expect(editor).not.toContain('Events');
     expect(editor).toEqual(
       NAV_ITEMS.filter((i) => !i.requiresBrain)
         .map((i) => i.label)
-        .filter((l) => !['Publish', 'Doc Vault', 'Session Catalog'].includes(l))
+        .filter((l) => !['Publish', 'Doc Vault', 'Session Catalog', 'Events'].includes(l))
     );
     expect(groupIds('editor')).toEqual(NAV_GROUPS.map((g) => g.id));
   });

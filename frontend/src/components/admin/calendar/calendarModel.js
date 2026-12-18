@@ -18,7 +18,9 @@ import {
   Headphones,
   Mail,
   Mic2,
+  Plane,
   Share2,
+  Ticket,
   Wallet,
 } from 'lucide-react';
 
@@ -77,6 +79,19 @@ export const KIND_META = Object.freeze({
     label: 'Renewal',
     Icon: Wallet,
   },
+  // An event the owner means to attend, and its trip items (#2228): the
+  // Events page's, shown to the owner only. Told apart from a talk
+  // (Speaking, the microphone) by the ticket and the word.
+  attend: {
+    label: 'Attending',
+    Icon: Ticket,
+  },
+  // A reminder line (one line and a date) or the end of a price window of an
+  // event to attend.
+  'attend-deadline': {
+    label: 'Event reminder',
+    Icon: Plane,
+  },
 });
 
 export const KINDS = Object.freeze(Object.keys(KIND_META));
@@ -86,6 +101,34 @@ export const kindMeta = (kind) =>
     label: kind,
     Icon: CalendarDays,
   };
+
+const STATUSES = Object.freeze([
+  'scheduled',
+  'published',
+  'sent',
+  'failed',
+  'deadline',
+  'approved',
+  'pending',
+  'declined',
+  'delivered',
+]);
+/** Statuses of the kinds that have their own, offered only where that kind can be shown. */
+const KIND_STATUSES = Object.freeze({
+  // The owner's alerts.
+  alert: ['open', 'snoozed', 'done'],
+  // Events to attend (#2228); `declined` is already in the shared list.
+  attend: ['interested', 'submitted', 'accepted', 'registered', 'attending', 'attended'],
+});
+
+/** The status filter's choices for a calendar that can show `kinds`. */
+export function statusOptions(kinds = KINDS) {
+  const extra = Object.entries(KIND_STATUSES).flatMap(([kind, statuses]) =>
+    kinds.includes(kind) ? statuses : []
+  );
+  // A status both lists hold (`accepted`) is offered once.
+  return [...new Set([...STATUSES, ...extra])];
+}
 
 /** How every kind's chip is drawn: grey, whatever the kind. */
 export const KIND_CHIP = 'border-border bg-muted text-foreground';
@@ -134,18 +177,44 @@ export function itemStatus(item) {
       tone: 'warn',
       help: 'An idea or a proposal not yet decided.',
     },
-    accepted: { id: 'accepted', label: 'Accepted', tone: 'ok', help: 'The talk was accepted.' },
+    accepted: {
+      id: 'accepted',
+      label: 'Accepted',
+      tone: 'ok',
+      help: 'The talk was accepted, at this event or for it.',
+    },
     proposed: {
       id: 'proposed',
       label: 'Proposed',
       tone: 'warn',
       help: 'Submitted, not yet decided.',
     },
-    declined: { id: 'declined', label: 'Declined', tone: 'bad', help: 'The talk was declined.' },
+    declined: {
+      id: 'declined',
+      label: 'Declined',
+      tone: 'bad',
+      help: 'Not going ahead: a talk that was declined, or an event you are not going to.',
+    },
     delivered: { id: 'delivered', label: 'Delivered', tone: 'ok', help: 'The talk was given.' },
     idea: { id: 'idea', label: 'Idea', tone: 'muted', help: 'Not yet proposed.' },
     draft: { id: 'draft', label: 'Draft', tone: 'muted', help: 'Not yet released.' },
     hidden: { id: 'hidden', label: 'Hidden', tone: 'off', help: 'Not shown on the public site.' },
+    // An event the owner means to attend (kind `attend`, #2228).
+    interested: {
+      id: 'interested',
+      label: 'Considering',
+      tone: 'muted',
+      help: 'You might go; nothing booked yet.',
+    },
+    submitted: {
+      id: 'submitted',
+      label: 'Talk submitted',
+      tone: 'warn',
+      help: 'A talk is submitted to this event, not yet decided.',
+    },
+    attended: { id: 'attended', label: 'Went', tone: 'ok', help: 'You went to this event.' },
+    registered: { id: 'registered', label: 'Registered', tone: 'warn', help: 'You have a place.' },
+    attending: { id: 'attending', label: 'Going', tone: 'ok', help: 'You are going.' },
     // The owner's alerts (kind `alert`).
     open: { id: 'open', label: 'Open', tone: 'warn', help: 'An alert still to be dealt with.' },
     snoozed: {

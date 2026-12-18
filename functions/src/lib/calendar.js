@@ -6,7 +6,8 @@
  * One read unions everything in ContentForge that has a date: content
  * schedules and publishes, newsletter sends, social posts, speaking events and
  * their CFP deadlines, certification expirations and renewals, Ambassador
- * deadlines, Listen & Learn releases and the owner's own calendar alerts. Each source is ONE collector
+ * deadlines, Listen & Learn releases, the owner's own calendar alerts and,
+ * for the owner alone, the events they mean to attend (#2228). Each source is ONE collector
  * (./calendar/collectors.js) — a small function over the store that answers
  * calendar items — so adding a source is adding a collector to COLLECTORS and
  * nothing else. The item shape and the date arithmetic are
@@ -23,6 +24,8 @@
  * date (a `YYYY-MM-DD` with no time) is `allDay: true` with `start` at UTC
  * midnight of that day, which the page shows on that day in every time zone.
  */
+import { EVENTS_ROLE } from './attend-events/lists.js';
+import { satisfiesRole } from './auth/roles.js';
 import { COLLECTORS } from './calendar/collectors.js';
 import { errorCode } from './http/error-response.js';
 
@@ -49,7 +52,51 @@ export const CALENDAR_KINDS = Object.freeze([
   'audio',
   'alert',
   'renewal',
+  'attend',
+  'attend-deadline',
 ]);
+
+/**
+ * Item kinds that one collector emits beside its own (#2228): the `attend`
+ * collector also emits `attend-deadline`. Asking for such a kind alone runs
+ * its collector and keeps only the items of that kind.
+ */
+export const KIND_COLLECTOR = Object.freeze({ 'attend-deadline': 'attend' });
+
+/**
+ * The collectors a `kinds` filter runs, each with the item kinds it keeps
+ * (null keeps all of them: the collector's own kind was asked for).
+ */
+function collectorsWanted(collectors, kinds) {
+  return Object.entries(collectors).flatMap(([kind, collect]) => {
+    if (!kinds || kinds.includes(kind)) return [[kind, collect, null]];
+    const extra = kinds.filter((asked) => KIND_COLLECTOR[asked] === kind);
+    return extra.length ? [[kind, collect, extra]] : [];
+  });
+}
+
+/**
+ * Sources only some callers may see, with the lowest role that sees them.
+ * The owner's events to attend (#2228) are the owner's own: an editor
+ * reading the Calendar, or an agent key, gets the other sources without them.
+ */
+export const OWNER_ONLY_SOURCES = Object.freeze({ attend: EVENTS_ROLE });
+
+/**
+ * The collectors a caller may run. An owner-only source needs a person (never
+ * an agent key, whatever role its row acts as) whose role reaches its bar.
+ *
+ * @param {{ role?: string|null, user?: { agent?: string }|null }} auth the role guard's answer
+ */
+export function collectorsFor({ role = null, user = null } = {}, collectors = COLLECTORS) {
+  const isPerson = !user?.agent;
+  return Object.fromEntries(
+    Object.entries(collectors).filter(([kind]) => {
+      const needs = OWNER_ONLY_SOURCES[kind];
+      return !needs || (isPerson && typeof role === 'string' && satisfiesRole(role, needs));
+    })
+  );
+}
 
 /** The longest window one read may ask for: a quarter, with room for the grid's padding. */
 export const MAX_WINDOW_DAYS = 100;
@@ -76,16 +123,16 @@ export async function collectCalendar({
   kinds = null,
   log,
 }) {
-  const wanted = Object.entries(collectors).filter(([kind]) => !kinds || kinds.includes(kind));
+  const wanted = collectorsWanted(collectors, kinds);
   const settled = await Promise.allSettled(
     wanted.map(([, collect]) => collect({ store, from, to }))
   );
   const items = [];
   const warnings = [];
   settled.forEach((result, index) => {
-    const [kind] = wanted[index];
+    const [kind, , keep] = wanted[index];
     if (result.status === 'fulfilled') {
-      items.push(...result.value);
+      items.push(...(keep ? result.value.filter((item) => keep.includes(item.kind)) : result.value));
     } else {
       // The collector's code, never its sentence: warnings are in the answer (#945).
       warnings.push(`${kind}: could not be read (${errorCode(result.reason)})`);
@@ -151,7 +198,7 @@ export function createCalendarHandlers({ guard, store, collectors = COLLECTORS }
           store,
           from,
           to,
-          collectors,
+          collectors: collectorsFor(auth, collectors),
           kinds,
           log: context,
         });

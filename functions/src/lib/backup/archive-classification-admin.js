@@ -58,6 +58,8 @@ export const ADMIN_CONFIG_KEEP = Object.freeze({
   prefixes: Object.freeze([
     // The owner's status, costs and notes on one community event (community-days/notes.js).
     'community_days_event_',
+    // One event the owner means to attend, with its trip, costs and who pays (attend-events/store.js).
+    'attend_event_',
   ]),
 });
 

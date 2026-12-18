@@ -298,6 +298,12 @@ Four habits follow from "a colour means a state":
   two things are coloured, each with
   a mark of its own: a failed item is `bad`, with a dashed edge and a
   crossed circle, and two items in the same slot each get a `warn` triangle.
+- **An event's own colour is the one colour a person picks.** The owner gives
+  an event on the Events page a colour so its entries on the Calendar (the
+  event, its trip and its reminders) can be told apart at a glance (#2228).
+  It is drawn only as a dot or a coloured edge beside the event's name, which
+  is always printed too, so the colour is never the only sign and never a
+  state. The classes are kept in one file, listed in `admin-colour.test.js`.
 - **A stored setting is a kind, even when it sounds like a state.** On
   Speaking, "Visible" means the talk's "Show on site" box is ticked. It does
   not mean the talk is on the public page, which shows the last published

@@ -73,6 +73,8 @@ describe('the navigation registry', () => {
       'Speaking',
       // #2161: the talks themselves, beside the events.
       'Session Catalog',
+      // #2228: events the owner means to attend, beside the talks.
+      'Events',
       'Certifications',
       'Ambassador',
       'Doc Vault',
@@ -592,16 +594,17 @@ describe('the admin rail', () => {
       ).toBeInTheDocument();
     });
 
-    it('shows an editor everything but Publish, the Doc Vault and the Session Catalog', () => {
+    it('shows an editor everything but Publish, the Doc Vault, the Session Catalog and Events', () => {
       renderAdmin('/admin', 'editor');
       const hrefs = everyRailHref();
       expect(hrefs).not.toContain('/admin/publish');
       expect(hrefs).not.toContain('/admin/doc-vault');
       expect(hrefs).not.toContain('/admin/session-catalog');
+      expect(hrefs).not.toContain('/admin/events');
       expect(hrefs).toContain('/admin/integrations');
       expect(hrefs).toContain('/admin/review-queue');
       expect(hrefs).toHaveLength(
-        NAV_GROUPS.flatMap((g) => g.items).filter((i) => !i.requiresBrain).length - 3
+        NAV_GROUPS.flatMap((g) => g.items).filter((i) => !i.requiresBrain).length - 4
       );
     });
 

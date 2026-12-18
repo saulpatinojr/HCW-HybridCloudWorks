@@ -54,10 +54,13 @@ const FEATURES_NOT_ADMIN = {};
 
 /**
  * Admin files that still need a palette colour class, each with its reason
- * (a file path relative to `src`, then one sentence). Empty today. Adding a
- * line here is a decision to record, not a way past the test.
+ * (a file path relative to `src`, then one sentence). Adding a line here is
+ * a decision to record, not a way past the test.
  */
-const ALLOWED = {};
+const ALLOWED = {
+  'pages/admin/events/eventsModel.js':
+    "The colour the owner picks for an event so its Calendar entries can be told apart (owner request 2026-12-17, #2228): drawn only as a dot or an edge beside the event's name, which is always printed, never as a state.",
+};
 
 /**
  * Admin files that write a colour as a value on purpose, each with its
