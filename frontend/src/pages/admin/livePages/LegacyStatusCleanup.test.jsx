@@ -56,6 +56,13 @@ describe('the wording', () => {
     expect(failureText({ status: 500, message: 'It failed.' }, { applying: true })).toMatch(
       /^It failed\. Some pieces may already be changed\./
     );
+    // A refusal for sign-in or role comes before any write, so it is shown as it is.
+    expect(failureText({ status: 403, message: 'Needs publisher.' }, { applying: true })).toBe(
+      'Needs publisher.'
+    );
+    expect(failureText({ status: 401, message: 'Sign in again.' }, { applying: true })).toBe(
+      'Sign in again.'
+    );
     expect(failureText(undefined)).toBe('The request failed.');
   });
 

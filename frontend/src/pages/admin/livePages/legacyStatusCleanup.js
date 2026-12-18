@@ -9,14 +9,20 @@ export const NOT_LIVE_YET = 'This needs a server update that is not live yet. No
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
-/** What to say when a request failed. An apply may have changed some pieces before it stopped, so it says so. */
+/** Refused for sign-in or role: the server answers these before it reads or writes anything. */
+const REFUSED_BEFORE_ANY_WRITE = new Set([401, 403]);
+
+/**
+ * What to say when a request failed. An apply may have changed some pieces
+ * before it stopped, so it says so, unless the server refused the request
+ * outright, in which case its own sentence is shown as it is.
+ */
 export function failureText(error, { applying = false } = {}) {
-  // Only a check can promise that nothing was changed; an apply always gets the cautious sentence.
+  // Only a check can promise that nothing was changed; an apply gets the cautious sentence.
   if (error?.status === 404 && !applying) return NOT_LIVE_YET;
   const reason = error?.message || 'The request failed.';
-  return applying
-    ? `${reason} Some pieces may already be changed. Run the check again to see what is left.`
-    : reason;
+  if (!applying || REFUSED_BEFORE_ANY_WRITE.has(error?.status)) return reason;
+  return `${reason} Some pieces may already be changed. Run the check again to see what is left.`;
 }
 
 /** The line above the list after a dry run. */
