@@ -129,8 +129,10 @@ export const API_SCOPE = import.meta.env.VITE_ENTRA_API_SCOPE || '';
  * in the tab only (`cacheLocation` above), so every new tab signs in again;
  * with `prompt: 'select_account'` that also meant picking the account each
  * time. Without it, Microsoft signs the person in with the session it already
- * has and shows nothing; it still asks when it has no session, or more than
- * one. The tokens stay in the tab as before.
+ * has and shows nothing, and asks for a sign-in when it has none. With more
+ * than one session what it does is Microsoft's to decide (it may pick one or
+ * ask); `chooseAccountRequest` below is the one that always shows the
+ * chooser. The tokens stay in the tab as before.
  */
 export const loginRequest = {
   scopes: ['openid', 'profile', 'email', ...(API_SCOPE ? [API_SCOPE] : [])],
