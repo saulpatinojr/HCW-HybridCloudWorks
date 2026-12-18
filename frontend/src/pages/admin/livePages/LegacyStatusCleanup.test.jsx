@@ -7,6 +7,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import LegacyStatusCleanup from './LegacyStatusCleanup';
+import { AdminRoleProvider } from '@/hooks/useAdminRole';
 import {
   NOT_LIVE_YET,
   alreadyCleanText,
@@ -187,6 +188,28 @@ describe('LegacyStatusCleanup', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'This action needs the publisher role.'
     );
+  });
+
+  it('is switched off below the publisher role, and sends nothing when pressed', () => {
+    render(
+      <AdminRoleProvider value="editor">
+        <LegacyStatusCleanup />
+      </AdminRoleProvider>
+    );
+    openDialog();
+    expect(postJSON).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('works for a publisher', async () => {
+    postJSON.mockResolvedValueOnce(dryRun());
+    render(
+      <AdminRoleProvider value="publisher">
+        <LegacyStatusCleanup />
+      </AdminRoleProvider>
+    );
+    openDialog();
+    expect(await screen.findByRole('button', { name: 'Remove the labels' })).toBeInTheDocument();
   });
 
   it('closes when nothing is in flight, and a reopen checks afresh', async () => {

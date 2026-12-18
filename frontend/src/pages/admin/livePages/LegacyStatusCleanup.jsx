@@ -24,6 +24,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import RoleGate from '@/components/admin/RoleGate';
 import InfoCard from '@/components/admin/shared/InfoCard';
 import { toneClasses } from '@/lib/status';
 import { alreadyCleanText, appliedText, cleanupRows, foundText } from './legacyStatusCleanup';
@@ -104,9 +105,12 @@ export default function LegacyStatusCleanup() {
 
   return (
     <div className="mt-3 flex items-center gap-2">
-      <Button type="button" variant="outline" size="sm" onClick={openDialog}>
-        Clean old status labels
-      </Button>
+      {/* Off, with the reason on show, below the publisher role: the server would refuse it. */}
+      <RoleGate minRole="publisher" reason="Cleaning old status labels needs the publisher role.">
+        <Button type="button" variant="outline" size="sm" onClick={openDialog}>
+          Clean old status labels
+        </Button>
+      </RoleGate>
       <InfoCard label="About old status labels">
         Some pieces that went live long ago still carry an old “Draft” label in a field the site no
         longer goes by. This lists them first, changes nothing until you confirm, then removes only
