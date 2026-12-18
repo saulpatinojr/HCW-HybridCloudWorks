@@ -126,7 +126,8 @@ export function statusOptions(kinds = KINDS) {
   const extra = Object.entries(KIND_STATUSES).flatMap(([kind, statuses]) =>
     kinds.includes(kind) ? statuses : []
   );
-  return [...STATUSES, ...extra];
+  // A status both lists hold (`accepted`) is offered once.
+  return [...new Set([...STATUSES, ...extra])];
 }
 
 /** How every kind's chip is drawn: grey, whatever the kind. */

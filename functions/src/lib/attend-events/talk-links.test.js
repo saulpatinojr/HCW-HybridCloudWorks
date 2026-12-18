@@ -327,6 +327,21 @@ describe('a talk made from an event', () => {
     expect(store.docs.has(`${TALKS_CONTAINER}/${talkId}`)).toBe(false);
   });
 
+  it('leaves the talk it made when an overlapping press has listed it on the event meanwhile', async () => {
+    const made = bodyOf(await handlers.create(request({ body: { fields: BASE } }), context())).event;
+    const talkId = talkIdForEvent(made.id);
+    // The other press links the talk, then this press's own save of the event fails.
+    store.replaceDocIfMatch.mockImplementationOnce(async (c, doc) => {
+      const cur = store.docs.get(`${c}/${doc.id}`);
+      store.docs.set(`${c}/${doc.id}`, { ...cur, talks: [{ id: talkId, sessionIds: [], needsDetails: true }], _etag: '"etag-other"' });
+      throw Object.assign(new Error('code 503'), { code: 503 });
+    });
+    const res = await handlers.makeTalk(request({ params: { id: made.id } }), context());
+    expect(res.status).toBeGreaterThanOrEqual(500);
+    expect(store.deleteDocIfMatch).not.toHaveBeenCalled();
+    expect(store.docs.has(`${TALKS_CONTAINER}/${talkId}`)).toBe(true);
+  });
+
   it('leaves a talk that was already there when listing it on the event fails', async () => {
     const made = bodyOf(await handlers.create(request({ body: { fields: BASE } }), context())).event;
     const talkId = talkIdForEvent(made.id);

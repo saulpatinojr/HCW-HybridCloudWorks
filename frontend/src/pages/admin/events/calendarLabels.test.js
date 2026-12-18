@@ -92,3 +92,11 @@ describe('an event colour on the Calendar', () => {
     expect(colorEdge(item('purple'))).toContain('border-l-violet-500');
   });
 });
+
+describe('the status filter with events shown', () => {
+  it('offers each status once, even one both lists hold', () => {
+    const options = statusOptions(['speaking', 'attend']);
+    expect(new Set(options).size).toBe(options.length);
+    expect(options.filter((status) => status === 'accepted')).toHaveLength(1);
+  });
+});

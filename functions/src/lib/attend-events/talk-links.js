@@ -83,6 +83,20 @@ async function readTalk(store, talkId) {
   }
 }
 
+/**
+ * Whether the event lists the talk now. A press that overlapped this one may
+ * have linked the talk this press made; then the talk stays. A read that
+ * fails answers yes, so nothing is taken away when that cannot be told.
+ */
+async function eventListsTalk(store, eventId, talkId) {
+  try {
+    const doc = await readEventDoc(store, eventId);
+    return Boolean(doc) && listsTalk(storedEventFields(doc), talkId);
+  } catch {
+    return true;
+  }
+}
+
 /** Best effort: the original failure is the answer, so a failed clean-up is not thrown. */
 async function removeMadeTalk(store, talkId, made) {
   if (!made?._etag) return;
@@ -260,7 +274,7 @@ export async function talkFromEvent(ctx, eventId, user) {
     // The talk this press made is taken away again, so a failed hand-off
     // leaves no hidden talk that no event lists. Only that talk, and only as
     // it was made: if anything changed it since, it stays.
-    if (created) await removeMadeTalk(ctx.store, talkId, made);
+    if (created && !(await eventListsTalk(ctx.store, eventId, talkId))) await removeMadeTalk(ctx.store, talkId, made);
     throw error;
   }
   return { doc, talkId, created };
