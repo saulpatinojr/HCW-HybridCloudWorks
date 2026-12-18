@@ -75,6 +75,31 @@ else
 fi
 if [ "$(id -u)" = 65534 ]; then ok "running as uid 65534"; else bad "running as uid $(id -u), expected 65534"; fi
 
+# Three HIGH findings in the Debian 13 base that Debian will not fix there
+# (marked no-dsa), so the weekly scan, which reports only findings with a
+# fix (--ignore-unfixed), never shows them. Each is reachable only through
+# something this image must not carry, so the image is held to not carrying
+# it. Both targets, because `full` adds Debian packages on top of `runner`.
+# - CVE-2026-119586 (libsqlite3-0): the flaw is in the sqlite3 command-line
+#   program (its .recover command), not in the library.
+# - CVE-2026-91094 (dpkg): the flaw is in dpkg-source, from dpkg-dev.
+# - CVE-2026-146838 (glibc): needs a yi_US, CP1255 or CP1258 locale.
+# cp125x_locale_reachable exits 0 when such a locale is installed or set,
+# and also when `locale -a` cannot run, so a broken check never passes.
+# The here-string, not a pipe into grep -q: under pipefail an early exit
+# from grep could fail the pipe on a match.
+step "unfixed base findings stay out of reach"
+cp125x_locale_reachable() { local l; l="$(locale -a 2> /dev/null)" || return 0; grep -qiE 'yi_us|cp125[58]' <<<"$l" && return 0; case "${LANG:-}${LC_ALL:-}${LC_CTYPE:-}" in *[Yy][Ii]_[Uu][Ss]*|*[Cc][Pp]125[58]*) return 0 ;; esac; return 1; }
+if command -v sqlite3 > /dev/null 2>&1; then bad "the sqlite3 program is in the image, so CVE-2026-119586 (libsqlite3-0) can be reached"; else ok "no sqlite3 program (CVE-2026-119586)"; fi
+if command -v dpkg-source > /dev/null 2>&1; then bad "dpkg-source is in the image, so CVE-2026-91094 (dpkg) can be reached"; else ok "no dpkg-source (CVE-2026-91094)"; fi
+# The packages too, by name, so a program installed outside PATH is not missed.
+# dpkg-query exits non-zero for a package that is not installed, so first prove
+# it can read the package database at all (dpkg is always installed); if it
+# cannot, that is a failure, never an empty answer.
+if [ "$(dpkg-query -W -f='${db:Status-Status}' dpkg 2> /dev/null || true)" != installed ]; then bad "dpkg-query cannot read the package database, so the package check below proves nothing"; fi
+for pkg in sqlite3 dpkg-dev locales-all; do if [ "$(dpkg-query -W -f='${db:Status-Status}' "$pkg" 2> /dev/null || true)" = installed ]; then bad "the $pkg package is installed; see the three findings above"; else ok "no $pkg package"; fi; done
+if cp125x_locale_reachable; then bad "a yi_US, CP1255 or CP1258 locale is installed or set, or locale -a cannot run, so CVE-2026-146838 (glibc) may be reachable"; else ok "no yi_US, CP1255 or CP1258 locale (CVE-2026-146838)"; fi
+
 step "runner tools"
 expect_version python3     "Python ${BASE_PYTHON_VERSION}"   python3 --version
 expect_version terraform   "Terraform v${TERRAFORM_VERSION}" terraform version
