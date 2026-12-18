@@ -35,16 +35,24 @@ const WORKING_TEXT = {
   applying: 'Removing the labels… This box stays open until it has finished.',
 };
 
-/** One piece: its title, its type, and the old label (or what happened to it). */
+/**
+ * One piece: its title, its type, and the old label (or what happened to it).
+ *
+ * The title wraps onto more lines and is never cut: the owner reads the
+ * titles to decide. `min-w-0` lets the title take the width that is left and
+ * no more; without it the longest title set the width of the whole list, and
+ * the list ran out of the box. The label keeps its own column on the right,
+ * level with the title's first line.
+ */
 function CleanupRow({ row }) {
   return (
-    <li className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
-      <span className="min-w-0 flex-1 truncate" title={row.title}>
+    <li className="flex items-start justify-between gap-3 py-1.5 text-sm">
+      <span className="min-w-0 flex-1 break-words" data-testid="cleanup-row-title">
         {row.title}
         {row.type && <span className="ml-2 text-xs text-muted-foreground">{row.type}</span>}
       </span>
       <span
-        className="max-w-[45%] shrink-0 truncate text-xs text-muted-foreground"
+        className="max-w-[40%] shrink-0 truncate pt-0.5 text-right text-xs text-muted-foreground"
         title={row.legacyStatus}
       >
         {row.outcome ? `${row.legacyStatus}: ${row.outcome}` : row.legacyStatus}
@@ -64,7 +72,7 @@ function statusLine({ phase, answer, working }) {
 function CleanupAnswer({ phase, answer }) {
   const rows = cleanupRows(answer);
   return (
-    <div className="space-y-2 text-sm">
+    <div className="min-w-0 space-y-2 text-sm">
       {phase === 'checked' && (
         <p className="mb-0 text-xs text-muted-foreground">{alreadyCleanText(answer)}</p>
       )}
@@ -76,7 +84,7 @@ function CleanupAnswer({ phase, answer }) {
       {rows.length > 0 && (
         <ul
           aria-label="Pieces with an old status label"
-          className="m-0 max-h-64 list-none divide-y divide-border overflow-y-auto rounded-md border px-3"
+          className="m-0 max-h-64 min-w-0 list-none divide-y divide-border overflow-y-auto rounded-md border px-3"
         >
           {rows.map((row) => (
             <CleanupRow key={row.key} row={row} />
@@ -117,7 +125,8 @@ export default function LegacyStatusCleanup() {
         that label. It needs the publisher role.
       </InfoCard>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent>
+        {/* Wider than the usual box on a desktop, so most titles fit on one line. */}
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Clean old status labels</DialogTitle>
             <DialogDescription>

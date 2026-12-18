@@ -103,6 +103,21 @@ describe('LegacyStatusCleanup', () => {
     expect(postJSON).toHaveBeenCalledTimes(1);
   });
 
+  it('lets a long title wrap inside the box, and never lets the list set the box’s width', async () => {
+    // Fails if: a title goes back to one cut line, or the list or its block
+    // loses the rule that keeps it to the box's width (the owner's report of
+    // 2026-12-18; e2e/legacy-status-cleanup.spec.js measures it in a browser).
+    postJSON.mockResolvedValueOnce(dryRun());
+    render(<LegacyStatusCleanup />);
+    openDialog();
+    const list = await screen.findByRole('list', { name: 'Pieces with an old status label' });
+    expect(list).toHaveClass('min-w-0');
+    expect(list.parentElement).toHaveClass('min-w-0');
+    const [title] = within(list).getAllByTestId('cleanup-row-title');
+    expect(title).toHaveClass('min-w-0', 'break-words');
+    expect(title).not.toHaveClass('truncate');
+  });
+
   it('applies on the second press, once, and shows what was changed', async () => {
     let finish;
     postJSON.mockResolvedValueOnce(dryRun()).mockImplementationOnce(
