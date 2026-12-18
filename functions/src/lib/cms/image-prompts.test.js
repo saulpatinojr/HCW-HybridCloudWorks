@@ -230,6 +230,28 @@ describe('savePageAssignment', () => {
     expect(ADMIN_PROMPT_PAGE_ALLOWLIST.has('/aws/news')).toBe(true);
   });
 
+  it('lists no address that is only a redirect, and keeps the address each one forwards to', async () => {
+    // The three older page names, each now only a permanent redirect to
+    // another address (declared in frontend/staticwebapp.config.json):
+    // audio-architecture to audio, rss to news, coder-corner to code.
+    for (const page of ADMIN_PROMPT_PAGE_ALLOWLIST) {
+      expect(page, page).not.toMatch(/\/(audio-architecture|rss|coder-corner)$/);
+    }
+    // The podcast page of each provider that had the older address listed is still assignable.
+    for (const provider of ['aws', 'azure', 'gcp', 'vmware']) {
+      expect(ADMIN_PROMPT_PAGE_ALLOWLIST.has(`/${provider}/audio`), provider).toBe(true);
+    }
+
+    const store = makeStore();
+    const h = createImagePromptHandlers({ guard: allowGuard, store, ...fixed });
+    const res = await h.manageConfig(
+      rpc({ action: 'savePageAssignment', pagePath: '/aws/audio-architecture', setName: 'hero' }),
+      context
+    );
+    expect(res.status).toBe(400);
+    expect(store.upsertDoc).not.toHaveBeenCalled();
+  });
+
   it('merge-saves the assignment at the flattened page id', async () => {
     const store = makeStore();
     const h = createImagePromptHandlers({ guard: allowGuard, store, ...fixed });

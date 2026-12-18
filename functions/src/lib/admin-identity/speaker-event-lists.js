@@ -4,20 +4,31 @@
  * address fields. Split out of speaker-event-rules.js; no line of either
  * rule changed.
  */
+import { sessionStatus } from './speaker-event-statuses.js';
 
 export const isHttpUrl = (value) => typeof value === 'string' && /^https?:\/\/\S+$/i.test(value.trim());
 const text = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 
+/**
+ * A talk's sessions as stored: title, abstract, the two links and, when the
+ * session has one of its own, a `status` from the talk's list (accepted,
+ * declined, delivered and so on). A session with no status, or with a value
+ * that is not on the list, is stored without the field (sessionStatus).
+ */
 export function cleanSessions(value) {
   if (!Array.isArray(value)) return [];
   return value
     .filter((s) => s && typeof s === 'object')
-    .map((s) => ({
-      title: text(s.title, 300),
-      abstract: text(s.abstract, 8000),
-      slidesUrl: isHttpUrl(s.slidesUrl) ? s.slidesUrl.trim() : null,
-      videoUrl: isHttpUrl(s.videoUrl) ? s.videoUrl.trim() : null,
-    }))
+    .map((s) => {
+      const status = sessionStatus(s.status);
+      return {
+        title: text(s.title, 300),
+        abstract: text(s.abstract, 8000),
+        slidesUrl: isHttpUrl(s.slidesUrl) ? s.slidesUrl.trim() : null,
+        videoUrl: isHttpUrl(s.videoUrl) ? s.videoUrl.trim() : null,
+        ...(status ? { status } : {}),
+      };
+    })
     .filter((s) => s.title)
     .slice(0, 50);
 }

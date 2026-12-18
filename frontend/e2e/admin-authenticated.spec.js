@@ -68,7 +68,8 @@ test.describe('signing in', () => {
     ).toBe(true);
     const [authorize] = identity.authorizeRequests;
     expect(new URL(authorize.redirect_uri).pathname).toBe('/auth/callback');
-    expect(authorize.prompt).toBe('select_account');
+    // No account chooser: Microsoft signs in with the session it already has.
+    expect(authorize.prompt).toBeUndefined();
     expect(authorize.scope.split(' ')).toContain('api://e2e-hcw-api/access_as_admin');
 
     // The token the identity host issued is the one the API was shown.
@@ -141,11 +142,11 @@ test.describe('signing in', () => {
     await expect(page.getByRole('button', { name: 'Sign in again' })).toBeVisible();
     expect(new URL(page.url()).pathname).toBe('/admin/review-queue');
 
-    // One sign-in, then exactly one re-authentication: no account picker on
-    // the second, because it renews the session it has rather than starting
-    // a new one.
+    // One sign-in, then exactly one re-authentication, and no account
+    // chooser on either: the first uses the session Microsoft already has,
+    // the second renews the one the site has.
     expect(identity.authorizeRequests).toHaveLength(2);
-    expect(identity.authorizeRequests[0].prompt).toBe('select_account');
+    expect(identity.authorizeRequests[0].prompt).toBeUndefined();
     expect(identity.authorizeRequests[1].prompt).toBeUndefined();
     expect(identity.authorizeRequests[1].scope.split(' ')).toContain(
       'api://e2e-hcw-api/access_as_admin'

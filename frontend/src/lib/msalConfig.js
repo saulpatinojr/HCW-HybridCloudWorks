@@ -122,17 +122,31 @@ export const msalConfig = {
 /** The scope the backend audience-checks. Empty until the env var is set. */
 export const API_SCOPE = import.meta.env.VITE_ENTRA_API_SCOPE || '';
 
-/** Interactive sign-in request: identity claims + the API scope. */
+/**
+ * Interactive sign-in request: identity claims + the API scope.
+ *
+ * No `prompt`, since the owner's decision of 2026-12-18. The sign-in is kept
+ * in the tab only (`cacheLocation` above), so every new tab signs in again;
+ * with `prompt: 'select_account'` that also meant picking the account each
+ * time. Without it, Microsoft signs the person in with the session it already
+ * has and shows nothing, and asks for a sign-in when it has none. With more
+ * than one session what it does is Microsoft's to decide (it may pick one or
+ * ask); `chooseAccountRequest` below is the one that always shows the
+ * chooser. The tokens stay in the tab as before.
+ */
 export const loginRequest = {
   scopes: ['openid', 'profile', 'email', ...(API_SCOPE ? [API_SCOPE] : [])],
-  // Sign-out is local (entraAuth.js signOutUser calls clearCache), matching what
-  // Firebase's signOut did: this application's session ends, the identity
-  // provider's does not. Without this the next sign-in would silently reuse the
-  // surviving Entra session and there would be no way to change account from the
-  // portal at all. Firebase's Google popup showed the chooser by default, so
-  // this is the behaviour being migrated from, not a new prompt.
-  prompt: 'select_account',
 };
+
+/**
+ * The same request with the account chooser, for "Use another account".
+ *
+ * Sign-out is local (entraAuth.js signOutUser calls clearCache): this
+ * application's session ends, the identity provider's does not. So a plain
+ * sign-in afterwards reuses the surviving Entra session, and this request is
+ * the way to change account from the portal.
+ */
+export const chooseAccountRequest = { ...loginRequest, prompt: 'select_account' };
 
 /** Silent token request for backend calls — the API scope only. */
 export const apiTokenRequest = {

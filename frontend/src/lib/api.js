@@ -34,6 +34,8 @@ const FUNCTION_TIMEOUT_MS = {
   'cms/brain/ask': 95000,
   generateReviewerDigestManual: 30000,
   deleteRejectedContent: 90000,
+  // One apply removes a label from up to 200 pieces, one write and one audit row each.
+  cleanLegacyStatusLabels: 90000,
   generateArticleDraft: 90000,
   createContentFromRecording: 90000,
   generatePreviewImages: 30000,

@@ -280,6 +280,22 @@ describe('initializeAuth — a failure must not be memoised', () => {
 });
 
 describe('signIn — redirect is the only flow that cannot lose its handshake', () => {
+  it('asks for no account chooser unless told to (owner decision 2026-12-18)', async () => {
+    // Fails if: the chooser comes back on every sign-in, or "Use another
+    // account" stops asking for it and there is no way to change account.
+    const { signIn } = await freshModule();
+
+    await signIn();
+    expect(mocks.loginRedirect.mock.calls[0][0].prompt).toBeUndefined();
+    expect(mocks.loginRedirect.mock.calls[0][0].scopes).toContain('openid');
+
+    await signIn({ chooseAccount: true });
+    expect(mocks.loginRedirect.mock.calls[1][0].prompt).toBe('select_account');
+    expect(mocks.loginRedirect.mock.calls[1][0].scopes).toEqual(
+      mocks.loginRedirect.mock.calls[0][0].scopes
+    );
+  });
+
   it('goes straight to redirect on a touch device', async () => {
     // loginPopup on mobile opens a new TAB, and a new tab does not share the
     // request state the response is matched against. The response then lands

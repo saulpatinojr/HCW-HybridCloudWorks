@@ -32,7 +32,7 @@ import {
   InteractionRequiredAuthError,
   EventType,
 } from '@azure/msal-browser';
-import { msalConfig, loginRequest, apiTokenRequest } from '@/lib/msalConfig';
+import { msalConfig, loginRequest, chooseAccountRequest, apiTokenRequest } from '@/lib/msalConfig';
 
 let instance = null;
 let initPromise = null;
@@ -297,9 +297,11 @@ export function onAuthStateChanged(callback) {
  * The `describe('no interactive flow anywhere uses a popup')` block in that
  * file is now structurally guaranteed rather than asserted.
  */
-export async function signIn() {
+export async function signIn({ chooseAccount = false } = {}) {
   await initializeAuth();
-  await getMsalInstance().loginRedirect(loginRequest);
+  // `chooseAccount` shows Microsoft's account chooser; without it Microsoft
+  // signs in with the session it already has (msalConfig.js says why).
+  await getMsalInstance().loginRedirect(chooseAccount ? chooseAccountRequest : loginRequest);
   return null; // the page navigates away
 }
 
@@ -326,8 +328,9 @@ export async function signIn() {
  * strictly more than Firebase ever did, and more than a "Sign out" button on
  * one admin portal should do.
  *
- * Switching accounts still works because `loginRequest` asks for
- * `prompt: 'select_account'`; see msalConfig.js.
+ * Switching accounts still works through "Use another account" on the
+ * sign-in card, which signs in with `chooseAccountRequest`
+ * (`prompt: 'select_account'`); see msalConfig.js.
  */
 export async function signOutUser() {
   await initializeAuth();

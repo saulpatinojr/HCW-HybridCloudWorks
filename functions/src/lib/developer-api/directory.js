@@ -17,6 +17,7 @@
  * their published events. Phase 2's organizer-owned events and accepted
  * speakers can extend this list; they are not public today.
  */
+import { isPublicSession, isPublicTalk } from '../admin-identity/speaker-event-statuses.js';
 import { DeveloperApiInputError } from './keys.js';
 
 export const DEFAULT_EVENT_LIMIT = 50;
@@ -72,10 +73,18 @@ const httpUrl = (value) => {
   return s && /^https?:\/\//i.test(s) ? s : null;
 };
 
+/** A snapshot row that is a talk shown on the site: ticked for display, with a name. */
+const isShownRow = (item) => Boolean(item) && typeof item === 'object' && item.display === true;
+
+/** A row the directory lists: shown, named, and not held back by its own status. */
+const isListedRow = (item) => isShownRow(item) && Boolean(str(item.name)) && isPublicTalk(item);
+
 /** The published rows of a snapshot: shown on the site, with a name. Tombstones are skipped. */
 function publishedRows(snapshot) {
   const items = Array.isArray(snapshot?.items) ? snapshot.items : [];
-  return items.filter((item) => item && typeof item === 'object' && item.display === true && str(item.name));
+  // isPublicTalk: the sanitizer already keeps a talk marked idea, proposed or
+  // declined out of the snapshot; a row that somehow carried one is not listed.
+  return items.filter(isListedRow);
 }
 
 /** One published event, narrowed to what an organizer's code needs. */
@@ -83,6 +92,10 @@ export function presentEvent(item) {
   const sessions = Array.isArray(item.sessions)
     ? item.sessions
         .filter((s) => s && str(s.title))
+        // The snapshot's sanitizer already leaves out a session marked idea,
+        // proposed or declined; this holds the same rule here, so a snapshot
+        // that somehow carried one would still not be listed.
+        .filter(isPublicSession)
         .map((s) => ({ title: str(s.title), slidesUrl: httpUrl(s.slidesUrl), videoUrl: httpUrl(s.videoUrl) }))
     : [];
   return {

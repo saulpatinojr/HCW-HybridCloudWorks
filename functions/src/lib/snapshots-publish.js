@@ -17,51 +17,13 @@ const json = (status, body) => ({
 });
 
 import { errorResponse } from './http/error-response.js';
+import { heldBackByStatus, sanitizeSpeakerEvent } from './snapshots-speaker-event.js';
+import { compactObject, getFirst, sanitizeImageValue, serializeValue } from './snapshots-values.js';
+
+// The talk sanitizer and the value helper are part of this file's surface for its callers and tests.
+export { heldBackByStatus, sanitizeSpeakerEvent, serializeValue };
 import { legacyBadgePath } from './legacy-badge-url.js';
 import { repointLegacyBadges } from './snapshot-badges.js';
-
-export function serializeValue(value) {
-  // null, undefined and every non-object value pass through as they are.
-  if (value === null || value === undefined || typeof value !== 'object') return value;
-  if (typeof value.toDate === 'function') {
-    return value.toDate().toISOString();
-  }
-  if (typeof value.latitude === 'number' && typeof value.longitude === 'number') {
-    return { latitude: value.latitude, longitude: value.longitude };
-  }
-  if (Array.isArray(value)) return value.map(serializeValue);
-  const out = {};
-  for (const [k, v] of Object.entries(value)) out[k] = serializeValue(v);
-  return out;
-}
-
-function getFirst(data, keys) {
-  for (const key of keys) {
-    if (data[key] !== undefined && data[key] !== null) return data[key];
-  }
-  return undefined;
-}
-
-function compactObject(obj) {
-  return Object.fromEntries(
-    Object.entries(obj).filter(([, value]) => value !== undefined && value !== null)
-  );
-}
-
-function sanitizeImageValue(value) {
-  if (!value) return value;
-  if (typeof value === 'string') return value;
-  if (Array.isArray(value)) return value.map(sanitizeImageValue).filter(Boolean);
-  if (typeof value === 'object') {
-    return compactObject({
-      downloadURL: getFirst(value, ['downloadURL', 'downloadUrl']),
-      url: value.url,
-      src: value.src,
-      link: value.link,
-    });
-  }
-  return undefined;
-}
 
 /**
  * The plain badge URL the snapshot carries. The editor writes `imageUrl`
@@ -102,95 +64,6 @@ export function sanitizeCertification(doc) {
     featured: getFirst(doc, ['featured', 'Featured']) === true ? true : undefined,
     display: true,
   });
-}
-
-/**
- * The speaker-events equivalent, and the reason it now exists.
- *
- * `SANITIZERS` had a `certifications` entry and no `speakerevents` one, so raw
- * rows were written wholesale into `_snapshots/speakerevents` and served
- * anonymously by `GET public/snapshots/speakerevents` (T-201). Two
- * things leaked:
- *
- *  - **Every admin's email address.** `upsertSpeakerEvent` stamps `createdBy`
- *    and `updatedBy` with `actor(user)`, which resolves to the admin's email.
- *    Both names are in `INTERNAL_FIELDS`, but `stripInternalFields` operates on
- *    the snapshot wrapper and never descends into `items[]`, so it never
- *    reached them.
- *  - **Hidden events.** `display: false` was filtered only client-side, in
- *    `CustomSessionizeWidget.jsx:451`, which is not a filter at all for anyone
- *    reading the endpoint directly.
- *
- * The allowlist below is positive, not a denylist, and that is the point. It
- * is a second list, separate from the one the save route checks
- * (`SPEAKER_EVENT_FIELDS` in admin-identity/speaker-event-rules.js, the fields
- * an editor may store). A field added to that write list is stored and is
- * still not published, because publishing reads this list and no other; the
- * talk's `technologies` is one such field. Only the fields the widget
- * actually renders are listed — derived from `mergeWithFirestore` and the
- * manual-entry path in `CustomSessionizeWidget.jsx`.
- *
- * Adding a field here publishes it to anonymous callers. That should be a
- * deliberate act, which is why the list is enumerated rather than computed.
- */
-export function sanitizeSpeakerEvent(doc) {
-  const sessionizeId = getFirst(doc, ['sessionizeId', 'sessionize_id', 'eventId']);
-  const display = getFirst(doc, ['display', 'Display']);
-
-  // A Sessionize-backed row the editor has unticked publishes a TOMBSTONE —
-  // its join key and `display: false` and nothing else — so the public widget
-  // can hide the event Sessionize still lists (ADR 0033, Spotlight slice).
-  // Before this the widget rendered the Sessionize entry regardless, because
-  // the row it would have matched had been dropped from the snapshot.
-  if (display === false && sessionizeId !== undefined) {
-    return { id: doc.id, sessionizeId, display: false };
-  }
-
-  // Not `!== false`: a document with no `display` field is not published.
-  // Failing closed matters more than showing an event whose author forgot the
-  // flag, and it matches how sanitizeCertification treats the same field.
-  if (display !== true) return null;
-
-  return compactObject({
-    id: doc.id,
-    name: getFirst(doc, ['name', 'Name', 'title', 'Title']),
-    date: getFirst(doc, ['date', 'Date']),
-    location: getFirst(doc, ['location', 'Location']),
-    location_coords: serializeValue(getFirst(doc, ['location_coords', 'locationCoords'])),
-    description: getFirst(doc, ['description', 'Description']),
-    eventUrl: getFirst(doc, ['eventUrl', 'event_url', 'website', 'Website']),
-    presentationUrl: getFirst(doc, ['presentationUrl', 'presentation_url']),
-    image: sanitizeImageValue(getFirst(doc, ['image', 'Image'])),
-    eventImageUrl: sanitizeImageValue(getFirst(doc, ['eventImageUrl', 'event_image_url'])),
-    // The image-mirror trigger's copies (private blob, served through the
-    // media route). Written server-side only — upsertSpeakerEvent's allowlist
-    // refuses the key — so a mirrored image is always one the trigger made.
-    images: sanitizeImageValue(getFirst(doc, ['images', 'Images'])),
-    // The hub's status and sessions (ADR 0033 §4): a delivered session's
-    // slides and recording are what the public page links.
-    status: getFirst(doc, ['status']),
-    sessions: sanitizeSessions(getFirst(doc, ['sessions'])),
-    // The join key the widget matches Sessionize entries on. Not sensitive —
-    // Sessionize ids are public — and omitting it would break the merge.
-    sessionizeId,
-    display: true,
-  });
-}
-
-function sanitizeSessions(value) {
-  if (!Array.isArray(value)) return undefined;
-  const out = value
-    .filter((s) => s && typeof s === 'object')
-    .map((s) =>
-      compactObject({
-        title: s.title,
-        abstract: s.abstract,
-        slidesUrl: s.slidesUrl,
-        videoUrl: s.videoUrl,
-      })
-    )
-    .filter((s) => s.title);
-  return out.length ? out : undefined;
 }
 
 /**
@@ -289,6 +162,7 @@ async function publishCollections(deps, collectionNames) {
   const { store, now, blobExists, patch, reread, log } = deps;
   const generatedAt = now().toISOString();
   const results = {};
+  const heldBack = {};
   let legacyBadges;
 
   for (const collectionName of collectionNames) {
@@ -299,6 +173,10 @@ async function publishCollections(deps, collectionNames) {
       legacyBadges = { repointed: outcome.repointed, missing: outcome.missing };
     }
     const items = snapshotItems(collectionName, rows);
+    if (collectionName === 'speakerevents') {
+      const held = rows.filter(heldBackByStatus).length;
+      if (held > 0) heldBack[collectionName] = held;
+    }
     const meta = collectionName === 'speakerevents' ? await speakerMeta(store) : undefined;
     // `publishedAt` is the name the public pages compare against the
     // build-time JSON's stamp (ADR 0033, Spotlight slice: the newer of the
@@ -313,7 +191,12 @@ async function publishCollections(deps, collectionNames) {
     results[collectionName] = items.length;
   }
 
-  return { results, generatedAt, ...(legacyBadges ? { legacyBadges } : {}) };
+  return {
+    results,
+    generatedAt,
+    ...(legacyBadges ? { legacyBadges } : {}),
+    ...(Object.keys(heldBack).length ? { heldBackByStatus: heldBack } : {}),
+  };
 }
 
 /** The rows as the snapshot carries them: serialised, then through the collection's sanitizer if it has one. */
@@ -328,8 +211,15 @@ async function publishSnapshot({ guard }, publishSnapshots, request, context) {
   const auth = await guard.requireRole(request, 'editor');
   if (auth.error) return auth.error;
   try {
-    const { results, generatedAt, legacyBadges } = await publishSnapshots();
-    return json(200, { ...results, generatedAt, ...(legacyBadges ? { legacyBadges } : {}) });
+    const { results, generatedAt, legacyBadges, heldBackByStatus: held } = await publishSnapshots();
+    // `heldBackByStatus` is there only when a talk ticked for display was
+    // kept out of the public list by its status, so the owner is told.
+    return json(200, {
+      ...results,
+      generatedAt,
+      ...(legacyBadges ? { legacyBadges } : {}),
+      ...(held ? { heldBackByStatus: held } : {}),
+    });
   } catch (error) {
     return errorResponse(context, 'Failed to publish snapshots', error, 500, request);
   }
