@@ -220,6 +220,13 @@ describe('cleanLegacyStatusLabels', () => {
     expect(store.content.get('stale-1').Status).toBe('Draft');
     expect(store.content.get('stale-2').Status).toBe('Archived');
     expect(store.audit).toEqual([]);
+    // The put-back was guarded by the version the removal left, not the one first read.
+    expect(store.patchDoc).toHaveBeenLastCalledWith(
+      'content',
+      'stale-1',
+      { Status: 'Draft' },
+      { ifMatch: 'etag-stale-1+' }
+    );
     const again = parse(await h.cleanLegacyStatusLabels(makeRequest({ body: { apply: true } }), context));
     expect(again).toMatchObject({ found: 2, changed: 2 });
     expect(store.content.get('stale-1')).not.toHaveProperty('Status');
@@ -236,9 +243,23 @@ describe('cleanLegacyStatusLabels', () => {
     });
     const res = await handlersOver(store).cleanLegacyStatusLabels(makeRequest({ body: { apply: true } }), context);
     expect(res.status).toBe(500);
-    expect(parse(res).error).toBe('Failed to clean the legacy status labels');
+    expect(parse(res).error).toBe('Failed to clean the old status labels');
     expect(store.content.get('stale-1')).not.toHaveProperty('Status');
     expect(store.content.get('stale-1').title).toBe('Edited meanwhile');
+  });
+
+  it('does not try to put the label back when the removal answered no version to guard it with', async () => {
+    const store = fixture();
+    store.upsertDoc.mockRejectedValueOnce(auditDown());
+    const realPatch = store.patchDoc.getMockImplementation();
+    store.patchDoc.mockImplementationOnce(async (...args) => {
+      await realPatch(...args);
+      return undefined;
+    });
+    const res = await handlersOver(store).cleanLegacyStatusLabels(makeRequest({ body: { apply: true } }), context);
+    expect(res.status).toBe(500);
+    expect(store.patchDoc).toHaveBeenCalledTimes(1);
+    expect(store.content.get('stale-1')).not.toHaveProperty('Status');
   });
 
   it('still answers the fixed sentence when the label cannot be put back either', async () => {
@@ -250,7 +271,7 @@ describe('cleanLegacyStatusLabels', () => {
       .mockRejectedValueOnce(Object.assign(new Error('store down other-detail'), { code: 500 }));
     const res = await handlersOver(store).cleanLegacyStatusLabels(makeRequest({ body: { apply: true } }), context);
     expect(res.status).toBe(500);
-    expect(parse(res).error).toBe('Failed to clean the legacy status labels');
+    expect(parse(res).error).toBe('Failed to clean the old status labels');
     expect(res.body).not.toMatch(/secret-detail|other-detail/);
   });
 
@@ -378,7 +399,7 @@ describe('cleanLegacyStatusLabels', () => {
     store.patchDoc.mockRejectedValueOnce(Object.assign(new Error('secret-detail stale-1'), { code: 500 }));
     const res = await handlersOver(store).cleanLegacyStatusLabels(makeRequest({ body: { apply: true } }), context);
     expect(res.status).toBe(500);
-    expect(parse(res).error).toBe('Failed to clean the legacy status labels');
+    expect(parse(res).error).toBe('Failed to clean the old status labels');
     expect(res.body).not.toContain('secret-detail');
   });
 

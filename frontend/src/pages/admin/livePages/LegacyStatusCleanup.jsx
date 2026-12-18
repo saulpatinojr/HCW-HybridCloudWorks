@@ -29,7 +29,10 @@ import { toneClasses } from '@/lib/status';
 import { alreadyCleanText, appliedText, cleanupRows, foundText } from './legacyStatusCleanup';
 import { useLegacyStatusCleanup } from './useLegacyStatusCleanup';
 
-const WORKING_TEXT = { checking: 'Checking…', applying: 'Removing the labels…' };
+const WORKING_TEXT = {
+  checking: 'Checking… This box stays open until the answer is back.',
+  applying: 'Removing the labels… This box stays open until it has finished.',
+};
 
 /** One piece: its title, its type, and the old label (or what happened to it). */
 function CleanupRow({ row }) {
@@ -39,21 +42,28 @@ function CleanupRow({ row }) {
         {row.title}
         {row.type && <span className="ml-2 text-xs text-muted-foreground">{row.type}</span>}
       </span>
-      <span className="shrink-0 text-xs text-muted-foreground">
+      <span
+        className="max-w-[45%] shrink-0 truncate text-xs text-muted-foreground"
+        title={row.legacyStatus}
+      >
         {row.outcome ? `${row.legacyStatus}: ${row.outcome}` : row.legacyStatus}
       </span>
     </li>
   );
 }
 
-/** What the dialog says once the server has answered. */
+/** The one line that says where things stand: working, or what the server answered. */
+function statusLine({ phase, answer, working }) {
+  if (working) return WORKING_TEXT[phase];
+  if (!answer) return '';
+  return phase === 'applied' ? appliedText(answer) : foundText(answer);
+}
+
+/** The detail under the status line once the server has answered. */
 function CleanupAnswer({ phase, answer }) {
   const rows = cleanupRows(answer);
   return (
     <div className="space-y-2 text-sm">
-      <p className="mb-0" role="status">
-        {phase === 'applied' ? appliedText(answer) : foundText(answer)}
-      </p>
       {phase === 'checked' && (
         <p className="mb-0 text-xs text-muted-foreground">{alreadyCleanText(answer)}</p>
       )}
@@ -84,7 +94,7 @@ export default function LegacyStatusCleanup() {
     setOpen(true);
     check();
   };
-  // A request in flight keeps the dialog open: its answer is what the owner came for.
+  // While a request is out the dialog stays open: its answer is what the owner came for.
   const onOpenChange = (next) => {
     if (next || working) return;
     setOpen(false);
@@ -98,9 +108,9 @@ export default function LegacyStatusCleanup() {
         Clean old status labels
       </Button>
       <InfoCard label="About old status labels">
-        Some pieces that went live long ago still carry an old “Draft” label in a field nothing uses
-        any more. This lists them first, changes nothing until you confirm, then removes only that
-        label. It needs the publisher role.
+        Some pieces that went live long ago still carry an old “Draft” label in a field the site no
+        longer goes by. This lists them first, changes nothing until you confirm, then removes only
+        that label. It needs the publisher role.
       </InfoCard>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent>
@@ -111,11 +121,10 @@ export default function LegacyStatusCleanup() {
               about a piece changes.
             </DialogDescription>
           </DialogHeader>
-          {working && (
-            <p className="mb-0 text-sm text-muted-foreground" role="status">
-              {WORKING_TEXT[phase]}
-            </p>
-          )}
+          {/* Always in the box, so a screen reader reads each change of its text. */}
+          <p className="mb-0 text-sm" role="status">
+            {statusLine({ phase, answer, working })}
+          </p>
           {error && (
             <p role="alert" className={`mb-0 text-sm ${toneClasses('bad').text}`}>
               {error}

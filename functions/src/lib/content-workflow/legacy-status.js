@@ -285,7 +285,7 @@ export async function cleanLegacyStatusLabels({ guard, store, now, uuid }, reque
       context,
       'cleanLegacyStatusLabels',
       error,
-      'Failed to clean the legacy status labels',
+      'Failed to clean the old status labels',
       request
     );
   }

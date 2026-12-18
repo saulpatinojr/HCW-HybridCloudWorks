@@ -48,7 +48,10 @@ describe('the wording', () => {
     expect(failureText({ status: 403, message: 'Forbidden for your role.' })).toBe(
       'Forbidden for your role.'
     );
-    expect(failureText({ status: 404 }, { applying: true })).toBe(NOT_LIVE_YET);
+    // An apply never promises that nothing was changed.
+    expect(failureText({ status: 404, message: 'Not Found' }, { applying: true })).toBe(
+      'Not Found Some pieces may already be changed. Run the check again to see what is left.'
+    );
     expect(failureText({ status: 500, message: 'It failed.' }, { applying: true })).toMatch(
       /^It failed\. Some pieces may already be changed\./
     );
@@ -57,6 +60,9 @@ describe('the wording', () => {
 
   it('counts in ordinary words, and says not known for a count the server could not take', () => {
     expect(foundText({ found: 0 })).toMatch(/nothing to clean/);
+    expect(foundText({ found: 0, capReached: true })).toBe(
+      'None found among the pieces checked so far.'
+    );
     expect(foundText({ found: 1 })).toBe('1 published piece carries an old status label.');
     expect(foundText({ found: 3 })).toBe('3 published pieces carry an old status label.');
     expect(alreadyCleanText({ alreadyClean: 1 })).toBe('Already clean: 1 piece.');
@@ -104,7 +110,9 @@ describe('LegacyStatusCleanup', () => {
     fireEvent.click(remove);
     expect(postJSON).toHaveBeenCalledTimes(2);
     expect(postJSON).toHaveBeenLastCalledWith('cleanLegacyStatusLabels', { apply: true });
-    expect(screen.getByText('Removing the labels…')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /^Removing the labels… This box stays open/
+    );
     // The dialog stays open while the request is out.
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -120,7 +128,8 @@ describe('LegacyStatusCleanup', () => {
       ],
     });
     expect(await screen.findByText(/Removed the old label from 1 piece\./)).toBeInTheDocument();
-    expect(screen.getByText('Draft: changed')).toBeInTheDocument();
+    expect(screen.getByText('Draft: removed')).toBeInTheDocument();
+    expect(screen.getByText('Archived: skipped, saved meanwhile')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Remove the labels' })).not.toBeInTheDocument();
   });
 
@@ -152,6 +161,21 @@ describe('LegacyStatusCleanup', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
     expect(await screen.findByRole('button', { name: 'Remove the labels' })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('says some pieces may be changed when the apply itself fails, and offers no second apply', async () => {
+    postJSON
+      .mockResolvedValueOnce(dryRun())
+      .mockRejectedValueOnce(
+        Object.assign(new Error('Failed to clean the old status labels'), { status: 500 })
+      );
+    render(<LegacyStatusCleanup />);
+    openDialog();
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove the labels' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Failed to clean the old status labels Some pieces may already be changed. Run the check again to see what is left.'
+    );
+    expect(screen.queryByRole('button', { name: 'Remove the labels' })).not.toBeInTheDocument();
   });
 
   it('shows the server’s own sentence when the role is refused', async () => {

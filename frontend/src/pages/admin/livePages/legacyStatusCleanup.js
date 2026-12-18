@@ -11,7 +11,8 @@ const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
 /** What to say when a request failed. An apply may have changed some pieces before it stopped, so it says so. */
 export function failureText(error, { applying = false } = {}) {
-  if (error?.status === 404) return NOT_LIVE_YET;
+  // Only a check can promise that nothing was changed; an apply always gets the cautious sentence.
+  if (error?.status === 404 && !applying) return NOT_LIVE_YET;
   const reason = error?.message || 'The request failed.';
   return applying
     ? `${reason} Some pieces may already be changed. Run the check again to see what is left.`
@@ -21,8 +22,11 @@ export function failureText(error, { applying = false } = {}) {
 /** The line above the list after a dry run. */
 export function foundText(answer) {
   const found = Number(answer?.found) || 0;
-  if (found === 0)
-    return 'No published piece carries an old status label. There is nothing to clean.';
+  if (found === 0) {
+    return answer?.capReached
+      ? 'None found among the pieces checked so far.'
+      : 'No published piece carries an old status label. There is nothing to clean.';
+  }
   return `${plural(found, 'published piece carries', 'published pieces carry')} an old status label.`;
 }
 
@@ -44,6 +48,9 @@ export function appliedText(answer) {
     : done;
 }
 
+/** The server's word for what happened to a piece, in the dialog's words. */
+const OUTCOME_WORDS = { changed: 'removed', skipped: 'skipped, saved meanwhile' };
+
 /** The pieces of an answer, as rows the dialog can draw whatever the server left out. */
 export function cleanupRows(answer) {
   const items = Array.isArray(answer?.items) ? answer.items : [];
@@ -52,6 +59,6 @@ export function cleanupRows(answer) {
     title: item?.title || item?.slug || 'Untitled piece',
     type: item?.type || '',
     legacyStatus: String(item?.legacyStatus ?? ''),
-    outcome: item?.outcome || '',
+    outcome: OUTCOME_WORDS[item?.outcome] || '',
   }));
 }
