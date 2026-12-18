@@ -93,6 +93,10 @@ cp125x_locale_reachable() { local l; l="$(locale -a 2> /dev/null)" || return 0; 
 if command -v sqlite3 > /dev/null 2>&1; then bad "the sqlite3 program is in the image, so CVE-2026-119586 (libsqlite3-0) can be reached"; else ok "no sqlite3 program (CVE-2026-119586)"; fi
 if command -v dpkg-source > /dev/null 2>&1; then bad "dpkg-source is in the image, so CVE-2026-91094 (dpkg) can be reached"; else ok "no dpkg-source (CVE-2026-91094)"; fi
 # The packages too, by name, so a program installed outside PATH is not missed.
+# dpkg-query exits non-zero for a package that is not installed, so first prove
+# it can read the package database at all (dpkg is always installed); if it
+# cannot, that is a failure, never an empty answer.
+if [ "$(dpkg-query -W -f='${db:Status-Status}' dpkg 2> /dev/null || true)" != installed ]; then bad "dpkg-query cannot read the package database, so the package check below proves nothing"; fi
 for pkg in sqlite3 dpkg-dev locales-all; do if [ "$(dpkg-query -W -f='${db:Status-Status}' "$pkg" 2> /dev/null || true)" = installed ]; then bad "the $pkg package is installed; see the three findings above"; else ok "no $pkg package"; fi; done
 if cp125x_locale_reachable; then bad "a yi_US, CP1255 or CP1258 locale is installed or set, or locale -a cannot run, so CVE-2026-146838 (glibc) may be reachable"; else ok "no yi_US, CP1255 or CP1258 locale (CVE-2026-146838)"; fi
 

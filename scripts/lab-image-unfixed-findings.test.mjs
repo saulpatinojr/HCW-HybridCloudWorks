@@ -63,6 +63,11 @@ describe("lab-image/smoke.sh: unfixed base findings", () => {
     const pkgLine = lines.find((l) => l.startsWith("for pkg in sqlite3 dpkg-dev locales-all; do"));
     expect(pkgLine, "the package check").toBeDefined();
     expect(pkgLine).toContain(" bad ");
+    const dbLine = lines.find((l) => l.includes("dpkg-query -W -f='${db:Status-Status}' dpkg 2>"));
+    expect(dbLine, "the package database check").toBeDefined();
+    expect(dbLine.startsWith("if ")).toBe(true);
+    expect(dbLine).toContain(" bad ");
+    expect(lines.indexOf(dbLine)).toBeLessThan(lines.indexOf(pkgLine));
   });
 
   it("passes on an image with only the C and POSIX locales", () => {
