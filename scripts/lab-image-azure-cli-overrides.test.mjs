@@ -15,7 +15,9 @@
  * In the CI matrix this runs in the `scripts (operations)` row, whose filter
  * already covers lab-image/.
  */
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -189,6 +191,39 @@ describe('the sandbox template around the block', () => {
     expect(shadow[1].trim().split(/\s+/).sort()).toEqual(['login.defs', 'passwd']);
     expect(at(shadow[0])).toBeGreaterThan(run);
     expect(at(shadow[0])).toBeLessThan(at('mkdir -p /tmp/az-wheels;'));
+  });
+
+  // Copilot on #2247: matching the text alone would pass if the failure
+  // branch were swapped for `|| true`, so the loop itself is run against a
+  // stand-in dpkg-query (the real `dpkg --compare-versions` does the sums).
+  it('the shadow floor check stops on an old version and passes on the fixed one (#2246)', () => {
+    const start = SANDBOX_DOCKERFILE.indexOf('for pkg in login.defs passwd; do');
+    expect(start).toBeGreaterThan(-1);
+    const end = SANDBOX_DOCKERFILE.indexOf('done;', start) + 'done;'.length;
+    const loop = SANDBOX_DOCKERFILE.slice(start, end).replace(/\\\n/g, ' ');
+    const bin = mkdtempSync(join(tmpdir(), 'shadow-floor-'));
+    try {
+      writeFileSync(
+        join(bin, 'dpkg-query'),
+        '#!/bin/sh\nfor last; do :; done\ncase "$last" in login.defs) echo "$LOGIN_DEFS";; passwd) echo "$PASSWD";; *) exit 1;; esac\n',
+      );
+      chmodSync(join(bin, 'dpkg-query'), 0o755);
+      const run = (loginDefs, passwd) =>
+        spawnSync('bash', ['-c', loop], {
+          encoding: 'utf8',
+          env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, LOGIN_DEFS: loginDefs, PASSWD: passwd },
+        });
+      expect(run('1:4.17.4-2ubuntu3.2', '1:4.17.4-2ubuntu3.2').status).toBe(0);
+      expect(run('1:4.17.4-2ubuntu4', '1:4.17.4-2ubuntu3.2').status).toBe(0);
+      const oldLoginDefs = run('1:4.17.4-2ubuntu3', '1:4.17.4-2ubuntu3.2');
+      expect(oldLoginDefs.status).not.toBe(0);
+      expect(oldLoginDefs.stderr).toContain('login.defs is still older');
+      const oldPasswd = run('1:4.17.4-2ubuntu3.2', '1:4.17.4-2ubuntu3');
+      expect(oldPasswd.status).not.toBe(0);
+      expect(oldPasswd.stderr).toContain('passwd is still older');
+    } finally {
+      rmSync(bin, { recursive: true, force: true });
+    }
   });
 
   it('builds with the block empty or removed', () => {
