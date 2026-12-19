@@ -320,7 +320,7 @@ coder_image_digest: sha256:16a783a01a206a836e1fce306786b49f54c75b772aeb0fe98cc95
 # /var/lib/postgresql.
 coder_postgres_image: postgres
 coder_postgres_image_tag: "18.7"
-coder_postgres_image_digest: sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
+coder_postgres_image_digest: sha256:3eab16bcc9f03c3cda15c4195d98f241677556ca95ade20ead13fabb1c089ac9
 # The Docker socket proxy the coder server reaches the daemon through
 # (LAB-5, 2026-10-06): HAProxy with one allow rule per API section, written
 # in lab-host/coder/docker-proxy.haproxy.cfg. Until 2026-11-07 it was
@@ -379,7 +379,7 @@ labs_agent_repo_ref: "{{ lookup('ansible.builtin.pipe', 'git -C ' ~ (playbook_di
 # published that release yet, the pin stays and the weekly issue says so. The
 # line itself is labs_agent_node_apt_repository_url in the role defaults, so a
 # major bump moves both.
-labs_agent_node_version: "26.15.0-1nodesource1"
+labs_agent_node_version: "26.15.1-1nodesource1"
 # sha256sum of https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key, read
 # 2026-09-26 and checked with gpgv against node_26.x/dists/nodistro/InRelease;
 # the key that apt trusts for the pinned nodejs package.
@@ -429,8 +429,8 @@ portainer_image_digest: sha256:c4cc8751a345ed60c9f3ffefae508dbd25d694acff06e923e
 # cosign-linux-amd64 line of that release's cosign_checksums.txt. bootstrap.sh
 # installs the same release from its own COSIGN_VERSION and COSIGN_SHA256 lines,
 # and the weekly pin bump moves all four together.
-cosign_version: 3.1.6
-cosign_checksum: sha256:318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6
+cosign_version: 3.1.7
+cosign_checksum: sha256:51c91de4d1a42872db0067b48518175e8cb08f6c1d53c21bdc8cb1c552f53afe
 
 # Tool add-ons (ADR 0035): one container per row, by digest, on the loopback,
 # behind Caddy on <id>.lab.hybridcloudworks.com, framed by the site at
