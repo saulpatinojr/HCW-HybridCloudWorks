@@ -188,9 +188,10 @@ export default function DockerBuildingImagesPage() {
 
       <GuideSection id="targets" title="One Dockerfile, two targets">
         <p className={PROSE}>
-          The file has five stages. Three of them only build: <Code>fetch</Code>,{' '}
-          <Code>vendor</Code> and <Code>mirror</Code> download, verify and prepare, and nothing from
-          them ships except what a later stage copies out. The other two are the images people use:
+          The file has seven stages. Five of them only build: <Code>fetch</Code>,{' '}
+          <Code>vendor</Code>, <Code>mirror</Code>, <Code>toolpins</Code> and <Code>toolbuild</Code>{' '}
+          download, verify, compile and prepare, and nothing from them ships except what a later
+          stage copies out. The other two are the images people use:
         </p>
         <ul className={`${PROSE} list-disc space-y-2 pl-5`}>
           <li>
@@ -200,9 +201,10 @@ export default function DockerBuildingImagesPage() {
             installs to do its work, are not in it.
           </li>
           <li>
-            <Code>full</Code> is <Code>FROM runner</Code> plus the Azure CLI, kubectl, git, curl and
-            jq, and the packages VS Code in the browser needs. Its default command is{' '}
-            <Code>bash</Code>. This is the image the labs run and the one you pull.
+            <Code>full</Code> is <Code>FROM runner</Code> plus the Azure CLI, kubectl, jq, git and
+            curl (the last two compiled from their makers’ source in <Code>toolbuild</Code>, not
+            installed from Debian), and the packages VS Code in the browser needs. Its default
+            command is <Code>bash</Code>. This is the image the labs run and the one you pull.
           </li>
         </ul>
         <p className={PROSE}>
@@ -222,13 +224,14 @@ export default function DockerBuildingImagesPage() {
 
       <GuideSection id="digest" title="Base images pinned by digest">
         <p className={PROSE}>
-          Both stages that start from an image, <Code>fetch</Code> and <Code>runner</Code>, start
-          from the official <Code>python:3.15.3-slim-trixie</Code> (CPython 3.15.3 on Debian 13),
-          written as the tag, an <Code>@</Code>, and the image’s index digest. A tag can be moved to
-          a different image at any time; a digest is the hash of the content, so it cannot. As the
-          Dockerfile’s own header puts it, the tag beside the digest is documentation: Docker
-          resolves the digest and ignores the tag. The other three stages start from an earlier
-          stage, which pulls nothing; this lists them all:
+          The four stages that start from an image, <Code>fetch</Code>, <Code>toolpins</Code>,{' '}
+          <Code>toolbuild</Code> and <Code>runner</Code>, start from the official{' '}
+          <Code>python:3.15.3-slim-trixie</Code> (CPython 3.15.3 on Debian 13), written as the tag,
+          an <Code>@</Code>, and the image’s index digest. A tag can be moved to a different image
+          at any time; a digest is the hash of the content, so it cannot. As the Dockerfile’s own
+          header puts it, the tag beside the digest is documentation: Docker resolves the digest and
+          ignores the tag. The other three stages start from an earlier stage, which pulls nothing;
+          this lists them all:
         </p>
         <Commands commands={COMMANDS.fromLines} testId="commands-from" />
         <p className={PROSE}>

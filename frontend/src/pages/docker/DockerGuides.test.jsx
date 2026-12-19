@@ -182,7 +182,7 @@ describe('the building images guide matches the files it describes', () => {
   const smoke = repoFile('lab-image', 'smoke.sh');
   const envValue = (name) => versions.match(new RegExp(`^${name}=(.*)$`, 'm'))?.[1];
 
-  it('has the five stages the page names, with runner and full the two that ship', () => {
+  it('has the seven stages the page names, with runner and full the two that ship', () => {
     const stages = [...dockerfile.matchAll(/^FROM\s+(\S+)\s+AS\s+(\S+)/gim)].map((m) => [
       m[2],
       m[1],
@@ -192,6 +192,8 @@ describe('the building images guide matches the files it describes', () => {
       ['fetch', base],
       ['vendor', 'fetch'],
       ['mirror', 'fetch'],
+      ['toolpins', base],
+      ['toolbuild', base],
       ['runner', base],
       ['full', 'runner'],
     ]);
