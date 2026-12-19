@@ -3,7 +3,7 @@ import { README_PATH, VERSIONS_ENV_PATH } from './lab-pin-constants.mjs';
 import { sumsLine } from './lab-pin-indexes.mjs';
 import { applyBumps, readEnv, replaceOne } from './lab-pin-edits.mjs';
 import { envEditOf, lineOf, STABLE_VERSION } from './lab-pin-ansible-core.mjs';
-import { compareVersions, coreVersion, isStable, newest } from './lab-pins-versions.mjs';
+import { compareVersions, coreVersion, newest } from './lab-pins-versions.mjs';
 import { newestAptVersion, newestGitHubRelease, newestHashicorp } from './lab-pins-fetch.mjs';
 import { newLineReport } from './lab-pin-k8s-schemas.mjs';
 
@@ -98,7 +98,7 @@ function curlInfoField(info, name) {
 /** The newest curl release curl.se/info names (a plain x.y.z only). */
 export function newestCurlInfo(info) {
   const version = curlInfoField(info, 'Version');
-  return version && isStable(version) ? version : null;
+  return /^\d+\.\d+\.\d+$/.test(version ?? '') ? version : null;
 }
 
 /**

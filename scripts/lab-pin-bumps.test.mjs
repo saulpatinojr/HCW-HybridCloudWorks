@@ -1222,6 +1222,9 @@ describe('the lab image tools and providers plan (image-tools)', () => {
       expect(curlInfoSha256(info(nextCurl, hex('3')).replace('.tar.gz', '.zip'), file, nextCurl)).toBeNull();
       expect(curlInfoSha256(info(nextCurl, 'abc'), file, nextCurl)).toBeNull();
       expect(newestCurlInfo('Version: 8.25.0-rc1\n')).toBeNull();
+      expect(newestCurlInfo('Version: 8.25\n')).toBeNull();
+      expect(newestCurlInfo('Version: 8.25.0.1\n')).toBeNull();
+      expect(newestCurlInfo('Version: 8.25.0\n')).toBe('8.25.0');
     });
 
     it('fails loudly, as a note, when the kernel.org listing or curl.se/info names no release it can read', async () => {
