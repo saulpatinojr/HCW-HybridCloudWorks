@@ -21,6 +21,15 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { findBashTools } from './lib/workflow-text.mjs';
+
+// The shadow floor test runs the Dockerfile's own loop, which needs bash and
+// dpkg. Elsewhere (macOS, Windows) it is skipped with the reason; on GitHub
+// Actions a separate test fails if either is missing, so CI never skips it.
+const BASH_TOOLS = findBashTools();
+const DPKG_READY = spawnSync('dpkg', ['--compare-versions', '1', 'lt', '2'], { encoding: 'utf8' }).status === 0;
+const FLOOR_READY = BASH_TOOLS.ready && DPKG_READY;
+const FLOOR_SKIPPED = FLOOR_READY ? '' : ` (SKIPPED here: ${BASH_TOOLS.ready ? 'dpkg is not on the path' : BASH_TOOLS.why}; it runs on GitHub Actions)`;
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const VERSIONS_ENV = readFileSync(join(REPO, 'lab-image', 'versions.env'), 'utf8');
@@ -196,7 +205,12 @@ describe('the sandbox template around the block', () => {
   // Copilot on #2247: matching the text alone would pass if the failure
   // branch were swapped for `|| true`, so the loop itself is run against a
   // stand-in dpkg-query (the real `dpkg --compare-versions` does the sums).
-  it('the shadow floor check stops on an old version and passes on the fixed one (#2246)', () => {
+  it.skipIf(process.env.GITHUB_ACTIONS !== 'true')('on GitHub Actions bash and dpkg are present, so the floor check below runs', () => {
+    expect(BASH_TOOLS.ready, BASH_TOOLS.why).toBe(true);
+    expect(DPKG_READY).toBe(true);
+  });
+
+  it.skipIf(!FLOOR_READY)(`the shadow floor check stops on an old version and passes on the fixed one (#2246)${FLOOR_SKIPPED}`, () => {
     const start = SANDBOX_DOCKERFILE.indexOf('for pkg in login.defs passwd; do');
     expect(start).toBeGreaterThan(-1);
     const end = SANDBOX_DOCKERFILE.indexOf('done;', start) + 'done;'.length;
