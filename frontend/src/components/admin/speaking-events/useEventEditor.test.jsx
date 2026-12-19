@@ -260,6 +260,23 @@ describe('useEventEditor', () => {
     expect(result.current.isOpen).toBe(false);
   });
 
+  // A save closes the form, and the "unsaved edits" answer it leaves must be
+  // clean at once: a new open in the same tick (before effects run) must not
+  // be held for a discard question about a form that is already gone.
+  it('a form that was just closed does not hold the next open for a discard question', () => {
+    const { result } = renderHook(() => useEventEditor(stored));
+    act(() => result.current.openManual());
+    act(() => result.current.setForm((f) => ({ ...f, _manualName: 'Typed' })));
+    expect(result.current.dirty).toBe(true);
+    act(() => {
+      result.current.close();
+      result.current.openManual();
+    });
+    expect(result.current.pendingDiscard).toBe(false);
+    expect(result.current.isOpen).toBe(true);
+    expect(result.current.form._manualName).toBe('');
+  });
+
   it('opening another row while dirty asks first and then opens that row', () => {
     const { result } = renderHook(() => useEventEditor(stored));
     act(() => result.current.openManual());

@@ -188,6 +188,10 @@ export default function useEventEditor(stored, { isOwner = false } = {}) {
 
   const open = useCallback((id, event, nextForm, version = null) => {
     editingIdRef.current = id;
+    // The form being opened (or the closed one) has no edits yet. Said here
+    // and not only by the effect below, so an open in the same tick as a
+    // save's close is not held for a question about the form just closed.
+    dirtyRef.current = false;
     setEditingIdState(id);
     setEditingEvent(event);
     setForm(nextForm);
