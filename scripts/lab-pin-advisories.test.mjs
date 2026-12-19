@@ -181,6 +181,27 @@ describe('the advisory check as the weekly issue sees it', () => {
     expect(out[0].reason).toContain('moves it to 8.24.0, which none of them affects: merge that pull request');
   });
 
+  it('makes a note when the pin is clear but this week\'s pull request moves it to an affected release', async () => {
+    const clearPin = { GIT_VERSION: '2.56.1', CURL_VERSION: '8.12.0' };
+    const applied = [{ key: 'curl', from: '8.12.0', to: '8.13.0' }];
+    const { notes: out, lines } = await checkAdvisories({ env: clearPin, applied, http: httpOf({ ...clearGit, [CURL_VULN_URL]: vulnList }) });
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ label: 'Published advisories: curl', from: '8.12.0', to: '8.13.0' });
+    expect(out[0].reason).toContain('moves curl from 8.12.0 to 8.13.0, which [CVE-2026-124335]');
+    expect(out[0].reason).toContain('Do not merge that pull request');
+    expect(lines[1]).toMatch(/^- curl 8\.12\.0: no published advisory affects it .* But 8\.13\.0, .* is affected by CVE-2026-124335/);
+
+    const clearTarget = await checkAdvisories({ env: clearPin, applied: [{ key: 'curl', from: '8.12.0', to: '8.24.0' }], http: httpOf({ ...clearGit, [CURL_VULN_URL]: vulnList }) });
+    expect(clearTarget.notes).toEqual([]);
+    expect(clearTarget.lines[1]).toContain('8.24.0, the release this week\'s pull request moves to, is clear too');
+  });
+
+  it('is an error, not "not affected", when a SEMVER range has no events', () => {
+    const entry = (ranges) => [{ id: 'CURL-CVE-2026-1', aliases: ['CVE-2026-1'], affected: [{ ranges }] }];
+    expect(() => curlAdvisoriesFor(entry([{ type: 'SEMVER' }]), '8.24.0')).toThrow(/CURL-CVE-2026-1: a SEMVER range has no events/);
+    expect(() => curlAdvisoriesFor(entry([{ type: 'SEMVER', events: [] }]), '8.24.0')).toThrow(/a SEMVER range has no events/);
+  });
+
   it('fails loudly, as a note, when a source cannot be read or is not JSON', async () => {
     const unreadable = await checkAdvisories({ env, http: httpOf({ ...clearGit }) });
     expect(unreadable.notes).toHaveLength(1);

@@ -89,7 +89,11 @@ function curlPartAffects(part, version, name) {
   }
   let inRange;
   try {
-    inRange = ranges.some((r) => Array.isArray(r.events) && inOsvRange(r.events, version));
+    inRange = ranges.some((r) => {
+      // A SEMVER range with no events is a changed or cut-off file, never "not affected".
+      if (!Array.isArray(r.events) || r.events.length === 0) throw new Error('a SEMVER range has no events');
+      return inOsvRange(r.events, version);
+    });
   } catch (error) {
     throw new Error(`${CURL_VULN_URL}: ${name}: ${error.message}`);
   }
@@ -190,8 +194,8 @@ async function checkOneTool(tool, pinned, applied, http) {
       line: `- ${tool.name} ${pinned ?? '—'}: the advisory source could not be read (${tool.source}); see the note.`,
     };
   }
-  if (hits.length === 0) return { line: `- ${tool.name} ${pinned}: no published advisory affects it (checked ${tool.source}).` };
   const bump = applied.find((b) => b.key === tool.key);
+  if (hits.length === 0) return checkBumpTarget(tool, pinned, bump, http, label);
   const next = await whatTheBumpDoes(tool, bump, http);
   const reason = `${links(hits)} affect${hits.length === 1 ? 's' : ''} the pinned ${tool.name} ${pinned} (source: ${tool.source}). ${next}`;
   return {
@@ -212,4 +216,34 @@ async function whatTheBumpDoes(tool, bump, http) {
   }
   if (still.length === 0) return `${pr}, which none of them affects: merge that pull request.`;
   return `${pr}, which ${links(still)} still affect${still.length === 1 ? 's' : ''}.`;
+}
+
+/**
+ * The pin is clear, but this week's pull request may move it to a release an
+ * advisory already names, or one whose record cannot be read: either is a
+ * note, so the pull request is not merged unchecked.
+ */
+async function checkBumpTarget(tool, pinned, bump, http, label) {
+  const clear = `- ${tool.name} ${pinned}: no published advisory affects it (checked ${tool.source}).`;
+  if (!bump) return { line: clear };
+  const pr = `The \`chore/lab-pins-image-tools\` pull request moves ${tool.name} from ${pinned} to ${bump.to}`;
+  let target;
+  try {
+    target = await tool.read(http, bump.to);
+  } catch (error) {
+    return {
+      note: { label, from: pinned, to: bump.to, reason: `${pr}, but whether ${bump.to} is affected could not be read (${errorText(error)}), so it does not count as none.` },
+      line: `${clear} The advisory source could not be read for ${bump.to}; see the note.`,
+    };
+  }
+  if (target.length === 0) return { line: `${clear} ${bump.to}, the release this week's pull request moves to, is clear too.` };
+  return {
+    note: {
+      label,
+      from: pinned,
+      to: bump.to,
+      reason: `${pr}, which ${links(target)} affect${target.length === 1 ? 's' : ''} (source: ${tool.source}). Do not merge that pull request until a release that is clear is published.`,
+    },
+    line: `${clear} But ${bump.to}, the release this week's pull request moves to, is affected by ${target.map((h) => h.id).join(', ')}; see the note.`,
+  };
 }
