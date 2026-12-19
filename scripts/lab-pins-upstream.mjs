@@ -35,8 +35,8 @@
  *                         release in its line (PyPI's wheel hashes)
  *   --bump image-tools    lab-image/versions.env and lab-image/README.md, to
  *                         the newest release of each tool (Terraform,
- *                         kubeconform, Helm, kubectl, Azure CLI) and of each
- *                         Terraform provider in the mirror, with the sum the
+ *                         kubeconform, Helm, kubectl, git, curl, Azure CLI)
+ *                         and of each Terraform provider in the mirror, with the sum the
  *                         publisher serves where it serves one
  *   --bump image-digests  vps-agent/lib/capabilities.js and every Coder
  *                         template that runs hcw-lab, to the two digests

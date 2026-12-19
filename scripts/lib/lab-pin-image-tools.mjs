@@ -3,7 +3,7 @@ import { README_PATH, VERSIONS_ENV_PATH } from './lab-pin-constants.mjs';
 import { sumsLine } from './lab-pin-indexes.mjs';
 import { applyBumps, readEnv, replaceOne } from './lab-pin-edits.mjs';
 import { envEditOf, lineOf, STABLE_VERSION } from './lab-pin-ansible-core.mjs';
-import { compareVersions, coreVersion, newest } from './lab-pins-versions.mjs';
+import { compareVersions, coreVersion, isStable, newest } from './lab-pins-versions.mjs';
 import { newestAptVersion, newestGitHubRelease, newestHashicorp } from './lab-pins-fetch.mjs';
 import { newLineReport } from './lab-pin-k8s-schemas.mjs';
 
@@ -75,9 +75,49 @@ export function renderReadmeMirrorProse(versions) {
 /** The note a tool gets when its bump could not be verified: what was pinned and why it did not move. */
 const toolNote = (label, from, error) => ({ label, from: from ?? '—', to: '—', reason: error?.message || String(error) });
 
+/** The kernel.org folder git releases are published in, and its signed checksum list. */
+export const GIT_RELEASES_URL = 'https://www.kernel.org/pub/software/scm/git/';
+export const GIT_SUMS_URL = `${GIT_RELEASES_URL}sha256sums.asc`;
+/** curl's one-page summary of its newest release: version, download address and the tarball's SHA256. */
+export const CURL_INFO_URL = 'https://curl.se/info';
+
+/**
+ * The newest git release in kernel.org's folder listing. Only
+ * `git-<x.y.z>.tar.gz` names count, so a release candidate
+ * (`git-2.57.0-rc0.tar.gz`) never does.
+ */
+export function newestKernelOrgGit(listing) {
+  return newest([...String(listing).matchAll(/\bgit-(\d+\.\d+\.\d+)\.tar\.gz\b/g)].map((m) => m[1]));
+}
+
+/** One `Name: value` field of curl.se/info, or null. */
+function curlInfoField(info, name) {
+  return String(info).match(new RegExp(`^${name}:[ \\t]*(\\S+)[ \\t]*$`, 'mi'))?.[1] ?? null;
+}
+
+/** The newest curl release curl.se/info names (a plain x.y.z only). */
+export function newestCurlInfo(info) {
+  const version = curlInfoField(info, 'Version');
+  return version && isStable(version) ? version : null;
+}
+
+/**
+ * The SHA256 curl.se/info gives for `file`, only when the page still names
+ * `target` and its download line is that file, so a page that moved on to a
+ * newer release between the two reads is never taken for the older one.
+ */
+export function curlInfoSha256(info, file, target) {
+  if (curlInfoField(info, 'Version') !== target) return null;
+  if (curlInfoField(info, 'Download') !== `https://curl.se/download/${file}`) return null;
+  const hex = curlInfoField(info, 'sha256');
+  return /^[0-9a-f]{64}$/.test(hex ?? '') ? hex : null;
+}
+
 /**
  * The tools whose release index, checksum file and versions.env keys share one
  * shape: the newest release from an index, and its SHA256 from a checksums file.
+ * An index that is a web page rather than JSON says `indexText`; a checksum
+ * that is not a `sha256sum`-style line says how to read it with `hexOf`.
  */
 const CHECKSUMMED_TOOLS = [
   {
@@ -113,16 +153,43 @@ const CHECKSUMMED_TOOLS = [
     sumsUrl: (target) => `https://get.helm.sh/helm-v${target}-linux-amd64.tar.gz.sha256sum`,
     file: (target) => `helm-v${target}-linux-amd64.tar.gz`,
   },
+  {
+    key: 'git',
+    note: 'git',
+    label: 'git (full target, built from source)',
+    versionKey: 'GIT_VERSION',
+    shaKey: 'GIT_SHA256',
+    indexUrl: GIT_RELEASES_URL,
+    indexText: true,
+    newestOf: (listing) => newestKernelOrgGit(listing),
+    sumsUrl: () => GIT_SUMS_URL,
+    file: (target) => `git-${target}.tar.gz`,
+  },
+  {
+    key: 'curl',
+    note: 'curl',
+    label: 'curl (full target, built from source)',
+    versionKey: 'CURL_VERSION',
+    shaKey: 'CURL_SHA256',
+    indexUrl: CURL_INFO_URL,
+    indexText: true,
+    newestOf: (info) => newestCurlInfo(info),
+    sumsUrl: () => CURL_INFO_URL,
+    file: (target) => `curl-${target}.tar.gz`,
+    hexOf: (info, file, target) => curlInfoSha256(info, file, target),
+  },
 ];
 
 /** One CHECKSUMMED_TOOLS entry's bump, or null when the pin is already the newest. */
 async function checksummedToolBump(tool, env, http) {
-  const target = tool.newestOf(await http.json(tool.indexUrl));
+  const target = tool.newestOf(await (tool.indexText ? http.text(tool.indexUrl) : http.json(tool.indexUrl)));
   const pinned = env[tool.versionKey];
+  if (!pinned) throw new Error(`versions.env has no ${tool.versionKey} to move from`);
   if (!target || compareVersions(target, pinned) <= 0) return null;
   const sumsUrl = tool.sumsUrl(target);
   const file = tool.file(target);
-  const hex = sumsLine(await http.text(sumsUrl), file);
+  const sums = await http.text(sumsUrl);
+  const hex = tool.hexOf ? tool.hexOf(sums, file, target) : sumsLine(sums, file);
   if (!hex) throw new Error(`${sumsUrl} has no line for ${file}`);
   return {
     key: tool.key,

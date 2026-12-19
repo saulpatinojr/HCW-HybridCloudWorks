@@ -16,7 +16,7 @@ setup and the checks.
 | Target   | Image                                     | Carries                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | -------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `runner` | `docker.io/hybridcloudworks/hcw-lab-runner` | terraform, kubeconform, helm, ansible-core; a Terraform provider filesystem mirror at `/opt/terraform/mirror`; every Azure Verified Module the Landing Zone Builder emits, at the version it emits, and every registry module those call, at `/opt/avm/<name>@<version>`; one release of the Kubernetes JSON schemas at `/opt/kubeconform/schemas`; the three capability commands in [`bin/`](bin/). Runs as uid 65534 (`nobody`) with `/workspace` mounted read-only. This is what `vps-agent` runs jobs in. |
-| `full`   | `docker.io/hybridcloudworks/hcw-lab`        | Everything in `runner`, plus Azure CLI, kubectl, git, curl, jq and the three packages code-server needs (`ca-certificates`, `libatomic1`, `procps`); uid 65534's shell is `bash` and its home `/tmp/home`, because Coder runs everything through the passwd shell (#693). `CMD` is `bash`. This is what a lab page tells a learner to pull, and the base of the Coder template.                                                            |
+| `full`   | `docker.io/hybridcloudworks/hcw-lab`        | Everything in `runner`, plus Azure CLI, kubectl, git, curl, jq and the three packages code-server needs (`ca-certificates`, `libatomic1`, `procps`); git and curl are built from their makers' source (see [git and curl](#git-and-curl-built-from-source)), not Debian's packages; uid 65534's shell is `bash` and its home `/tmp/home`, because Coder runs everything through the passwd shell (#693). `CMD` is `bash`. This is what a lab page tells a learner to pull, and the base of the Coder template.                                                            |
 
 Both targets are built on the official `python:3.15.3-slim-trixie` image,
 pinned by index digest: CPython 3.15.3 on Debian 13 (trixie). ansible-core,
@@ -31,6 +31,31 @@ Dockerfile repeats none of them except the base image reference, which a
 `FROM` that is not an earlier stage differs from `BASE_IMAGE@BASE_DIGEST`
 there, and checks the sandbox template's `FROM` against
 `SANDBOX_BASE_IMAGE@SANDBOX_BASE_DIGEST` the same way.
+
+## git and curl, built from source
+
+Debian 13's own git and curl packages carried security flaws that Debian had
+not fixed, and its git package also pulled in libexpat1 (a library for
+reading XML), which had more. So the `full` image does not install them from
+Debian. The `toolbuild` stage of the [`Dockerfile`](Dockerfile) downloads the
+source of the releases `GIT_VERSION` and `CURL_VERSION` in
+[`versions.env`](versions.env) pin, checks each against its SHA256, compiles
+them, and `full` copies the result into `/usr/local`. libcurl (curl's library)
+is built with OpenSSL and zlib from the base and only the web protocols; git
+is linked to that libcurl, so `git clone` and `git fetch` over https work as
+before. The build fails if any of Debian's `git`, `git-man`, `curl`,
+`libcurl3t64-gnutls`, `libcurl4t64`, `libexpat1`, `perl` or `liberror-perl`
+packages comes back, and `smoke.sh` checks the same.
+
+What a learner loses compared with Debian's git: the parts written in Perl
+(`git send-email`, `git svn`, `git cvsimport`, `git cvsserver`,
+`git archimport`), `git http-push` (which needs expat), `git imap-send`,
+`gitk` and `git gui`, the Python `git p4`, and translated messages (git
+speaks English only). curl no longer speaks FTP, LDAP, the mail protocols,
+telnet or the other rarely used ones, and has no HTTP/2 (it falls back to
+HTTP/1.1). Everything the lab bootloaders, the Coder templates and Coder's
+own start-up use (https downloads and a sparse `git fetch` over https) is
+unchanged.
 
 ## Sizes
 
@@ -320,7 +345,9 @@ downloading no module; each root passes the inputs of that module's block in
 read by [`smoke/module-inputs.py`](smoke/module-inputs.py), so the payload is
 the one list of what each vendored release requires), that the three capability commands succeed on their
 fixtures under [`smoke/`](smoke/) and that kubeconform rejects an unknown
-field, and, for the `full` target, the extra tools and uid 65534's shell.
+field, and, for the `full` target, the extra tools (git and curl at the
+versions `versions.env` pins, loading the libcurl built with them, with none
+of the Debian packages they replace installed) and uid 65534's shell.
 Before the tools, it also checks that neither target has the `sqlite3`
 program, `dpkg-source` or a `yi_US`, CP1255 or CP1258 locale: three findings
 in the Debian 13 base have no Debian fix, and each can only be reached through
@@ -406,8 +433,8 @@ the job's output and exits 1.
 ## Updating a version
 
 The weekly `lab-supply-chain.yml` run does this for the tools (Terraform,
-kubeconform, Helm, kubectl), the Azure CLI and the Terraform providers in the
-mirror: `node scripts/lab-pins-upstream.mjs --bump image-tools` reads each sum
+kubeconform, Helm, kubectl, git, curl), the Azure CLI and the Terraform
+providers in the mirror: `node scripts/lab-pins-upstream.mjs --bump image-tools` reads each sum
 from the publisher and the run keeps one pull request open on
 `chore/lab-pins-image-tools`. A pin it could not verify becomes a note in the
 weekly issue, and the rest of this section is the hand procedure for it.
@@ -423,6 +450,13 @@ and attests. Where each sum comes from:
 - kubeconform: the `CHECKSUMS` asset on the GitHub release.
 - helm: `https://get.helm.sh/helm-v<version>-linux-amd64.tar.gz.sha256sum`.
 - kubectl: `https://dl.k8s.io/release/v<version>/bin/linux/amd64/kubectl.sha256`.
+- git: the `git-<version>.tar.gz` line of `sha256sums.asc` in
+  <https://www.kernel.org/pub/software/scm/git/>, a list kernel.org signs.
+  By hand, also check the tarball's own signature (`git-<version>.tar.sign`,
+  made over the uncompressed `.tar`) with the git maintainer's key.
+- curl: the `sha256:` line of <https://curl.se/info>, which describes the
+  newest release only. By hand, also check `curl-<version>.tar.gz.asc` with
+  the curl maintainer's key.
 - ansible-core: the wheel's `sha256` digest in PyPI's JSON API
   (`https://pypi.org/pypi/ansible-core/<version>/json`). Check the new
   line's controller Python range in the

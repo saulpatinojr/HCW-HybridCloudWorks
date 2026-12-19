@@ -4727,7 +4727,8 @@ fix is installed.
   release in its line (every wheel's hash read from PyPI) as
   `chore/lab-pins-image-base`, proposes the newest release of each tool and
   Terraform provider baked into the lab images (Terraform, kubeconform,
-  Helm, kubectl, the Azure CLI; azurerm, azapi, alz, random, modtm, time),
+  Helm, kubectl, git, curl, the Azure CLI; azurerm, azapi, alz, random,
+  modtm, time),
   each with the publisher's checksum, as `chore/lab-pins-image-tools`,
   scans the two published lab images, the add-on images and the Docker
   Sandboxes template with Trivy (setting aside the dated waivers in
@@ -4970,6 +4971,25 @@ usual "move the Kubernetes line by hand" note
 ([#2196](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2196)).
 That is the signal to move kubectl and the schemas together, then renew the
 waivers so kubectl's entries drop out.
+
+**git and curl are built here, so their findings do not wait on Debian.**
+Until 2026-12-19 the `full` image installed Debian 13's `git` and `curl`
+packages, and the scan kept reporting flaws in them, and in `libexpat1` (an
+XML library only Debian's git pulled in), that Debian had not fixed yet.
+Since then the image builds git and curl from their makers' source instead
+(the `toolbuild` stage of `lab-image/Dockerfile`; the
+[lab image README](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/lab-image/README.md#git-and-curl-built-from-source)
+says what is built and what learners lose), at the releases `GIT_VERSION` and
+`CURL_VERSION` in `lab-image/versions.env` pin, and none of those Debian
+packages is installed (the build and `smoke.sh` both fail if one comes
+back). So a git or curl finding is not waived: the weekly
+`chore/lab-pins-image-tools` pull request moves both to their makers' newest
+release, with the checksum the maker publishes, and merging it publishes
+images with the fix. If the scan reports a git or curl finding while both
+pins are already at their maker's newest release, the maker has not released
+the fix yet; check the release notes in
+[git's release folder](https://www.kernel.org/pub/software/scm/git/) or
+[curl's security page](https://curl.se/docs/security.html).
 
 The generator waives a kubectl finding only when you list it and say which
 kubectl release fixes it: add `--kubectl-cves` with the finding ids you

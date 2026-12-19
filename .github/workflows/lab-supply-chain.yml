@@ -29,9 +29,9 @@
 #                    installs the host's ansible-core from the same lines);
 #        image-tools lab-image/versions.env and lab-image/README.md, for the
 #                    tools baked into the lab images (Terraform, kubeconform,
-#                    Helm, kubectl, the Azure CLI) and the Terraform providers
-#                    in their mirror, each moved to its newest release with the
-#                    publisher's checksum. Merging it publishes new images, and
+#                    Helm, kubectl, git, curl, the Azure CLI) and the Terraform
+#                    providers in their mirror, each moved to its newest release
+#                    with the publisher's checksum. Merging it publishes new images, and
 #                    its pull request's Build and smoke check tests the new
 #                    tools and providers. This is how a fix that only a
 #                    publisher's new release carries reaches the images the

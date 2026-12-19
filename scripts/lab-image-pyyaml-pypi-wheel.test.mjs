@@ -12,7 +12,8 @@
  *     libyaml (the C library behind PyYAML's fast loader) inside it. The
  *     image has no libyaml of its own.
  *   - nothing in the Dockerfile builds a Python package from source again
- *     without someone deciding to.
+ *     without someone deciding to. (The toolbuild stage compiles git and
+ *     curl, which are C programs; it is held to installing no Python package.)
  *
  * docs/runbooks/pyyaml-wheel.md keeps the history.
  */
@@ -44,7 +45,13 @@ describe('PyYAML in the lab image, from PyPI', () => {
     expect(run).toMatch(
       /pip download --disable-pip-version-check --no-cache-dir \\\n\s+--only-binary=:all: --require-hashes --dest \/out\/wheels -r \/out\/wheels\/requirements\.txt/
     );
-    expect(run).not.toMatch(/--no-binary|pip wheel|\bgcc\b|libc6-dev|libyaml/);
+    // The toolbuild stage compiles git and curl (C programs, not Python
+    // packages) and needs gcc for that, so it is left out of the compiler
+    // check; it must still install and build no Python package.
+    const toolbuild = run.match(/^FROM [^\n]* AS toolbuild\n[\s\S]*?(?=^FROM )/m)?.[0] ?? '';
+    expect(toolbuild).not.toBe('');
+    expect(toolbuild).not.toMatch(/\bpip\b|libyaml|pyyaml/i);
+    expect(run.replace(toolbuild, '')).not.toMatch(/--no-binary|pip wheel|\bgcc\b|libc6-dev|libyaml/);
     expect(run).not.toMatch(/^FROM\s+scratch\b/im);
   });
 

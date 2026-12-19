@@ -9,8 +9,11 @@ import {
   CAPABILITIES_PATH,
   CODER_TEMPLATE_PATH,
   CODER_TEMPLATE_PATHS,
+  CURL_INFO_URL,
   DOCKERFILE_PATH,
   DOCKER_GUIDE_PAGE_PATH,
+  GIT_RELEASES_URL,
+  GIT_SUMS_URL,
   GROUP_VARS_PATH,
   HOST_BUMPERS,
   PYPI,
@@ -22,11 +25,14 @@ import {
   aptIndex,
   aptPick,
   compareDebian,
+  curlInfoSha256,
   dockerCliDeb,
   exactPin,
   goSumHash,
   inReleaseSha256,
   makeHttp,
+  newestCurlInfo,
+  newestKernelOrgGit,
   normalizePyName,
   parseImageRef,
   planHost,
@@ -1157,6 +1163,73 @@ describe('the lab image tools and providers plan (image-tools)', () => {
     expect(plan.notes.some((n) => n.label.includes('azurerm') && n.reason.includes('404'))).toBe(true);
     expect(plan.files[VERSIONS_ENV_PATH]).toBe(envText);
     expect(plan.files[README_PATH]).toBe(readmeText);
+  });
+
+  // git and curl are built from source in the full target (lab-image/Dockerfile,
+  // toolbuild), so their pins move like the other tools: the version from the
+  // maker's own release page, the SHA256 from the maker's own checksum.
+  describe('git and curl, built from source in the full target', () => {
+    const nextPatch = (version) => {
+      const [major, minor, patch] = version.split('.').map(Number);
+      return `${major}.${minor}.${patch + 1}`;
+    };
+    const nextGit = nextPatch(env.GIT_VERSION);
+    const nextCurl = nextPatch(env.CURL_VERSION);
+    const listing = (versions) =>
+      versions.map((v) => `<a href="git-${v}.tar.gz">git-${v}.tar.gz</a>  <a href="git-${v}.tar.xz">git-${v}.tar.xz</a>`).join('\n');
+    const info = (version, sum) =>
+      [`Version: ${version}`, 'Date: 2027-01-01', `Download: https://curl.se/download/curl-${version}.tar.gz`, `sha256: ${sum}`, ''].join('\n');
+
+    it('moves git to the newest x.y.z tarball in the kernel.org folder, with the sum from its signed sha256sums.asc', async () => {
+      const routes = {
+        [GIT_RELEASES_URL]: listing([env.GIT_VERSION, nextGit, '9.0.0-rc0']),
+        [GIT_SUMS_URL]: `-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA256\n\n${hex('1')}  git-${nextGit}.tar.xz\n${hex('2')}  git-${nextGit}.tar.gz\n-----BEGIN PGP SIGNATURE-----\n`,
+      };
+      const plan = await planImageTools({ files, http: makeHttp(fakeFetch(routes)) });
+      expect(plan.applied.find((b) => b.key === 'git')).toMatchObject({ from: env.GIT_VERSION, to: nextGit });
+      const after = readEnv(plan.files[VERSIONS_ENV_PATH]);
+      expect(after.GIT_VERSION).toBe(nextGit);
+      expect(after.GIT_SHA256).toBe(hex('2'));
+    });
+
+    it('does not take a git release candidate, and leaves the pin when it is the newest', async () => {
+      expect(newestKernelOrgGit(listing(['2.56.1', '2.57.0-rc0', '2.9.5']))).toBe('2.56.1');
+      const plan = await planImageTools({ files, http: makeHttp(fakeFetch({ [GIT_RELEASES_URL]: listing([env.GIT_VERSION]) })) });
+      expect(plan.applied.filter((b) => b.key === 'git')).toEqual([]);
+      expect(plan.notes.filter((n) => n.label.startsWith('git'))).toEqual([]);
+    });
+
+    it('is a note, not an edit, when the git sums file has no line for the tarball', async () => {
+      const routes = { [GIT_RELEASES_URL]: listing([nextGit]), [GIT_SUMS_URL]: `${hex('1')}  git-${nextGit}.tar.xz\n` };
+      const plan = await planImageTools({ files, http: makeHttp(fakeFetch(routes)) });
+      expect(plan.applied.filter((b) => b.key === 'git')).toEqual([]);
+      expect(plan.notes.some((n) => n.label.startsWith('git') && n.reason.includes(`git-${nextGit}.tar.gz`))).toBe(true);
+      expect(readEnv(plan.files[VERSIONS_ENV_PATH]).GIT_VERSION).toBe(env.GIT_VERSION);
+    });
+
+    it('moves curl to the release curl.se/info names, with the sum it lists for that tarball', async () => {
+      const plan = await planImageTools({ files, http: makeHttp(fakeFetch({ [CURL_INFO_URL]: info(nextCurl, hex('3')) })) });
+      expect(plan.applied.find((b) => b.key === 'curl')).toMatchObject({ from: env.CURL_VERSION, to: nextCurl });
+      const after = readEnv(plan.files[VERSIONS_ENV_PATH]);
+      expect(after.CURL_VERSION).toBe(nextCurl);
+      expect(after.CURL_SHA256).toBe(hex('3'));
+    });
+
+    it('takes no curl sum unless the page names that version, that tarball and a 64-digit SHA256', () => {
+      const file = `curl-${nextCurl}.tar.gz`;
+      expect(curlInfoSha256(info(nextCurl, hex('3')), file, nextCurl)).toBe(hex('3'));
+      expect(curlInfoSha256(info(nextCurl, hex('3')), file, '1.0.0')).toBeNull();
+      expect(curlInfoSha256(info(nextCurl, hex('3')).replace('.tar.gz', '.zip'), file, nextCurl)).toBeNull();
+      expect(curlInfoSha256(info(nextCurl, 'abc'), file, nextCurl)).toBeNull();
+      expect(newestCurlInfo('Version: 8.25.0-rc1\n')).toBeNull();
+    });
+
+    it('is a note, not an edit, when curl.se/info gives no usable sum', async () => {
+      const plan = await planImageTools({ files, http: makeHttp(fakeFetch({ [CURL_INFO_URL]: info(nextCurl, 'none') })) });
+      expect(plan.applied.filter((b) => b.key === 'curl')).toEqual([]);
+      expect(plan.notes.some((n) => n.label.startsWith('curl'))).toBe(true);
+      expect(readEnv(plan.files[VERSIONS_ENV_PATH]).CURL_SHA256).toBe(env.CURL_SHA256);
+    });
   });
 
   // kubectl and the schemas kubeconform checks against are meant to sit on one
