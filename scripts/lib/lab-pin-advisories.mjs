@@ -65,33 +65,42 @@ export function inOsvRange(events, version) {
  */
 export function curlAdvisoriesFor(list, version) {
   if (!Array.isArray(list) || list.length === 0) throw new Error(`${CURL_VULN_URL}: not a list of advisories`);
-  const hits = [];
-  for (const entry of list) {
-    const name = entry?.id ?? '(an entry with no id)';
-    const affected = entry?.affected;
-    if (typeof entry?.id !== 'string' || !Array.isArray(affected) || affected.length === 0) {
-      throw new Error(`${CURL_VULN_URL}: ${name} has no id or no affected list`);
-    }
-    let hit = false;
-    for (const part of affected) {
-      const ranges = (part?.ranges ?? []).filter((r) => r?.type === 'SEMVER');
-      const versions = part?.versions;
-      if (ranges.length === 0 && !Array.isArray(versions)) {
-        throw new Error(`${CURL_VULN_URL}: ${name} gives neither a SEMVER range nor a list of versions`);
-      }
-      try {
-        if (ranges.some((r) => Array.isArray(r.events) && inOsvRange(r.events, version))) hit = true;
-      } catch (error) {
-        throw new Error(`${CURL_VULN_URL}: ${name}: ${error.message}`);
-      }
-      if (Array.isArray(versions) && versions.includes(version)) hit = true;
-    }
-    if (!hit) continue;
-    const cve = (entry.aliases ?? []).find((a) => /^CVE-/.test(a)) ?? entry.id;
-    const www = entry.database_specific?.www;
-    hits.push({ id: cve, url: typeof www === 'string' && www.startsWith('https://curl.se/') ? www : `https://curl.se/docs/${cve}.html` });
+  return list.filter((entry) => curlEntryAffects(entry, version)).map(curlHit);
+}
+
+/** Whether one vuln.json entry names `version`; throws on an entry of another shape. */
+function curlEntryAffects(entry, version) {
+  const name = entry?.id ?? '(an entry with no id)';
+  const affected = entry?.affected;
+  if (typeof entry?.id !== 'string' || !Array.isArray(affected) || affected.length === 0) {
+    throw new Error(`${CURL_VULN_URL}: ${name} has no id or no affected list`);
   }
-  return hits;
+  // Every part is checked (not only up to the first hit), so a misshapen part
+  // anywhere in the entry is still a note.
+  return affected.map((part) => curlPartAffects(part, version, name)).some(Boolean);
+}
+
+/** One `affected` part: a SEMVER range containing `version`, or `versions` naming it. */
+function curlPartAffects(part, version, name) {
+  const ranges = (part?.ranges ?? []).filter((r) => r?.type === 'SEMVER');
+  const versions = part?.versions;
+  if (ranges.length === 0 && !Array.isArray(versions)) {
+    throw new Error(`${CURL_VULN_URL}: ${name} gives neither a SEMVER range nor a list of versions`);
+  }
+  let inRange;
+  try {
+    inRange = ranges.some((r) => Array.isArray(r.events) && inOsvRange(r.events, version));
+  } catch (error) {
+    throw new Error(`${CURL_VULN_URL}: ${name}: ${error.message}`);
+  }
+  return inRange || (Array.isArray(versions) && versions.includes(version));
+}
+
+/** An affecting entry as `{ id, url }`: its CVE id and curl's page for it. */
+function curlHit(entry) {
+  const cve = (entry.aliases ?? []).find((a) => /^CVE-/.test(a)) ?? entry.id;
+  const www = entry.database_specific?.www;
+  return { id: cve, url: typeof www === 'string' && www.startsWith('https://curl.se/') ? www : `https://curl.se/docs/${cve}.html` };
 }
 
 /** curl: the advisories affecting `version`, read from curl's own list. */
@@ -158,42 +167,49 @@ export async function checkAdvisories({ env, applied = [], http, tools = ADVISOR
   const notes = [];
   const lines = [];
   for (const tool of tools) {
-    const pinned = env[tool.versionKey];
-    const label = `Published advisories: ${tool.name}`;
-    let hits;
-    try {
-      if (!pinned) throw new Error(`versions.env has no ${tool.versionKey}`);
-      hits = await tool.read(http, pinned);
-    } catch (error) {
-      const reason = `${error?.message || String(error)}. This run could not tell whether a published advisory affects the pinned ${tool.name}, so it does not count as none.`;
-      notes.push({ label, from: pinned ?? '—', to: '—', reason });
-      lines.push(`- ${tool.name} ${pinned ?? '—'}: the advisory source could not be read (${tool.source}); see the note.`);
-      continue;
-    }
-    if (hits.length === 0) {
-      lines.push(`- ${tool.name} ${pinned}: no published advisory affects it (checked ${tool.source}).`);
-      continue;
-    }
-    const bump = applied.find((b) => b.key === tool.key);
-    let next = `This run did not move the pin: no newer release is published yet, or a note above for ${tool.name} says why.`;
-    if (bump) {
-      let still;
-      try {
-        still = await tool.read(http, bump.to);
-      } catch (error) {
-        still = null;
-        next = `The \`chore/lab-pins-image-tools\` pull request moves it to ${bump.to}, but whether that release is clear could not be read (${error?.message || String(error)}).`;
-      }
-      if (still) {
-        next =
-          still.length === 0
-            ? `The \`chore/lab-pins-image-tools\` pull request moves it to ${bump.to}, which none of them affects: merge that pull request.`
-            : `The \`chore/lab-pins-image-tools\` pull request moves it to ${bump.to}, which ${links(still)} still affect${still.length === 1 ? 's' : ''}.`;
-      }
-    }
-    const reason = `${links(hits)} affect${hits.length === 1 ? 's' : ''} the pinned ${tool.name} ${pinned} (source: ${tool.source}). ${next}`;
-    notes.push({ label, from: pinned, to: bump?.to ?? '—', reason });
-    lines.push(`- ${tool.name} ${pinned}: affected by ${hits.map((h) => h.id).join(', ')}; see the note.`);
+    const result = await checkOneTool(tool, env[tool.versionKey], applied, http);
+    if (result.note) notes.push(result.note);
+    lines.push(result.line);
   }
   return { notes, lines };
+}
+
+const errorText = (error) => error?.message || String(error);
+
+/** One tool against its pin: `{ line }` when clean, `{ note, line }` otherwise. */
+async function checkOneTool(tool, pinned, applied, http) {
+  const label = `Published advisories: ${tool.name}`;
+  let hits;
+  try {
+    if (!pinned) throw new Error(`versions.env has no ${tool.versionKey}`);
+    hits = await tool.read(http, pinned);
+  } catch (error) {
+    const reason = `${errorText(error)}. This run could not tell whether a published advisory affects the pinned ${tool.name}, so it does not count as none.`;
+    return {
+      note: { label, from: pinned ?? '—', to: '—', reason },
+      line: `- ${tool.name} ${pinned ?? '—'}: the advisory source could not be read (${tool.source}); see the note.`,
+    };
+  }
+  if (hits.length === 0) return { line: `- ${tool.name} ${pinned}: no published advisory affects it (checked ${tool.source}).` };
+  const bump = applied.find((b) => b.key === tool.key);
+  const next = await whatTheBumpDoes(tool, bump, http);
+  const reason = `${links(hits)} affect${hits.length === 1 ? 's' : ''} the pinned ${tool.name} ${pinned} (source: ${tool.source}). ${next}`;
+  return {
+    note: { label, from: pinned, to: bump?.to ?? '—', reason },
+    line: `- ${tool.name} ${pinned}: affected by ${hits.map((h) => h.id).join(', ')}; see the note.`,
+  };
+}
+
+/** The sentence saying whether this week's pull request moves the pin past the advisories. */
+async function whatTheBumpDoes(tool, bump, http) {
+  if (!bump) return `This run did not move the pin: no newer release is published yet, or a note above for ${tool.name} says why.`;
+  const pr = `The \`chore/lab-pins-image-tools\` pull request moves it to ${bump.to}`;
+  let still;
+  try {
+    still = await tool.read(http, bump.to);
+  } catch (error) {
+    return `${pr}, but whether that release is clear could not be read (${errorText(error)}).`;
+  }
+  if (still.length === 0) return `${pr}, which none of them affects: merge that pull request.`;
+  return `${pr}, which ${links(still)} still affect${still.length === 1 ? 's' : ''}.`;
 }
