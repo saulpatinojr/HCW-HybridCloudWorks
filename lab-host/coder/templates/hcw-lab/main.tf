@@ -71,8 +71,8 @@ locals {
   # the tag is the commit the workflow built it from and is documentation
   # only (ADR 0032, decision 5: every learner-facing image is digest-pinned
   # where consumed).
-  image_tag    = "6ab8a9eb766bc08f5c547dc817934b81f180874b"
-  image_digest = "sha256:f3a951a40ecf04a490eba41729b083e5199009774017f9b73047acd7923b4fb8"
+  image_tag    = "ba1b50b41c1aeae6bcdacf4d870c28ce14cf3378"
+  image_digest = "sha256:17b3324056b09770d13376ea1eabcbe894dc949a37c690f1c9d33b0040c92c02"
   image        = "docker.io/hybridcloudworks/hcw-lab@${local.image_digest}"
 
   # The image sets HOME=/tmp/home and owns it as 65534, so a named volume

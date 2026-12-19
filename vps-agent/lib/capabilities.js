@@ -103,7 +103,7 @@
 export const IMAGES = {
   alpine: 'alpine:3.24.2@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6',
   hcwLabRunner:
-    'docker.io/hybridcloudworks/hcw-lab-runner:6ab8a9eb766bc08f5c547dc817934b81f180874b@sha256:e24ae8deb07eedb7d2df86e24e58cd4c00da452058c85c3b0471ee2f74745f6d',
+    'docker.io/hybridcloudworks/hcw-lab-runner:ba1b50b41c1aeae6bcdacf4d870c28ce14cf3378@sha256:c5ba2c15c60557de600d2b956e730791b7a1830d0e3deb4331d0aeef6757028f',
 };
 
 /**
