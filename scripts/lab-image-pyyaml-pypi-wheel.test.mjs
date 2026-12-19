@@ -50,7 +50,9 @@ describe('PyYAML in the lab image, from PyPI', () => {
     // check; it must still install and build no Python package.
     const toolbuild = run.match(/^FROM [^\n]* AS toolbuild\n[\s\S]*?(?=^FROM )/m)?.[0] ?? '';
     expect(toolbuild).not.toBe('');
-    expect(toolbuild).not.toMatch(/\bpip\b|libyaml|pyyaml/i);
+    // Its FROM line names the python base image, so it is left out here.
+    const toolbuildSteps = toolbuild.split('\n').slice(1).join('\n');
+    expect(toolbuildSteps).not.toMatch(/\bpip\b|libyaml|pyyaml|\bpython|setup\.py|\buv\b|wheel|site-packages/i);
     expect(run.replace(toolbuild, '')).not.toMatch(/--no-binary|pip wheel|\bgcc\b|libc6-dev|libyaml/);
     expect(run).not.toMatch(/^FROM\s+scratch\b/im);
   });

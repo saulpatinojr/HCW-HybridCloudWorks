@@ -405,12 +405,25 @@ server.shutdown()' 2>&1)"; then
       "curl ${CURL_VERSION} ("*" libcurl/${CURL_VERSION} "*) ok "$first" ;;
       *) bad "curl reports '$first', versions.env pins curl and libcurl ${CURL_VERSION}" ;;
     esac
-    if grep -qE '^Protocols:.* https( |$)' <<<"$out"; then ok "curl speaks https"; else bad "curl lists no https protocol:"; printf '%s\n' "$out" | indent; fi
+    # Exactly the protocols the toolbuild stage keeps: a new one here means
+    # a configure switch was lost, a missing one that https broke.
+    protocols="$(sed -n 's/^Protocols: //p' <<<"$out")"
+    if [ "$protocols" = "file http https ws wss" ]; then ok "curl speaks exactly: $protocols"; else bad "curl lists protocols '$protocols', not 'file http https ws wss'"; fi
   else
     bad "curl failed to run:"; printf '%s\n' "$out" | indent
   fi
   remote_https="$(git --exec-path 2>/dev/null || true)/git-remote-https"
   if [ -x "$remote_https" ]; then ok "git's https helper is at $remote_https"; else bad "git has no https helper at $remote_https"; fi
+  # The helper must also run. With no network, an https address on a port
+  # nothing listens on must fail inside the helper with a connection error;
+  # a missing or broken helper fails earlier, with "not a git command" or
+  # "remote helper". No proxy is used, and timeout stops a hang.
+  rc=0; out="$(NO_PROXY='*' no_proxy='*' GIT_TERMINAL_PROMPT=0 timeout 20 git -c http.proxy= ls-remote https://127.0.0.1:1/x 2>&1)" || rc=$?
+  if [ "$rc" -eq 128 ] && grep -qF "unable to access 'https://127.0.0.1:1/x/'" <<<"$out" && ! grep -qiE 'remote helper|not a git command' <<<"$out"; then
+    ok "git's https helper runs (refused connection, as expected with nothing listening)"
+  else
+    bad "git ls-remote over https did not fail the expected way (exit $rc):"; printf '%s\n' "$out" | indent
+  fi
   for prog in "$(command -v curl || echo curl)" "$remote_https"; do
     lib="$(ldd "$prog" 2>&1 | sed -n 's/^[[:space:]]*libcurl\.so\.4 => \([^ ]*\) .*$/\1/p')"
     if [ "$lib" = /usr/local/lib/libcurl.so.4 ]; then ok "$prog loads /usr/local/lib/libcurl.so.4"; else bad "$prog loads libcurl from '${lib:-nowhere}', not /usr/local/lib/libcurl.so.4"; fi

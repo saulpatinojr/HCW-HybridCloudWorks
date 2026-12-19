@@ -275,13 +275,35 @@ RUN set -eu; . /build/versions.env; \
     test "$(find /out/mirror -name '*.zip' | wc -l)" -eq 0
 
 # ---------------------------------------------------------------------------
+# toolpins: the four git and curl lines of versions.env, and nothing else.
+# versions.env stays the one place they are set. This stage re-runs whenever
+# any line of versions.env changes, but it writes the same file unless one of
+# those four lines changed, and BuildKit decides whether to reuse a COPY by
+# what the copied file holds. So toolbuild below copies only this file, and a
+# pin change for any other tool does not make it download or compile again.
+# ---------------------------------------------------------------------------
+FROM python:3.15.3-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS toolpins
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+COPY versions.env /tmp/versions.env
+RUN --network=none set -eu; \
+    grep -E '^(GIT|CURL)_(VERSION|SHA256)=' /tmp/versions.env > /toolpins.env; \
+    test "$(wc -l < /toolpins.env)" -eq 4 \
+      || { echo "versions.env must set GIT_VERSION, GIT_SHA256, CURL_VERSION and CURL_SHA256 once each" >&2; exit 1; }
+
+# ---------------------------------------------------------------------------
 # toolbuild: git and curl for the full target, compiled from their makers'
 # source instead of installed from Debian. Debian 13 ships git 2.47 and curl
-# 8.14.1, and the image scan reported security flaws in both (and in
+# 8.14, and the image scan reported security flaws in both (and in
 # libexpat1, which only Debian's git pulled in) that Debian had not fixed;
-# the makers fixed them in newer releases (versions.env names them and links
-# the release pages). Nothing in this stage ships except /out/tools, which
-# `full` copies into /usr/local.
+# the makers fixed them in newer releases. Nothing in this stage ships except
+# /out/tools, which `full` copies into /usr/local.
+#
+# What this means for scanning: the image scan finds programs mostly through
+# the Debian package list, and these two have no Debian package record, so
+# it most likely no longer sees git or curl at all and will not report their
+# flaws. What keeps them current is the weekly pin bump (lab-supply-chain.yml),
+# which proposes each new git and curl release with its checksum, and fails
+# loudly if it cannot read either maker's release page.
 #
 # What is built, and what is left out on purpose:
 # - curl: the curl program and its library, libcurl, with OpenSSL (Debian's
@@ -295,19 +317,21 @@ RUN set -eu; . /build/versions.env; \
 # - git: linked to that libcurl, so `git fetch` and `git clone` over https
 #   work (git-remote-https). Left out: the parts written in Perl
 #   (send-email, svn, cvsimport, cvsserver, archimport), the expat-based
-#   `http-push`, `imap-send` (curl is built without the mail protocols it
-#   uses), the Tcl/Tk GUIs (gitk, git gui), the Python
-#   git-p4, translations, and the optional Rust code. Commands that are part
-#   of git itself are installed as links to the one git program, not copies.
+#   `http-push`, the Tcl/Tk GUIs (gitk, git gui), the Python git-p4,
+#   translations, and the optional Rust code. git's own Makefile always
+#   builds `imap-send`, so it is there, but it cannot reach a mail server:
+#   curl has no IMAP and git has no OpenSSL of its own. The ftp and ftps
+#   helpers are removed, because curl has no FTP. Commands that are part of
+#   git itself are installed as links to the one git program, not copies.
 #   The system config file stays /etc/gitconfig, where Debian's git reads it.
 # Both are installed for /usr/local with a run path (the place the program
 # looks for its libraries first) of /usr/local/lib, so git and curl load this
 # libcurl and never a Debian one. Each program is stripped of debug symbols.
 #
-# The source tarballs are downloaded here rather than in fetch, so a pin
-# change elsewhere does not make this stage compile again. Each is checked
-# against its SHA256 in versions.env before it is unpacked. The two compile
-# steps run with no network.
+# The source tarballs are downloaded here rather than in fetch, and this
+# stage reads its pins from toolpins, so a pin change for another tool does
+# not make it download or compile again. Each tarball is checked against its
+# SHA256 before it is unpacked. The two compile steps run with no network.
 # ---------------------------------------------------------------------------
 FROM python:3.15.3-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS toolbuild
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -321,9 +345,9 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /build
-COPY versions.env /build/versions.env
+COPY --from=toolpins /toolpins.env /build/toolpins.env
 
-RUN set -eu; . /build/versions.env; \
+RUN set -eu; . /build/toolpins.env; \
     mkdir -p /build/src; \
     curl --proto '=https' --tlsv1.2 -fsSLo "/build/src/curl-${CURL_VERSION}.tar.gz" \
       "https://curl.se/download/curl-${CURL_VERSION}.tar.gz"; \
@@ -337,7 +361,7 @@ RUN set -eu; . /build/versions.env; \
 # cd inside this one script (DL3003): a WORKDIR would carry into every later
 # step of the stage (#1575).
 # hadolint ignore=DL3003
-RUN --network=none set -eu; . /build/versions.env; \
+RUN --network=none set -eu; . /build/toolpins.env; \
     tar -xzf "/build/src/curl-${CURL_VERSION}.tar.gz" -C /build; \
     cd "/build/curl-${CURL_VERSION}"; \
     ./configure --prefix=/usr/local --disable-static --enable-shared \
@@ -356,7 +380,7 @@ RUN --network=none set -eu; . /build/versions.env; \
 
 # git, linked to the libcurl above (CURLDIR adds its -L and run path).
 # hadolint ignore=DL3003
-RUN --network=none set -eu; . /build/versions.env; \
+RUN --network=none set -eu; . /build/toolpins.env; \
     tar -xzf "/build/src/git-${GIT_VERSION}.tar.gz" -C /build; \
     cd "/build/git-${GIT_VERSION}"; \
     flags=(prefix=/usr/local sysconfdir=/etc CURLDIR=/usr/local CURL_CONFIG=/usr/local/bin/curl-config \
@@ -367,13 +391,15 @@ RUN --network=none set -eu; . /build/versions.env; \
     cd /build && rm -rf "/build/git-${GIT_VERSION}"
 
 # Keep only what runs: no headers, no build helper files, no curl-config
-# (nothing in the image compiles against libcurl). Strip every program and
+# (nothing in the image compiles against libcurl), and no ftp or ftps helper
+# for git (curl has no FTP, so they could only fail). Strip every program and
 # library, then prove the result: both programs report the pinned versions,
 # and curl and git's https helper look for libcurl in /usr/local/lib first.
-RUN --network=none set -eu; . /build/versions.env; \
+RUN --network=none set -eu; . /build/toolpins.env; \
     t=/out/tools/usr/local; \
     rm -rf "${t}/include" "${t}/lib/pkgconfig" "${t}/lib/libcurl.la" "${t}/share/aclocal" "${t}/share/man" "${t}/bin/curl-config"; \
     find /out/tools -type f -exec sh -c 'for f do if readelf -h "$f" > /dev/null 2>&1; then strip --strip-unneeded "$f"; fi; done' sh {} +; \
+    rm -f "${t}/libexec/git-core/git-remote-ftp" "${t}/libexec/git-core/git-remote-ftps"; \
     test -L "${t}/libexec/git-core/git-remote-https"; \
     for prog in "${t}/bin/curl" "${t}/libexec/git-core/git-remote-http"; do \
       readelf -d "${prog}" | grep -F 'Library runpath: [/usr/local/lib]' > /dev/null \

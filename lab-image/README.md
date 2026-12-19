@@ -47,11 +47,23 @@ before. The build fails if any of Debian's `git`, `git-man`, `curl`,
 `libcurl3t64-gnutls`, `libcurl4t64`, `libexpat1`, `perl` or `liberror-perl`
 packages comes back, and `smoke.sh` checks the same.
 
+**Keeping them current.** The image scan finds most software through the
+Debian package list. These two are built from source and have no Debian
+package record, so the scan most likely no longer sees git or curl at all,
+and it will not report their security flaws. What keeps them current is the
+weekly pin bump (the `chore/lab-pins-image-tools` pull request from the lab
+supply-chain job): it moves both to their makers' newest stable releases with
+the checksums the makers publish, and the weekly issue says so if it cannot
+read either release page. A flaw in git or curl is closed by merging that
+pull request, not by waiting for the scan.
+
 What a learner loses compared with Debian's git: the parts written in Perl
 (`git send-email`, `git svn`, `git cvsimport`, `git cvsserver`,
-`git archimport`), `git http-push` (which needs expat), `git imap-send`,
-`gitk` and `git gui`, the Python `git p4`, and translated messages (git
-speaks English only). curl no longer speaks FTP, LDAP, the mail protocols,
+`git archimport`), `git http-push` (which needs expat), `gitk` and
+`git gui`, the Python `git p4`, and translated messages (git speaks English
+only). `git imap-send` is still there, because git always builds it, but it
+cannot reach a mail server: curl has no IMAP and git has no OpenSSL of its
+own. git's ftp and ftps helpers are removed. curl no longer speaks FTP, LDAP, the mail protocols,
 telnet or the other rarely used ones, and has no HTTP/2 (it falls back to
 HTTP/1.1). Everything the lab bootloaders, the Coder templates and Coder's
 own start-up use (https downloads and a sparse `git fetch` over https) is
@@ -346,8 +358,10 @@ read by [`smoke/module-inputs.py`](smoke/module-inputs.py), so the payload is
 the one list of what each vendored release requires), that the three capability commands succeed on their
 fixtures under [`smoke/`](smoke/) and that kubeconform rejects an unknown
 field, and, for the `full` target, the extra tools (git and curl at the
-versions `versions.env` pins, loading the libcurl built with them, with none
-of the Debian packages they replace installed) and uid 65534's shell.
+versions `versions.env` pins, loading the libcurl built with them, curl
+speaking exactly `file http https ws wss`, git's https helper running (an
+offline `git ls-remote` to a closed local port must fail with a connection
+error), with none of the Debian packages they replace installed) and uid 65534's shell.
 Before the tools, it also checks that neither target has the `sqlite3`
 program, `dpkg-source` or a `yi_US`, CP1255 or CP1258 locale: three findings
 in the Debian 13 base have no Debian fix, and each can only be reached through

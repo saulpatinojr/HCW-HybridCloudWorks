@@ -1224,6 +1224,24 @@ describe('the lab image tools and providers plan (image-tools)', () => {
       expect(newestCurlInfo('Version: 8.25.0-rc1\n')).toBeNull();
     });
 
+    it('fails loudly, as a note, when the kernel.org listing or curl.se/info names no release it can read', async () => {
+      // A page that changed shape must never read as "already the newest":
+      // the image scan most likely misses source-built git and curl, so this bump
+      // is what keeps them current.
+      const routes = {
+        [GIT_RELEASES_URL]: '<html><body>moved: see the new download page</body></html>',
+        [CURL_INFO_URL]: 'Release: 8.99.0\nsha256 is elsewhere now\n',
+      };
+      const plan = await planImageTools({ files, http: makeHttp(fakeFetch(routes)) });
+      expect(plan.applied.filter((b) => b.key === 'git' || b.key === 'curl')).toEqual([]);
+      const gitNote = plan.notes.find((n) => n.label.startsWith('git'));
+      const curlNote = plan.notes.find((n) => n.label.startsWith('curl'));
+      expect(gitNote?.reason).toContain(`${GIT_RELEASES_URL} names no git release`);
+      expect(curlNote?.reason).toContain(`${CURL_INFO_URL} names no curl release`);
+      expect(readEnv(plan.files[VERSIONS_ENV_PATH]).GIT_VERSION).toBe(env.GIT_VERSION);
+      expect(readEnv(plan.files[VERSIONS_ENV_PATH]).CURL_VERSION).toBe(env.CURL_VERSION);
+    });
+
     it('is a note, not an edit, when curl.se/info gives no usable sum', async () => {
       const plan = await planImageTools({ files, http: makeHttp(fakeFetch({ [CURL_INFO_URL]: info(nextCurl, 'none') })) });
       expect(plan.applied.filter((b) => b.key === 'curl')).toEqual([]);

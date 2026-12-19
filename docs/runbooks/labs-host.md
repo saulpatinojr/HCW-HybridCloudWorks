@@ -4982,12 +4982,19 @@ Since then the image builds git and curl from their makers' source instead
 says what is built and what learners lose), at the releases `GIT_VERSION` and
 `CURL_VERSION` in `lab-image/versions.env` pin, and none of those Debian
 packages is installed (the build and `smoke.sh` both fail if one comes
-back). So a git or curl finding is not waived: the weekly
-`chore/lab-pins-image-tools` pull request moves both to their makers' newest
-release, with the checksum the maker publishes, and merging it publishes
-images with the fix. If the scan reports a git or curl finding while both
-pins are already at their maker's newest release, the maker has not released
-the fix yet; check the release notes in
+back).
+
+The catch is that the scan most likely no longer sees git or curl at all.
+It finds most software through the Debian package list, and these two are
+built from source with no Debian package record, so do not expect it to
+report their flaws, and do not read a clean scan as proof they are current.
+What keeps them current is the weekly `chore/lab-pins-image-tools` pull
+request: it moves both to their makers' newest stable release, with the
+checksum each maker publishes, and merging it publishes images with the fix.
+If it cannot read either maker's release page, the weekly issue lists that as
+a note instead of calling the pin the newest; treat that note as a reason to
+check by hand. To see whether a git or curl release fixes a flaw you heard
+about, read the release notes in
 [git's release folder](https://www.kernel.org/pub/software/scm/git/) or
 [curl's security page](https://curl.se/docs/security.html).
 

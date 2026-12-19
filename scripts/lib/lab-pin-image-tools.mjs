@@ -117,7 +117,10 @@ export function curlInfoSha256(info, file, target) {
  * The tools whose release index, checksum file and versions.env keys share one
  * shape: the newest release from an index, and its SHA256 from a checksums file.
  * An index that is a web page rather than JSON says `indexText`; a checksum
- * that is not a `sha256sum`-style line says how to read it with `hexOf`.
+ * that is not a `sha256sum`-style line says how to read it with `hexOf`. A
+ * tool whose index must always name a release, or the run fails loudly, says
+ * `mustName` (git and curl: built from source, so the image scan most likely
+ * misses them and this bump is what keeps them current).
  */
 const CHECKSUMMED_TOOLS = [
   {
@@ -161,6 +164,7 @@ const CHECKSUMMED_TOOLS = [
     shaKey: 'GIT_SHA256',
     indexUrl: GIT_RELEASES_URL,
     indexText: true,
+    mustName: true,
     newestOf: (listing) => newestKernelOrgGit(listing),
     sumsUrl: () => GIT_SUMS_URL,
     file: (target) => `git-${target}.tar.gz`,
@@ -173,6 +177,7 @@ const CHECKSUMMED_TOOLS = [
     shaKey: 'CURL_SHA256',
     indexUrl: CURL_INFO_URL,
     indexText: true,
+    mustName: true,
     newestOf: (info) => newestCurlInfo(info),
     sumsUrl: () => CURL_INFO_URL,
     file: (target) => `curl-${target}.tar.gz`,
@@ -185,7 +190,14 @@ async function checksummedToolBump(tool, env, http) {
   const target = tool.newestOf(await (tool.indexText ? http.text(tool.indexUrl) : http.json(tool.indexUrl)));
   const pinned = env[tool.versionKey];
   if (!pinned) throw new Error(`versions.env has no ${tool.versionKey} to move from`);
-  if (!target || compareVersions(target, pinned) <= 0) return null;
+  if (!target) {
+    // A page that names no release has changed shape, not run out of
+    // releases. A tool built from source is most likely missed by the image
+    // scan, so nothing else would notice it falling behind: a note, never "newest".
+    if (tool.mustName) throw new Error(`${tool.indexUrl} names no ${tool.note} release this run can read; the page may have changed shape`);
+    return null;
+  }
+  if (compareVersions(target, pinned) <= 0) return null;
   const sumsUrl = tool.sumsUrl(target);
   const file = tool.file(target);
   const sums = await http.text(sumsUrl);

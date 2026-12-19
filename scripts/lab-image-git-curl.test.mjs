@@ -8,8 +8,11 @@
  *
  *   - versions.env pins both, each with a SHA256, and no comment beside the
  *     pins names a version or a digest the weekly bump would leave stale;
+ *   - a toolpins stage hands toolbuild only those four lines, so a pin
+ *     change for another tool does not rebuild git and curl;
  *   - the toolbuild stage starts from the pinned base, checks both tarballs
  *     against those sums, and builds git without Perl, expat or Rust;
+ *   - the full stage's one COPY is the only use of toolbuild;
  *   - the full stage installs neither from Debian, copies the built tools in
  *     before anything uses curl, and fails the build if a Debian git, curl,
  *     libcurl, libexpat1 or perl package comes back;
@@ -67,6 +70,28 @@ describe('lab-image: git and curl built from source', () => {
     expect(build).toContain("LDFLAGS='-Wl,-rpath,/usr/local/lib'");
   });
 
+  it('hands toolbuild only the four git and curl pins, through toolpins, never the whole versions.env', () => {
+    const pins = stage('toolpins');
+    expect(pins.split('\n')[0]).toBe(`FROM ${ENV.BASE_IMAGE}@${ENV.BASE_DIGEST} AS toolpins`);
+    expect(pins).toContain("grep -E '^(GIT|CURL)_(VERSION|SHA256)=' /tmp/versions.env > /toolpins.env");
+    expect(pins).toContain('test "$(wc -l < /toolpins.env)" -eq 4');
+    const build = stage('toolbuild');
+    expect(build).toContain('COPY --from=toolpins /toolpins.env /build/toolpins.env');
+    expect(build).not.toContain('versions.env /');
+    expect(build).not.toMatch(/^COPY (?!--from=toolpins )/m);
+    // What the four lines hold matches the grep: one each, nothing else.
+    const lines = ENV_TEXT.split('\n').filter((line) => /^(GIT|CURL)_(VERSION|SHA256)=/.test(line));
+    expect(lines.map((line) => line.split('=')[0]).sort()).toEqual(['CURL_SHA256', 'CURL_VERSION', 'GIT_SHA256', 'GIT_VERSION']);
+  });
+
+  it('uses toolbuild in one place only: the full stage copies /out/tools/usr/local into /usr/local', () => {
+    const outside = DOCKERFILE.replace(stage('toolbuild'), '');
+    // A use is a COPY --from, a RUN --mount from=, or a stage built FROM it.
+    const uses = outside.split('\n').filter((line) => !/^\s*#/.test(line) && /from=toolbuild\b|^FROM toolbuild\b/i.test(line));
+    expect(uses).toEqual(['COPY --from=toolbuild /out/tools/usr/local/ /usr/local/']);
+    expect(stage('full')).toContain(uses[0]);
+  });
+
   it('installs neither from Debian in the full stage, copies the built ones in before curl is used, and refuses the Debian packages', () => {
     const full = stage('full');
     const aptLines = full.split('\n').filter((line) => /apt-get install/.test(line));
@@ -94,5 +119,8 @@ describe('lab-image: git and curl built from source', () => {
     expect(fullOnly).toContain('/usr/local/lib/libcurl.so.4');
     expect(fullOnly).toContain(`for pkg in ${REPLACED.join(' ')}; do`);
     expect(fullOnly).toContain('git init, add and commit work with no network');
+    expect(fullOnly).toContain('[ "$protocols" = "file http https ws wss" ]');
+    expect(fullOnly).toContain('timeout 20 git -c http.proxy= ls-remote https://127.0.0.1:1/x');
+    expect(fullOnly).toContain("unable to access 'https://127.0.0.1:1/x/'");
   });
 });
