@@ -4993,8 +4993,21 @@ request: it moves both to their makers' newest stable release, with the
 checksum each maker publishes, and merging it publishes images with the fix.
 If it cannot read either maker's release page, the weekly issue lists that as
 a note instead of calling the pin the newest; treat that note as a reason to
-check by hand. To see whether a git or curl release fixes a flaw you heard
-about, read the release notes in
+check by hand.
+
+The same weekly job also checks the pinned versions against each maker's own
+record of its security flaws, because a flaw can be published against the
+version that is pinned today, before any newer release exists. For curl it
+reads [curl's vuln.json](https://curl.se/docs/vuln.json), a machine-readable
+list of every flaw with the releases it affects; for git, which publishes no
+such list, it reads git's own release notes, where every later release on the
+pinned line names the CVEs it fixes. Each flaw that affects a pin is a
+"Published advisories" note in the weekly issue, linked, saying whether that
+week's `chore/lab-pins-image-tools` pull request moves past it; a list that
+could not be read is a note too, and is not the same as "no flaws". The
+[lab image README](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/lab-image/README.md#git-and-curl-built-from-source)
+says what to do with each. To see whether a git or curl release fixes a flaw
+you heard about, read the release notes in
 [git's release folder](https://www.kernel.org/pub/software/scm/git/) or
 [curl's security page](https://curl.se/docs/security.html).
 

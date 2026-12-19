@@ -303,7 +303,10 @@ RUN --network=none set -eu; \
 # it most likely no longer sees git or curl at all and will not report their
 # flaws. What keeps them current is the weekly pin bump (lab-supply-chain.yml),
 # which proposes each new git and curl release with its checksum, and fails
-# loudly if it cannot read either maker's release page.
+# loudly if it cannot read either maker's release page. The same weekly job
+# also checks the pinned versions against each maker's own list of security
+# flaws (git's release notes, curl's vuln.json) and puts any flaw that affects
+# the pin, or a list it could not read, in the weekly issue.
 #
 # What is built, and what is left out on purpose:
 # - curl: the curl program and its library, libcurl, with OpenSSL (Debian's

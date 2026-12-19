@@ -57,6 +57,30 @@ the checksums the makers publish, and the weekly issue says so if it cannot
 read either release page. A flaw in git or curl is closed by merging that
 pull request, not by waiting for the scan.
 
+**Checking the pins against published flaws.** A newer release is not the
+only signal: a flaw can be published against the version that is pinned
+today. So the same weekly job also reads each maker's own record of its
+security flaws and compares it with the pin
+([`lab-pin-advisories.mjs`](../scripts/lib/lab-pin-advisories.mjs)):
+
+- curl: [curl.se/docs/vuln.json](https://curl.se/docs/vuln.json), curl's
+  machine-readable list of every flaw, with the releases each one affects.
+- git: git publishes no such list, so the check reads git's own release notes
+  (`Documentation/RelNotes/<version>.adoc` in the git repository). git
+  announces a flaw together with the releases that fix it, so a CVE named in
+  a later release on the pinned line (2.56.2 for a 2.56.1 pin) affects the pin.
+
+Each flaw that affects a pin is a "Published advisories" line in the weekly
+issue, with a link to it, and says whether that week's
+`chore/lab-pins-image-tools` pull request moves past it. What to do: merge
+that pull request if it clears the flaw; if no release fixes it yet, read the
+linked page to see whether the lab's use of git or curl (https downloads and
+fetches only) is exposed, and decide with the owner whether to wait for the
+fix. If either list cannot be read, or no longer has the shape the check
+expects, that is a line too, and it is not the same as "no flaws": check by
+hand until next week's run reads it. When nothing affects either pin, the run
+summary says so in one line per tool, naming the list it checked.
+
 What a learner loses compared with Debian's git: the parts written in Perl
 (`git send-email`, `git svn`, `git cvsimport`, `git cvsserver`,
 `git archimport`), `git http-push` (which needs expat), `gitk` and

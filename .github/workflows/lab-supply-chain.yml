@@ -35,7 +35,12 @@
 #                    its pull request's Build and smoke check tests the new
 #                    tools and providers. This is how a fix that only a
 #                    publisher's new release carries reaches the images the
-#                    vulnerability scan below lists.
+#                    vulnerability scan below lists. The same set reads git's
+#                    release notes and curl's vuln.json, and makes a note of
+#                    every published advisory that affects the pinned git or
+#                    curl (built from source, so the scan most likely cannot
+#                    see them) and of an advisory source it could not read
+#                    (scripts/lib/lab-pin-advisories.mjs).
 #      The sets are planned one at a time from the pristine checkout, and each
 #      set's patch is cut before the next set starts, because image-base and
 #      image-tools both edit lab-image/versions.env and a set's patch must
@@ -679,7 +684,7 @@ jobs:
             cat "${RUNNER_TEMP}/pins.md"
             echo
             if [ -s "${RUNNER_TEMP}/bump-notes.md" ]; then
-              echo "**Not bumped automatically:** a bump without a verifiable checksum is not a bump, and a publisher that could not be read was not evaluated (next week's run reads it again). Each of the others needs a person (lab-host/README.md, \"Bumping a pin\")."
+              echo "**Not bumped automatically:** a bump without a verifiable checksum is not a bump, and a publisher that could not be read was not evaluated (next week's run reads it again). A \"Published advisories\" line names a security advisory that affects the pinned git or curl, which the image scan most likely cannot see because both are built from source (lab-image/README.md says what to do), or an advisory source that could not be read, which is not \"none\". Each of the others needs a person (lab-host/README.md, \"Bumping a pin\")."
               echo
               cat "${RUNNER_TEMP}/bump-notes.md"
               echo

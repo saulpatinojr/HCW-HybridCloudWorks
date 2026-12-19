@@ -70,7 +70,8 @@ export { README_BASE_RE, renderReadmeBaseProse, planImageBase } from './lab-pin-
 export { PYPI, normalizePyName, readAnsibleCoreDeps, requirementsOf, exactPin, wheelTags } from './lab-pin-ansible-core.mjs';
 export { PROVIDER_SPECS, README_MIRROR_RE, renderReadmeMirrorProse, planImageTools, SCHEMA_TREE_URL, GIT_RELEASES_URL, GIT_SUMS_URL, CURL_INFO_URL, newestKernelOrgGit, newestCurlInfo, curlInfoSha256 } from './lab-pin-image-tools.mjs';
 export { planImageDigests } from './lab-pin-digests.mjs';
-export { renderPlan, renderEvidence, renderNotes, renderWaiting } from './lab-pin-report.mjs';
+export { renderPlan, renderEvidence, renderNotes, renderWaiting, renderAdvisories } from './lab-pin-report.mjs';
+export { CURL_VULN_URL, GIT_RELNOTES_BASE, gitRelNotesUrl, inOsvRange, curlAdvisoriesFor, curlAdvisories, gitAdvisories, checkAdvisories, ADVISORY_TOOLS } from './lab-pin-advisories.mjs';
 
 // ── Host pins (group_vars) ─────────────────────────────────────────────────
 

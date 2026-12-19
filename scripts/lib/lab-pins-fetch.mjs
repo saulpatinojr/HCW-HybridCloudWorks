@@ -100,7 +100,9 @@ export async function fetchRetrying(
     const outcome = await tryOnce(fetchImpl, url, init, { limit, deadline, read });
     if ('value' in outcome) return outcome.value;
     const { failure } = outcome;
-    const giveUp = () => new Error(attempt > 1 ? `${failure} (tried ${attempt} times)` : failure);
+    // The status rides on the error, so a caller that expects one answer
+    // (a 404 for a release that does not exist yet) can tell it from the rest.
+    const giveUp = () => Object.assign(new Error(attempt > 1 ? `${failure} (tried ${attempt} times)` : failure), { status: outcome.status });
     const wait = delays[attempt - 1];
     if (!mayTryAgain(outcome.status, wait, elapsed, budgetMs)) throw giveUp();
     await pauseUnlessCancelled(sleep, wait, init.signal);

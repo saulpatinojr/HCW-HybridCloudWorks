@@ -37,7 +37,10 @@
  *                         the newest release of each tool (Terraform,
  *                         kubeconform, Helm, kubectl, git, curl, Azure CLI)
  *                         and of each Terraform provider in the mirror, with the sum the
- *                         publisher serves where it serves one
+ *                         publisher serves where it serves one; and a note for
+ *                         each published advisory that affects the pinned git
+ *                         or curl, or whose source could not be read
+ *                         (lib/lab-pin-advisories.mjs)
  *   --bump image-digests  vps-agent/lib/capabilities.js and every Coder
  *                         template that runs hcw-lab, to the two digests
  *                         named by --runner and --full (publish-lab-image.yml
@@ -264,6 +267,9 @@ async function bumpMain(argv) {
   // Printed to the run summary, never written to --notes: a waiting line is
   // not a pin this run could not bump (#2196).
   process.stdout.write(bump.renderWaiting(plan.waiting));
+  // What the advisory check of git and curl found; a hit or an unreadable
+  // source is in the notes above as well, which is what the issue reads.
+  process.stdout.write(bump.renderAdvisories(plan.advisories));
 
   if (!dryRun) {
     for (const [path, text] of Object.entries(plan.files)) {

@@ -47,7 +47,7 @@ export function renderEvidence(applied, { set, date }) {
 export function renderNotes(notes) {
   if (notes.length === 0) return '';
   const out = [
-    'Not bumped: nothing was edited for these. The reason is beside each one: its publisher could not be read, a checksum or digest could not be verified, the edit could not be made exactly, or the move is one a person makes (a new release line, or a pin with no automated bump).',
+    'Not bumped: nothing was edited for these. The reason is beside each one: its publisher could not be read, a checksum or digest could not be verified, the edit could not be made exactly, the move is one a person makes (a new release line, or a pin with no automated bump), or a published security advisory affects a pinned version (or its source could not be read).',
     '',
   ];
   for (const n of notes) out.push(`- **${n.label}** ${n.from ?? '—'} → ${n.to ?? '—'}: ${n.reason}`);
@@ -67,4 +67,17 @@ export function renderWaiting(waiting = []) {
   const out = ['Waiting, not counted: nothing to do here until the publisher named beside each one publishes.', ''];
   for (const w of waiting) out.push(`- **${w.label}** ${w.from ?? '—'} → ${w.to ?? '—'}: ${w.reason}`);
   return `\n${out.join('\n')}\n`;
+}
+
+/**
+ * One plain line per tool whose published advisories were checked against its
+ * pin (git and curl, lab-pin-advisories.mjs), for the run summary. An
+ * advisory that affects a pin, or a source that could not be read, is also a
+ * note, and the note is what opens the weekly issue; these lines say what was
+ * checked when nothing was found. Starts with a blank line; empty when the set
+ * checked none.
+ */
+export function renderAdvisories(lines = []) {
+  if (lines.length === 0) return '';
+  return `\nPublished advisories against the pins of the tools built from source (the image scan most likely cannot see them):\n\n${lines.join('\n')}\n`;
 }

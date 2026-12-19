@@ -6,6 +6,7 @@ import { envEditOf, lineOf, STABLE_VERSION } from './lab-pin-ansible-core.mjs';
 import { compareVersions, coreVersion, newest } from './lab-pins-versions.mjs';
 import { newestAptVersion, newestGitHubRelease, newestHashicorp } from './lab-pins-fetch.mjs';
 import { newLineReport } from './lab-pin-k8s-schemas.mjs';
+import { checkAdvisories } from './lab-pin-advisories.mjs';
 
 export { SCHEMA_TREE_URL } from './lab-pin-k8s-schemas.mjs';
 
@@ -120,7 +121,8 @@ export function curlInfoSha256(info, file, target) {
  * that is not a `sha256sum`-style line says how to read it with `hexOf`. A
  * tool whose index must always name a release, or the run fails loudly, says
  * `mustName` (git and curl: built from source, so the image scan most likely
- * misses them and this bump is what keeps them current).
+ * misses them; this bump keeps them current, and lab-pin-advisories.mjs reports
+ * a published advisory against the pinned version).
  */
 const CHECKSUMMED_TOOLS = [
   {
@@ -357,5 +359,15 @@ export async function planImageTools({ files, http }) {
 
   bumps.push(...(await providerBumps(env, files, http, notes)));
   const result = applyBumps(files, bumps);
-  return { files: result.files, applied: result.applied, notes: [...notes, ...result.notes], waiting };
+  // git and curl are most likely invisible to the image scan, so a published
+  // advisory against either pin is a note too, and so is a source that could
+  // not be read (lab-pin-advisories.mjs).
+  const advisories = await checkAdvisories({ env, applied: result.applied, http });
+  return {
+    files: result.files,
+    applied: result.applied,
+    notes: [...notes, ...result.notes, ...advisories.notes],
+    waiting,
+    advisories: advisories.lines,
+  };
 }
