@@ -152,8 +152,10 @@ describe('the sandbox template around the block', () => {
       'libc6',
       'libc6-dev',
       'linux-libc-dev',
+      'login.defs',
       'openjdk-25-jdk-headless',
       'openjdk-25-jre-headless',
+      'passwd',
     ]);
     expect(SANDBOX_DOCKERFILE).toContain(`[ "$(dpkg-query -W -f='\${db:Status-Status}' "\${pkg}" 2> /dev/null)" = installed ]`);
     // Located by the commands themselves: the comment above the RUN names --only-upgrade too.
@@ -177,6 +179,16 @@ describe('the sandbox template around the block', () => {
     expect(libc[1].trim().split(/\s+/).sort()).toEqual(['libc-bin', 'libc-dev-bin', 'libc-gconv-modules-extra', 'libc6', 'libc6-dev']);
     expect(at(libc[0])).toBeGreaterThan(run);
     expect(at(libc[0])).toBeLessThan(at('mkdir -p /tmp/az-wheels;'));
+  });
+
+  // #2246: Ubuntu's shadow tools (CVE-2026-150246) are checked the same way.
+  it("fails the build when login.defs or passwd is still older than Ubuntu's fix (#2246)", () => {
+    const run = at('apt-get install -y --no-install-recommends --only-upgrade');
+    const shadow = SANDBOX_DOCKERFILE.match(/for pkg in (login\.defs[^;]+); do \\\n\s+dpkg --compare-versions "\$\(dpkg-query -W -f='\$\{Version\}' "\$\{pkg\}"\)" ge '1:4\.17\.4-2ubuntu3\.2'/);
+    expect(shadow).not.toBeNull();
+    expect(shadow[1].trim().split(/\s+/).sort()).toEqual(['login.defs', 'passwd']);
+    expect(at(shadow[0])).toBeGreaterThan(run);
+    expect(at(shadow[0])).toBeLessThan(at('mkdir -p /tmp/az-wheels;'));
   });
 
   it('builds with the block empty or removed', () => {

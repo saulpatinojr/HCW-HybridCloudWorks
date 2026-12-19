@@ -4956,7 +4956,7 @@ above, so each finding the new release fixed drops out and each one it still
 carries is written down against the new path.
 
 **kubectl can wait on its schemas, not on Kubernetes.** kubectl is kept on
-the same Kubernetes line (1.37, say) as the schemas kubeconform checks
+the same Kubernetes line (1.38, say) as the schemas kubeconform checks
 against (the `KUBERNETES_JSON_SCHEMA_` lines in `lab-image/versions.env`;
 a test fails when the two differ), and those schemas come from
 [kubernetes-json-schema](https://github.com/yannh/kubernetes-json-schema),
@@ -5014,7 +5014,7 @@ you heard about, read the release notes in
 The generator waives a kubectl finding only when you list it and say which
 kubectl release fixes it: add `--kubectl-cves` with the finding ids you
 checked, separated by commas, and `--kubectl-fixed-in` with the release, to
-the generator line above (for example `--kubectl-fixed-in 1.38.0
+the generator line above (for example `--kubectl-fixed-in 1.39.0
 --kubectl-cves CVE-2026-97044,CVE-2026-97047`). That release must be on a
 newer line than `KUBECTL_VERSION` in `lab-image/versions.env`. A finding in Go
 itself (`stdlib`) is waived only by that list. A finding in a Kubernetes Go
