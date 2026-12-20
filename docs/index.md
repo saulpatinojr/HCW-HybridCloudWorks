@@ -53,6 +53,17 @@ on the [HCW Work Board](https://github.com/users/saulpatinojr/projects/6).
 - [Resource validation report](architecture/resource-validation-report.md)
 - [Cost analysis](architecture/cost-analysis.md)
 
+## Apps
+
+The App repositories keep no wiki and no documentation folder of their own
+(owner decision 2026-12-20, recorded in the
+[decision log](apps/cloud-assessor/decision-log.md)); their long-form documentation lives here.
+
+- [Cloud Assessor App](apps/cloud-assessor/index.md) — the engine and the
+  appliance edition of the Cloud Assessor: what it assesses, how it is
+  built, the Azure access it needs, how it handles client data and the
+  owner's decisions
+
 ## Start here if you are not the owner
 
 Most of this site is an operating record for one estate. One page is written

@@ -213,6 +213,15 @@ nav:
           - Cloud Crawler: architecture/app-to-addon/cloud-crawler.md
           - Final architecture package: architecture/app-to-addon/final-package.md
           - Validation report: architecture/app-to-addon/validation-report.md
+  - Apps:
+      - Cloud Assessor App:
+          - apps/cloud-assessor/index.md
+          - Assessment scope: apps/cloud-assessor/assessment-scope.md
+          - Architecture overview: apps/cloud-assessor/architecture-overview.md
+          - Azure access requirements: apps/cloud-assessor/azure-access-requirements.md
+          - Data handling: apps/cloud-assessor/data-handling.md
+          - Development guide: apps/cloud-assessor/development-guide.md
+          - Decision log: apps/cloud-assessor/decision-log.md
   - Content:
       - Blog machine: content/blog-machine.md
       - Blog template: content/blog-template.md
