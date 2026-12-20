@@ -202,6 +202,9 @@ describe('the issue’s list', () => {
         'gh-manifest-app-private-key',
         'gh-claude-code-oauth-token',
         'gh-copilot-review-app-private-key',
+        // NetworkEyes' Docker Hub token for its tag clean-up, kept by the
+        // owner on 2026-12-20. Its expiry is not recorded: the 180-day rule.
+        'gh-networkeyes-dockerhub-personal-token',
         'lab-coder-github-oauth-secret',
         'azure-swa-deployment-token',
         'lab-agent-certificate',
@@ -337,6 +340,7 @@ describe('the issue’s list', () => {
       'kv-firecrawl-api-key',
       'gh-manifest-app-private-key',
       'gh-copilot-review-app-private-key',
+      'gh-networkeyes-dockerhub-personal-token',
       'lab-coder-github-oauth-secret',
       'tfc-azure-cloudflare-api-token',
       'tfc-lab-cloudflare-api-token',
@@ -347,6 +351,19 @@ describe('the issue’s list', () => {
     // The Community Days key does expire (six months after it is made), so
     // its 180 is its own number, not this rule (#1823).
     expect(findCredential('kv-community-days-api-key').lifetimeDays).toBe(180);
+  });
+
+  it('registers the NetworkEyes Docker Hub token as a hand-renewed GitHub secret of that repository, with how to replace it', () => {
+    const row = findCredential('gh-networkeyes-dockerhub-personal-token');
+    expect(row).toMatchObject({
+      name: 'DOCKERHUB_PERSONAL_TOKEN',
+      store: 'github-actions',
+      renewal: 'hand',
+      lifetimeDays: HAND_ROTATION_DAYS,
+    });
+    expect(row.consumer).toContain('370-registry-cleanup.yml');
+    expect(row.consumer).toContain('HCW-NetworkEyes_App');
+    expect(row.rotate).toContain('--repo saulpatinojr/HCW-NetworkEyes_App');
   });
 
   it('marks the Coder tokens as renewed by the lab host, with their lifetimes', () => {

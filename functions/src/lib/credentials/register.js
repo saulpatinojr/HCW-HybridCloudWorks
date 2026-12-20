@@ -805,6 +805,30 @@ const OTHER_ENTRIES = [
     renewal: "self",
     lifetimeDays: null,
   },
+  {
+    // Held in saulpatinojr/HCW-NetworkEyes_App, not in this repository: the
+    // one stored credential there (its CLAUDE.md, image contract item 6).
+    // 370-registry-cleanup.yml deletes old image tags through the Docker Hub
+    // API, which refuses organisation tokens and the OIDC connection for
+    // that, so it needs a personal account's token (R-026 step 3 in that
+    // repository's REVIEW.md). The owner decided on 2026-12-20 to keep it.
+    // A PAT's repository permission covers every repository the account can
+    // reach; deleting tags needs "Repo Read, Write, Delete".
+    // Expiry: Docker lets a PAT have none (the default) or one up to a year
+    // out (https://docs.docker.com/security/access-tokens/personal-access-tokens/,
+    // read 2026-12-20). Which was chosen is not recorded, so the owner's
+    // 180-day rule applies.
+    id: "gh-networkeyes-dockerhub-personal-token",
+    name: "DOCKERHUB_PERSONAL_TOKEN",
+    store: "github-actions",
+    consumer:
+      "370-registry-cleanup.yml in HCW-NetworkEyes_App: the weekly prune of old image tags on Docker Hub (the username is the variable DOCKERHUB_PERSONAL_USERNAME)",
+    issuer: "Docker Hub (personal access token of the owner's Docker account)",
+    renewal: "hand",
+    lifetimeDays: HAND_ROTATION_DAYS,
+    rotate:
+      "In Docker Home (Account settings → Personal access tokens) generate a new token with Repo Read, Write, Delete and an expiry, run gh secret set DOCKERHUB_PERSONAL_TOKEN --repo saulpatinojr/HCW-NetworkEyes_App and paste it at the prompt, run 370 by hand with dry_run ticked to check it signs in, then delete the old token in Docker Home.",
+  },
 
   // ── Lab host: Ansible Vault (/etc/hcw/ansible/vault.yml) ────────────────
   {

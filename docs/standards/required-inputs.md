@@ -718,6 +718,11 @@ input. If one ever appears in a store, it is the wrong fix for a failing
 login: the connection's **Failures** table in Docker Home says why an
 exchange was refused.
 
+That rule is about this repository's publishing. The NetworkEyes App
+repository holds one Docker personal access token of its own, for deleting
+old image tags, because the Docker Hub API refuses an organisation token for
+that job; it is listed in §4.11d.
+
 ## 4.11b Agent keys — made on the site, held outside it
 
 Each agent key the site can hold is made on its own tab of the Agents page
@@ -752,6 +757,21 @@ in the credential register, which puts it on the reminders sheet.
 | Input | Where it is kept | State | Purpose |
 | --- | --- | --- | --- |
 | HCP Terraform API token (register row `claude-env-hcp-terraform-token`) | The network secret for `app.terraform.io` in the Claude cloud environment `HCW Network Guy` (not the Claude Network Guy agent key, §4.11b) | **SET 2026-12-15** by the owner; a session read run `run-ssK8R882rCjTyU8A` with it that day. HCP Terraform's token list shows it made 2026-12-15 and expiring 2027-01-14 | Lets a cloud session read HCP Terraform runs, plans and logs on the `hcw-azure` workspace. It is made under the owner's HCP Terraform account and carries every right that account has, confirming an apply included: sessions only read with it, but that is their practice, not a limit the token enforces. It goes away with HCP Terraform at the cutover (ADR 0048). Run logs are fetched from `archivist.terraform.io`, which the environment also allows |
+
+## 4.11d Docker Hub token in the NetworkEyes App repository — held outside this repository
+
+The NetworkEyes App
+([`saulpatinojr/HCW-NetworkEyes_App`](https://github.com/saulpatinojr/HCW-NetworkEyes_App))
+publishes its images to Docker Hub through an OIDC connection, with no stored
+password. Its one stored credential is the token its weekly tag clean-up uses
+to delete old tags. It is a GitHub Actions secret of that repository, so no
+store on this page holds it and nothing here has to be set for the site or
+this repository's workflows to run. It has a row in the credential register,
+which puts it on the reminders sheet.
+
+| Input | Where it is kept | State | Purpose |
+| --- | --- | --- | --- |
+| `DOCKERHUB_PERSONAL_TOKEN` (register row `gh-networkeyes-dockerhub-personal-token`), with the variable `DOCKERHUB_PERSONAL_USERNAME` | GitHub Actions secret of `saulpatinojr/HCW-NetworkEyes_App` | Kept by the owner's decision of 2026-12-20. Not read back by a session: a session can read neither a secret's value nor, from a cloud session, the list of that repository's secret names | Read only by [`370-registry-cleanup.yml`](https://github.com/saulpatinojr/HCW-NetworkEyes_App/blob/main/.github/workflows/370-registry-cleanup.yml), which signs in to the Docker Hub API with it and deletes `<component>-sha-<7>` tags past the newest ten. The Docker Hub API refuses an organisation access token and the OIDC connection for deleting tags, so a personal token is needed (the comment block in [`370-registry-cleanup.yml`](https://github.com/saulpatinojr/HCW-NetworkEyes_App/blob/main/.github/workflows/370-registry-cleanup.yml); [`REVIEW.md` R-026](https://github.com/saulpatinojr/HCW-NetworkEyes_App/blob/main/REVIEW.md#r-026--owner-steps-after-the-governance-and-ci-hygiene-change)). Its permission (**Read, Write, Delete**) applies to every repository the Docker account can reach, not to one, as [Docker's page on personal access tokens](https://docs.docker.com/security/access-tokens/) says. Docker lets a token be made with no expiry; the expiry of this one is not recorded, so the register uses the 180-day rule. It is not on the Keys tab, on purpose: only GitHub reads it |
 
 ## 4.12 Private Second Brain
 
