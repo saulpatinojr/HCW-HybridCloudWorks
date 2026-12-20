@@ -17,8 +17,8 @@ const LABEL = 'Kubernetes release line';
 
 /**
  * The publisher's folders for a Kubernetes line, in the same flavour as the
- * pinned KUBERNETES_JSON_SCHEMA_DIR (`v1.37.1-standalone-strict` is the
- * `-standalone-strict` flavour of 1.37.1). Throws when the pin does not have
+ * pinned KUBERNETES_JSON_SCHEMA_DIR (`v1.38.0-standalone-strict` is the
+ * `-standalone-strict` flavour of 1.38.0). Throws when the pin does not have
  * that shape, or the folder list cannot be read whole, so neither is ever
  * taken as "not published".
  */

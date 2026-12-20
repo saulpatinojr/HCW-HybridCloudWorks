@@ -328,7 +328,7 @@ one 64 MB tmpfs at `/tmp/run`. Precisely:
   renders one chart (its `Chart.yaml` at `/workspace` or one level down;
   dependencies must already be under `charts/`).
   [`bin/hcw-kubeconform`](bin/hcw-kubeconform) validates manifests with
-  `-strict` against `/opt/kubeconform/schemas/v1.37.1-standalone-strict`,
+  `-strict` against `/opt/kubeconform/schemas/v1.38.0-standalone-strict`,
   one directory of `yannh/kubernetes-json-schema` at a pinned commit and tree
   hash, in the layout kubeconform's own location template expects. A kind
   with no schema (a CRD) is an error, not a skip.

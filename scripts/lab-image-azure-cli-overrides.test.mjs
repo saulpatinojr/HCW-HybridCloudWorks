@@ -15,10 +15,21 @@
  * In the CI matrix this runs in the `scripts (operations)` row, whose filter
  * already covers lab-image/.
  */
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { findBashTools } from './lib/workflow-text.mjs';
+
+// The shadow floor test runs the Dockerfile's own loop, which needs bash and
+// dpkg. Elsewhere (macOS, Windows) it is skipped with the reason; on GitHub
+// Actions a separate test fails if either is missing, so CI never skips it.
+const BASH_TOOLS = findBashTools();
+const DPKG_READY = spawnSync('dpkg', ['--compare-versions', '1', 'lt', '2'], { encoding: 'utf8' }).status === 0;
+const FLOOR_READY = BASH_TOOLS.ready && DPKG_READY;
+const FLOOR_SKIPPED = FLOOR_READY ? '' : ` (SKIPPED here: ${BASH_TOOLS.ready ? 'dpkg is not on the path' : BASH_TOOLS.why}; it runs on GitHub Actions)`;
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const VERSIONS_ENV = readFileSync(join(REPO, 'lab-image', 'versions.env'), 'utf8');
@@ -152,8 +163,10 @@ describe('the sandbox template around the block', () => {
       'libc6',
       'libc6-dev',
       'linux-libc-dev',
+      'login.defs',
       'openjdk-25-jdk-headless',
       'openjdk-25-jre-headless',
+      'passwd',
     ]);
     expect(SANDBOX_DOCKERFILE).toContain(`[ "$(dpkg-query -W -f='\${db:Status-Status}' "\${pkg}" 2> /dev/null)" = installed ]`);
     // Located by the commands themselves: the comment above the RUN names --only-upgrade too.
@@ -177,6 +190,54 @@ describe('the sandbox template around the block', () => {
     expect(libc[1].trim().split(/\s+/).sort()).toEqual(['libc-bin', 'libc-dev-bin', 'libc-gconv-modules-extra', 'libc6', 'libc6-dev']);
     expect(at(libc[0])).toBeGreaterThan(run);
     expect(at(libc[0])).toBeLessThan(at('mkdir -p /tmp/az-wheels;'));
+  });
+
+  // #2246: Ubuntu's shadow tools (CVE-2026-150246) are checked the same way.
+  it("fails the build when login.defs or passwd is still older than Ubuntu's fix (#2246)", () => {
+    const run = at('apt-get install -y --no-install-recommends --only-upgrade');
+    const shadow = SANDBOX_DOCKERFILE.match(/for pkg in (login\.defs[^;]+); do \\\n\s+dpkg --compare-versions "\$\(dpkg-query -W -f='\$\{Version\}' "\$\{pkg\}"\)" ge '1:4\.17\.4-2ubuntu3\.2'/);
+    expect(shadow).not.toBeNull();
+    expect(shadow[1].trim().split(/\s+/).sort()).toEqual(['login.defs', 'passwd']);
+    expect(at(shadow[0])).toBeGreaterThan(run);
+    expect(at(shadow[0])).toBeLessThan(at('mkdir -p /tmp/az-wheels;'));
+  });
+
+  // Copilot on #2247: matching the text alone would pass if the failure
+  // branch were swapped for `|| true`, so the loop itself is run against a
+  // stand-in dpkg-query (the real `dpkg --compare-versions` does the sums).
+  it.skipIf(process.env.GITHUB_ACTIONS !== 'true')('on GitHub Actions bash and dpkg are present, so the floor check below runs', () => {
+    expect(BASH_TOOLS.ready, BASH_TOOLS.why).toBe(true);
+    expect(DPKG_READY).toBe(true);
+  });
+
+  it.skipIf(!FLOOR_READY)(`the shadow floor check stops on an old version and passes on the fixed one (#2246)${FLOOR_SKIPPED}`, () => {
+    const start = SANDBOX_DOCKERFILE.indexOf('for pkg in login.defs passwd; do');
+    expect(start).toBeGreaterThan(-1);
+    const end = SANDBOX_DOCKERFILE.indexOf('done;', start) + 'done;'.length;
+    const loop = SANDBOX_DOCKERFILE.slice(start, end).replace(/\\\n/g, ' ');
+    const bin = mkdtempSync(join(tmpdir(), 'shadow-floor-'));
+    try {
+      writeFileSync(
+        join(bin, 'dpkg-query'),
+        '#!/bin/sh\nfor last; do :; done\ncase "$last" in login.defs) echo "$LOGIN_DEFS";; passwd) echo "$PASSWD";; *) exit 1;; esac\n',
+      );
+      chmodSync(join(bin, 'dpkg-query'), 0o755);
+      const run = (loginDefs, passwd) =>
+        spawnSync('bash', ['-c', loop], {
+          encoding: 'utf8',
+          env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, LOGIN_DEFS: loginDefs, PASSWD: passwd },
+        });
+      expect(run('1:4.17.4-2ubuntu3.2', '1:4.17.4-2ubuntu3.2').status).toBe(0);
+      expect(run('1:4.17.4-2ubuntu4', '1:4.17.4-2ubuntu3.2').status).toBe(0);
+      const oldLoginDefs = run('1:4.17.4-2ubuntu3', '1:4.17.4-2ubuntu3.2');
+      expect(oldLoginDefs.status).not.toBe(0);
+      expect(oldLoginDefs.stderr).toContain('login.defs is still older');
+      const oldPasswd = run('1:4.17.4-2ubuntu3.2', '1:4.17.4-2ubuntu3');
+      expect(oldPasswd.status).not.toBe(0);
+      expect(oldPasswd.stderr).toContain('passwd is still older');
+    } finally {
+      rmSync(bin, { recursive: true, force: true });
+    }
   });
 
   it('builds with the block empty or removed', () => {

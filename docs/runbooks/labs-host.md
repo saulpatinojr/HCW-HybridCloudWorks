@@ -4034,19 +4034,19 @@ Success looks like: one line, `hcw-vault-set: set vault_addon_migration_turnstil
 appears on a command line or in output. The `addons` role refuses to start
 the container while this key is unset, naming the key and this line.
 
-**2. Write the digest in.** The add-on's `v0.3.7` release prints
+**2. Write the digest in.** The add-on's `v0.3.8` release prints
 `docker.io/hybridcloudworks/img-mo-lab-addon@sha256:…` in its
 `publish-images` run summary; the same value, read from the registry.
 PowerShell, anywhere with Docker:
 
 ```powershell
-docker buildx imagetools inspect docker.io/hybridcloudworks/img-mo-lab-addon:v0.3.7
+docker buildx imagetools inspect docker.io/hybridcloudworks/img-mo-lab-addon:v0.3.8
 ```
 
 The `Digest:` line is the value for `image_digest` of the `migration` row in
-`lab-host/ansible/group_vars/all.yml`: for `v0.3.7`,
-`sha256:6e64c6b1e46550ed291073472c1fef515207d6b393690353ed65587138fd3db5`,
-read from Docker Hub's tag record on 2026-12-16. A row whose digest is empty deploys nothing and
+`lab-host/ansible/group_vars/all.yml`: for `v0.3.8`,
+`sha256:becf5803658f29195c26f4b998f45ff723726f3ea358c94f053f5d2fa3174d18`,
+read from the tag's publish-images run on 2026-12-20. A row whose digest is empty deploys nothing and
 says so.
 Merge, then run the playbook as after any merge. PowerShell:
 
@@ -4956,7 +4956,7 @@ above, so each finding the new release fixed drops out and each one it still
 carries is written down against the new path.
 
 **kubectl can wait on its schemas, not on Kubernetes.** kubectl is kept on
-the same Kubernetes line (1.37, say) as the schemas kubeconform checks
+the same Kubernetes line (1.38, say) as the schemas kubeconform checks
 against (the `KUBERNETES_JSON_SCHEMA_` lines in `lab-image/versions.env`;
 a test fails when the two differ), and those schemas come from
 [kubernetes-json-schema](https://github.com/yannh/kubernetes-json-schema),
@@ -5014,9 +5014,10 @@ you heard about, read the release notes in
 The generator waives a kubectl finding only when you list it and say which
 kubectl release fixes it: add `--kubectl-cves` with the finding ids you
 checked, separated by commas, and `--kubectl-fixed-in` with the release, to
-the generator line above (for example `--kubectl-fixed-in 1.38.0
---kubectl-cves CVE-2026-97044,CVE-2026-97047`). That release must be on a
-newer line than `KUBECTL_VERSION` in `lab-image/versions.env`. A finding in Go
+the generator line above. List only ids you checked are fixed in that
+release and not on the pinned line; a finding the pinned kubectl already
+fixes must not be listed. That release must be on a newer line than
+`KUBECTL_VERSION` in `lab-image/versions.env`. A finding in Go
 itself (`stdlib`) is waived only by that list. A finding in a Kubernetes Go
 module also needs none of Trivy's fixed versions on the pinned line and one
 on exactly the named release's line. A finding in any other Go module is

@@ -121,6 +121,11 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # fails if docker-ce-cli is older than 5:29.10.2 or a libc package older than
 # 2.43-2ubuntu2.8, so a stale package index cannot leave the old builds in
 # place without a word. Remove a check with its name.
+# Two more were added on 2026-12-19 (#2246): login.defs and passwd, Ubuntu's
+# shadow password tools (CVE-2026-150246, HIGH, fixed in 1:4.17.4-2ubuntu3.2;
+# the base has 1:4.17.4-2ubuntu3). They come from one source package, move
+# together, and are checked after the upgrade the same way, so the build
+# fails if either is still older than Ubuntu's fix.
 # Remove a name once the pinned base carries the fixed version; the weekly
 # scan says when.
 # The loop before it fails the build if a name is not installed (dpkg status
@@ -152,19 +157,23 @@ RUN set -eu; . /tmp/versions.env; . /etc/os-release; \
     apt-get install -y --no-install-recommends "azure-cli=${AZURE_CLI_VERSION}-1~${VERSION_CODENAME}"; \
     for pkg in apt docker-buildx-plugin docker-ce-cli docker-compose-plugin libapt-pkg7.0 libbrotli1 \
       libc-bin libc-dev-bin libc-gconv-modules-extra libc6 libc6-dev \
-      linux-libc-dev openjdk-25-jdk-headless openjdk-25-jre-headless; do \
+      linux-libc-dev login.defs openjdk-25-jdk-headless openjdk-25-jre-headless passwd; do \
       [ "$(dpkg-query -W -f='${db:Status-Status}' "${pkg}" 2> /dev/null)" = installed ] \
         || { echo "${pkg} is not installed in the base; edit the --only-upgrade line" >&2; exit 1; }; \
     done; \
     apt-get install -y --no-install-recommends --only-upgrade \
       apt docker-buildx-plugin docker-ce-cli docker-compose-plugin libapt-pkg7.0 libbrotli1 \
       libc-bin libc-dev-bin libc-gconv-modules-extra libc6 libc6-dev \
-      linux-libc-dev openjdk-25-jdk-headless openjdk-25-jre-headless; \
+      linux-libc-dev login.defs openjdk-25-jdk-headless openjdk-25-jre-headless passwd; \
     dpkg --compare-versions "$(dpkg-query -W -f='${Version}' docker-ce-cli)" ge '5:29.10.2' \
       || { echo "docker-ce-cli is still older than Docker's fixed 5:29.10.2; is download.docker.com reachable?" >&2; exit 1; }; \
     for pkg in libc-bin libc-dev-bin libc-gconv-modules-extra libc6 libc6-dev; do \
       dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "${pkg}")" ge '2.43-2ubuntu2.8' \
         || { echo "${pkg} is still older than Ubuntu's fix (2.43-2ubuntu2.8); is resolute-security reachable?" >&2; exit 1; }; \
+    done; \
+    for pkg in login.defs passwd; do \
+      dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "${pkg}")" ge '1:4.17.4-2ubuntu3.2' \
+        || { echo "${pkg} is still older than Ubuntu's fix (1:4.17.4-2ubuntu3.2); is resolute-security reachable?" >&2; exit 1; }; \
     done; \
     mkdir -p /tmp/az-wheels; \
     printf '%s\n' "${AZURE_CLI_PYTHON_OVERRIDES-}" | sed '/^[[:space:]]*$/d' > /tmp/az-wheels/requirements.txt; \
