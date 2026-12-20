@@ -72,8 +72,8 @@ PYTHON_VERSION=3.15.2
 # (scripts/lab-pins-upstream.mjs --bump host) moves both lines, and the same
 # release in cosign_version and cosign_checksum of ansible/group_vars/all.yml,
 # together. These comments name no version, so a bump cannot leave them behind.
-COSIGN_VERSION=3.1.6
-COSIGN_SHA256=318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6
+COSIGN_VERSION=3.1.7
+COSIGN_SHA256=51c91de4d1a42872db0067b48518175e8cb08f6c1d53c21bdc8cb1c552f53afe
 # ansible-core is not pinned here. Its release, the SHA256 of its wheel and
 # the hash of every wheel it depends on are the ANSIBLE_CORE_VERSION,
 # ANSIBLE_CORE_SHA256 and ANSIBLE_CORE_DEPS lines of lab-image/versions.env,
