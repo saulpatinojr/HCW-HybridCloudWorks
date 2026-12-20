@@ -45,6 +45,9 @@ const HISTORY = [
   // kept "just in case", because the assertion below exists to make exactly
   // that kind of leftover fail — and it did, the moment the folder went.
   'docs/history/',
+  // The MigrateOrchestrator App's dated review of its own files, moved here
+  // with its other history pages on 2026-12-20; it records what existed then.
+  'docs/apps/migrate-orchestrator/history/',
   // The ADR that performed the migration; it must describe what it replaced.
   'docs/decisions/0027-documentation-site.md',
   // Explains that `docs/` replaced `wiki/`, in the comment that says so.
