@@ -102,7 +102,7 @@ describe('DeepReviewPanel', () => {
     expect(findings).toHaveTextContent('Fix: Say twenty.');
     expect(findings).toHaveTextContent('blocking');
     expect(
-      screen.getAllByRole('link', { name: /learn\.microsoft\.com\/acme\/limits/ }).length
+      screen.getAllByRole('link', { name: 'https://learn.microsoft.com/acme/limits' }).length
     ).toBeGreaterThan(0);
     expect(screen.getByText(/\$0\.48/)).toBeInTheDocument();
     expect(button()).toHaveTextContent('Run again');
