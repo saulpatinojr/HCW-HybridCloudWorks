@@ -50,7 +50,8 @@ source, never copied (owner decision R-005, 2026-12-18; see the
 
 ## What it produces
 
-R-001 fixed the deliverable as a web pane plus four files, all made by the
+R-001 fixed the deliverable as a web pane plus Markdown, JSON, CSV and a zip
+bundle; the bundle also carries `NOT-AN-AUDIT.md`. All are made by the
 engine
 ([`report/bundle.py`](https://github.com/saulpatinojr/HCW-CloudAssessor_App/blob/main/packages/cloud-assessor-core/src/cloud_assessor_core/report/bundle.py)):
 
@@ -61,7 +62,7 @@ engine
 | `report.json` | The full result, for tools |
 | `findings.csv` | One row per finding, for a spreadsheet |
 | `NOT-AN-AUDIT.md` | A notice that the result is an engineering review, not an audit |
-| `bundle.zip` | The four files above in one download |
+| `bundle.zip` | The four files above (`report.md`, `report.json`, `findings.csv`, `NOT-AN-AUDIT.md`) in one download |
 
 **Scoring.** Each pillar gets a score out of 100: the weighted share of the
 judged findings that passed. Severity sets a finding's weight (critical 4,

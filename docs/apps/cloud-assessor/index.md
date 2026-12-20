@@ -10,7 +10,7 @@ repository
 !!! note "Why these pages live here"
     The owner decided on 2026-12-20 that the App repositories keep no wiki
     and no documentation folder of their own. Their long-form documentation
-    lives on this site instead. The App repository keeps only its five root
+    lives on this site instead. The App repository keeps its Markdown to five root
     files (`README.md`, `CHANGELOG.md`, `REVIEW.md`, `TODO.md`,
     `REFACTOR_APP.md`), and its
     [`check-docs-governance.py`](https://github.com/saulpatinojr/HCW-CloudAssessor_App/blob/main/scripts/check-docs-governance.py)
@@ -26,7 +26,7 @@ and one web pane (the page a person looks at).
 | --- | --- | --- |
 | Repository | [HCW-CloudAssessor_App](https://github.com/saulpatinojr/HCW-CloudAssessor_App) | [HCW-CloudAssessor_AddOn](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn) |
 | Who runs it | Deployed into a client's own Azure subscription | Runs on the lab host behind [hybridcloudworks.com/tools/cloud-assessment](https://hybridcloudworks.com/tools/cloud-assessment) |
-| How it sees Azure | Reads Azure Resource Graph and Cost Management live, under a managed identity (an Azure identity with no password to keep) | Never: a visitor uploads a Resource Graph export, and the image cannot even build an Azure credential |
+| How it sees Azure | Reads Azure Resource Graph (Azure's query service over every resource) and Cost Management live, under a managed identity (an Azure identity with no password to keep) | Never: a visitor uploads a Resource Graph export, and the image cannot even build an Azure credential |
 | How often | Continuously, on a timer (every 60 minutes by default) | Once per upload |
 | Where results live | In memory, replaced on every refresh | In memory, for at most 120 minutes |
 

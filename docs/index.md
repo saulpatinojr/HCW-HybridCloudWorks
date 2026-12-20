@@ -56,7 +56,8 @@ on the [HCW Work Board](https://github.com/users/saulpatinojr/projects/6).
 ## Apps
 
 The App repositories keep no wiki and no documentation folder of their own
-(owner decision 2026-12-20); their long-form documentation lives here.
+(owner decision 2026-12-20, recorded in the
+[decision log](apps/cloud-assessor/decision-log.md)); their long-form documentation lives here.
 
 - [Cloud Assessor App](apps/cloud-assessor/index.md) — the engine and the
   appliance edition of the Cloud Assessor: what it assesses, how it is

@@ -17,7 +17,7 @@ deploys one of them.
 | The engine, `cloud-assessor-core` | [`packages/cloud-assessor-core`](https://github.com/saulpatinojr/HCW-CloudAssessor_App/tree/main/packages/cloud-assessor-core) | Reads a Resource Graph export or live rows into one data model, checks them against the criteria catalog, scores the result and writes the reports. It uses `pydantic` only: no network calls, no cloud SDK, no files written. |
 | The appliance | [`src/cloud_assessor_appliance`](https://github.com/saulpatinojr/HCW-CloudAssessor_App/tree/main/src/cloud_assessor_appliance) | A FastAPI web application that collects from Azure, runs the engine, keeps the latest result in memory and serves it, with the pane. |
 | The image | [`infrastructure/docker/Dockerfile`](https://github.com/saulpatinojr/HCW-CloudAssessor_App/blob/main/infrastructure/docker/Dockerfile) | One Dockerfile with two targets: `appliance` (the real image) and `lab`, a test target that proves the engine runs with no Azure library installed. |
-| Azure deployment | [`infrastructure/terraform/appliance-azure`](https://github.com/saulpatinojr/HCW-CloudAssessor_App/tree/main/infrastructure/terraform/appliance-azure) | Terraform for one Azure Container App, its user-assigned managed identity, the two read-only role assignments, Log Analytics and an optional budget. |
+| Azure deployment | [`infrastructure/terraform/appliance-azure`](https://github.com/saulpatinojr/HCW-CloudAssessor_App/tree/main/infrastructure/terraform/appliance-azure) | Terraform for one Azure Container App (Azure's service for running a container without managing servers), its user-assigned managed identity, the two read-only role assignments, Log Analytics and an optional budget. |
 
 ## How one refresh works
 
@@ -38,7 +38,7 @@ A refresh runs on the timer, or when someone calls `POST /api/refresh`
 3. **Cost.** The Cost Management collector reads month-to-date actual cost
    by resource group and by the `costCenter` tag, plus budgets and anomaly
    alerts, and caches them for an hour. When Azure throttles it or the role
-   is missing, it returns nothing, and the cost criteria stay `unknown`
+   is missing, it returns the last cached evidence, or nothing if there is none, and the cost criteria stay `unknown`
    instead of failing
    ([`collectors/cost_management.py`](https://github.com/saulpatinojr/HCW-CloudAssessor_App/blob/main/src/cloud_assessor_appliance/collectors/cost_management.py)).
    `CA_COST_ENABLED=0` turns it off.

@@ -11,8 +11,8 @@ applies to it.
     blocker R-002 in the App's
     [REVIEW.md](https://github.com/saulpatinojr/HCW-CloudAssessor_App/blob/main/REVIEW.md#r-002--read-only-access-to-the-azure-assessment-target-is-not-provisioned),
     and the owner decided on 2026-12-20 to leave it open. Until it is
-    resolved, the collectors are tested against recorded responses only,
-    some Cost Management field names stay marked `[VERIFY]`, and nothing on
+    resolved, the collectors are tested only against made-up sample data,
+    the Azure field names they read stay marked `[VERIFY]`, and nothing on
     this page has been seen working against a real subscription.
 
 ## Two read-only roles
@@ -39,8 +39,8 @@ The Terraform gives both roles to the appliance's identity on each entry of
 `scope_ids`, and on nothing else
 ([`main.tf`](https://github.com/saulpatinojr/HCW-CloudAssessor_App/blob/main/infrastructure/terraform/appliance-azure/main.tf),
 resources `azurerm_role_assignment.reader` and `.cost_reader`). Without
-`Cost Management Reader` the appliance still runs; the cost criteria just
-stay `unknown`.
+`Cost Management Reader` the appliance still runs; the cost criteria may
+stay `unknown` (see the note below on what `Reader` can already read).
 
 A third permission would be needed later: **Microsoft Graph** reads for the
 Zero Trust identity criteria (for example the `Directory.Read.All`
@@ -102,7 +102,7 @@ internet without sign-in, unless `external_enabled = false` keeps it private.
 
 ## What the owner still has to provide (R-002)
 
-From R-002, for the person who owns the target tenant:
+From R-002 and [T-027](https://github.com/saulpatinojr/HCW-CloudAssessor_App/blob/main/TODO.md#t-027--implement-azure-scope-enumeration-and-the-identity-collector) (item 4), for the person who owns the target tenant:
 
 1. A non-production subscription to develop and test against.
 2. `Reader` and `Cost Management Reader` on it for the identity the
