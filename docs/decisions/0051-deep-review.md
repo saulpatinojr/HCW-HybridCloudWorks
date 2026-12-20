@@ -8,10 +8,10 @@
 
 Before this change a draft met two checks before it could go live.
 
-1. **The readiness score** ([`content-quality.js`](../../functions/src/lib/cms/content-quality.js)).
+1. **The readiness score** ([`content-quality.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/cms/content-quality.js)).
    It counts words, headings and content blocks, and looks for banned phrases and
    placeholder text. It passes at 82. It is a good floor and it stays.
-2. **The "critique"** ([`critique.js`](../../functions/src/lib/content/critique.js)). One call to a small
+2. **The "critique"** ([`critique.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/content/critique.js)). One call to a small
    model that rates how generic the post sounds. It reads only the first 12,000
    characters, returns at most five tips, opens no source, checks no fact and tests
    no code. When the call fails it answers "pass" (it "fails open"). It runs only
@@ -45,18 +45,18 @@ AI review was useless.
 
 A **Deep review** card on the Drafts editor and on the Review Queue item page
 (blog board) queues the `deep-review` platform job
-([`deep-review-jobs.js`](../../functions/src/functions/deep-review-jobs.js), role
+([`deep-review-jobs.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/functions/deep-review-jobs.js), role
 `editor`, 15 minute timeout) through the existing `enqueueJob` route. The page polls
 it with `lib/jobs.js` (frontend). The button waits for a save, because the review
 reads the stored draft.
 
-### 2. What one review does ([`lib/content/deep-review/`](../../functions/src/lib/content/deep-review/))
+### 2. What one review does ([`lib/content/deep-review/`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/tree/main/functions/src/lib/content/deep-review))
 
 | Pass | How | Model |
 |---|---|---|
 | Rule checks (`checks.js`) | No model. Secrets by their published shapes (blocking, never repeated in the finding), real-looking GUIDs, long dashes, the closing `## TL;DR :)`, JSON blocks that do not parse, Mermaid blocks with no diagram type, an unclosed code fence, and the readiness rubric's own issues (a placeholder blocks). | none |
 | Claim list (`claims.js`) | Every checkable statement, quoted from the draft, with its kind (fact, number, command, code, opinion) and a search query. At most 60. | task `deepReview` |
-| Editorial read (`editorial.js`) | Code, consistency, voice, format and integrity, against the owner's writing guide ([`writing-guide.js`](../../functions/src/lib/agent-content/writing-guide.js), the same text agents get). It is told not to judge facts. Only a high finding may block. | task `deepReview` |
+| Editorial read (`editorial.js`) | Code, consistency, voice, format and integrity, against the owner's writing guide ([`writing-guide.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/agent-content/writing-guide.js), the same text agents get). It is told not to judge facts. Only a high finding may block. | task `deepReview` |
 | Source check (`sources.js`) | Claims in batches of eight, three batches at a time. **Find:** Google Search grounding returns the official page for each claim. **Read:** those pages and the draft's own official links (at most 20) are read with the URL context tool, and each claim is supported, contradicted or not settled. | task `deepReviewSources` |
 
 Every quote is located in the draft by code (`location.js`), as "Section “Alerts”,
@@ -73,11 +73,11 @@ the shape it was asked for (no list of claims, no findings list, a source answer
 that answers none of its claims, or no claim at all in a draft of 150 words or
 more) is retried where it is a source call and otherwise fails the review; it
 never turns into an empty, passing review. This needed one router addition,
-[`generateResearchedJson`](../../functions/src/lib/ai/router-grounded.js): the
+[`generateResearchedJson`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/ai/router-grounded.js): the
 grounded call from #433 with Google Search allowed and with the list of pages read
 returned, instead of failing when one page cannot be read.
 
-### 3. The verdict ([`verdict.js`](../../functions/src/lib/content/deep-review/verdict.js))
+### 3. The verdict ([`verdict.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/content/deep-review/verdict.js))
 
 - **CHANGES_REQUIRED** when any finding blocks: a claim the documentation
   contradicts, a secret, a placeholder, or a high editorial finding marked blocking.
@@ -97,12 +97,12 @@ so no save or create can plant or change a verdict, and it is stripped from
 published snapshots. A `running` review with a start time in the future is read
 as failed, so a planted one cannot hold a draft forever.
 
-The publish pipeline ([`publish-pipeline.js`](../../functions/src/lib/cms/publish-pipeline.js))
+The publish pipeline ([`publish-pipeline.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/cms/publish-pipeline.js))
 refuses a publish when the draft's review **asked for changes, failed, or is still
 running** (a run older than 20 minutes is read as failed). No bypass flag reaches
 past it: the way through is to fix the draft and run the review again. A draft
 with no review is not stopped. The agent keys' `check_readiness` and publish go
-through the same rule ([`publishing.js`](../../functions/src/lib/agent-content/publishing.js)).
+through the same rule ([`publishing.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/agent-content/publishing.js)).
 
 The critique no longer counts in the readiness score at publish or in
 `check_readiness`; the Deep review is the AI judgement now. The critique still runs
