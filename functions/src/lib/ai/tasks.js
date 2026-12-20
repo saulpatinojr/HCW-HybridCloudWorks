@@ -153,6 +153,46 @@ export const AI_TASKS = Object.freeze({
     public: false,
     recommended: foundryMini('Judges the inspector against the article; a quality pass.'),
   }),
+  // ── the Deep review (ADR 0051) ─────────────────────────────────────────────
+  deepReview: task({
+    label: 'Deep review',
+    description:
+      'Reads a whole draft, lists every checkable claim with where it sits, and reviews its code, voice and format against the writing guide.',
+    route:
+      'The Deep review button on the Drafts editor and the Review Queue item page; one press is one review job. Off means the button answers that the feature is switched off and the draft keeps its last review.',
+    modality: 'json',
+    needs: ['text', 'json'],
+    public: false,
+    // One review, one provider: the claim list and the source check must read
+    // the same draft the same way, and the trial tier's minute-long queue
+    // would stall a review the owner is waiting on (ADR 0051).
+    only: ['gemini'],
+    defaultMode: 'recommended',
+    recommended: Object.freeze({
+      provider: 'gemini',
+      model: 'gemini-3.6-flash',
+      reason:
+        'The same model that checks the sources, so one review reads the draft once with one provider; a review lists 40 to 60 claims, which is more structured output than the mini tiers return reliably. Gemini 3.6 Flash: $1.50 in / $7.50 out per 1M tokens (the cost table; aistudio.google.com/docs/pricing). About 12,000 tokens in and 10,000 out per review for these two passes.',
+      asOf: '2026-12-20',
+    }),
+  }),
+  deepReviewSources: task({
+    label: 'Deep review source check',
+    description:
+      'Checks each claim a Deep review listed against official documentation: searches for the page, reads it, and says whether it supports, contradicts or does not settle the claim.',
+    route:
+      'Runs inside the Deep review job, about six searches and six reads per review. Off means the review fails, and a failed review blocks publishing; it never passes without the check.',
+    modality: 'json',
+    needs: ['text', 'json', 'grounding'],
+    public: false,
+    recommended: Object.freeze({
+      provider: 'gemini',
+      model: 'gemini-3.6-flash',
+      reason:
+        'Only Gemini can search and read web pages (router.js header). $1.50 in / $7.50 out per 1M tokens including the pages it reads, plus Google Search at $14 per 1,000 queries after 5,000 free a month (aistudio.google.com/docs/google-search, read 2026-12-20). About 230,000 tokens and 100 to 150 searches per review.',
+      asOf: '2026-12-20',
+    }),
+  }),
   forgeDrafting: task({
     label: 'Forge drafting',
     description: 'Writes the draft body for a Content Forge job.',

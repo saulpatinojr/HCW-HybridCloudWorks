@@ -111,6 +111,7 @@ export function forKey(body, canRead) {
   const out = { ...body };
   if (out.contentQuality) out.contentQuality = { ready: Boolean(out.contentQuality.ready) };
   if (out.imageReadiness) out.imageReadiness = { ready: Boolean(out.imageReadiness.ready) };
+  if (out.deepReview) out.deepReview = { blocks: Boolean(out.deepReview.blocks) };
   // The pipeline's sentence lists the issues after its colon; keep the gate's name.
   if (typeof out.error === 'string' && /gate failed:/.test(out.error)) out.error = out.error.split(':')[0] + '.';
   out.details = 'This key cannot read drafts, so the details are not shown. Ask the owner, or turn on reading drafts for this key.';

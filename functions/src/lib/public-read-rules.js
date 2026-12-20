@@ -240,6 +240,8 @@ const INTERNAL_FIELDS = [
   'critiqueGenericityScore',
   'critiqueSpecificityScore',
   'critiqueIssues',
+  // The Deep review (ADR 0051): its findings quote the draft and name its faults.
+  'deepReview',
 ];
 
 /**

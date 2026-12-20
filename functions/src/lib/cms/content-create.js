@@ -187,6 +187,9 @@ export async function createContentDocument({
     kind: _kind,
     ideaOrigin: _ideaOrigin,
     originRef: _originRef,
+    // The Deep review has one writer, the deep-review job (ADR 0051); a create
+    // that carried one could plant a sign-off, or a review that never ends.
+    deepReview: _deepReview,
     ...rest
   } = data;
 

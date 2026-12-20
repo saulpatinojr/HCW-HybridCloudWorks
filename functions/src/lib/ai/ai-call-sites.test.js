@@ -28,8 +28,13 @@ import { AI_TASKS, isMediaTask } from './tasks.js';
 const SRC = fileURLToPath(new URL('../..', import.meta.url));
 const ROUTER = join(SRC, 'lib', 'ai', 'router.js');
 
-/** The three entry points that actually reach a text model. */
-const CALLS = ['generateJsonResponse', 'generateTextResponse', 'generateGroundedJsonResponse'];
+/** The entry points that actually reach a text model. */
+const CALLS = [
+  'generateJsonResponse',
+  'generateTextResponse',
+  'generateGroundedJsonResponse',
+  'generateResearchedJsonResponse',
+];
 
 /**
  * The one door the audio and image call sites use (ADR 0034 slice 5, #860):

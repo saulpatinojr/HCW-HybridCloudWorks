@@ -1543,3 +1543,38 @@ describe('publishing an interview (ADR 0040, D5 and D9)', async () => {
     expect(body.errors[0].error).toMatch(/Interview is too thin/);
   });
 });
+
+describe('the Deep review gate (ADR 0051)', () => {
+  const reviewed = (deepReview) => readyDoc({ deepReview });
+  const publish = (doc, params = {}) =>
+    createPublishHandlers({ guard: guardAs('publisher'), store: makeStore(doc), ...fixed }).processPublishContent('c1', {
+      markLive: true,
+      ...params,
+    });
+
+  it('refuses CHANGES_REQUIRED, and no bypass flag reaches past it', async () => {
+    const doc = reviewed({ status: 'complete', verdict: 'CHANGES_REQUIRED', summary: { blocking: 1 } });
+    const result = await publish(doc, { forceQualityBypass: true, forceImageBypass: true });
+    expect(result.error).toMatch(/^Deep review gate failed: The Deep review asked for changes \(1 blocking finding\)/);
+  });
+
+  it('refuses a failed review instead of reading it as a pass', async () => {
+    const result = await publish(reviewed({ status: 'failed', error: 'x' }));
+    expect(result.error).toMatch(/does not count as a pass/);
+  });
+
+  it('refuses while a review is running', async () => {
+    const result = await publish(reviewed({ status: 'running', startedAt: '2026-08-07T05:58:00.000Z' }));
+    expect(result.error).toMatch(/still running/);
+  });
+
+  it('publishes after a sign-off, and with no review at all', async () => {
+    expect((await publish(reviewed({ status: 'complete', verdict: 'SIGN_OFF_WITH_FIXES' }))).error).toBeUndefined();
+    expect((await publish(readyDoc())).error).toBeUndefined();
+  });
+
+  it('no longer scores the old ingest critique: a "revise" critique does not lower the readiness gate', async () => {
+    const doc = readyDoc({ contentQuality: { critique: { verdict: 'revise', genericityScore: 9, specificityScore: 1, issues: ['generic'] } } });
+    expect((await publish(doc)).error).toBeUndefined();
+  });
+});

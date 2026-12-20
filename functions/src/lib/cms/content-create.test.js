@@ -581,3 +581,18 @@ describe("createContentItem: public content is a publisher's to create (#1888)",
     expect(res.status).toBe(200);
   });
 });
+
+describe("createContentItem and the Deep review (ADR 0051)", () => {
+  it("never stores a Deep review sent with a create, so no sign-off can be planted", async () => {
+    const store = makeStore();
+    const handler = createContentCreateHandler({ guard: allowGuard, store, ...fixed });
+    const res = await handler(
+      makeRequest({
+        data: { Title: "T", deepReview: { status: "complete", verdict: "SIGN_OFF" } },
+      }),
+      context,
+    );
+    expect(res.status).toBe(200);
+    expect(store.upsertDoc.mock.calls[0][1]).not.toHaveProperty("deepReview");
+  });
+});

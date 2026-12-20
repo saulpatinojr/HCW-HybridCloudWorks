@@ -70,10 +70,11 @@ describe('every task says what it needs', () => {
     }
   });
 
-  it('grounding is a need only the grounded task has, and only Gemini can meet', () => {
+  it('grounding is a need only the grounded tasks have, and only Gemini can meet', () => {
     const grounded = TASK_NAMES.filter((id) => AI_TASKS[id].needs.includes('grounding'));
-    expect(grounded).toEqual(['sourceGrounding']);
-    expect(AI_TASKS.sourceGrounding.recommended.provider).toBe('gemini');
+    // The Deep review's source check (ADR 0051) reads pages the same way.
+    expect(grounded).toEqual(['deepReviewSources', 'sourceGrounding']);
+    for (const id of grounded) expect(AI_TASKS[id].recommended.provider, id).toBe('gemini');
     expect(Object.keys(RECOMMENDED_BY_MODALITY).filter((p) => RECOMMENDED_BY_MODALITY[p].grounding)).toEqual([
       'gemini',
     ]);

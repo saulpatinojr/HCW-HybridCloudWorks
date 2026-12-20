@@ -41,7 +41,12 @@ import { AI_TASKS, TASK_NAMES, isMediaTask } from './tasks.js';
 // Second Brain is new after this historical migration fixture. Its private
 // provider lock is tested by select.test.js. The media tasks had no old chain: they are
 // held by select.test.js and migrate-selection.test.js, not by this contract.
-const CHAT_TASKS = TASK_NAMES.filter((task) => !isMediaTask(AI_TASKS[task]) && task !== 'brainAssistant');
+// brainAssistant and deepReview are `only` one provider by product rule and
+// were added after the 2026-10-04 documents, so there is no "before" chain
+// for them to keep (ADR 0051 for deepReview).
+const CHAT_TASKS = TASK_NAMES.filter(
+  (task) => !isMediaTask(AI_TASKS[task]) && task !== 'brainAssistant' && task !== 'deepReview'
+);
 import {
   FEATURES,
   PROVIDERS,
@@ -75,7 +80,9 @@ function before({ providers, features, routing }, keyed, task) {
     provider,
     model: model || configuredModelFor(providers, provider),
   }));
-  return task === 'sourceGrounding' ? chain.filter((s) => s.provider === 'gemini') : chain;
+  // Every grounded task (sourceGrounding, and the Deep review's source check,
+  // ADR 0051) is Gemini or nothing, for the reason in the header.
+  return AI_TASKS[task]?.needs.includes('grounding') ? chain.filter((s) => s.provider === 'gemini') : chain;
 }
 
 /** The chain the resolver produces on the migrated document, for one task. */

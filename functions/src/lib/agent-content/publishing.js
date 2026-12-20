@@ -34,6 +34,7 @@
  *     target is never one, whatever its other field says.
  */
 import { buildContentQualityReport, buildImageReadinessReport } from '../cms/content-quality.js';
+import { deepReviewState } from '../content/deep-review/model.js';
 import { normalizeCurrentStatusForBlogOnly } from '../cms/content-update-validation.js';
 import { normalizePublishTarget } from '../cms/publish-targets.js';
 import { collectContentSchedules } from '../calendar/collectors.js';
@@ -92,13 +93,16 @@ const targetOf = (doc) => normalizePublishTarget(doc.publishTarget, doc.type || 
  */
 export function readinessOf(doc) {
   const target = targetOf(doc);
-  const contentQuality = buildContentQualityReport(doc, doc.contentQuality?.critique, target);
+  // Rule-based rubric only; the model's judgement is the Deep review (ADR 0051).
+  const contentQuality = buildContentQualityReport(doc, null, target);
   const imageReadiness = buildImageReadinessReport(doc, target);
+  const { state, verdict, stale, blocks, reason } = deepReviewState(doc);
   return {
-    ready: contentQuality.ready && imageReadiness.ready,
+    ready: contentQuality.ready && imageReadiness.ready && !blocks,
     publishTarget: target,
     contentQuality,
     imageReadiness,
+    deepReview: { state, verdict, stale, blocks, reason },
   };
 }
 
@@ -164,7 +168,7 @@ export function readinessRefusal(id, doc) {
 /** The 409 for a post the gates would refuse, with what to fix. Nothing was written. */
 const notReady = (readiness, canRead) =>
   json(409, forKey({
-    error: 'Not ready to publish. Fix the issues in contentQuality and imageReadiness first.',
+    error: 'Not ready to publish. Fix the issues in contentQuality, imageReadiness and deepReview first.',
     ...readinessView(readiness),
   }, canRead));
 

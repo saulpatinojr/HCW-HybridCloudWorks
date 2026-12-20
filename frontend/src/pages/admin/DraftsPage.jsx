@@ -37,6 +37,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import DraftList from './drafts/DraftList';
 import DraftEditor from './drafts/DraftEditor';
+import DeepReviewPanel from '@/components/admin/deep-review/DeepReviewPanel';
 import MarkdownDraftPanel from './drafts/MarkdownDraftPanel';
 import { deleteConfirmCopy, describeSaveState } from './drafts/draftForm';
 import { useDraftList } from './drafts/useDraftList';
@@ -90,6 +91,42 @@ function PageHeader({ onNew, onRefresh, refreshing }) {
         </div>
       }
     />
+  );
+}
+
+/**
+ * The Deep review card under the editor (ADR 0051). When a review ends the
+ * draft is opened again, so the page holds the version the review wrote and a
+ * save does not meet a conflict; that happens only for the draft that was
+ * reviewed, only if it is still the one open (the card is keyed by its id,
+ * so it unmounts when another opens), and only with no unsaved edits on
+ * screen. Otherwise the conflict banner keeps the text if a save meets one.
+ */
+function DraftDeepReview({ draft, dirty, reopen }) {
+  // Read when the review ends, which can be minutes after the render that started it.
+  const dirtyRef = useRef(dirty);
+  const mounted = useRef(true);
+  useEffect(() => {
+    dirtyRef.current = dirty;
+  }, [dirty]);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  return (
+    <div className="mt-4">
+      <DeepReviewPanel
+        contentId={draft.id}
+        review={draft.deepReview || null}
+        text={draft.fields}
+        dirty={dirty}
+        onReviewed={() => {
+          if (mounted.current && !dirtyRef.current) reopen(draft.id);
+        }}
+      />
+    </div>
   );
 }
 
@@ -227,6 +264,14 @@ export default function DraftsPage() {
                 onSendToReview={writes.sendToReview}
                 onDelete={writes.askDelete}
                 onBackToDrafts={() => writes.backToDrafts(current)}
+              />
+            )}
+            {!editor.opening && current?.id && (
+              <DraftDeepReview
+                key={current.id}
+                draft={current}
+                dirty={dirty}
+                reopen={editor.open}
               />
             )}
             {!editor.opening && !current && (

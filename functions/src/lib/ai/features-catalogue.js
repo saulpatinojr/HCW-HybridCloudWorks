@@ -135,6 +135,11 @@ const placements = ({ content, altText, brain = 'off' }) =>
     telegram: content,
     forgeAssist: content,
     altText,
+    // The Deep review (ADR 0051): the claim and editorial pass is owner-triggered
+    // content work like the forge's; the source check is Gemini-only by
+    // construction, locked off for every per-feature provider like sourceGrounding.
+    deepReview: content,
+    deepReviewSources: 'off',
     sourceGrounding: 'off',
     pricingExplain: 'off',
     landingZoneExplain: 'off',

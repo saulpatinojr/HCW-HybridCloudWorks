@@ -153,6 +153,11 @@ export const FORBIDDEN_CONTENT_UPDATE_KEYS = new Set([
   // once, checked against the record it names, when the draft is created.
   // A later save cannot move a piece to another program or invent a Page.
   "originRef",
+  // The Deep review (ADR 0051, content/deep-review/model.js) has one writer,
+  // the deep-review job, which patches the document directly. A save that
+  // could set it could turn CHANGES_REQUIRED into a sign-off and walk past
+  // the publish gate.
+  "deepReview",
   // The recording an AI draft was written from (content/draft-from-recording.js)
   // is written once, at the create. An agent key never sees it (#2096,
   // page-links/origin-pages.js `hiddenFields`), so a save must not let a key

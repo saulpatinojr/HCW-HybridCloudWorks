@@ -261,7 +261,7 @@ import {
   openAiCompatibleTable,
   providerTimeoutMs,
 } from './router-callers.js';
-import { recordCallUsage, generateGroundedJson } from './router-grounded.js';
+import { recordCallUsage, generateGroundedJson, generateResearchedJson } from './router-grounded.js';
 
 // Source grounding (#433): the pure half — source checks, prompt, request
 // body, response readers — is grounding.js; the call is on the router below.
@@ -344,6 +344,7 @@ export function createAiRouter({
     generateTextResponse: (params) => generateText(ctx, params),
     generateJsonResponse: (params) => generateJson(ctx, params),
     generateGroundedJsonResponse: (params) => generateGroundedJson(ctx, params),
+    generateResearchedJsonResponse: (params) => generateResearchedJson(ctx, params),
     callProvider: (params) => callNamedProvider(ctx, params),
     modelForTask: (params) => taskModel(ctx, params),
     getCostEstimate,
@@ -882,6 +883,7 @@ export const {
   generateTextResponse,
   generateJsonResponse,
   generateGroundedJsonResponse,
+  generateResearchedJsonResponse,
   callProvider,
   invalidateConfig,
   resolveEffectiveSelection,

@@ -9,6 +9,7 @@
  */
 import { buildContentQualityReport, buildImageReadinessReport } from './content-quality.js';
 import { hasPageFurniture } from './copied-source.js';
+import { deepReviewRefusal } from '../content/deep-review/model.js';
 import { normalizePublishTarget } from './publish-targets.js';
 import { articleSlugFor } from './article-topics.js';
 import { isPublicDocument } from '../public-reads.js';
@@ -135,11 +136,10 @@ async function publishGates(deps, { contentId, contentData, nowIso, params }) {
     if (refusal) return { refusal };
     gateData = { ...contentData, bodyText: interviewBodyText(contentData) };
   }
-  const contentQuality = buildContentQualityReport(
-    gateData,
-    contentData.contentQuality?.critique,
-    resolvedTarget
-  );
+  // The readiness rubric is the rule-based check only. The model's opinion of
+  // the piece is the Deep review's verdict (ADR 0051, below), which replaced
+  // the ingest critique's score here: that score passed when its call failed.
+  const contentQuality = buildContentQualityReport(gateData, null, resolvedTarget);
   const imageReadiness = buildImageReadinessReport(gateData, resolvedTarget);
   // A body that is a web page's controls and no article is refused whatever
   // bypass the request carries: the bypass is for a piece the owner judges
@@ -155,6 +155,13 @@ async function publishGates(deps, { contentId, contentData, nowIso, params }) {
         contentQuality,
       },
     };
+  }
+  // The Deep review (ADR 0051): a review that asked for changes, failed or is
+  // still running stops the publish, and no bypass flag reaches past it; the
+  // way through is to fix the draft and run the review again.
+  const reviewRefusal = deepReviewRefusal(contentData, now);
+  if (reviewRefusal) {
+    return { refusal: { error: `Deep review gate failed: ${reviewRefusal}`, deepReviewBlocked: true } };
   }
   if (!effectiveParams.forceImageBypass && !imageReadiness.ready) {
     await store.patchDoc('content', contentId, {

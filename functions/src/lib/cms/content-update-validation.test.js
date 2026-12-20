@@ -345,6 +345,12 @@ describe("protected fields cannot be reached through a dotted name (review of #1
     ).toThrow(/protected field: originRef/);
   });
 
+  it("refuses the Deep review, so a save cannot turn a verdict into a sign-off (ADR 0051)", () => {
+    expect(() =>
+      validateAndNormalizeUpdateContentItemUpdates({ deepReview: { status: "complete", verdict: "SIGN_OFF" } }),
+    ).toThrow(/protected field: deepReview/);
+  });
+
   it("refuses the recording an AI draft was written from, so a save cannot plant or change it (#2096)", () => {
     expect(() =>
       validateAndNormalizeUpdateContentItemUpdates({ sourceRecordingId: "rec-example" }),
