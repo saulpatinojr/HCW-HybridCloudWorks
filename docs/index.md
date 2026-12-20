@@ -63,6 +63,14 @@ The App repositories keep no wiki and no documentation folder of their own
   appliance edition of the Cloud Assessor: what it assesses, how it is
   built, the Azure access it needs, how it handles client data and the
   owner's decisions
+- [Cloud Crawler App](apps/cloud-crawler/index.md) — the engine and the
+  appliance edition of Cloud Crawler, which checks written architecture
+  decisions against what Azure reports: what it does, how to run, configure
+  and deploy it, what is not built or tested yet, and its decision records
+- [MigrateOrchestrator App](apps/migrate-orchestrator/index.md) — the engine,
+  rules, CLI and Azure appliance of MigrateOrchestrator: how it decides
+  whether a resource can move, its agents and rule coverage, deploying and
+  releasing the appliance, and the decision records shared with its AddOn
 
 ## Start here if you are not the owner
 
