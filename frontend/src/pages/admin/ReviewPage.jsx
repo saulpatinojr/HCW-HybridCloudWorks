@@ -226,10 +226,11 @@ function ReviewBoard({ blog, blogId, refresh, boardError, actions }) {
 const NOT_REVIEWED_TYPES = new Set(['architecture', 'framework', 'coder_corner']);
 
 /** The text the server's review reads, in its order (content-quality.js, the blog contract's body fields). */
+const firstField = (blog, fields) => fields.map((field) => blog[field]).find(Boolean) || '';
 const reviewedTextOf = (blog) => ({
-  title: blog.Title || blog.title || '',
-  subtitle: blog.Summary || blog.summary || blog.subtitle || blog.Subtitle || '',
-  body: blog.postContent || blog.blogDraft || blog.content || blog.Content || '',
+  title: firstField(blog, ['Title', 'title']),
+  subtitle: firstField(blog, ['Summary', 'summary', 'subtitle', 'Subtitle']),
+  body: firstField(blog, ['postContent', 'blogDraft', 'content', 'Content']),
 });
 
 function ReviewLoading() {

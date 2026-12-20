@@ -12,7 +12,7 @@ import {
   comparableUrl,
   successfulRetrievals,
   validateResearchPages,
-} from './grounding.js';
+} from './research.js';
 
 const ok = (body) => ({ ok: true, status: 200, text: async () => JSON.stringify(body) });
 const noSleep = vi.fn(async () => {});

@@ -56,13 +56,18 @@ export function isLiveRun(review, nowMs) {
  * publish gate reads (content-quality.js buildContentQualityReport), so the
  * review and the gate judge the same words.
  */
+const SUBTITLE_FIELDS = ['Summary', 'summary', 'subtitle', 'Subtitle'];
+
+/** The first of these fields that has a value, or ''. */
+const firstField = (doc, fields) => fields.map((field) => doc[field]).find(Boolean) || '';
+
 export function reviewedText(doc = {}) {
   const contract = getPublishContract(doc.publishTarget || doc.type || doc.contentType);
   return {
     title: String(doc.Title || doc.title || '').trim(),
     // The Drafts page keeps its subtitle in Summary (cms/drafts.js toDraftView),
     // and the pages hash the same fields in the same order (DeepReviewPanel).
-    subtitle: String(doc.Summary || doc.summary || doc.subtitle || doc.Subtitle || '').trim(),
+    subtitle: String(firstField(doc, SUBTITLE_FIELDS)).trim(),
     body: String(getContractBody(doc, contract) || getPrimaryContentBody(doc) || ''),
   };
 }
@@ -88,59 +93,52 @@ export function deepReviewState(doc = {}, now = () => new Date()) {
   }
   const stale = Boolean(review.contentHash) && review.contentHash !== contentHashOf(doc);
   const finishedAt = review.finishedAt || null;
-  if (review.status === 'running') {
-    if (!isLiveRun(review, now().getTime())) {
-      return {
-        state: 'failed',
-        verdict: null,
-        stale,
-        blocks: true,
-        reason: 'The last Deep review stopped before it finished. Run it again before publishing.',
-        finishedAt,
-      };
-    }
-    return {
-      state: 'running',
-      verdict: null,
-      stale,
-      blocks: true,
-      reason: 'A Deep review of this draft is still running. Publish once it has finished.',
-      finishedAt,
-    };
-  }
-  if (review.status === 'failed') {
-    return {
-      state: 'failed',
-      verdict: null,
-      stale,
-      blocks: true,
-      reason: 'The last Deep review failed, and a failed review does not count as a pass. Run it again before publishing.',
-      finishedAt,
-    };
-  }
   const verdict = Object.values(VERDICTS).includes(review.verdict) ? review.verdict : null;
-  if (verdict === VERDICTS.CHANGES_REQUIRED) {
-    const count = Number(review.summary?.blocking) || 0;
-    return {
-      state: 'complete',
-      verdict,
-      stale,
-      blocks: true,
-      reason: `The Deep review asked for changes (${count} blocking finding${count === 1 ? '' : 's'}). Fix them and run the review again${stale ? '; the text has changed since, so the new run will read your fixes' : ''}.`,
-      finishedAt,
-    };
-  }
-  if (!verdict) {
-    return {
-      state: 'failed',
-      verdict: null,
-      stale,
-      blocks: true,
-      reason: 'The last Deep review has no verdict. Run it again before publishing.',
-      finishedAt,
-    };
-  }
-  return { state: 'complete', verdict, stale, blocks: false, reason: null, finishedAt };
+  const blocked = blockingOutcome(review, verdict, stale, now);
+  if (!blocked) return { state: 'complete', verdict, stale, blocks: false, reason: null, finishedAt };
+  return {
+    state: blocked.state,
+    verdict: blocked.state === 'complete' ? verdict : null,
+    stale,
+    blocks: true,
+    reason: blocked.reason,
+    finishedAt,
+  };
+}
+
+/** The sentence for a review that asked for changes. */
+function changesReason(review, stale) {
+  const count = Number(review.summary?.blocking) || 0;
+  const plural = count === 1 ? '' : 's';
+  const rerun = stale ? '; the text has changed since, so the new run will read your fixes' : '';
+  return `The Deep review asked for changes (${count} blocking finding${plural}). Fix them and run the review again${rerun}.`;
+}
+
+/**
+ * Why a review stops a publish, checked in this order; the first that applies
+ * wins. Null when the review lets the publish go on.
+ */
+function blockingOutcome(review, verdict, stale, now) {
+  const running = review.status === 'running';
+  const rules = [
+    [
+      running && !isLiveRun(review, now().getTime()),
+      'failed',
+      'The last Deep review stopped before it finished. Run it again before publishing.',
+    ],
+    [running, 'running', 'A Deep review of this draft is still running. Publish once it has finished.'],
+    [
+      review.status === 'failed',
+      'failed',
+      'The last Deep review failed, and a failed review does not count as a pass. Run it again before publishing.',
+    ],
+    [verdict === VERDICTS.CHANGES_REQUIRED, 'complete', () => changesReason(review, stale)],
+    [!verdict, 'failed', 'The last Deep review has no verdict. Run it again before publishing.'],
+  ];
+  const hit = rules.find(([applies]) => applies);
+  if (!hit) return null;
+  const [, state, reason] = hit;
+  return { state, reason: typeof reason === 'function' ? reason() : reason };
 }
 
 /** The publish gate's sentence, or null when the review lets the publish go on. */

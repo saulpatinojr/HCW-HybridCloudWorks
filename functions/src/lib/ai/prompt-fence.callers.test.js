@@ -8,7 +8,8 @@
 import { describe, it, expect } from 'vitest';
 import { ARTICLE_CLOSE as C, ARTICLE_OPEN as O } from './prompt-fence.js';
 import { HOSTILE_FENCE_TEXT, countOf } from './prompt-fence.test-helper.js';
-import { buildGroundedPrompt, buildResearchPrompt } from './grounding.js';
+import { buildGroundedPrompt } from './grounding.js';
+import { buildResearchPrompt } from './research.js';
 import { buildClaimsPrompt } from '../content/deep-review/claims.js';
 import { buildEditorialPrompt } from '../content/deep-review/editorial.js';
 import { ASSIST_ACTION_NAMES, buildAssistPrompt } from '../content/forge-studio/assist.js';

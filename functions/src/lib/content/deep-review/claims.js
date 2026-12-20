@@ -80,29 +80,39 @@ export function normalizeClaims(judged, body) {
   const blocks = blocksOf(body);
   const claims = [];
   for (const entry of raw) {
-    if (!entry || typeof entry !== 'object') continue;
-    const claim = clip(entry.claim, 400);
-    const quote = clip(entry.quote, 300);
-    if (!claim && !quote) continue;
-    const kind = CLAIM_KINDS.includes(entry.kind) ? entry.kind : 'fact';
-    claims.push({
-      id: `c${claims.length + 1}`,
-      claim: claim || quote,
-      quote,
-      kind,
-      product: clip(entry.product, 120),
-      search: clip(entry.search, 200),
-      location: quote ? locate(body, quote, blocks) : null,
-    });
+    const claim = claimFrom(entry, `c${claims.length + 1}`, body, blocks);
+    if (claim) claims.push(claim);
     if (claims.length >= MAX_CLAIMS) break;
   }
+  assertFoundClaims(claims, body);
+  return { claims, truncated: raw.length > MAX_CLAIMS };
+}
+
+/** One claim from the model, cleaned and located, or null when it names nothing. */
+function claimFrom(entry, id, body, blocks) {
+  if (!entry || typeof entry !== 'object') return null;
+  const claim = clip(entry.claim, 400);
+  const quote = clip(entry.quote, 300);
+  if (!claim && !quote) return null;
+  return {
+    id,
+    claim: claim || quote,
+    quote,
+    kind: CLAIM_KINDS.includes(entry.kind) ? entry.kind : 'fact',
+    product: clip(entry.product, 120),
+    search: clip(entry.search, 200),
+    location: quote ? locate(body, quote, blocks) : null,
+  };
+}
+
+/** A draft long enough to review always makes claims, so an empty list means the pass failed. */
+function assertFoundClaims(claims, body) {
   const words = (String(body).match(/\S+/g) || []).length;
   if (!claims.length && words >= MIN_REVIEW_WORDS) {
     throw new DeepReviewPassError(
       `The claim list found nothing to check in a draft of ${words} words, which means the pass did not work. Run the review again.`
     );
   }
-  return { claims, truncated: raw.length > MAX_CLAIMS };
 }
 
 /**

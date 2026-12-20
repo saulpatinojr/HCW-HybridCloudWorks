@@ -12,15 +12,12 @@ import {
   GROUNDED_TIMEOUT_MS,
   INTERACTIONS_URL,
   buildGroundedRequest,
-  buildResearchRequest,
-  citedUrls,
   failedRetrievals,
-  successfulRetrievals,
-  validateResearchPages,
   groundedOutputText,
   groundingUnavailable,
   validateGroundingSources,
 } from './grounding.js';
+import { buildResearchRequest, citedUrls, successfulRetrievals, validateResearchPages } from './research.js';
 import { KEY_ENV } from './router-base.js';
 import {
   AiNotConfiguredError,

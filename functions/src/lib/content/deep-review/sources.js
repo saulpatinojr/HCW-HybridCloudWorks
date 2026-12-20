@@ -23,7 +23,7 @@
  * review, because a review that skipped claims and called the rest "checked"
  * is the failure this feature exists to prevent.
  */
-import { comparableUrl } from '../../ai/grounding.js';
+import { comparableUrl } from '../../ai/research.js';
 import { DeepReviewPassError } from './claims.js';
 
 export const BATCH_SIZE = 8;

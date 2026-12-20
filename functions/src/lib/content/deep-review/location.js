@@ -22,67 +22,72 @@ const FENCE = /^\s*(```|~~~)/;
  */
 export function blocksOf(body = '') {
   const text = String(body || '');
-  const blocks = [];
-  let heading = null;
-  const counters = new Map();
+  const state = { blocks: [], counters: new Map(), heading: null, current: null, inFence: false };
   let offset = 0;
-  let current = null;
-  let inFence = false;
-
-  const close = (end) => {
-    if (current) {
-      current.end = end;
-      blocks.push(current);
-      current = null;
-    }
-  };
-  const open = (start, kind) => {
-    const key = `${heading ?? ''}\u0000${kind}`;
-    const index = (counters.get(key) || 0) + 1;
-    counters.set(key, index);
-    current = { start, end: start, heading, kind, index };
-  };
-
   for (const line of text.split('\n')) {
-    const lineStart = offset;
-    const lineEnd = offset + line.length;
-    offset = lineEnd + 1;
-
-    if (inFence) {
-      if (FENCE.test(line)) {
-        inFence = false;
-        close(lineEnd);
-      }
-      continue;
-    }
-    if (FENCE.test(line)) {
-      close(lineStart);
-      inFence = true;
-      open(lineStart, 'code block');
-      continue;
-    }
-    const match = line.match(HEADING);
-    if (match) {
-      close(lineStart);
-      heading = match[2].trim();
-      blocks.push({ start: lineStart, end: lineEnd, heading, kind: 'heading', index: 1 });
-      continue;
-    }
-    if (!line.trim()) {
-      close(lineStart);
-      continue;
-    }
-    if (!current) {
-      const trimmed = line.trim();
-      let kind = 'paragraph';
-      if (/^<module\b/i.test(trimmed)) kind = 'module';
-      else if (/^([-*+]|\d+[.)])\s/.test(trimmed)) kind = 'list';
-      else if (trimmed.startsWith('|')) kind = 'table';
-      open(lineStart, kind);
-    }
+    readLine(state, line, offset, offset + line.length);
+    offset += line.length + 1;
   }
-  close(text.length);
-  return blocks;
+  closeBlock(state, text.length);
+  return state.blocks;
+}
+
+const BLOCK_KINDS = [
+  [/^<module\b/i, 'module'],
+  [/^([-*+]|\d+[.)])\s/, 'list'],
+  [/^\|/, 'table'],
+];
+
+/** What kind of block a line starts. */
+function blockKind(line) {
+  const trimmed = line.trim();
+  return BLOCK_KINDS.find(([pattern]) => pattern.test(trimmed))?.[1] || 'paragraph';
+}
+
+function closeBlock(state, end) {
+  if (!state.current) return;
+  state.current.end = end;
+  state.blocks.push(state.current);
+  state.current = null;
+}
+
+function openBlock(state, start, kind) {
+  const key = `${state.heading ?? ''}\u0000${kind}`;
+  const index = (state.counters.get(key) || 0) + 1;
+  state.counters.set(key, index);
+  state.current = { start, end: start, heading: state.heading, kind, index };
+}
+
+/** A line inside or opening a code fence. Returns true when the line was the fence's. */
+function readFenceLine(state, line, start, end) {
+  if (state.inFence) {
+    if (FENCE.test(line)) {
+      state.inFence = false;
+      closeBlock(state, end);
+    }
+    return true;
+  }
+  if (!FENCE.test(line)) return false;
+  closeBlock(state, start);
+  state.inFence = true;
+  openBlock(state, start, 'code block');
+  return true;
+}
+
+/** A heading line. Returns true when the line was one. */
+function readHeadingLine(state, line, start, end) {
+  const match = line.match(HEADING);
+  if (!match) return false;
+  closeBlock(state, start);
+  state.heading = match[2].trim();
+  state.blocks.push({ start, end, heading: state.heading, kind: 'heading', index: 1 });
+  return true;
+}
+
+function readLine(state, line, start, end) {
+  if (readFenceLine(state, line, start, end) || readHeadingLine(state, line, start, end)) return;
+  if (!line.trim()) closeBlock(state, start);
+  else if (!state.current) openBlock(state, start, blockKind(line));
 }
 
 /** Whitespace collapsed and lower-cased, with a map from each kept character back to the original. */

@@ -86,28 +86,39 @@ export function normalizeEditorial(judged, body) {
   if (!Array.isArray(judged?.findings)) {
     throw new DeepReviewPassError('The editorial read came back without a list of findings, so the review cannot continue.');
   }
-  const raw = judged.findings;
   const blocks = blocksOf(body);
   const out = [];
-  for (const entry of raw) {
-    if (!entry || typeof entry !== 'object') continue;
-    const issue = clip(entry.issue, 600);
-    if (!issue) continue;
-    const severity = SEVERITIES.includes(entry.severity) ? entry.severity : 'low';
-    const quote = clip(entry.quote, 300);
-    out.push({
-      severity,
-      area: EDITORIAL_AREAS.includes(entry.area) ? entry.area : 'voice',
-      location: (quote && locate(body, quote, blocks)) || (quote ? 'Quoted passage not found in the draft' : 'Whole post'),
-      quote,
-      issue,
-      correction: clip(entry.correction, 600) || null,
-      source: null,
-      blocking: severity === 'high' && entry.blocking === true,
-    });
+  for (const entry of judged.findings) {
+    const finding = editorialFinding(entry, body, blocks);
+    if (finding) out.push(finding);
     if (out.length >= MAX_EDITORIAL_FINDINGS) break;
   }
   return out;
+}
+
+/** Where a finding's quote sits, or why it has no place. */
+function findingLocation(quote, body, blocks) {
+  if (!quote) return 'Whole post';
+  return locate(body, quote, blocks) || 'Quoted passage not found in the draft';
+}
+
+/** One finding from the model, cleaned, or null when it says nothing. */
+function editorialFinding(entry, body, blocks) {
+  if (!entry || typeof entry !== 'object') return null;
+  const issue = clip(entry.issue, 600);
+  if (!issue) return null;
+  const severity = SEVERITIES.includes(entry.severity) ? entry.severity : 'low';
+  const quote = clip(entry.quote, 300);
+  return {
+    severity,
+    area: EDITORIAL_AREAS.includes(entry.area) ? entry.area : 'voice',
+    location: findingLocation(quote, body, blocks),
+    quote,
+    issue,
+    correction: clip(entry.correction, 600) || null,
+    source: null,
+    blocking: severity === 'high' && entry.blocking === true,
+  };
 }
 
 /** Run the editorial pass. */
