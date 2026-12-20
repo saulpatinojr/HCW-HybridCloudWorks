@@ -445,18 +445,20 @@ cosign_checksum: sha256:318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b
 # pulls and runs nothing for that row and says so, renders the route all the
 # same (the name then answers 503 with the site's sentence, and the site's
 # status proxy reads the add-on as unreachable), and asserts a non-empty
-# digest before deploying. The migration row's digest is v0.3.7's image
-# index (#2196), read on 2026-12-16 from Docker Hub's tag record for
-# docker.io/hybridcloudworks/img-mo-lab-addon:v0.3.7 (the hub.docker.com
-# tags API; the registry itself answered 429, too many requests, that day)
-# and equal to the one the add-on's publish-images run pushed and attested
-# at refs/tags/v0.3.7
-# (https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/actions/runs/49745785423,
-# tag on commit 4819140b). The attestation was read from GitHub's
-# attestations API: one SLSA provenance record for this digest, naming the
-# publish-images workflow at refs/tags/v0.3.7 of
-# HCW-MigrateOrchestrator_AddOn and that run; the role's cosign check
-# verifies the signature on deploy. v0.3.7 builds on node:26-trixie-slim
+# digest before deploying. The migration row's digest is v0.3.8's image
+# index (#2246), the one the add-on's publish-images run pushed and attested
+# at refs/tags/v0.3.8 on 2026-12-20
+# (https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/actions/runs/50557531371,
+# tag on commit 5ecee2c0, the commit its dry run passed on). GitHub's
+# attestations API holds one SLSA provenance record for this digest; the
+# role's cosign check verifies the signature on deploy. v0.3.8 builds on
+# node:26-trixie-slim with Node 26.15.1, which fixes the critical
+# CVE-2026-143945 that Docker Scout reported in v0.3.7 (Node 26.15.0); its
+# apt upgrade also installs Debian's current libc-bin, libc6, libzstd1,
+# login.defs and passwd, and the tag run's Trivy scan found no fixable HIGH or CRITICAL finding.
+# From 2026-12-16 to 2026-12-20 the row pinned v0.3.7
+# (digest sha256:6e64c6b1e46550ed291073472c1fef515207d6b393690353ed65587138fd3db5,
+# run 49745785423, tag on commit 4819140b). v0.3.7 builds on node:26-trixie-slim
 # with Node 26.15.0, which fixes CVE-2026-143941, CVE-2026-143942,
 # CVE-2026-143943 and CVE-2026-143948, and its apt upgrade installs Debian's
 # glibc fix (libc6 and libc-bin 2.41-12+deb13u6) for CVE-2026-136270 and
@@ -509,10 +511,10 @@ addons:
   - id: migration
     enabled: true
     image: docker.io/hybridcloudworks/img-mo-lab-addon
-    image_tag: "v0.3.7"
-    image_digest: "sha256:6e64c6b1e46550ed291073472c1fef515207d6b393690353ed65587138fd3db5"
+    image_tag: "v0.3.8"
+    image_digest: "sha256:becf5803658f29195c26f4b998f45ff723726f3ea358c94f053f5d2fa3174d18"
     # ONE REPOSITORY NAME. The add-on's repository was renamed from HCW-AzMigrateOrchestrator_Addon on 2026-10-24, and a
-    # build attestation names the repository that built the image. The image pinned above (v0.3.7) was built after the
+    # build attestation names the repository that built the image. The image pinned above (v0.3.8) was built after the
     # rename and verified against the new name, so the old name is no longer accepted: an image attested under it is
     # refused. Rolling back to v0.3.1 or earlier therefore means putting the old name back here as well.
     attestation_identity_regexp: '^https://github\.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/\.github/workflows/publish-images\.yml@refs/tags/'
