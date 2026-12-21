@@ -24,7 +24,7 @@ released packages (`@hybridcloudworks/migration-core` and
     moving the AddOns' own documentation too, so the pages that were in the
     AddOn's `docs/` folder are now in this section. A check in the AddOn
     (`scripts/check-docs-location.mjs`, run by `npm test`) fails the build if
-    documentation comes back under `docs/` or a `wiki/` folder appears.
+    documentation comes back under `docs/` or a wiki folder appears.
 
 ## The pages in this section
 
