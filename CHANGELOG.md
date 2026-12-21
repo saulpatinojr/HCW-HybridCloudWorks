@@ -656,6 +656,12 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Changed
 
+- **The NetworkEyes rule catalog page is regenerated for engine 0.1.6.** The rule texts no longer use long dashes, so
+  every rule moved up one version and the rules version is `2026.12.1` (HCW-NetworkEyes_App pull request 484; the add-on
+  adopts it in HCW-NetworkEyes_AddOn pull request 176). The three MigrateOrchestrator add-on pages that said the
+  bundle's warning file "was named `DEMO-NOT-FOR-PRODUCTION.md` until the App release reaches the lab" now say it had
+  that name up to App release v0.4.3, since v0.4.4 is out.
+
 - **The MigrateOrchestrator lab edition is called "lab" everywhere, not "demo".** The App renamed the engine's
   non-enterprise edition (HCW-MigrateOrchestrator_App pull request 185) and the add-on's health check now says
   `"edition": "lab"` like the other three (HCW-MigrateOrchestrator_AddOn pull request 127). The docs pages that
