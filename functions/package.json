@@ -17,7 +17,7 @@
     "node": "^24.22.0"
   },
   "dependencies": {
-    "@aws-sdk/client-pricing": "^3.1193.0",
+    "@aws-sdk/client-pricing": "^3.1194.0",
     "@azure/cosmos": "^4.10.4",
     "@azure/functions": "^4.17.1",
     "@azure/identity": "^4.14.1",
