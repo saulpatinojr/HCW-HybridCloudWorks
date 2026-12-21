@@ -57,8 +57,13 @@ describe('generateSocialCaption handler', () => {
       context
     );
     expect(res.status).toBe(200);
-    expect(JSON.parse(res.body)).toEqual({ success: true, caption: 'A sharp caption.' });
-    expect(store.readDoc).not.toHaveBeenCalled();
+    expect(JSON.parse(res.body)).toEqual({
+      success: true,
+      caption: 'A sharp caption.',
+      aiEngine: { id: 'cloud', label: 'Cloud AI', model: null },
+    });
+    // The engine setting is read (Agentic AI, ADR 0052); the content is not.
+    expect(store.readDoc).not.toHaveBeenCalledWith('content', expect.anything(), expect.anything());
   });
 
   it('resolves title/summary from a contentId when not supplied', async () => {

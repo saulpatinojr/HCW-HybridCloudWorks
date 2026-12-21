@@ -63,6 +63,7 @@ const EXPECTED_SHIM_FILES = [
   "admin-snapshots-http.js",
   "admin-uploads-http.js",
   "agent-content-http.js",
+  "agentic-http.js",
   "ai-model-catalog-http.js",
   "ai-proxy-http.js",
   "alerts-http.js",

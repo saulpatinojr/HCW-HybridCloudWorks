@@ -699,8 +699,8 @@ const budgetFor = (ctx, budgetMs) =>
   budgetMs === null || budgetMs === undefined ? null : startBudget(budgetMs, ctx.now());
 
 /** Resolve the chain and call it: the shared body of both generate calls. */
-async function generate(ctx, { feature, parts, model, budget, ...args }) {
-  const chain = chainForParts(await providerChain(ctx, feature), parts);
+async function generate(ctx, { feature, parts, model, budget, engineOverride = null, ...args }) {
+  const chain = chainForParts(await providerChain(ctx, feature, { engineOverride }), parts);
   return callWithFailover(ctx, {
     chain,
     explicitModel: model,
@@ -729,10 +729,12 @@ async function generateText(
     feature = null,
     budgetMs = null,
     signal = null,
+    engineOverride = null,
   } = {}
 ) {
   return generate(ctx, {
     feature,
+    engineOverride,
     parts,
     model,
     budget: budgetFor(ctx, budgetMs),
@@ -758,11 +760,13 @@ async function generateJson(
     feature = null,
     budgetMs = null,
     signal = null,
+    engineOverride = null,
   } = {}
 ) {
   const budget = budgetFor(ctx, budgetMs);
   const text = await generate(ctx, {
     feature,
+    engineOverride,
     parts,
     model,
     budget,
@@ -794,6 +798,7 @@ async function generateJson(
       // The repair belongs to the call that is already permitted; re-checking
       // under the same cached settings keeps the two halves consistent.
       feature,
+      engineOverride,
       budget,
       signal,
     });

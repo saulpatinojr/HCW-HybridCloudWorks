@@ -31,12 +31,13 @@ function provisioned() {
 }
 
 describe('export classification against infra/cosmos-containers.json', () => {
-  it('the spec provisions 80 classified containers including Second Brain and Doc Vault', () => {
+  it('the spec provisions 81 classified containers including Second Brain and Doc Vault', () => {
     // 72 at the ADR's writing; podcast_transcripts (#435) made it 73,
     // tool_price_history (#613 Phase 3) 74 and ambassador (ADR 0033 §4) 75.
     // Doc Vault adds one authored container. Second Brain adds authored
-    // brain_records and regenerable brain_search.
-    expect(provisioned()).toHaveLength(80);
+    // brain_records and regenerable brain_search. Agentic AI (ADR 0052)
+    // adds transient agentic_jobs.
+    expect(provisioned()).toHaveLength(81);
   });
 
   it('every provisioned container is classified exactly once', () => {
@@ -59,7 +60,7 @@ describe('export classification against infra/cosmos-containers.json', () => {
     expect(phantom, 'classified but not provisioned — remove it or provision it').toEqual([]);
   });
 
-  it('classifies 49 authored, 10 configuration, 7 operational, 14 excluded', () => {
+  it('classifies 49 authored, 10 configuration, 7 operational, 15 excluded', () => {
     // 44 at the ADR's writing; ambassador, Doc Vault and brain_records add three.
     expect(AUTHORED).toHaveLength(49);
     expect(CONFIGURATION).toHaveLength(10);
@@ -67,7 +68,7 @@ describe('export classification against infra/cosmos-containers.json', () => {
     const excluded = ['regenerable', 'seed', 'transient'].flatMap(
       (k) => EXPORT_CLASSES[k].containers
     );
-    expect(excluded).toHaveLength(14);
+    expect(excluded).toHaveLength(15);
   });
 
   it('every class states both run modes, and no excluded class exports on either', () => {

@@ -2,7 +2,7 @@
 
 **Status:** Proposed (owner asked for it on 2026-12-20; accepted when the pull request merges)
 **Decision date:** 2026-12-20
-**Owners:** Saul Patino (workload and architecture owner)
+**Owners:** Workload owner and architecture owner
 
 ## Context
 

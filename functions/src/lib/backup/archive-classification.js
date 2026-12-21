@@ -451,6 +451,7 @@ export const LEFT_OUT = Object.freeze({
   tool_service_catalog: REASONS.derived,
   // In flight, and deleted by the database after hours or days.
   jobs: REASONS.workingState,
+  agentic_jobs: REASONS.workingState,
   lab_jobs: REASONS.workingState,
   lab_public_quota: REASONS.workingState,
   submission_quota: REASONS.workingState,

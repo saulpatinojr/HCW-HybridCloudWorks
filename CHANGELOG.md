@@ -19,6 +19,23 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Agentic AI, server half: social captions can wait for a model on the owner's own computer (#2264).** The server
+  side of [ADR 0052](docs/decisions/0052-agentic-ai-local-worker.md) is built; the website screens come in a second
+  pull request. A new Cosmos container, `agentic_jobs`, holds the jobs, and it is created by the owner's next
+  Terraform apply. A setting per AI task (`admin_settings/agentic-engine`, super admin only) says whether captions
+  run on Cloud AI, as today, or on Agentic AI. Under Agentic AI, captions are queued as jobs (a new enqueue route,
+  and the publish trigger) instead of calling a cloud model; the old caption route answers "queue a job instead",
+  and the AI router itself refuses a cloud call for that task unless a person chooses "Run on cloud once". If the
+  setting cannot be read, nothing runs at all. The worker signs
+  in with its own token, which is shown once, kept only as a hash, lasts 180 days and has a renewal reminder in the
+  credential register. No agent key can use the worker routes or the routes that manage jobs and tokens. A job is
+  lent to one worker at a time for five minutes, renewed while it works; a lapsed job goes back in the queue, and after
+  three lapses it fails. Sending the same answer twice writes one draft. The answer is cleaned (no control
+  characters, no web addresses) and lands as a social post draft labelled "Agentic AI (local)" with the model's
+  name, never scheduled. The prompt is built only from the stored, live title and summary, fenced so the model reads
+  them as data, and it is wiped from the job once the job ends. A caption job that waits more than 7 days expires;
+  the existing jobs sweeper also puts lapsed jobs back.
+
 - **A design for Agentic AI, a model on a computer the owner runs, waiting for review (#2264).** [ADR 0052](docs/decisions/0052-agentic-ai-local-worker.md)
   and its [job contract](docs/architecture/agentic-ai-job-contract.md) describe a small worker on that computer that
   takes one job at a time from the site over ordinary outbound HTTPS, so nothing on it is opened to the

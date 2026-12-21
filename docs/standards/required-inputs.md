@@ -745,6 +745,21 @@ All four are hand-rotated on the 180-day rule, with a reminder from the
 credential register rows `agent-key-koda`, `agent-key-claude`,
 `agent-key-claude-network` and `agent-key-hermes`.
 
+The Agentic AI worker token ([ADR 0052](../decisions/0052-agentic-ai-local-worker.md))
+is the same kind of thing for a different caller: the program on the owner's
+own computer that runs a local model and does the jobs the site queues for it.
+It is not an agent key. It opens only the four worker routes under
+`/api/agentic/v1/` (take a job, say it is still working, hand back the answer,
+give a job back), and no agent key can open those routes or the routes that
+make the token.
+
+| Input | Where it is made | State | Purpose |
+| --- | --- | --- | --- |
+| Agentic AI worker token (`agentic-worker-token-<hash>` in Cosmos `admin_config`; starts `hcwaw_`) | `POST /api/cms/agentic/workers/{workerId}/token`, super admin only. The button for it comes with the website half of ADR 0052; until then a super admin calls the route | **NOT SET** until the owner makes one; nothing needs it for the site to start, and with no token no worker can take a job | Lets the worker take and finish queued AI jobs, and nothing else. Shown once, kept only as a hash, refused once it is 180 days old. Making a new one for the same worker stops the old one; revoking it gives back any job the worker held |
+
+It is hand-rotated on the same 180-day rule, with a reminder from the
+credential register row `agentic-worker-token`.
+
 ## 4.11c Claude cloud environment network secrets: held outside the estate
 
 A Claude Code cloud environment (claude.ai/code, the environment's settings)

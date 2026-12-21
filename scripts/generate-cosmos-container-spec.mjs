@@ -79,6 +79,12 @@ const INDEXING_OVERRIDES = {
   admin_audit_logs: { included: ['/action/?', '/timestamp/?', '/userId/?'], excluded: ['/*'] },
   lab_jobs: { included: ['/status/?', '/type/?', '/createdAt/?', '/agentId/?'], excluded: ['/*'] },
   jobs: { included: ['/status/?', '/type/?', '/createdAt/?'], excluded: ['/*'] },
+  // Agentic AI jobs (ADR 0052, section 2): only the fields the queries use.
+  // The prompt text is not indexed.
+  agentic_jobs: {
+    included: ['/status/?', '/createdAt/?', '/task/?', '/target/contentId/?', '/claim/workerId/?', '/claim/leaseUntil/?'],
+    excluded: ['/*'],
+  },
 };
 
 /**
@@ -100,6 +106,13 @@ const INDEXING_OVERRIDES = {
  * Firestore index targets; `listen_and_learn_episodes` is a different thing.
  */
 const COMPOSITE_INDEXES = {
+  // The oldest queued Agentic AI job (ADR 0052): WHERE status ORDER BY createdAt.
+  agentic_jobs: [
+    [
+      ['status', 'ascending'],
+      ['createdAt', 'ascending'],
+    ],
+  ],
   content: [
     [
       ['Live', 'ascending'],
