@@ -13,6 +13,7 @@ import { brainApi } from "./brain-api.js";
 import { createAuth } from "./auth.js";
 import { createMsalNetworkClient } from "./auth-network.js";
 import { describeError, failureText } from "./errors.js";
+import { EnrollModal } from "./enroll-modal.js";
 import { join } from "node:path";
 
 const DEFAULTS = {
@@ -59,72 +60,6 @@ class CodeModal extends Modal {
       text: this.code.userCode,
       cls: "setting-item-name",
     });
-  }
-  onClose() {
-    this.contentEl.empty();
-  }
-}
-class EnrollModal extends Modal {
-  constructor(plugin) {
-    super(plugin.app);
-    this.plugin = plugin;
-    this.selected = new Set();
-  }
-  onOpen() {
-    this.contentEl.createEl("h2", { text: "Choose notes to connect" });
-    this.contentEl.createEl("p", {
-      text: "Only selected Markdown notes are enrolled. HCW notes download into HCW/Notes. New site references go to Reference/<Source>/<month>; ones already downloaded stay where they are. Unselected files are left alone.",
-    });
-    const known = new Set(
-      Object.values(this.plugin.state.entries || {}).map((e) => e.path),
-    );
-    const candidates = this.plugin.app.vault
-      .getMarkdownFiles()
-      .filter((f) => !known.has(f.path) && !f.path.startsWith("HCW/"));
-    const list = this.contentEl.createDiv();
-    list.style.maxHeight = "320px";
-    list.style.overflowY = "auto";
-    const preview = this.contentEl.createEl("pre");
-    preview.style.maxHeight = "180px";
-    preview.style.overflow = "auto";
-    preview.style.whiteSpace = "pre-wrap";
-    for (const file of candidates)
-      new Setting(list)
-        .setName(file.path)
-        .addToggle((t) =>
-          t.setValue(false).onChange((value) => {
-            if (value) this.selected.add(file.path);
-            else this.selected.delete(file.path);
-          }),
-        )
-        .addButton((b) =>
-          b.setButtonText("Preview").onClick(async () => {
-            preview.setText(
-              (await this.plugin.app.vault.read(file)).slice(0, 4000),
-            );
-          }),
-        );
-    new Setting(this.contentEl).addButton((b) =>
-      b
-        .setButtonText("Connect selected notes")
-        .setCta()
-        .onClick(async () => {
-          try {
-            await this.plugin.connect();
-            await this.plugin.engine.enroll([...this.selected]);
-            this.close();
-            await this.plugin.sync(true);
-          } catch (error) {
-            console.error(
-              "HCW Second Brain: enrollment paused.",
-              describeError(error),
-            );
-            new Notice(
-              "Enrollment paused. Check settings, sign in, and retry. Original notes are retained.",
-            );
-          }
-        }),
-    );
   }
   onClose() {
     this.contentEl.empty();

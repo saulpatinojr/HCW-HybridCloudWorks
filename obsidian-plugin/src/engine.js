@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { hash, needsPush, notePath, statusCounts } from "./notes.js";
 import { syncReferences } from "./references.js";
 export { notePath };
+import { enrollPaths, sendEnrolled } from "./enroll-batch.js";
 export class SyncEngine {
   constructor({ files, api, state, persist, report }) {
     Object.assign(this, { files, api, state, persist, report });
@@ -9,23 +10,13 @@ export class SyncEngine {
     this.state.references ||= {};
     this.state.cursor ||= 0;
   }
-  async enroll(paths) {
-    for (const path of paths) {
-      if (Object.values(this.state.entries).some((e) => e.path === path))
-        continue;
-      const raw = await this.files.read(path);
-      const item = this.files.decode(raw, path);
-      // A copied note never silently adopts another enrolled note's identity.
-      const id = randomUUID();
-      this.state.entries[id] = {
-        path,
-        version: 0,
-        seq: 0,
-        hash: null,
-        item: { ...item, id },
-      };
-    }
-    await this.persist();
+  // Enrolling one note and a whole folder's worth is the same step: a new
+  // id at version 0, then the same push as every sync (enroll-batch.js).
+  enroll(paths) {
+    return enrollPaths(this, paths);
+  }
+  sendEnrolled(ids) {
+    return sendEnrolled(this, ids);
   }
   async preserve(item, raw, conflictOf) {
     const id = randomUUID();
