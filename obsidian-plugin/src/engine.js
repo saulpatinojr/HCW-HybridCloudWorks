@@ -2,6 +2,16 @@ import { randomUUID } from "node:crypto";
 import { hash, needsPush, notePath, statusCounts } from "./notes.js";
 import { syncReferences } from "./references.js";
 export { notePath };
+// A site answer that will not change on a retry: the note itself was
+// refused. Sign-in (401, 403), a newer copy (412), timeouts (408) and
+// throttling (429) are not; nor is a failure with no answer at all.
+const RETRYABLE = new Set([401, 403, 408, 412, 429]);
+export const refusedForGood = (error) =>
+  error?.status >= 400 && error.status < 500 && !RETRYABLE.has(error.status);
+const refusalText = (error) =>
+  error.status === 413
+    ? "The site refused the note: it is too large."
+    : `The site refused the note (HTTP ${error.status}).`;
 export class SyncEngine {
   constructor({ files, api, state, persist, report }) {
     Object.assign(this, { files, api, state, persist, report });
@@ -9,12 +19,29 @@ export class SyncEngine {
     this.state.references ||= {};
     this.state.cursor ||= 0;
   }
+  // Enroll notes by path. Each note gets a new id at version 0 and reaches
+  // the site on its first push, the same way whether one note or a whole
+  // folder was picked. A path already enrolled is skipped and left exactly
+  // as it is. Answers what happened to each path, so one note that cannot be
+  // read never stops the rest.
   async enroll(paths) {
-    for (const path of paths) {
-      if (Object.values(this.state.entries).some((e) => e.path === path))
+    const result = { enrolled: [], skipped: [], failed: [] };
+    const known = new Set(Object.values(this.state.entries).map((e) => e.path));
+    for (const path of new Set(paths)) {
+      if (known.has(path)) {
+        result.skipped.push({ path, reason: "Already enrolled." });
         continue;
-      const raw = await this.files.read(path);
-      const item = this.files.decode(raw, path);
+      }
+      let item;
+      try {
+        const raw = await this.files.read(path);
+        if (raw === null) throw new Error("missing");
+        item = this.files.decode(raw, path);
+      } catch {
+        // No note text or error text in the answer: the owner sees the path.
+        result.failed.push({ path, reason: "The note could not be read." });
+        continue;
+      }
       // A copied note never silently adopts another enrolled note's identity.
       const id = randomUUID();
       this.state.entries[id] = {
@@ -24,8 +51,49 @@ export class SyncEngine {
         hash: null,
         item: { ...item, id },
       };
+      known.add(path);
+      result.enrolled.push({ path, id });
     }
     await this.persist();
+    return result;
+  }
+  // Send notes just enrolled, one at a time through the same push as every
+  // sync, so each gets its own answer. Only the ids given are touched, and
+  // only while they are still at version 0: a note already on the site is
+  // never sent again from here. A note the site refuses for good is taken
+  // back out of the enrolled set (nothing of it is on the site) and listed;
+  // a sign-in or network problem stops the run and leaves the rest enrolled
+  // for the next sync.
+  async sendEnrolled(ids) {
+    const result = { sent: [], failed: [], waiting: [] };
+    const todo = ids
+      .map((id) => [id, this.state.entries[id]])
+      .filter(([, entry]) => entry && entry.version === 0);
+    if (this.running) {
+      result.waiting = todo.map(([, entry]) => entry.path);
+      return result;
+    }
+    this.running = true;
+    try {
+      for (let i = 0; i < todo.length; i++) {
+        const [id, entry] = todo[i];
+        try {
+          await this.push(id, entry);
+          (entry.version > 0 ? result.sent : result.waiting).push(entry.path);
+        } catch (error) {
+          if (!refusedForGood(error)) {
+            result.waiting.push(...todo.slice(i).map(([, e]) => e.path));
+            break;
+          }
+          delete this.state.entries[id];
+          await this.persist();
+          result.failed.push({ path: entry.path, reason: refusalText(error) });
+        }
+      }
+    } finally {
+      this.running = false;
+    }
+    return result;
   }
   async preserve(item, raw, conflictOf) {
     const id = randomUUID();

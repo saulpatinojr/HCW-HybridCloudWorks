@@ -19,6 +19,8 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
+- **Second Brain plugin 1.2.0: enroll a whole folder at once** ([#2267](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2267)). **Choose existing notes** now lists folders above the notes: a folder's toggle picks every note in it and its subfolders that is not enrolled yet, and the top row picks the whole remaining list. Folder rows and note toggles stay in step, a half-picked folder says so, and the exact count is shown. A confirmation step names each folder, how many of its notes are picked and the total, and nothing is enrolled before its button is pressed. The notes then go through the same enroll and the same one-note `cms/brain/sync` call as before, one at a time, so a result screen lists enrolled, skipped and failed counts with each failed path and reason; a note the site refuses is taken back out of the enrolled set (nothing of it reached the site), and a sign-in or network failure leaves the rest enrolled for the next sync. Notes already enrolled are never offered, re-enrolled or sent again by this step, so their versions do not change. No server change. The selection rules are in `obsidian-plugin/src/bulk-select.js`; tests in `obsidian-plugin/test/bulk-enroll.test.mjs`; how to use it is in the [Second Brain runbook](docs/runbooks/second-brain.md).
+
 - **The documentation site has two parts, Hybrid Cloud Works and Apps, and its pages were checked against today's
   code.** The nav now has two tabs: Hybrid Cloud Works (home, a new About page, the four add-ons, and the engineering
   record) and Apps (the four full applications). No page moved, so no link changed. Each add-on's main page is now an
