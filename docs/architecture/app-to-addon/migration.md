@@ -26,7 +26,7 @@ and `@hybridcloudworks/migration-ui`; `azure-auth`, `azure-arm` and
 reach Azure ([ADR-0028](../../apps/migrate-orchestrator/decisions/0028-appliance-upstream-web-front-downstream.md)).
 The AddOn installs the two packages as the tarballs attached to one App
 release, pinned by URL in its `package.json` and by integrity hash in its
-lockfile (`v0.4.3` on 2026-12-21). The App's documentation is the
+lockfile (`v0.4.4` on 2026-12-21). The App's documentation is the
 [MigrateOrchestrator App section](../../apps/migrate-orchestrator/index.md).
 
 ## What the AddOn is

@@ -7,12 +7,18 @@
  * claims a job with an etag-conditioned replace, so a duplicate message for a
  * job that did start is skipped.
  *
+ * The same tick also sweeps the Agentic AI jobs (ADR 0052): a claimed job
+ * whose lease ran out goes back to the queue (or fails after three tries),
+ * and a job that waited past its task's limit expires. That step never
+ * throws, so a problem there cannot stop the step above.
+ *
  * Same gating as every timer (schedulers.js): `FEATURE_FLAG_SCHEDULERS` as
  * the master switch and its own `FEATURE_FLAG_PLATFORM_JOB_SWEEPER`.
  */
 import { app, output } from '@azure/functions';
-import { queryDocs, patchDoc } from '../lib/cosmos-client.js';
+import { queryDocs, patchDoc, readDoc, replaceDocIfMatch } from '../lib/cosmos-client.js';
 import { createJobSweeper, JOBS_QUEUE } from '../lib/jobs.js';
+import { sweepAgenticJobs } from '../lib/agentic/service.js';
 
 const queueOutput = output.storageQueue({
   queueName: JOBS_QUEUE,
@@ -36,6 +42,16 @@ app.timer('platformJobSweeper', {
       log: context,
     }).sweep();
     if (requeued.length) context.extraOutputs.set(queueOutput, requeued);
+    const agentic = await sweepAgenticJobs({
+      store: { queryDocs, patchDoc, readDoc, replaceDocIfMatch },
+      now: () => new Date(),
+      log: context,
+    });
+    if (agentic.lapsed > 0 || agentic.expired > 0) {
+      context.log(
+        `platformJobSweeper: Agentic AI put back or failed ${agentic.lapsed} lapsed job(s), expired ${agentic.expired}`
+      );
+    }
     const msg =
       `platformJobSweeper: re-enqueued ${requeued.length} stale job(s), ` +
       `reaped ${reaped.length} abandoned running job(s)`;

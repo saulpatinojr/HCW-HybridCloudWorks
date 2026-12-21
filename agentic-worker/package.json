@@ -1,0 +1,20 @@
+{
+  "name": "hcw-agentic-worker",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Agentic AI worker: takes queued jobs from the site, runs them on a model on the same computer, sends the answers back (ADR 0052)",
+  "type": "module",
+  "main": "index.js",
+  "bin": {
+    "hcw-agentic-worker": "index.js"
+  },
+  "engines": {
+    "node": ">=26.13.0"
+  },
+  "scripts": {
+    "start": "node index.js run",
+    "check": "node index.js check",
+    "test": "node --test \"lib/*.test.js\""
+  }
+}

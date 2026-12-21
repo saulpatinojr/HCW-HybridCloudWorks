@@ -21,6 +21,64 @@ This project has not cut a tagged release; entries are grouped under
 
 - **Second Brain plugin 1.2.0: enroll a whole folder at once** ([#2267](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2267)). **Choose existing notes** now lists folders above the notes: a folder's toggle picks every note in it and its subfolders that is not enrolled yet, and the top row picks the whole remaining list. Folder rows and note toggles stay in step, a half-picked folder says so, and the exact count is shown. A confirmation step names each folder, how many of its notes are picked and the total, and nothing is enrolled before its button is pressed. The notes then go through the same enroll and the same one-note `cms/brain/sync` call as before, one at a time, so a result screen lists enrolled, skipped and failed counts with each failed path and reason; a note the site refuses is taken back out of the enrolled set (nothing of it reached the site), and a sign-in or network failure leaves the rest enrolled for the next sync. Notes already enrolled are never offered, re-enrolled or sent again by this step, so their versions do not change. No server change. The selection rules are in `obsidian-plugin/src/bulk-select.js`; tests in `obsidian-plugin/test/bulk-enroll.test.mjs`; how to use it is in the [Second Brain runbook](docs/runbooks/second-brain.md).
 
+- **Agentic AI, the worker program: the small program that runs the queued jobs on the owner's computer (#2264).**
+  A new top-level folder, [`agentic-worker/`](agentic-worker/), holds the worker [ADR 0052](docs/decisions/0052-agentic-ai-local-worker.md)
+  describes, written for Node.js 26 with no packages to install. It asks the site for a job, keeps its five-minute
+  hold on the job renewed while the model works, sends the model on the same computer the job's messages with no
+  tools, and sends the answer back (retrying with the same result id, so a repeat writes one draft), or hands the job
+  back when it stops. It refuses a model address that is not the computer itself (checked again before every model
+  call, which also ignores any proxy set in the environment), accepts only an HTTPS site address, keeps its token in
+  Windows Credential Manager (never in a file, a command line or its log; on Windows the environment variables are
+  not read), reads answers only up to a size limit, never sends a cut-off answer or unfinished reasoning as a draft,
+  hands a job back when the site cannot read its result, and its log holds codes and numbers only, never a prompt
+  or an answer. `check` says in one line per thing whether the computer is ready, and `register-task` makes a
+  Windows scheduled task that runs it in the background. Its tests run against a fake site and a fake model, in a new
+  row of the CI verify matrix. The [runbook](docs/runbooks/agentic-ai-worker.md) covers installing, the token,
+  rotating, revoking, troubleshooting and removing it. The ADR and the job contract now say what is built.
+
+- **Agentic AI, website half: the card, the engine picker, the worker token and Queue on Social Hub (#2264).** The
+  Agentic AI card on Integrations, Services (Gen AI group) has a box that shows when the worker computer last asked
+  for work, the model it has loaded, the queue and the last job, with a grey, green or amber light. A super admin
+  picks Cloud AI or Agentic AI for each task there and makes, replaces or revokes the worker token; the token is
+  shown once, can be copied, is kept in no browser storage and is gone once hidden, and the box warns when an old
+  token could not be stopped yet. Make asks before it would replace a worker that already has a token, and
+  revoking one worker leaves another's new token on screen. Queued jobs can be cancelled and finished ones queued
+  again, each named by its task's label, and a refusal reads as a plain sentence. On Social Hub, Compose under
+  Agentic AI queues the caption instead of writing it at once, shows "Queued, waits for your computer" and the
+  job's state, and offers Run on cloud once; it reads the job again every 30 seconds while it waits (not while
+  the browser tab is hidden) and a few more times after it finishes until its draft shows. The worker's drafts,
+  labelled "Agentic AI (local)", are listed whichever engine is chosen, each with Use this caption and Dismiss,
+  and a draft whose caption was scheduled is removed so it stops showing as ready. The engine is read once when
+  Compose opens, not on every page pick. Every caption says which AI wrote it. Compose now sends platform names to the caption route, not account
+  ids. The Health page has an Agentic AI probe, the Directory tab an entry, and the Dashboard names an Agentic AI
+  caption draft "Ready to schedule". Every screen says "the server has not been updated yet" when the server is
+  older. The finished entry for the `agentic_jobs` container was taken out of the plan check.
+
+- **Agentic AI, server half: social captions can wait for a model on the owner's own computer (#2264).** The server
+  side of [ADR 0052](docs/decisions/0052-agentic-ai-local-worker.md) is built; the website screens come in a second
+  pull request. A new Cosmos container, `agentic_jobs`, holds the jobs, and it is created by the owner's next
+  Terraform apply. A setting per AI task (`admin_settings/agentic-engine`, super admin only) says whether captions
+  run on Cloud AI, as today, or on Agentic AI. Under Agentic AI, captions are queued as jobs (a new enqueue route,
+  and the publish trigger) instead of calling a cloud model; the old caption route answers "queue a job instead",
+  and the AI router itself refuses a cloud call for that task unless a person chooses "Run on cloud once". If the
+  setting cannot be read, nothing runs at all. The worker signs
+  in with its own token, which is shown once, kept only as a hash, lasts 180 days and has a renewal reminder in the
+  credential register. No agent key can use the worker routes or the routes that manage jobs and tokens. A job is
+  lent to one worker at a time for five minutes, renewed while it works; a lapsed job goes back in the queue, and after
+  three lapses it fails. Sending the same answer twice writes one draft. The answer is cleaned (no control
+  characters, no web addresses) and lands as a social post draft labelled "Agentic AI (local)" with the model's
+  name, never scheduled. The prompt is built only from the stored, live title and summary, fenced so the model reads
+  them as data, and it is wiped from the job once the job ends. A caption job that waits more than 7 days expires;
+  the existing jobs sweeper also puts lapsed jobs back.
+
+- **A design for Agentic AI, a model on a computer the owner runs, waiting for review (#2264).** [ADR 0052](docs/decisions/0052-agentic-ai-local-worker.md)
+  and its [job contract](docs/architecture/agentic-ai-job-contract.md) describe a small worker on that computer that
+  takes one job at a time from the site over ordinary outbound HTTPS, so nothing on it is opened to the
+  internet. Jobs wait while it is off (up to 7 days for social captions), with no cloud fallback: the AI router
+  itself refuses a cloud call for such a task unless a person presses "Run on cloud once". Prompts are built only
+  from live content, every result is cleaned, labelled and lands as a draft. An outside review was applied to the
+  design; nothing is built until the owner approves it.
+
 - **The documentation site has two parts, Hybrid Cloud Works and Apps, and its pages were checked against today's
   code.** The nav now has two tabs: Hybrid Cloud Works (home, a new About page, the four add-ons, and the engineering
   record) and Apps (the four full applications). No page moved, so no link changed. Each add-on's main page is now an
@@ -657,6 +715,12 @@ This project has not cut a tagged release; entries are grouped under
 - **Health's Content agent check says "4 switches off", not "4 switchs off".** The sentence is written in two places that must agree, the website and the server's health pulse, and both used a helper that only adds an "s". The website's copy is right as soon as this merges; the pulse's stored sentence keeps the old spelling until the next server deploy, and the Checks tab shows whichever of the two is newer ([#2059](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2059))
 
 ### Changed
+
+- **Pages that said "today" about the App releases now name the new ones.** MigrateOrchestrator App `v0.4.4` and
+  NetworkEyes `engine-v0.1.6` were released on 2026-12-21 and both add-ons adopted them, so the App index, the OpenSSF
+  answer sheet, the NetworkEyes architecture and lab-edition pages and the three App-to-AddOn pages name `v0.4.4` and
+  `0.1.6`. The NetworkEyes releases page now says `engine-v0.1.6` is the first engine release that carries a provenance
+  file, which its release run checked before publishing; the by-hand check has not been run against it yet.
 
 - **The NetworkEyes rule catalog page is regenerated for engine 0.1.6.** The rule texts no longer use long dashes, so
   every rule moved up one version and the rules version is `2026.12.1` (HCW-NetworkEyes_App pull request 484; the add-on

@@ -15,9 +15,9 @@ Where the pairs stand on 2026-12-21, read from the repositories:
   The engine is never copied into the AddOn any more. Cloud Assessor and Cloud
   Crawler pin the App's release wheel on the `# CORE_REF` line of their
   `pyproject.toml` (`cloud-assessor-core` 0.3.2 and `cloud-crawler-core` 0.2.0),
-  NetworkEyes pins `network-assessment-azure-engine` 0.1.5 on its
+  NetworkEyes pins `network-assessment-azure-engine` 0.1.6 on its
   `# ENGINE_REF` line, and MigrateOrchestrator pins the
-  `@hybridcloudworks/migration-core` and `migration-ui` 0.4.3 tarballs by URL
+  `@hybridcloudworks/migration-core` and `migration-ui` 0.4.4 tarballs by URL
   in `package.json`. Each AddOn's `core-update.yml` opens the bump pull request
   when the App releases.
 - **The AddOns' own documentation lives on this site**, under

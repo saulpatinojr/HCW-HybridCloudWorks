@@ -12,7 +12,7 @@ export, and gets the topology, the findings and the rules the export cannot answ
 ## Same engine, different edition
 
 The lab edition installs the App's released engine wheel, `network-assessment-azure-engine`, unchanged: it is pinned in
-the AddOn's `pyproject.toml` by its release address (the `# ENGINE_REF` line, `engine-v0.1.5` today) and by sha256 in its
+the AddOn's `pyproject.toml` by its release address (the `# ENGINE_REF` line, `engine-v0.1.6` today) and by sha256 in its
 lockfile. A scheduled workflow in the AddOn, `core-update.yml`, opens a pull request for each new `engine-v*` release.
 Engine changes are made in the App and released; they are never patched in the AddOn. What reached the AddOn, and what
 it did about it, is kept in its

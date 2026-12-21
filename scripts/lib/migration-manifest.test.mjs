@@ -21,6 +21,10 @@ describe('migration-manifest contract (QA-2 #977)', () => {
     for (const [container, ttl] of Object.entries(CONTAINER_TTL_SECONDS)) {
       expect(typeof container).toBe('string');
       expect(typeof ttl).toBe('number');
+      // -1 is Cosmos's "On (no default)": nothing expires unless the item's own
+      // ttl says so (agentic_jobs, ADR 0052). Zero and other negatives are invalid.
+      // https://learn.microsoft.com/azure/cosmos-db/how-to-time-to-live
+      if (ttl === -1) continue;
       expect(ttl).toBeGreaterThan(0);
     }
   });

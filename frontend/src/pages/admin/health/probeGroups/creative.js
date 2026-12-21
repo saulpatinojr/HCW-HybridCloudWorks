@@ -1,7 +1,15 @@
 /** The Creative hub's probes (ADR 0033 §1 Platform, §8): the models, image generation, the forge. */
-import { AI_ENGINE, FORGE, GALLERY, fromService, liveProbe, snapshotProbe } from '../probeKit';
+import {
+  AI_ENGINE,
+  FORGE,
+  GALLERY,
+  INTEGRATIONS,
+  fromService,
+  liveProbe,
+  snapshotProbe,
+} from '../probeKit';
 import { evaluateForge, evaluateOrphanedImages } from '../probeEvaluators';
-import { runAiProviders, runMcpServers } from '../probeRunners';
+import { runAgentic, runAiProviders, runMcpServers } from '../probeRunners';
 
 export const CREATIVE_PROBES = [
   liveProbe({
@@ -24,6 +32,18 @@ export const CREATIVE_PROBES = [
     action: 'Sync the server’s tools on AI Engine; reconnect its sign-in if it was refused.',
     href: AI_ENGINE,
     run: runMcpServers,
+  }),
+  liveProbe({
+    id: 'agentic-ai',
+    label: 'Agentic AI',
+    hub: 'creative',
+    covers:
+      'The worker on the owner’s computer: when it last asked for work, and how long the oldest queued job has waited.',
+    impact: 'Tasks set to Agentic AI wait in the queue; nothing moves to a cloud model on its own.',
+    action:
+      'Turn on the worker computer, or cancel jobs that are no longer needed, on the Agentic AI card.',
+    href: INTEGRATIONS('gen-ai'),
+    run: runAgentic,
   }),
   fromService('replicate', {
     hub: 'creative',

@@ -39,7 +39,8 @@
 #   line of this file that a workflow edit could break and cost nine minutes
 #   of runner each time it was tried (the owner's question on #1545,
 #   2026-11-04). scripts/ci-workflow-steps.test.mjs pins which is which.
-# - The `verify` matrix (frontend, functions, scripts, vps-agent, edge) keeps
+# - The `verify` matrix (frontend, functions, scripts, vps-agent, edge,
+#   agentic-worker) keeps
 #   its own detect step per row, because a matrix row cannot carry an `if:`
 #   of its own: a row whose files did not change skips its install, build and
 #   test steps and finishes in a few seconds.
@@ -92,7 +93,7 @@ jobs:
   # What changed, for the jobs below that have an `if:` of their own. One
   # checkout with history, then one detect step per filter; each writes
   # `relevant=true` or `relevant=false`, and the job's outputs carry the
-  # answers to the jobs that `needs` it. Five more steps answer for the rows
+  # answers to the jobs that `needs` it. Six more steps answer for the rows
   # of the verify job, and the last step builds that job's matrix from them.
   # The detect shell is the same in every step: scripts/ci-workflow-steps.test.mjs
   # runs each one with bash and checks that a filter grep cannot read fails
@@ -118,7 +119,7 @@ jobs:
   changes:
     name: changes
     runs-on: ubuntu-26.04
-    timeout-minutes: 5 # a checkout, ten git diffs and the matrix
+    timeout-minutes: 5 # a checkout, eleven git diffs and the matrix
     outputs:
       e2e: ${{ steps.e2e.outputs.relevant }}
       ansible: ${{ steps.ansible.outputs.relevant }}
@@ -446,7 +447,7 @@ jobs:
         id: frontend
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-          FILTER: '^(frontend/|\.azure/api-surface\.json|scripts/build-content-manifest\.mjs$|scripts/lib/content-manifest-(items|fetch|designs|sections|speaking)\.mjs$|lab-image/(versions\.env|Dockerfile|smoke\.sh)$|vps-agent/lib/(docker-runner|tar-payload)\.js$|\.github/workflows/(deploy-azure-frontend|publish-lab-image)\.yml$|functions/src/lib/((ai|cms|labs|interviews)/|(labs|content/deep-review/model|rss/feeds|addons/registry|admin-crud/certification-rules|admin-secrets|blob-paths|cosmos-call-shape|cosmos-client|cosmos-precondition|job-context|key-verdict|lab-agent|public-reads|public-article-fields|secret-catalog|secret-vault|secrets-health|expected-unresolved|decision-center/(links|items)|health/(status-model|probe-catalogue|pulse-checks)|integrations/(linkie-allowlist|rest-proxy|connection-probe|upstream-error|tailscale-probe)|security-findings/aikido-api|community-days/api|cloud-tools/(history|pricing/(baseline|regions))|http/(error-response|fetch-with-timeout|guarded-fetch|read-setting)|timers/agent-health|triggers/fetch-image|ambassador/(readiness|model|import-readers|csv|upkeep)|reminders/(settings|calendar|fields)|page-links/origin-pages|record-sources/sources|agent-content/agent-keys|cloudflare/(protected|prerequisites|dns-routes)|admin-crud/cert-values|health/(pulse-agent-checks|pulse-registry-checks|pulse-words)|http/(admin-handler|fetch-hops|guarded-fetch-stream|url-guard)|integrations/probe-answer|lab-agent-heartbeat|public-read-(audio|content|images|interviews|rules)|secret-state|secret-value-rules|timers/agent-health-plan|server-deploy/attention)\.js$)|lab-host/(coder/launcher/launcher-config\.js|coder/templates/hcw-lab/main\.tf|ansible/roles/coder/templates/10-coder\.caddy\.j2)$)'
+          FILTER: '^(frontend/|\.azure/api-surface\.json|scripts/build-content-manifest\.mjs$|scripts/lib/content-manifest-(items|fetch|designs|sections|speaking)\.mjs$|lab-image/(versions\.env|Dockerfile|smoke\.sh)$|vps-agent/lib/(docker-runner|tar-payload)\.js$|\.github/workflows/(deploy-azure-frontend|publish-lab-image)\.yml$|functions/src/lib/((ai|cms|labs|interviews)/|(labs|agentic/engine|content/deep-review/model|rss/feeds|addons/registry|admin-crud/certification-rules|admin-secrets|blob-paths|cosmos-call-shape|cosmos-client|cosmos-precondition|job-context|key-verdict|lab-agent|public-reads|public-article-fields|secret-catalog|secret-vault|secrets-health|expected-unresolved|decision-center/(links|items)|health/(status-model|probe-catalogue|pulse-checks)|integrations/(linkie-allowlist|rest-proxy|connection-probe|upstream-error|tailscale-probe)|security-findings/aikido-api|community-days/api|cloud-tools/(history|pricing/(baseline|regions))|http/(error-response|fetch-with-timeout|guarded-fetch|read-setting)|timers/agent-health|triggers/fetch-image|ambassador/(readiness|model|import-readers|csv|upkeep)|reminders/(settings|calendar|fields)|page-links/origin-pages|record-sources/sources|agent-content/agent-keys|cloudflare/(protected|prerequisites|dns-routes)|admin-crud/cert-values|health/(pulse-agent-checks|pulse-registry-checks|pulse-words)|http/(admin-handler|fetch-hops|guarded-fetch-stream|url-guard)|integrations/probe-answer|lab-agent-heartbeat|public-read-(audio|content|images|interviews|rules)|secret-state|secret-value-rules|timers/agent-health-plan|server-deploy/attention)\.js$)|lab-host/(coder/launcher/launcher-config\.js|coder/templates/hcw-lab/main\.tf|ansible/roles/coder/templates/10-coder\.caddy\.j2)$)'
           # The row's install and run lines are in this file, so an edit to it runs the row.
           WORKFLOW_SELF_TRIGGER: 'true'
         run: |
@@ -802,7 +803,56 @@ jobs:
             exit 1
           fi
 
-      # The verify job's matrix, built from the five answers above. ROWS is the
+      # The Agentic AI worker (ADR 0052), the program that runs on the computer
+      # where the local model runs. Its tests use node:test and no dependency,
+      # like vps-agent's. constants.test.js reads the site's
+      # functions/src/lib/agentic/jobs.js, tokens.js, worker-common.js and
+      # worker-result.js as text, to hold the worker's numbers, names and id
+      # shapes to the site's, so those four files run it too.
+      - name: Detect changes for the agentic-worker row
+        id: agentic-worker
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          FILTER: '^(agentic-worker/|functions/src/lib/agentic/(jobs|tokens|worker-common|worker-result)\.js$)'
+          # As for the frontend row.
+          WORKFLOW_SELF_TRIGGER: 'true'
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] && [ "${GITHUB_EVENT_NAME}" != "merge_group" ]; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            echo "non-pull_request event — running all checks"
+            exit 0
+          fi
+          # Capture the diff first: `set -e` is inert inside an `if`
+          # condition, so a failed diff (an unfetchable base sha) would read
+          # as "no changes" and silently skip required work. A diff that
+          # cannot be computed fails toward running everything.
+          changed="$(git diff --name-only --no-renames "${BASE_SHA}" HEAD)" || {
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            echo "could not compute the diff — running all checks rather than guessing"
+            exit 0
+          }
+          # Unless this job wants a workflow-only change, this file is taken
+          # out of the list before the filter reads it (see the job comment).
+          if [ "${WORKFLOW_SELF_TRIGGER:-true}" != "true" ]; then
+            changed="$(sed '\#^\.github/workflows/ci\.yml$#d' <<<"$changed")"
+          fi
+          # grep's answer is kept, not tested in an `if`: see the job comment for why
+          # (#1428).
+          status=0
+          grep -qE "(${FILTER})"'|^\.github/workflows/ci\.yml$' <<<"$changed" || status=$?
+          if [ "${status}" -eq 0 ]; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            echo "agentic-worker files changed — the row runs"
+          elif [ "${status}" -eq 1 ]; then
+            echo "relevant=false" >> "$GITHUB_OUTPUT"
+            echo "no relevant change — the agentic-worker row is left out of the matrix"
+          else
+            echo "::error file=.github/workflows/ci.yml,title=Path filter could not be read::grep -E could not read the path filter of job ${GITHUB_JOB} (exit status ${status}), so the job cannot tell whether it is needed. The filter: ${FILTER}"
+            exit 1
+          fi
+
+      # The verify job's matrix, built from the six answers above. ROWS is the
       # row list, written as YAML so that it reads like the matrix it replaces
       # and so that scripts/version-floors.json can still hold the functions
       # row's Node line to 24 (the floors check reads `node-version:` lines).
@@ -860,6 +910,10 @@ jobs:
               id: edge
               dir: edge/availability-probe
               test: npm test
+            - name: agentic-worker
+              id: agentic-worker
+              dir: agentic-worker
+              test: npm test
         run: |
           set -euo pipefail
           rows="$(printf '%s' "$ROWS" | yq -o=json '.')"
@@ -888,7 +942,7 @@ jobs:
       # One package failing should not mask the state of the others.
       fail-fast: false
       # The rows whose files changed, built by the `changes` job: its "Build
-      # the verify matrix" step holds the rows, and the five steps before it
+      # the verify matrix" step holds the rows, and the six steps before it
       # hold each row's filter. A row left out starts no runner. The scripts
       # row is always here, so the list is never empty and the job has no
       # `if:` of its own: the path-filter guard in that row must run on every

@@ -72,6 +72,10 @@ export const CREDENTIAL_STORES = Object.freeze(
     { id: "key-vault", label: "Key Vault kv-site-prod-cus-01" },
     { id: "cosmos", label: "Cosmos mcp_servers" },
     { id: "site-agent-keys", label: "Cosmos admin_config (agent keys, hash only)" },
+    {
+      id: "site-agentic-worker",
+      label: "Cosmos admin_config (Agentic AI worker token, hash only)",
+    },
     { id: "github-actions", label: "GitHub Actions secret" },
     { id: "github-agents", label: "GitHub Agents secret" },
     {
@@ -498,6 +502,24 @@ const OTHER_ENTRIES = [
     source: { mcpServer: "hostinger-mcp" },
     rotate:
       "Refreshed before it expires; if a refresh fails, press Connect on its card under AI Engine → MCP Servers.",
+  },
+
+  // ── Cosmos admin_config: the Agentic AI worker token (ADR 0052) ─────────
+  {
+    // The site keeps only the token's SHA-256 under a lookup id, and checks
+    // its expiry on every call (lib/agentic/worker-guard.js). The worker
+    // computer keeps the value; the site shows it once, when it is made.
+    id: "agentic-worker-token",
+    name: "admin_config/agentic-worker-token-* (hash only)",
+    store: "site-agentic-worker",
+    consumer:
+      "The Agentic AI worker on the owner's own computer: it claims caption jobs and sends back answers (agentic/v1 routes)",
+    issuer: "This site (Integrations → Services → Gen AI → Agentic AI)",
+    renewal: "hand",
+    // The site refuses a token 180 days after it was made (TOKEN_LIFETIME_DAYS in lib/agentic/tokens.js).
+    lifetimeDays: 180,
+    rotate:
+      "Press Replace for the worker on the Agentic AI card (a super admin; the new token is shown once, and the old one stops at once). On the worker's computer run node \"$env:LOCALAPPDATA\\HCW\\agentic-worker\\app\\index.js\" store-token, which keeps it in Windows Credential Manager (never in a settings file), then record the date here.",
   },
 
   // ── GitHub ──────────────────────────────────────────────────────────────

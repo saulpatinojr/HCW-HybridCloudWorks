@@ -855,6 +855,10 @@ export const DECLARED = [
   // 2026-12-15 (run-ssKC9exdhQEc6XbW; the next speculative plan, on #2200,
   // no longer showed them) and were deleted here, as their notes asked. A
   // plan that adds or changes any of them again is unexpected and read.
+
+  // The Agentic AI jobs container (ADR 0052, section 2) was created by the
+  // owner's apply of 2026-12-21 and its entry was deleted here, as its note
+  // asked. A plan that creates the container again is unexpected and read.
 ];
 
 /** The keys an update must carry for its values to be printed safely. */

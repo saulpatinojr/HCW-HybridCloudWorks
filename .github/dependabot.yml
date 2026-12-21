@@ -92,6 +92,18 @@ updates:
       default-days: 3
       semver-major-days: 7
 
+  # The Agentic AI worker (ADR 0052). No dependencies today either, for the
+  # same reason as the probe above: a package added later is watched at once.
+  - package-ecosystem: npm
+    directory: /agentic-worker
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 3
+      semver-major-days: 7
+
   - package-ecosystem: npm
     directory: /vps-agent
     schedule:

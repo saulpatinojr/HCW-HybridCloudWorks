@@ -14,8 +14,33 @@ import { getJSON, postJSON } from '@/lib/api';
 import { ago, classifyFailure, plural, result } from './probeKit';
 import { alsoExpected, expectedPhrase, unresolvedSplit } from './probeEvaluators';
 import { attempt, listOf } from './probeAttempt';
+import { isServerTooOld, readAgenticStatus } from '@/lib/agenticApi';
+import { agenticLight } from '@/lib/agenticView';
 
 export { runBlob, runBrokenRelationships } from './mediaRunners';
+
+// ── Agentic AI (ADR 0052, section 10) ───────────────────────────────────────
+
+/**
+ * The Agentic AI card's light, from the same status read and the same rule
+ * (lib/agenticView.js agenticLight): asleep and awake are healthy, because a
+ * worker computer that is off is normal; a job queued for more than a day is
+ * degraded. A server from before Agentic AI is unknown, not a failure.
+ */
+export async function runAgentic() {
+  try {
+    const light = agenticLight(await readAgenticStatus());
+    return result(light.systemStatus, `${light.label}: ${light.sentence}`);
+  } catch (error) {
+    if (isServerTooOld(error)) {
+      return result('unknown', 'The server has not been updated for Agentic AI yet.');
+    }
+    return result(
+      classifyFailure(error),
+      `The Agentic AI status could not be read: ${error?.message || error}`
+    );
+  }
+}
 
 // ── AI providers ─────────────────────────────────────────────────────────────
 

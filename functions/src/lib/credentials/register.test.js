@@ -227,6 +227,8 @@ describe('the issue’s list', () => {
         'gh-tfc-token',
         // The HCP Terraform token terraform login saved on the owner's laptop (2026-12-15).
         'owner-laptop-terraform-login',
+        // The Agentic AI worker token, refused by the site 180 days after it was made (2026-12-21, ADR 0052).
+        'agentic-worker-token',
       ].sort()
     );
   });

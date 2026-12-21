@@ -9,6 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  platformNamesFor,
   connectedPlatformIds,
   dayKey,
   fmtDate,
@@ -154,5 +155,21 @@ describe('the fallbacks a Publer field needs', () => {
   it('fmtDate returns a dash rather than throwing a RangeError', () => {
     expect(fmtDate('not a date')).toBe('—');
     expect(fmtDate(null)).toBe('—');
+  });
+});
+
+describe('platformNamesFor', () => {
+  it('turns chosen account ids into platform names, once each, and drops unknown accounts', () => {
+    const accounts = [
+      { id: 'a1', provider: 'LinkedIn' },
+      { id: 'a2', provider: 'linkedin' },
+      { id: 'a3', provider: 'x' },
+      { id: 'a4' },
+    ];
+    expect(platformNamesFor(['a1', 'a2', 'a3', 'a4', 'missing'], accounts)).toEqual([
+      'linkedin',
+      'x',
+    ]);
+    expect(platformNamesFor(undefined, accounts)).toEqual([]);
   });
 });

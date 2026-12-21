@@ -185,6 +185,11 @@ export const CONTAINER_TTL_SECONDS = Object.freeze({
   // Transient job records. Long enough to debug a failure after the weekend.
   lab_jobs: 2592000, // 30 days
   jobs: 2592000,
+  // Agentic AI jobs (ADR 0052): -1 turns time-to-live on with no default, so
+  // a job lives until its own `ttl` says otherwise. Each job stores -1 while
+  // it is open and 30 days in seconds once it finishes. Without the container
+  // setting, the per-job ttl would be ignored and finished jobs never removed.
+  agentic_jobs: -1,
   // Hardened audit logs: 90 days retention floor
   admin_audit_logs: 7776000, // 90 days
   audits: 7776000, // 90 days
@@ -548,6 +553,7 @@ export const COLLECTIONS = [
   { name: 'lab_jobs', disposition: 'transient', note: '~11 in-flight job records. Worthless after cutover.' },
   { name: 'submission_quota', disposition: 'transient', note: 'Anonymous public-submission rate-limit counters, keyed by hashed client identity. Azure-only: no Firestore source, created by public-submissions.js.' },
   { name: 'jobs', disposition: 'transient', note: 'Azure-only: in-platform asynchronous jobs (functions/src/lib/jobs.js, T-322) — the six handlers over the 230 s HTTP cap run here. No Firestore source.' },
+  { name: 'agentic_jobs', disposition: 'transient', note: 'Azure-only: Agentic AI jobs (ADR 0052), queued for the worker on the owner\'s computer and taken by it through the agentic/v1 routes (functions/src/lib/agentic). No Firestore source.' },
   { name: 'lab_public_quota', disposition: 'transient', note: 'Per-uid rate-limit counters.' },
   { name: 'lab_agents', disposition: 'migrate', note: 'Agent registrations — coordinate with vps-agent before cutover.' },
 
