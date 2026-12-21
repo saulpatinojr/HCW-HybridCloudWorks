@@ -3,7 +3,7 @@
 **Status:** Proposed, with [ADR 0052](../decisions/0052-agentic-ai-local-worker.md). Nothing here is built yet.
 Issue: [#2264](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2264).
 
-This page is the exact agreement between the site and the **worker**, the small program on the owner's laptop
+This page is the exact agreement between the site and the **worker**, the small program on the owner's computer
 that takes jobs from the site, runs them on the local model and hands the answers back. ADR 0052 says why it works
 this way; this page says what each request and answer must look like, so the site (T2), the worker (T4) and the
 contract tests (T6) can be written and checked against one text.
@@ -181,7 +181,7 @@ Request when it did not:
 ```
 
 `error.code` is one of `model-unreachable`, `model-error`, `model-timeout`, `output-too-large`,
-`unsupported-request`. No free text: a worker's error message could carry the laptop's paths or the model's
+`unsupported-request`. No free text: a worker's error message could carry the worker's computer's paths or the model's
 output, and the site's log lines are content-free.
 
 `resultId` is a UUID the worker makes **once per attempt** and keeps until it gets a final answer, so a retry
@@ -212,7 +212,7 @@ Request: `{ "leaseId": "lease-example", "reason": "shutting-down" }`
 `reason` is one of `shutting-down`, `unsupported-contract`, `model-changed`.
 
 - **`200 OK`**: the job is `queued` again at once, `claim: null`. A release does **not** add to `attempts`, so a
-  laptop that is shut down cleanly never uses up a job's tries.
+  worker computer that is shut down cleanly never uses up a job's tries.
 - **`409 Conflict`** `{ "error": "lease-lost" }`: nothing to release.
 
 ## 5. What a successful job writes
@@ -247,7 +247,7 @@ The worker (T4) does exactly this:
 
 1. On start, read its config: the site's address, the local model's base URL and the model name. **Refuse to start
    unless the base URL's host is `localhost`, `127.0.0.1` or `::1`.** Read the worker token and the Unsloth API key
-   from Windows Credential Manager (or an environment variable); never from a file in a repository.
+   from the operating system's protected credential store (or an environment variable); never from a file in a repository.
 2. `POST /claim`. On `204`, wait `POLL_IDLE_MS` (30 seconds; after ten `204`s in a row, 2 minutes; back to 30
    seconds after a job) and go to 2.
 3. On `200`, start a heartbeat every `heartbeatEveryMs`. If a heartbeat gets `409` or `404`, stop the model call

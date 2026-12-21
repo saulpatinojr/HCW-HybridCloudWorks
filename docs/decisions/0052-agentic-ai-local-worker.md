@@ -1,4 +1,4 @@
-# ADR 0052: Agentic AI, a model on the owner's laptop reached by a pull worker
+# ADR 0052: Agentic AI, a model on the owner's computer reached by a pull worker
 
 **Status:** Proposed (owner asked for it on [#2264](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/2264)
 on 2026-12-21; design only, not authorised for building until an outside review and the owner's approval)
@@ -27,50 +27,49 @@ worked out by one function, the resolver
 ([`select.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/ai/select.js),
 [ADR 0034](0034-ai-model-selection.md)).
 
-The owner now runs a model on their own laptop, which has an NVIDIA RTX graphics card. It is served by
+The owner now runs a model on a computer of their own. It is served by
 [Unsloth](https://unsloth.ai/docs/basics/api), which offers an OpenAI-compatible API (it accepts the same
-`/v1/chat/completions` request the OpenAI tools send) on the laptop itself, protected by an API key Unsloth
+`/v1/chat/completions` request the OpenAI tools send) on the worker's computer itself, protected by an API key Unsloth
 generates. The owner wants it on the site as a provider called **Agentic AI**, for work that does not need an
 answer while someone waits.
 
 Three facts make this different from every provider so far:
 
-1. **The site cannot reach the laptop.** The site runs in Azure. The laptop sits behind a home router or travel
-   Wi-Fi, with no public address and no open port, and the owner does not want one opened. So the laptop has to
+1. **The site cannot reach the worker's computer.** The site runs in Azure. That computer sits behind an ordinary router,
+   with no public address and no open port, and the owner does not want one opened. So the worker's computer has to
    reach out to the site, not the other way round.
-2. **The laptop is often off.** It sleeps, it travels, it is shut down. A request sent to it may wait hours.
+2. **The worker's computer is often off.** It may be asleep, offline or shut down. A request sent to it may wait hours.
 3. **The router assumes a fast answer or a fast failure.** Its whole design is "if this provider does not answer,
    try the next". The owner's rule for this service is the opposite: **no silent cloud fallback**. A job meant for
-   the laptop waits for the laptop.
+   the local worker waits for the local worker.
 
 Two smaller facts matter for the design:
 
 - The site already has a background job system ([`job-model.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/job-model.js),
   the `jobs` Cosmos container and the `platform-jobs` queue). But its jobs are run by the site itself, and its
   sweeper (a timer that tidies up stuck jobs, `jobs-sweeper.js`) puts any job that has waited too long back on the
-  queue for the site to run. A job waiting for the laptop would be picked up by the site, which has no laptop to
+  queue for the site to run. A job waiting for the worker's computer would be picked up by the site, which has no local model to
   run it on.
 - The site already has machine sign-in keys for agents (Koda and the others, [ADR 0037](0037-agent-content-api.md),
   [`keys.js`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/functions/src/lib/agent-content/keys.js)):
   a random secret shown once, kept only as a SHA-256 hash (a one-way fingerprint), checked in constant time and
   revoked by deleting the hash. That pattern is sound and is reused here, but agent keys open content routes, and a
-  laptop worker needs far less.
+  local worker needs far less.
 
 ## Purpose and decision drivers
 
-- **Nothing new listens on the laptop.** No inbound connection, no open port, no tunnel. It works at home and on
-  hotel Wi-Fi alike (Security).
+- **Nothing new listens on the worker's computer.** No inbound connection, no open port, no tunnel. It works on any network that allows outbound HTTPS (Security).
 - **No silent fallback, and always a label.** A job meant for Agentic AI is answered by Agentic AI or by no one,
   and every result says which engine made it, on the screen and in the stored record (Operational excellence).
 - **Drafts only.** What comes back is a draft a person reviews. This service never publishes, schedules, posts or
   deletes, matching the site's standing content rules.
 - **A stolen worker token reaches almost nothing.** It can take the next job and hand back an answer. It cannot
   read content, drafts, settings or another job (Security).
-- **A sleeping laptop never strands a job.** A job claimed and then abandoned goes back to the queue by itself
+- **A sleeping worker computer never strands a job.** A job claimed and then abandoned goes back to the queue by itself
   (Reliability).
-- **No secret in this repository or in any issue or pull request.** The Unsloth API key never leaves the laptop;
-  the worker token lives only on the laptop and, as a hash, on the site.
-- **No new standing cost.** Polling from one laptop must cost pennies, not a new Azure service (Cost optimisation,
+- **No secret in this repository or in any issue or pull request.** The Unsloth API key never leaves the worker's computer;
+  the worker token lives only on the worker's computer and, as a hash, on the site.
+- **No new standing cost.** Polling from one worker computer must cost pennies, not a new Azure service (Cost optimisation,
   [ADR 0015](0015-cost-governance.md)).
 
 ## Decision
@@ -101,7 +100,7 @@ by the per-task engine picker on the Agentic AI card (T3 of #2264).
 - The first and only queueable task in this design is `socialCaption` (section 8).
 
 **What a caller does.** A caller whose task's engine is `agentic` does not call the router. It **enqueues an
-Agentic AI job** and tells the person "queued for Agentic AI". If the laptop never answers, nothing else does
+Agentic AI job** and tells the person "queued for Agentic AI". If the worker's computer never answers, nothing else does
 either. A person can still choose to run the same request on a cloud model, by pressing that feature's ordinary
 cloud button; that is a new, separate request the person chose, never something the site does on its own.
 
@@ -112,7 +111,7 @@ A new Cosmos DB container, **`agentic_jobs`**, partition key `/id`, added to
 in T2 (a Terraform change, so a plan is read before it merges and the owner runs the apply).
 
 Not the existing `jobs` container, because its sweeper would hand a waiting job to the site (see Context). Not a
-Storage queue, because the laptop would then need Azure credentials of its own (section 6, Alternatives).
+Storage queue, because the worker's computer would then need Azure credentials of its own (section 6, Alternatives).
 
 A worker's status (when it was last seen, which model it has loaded, its last job) is one document per worker in
 `admin_config`, beside its token hash (section 5).
@@ -130,7 +129,7 @@ A worker's status (when it was last seen, which model it has loaded, its last jo
   queued for longer than the wait limit ──▶ expired
 ```
 
-- **queued:** waiting for a worker. A laptop that is off simply means jobs stay here.
+- **queued:** waiting for a worker. A worker computer that is off simply means jobs stay here.
 - **claimed:** one worker holds it under a **lease** (section 4).
 - **succeeded / failed / cancelled / expired:** finished; nothing changes them again.
 - **expired:** a job left queued past the **wait limit** (default 14 days, an open question below) is closed so it
@@ -139,9 +138,9 @@ A worker's status (when it was last seen, which model it has loaded, its last jo
 - Finished jobs are kept 30 days and then removed by Cosmos's time-to-live (the container deletes a document after
   a set time by itself). The draft the job produced is a separate record and is kept as any draft is.
 
-### 4. Claim, lease and heartbeat: how the laptop takes a job
+### 4. Claim, lease and heartbeat: how the worker's computer takes a job
 
-The worker on the laptop talks to four routes under `/api/agentic/v1/`, all over ordinary outbound HTTPS. The
+The worker talks to four routes under `/api/agentic/v1/`, all over ordinary outbound HTTPS. The
 full request and answer shapes are in the [job contract](../architecture/agentic-ai-job-contract.md).
 
 | Route | What it does |
@@ -159,9 +158,9 @@ value that names this one claim. While it works, the worker sends a heartbeat ev
 moves `leaseUntil` to 5 minutes from then. A job may stay claimed for at most **30 minutes** in total; after that,
 heartbeats are refused and the lease runs out.
 
-**A lease that runs out** (the laptop went to sleep mid-job, lost Wi-Fi, or crashed) puts the job back to
+**A lease that runs out** (the worker's computer went to sleep mid-job, lost its network, or crashed) puts the job back to
 `queued` with `attempts` one higher. It happens when the next `/claim` from any worker looks at the queue, and on
-a 15-minute timer, so it does not depend on the laptop waking up. After the **third** lapsed lease the job is
+a 15-minute timer, so it does not depend on the worker's computer waking up. After the **third** lapsed lease the job is
 `failed` with reason `lease-expired`, so one job that always crashes the model cannot block the queue forever.
 
 **Every change to a job is a conditional write.** The site reads the job, then writes it only if no one changed it
@@ -207,24 +206,23 @@ a bill, and T5 checks it against the [Cost page](https://hybridcloudworks.com/ad
   down the full credential checklist in
   [`.claude/CLAUDE.md`](https://github.com/saulpatinojr/HCW-HybridCloudWorks/blob/main/.claude/CLAUDE.md) ("A new
   credential arrives with its register row, its test and its reminder") and records each place as a table.
-  Where the value is kept is decided here: **on the laptop only**, in Windows Credential Manager (the Windows store
-  for saved passwords). It is not a Key Vault secret, because the site's own code never needs the value, only its
+  Where the value is kept is decided here: **on the worker's computer only**, in the operating system's protected credential store. It is not a Key Vault secret, because the site's own code never needs the value, only its
   hash; putting a copy in Key Vault would make an orphan.
-- **Each token names one worker.** One laptop, one token. A second machine later gets its own token and its own
+- **Each token names one worker.** One worker computer, one token. A second machine later gets its own token and its own
   status document, and can be revoked on its own.
 
-**The Unsloth API key never reaches the site.** It stays on the laptop, read by the worker from Windows Credential
-Manager or an environment variable, and is sent only to the local model. Nothing about it is stored, logged or
+**The Unsloth API key never reaches the site.** It stays on the worker's computer, read by the worker from the operating system's protected
+credential store or an environment variable, and is sent only to the local model. Nothing about it is stored, logged or
 shown by the site.
 
-### 6. What the worker is allowed to do on the laptop
+### 6. What the worker is allowed to do on its computer
 
-- **The local model address must be the laptop itself.** The worker refuses to start unless the base URL's host is
+- **The local model address must be the worker's computer itself.** The worker refuses to start unless the base URL's host is
   `localhost`, `127.0.0.1` or `::1`. Unsloth can be set to listen on the whole local network
   ([Unsloth's API page](https://unsloth.ai/docs/basics/api) describes binding to `0.0.0.0`); this design does not
   use that, and the worker's check makes the mistake loud instead of silent.
 - **It sends no tools.** Unsloth's API offers server-side tools such as web search and code execution. The worker's
-  request names none, so a job's text cannot make the laptop search the web or run code (section 9).
+  request names none, so a job's text cannot make the worker's computer search the web or run code (section 9).
 - **It talks to two places only:** the site's address (fixed in its config) and the local model.
 - **The job's text is data, not instructions.** The site builds the whole prompt (section 7) and fences any text
   that came from content, using the site's existing prompt fence
@@ -270,7 +268,7 @@ results to 16 KiB.
   field with `id: "cloud"` and its provider's name (for example "Cloud AI (Foundry)"), so a chip is always there
   and its absence never has to be read as "cloud".
 - AI usage rows record the call with `provider: 'agentic'` and a cost of zero, so the AI Engine's usage table shows
-  how much work went to the laptop.
+  how much work went to the worker's computer.
 - `aiEngine` is a protected field: no later save may change it, the same way `originRef` is protected.
 
 **Drafts only.** The result route can create exactly one kind of record per task, and for captions that is a
@@ -304,18 +302,18 @@ The card on the AI Engine page shows, from the worker's status document and a co
 - **Last job** (its task, its result and when).
 - The **engine picker** for each queueable task (section 1), and the token's **Make, Replace and Revoke** buttons.
 
-A laptop that is off is the normal state, so the light is **grey ("asleep")**, not red. It turns **amber** when
+A worker computer that is off is the normal state, so the light is **grey ("asleep")**, not red. It turns **amber** when
 the oldest queued job has waited more than 24 hours, and the [Health page](https://hybridcloudworks.com/admin/health)
-shows the same light. No Telegram alert is sent in version one: a laptop that is off is not an incident.
+shows the same light. No Telegram alert is sent in version one: a worker computer that is off is not an incident.
 
 ## Consequences and accepted risks
 
-- **Work for the laptop can wait a long time.** That is the point, and the card shows the queue's age. The owner
+- **Work for the worker's computer can wait a long time.** That is the point, and the card shows the queue's age. The owner
   accepted it in #2264.
 - **A new Cosmos container and four new public routes.** The routes are reachable from the internet like every
   other API route; what protects them is the token, its rate limit and how little it can reach.
 - **The site runs a model it does not control.** The local model may be weaker than a cloud one, and its name is
-  reported by the laptop. Every answer is a draft a person reads, and every draft is labelled, so a weak answer
+  reported by the worker's computer. Every answer is a draft a person reads, and every draft is labelled, so a weak answer
   costs a rewrite, not a published mistake.
 - **A stolen worker token** lets the thief take queued jobs (reading their prompts, which hold the title and summary
   of a post that is already live) and hand back false drafts, labelled Agentic AI. Accepted, because the prompts
@@ -326,18 +324,18 @@ shows the same light. No Telegram alert is sent in version one: a laptop that is
 
 ## Alternatives considered
 
-- **Open a tunnel to the laptop** (for example a Cloudflare Tunnel in front of the local API) and add it to the
+- **Open a tunnel to the worker's computer** (for example a Cloudflare Tunnel in front of the local API) and add it to the
   router like any provider. Rejected: it publishes the model's address to the internet, which the owner ruled out;
-  the router would wait on a sleeping laptop and then fail over to a cloud model, which the owner also ruled out.
-- **Let the laptop read an Azure Storage queue or Service Bus directly.** Rejected: the laptop would need an Azure
+  the router would wait on a sleeping worker computer and then fail over to a cloud model, which the owner also ruled out.
+- **Let the worker's computer read an Azure Storage queue or Service Bus directly.** Rejected: the worker's computer would need an Azure
   identity or a shared access key, a far wider credential than a token for four routes, and the site would lose
   the one place where the claim rules are checked.
 - **Reuse the platform `jobs` container and queue.** Rejected: its sweeper would hand waiting jobs to the site,
   and its statuses mean "the site is running this".
-- **Reuse an agent key** (add the laptop as a row in `AGENT_KEYS`). Rejected: agent keys open content routes; a
+- **Reuse an agent key** (add the worker's computer as a row in `AGENT_KEYS`). Rejected: agent keys open content routes; a
   worker needs none of them, and a separate kind of token keeps it that way by construction.
-- **Push jobs to the laptop** (WebSockets or Azure SignalR). Rejected for version one: a new service to run and
-  pay for, and a held-open connection that travel Wi-Fi breaks. Polling every 30 seconds is fast enough for work
+- **Push jobs to the worker's computer** (WebSockets or Azure SignalR). Rejected for version one: a new service to run and
+  pay for, and a held-open connection that an unreliable network breaks. Polling every 30 seconds is fast enough for work
   that is allowed to wait hours.
 - **Put Agentic AI in the Priority list with a cloud fallback.** Rejected by the owner's rule in #2264.
 
@@ -347,13 +345,13 @@ Validated by the contract tests in T6, against a fake worker: a claim, a second 
 race between two claims, a lease that lapses and goes back to the queue, a third lapse that fails the job, a result
 from a lost lease refused, a result sent twice stored once, a revoked token refused, a token on any other route
 refused, and a public task that cannot be set to `agentic`. T5 proves it end to end on social captions, including
-the laptop being off while the job waits.
+the worker's computer being off while the job waits.
 
 Revisit when any of these happens:
 
 - the owner wants a cloud fallback, or a different wait limit;
 - a second worker machine is added (this design allows it, but the card and the queue order were built for one);
-- a queueable task would send unpublished or private text to the laptop;
+- a queueable task would send unpublished or private text to the worker's computer;
 - the local model is given tools (a new ADR, section 9);
 - polling costs more than a dollar a month on the Cost page.
 

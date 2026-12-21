@@ -19,10 +19,10 @@ This project has not cut a tagged release; entries are grouped under
 
 ### Added
 
-- **A design for Agentic AI, a model on the owner's laptop, waiting for review (#2264).** [ADR 0052](docs/decisions/0052-agentic-ai-local-worker.md)
-  and its [job contract](docs/architecture/agentic-ai-job-contract.md) describe a small worker on the laptop that
-  takes one job at a time from the site over ordinary outbound HTTPS, so nothing on the laptop is opened to the
-  internet. Jobs wait while the laptop is off, with no cloud fallback; every result is labelled and lands as a draft.
+- **A design for Agentic AI, a model on a computer the owner runs, waiting for review (#2264).** [ADR 0052](docs/decisions/0052-agentic-ai-local-worker.md)
+  and its [job contract](docs/architecture/agentic-ai-job-contract.md) describe a small worker on that computer that
+  takes one job at a time from the site over ordinary outbound HTTPS, so nothing on it is opened to the
+  internet. Jobs wait while it is off, with no cloud fallback; every result is labelled and lands as a draft.
   Design only: nothing is built until an outside review and the owner's approval.
 
 - **The documentation site has two parts, Hybrid Cloud Works and Apps, and its pages were checked against today's
