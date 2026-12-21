@@ -31,7 +31,7 @@ Before processing an export or erasure request:
 
 ---
 
-## 3. Data export procedure (Access & Portability — GDPR Art. 15, 20)
+## 3. Data export procedure (Access & Portability: GDPR Art. 15, 20)
 
 To retrieve all records associated with `<USER_EMAIL>`:
 
@@ -92,7 +92,7 @@ Aggregate the located JSON objects, text snippets, and referenced files into a s
 
 ---
 
-## 4. Data erasure procedure (Right to be Forgotten — GDPR Art. 17)
+## 4. Data erasure procedure (Right to be Forgotten: GDPR Art. 17)
 
 To permanently erase `<USER_EMAIL>` across the estate:
 

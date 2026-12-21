@@ -23,13 +23,18 @@ Azure appliance edition (Container Apps, managed identity, Entra token
 validation on every route). It publishes `@hybridcloudworks/migration-core`
 and `@hybridcloudworks/migration-ui`; `azure-auth`, `azure-arm` and
 `azure-execution` are never published, so the AddOn is technically unable to
-reach Azure (its ADR-0028).
+reach Azure ([ADR-0028](../../apps/migrate-orchestrator/decisions/0028-appliance-upstream-web-front-downstream.md)).
+The AddOn installs the two packages as the tarballs attached to one App
+release, pinned by URL in its `package.json` and by integrity hash in its
+lockfile (`v0.4.3` on 2026-12-21). The App's documentation is the
+[MigrateOrchestrator App section](../../apps/migrate-orchestrator/index.md).
 
 ## What the AddOn is
 
 The web-front edition: the CSV lab API, the pane app the site frames
-(`apps/lab-web`), the browser e2e suite, the lab image and the
-website-integration docs. It takes an uploaded inventory of up to 5 MB and
+(`apps/lab-web`), the browser e2e suite, the lab image and the website
+integration guide (`INTEGRATION.md`; its other pages are in the
+[MigrateOrchestrator add-on section](../../addons/migrate-orchestrator/index.md)). It takes an uploaded inventory of up to 5 MB and
 5,000 rows, holds at most 200 assessments in memory for 120 minutes, gates
 every upload with its own human-verification widget, rate-limits per client
 address (the first `X-Forwarded-For` value, since Caddy sets it), bounds
@@ -38,7 +43,10 @@ concurrent assessments at two, and answers the standard health envelope with
 
 ## The environment the host renders
 
-From the AddOn's `docs/deployment/lab-host.md`, as the `migration` row's `env`
+From the AddOn's lab-host deployment page (now the
+[add-on section's lab-host page](../../addons/migrate-orchestrator/lab-host.md);
+until 2026-12-21 it was `docs/deployment/lab-host.md` in the AddOn), as the
+`migration` row's `env`
 in `group_vars/all.yml`: `AMO_FRAME_ANCESTORS` and `AMO_SITE_ORIGINS` derived
 from `caddy_frame_ancestors`, `AMO_TRUST_PROXY=1`, `AMO_TURNSTILE_SITE_KEY`
 (public: the `hcw-addon-migration` widget's site key), `AMO_RATE_LIMIT_POSTS=10`,

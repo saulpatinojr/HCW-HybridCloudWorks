@@ -2,7 +2,7 @@
 
 **What this is for:** nobody can sign in to `/admin`, and you want the previous
 Entra configuration back. The public site is unaffected by everything on this
-page — it is anonymous and does not touch Entra.
+page: it is anonymous and does not touch Entra.
 
 **Time:** about five minutes, most of it the frontend deploy.
 
@@ -20,15 +20,15 @@ card.
 
 | What you see | What it means | Roll back? |
 | --- | --- | --- |
-| `aud` verdict FAIL | The token is for a different API than the one validating it | **Yes** — configuration |
-| `azp` equals `aud` | One registration is serving both halves again | **Yes** — the variable has reverted |
-| Delegated scope FAIL | The SPA is requesting the wrong scope | **Yes** — configuration |
-| App Role FAIL, registry says not admin | An assignment was removed | **No** — re-assign the role |
-| "Could not verify your access" | The check did not run | **No** — read the message; a session problem is not a configuration one |
+| `aud` verdict FAIL | The token is for a different API than the one validating it | **Yes**: configuration |
+| `azp` equals `aud` | One registration is serving both halves again | **Yes**: the variable has reverted |
+| Delegated scope FAIL | The SPA is requesting the wrong scope | **Yes**: configuration |
+| App Role FAIL, registry says not admin | An assignment was removed | **No**: re-assign the role |
+| "Could not verify your access" | The check did not run | **No**: read the message; a session problem is not a configuration one |
 | Everything PASS but a feature errors | Not sign-in at all | **No** |
 
 If you cannot reach Health because sign-in itself fails, the browser console
-carries the reason — `AuthCallbackPage` logs it there deliberately rather than
+carries the reason: `AuthCallbackPage` logs it there deliberately rather than
 rendering it.
 
 ---
@@ -41,7 +41,7 @@ round produces a deploy that cannot complete a sign-in.
 ### 1. Restore the redirect URIs on the API registration
 
 **Only needed when rolling back to the API app id.** They were cleared on
-2026-09-12 once the split was verified, so they are not there now — and a
+2026-09-12 once the split was verified, so they are not there now, and a
 frontend pointed at that registration would fail at the redirect.
 
 This step cannot be a workflow. The GitHub deploy identity is a user-assigned
@@ -138,8 +138,8 @@ within the day, without anyone choosing to.
    start yours again the same way once it has finished.
 
 **The override alone does not persist.** It applies to that one build; the
-next deploy reads `VITE_ENTRA_CLIENT_ID` again. That is deliberate — an
-emergency should not silently become the configuration — and it is why the
+next deploy reads `VITE_ENTRA_CLIENT_ID` again. That is deliberate (an
+emergency should not silently become the configuration), and it is why the
 variable comes first.
 
 ### 3. Make it permanent, or undo it
@@ -148,7 +148,7 @@ Once the incident is over, one of these:
 
 - **Keeping the rollback:** the `VITE_ENTRA_CLIENT_ID` repository variable
   already holds the id step 1 printed (step 2 set it), so reopen
-  [#522](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/522) —
+  [#522](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/522):
   the split is then undone and ADR 0006 no longer matches the tenant, which is
   the state that whole issue existed to end.
 - **Going forward again:** fix the cause, set `VITE_ENTRA_CLIENT_ID` back to
@@ -163,12 +163,12 @@ Once the incident is over, one of these:
 
 Sign in from a clean browser profile, then Admin → Health:
 
-- `aud` is unchanged either way — it is the API, and a rollback does not move it.
+- `aud` is unchanged either way: it is the API, and a rollback does not move it.
 - `azp` is now **equal to** `aud`. That is the tell: one registration is serving
   both halves again, which is what the rollback restores.
 - The verdict **"`azp` differs from `aud`"** will read **FAIL**, correctly. On a
   rolled-back configuration that is the expected state, not a new problem.
-- Everything else — scope, tenant, token version, App Role, registry — should
+- Everything else (scope, tenant, token version, App Role, registry) should
   still PASS. If any of those fail, the rollback is not the fix and step 1 of
   this page applies again.
 
@@ -178,7 +178,7 @@ Sign in from a clean browser profile, then Admin → Health:
 
 **The API.** Nothing here touches the Function App or its token validation.
 `ENTRA_API_AUDIENCE` is the API's own client id and does not change in either
-direction — if you find yourself editing it during a rollback, stop, because
+direction, if you find yourself editing it during a rollback, stop, because
 that is not what broke.
 
 **A functions rollback.** Different workflow, different runbook: revert the

@@ -1,4 +1,4 @@
-# Edge and DNS verification — the four checks after a change at the edge
+# Edge and DNS verification: the four checks after a change at the edge
 
 > **Status: in use.** Moved here from issue #357 on the owner's instruction:
 > a checklist that can never close is not a ticket. The four checks and their
@@ -16,7 +16,7 @@ one.
 ## When this comes due
 
 Only on a trigger. There is no schedule, and adding one would be the wrong
-instrument — the Worker probe of [ADR 0024](../decisions/0024-edge-availability-probe.md)
+instrument: the Worker probe of [ADR 0024](../decisions/0024-edge-availability-probe.md)
 already asks `/api/health` every five minutes, and these checks exist to catch
 what a change just did, not to watch for drift.
 
@@ -24,7 +24,7 @@ Run all four after any of:
 
 - **a DNS change** in the `hybridcloudworks.com` zone, whether from an apply of
   `infra/frontend.tf` or by hand in the Cloudflare dashboard;
-- **a Cloudflare rule change** — the origin-secret transform rule, a WAF or
+- **a Cloudflare rule change**: the origin-secret transform rule, a WAF or
   rate-limiting rule, Bot Fight Mode, or a plan change that makes any of those
   available;
 - **a Static Web App custom-domain change**, including a re-validation of the
@@ -32,8 +32,8 @@ Run all four after any of:
 - **a Functions custom-domain change**, including a rebind of
   `api-azure.hybridcloudworks.com`.
 
-Taking a baseline before an unrelated apply is a legitimate second use — the
-2026-09-07 run below was one — but it is not required, and such a run is
+Taking a baseline before an unrelated apply is a legitimate second use: the
+2026-09-07 run below was one, but it is not required, and such a run is
 recorded with its trigger stated as none.
 
 ## Read this first: only one hostname is proxied
@@ -47,7 +47,7 @@ recorded with its trigger stated as none.
 > replace the apex and `www` expectations below for it. Until then this
 > section stands as written.
 
-The obvious expectation — Cloudflare in front of the whole zone — is wrong
+The obvious expectation (Cloudflare in front of the whole zone) is wrong
 here, and an operator holding it will raise a finding on every single run.
 
 | Hostname | Answers from | Proxied | Declared in |
@@ -59,9 +59,9 @@ here, and an operator holding it will raise a finding on every single run.
 | `podcast.hybridcloudworks.com` | Podbean, CNAME to `pbcdn2.podbean.com` | no | `infra/frontend.tf`, `cloudflare_dns_record.podcast_podbean` |
 | `go.hybridcloudworks.com` | Linkie, CNAME to `app.linkie.bio` | no | `infra/frontend.tf`, `cloudflare_dns_record.linkie_go` |
 | `notes.hybridcloudworks.com` | Cloudflare, in front of Obsidian Publish (CNAME to `publish-main.obsidian.md`) | **yes** | `infra/frontend.tf`, `cloudflare_dns_record.notes_obsidian_publish` |
-| `asuid.api-azure.hybridcloudworks.com` | nothing — a TXT record holding Azure's ownership proof | n/a | `infra/frontend.tf`, `cloudflare_dns_record.azure_functions_domain_verification` |
-| `_cf-custom-hostname.go.hybridcloudworks.com` | nothing — a TXT record holding Linkie's ownership proof for `go` | n/a | `infra/frontend.tf`, `cloudflare_dns_record.linkie_go_verification` |
-| `_tailscale-challenge.hybridcloudworks.com` | nothing — a TXT record holding Tailscale's ownership proof for the domain (TTL 3600, as Tailscale asks; stays after verification) | n/a | `infra/frontend.tf`, `cloudflare_dns_record.tailscale_domain_verification` (#2140) |
+| `asuid.api-azure.hybridcloudworks.com` | nothing: a TXT record holding Azure's ownership proof | n/a | `infra/frontend.tf`, `cloudflare_dns_record.azure_functions_domain_verification` |
+| `_cf-custom-hostname.go.hybridcloudworks.com` | nothing: a TXT record holding Linkie's ownership proof for `go` | n/a | `infra/frontend.tf`, `cloudflare_dns_record.linkie_go_verification` |
+| `_tailscale-challenge.hybridcloudworks.com` | nothing: a TXT record holding Tailscale's ownership proof for the domain (TTL 3600, as Tailscale asks; stays after verification) | n/a | `infra/frontend.tf`, `cloudflare_dns_record.tailscale_domain_verification` (#2140) |
 
 `infra/frontend.tf` declared exactly seven Cloudflare records until #1929 added the apex and `www`, which made nine; #2140 added Tailscale's TXT, which makes ten. ADR 0024
 (written when there was one) names `api-azure` in as many words as *the one
@@ -124,7 +124,7 @@ future run, which is how a checklist becomes something people stop running.
 ## The four checks
 
 PowerShell, from the owner's workstation. **Not from a cloud VM, a GitHub
-runner or a hosted shell** — Cloudflare's Bot Fight Mode answers datacenter
+runner or a hosted shell**: Cloudflare's Bot Fight Mode answers datacenter
 clients with a 403 interstitial, which is a reporting failure that looks
 exactly like an outage. That is the whole reason the availability probe is a
 Cloudflare Worker (ADR 0024), and why `scripts/check-unresolved-secrets.mjs`
@@ -151,7 +151,7 @@ Resolve-DnsName -Name '_tailscale-challenge.hybridcloudworks.com' -Type TXT | Se
 The HTTPS line catches a non-2xx answer and reports its status and headers instead of stopping, because `notes` answers with an error page until the name is claimed in Obsidian, and that error page's `CF-RAY` is exactly what the check is after. It reads the headers of the caught response the way Windows PowerShell 5.1 exposes them; in PowerShell 7 the caught response is a different type, so run it in `powershell.exe`.
 
 `-UseBasicParsing` is deliberate and is not there for PowerShell 7, where it
-does nothing at all — measured on 7.6.5, it is accepted silently, with no
+does nothing at all: measured on 7.6.5, it is accepted silently, with no
 deprecation warning and no effect. It is there for **Windows PowerShell 5.1**,
 which still ships with Windows and is what `powershell.exe` starts: without the
 flag, `Invoke-WebRequest` parses the response with the Internet Explorer
@@ -165,7 +165,7 @@ the other one, it stays.
 **Success.** The apex returns an `A` record outside Cloudflare's ranges and
 `www` returns a `CNAME` into `*.azurestaticapps.net`; neither answer carries a
 `CF-RAY` header or `Server: cloudflare`. `api-azure` returns two `A` records
-inside `104.16.0.0/13` and `172.64.0.0/13` — both published Cloudflare ranges —
+inside `104.16.0.0/13` and `172.64.0.0/13` (both published Cloudflare ranges)
 plus `AAAA` records, and it answers with `Server: cloudflare` and a `CF-RAY`.
 `notes` returns two `A` records inside Cloudflare's ranges, as `api-azure` does, and its HTTPS answer carries `Server: cloudflare` and a `CF-RAY`; the status is not part of the check, since an unclaimed name answers with an error page (an answer with no `CF-RAY` would be the finding). `podcast` returns a `CNAME` to `pbcdn2.podbean.com` and answers with no
 `CF-RAY`, because it is DNS-only and Podbean serves it. Until the domain is
@@ -187,7 +187,7 @@ literal address: the Static Web App's address is Azure's to change.
 
 If the headers are ambiguous, confirm the certificate in a browser at
 <https://hybridcloudworks.com/>. The padlock should show `CN=hybridcloudworks.com`
-issued by DigiCert on a GeoTrust chain — the Static Web App's managed
+issued by DigiCert on a GeoTrust chain: the Static Web App's managed
 certificate, not a Cloudflare edge certificate.
 
 **Not a failure.** A disagreement within a few minutes of a DNS change is
@@ -213,7 +213,7 @@ TTL-automatic because a proxied record accepts no other value.
 **Success:** `200`.
 
 **How it fails, and what each failure means.** PowerShell throws on a non-2xx
-rather than printing the number, so a failure arrives as a red exception —
+rather than printing the number, so a failure arrives as a red exception:
 read `StatusCode` off its response before concluding anything. A
 `404` immediately after a custom-domain change is the Static Web App binding
 still validating, not the site being down. A `403` here would be Cloudflare,
@@ -268,7 +268,7 @@ This line once pointed at `/admin/ops-health`, which at the time carried no
 names: `getOpsHealthSnapshot` returned readiness, the digest, alerts and
 operational signals, and nothing about secrets. Its `readiness` block has
 carried the names since T-720. The Integrations page reads them another way,
-from `cms/secrets`, which is the credential surface — the old API Keys
+from `cms/secrets`, which is the credential surface: the old API Keys
 page, now merged into Integrations. There an unresolved reference shows the
 same gray **Not set** light as a secret nobody ever seeded, because
 `computeSecretState` cannot tell the two apart from inside the worker: both
@@ -278,7 +278,7 @@ nothing at all.
 **A 404 on every route is not a DNS or edge failure**, though it presents like
 one. It is the Functions host answering with no functions registered, or App
 Service finding no site bound to `api-azure.hybridcloudworks.com`. Both have
-the same signature, and neither is fixed here — see
+the same signature, and neither is fixed here: see
 [Alerting and support](../runbooks/alerting-and-support.md#the-failure-with-no-alert).
 
 ### 4. A public read returns data, not a challenge
@@ -287,7 +287,7 @@ the same signature, and neither is fixed here — see
 Invoke-RestMethod -Uri 'https://api-azure.hybridcloudworks.com/api/public/podcasts?provider=azure&limit=1' | ConvertTo-Json -Depth 3
 ```
 
-**Success:** JSON with `success` true. `items: []` and `total: 0` is a **pass** —
+**Success:** JSON with `success` true. `items: []` and `total: 0` is a **pass**:
 no feed is configured yet, which is a content question and not an edge one.
 What this check asks is whether an anonymous caller reaches the application at
 all.
@@ -296,8 +296,8 @@ all.
 decided the caller is a datacenter client. Re-run from the workstation before
 treating it as an outage.
 
-**A 403 on every anonymous request** — the whole public API refusing, not one
-route — is the origin lock, and it means the shared secret is out of step. It
+**A 403 on every anonymous request**: the whole public API refusing, not one
+route: is the origin lock, and it means the shared secret is out of step. It
 has to match in three places at once:
 
 1. the `cloudflare_origin_secret` workspace variable in HCP Terraform,
@@ -308,7 +308,7 @@ has to match in three places at once:
    (`cloudflare_ruleset.origin_secret` in `infra/frontend.tf`).
 
 The third is written by Terraform from the first, so the repair is to make (1)
-and (2) agree and re-apply — never to edit the rule in the Cloudflare
+and (2) agree and re-apply: never to edit the rule in the Cloudflare
 dashboard, which the next apply would overwrite. Check when the vault side last
 moved, without the value ever reaching the screen (`secret list` returns
 metadata only, no values):
@@ -340,9 +340,9 @@ after the cut-over.
 **What it checks.** Daily at 05:50 UTC, `scripts/cloudflare-dns-audit.mjs`
 reads the account audit log (Audit Logs v2,
 `GET /accounts/{account_id}/logs/audit`, paged through in full) from two
-hours before the workflow's previous successful **scheduled** run — never
+hours before the workflow's previous successful **scheduled** run, never
 less than 26 hours back, never more than 14 days, and 26 hours when there is
-no previous success — so a failed or missed run widens the next window
+no previous success, so a failed or missed run widens the next window
 rather than leaving a gap. Manual runs (`workflow_dispatch`) never move that
 resume point, so a narrow `since` by hand cannot hide the time before it; a
 longer outage is read in manual windows, each judged on its own. It keeps the
@@ -357,13 +357,13 @@ beside it in the script. They are bound to what the audit log really carries,
 read on the first live run (2026-10-18): for this account's API tokens the
 entries have **no `token_name` or `token_id`** (the API reference lists both
 as optional), so a token is told by its actor type and context, the request's
-user agent, and — for the Caddy token — the address its client-IP filter pins
+user agent, and (for the Caddy token) the address its client-IP filter pins
 it to.
 
 | Entry | Allows | Identified by |
 | --- | --- | --- |
-| `hcp-terraform` | every DNS-record action by the HCP Terraform workspace's token | an account-owned API token (`actor.type` `account`, `actor.context` `api_token`) whose request came from the Cloudflare Terraform provider (user agent `terraform-provider-cloudflare/…`), not from the lab host's address, **while an apply of `hcw/hcw-azure` was in progress** by HCP Terraform's own run record (read with the `TFC_TOKEN` secret the repository already holds; two minutes before `applying-at` to five after the apply ended — `applied-at`, or `errored-at` / `canceled-at` / `force-canceled-at` for an apply that stopped early, which still wrote until then; the 6 and 10 Oct 2026 edits were exactly those). A user agent is a header anyone can send, so the apply is the identity. Without `TFC_TOKEN` the entry is inactive; the token name `hcw` (the account-owned token the workspace holds; `hcp-terraform-cloudflare-dns` until [#1927](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1927) found that wrong) is matched too, on an account-owned token only, should the log ever carry it |
-| `terraform-owner-token` | the owner's own `terraform` runs from the workstation with a user-owned token (the 2026-10-06 00:26Z edits) — kept as a separate entry so they stay visible: the workspace is the normal path | a user-owned API token (`actor.type` `user`, `actor.context` `api_token`) under the `CLOUDFLARE_DNS_AUDIT_OWNER_EMAIL` e-mail with the provider's user agent |
+| `hcp-terraform` | every DNS-record action by the HCP Terraform workspace's token | an account-owned API token (`actor.type` `account`, `actor.context` `api_token`) whose request came from the Cloudflare Terraform provider (user agent `terraform-provider-cloudflare/…`), not from the lab host's address, **while an apply of `hcw/hcw-azure` was in progress** by HCP Terraform's own run record (read with the `TFC_TOKEN` secret the repository already holds; two minutes before `applying-at` to five after the apply ended: `applied-at`, or `errored-at` / `canceled-at` / `force-canceled-at` for an apply that stopped early, which still wrote until then; the 6 and 10 Oct 2026 edits were exactly those). A user agent is a header anyone can send, so the apply is the identity. Without `TFC_TOKEN` the entry is inactive; the token name `hcw` (the account-owned token the workspace holds; `hcp-terraform-cloudflare-dns` until [#1927](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1927) found that wrong) is matched too, on an account-owned token only, should the log ever carry it |
+| `terraform-owner-token` | the owner's own `terraform` runs from the workstation with a user-owned token (the 2026-10-06 00:26Z edits), kept as a separate entry so they stay visible: the workspace is the normal path | a user-owned API token (`actor.type` `user`, `actor.context` `api_token`) under the `CLOUDFLARE_DNS_AUDIT_OWNER_EMAIL` e-mail with the provider's user agent |
 | `caddy-acme` | the Caddy runtime token, **only** on a `TXT` record named `_acme-challenge.<lab name>` (`_acme-challenge.lab.hybridcloudworks.com` or `_acme-challenge.coder.lab.hybridcloudworks.com`); an A record from it, or a challenge for `www`, is the finding the poller exists for | an API-token request from the lab host's address in the `CLOUDFLARE_CADDY_HOST_IP` repository variable (the token's client-IP filter allows that address alone), or the token name in `CLOUDFLARE_CADDY_TOKEN_NAME` should the log carry it |
 | `owner-dashboard` | the owner's own edits in the Cloudflare dashboard (the apex's validation TXT and the other records Terraform does not manage are changed there by design, above), **except** the apex and `www` CNAMEs: Terraform manages those since #1929, so a dashboard edit of either reads UNEXPECTED as drift, and so does an owner edit whose log entry names no record (a bare delete), since it could be either | a `dash` session whose e-mail is the `CLOUDFLARE_DNS_AUDIT_OWNER_EMAIL` repository variable |
 | `cloudflare-dcv` | Cloudflare's own certificate validation: a `TXT` record named exactly `_acme-challenge.hybridcloudworks.com` (the apex, which validates the universal certificate for the apex and its wildcard), created and deleted minutes later when that certificate renews, which starts 30 days before it expires ([Certificate validity periods](https://developers.cloudflare.com/ssl/reference/certificate-validity-periods/)). The zone is a full setup, and for one Cloudflare "handles DCV automatically on your behalf using a TXT record" ([Changing DCV method](https://developers.cloudflare.com/ssl/edge-certificates/changing-dcv-method/), read 2026-11-02; the record's name is the `_acme-challenge.<domain>` of the [TXT method](https://developers.cloudflare.com/ssl/edge-certificates/changing-dcv-method/methods/txt/)). First seen 2026-10-26 ([#1421](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1421)). A challenge for any other name (`www`, a lab name), an update, or a `system` actor on any other record, stays UNEXPECTED | an actor whose only field is `type` `system`, with no context, id, e-mail, address or token fields, no request method and no user agent. Cloudflare's [audit-log reference](https://developers.cloudflare.com/fundamentals/account/account-security/audit-logs/) defines `system` as changes made automatically by Cloudflare systems; a token's request is authenticated and lands as `account` or `user` with `context` `api_token`, so a token cannot take this shape. That shape was read from the live entries of 2026-10-26, 10-27 and 10-30, not promised by the documentation, which says a system entry "may include associated user context": if a renewal entry ever carries more than `type`, the entry stops matching and the issue re-opens; re-read the shape before widening. Needs no variable; always active |
@@ -441,7 +441,7 @@ contents are not in the report by design. Then:
 
 ## Recording a run
 
-This page is the durable record — issue #357 held the first runs and is closed
+This page is the durable record: issue #357 held the first runs and is closed
 once this runbook merges. Add a row for every run, newest last, and a short
 section under the table when the run found something or corrected something. A
 run that found nothing is still recorded: the value of the log is knowing when
@@ -449,9 +449,9 @@ the estate was last confirmed, and by which trigger.
 
 | Date | Trigger | 1 DNS | 2 Site | 3 Health | 4 Public read | Notes |
 | --- | --- | :---: | :---: | :---: | :---: | --- |
-| 2026-09-07 | None — baseline before the Cosmos exporter apply (#231) | pass | pass | pass | pass | Corrected the DNS criterion, and confirmed `unresolvedSecrets: 2` as the expected state |
+| 2026-09-07 | None: baseline before the Cosmos exporter apply (#231) | pass | pass | pass | pass | Corrected the DNS criterion, and confirmed `unresolvedSecrets: 2` as the expected state |
 
-### 2026-09-07 — baseline, and the criterion that was wrong
+### 2026-09-07: baseline, and the criterion that was wrong
 
 Read-only, from the owner's workstation. Three checks passed as written. The
 fourth did not fail: the criterion it was measured against was wrong, and
@@ -462,11 +462,11 @@ correcting it is what produced the topology section above.
 | DNS | apex `A` → `172.169.198.52`; `www` CNAME → `calm-ground-0d0e6a010.7.azurestaticapps.net`; `api-azure` → `104.21.48.160` and `172.67.154.84` plus two `AAAA` |
 | Site | `HEAD /` → `200` |
 | Health | `status: ok`, `service: hcw-functions`, `generation: gate2-a8fd3c8`, `unresolvedSecrets: 2` |
-| Public read | `{"success":true,"items":[],"total":0}` — a real API answer, not a challenge page |
+| Public read | `{"success":true,"items":[],"total":0}`: a real API answer, not a challenge page |
 
 `api-azure` answered with `Server: cloudflare` and a `CF-RAY` header. The apex
 and `www` answered with neither, and the apex presented a DigiCert GeoTrust
-certificate for `CN=hybridcloudworks.com` — the Static Web App's managed
+certificate for `CN=hybridcloudworks.com`: the Static Web App's managed
 certificate. That split is the design, not drift.
 
 Running `scripts/check-unresolved-secrets.mjs` against the live ARM response
@@ -476,22 +476,22 @@ for `func-site-prod-cus-01` reported one reference unresolved as intended
 One thing this run says about **#127**, which proposes Cloudflare Pro for the
 managed WAF rulesets: a zone-level WAF protects proxied traffic, and today the
 only proxied hostname is `api-azure`. The site itself would not sit behind it.
-That does not settle #127 either way — the API is the surface that takes
-untrusted input — but it should be decided with the topology in view rather
+That does not settle #127 either way: the API is the surface that takes
+untrusted input, but it should be decided with the topology in view rather
 than assumed.
 
 ## Related
 
-- [ADR 0024](../decisions/0024-edge-availability-probe.md) — why `api-azure` is the one
+- [ADR 0024](../decisions/0024-edge-availability-probe.md): why `api-azure` is the one
   proxied hostname, and why reachability is watched by a Worker
-- [Availability probe](../runbooks/availability-probe.md) — the five-minute signal these
+- [Availability probe](../runbooks/availability-probe.md): the five-minute signal these
   checks sit alongside
-- [Alerting and support](../runbooks/alerting-and-support.md) — what pages an operator, and
+- [Alerting and support](../runbooks/alerting-and-support.md): what pages an operator, and
   the 404-on-every-route failure that no rule catches
-- [DNS token stolen](../runbooks/dns-token-stolen.md) — the roll, when the daily DNS audit
+- [DNS token stolen](../runbooks/dns-token-stolen.md): the roll, when the daily DNS audit
   above names a token on a record it may not touch
 - [Cutover runbook, step 3b](../history/cutover-runbook.md#3b-custom-domains-on-the-static-web-app)
   — how the apex and `www` were bound to the Static Web App by hand; since
   #1929 their CNAMEs are in Terraform and the apex's validation TXT is not
-- `infra/frontend.tf` — every record, the custom hostname binding, and the
+- `infra/frontend.tf`: every record, the custom hostname binding, and the
   origin-secret ruleset, each beside its reason

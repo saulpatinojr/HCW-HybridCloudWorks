@@ -19,10 +19,12 @@ now applied by reading this page and checked in review.
 4. **Documentation has exactly three homes.** Narrative → the published
    documentation site, built from `docs/` in the repository
    ([ADR 0027](../decisions/0027-documentation-site.md); it replaced the GitHub
-   Wiki on 2026-09-06). Standing repository record → the SOP root documents
+   Wiki on 2026-09-06; since December 2026 it also carries the documentation
+   of the four Apps and their AddOns, which keep no `docs/` folder of their
+   own). Standing repository record → the SOP root documents
    `README.md`, `CHANGELOG.md` and `TODO.md`: what the repository is, what
    verifiably shipped, and the risks accepted rather than fixed. Open work is
-   not among them — it moved to GitHub issues on 2026-09-05, and `TODO.md` is
+   not among them: it moved to GitHub issues on 2026-09-05, and `TODO.md` is
    the index pointing there. Tooling docs → next to the tooling, allowlisted
    by the structure validator.
 5. **Landing-zone absorbable.** Workload repos never create management
@@ -47,7 +49,7 @@ now applied by reading this page and checked in review.
 | `CODEOWNERS` | Infra and workflow paths require infra review |
 | `CONTRIBUTING.md`, `SECURITY.md` | Contribution rules; private vulnerability reporting |
 | PR template | Infrastructure section: plan linked, no unexpected destroys, no unmoved renames, no secrets, tags preserved, required-input inventory updated |
-| Issue templates | Bug report, feature request, ADR and FinOps finding (`.github/ISSUE_TEMPLATE/`). The infrastructure change request template was removed with the migration surface (`59e471b`); the PR template's "Infrastructure changes only" section now carries the plan, destroy and rollback checks |
+| Issue templates | Bug report, feature request, ADR, FinOps finding and Ambassador program request (`.github/ISSUE_TEMPLATE/`). The infrastructure change request template was removed with the migration surface (`59e471b`); the PR template's "Infrastructure changes only" section now carries the plan, destroy and rollback checks |
 | `dependabot.yml` | `github-actions` + every package ecosystem present |
 | Workflows | Least-privilege `permissions:`; actions pinned (SHA preferred); credential-free CI + IaC validation on every PR; delivery gated by `workflow_dispatch` + protected Environment; never auto-apply on push |
 
@@ -78,22 +80,22 @@ now applied by reading this page and checked in review.
 | --- | --- |
 | **Max 2 words** (3 only when 2 is genuinely ambiguous) | `CLIENT_ID`, `TENANT_ID`, `SUBSCRIPTION_ID`, `RESOURCE_GROUP`, `APP_HOSTNAME` |
 | **Casing follows the language; the word count does not.** UPPER_SNAKE for GitHub, lower_snake for HCL | `CLIENT_ID` (GitHub) ↔ `client_id` (Terraform output) |
-| No provider prefixes — the repo targets one platform; say what the value *is* | `client_id`, not `github_deploy_client_id` |
+| No provider prefixes: the repo targets one platform; say what the value *is* | `client_id`, not `github_deploy_client_id` |
 | Third word only to break a real collision | `app_principal_id` vs `deploy_principal_id`; `FUNCTIONS_STORAGE_ACCOUNT` vs the content account |
 | An output that feeds a GitHub variable mirrors its name | output `app_hostname` → variable `APP_HOSTNAME` |
 | Contractual names are exempt and never renamed | `VITE_*`, `GITHUB_TOKEN`, `process.env` app settings, provider-required attributes |
-| Apply at creation; renaming a *set* variable is a coordinated one-PR change across setting + consumers | — |
+| Apply at creation; renaming a *set* variable is a coordinated one-PR change across setting + consumers | none |
 
 Applies to GitHub Actions variables and secrets, Terraform variables **and
 outputs**, and app settings the repository controls. Outputs count because
-they are operator-facing — someone reads them off the state backend's
+they are operator-facing: someone reads them off the state backend's
 Outputs tab and pastes the value somewhere.
 
 ### Posture switches are counted by parts, not by words (decided 2026-08-28)
 
 T-753 reported that a large share of `infra/variables.tf` runs to four or five
-words — `functions_storage_admin_ip_rules`, `cosmos_allow_azure_datacenter_ips`,
-`functions_scm_lock_enabled` — against a rule that caps names at two. It
+words: `functions_storage_admin_ip_rules`, `cosmos_allow_azure_datacenter_ips`,
+`functions_scm_lock_enabled`: against a rule that caps names at two. It
 recorded that code and standard disagreed and **neither was marked as the
 loser**. The standard is the loser, and this is the amendment.
 
@@ -102,7 +104,7 @@ half is counted as one part even when it is itself compound:
 
 | Name | Subject | Predicate |
 | --- | --- | --- |
-| `functions_storage_admin_ip_rules` | `functions_storage` — a different account from `storage` | `admin_ip_rules` |
+| `functions_storage_admin_ip_rules` | `functions_storage`: a different account from `storage` | `admin_ip_rules` |
 | `cosmos_allow_azure_datacenter_ips` | `cosmos` | `allow_azure_datacenter_ips` |
 | `functions_scm_lock_enabled` | `functions_scm` | `lock_enabled` |
 
@@ -110,7 +112,7 @@ half is counted as one part even when it is itself compound:
 off the Outputs tab knows what the value is. Compressing these to two literal
 words works against that: `storage_ip_rules` does not say *which* of the two
 storage accounts, and this estate has one account whose firewall protects
-content and another whose firewall gates deploys — confusing them during a
+content and another whose firewall gates deploys: confusing them during a
 firewall window is how a deploy silently fails on a network denial that does
 not announce itself as one. The rule's own escape hatch already anticipated
 this ("third word only to break a real collision"); what it lacked was
@@ -119,21 +121,21 @@ permission for the subject to be two words when the resource genuinely is.
 **What does NOT change.** The prohibition on provider prefixes, the
 output-mirrors-variable rule, and the requirement that a rename of a *set*
 variable is a coordinated one-PR change. And this carve-out is for posture
-switches and scoped settings — not a general licence: a plain value still gets
+switches and scoped settings, not a general licence: a plain value still gets
 two words.
 
 **The alternative was rejected on cost, not on principle.** Renaming these
 would touch the HCP Terraform workspace, `scripts/set-github-variables.ps1`,
 every consuming workflow and the runbooks, to make already-clear names shorter.
-That is a coordinated change with an outage mode — a variable renamed in code
+That is a coordinated change with an outage mode: a variable renamed in code
 but not in the workspace reverts to its default, and every one of these
 defaults to the *safe* value, so the estate would quietly disarm itself.
 
 Sweeps cover **every** file that declares a name, not a curated list:
 `output` blocks live in feature files (`oidc.tf`), not only
-`outputs.tf`. Each name sorts into exactly one bucket — **safe now**
+`outputs.tf`. Each name sorts into exactly one bucket: **safe now**
 (outputs; unset variables), **coordinated** (variables already set in the
-state backend or GitHub — report, never rename silently), or
+state backend or GitHub: report, never rename silently), or
 **contractual** (never touched). Review enforces it now that the
 `iac-repo-standardizer` agent is gone, including flagging duplicate outputs for
 consolidation.
@@ -144,7 +146,7 @@ Every credential-free repository has exactly one credential it cannot create:
 the one the Terraform runner authenticates with. A configuration cannot
 provision the identity it needs in order to provision anything. Repositories
 routinely ship without this written down, because each file is individually
-correct and only the join between them is missing — the standard therefore
+correct and only the join between them is missing: the standard therefore
 makes the join a required artefact.
 
 | Rule | Why |
@@ -160,7 +162,7 @@ makes the join a required artefact.
 The preflight is what makes the script worth writing. Assume the operator has
 a directory created minutes ago and no resources anywhere: check the CLI, the
 sign-in, the tenant match, the subscription's visibility, the role assignments
-actually held, and the resource providers registered — and when one fails, say
+actually held, and the resource providers registered, and when one fails, say
 which command fixes it. In particular, detect the case where the operator
 administers the directory but holds no resource-plane RBAC at all; that is the
 normal state of a fresh tenant and it produces error messages that suggest the
@@ -177,7 +179,7 @@ wrong fix.
       → remediate/exempt via PR + ADR → move subscription → verify RBAC,
       budget, OIDC, zero-drift plan)
 
-## Standardization run — definition of done
+## Standardization run: definition of done
 
 1. Branch with additive changes; `fmt`, `validate`, tflint, and the
    structure validator all green.

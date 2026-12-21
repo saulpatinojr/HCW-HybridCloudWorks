@@ -2,7 +2,7 @@
 
 *Moved from `docs/demo/output-bundle.md` in the AddOn repository on 2026-12-21. The AddOn keeps no documentation folder of its own; see the [section index](index.md).*
 
-After a run the visitor can download one zip file, `assessment-<id>.zip`, that holds everything the explorer worked out. This is what is inside.
+After a run the visitor can download one zip file, `assessment-<first 8 characters of the id>.zip`, that holds everything the explorer worked out. This is what is inside.
 
 Layout is exactly the §20 contract: `README.md`, `manifest.json` (sha256 per file, edition, timestamp, input hash, rules
 version/checksum, app version, confidence summary, validation status), `DEMO-NOT-FOR-PRODUCTION.md` (demo) or

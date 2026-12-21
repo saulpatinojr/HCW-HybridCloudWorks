@@ -10,10 +10,11 @@ hybridcloudworks.com lab host as one hardened container created by the website r
 | Field | Value |
 |---|---|
 | `id` | `migration` |
-| `image` / `image_tag` / `image_digest` | `docker.io/hybridcloudworks/img-mo-lab-addon` / the release tag, `v` plus the version in `package.json` (`v0.3.4` since 2026-11-09) / the digest `publish-images.yml` printed |
+| `image` / `image_tag` / `image_digest` | `docker.io/hybridcloudworks/img-mo-lab-addon` / the release tag, `v` plus the version in `package.json` (`v0.3.8` on 2026-12-21) / the digest `publish-images.yml` printed |
+| `attestation_identity_regexp` | `^https://github\.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/\.github/workflows/publish-images\.yml@refs/tags/`: before it pulls, the role checks that the image carries a signed build record (an attestation) made by this repository's `publish-images.yml` on a tag. An image built before the rename of 2026-10-24 (`v0.3.1` or earlier) is attested under the old name, so rolling back that far means putting the old name back in this line too |
 | `port` | `18081` (published as `127.0.0.1:18081:8080`, loopback only) |
 | `memory` / `pids` | `512m` / `256` |
-| hardening (the role applies it) | read-only root, `tmpfs /tmp`, `cap_drop ALL`, `no-new-privileges`, one CPU, `restart unless-stopped`, the image's `HEALTHCHECK`, no volumes, no socket, default bridge |
+| hardening (the role applies it) | read-only root, `tmpfs /tmp`, `cap_drop ALL`, `no-new-privileges`, one CPU, `restart unless-stopped`, the image's `HEALTHCHECK`, no volumes, no socket, the add-ons' own bridge network `hcw-addons` (no traffic between containers; egress only to the verification endpoint) |
 | `env` | the table below |
 | `secret_env` | `TURNSTILE_SECRET` from `vault_addon_migration_turnstile_secret` |
 
@@ -23,11 +24,14 @@ hybridcloudworks.com lab host as one hardened container created by the website r
 |---|---|---|
 | `AMO_FRAME_ANCESTORS` | `'self' https://hybridcloudworks.com https://www.hybridcloudworks.com` | Equals `caddy_frame_ancestors`, so CSP and Caddy agree |
 | `AMO_SITE_ORIGINS` | `https://hybridcloudworks.com https://www.hybridcloudworks.com` | Pane message targets |
+| `AMO_ALLOWED_ORIGINS` | empty | The pane is same-origin with its API |
 | `AMO_TRUST_PROXY` | `1` | Caddy sets `X-Forwarded-For`; nothing else reaches the loopback port |
 | `AMO_TURNSTILE_SITE_KEY` | the widget's site key | Public; published by `/api/health`. Required with the secret: without it the container refuses to start |
 | `AMO_RATE_LIMIT_POSTS` / `AMO_RATE_LIMIT_WINDOW_MINUTES` / `AMO_MAX_CONCURRENT` | `10` / `10` / `2` | Defaults; override per host |
 | `AMO_ASSESSMENT_TTL_MINUTES` | `120` | |
 | `AMO_PUBLIC_BASE_URL` | `https://migration.lab.hybridcloudworks.com` | |
+| `AMO_TELEMETRY` | `0` | |
+| `AMO_WORKSPACE_PROVIDER` | `disabled` | The guided browser lab stays off ([Coder browser lab](coder.md)) |
 | `TURNSTILE_SECRET` | vault | Never in `group_vars`, Git or the image |
 | `AMO_ALLOW_NO_TURNSTILE` | unset | Setting it on a host would accept unverified uploads |
 
@@ -92,7 +96,7 @@ gh run list --repo saulpatinojr/HCW-MigrateOrchestrator_AddOn --workflow publish
 
 Success looks like: the run is green, its log has the line `is not a v* tag: built and scanned, not pushed`, and the
 login, push, attest and digest steps show as skipped. Then tag that same commit (the version in `package.json`, with a
-`v` in front; the release being prepared is `v0.3.8`); the run summary of the tag's `publish-images` run prints
+`v` in front; the latest release is `v0.3.8`, so the next one needs a higher version); the run summary of the tag's `publish-images` run prints
 `docker.io/hybridcloudworks/img-mo-lab-addon@sha256:…`. Put that digest and the tag in the website's `group_vars/all.yml`
 and apply the host from the website repository as its README describes (PowerShell):
 

@@ -1,9 +1,9 @@
-# MCP servers — OAuth Connect
+# MCP servers: OAuth Connect
 
 > **Status, 2026-10-08: built, not yet exercised against the live vendors.**
 > Replicate MCP and Hostinger MCP sign in with **Connect** on their AI Engine
 > cards. Until someone presses Connect, each card reads an amber **Not
-> connected** — that is the expected state, not a fault.
+> connected**, that is the expected state, not a fault.
 
 ## Why these two servers need it
 
@@ -64,10 +64,10 @@ browser to the apex address, which is the one registered with them.
    registers the site once per authorization server by dynamic client
    registration (RFC 7591) as a public client, and reuses that registration
    until the issuer or the redirect URI changes. It stores the pending
-   sign-in — the SHA-256 of `state`, the PKCE verifier, who started it, a
-   ten-minute expiry — write-only on the server's document, and returns the
+   sign-in: the SHA-256 of `state`, the PKCE verifier, who started it, a
+   ten-minute expiry: write-only on the server's document, and returns the
    vendor's sign-in URL with `resource` (RFC 8707) and the scopes the
-   resource itself lists — for Hostinger `scope=mcp:use`, for Replicate none.
+   resource itself lists, for Hostinger `scope=mcp:use`, for Replicate none.
 2. The vendor redirects to
    `https://hybridcloudworks.com/admin/ai-engine/oauth/callback` with `code`
    and `state`.
@@ -97,7 +97,7 @@ browser to the apex address, which is the one registered with them.
    tokens and the connection, keeps the registration, and audits
    `mcp_oauth_disconnected` with `revoked`. The local delete happens whatever
    the vendor answers. The response's `revoked` is `true`, `false` (a
-   non-2xx, no answer or a timeout — the card then says the grant may still
+   non-2xx, no answer or a timeout: the card then says the grant may still
    be live at the vendor, and `reason` says why) or `null` (the vendor
    advertises no revocation endpoint, or the connection predates its
    storage). Podbean advertises one (`https://mcp.podbean.com/revoke`, read
@@ -109,8 +109,8 @@ Every request the flow makes goes through the SSRF guard
 (`lib/http/guarded-fetch.js`) with https required on every hop, and the
 requests that carry a secret follow no redirect at all. No config write can
 set the flow's fields (`oauth`, `oauthClient`, `oauthClientSecret`,
-`oauthPending`) — not whole, and not by a nested path such as
-`oauth.tokenEndpoint`, which the config routes refuse outright — and reads
+`oauthPending`), not whole, and not by a nested path such as
+`oauth.tokenEndpoint`, which the config routes refuse outright, and reads
 never return the tokens, the client secret or the pending sign-in. Changing
 a connected server's URL disconnects it. An SSE stream that names its message
 endpoint on another host or over http does not get the token.

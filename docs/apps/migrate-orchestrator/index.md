@@ -1,12 +1,28 @@
 # MigrateOrchestrator App
 
+Every Azure move I planned started with the same week of reading: which
+resource types can move, which tool moves them, and what breaks when they
+do. I wanted that reading done once, written down as rules with their
+Microsoft Learn sources, and applied the same way to every estate. So I
+built MigrateOrchestrator.
+
 MigrateOrchestrator looks at a list of Azure resources and says, resource by
 resource, whether each one can be moved (to another resource group,
 subscription, region or tenant), which tool to use, what has to be prepared
 first and how sure it is. Every answer comes from a rule backed by Microsoft
-Learn, never from a guess. This section is the long-form documentation for
-the **App**, the repository
+Learn, never from a guess. For an Azure architect that means a migration
+plan you can defend: a decision per resource across infrastructure,
+configuration, identity and data, move waves, the dependencies that tie
+resources together, and a bundle of reports, Terraform scaffolding,
+dry-run scripts and runbooks to start from. This section is the long-form
+documentation for the **App**, the repository
 [saulpatinojr/HCW-MigrateOrchestrator_App](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App).
+The latest release is `v0.4.3` (2026-11-23).
+
+!!! tip "Try it without an Azure subscription"
+    The [lab edition](lab-edition.md) runs the same engine on the website:
+    upload a `resources.csv` export and get the plan back, with no cloud
+    connection at all.
 
 !!! note "Why these pages live here"
     The owner decided on 2026-12-20 that the App repositories keep no wiki
@@ -46,6 +62,8 @@ is the quick start. Its "not production" labels still apply.
 
 How it works:
 
+- [Lab edition](lab-edition.md): the small version on the website, and how
+  it relates to this App.
 - [Architecture overview](architecture-overview.md): how a resource list
   flows through the engine, and the main ideas behind it.
 - [Editions](editions.md): the appliance and the lab edition side by side.
@@ -151,6 +169,7 @@ built packages.
   and its [releases page](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_App/releases).
 - What reaches the lab edition from the App: the AddOn's
   [UPSTREAM.md](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/blob/main/UPSTREAM.md).
-- The lab edition's own documentation (website integration, lab API, lab
-  host, threat model, user guide): the AddOn's
-  [docs folder](https://github.com/saulpatinojr/HCW-MigrateOrchestrator_AddOn/tree/main/docs).
+- The lab edition's own documentation (website routes, lab host, threat
+  model, user guide, output bundle): the
+  [MigrateOrchestrator add-on pages](../../addons/migrate-orchestrator/index.md)
+  in the Add-ons section of this site.

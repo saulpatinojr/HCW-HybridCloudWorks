@@ -1,4 +1,15 @@
-# Phase 6 — Integration, security and deployment validation report
+# Phase 6: Integration, security and deployment validation report
+
+> **A dated record of 2026-10-10, kept as written.** It describes the program
+> as it closed that day. Since then, read from the repositories on 2026-12-21:
+> a fourth pair, Cloud Crawler, joined on 2026-10-26; the interim engine copies
+> are gone, and every AddOn now installs its App's released engine (a wheel
+> for the three Python AddOns, release tarballs for MigrateOrchestrator); the
+> AzMigrate repositories are now `HCW-MigrateOrchestrator_App` and
+> `HCW-MigrateOrchestrator_AddOn`; the AddOns' long-form documentation and their
+> ADRs moved to this site in December 2026, so no App or AddOn keeps a `docs/`
+> folder of prose or a wiki. The
+> current state of each pair is on the [program page](README.md).
 
 Date: 2026-10-10. Branch everywhere: `work/fervent-gauss-kbdr3h`. Every row names the command run and where; "CI only"
 means the check exists in the repository's workflows but could not run in this session (no Docker daemon, no `az`, no

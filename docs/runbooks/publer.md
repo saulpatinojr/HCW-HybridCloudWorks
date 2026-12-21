@@ -1,4 +1,4 @@
-# Publer — REST proxy and MCP server
+# Publer: REST proxy and MCP server
 
 > **Status: MCP registration possible from this change; nothing has been
 > published, scheduled or created on Publer by it.** The readiness check
@@ -55,7 +55,7 @@ dummy key. No real key was used and nothing was written to Publer.
 Publer and changes nothing there; "session" means it changes only which
 workspace, accounts, posts or media the MCP session has selected.
 
-**Read-only — safe to call:**
+**Read-only, safe to call:**
 `get_publer_user`, `list_publer_accounts`, `lookup_publer_accounts`,
 `list_publer_posts`, `lookup_publer_posts`, `list_publer_drafts`,
 `get_recent_posts`, `get_publer_job_status`, `get_post_insights`,
@@ -68,12 +68,12 @@ workspace, accounts, posts or media the MCP session has selected.
 `read_publer_docs_page`, `search_publer_help`, `read_publer_help_article`,
 `load_publer_card_state`.
 
-**Session only — no Publer data changes:**
+**Session only, no Publer data changes:**
 `list_publer_workspaces`, `select_publer_workspace`,
 `change_publer_workspace`, `select_publer_account`, `select_publer_posts`,
 `select_publer_media`, `save_publer_card_state`.
 
-**Write — do not call from the Playground:**
+**Write, do not call from the Playground:**
 
 | Tool | What it does |
 | --- | --- |

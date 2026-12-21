@@ -68,8 +68,11 @@ sign-in does not cover yet is on [Known limitations](known-limitations.md).
 
 - Every GitHub Action is pinned to a full commit identifier, and runners use a fixed label (`ubuntu-26.04`).
 - The `main` branch is protected by a repository ruleset: changes arrive through a pull request, and the checks `lint`,
-  `test`, `contract`, `pip-audit`, `secret-scan` and `image` must pass. A `v*` release tag cannot be moved or deleted
-  once pushed.
+  `test`, `contract`, `pip-audit`, `secret-scan` and `image` must pass. A seventh check, `terraform`, runs on every pull
+  request and is in the repository's list of required checks since 2026-12-18, but is not yet in the live ruleset: that
+  is an owner step, written in the
+  [repository README](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/README.md). A `v*` release tag
+  cannot be moved or deleted once pushed.
 - Dependencies are locked with hashes, audited with `pip-audit`, and reviewed by GitHub's dependency review. CodeQL and a
   secret scan run on every change.
 - The container image runs as a non-root user, and a weekly Trivy scan fails on any fixable HIGH or CRITICAL finding.
@@ -79,16 +82,18 @@ sign-in does not cover yet is on [Known limitations](known-limitations.md).
   the owner has switched it on. It signs in to Docker Hub with a short-lived proof of which repository and tag is
   asking, so no password or access token is stored anywhere. The image is pushed by its checksum with no tag,
   proved and scanned, signed without any stored key, verified, and only then tagged. A manual run builds, proves and
-  scans and can publish nothing. **This has never run:** no image has been published, and the signing steps run for
-  the first time on the first real version tag
+  scans and can publish nothing. **Publishing has never run:** the dry run has run on GitHub (from 2026-12-18), but
+  publishing is still switched off (the repository variable `DOCKERHUB_ENABLED` is not `true`), so no image has been
+  published, and the login, signing and verification steps run for the first time on the first version tag pushed
+  after the owner switches it on
   ([repository README](https://github.com/saulpatinojr/HCW-CloudCrawler_App/blob/main/README.md#releasing-the-image)).
 - The deployment code gives the program no permission on Azure at all. Only the separate Azure MCP container's
   identity can read Azure, with the built-in Reader role on the subscriptions the owner lists, and neither container
   can be reached from outside their shared environment. It creates no password, certificate or stored secret. It has
   never been applied ([Deploy to Azure](deploy-to-azure.md)).
-- The release workflow is built to attach a software bill of materials (SBOM, the list of what is inside the engine) and
-  signed provenance to each release, and to refuse to replace a published file. It has not yet run for a real release,
-  so those protections are designed and tested but not yet proven on a live release.
+- The engine release workflow (`publish-core.yml`) attaches a software bill of materials (SBOM, the list of what is
+  inside the engine) to each release, and since `v0.2.0` a signed provenance file too, and it refuses to replace a
+  published file. It has run for three real releases: `v0.1.0`, `v0.1.1` and `v0.2.0` (2026-12-18, the latest).
 
 ## What has not been tested
 

@@ -14,8 +14,8 @@
 - **Identity: OBO is first-class and is the production and lab answer.** `--transport http` plus `--outgoing-auth-strategy UseOnBehalfOf` validates an inbound Entra bearer token (scope `Mcp.Tools.ReadWrite` on the server app registration), then exchanges it with a federated identity credential backed by a user-assigned managed identity. No client secret, no stored user token, per-user RBAC and audit. The exchange is **bound to the inbound token's tenant**, so "select tenant" means "sign in to that tenant"; multi-tenant consent for the server app is a validation spike, not a given.
 - **Recommended shape:** Azure MCP stays the source of truth for Azure observations. The **Full Appliance** (new App repository) is the MCP host that calls Azure MCP directly, runs on Container Apps beside a pinned Azure MCP container, and owns the decision, claim, evidence, contradiction, review and governance records. The **AddOn** (new AddOn repository) is a derived, upload-and-ingest edition that never holds an Azure credential and never calls Azure: it normalises evidence handed to it, runs deterministic detectors, and exposes the same MCP tool contract. The **website** owns sign-in, the chat loop, the tenant and subscription pickers, and the views; in the lab path it is the only component that forwards the user's delegated token to Azure MCP, request-scoped and never persisted.
 - **Why the website integrates only with the AddOn:** the AddOn's edition boundary (no cloud SDK, refuses to start under identity variables, content-free logs, two-hour expiry) is the strongest tested property the program has. Keeping Azure calls out of the AddOn keeps that property intact and keeps the lab host free of Azure egress. The Full Appliance is the proving ground and the enterprise deployment, not a site dependency.
-- **MVP:** decision-to-live drift for zone redundancy, public access, private endpoints, tags and Advisor retirement, fed by uploaded Resource Graph exports and by Azure MCP `advisor`, `pricing`, `policy`, `group` and `subscription` tools under OBO, with ADR drafting from `cloudarchitect design` output. Cost Management, Defender, dependency maps and policy-as-code export are deferred.
-- **Probability of a working MVP in the Full Appliance within 10 working weeks for one owner with Claude-assisted sessions: about 0.65.** The dominant risks are OBO tenant consent, time, and the volume of detector fixtures, not Azure MCP capability.
+- **First release:** decision-to-live drift for zone redundancy, public access, private endpoints, tags and Advisor retirement, fed by uploaded Resource Graph exports and by Azure MCP `advisor`, `pricing`, `policy`, `group` and `subscription` tools under OBO, with ADR drafting from `cloudarchitect design` output. Cost Management, Defender, dependency maps and policy-as-code export are deferred.
+- **Probability of a working first release in the Full Appliance within 10 working weeks for one owner with Claude-assisted sessions: about 0.65.** The dominant risks are OBO tenant consent, time, and the volume of detector fixtures, not Azure MCP capability.
 
 ## 2. Goal validation
 
@@ -26,7 +26,7 @@
 | No Azure credentials stored in the architecture platform | Feasible | Full Appliance: managed identity or OBO, never a secret. AddOn: no credential at all, technically enforced. Website: the delegated token lives in the browser's MSAL cache and is forwarded per request. |
 | Azure MCP as source of truth for observations; appliance as source of truth for decisions, claims, evidence, contradictions, reviews, proposals, governance | Feasible | This is the correct split. One refinement: the appliance stores an **evidence record derived from** an Azure MCP result (hash, provenance, redacted payload), not the raw result as truth. The raw result can be re-fetched. |
 | Consume Resource Graph, Advisor, Pricing, Cloud Architect, Well-Architected, aztfexport, Terraform, azqr and custom sources into one evidence model | Feasible, with sources split by path | Advisor, Pricing, Policy, Cloud Architect and Well-Architected arrive through Azure MCP. Resource Graph exports, aztfexport output, Terraform state and plan, and azqr reports arrive as **uploaded or pipeline-produced artifacts**, because Azure MCP 3.0 does not execute those tools remotely. |
-| Trust model: local, OBO, managed identity, isolated per-session deployments | All four are real options | Section 8 compares them. Isolated per-session deployments are possible (Container Apps dynamic sessions or jobs) but are not needed for the MVP. |
+| Trust model: local, OBO, managed identity, isolated per-session deployments | All four are real options | Section 8 compares them. Isolated per-session deployments are possible (Container Apps dynamic sessions or jobs) but are not needed for the first release. |
 | Three repositories with the stated responsibilities and the default lifecycle Full Appliance → Validation → AddOn → Website | Feasible | The existing `HCW-CloudAssessor_App` and `_AddOn` pair already proves the engine-moves-downstream model (ADR 0001, ADR 0028). The new pair reuses that skeleton. |
 
 **Corrections to the brief, stated once here and applied throughout:**
@@ -288,7 +288,7 @@ Rules:
 
 | Registration | Purpose | Key settings |
 | --- | --- | --- |
-| **Azure MCP server app** (one per environment) | Audience of token B; performs OBO | Expose API scope `Mcp.Tools.ReadWrite`; delegated permission Azure Resource Manager `user_impersonation` (the first-party application id `797f4846-ba00-4fd7-ba43-dac1f8f63013`); federated identity credential issued to the deployment's user-assigned managed identity (audience `api://AzureADTokenExchange`); pre-authorise the site SPA client id; define the application role `Mcp.Tools.ReadWrite.All` (the role Azure MCP requires on application tokens, section 5.3) and assign it to the App edition's user-assigned managed identity for the hosting-identity variant of section 10.2; `signInAudience` single-tenant for the MVP, multi-tenant after the 8.5 spike |
+| **Azure MCP server app** (one per environment) | Audience of token B; performs OBO | Expose API scope `Mcp.Tools.ReadWrite`; delegated permission Azure Resource Manager `user_impersonation` (the first-party application id `797f4846-ba00-4fd7-ba43-dac1f8f63013`); federated identity credential issued to the deployment's user-assigned managed identity (audience `api://AzureADTokenExchange`); pre-authorise the site SPA client id; define the application role `Mcp.Tools.ReadWrite.All` (the role Azure MCP requires on application tokens, section 5.3) and assign it to the App edition's user-assigned managed identity for the hosting-identity variant of section 10.2; `signInAudience` single-tenant for the first release, multi-tenant after the 8.5 spike |
 | **Site SPA** (existing) | Acquires A and B | Add `api://<server-app-id>/Mcp.Tools.ReadWrite` as a requested delegated permission; redirect URIs unchanged |
 | **Site API** (existing) | Audience of A | Unchanged |
 | **Full Appliance server app** (enterprise OBO variant) | Audience for a customer's own clients | Same shape as the Azure MCP server app, owned by the customer tenant |
@@ -571,7 +571,7 @@ A claim "monthly estimated retail cost of the chosen alternative ≤ ceiling" is
 
 | Step | Where | What | Depends on |
 | --- | --- | --- | --- |
-| C0 (MVP) | Both | `pricing get` estimates per alternative; `optimization recommendation list` findings as evidence | Azure MCP 3.0 |
+| C0 (first release) | Both | `pricing get` estimates per alternative; `optimization recommendation list` findings as evidence | Azure MCP 3.0 |
 | C1 | Full Appliance | Cost Management actuals by resource group and tag under managed identity (reuse the existing collector); evidence kind `cost-actual` | Cost Management Reader |
 | C2 | AddOn | Uploaded cost export (portal CSV or FOCUS 1.x) parsed to `cost-actual` Imported evidence | Normaliser only |
 | C3 | Full Appliance | Forecast and budgets; `cost-ceiling` detector gains `forecast` basis | Cost Management forecast API |
@@ -646,9 +646,9 @@ Every tool returns `structuredContent` with a versioned schema and a concise `co
 
 ### 17.1 Classification
 
-Scales: business value and MVP suitability **H/M/L**; implementation and operational complexity **1 (low) to 5 (high)**; security impact **L/M/H** (how much a defect would matter). Deployment suitability names the editions where the capability can run.
+Scales: business value and first-release fit **H/M/L**; implementation and operational complexity **1 (low) to 5 (high)**; security impact **L/M/H** (how much a defect would matter). Deployment suitability names the editions where the capability can run.
 
-| Capability | Classification | Value | Impl. | Ops | Security | MVP | Deployable in |
+| Capability | Classification | Value | Impl. | Ops | Security | First release | Deployable in |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Evidence ledger with hashing, redaction, provenance, expiry | Shared | H | 3 | 2 | H | H | Full, AddOn |
 | Resource Graph export ingestion (JSON, CSV) | Shared | H | 2 | 1 | M | H | Full, AddOn |
@@ -683,9 +683,9 @@ Scales: business value and MVP suitability **H/M/L**; implementation and operati
 
 ### 17.2 Additional architect features, ranked
 
-Scores 1 (worst) to 5 (best). Rank is by the sum with determinism and MVP suitability weighted double.
+Scores 1 (worst) to 5 (best). Rank is by the sum with determinism and first-release fit weighted double.
 
-| Rank | Feature | Value | Complexity (5 = simple) | Risk (5 = low) | Determinism | MVP suitability | Where first | Promoted to AddOn? | Exposed on the site? |
+| Rank | Feature | Value | Complexity (5 = simple) | Risk (5 = low) | Determinism | First-release fit | Where first | Promoted to AddOn? | Exposed on the site? |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Evidence expiration review | 4 | 5 | 5 | 5 | 5 | Full | Yes | Yes |
 | 2 | Decision supersession | 4 | 5 | 5 | 5 | 5 | Full | Yes | Yes |
@@ -795,7 +795,7 @@ Content-free structured logs (counts, flags, durations, hashed identifiers), as 
 ### 18.8 Rollback and cleanup
 
 - Container Apps revisions: deploy a new revision with 0 % traffic, probe `/api/health` and `/health` (Azure MCP), shift traffic, keep the previous revision for instant rollback. Image digests, not tags, identify what is live.
-- Ledger migrations are forward-only and additive during the MVP.
+- Ledger migrations are forward-only and additive during the first release.
 - Cleanup: `azd down --purge` removes Azure resources; app registrations are **not** removed by `azd down` (an upstream gotcha) and are deleted by the hook or by Terraform destroy; the Key Vault soft-delete window is respected; the lab host row is removed from `group_vars` and the role prunes the container.
 
 ## 19. Security review
@@ -865,16 +865,16 @@ Weeks are working weeks for one owner with Claude-assisted sessions. Every week 
 | Week | Full Appliance (new App repo) | AddOn (new AddOn repo) | Website | Exit criterion |
 | --- | --- | --- | --- | --- |
 | 0 | Create both repositories from the existing skeleton; ADR 0001 (pin Azure MCP 3.0.0), ADR 0002 (engine moves downstream), ADR 0003 (AddOn never calls Azure); contract test that records `azmcp` 3.0.0 `tools/list` | Skeleton only | Catalogue row `architecture-lab` as `coming` | CI green in both repos; contract snapshot committed |
-| 1 | `architecture-core`: evidence record, provenance, hashing, redaction, Resource Graph export normaliser; `evidence_*` tools; MCP server mounted | — | — | Golden files for two sample exports |
-| 2 | ADR, claim, alternative models; `adr_*`, `claim_*` tools; detectors `zone-redundancy`, `public-access-disabled`, `private-endpoint-present`, `tag-required`, `sku-allowed`, `managed-identity`, `region-allowed` | — | — | Zone-redundancy acceptance test passes |
-| 3 | Azure MCP host over stdio (dev model); `advisor`, `subscription`, `group`, `policy` result normalisers; `advisor-findings`, `retirement-exposure`, `policy-assignment-present` detectors; `review_*` tools | — | **Spike:** multi-tenant OBO against a second tenant with the azd OBO template (section 8.5) | Retirement and Advisor acceptance tests pass with recorded results; spike result recorded as ADR 0004 |
-| 4 | `pricing` normaliser, `cost_estimate_attach`, `cost-ceiling`; `cloudarchitect` state → draft ADR; report bundle with ADR markdown | — | Lab page design (static), Function App routes stubbed | Cost acceptance test passes |
+| 1 | `architecture-core`: evidence record, provenance, hashing, redaction, Resource Graph export normaliser; `evidence_*` tools; MCP server mounted | none | none | Golden files for two sample exports |
+| 2 | ADR, claim, alternative models; `adr_*`, `claim_*` tools; detectors `zone-redundancy`, `public-access-disabled`, `private-endpoint-present`, `tag-required`, `sku-allowed`, `managed-identity`, `region-allowed` | none | none | Zone-redundancy acceptance test passes |
+| 3 | Azure MCP host over stdio (dev model); `advisor`, `subscription`, `group`, `policy` result normalisers; `advisor-findings`, `retirement-exposure`, `policy-assignment-present` detectors; `review_*` tools | none | **Spike:** multi-tenant OBO against a second tenant with the azd OBO template (section 8.5) | Retirement and Advisor acceptance tests pass with recorded results; spike result recorded as ADR 0004 |
+| 4 | `pricing` normaliser, `cost_estimate_attach`, `cost-ceiling`; `cloudarchitect` state → draft ADR; report bundle with ADR markdown | none | Lab page design (static), Function App routes stubbed | Cost acceptance test passes |
 | 5 | Trusted-caller session API; isolation tests; first engine release `architecture-core` 0.1.0 | Adopt 0.1.0 through the bump workflow; lab edition tests; image published | MCP client bearer passthrough and allow-lists | Cross-tenant isolation acceptance passes in both editions |
 | 6 | Terraform plan and state, aztfexport mapping, azqr JSON normalisers; detectors `terraform-plan-no-destroy`, `azqr-no-high` | Adopt; upload path for the new formats in the pane | Lab page: sign-in, pickers, chat, tool activity | A visitor can upload an azqr report and see findings |
-| 7 | Derived Azure MCP image; azd + Bicep for Container Apps (OBO variant for the lab subscription) | — | Lab page: evidence, drift, proposals, approvals | Lab environment reachable from the Function App |
+| 7 | Derived Azure MCP image; azd + Bicep for Container Apps (OBO variant for the lab subscription) | none | Lab page: evidence, drift, proposals, approvals | Lab environment reachable from the Function App |
 | 8 | Live Resource Graph collector and ARM extras under managed identity; `diagnostics-enabled`, `lock-present`, `backup-protected` | Row `available` on the lab host by digest | End-to-end Playwright for the ten-step flow | Lab path demo works for an HCW-tenant user |
-| 9 | Persistent ledger (Cosmos DB), scheduled collection runs, Cost Management collector (C1) | — | — | Full Appliance runs unattended for a week in the lab subscription |
-| 10 | Terraform root, pipeline workflows for aztfexport, conftest, azqr; VALIDATION.md; release 0.1.0 of the appliance | 0.1.0 | Program page in `docs/architecture/app-to-addon/architecture-lab.md` | MVP declared |
+| 9 | Persistent ledger (Cosmos DB), scheduled collection runs, Cost Management collector (C1) | none | none | Full Appliance runs unattended for a week in the lab subscription |
+| 10 | Terraform root, pipeline workflows for aztfexport, conftest, azqr; VALIDATION.md; release 0.1.0 of the appliance | 0.1.0 | Program page in `docs/architecture/app-to-addon/architecture-lab.md` | first release declared |
 
 ## 23. Risk register
 
@@ -904,13 +904,13 @@ Weeks are working weeks for one owner with Claude-assisted sessions. Every week 
 | Terraform, azqr, aztfexport | Medium | Upload and pipeline paths only; no remote execution |
 | Website lab page | Medium-High | MSAL, Foundry proxy and MCP client exist; the page and the orchestrator are new work |
 | Full Appliance on Container Apps with azd | High | Upstream templates show the pattern; the existing App has Terraform for the same shape |
-| Per-session isolated Azure MCP | Medium, deferred | Possible with Container Apps jobs or dynamic sessions; not needed for the MVP |
+| Per-session isolated Azure MCP | Medium, deferred | Possible with Container Apps jobs or dynamic sessions; not needed for the first release |
 
 ## 25. Probability of success
 
 Each estimate names what is estimated and the factors that move it. Confidence levels are subjective and stated as such.
 
-### 25.1 MVP (section 27) delivered in the Full Appliance within 10 working weeks
+### 25.1 The first release (section 27) delivered in the Full Appliance within 10 working weeks
 
 - **Estimate:** 0.65
 - **Assumptions:** one owner with Claude-assisted sessions; the existing skeleton is reused; Azure MCP stays pinned at 3.0.0; a lab subscription with Reader exists.
@@ -971,15 +971,15 @@ Each estimate names what is estimated and the factors that move it. Confidence l
 | SLO validation | Needs Monitor metrics over windows and a declared SLO model | After the ledger and scheduler exist |
 | Dependency maps and diagrams | Value is real but non-deterministic rendering; `deploy architecture diagram generate` targets app topologies, not estates | After wave-two detectors |
 | Policy-as-code export | Needs stable claim semantics first | After ten decisions exist in a real tenant |
-| Per-session isolated Azure MCP deployments | Operational weight; no MVP need | An enterprise customer asks for process-level isolation |
+| Per-session isolated Azure MCP deployments | Operational weight; no first-release need | An enterprise customer asks for process-level isolation |
 | Bring-your-own-appliance catalogue row | Changes the site's contract | After the lab path is stable |
 | Adoption of Azure MCP 4.0 | Not GA; breaking changes still landing | 4.0.0 GA tag plus a reviewed tool-list diff |
 
-## 27. Recommended MVP
+## 27. Recommended first release
 
 **Scope:** the Full Appliance with `architecture-core` 0.1.0, the eight wave-one detectors plus `advisor-findings`, `retirement-exposure`, `policy-assignment-present` and `cost-ceiling`; evidence from uploaded Resource Graph exports and from Azure MCP 3.0.0 `advisor`, `pricing`, `policy`, `group`, `subscription`, `wellarchitectedframework` and `cloudarchitect` under OBO (dev: stdio); ADR drafting from Cloud Architect; retirement and contradiction review proposals; the MCP server surface of section 16 minus the Full-only tools; the trusted-caller session API; the report bundle with `NOT-AN-AUDIT.md`. Then the AddOn adopting 0.1.0 unchanged and the website's lab page for HCW-tenant users.
 
-**Out of scope for the MVP:** live collectors, persistent ledger, scheduled runs, Cost Management actuals, pipeline execution of aztfexport, conftest and azqr (their outputs are accepted as uploads), elicitation, multi-tenant OBO (spiked, not shipped), governance exports.
+**Out of scope for the first release:** live collectors, persistent ledger, scheduled runs, Cost Management actuals, pipeline execution of aztfexport, conftest and azqr (their outputs are accepted as uploads), elicitation, multi-tenant OBO (spiked, not shipped), governance exports.
 
 **Done when:** the five acceptance scenarios pass in both editions; the ten-step lab flow passes in Playwright for an HCW-tenant user; VALIDATION.md in both new repositories records what ran and what did not; the website's program page for the pair exists and the catalogue row is `available` by digest.
 

@@ -3,10 +3,11 @@
 !!! note "Moved from the AddOn repository"
     Until 2026-12-21 this page lived in the AddOn repository's `docs/operations/runbook.md`. On 2026-12-20 the owner
     decided that "/docs should not [be] documentation", and on 2026-12-21 approved moving the add-ons'
-    own documentation to this site, so this is now the only copy. The text below is unchanged apart from its
+    own documentation to this site, so this is now the only copy. The text below was moved unchanged apart from its
     links and one owner command, which named folders under the owner's Windows profile and now builds the same
     paths from `$HOME`; a path it names (such as `docs/api.md`) is where that file was when the text was written. See the
     [Cloud Crawler AddOn](index.md) overview for where each page went.
+    Its facts were checked against the code on 2026-12-21 and corrected where they had changed.
 
 This page holds the procedures this repository owns; the lab host that runs the container belongs to the website repository (see `infrastructure/README.md`), so there are three procedures so far: the base image
 (next), Dependabot's Python updates, and releasing a version (the last section).
@@ -84,7 +85,8 @@ gh workflow enable base-update.yml -R saulpatinojr/HCW-CloudCrawler_AddOn; gh wo
 
 **Proving it (run this once after the workflow first reaches `main`, and again after any change to `base-update.yml`).** It
 uses a throwaway branch, so `main` is never touched. The commands are PowerShell. The previous digest used below is the one
-this repository pinned before 2026-10-26 (`git log -p -- infrastructure/docker/versions.env`); it is still in the registry.
+this repository pinned until 2026-12-20 (`git log -p -- infrastructure/docker/versions.env`). If the registry no longer has it,
+the run in step 5 stops with `the registry did not show ...`; take an older digest of the same `BASE_IMAGE` from that log.
 
 **Read this before you start.** The workflow's pull request asks the repository owner for a review (`CODEOWNERS` names the
 owner for every path), so a proof pull request looks exactly like a real one and is easy to merge by mistake. It happened
@@ -135,7 +137,7 @@ step 3: `git -C $wt fetch origin; git -C $wt reset --hard origin/proof/base-upda
 3. Put the pin one release back, in `versions.env` and both `FROM` lines. Success: the second line shows 2 files changed.
 
    ```powershell
-   foreach ($p in "infrastructure\docker\versions.env", "infrastructure\docker\Dockerfile") { $f = (Resolve-Path -LiteralPath (Join-Path $wt $p)).Path; $t = [System.IO.File]::ReadAllText($f); [System.IO.File]::WriteAllText($f, $t.Replace("sha256:fbecd461fc72d21b2143c6eaba25143738079154a6d0ea3da3aec724f50eed4a", "sha256:a2b82f3c48559aa0a8446d9af49826b6e2b2016f4cd2afabfe6013ec53729170")) }; git -C $wt diff --stat
+   foreach ($p in "infrastructure\docker\versions.env", "infrastructure\docker\Dockerfile") { $f = (Resolve-Path -LiteralPath (Join-Path $wt $p)).Path; $t = [System.IO.File]::ReadAllText($f); [System.IO.File]::WriteAllText($f, $t.Replace("sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f", "sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d")) }; git -C $wt diff --stat
    ```
 
    If the first digest is no longer the pin in `main`'s `versions.env`, nothing changes and `git diff --stat` prints nothing: read
@@ -155,8 +157,8 @@ step 3: `git -C $wt fetch origin; git -C $wt reset --hard origin/proof/base-upda
 
    If it ends red, read the `::error::` line (table above) and stop; this is the proof failing, which is what it is for.
 
-6. Read what the plan decided. Success: the lines show `changed=true`, `old=python:` with `a2b82f3c48559aa0`, `new=python:`
-   with `fbecd461fc72d21b` (or the website's newer pin), and a list of platforms that includes `linux/386` and
+6. Read what the plan decided. Success: the lines show `changed=true`, `old=python:` with `b70a7fb3e60ceaf2`, `new=python:`
+   with `614f36057c9e5cc2` (or the website's newer pin), and a list of platforms that includes `linux/386` and
    `linux/s390x`. (These patterns match only what the run printed, not the script text, so they cannot match by accident.)
 
    ```powershell

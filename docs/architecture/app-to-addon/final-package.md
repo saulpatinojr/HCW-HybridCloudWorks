@@ -1,4 +1,15 @@
-# HCW App-to-AddOn Architecture — Final Architecture Package
+# HCW App-to-AddOn Architecture: Final Architecture Package
+
+> **A dated record of 2026-10-10, kept as written.** It describes the program
+> as it closed that day. Since then, read from the repositories on 2026-12-21:
+> a fourth pair, Cloud Crawler, joined on 2026-10-26; the interim engine copies
+> are gone, and every AddOn now installs its App's released engine (a wheel
+> for the three Python AddOns, release tarballs for MigrateOrchestrator); the
+> AzMigrate repositories are now `HCW-MigrateOrchestrator_App` and
+> `HCW-MigrateOrchestrator_AddOn`; the AddOns' long-form documentation and their
+> ADRs moved to this site in December 2026, so no App or AddOn keeps a `docs/`
+> folder of prose or a wiki (sections 8 and 15 describe the old layout). The
+> current state of each pair is on the [program page](README.md).
 
 Program: HCW App-to-AddOn Architecture and Refactoring Initiative. Date: 2026-10-10.
 Scope: three App/AddOn pairs (Azure Migrate Orchestrator, Cloud Assessor, NetworkEyes) and the HCW website.
@@ -80,11 +91,11 @@ client (clones App repo) ──► Azure Container Apps appliance (UAMI Reader o
 
 | Concern | App repository | AddOn repository | Website repository |
 |---|---|---|---|
-| Engine, rules, model | Owns (publishes) | Consumes at exact version (interim: seed/port) | — |
-| Appliance edition (Azure identity) | Owns | Never (boundary test) | — |
-| Lab edition (upload, pane) | — | Owns | — |
-| Pane page, catalogue, CSP, status proxy | — | Documents the contract | Owns |
-| Hosting of the AddOn container | — | Dockerfile, publish workflow | Ansible role, digest pin, Caddy route |
+| Engine, rules, model | Owns (publishes) | Consumes at exact version (interim: seed/port) | none |
+| Appliance edition (Azure identity) | Owns | Never (boundary test) | none |
+| Lab edition (upload, pane) | none | Owns | none |
+| Pane page, catalogue, CSP, status proxy | none | Documents the contract | Owns |
+| Hosting of the AddOn container | none | Dockerfile, publish workflow | Ansible role, digest pin, Caddy route |
 | Secrets | Key Vault / UAMI | None at rest; verification secret from the host vault | Host vault, Key Vault refs |
 | ADRs | Canonical log (shared numbering) | Copies relevant ADRs + AddOn-local ADRs | Site ADRs (0035) |
 | Changes during this program | `REFACTOR_APP.md` only | Full | One PR (Phase 6) |

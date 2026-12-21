@@ -6,8 +6,8 @@
 
 | Offer type | Fit | Notes |
 |---|---|---|
-| **Azure Application – Managed Application** | Best medium-term fit | Customer deploys into their tenant from a definition we publish (the `appliance-azure` Terraform would be ported to Bicep/ARM for the mainTemplate); we retain limited management via JIT access; the identity model (managed identity, Reader by default, per-engagement execution RBAC) maps directly. |
-| Azure Application – Solution Template | Acceptable | Same template, no publisher management; simpler, less operability. |
+| **Azure Application: Managed Application** | Best medium-term fit | Customer deploys into their tenant from a definition we publish (the `appliance-azure` Terraform would be ported to Bicep/ARM for the mainTemplate); we retain limited management via JIT access; the identity model (managed identity, Reader by default, per-engagement execution RBAC) maps directly. |
+| Azure Application: Solution Template | Acceptable | Same template, no publisher management; simpler, less operability. |
 | Azure Container Offer (AKS) | Poor | Appliance targets Container Apps, not AKS; would force a Helm chart. |
 | SaaS Offer | Not yet | Would mean we host multi-tenant; conflicts with "data stays in the customer's tenant" positioning. |
 

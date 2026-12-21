@@ -7,13 +7,13 @@
 # Build and deploy: .github/workflows/docs-pages.yml. `mkdocs build --strict`
 # turns every warning below — a broken link, a page missing from nav that is
 # not meant to be, an unknown anchor — into a failed check.
-site_name: HybridCloudWorks Engineering
+site_name: Hybrid Cloud Works documentation
 site_url: https://docs.hybridcloudworks.com/
-site_description: Architecture decisions, runbooks, standards and the engineering record for the HybridCloudWorks website.
+site_description: Documentation for Hybrid Cloud Works, in two parts. Hybrid Cloud Works covers the website, its lab add-ons and the engineering record (decisions, runbooks, standards). Apps covers the four full applications, Cloud Assessor, Cloud Crawler, MigrateOrchestrator and NetworkEyes.
 repo_url: https://github.com/saulpatinojr/HCW-HybridCloudWorks
 repo_name: saulpatinojr/HCW-HybridCloudWorks
 edit_uri: edit/main/docs/
-copyright: HybridCloudWorks
+copyright: Hybrid Cloud Works
 
 docs_dir: docs
 site_dir: site
@@ -29,6 +29,8 @@ theme:
   name: material
   language: en
   features:
+    # Two tabs, one per part of the site: Hybrid Cloud Works and Apps.
+    - navigation.tabs
     - navigation.instant
     - navigation.tracking
     - navigation.sections
@@ -64,7 +66,14 @@ markdown_extensions:
   - toc:
       permalink: true
   - pymdownx.details
-  - pymdownx.superfences
+  # The mermaid fence lets a page draw a diagram from a ```mermaid code block
+  # (Material for MkDocs, "Diagrams":
+  # https://squidfunk.github.io/mkdocs-material/reference/diagrams/).
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.inlinehilite
@@ -86,136 +95,229 @@ validation:
     unrecognized_links: warn
 
 nav:
-  - Home: index.md
-  - Decisions:
-      - decisions/index.md
-      - ADR template: decisions/template.md
-      - 0001 Single repository: decisions/0001-single-repository.md
-      - 0002 Cloudflare edge: decisions/0002-cloudflare-edge.md
-      - 0003 Cosmos serverless: decisions/0003-cosmos-serverless.md
-      - 0004 Functions boundaries: decisions/0004-functions-boundaries.md
-      - 0005 GitHub and Terraform delivery: decisions/0005-github-terraform-delivery.md
-      - 0006 Admin identity: decisions/0006-admin-identity.md
-      - 0007 Static-first frontend: decisions/0007-static-first-frontend.md
-      - 0008 Selective Private Link: decisions/0008-selective-private-link.md
-      - 0009 Production state: decisions/0009-production-state.md
-      - 0010 Observability: decisions/0010-observability.md
-      - 0011 Single-region recovery: decisions/0011-single-region-recovery.md
-      - 0012 Asynchronous workflows: decisions/0012-asynchronous-workflows.md
-      - 0013 AI provider strategy: decisions/0013-ai-provider-strategy.md
-      - 0014 Storage and media: decisions/0014-storage-and-media.md
-      - 0015 Cost governance: decisions/0015-cost-governance.md
-      - 0016 Reversible migration: decisions/0016-reversible-migration.md
-      - 0017 Repository history remediation: decisions/0017-repository-history-remediation.md
-      - 0018 As-built plan v0.2: decisions/0018-as-built-plan-v02.md
-      - 0019 Single Function App: decisions/0019-single-function-app.md
-      - 0020 Native Terraform root module: decisions/0020-native-terraform-root-module.md
-      - 0021 Key Vault purge protection, superseded: decisions/0021-key-vault-purge-protection.md
-      - 0021 (number reused) Container Apps CI runner, superseded: decisions/0021-container-apps-ci-runner.md
-      - 0022 Alerting fabric: decisions/0022-alerting-fabric.md
-      - 0023 Migration estate retirement: decisions/0023-migration-estate-retirement.md
-      - 0024 Edge availability probe: decisions/0024-edge-availability-probe.md
-      - 0025 Cosmos firewall datacenter sentinel: decisions/0025-cosmos-firewall-datacenter-sentinel.md
-      - 0026 Required-checks filter inside the job: decisions/0026-required-checks-filter-inside-the-job.md
-      - 0027 Documentation site: decisions/0027-documentation-site.md
-      - 0028 Cosmos out-of-account export: decisions/0028-cosmos-out-of-account-export.md
-      - 0029 Podcast hosting and audio surface: decisions/0029-podcast-hosting-and-audio-surface.md
-      - 0030 Newsletter provider: decisions/0030-newsletter-provider.md
-      - 0031 Security scanner owner decisions: decisions/0031-security-scanner-owner-decisions.md
-      - 0032 Learner labs platform: decisions/0032-learner-labs-platform.md
-      - 0033 ContentForge alignment: decisions/0033-contentforge-alignment.md
-      - 0034 AI model selection: decisions/0034-ai-model-selection.md
-      - 0035 AddOn pane model: decisions/0035-addon-pane-model.md
-      - 0036 Code Conductor brain (withdrawn): decisions/0036-code-conductor-brain.md
-      - 0037 Agent Content API (Koda): decisions/0037-agent-content-api.md
-      - 0038 Koda's admin access: decisions/0038-koda-admin-access.md
-      - 0039 The Cost page: decisions/0039-cost-page.md
-      - 0040 Interviews from the admin: decisions/0040-interviews-from-the-admin.md
-      - 0041 Native Terraform only: decisions/0041-native-terraform-only.md
-      - 0042 Developer API v1 (events and call for speakers): decisions/0042-developer-api.md
-      - 0043 Muse reads Azure: decisions/0043-muse-azure-reader.md
-      - 0044 Signed releases: decisions/0044-signed-releases.md
-      - 0045 Community Days events: decisions/0045-community-days-events.md
-      - 0046 Yearly content archive: decisions/0046-content-archive.md
-      - 0047 Cloudflare admin and Claude Network Guy: decisions/0047-cloudflare-admin-and-network-agent.md
-      - 0048 Terraform from GitHub, state in Azure Storage: decisions/0048-terraform-from-github.md
-  - Runbooks:
-      - Deployment: runbooks/deployment-runbook.md
-      - Admin sign-in rollback: runbooks/admin-signin-rollback.md
-      - Alerting and support: runbooks/alerting-and-support.md
-      - "Investigation: app-exceptions alert, Nov 21 to 24, 2026": runbooks/investigate-app-exceptions-2026-11-24.md
-      - Availability probe: runbooks/availability-probe.md
-      - Cosmos restore: runbooks/cosmos-restore.md
-      - Content archive (the yearly long-term copy): runbooks/content-archive.md
-      - Edge and DNS verification: runbooks/edge-dns-verification.md
-      - "Proxying the site's own names through Cloudflare": runbooks/proxy-site-hosts.md
-      - Docker Scout and the add-on images: runbooks/docker-scout.md
-      - Dependency review across the nine repositories: runbooks/dependency-review.md
-      - Add-on guide drift check: runbooks/addon-guide-drift.md
-      - "Landing Zone Builder: AWS and GCP module pins": runbooks/landing-zone-module-pins.md
-      - Add an interview: runbooks/add-an-interview.md
-      - Idea notes in Obsidian: runbooks/obsidian-idea-notes.md
-      - Private Second Brain: runbooks/second-brain.md
-      - Agent Content API (Koda): runbooks/agent-content-api.md
-      - Cloudflare admin and Claude Network Guy: runbooks/cloudflare-admin.md
-      - Developer API (organizer keys and calls for speakers): runbooks/developer-api.md
-      - Muse's read-only Azure access: runbooks/muse-azure-reader.md
-      - Labs host access and Arc onboarding: runbooks/labs-host.md
-      - Docker Hub publishing (OIDC connection): runbooks/docker-hub-publishing.md
-      - Copilot code review MCP servers: runbooks/copilot-code-review-mcp.md
-      - Publer REST proxy and MCP server: runbooks/publer.md
-      - MCP servers — OAuth Connect: runbooks/mcp-oauth-connect.md
-      - Credential compromise: runbooks/credential-compromise.md
-      - Lab host compromise: runbooks/host-compromise.md
-      - DNS token stolen: runbooks/dns-token-stolen.md
-      - Data-subject requests: runbooks/data-subject-requests.md
-      - Cold rebuild: runbooks/cold-rebuild.md
-      - Origin secret rotation: runbooks/origin-secret-rotation.md
-      - "Doc Vault: what goes here, what does not": runbooks/doc-vault.md
-      - Calendar Alerts: runbooks/calendar-alerts.md
-      - AI Engine models and costs: runbooks/ai-engine-model-review.md
-      - Cost page: runbooks/cost.md
-      - Search Insights page: runbooks/search-console.md
-      - Future Events (Community Days): runbooks/community-days-events.md
-      - "PyYAML wheel for the lab host (retired)": runbooks/pyyaml-wheel.md
-      - Required checks and the main ruleset: runbooks/required-checks.md
-      - "Terraform from GitHub: setup and cutover": runbooks/terraform-github-cutover.md
-  - Standards:
-      - IaC repository standard: standards/iac-repository-standard.md
-      - Naming convention: standards/naming-convention.md
-      - Variables and secrets: standards/variables-and-secrets.md
-      - Required inputs: standards/required-inputs.md
-      - AddOn integration standard: standards/addon-integration-standard.md
-      - HCW field application standard: standards/hcw-field-application-standard.md
-      - Open-source Docker app dossier: standards/oss-docker-app-dossier.md
-      - Admin design system: standards/admin-design-system.md
-      - Vault convention: standards/vault-convention.md
-  - Security:
-      - Scanner triage: security/scanner-triage.md
-      - Credential rotation schedule: security/credential-rotation-schedule.md
-      - AI provider data-processing notes: security/ai-data-processing-notes.md
-  - Architecture:
-      - How it is built: architecture/how-it-is-built.md
-      - Target architecture: architecture/architecture.md
-      - Review 2026-08: architecture/architecture-review-2026-08.md
-      - Well-Architected assessment: architecture/well-architected-assessment.md
-      - Cost analysis: architecture/cost-analysis.md
-      - Resource validation report: architecture/resource-validation-report.md
-      - Published pages audit 2026-09-06: architecture/published-pages-audit-2026-09-06.md
-      - Labs host: architecture/labs-host.md
-      - Interviews from the admin, the four slices: architecture/interviews-slices.md
-      - Azure Architecture MCP Appliance (proposal): architecture/azure-architecture-mcp-appliance.md
-      - App-to-AddOn program:
-          - architecture/app-to-addon/README.md
-          - Migration: architecture/app-to-addon/migration.md
-          - Network assessment: architecture/app-to-addon/network-assessment.md
-          - Cloud assessment: architecture/app-to-addon/cloud-assessment.md
-          - Cloud Crawler: architecture/app-to-addon/cloud-crawler.md
-          - Final architecture package: architecture/app-to-addon/final-package.md
-          - Validation report: architecture/app-to-addon/validation-report.md
+  - Hybrid Cloud Works:
+      - Home: index.md
+      - About Hybrid Cloud Works: about.md
+      - Add-ons:
+          - Cloud Assessor AddOn:
+              - addons/cloud-assessor/index.md
+              - User guide: addons/cloud-assessor/user-guide.md
+              - Output bundle: addons/cloud-assessor/output-bundle.md
+              - Criteria catalog: addons/cloud-assessor/criteria-catalog.md
+              - Threat model: addons/cloud-assessor/threat-model.md
+              - Website integration: addons/cloud-assessor/website-integration.md
+              - Lab-host deployment: addons/cloud-assessor/lab-host.md
+              - Operations runbook: addons/cloud-assessor/operations-runbook.md
+              - The Azure appliance: addons/cloud-assessor/appliance.md
+              - Decision log: addons/cloud-assessor/decision-log.md
+              - Decision records:
+                  - ADR template: addons/cloud-assessor/decisions/template.md
+                  - 0001 Upload-only lab, engine seeded here: addons/cloud-assessor/decisions/0001-lab-edition-upload-only-and-python-engine-seed.md
+                  - 0002 One shared AddOn skeleton: addons/cloud-assessor/decisions/0002-shared-addon-skeleton-no-kit-yet.md
+                  - 0003 Lab host and Container Apps: addons/cloud-assessor/decisions/0003-lab-edition-on-the-lab-host-appliance-on-container-apps.md
+          - Cloud Crawler AddOn:
+              - addons/cloud-crawler/index.md
+              - User guide: addons/cloud-crawler/user-guide.md
+              - Output bundle: addons/cloud-crawler/output-bundle.md
+              - HTTP API: addons/cloud-crawler/api.md
+              - Lab host deployment: addons/cloud-crawler/lab-host.md
+              - The Azure edition: addons/cloud-crawler/appliance.md
+              - Operations runbook: addons/cloud-crawler/runbook.md
+              - Website routes: addons/cloud-crawler/website-routes.md
+              - Threat model: addons/cloud-crawler/threat-model.md
+              - Decision log: addons/cloud-crawler/decision-log.md
+              - Decision records:
+                  - ADR template: addons/cloud-crawler/decisions/template.md
+                  - 0001 The lab edition never calls Azure: addons/cloud-crawler/decisions/0001-lab-edition-never-calls-azure.md
+                  - 0002 One skeleton with the Cloud Assessor AddOn: addons/cloud-crawler/decisions/0002-one-skeleton-shared-with-the-cloud-assessor-addon.md
+                  - 0003 Runs on the lab host: addons/cloud-crawler/decisions/0003-runs-on-the-lab-host.md
+                  - 0004 The upload route: addons/cloud-crawler/decisions/0004-the-upload-route.md
+          - MigrateOrchestrator AddOn:
+              - addons/migrate-orchestrator/index.md
+              - Site routes and names: addons/migrate-orchestrator/routes.md
+              - Lab host deployment: addons/migrate-orchestrator/lab-host.md
+              - Guided lab (Coder): addons/migrate-orchestrator/coder.md
+              - Operations runbook: addons/migrate-orchestrator/operations.md
+              - Threat model: addons/migrate-orchestrator/threat-model.md
+              - User guide: addons/migrate-orchestrator/user-guide.md
+              - Output bundle: addons/migrate-orchestrator/output-bundle.md
+              - Decision records: addons/migrate-orchestrator/decision-log.md
+          - NetworkEyes AddOn:
+              - addons/networkeyes/index.md
+              - User guide: addons/networkeyes/user-guide.md
+              - Output bundle: addons/networkeyes/output-bundle.md
+              - Rule catalog: addons/networkeyes/rule-catalog.md
+              - Website routes: addons/networkeyes/website-routes.md
+              - Lab host deployment: addons/networkeyes/lab-host-deployment.md
+              - Guided workspace: addons/networkeyes/guided-workspace.md
+              - Appliance: addons/networkeyes/appliance.md
+              - Runbook: addons/networkeyes/runbook.md
+              - Threat model: addons/networkeyes/threat-model.md
+              - Decision log: addons/networkeyes/decision-log.md
+              - Decision records:
+                  - 0001 Interim ported engine: addons/networkeyes/decisions/0001-interim-ported-engine.md
+                  - 0002 Shared AddOn skeleton: addons/networkeyes/decisions/0002-shared-addon-skeleton-no-kit-yet.md
+                  - 0003 Lab host and Container Apps: addons/networkeyes/decisions/0003-lab-edition-on-the-lab-host-appliance-on-container-apps.md
+                  - 0004 Upstream and downstream: addons/networkeyes/decisions/0004-upstream-downstream-for-this-addon.md
+                  - 0005 Always-on guided workspace: addons/networkeyes/decisions/0005-always-on-guided-workspace-handoff.md
+                  - 0006 The engine wheel is the only engine: addons/networkeyes/decisions/0006-the-engine-wheel-is-the-only-engine.md
+      - Decisions:
+          - decisions/index.md
+          - ADR template: decisions/template.md
+          - 0001 Single repository: decisions/0001-single-repository.md
+          - 0002 Cloudflare edge: decisions/0002-cloudflare-edge.md
+          - 0003 Cosmos serverless: decisions/0003-cosmos-serverless.md
+          - 0004 Functions boundaries: decisions/0004-functions-boundaries.md
+          - 0005 GitHub and Terraform delivery: decisions/0005-github-terraform-delivery.md
+          - 0006 Admin identity: decisions/0006-admin-identity.md
+          - 0007 Static-first frontend: decisions/0007-static-first-frontend.md
+          - 0008 Selective Private Link: decisions/0008-selective-private-link.md
+          - 0009 Production state: decisions/0009-production-state.md
+          - 0010 Observability: decisions/0010-observability.md
+          - 0011 Single-region recovery: decisions/0011-single-region-recovery.md
+          - 0012 Asynchronous workflows: decisions/0012-asynchronous-workflows.md
+          - 0013 AI provider strategy: decisions/0013-ai-provider-strategy.md
+          - 0014 Storage and media: decisions/0014-storage-and-media.md
+          - 0015 Cost governance: decisions/0015-cost-governance.md
+          - 0016 Reversible migration: decisions/0016-reversible-migration.md
+          - 0017 Repository history remediation: decisions/0017-repository-history-remediation.md
+          - 0018 As-built plan v0.2: decisions/0018-as-built-plan-v02.md
+          - 0019 Single Function App: decisions/0019-single-function-app.md
+          - 0020 Native Terraform root module: decisions/0020-native-terraform-root-module.md
+          - 0021 Key Vault purge protection, superseded: decisions/0021-key-vault-purge-protection.md
+          - 0021 (number reused) Container Apps CI runner, superseded: decisions/0021-container-apps-ci-runner.md
+          - 0022 Alerting fabric: decisions/0022-alerting-fabric.md
+          - 0023 Migration estate retirement: decisions/0023-migration-estate-retirement.md
+          - 0024 Edge availability probe: decisions/0024-edge-availability-probe.md
+          - 0025 Cosmos firewall datacenter sentinel: decisions/0025-cosmos-firewall-datacenter-sentinel.md
+          - 0026 Required-checks filter inside the job: decisions/0026-required-checks-filter-inside-the-job.md
+          - 0027 Documentation site: decisions/0027-documentation-site.md
+          - 0028 Cosmos out-of-account export: decisions/0028-cosmos-out-of-account-export.md
+          - 0029 Podcast hosting and audio surface: decisions/0029-podcast-hosting-and-audio-surface.md
+          - 0030 Newsletter provider: decisions/0030-newsletter-provider.md
+          - 0031 Security scanner owner decisions: decisions/0031-security-scanner-owner-decisions.md
+          - 0032 Learner labs platform: decisions/0032-learner-labs-platform.md
+          - 0033 ContentForge alignment: decisions/0033-contentforge-alignment.md
+          - 0034 AI model selection: decisions/0034-ai-model-selection.md
+          - 0035 AddOn pane model: decisions/0035-addon-pane-model.md
+          - 0036 Code Conductor brain (withdrawn): decisions/0036-code-conductor-brain.md
+          - 0037 Agent Content API (Koda): decisions/0037-agent-content-api.md
+          - 0038 Koda's admin access: decisions/0038-koda-admin-access.md
+          - 0039 The Cost page: decisions/0039-cost-page.md
+          - 0040 Interviews from the admin: decisions/0040-interviews-from-the-admin.md
+          - 0041 Native Terraform only: decisions/0041-native-terraform-only.md
+          - 0042 Developer API v1 (events and call for speakers): decisions/0042-developer-api.md
+          - 0043 Muse reads Azure: decisions/0043-muse-azure-reader.md
+          - 0044 Signed releases: decisions/0044-signed-releases.md
+          - 0045 Community Days events: decisions/0045-community-days-events.md
+          - 0046 Yearly content archive: decisions/0046-content-archive.md
+          - 0047 Cloudflare admin and Claude Network Guy: decisions/0047-cloudflare-admin-and-network-agent.md
+          - 0048 Terraform from GitHub, state in Azure Storage: decisions/0048-terraform-from-github.md
+          - 0049 Agent Content API over MCP: decisions/0049-agent-content-mcp-route.md
+          - 0050 Agent keys may schedule and publish: decisions/0050-agent-keys-schedule-and-publish.md
+          - 0051 Deep review and publish gate: decisions/0051-deep-review.md
+      - Runbooks:
+          - Deployment: runbooks/deployment-runbook.md
+          - Admin sign-in rollback: runbooks/admin-signin-rollback.md
+          - Alerting and support: runbooks/alerting-and-support.md
+          - "Investigation: app-exceptions alert, Nov 21 to 24, 2026": runbooks/investigate-app-exceptions-2026-11-24.md
+          - "Investigation: no full Cosmos export, 2026-11-15": runbooks/investigate-cosmos-export-2026-11-15.md
+          - "Investigation: lab backup missing, 2026-11-15": runbooks/investigate-lab-backup-missing-2026-11-15.md
+          - "Investigation: lab unit failed, 2026-11-15": runbooks/investigate-lab-unit-failed-2026-11-15.md
+          - "Investigation: timers overdue, 2026-11-15": runbooks/investigate-timer-overdue-2026-11-15.md
+          - Future Events manual entries: runbooks/future-events-manual-entries-2026-11-25.md
+          - Availability probe: runbooks/availability-probe.md
+          - Cosmos restore: runbooks/cosmos-restore.md
+          - Content archive (the yearly long-term copy): runbooks/content-archive.md
+          - Edge and DNS verification: runbooks/edge-dns-verification.md
+          - "Proxying the site's own names through Cloudflare": runbooks/proxy-site-hosts.md
+          - Docker Scout and the add-on images: runbooks/docker-scout.md
+          - Dependency review across the nine repositories: runbooks/dependency-review.md
+          - Add-on guide drift check: runbooks/addon-guide-drift.md
+          - "Landing Zone Builder: AWS and GCP module pins": runbooks/landing-zone-module-pins.md
+          - Add an interview: runbooks/add-an-interview.md
+          - Idea notes in Obsidian: runbooks/obsidian-idea-notes.md
+          - Private Second Brain: runbooks/second-brain.md
+          - Agent Content API (Koda): runbooks/agent-content-api.md
+          - Cloudflare admin and Claude Network Guy: runbooks/cloudflare-admin.md
+          - Developer API (organizer keys and calls for speakers): runbooks/developer-api.md
+          - Muse's read-only Azure access: runbooks/muse-azure-reader.md
+          - Labs host access and Arc onboarding: runbooks/labs-host.md
+          - Docker Hub publishing (OIDC connection): runbooks/docker-hub-publishing.md
+          - Copilot code review MCP servers: runbooks/copilot-code-review-mcp.md
+          - Publer REST proxy and MCP server: runbooks/publer.md
+          - MCP servers — OAuth Connect: runbooks/mcp-oauth-connect.md
+          - Credential compromise: runbooks/credential-compromise.md
+          - Lab host compromise: runbooks/host-compromise.md
+          - DNS token stolen: runbooks/dns-token-stolen.md
+          - Data-subject requests: runbooks/data-subject-requests.md
+          - Cold rebuild: runbooks/cold-rebuild.md
+          - Origin secret rotation: runbooks/origin-secret-rotation.md
+          - "Doc Vault: what goes here, what does not": runbooks/doc-vault.md
+          - Calendar Alerts: runbooks/calendar-alerts.md
+          - AI Engine models and costs: runbooks/ai-engine-model-review.md
+          - Cost page: runbooks/cost.md
+          - Search Insights page: runbooks/search-console.md
+          - Future Events (Community Days): runbooks/community-days-events.md
+          - "PyYAML wheel for the lab host (retired)": runbooks/pyyaml-wheel.md
+          - Required checks and the main ruleset: runbooks/required-checks.md
+          - "Terraform from GitHub: setup and cutover": runbooks/terraform-github-cutover.md
+      - Standards:
+          - IaC repository standard: standards/iac-repository-standard.md
+          - Naming convention: standards/naming-convention.md
+          - Variables and secrets: standards/variables-and-secrets.md
+          - Required inputs: standards/required-inputs.md
+          - AddOn integration standard: standards/addon-integration-standard.md
+          - HCW field application standard: standards/hcw-field-application-standard.md
+          - Open-source Docker app dossier: standards/oss-docker-app-dossier.md
+          - Admin design system: standards/admin-design-system.md
+          - Vault convention: standards/vault-convention.md
+      - Security:
+          - Scanner triage: security/scanner-triage.md
+          - Credential rotation schedule: security/credential-rotation-schedule.md
+          - AI provider data-processing notes: security/ai-data-processing-notes.md
+      - Architecture:
+          - How it is built: architecture/how-it-is-built.md
+          - Target architecture: architecture/architecture.md
+          - Review 2026-08: architecture/architecture-review-2026-08.md
+          - Well-Architected assessment: architecture/well-architected-assessment.md
+          - Cost analysis: architecture/cost-analysis.md
+          - Resource validation report: architecture/resource-validation-report.md
+          - Published pages audit 2026-09-06: architecture/published-pages-audit-2026-09-06.md
+          - Labs host: architecture/labs-host.md
+          - Interviews from the admin, the four slices: architecture/interviews-slices.md
+          - Azure Architecture MCP Appliance (proposal): architecture/azure-architecture-mcp-appliance.md
+          - Second Brain: architecture/second-brain.md
+          - Second Brain validation: architecture/second-brain-validation.md
+          - App-to-AddOn program:
+              - architecture/app-to-addon/README.md
+              - Migration: architecture/app-to-addon/migration.md
+              - Network assessment: architecture/app-to-addon/network-assessment.md
+              - Cloud assessment: architecture/app-to-addon/cloud-assessment.md
+              - Cloud Crawler: architecture/app-to-addon/cloud-crawler.md
+              - Final architecture package: architecture/app-to-addon/final-package.md
+              - Validation report: architecture/app-to-addon/validation-report.md
+      - Content:
+          - Blog machine: content/blog-machine.md
+          - Blog template: content/blog-template.md
+      - Repository:
+          - README: repo/readme.md
+          - CHANGELOG: repo/changelog.md
+          - TODO and accepted risks: repo/todo.md
+      - History:
+          - Architecture plan: history/architecture-plan.md
+          - Migration plan: history/migration-plan.md
+          - Implementation TODO: history/implementation-todo.md
+          - Migration inventory: history/migration-inventory.md
+          - Migration runbook: history/migration-runbook.md
+          - Cutover runbook: history/cutover-runbook.md
+          - Phase 4 data migration: history/phase-4-data-migration.md
+          - Smoke test: history/smoke-test.md
+          - Landing zone deployment assessment template: history/template-lzdeployment-assessment.md
   - Apps:
       - Cloud Assessor App:
           - apps/cloud-assessor/index.md
+          - Lab edition: apps/cloud-assessor/lab-edition.md
           - Assessment scope: apps/cloud-assessor/assessment-scope.md
           - Architecture overview: apps/cloud-assessor/architecture-overview.md
           - Azure access requirements: apps/cloud-assessor/azure-access-requirements.md
@@ -224,6 +326,7 @@ nav:
           - Decision log: apps/cloud-assessor/decision-log.md
       - Cloud Crawler App:
           - apps/cloud-crawler/index.md
+          - Lab edition: apps/cloud-crawler/lab-edition.md
           - Product overview: apps/cloud-crawler/product-overview.md
           - Architecture: apps/cloud-crawler/architecture.md
           - Security overview: apps/cloud-crawler/security.md
@@ -249,6 +352,7 @@ nav:
               - 0008 Hosted run on Container Apps: apps/cloud-crawler/decisions/0008-hosted-run-on-container-apps-with-azure-mcp-over-http.md
       - MigrateOrchestrator App:
           - apps/migrate-orchestrator/index.md
+          - Lab edition: apps/migrate-orchestrator/lab-edition.md
           - Architecture overview: apps/migrate-orchestrator/architecture-overview.md
           - Editions: apps/migrate-orchestrator/editions.md
           - Cross-tenant migration: apps/migrate-orchestrator/cross-tenant.md
@@ -303,83 +407,10 @@ nav:
               - Existing-files review: apps/migrate-orchestrator/history/existing-files-review.md
               - Review pack validation report: apps/migrate-orchestrator/history/review-pack-validation-report.md
               - Agent and skill pack authoring prompt: apps/migrate-orchestrator/history/agent-skill-pack-authoring-prompt.md
-  - Add-ons:
-      - Cloud Assessor AddOn:
-          - addons/cloud-assessor/index.md
-          - User guide: addons/cloud-assessor/user-guide.md
-          - Output bundle: addons/cloud-assessor/output-bundle.md
-          - Criteria catalog: addons/cloud-assessor/criteria-catalog.md
-          - Threat model: addons/cloud-assessor/threat-model.md
-          - Website integration: addons/cloud-assessor/website-integration.md
-          - Lab-host deployment: addons/cloud-assessor/lab-host.md
-          - Operations runbook: addons/cloud-assessor/operations-runbook.md
-          - The Azure appliance: addons/cloud-assessor/appliance.md
-          - Decision log: addons/cloud-assessor/decision-log.md
-          - Decision records:
-              - ADR template: addons/cloud-assessor/decisions/template.md
-              - 0001 Upload-only lab, engine seeded here: addons/cloud-assessor/decisions/0001-lab-edition-upload-only-and-python-engine-seed.md
-              - 0002 One shared AddOn skeleton: addons/cloud-assessor/decisions/0002-shared-addon-skeleton-no-kit-yet.md
-              - 0003 Lab host and Container Apps: addons/cloud-assessor/decisions/0003-lab-edition-on-the-lab-host-appliance-on-container-apps.md
-      - Cloud Crawler AddOn:
-          - addons/cloud-crawler/index.md
-          - User guide: addons/cloud-crawler/user-guide.md
-          - Output bundle: addons/cloud-crawler/output-bundle.md
-          - HTTP API: addons/cloud-crawler/api.md
-          - Lab host deployment: addons/cloud-crawler/lab-host.md
-          - The Azure edition: addons/cloud-crawler/appliance.md
-          - Operations runbook: addons/cloud-crawler/runbook.md
-          - Website routes: addons/cloud-crawler/website-routes.md
-          - Threat model: addons/cloud-crawler/threat-model.md
-          - Decision log: addons/cloud-crawler/decision-log.md
-          - Decision records:
-              - ADR template: addons/cloud-crawler/decisions/template.md
-              - 0001 The lab edition never calls Azure: addons/cloud-crawler/decisions/0001-lab-edition-never-calls-azure.md
-              - 0002 One skeleton with the Cloud Assessor AddOn: addons/cloud-crawler/decisions/0002-one-skeleton-shared-with-the-cloud-assessor-addon.md
-              - 0003 Runs on the lab host: addons/cloud-crawler/decisions/0003-runs-on-the-lab-host.md
-              - 0004 The upload route: addons/cloud-crawler/decisions/0004-the-upload-route.md
-      - MigrateOrchestrator AddOn:
-          - addons/migrate-orchestrator/index.md
-          - Site routes and names: addons/migrate-orchestrator/routes.md
-          - Lab host deployment: addons/migrate-orchestrator/lab-host.md
-          - Guided lab (Coder): addons/migrate-orchestrator/coder.md
-          - Operations runbook: addons/migrate-orchestrator/operations.md
-          - Threat model: addons/migrate-orchestrator/threat-model.md
-          - User guide: addons/migrate-orchestrator/user-guide.md
-          - Output bundle: addons/migrate-orchestrator/output-bundle.md
-          - Decision records: addons/migrate-orchestrator/decision-log.md
-      - NetworkEyes AddOn:
-          - addons/networkeyes/index.md
-          - User guide: addons/networkeyes/user-guide.md
-          - Output bundle: addons/networkeyes/output-bundle.md
-          - Rule catalog: addons/networkeyes/rule-catalog.md
-          - Website routes: addons/networkeyes/website-routes.md
-          - Lab host deployment: addons/networkeyes/lab-host-deployment.md
-          - Guided workspace: addons/networkeyes/guided-workspace.md
-          - Appliance: addons/networkeyes/appliance.md
-          - Runbook: addons/networkeyes/runbook.md
-          - Threat model: addons/networkeyes/threat-model.md
-          - Decision log: addons/networkeyes/decision-log.md
-          - Decision records:
-              - 0001 Interim ported engine: addons/networkeyes/decisions/0001-interim-ported-engine.md
-              - 0002 Shared AddOn skeleton: addons/networkeyes/decisions/0002-shared-addon-skeleton-no-kit-yet.md
-              - 0003 Lab host and Container Apps: addons/networkeyes/decisions/0003-lab-edition-on-the-lab-host-appliance-on-container-apps.md
-              - 0004 Upstream and downstream: addons/networkeyes/decisions/0004-upstream-downstream-for-this-addon.md
-              - 0005 Always-on guided workspace: addons/networkeyes/decisions/0005-always-on-guided-workspace-handoff.md
-              - 0006 The engine wheel is the only engine: addons/networkeyes/decisions/0006-the-engine-wheel-is-the-only-engine.md
-  - Content:
-      - Blog machine: content/blog-machine.md
-      - Blog template: content/blog-template.md
-  - Repository:
-      - README: repo/readme.md
-      - CHANGELOG: repo/changelog.md
-      - TODO and accepted risks: repo/todo.md
-  - History:
-      - Architecture plan: history/architecture-plan.md
-      - Migration plan: history/migration-plan.md
-      - Implementation TODO: history/implementation-todo.md
-      - Migration inventory: history/migration-inventory.md
-      - Migration runbook: history/migration-runbook.md
-      - Cutover runbook: history/cutover-runbook.md
-      - Phase 4 data migration: history/phase-4-data-migration.md
-      - Smoke test: history/smoke-test.md
-      - Landing zone deployment assessment template: history/template-lzdeployment-assessment.md
+      - NetworkEyes App:
+          - apps/networkeyes/index.md
+          - Lab edition: apps/networkeyes/lab-edition.md
+          - Architecture: apps/networkeyes/architecture.md
+          - Deploy and operate: apps/networkeyes/deploy-and-operate.md
+          - Security and data: apps/networkeyes/security-and-data.md
+          - Releases and images: apps/networkeyes/releases-and-images.md

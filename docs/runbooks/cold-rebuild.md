@@ -182,12 +182,12 @@ Set category `Terraform`:
 
 1. Trigger a plan in workspace `hcw-azure`.
 2. Inspect the plan output:
-   - Resource Groups: `rg-web-site-prod-cus`, `rg-data-site-prod-cus`, `rg-ai-site-prod-cus`, `rg-mgmt-plat-prod-cus`, `rg-lab-hybrid-prod-cus`.
+   - Resource Groups: `rg-web-site-prod-cus`, `rg-db-site-prod-cus`, `rg-stor-site-prod-cus`, `rg-sec-site-prod-cus`, `rg-conn-site-prod-cus`, `rg-ai-site-prod-cus` (the `app_resource_groups` list in `infra/main.tf`), `rg-mgmt-plat-prod-cus`, `rg-conn-hub-prod-cus` (`infra/hub.tf`), `rg-lab-hybrid-prod-cus`.
    - Key Vault: `kv-site-prod-cus-01` (purge protection enabled).
-   - Storage accounts: `stsiteprodcus01`, `stfnsprodcus01`.
+   - Storage accounts: `stsiteprodcus01` (content), `stsitefuncprodcus01` (the Functions host).
    - Cosmos DB: `cosmos-site-prod-cus` (Serverless, periodic backup, datacenter sentinel).
    - Function App: `func-site-prod-cus-01` with `@Microsoft.KeyVault(...)` app settings.
-   - Static Web App: `swa-site-prod-cus-01`.
+   - Static Web App: `stapp-site-prod-cus-01`.
    - Observability: `log-plat-prod-cus-01`, Application Insights `appi-site-prod-cus-01`, alerting fabric.
    - Cloudflare Ruleset: `cloudflare_ruleset.origin_secret` stamping `x-hcw-origin-secret`.
    - Cloudflare Web Analytics: `cloudflare_web_analytics_site.hcw[0]` **imported** (the site Cloudflare keeps for the zone) and updated in place (`enabled` and `lite` from null to true), only when `cloudflare_account_id` and `cloudflare_web_analytics_site_tag` are both set (#1302, [#1923](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1923)). A create of the site instead of an import means the tag is missing or wrong: stop and check it.
@@ -286,7 +286,7 @@ az keyvault secret set --vault-name "kv-site-prod-cus-01" --name "CODER-BROKER-T
 The Community Days key (`COMMUNITY-DAYS-API-KEY`) is not set from a command
 line. Paste it on
 [Integrations → Keys](https://hybridcloudworks.com/admin/integrations?tab=keys),
-in the row "Community Days — API key", once the site is running. That key can
+in the row "Community Days: API key", once the site is running. That key can
 change and delete things at Community Days, so it goes in that one field and
 nowhere else; the steps are in the
 [Community Days runbook](community-days-events.md).
@@ -297,7 +297,7 @@ nowhere else; the steps are in the
 
 1. **DNS Apex and WWW Bindings**:
    - In Cloudflare DNS, configure CNAME records pointing `hybridcloudworks.com` and `www` to the Static Web App default hostname (`*.azurestaticapps.net`).
-   - Validate custom domain binding in Azure Static Web App (`swa-site-prod-cus-01`).
+   - Validate custom domain binding in Azure Static Web App (`stapp-site-prod-cus-01`).
 2. **API Subdomain**:
    - Verify `api-azure.hybridcloudworks.com` CNAME points to `func-site-prod-cus-01.azurewebsites.net` (Proxied = `true`).
 3. **Turnstile Widgets**:

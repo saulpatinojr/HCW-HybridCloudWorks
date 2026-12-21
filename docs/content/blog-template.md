@@ -1,4 +1,4 @@
-# Blog template — two tracks, one voice
+# Blog template: two tracks, one voice
 
 Everything in the series follows this. It exists so the posts read as one
 publication, and so writing the next one is easier than the last.
@@ -12,7 +12,7 @@ questions for different readers.
 | **Build log** | *What actually happened when you did it?* | Someone in the middle of it, stuck | Narrative, past tense, first person |
 
 The how-to is the recipe. The build log is what the kitchen looked like
-afterwards. Publish the how-to first — it is the reference — and the build log
+afterwards. Publish the how-to first (it is the reference) and the build log
 as its companion.
 
 ---
@@ -50,7 +50,7 @@ The scheme below is used identically in every post. Readers learn it once.
 
 ---
 
-## Track 1 — How-to
+## Track 1: How-to
 
 ### Shape
 
@@ -59,7 +59,7 @@ The scheme below is used identically in every post. Readers learn it once.
 2. **What it costs.** A real number, or a ceiling. Cost is an architectural
    input, not a footnote.
 3. **Why these services.** The section that makes it worth reading rather than
-   skimming — see below.
+   skimming: see below.
 4. **Prerequisites.** Exactly what must exist first, and what must *not*.
 5. **The steps.** Numbered, each one runnable, each ending in something you can
    verify.
@@ -100,7 +100,7 @@ A step with nothing to verify is not a step, it is a sentence.
 
 ---
 
-## Track 2 — Build log
+## Track 2: Build log
 
 ### Shape
 
@@ -132,7 +132,7 @@ exists. An error that names its own cause is not worth writing about.
 - Admit the self-inflicted failures. They are the most useful and the most
   credible part of any build log.
 - Short paragraphs. Let a one-line paragraph carry a turn.
-- Explain the *shape* of a failure — "it failed in a way that looked like a
+- Explain the *shape* of a failure: "it failed in a way that looked like a
   permissions problem" is the transferable part.
 
 **Don't**
@@ -155,7 +155,7 @@ Every post should make all three tangible rather than name-checking them:
 | | Show this | Not this |
 | --- | --- | --- |
 | **Terraform** | Real plan output, resource counts, a guard that fired, what state knew that reality didn't | "We used infrastructure as code" |
-| **Azure** | The specific service and its specific limit — region availability, name scope, quota, which RBAC plane | "We deployed to Azure" |
+| **Azure** | The specific service and its specific limit: region availability, name scope, quota, which RBAC plane | "We deployed to Azure" |
 | **GitHub** | Actions, OIDC subject claims, workflow gates, what is *not* stored anywhere | "CI/CD pipeline" |
 
 ---
@@ -198,14 +198,14 @@ article text.
 Real output, trimmed but never invented. Inline `code` for identifiers,
 resource names, variables and error codes.
 
-Never paste a secret, subscription id, tenant id, or token — not even a
+Never paste a secret, subscription id, tenant id, or token, not even a
 redacted one. Use the placeholder scheme above.
 
 ### A pricing scenario in a post
 
 One fence language is not code. A block whose language is `pricing-scenario`
 and whose body is a scenario query string from `/tools/comparison` renders as
-that page's scenario card, read-only — the bars, the totals, the breakdown —
+that page's scenario card, read-only: the bars, the totals, the breakdown
 with an "Open in the comparison tool" link, priced from the same daily cache
 the tool reads:
 

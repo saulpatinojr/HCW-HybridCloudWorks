@@ -1,4 +1,4 @@
-# Published pages audit — 2026-09-06
+# Published pages audit: 2026-09-06
 
 The first run of `frontend/scripts/audit-published-pages.mjs` (issue #361) against production: every URL in the live sitemap, in headless Chromium, one verdict each. The crawl re-runs weekly from `.github/workflows/audit-published-pages.yml`; this page is the dated record of what it found the first time and where each finding went.
 
@@ -29,17 +29,17 @@ The live sitemap itself carried one URL three times (`/azure/blog/enable-ai-powe
 
 ## Child issues
 
-- #370 — pending Suspense boundary in every prerender + CSP blocks the completion scripts (site-wide, P1)
-- #371 — landing hero image sets missing for GCP, GitHub, Terraform, FinOps (P2)
-- #372 — podcast rows with dead PodBean media still served (P2)
-- #373 — seven section pages render empty and sit in the sitemap (frameworks for Azure, AWS, GCP, FinOps and VMware; Ansible code and coder-corner); one sitemap URL repeated (P3)
-- #374 — curated article bodies hotlink upstream images that no longer load (P3)
+- #370: pending Suspense boundary in every prerender + CSP blocks the completion scripts (site-wide, P1)
+- #371: landing hero image sets missing for GCP, GitHub, Terraform, FinOps (P2)
+- #372: podcast rows with dead PodBean media still served (P2)
+- #373: seven section pages render empty and sit in the sitemap (frameworks for Azure, AWS, GCP, FinOps and VMware; Ansible code and coder-corner); one sitemap URL repeated (P3)
+- #374: curated article bodies hotlink upstream images that no longer load (P3)
 
 ## Empty by configuration, not defects
 
-- `/tools/migration`, `/tools/comparison`, `/tools/resources`, `/tools/decisions` — "Coming Soon" by design.
-- `/aws/audio`, `/gcp/audio`, `/vmware/audio` — no podcast feed for those providers until #349.
-- `/about` — the two `/data/*.json` snapshots 404 by an accepted decision (#175); the page falls back to the API. Recorded as a note, not a finding.
+- `/tools/migration`, `/tools/comparison`, `/tools/resources`, `/tools/decisions`: "Coming Soon" by design.
+- `/aws/audio`, `/gcp/audio`, `/vmware/audio`: no podcast feed for those providers until #349.
+- `/about`: the two `/data/*.json` snapshots 404 by an accepted decision (#175); the page falls back to the API. Recorded as a note, not a finding.
 
 ## Re-run after the fixes, same day
 
@@ -58,7 +58,7 @@ hydration and CSP classes are gone. The *empty* count rose because the
 hydration class no longer masks it: roughly thirty section pages have no
 published content behind them (blog, coder-corner, frameworks and code for
 most providers), which #373 now records in full, and three landings were
-marked empty on a podcast widget's copy alone — a heuristic corrected in the
+marked empty on a podcast widget's copy alone: a heuristic corrected in the
 crawler after this run (empty-state copy makes a page *empty* only when its
 main region is under 800 characters; on a fuller page it is recorded as a
 note).
@@ -80,8 +80,8 @@ The sitemap itself went from 118 URLs to 113 with zero duplicates: the eight
 published items per section and the pre-render omits a section with none
 (#373), and the blog URL that appeared three times appears once (#386).
 
-The *empty* count fell by eight for the same reason — those pages are no
-longer advertised, so they are no longer crawled — and the pages that remain
+The *empty* count fell by eight for the same reason: those pages are no
+longer advertised, so they are no longer crawled, and the pages that remain
 empty now say so in the site's own words rather than inviting the reader to
 clear filters that were not the cause.
 
@@ -91,7 +91,7 @@ Three defects, none of them the two from the previous run:
 | --- | --- | --- |
 | `/` | `net::ERR_ABORTED` on `public/platform-health` | Not a defect. The route answered 200 with a valid body when asked directly a minute later; Chromium reports a request the browser cancelled the same way it reports one the network failed. The crawler now ignores that error text. |
 | `/azure/architecture-designs` | title and og:title lack the provider name | Fixed: the page now titles itself *Azure Architecture Designs*, matching the AWS page it was copied from. |
-| `/azure/blog/microsoft-foundry-end-to-end-observability-and-roi-for-production-ai-agents` | one broken image | Fixed in code, and it was not in the body. The broken `<img>` was the **hero**, resolved from `contentImageUrl`, which the curated feed had filled with `…/2026/06/RUBRIC-EVALUATOR.mp4` — a real 5.3 MB `video/mp4`. The body was never involved: the field that renders is the RSS stub in `Content`, which carries no images, and the `.mp4` appears in the unrendered `content` field only as a markdown *link*, which is fine. So re-hosting (#374) was never going to reach it. Cover resolution now rejects a URL whose media type is video (`isVideoUrl` in `frontend/src/lib/blogUtils.js`) and takes the next candidate instead, so the hero is omitted, `og:image` and `twitter:image` stop advertising a video to crawlers, and `twitter:card` falls back to `summary`. The check is on the extension or declared media type, not on that one URL, because the same feed will do this again. |
+| `/azure/blog/microsoft-foundry-end-to-end-observability-and-roi-for-production-ai-agents` | one broken image | Fixed in code, and it was not in the body. The broken `<img>` was the **hero**, resolved from `contentImageUrl`, which the curated feed had filled with `…/2026/06/RUBRIC-EVALUATOR.mp4`: a real 5.3 MB `video/mp4`. The body was never involved: the field that renders is the RSS stub in `Content`, which carries no images, and the `.mp4` appears in the unrendered `content` field only as a markdown *link*, which is fine. So re-hosting (#374) was never going to reach it. Cover resolution now rejects a URL whose media type is video (`isVideoUrl` in `frontend/src/lib/blogUtils.js`) and takes the next candidate instead, so the hero is omitted, `og:image` and `twitter:image` stop advertising a video to crawlers, and `twitter:card` falls back to `summary`. The check is on the extension or declared media type, not on that one URL, because the same feed will do this again. |
 
 The hero images this run confirms serving: `/gcp`, `/github`, `/terraform` and
 `/finops` all answer 200 for `1.png` (#371, #390).
@@ -106,8 +106,8 @@ that renders an honest empty state and is not crawled is not a defect.
 | --- | ---: | ---: |
 | Before any of this work | 118 (5 duplicated) | 11 |
 | After #386 and the first half of #373 | 113 | 48 |
-| After #404 — section counts move into the app | **80** | **7** |
-| After #417 — architecture counted, once deployed | **79** | **6** |
+| After #404: section counts move into the app | **80** | **7** |
+| After #417: architecture counted, once deployed | **79** | **6** |
 
 The last two rows are one route, `/vmware/architecture-designs`, and it took a
 separate change because the obvious one was wrong. #404 deferred it on the
@@ -126,7 +126,7 @@ first time someone added a blueprint, with nothing to say so.
 
 The control build is the evidence that the earlier caution was justified: with
 the same counts and the pre-#417 rule, `/aws`, `/finops` and `/gcp`
-architecture-designs leave the sitemap as well — 76 URLs instead of 79. Three
+architecture-designs leave the sitemap as well: 76 URLs instead of 79. Three
 working pages unadvertised to fix one empty one, measured rather than argued.
 
 **The six that remain are empty by configuration and stay.** Four `/tools/*`
@@ -136,7 +136,7 @@ form has little prose. Neither is a page that lost its content.
 
 Nothing above is live yet. Merging #417 changed no URL; the sitemap moves only
 after a Functions deploy carries the new counts, the manifest workflow
-republishes them, and a frontend deploy rebuilds — the same sequence #404
+republishes them, and a frontend deploy rebuilds: the same sequence #404
 needed. The live sitemap is 80 URLs until then.
 
 ## Matrix

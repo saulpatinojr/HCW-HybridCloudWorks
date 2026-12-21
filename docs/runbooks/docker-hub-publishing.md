@@ -1,4 +1,4 @@
-# Docker Hub publishing — the OIDC connection
+# Docker Hub publishing: the OIDC connection
 
 > **Status: live since 2026-09-29 (#779, closed); Docker Hub only since
 > 2026-10-08.** The owner created the OIDC connection and set both
@@ -42,7 +42,7 @@ the repository variable `DOCKERHUB_ENABLED` is `true`:
    does not.
 2. Builds both targets, smoke-tests each, and runs the sandbox check.
 3. Signs in to Docker Hub through the OIDC connection, with
-   `docker/login-action` v4.6.0, asking for a token that lasts 900 seconds.
+   `docker/login-action` v4.8.0, asking for a token that lasts 900 seconds.
 4. Pushes each image with `docker push`, tagged with the commit SHA and
    `latest`, and reads its digest back from Docker Hub.
 5. Attests each image's provenance under its Docker Hub name, and pushes the
@@ -65,7 +65,7 @@ templates that run `hcw-lab`.
 | A ruleset has a label, rules (subject claim strings), resources (Docker Hub repositories or Docker Build Cloud) and scopes ("such as read or write access"). There can be 1 to 5 rulesets, and when several match, their resources are merged. | VERIFIED: [Rulesets and subject claims](https://docs.docker.com/security/authentication/oidc-connections/rulesets-claims/) |
 | Rules match the `sub` claim. `*` is a wildcard. | VERIFIED: same page |
 | The exact on-screen labels for resources and scopes. | NOT VERIFIED: the form is behind sign-in, and Docker's pages describe the fields without naming the controls |
-| `docker/login-action` added Docker Hub OIDC in v4.5.0. This repository pins v4.6.0 (`dbcb8138…`). The workflow grants `id-token: write`, passes the organisation name as `username`, omits `password`, and sets `DOCKERHUB_OIDC_CONNECTIONID`. | VERIFIED: [v4.5.0 release notes](https://github.com/docker/login-action/releases/tag/v4.5.0); the [README at v4.6.0](https://github.com/docker/login-action/blob/v4.6.0/README.md#docker-hub) |
+| `docker/login-action` added Docker Hub OIDC in v4.5.0. This repository pins v4.8.0 (`8aa5831f…`, read 2026-12-21; the facts in this table were checked against v4.6.0 and not re-read at v4.8.0). The workflow grants `id-token: write`, passes the organisation name as `username`, omits `password`, and sets `DOCKERHUB_OIDC_CONNECTIONID`. | VERIFIED: [v4.5.0 release notes](https://github.com/docker/login-action/releases/tag/v4.5.0); the [README at v4.6.0](https://github.com/docker/login-action/blob/v4.6.0/README.md#docker-hub) |
 | The exchange: the action requests a GitHub ID token with the audience `https://identity.docker.com`, then posts it to `https://identity.docker.com/oauth/token` as an RFC 8693 token exchange (`grant_type=urn:ietf:params:oauth:grant-type:token-exchange`, `subject_token_type=urn:ietf:params:oauth:token-type:id_token`, plus `connection_id` and `expires_in`). It masks the returned access token and runs `docker login` with it. `expires_in` defaults to 300 seconds; the environment variable `DOCKERHUB_OIDC_EXPIREIN` accepts 300 to 3600. | VERIFIED: [`src/dockerhub.ts` at v4.6.0](https://github.com/docker/login-action/blob/v4.6.0/src/dockerhub.ts). `DOCKERHUB_OIDC_EXPIREIN` is in the source, not the README. The workflow sets it to 900 since 2026-10-08, when the login moved in front of full pushes |
 | This repository's OIDC subject uses GitHub's immutable-identifier form: `repo:saulpatinojr@34853639/HCW-HybridCloudWorks@1268997852:ref:refs/heads/main` on `main`. | VERIFIED: `GET /repos/saulpatinojr/HCW-HybridCloudWorks/actions/oidc/customization/sub` returned `use_immutable_subject: true` and that prefix on 2026-10-08, and the failing Azure logins after the transfer presented the same subject. Before 2026-10-07 the owner half was `HybridCloudWorks@312844660` (same call, 2026-09-28). Docker's rulesets page notes the immutable form |
 | Until 2026-10-08, when the copy step went: a single-image copy keeps its digest only with `--prefer-index=false`. | VERIFIED by measurement, 2026-09-28, buildx v0.37.1 (the runner's version): `ghcr.io/hybridcloudworks/hcw-lab-runner@sha256:c02d87ac…` copied to a local registry kept `sha256:c02d87ac…`. Without the flag, buildx wraps the image in a new manifest list with a new digest. [imagetools create reference](https://docs.docker.com/reference/cli/docker/buildx/imagetools/create/) |

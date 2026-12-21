@@ -1,4 +1,4 @@
-# Deployment Runbook — Azure platform (infra/)
+# Deployment Runbook: Azure platform (infra/)
 
 **Scope:** provisioning and operating the Azure platform from `infra/` in the
 main repository. Migration and DNS cutover are covered by the
@@ -16,16 +16,16 @@ roles table.
 | Concern | Where |
 | --- | --- |
 | Terraform source | `infra/` on `main` in HCW-HybridCloudWorks |
-| State and variables | HCP Terraform Cloud — org `hcw`, project `Site`, workspace `hcw-azure` |
-| Required inputs (names, formats, consumers — never values) | [Required inputs](../standards/required-inputs.md) on this site (it was `REVIEW.md` Part 4 at the repository root until 2026-08-29, and that file no longer exists) |
-| Terraform's own identity | `id-plat-terraform-prod-cus-01`, federated to `app.terraform.io` — created once by `scripts/bootstrap-terraform-oidc.ps1`, outside Terraform state (section 0) |
-| Deployment identity | User-assigned managed identity + GitHub OIDC federated credentials (`infra/oidc.tf`) — no static credentials exist |
+| State and variables | HCP Terraform Cloud: org `hcw`, project `Site`, workspace `hcw-azure` |
+| Required inputs (names, formats, consumers: never values) | [Required inputs](../standards/required-inputs.md) on this site (it was `REVIEW.md` Part 4 at the repository root until 2026-08-29, and that file no longer exists) |
+| Terraform's own identity | `id-plat-terraform-prod-cus-01`, federated to `app.terraform.io`: created once by `scripts/bootstrap-terraform-oidc.ps1`, outside Terraform state (section 0) |
+| Deployment identity | User-assigned managed identity + GitHub OIDC federated credentials (`infra/oidc.tf`): no static credentials exist |
 | Working rules for the directory | `infra/README.md` |
 
 ## Which directory holds the estate
 
-The four subscriptions — `sub-app-site-prod-cus`, `sub-plat-mgmt-prod-cus`,
-`sub-plat-conn-prod-cus`, `sub-plat-ident-prod-cus` — live in the Entra tenant
+The four subscriptions: `sub-app-site-prod-cus`, `sub-plat-mgmt-prod-cus`,
+`sub-plat-conn-prod-cus`, `sub-plat-ident-prod-cus`: live in the Entra tenant
 named **Default Directory**, primary domain
 `saulpatinojrhotmail.onmicrosoft.com`. That is the tenant Azure created
 alongside the first subscription. It is **not** the `hybridcloudworks.com`
@@ -57,7 +57,7 @@ az account set --subscription sub-app-site-prod-cus
 The tenant is named here by its domain rather than its GUID because the docs
 redaction gate (`scripts/docs/check_redaction.py`) keeps real GUIDs out of
 published pages, per [Variables and secrets](../standards/variables-and-secrets.md).
-When a GUID is needed — `ARM_TENANT_ID` below, or a GitHub variable — read it
+When a GUID is needed (`ARM_TENANT_ID` below, or a GitHub variable) read it
 back from the signed-in session rather than from a screenshot:
 
 ```powershell
@@ -69,7 +69,7 @@ run `az login --tenant` themselves after matching the tenant from
 `sub-plat-mgmt-*`. This section is for a hand-run `az` command, which is where
 the wrong directory bites.
 
-## 0. Bootstrap — once per subscription, before anything else
+## 0. Bootstrap: once per subscription, before anything else
 
 Everything below this section assumes HCP Terraform can already authenticate
 to Azure. On a subscription that has never been applied to, it cannot, and no
@@ -99,7 +99,7 @@ before the first apply.
 
 Same reason as `infra/oidc.tf`, which documents it at length: app registrations
 need Application Administrator in Entra, and Azure **Owner does not grant
-that** — Entra and Azure RBAC are separate permission planes. A user-assigned
+that**: Entra and Azure RBAC are separate permission planes. A user-assigned
 managed identity is an ordinary Azure resource, and Entra supports federating
 one to an arbitrary external issuer, so an Azure Owner can create the whole
 chain with no directory role at all.
@@ -125,13 +125,13 @@ something else: they land in shell history, one transposed character reads as
 a permissions problem, and the operator has to know which of four similar
 subscription IDs belongs in which slot from a terminal that cannot show them
 the list. So the scripts *discover* what Azure already knows, offer a numbered
-list where there is a real choice — with the subscription matching the naming
-convention preselected — and prompt only for what cannot be found. Everything
+list where there is a real choice, with the subscription matching the naming
+convention preselected, and prompt only for what cannot be found. Everything
 resolved is printed for one confirmation before anything is written.
 
 Here that means the tenant comes from your `az` sign-in, the identity's home
 is matched from `sub-plat-mgmt-*`, and the deployment targets default to the
-three subscriptions the configuration actually targets (app, mgmt, conn —
+three subscriptions the configuration actually targets (app, mgmt, conn:
 Identity is deliberately excluded, since that landing zone holds nothing).
 
 Parameters still exist for every value, so CI can supply them; they are simply
@@ -143,8 +143,8 @@ anything: CLI present, signed in, correct tenant, subscription visible,
 role-assignment rights held, `Microsoft.ManagedIdentity` registered.
 
 **Sign-in is handled for you.** If you are not signed in, or your session is
-in a different directory — the normal state for anyone who works across
-tenants — the script runs `az login --tenant` itself and re-reads the account
+in a different directory: the normal state for anyone who works across
+tenants: the script runs `az login --tenant` itself and re-reads the account
 afterwards, because switching directories also changes which subscriptions are
 visible. Signing in happens even under `-WhatIf`: it reads your directory
 rather than changing it, and nothing can be inspected without a session.
@@ -154,7 +154,7 @@ container, Cloud Shell, a locked-down VM), or when the browser that opens
 keeps silently reusing the wrong account. You get a short code and a URL to
 complete in any browser, on any machine. The script also falls back to it
 automatically if the interactive sign-in fails, since that failure is usually
-environmental — no display, no loopback — rather than a credential problem.
+environmental (no display, no loopback) rather than a credential problem.
 
 **If the preflight says you hold no roles on the subscription:** that is
 expected on a tenant you created yourself. Global Administrator is an Entra
@@ -217,7 +217,7 @@ means nothing would be removed; it names what to fix.
 
 Then for real, answering `Y` at each confirmation. Success is three
 `[write]  ... — Contributor at subscription scope removed` lines, each
-followed by an `[ok]  ... — no Contributor at subscription scope (read
+followed by an `[ok]  ...: no Contributor at subscription scope (read
 back)`.
 
 ```powershell
@@ -280,7 +280,7 @@ which the owner deletes by hand before the next plan.
 into the token subject, and Entra matches subjects as exact case-sensitive
 strings with no wildcards, so `run_phase:plan` and `run_phase:apply` are two
 different subjects. With only the plan credential every run plans cleanly and
-every apply fails at authentication — which reads like a permissions problem
+every apply fails at authentication, which reads like a permissions problem
 and is not one.
 
 ### Then set the workspace variables
@@ -300,13 +300,13 @@ These four names come from HashiCorp and Microsoft and are exempt from the
 names. Terraform *variables* for the same workspace are listed in
 Required-Inputs §4.1.
 
-Both seeding halves are scripted — prefer the scripts over the UI forms, and
+Both seeding halves are scripted: prefer the scripts over the UI forms, and
 both take no arguments for the reasons given in section 0:
 
 - `scripts/set-tfc-variables.ps1` writes all twelve HCP Terraform workspace
   values (the four environment variables above plus the eight Terraform
   variables) in one idempotent run, and reads back the workspace's real
-  project name — the value the federated-credential subject must contain.
+  project name: the value the federated-credential subject must contain.
   It finds the Terraform identity's client id by reading the identity the
   bootstrap created, so that value is never copied by hand out of a
   scrolled-away console; the subscriptions come from `az`; the Cloudflare zone
@@ -314,15 +314,15 @@ both take no arguments for the reasons given in section 0:
   token itself. Only the app-registration audience and the Cloudflare token
   are typed, and only when they cannot be discovered.
 - `scripts/set-github-variables.ps1` seeds the GitHub repository variables
-  and secrets. Run it once **before** the first apply — that seeds only
+  and secrets. Run it once **before** the first apply, that seeds only
   `TENANT_ID` and `SUBSCRIPTION_ID`, the two values that are inputs *to*
-  Terraform rather than products of it — and once **after**, when it reads
+  Terraform rather than products of it, and once **after**, when it reads
   the seven client ids (`CLIENT_ID`, `FRONTEND_DEPLOY_CLIENT_ID` and the
   five below), `APP_HOSTNAME`, `FUNCTIONS_URL`, `RESOURCE_GROUP`,
   `FUNCTIONS_STORAGE_ACCOUNT` and the `COSMOS_ENDPOINT` secret straight from
   the workspace's state outputs over the HCP Terraform API. Outputs rather
   than hardcoded copies on purpose: a copy drifts silently when the code
-  changes, an applied output cannot. The corollary is directional — **re-run
+  changes, an applied output cannot. The corollary is directional: **re-run
   the script after any apply that changes an output** (a renamed group, a
   new hostname), or the GitHub-side copies go stale. The first post-apply
   run is also what arms the self-skipping workflows that sign in with
@@ -342,7 +342,7 @@ both take no arguments for the reasons given in section 0:
 cd infra && terraform login && terraform plan
 ```
 
-A plan that authenticates and shows resources to create is success — you are
+A plan that authenticates and shows resources to create is success: you are
 not applying yet. `AADSTS70021` ("No matching federated identity record
 found") means the subject did not match: re-run the script passing
 `-TfcProject` and `-TfcWorkspace` copied exactly off the workspace Settings
@@ -407,7 +407,7 @@ already carries it alone.
 ### Why they cannot overlap
 
 Both writers rewrite the Function App's **entire** app-settings map, because
-ARM's `appsettings` PUT replaces rather than merges — the same property the
+ARM's `appsettings` PUT replaces rather than merges: the same property the
 T-511 strip depends on. Two writers that read-modify-write that map within a
 few minutes therefore discard each other's changes, and neither one errors.
 
@@ -419,7 +419,7 @@ at 04:39:50 replayed the map it had read three minutes earlier:
 | --- | --- | --- |
 | 04:37:56 | deploy | reads and writes the map as it stands |
 | 04:39:14 | Terraform | writes six new settings |
-| 04:39:50 | deploy | writes the 04:37 map back — the six are gone |
+| 04:39:50 | deploy | writes the 04:37 map back, the six are gone |
 
 The Cosmos and blob containers from that same apply survived, so the apply
 itself was fine. Only the map lost, and the loss surfaced days later as
@@ -438,7 +438,7 @@ integrations that read nothing.
   settings against every Key Vault reference Terraform declares and fails the
   job naming what is absent. This is the half that catches a run which
   *started* after the deploy read the map, which the pre-flight guard cannot.
-  Plain settings such as `PUBLIC_API_ORIGIN` are not covered — `app_settings`
+  Plain settings such as `PUBLIC_API_ORIGIN` are not covered: `app_settings`
   is a `merge()` with computed maps, and a parse confident enough to gate a
   release on cannot be written against it.
 
@@ -449,13 +449,13 @@ the next deploy loses them again.
 ## 2. Plan
 
 Plans run in HCP Terraform Cloud, where the state and the workspace variables
-live — not on laptops, not on GitHub-hosted runners holding tokens.
+live, not on laptops, not on GitHub-hosted runners holding tokens.
 
 1. Open a run in the `hcw-azure` workspace (VCS-triggered or
    CLI-triggered from the merged commit).
 2. The infrastructure operator reviews the plan **in TFC**, checking:
    - zero destroy/create pairs on stateful resources (Cosmos, storage
-     accounts, Key Vault carry `prevent_destroy` — a plan that wants to
+     accounts, Key Vault carry `prevent_destroy`: a plan that wants to
      replace them fails; treat any attempt as a defect, not an obstacle).
      They were lifted exactly once, for the centralus rebuild on 2026-08-19,
      and restored the same day. If a plan proposes replacing a stateful
@@ -478,9 +478,13 @@ it once that month has passed.
 
 1. Apply is confirmed in HCP Terraform by a human who is **not** the change
    author where role separation permits.
-2. There is no GitHub apply workflow. `deploy-infra.yml`, which this step
-   used to say stayed hard-disabled, was deleted with the migration surface
-   (`59e471b`). Applies happen only in HCP Terraform, confirmed in its UI.
+2. Applies happen only in HCP Terraform, confirmed in its UI. `deploy-infra.yml`,
+   which this step used to say stayed hard-disabled, was deleted with the
+   migration surface (`59e471b`). Its replacement, `terraform-github.yml`
+   (plan and apply from GitHub with the state in Azure Storage, ADR 0048), is
+   in the repository but switched off: every job is skipped until the
+   repository variable `TF_GITHUB_ENABLED` is `true`, which the owner sets only
+   at the cutover ([Terraform from GitHub cutover](terraform-github-cutover.md)).
    What GitHub adds is a verdict: `tfc-plan-check.yml` reads the run's plan
    and holds it to the permanent diff (`scripts/assert-expected-plan.mjs`),
    so whoever confirms has a machine answer to "is this only the known
@@ -494,8 +498,8 @@ Do these **in order**. Step 1 is first because it is the only one where a
 problem means production is already degraded rather than merely unchanged.
 
 1. **Assert the Function App is not degraded.** Any apply that writes to
-   `azurerm_function_app_flex_consumption.hcw` — including one that only
-   changes a site setting — has `azurerm` re-inject a keyless
+   `azurerm_function_app_flex_consumption.hcw`, including one that only
+   changes a site setting: has `azurerm` re-inject a keyless
    `AzureWebJobsStorage`, which the azapi pair strips two graph hops later.
 
    **What Terraform guarantees, and what it cannot** (PLAT-2, #962). A
@@ -545,7 +549,7 @@ problem means production is already degraded rather than merely unchanged.
    run ([Alerting and support](../runbooks/alerting-and-support.md)).
 2. `terraform plan` again → **empty plan** (no immediate drift). Expect the
    permanent 3-add / 1-change / 3-destroy signature from the three azapi
-   resources — the app-settings pair and the FTP policy — which
+   resources (the app-settings pair and the FTP policy) which
    `infra/functionapp.tf` documents beside them.
 3. **Check the alert fabric, if the run created or changed an alert rule or the
    action group.** Delivery itself is proven: both receivers delivered a CLI
@@ -565,13 +569,13 @@ problem means production is already degraded rather than merely unchanged.
    A rule that exists and pages nobody is worse than a visibly empty alert
    inventory, because it looks fixed.
 4. Smoke: from the repository root, `node scripts/smoke-deployed.mjs`
-   (see script header for flags) — anonymous surface filtered, admin guards
-   refusing, health endpoint answering. **Run it from an operator machine, not
+   (see script header for flags) checks that the anonymous surface is filtered,
+   admin guards refuse and the health endpoint answers. **Run it from an operator machine, not
    from Actions.** A **Validate Deployed Surface** workflow once did this and
    was **retired on 2026-09-08**: neither of its jobs could pass. Both ran on a
    GitHub-hosted runner whoever dispatched them, and through Cloudflare that
    runner is answered by Bot Fight Mode with a 403, while direct to the origin
-   it is answered by the origin lock with a 403 — the surface job asserted a
+   it is answered by the origin lock with a 403: the surface job asserted a
    200 from the apex and got that 403 too. This runbook previously said the
    surface half "still runs usefully", which the job history disproves.
    `deploy-functions.yml` used to rely on Cloudflare's 403 to prove the origin
@@ -1222,7 +1226,7 @@ destroy that has already run is gone. (This paragraph said Terraform "stops
 scheduling new nodes" on an error until 2026-10-09. It does not: its graph
 walker skips only the failed resource's dependents, which is why an error in
 an unrelated resource cannot stop the azapi strip in §4 step 1.) So the response to a red apply is §4 step 1 followed by re-running to
-convergence — investigate from a known state, not from a half-applied one. Most
+convergence: investigate from a known state, not from a half-applied one. Most
 partial applies are harmless and self-heal on the next run; the one that does
 not announce itself is the Function App case in §4 step 1.
 
@@ -1233,7 +1237,7 @@ Deliberate rollback is **roll-forward to the previous definition**:
 3. `prevent_destroy` resources cannot be rolled back by replacement. If a
    bad change landed *inside* one (e.g. an indexing policy), the revert
    updates it in place. If the resource itself must go, that is a human
-   decision recorded on a GitHub issue — remove the guard in a dedicated PR that
+   decision recorded on a GitHub issue: remove the guard in a dedicated PR that
    says so in its title.
 4. State surgery (`terraform state mv/rm`, imports) is a last resort:
    snapshot the state first (TFC keeps versions), record the commands run
@@ -1318,11 +1322,11 @@ The rollback recovery objective is **RTO under 15 minutes** (PLAT-5, #965). Roll
 
 | Concern | Mechanism | Where |
 | --- | --- | --- |
-| Cost | Two **subscription**-scoped budgets — USD 150 on the application subscription, USD 35 on Platform Management for Log Analytics — each at 50/75/90/100% actual plus a forecast alert | `azurerm_consumption_budget_subscription` (two) in `infra/budget.tf`, [Cost analysis](../architecture/cost-analysis.md) |
-| Alerting | Metric and log rules routed through `ag-plat-prod-cus-01`. This row read "**declared, not yet applied**; the live estate has none" until 2026-09-07; that is **no longer true** — `alert-api-reachability-prod-cus` has been armed since 2026-09-01 (T-519), and the rules are on `main`, not on a branch. Which rules the last apply carried is a live-tenant question: `az monitor scheduled-query list -g rg-web-site-prod-cus` answers it. What each one means, what to check first, and what nothing watches | [Alerting and support](../runbooks/alerting-and-support.md), `infra/observability.tf` |
-| Drift | Periodic TFC plan (enable a scheduled speculative plan); investigate non-empty plans — portal edits are defects | TFC workspace settings |
+| Cost | Two **subscription**-scoped budgets (USD 150 on the application subscription, USD 35 on Platform Management for Log Analytics) each at 50/75/90/100% actual plus a forecast alert | `azurerm_consumption_budget_subscription` (two) in `infra/budget.tf`, [Cost analysis](../architecture/cost-analysis.md) |
+| Alerting | Metric and log rules routed through `ag-plat-prod-cus-01`. This row read "**declared, not yet applied**; the live estate has none" until 2026-09-07; that is **no longer true**: `alert-api-reachability-prod-cus` has been armed since 2026-09-01 (T-519), and the rules are on `main`, not on a branch. Which rules the last apply carried is a live-tenant question: `az monitor scheduled-query list -g rg-web-site-prod-cus` answers it. What each one means, what to check first, and what nothing watches | [Alerting and support](../runbooks/alerting-and-support.md), `infra/observability.tf` |
+| Drift | Periodic TFC plan (enable a scheduled speculative plan); investigate non-empty plans: portal edits are defects | TFC workspace settings |
 | Computed properties | The apply writes `cp_sortDate` onto `content` and `blogs` whenever it updates either container, and fails if the container lacks it afterwards (`azapi_update_resource.cosmos_computed_properties`, #816). Nothing repairs it on a timer: the six-hourly `heal-computed-properties.yml`, its custom role and the script's `--apply` path were deleted once the apply had held (#816). `node scripts/apply-computed-sortdate.mjs --inspect` remains, run locally, to check that every date alias is ISO-sortable | `infra/cosmos.tf`, `scripts/lib/cosmos-sort-date.mjs` |
-| Secrets | Values live only in Key Vault. Seeded from **Admin → Platform → API Keys**, which writes from inside the integration subnet through a set-only role — no firewall window. `scripts/cutover/06-seed-secret.ps1` remains the break-glass path for when the app itself is down: it opens a firewall rule for the caller's address directly, not through `admin_ip_rules`, and removes it in a `finally`. References in Required-Inputs §4.6 | `scripts/cutover/06-seed-secret.ps1`, Key Vault |
+| Secrets | Values live only in Key Vault. Seeded from **Admin → Platform → API Keys**, which writes from inside the integration subnet through a set-only role: no firewall window. `scripts/cutover/06-seed-secret.ps1` remains the break-glass path for when the app itself is down: it opens a firewall rule for the caller's address directly, not through `admin_ip_rules`, and removes it in a `finally`. References in Required-Inputs §4.6 | `scripts/cutover/06-seed-secret.ps1`, Key Vault |
 | Storage access | Account keys are disabled on both production accounts by `storage_shared_access_key_enabled`, which **defaults to `false` on `main`** (`infra/variables.tf`, `infra/storage.tf`); this row named the retired `fix/go-live-remediation` branch until 2026-09-07. Rollback is one edit to `true` and an apply. From that apply on, `az storage` data-plane commands and the portal Storage Browser default to key auth and answer 403: use `--auth-mode login` plus a data-plane role, and note the content account has no operator network path at all | [Alerting and support](../runbooks/alerting-and-support.md#break-glass-storage-after-shared-key-authentication-is-disabled) |
 | Purge protection | `purge_protection_enabled` is **`true`** by an owner decision of 2026-09-14. It is one-way: once applied, Azure refuses to turn it off, and a deleted vault stays soft-deleted and unpurgeable, with its name reserved, for 90 days | [ADR 0031](../decisions/0031-security-scanner-owner-decisions.md), superseding [ADR 0021](../decisions/0021-key-vault-purge-protection.md) |
 | Dependency and action updates | Dependabot (npm + github-actions) with CI as the gate | `.github/dependabot.yml` |
@@ -1332,7 +1336,7 @@ The rollback recovery objective is **RTO under 15 minutes** (PLAT-5, #965). Roll
 
 The subscription is a standalone platform subscription today and is expected
 to move under an Azure Landing Zone management-group hierarchy. Nothing in
-`infra/` assumes tenant-root placement, so the move is administrative — but
+`infra/` assumes tenant-root placement, so the move is administrative, but
 policy inheritance is not, and it is where the friction will be.
 
 Sequence, when the ALZ exists:
@@ -1350,7 +1354,7 @@ Sequence, when the ALZ exists:
    deployment identities are subscription-scoped and should survive; run
    §4 verification plus a full plan to confirm zero drift.
 5. **Re-point diagnostics** to the central Log Analytics workspace if the
-   ALZ mandates one — additive diagnostic settings, not replacement of the
+   ALZ mandates one: additive diagnostic settings, not replacement of the
    local workspace.
 
 Tags are already the ALZ contract (`workload`, `environment`, `owner`,

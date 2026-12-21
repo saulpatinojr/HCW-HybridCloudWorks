@@ -3,11 +3,12 @@
 !!! note "Moved from the AddOn repository"
     Until 2026-12-21 this page was `docs/operations/runbook.md` in the AddOn repository
     [HCW-CloudAssessor_AddOn](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn). That day the owner moved the AddOn's
-    long-form documentation to this site, so there is one place to read it. The content is the
+    long-form documentation to this site, so there is one place to read it. The content was the
     same apart from three things: its links point where each file is now, the proof command builds its
     file path with `Join-Path $HOME` instead of naming one computer's folder, and two sentences say that
     a release now also updates the health examples on this page. A path such as
     `src/...` or `.github/workflows/...` is a path in the AddOn repository unless the page says otherwise.
+    Its facts were checked against the code on 2026-12-21 and corrected where they had changed.
 
 The container is run by the website repository's `addons` role on the lab host ([Lab-host deployment](lab-host.md)). The
 commands below are bash on the host unless stated. Nothing here touches a cloud.
@@ -22,7 +23,7 @@ commands below are bash on the host unless stated. Nothing here touches a cloud.
 | Stop serving (kill switch) | Website: unset `ADDON_CLOUD_ASSESSMENT_URL` (the proxy answers `configured:false`, the page shows the one sentence). Host: `enabled: false` on the row and run `bootstrap.sh` (the container is removed; Caddy answers 503 with the same sentence). | Visitors see `This tool isn't available right now.` and nothing else |
 | Abuse | Per client address: `CA_RATE_LIMIT_POSTS` per `CA_RATE_LIMIT_WINDOW_MINUTES` (defaults 10 / 10) and `CA_MAX_CONCURRENT` (2). Tighten in `addons[].env`; human verification is already required on every upload. A burst shows as `rate_limited` and `overloaded` log lines. | 429 / 503 answers with `Retry-After`; health stays 200 |
 | Verification outage | Uploads answer `403 turnstile_failed` with code `verification-unavailable` (the siteverify call failed within 5 s). Nothing to do on the host; the pane tells the visitor to retry. | Health unaffected |
-| Data request | There is nothing to retrieve or erase: assessments live in process memory for at most `CA_TTL_MINUTES` (120), are returned only to the holder of the owner token, and a restart purges everything. State this in the reply. | — |
+| Data request | There is nothing to retrieve or erase: assessments live in process memory for at most `CA_TTL_MINUTES` (120), are returned only to the holder of the owner token, and a restart purges everything. State this in the reply. | No command to run |
 | Memory or pids pressure | The role caps the container at 512m and 256 pids; the store holds at most `CA_MAX_ITEMS` (200) assessments (oldest evicted) of at most 5 MB input each. | `docker stats hcw-addon-cloud-assessment` stays under the caps |
 
 Troubleshooting a container that will not start: `docker logs hcw-addon-cloud-assessment` prints one line
@@ -57,7 +58,7 @@ the table below print one; a network failure while the website's file is being r
 so read the log even when there is no such line. Do not rely on the weekly
 `base-follows-website` job to show it: that job compares only the image and its digest (`BASE_IMAGE` and `BASE_DIGEST`), not
 the Python version. It usually goes red as well when the website moves, but if the website changes only
-`BASE_PYTHON_VERSION` to another minor line (for example 3.14 to 3.15), `base-update` refuses and goes red while the weekly
+`BASE_PYTHON_VERSION` to another minor line (for example 3.15 to 3.16), `base-update` refuses and goes red while the weekly
 job stays green. So watch for failed `base-update` runs on their own (GitHub can notify the person who last changed the
 workflow's `cron` line, as their notification settings allow, so do not count on an email; the Actions tab lists every run). What the run left behind depends on where it stopped:
 
@@ -80,7 +81,7 @@ workflow's `cron` line, as their notification settings allow, so do not count on
 | The `::error::` line says | What it means | What to do |
 |---|---|---|
 | `the website's base image is X, not Y` | The website switched to a different image repository. | A decision for a person: change `versions.env` and the `FROM` lines by hand if the new image is wanted here. |
-| `the website moved Python from 3.14 to 3.15` | The website moved to a new Python minor line. The Dockerfile, `pyproject.toml` and `ci.yml` name the line (`python3.14`, `requires-python`, `PYTHON_VERSION`). | A decision for a person: adopt the new line by hand in one pull request, or wait. |
+| `the website moved Python from 3.15 to 3.16` | The website moved to a new Python minor line. The Dockerfile, `pyproject.toml` and `ci.yml` name the line (`python3.15`, `requires-python`, `PYTHON_VERSION`). | A decision for a person: adopt the new line by hand in one pull request, or wait. |
 | `Dockerfile line N: FROM ... is neither an earlier stage nor ...` or `still carries` | The Dockerfile has a `FROM` (or another line) the script cannot move. | Fix the Dockerfile so every `FROM` that is not an earlier stage is exactly `BASE_IMAGE@BASE_DIGEST`, or move the pin by hand. |
 | `expected exactly one BASE_... line`, `is not an image reference` or `is not sha256:` | A `versions.env` (the website's or this one) is malformed or repeats a key. | Read the file named in the message. If it is the website's file, tell the website's owner; do not edit this repository to match it. |
 | `the registry did not show ...` | The digest does not exist, or Docker Hub did not answer. | Run it again later: `gh workflow run base-update.yml --ref main`. If it keeps failing, the website's digest is wrong: tell the website's owner. |
@@ -103,7 +104,8 @@ gh workflow enable base-update.yml -R saulpatinojr/HCW-CloudAssessor_AddOn; gh w
 
 **Proving it (run this once after the workflow first reaches `main`, and again after any change to `base-update.yml`).** It
 uses a throwaway branch, so `main` is never touched. The commands are PowerShell. The previous digest used below is the one
-this repository pinned before 2026-10-26 (`git log -p -- infrastructure/docker/versions.env`); it is still in the registry.
+this repository pinned until 2026-12-20 (`git log -p -- infrastructure/docker/versions.env`). If the registry no longer has it,
+the run in step 5 stops with `the registry did not show ...`; take an older digest of the same `BASE_IMAGE` from that log.
 
 **Read this before you start.** The workflow's pull request asks the repository owner for a review (`CODEOWNERS` names the
 owner for every path), so a proof pull request looks exactly like a real one and is easy to merge by mistake. It happened
@@ -154,7 +156,7 @@ step 3: `git -C $wt fetch origin; git -C $wt reset --hard origin/proof/base-upda
 3. Put the pin one release back, in `versions.env` and both `FROM` lines. Success: the second line shows 2 files changed.
 
    ```powershell
-   foreach ($p in "infrastructure\docker\versions.env", "infrastructure\docker\Dockerfile") { $f = (Resolve-Path -LiteralPath (Join-Path $wt $p)).Path; $t = [System.IO.File]::ReadAllText($f); [System.IO.File]::WriteAllText($f, $t.Replace("sha256:fbecd461fc72d21b2143c6eaba25143738079154a6d0ea3da3aec724f50eed4a", "sha256:a2b82f3c48559aa0a8446d9af49826b6e2b2016f4cd2afabfe6013ec53729170")) }; git -C $wt diff --stat
+   foreach ($p in "infrastructure\docker\versions.env", "infrastructure\docker\Dockerfile") { $f = (Resolve-Path -LiteralPath (Join-Path $wt $p)).Path; $t = [System.IO.File]::ReadAllText($f); [System.IO.File]::WriteAllText($f, $t.Replace("sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f", "sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d")) }; git -C $wt diff --stat
    ```
 
    If the first digest is no longer the pin in `main`'s `versions.env`, nothing changes and `git diff --stat` prints nothing: read
@@ -174,8 +176,8 @@ step 3: `git -C $wt fetch origin; git -C $wt reset --hard origin/proof/base-upda
 
    If it ends red, read the `::error::` line (table above) and stop; this is the proof failing, which is what it is for.
 
-6. Read what the plan decided. Success: the lines show `changed=true`, `old=python:` with `a2b82f3c48559aa0`, `new=python:`
-   with `fbecd461fc72d21b` (or the website's newer pin), and a list of platforms that includes `linux/386` and
+6. Read what the plan decided. Success: the lines show `changed=true`, `old=python:` with `b70a7fb3e60ceaf2`, `new=python:`
+   with `614f36057c9e5cc2` (or the website's newer pin), and a list of platforms that includes `linux/386` and
    `linux/s390x`. (These patterns match only what the run printed, not the script text, so they cannot match by accident.)
 
    ```powershell
@@ -337,7 +339,7 @@ request, without a tag, so the four version places cannot drift apart between re
 | `the tag vX.Y.Z already exists` (dry run only) | This version was already released, or its tag was pushed and refused. | Raise the version everywhere; a tag is never reused. |
 
 The last row means a dry run on `main` is red while `main` still carries the version of the latest release (today
-`0.1.6`, already tagged); it is also red while `[Unreleased]` holds entries (today the entry that added this guard).
+`0.1.6`, already tagged); it is also red while `[Unreleased]` holds entries (today the entry for the documentation move).
 Both are on purpose: a dry run is only useful for a version that has not been tagged yet, so
 run it after the release pull request below has merged.
 

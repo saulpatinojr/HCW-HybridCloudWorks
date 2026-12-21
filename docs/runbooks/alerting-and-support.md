@@ -1,7 +1,7 @@
 # Alerting and support
 
 **Scope:** what pages an operator, what each page means, what to look at first,
-and — stated as plainly as the coverage itself — what nothing watches.
+and (stated as plainly as the coverage itself) what nothing watches.
 
 **State:** the rules described here are declared in `infra/observability.tf`
 and `infra/lab-hybrid.tf` on `main`, in two resource groups and two
@@ -21,7 +21,7 @@ page (PLAT-4, #964); see
 >   `origin`; every rule it declared is on `main` in `infra/observability.tf`.
 > - **At least one rule is demonstrably live.**
 >   `alert-api-reachability-prod-cus` was armed on 2026-09-01 when T-519
->   closed — this page says so itself, forty lines below — and
+>   closed (this page says so itself, forty lines below) and
 >   [Availability probe](../runbooks/availability-probe.md) records the same
 >   arming. `alert-cosmos-export-daily` and `alert-cosmos-export-full` are
 >   bound to `cosmos_export_enabled` ([ADR 0028](../decisions/0028-cosmos-out-of-account-export.md)).
@@ -93,8 +93,8 @@ which is the part that remains true and is why the section is kept.
 availability test it watches is created with `enabled = false`, and the alert is
 gated on the same variable so that an inventory cannot report a reachability
 alert that nothing can fire. Both are off for a measured reason: Cloudflare's
-Bot Fight Mode answers datacenter clients — which is exactly what Azure's
-availability agents are — with a 403 interstitial, and a WAF skip rule against
+Bot Fight Mode answers datacenter clients (which is exactly what Azure's
+availability agents are) with a 403 interstitial, and a WAF skip rule against
 it was built, applied and confirmed **inert**, because Bot Fight Mode does not
 run on the Ruleset Engine.
 
@@ -110,7 +110,7 @@ platform has actually had, three times**:
 All three are the same shape: the host is up and healthy, the functions are not
 registered, requests 404. **None of the log or metric rules detects it.**
 `Http5xx` does not count 404s. `AppExceptions` cannot fire because no handler
-runs to throw. The availability rule is the only one that asks from outside —
+runs to throw. The availability rule is the only one that asks from outside,
 and **it is armed as of 2026-09-01 (T-519 closed):**
 `alert-api-reachability-prod-cus`, fed by the Worker probe below, fires when
 successes in a trailing 30-minute window drop below 3 of the expected 6.
@@ -125,8 +125,8 @@ one that notices fast.
 
 Since 2026-08-28 the arm path no longer waits on a Cloudflare plan change:
 [ADR 0024](../decisions/0024-edge-availability-probe.md) probes `/api/health` from a
-Cloudflare Worker cron — the one external-shaped client Bot Fight Mode does
-not challenge — reporting into `availabilityResults`, with a success-counting
+Cloudflare Worker cron (the one external-shaped client Bot Fight Mode does
+not challenge), reporting into `availabilityResults`, with a success-counting
 rule (`edge_probe_availability`, gated on `availability_probe_alert_enabled`)
 that fires as readily on a dead probe as on an unreachable API. Deploying the
 Worker and arming the rule are the owner procedure in
@@ -193,8 +193,8 @@ mode again, a verdict on nothing.
 
 Most rules need the application to be healthy enough to emit telemetry, and
 every log rule additionally needs the Log Analytics workspace to be ingesting.
-The workspace was found `OverQuota` on 2026-08-24 — dropping every billable
-table — with nothing anywhere saying so. `alert-logs-capacity` exists to make
+The workspace was found `OverQuota` on 2026-08-24: dropping every billable
+table, with nothing anywhere saying so. `alert-logs-capacity` exists to make
 that specific silence loud, and it is deliberately built to keep working from
 inside a capped workspace: the daily cap stops collection of *billable* tables,
 and `Usage` is not billable. The two metric rules do not read the workspace at
@@ -340,7 +340,7 @@ This needs the Functions app deployed with it, like the watcher above.
 | `alert-cosmos-export-full` | 2 | On a Monday, no full export completed in the trailing 2 days, evaluated daily. **Stateless**: one mail per missed Sunday. Gated on `cosmos_export_enabled` | Sunday's full did not land: deltas keep accumulating and deletes stay unreconciled until the next full | The same `AppEvents` rows, filtered to `mode` `full` |
 | `alert-logs-capacity` | 2 | Billable ingestion passes 80% of the daily cap since the 08:00 UTC reset, hourly (stateful: resolves after the reset). In `rg-mgmt-plat-prod-cus`, Management subscription | Telemetry is about to stop for the day, taking the log-based signals with it | The `Usage` table, grouped by `DataType`, over the same window |
 | `alert-logs-overquota` | 1 | `_LogOperation` holds an `Ingestion` row whose detail says `OverQuota` since the 08:00 UTC reset, every 15 min (stateful: resolves after the reset). Management subscription ([#1530](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/1530)) | The cap has been hit: every billable table is being dropped until 08:00 UTC, so every other log rule on this page is blind, and whatever ran in those hours (the 03:00 UTC Cosmos export included) left no record. It fires from inside a capped workspace because the `Operation` table is not billable | The `Usage` table, grouped by `DataType`, since the last reset, to see which table grew. The Cosmos request log is filtered at ingestion since #1530; if it is the largest table again, check the workspace's default data collection rule (`dcr-logs-transforms-prod-cus`) still exists and is linked |
-| ~~`alert-api-availability`~~ | 1 | **Not created** (`count = 0`, gated on `availability_test_enabled`) | — | See *[Reachability is covered, but not by the Azure test](#reachability-is-covered-but-not-by-the-azure-test)* |
+| ~~`alert-api-availability`~~ | 1 | **Not created** (`count = 0`, gated on `availability_test_enabled`) | none | See *[Reachability is covered, but not by the Azure test](#reachability-is-covered-but-not-by-the-azure-test)* |
 | `alert-lab-heartbeat` | 1 | No `Heartbeat` row from `arcs-lab-hybrid-prod-cus-01` in 30 min, evaluated every 15 min (stateful). In `rg-mgmt-plat-prod-cus`, Management subscription | The lab host is down, the Azure Monitor Agent is stopped, or the host cannot reach Azure; public lab submission fails closed meanwhile | `ssh hcw-lab 'systemctl status azuremonitoragent himdsd hcw-labs-agent --no-pager'`; the Hostinger panel if ssh fails |
 | `alert-lab-disk` | 2 | Root filesystem past 85% used, hourly (stateful). Management subscription | Docker images, Coder workspaces or pg_dumps filling the disk | `ssh hcw-lab 'df -h /; sudo docker system df; sudo ls -l /var/backups/coder'` |
 | `alert-lab-unit-failed` | 2 | A `hcw-unit-failed` line in `Syslog` from the lab host in the last hour, evaluated every 15 min (stateless, muted 6 h: the line is an event). Management subscription | A unit that names the notifier in `OnFailure=` entered the failed state; the line names the unit. They are the Coder backup and Coder automation, the Vault backup, the labs agent, Caddy, Vault, the daily held-package report (`hcw-held-upgradable`, when apt fails), the nightly idle reboot (`hcw-reboot-when-idle`, when `apt-config`, logind or a docker daemon cannot answer, or the run times out; `sudo journalctl -t hcw-reboot-when-idle` says which), the nightly playbook drift detection (`hcw-playbook-drift`, when drift is detected or the playbook fails; `sudo journalctl -t hcw-playbook-drift` says which), the quarter-hourly Portainer check (`hcw-portainer-check`, when Portainer cannot be read or the report cannot be handed to the site; skipped, not failed, until the Portainer token is set; `sudo journalctl -t hcw-portainer-check` says which), the host firewall (`hcw-host-firewall`, when its rules fail to load at boot, which also keeps the sandbox daemon from starting; `sudo journalctl -u hcw-host-firewall` says why), and the quarter-hourly workspace reach check (`hcw-workspace-reach`, when a throwaway workspace container cannot resolve Coder, fetch the agent or reach the lab repository, so new labs hang at "Agent is taking longer than expected to connect"; skipped, not failed, while Coder is off; `sudo journalctl -t hcw-workspace-reach` says which). Stopping the idle reboot is not a failure | `ssh hcw-lab 'systemctl --failed --no-pager; sudo journalctl -t hcw-unit-failed --since -2h --no-pager'`, which lists the failed units and the notifier's own lines naming them |
@@ -614,7 +614,7 @@ Remove-Item -LiteralPath $pj
 **5xx and exceptions are not redundant.** A 5xx with no exception is the host; an
 exception with no 5xx is a handler that caught the error and degraded. If both
 fire together, start with the exception. If only the 5xx fires, start with the
-host — instance restarts, cold-start failures, package state.
+host: instance restarts, cold-start failures, package state.
 
 **Cosmos throttling has no throughput dial.** The account is serverless
 (ADR 0003), so there is nothing to turn up. A firing throttle alert points at a
@@ -660,7 +660,7 @@ demonstrated the difference on the night of 2026-08-25: a stateless log rule
 re-notifies on *every* evaluation whose condition is met, and because each
 window is three to six times the evaluation frequency, the same burst is counted
 by several consecutive evaluations and the mail continues after the exceptions
-have stopped. Nothing about detection changed — same frequency, same query, same
+have stopped. Nothing about detection changed: same frequency, same query, same
 threshold. **If a rule is still noisy after this, it is firing too often, not
 notifying too often**, and the fix is the query or the threshold, below.
 
@@ -675,11 +675,11 @@ Platform Management budget ([Cost analysis](../architecture/cost-analysis.md)).
 **Every threshold here is a first estimate.** None of these numbers is
 incident-derived; each records its assumption beside the resource. Tune them
 against the first week of real firing rather than leaving an estimate in place
-because it is written down — and tune rather than mute.
+because it is written down, and tune rather than mute.
 
 That week has started. `alert-app-exceptions` fired at 23:06 on 2026-08-25, the
 first firing of any rule on this platform. Before changing its threshold or its
-severity, find out what is actually throwing — a rule that pages on five
+severity, find out what is actually throwing: a rule that pages on five
 exceptions is right if those five are one broken handler and wrong if they are a
 retried dependency being logged five times:
 
@@ -692,16 +692,16 @@ AppExceptions
 | order by Count desc
 ```
 
-Then choose per finding, in this order — each costs more coverage than the one
+Then choose per finding, in this order: each costs more coverage than the one
 before it:
 
 1. **Fix the throw.** The cheapest alert to silence is one with nothing to fire
    on, and a handler that throws six times an hour is telling you something.
-2. **Filter the query**, if the exceptions are genuine but expected — a
+2. **Filter the query**, if the exceptions are genuine but expected: a
    dependency that is retried and recovers, a client abort. Excluding a named
    `ProblemId` keeps the rule sensitive to everything else; raising the
    threshold blinds it to everything equally. The query is `exceptions` on the
-   component (classic schema — see the note in `infra/observability.tf`), so a
+   component (classic schema: see the note in `infra/observability.tf`), so a
    filter reads `exceptions | where problemId != "…"`.
 3. **Require it to persist.** `failing_periods` is 1-of-1 on every rule, so one
    spike pages. Two of two means the condition has to survive a second
@@ -710,7 +710,7 @@ before it:
 4. **Raise the threshold**, once there is a baseline to raise it against.
 5. **Lower the severity.** Sev1 on exceptions asserts that a throwing handler is
    as urgent as the API returning 5xx. If a week of firing says otherwise, Sev2
-   is the honest number — but change it because the evidence says so, not to
+   is the honest number, but change it because the evidence says so, not to
    make the mail quieter, and note that severity alone does not change what the
    action group sends.
 
@@ -726,8 +726,8 @@ counted first, and something else that still fires if the hidden thing does
 not stop.
 
 An [alert processing rule](https://learn.microsoft.com/azure/azure-monitor/alerts/alerts-processing-rules)
-is the right tool for a *planned* silence — a deploy window, a known-bad
-weekend — because it is time-boxed and visible. It is the wrong tool for a rule
+is the right tool for a *planned* silence: a deploy window, a known-bad
+weekend, because it is time-boxed and visible. It is the wrong tool for a rule
 that is simply mis-tuned, because the suppression outlives the reason for it.
 
 ## The PLAT-4 rules
@@ -750,11 +750,11 @@ reasoning beside it.
 | `alert-swa-bandwidth` | 2 | The Static Web App's `BytesSent` over the last 24 hours passes 2,666,666,666 bytes (80% of a thirtieth of the Free plan's 100 GB month). Hourly | Traffic on pace to exhaust the month; on Free, past 100 GB the site stops serving | Static Web App → Metrics → Data Out, summed over the month to date |
 | `alert-kv-errors` | 2 | A request to `kv-site-prod-cus-01` or `kv-labhybrid-prod-cus-01` answered 400 or above, other than the 401 authentication challenge and a `SecretGet` 404 on an unseeded secret. Last hour, every 15 min. Management subscription | An RBAC or firewall refusal, throttling, or a service error | The `AzureDiagnostics` rows, with the query in *[Before the apply](#before-the-apply)* narrowed to the last hour |
 | `alert-kv-data-write` | 1 | An identity other than the Function App's wrote, deleted, purged, restored or backed up a secret or key in either vault through the data plane, or tried to. Management subscription | A human writing by script, or a caller that should not be there | The row's caller object id and address |
-| `alert-kv-config-write` | — | Resource Manager wrote to either vault: its network ACL or properties, a key or secret through ARM, a delete, a role assignment or lock on it, its tags or its diagnostic settings. Succeeded or failed. Only the KeyVault, Authorization, Resources and Insights providers count, so closing one of this rule's own alerts, which is logged beneath the vault, does not fire it again (#1216). Activity Log, free | An HCP Terraform apply that changed a vault (expected), or a change made outside one | The vault's Activity Log; the event names the caller |
-| `alert-rbac-assignment-app` | — | A role assignment was created or deleted in the application subscription, or an attempt failed. Activity Log, free | An apply that grants or removes a role (expected), or a grant made outside one | Activity Log filtered to `Microsoft.Authorization` |
-| `alert-rbac-assignment-mgmt` | — | The same, in the Management subscription | As above | As above, in `sub-plat-mgmt-prod-cus` |
-| `alert-rbac-definition-app` | — | A role definition was created, changed or deleted in the application subscription, or an attempt failed. No apply writes one. Activity Log, free | A custom role changed by hand: the owner's own change (expected only then), or someone widening a role every assignment of it inherits | The event's caller and request body, then that role's actions against its file: `infra/roles/`, or `scripts/terraform-identity-grants.json` for the run identity's role |
-| `alert-rbac-definition-mgmt` | — | The same, in the Management subscription | As above | As above, in `sub-plat-mgmt-prod-cus` |
+| `alert-kv-config-write` | none | Resource Manager wrote to either vault: its network ACL or properties, a key or secret through ARM, a delete, a role assignment or lock on it, its tags or its diagnostic settings. Succeeded or failed. Only the KeyVault, Authorization, Resources and Insights providers count, so closing one of this rule's own alerts, which is logged beneath the vault, does not fire it again (#1216). Activity Log, free | An HCP Terraform apply that changed a vault (expected), or a change made outside one | The vault's Activity Log; the event names the caller |
+| `alert-rbac-assignment-app` | none | A role assignment was created or deleted in the application subscription, or an attempt failed. Activity Log, free | An apply that grants or removes a role (expected), or a grant made outside one | Activity Log filtered to `Microsoft.Authorization` |
+| `alert-rbac-assignment-mgmt` | none | The same, in the Management subscription | As above | As above, in `sub-plat-mgmt-prod-cus` |
+| `alert-rbac-definition-app` | none | A role definition was created, changed or deleted in the application subscription, or an attempt failed. No apply writes one. Activity Log, free | A custom role changed by hand: the owner's own change (expected only then), or someone widening a role every assignment of it inherits | The event's caller and request body, then that role's actions against its file: `infra/roles/`, or `scripts/terraform-identity-grants.json` for the run identity's role |
+| `alert-rbac-definition-mgmt` | none | The same, in the Management subscription | As above | As above, in `sub-plat-mgmt-prod-cus` |
 | `alert-lab-vault-unwrap` | 1 | The lab vault's seal key was asked to wrap or unwrap from an address the lab host has not heartbeated from in the last hour. Management subscription | Vault's identity in use off the host, or the host's address changed | The caller address in the row against the host's `Heartbeat` address |
 | `alert-lab-ssh-burst` | 2 | Failed SSH lines on the lab host in 15 minutes number at least 50 and more than four times the day's quarter-hour average. Management subscription | A distributed attempt that fail2ban's per-address ban does not stop, or a broken key | `ssh hcw-lab 'sudo fail2ban-client status sshd'` |
 | `alert-export-window-latency` | 3 | On the previous whole UTC day, the API's HTTP P95 inside the nightly Cosmos export window (03:00 to 03:45 UTC) was above 1 s and above twice the rest of that day's P95, over at least 20 requests. Daily, stateless (one mail per day the condition holds), scoped to the Application Insights component | A scheduler degrading the API: ADR 0019's revisit trigger, met | The alert's dimensions carry both P95s (ms) and both request counts; then `requests` split by the window under Application Insights → **Logs**, and ADR 0019's revisit, which returns the split worker-first |
@@ -1876,7 +1876,7 @@ condition behind all three recorded incidents: every function missing on
 `infra/functionapp.tf` beside the azapi strip pair: `azurerm` writes an
 `AzureWebJobsStorage` connection string with an empty account key on every write
 to the site and never shows it in a plan, the host prefers it over the
-identity-based setting, and every storage call then fails on the signature —
+identity-based setting, and every storage call then fails on the signature,
 which presents as SyncTriggers not registering functions, not as a storage
 error.
 
@@ -1886,7 +1886,7 @@ can happen, and why no Terraform ordering prevents it, is in
 [Deployment runbook](deployment-runbook.md) §4 step 1.
 
 The repair is to re-apply `infra/` so the strip runs again. **Do not delete the
-setting by hand** — that hides the regression from the assertions in
+setting by hand**, that hides the regression from the assertions in
 `deploy-functions.yml` and `monitor-functions-registered.yml`, which are the
 automated detectors this failure class has. When the strip's two reads are
 healthy and functions are still missing, the strip is not the cause: the named
@@ -1936,11 +1936,11 @@ which **defaults to `false` on `main`** (`infra/variables.tf`,
 `infra/storage.tf`).
 
 > **Corrected 2026-09-07.** This paragraph credited the retired
-> `fix/go-live-remediation` branch and asserted "**That apply has not run** —
+> `fix/go-live-remediation` branch and asserted "**That apply has not run**:
 > key access reads `true` on both accounts today". The branch is gone and the
 > setting is on `main`, so the claim's basis no longer exists. Whether the
 > apply has landed on the live accounts is a tenant read, not something this
-> page can assert either way — take it from the accounts themselves before
+> page can assert either way: take it from the accounts themselves before
 > assuming you still have key access:
 >
 > ```powershell
@@ -1948,9 +1948,9 @@ which **defaults to `false` on `main`** (`infra/variables.tf`,
 > ```
 >
 > `allowSharedKeyAccess: False` on both rows means everything below already
-> applies. The two accounts sit in **different** resource groups —
+> applies. The two accounts sit in **different** resource groups:
 > `stsiteprodcus01` in `rg-stor-site-prod-cus` and `stsitefuncprodcus01` in
-> `rg-web-site-prod-cus` — which is why this reads the subscription and filters
+> `rg-web-site-prod-cus`, which is why this reads the subscription and filters
 > rather than passing one `-g`.
 
 What follows describes the estate from that apply onward.
@@ -1958,7 +1958,7 @@ What follows describes the estate from that apply onward.
 Nothing in the platform reads an account key. The Function App uses its managed
 identity, the deploy workflow uploads with the deploy identity's Entra token,
 and the media SAS the app hands out is a *user delegation* SAS, which Entra
-authorizes and which is therefore unaffected — a service or account SAS would
+authorizes and which is therefore unaffected: a service or account SAS would
 have broken. The keys were two standing credentials no code path used.
 
 **The first person to hit this will read it as an outage.** It is not. Azure
@@ -1988,7 +1988,7 @@ Contributor and Storage Account Contributor gave access to data only because
 they carry `listKeys`, which is precisely what has stopped mattering. Reading
 blobs needs `Storage Blob Data Reader`; writing needs `Storage Blob Data
 Contributor`. The configuration declares those roles for the Function App
-identity and for the deploy identity, and **for no human** — the same posture as
+identity and for the deploy identity, and **for no human**: the same posture as
 `admin_object_ids` on Key Vault, where standing human access to production is
 not treated as a steady state. Granting one to an operator is a role assignment,
 so it is a change with a reviewer.
@@ -1998,7 +1998,7 @@ so it is a change with a reviewer.
 Fixing the credential does not make either account reachable from a laptop.
 
 - **`stsitefuncprodcus01`** has an operator path: `functions_storage_admin_ip_rules`.
-  Populate it, apply, do the work, empty it, apply again — the same
+  Populate it, apply, do the work, empty it, apply again: the same
   populate/apply/work/empty pattern as the Key Vault and Cosmos admin variables.
 - **`stsiteprodcus01`** has none. Its network rules are `default_action = "Deny"`
   with `bypass = ["AzureServices"]` and the Functions integration subnet, and
@@ -2010,8 +2010,8 @@ Fixing the credential does not make either account reachable from a laptop.
 
 ### What still works, unchanged
 
-Control-plane commands — `az storage account show`, `az storage account update`,
-`az storage account network-rule add/remove` — authorize through Azure RBAC and
+Control-plane commands: `az storage account show`, `az storage account update`,
+`az storage account network-rule add/remove`: authorize through Azure RBAC and
 are unaffected. That is why `deploy-functions.yml` still opens and closes its
 per-run firewall window normally.
 
@@ -2019,7 +2019,7 @@ per-run firewall window normally.
 
 Set `storage_shared_access_key_enabled = true` in the `hcw-azure` workspace and
 apply. One edit, both accounts. Reach for it if a deploy starts failing with an
-authentication error against storage, or if the host stops cold-starting — and
+authentication error against storage, or if the host stops cold-starting, and
 note that the latter does **not** present as a storage failure; it presents as
 404s on every route, which is the same signature as the section above.
 
@@ -2033,10 +2033,10 @@ re-enables two standing credentials nothing uses, to solve a problem
   — every job in the estate that runs on a clock (the workflows and timers
   this page alerts on among them), its schedule in plain words and a link to
   where it lives
-- [Deployment Runbook](../runbooks/deployment-runbook.md) — §4 post-apply verification, §6
+- [Deployment Runbook](../runbooks/deployment-runbook.md): §4 post-apply verification, §6
   day-2 operations
-- [Cost analysis](../architecture/cost-analysis.md) — what the alert fabric and the daily cap cost
-- [ADR 0022](../decisions/0022-alerting-fabric.md) — why these rules and not others, and the
+- [Cost analysis](../architecture/cost-analysis.md): what the alert fabric and the daily cap cost
+- [ADR 0022](../decisions/0022-alerting-fabric.md): why these rules and not others, and the
   reachability trade
-- `infra/observability.tf` — every threshold's stated assumption, beside the
+- `infra/observability.tf`: every threshold's stated assumption, beside the
   resource

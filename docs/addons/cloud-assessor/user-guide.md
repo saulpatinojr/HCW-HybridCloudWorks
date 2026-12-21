@@ -3,9 +3,10 @@
 !!! note "Moved from the AddOn repository"
     Until 2026-12-21 this page was `docs/demo/user-guide.md` in the AddOn repository
     [HCW-CloudAssessor_AddOn](https://github.com/saulpatinojr/HCW-CloudAssessor_AddOn). That day the owner moved the AddOn's
-    long-form documentation to this site, so there is one place to read it. The content is the
+    long-form documentation to this site, so there is one place to read it. The content was the
     same; only its links were updated to point where each file is now. A path such as
     `src/...` or `.github/workflows/...` is a path in the AddOn repository unless the page says otherwise.
+    Its facts were checked against the code on 2026-12-21 and corrected where they had changed.
 
 The Cloud Assessment pane reads one file: an export of your Azure resources from Resource Graph. It never asks for
 credentials and never connects to your cloud; the file is processed in memory, the results are returned only to your
@@ -71,7 +72,7 @@ network flow and private DNS resolution.
 
 ## 6. Take the results with you, then delete them
 
-**Download bundle** saves `assessment-<id>.zip` (`report.md`, `report.json`, `findings.csv`, `NOT-AN-AUDIT.md`). If a
+**Download bundle** saves `assessment-<first 8 characters of the id>.zip` (`report.md`, `report.json`, `findings.csv`, `NOT-AN-AUDIT.md`). If a
 download cannot start inside the embedded pane, **Copy report** puts the Markdown report on the clipboard and the report
 is shown in a selectable block. **Delete my data now** removes the assessment immediately; otherwise it expires after
 two hours. This is not an audit (see `NOT-AN-AUDIT.md`, and [the output bundle](output-bundle.md) for every file).

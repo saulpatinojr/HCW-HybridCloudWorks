@@ -1,4 +1,4 @@
-# Copilot code review — MCP servers
+# Copilot code review: MCP servers
 
 > **Status: applied 2026-09-06.** The `github_copilot_review` identity is
 > applied, `COPILOT_REVIEW_CLIENT_ID` and `COPILOT_REVIEW_APP_ID` are set, the
@@ -11,14 +11,14 @@
 > any change to it is a pull request and then the paste in step 5 again.
 >
 > **First review session, same day (PR #378):** Copilot code review *does*
-> run `copilot-setup-steps.yml` — but in its own runner, which resolves no
+> run `copilot-setup-steps.yml`, but in its own runner, which resolves no
 > `vars.*` at all, so the Azure login ran with empty inputs. The workflow now
 > reads the four identifiers from Agents secrets first (step 2b below, done
 > the same day as issue #381), and the read-only tool filter described under
 > [What the review runner keeps](#what-the-review-runner-keeps) decides which
 > servers a review can actually call. **First review after that merge (PR
-> #382, same day):** every setup step green in Copilot's runner — Agents
-> reads, federated login, App token — recorded in the
+> #382, same day):** every setup step green in Copilot's runner, Agents
+> reads, federated login, App token: recorded in the
 > [Verification record](#verification-record).
 >
 > **The App's key, 2026-10-11
@@ -44,10 +44,10 @@ Copilot code review runs in a GitHub-hosted session and, by default, can only
 see the pull request and the repository, plus two built-in MCP servers
 (GitHub, read-only on this repository, and Playwright). With MCP servers
 configured it can also pull reference material and live state into the
-review — the current Azure documentation for a Functions setting, the
+review: the current Azure documentation for a Functions setting, the
 Terraform Registry page for an `azurerm` argument, the Cloudflare Workers docs
 for the availability probe, the role assignments actually present on a
-resource group, the CI run that failed on the pull request — instead of
+resource group, the CI run that failed on the pull request: instead of
 guessing or staying silent.
 
 The configuration is **shared** with the Copilot cloud agent (the agent that
@@ -77,16 +77,16 @@ Three facts from those pages shape every choice below:
 
 Every server is official (published by the vendor whose product it
 documents or exposes) and read-only. Three need no credential at all. The two
-that reach live systems — Azure and GitHub — are covered in their own
+that reach live systems (Azure and GitHub) are covered in their own
 sections, because how they authenticate is the whole point.
 
 | Server | Publisher | Transport | Why it is here |
 | --- | --- | --- | --- |
-| `microsoft-learn` | Microsoft — [Microsoft Learn MCP Server](https://learn.microsoft.com/en-us/training/support/mcp), source at [MicrosoftDocs/mcp](https://github.com/microsoftdocs/mcp) | Remote HTTP, `https://learn.microsoft.com/api/mcp`, no key | The estate is Azure Static Web Apps, Azure Functions (Flex Consumption, Node 24), Cosmos DB serverless, Key Vault, Entra ID and MSAL, Application Insights. A reviewer that can read the current Learn page for `host.json`, a Cosmos consistency setting or an MSAL scope catches drift from documented behaviour instead of asserting from training data. Tools: `microsoft_docs_search`, `microsoft_docs_fetch`, `microsoft_code_sample_search`. |
-| `cloudflare-docs` | Cloudflare — [Cloudflare's own MCP servers](https://developers.cloudflare.com/agents/model-context-protocol/cloudflare/servers-for-cloudflare/), source at [cloudflare/mcp-server-cloudflare](https://github.com/cloudflare/mcp-server-cloudflare/tree/main/apps/docs-ai-search) | Remote HTTP, `https://docs.mcp.cloudflare.com/mcp`, no auth | `edge/availability-probe/` is a Worker on a cron trigger ([ADR 0024](../decisions/0024-edge-availability-probe.md)), and `infra/` manages Cloudflare DNS and the transform rules. This is the public documentation server only — not the account API server at `mcp.cloudflare.com`, which is OAuth and would give the reviewer a live account. Tool: `search_cloudflare_documentation`. |
-| `terraform` | HashiCorp — [Terraform MCP server](https://developer.hashicorp.com/terraform/mcp-server), source at [hashicorp/terraform-mcp-server](https://github.com/hashicorp/terraform-mcp-server) | Local container `hashicorp/terraform-mcp-server:1.3.0@sha256:423a6b8e2ee0…` (digest-pinned; the full digest is in `.github/copilot-mcp.json`), started by the review session | `infra/` is a single Terraform root module against **live production**. Half of what an infra review checks is "does this argument exist on this provider version, and does changing it force replacement" — exactly what `get_provider_details` answers from the Registry. Restricted to the `registry` toolset and eight read tools (the [tools reference](https://developer.hashicorp.com/terraform/mcp-server/reference)); no `TFE_TOKEN` is passed, so the HCP Terraform workspace, runs, plans and state stay out of reach. The image is pinned by digest, not by tag — a tag can be retargeted, a digest cannot; bump both together, as with every other pinned dependency here. |
-| `azure` | Microsoft — [Azure MCP Server](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/), source at [microsoft/mcp](https://github.com/microsoft/mcp/tree/main/servers/Azure.Mcp.Server), package [`@azure/mcp`](https://www.npmjs.com/package/@azure/mcp) | Local, `npx @azure/mcp@3.0.0-beta.41`, started by the review session; signs in through the Azure CLI session `copilot-setup-steps.yml` leaves behind | Lets the reviewer check a Terraform or Functions change against what is actually deployed: the role assignments on a resource group, a Function App's current configuration, the activity log for the resource a PR touches, a storage account's network rules. See [The Azure server](#the-azure-server-read-only-federated-no-secret) for the identity and the fourteen tools. |
-| `github-mcp-server` | GitHub — [GitHub MCP Server](https://github.com/github/github-mcp-server) | Local container `ghcr.io/github/github-mcp-server:v1.12.0@sha256:46cdbbd810fa…` (digest-pinned; full digest in `.github/copilot-mcp.json`), `--read-only`, thirty-one named read tools on its command line and in Copilot's allowlist; authenticates with a one-hour **GitHub App** installation token `copilot-setup-steps.yml` mints per session | Replaces the built-in GitHub server's default toolsets with a wider **read-only** set on **this repository only**: Actions (why did the CI job on this PR fail), code scanning and Dependabot alerts, discussions, plus the default repos, issues and pull requests. No personal access token of any kind. See [The GitHub server](#the-github-server-wider-read-only-still-one-repository) for the App and its ceiling. |
+| `microsoft-learn` | Microsoft: [Microsoft Learn MCP Server](https://learn.microsoft.com/en-us/training/support/mcp), source at [MicrosoftDocs/mcp](https://github.com/microsoftdocs/mcp) | Remote HTTP, `https://learn.microsoft.com/api/mcp`, no key | The estate is Azure Static Web Apps, Azure Functions (Flex Consumption, Node 24), Cosmos DB serverless, Key Vault, Entra ID and MSAL, Application Insights. A reviewer that can read the current Learn page for `host.json`, a Cosmos consistency setting or an MSAL scope catches drift from documented behaviour instead of asserting from training data. Tools: `microsoft_docs_search`, `microsoft_docs_fetch`, `microsoft_code_sample_search`. |
+| `cloudflare-docs` | Cloudflare: [Cloudflare's own MCP servers](https://developers.cloudflare.com/agents/model-context-protocol/cloudflare/servers-for-cloudflare/), source at [cloudflare/mcp-server-cloudflare](https://github.com/cloudflare/mcp-server-cloudflare/tree/main/apps/docs-ai-search) | Remote HTTP, `https://docs.mcp.cloudflare.com/mcp`, no auth | `edge/availability-probe/` is a Worker on a cron trigger ([ADR 0024](../decisions/0024-edge-availability-probe.md)), and `infra/` manages Cloudflare DNS and the transform rules. This is the public documentation server only, not the account API server at `mcp.cloudflare.com`, which is OAuth and would give the reviewer a live account. Tool: `search_cloudflare_documentation`. |
+| `terraform` | HashiCorp: [Terraform MCP server](https://developer.hashicorp.com/terraform/mcp-server), source at [hashicorp/terraform-mcp-server](https://github.com/hashicorp/terraform-mcp-server) | Local container `hashicorp/terraform-mcp-server:1.3.0@sha256:423a6b8e2ee0…` (digest-pinned; the full digest is in `.github/copilot-mcp.json`), started by the review session | `infra/` is a single Terraform root module against **live production**. Half of what an infra review checks is "does this argument exist on this provider version, and does changing it force replacement": exactly what `get_provider_details` answers from the Registry. Restricted to the `registry` toolset and eight read tools (the [tools reference](https://developer.hashicorp.com/terraform/mcp-server/reference)); no `TFE_TOKEN` is passed, so the HCP Terraform workspace, runs, plans and state stay out of reach. The image is pinned by digest, not by tag: a tag can be retargeted, a digest cannot; bump both together, as with every other pinned dependency here. |
+| `azure` | Microsoft: [Azure MCP Server](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/), source at [microsoft/mcp](https://github.com/microsoft/mcp/tree/main/servers/Azure.Mcp.Server), package [`@azure/mcp`](https://www.npmjs.com/package/@azure/mcp) | Local, `npx @azure/mcp@3.0.0-beta.41`, started by the review session; signs in through the Azure CLI session `copilot-setup-steps.yml` leaves behind | Lets the reviewer check a Terraform or Functions change against what is actually deployed: the role assignments on a resource group, a Function App's current configuration, the activity log for the resource a PR touches, a storage account's network rules. See [The Azure server](#the-azure-server-read-only-federated-no-secret) for the identity and the fourteen tools. |
+| `github-mcp-server` | GitHub: [GitHub MCP Server](https://github.com/github/github-mcp-server) | Local container `ghcr.io/github/github-mcp-server:v1.12.0@sha256:46cdbbd810fa…` (digest-pinned; full digest in `.github/copilot-mcp.json`), `--read-only`, thirty-one named read tools on its command line and in Copilot's allowlist; authenticates with a one-hour **GitHub App** installation token `copilot-setup-steps.yml` mints per session | Replaces the built-in GitHub server's default toolsets with a wider **read-only** set on **this repository only**: Actions (why did the CI job on this PR fail), code scanning and Dependabot alerts, discussions, plus the default repos, issues and pull requests. No personal access token of any kind. See [The GitHub server](#the-github-server-wider-read-only-still-one-repository) for the App and its ceiling. |
 
 The tool allowlist is applied twice for the Terraform and Azure servers: on
 the server's own command line (`--tools=...` / `--tool ...`, so the process
@@ -128,7 +128,7 @@ of which holds on its own:
    every mutating tool before the server registers anything.
 4. **The tool list is fourteen names, chosen by hand** from the server's own
    metadata (`readOnly`, `secret`), pinned with `--tool` on the command line
-   and again in Copilot's allowlist. Everything that reads *content* is out —
+   and again in Copilot's allowlist. Everything that reads *content* is out:
    Cosmos item query/search, blob get, Key Vault secret/key/certificate get,
    app-settings get, and every Log Analytics or Application Insights **log
    query** tool, since telemetry is readable under Reader. What is in:
@@ -136,12 +136,12 @@ of which holds on its own:
     | Tool | Reads |
     | --- | --- |
     | `subscription_list`, `group_list`, `group_resource_list` | Inventory: what exists, in which group |
-    | `role_assignment_list` | RBAC on a scope — the thing an `oidc.tf` review most needs to see live |
+    | `role_assignment_list` | RBAC on a scope: the thing an `oidc.tf` review most needs to see live |
     | `functionapp_get`, `appservice_webapp_get`, `appservice_webapp_deployment_get` | Function App and site configuration, deployment history |
-    | `storage_account_get`, `storage_blob_container_get` | Account and container properties (network rules, public access, versioning) — not blob content |
-    | `cosmos_list` | Cosmos accounts (control plane) — not documents |
+    | `storage_account_get`, `storage_blob_container_get` | Account and container properties (network rules, public access, versioning), not blob content |
+    | `cosmos_list` | Cosmos accounts (control plane), not documents |
     | `monitor_activitylog_list` | Who changed what, when, on a resource |
-    | `monitor_metrics_definitions`, `monitor_metrics_query`, `monitor_webtests_get` | Metrics and availability-test definitions — numbers, not log rows |
+    | `monitor_metrics_definitions`, `monitor_metrics_query`, `monitor_webtests_get` | Metrics and availability-test definitions: numbers, not log rows |
 
     `AZURE_TOKEN_CREDENTIALS=AzureCliCredential` pins the credential chain to
     the CLI session, so the server cannot fall through to any other
@@ -150,12 +150,12 @@ of which holds on its own:
 **What Reader can still see, said plainly:** resource configuration and
 tags, role assignments, metrics, and the activity log. Application Insights
 *telemetry* is technically readable under Reader too, which is why no
-log-query tool is enabled — and the telemetry is content-free by policy
+log-query tool is enabled, and the telemetry is content-free by policy
 regardless (correlation identifiers, no payloads).
 
 **Resolved on the first real review (PR #378, 2026-09-06).** Copilot code
-review does run `copilot-setup-steps.yml` — the session log shows every step
-by name — but not as an ordinary Actions job. Copilot's runner replays the
+review does run `copilot-setup-steps.yml`: the session log shows every step
+by name, but not as an ordinary Actions job. Copilot's runner replays the
 steps itself, and in that runner **`vars.*` resolves to nothing**: the first
 review's `azure/login` printed a `with:` block with no `client-id`,
 `tenant-id` or `subscription-id` at all, while a manual `gh workflow run` of
@@ -168,14 +168,14 @@ repository variable otherwise, so both runners work. Holding identifiers in
 a secret store is a documented exception to
 [Variables and secrets](../standards/variables-and-secrets.md): the values
 are still not credentials; the store is simply the only one Copilot reads.
-The failure mode remains safe either way — no sign-in means the Azure server
+The failure mode remains safe either way: no sign-in means the Azure server
 has no credential and fails closed.
 
 ### The GitHub server: wider read-only, still one repository
 
 The built-in GitHub MCP server already gives the reviewer read-only access to
 this repository with a token GitHub scopes per review. What it does not give
-is the **Actions** toolset (workflow runs and job logs — "why is this PR's CI
+is the **Actions** toolset (workflow runs and job logs: "why is this PR's CI
 red"), **code scanning** and **Dependabot** alerts, or **discussions**. GitHub's
 documented way to widen it ([Customizing the built-in GitHub MCP server](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/configure-mcp-servers#customizing-the-built-in-github-mcp-server))
 is a **personal access token** stored as an Agents secret. This repository
@@ -183,7 +183,7 @@ does not do that. **No personal access token is used, classic or
 fine-grained**: both are bound to a person, both are long-lived, and
 [Variables and secrets](../standards/variables-and-secrets.md) already holds
 that this estate stores no such credential. The one pattern it does sanction
-for GitHub → GitHub — the manifest publisher's — is a **GitHub App** whose
+for GitHub to GitHub (the manifest publisher's) is a **GitHub App** whose
 installation token is minted per run and lives one hour, and that is what
 the reviewer uses too.
 
@@ -196,12 +196,12 @@ How it works, and what bounds it:
   Discussions, Issues, Metadata, Pull requests. No account permissions, no
   webhook. An App's permissions are the **ceiling** for every token it can
   ever mint: the private key, if it leaked, could produce nothing but
-  read-only, one-repository, one-hour tokens — the same access the token
+  read-only, one-repository, one-hour tokens: the same access the token
   itself carries. That is the property a personal token cannot offer.
 - **A one-hour token, minted per session.** `copilot-setup-steps.yml` runs
-  `scripts/github-app-token.mjs` — the same minter the manifest publisher
+  `scripts/github-app-token.mjs`: the same minter the manifest publisher
   uses, which the script's header explains is preferred over the marketplace
-  action — with `GITHUB_APP_PERMISSIONS` narrowing the token again to those
+  action, with `GITHUB_APP_PERMISSIONS` narrowing the token again to those
   eight read permissions, masks it, and writes it as
   `GITHUB_PERSONAL_ACCESS_TOKEN=…` into `$HOME/.copilot-review/github-mcp.env`
   with mode 600. (The variable name is the server's; the value is an App
@@ -209,8 +209,8 @@ How it works, and what bounds it:
 - **The server runs read-only, in the pinned container, with a named tool
   list.** The `github-mcp-server` entry replaces the built-in server with
   `ghcr.io/github/github-mcp-server:v1.12.0@sha256:…` (digest-pinned), run
-  with `--env-file` on that file — so the token is never an argument another
-  process could list — plus `--read-only`, which drops every write tool
+  with `--env-file` on that file, so the token is never an argument another
+  process could list: plus `--read-only`, which drops every write tool
   before the server registers anything, and `--tools` naming **thirty-one**
   read tools, the same list Copilot's `tools` allowlist carries, so a tool
   GitHub adds to a toolset later is not picked up until someone adds it
@@ -218,7 +218,7 @@ How it works, and what bounds it:
   registers: the Actions run, job and log tools; code-scanning and
   Dependabot alert reads; commits, file contents, branches, tags, releases
   and labels; issue and pull-request reads and searches; discussions; code
-  and commit search. Left out on purpose: `get_me` (a person's identity —
+  and commit search. Left out on purpose: `get_me` (a person's identity:
   the token has none), `list_repository_collaborators` and the team tools
   (people, not code), `search_repositories` (the token sees one repository),
   and every tool in the `secret_protection`, `orgs`, `users`,
@@ -228,13 +228,13 @@ How it works, and what bounds it:
   `COPILOT_REVIEW_APP_ID` is a repository **variable** (an identifier, like
   the manifest App's). `COPILOT_REVIEW_APP_PRIVATE_KEY` is an **Agents
   secret**, the store Copilot's setup job reads. It is *not* prefixed
-  `COPILOT_MCP_`, because the setup job — not an MCP server — needs it; that
+  `COPILOT_MCP_`, because the setup job (not an MCP server) needs it; that
   means it is also present in the agent's environment, which is exactly why
   the App is read-only and single-repository: the ceiling above is what
   makes that exposure acceptable.
 
 **What this costs.** A GitHub App to create once (step 4), a private key to
-store, and a token that expires an hour into a session — long enough for any
+store, and a token that expires an hour into a session: long enough for any
 review, and the cloud agent simply loses GitHub tools after an hour rather
 than holding a standing credential. If even that is not worth "Copilot can
 read the failing CI job", delete the `github-mcp-server` entry from the file
@@ -250,7 +250,7 @@ server (community thread
 [#200048](https://github.com/orgs/community/discussions/200048), where
 annotating a custom server's tools fixed the same symptom). A server left
 with no annotated tools is dropped with `MCP server "…" has no allowed tools
-after filtering — omitting from config`. The **cloud agent** shares the
+after filtering: omitting from config`. The **cloud agent** shares the
 configuration but not this mode.
 
 The first review session (PR #378, 2026-09-06) showed the filter at work:
@@ -268,7 +268,7 @@ the same PR half an hour later (Actions run 34018454760, runtime
 `vendored-93e753b4`, the same as the first) printed no "no allowed tools"
 line at all. Instead the session reported `[mcp] server="…" status=connected`
 for `cloudflare-docs`, `microsoft-learn`, `github-mcp-server`, `azure` and
-`playwright` — and `terraform` did not appear in either form. Its closing
+`playwright`, and `terraform` did not appear in either form. Its closing
 summary showed `invocations=0` for every server, and `github-mcp-server` was
 "connected" although the setup steps that write its token file had been
 skipped, so a `connected` line is not proof that a server works. Two
@@ -282,13 +282,13 @@ consequences for reading a log:
 
 The four Agents copies were present in that second session
 (`COPILOT_AGENT_INJECTED_SECRET_NAMES` listed all five names, and "Loaded 5
-secret(s)"), while the login still ran with an empty `with:` block — because
+secret(s)"), while the login still ran with an empty `with:` block, because
 the step list came from `main`, as the next paragraph explains. The first
 review **after** #378 merges is the test.
 
 **Copilot reads `copilot-setup-steps.yml` from the default branch.** The
 review sessions of PR #378 executed the step list `main` held at the time,
-although that PR changed the file — the new steps did not appear in any of
+although that PR changed the file: the new steps did not appear in any of
 its own reviews. So a change to the setup steps shows up in a Copilot session
 only after it merges, and the PR that carries it is reviewed with the
 previous version; judge such a change by the first review **after** its
@@ -319,13 +319,13 @@ those sessions.
 
 Repository administrator, Azure Owner on the application subscription (for
 the apply approval), and `gh` and `az` signed in. Do the steps in this
-order — the paste is last because two servers depend on what comes before.
+order: the paste is last because two servers depend on what comes before.
 The same list, as checkboxes, is
 [issue #369](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/369).
 
 **Steps 1 to 3 need the pull request merged first.** The workspace plans
 from `main`, the client-id output exists only after that apply, and
-`workflow_dispatch` only knows workflows that are on the default branch — so
+`workflow_dispatch` only knows workflows that are on the default branch, so
 before the merge, step 3 answers
 `HTTP 404: workflow copilot-setup-steps.yml not found on the default branch`,
 which is GitHub saying "not yet", not a broken workflow. Step 4 (the token)
@@ -337,7 +337,7 @@ Merging the pull request queues a plan on the `hcw-azure` workspace. Approve
 it at <https://app.terraform.io/app/hcw/workspaces/hcw-azure/runs>.
 
 **Success looks like:** the known permanent diff (3 to add, 1 to change, 3
-to destroy — the `RUNTIME_CONFIG_WRITER` strip, see
+to destroy: the `RUNTIME_CONFIG_WRITER` strip, see
 `scripts/assert-expected-plan.mjs`) **plus exactly seven adds**: one
 `azurerm_user_assigned_identity`, two `azurerm_federated_identity_credential`,
 four `azurerm_role_assignment` (Reader on `web`, `db`, `stor`, `sec`).
@@ -365,8 +365,8 @@ Done 2026-09-06 as
 [issue #381](https://github.com/saulpatinojr/HCW-HybridCloudWorks/issues/381);
 kept here for a rotation, which has to change both copies. Copilot's own runner reads only Agents secrets (see
 [the Azure server](#the-azure-server-read-only-federated-no-secret)), so the
-four identifiers the workflow reads — three for the Azure login, one for the
-GitHub App — must exist there as well as in the repository secrets and
+four identifiers the workflow reads: three for the Azure login, one for the
+GitHub App: must exist there as well as in the repository secrets and
 variable the manual run uses. Nothing to retype: the lines below copy each
 value to the clipboard in turn for the paste. The client id, tenant id and
 subscription id are repository secrets (#1610,
@@ -429,7 +429,7 @@ gh workflow run copilot-setup-steps.yml --repo saulpatinojr/HCW-HybridCloudWorks
 
 **Success looks like:** the run is `completed success` and its single step,
 *Azure Login*, prints the subscription it signed into. **The failure that
-matters** is `AADSTS700213: No matching federated identity record found` —
+matters** is `AADSTS700213: No matching federated identity record found`:
 the subject GitHub presented does not match what Entra trusts. Compare the
 subject quoted in the error against the workspace's `federated_subjects`
 output (Outputs tab on the workspace page above); the two `:environment:copilot`
@@ -468,7 +468,7 @@ No personal access token is created at any point in this step.
     **Success looks like:** `gh variable list --repo saulpatinojr/HCW-HybridCloudWorks`
     shows `COPILOT_REVIEW_APP_ID` with the same integer the App page shows.
     If the first half returns nothing, the App is not yet installed on the
-    organisation (step 3) — the variable would then be set empty, so check
+    organisation (step 3): the variable would then be set empty, so check
     before moving on. If `gh api` answers `403`, the CLI token lacks the
     organisation scope: `gh auth refresh -h github.com -s admin:org`, then
     run the line again.
@@ -517,7 +517,7 @@ reports "not configured" while either is missing.
 
     **Success looks like:** the page reloads with the five server names
     visible in the box and no red validation message. A failure is a
-    validation error naming a key — the fix is in the file, via a pull
+    validation error naming a key: the fix is in the file, via a pull
     request, not in the box.
 
 4. Confirm the code-review toggle is on. Still under **Settings → Copilot**,
@@ -544,7 +544,7 @@ so no allowlist entry is needed for `learn.microsoft.com`,
     token* green. Then, in the MCP section, `terraform`, `azure` and
     `github-mcp-server` neither dropped with `MCP server "…" has no allowed
     tools after filtering` nor absent; that line, when it appears, is
-    expected for `playwright`, `microsoft-learn` and `cloudflare-docs` — see
+    expected for `playwright`, `microsoft-learn` and `cloudflare-docs`: see
     [What the review runner keeps](#what-the-review-runner-keeps). A
     `status=connected` line alone proves little; the `[mcp] session=…
     summary` line's `invocations=` counts and the attributions in step 3 are
@@ -553,7 +553,7 @@ so no allowlist entry is needed for `learn.microsoft.com`,
     step's output first: a download or pull that failed there is the server
     that will be missing. A red *Azure Login* with an empty `with:` block
     means the runner is still executing a step list without the Agents
-    reads — the file on `main` is older than this one — or step 2b's Agents
+    reads (the file on `main` is older than this one) or step 2b's Agents
     secrets are absent; nothing is exposed either way.
 
 3. When a review comment used a server, GitHub prints an attribution at the
@@ -562,7 +562,7 @@ so no allowlist entry is needed for `learn.microsoft.com`,
    docs-only pull request may show none, and that is correct.
 
 The first reviews to watch are an `infra/` change (expect Terraform Registry
-and `azure` attributions — `role_assignment_list` on an `oidc.tf` change is
+and `azure` attributions: `role_assignment_list` on an `oidc.tf` change is
 the canonical one) and a `functions/` change (expect Microsoft Learn).
 
 ### Verification record
@@ -580,7 +580,7 @@ draft and fills the row in before it leaves draft.
 
 - **Change a server or tool:** edit `.github/copilot-mcp.json` in a pull
   request, then repeat step 5 after the merge. The file, not the settings
-  box, is what gets reviewed — a change pasted straight into the box and not
+  box, is what gets reviewed: a change pasted straight into the box and not
   into the file will be overwritten by the next apply and confuse the next
   reader.
 - **Widen or narrow what Azure shows:** the tool list in the file and the
@@ -591,7 +591,7 @@ draft and fills the row in before it leaves draft.
   keeps the servers.
 - **Revoke the Azure access outright:** remove the `github_copilot_review`
   resources from `infra/oidc.tf` in a pull request (four role assignments,
-  two credentials, one identity — seven destroys, the plan should show
+  two credentials, one identity: seven destroys, the plan should show
   nothing else) and delete the `COPILOT_REVIEW_CLIENT_ID` repository secret
   and Agents secret. The workflow then
   fails at login and the server fails closed.
@@ -606,15 +606,15 @@ draft and fills the row in before it leaves draft.
 
 ## Related
 
-- [ADR 0026 — required checks filter inside the job](../decisions/0026-required-checks-filter-inside-the-job.md):
+- [ADR 0026: required checks filter inside the job](../decisions/0026-required-checks-filter-inside-the-job.md):
   Copilot's review is advisory context for the human merge decision; the
   fourteen required contexts are unchanged by anything on this page.
-- [Variables and secrets](../standards/variables-and-secrets.md) — why the
+- [Variables and secrets](../standards/variables-and-secrets.md): why the
   client id is a variable and the token is the one justified secret;
-  [Required inputs §4.2–4.4](../standards/required-inputs.md) — the live
+  [Required inputs §4.2–4.4](../standards/required-inputs.md): the live
   inventory of both.
-- `.github/skills/code-review/SKILL.md` — the review skill Copilot loads,
+- `.github/skills/code-review/SKILL.md`: the review skill Copilot loads,
   which names which server to consult per component.
-- [Deployment runbook](deployment-runbook.md) — where plan evidence for
+- [Deployment runbook](deployment-runbook.md), where plan evidence for
   `infra/` changes is produced, since the reviewer deliberately cannot reach
   HCP Terraform itself.

@@ -58,7 +58,7 @@ client registration in the environment's identity inventory.
    catches up. The timer resumes an interrupted queued/running checkpoint
    every 15 minutes, and starts a new full rebuild once a day (see
    *Operations and rollback* below).
-4. Use Node.js 26.12 or newer (the plugin's `package.json` `engines` line) to
+4. Use Node.js 26.13 or newer (the plugin's `package.json` `engines` line) to
    build and test. In `obsidian-plugin`, run `npm ci --ignore-scripts`,
    `npm test` and `npm run build`. Then back up your vault and install the
    plugin in it. A separate test vault is not needed (owner decision
