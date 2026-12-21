@@ -16,6 +16,7 @@
  * is the parsed JSON, or null.
  */
 import { JOB_ID_PATTERN } from './constants.js';
+import { readCapped } from './http.js';
 
 /** How long one call to the site may take. */
 export const SITE_TIMEOUT_MS = 30_000;
@@ -36,9 +37,10 @@ export function failureCode(error) {
   return typeof code === 'string' && /^[A-Z0-9_]{1,40}$/.test(code) ? code : 'network-error';
 }
 
+/** The parsed body, or null when it is empty, not JSON, or larger than MAX_BODY_BYTES (read no further). */
 async function readBody(response) {
-  const text = await response.text();
-  if (!text || Buffer.byteLength(text, 'utf8') > MAX_BODY_BYTES) return null;
+  const text = await readCapped(response, MAX_BODY_BYTES);
+  if (!text) return null;
   try {
     return JSON.parse(text);
   } catch {

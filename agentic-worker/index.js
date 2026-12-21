@@ -183,7 +183,7 @@ const COMMANDS = {
   'store-model-key': async () => {
     const key = await readSecret("Paste the local model server's API key, then press Enter (nothing is shown): ");
     await createCredentialStore().storeModelKey(key);
-    say('Stored. Restart the scheduled task so the worker reads it.');
+    say('Stored. Run register-task again so the worker restarts and reads it.');
   },
   'forget-token': async () => {
     await createCredentialStore().deleteToken();

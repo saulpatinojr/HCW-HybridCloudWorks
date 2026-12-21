@@ -101,12 +101,19 @@ describe('on Windows', () => {
 });
 
 describe('on any computer', () => {
-  test('the environment variable is read first', async () => {
-    const { run, calls } = recorder();
-    const store = createCredentialStore({ env: { HCW_AGENTIC_WORKER_TOKEN: FAKE_TOKEN, HCW_AGENTIC_MODEL_KEY: 'example-key' }, platform: 'win32', run });
+  test('off Windows, the environment variable is the source', async () => {
+    const store = createCredentialStore({ env: { HCW_AGENTIC_WORKER_TOKEN: FAKE_TOKEN, HCW_AGENTIC_MODEL_KEY: 'example-key' }, platform: 'linux' });
     assert.equal(await store.readToken(), FAKE_TOKEN);
     assert.equal(await store.readModelKey(), 'example-key');
-    assert.equal(calls.length, 0);
+  });
+
+  test('on Windows, the environment variable is ignored and only the Credential Manager is read', async () => {
+    const env = { HCW_AGENTIC_WORKER_TOKEN: FAKE_TOKEN, HCW_AGENTIC_MODEL_KEY: 'example-key' };
+    const none = recorder({ code: 3, stdout: '' });
+    const store = createCredentialStore({ env, platform: 'win32', run: none.run });
+    assert.equal(await store.readToken(), null);
+    assert.equal(await store.readModelKey(), null);
+    assert.equal(none.calls.length, 2);
   });
 
   test('without the Credential Manager and without the variable there is no token, and storing says why', async () => {

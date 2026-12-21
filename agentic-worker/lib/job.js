@@ -74,13 +74,24 @@ export function resultBody(ctx, held, outcome, resultId) {
   return { ...base, status: 'failed', error: { code: outcome.code } };
 }
 
-/** The result answers that settle a job, with how each is logged. */
-const SETTLED = {
-  200: { level: 'info', event: 'result-sent', code: (body) => body?.status ?? body?.error },
-  422: { level: 'info', event: 'result-sent', code: (body) => body?.status ?? body?.error },
-  409: { level: 'warn', event: 'lease-lost', code: (body) => body?.error },
-  404: { level: 'warn', event: 'lease-lost', code: (body) => body?.error },
-  400: { level: 'error', event: 'result-given-up', code: (body) => body?.error },
+/**
+ * The result answers that end the worker's part in a job, with how each is logged
+ * and what `sendResult` then returns: 'settled' when the site took the result or
+ * the job is no longer this worker's, 'refused' for a 400.
+ *
+ * A 400 means the site could not read the result at all, so it changed nothing and
+ * the job is still claimed by this worker. Left like that, the next claim would hand
+ * the same job back and the model would run it again. So the job is handed back
+ * instead (`work` releases it as unsupported-contract: the worker and the site
+ * disagree about the contract), which puts it back in the queue; the site's cap on
+ * releases makes repeated refusals count as tries, so the job cannot loop forever.
+ */
+const ENDED = {
+  200: { level: 'info', event: 'result-sent', code: (body) => body?.status ?? body?.error, outcome: 'settled' },
+  422: { level: 'info', event: 'result-sent', code: (body) => body?.status ?? body?.error, outcome: 'settled' },
+  409: { level: 'warn', event: 'lease-lost', code: (body) => body?.error, outcome: 'settled' },
+  404: { level: 'warn', event: 'lease-lost', code: (body) => body?.error, outcome: 'settled' },
+  400: { level: 'error', event: 'result-given-up', code: (body) => body?.error, outcome: 'refused' },
 };
 
 /** Wait before the next try of a result, or mark the next try as the last when the lease has run out. */
@@ -100,8 +111,9 @@ async function pauseBeforeRetry(ctx, held, tries, { answer, fields, signal }) {
 
 /**
  * Send the result, with the same resultId on every try, while the lease has time
- * left and then once more. Returns true when the site settled it (200, 409, 422,
- * or a 400 no retry would change), false when it gave up or was stopped.
+ * left and then once more. Returns 'settled' (200, 409, 404 or 422), 'refused' (a
+ * 400 no retry would change; the caller hands the job back), or false when it gave
+ * up or was stopped.
  */
 export async function sendResult(ctx, held, body, signal) {
   const tries = { attempt: 0, last: false, waitMs: ctx.timing.resultRetryFirstMs };
@@ -109,10 +121,10 @@ export async function sendResult(ctx, held, body, signal) {
     tries.attempt += 1;
     const answer = await ctx.site.result(held.job.id, body);
     const fields = { jobId: held.job.id, status: answer.status, attempt: tries.attempt };
-    const settled = SETTLED[answer.status];
-    if (settled) {
-      ctx.log[settled.level](settled.event, { ...fields, code: settled.code(answer.body) });
-      return true;
+    const ended = ENDED[answer.status];
+    if (ended) {
+      ctx.log[ended.level](ended.event, { ...fields, code: ended.code(answer.body) });
+      return ended.outcome;
     }
     if (answer.status === 401) ctx.forgetToken();
     if (tries.last || held.lost || signal.aborted) {
@@ -132,7 +144,7 @@ function logOutcome(ctx, job, outcome, ms) {
   }
 }
 
-/** Run the model on a held job and send what it wrote. Returns true when the site settled the job. */
+/** Run the model on a held job and send what it wrote. Returns what sendResult returns, or false. */
 async function runHeld(ctx, held, claimSentAt, { signal, stopModel }) {
   const started = ctx.now();
   // The model may take what is left of the 30 minutes a job may stay claimed, at most.
@@ -159,13 +171,14 @@ export async function work(ctx, claimed, claimSentAt, signal) {
   const onShutdown = () => stopModel.abort();
   signal.addEventListener('abort', onShutdown, { once: true });
   const beating = heartbeats(ctx, held, stopHeartbeat.signal, () => stopModel.abort());
-  let settled = false;
+  let ended = false;
   try {
-    settled = await runHeld(ctx, held, claimSentAt, { signal, stopModel });
+    ended = await runHeld(ctx, held, claimSentAt, { signal, stopModel });
   } finally {
     stopHeartbeat.abort();
     await beating;
     signal.removeEventListener('abort', onShutdown);
-    if (signal.aborted && !settled && !held.lost) await release(ctx, held, 'shutting-down');
+    if (ended === 'refused' && !held.lost) await release(ctx, held, 'unsupported-contract');
+    else if (signal.aborted && !ended && !held.lost) await release(ctx, held, 'shutting-down');
   }
 }

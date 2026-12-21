@@ -5,7 +5,7 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ConfigError, checkLoopbackResolves, checkModelUrl, checkSiteUrl, configPath, isLoopbackAddress, loadConfig } from './config.js';
+import { ConfigError, checkLoopbackResolves, checkModelUrl, checkSiteUrl, configPath, isLoopbackAddress, loadConfig, pinnedModelUrl } from './config.js';
 
 const fileWith = (settings) => () => JSON.stringify(settings);
 const noFile = () => {
@@ -61,6 +61,15 @@ describe('the local model address', () => {
     });
   });
 
+  test('each call connects to the checked address: localhost is looked up every time and replaced by what it resolves to', async () => {
+    assert.equal(await pinnedModelUrl('http://127.0.0.1:8080/v1', async () => {
+      throw new Error('a literal address needs no lookup');
+    }), 'http://127.0.0.1:8080/v1');
+    assert.equal(await pinnedModelUrl('http://localhost:8080/v1', async () => [{ address: '127.0.0.1' }]), 'http://127.0.0.1:8080/v1');
+    assert.equal(await pinnedModelUrl('http://localhost:8080/v1', async () => [{ address: '::1' }, { address: '127.0.0.1' }]), 'http://[::1]:8080/v1');
+    await assert.rejects(pinnedModelUrl('http://localhost:8080/v1', async () => [{ address: '127.0.0.1' }, { address: '10.0.0.5' }]), ConfigError);
+  });
+
   test('isLoopbackAddress', () => {
     for (const a of ['127.0.0.1', '127.1.2.3', '::1', '::ffff:127.0.0.1']) assert.equal(isLoopbackAddress(a), true, a);
     for (const a of ['10.0.0.1', '0.0.0.0', '::', '192.168.0.1', '128.0.0.1']) assert.equal(isLoopbackAddress(a), false, a);
@@ -68,11 +77,22 @@ describe('the local model address', () => {
 });
 
 describe('the site address', () => {
-  test('must be HTTPS, except to this computer', () => {
+  test('must be HTTPS, even to this computer', () => {
     assert.equal(checkSiteUrl('https://api-azure.hybridcloudworks.com/api/'), 'https://api-azure.hybridcloudworks.com/api');
-    assert.equal(checkSiteUrl('http://127.0.0.1:7071/api'), 'http://127.0.0.1:7071/api');
-    assert.throws(() => checkSiteUrl('http://api-azure.hybridcloudworks.com/api'), ConfigError);
-    assert.throws(() => checkSiteUrl('https://user:pw@example.com/api'), ConfigError);
+    for (const url of ['http://api-azure.hybridcloudworks.com/api', 'http://127.0.0.1:7071/api', 'http://localhost:7071/api', 'http://[::1]:7071/api', 'https://user:pw@example.com/api']) {
+      assert.throws(() => checkSiteUrl(url), ConfigError, url);
+    }
+  });
+
+  test('plain HTTP is accepted only with the test-only setting, and only to a literal loopback address', () => {
+    const allow = { allowHttpLoopback: true };
+    assert.equal(checkSiteUrl('http://127.0.0.1:7071/api', allow), 'http://127.0.0.1:7071/api');
+    assert.equal(checkSiteUrl('http://[::1]:7071/api', allow), 'http://[::1]:7071/api');
+    assert.throws(() => checkSiteUrl('http://localhost:7071/api', allow), ConfigError);
+    assert.throws(() => checkSiteUrl('http://example.com/api', allow), ConfigError);
+    const read = (env) => loadConfig({ env, platform: 'linux', readFile: fileWith({ modelUrl: 'http://127.0.0.1/v1', siteUrl: 'http://127.0.0.1:7071/api' }) });
+    assert.throws(() => read({}), ConfigError);
+    assert.equal(read({ HCW_AGENTIC_TEST_ALLOW_HTTP_SITE: '1' }).siteUrl, 'http://127.0.0.1:7071/api');
   });
 });
 

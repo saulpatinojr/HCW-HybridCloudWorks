@@ -48,24 +48,34 @@ window on the worker's computer, signed in as the person whose account will run 
    replaces that `app` folder if it is already there; your settings and log, one folder up, are kept.
 
    ```powershell
-   $d = "$env:LOCALAPPDATA\HCW\agentic-worker"; $z = "$env:TEMP\hcw-main.zip"; $x = "$env:TEMP\hcw-main"; Invoke-WebRequest https://github.com/saulpatinojr/HCW-HybridCloudWorks/archive/refs/heads/main.zip -OutFile $z; Expand-Archive $z $x -Force; New-Item -ItemType Directory -Force $d | Out-Null; Remove-Item "$d\app" -Recurse -Force -ErrorAction SilentlyContinue; Copy-Item "$x\HCW-HybridCloudWorks-main\agentic-worker" "$d\app" -Recurse; Remove-Item $z, $x -Recurse -Force
+   $ProgressPreference = 'SilentlyContinue'; $d = "$env:LOCALAPPDATA\HCW\agentic-worker"; $z = "$env:LOCALAPPDATA\HCW\dl.zip"; $x = "$env:LOCALAPPDATA\HCW\dl"; New-Item -ItemType Directory -Force $d | Out-Null; Invoke-WebRequest https://github.com/saulpatinojr/HCW-HybridCloudWorks/archive/refs/heads/main.zip -OutFile $z; Expand-Archive $z $x -Force; Remove-Item "$d\app" -Recurse -Force -ErrorAction SilentlyContinue; Copy-Item "$x\HCW-HybridCloudWorks-main\agentic-worker" "$d\app" -Recurse; Remove-Item $z, $x -Recurse -Force
    ```
 
-   It downloads the whole repository (some tens of megabytes) and keeps only the worker. When it worked, it prints
-   nothing, and this shows the program's help line:
+   It downloads the whole repository (some tens of megabytes) and keeps only the worker. The first part turns off
+   PowerShell's progress bar, which otherwise makes the download in Windows PowerShell very slow. The download is
+   unpacked into a short folder, `%LOCALAPPDATA%\HCW\dl`, because some files in the repository have long names and
+   Windows refuses paths longer than 260 characters; the longest file name in the repository is about 145
+   characters, so this only goes wrong for a very long Windows user name. The copy is taken from the `main` branch
+   over HTTPS from GitHub; nothing else checks the files. When it worked, it prints nothing, and this shows the
+   program's help line:
 
    ```powershell
    node "$env:LOCALAPPDATA\HCW\agentic-worker\app\index.js" help
    ```
 
    You should see `HCW Agentic AI worker 0.1.0. Commands: run, check, ...`. If you see "Cannot find module", the
-   copy did not finish: run the first line again.
+   copy did not finish: run the first line again. If `Expand-Archive` says a path is too long, tell whoever looks
+   after this page; the worker is not installed yet.
 
-2. Write the settings file. Change `8080` to the port your model server shows, if it is different.
+2. Write the settings file. The line asks for the port your model server shows (the number after the last `:` in
+   its address, for example `8080`); type it and press Enter.
 
    ```powershell
-   @{ modelUrl = 'http://127.0.0.1:8080/v1' } | ConvertTo-Json | Set-Content -Encoding utf8 "$env:LOCALAPPDATA\HCW\agentic-worker\config.json"
+   $port = Read-Host 'Model server port'; @{ modelUrl = "http://127.0.0.1:$port/v1" } | ConvertTo-Json | Set-Content -Encoding utf8 "$env:LOCALAPPDATA\HCW\agentic-worker\config.json"
    ```
+
+   It prints nothing when it worked. If `check` (step 4) later says the model server did not answer, run this line
+   again with the right port.
 
    The settings file holds no secret. What else it can hold:
 
@@ -78,19 +88,28 @@ window on the worker's computer, signed in as the person whose account will run 
    | `pollIdleMs`, `pollIdleMaxMs` | How long to wait between asks when there is no work (30 seconds, then 2 minutes after ten empty answers). | Only to ask less often; they cannot be set lower. |
    | `modelTimeoutMs` | How long one model answer may take (20 minutes; at most 25). | Only for a very slow model. |
 
-   To set `model` as well, write both at once, for example
-   `@{ modelUrl = 'http://127.0.0.1:8080/v1'; model = 'the-name-check-shows' }`; `check` (step 4) prints the names
-   the server lists when it needs you to choose.
+   You only need `model` when `check` (step 4) says the model server lists more than one model; it prints their
+   names in brackets. Then run this line, type one of those names exactly, and press Enter. It adds `model` to the
+   settings file and keeps `modelUrl`:
+
+   ```powershell
+   $m = Read-Host 'Model name, as check printed it'; $f = "$env:LOCALAPPDATA\HCW\agentic-worker\config.json"; $c = Get-Content $f -Raw | ConvertFrom-Json; $c | Add-Member -NotePropertyName model -NotePropertyValue $m -Force; $c | ConvertTo-Json | Set-Content -Encoding utf8 $f
+   ```
 
 ## 2. Make the worker token on the site
 
 The worker token is the password the worker shows the site. It starts with `hcwaw_`, works for 180 days, and can
 only take and answer Agentic AI jobs: it opens no other page or route of the site.
 
-1. Open the [AI Engine page](https://hybridcloudworks.com/admin/ai-engine) and find the **Agentic AI** card.
-2. Press the card's button that makes a token. The token is shown **once**. Keep the page open until step 3 is done.
-   If the page closes first, there is no way to see the token again: make a new one with the card's replace button.
-3. Copy the token. Do not paste it into chat, an email, an issue or a file.
+1. Open [Integrations, Services, Gen AI](https://hybridcloudworks.com/admin/integrations?tab=services&group=gen-ai)
+   and find the **Agentic AI** card. Its token box is near the bottom of the card.
+2. In **Worker name (lower-case letters, digits and dashes)**, type `worker-1`. The name only tells your workers
+   apart on the card; the worker program does not need to know it, because the token carries it. Do not use a
+   personal name or the computer's name.
+3. Press **Make a token**. The token is shown **once**. Keep the page open until step 3 of this page ("Store the
+   token") is done. If the page closes first, there is no way to see the token again: press **Replace** on the
+   `worker-1` row to make a new one.
+4. Copy the token. Do not paste it into chat, an email, an issue or a file.
 
 ## 3. Store the token on the worker's computer
 
@@ -113,8 +132,13 @@ yours does not:
 node "$env:LOCALAPPDATA\HCW\agentic-worker\app\index.js" store-model-key
 ```
 
-The worker reads the model key once when it starts, so after changing it, run `register-task` (step 5) again to
-restart the worker.
+The worker reads the model key once when it starts, so after changing it, run `register-task` (step 5) again:
+it stops the running worker and starts it again, and the new copy reads the new key. If the worker was in the middle
+of a job, that job is not handed back; the site gives it out again after about 5 minutes and counts it as one try.
+
+On Windows the worker reads the token and the model key **only** from Credential Manager. The environment variables
+`HCW_AGENTIC_WORKER_TOKEN` and `HCW_AGENTIC_MODEL_KEY` are ignored there, because Windows keeps a lasting user
+variable as plain text. They are read only on other systems, which have no Credential Manager (the tests use them).
 
 Microsoft describes the store the worker uses on
 [CredWriteW](https://learn.microsoft.com/windows/win32/api/wincred/nf-wincred-credwritew) and the
@@ -146,7 +170,14 @@ A line that starts with `FIX` says what to do. `check` does not take a job, and 
 
 This makes a **scheduled task** (a program Windows starts by itself) called `HCW Agentic AI worker`. It starts when
 you sign in to Windows, and now. It runs as you, without administrator rights, with no window, and keeps running
-until you sign out or stop it. If it stops with an error, Windows starts it again, up to three times, a minute apart.
+until you sign out or stop it. If the task is already there, it is stopped first and then started again, so running
+this line again is also how you restart the worker.
+
+The task asks Windows to try again up to three times, a minute apart, if the task fails. Microsoft's page for that
+setting ([RestartOnFailure](https://learn.microsoft.com/windows/win32/taskschd/taskschedulerschema-restartonfailure-settingstype-element))
+says only "if the task fails for any reason"; it is widely reported to cover a task that could not start, not a
+program that starts and later stops with an error. That has not been tried on Windows. If the worker has stopped,
+the `Get-ScheduledTask` line below shows `Ready` instead of `Running`; run `register-task` again.
 
 ```powershell
 node "$env:LOCALAPPDATA\HCW\agentic-worker\app\index.js" register-task
@@ -179,12 +210,14 @@ window while the scheduled task is running too.
 
 ## What happens when it stops
 
-When the worker is stopped normally (Ctrl+C, signing out, or `unregister-task`), it hands back any job it holds, so
-the site can give the job out again straight away without counting a failed try.
+Only one way of stopping is sure to hand back a job the worker holds: pressing **Ctrl+C** in a window where you
+started it with `run`. The site then gives the job out again straight away, without counting a try.
 
-When Windows stops it hard (the computer goes to sleep, loses power, or Task Manager ends it), it cannot hand the job
-back. The site then waits for the job's lease (its 5-minute hold on the job) to run out, puts the job back in the
-queue, and counts it as one try. Nothing is lost; the job just waits a little longer.
+Every other stop may not hand the job back: running `unregister-task` or `register-task` (both end the task
+without warning), signing out (Windows gives a program only a few seconds then), the computer going to sleep or
+losing power, or Task Manager ending it. The site then waits for the job's lease (its 5-minute hold on the job) to
+run out, puts the job back in the queue, and counts it as one of the job's three tries. Nothing is lost; the job
+waits up to 5 minutes longer.
 
 A worker's computer that is switched off is normal: the card's light is grey ("asleep") then, not red. It turns
 amber only when a queued job has waited more than 24 hours.
@@ -194,8 +227,9 @@ amber only when a queued job has waited more than 24 hours.
 Do this before the 180 days run out (the [Credentials tab](https://hybridcloudworks.com/admin/integrations?tab=credentials)
 reminds you), or at once if the token may have been seen by someone else.
 
-1. On the [AI Engine page](https://hybridcloudworks.com/admin/ai-engine), press the Agentic AI card's replace
-   button. The old token stops working at once, and the new one is shown once.
+1. On [Integrations, Services, Gen AI](https://hybridcloudworks.com/admin/integrations?tab=services&group=gen-ai),
+   find the Agentic AI card and press **Replace** on the worker's row (`worker-1`), then confirm with **Replace
+   token**. The old token stops working at once, and the new one is shown once.
 2. On the worker's computer, store the new token:
 
    ```powershell
@@ -208,9 +242,9 @@ reminds you), or at once if the token may have been seen by someone else.
 
 ## Revoke the token
 
-Use this when the worker's computer is lost, given away, or will not be used again. On the
-[AI Engine page](https://hybridcloudworks.com/admin/ai-engine), press the Agentic AI card's revoke button. The token
-stops working on the next request, and a job that worker was holding goes back to the queue without counting a try.
+Use this when the worker's computer is lost, given away, or will not be used again. On
+[Integrations, Services, Gen AI](https://hybridcloudworks.com/admin/integrations?tab=services&group=gen-ai), find the
+Agentic AI card, press **Revoke** on the worker's row, and confirm with **Revoke token**. The token stops working on the next request, and a job that worker was holding goes back to the queue without counting a try.
 On the worker's computer, if you still have it, remove the copy too:
 
 ```powershell
@@ -231,7 +265,7 @@ Get-Content "$env:LOCALAPPDATA\HCW\agentic-worker\worker.log" -Tail 30
 | What you see | What it means | What to do |
 | --- | --- | --- |
 | The card says the worker has never been seen, or **Last seen** is old. | The worker is not running, cannot reach the site, or has no model ready. | Run `check` (step 4). Then run the `Get-ScheduledTask` line from step 5; if `State` is not `Running`, run `register-task` again. |
-| The log shows `token-refused` with `status=401`, or `check` says the site refused the token. | The token was replaced, revoked, has passed its 180 days, or was copied wrongly. | Make a new token on the card (replace button) and run `store-token`. |
+| The log shows `token-refused` with `status=401`, or `check` says the site refused the token. | The token was replaced, revoked, has passed its 180 days, or was copied wrongly. | Press **Replace** on the worker's row on the Agentic AI card and run `store-token`. |
 | The log shows `token-missing`. | No token is stored for the account the worker runs as. | Run `store-token` while signed in as the same person the task runs as. |
 | The log shows `wait` with `code=model-not-ready`. | The local model server is not answering. The worker does not ask for work until it does. | Start the model server, and check `modelUrl` in the settings file. |
 | The log shows `wait` with `code=model-not-chosen`. | The model server lists more than one model. | Add `model` to the settings file (step 1.2). |
@@ -243,7 +277,8 @@ Get-Content "$env:LOCALAPPDATA\HCW\agentic-worker\worker.log" -Tail 30
 ## Update the worker
 
 Run the install line in step 1.1 again; it replaces the `app` folder and keeps your settings, token and log. Then
-run `register-task` again so the task starts the new copy.
+run `register-task` again: it stops the old copy and starts the new one. A job the old copy held is given out again
+after about 5 minutes (see "What happens when it stops").
 
 ## Uninstall
 

@@ -11,8 +11,15 @@
  *  - It runs `node.exe index.js run` through Windows PowerShell with
  *    `-WindowStyle Hidden`, so no console window stays open (one may flash for a
  *    moment at sign-in).
- *  - If the worker stops with an error, Windows starts it again, up to 3 times a
- *    minute apart. A second copy is never started beside a running one.
+ *  - It asks Windows to restart the task up to 3 times a minute apart if it fails
+ *    (RestartOnFailure). Microsoft's page says only "if the task fails"; whether a
+ *    worker that exits with an error counts has not been tried on Windows. A second
+ *    copy is never started beside a running one.
+ *  - If the task already exists, it is stopped first, so the copy that starts
+ *    afterwards runs the new program and reads the settings and the model key
+ *    again (with one-copy-at-a-time, starting a task that is still running does
+ *    nothing). Stopping ends the worker without warning, so a job it holds is not
+ *    handed back: the site gives it out again once its 5-minute hold runs out.
  *  - It also runs on battery, and starts late if the computer was off at sign-in.
  *
  * `unregister-task` stops it and removes it. Both build their PowerShell here and
@@ -30,9 +37,11 @@ export function taskArguments({ nodePath, scriptPath }) {
   return `-NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -Command "${command}"`;
 }
 
-/** The script that registers (or replaces) the task, then starts it. */
+/** The script that stops the task if it runs, registers (or replaces) it, then starts it. */
 export function registerScript({ nodePath, scriptPath, workingDirectory, env = process.env }) {
   return `$ErrorActionPreference = 'Stop'
+$existing = Get-ScheduledTask -TaskName ${psQuote(TASK_NAME)} -ErrorAction SilentlyContinue
+if ($existing) { Stop-ScheduledTask -TaskName ${psQuote(TASK_NAME)} -ErrorAction SilentlyContinue }
 $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
 $action = New-ScheduledTaskAction -Execute ${psQuote(powershellPath(env))} -Argument ${psQuote(taskArguments({ nodePath, scriptPath }))} -WorkingDirectory ${psQuote(workingDirectory)}
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $user

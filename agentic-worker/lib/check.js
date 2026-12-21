@@ -24,7 +24,9 @@ export function chooseModel(configured, ids) {
   if (configured) return { model: configured };
   if (ids.length === 1) return { model: ids[0] };
   if (ids.length === 0) return { problem: 'The model server lists no model. Load one, or set "model" in the config file.' };
-  return { problem: `The model server lists ${ids.length} models. Set "model" in the config file to the one to use.` };
+  // The names the server gives are shown so the owner can copy one; at most ten, each cut to 100 characters.
+  const names = ids.slice(0, 10).map((id) => id.slice(0, 100)).join(', ');
+  return { problem: `The model server lists ${ids.length} models (${names}). Set "model" in the config file to the one to use.` };
 }
 
 /*

@@ -13,9 +13,11 @@
  * input and output only. `cmdkey` is not used for that reason, because it takes
  * the password as an argument.
  *
- * On any computer, an environment variable (TOKEN_ENV, MODEL_KEY_ENV) is read
- * first when it is set. That is how the tests run, and how a computer without the
- * Credential Manager is set up.
+ * On Windows only the Credential Manager is read. The environment variables
+ * (TOKEN_ENV, MODEL_KEY_ENV) are ignored there, because a lasting user variable is
+ * kept as plain text in the registry and would quietly win over the protected
+ * store. On any other system (the tests, a Linux machine), which has no Credential
+ * Manager, the environment variable is the only place a secret is read from.
  *
  * Nothing here logs, prints or returns a secret anywhere but to its caller.
  */
@@ -126,14 +128,14 @@ export function runPowerShell(script, input = '', { env = process.env, spawnFn =
 }
 
 /*
- * The store's three steps. `store` is { env, onWindows, run }. A value set in the
- * environment variable wins over Windows Credential Manager, for computers that
- * are not Windows (the tests, a Linux machine).
+ * The store's three steps. `store` is { env, onWindows, run }. On Windows the
+ * Credential Manager is the only source; elsewhere the environment variable is.
  */
 async function readSecret(store, target, envName) {
-  const fromEnv = store.env[envName];
-  if (typeof fromEnv === 'string' && fromEnv.trim() !== '') return fromEnv.trim();
-  if (!store.onWindows) return null;
+  if (!store.onWindows) {
+    const fromEnv = store.env[envName];
+    return typeof fromEnv === 'string' && fromEnv.trim() !== '' ? fromEnv.trim() : null;
+  }
   const { code, stdout } = await store.run(readScript(target), '', { env: store.env });
   if (code === 3) return null;
   if (code !== 0) throw new CredentialError('The Windows Credential Manager could not be read.');

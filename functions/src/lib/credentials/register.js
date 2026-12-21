@@ -519,7 +519,7 @@ const OTHER_ENTRIES = [
     // The site refuses a token 180 days after it was made (TOKEN_LIFETIME_DAYS in lib/agentic/tokens.js).
     lifetimeDays: 180,
     rotate:
-      "Make a new token for the worker (a super admin; it is shown once), paste it into the worker's settings file, then record the date here. Making it stops the old token at once.",
+      "Press Replace for the worker on the Agentic AI card (a super admin; the new token is shown once, and the old one stops at once). On the worker's computer run node \"$env:LOCALAPPDATA\\HCW\\agentic-worker\\app\\index.js\" store-token, which keeps it in Windows Credential Manager (never in a settings file), then record the date here.",
   },
 
   // ── GitHub ──────────────────────────────────────────────────────────────

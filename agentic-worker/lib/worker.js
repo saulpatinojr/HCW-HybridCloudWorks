@@ -17,7 +17,10 @@
  *     429 or a 401, send the same resultId again, waiting a little longer each
  *     time, while the lease has time left by the steady clock, and then once
  *     more (a lease that ran out but was not put back yet is still accepted).
- *     On 200, 409 or 422 the job is settled. Then stop the heartbeat, go to 1.
+ *     On 200, 409 or 422 the job is settled. On 400 (the site could not read the
+ *     result, so the job is still this worker's) it is released as
+ *     unsupported-contract, so the next claim does not hand it back to be run
+ *     again. Then stop the heartbeat, go to 1.
  *  6. On shutdown, release a job in hand (`reason: shutting-down`), so it goes
  *     back to the queue at once without using up one of its tries.
  *

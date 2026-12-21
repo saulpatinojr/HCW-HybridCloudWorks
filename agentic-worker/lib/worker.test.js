@@ -200,6 +200,26 @@ describe('the result', () => {
     }
   });
 
+  test('a 400 on the result hands the job back as unsupported-contract, so it is not claimed and run again', async () => {
+    // Like the real site, the fake hands the same job back while this worker still holds it.
+    let held = true;
+    const { site, model, worker } = await setup({
+      claims: [claimAnswer(), claimAnswer(), claimAnswer()],
+      site: {
+        claim: () => (held ? claimAnswer() : { status: 204 }),
+        result: () => ({ status: 400, body: { error: 'invalid-request' } }),
+        release: () => {
+          held = false;
+          return { status: 200, body: { status: 'queued' } };
+        },
+      },
+    });
+    await runUntil(worker, () => site.of('release').length === 1 && site.of('claim').length >= 2);
+    assert.equal(site.of('result').length, 1);
+    assert.equal(model.chats().length, 1);
+    assert.deepEqual(site.of('release')[0].body, { leaseId: FAKE_LEASE_ID, reason: 'unsupported-contract' });
+  });
+
   test('a model error is sent as a failed result with its code and no text', async () => {
     const { site, worker } = await setup({ model: { complete: () => ({ status: 500, body: { error: { message: 'boom C:\\Users\\example' } } }) } });
     await runUntil(worker, () => site.of('result').length === 1);
